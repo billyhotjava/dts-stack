@@ -123,6 +123,90 @@ class AddaxJobServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void shouldExternalizeGeneratedReaderAndWriterPasswords() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "username", "root",
+            "password", "reader-secret",
+            "host", "mysql-host",
+            "port", 3306,
+            "database", "source",
+            "table", "orders"
+        );
+        Map<String, Object> writerConfig = Map.of(
+            "username", "biadmin",
+            "password", "writer-secret",
+            "host", "pg-host",
+            "port", 5432,
+            "database", "biadmin",
+            "table", "ods_orders"
+        );
+
+        AddaxJobService.AddaxJobResult result = addaxJobService.createJob(
+            "credential-externalization-test",
+            "mysqlreader",
+            readerConfig,
+            "postgresqlwriter",
+            writerConfig,
+            null
+        );
+
+        String jsonContent = Files.readString(Path.of(result.jobPath()));
+        assertThat(jsonContent).doesNotContain("reader-secret");
+        assertThat(jsonContent).doesNotContain("writer-secret");
+
+        Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> reader = (Map<String, Object>) content.get("reader");
+        Map<String, Object> writer = (Map<String, Object>) content.get("writer");
+        Map<String, Object> readerParams = (Map<String, Object>) reader.get("parameter");
+        Map<String, Object> writerParams = (Map<String, Object>) writer.get("parameter");
+
+        assertThat(readerParams.get("password")).isEqualTo("${DTS_ADDAX_READER_PASSWORD}");
+        assertThat(writerParams.get("password")).isEqualTo("${DTS_TARGET_DB_PASSWORD}");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldPreserveExplicitPasswordPlaceholders() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "username", "root",
+            "password", "${CUSTOM_READER_PASSWORD}",
+            "host", "mysql-host",
+            "port", 3306,
+            "database", "source",
+            "table", "orders"
+        );
+        Map<String, Object> writerConfig = Map.of(
+            "username", "biadmin",
+            "password", "${CUSTOM_WRITER_PASSWORD}",
+            "host", "pg-host",
+            "port", 5432,
+            "database", "biadmin",
+            "table", "ods_orders"
+        );
+
+        AddaxJobService.AddaxJobResult result = addaxJobService.createJob(
+            "credential-placeholder-test",
+            "mysqlreader",
+            readerConfig,
+            "postgresqlwriter",
+            writerConfig,
+            null
+        );
+
+        Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> reader = (Map<String, Object>) content.get("reader");
+        Map<String, Object> writer = (Map<String, Object>) content.get("writer");
+        Map<String, Object> readerParams = (Map<String, Object>) reader.get("parameter");
+        Map<String, Object> writerParams = (Map<String, Object>) writer.get("parameter");
+
+        assertThat(readerParams.get("password")).isEqualTo("${CUSTOM_READER_PASSWORD}");
+        assertThat(writerParams.get("password")).isEqualTo("${CUSTOM_WRITER_PASSWORD}");
+    }
+
+    @Test
     void shouldCreateJobFromIngestionTask() throws Exception {
         // Given
         IngestionTask task = new IngestionTask();
@@ -332,7 +416,7 @@ class AddaxJobServiceTest {
         );
         Map<String, Object> writerConfig = Map.of(
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "connection", Map.of(
                 "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
                 "table", java.util.List.of("ods_customer", "ods_employee")
@@ -395,7 +479,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_patent_info"
         );
 
@@ -436,7 +520,7 @@ class AddaxJobServiceTest {
         );
         Map<String, Object> writerConfig = Map.of(
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "connection", Map.of(
                 "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
                 "table", java.util.List.of("ods_customer")
@@ -488,7 +572,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_project_plan"
         );
 
@@ -537,7 +621,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_duplicate_columns"
         );
 
@@ -582,7 +666,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_patent_info"
         );
 
@@ -626,7 +710,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_project_subject_domain"
         );
 

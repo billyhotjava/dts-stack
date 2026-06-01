@@ -103,6 +103,23 @@ class AirflowDagServiceTest {
     }
 
     @Test
+    void shouldGenerateAddaxDagWithRuntimeCredentialRenderer() throws Exception {
+        IngestionTask task = task("manual", "task_credential_renderer_demo");
+
+        dagService.rebuildDagForTask(task);
+
+        String dagSource = readDag("task_credential_renderer_demo");
+        assertThat(dagSource).contains("from airflow.models import Variable");
+        assertThat(dagSource).contains("ADDAX_JOB_RUNNER = os.getenv(\"ADDAX_JOB_RUNNER\"");
+        assertThat(dagSource).contains("def build_addax_environment():");
+        assertThat(dagSource).contains("\"DTS_ADDAX_READER_PASSWORD\": resolve_secret(");
+        assertThat(dagSource).contains("\"DTS_TARGET_DB_PASSWORD\": resolve_secret(");
+        assertThat(dagSource).contains("entrypoint=\"/bin/sh\"");
+        assertThat(dagSource).contains("command=[ADDAX_JOB_RUNNER, run_cmd]");
+        assertThat(dagSource).contains("environment=build_addax_environment()");
+    }
+
+    @Test
     void shouldGenerateApiDagWithoutPlaintextPasswordAndWithPythonOperator() throws Exception {
         IngestionTask task = new IngestionTask();
         task.setId(99L);

@@ -58,6 +58,7 @@ class ServiceDependencyAuthenticationFilterTest {
         trusted.put("dts-ingestion", "ingestion-secret");
         trusted.put("dts-analytics", "analytics-secret");
         trusted.put("dts-metrics", "metrics-secret");
+        trusted.put("dts-copilot", "copilot-secret");
         props.setTrustedServices(trusted);
         props.setSharedSecret("shared-fallback");
         svcTokenAuthService = mock(SvcTokenAuthService.class);
@@ -200,6 +201,29 @@ class ServiceDependencyAuthenticationFilterTest {
     void metricsMatchingToken_canResolvePlatformDomainsAndDataStandards() throws Exception {
         assertMetricsCanAccess("POST", INTERNAL_DOMAINS_RESOLVE);
         assertMetricsCanAccess("POST", INTERNAL_DATA_STANDARDS_RESOLVE);
+    }
+
+    @Test
+    void copilotMatchingToken_canReadPublishedIndicatorArtifacts() throws Exception {
+        assertCopilotCanAccess("GET", "/api/governance/indicators");
+        assertCopilotCanAccess("GET", "/api/governance/indicators/dashboard");
+        assertCopilotCanAccess("GET", "/api/governance/indicators/11111111-1111-1111-1111-111111111111/detail");
+        assertCopilotCanAccess("GET", "/api/governance/indicators/11111111-1111-1111-1111-111111111111/drilldown");
+    }
+
+    @Test
+    void copilotMatchingToken_cannotMutateIndicatorGovernance() throws Exception {
+        ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        req.addHeader(SERVICE_HEADER, "dts-copilot");
+        req.addHeader(TOKEN_HEADER, "copilot-secret");
+        req.setMethod("POST");
+        req.setRequestURI("/api/governance/indicators/11111111-1111-1111-1111-111111111111/publish");
+
+        filter.doFilter(req, new MockHttpServletResponse(), chain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verify(svcTokenAuthService, never()).authenticateService(any(), any());
     }
 
     @Test
@@ -398,6 +422,25 @@ class ServiceDependencyAuthenticationFilterTest {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         assertThat(auth).isNotNull();
         assertThat(auth.getPrincipal()).isEqualTo("service:dts-metrics");
+        assertThat(auth.getAuthorities()).extracting(Object::toString).contains(AuthoritiesConstants.SERVICE_INTERNAL);
+        verify(localChain).doFilter(any(), any());
+    }
+
+    private void assertCopilotCanAccess(String method, String path) throws Exception {
+        SecurityContextHolder.clearContext();
+        FilterChain localChain = mock(FilterChain.class);
+        ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        req.addHeader(SERVICE_HEADER, "dts-copilot");
+        req.addHeader(TOKEN_HEADER, "copilot-secret");
+        req.setMethod(method);
+        req.setRequestURI(path);
+
+        filter.doFilter(req, new MockHttpServletResponse(), localChain);
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        assertThat(auth).isNotNull();
+        assertThat(auth.getPrincipal()).isEqualTo("service:dts-copilot");
         assertThat(auth.getAuthorities()).extracting(Object::toString).contains(AuthoritiesConstants.SERVICE_INTERNAL);
         verify(localChain).doFilter(any(), any());
     }

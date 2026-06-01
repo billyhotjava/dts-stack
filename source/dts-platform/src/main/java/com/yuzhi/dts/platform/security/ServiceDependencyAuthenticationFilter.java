@@ -150,7 +150,23 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                 || isMetricsLineageDryRun(method, path)
                 || isMetricsDbtPublishGateway(method, path);
         }
+        if ("dts-copilot".equals(service)) {
+            return isCopilotIndicatorRead(method, path);
+        }
         return false;
+    }
+
+    private boolean isCopilotIndicatorRead(String method, String path) {
+        return HttpMethod.GET.matches(method)
+            && path != null
+            && (
+                "/api/governance/indicators".equals(path)
+                    || "/api/governance/indicators/dashboard".equals(path)
+                    || (
+                        path.startsWith("/api/governance/indicators/")
+                            && (path.endsWith("/detail") || path.endsWith("/drilldown"))
+                    )
+            );
     }
 
     private boolean isAnalyticsAssetPermission(String method, String path) {
