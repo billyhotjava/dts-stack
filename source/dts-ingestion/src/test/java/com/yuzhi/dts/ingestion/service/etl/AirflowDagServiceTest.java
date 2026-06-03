@@ -100,6 +100,11 @@ class AirflowDagServiceTest {
         assertThat(dagSource).contains("from datetime import datetime, timedelta");
         assertThat(dagSource).contains("schedule=timedelta(minutes=90)");
         assertThat(dagSource).doesNotContain("schedule=\"interval:90\"");
+        assertThat(dagSource).contains("ADDAX_RUNNER_JAR = os.getenv(\"ADDAX_RUNNER_JAR\"");
+        assertThat(dagSource).contains("entrypoint=\"java\"");
+        assertThat(dagSource).contains("literal(ADDAX_RUNNER_JAR)");
+        assertThat(dagSource).contains("\"com.yuzhi.dts.addax.AddaxEnvRunner\"");
+        assertThat(dagSource).doesNotContain("ADDAX_JOB_RUNNER");
     }
 
     @Test
@@ -110,12 +115,17 @@ class AirflowDagServiceTest {
 
         String dagSource = readDag("task_credential_renderer_demo");
         assertThat(dagSource).contains("from airflow.models import Variable");
-        assertThat(dagSource).contains("ADDAX_JOB_RUNNER = os.getenv(\"ADDAX_JOB_RUNNER\"");
+        assertThat(dagSource).contains("ADDAX_RUNNER_JAR = os.getenv(\"ADDAX_RUNNER_JAR\"");
         assertThat(dagSource).contains("def build_addax_environment():");
         assertThat(dagSource).contains("\"DTS_ADDAX_READER_PASSWORD\": resolve_secret(");
         assertThat(dagSource).contains("\"DTS_TARGET_DB_PASSWORD\": resolve_secret(");
-        assertThat(dagSource).contains("entrypoint=\"/bin/sh\"");
-        assertThat(dagSource).contains("command=[ADDAX_JOB_RUNNER, run_cmd]");
+        assertThat(dagSource).contains("entrypoint=\"java\"");
+        assertThat(dagSource).contains("from airflow.utils.template import literal");
+        assertThat(dagSource).contains("\"-cp\",");
+        assertThat(dagSource).contains("literal(ADDAX_RUNNER_JAR)");
+        assertThat(dagSource).contains("\"com.yuzhi.dts.addax.AddaxEnvRunner\"");
+        assertThat(dagSource).contains("run_cmd,");
+        assertThat(dagSource).doesNotContain("ADDAX_JOB_RUNNER");
         assertThat(dagSource).contains("environment=build_addax_environment()");
     }
 
