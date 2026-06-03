@@ -2,6 +2,9 @@ networks:
   dts-core:
     driver: bridge
     name: dts-core
+  huahui-legacy:
+    external: true
+    name: docker_huahui
 services:
   dts-admin:
     depends_on:
@@ -1212,6 +1215,53 @@ services:
           selinux: z
         source: ./logs/postgresql
         target: /var/lib/postgresql/data/log
+        type: bind
+  dts-trino:
+    container_name: dts-trino
+    depends_on:
+      dts-pg:
+        condition: service_healthy
+        required: true
+    environment:
+      TRINO_MYSQL_JDBC_URL: ${TRINO_MYSQL_JDBC_URL:-jdbc:mysql://mysql:3306?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
+      TRINO_MYSQL_PASSWORD: ${TRINO_MYSQL_PASSWORD:-}
+      TRINO_MYSQL_USER: ${TRINO_MYSQL_USER:-root}
+      TRINO_PG_PASSWORD: ${TRINO_PG_PASSWORD:-${PG_PWD_BIADMIN:-}}
+      TRINO_PG_USER: ${TRINO_PG_USER:-${PG_USER_BIADMIN:-biadmin}}
+      TZ: ${TZ:-Asia/Shanghai}
+    healthcheck:
+      interval: 10s
+      retries: 30
+      start_period: 30s
+      test:
+        - CMD-SHELL
+        - /usr/lib/trino/bin/health-check
+      timeout: 10s
+    image: ${IMAGE_TRINO:-trinodb/trino:451}
+    networks:
+      dts-core: null
+      huahui-legacy: null
+    ports:
+      - ${TRINO_BIND_HOST:-127.0.0.1}:${TRINO_HTTP_PORT:-18083}:8080
+    restart: unless-stopped
+    volumes:
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/config.properties
+        target: /etc/trino/config.properties
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/init/catalog
+        target: /etc/trino/catalog
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/hive-conf
+        target: /etc/trino/hive-conf
         type: bind
   dts-platform:
     depends_on:
