@@ -1,0 +1,115 @@
+version: 2
+
+models:
+  - name: xycyl_dwd_finance_month_settlement
+    description: "财务月结算 DWD：一行代表一个项目在一个结算月的结算事实。"
+    columns:
+      - name: month_accounting_id
+        tests:
+          - unique:
+              config:
+                severity: warn
+          - not_null:
+              config:
+                severity: warn
+      - name: business_month
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: xycyl_dwd_finance_collection
+    description: "财务收款 DWD：一行代表一张有效收款单。"
+    columns:
+      - name: collection_record_id
+        tests:
+          - unique:
+              config:
+                severity: warn
+          - not_null:
+              config:
+                severity: warn
+
+  - name: xycyl_dwd_finance_voucher_ledger
+    description: "财务凭证账本 DWD：一行代表一条有效凭证分录，保留凭证头业务类型和状态。"
+    columns:
+      - name: voucher_code
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: account_period
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: xycyl_dws_finance_monthly_summary
+    description: "财务月度 DWS：按月份和项目汇总结算、回款、收款记录。"
+    columns:
+      - name: finance_month
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: project_key
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: xycyl_dws_finance_voucher_monthly
+    description: "财务凭证月度 DWS：按会计月份、业务类型和凭证状态汇总凭证数、分录数、借贷金额和平衡差额。"
+    columns:
+      - name: finance_month
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: voucher_count
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: xycyl_ads_finance_month_settlement
+    description: "财务月结算 ADS：供 Copilot/BI 查询年度财务统计。粒度 = 月份 × 项目。"
+    columns:
+      - name: "业务月份"
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: "项目"
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: xycyl_ads_finance_voucher_monthly
+    description: "财务凭证 ADS：供 Copilot/BI 查询年度凭证统计。粒度 = 会计月份 × 业务类型 × 凭证状态。"
+    columns:
+      - name: "会计月份"
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: "凭证数"
+        tests:
+          - not_null:
+              config:
+                severity: warn
+
+  - name: xycyl_ads_finance_collection
+    description: "财务收款 ADS：供 Copilot/BI 查询年度收款统计。粒度 = 收款月份 × 项目。"
+    columns:
+      - name: "收款月份"
+        tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: "项目"
+        tests:
+          - not_null:
+              config:
+                severity: warn

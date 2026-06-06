@@ -15,6 +15,28 @@ log-path: "/opt/dbt-logs"
 models:
   dts:
     +materialized: table
+    stg:
+      model:
+        xycyl_stg_finance_month_accounting:
+          +enabled: false
+        xycyl_stg_finance_collection_record:
+          +enabled: false
+    dwd:
+      model:
+        xycyl_dwd_finance_month_settlement:
+          +enabled: false
+        xycyl_dwd_finance_collection:
+          +enabled: false
+    dws:
+      model:
+        xycyl_dws_finance_monthly_summary:
+          +enabled: false
+    ads:
+      model:
+        xycyl_ads_finance_month_settlement:
+          +enabled: false
+        xycyl_ads_finance_collection:
+          +enabled: false
 
 seeds:
   dts:
