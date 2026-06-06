@@ -15,9 +15,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
@@ -400,6 +402,61 @@ class AddaxJobServiceTest {
 
         // Then
         assertThat(malformed).isTrue();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldResolveWriterColumnsWithDestinationPasswordFallback() throws Exception {
+        String jobJson = """
+            {
+              "job": {
+                "content": [
+                  {
+                    "writer": {
+                      "name": "postgresqlwriter",
+                      "parameter": {
+                        "jdbcUrl": "jdbc:postgresql://dts-pg:5432/biadmin",
+                        "username": "biadmin",
+                        "password": "${DTS_TARGET_DB_PASSWORD}",
+                        "column": ["*"],
+                        "connection": {
+                          "jdbcUrl": "jdbc:postgresql://dts-pg:5432/biadmin",
+                          "table": ["ods_orders"]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+            """;
+        Path jobPath = tempDir.resolve("placeholder-writer-job.json");
+        Files.writeString(jobPath, jobJson);
+        ObjectNode destinationConfig = objectMapper.createObjectNode();
+        destinationConfig.put("password", "writer-secret");
+        AtomicReference<JdbcMetadataService.JdbcConnectionInfo> captured = new AtomicReference<>();
+        when(jdbcMetadataService.getTableColumns(any(JdbcMetadataService.JdbcConnectionInfo.class), anyString()))
+            .thenAnswer(invocation -> {
+                captured.set(invocation.getArgument(0));
+                return java.util.List.of(
+                    new JdbcMetadataService.ColumnMeta("id", java.sql.Types.BIGINT, "int8", 19, 0),
+                    new JdbcMetadataService.ColumnMeta("_dts_batch_id", java.sql.Types.VARCHAR, "varchar", 500, 0)
+                );
+            });
+
+        addaxJobService.resolveWriterColumnsIfNeeded(jobPath.toString(), destinationConfig);
+
+        assertThat(captured.get()).isNotNull();
+        assertThat(captured.get().password()).isEqualTo("writer-secret");
+        String saved = Files.readString(jobPath);
+        assertThat(saved).doesNotContain("writer-secret");
+        Map<String, Object> jobConfig = objectMapper.readValue(saved, Map.class);
+        Map<String, Object> job = (Map<String, Object>) jobConfig.get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> writer = (Map<String, Object>) content.get("writer");
+        Map<String, Object> writerParams = (Map<String, Object>) writer.get("parameter");
+        assertThat((java.util.List<String>) writerParams.get("column")).containsExactly("id");
+        assertThat(writerParams.get("password")).isEqualTo("${DTS_TARGET_DB_PASSWORD}");
     }
 
 

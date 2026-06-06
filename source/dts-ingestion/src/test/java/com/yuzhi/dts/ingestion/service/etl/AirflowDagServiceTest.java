@@ -110,6 +110,7 @@ class AirflowDagServiceTest {
     @Test
     void shouldGenerateAddaxDagWithRuntimeCredentialRenderer() throws Exception {
         IngestionTask task = task("manual", "task_credential_renderer_demo");
+        task.setId(22L);
 
         dagService.rebuildDagForTask(task);
 
@@ -119,6 +120,8 @@ class AirflowDagServiceTest {
         assertThat(dagSource).contains("def build_addax_environment():");
         assertThat(dagSource).contains("\"DTS_ADDAX_READER_PASSWORD\": resolve_secret(");
         assertThat(dagSource).contains("\"DTS_TARGET_DB_PASSWORD\": resolve_secret(");
+        assertThat(dagSource).contains("\"DTS_ADDAX_READER_PASSWORD_TASK_22\"");
+        assertThat(dagSource).contains("\"DTS_TARGET_DB_PASSWORD_TASK_22\"");
         assertThat(dagSource).contains("entrypoint=\"java\"");
         assertThat(dagSource).contains("from airflow.utils.template import literal");
         assertThat(dagSource).contains("\"-cp\",");

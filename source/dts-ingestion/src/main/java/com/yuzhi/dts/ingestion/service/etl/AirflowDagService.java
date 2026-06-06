@@ -114,6 +114,14 @@ public class AirflowDagService {
         return resolveTaskId(task);
     }
 
+    public String readerPasswordVariableName(IngestionTask task) {
+        return scopedCredentialVariableName("DTS_ADDAX_READER_PASSWORD", task);
+    }
+
+    public String writerPasswordVariableName(IngestionTask task) {
+        return scopedCredentialVariableName("DTS_TARGET_DB_PASSWORD", task);
+    }
+
     private String ensureDagForTask(IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs, boolean force) {
         if (task == null) {
             return null;
@@ -529,7 +537,7 @@ public class AirflowDagService {
                     tty=False,
                 )
             %s
-            """.formatted(extraImports, addaxImage, addaxJobDir, defaultJobPath, buildAddaxCredentialSupportBlock(), lineageSupport,
+            """.formatted(extraImports, addaxImage, addaxJobDir, defaultJobPath, buildAddaxCredentialSupportBlock(task), lineageSupport,
                 dagId, scheduleLiteral, sourceTag, nameTag,
                 defaultJobPath, initTableBlock, taskId, lineageCallbacks, dependencyBlock);
     }
@@ -562,7 +570,7 @@ public class AirflowDagService {
         sb.append("ADDAX_DOCKER_NETWORK = os.getenv(\"ADDAX_DOCKER_NETWORK\", \"dts-core\")\n");
         sb.append("ADDAX_DRIVER_DIR = os.getenv(\"ADDAX_DRIVER_DIR\", \"\")\n");
         sb.append("ADDAX_DRIVER_JARS = os.getenv(\"ADDAX_DRIVER_JARS\", \"\")\n");
-        sb.append(buildAddaxCredentialSupportBlock());
+        sb.append(buildAddaxCredentialSupportBlock(task));
         sb.append("\n");
         sb.append(buildOpenLineageSupportBlock(task, null));
         sb.append("def build_driver_mounts():\n");
@@ -644,7 +652,19 @@ public class AirflowDagService {
         return sb.toString();
     }
 
-    private String buildAddaxCredentialSupportBlock() {
+    private String buildAddaxCredentialSupportBlock(IngestionTask task) {
+        String readerVariables = pythonStringArgs(java.util.Arrays.asList(
+            readerPasswordVariableName(task),
+            "DTS_ADDAX_READER_PASSWORD",
+            "DTS_SOURCE_DB_PASSWORD",
+            sourceSystemPasswordVariableName(task),
+            "DTS_PTR_MYSQL_PASSWORD"
+        ));
+        String writerVariables = pythonStringArgs(java.util.Arrays.asList(
+            writerPasswordVariableName(task),
+            "DTS_TARGET_DB_PASSWORD",
+            "DTS_ADDAX_WRITER_PASSWORD"
+        ));
         return """
             ADDAX_RUNNER_JAR = os.getenv("ADDAX_RUNNER_JAR", "/opt/addax/jobs/addax-env-runner.jar")
             ADDAX_RUNNER_CLASS = os.getenv("ADDAX_RUNNER_CLASS", "com.yuzhi.dts.addax.AddaxEnvRunner")
@@ -664,17 +684,62 @@ public class AirflowDagService {
             def build_addax_environment():
                 return {
                     "DTS_ADDAX_READER_PASSWORD": resolve_secret(
-                        "DTS_ADDAX_READER_PASSWORD",
-                        "DTS_SOURCE_DB_PASSWORD",
-                        "DTS_PTR_MYSQL_PASSWORD",
+                        %s,
                     ),
                     "DTS_TARGET_DB_PASSWORD": resolve_secret(
-                        "DTS_TARGET_DB_PASSWORD",
-                        "DTS_ADDAX_WRITER_PASSWORD",
+                        %s,
                     ),
                 }
 
-            """;
+            """.formatted(readerVariables, writerVariables);
+    }
+
+    private String scopedCredentialVariableName(String prefix, IngestionTask task) {
+        if (!StringUtils.hasText(prefix) || task == null || task.getId() == null) {
+            return null;
+        }
+        return prefix.trim() + "_TASK_" + task.getId();
+    }
+
+    private String sourceSystemPasswordVariableName(IngestionTask task) {
+        String sourceKey = resolveSourceKey(task);
+        if (!StringUtils.hasText(sourceKey)) {
+            return null;
+        }
+        String normalized = NON_SAFE.matcher(sourceKey.trim().toLowerCase(Locale.ROOT)).replaceAll("_");
+        normalized = trimUnderscores(normalized);
+        if (!StringUtils.hasText(normalized)) {
+            return null;
+        }
+        return "DTS_" + normalized.toUpperCase(Locale.ROOT) + "_PASSWORD";
+    }
+
+    private String trimUnderscores(String value) {
+        if (value == null) {
+            return null;
+        }
+        return value.replaceAll("^_+|_+$", "");
+    }
+
+    private String pythonStringArgs(List<String> values) {
+        LinkedHashSet<String> distinct = new LinkedHashSet<>();
+        if (values != null) {
+            for (String value : values) {
+                if (StringUtils.hasText(value)) {
+                    distinct.add(value.trim());
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        int index = 0;
+        for (String value : distinct) {
+            if (index > 0) {
+                sb.append(",\n            ");
+            }
+            sb.append('"').append(escapePythonString(value)).append('"');
+            index++;
+        }
+        return sb.toString();
     }
 
     private String buildOpenLineageSupportBlock(IngestionTask task, String tableName) {

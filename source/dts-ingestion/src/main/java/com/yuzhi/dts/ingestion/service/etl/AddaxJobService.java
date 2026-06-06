@@ -2694,6 +2694,14 @@ public class AddaxJobService {
      */
     @SuppressWarnings("unchecked")
     public void resolveWriterColumnsIfNeeded(String jobPath) {
+        resolveWriterColumnsIfNeeded(jobPath, (Map<String, Object>) null);
+    }
+
+    public void resolveWriterColumnsIfNeeded(String jobPath, JsonNode destinationConfig) {
+        resolveWriterColumnsIfNeeded(jobPath, jsonNodeToMap(destinationConfig));
+    }
+
+    public void resolveWriterColumnsIfNeeded(String jobPath, Map<String, Object> destinationConfig) {
         if (!StringUtils.hasText(jobPath)) {
             return;
         }
@@ -2743,7 +2751,7 @@ public class AddaxJobService {
                 });
                 String jdbcUrl = resolveJdbcUrl(params);
                 String username = normalizeText(params.get("username"));
-                String password = normalizeText(params.get("password"));
+                String password = resolveMetadataPassword(normalizeText(params.get("password")), destinationConfig);
                 String driver = normalizeText(params.get("driver"));
                 if (!StringUtils.hasText(jdbcUrl)) {
                     continue;
@@ -2781,6 +2789,22 @@ public class AddaxJobService {
         } catch (Exception ex) {
             LOG.warn("Failed to resolve writer columns for job {}: {}", jobPath, ex.getMessage());
         }
+    }
+
+    private String resolveMetadataPassword(String password, Map<String, Object> destinationConfig) {
+        if (!isEnvPlaceholder(password)) {
+            return password;
+        }
+        String envName = password.substring(2, password.length() - 1);
+        String fromEnv = springEnv.getProperty(envName);
+        if (!StringUtils.hasText(fromEnv)) {
+            fromEnv = springEnv.getProperty(envName.toLowerCase(Locale.ROOT).replace('_', '.'));
+        }
+        if (StringUtils.hasText(fromEnv)) {
+            return fromEnv;
+        }
+        String fallback = normalizeText(destinationConfig == null ? null : destinationConfig.get("password"));
+        return StringUtils.hasText(fallback) ? fallback : password;
     }
 
     /**
