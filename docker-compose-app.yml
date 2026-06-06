@@ -1223,9 +1223,12 @@ services:
         condition: service_healthy
         required: true
     environment:
-      TRINO_MYSQL_JDBC_URL: ${TRINO_MYSQL_JDBC_URL:-jdbc:mysql://mysql:3306?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}
-      TRINO_MYSQL_PASSWORD: ${TRINO_MYSQL_PASSWORD:-}
-      TRINO_MYSQL_USER: ${TRINO_MYSQL_USER:-root}
+      # Sprint-32 F2: Trino federation must use a read-only or restricted MySQL account.
+      # Keep TRINO_MYSQL_* as an explicit override for existing deployments, but make the
+      # default path prefer readonly settings and never fall back to root.
+      TRINO_MYSQL_JDBC_URL: ${TRINO_MYSQL_JDBC_URL:-${TRINO_MYSQL_READONLY_JDBC_URL:-jdbc:mysql://mysql:3306?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}}
+      TRINO_MYSQL_PASSWORD: ${TRINO_MYSQL_PASSWORD:-${TRINO_MYSQL_READONLY_PASSWORD:-}}
+      TRINO_MYSQL_USER: ${TRINO_MYSQL_USER:-${TRINO_MYSQL_READONLY_USER:-trino_readonly}}
       TRINO_PG_PASSWORD: ${TRINO_PG_PASSWORD:-${PG_PWD_BIADMIN:-}}
       TRINO_PG_USER: ${TRINO_PG_USER:-${PG_USER_BIADMIN:-biadmin}}
       TZ: ${TZ:-Asia/Shanghai}
@@ -1250,6 +1253,30 @@ services:
         read_only: true
         source: ./services/dts-trino/config.properties
         target: /etc/trino/config.properties
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/resource-groups.properties
+        target: /etc/trino/resource-groups.properties
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/resource-groups.json
+        target: /etc/trino/resource-groups.json
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/access-control.properties
+        target: /etc/trino/access-control.properties
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/access-control.json
+        target: /etc/trino/access-control.json
         type: bind
       - bind:
           create_host_path: true

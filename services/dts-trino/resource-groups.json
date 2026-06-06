@@ -1,0 +1,17 @@
+{
+  "rootGroups": [
+    {
+      "name": "global",
+      "softMemoryLimit": "80%",
+      "hardConcurrencyLimit": 4,
+      "maxQueued": 20,
+      "schedulingPolicy": "fair",
+      "jmxExport": true
+    }
+  ],
+  "selectors": [
+    {
+      "group": "global"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+Archive:  worklog/prs/v1/xycyl-finance-dbt-models-v1.zip
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+      291  2026-06-01 15:02   services/dts-dbt/dbt_project.yml
+      677  2026-06-01 15:02   services/dts-dbt/macros/nullif_placeholder.sql
+     3348  2026-06-01 15:38   services/dts-dbt/macros/parse_date_safe.sql
+     1137  2026-06-01 15:02   services/dts-dbt/macros/parse_numeric_safe.sql
+      221  2026-06-01 15:02   services/dts-dbt/macros/get_custom_schema.sql
+     9290  2026-06-06 09:46   services/dts-dbt/models/xycyl_finance_sources.yml
+     1484  2026-06-06 09:18   services/dts-dbt/models/xycyl_finance_stg.yml
+     2013  2026-06-06 09:18   services/dts-dbt/models/xycyl_finance_schema.yml
+        0  2026-06-06 09:18   services/dts-dbt/models/stg/xycyl_finance/
+     1666  2026-06-06 09:18   services/dts-dbt/models/stg/xycyl_finance/xycyl_stg_finance_collection_record.sql
+     4523  2026-06-06 09:46   services/dts-dbt/models/stg/xycyl_finance/xycyl_stg_finance_month_accounting.sql
+        0  2026-06-06 09:19   services/dts-dbt/models/dwd/xycyl_finance/
+     2078  2026-06-06 09:46   services/dts-dbt/models/dwd/xycyl_finance/xycyl_dwd_finance_month_settlement.sql
+      634  2026-06-06 09:19   services/dts-dbt/models/dwd/xycyl_finance/xycyl_dwd_finance_collection.sql
+        0  2026-06-06 09:19   services/dts-dbt/models/dws/xycyl_finance/
+     3146  2026-06-06 09:28   services/dts-dbt/models/dws/xycyl_finance/xycyl_dws_finance_monthly_summary.sql
+        0  2026-06-06 09:19   services/dts-dbt/models/ads/xycyl_finance/
+      899  2026-06-06 09:19   services/dts-dbt/models/ads/xycyl_finance/xycyl_ads_finance_month_settlement.sql
+      532  2026-06-06 09:19   services/dts-dbt/models/ads/xycyl_finance/xycyl_ads_finance_collection.sql
+     3185  2026-06-06 09:45   tests/test_xycyl_finance_dbt_model_contract.sh
+     1732  2026-06-06 09:47   worklog/prs/v1/README.md
+     6742  2026-06-06 09:47   worklog/prs/v1/ods-table-info.md
+---------                     -------
+    43598                     22 files

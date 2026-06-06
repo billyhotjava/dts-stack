@@ -151,9 +151,15 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                 || isMetricsDbtPublishGateway(method, path);
         }
         if ("dts-copilot".equals(service)) {
-            return isCopilotIndicatorRead(method, path);
+            return isCopilotIndicatorRead(method, path) || isCopilotGovernanceDraftCreate(method, path);
         }
         return false;
+    }
+
+    private boolean isCopilotGovernanceDraftCreate(String method, String path) {
+        return isPost(method, path, "/api/governance/indicators")
+            || isPost(method, path, "/api/semantic/business-objects")
+            || isPost(method, path, "/api/modeling/standards");
     }
 
     private boolean isCopilotIndicatorRead(String method, String path) {

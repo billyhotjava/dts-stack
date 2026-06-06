@@ -212,6 +212,13 @@ class ServiceDependencyAuthenticationFilterTest {
     }
 
     @Test
+    void copilotMatchingToken_canCreateGovernanceDraftEntries() throws Exception {
+        assertCopilotCanAccess("POST", "/api/governance/indicators");
+        assertCopilotCanAccess("POST", "/api/semantic/business-objects");
+        assertCopilotCanAccess("POST", "/api/modeling/standards");
+    }
+
+    @Test
     void copilotMatchingToken_cannotMutateIndicatorGovernance() throws Exception {
         ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
         MockHttpServletRequest req = new MockHttpServletRequest();
