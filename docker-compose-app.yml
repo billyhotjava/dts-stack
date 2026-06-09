@@ -249,7 +249,7 @@ services:
     volumes:
       - bind:
           create_host_path: true
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -278,7 +278,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
       - bind:
@@ -337,7 +337,7 @@ services:
     volumes:
       - bind:
           create_host_path: true
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -366,7 +366,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
       - bind:
@@ -421,7 +421,7 @@ services:
     volumes:
       - bind:
           create_host_path: true
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -450,7 +450,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
       - bind:
@@ -526,7 +526,7 @@ services:
     volumes:
       - bind:
           create_host_path: true
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -555,7 +555,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
       - bind:
@@ -791,7 +791,7 @@ services:
       - bind:
           create_host_path: true
           selinux: z
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -1372,7 +1372,7 @@ services:
       - bind:
           create_host_path: true
           selinux: Z
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
