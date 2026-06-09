@@ -1,0 +1,24 @@
+{
+  "catalogs": [
+    {
+      "catalog": "postgres|mysql|jmx",
+      "allow": "read-only"
+    },
+    {
+      "catalog": "system",
+      "allow": "none"
+    },
+    {
+      "catalog": ".*",
+      "allow": "none"
+    }
+  ],
+  "tables": [
+    {
+      "catalog": "postgres|mysql|jmx",
+      "schema": ".*",
+      "table": ".*",
+      "privileges": ["SELECT"]
+    }
+  ]
+}

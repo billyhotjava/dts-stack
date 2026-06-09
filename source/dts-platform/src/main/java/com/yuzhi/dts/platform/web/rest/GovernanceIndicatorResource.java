@@ -58,6 +58,8 @@ public class GovernanceIndicatorResource {
 
     private static final String GOVERNANCE_MAINTAINER_EXPRESSION =
         "hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).GOVERNANCE_MAINTAINERS)";
+    private static final String COPILOT_SERVICE_EXPRESSION =
+        "hasAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).SERVICE_INTERNAL) and authentication.name == 'service:dts-copilot'";
 
     private final IndicatorService indicators;
     private final DimensionService dimensions;
@@ -366,7 +368,7 @@ public class GovernanceIndicatorResource {
     }
 
     @PostMapping("/indicators")
-    @PreAuthorize(GOVERNANCE_MAINTAINER_EXPRESSION)
+    @PreAuthorize("(" + GOVERNANCE_MAINTAINER_EXPRESSION + ") or (" + COPILOT_SERVICE_EXPRESSION + ")")
     public ApiResponse<IndicatorDto> createIndicator(
         @RequestBody IndicatorUpsertRequest request,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept

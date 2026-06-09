@@ -114,6 +114,14 @@ public class AirflowDagService {
         return resolveTaskId(task);
     }
 
+    public String readerPasswordVariableName(IngestionTask task) {
+        return scopedCredentialVariableName("DTS_ADDAX_READER_PASSWORD", task);
+    }
+
+    public String writerPasswordVariableName(IngestionTask task) {
+        return scopedCredentialVariableName("DTS_TARGET_DB_PASSWORD", task);
+    }
+
     private String ensureDagForTask(IngestionTask task, List<AddaxJobService.PerTableJob> perTableJobs, boolean force) {
         if (task == null) {
             return null;

@@ -582,7 +582,10 @@ public class IngestionTaskService {
                 targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
             }
             if (!apiTask) {
-                addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath());
+                addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath(), task.getDestinationConfig());
+            }
+            if (airflowEnabled && !apiTask) {
+                provisionAirflowCredentials(task, source);
             }
             if (airflowEnabled && task.getAirflowEnabled() == null) {
                 task.setAirflowEnabled(true);
@@ -2225,6 +2228,116 @@ public class IngestionTaskService {
             return null;
         }
         return sourceResolver.resolve(task.getSourceDataSourceId(), List.of());
+    }
+
+    private void provisionAirflowCredentials(
+        IngestionTask task,
+        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source
+    ) {
+        if (task == null) {
+            return;
+        }
+        provisionAirflowVariable(
+            airflowDagService.readerPasswordVariableName(task),
+            resolveReaderPassword(task, source),
+            "DTS ingestion task " + task.getId() + " reader password"
+        );
+        provisionAirflowVariable(
+            airflowDagService.writerPasswordVariableName(task),
+            resolveWriterPassword(task),
+            "DTS ingestion task " + task.getId() + " writer password"
+        );
+    }
+
+    private void provisionAirflowVariable(String variableName, String value, String description) {
+        if (!StringUtils.hasText(variableName) || !StringUtils.hasText(value) || isEnvPlaceholder(value)) {
+            return;
+        }
+        boolean upserted = airflowClient.upsertVariable(variableName, value, description);
+        if (!upserted) {
+            throw new IllegalStateException("Airflow 凭据变量投递失败: " + variableName);
+        }
+        log.info("[airflow] provisioned credential variable {}", variableName);
+    }
+
+    private String resolveReaderPassword(
+        IngestionTask task,
+        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source
+    ) {
+        String fromSourceConfig = normalizeSecret(source == null ? null : firstValue(source.readerConfig(), "password"));
+        if (StringUtils.hasText(fromSourceConfig) && !isEnvPlaceholder(fromSourceConfig)) {
+            return fromSourceConfig;
+        }
+        PlatformInfraClient.DataSourceDetail detail = source == null ? null : source.detail();
+        String fromSecrets = normalizeSecret(detail == null || detail.secrets() == null ? null : detail.secrets().get("password"));
+        if (StringUtils.hasText(fromSecrets) && !isEnvPlaceholder(fromSecrets)) {
+            return fromSecrets;
+        }
+        return findPassword(task == null ? null : task.getSourceConfig());
+    }
+
+    private String resolveWriterPassword(IngestionTask task) {
+        return findPassword(task == null ? null : task.getDestinationConfig());
+    }
+
+    private Object firstValue(Map<String, Object> map, String key) {
+        if (map == null || key == null) {
+            return null;
+        }
+        Object direct = map.get(key);
+        if (direct != null) {
+            return direct;
+        }
+        for (Map.Entry<String, Object> entry : map.entrySet()) {
+            if (entry.getKey() != null && key.equalsIgnoreCase(entry.getKey())) {
+                return entry.getValue();
+            }
+        }
+        return null;
+    }
+
+    private String findPassword(JsonNode node) {
+        if (node == null || node.isNull()) {
+            return null;
+        }
+        if (node.isObject()) {
+            JsonNode direct = node.get("password");
+            String directText = normalizeSecret(direct == null ? null : direct.asText(null));
+            if (StringUtils.hasText(directText)) {
+                return directText;
+            }
+            java.util.Iterator<JsonNode> values = node.elements();
+            while (values.hasNext()) {
+                JsonNode child = values.next();
+                if (!child.isObject() && !child.isArray()) {
+                    continue;
+                }
+                String nested = findPassword(child);
+                if (StringUtils.hasText(nested)) {
+                    return nested;
+                }
+            }
+        } else if (node.isArray()) {
+            for (JsonNode item : node) {
+                String nested = findPassword(item);
+                if (StringUtils.hasText(nested)) {
+                    return nested;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String normalizeSecret(Object value) {
+        if (value == null) {
+            return null;
+        }
+        String text = value.toString().trim();
+        return StringUtils.hasText(text) ? text : null;
+    }
+
+    private boolean isEnvPlaceholder(String value) {
+        return StringUtils.hasText(value) && value.trim().startsWith("${") && value.trim().endsWith("}");
     }
 
     private boolean isFileSourceType(String sourceType) {

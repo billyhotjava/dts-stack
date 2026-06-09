@@ -1,175 +1,1294 @@
 version: 2
-
 models:
-  - name: xycyl_stg_flower_biz_info
-    description: "报花单主表 STG（v2: 列名对齐生产；暴露财务/审批/分类全字段）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: biz_id
-        description: "报花单主键 (= source_row_id)"
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: biz_code
-        description: "业务单据编号"
-      - name: biz_type_raw
-        description: "ODS 原始 bizType（未归一化），实测仅 1/2/3/4/6/7/8/10/11"
-        tests:
-          - accepted_values:
-              values: ['1','2','3','4','6','7','8','10','11','12']
-              config:
-                severity: warn
-      - name: status_raw
-        description: "ODS 原始状态（未归一化），实测 8 值"
-        tests:
-          - accepted_values:
-              values: ['-1','1','2','3','4','5','20','21']
-              config:
-                severity: warn
-      - name: project_id
-        description: "p_project.id 软外键"
-      - name: customer_name
-        description: "客户名称（反范式直挂主表，p_project 没有 customer_id FK）"
-      - name: biz_total_rent
-        description: "报花单总租金，已自带正负号（biz_type=3 全负，4 正负皆有）"
-      - name: biz_total_cost
-        description: "报花单总成本（绝对值口径，不区分方向）"
-      - name: total_amount
-        description: "销售场景金额（仅 biz_type=7 有值，其他场景 NULL）"
-      - name: start_lease_time
-        description: "起租时间（仅 biz_type 2/3/4 有值；可被 t_flower_rent_time_log 修改）"
-      - name: expense_id
-        description: "财务报销单 id（sprint-25 接 a_flower_biz_accounting）"
-      - name: settle_id
-        description: "结算单 id（sprint-25 接 t_settlement_info）"
-
-  - name: xycyl_stg_flower_biz_item
-    description: "报花明细 STG（v2: 62 字段全暴露；rent/cost/plant_number 行级真实数据）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: biz_id
-        description: "软外键 → 主表 biz_id（实测 0% 孤儿）"
-        tests:
-          - relationships:
-              to: ref('xycyl_stg_flower_biz_info')
-              field: biz_id
-              config: { severity: warn }
-
-  - name: xycyl_stg_flower_biz_item_detailed
-    description: "报花明细分配表 STG（v2: 真实 8 字段；与 p_project_green_item 关联）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: flower_biz_item_id
-        description: "软外键 → 报花明细 biz_item_id（实测 25.5% 孤儿，历史 hard-delete）"
-        tests:
-          - relationships:
-              to: ref('xycyl_stg_flower_biz_item')
-              field: biz_item_id
-              config: { severity: warn }
-
-  - name: xycyl_stg_change_info
-    description: "变更单 STG（v2: 完整 before/after 货物对，无 del_flag）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: biz_id
-        description: "软外键 → 主表 biz_id"
-      - name: change_type_raw
-        description: "变更类型：1=纯金额 / 2=货物变更 / 3=同货物比率"
-        tests:
-          - accepted_values:
-              values: ['1','2','3']
-              config: { severity: warn }
-
-  - name: xycyl_stg_recovery_info
-    description: "回收主表 STG（v2: 无 del_flag/code 字段）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: status_raw
-        description: "回收状态：1=待回收 / 2=确认入库 / 3=已结束"
-        tests:
-          - accepted_values:
-              values: ['1','2','3']
-              config: { severity: warn }
-
-  - name: xycyl_stg_recovery_info_item
-    description: "回收明细 STG（v2: 无 del_flag；recovery_type 实测仅 1/2/3）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: recovery_type_raw
-        description: "回收类型：1=报损 / 2=回购 / 3=留用"
-        tests:
-          - accepted_values:
-              values: ['1','2','3']
-              config: { severity: warn }
-
-  - name: xycyl_stg_flower_biz_log
-    description: "报花单操作日志 STG（v2: log.biz_type 改名 log_biz_type_raw，因为 98% NULL 不应被误用为父表 bizType）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: biz_id
-        description: "软外键 → 主表 biz_id"
-
-  - name: xycyl_stg_flower_extra_cost
-    description: "报花额外费用 STG（v2: cost_type 修正语义 1运费/2人工/3其他旧/4其他/5垃圾清理）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: cost_type_raw
-        description: "费用类型 (1=运费, 2=人工, 3=其他-旧, 4=其他, 5=垃圾清理)"
-        tests:
-          - accepted_values:
-              values: ['1','2','3','4','5']
-              config: { severity: warn }
-
-  - name: xycyl_stg_flower_rent_time_log
-    description: "起租期变更日志 STG（v2: 无 del_flag/change_reason/update_time）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: rent_time_type_raw
-        description: "rent_time_type：1=起租期变更 / 2=减租期"
-        tests:
-          - accepted_values:
-              values: ['1','2']
-              config: { severity: warn }
-
-  - name: xycyl_stg_project
-    description: "项目主数据 STG（v2: 真实字段是 manager_id 不是 project_manager_id；客户经 p_contract 中转）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_stg_customer
-    description: "客户主数据 STG（v2: 暴露 contacts/abbreviation 等字段；customer_type 实际是 type 字段）"
-    columns:
-      - name: source_row_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
+- name: xycyl_stg_flower_biz_info
+  description: '报花单主表 STG（v2: 列名对齐生产；暴露财务/审批/分类全字段）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: biz_id
+    description: 报花单主键 (= source_row_id)
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: biz_code
+    description: 业务单据编号
+    meta:
+      expected_data_type: text
+  - name: biz_title
+    meta:
+      expected_data_type: text
+  - name: batch_code
+    meta:
+      expected_data_type: text
+  - name: biz_type_raw
+    description: ODS 原始 bizType（未归一化），实测仅 1/2/3/4/6/7/8/10/11
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '6'
+        - '7'
+        - '8'
+        - '10'
+        - '11'
+        - '12'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: status_raw
+    description: ODS 原始状态（未归一化），实测 8 值
+    tests:
+    - accepted_values:
+        values:
+        - '-1'
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '20'
+        - '21'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: urgent_raw
+    meta:
+      expected_data_type: text
+  - name: bad_debt_type_raw
+    meta:
+      expected_data_type: text
+  - name: transfer_type_raw
+    meta:
+      expected_data_type: text
+  - name: source_type_raw
+    meta:
+      expected_data_type: text
+  - name: bear_cost_type_raw
+    meta:
+      expected_data_type: numeric
+  - name: sales_payment_type_raw
+    meta:
+      expected_data_type: text
+  - name: changer_type_raw
+    meta:
+      expected_data_type: text
+  - name: change_flower_type_raw
+    meta:
+      expected_data_type: text
+  - name: rent_update_type_raw
+    meta:
+      expected_data_type: numeric
+  - name: accounting_status_raw
+    meta:
+      expected_data_type: integer
+  - name: cut_confirm_status_raw
+    meta:
+      expected_data_type: text
+  - name: print_status_raw
+    meta:
+      expected_data_type: text
+  - name: project_id
+    description: p_project.id 软外键
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    description: 客户名称（反范式直挂主表，p_project 没有 customer_id FK）
+    meta:
+      expected_data_type: text
+  - name: customer_phone
+    meta:
+      expected_data_type: text
+  - name: customer_address
+    meta:
+      expected_data_type: text
+  - name: tenant_id
+    meta:
+      expected_data_type: bigint
+  - name: apply_user_id
+    meta:
+      expected_data_type: bigint
+  - name: apply_user_name
+    meta:
+      expected_data_type: text
+  - name: examine_user_id
+    meta:
+      expected_data_type: bigint
+  - name: examine_user_name
+    meta:
+      expected_data_type: text
+  - name: review_user_id
+    meta:
+      expected_data_type: bigint
+  - name: review_user_name
+    meta:
+      expected_data_type: text
+  - name: sign_user_id
+    meta:
+      expected_data_type: bigint
+  - name: sign_user_name
+    meta:
+      expected_data_type: text
+  - name: curing_user_id
+    meta:
+      expected_data_type: bigint
+  - name: curing_user_name
+    meta:
+      expected_data_type: text
+  - name: project_manage_id
+    meta:
+      expected_data_type: bigint
+  - name: project_manage_name
+    meta:
+      expected_data_type: text
+  - name: biz_manage_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_manage_name
+    meta:
+      expected_data_type: text
+  - name: reject_user_id
+    meta:
+      expected_data_type: bigint
+  - name: reject_user_name
+    meta:
+      expected_data_type: text
+  - name: biz_total_rent
+    description: 报花单总租金，已自带正负号（biz_type=3 全负，4 正负皆有）
+    meta:
+      expected_data_type: numeric
+  - name: biz_total_cost
+    description: 报花单总成本（绝对值口径，不区分方向）
+    meta:
+      expected_data_type: numeric
+  - name: total_amount
+    description: 销售场景金额（仅 biz_type=7 有值，其他场景 NULL）
+    meta:
+      expected_data_type: numeric
+  - name: total_extra_cost
+    meta:
+      expected_data_type: numeric
+  - name: total_extra_price
+    meta:
+      expected_data_type: numeric
+  - name: fare
+    meta:
+      expected_data_type: numeric
+  - name: labor_cost
+    meta:
+      expected_data_type: numeric
+  - name: cleaning_fee
+    meta:
+      expected_data_type: numeric
+  - name: tax_rate
+    meta:
+      expected_data_type: numeric
+  - name: rent_discount_ratio
+    meta:
+      expected_data_type: numeric
+  - name: lease_term
+    meta:
+      expected_data_type: bigint
+  - name: apply_time
+    meta:
+      expected_data_type: timestamp
+  - name: examine_time
+    meta:
+      expected_data_type: timestamp
+  - name: review_time
+    meta:
+      expected_data_type: timestamp
+  - name: sign_time
+    meta:
+      expected_data_type: timestamp
+  - name: reject_time
+    meta:
+      expected_data_type: timestamp
+  - name: start_lease_time
+    description: 起租时间（仅 biz_type 2/3/4 有值；可被 t_flower_rent_time_log 修改）
+    meta:
+      expected_data_type: timestamp
+  - name: plan_finish_time
+    meta:
+      expected_data_type: timestamp
+  - name: cut_confirm_time
+    meta:
+      expected_data_type: timestamp
+  - name: settlement_time
+    meta:
+      expected_data_type: timestamp
+  - name: finish_time
+    meta:
+      expected_data_type: timestamp
+  - name: document_finish_time
+    meta:
+      expected_data_type: timestamp
+  - name: print_time
+    meta:
+      expected_data_type: timestamp
+  - name: expense_id
+    description: 财务报销单 id（sprint-25 接 a_flower_biz_accounting）
+    meta:
+      expected_data_type: bigint
+  - name: expense_code
+    meta:
+      expected_data_type: text
+  - name: settle_id
+    description: 结算单 id（sprint-25 接 t_settlement_info）
+    meta:
+      expected_data_type: bigint
+  - name: settle_code
+    meta:
+      expected_data_type: text
+  - name: task_info_id
+    meta:
+      expected_data_type: bigint
+  - name: task_item_id
+    meta:
+      expected_data_type: bigint
+  - name: task_code
+    meta:
+      expected_data_type: text
+  - name: remark
+    meta:
+      expected_data_type: text
+  - name: give_describe
+    meta:
+      expected_data_type: text
+  - name: sale_describe
+    meta:
+      expected_data_type: text
+  - name: reject_reason
+    meta:
+      expected_data_type: text
+  - name: back_reason
+    meta:
+      expected_data_type: text
+  - name: created_by
+    meta:
+      expected_data_type: bigint
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_by
+    meta:
+      expected_data_type: bigint
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_flower_biz_item
+  description: '报花明细 STG（v2: 62 字段全暴露；rent/cost/plant_number 行级真实数据）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: biz_item_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_id
+    description: 软外键 → 主表 biz_id（实测 0% 孤儿）
+    tests:
+    - relationships:
+        to: ref('xycyl_stg_flower_biz_info')
+        field: biz_id
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: parent_item_id
+    meta:
+      expected_data_type: bigint
+  - name: position_id
+    meta:
+      expected_data_type: bigint
+  - name: position_name
+    meta:
+      expected_data_type: text
+  - name: position_full_name
+    meta:
+      expected_data_type: text
+  - name: good_price_id
+    meta:
+      expected_data_type: bigint
+  - name: green_name
+    meta:
+      expected_data_type: text
+  - name: good_norms
+    meta:
+      expected_data_type: text
+  - name: good_specs
+    meta:
+      expected_data_type: text
+  - name: good_unit
+    meta:
+      expected_data_type: text
+  - name: good_type_raw
+    meta:
+      expected_data_type: text
+  - name: project_green_id
+    meta:
+      expected_data_type: bigint
+  - name: old_green_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_type_raw
+    meta:
+      expected_data_type: text
+  - name: plant_type_raw
+    meta:
+      expected_data_type: text
+  - name: status_raw
+    meta:
+      expected_data_type: text
+  - name: transfer_type_raw
+    meta:
+      expected_data_type: text
+  - name: combination_to_scene_raw
+    meta:
+      expected_data_type: text
+  - name: force_change_flowers_raw
+    meta:
+      expected_data_type: text
+  - name: reduction_flower_way_raw
+    meta:
+      expected_data_type: text
+  - name: expense_status_raw
+    meta:
+      expected_data_type: text
+  - name: source_text
+    meta:
+      expected_data_type: text
+  - name: plant_number
+    meta:
+      expected_data_type: bigint
+  - name: total_number
+    meta:
+      expected_data_type: bigint
+  - name: good_number
+    meta:
+      expected_data_type: bigint
+  - name: reject_number
+    meta:
+      expected_data_type: bigint
+  - name: frm_loss_number
+    meta:
+      expected_data_type: bigint
+  - name: buyback_number
+    meta:
+      expected_data_type: bigint
+  - name: keep_number
+    meta:
+      expected_data_type: bigint
+  - name: net_receipts_number
+    meta:
+      expected_data_type: bigint
+  - name: transfer_number
+    meta:
+      expected_data_type: bigint
+  - name: distribute_purchase_number
+    meta:
+      expected_data_type: bigint
+  - name: distribute_base_number
+    meta:
+      expected_data_type: bigint
+  - name: distribute_slow_number
+    meta:
+      expected_data_type: bigint
+  - name: real_purchase_number
+    meta:
+      expected_data_type: bigint
+  - name: real_out_number
+    meta:
+      expected_data_type: bigint
+  - name: finish_number
+    meta:
+      expected_data_type: bigint
+  - name: finish_distribute_number
+    meta:
+      expected_data_type: bigint
+  - name: rent
+    meta:
+      expected_data_type: numeric
+  - name: cost
+    meta:
+      expected_data_type: numeric
+  - name: real_purchase_price
+    meta:
+      expected_data_type: numeric
+  - name: real_out_price
+    meta:
+      expected_data_type: numeric
+  - name: real_slow_price
+    meta:
+      expected_data_type: numeric
+  - name: put_time
+    meta:
+      expected_data_type: timestamp
+  - name: confirm_put_time
+    meta:
+      expected_data_type: timestamp
+  - name: confirm_put_user_id
+    meta:
+      expected_data_type: bigint
+  - name: start_time
+    meta:
+      expected_data_type: timestamp
+  - name: end_time
+    meta:
+      expected_data_type: timestamp
+  - name: distribute_store_house_id
+    meta:
+      expected_data_type: bigint
+  - name: distribute_slow_house_id
+    meta:
+      expected_data_type: bigint
+  - name: back_storehouse_id
+    meta:
+      expected_data_type: bigint
+  - name: transfer_cut_green_id
+    meta:
+      expected_data_type: bigint
+  - name: rent_des
+    meta:
+      expected_data_type: numeric
+  - name: bad_debt_reason
+    meta:
+      expected_data_type: text
+  - name: remark
+    meta:
+      expected_data_type: text
+  - name: sort_order
+    meta:
+      expected_data_type: bigint
+  - name: created_by
+    meta:
+      expected_data_type: bigint
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_by
+    meta:
+      expected_data_type: bigint
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_flower_biz_item_detailed
+  description: '报花明细分配表 STG（v2: 真实 8 字段；与 p_project_green_item 关联）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: biz_item_detail_id
+    meta:
+      expected_data_type: bigint
+  - name: flower_biz_item_id
+    description: 软外键 → 报花明细 biz_item_id（实测 25.5% 孤儿，历史 hard-delete）
+    tests:
+    - relationships:
+        to: ref('xycyl_stg_flower_biz_item')
+        field: biz_item_id
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: project_green_item_id
+    meta:
+      expected_data_type: bigint
+  - name: plan_purchase_info_id
+    meta:
+      expected_data_type: bigint
+  - name: status_raw
+    meta:
+      expected_data_type: text
+  - name: source_raw
+    meta:
+      expected_data_type: text
+  - name: price
+    meta:
+      expected_data_type: numeric
+  - name: allocate_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_change_info
+  description: '变更单 STG（v2: 完整 before/after 货物对，无 del_flag）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: change_id
+    meta:
+      expected_data_type: bigint
+  - name: change_code
+    meta:
+      expected_data_type: text
+  - name: change_title
+    meta:
+      expected_data_type: text
+  - name: biz_id
+    description: 软外键 → 主表 biz_id
+    meta:
+      expected_data_type: bigint
+  - name: change_type_raw
+    description: 变更类型：1=纯金额 / 2=货物变更 / 3=同货物比率
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: status_raw
+    meta:
+      expected_data_type: text
+  - name: change_number
+    meta:
+      expected_data_type: bigint
+  - name: apply_user_id
+    meta:
+      expected_data_type: bigint
+  - name: apply_user_name
+    meta:
+      expected_data_type: text
+  - name: apply_time
+    meta:
+      expected_data_type: timestamp
+  - name: confirmed_user_id
+    meta:
+      expected_data_type: bigint
+  - name: confirmed_user_name
+    meta:
+      expected_data_type: text
+  - name: confirmed_time
+    meta:
+      expected_data_type: timestamp
+  - name: before_total_amount
+    meta:
+      expected_data_type: numeric
+  - name: after_total_amount
+    meta:
+      expected_data_type: numeric
+  - name: before_settlement_time
+    meta:
+      expected_data_type: timestamp
+  - name: after_settlement_time
+    meta:
+      expected_data_type: timestamp
+  - name: before_good_price_id
+    meta:
+      expected_data_type: bigint
+  - name: before_good_name
+    meta:
+      expected_data_type: text
+  - name: before_good_type_raw
+    meta:
+      expected_data_type: text
+  - name: before_good_norms
+    meta:
+      expected_data_type: text
+  - name: before_good_specs
+    meta:
+      expected_data_type: text
+  - name: before_good_unit
+    meta:
+      expected_data_type: text
+  - name: after_good_price_id
+    meta:
+      expected_data_type: bigint
+  - name: after_good_name
+    meta:
+      expected_data_type: text
+  - name: after_good_type_raw
+    meta:
+      expected_data_type: text
+  - name: after_good_norms
+    meta:
+      expected_data_type: text
+  - name: after_good_specs
+    meta:
+      expected_data_type: text
+  - name: after_good_unit
+    meta:
+      expected_data_type: text
+  - name: remark
+    meta:
+      expected_data_type: text
+  - name: created_by
+    meta:
+      expected_data_type: bigint
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_by
+    meta:
+      expected_data_type: bigint
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_recovery_info
+  description: '回收主表 STG（v2: 无 del_flag/code 字段）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: recovery_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_id
+    meta:
+      expected_data_type: bigint
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: distribution_user_id
+    meta:
+      expected_data_type: bigint
+  - name: distribution_user_name
+    meta:
+      expected_data_type: text
+  - name: distribution_time
+    meta:
+      expected_data_type: timestamp
+  - name: recovery_user_id
+    meta:
+      expected_data_type: bigint
+  - name: recovery_user_name
+    meta:
+      expected_data_type: text
+  - name: store_house_id
+    meta:
+      expected_data_type: bigint
+  - name: store_house_name
+    meta:
+      expected_data_type: text
+  - name: status_raw
+    description: 回收状态：1=待回收 / 2=确认入库 / 3=已结束
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: plan_recovery_time
+    meta:
+      expected_data_type: timestamp
+  - name: recovery_time
+    meta:
+      expected_data_type: timestamp
+  - name: remark
+    meta:
+      expected_data_type: text
+  - name: tenant_id
+    meta:
+      expected_data_type: bigint
+  - name: created_by
+    meta:
+      expected_data_type: bigint
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_by
+    meta:
+      expected_data_type: bigint
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_recovery_info_item
+  description: '回收明细 STG（v2: 无 del_flag；recovery_type 实测仅 1/2/3）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: recovery_item_id
+    meta:
+      expected_data_type: bigint
+  - name: recovery_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_item_id
+    meta:
+      expected_data_type: bigint
+  - name: goods_price_id
+    meta:
+      expected_data_type: bigint
+  - name: good_name
+    meta:
+      expected_data_type: text
+  - name: good_norms
+    meta:
+      expected_data_type: text
+  - name: good_specs
+    meta:
+      expected_data_type: text
+  - name: good_unit
+    meta:
+      expected_data_type: text
+  - name: good_type_raw
+    meta:
+      expected_data_type: text
+  - name: recovery_type_raw
+    description: 回收类型：1=报损 / 2=回购 / 3=留用
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: status_raw
+    meta:
+      expected_data_type: text
+  - name: recovery_number
+    meta:
+      expected_data_type: bigint
+  - name: real_recovery_number
+    meta:
+      expected_data_type: bigint
+  - name: good_cost
+    meta:
+      expected_data_type: numeric
+  - name: recovery_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_flower_biz_log
+  description: '报花单操作日志 STG（v2: log.biz_type 改名 log_biz_type_raw，因为 98% NULL 不应被误用为父表 bizType）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: log_id
+    meta:
+      expected_data_type: bigint
+  - name: sorts
+    meta:
+      expected_data_type: bigint
+  - name: biz_id
+    description: 软外键 → 主表 biz_id
+    meta:
+      expected_data_type: bigint
+  - name: log_biz_type_raw
+    meta:
+      expected_data_type: text
+  - name: status_raw
+    meta:
+      expected_data_type: text
+  - name: operation_title
+    meta:
+      expected_data_type: numeric
+  - name: operation_user_id
+    meta:
+      expected_data_type: bigint
+  - name: operation_user_name
+    meta:
+      expected_data_type: numeric
+  - name: operation_time
+    meta:
+      expected_data_type: timestamp
+  - name: operation_content
+    meta:
+      expected_data_type: numeric
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_flower_extra_cost
+  description: '报花额外费用 STG（v2: cost_type 修正语义 1运费/2人工/3其他旧/4其他/5垃圾清理）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: extra_cost_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_type_raw
+    meta:
+      expected_data_type: text
+  - name: cost_type_raw
+    description: 费用类型 (1=运费, 2=人工, 3=其他-旧, 4=其他, 5=垃圾清理)
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: numeric
+  - name: title
+    meta:
+      expected_data_type: text
+  - name: free_amount
+    meta:
+      expected_data_type: numeric
+  - name: price_amount
+    meta:
+      expected_data_type: numeric
+  - name: tax_rate
+    meta:
+      expected_data_type: numeric
+  - name: pay_user_id
+    meta:
+      expected_data_type: bigint
+  - name: pay_user_name
+    meta:
+      expected_data_type: text
+  - name: pay_time
+    meta:
+      expected_data_type: timestamp
+  - name: expense_id
+    meta:
+      expected_data_type: bigint
+  - name: expense_code
+    meta:
+      expected_data_type: text
+  - name: remark
+    meta:
+      expected_data_type: text
+  - name: created_by
+    meta:
+      expected_data_type: bigint
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_by
+    meta:
+      expected_data_type: bigint
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_flower_rent_time_log
+  description: '起租期变更日志 STG（v2: 无 del_flag/change_reason/update_time）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: rent_time_log_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_id
+    meta:
+      expected_data_type: bigint
+  - name: rent_time_type_raw
+    description: rent_time_type：1=起租期变更 / 2=减租期
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: numeric
+  - name: old_rent_time
+    meta:
+      expected_data_type: timestamp
+  - name: new_rent_time
+    meta:
+      expected_data_type: timestamp
+  - name: change_user_id
+    meta:
+      expected_data_type: bigint
+  - name: change_user_name
+    meta:
+      expected_data_type: text
+  - name: change_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_project
+  description: '项目主数据 STG（v2: 真实字段是 manager_id 不是 project_manager_id；客户经 p_contract 中转）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_code
+    meta:
+      expected_data_type: text
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: project_abbreviation
+    meta:
+      expected_data_type: text
+  - name: contract_id
+    meta:
+      expected_data_type: bigint
+  - name: customer_type_raw
+    meta:
+      expected_data_type: text
+  - name: project_manager_id
+    meta:
+      expected_data_type: bigint
+  - name: project_biz_user_id
+    meta:
+      expected_data_type: bigint
+  - name: project_supervisor_id
+    meta:
+      expected_data_type: bigint
+  - name: curing_director_id
+    meta:
+      expected_data_type: bigint
+  - name: curing_director_name
+    meta:
+      expected_data_type: text
+  - name: status_raw
+    meta:
+      expected_data_type: text
+  - name: type_raw
+    meta:
+      expected_data_type: text
+  - name: address
+    meta:
+      expected_data_type: text
+  - name: project_start_time
+    meta:
+      expected_data_type: timestamp
+  - name: project_end_time
+    meta:
+      expected_data_type: timestamp
+  - name: settle_start_time
+    meta:
+      expected_data_type: timestamp
+  - name: settle_end_time
+    meta:
+      expected_data_type: timestamp
+  - name: tenant_id
+    meta:
+      expected_data_type: bigint
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz
+- name: xycyl_stg_customer
+  description: '客户主数据 STG（v2: 暴露 contacts/abbreviation 等字段；customer_type 实际是 type 字段）'
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: customer_id
+    meta:
+      expected_data_type: bigint
+  - name: customer_code
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: customer_abbreviation
+    meta:
+      expected_data_type: text
+  - name: contacts_name
+    meta:
+      expected_data_type: text
+  - name: contacts_phone
+    meta:
+      expected_data_type: text
+  - name: contacts_post
+    meta:
+      expected_data_type: text
+  - name: customer_type_raw
+    meta:
+      expected_data_type: text
+  - name: customer_status_raw
+    meta:
+      expected_data_type: text
+  - name: customer_source_raw
+    meta:
+      expected_data_type: text
+  - name: address
+    meta:
+      expected_data_type: text
+  - name: tenant_id
+    meta:
+      expected_data_type: bigint
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: STG
+    governed_package: xycyl-flowerbiz

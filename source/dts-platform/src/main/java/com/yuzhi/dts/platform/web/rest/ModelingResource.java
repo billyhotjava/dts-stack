@@ -56,6 +56,8 @@ public class ModelingResource {
 
     private static final String MODELING_MAINTAINER_EXPRESSION =
         "hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).CATALOG_MAINTAINERS)";
+    private static final String COPILOT_SERVICE_EXPRESSION =
+        "hasAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).SERVICE_INTERNAL) and authentication.name == 'service:dts-copilot'";
     private static final String METADATA_STANDARD_TEMPLATE =
         "field_name_cn,field_name_en,data_type,data_length,data_precision,data_scale,nullable,domain,description,source_system,code_set,default_value,is_pk,security_level\n" +
         "员工编号,emp_id,VARCHAR,32,,,N,人力,员工唯一编号,ERP,,,\n";
@@ -252,7 +254,7 @@ public class ModelingResource {
     }
 
     @PostMapping("/standards")
-    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    @PreAuthorize("(" + MODELING_MAINTAINER_EXPRESSION + ") or (" + COPILOT_SERVICE_EXPRESSION + ")")
     public ApiResponse<DataStandardDto> create(
         @Valid @RequestBody DataStandardUpsertRequest request,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept

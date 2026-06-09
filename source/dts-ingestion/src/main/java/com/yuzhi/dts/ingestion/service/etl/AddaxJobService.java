@@ -28,6 +28,9 @@ public class AddaxJobService {
     private static final Logger LOG = LoggerFactory.getLogger(AddaxJobService.class);
     private static final String ADDAX_CONTAINER_DIR = "/opt/addax/jobs";
     private static final String TABLE_PLACEHOLDER = "${table}";
+    private static final String ADDAX_READER_PASSWORD_PLACEHOLDER = "${DTS_ADDAX_READER_PASSWORD}";
+    private static final String ADDAX_WRITER_PASSWORD_PLACEHOLDER = "${DTS_TARGET_DB_PASSWORD}";
+    private static final Pattern ENV_PLACEHOLDER = Pattern.compile("\\$\\{[A-Za-z_][A-Za-z0-9_]*}");
     private static final List<String> CONNECTION_OVERRIDE_KEYS = List.of(
         "jdbcUrl",
         "url",
@@ -267,6 +270,7 @@ public class AddaxJobService {
             Map<String, Object> normalized = new LinkedHashMap<>(jobConfig);
             normalizeAddaxJobConfig(normalized);
             applyJobDefaults(normalized, readerType, readerConfig, writerType, writerConfig);
+            externalizeJobPasswords(normalized);
             return normalized;
         }
         readerType = normalizePluginName(readerType, "reader");
@@ -293,6 +297,8 @@ public class AddaxJobService {
             resolvedWriter.put("username", springEnv.getProperty("spring.datasource.username", "postgres"));
         }
         ensureWriterConnection(writerType, resolvedWriter);
+        externalizePasswords(resolvedReader, ADDAX_READER_PASSWORD_PLACEHOLDER);
+        externalizePasswords(resolvedWriter, ADDAX_WRITER_PASSWORD_PLACEHOLDER);
         ensureDefaultExtraColumns(readerConfig, resolvedReader, resolvedWriter, readerType, writerType, runtimeContext);
         if (isFileReaderType(readerType) && !fileColumns.isEmpty()) {
             injectFileSourceCreateTablePreSql(
@@ -679,6 +685,57 @@ public class AddaxJobService {
 
     private Map<String, Object> safeMap(Map<String, Object> value) {
         return value == null ? Map.of() : new LinkedHashMap<>(value);
+    }
+
+    @SuppressWarnings("unchecked")
+    private void externalizeJobPasswords(Map<String, Object> jobConfig) {
+        if (jobConfig == null || jobConfig.isEmpty()) {
+            return;
+        }
+        Object jobObj = jobConfig.get("job");
+        if (!(jobObj instanceof Map<?, ?> jobMap)) {
+            return;
+        }
+        Object contentObj = jobMap.get("content");
+        if (!(contentObj instanceof List<?> contentList)) {
+            return;
+        }
+        for (Object item : contentList) {
+            if (!(item instanceof Map<?, ?> contentMap)) {
+                continue;
+            }
+            Map<String, Object> readerParams = contentParameters((Map<String, Object>) contentMap, "reader");
+            Map<String, Object> writerParams = contentParameters((Map<String, Object>) contentMap, "writer");
+            externalizePasswords(readerParams, ADDAX_READER_PASSWORD_PLACEHOLDER);
+            externalizePasswords(writerParams, ADDAX_WRITER_PASSWORD_PLACEHOLDER);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private void externalizePasswords(Object node, String placeholder) {
+        if (node instanceof Map<?, ?> map) {
+            Map<Object, Object> mutable = (Map<Object, Object>) map;
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                Object key = entry.getKey();
+                Object value = entry.getValue();
+                if (key != null && "password".equalsIgnoreCase(key.toString())) {
+                    String text = normalizeText(value);
+                    if (StringUtils.hasText(text) && !isEnvPlaceholder(text)) {
+                        mutable.put(key, placeholder);
+                    }
+                    continue;
+                }
+                externalizePasswords(value, placeholder);
+            }
+        } else if (node instanceof List<?> list) {
+            for (Object item : list) {
+                externalizePasswords(item, placeholder);
+            }
+        }
+    }
+
+    private boolean isEnvPlaceholder(String value) {
+        return StringUtils.hasText(value) && ENV_PLACEHOLDER.matcher(value.trim()).matches();
     }
 
     @SuppressWarnings("unchecked")
@@ -2637,6 +2694,14 @@ public class AddaxJobService {
      */
     @SuppressWarnings("unchecked")
     public void resolveWriterColumnsIfNeeded(String jobPath) {
+        resolveWriterColumnsIfNeeded(jobPath, (Map<String, Object>) null);
+    }
+
+    public void resolveWriterColumnsIfNeeded(String jobPath, JsonNode destinationConfig) {
+        resolveWriterColumnsIfNeeded(jobPath, jsonNodeToMap(destinationConfig));
+    }
+
+    public void resolveWriterColumnsIfNeeded(String jobPath, Map<String, Object> destinationConfig) {
         if (!StringUtils.hasText(jobPath)) {
             return;
         }
@@ -2686,7 +2751,7 @@ public class AddaxJobService {
                 });
                 String jdbcUrl = resolveJdbcUrl(params);
                 String username = normalizeText(params.get("username"));
-                String password = normalizeText(params.get("password"));
+                String password = resolveMetadataPassword(normalizeText(params.get("password")), destinationConfig);
                 String driver = normalizeText(params.get("driver"));
                 if (!StringUtils.hasText(jdbcUrl)) {
                     continue;
@@ -2724,6 +2789,22 @@ public class AddaxJobService {
         } catch (Exception ex) {
             LOG.warn("Failed to resolve writer columns for job {}: {}", jobPath, ex.getMessage());
         }
+    }
+
+    private String resolveMetadataPassword(String password, Map<String, Object> destinationConfig) {
+        if (!isEnvPlaceholder(password)) {
+            return password;
+        }
+        String envName = password.substring(2, password.length() - 1);
+        String fromEnv = springEnv.getProperty(envName);
+        if (!StringUtils.hasText(fromEnv)) {
+            fromEnv = springEnv.getProperty(envName.toLowerCase(Locale.ROOT).replace('_', '.'));
+        }
+        if (StringUtils.hasText(fromEnv)) {
+            return fromEnv;
+        }
+        String fallback = normalizeText(destinationConfig == null ? null : destinationConfig.get("password"));
+        return StringUtils.hasText(fallback) ? fallback : password;
     }
 
     /**

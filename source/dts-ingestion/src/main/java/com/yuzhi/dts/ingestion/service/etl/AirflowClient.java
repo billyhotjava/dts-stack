@@ -322,6 +322,79 @@ public class AirflowClient {
         return dagExists(dagId);
     }
 
+    public boolean upsertVariable(String key, String value, String description) {
+        AirflowSettings settings = resolveSettings();
+        if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl())) {
+            return false;
+        }
+        String variableKey = normalizeVariableKey(key);
+        if (!StringUtils.hasText(variableKey) || value == null) {
+            return false;
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("key", variableKey);
+        payload.put("value", value);
+        if (StringUtils.hasText(description)) {
+            payload.put("description", description.trim());
+        }
+        URI createUri = buildUri(settings, "/variables", null);
+        try {
+            HttpHeaders headers = defaultHeaders(settings);
+            ResponseEntity<Map> response = restTemplate.exchange(
+                createUri,
+                HttpMethod.POST,
+                new HttpEntity<>(payload, headers),
+                Map.class
+            );
+            recordSuccess();
+            return response.getStatusCode().is2xxSuccessful();
+        } catch (HttpStatusCodeException ex) {
+            if (ex.getStatusCode().value() != 409 && ex.getStatusCode().value() != 400) {
+                LOG.warn("Airflow variable create failed key={} status={}", variableKey, ex.getStatusCode().value());
+                if (ex.getStatusCode().is5xxServerError()) {
+                    recordFailure();
+                }
+                return false;
+            }
+        } catch (Exception ex) {
+            LOG.warn("Airflow variable create error key={}: {}", variableKey, ex.getMessage());
+            recordFailure();
+            return false;
+        }
+        return patchVariable(settings, variableKey, payload);
+    }
+
+    private boolean patchVariable(AirflowSettings settings, String variableKey, Map<String, Object> payload) {
+        URI updateUri = buildUri(settings, "/variables/" + variableKey, null);
+        try {
+            HttpHeaders headers = defaultHeaders(settings);
+            ResponseEntity<Map> response = restTemplate.exchange(
+                updateUri,
+                HttpMethod.PATCH,
+                new HttpEntity<>(payload, headers),
+                Map.class
+            );
+            recordSuccess();
+            return response.getStatusCode().is2xxSuccessful();
+        } catch (HttpStatusCodeException ex) {
+            LOG.warn("Airflow variable update failed key={} status={}", variableKey, ex.getStatusCode().value());
+            if (ex.getStatusCode().is5xxServerError()) {
+                recordFailure();
+            }
+        } catch (Exception ex) {
+            LOG.warn("Airflow variable update error key={}: {}", variableKey, ex.getMessage());
+            recordFailure();
+        }
+        return false;
+    }
+
+    private String normalizeVariableKey(String key) {
+        if (!StringUtils.hasText(key)) {
+            return null;
+        }
+        return key.trim();
+    }
+
     private boolean dagExists(String dagId) {
         AirflowSettings settings = resolveSettings();
         if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl())) {

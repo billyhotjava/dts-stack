@@ -15,9 +15,11 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
@@ -120,6 +122,90 @@ class AddaxJobServiceTest {
 
         Map<String, Object> job = (Map<String, Object>) jobConfig.get("job");
         assertThat(job).containsKeys("content", "setting");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldExternalizeGeneratedReaderAndWriterPasswords() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "username", "root",
+            "password", "reader-secret",
+            "host", "mysql-host",
+            "port", 3306,
+            "database", "source",
+            "table", "orders"
+        );
+        Map<String, Object> writerConfig = Map.of(
+            "username", "biadmin",
+            "password", "writer-secret",
+            "host", "pg-host",
+            "port", 5432,
+            "database", "biadmin",
+            "table", "ods_orders"
+        );
+
+        AddaxJobService.AddaxJobResult result = addaxJobService.createJob(
+            "credential-externalization-test",
+            "mysqlreader",
+            readerConfig,
+            "postgresqlwriter",
+            writerConfig,
+            null
+        );
+
+        String jsonContent = Files.readString(Path.of(result.jobPath()));
+        assertThat(jsonContent).doesNotContain("reader-secret");
+        assertThat(jsonContent).doesNotContain("writer-secret");
+
+        Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> reader = (Map<String, Object>) content.get("reader");
+        Map<String, Object> writer = (Map<String, Object>) content.get("writer");
+        Map<String, Object> readerParams = (Map<String, Object>) reader.get("parameter");
+        Map<String, Object> writerParams = (Map<String, Object>) writer.get("parameter");
+
+        assertThat(readerParams.get("password")).isEqualTo("${DTS_ADDAX_READER_PASSWORD}");
+        assertThat(writerParams.get("password")).isEqualTo("${DTS_TARGET_DB_PASSWORD}");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldPreserveExplicitPasswordPlaceholders() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "username", "root",
+            "password", "${CUSTOM_READER_PASSWORD}",
+            "host", "mysql-host",
+            "port", 3306,
+            "database", "source",
+            "table", "orders"
+        );
+        Map<String, Object> writerConfig = Map.of(
+            "username", "biadmin",
+            "password", "${CUSTOM_WRITER_PASSWORD}",
+            "host", "pg-host",
+            "port", 5432,
+            "database", "biadmin",
+            "table", "ods_orders"
+        );
+
+        AddaxJobService.AddaxJobResult result = addaxJobService.createJob(
+            "credential-placeholder-test",
+            "mysqlreader",
+            readerConfig,
+            "postgresqlwriter",
+            writerConfig,
+            null
+        );
+
+        Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> reader = (Map<String, Object>) content.get("reader");
+        Map<String, Object> writer = (Map<String, Object>) content.get("writer");
+        Map<String, Object> readerParams = (Map<String, Object>) reader.get("parameter");
+        Map<String, Object> writerParams = (Map<String, Object>) writer.get("parameter");
+
+        assertThat(readerParams.get("password")).isEqualTo("${CUSTOM_READER_PASSWORD}");
+        assertThat(writerParams.get("password")).isEqualTo("${CUSTOM_WRITER_PASSWORD}");
     }
 
     @Test
@@ -318,6 +404,61 @@ class AddaxJobServiceTest {
         assertThat(malformed).isTrue();
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void shouldResolveWriterColumnsWithDestinationPasswordFallback() throws Exception {
+        String jobJson = """
+            {
+              "job": {
+                "content": [
+                  {
+                    "writer": {
+                      "name": "postgresqlwriter",
+                      "parameter": {
+                        "jdbcUrl": "jdbc:postgresql://dts-pg:5432/biadmin",
+                        "username": "biadmin",
+                        "password": "${DTS_TARGET_DB_PASSWORD}",
+                        "column": ["*"],
+                        "connection": {
+                          "jdbcUrl": "jdbc:postgresql://dts-pg:5432/biadmin",
+                          "table": ["ods_orders"]
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+            """;
+        Path jobPath = tempDir.resolve("placeholder-writer-job.json");
+        Files.writeString(jobPath, jobJson);
+        ObjectNode destinationConfig = objectMapper.createObjectNode();
+        destinationConfig.put("password", "writer-secret");
+        AtomicReference<JdbcMetadataService.JdbcConnectionInfo> captured = new AtomicReference<>();
+        when(jdbcMetadataService.getTableColumns(any(JdbcMetadataService.JdbcConnectionInfo.class), anyString()))
+            .thenAnswer(invocation -> {
+                captured.set(invocation.getArgument(0));
+                return java.util.List.of(
+                    new JdbcMetadataService.ColumnMeta("id", java.sql.Types.BIGINT, "int8", 19, 0),
+                    new JdbcMetadataService.ColumnMeta("_dts_batch_id", java.sql.Types.VARCHAR, "varchar", 500, 0)
+                );
+            });
+
+        addaxJobService.resolveWriterColumnsIfNeeded(jobPath.toString(), destinationConfig);
+
+        assertThat(captured.get()).isNotNull();
+        assertThat(captured.get().password()).isEqualTo("writer-secret");
+        String saved = Files.readString(jobPath);
+        assertThat(saved).doesNotContain("writer-secret");
+        Map<String, Object> jobConfig = objectMapper.readValue(saved, Map.class);
+        Map<String, Object> job = (Map<String, Object>) jobConfig.get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> writer = (Map<String, Object>) content.get("writer");
+        Map<String, Object> writerParams = (Map<String, Object>) writer.get("parameter");
+        assertThat((java.util.List<String>) writerParams.get("column")).containsExactly("id");
+        assertThat(writerParams.get("password")).isEqualTo("${DTS_TARGET_DB_PASSWORD}");
+    }
+
 
     @Test
     @SuppressWarnings("unchecked")
@@ -332,7 +473,7 @@ class AddaxJobServiceTest {
         );
         Map<String, Object> writerConfig = Map.of(
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "connection", Map.of(
                 "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
                 "table", java.util.List.of("ods_customer", "ods_employee")
@@ -395,7 +536,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_patent_info"
         );
 
@@ -436,7 +577,7 @@ class AddaxJobServiceTest {
         );
         Map<String, Object> writerConfig = Map.of(
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "connection", Map.of(
                 "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
                 "table", java.util.List.of("ods_customer")
@@ -488,7 +629,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_project_plan"
         );
 
@@ -537,7 +678,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_duplicate_columns"
         );
 
@@ -582,7 +723,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_patent_info"
         );
 
@@ -626,7 +767,7 @@ class AddaxJobServiceTest {
         Map<String, Object> writerConfig = Map.of(
             "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
             "username", "biadmin",
-            "password", "Devops123@",
+            "password", "example-password",
             "table", "ods_project_subject_domain"
         );
 

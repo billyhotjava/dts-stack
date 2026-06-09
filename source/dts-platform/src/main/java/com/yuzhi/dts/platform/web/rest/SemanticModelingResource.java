@@ -60,6 +60,8 @@ public class SemanticModelingResource {
 
     private static final String MODELING_MAINTAINER_EXPRESSION =
         "hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).CATALOG_MAINTAINERS)";
+    private static final String COPILOT_SERVICE_EXPRESSION =
+        "hasAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).SERVICE_INTERNAL) and authentication.name == 'service:dts-copilot'";
 
     private final SemanticModelingService service;
     private final AuditService audit;
@@ -124,7 +126,7 @@ public class SemanticModelingResource {
     }
 
     @PostMapping("/business-objects")
-    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    @PreAuthorize("(" + MODELING_MAINTAINER_EXPRESSION + ") or (" + COPILOT_SERVICE_EXPRESSION + ")")
     public ApiResponse<BusinessObjectDto> createBusinessObject(@RequestBody BusinessObjectRequest request) {
         BusinessObjectDto dto = service.createBusinessObject(request);
         audit.auditAction("SEMANTIC_BUSINESS_OBJECT_CREATE", AuditStage.SUCCESS, dto.id().toString(), Map.of("name", dto.name()));

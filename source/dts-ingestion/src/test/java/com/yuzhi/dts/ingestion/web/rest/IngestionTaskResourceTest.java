@@ -10,9 +10,11 @@ import static org.mockito.Mockito.doThrow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.ingestion.service.IngestionTaskChangeLogService;
 import com.yuzhi.dts.ingestion.service.IngestionExecutionQueryService;
 import com.yuzhi.dts.ingestion.service.IngestionTaskQueryService;
@@ -30,6 +32,7 @@ import com.yuzhi.dts.ingestion.config.AirflowProperties;
 import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import java.util.Map;
 import java.util.UUID;
+import java.util.LinkedHashMap;
 import org.mockito.ArgumentCaptor;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.TaskRejectedException;
@@ -85,6 +88,169 @@ class IngestionTaskResourceTest {
 
     @MockBean
     private AirflowProperties airflowProperties;
+
+    @Test
+    void createTask_doesNotWritePrefixedTargetTablesBackIntoSourceConfigWhenWriterTablesAreProvided() throws Exception {
+        UUID sourceId = UUID.fromString("33333333-4444-5555-6666-777777777777");
+        PlatformInfraClient.DataSourceDetail detail = new PlatformInfraClient.DataSourceDetail(
+            sourceId,
+            "ptr_mysql",
+            "mysql",
+            "jdbc:mysql://mysql:3306/rs_cloud_flower",
+            "readonly",
+            null,
+            null,
+            Map.of("readerType", "mysqlreader"),
+            Map.of(),
+            "ACTIVE"
+        );
+        when(connectorCapabilityService.normalizeSyncMode("full_refresh")).thenReturn("full_refresh");
+        Map<String, Object> readerConfig = new LinkedHashMap<>();
+        readerConfig.put("readerType", "mysqlreader");
+        when(ingestionSourceResolver.resolve(eq(sourceId), anyList()))
+            .thenReturn(new IngestionSourceResolver.ResolvedSource("mysqlreader", readerConfig, detail));
+        IngestionTaskDTO created = new IngestionTaskDTO();
+        created.setId(23L);
+        created.setName("ptr_mysql_flow");
+        created.setAddaxJobPath("/opt/airflow/dags/ptr_mysql_flow.json");
+        when(addaxJobService.toContainerJobPath("/opt/airflow/dags/ptr_mysql_flow.json"))
+            .thenReturn("/opt/addax/jobs/ptr_mysql_flow.json");
+        when(ingestionTaskService.create(any(IngestionTaskDTO.class), any())).thenReturn(created);
+
+        mockMvc.perform(post("/api/ingestion/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "name": "ptr_mysql_flow",
+                      "source": {
+                        "dataSourceId": "33333333-4444-5555-6666-777777777777",
+                        "type": "mysqlreader",
+                        "config": {
+                          "readerType": "mysqlreader",
+                          "table": ["a_month_accounting", "a_sale_account"],
+                          "column": ["*"],
+                          "sourceSystem": "ptr_mysql"
+                        }
+                      },
+                      "destination": {
+                        "usePlatformDefault": false,
+                        "type": "postgresqlwriter",
+                        "config": {
+                          "writerType": "postgresqlwriter",
+                          "tablePrefix": "ods_ptr_mysql_",
+                          "column": ["*"],
+                          "connection": [
+                            {
+                              "jdbcUrl": ["jdbc:postgresql://dts-pg:5432/biadmin"],
+                              "table": ["ods_ptr_mysql_a_month_accounting", "ods_ptr_mysql_a_sale_account"]
+                            }
+                          ]
+                        }
+                      },
+                      "sync": {"mode": "full_refresh"},
+                      "airflow": {"enabled": true, "dagId": "task_ptr_mysql_ptr_mysql_flow_manual"},
+                      "runNow": false
+                    }
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(200));
+
+        ArgumentCaptor<IngestionTaskDTO> captor = ArgumentCaptor.forClass(IngestionTaskDTO.class);
+        verify(ingestionTaskService).create(captor.capture(), any());
+        IngestionTaskDTO task = captor.getValue();
+        JsonNode sourceTables = task.getSourceConfig().get("table");
+        assertThat(sourceTables).hasSize(2);
+        assertThat(sourceTables.get(0).asText()).isEqualTo("a_month_accounting");
+        assertThat(sourceTables.get(1).asText()).isEqualTo("a_sale_account");
+        JsonNode targetTables = task.getDestinationConfig().get("connection").get(0).get("table");
+        assertThat(targetTables).hasSize(2);
+        assertThat(targetTables.get(0).asText()).isEqualTo("ods_ptr_mysql_a_month_accounting");
+        assertThat(targetTables.get(1).asText()).isEqualTo("ods_ptr_mysql_a_sale_account");
+        assertThat(task.getTableMapping()).hasSize(2);
+        assertThat(task.getTableMapping().get(0).get("source").asText()).isEqualTo("a_month_accounting");
+        assertThat(task.getTableMapping().get(0).get("target").asText()).isEqualTo("ods_ptr_mysql_a_month_accounting");
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<IngestionSourceResolver.ResolvedSource> sourceCaptor =
+            ArgumentCaptor.forClass(IngestionSourceResolver.ResolvedSource.class);
+        verify(ingestionTaskService).create(any(IngestionTaskDTO.class), sourceCaptor.capture());
+        assertThat(sourceCaptor.getValue().readerConfig().get("table"))
+            .asList()
+            .containsExactly("a_month_accounting", "a_sale_account");
+    }
+
+    @Test
+    void updateTask_doesNotWritePrefixedTargetTablesBackIntoSourceConfig() throws Exception {
+        UUID sourceId = UUID.fromString("22222222-3333-4444-5555-666666666666");
+        PlatformInfraClient.DataSourceDetail detail = new PlatformInfraClient.DataSourceDetail(
+            sourceId,
+            "ptr_mysql",
+            "mysql",
+            "jdbc:mysql://mysql:3306/rs_cloud_flower",
+            "readonly",
+            null,
+            null,
+            Map.of("readerType", "mysqlreader"),
+            Map.of(),
+            "ACTIVE"
+        );
+        when(connectorCapabilityService.normalizeSyncMode("full_refresh")).thenReturn("full_refresh");
+        when(ingestionSourceResolver.resolve(eq(sourceId), anyList()))
+            .thenReturn(new IngestionSourceResolver.ResolvedSource("mysqlreader", Map.of("readerType", "mysqlreader"), detail));
+        when(ingestionTaskService.update(eq(22L), any(IngestionTaskDTO.class)))
+            .thenAnswer(invocation -> invocation.getArgument(1));
+
+        mockMvc.perform(put("/api/ingestion/tasks/22")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "id": 22,
+                      "name": "ptr_mysql_flow",
+                      "sourceType": "mysqlreader",
+                      "sourceDataSourceId": "22222222-3333-4444-5555-666666666666",
+                      "sourceConfig": {
+                        "readerType": "mysqlreader",
+                        "table": ["a_month_accounting", "a_sale_account"],
+                        "column": ["*"],
+                        "sourceSystem": "ptr_mysql"
+                      },
+                      "destinationType": "postgresqlwriter",
+                      "destinationConfig": {
+                        "writerType": "postgresqlwriter",
+                        "tablePrefix": "ods_ptr_mysql_",
+                        "column": ["*"],
+                        "connection": [
+                          {
+                            "jdbcUrl": ["jdbc:postgresql://dts-pg:5432/biadmin"],
+                            "table": ["ods_ptr_mysql_a_month_accounting", "ods_ptr_mysql_a_sale_account"]
+                          }
+                        ]
+                      },
+                      "syncMode": "full_refresh",
+                      "tableMapping": [
+                        {"source": "a_month_accounting", "target": "ods_ptr_mysql_a_month_accounting"},
+                        {"source": "a_sale_account", "target": "ods_ptr_mysql_a_sale_account"}
+                      ],
+                      "airflowEnabled": true,
+                      "airflowDagId": "task_ptr_mysql_ptr_mysql_flow_manual"
+                    }
+                    """))
+            .andExpect(status().isOk());
+
+        ArgumentCaptor<IngestionTaskDTO> captor = ArgumentCaptor.forClass(IngestionTaskDTO.class);
+        verify(ingestionTaskService).update(eq(22L), captor.capture());
+        IngestionTaskDTO task = captor.getValue();
+        JsonNode sourceTables = task.getSourceConfig().get("table");
+        assertThat(sourceTables).hasSize(2);
+        assertThat(sourceTables.get(0).asText()).isEqualTo("a_month_accounting");
+        assertThat(sourceTables.get(1).asText()).isEqualTo("a_sale_account");
+        JsonNode targetTables = task.getDestinationConfig().get("connection").get(0).get("table");
+        assertThat(targetTables).hasSize(2);
+        assertThat(targetTables.get(0).asText()).isEqualTo("ods_ptr_mysql_a_month_accounting");
+        assertThat(targetTables.get(1).asText()).isEqualTo("ods_ptr_mysql_a_sale_account");
+        assertThat(task.getTableMapping()).hasSize(2);
+        assertThat(task.getTableMapping().get(0).get("source").asText()).isEqualTo("a_month_accounting");
+        assertThat(task.getTableMapping().get(0).get("target").asText()).isEqualTo("ods_ptr_mysql_a_month_accounting");
+    }
 
     @Test
     void createTask_apiDraftNormalizesRawOdsLandingAndTableMapping() throws Exception {

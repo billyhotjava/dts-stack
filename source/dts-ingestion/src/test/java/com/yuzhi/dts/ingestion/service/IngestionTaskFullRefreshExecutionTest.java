@@ -2,6 +2,7 @@ package com.yuzhi.dts.ingestion.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -19,6 +20,7 @@ import com.yuzhi.dts.ingestion.service.etl.AddaxJobService;
 import com.yuzhi.dts.ingestion.service.etl.AirflowAdapter;
 import com.yuzhi.dts.ingestion.service.etl.AirflowDagService;
 import com.yuzhi.dts.ingestion.service.etl.DagPreheatService;
+import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
 import com.yuzhi.dts.ingestion.service.etl.IncrementalSyncService;
 import com.yuzhi.dts.ingestion.service.etl.IngestionRetryService;
 import com.yuzhi.dts.ingestion.service.etl.TargetTableProvisioner;
@@ -29,6 +31,7 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -158,6 +161,9 @@ class IngestionTaskFullRefreshExecutionTest {
     void execute_fullRefreshNonFile_shouldProvisionAndRecordDroppedTables() throws Exception {
         IngestionTask task = baseTask(101L, "mysqlreader", "full_refresh");
         task.setAddaxJobPath(Files.createTempFile("addax-job", ".json").toString());
+        ObjectNode destinationConfig = objectMapper.createObjectNode();
+        destinationConfig.put("password", "writer-secret");
+        task.setDestinationConfig(destinationConfig);
 
         when(taskRepository.findById(101L)).thenReturn(Optional.of(task));
         when(addaxJobService.needsJobRebuild(any())).thenReturn(false);
@@ -172,6 +178,7 @@ class IngestionTaskFullRefreshExecutionTest {
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
         verify(targetTableProvisioner).ensureTargetTables(eq(task), eq(null), any(IngestionExecution.class));
+        verify(addaxJobService).resolveWriterColumnsIfNeeded(eq(task.getAddaxJobPath()), eq(destinationConfig));
 
         ArgumentCaptor<IngestionExecution> captor = ArgumentCaptor.forClass(IngestionExecution.class);
         verify(executionRepository, org.mockito.Mockito.atLeast(2)).save(captor.capture());
@@ -196,6 +203,65 @@ class IngestionTaskFullRefreshExecutionTest {
             .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
 
         verify(targetTableProvisioner, never()).ensureTargetTables(any(), any(), any());
+    }
+
+    @Test
+    void execute_airflowJdbcTask_shouldProvisionTaskScopedCredentialVariables() throws Exception {
+        UUID sourceId = UUID.fromString("00000000-0000-0000-0000-000000000104");
+        IngestionTask task = baseTask(104L, "mysqlreader", "full_refresh");
+        task.setSourceDataSourceId(sourceId);
+        task.setAirflowEnabled(true);
+        task.setAirflowDagId("task_mysql_manual");
+        task.setAddaxJobPath(Files.createTempFile("addax-job", ".json").toString());
+        ObjectNode destinationConfig = objectMapper.createObjectNode();
+        destinationConfig.put("password", "writer-secret");
+        task.setDestinationConfig(destinationConfig);
+
+        PlatformInfraClient.DataSourceDetail detail = new PlatformInfraClient.DataSourceDetail(
+            sourceId,
+            "ptr_mysql",
+            "mysql",
+            "jdbc:mysql://mysql:3306/app",
+            "root",
+            null,
+            null,
+            Map.of(),
+            Map.of("password", "reader-secret"),
+            "active"
+        );
+        IngestionSourceResolver.ResolvedSource source = new IngestionSourceResolver.ResolvedSource(
+            "mysqlreader",
+            Map.of("password", "reader-secret"),
+            detail
+        );
+
+        when(taskRepository.findById(104L)).thenReturn(Optional.of(task));
+        when(airflowAdapter.isEnabled()).thenReturn(true);
+        when(sourceResolver.resolve(eq(sourceId), any())).thenReturn(source);
+        when(addaxJobService.createJobFromTask(eq(task), eq("mysqlreader"), eq(source.readerConfig()), any(Map.class), any(Map.class)))
+            .thenReturn(new AddaxJobService.AddaxJobResult("job.json", task.getAddaxJobPath(), Map.of()));
+        when(addaxJobService.listWriterTablesFromJob(task.getAddaxJobPath())).thenReturn(List.of("public.ods_orders"));
+        when(addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath())).thenReturn(List.of());
+        when(airflowDagService.readerPasswordVariableName(task)).thenReturn("DTS_ADDAX_READER_PASSWORD_TASK_104");
+        when(airflowDagService.writerPasswordVariableName(task)).thenReturn("DTS_TARGET_DB_PASSWORD_TASK_104");
+        when(airflowDagService.rebuildDagForTask(eq(task), any())).thenReturn("task_mysql_manual");
+        when(addaxJobService.toContainerJobPath(task.getAddaxJobPath())).thenReturn("/opt/addax/jobs/task.json");
+        when(airflowClient.upsertVariable(eq("DTS_ADDAX_READER_PASSWORD_TASK_104"), eq("reader-secret"), anyString()))
+            .thenReturn(true);
+        when(airflowClient.upsertVariable(eq("DTS_TARGET_DB_PASSWORD_TASK_104"), eq("writer-secret"), anyString()))
+            .thenReturn(true);
+        when(airflowAdapter.triggerIfRequested(any(), any(), eq(true)))
+            .thenReturn(Map.of("status", "triggered", "dagRunId", "manual__104"));
+        when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
+
+        service.execute(104L);
+
+        org.springframework.transaction.support.TransactionSynchronizationManager.getSynchronizations()
+            .forEach(org.springframework.transaction.support.TransactionSynchronization::afterCommit);
+
+        verify(airflowClient).upsertVariable(eq("DTS_ADDAX_READER_PASSWORD_TASK_104"), eq("reader-secret"), anyString());
+        verify(airflowClient).upsertVariable(eq("DTS_TARGET_DB_PASSWORD_TASK_104"), eq("writer-secret"), anyString());
+        verify(airflowAdapter).triggerIfRequested(any(), any(), eq(true));
     }
 
     @Test
