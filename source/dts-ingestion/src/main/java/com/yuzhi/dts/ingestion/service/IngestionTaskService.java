@@ -1,6 +1,8 @@
 package com.yuzhi.dts.ingestion.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.repository.IngestionExecutionRepository;
@@ -18,10 +20,19 @@ import com.yuzhi.dts.ingestion.service.etl.AirflowAdapter;
 import com.yuzhi.dts.ingestion.service.etl.AirflowClient;
 import com.yuzhi.dts.ingestion.service.etl.AirflowDagService;
 import com.yuzhi.dts.ingestion.service.etl.DagPreheatService;
+import com.yuzhi.dts.ingestion.service.etl.ExcelParseService;
+import com.yuzhi.dts.ingestion.service.etl.CsvParseService;
+import com.yuzhi.dts.ingestion.service.etl.FileUploadService;
 import com.yuzhi.dts.ingestion.service.etl.IncrementalSyncService;
 import com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier;
 import com.yuzhi.dts.ingestion.service.etl.IngestionExecutionLineageSnapshot;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionResult;
+import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
+import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnector;
+import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnectorContext;
+import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnectorRegistry;
 import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import com.yuzhi.dts.ingestion.service.mapper.IngestionExecutionMapper;
 import com.yuzhi.dts.ingestion.service.mapper.IngestionTaskMapper;
@@ -41,6 +52,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -78,6 +90,8 @@ public class IngestionTaskService {
     private static final Duration GOVERNANCE_QUEUE_MAX_WAIT = Duration.ofSeconds(30);
     private static final Duration GOVERNANCE_QUEUE_POLL_INTERVAL = Duration.ofSeconds(2);
     private static final List<String> IN_PROGRESS_STATUSES = List.of("running", "preparing");
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final IngestionTaskRepository taskRepository;
     private final IngestionExecutionRepository executionRepository;
@@ -92,9 +106,14 @@ public class IngestionTaskService {
     private final IncrementalSyncService incrementalSyncService;
     private final AuditService auditService;
     private final IngestionTaskChangeLogService changeLogService;
+    private final ExcelParseService excelParseService;
+    private final FileUploadService fileUploadService;
+    private final CsvParseService csvParseService;
     private final com.yuzhi.dts.ingestion.service.etl.IngestionRetryService retryService;
     private final DagPreheatService dagPreheatService;
     private final PlatformInfraClient platformInfraClient;
+    private final SourceConnectorRegistry sourceConnectorRegistry;
+    private final ApiIngestionExecutor apiIngestionExecutor;
     private final TransactionTemplate txTemplate;
     private final Executor ingestionTaskExecutor;
 
@@ -112,9 +131,14 @@ public class IngestionTaskService {
         IncrementalSyncService incrementalSyncService,
         AuditService auditService,
         IngestionTaskChangeLogService changeLogService,
+        ExcelParseService excelParseService,
+        FileUploadService fileUploadService,
+        CsvParseService csvParseService,
         @org.springframework.context.annotation.Lazy com.yuzhi.dts.ingestion.service.etl.IngestionRetryService retryService,
         DagPreheatService dagPreheatService,
         PlatformInfraClient platformInfraClient,
+        SourceConnectorRegistry sourceConnectorRegistry,
+        ApiIngestionExecutor apiIngestionExecutor,
         PlatformTransactionManager transactionManager,
         @org.springframework.beans.factory.annotation.Qualifier("ingestionTaskExecutor") Executor ingestionTaskExecutor
     ) {
@@ -131,9 +155,14 @@ public class IngestionTaskService {
         this.incrementalSyncService = incrementalSyncService;
         this.auditService = auditService;
         this.changeLogService = changeLogService;
+        this.excelParseService = excelParseService;
+        this.fileUploadService = fileUploadService;
+        this.csvParseService = csvParseService;
         this.retryService = retryService;
         this.dagPreheatService = dagPreheatService;
         this.platformInfraClient = platformInfraClient;
+        this.sourceConnectorRegistry = sourceConnectorRegistry;
+        this.apiIngestionExecutor = apiIngestionExecutor;
         this.txTemplate = new TransactionTemplate(transactionManager);
         this.ingestionTaskExecutor = ingestionTaskExecutor;
     }
@@ -432,6 +461,29 @@ public class IngestionTaskService {
         return execute(taskId, "BACKFILL_RANGE", new BackfillWindow(column, windowStart, windowEnd));
     }
 
+    public IngestionExecutionDTO executeInternalApi(
+        Long taskId,
+        String batchId,
+        String triggerMode,
+        Instant windowStart,
+        Instant windowEnd,
+        String column
+    ) {
+        String mode = normalizeTriggerMode(triggerMode);
+        BackfillWindow backfillWindow = null;
+        if ("BACKFILL_RANGE".equalsIgnoreCase(mode)
+            || windowStart != null
+            || windowEnd != null
+            || StringUtils.hasText(column)) {
+            if (windowStart == null || windowEnd == null) {
+                throw new IllegalArgumentException("backfillWindowStart and backfillWindowEnd are required for API backfill");
+            }
+            mode = "BACKFILL_RANGE";
+            backfillWindow = new BackfillWindow(column, windowStart, windowEnd);
+        }
+        return execute(taskId, mode, backfillWindow, batchId, true);
+    }
+
     public IngestionTaskDTO validateAsyncExecutionRequest(Long taskId) {
         return taskMapper.toDto(loadExecutableTask(taskId));
     }
@@ -445,9 +497,22 @@ public class IngestionTaskService {
     }
 
     private IngestionExecutionDTO execute(Long taskId, String triggerMode, BackfillWindow backfillWindow) {
+        return execute(taskId, triggerMode, backfillWindow, null, false);
+    }
+
+    private IngestionExecutionDTO execute(
+        Long taskId,
+        String triggerMode,
+        BackfillWindow backfillWindow,
+        String requestedBatchId,
+        boolean apiOnly
+    ) {
         log.info("Executing ingestion task ID: {}", taskId);
 
         IngestionTask task = loadExecutableTask(taskId);
+        if (apiOnly && !isApiSourceTask(task)) {
+            throw new IllegalArgumentException("Internal API ingestion endpoint only supports API source tasks: " + taskId);
+        }
         GovernancePolicy policy = resolveGovernancePolicy(task);
         BackfillWindow resolvedBackfill = null;
         if (backfillWindow != null) {
@@ -480,7 +545,7 @@ public class IngestionTaskService {
             execution.setBackfillWindowStart(resolvedBackfill.windowStart());
             execution.setBackfillWindowEnd(resolvedBackfill.windowEnd());
         }
-        execution.setBatchId(generateBatchId(taskId));
+        execution.setBatchId(resolveBatchId(taskId, requestedBatchId));
         execution.setExecutionId("preparing-" + UUID.randomUUID().toString().substring(0, 8));
         IngestionExecutionLineageSnapshot.apply(execution, task);
         execution = executionRepository.save(execution);
@@ -572,6 +637,8 @@ public class IngestionTaskService {
                     execution.getBackfillWindowEnd()
                 )
                 : incrementalSyncService.buildReaderRuntimeOverrides(task, source);
+            validateExcelFormulaOrFail(task);
+            validateUploadedFileColumnsOrFail(task);
             Map<String, Object> runtimeContext = buildExecutionRuntimeContext(task, execution);
             task = ensureAddaxJobExists(task, source, runtimeReaderOverrides, runtimeContext);
             execution.setDroppedTables(resolveDroppedTables(task));
@@ -596,6 +663,24 @@ public class IngestionTaskService {
                 task = ensureAirflowDag(task, forceDagRefresh);
             }
             execution.setStartTime(Instant.now());
+
+            if (apiTask) {
+                executeApiIngestionPlan(task, execution, source);
+                task.setLastExecutedAt(Instant.now());
+                task.setLastExecutionStatus(execution.getStatus());
+                taskRepository.save(task);
+                syncExecutionLineageQuietly(task, execution);
+                log.info("Completed API execution {} for task ID: {}", execution.getExecutionId(), taskId);
+
+                Map<String, Object> auditMeta = new LinkedHashMap<>();
+                auditMeta.put("taskId", taskId);
+                auditMeta.put("executionId", execution.getId());
+                auditMeta.put("batchId", execution.getBatchId());
+                auditMeta.put("operator", resolveOperator(task));
+                auditMeta.put("engine", "api-http");
+                auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, task.getName(), auditMeta);
+                return;
+            }
 
             if (airflowEnabled) {
                 Map<String, Object> conf = new java.util.LinkedHashMap<>();
@@ -706,11 +791,90 @@ public class IngestionTaskService {
         }
     }
 
+    private void executeApiIngestionPlan(
+        IngestionTask task,
+        IngestionExecution execution,
+        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source
+    ) {
+        SourceConnectorContext context = buildSourceConnectorContext(task, source);
+        SourceConnector connector = sourceConnectorRegistry.find(context)
+            .orElseThrow(() -> new IllegalStateException("未找到 API 数据源连接器: " + task.getSourceType()));
+        ExecutionPlan plan = connector.buildExecutionPlan(context);
+
+        execution.setExecutionId("api-" + UUID.randomUUID().toString().substring(0, 8));
+        execution.setStatus("running");
+        executionRepository.save(execution);
+
+        ApiIngestionResult result = apiIngestionExecutor.execute(plan, task, execution);
+        if (result == null) {
+            throw new IllegalStateException("API 入湖执行未返回结果");
+        }
+        if (!result.success()) {
+            String message = StringUtils.hasText(result.errorMessage()) ? result.errorMessage() : "API 入湖执行失败";
+            throw new IllegalStateException(message);
+        }
+
+        execution.setStatus("success");
+        execution.setEndTime(Instant.now());
+        if (result.rowsRead() != null) {
+            execution.setRowsRead(result.rowsRead());
+        }
+        if (result.rowsWritten() != null) {
+            execution.setRowsWritten(result.rowsWritten());
+        }
+        executionRepository.save(execution);
+    }
+
+    private SourceConnectorContext buildSourceConnectorContext(
+        IngestionTask task,
+        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source
+    ) {
+        return new SourceConnectorContext(
+            task.getId(),
+            task.getName(),
+            task.getSourceDataSourceId(),
+            task.getSourceType(),
+            mergedApiSourceConfig(task, source),
+            task.getSyncMode(),
+            jsonObjectMap(task.getSyncConfig(), "syncConfig"),
+            List.of()
+        );
+    }
+
+    private Map<String, Object> mergedApiSourceConfig(
+        IngestionTask task,
+        com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource source
+    ) {
+        Map<String, Object> merged = new LinkedHashMap<>();
+        if (source != null && source.readerConfig() != null) {
+            merged.putAll(source.readerConfig());
+        }
+        merged.putAll(jsonObjectMap(task.getSourceConfig(), "sourceConfig"));
+        return merged;
+    }
+
+    private Map<String, Object> jsonObjectMap(JsonNode node, String fieldName) {
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return Map.of();
+        }
+        if (!node.isObject()) {
+            throw new IllegalArgumentException(fieldName + " 必须是 JSON 对象");
+        }
+        Map<String, Object> value = OBJECT_MAPPER.convertValue(node, MAP_TYPE);
+        return value == null ? Map.of() : value;
+    }
+
     private void syncExecutionLineageQuietly(IngestionTask task, IngestionExecution execution) {
         if (task == null || execution == null) {
             return;
         }
         try {
+            if (isApiSourceTask(task)) {
+                boolean emitted = platformInfraClient.emitIngestionOpenLineageEvent(task, execution);
+                if (!emitted) {
+                    log.debug("API OpenLineage event skipped or not emitted for task {} execution {}", task.getId(), execution.getId());
+                }
+            }
             boolean synced = platformInfraClient.syncIngestionExecutionLineage(task, execution);
             if (!synced) {
                 auditService.auditAction(
@@ -721,7 +885,12 @@ public class IngestionTaskService {
                 );
             }
         } catch (Exception ex) {
-            log.warn("Failed to sync ingestion execution lineage for task {} execution {}: {}", task.getId(), execution.getId(), ex.getMessage());
+            log.warn(
+                "Failed to sync ingestion execution lineage for task {} execution {}: {}",
+                task.getId(),
+                execution.getId(),
+                ex.getMessage()
+            );
             auditService.auditAction(
                 "INGESTION_LINEAGE_SYNC",
                 AuditStage.FAIL,
@@ -745,6 +914,14 @@ public class IngestionTaskService {
     private String generateBatchId(Long taskId) {
         String taskPart = taskId == null ? "task" : "task-" + taskId;
         return "batch-" + taskPart + "-" + UUID.randomUUID().toString().replace("-", "");
+    }
+
+    private String resolveBatchId(Long taskId, String requestedBatchId) {
+        String normalized = toText(requestedBatchId);
+        if (StringUtils.hasText(normalized)) {
+            return truncateText(normalized, 128);
+        }
+        return generateBatchId(taskId);
     }
 
     private Map<String, Object> buildExecutionRuntimeContext(IngestionTask task, IngestionExecution execution) {
@@ -2152,6 +2329,85 @@ public class IngestionTaskService {
         return taskMapper.toDto(task);
     }
 
+    public Map<String, Object> rebuildApiDags() {
+        List<IngestionTask> tasks = taskRepository.findAll();
+        List<Map<String, Object>> items = new ArrayList<>();
+        int migrated = 0;
+        int skipped = 0;
+        int failed = 0;
+
+        for (IngestionTask task : tasks) {
+            if (task == null) {
+                skipped++;
+                items.add(apiDagMigrationItem(null, null, "skipped", "task is null", null));
+                continue;
+            }
+            Long taskId = task.getId();
+            String taskName = task.getName();
+            if (!ApiConnectorTypes.isApiSourceType(task.getSourceType())) {
+                skipped++;
+                items.add(apiDagMigrationItem(taskId, taskName, "skipped", "not api source", null));
+                continue;
+            }
+            if ("deleted".equalsIgnoreCase(toText(task.getStatus()))) {
+                skipped++;
+                items.add(apiDagMigrationItem(taskId, taskName, "skipped", "task deleted", null));
+                continue;
+            }
+            if (Boolean.FALSE.equals(task.getAirflowEnabled())) {
+                skipped++;
+                items.add(apiDagMigrationItem(taskId, taskName, "skipped", "airflow disabled", null));
+                continue;
+            }
+            try {
+                String dagId = airflowDagService.rebuildDagForTask(task);
+                if (!StringUtils.hasText(dagId)) {
+                    throw new IllegalStateException("DAG 生成失败");
+                }
+                if (!dagId.equals(task.getAirflowDagId())) {
+                    task.setAirflowDagId(dagId);
+                }
+                taskRepository.save(task);
+                dagPreheatService.preheatDag(dagId);
+                migrated++;
+                items.add(apiDagMigrationItem(taskId, taskName, "migrated", null, dagId));
+            } catch (Exception ex) {
+                failed++;
+                items.add(apiDagMigrationItem(taskId, taskName, "failed", trimMessage(ex.getMessage()), task.getAirflowDagId()));
+            }
+        }
+
+        Map<String, Object> summary = new LinkedHashMap<>();
+        summary.put("total", tasks.size());
+        summary.put("migrated", migrated);
+        summary.put("skipped", skipped);
+        summary.put("failed", failed);
+        summary.put("items", List.copyOf(items));
+        return summary;
+    }
+
+    private Map<String, Object> apiDagMigrationItem(Long taskId, String taskName, String action, String reason, String dagId) {
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("taskId", taskId);
+        item.put("taskName", taskName);
+        item.put("action", action);
+        if (StringUtils.hasText(reason)) {
+            item.put("reason", reason);
+        }
+        if (StringUtils.hasText(dagId)) {
+            item.put("dagId", dagId);
+        }
+        return item;
+    }
+
+    private String trimMessage(String message) {
+        if (!StringUtils.hasText(message)) {
+            return null;
+        }
+        String trimmed = message.trim();
+        return trimmed.length() > 300 ? trimmed.substring(0, 300) : trimmed;
+    }
+
     private IngestionTask ensureAirflowDag(IngestionTask task) {
         return ensureAirflowDag(task, false);
     }
@@ -2162,8 +2418,9 @@ public class IngestionTaskService {
         }
         // Split multi-content-block job into per-table files so each Airflow operator
         // runs Addax with a single content block (Addax only processes the first one).
-        java.util.List<AddaxJobService.PerTableJob> perTableJobs =
-            addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath());
+        java.util.List<AddaxJobService.PerTableJob> perTableJobs = isApiSourceTask(task)
+            ? List.of()
+            : addaxJobService.splitJobIntoPerTableFiles(task.getAddaxJobPath());
         String dagId = forceRebuild
             ? airflowDagService.rebuildDagForTask(task, perTableJobs)
             : airflowDagService.ensureDagForTask(task, perTableJobs);
@@ -2211,6 +2468,217 @@ public class IngestionTaskService {
         snap.setDbtModelSelector(task.getDbtModelSelector());
         snap.setDbtDagSelector(task.getDbtDagSelector());
         return snap;
+    }
+
+    private void validateExcelFormulaOrFail(IngestionTask task) {
+        if (task == null) {
+            return;
+        }
+        if (!isFileSourceType(task.getSourceType())) {
+            return;
+        }
+
+        String sourceType = StringUtils.hasText(task.getSourceType()) ? task.getSourceType().toLowerCase(java.util.Locale.ROOT) : null;
+        if ("csv".equals(sourceType) || "txtfilereader".equals(sourceType)) {
+            return;
+        }
+
+        String fileType = resolveUploadedFileType(task);
+        if (StringUtils.hasText(fileType) && ("csv".equalsIgnoreCase(fileType) || "txt".equalsIgnoreCase(fileType))) {
+            return;
+        }
+
+        String filePath = resolveUploadedFilePath(task.getSourceConfig());
+        if (!StringUtils.hasText(filePath)) {
+            return;
+        }
+        byte[] plain = fileUploadService.readPlainBytes(Path.of(filePath));
+        String sheetSelector = resolveSourceSheetSelector(task.getSourceConfig());
+        if (StringUtils.hasText(sheetSelector)) {
+            excelParseService.validateFormulaCells(plain, sheetSelector);
+        } else {
+            excelParseService.validateFormulaCells(plain);
+        }
+    }
+
+    private void validateUploadedFileColumnsOrFail(IngestionTask task) {
+        if (task == null || !isFileSourceType(task.getSourceType())) {
+            return;
+        }
+
+        int expectedColumns = resolveExpectedFileColumnCount(task.getSourceConfig());
+        if (expectedColumns < 1) {
+            return;
+        }
+
+        String filePath = resolveUploadedFilePath(task.getSourceConfig());
+        if (!StringUtils.hasText(filePath)) {
+            return;
+        }
+
+        String fileType = resolveUploadedFileType(task);
+        byte[] plain = fileUploadService.readPlainBytes(Path.of(filePath));
+        int actualColumns = resolveUploadedFileColumnCount(fileType, plain);
+        if (actualColumns < 1) {
+            return;
+        }
+
+        if (actualColumns != expectedColumns) {
+            throw new IllegalArgumentException(
+                String.format(
+                    "入湖文件列数与配置不一致：配置 %d 列，实际 %d 列，请检查文件头/分隔符/是否使用了错误文件",
+                    expectedColumns,
+                    actualColumns
+                )
+            );
+        }
+    }
+
+    private int resolveUploadedFileColumnCount(String fileType, byte[] plain) {
+        String normalized = normalizeUploadedFileType(fileType);
+        if (isCsvLikeExtension(normalized)) {
+            try {
+                return csvParseService.parseHeaders(new ByteArrayInputStream(plain)).size();
+            } catch (Exception ex) {
+                throw new IllegalArgumentException("CSV 入湖文件解析失败：" + ex.getMessage(), ex);
+            }
+        }
+        if (isExcelLikeType(normalized)) {
+            try {
+                return fileUploadService.parseExcelHeaders(plain).size();
+            } catch (Exception ex) {
+                throw new IllegalArgumentException("Excel 入湖文件解析失败：" + ex.getMessage(), ex);
+            }
+        }
+        return -1;
+    }
+
+    private int resolveExpectedFileColumnCount(JsonNode sourceConfig) {
+        if (sourceConfig == null) {
+            return -1;
+        }
+        JsonNode fileColumnsNode = sourceConfig.path("_fileColumns");
+        if (!fileColumnsNode.isArray()) {
+            return -1;
+        }
+        return fileColumnsNode.size();
+    }
+
+    private String resolveUploadedFilePath(JsonNode sourceConfig) {
+        if (sourceConfig == null) {
+            return null;
+        }
+        for (String key : List.of("hostPath", "_filePath", "filePath", "path", "_containerPath", "containerPath")) {
+            String value = sourceConfig.path(key).asText(null);
+            if (StringUtils.hasText(value)) {
+                return value;
+            }
+        }
+        return null;
+    }
+
+    private String resolveUploadedFileType(IngestionTask task) {
+        String sourceType = StringUtils.hasText(task.getSourceType()) ? task.getSourceType().toLowerCase(java.util.Locale.ROOT) : null;
+        JsonNode sourceConfig = task.getSourceConfig();
+        if (sourceConfig != null) {
+            String configured = sourceConfig.path("_fileType").asText(null);
+            if (StringUtils.hasText(configured)) {
+                return normalizeUploadedFileType(configured);
+            }
+            configured = sourceConfig.path("fileType").asText(null);
+            if (StringUtils.hasText(configured)) {
+                return normalizeUploadedFileType(configured);
+            }
+        }
+        if ("txtfilereader".equals(sourceType) || "csv".equals(sourceType) || "txt".equals(sourceType)) {
+            return "csv";
+        }
+        String filePath = resolveUploadedFilePath(sourceConfig);
+        if (!StringUtils.hasText(filePath)) {
+            return "csv".equals(sourceType) || "txt".equals(sourceType) ? "csv" : sourceType;
+        }
+        String extension = extractFileTypeFromPath(filePath);
+        if (!StringUtils.hasText(extension)) {
+            return "csv".equals(sourceType) || "txt".equals(sourceType) ? "csv" : sourceType;
+        }
+        if ("txt".equals(sourceType) || "txtfilereader".equals(sourceType)) {
+            if (isCsvLikeExtension(extension)) {
+                return "csv";
+            }
+        }
+        return normalizeUploadedFileType(extension);
+    }
+
+    private String resolveSourceSheetSelector(JsonNode sourceConfig) {
+        if (sourceConfig == null) {
+            return null;
+        }
+        for (String key : List.of("_sheetName", "sheetName", "_sourceSheet", "sourceSheet", "sheet")) {
+            String sheet = sourceConfig.path(key).asText(null);
+            if (StringUtils.hasText(sheet)) {
+                return sheet.trim();
+            }
+        }
+
+        JsonNode sheetIndex = sourceConfig.path("sheetIndex");
+        if (sheetIndex.isInt()) {
+            return String.valueOf(sheetIndex.intValue());
+        }
+        if (sheetIndex.isTextual() && StringUtils.hasText(sheetIndex.asText())) {
+            return sheetIndex.asText().trim();
+        }
+        return null;
+    }
+
+    private boolean isCsvLikeExtension(String extension) {
+        return "csv".equalsIgnoreCase(extension)
+            || "tsv".equalsIgnoreCase(extension)
+            || "txt".equalsIgnoreCase(extension)
+            || "text".equalsIgnoreCase(extension);
+    }
+
+    private boolean isExcelLikeType(String type) {
+        return "excel".equalsIgnoreCase(type)
+            || "excelreader".equalsIgnoreCase(type)
+            || "xls".equalsIgnoreCase(type)
+            || "xlsx".equalsIgnoreCase(type);
+    }
+
+    private String normalizeUploadedFileType(String fileType) {
+        if (!StringUtils.hasText(fileType)) {
+            return "";
+        }
+        String normalized = stripEncryptionSuffix(fileType.trim().toLowerCase(java.util.Locale.ROOT));
+        if ("txtfilereader".equals(normalized) || "txt".equals(normalized)) {
+            return "csv";
+        }
+        if ("excelreader".equals(normalized)) {
+            return "excel";
+        }
+        if (normalized.startsWith(".")) {
+            normalized = normalized.substring(1);
+        }
+        return normalized;
+    }
+
+    private String extractFileTypeFromPath(String filePath) {
+        if (!StringUtils.hasText(filePath)) {
+            return "";
+        }
+        String safeName = stripEncryptionSuffix(filePath.trim());
+        int dot = safeName.lastIndexOf('.');
+        if (dot < 0 || dot >= safeName.length() - 1) {
+            return "";
+        }
+        return safeName.substring(dot + 1).toLowerCase(java.util.Locale.ROOT);
+    }
+
+    private String stripEncryptionSuffix(String value) {
+        if (!StringUtils.hasText(value)) {
+            return value;
+        }
+        String lower = value.toLowerCase(java.util.Locale.ROOT);
+        return lower.endsWith(".enc") ? lower.substring(0, lower.length() - 4) : value;
     }
 
     private com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolveSource(
@@ -2343,7 +2811,11 @@ public class IngestionTaskService {
     private boolean isFileSourceType(String sourceType) {
         if (!org.springframework.util.StringUtils.hasText(sourceType)) return false;
         String lower = sourceType.toLowerCase(java.util.Locale.ROOT);
-        return "excel".equals(lower) || "csv".equals(lower) || "excelreader".equals(lower) || "txtfilereader".equals(lower);
+        return "excel".equals(lower)
+            || "csv".equals(lower)
+            || "txt".equals(lower)
+            || "excelreader".equals(lower)
+            || "txtfilereader".equals(lower);
     }
 
     private boolean isApiSourceTask(IngestionTask task) {

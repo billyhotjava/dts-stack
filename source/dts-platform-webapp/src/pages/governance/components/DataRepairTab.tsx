@@ -199,10 +199,14 @@ function PreCheckMode({ initialTaskId }: { initialTaskId?: number }) {
 				source: {
 					type: fileType,
 					config: {
-						_filePath: result.hostPath,
-						_containerPath: result.containerPath,
-						_fileType: fileType,
-						_fileColumns: result.columns || [],
+							_filePath: result.hostPath,
+							_containerPath: result.containerPath,
+							_keyVersion: result.keyVersion,
+							_encrypted: result.encrypted,
+							_fileHash: result.fileHash,
+							_fileSize: result.fileSize,
+							_fileType: fileType,
+							_fileColumns: result.columns || [],
 						_originalName: result.originalName || file.name,
 						_datasetId: selectedDataset,
 						_targetDataSourceId: selectedDatasetMeta.sourceId || defaultDataSourceId,
@@ -644,7 +648,7 @@ function ManualFailingRowsEditor({ runId, onSaved }: { runId?: string; onSaved?:
 				dataSource={rows}
 				loading={loading}
 				size="small"
-				pagination={{ pageSize: 10 }}
+				pagination={{ defaultPageSize: 10 }}
 				scroll={{ x: 900 }}
 				locale={{ emptyText: "暂无失败行明细" }}
 			/>
@@ -902,7 +906,7 @@ function QualityFixMode({ initialRunId }: { initialRunId?: string }) {
 						dataSource={runs}
 						loading={loading}
 						size="small"
-						pagination={{ showSizeChanger: true, defaultPageSize: 20 }}
+						pagination={{ showSizeChanger: true, defaultPageSize: 10 }}
 					/>
 				)}
 			</Card>
