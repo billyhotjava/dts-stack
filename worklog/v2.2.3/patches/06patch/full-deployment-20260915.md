@@ -100,6 +100,36 @@ Airflow 旧版基础镜像和 OpenMetadata 依赖的 `pip check` 仍报告版本
 
 MDM 以外未执行真实业务数据源、调度 DAG、dbt 模型、元数据采集和 BI 报表的完整验收。账号未绑定业务部门，工作台为空，不将空页面视为业务验收通过。全栈回滚未演练；MDM 的唯一约束回退边界继续遵守 README。
 
+## dbt 现场凭据
+
+六月基线的默认 `profiles.yml` 含固定密码，已改为 `__SET_FROM_SITE_ENV__` 占位值。服务器已有的现场 profile 保留，不用模板覆盖。六月生成的 dbt 调度任务直接挂载该文件，因此不改为依赖任务未传入的容器环境变量。
+
+仅首次安装、模板尚未配置时，在部署目录执行以下命令，从现场 `.env` 生成 profile；文件设为 600。发现现有密码已配置则保留文件。不要把生成后的文件提交 Git 或加入可分享交付包。
+
+```bash
+cd /data/dts-stack
+/opt/dcenv/bin/python - <<'PY_PROFILE'
+from pathlib import Path
+import os
+import yaml
+
+env = dict(line.split('=', 1) for line in Path('.env').read_text().splitlines()
+           if '=' in line and not line.startswith('#'))
+path = Path('services/dts-dbt/profiles/profiles.yml')
+profile = yaml.safe_load(path.read_text())
+output = profile['dts']['outputs']['dev']
+if output.get('password') == '__SET_FROM_SITE_ENV__':
+    output.update(host=env['PG_HOST'], port=int(env['PG_PORT']),
+                  user=env['PG_USER_BIADMIN'], dbname=env['PG_DB_BIADMIN'],
+                  password=env['PG_PWD_BIADMIN'])
+    os.chmod(str(path), 0o600)
+    path.write_text(yaml.safe_dump(profile, sort_keys=False))
+    print('dbt profile configured from site environment')
+else:
+    print('existing dbt profile preserved')
+PY_PROFILE
+```
+
 ## 完整包与现场增量包
 
 完整联调包文件名为 `2.2.3-06patch.1-full-arm64.tar.gz`，存放在服务器 `/opt/dts/builds/legacy-dist/`。使用正式 `builds/dts-build.sh --pack --no-images` 生成配置，组合正式构建/导出的 18 个 ARM64 镜像；补齐 `images/`、`dts-stack/`、`misc/` 格式的版本、镜像、回退边界和校验清单。保留 dbt 项目、宏、profiles、Airflow 插件和运行脚本；此空环境没有实际业务模型或 DAG。
