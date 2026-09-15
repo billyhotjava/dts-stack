@@ -158,6 +158,8 @@ services:
     platform: ${DTS_RUNTIME_PLATFORM:-linux/arm64}
     image: ${IMAGE_KAFKA:-apache/kafka:4.1.2}
     container_name: dts-kafka
+    security_opt:
+      - seccomp=unconfined # legacy Docker blocks the image's directory access check
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       CLUSTER_ID: ${KAFKA_CLUSTER_ID:-4L6g3nShT-eMCtK--X86sw}
