@@ -20,5 +20,6 @@ RUN python -m pip install --no-cache-dir \
     --default-timeout=${PIP_DEFAULT_TIMEOUT} \
     --retries=${PIP_RETRIES} \
     --use-deprecated=legacy-resolver \
+    dbt-core==1.11.2 \
     openmetadata-managed-apis==1.11.5.0 \
     openmetadata-ingestion==1.11.5.0
