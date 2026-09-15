@@ -460,6 +460,10 @@ build_image_ctx() {
   local injected_runner_jar="false"
   INJECT_ADDAX_RUNNER_BACKUP=""
 
+  if [[ "$name" == "dts-dbt" ]]; then
+    args+=(--build-arg PIP_INDEX_URL="${PIP_INDEX_URL:-https://pypi.org/simple}")
+  fi
+
   if [[ "$name" == "dts-addax" ]]; then
     if ! inject_addax_runner_jar_to_context "$context_dir"; then
       echo "[dts-build] ERROR: fail to prepare addax runner jar for dts-addax build."
