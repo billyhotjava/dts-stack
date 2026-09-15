@@ -130,6 +130,47 @@ class PersonnelImportHistoryRegressionTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM person_import_record WHERE keycloak_user_id='kc-alice'", Integer.class)).isEqualTo(2);
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void sameFileRepeatedAccountPreservesHistoryAndImportsFollowingUser(boolean hasPriorHistory) throws Exception {
+        if (hasPriorHistory) {
+            jdbc.update("INSERT INTO person_import_batch(id, status) VALUES (100, 'COMPLETED')");
+            jdbc.update("INSERT INTO person_import_record(batch_id,keycloak_user_id,account,status) VALUES (100,'kc-alice','alice','SUCCESS')");
+        }
+        String before = historyDigest();
+        jdbc.execute("ALTER TABLE person_import_record ADD CONSTRAINT uk_person_record_kc_id UNIQUE (keycloak_user_id)");
+        migrate(REPAIR);
+        assertThat(historyDigest()).isEqualTo(before);
+
+        // The file has one account twice, with different department/status, followed by another user.
+        // This layer proves history/transaction behavior; real Keycloak state is checked separately.
+        var first = new PersonnelPayload("alice", "EXT-A", "alice", "Alice", null, "DEPT-A", "Department A",
+            null, null, null, null, null, "INACTIVE", null, null, Map.of("securityLevel", "1", "status", "0"));
+        var second = new PersonnelPayload("alice", "EXT-B", "alice", "Alice", null, "DEPT-B", "Department B",
+            null, null, null, null, null, "ACTIVE", null, null, Map.of("securityLevel", "1", "status", "1"));
+        var payloads = List.of(first, second, payload("bob"));
+        var service = service(new DataSourceTransactionManager(dataSource));
+        for (int attempt = 0; attempt < 2; attempt++) {
+            var result = service.importFromMdm("same-file-" + attempt, payloads, Map.of());
+            assertThat(result.status()).isEqualTo("COMPLETED");
+            assertThat(result.successRecords()).isEqualTo(3);
+            assertThat(result.failureRecords()).isZero();
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM person_import_record WHERE batch_id=? AND status='SUCCESS'",
+                Integer.class, result.batchId())).isEqualTo(3);
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM person_import_record WHERE batch_id=? AND keycloak_user_id='kc-alice'",
+                Integer.class, result.batchId())).isEqualTo(2);
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM person_import_record", Integer.class))
+            .isEqualTo(hasPriorHistory ? 7 : 6);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM person_import_record WHERE keycloak_user_id='kc-bob'", Integer.class))
+            .isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM person_import_record WHERE status='FAILED'", Integer.class)).isZero();
+        if (hasPriorHistory) {
+            assertThat(jdbc.queryForObject("SELECT md5(string_agg(row_to_json(r)::text, ',' ORDER BY id)) FROM person_import_record r WHERE batch_id=100",
+                String.class)).isEqualTo(before);
+        }
+    }
+
     @Test
     void failedRecordDoesNotPreventLaterSuccessOrBatchCompletion() {
         var result = service(new DataSourceTransactionManager(dataSource)).importFromMdm(
