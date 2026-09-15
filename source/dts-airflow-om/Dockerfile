@@ -23,3 +23,7 @@ RUN python -m pip install --no-cache-dir \
     dbt-core==1.11.2 \
     openmetadata-managed-apis==1.11.5.0 \
     openmetadata-ingestion==1.11.5.0
+
+# Keep the OpenMetadata minimum compatible with Airflow's pyOpenSSL 24.1.
+RUN python -m pip install --no-cache-dir cryptography==42.0.8 \
+ && python -c "import OpenSSL"
