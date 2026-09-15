@@ -35,4 +35,20 @@
 
 ## 当前状态
 
-源码回移完成，待记录构建测试结果。2026-09-15 首次远程预检：SSH 22 端口可达，提供的 root 密码认证被拒绝；尚未获取服务器操作系统/架构/容器状态，未修改远程服务器。
+源码修复提交：`a604b66c0af80c8bd353c52b6e6b10a807da8ebf`，已推送 `origin/06patch`，父提交为固定六月基线。
+
+本地源码验证在 `/data/dts-stack/.worktrees/06patch` 执行。GitHub 拉取中途停滞后，改用本地 Git 从已推送的提交同步，并通过 `git pull --ff-only` 与 SHA 核对；没有复制未提交源文件。Maven 命令：
+
+```bash
+mvn -B -f source/pom.xml -pl dts-admin -am -Dskip.npm \
+  -Dtest=PersonnelImportHistoryRegressionTest,PersonnelImportServiceTest,KeycloakUserProvisioningServiceTest,KeycloakAdminStrictLookupTest \
+  -Dsurefire.failIfNoSpecifiedTests=false -DskipITs package
+```
+
+结果：16 项测试通过，0 失败、0 错误、0 跳过；`BUILD SUCCESS`。包内新迁移与源码逐字节一致，master 只包含本分支预期迁移。源码、构建目录、JAR 校验和与报告见 [verification.json](verification.json)。本地 JAR/测试属于 x86_64 构建主机的源码验证，不代替指定服务器的原生 ARM64 构建或实际部署验收。
+
+一次集中静态检查：GitNexus 对补丁索引的提交范围检测为 LOW，共 12 个文件；主线严格查询影响分析曾提示 HIGH，因此保留旧方法，仅将人员导入接入新增严格方法。旧迁移清单、旧迁移文件及相关生产代码来源核对通过。Git 提交钩子提示未找到 lefthook，已独立执行差异空白检查、XML 检查和上述 Maven 回归。
+
+Compose 离线归档校验包含 AArch64 ELF（machine 183）及 Python 3.7 扩展，版本为 1.29.2；仍需到目标服务器确认系统库兼容。
+
+远程状态：2026-09-15 首次 SSH 22 端口可达，提供的 root 密码认证被拒绝；尚未获取服务器操作系统/架构/容器状态，未修改远程服务器。已请求核对端口、root 密码登录权限及凭据。ARM64 镜像、正式补丁交付包、远程部署和业务页面验收均未执行。
