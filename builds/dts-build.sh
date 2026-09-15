@@ -465,6 +465,9 @@ build_image_ctx() {
   fi
 
   if [[ "$name" == "dts-addax" ]]; then
+    if [[ -n "${ADDAX_RELEASE_URL:-}" ]]; then
+      args+=(--build-arg ADDAX_RELEASE_URL="${ADDAX_RELEASE_URL}")
+    fi
     if ! inject_addax_runner_jar_to_context "$context_dir"; then
       echo "[dts-build] ERROR: fail to prepare addax runner jar for dts-addax build."
       exit 1
