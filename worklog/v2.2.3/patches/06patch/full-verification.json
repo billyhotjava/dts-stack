@@ -396,5 +396,16 @@
     "publicDNS": true,
     "hostMapping": false,
     "tls": "self-signed certificate accepted only in isolated test context"
+  },
+  "dbt_connection": {
+    "database_connection": "PASS",
+    "full_dbt_debug": "FAIL",
+    "reason": "git executable missing in baseline dbt image",
+    "exit_code": 1
+  },
+  "dbt_profile_template": {
+    "site_password_removed": true,
+    "initialize_from_site_env": "PASS",
+    "existing_profile_preserved": "PASS"
   }
 }
