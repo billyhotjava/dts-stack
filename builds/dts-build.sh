@@ -458,6 +458,7 @@ build_image_ctx() {
   shift 5
   local args=("$@")
   local injected_runner_jar="false"
+  local temporary_addax_context=""
   INJECT_ADDAX_RUNNER_BACKUP=""
 
   if [[ "$name" == "dts-dbt" ]]; then
@@ -465,8 +466,15 @@ build_image_ctx() {
   fi
 
   if [[ "$name" == "dts-addax" ]]; then
-    if [[ "${LEGACY_UNRESTRICTED}" == "1" ]]; then
-      args+=(--security-opt seccomp=unconfined)
+    if [[ -n "${ADDAX_RELEASE_FILE:-}" ]]; then
+      if [[ ! -f "${ADDAX_RELEASE_FILE}" ]]; then
+        echo "[dts-build] ERROR: Addax release archive not found: ${ADDAX_RELEASE_FILE}" >&2
+        return 1
+      fi
+      temporary_addax_context="$(mktemp -d)"
+      cp "${ADDAX_RELEASE_FILE}" "${temporary_addax_context}/addax.tar.gz"
+      context_dir="${temporary_addax_context}"
+      dockerfile="${REPO_ROOT}/builds/dts-addax/Dockerfile.offline"
     fi
     if [[ -n "${ADDAX_RELEASE_URL:-}" ]]; then
       args+=(--build-arg ADDAX_RELEASE_URL="${ADDAX_RELEASE_URL}")
@@ -479,7 +487,10 @@ build_image_ctx() {
   fi
 
   echo "[dts-build] Building ${name} -> ${tag} (no-cache)"
-  docker build --no-cache -t "$tag" -f "$dockerfile" "${args[@]}" "$context_dir"
+  if ! docker build --no-cache -t "$tag" -f "$dockerfile" "${args[@]}" "$context_dir"; then
+    if [[ -n "$temporary_addax_context" ]]; then rm -rf "$temporary_addax_context"; fi
+    return 1
+  fi
   save_image "$tag" "$output_dir"
   if [[ "$name" == "dts-addax" && "$injected_runner_jar" == "true" ]]; then
     if [[ -n "${INJECT_ADDAX_RUNNER_BACKUP}" ]]; then
@@ -488,6 +499,7 @@ build_image_ctx() {
       rm -f "${context_dir}/addax-env-runner.jar"
     fi
   fi
+  if [[ -n "$temporary_addax_context" ]]; then rm -rf "$temporary_addax_context"; fi
   # Free dangling layers after each image to prevent OOM on memory-constrained servers
   docker image prune -f >/dev/null 2>&1 || true
 }
