@@ -37,9 +37,10 @@
       "skipped": "0"
     }
   ],
-  "remote_arm_build": "NOT_RUN_SSH_AUTHENTICATION_REJECTED",
-  "remote_deployment": "NOT_RUN",
+  "remote_arm_build": "PASS; native source SHA 07e76104388812dc3ff56583713cbe1b5b99f0c2; 16 tests passed",
+  "remote_deployment": "PASS; admin, PostgreSQL, Keycloak, Traefik healthy; same JSON imported twice with one Keycloak account",
   "business_ui_acceptance": "NOT_RUN",
   "evidence_directory": "/data/dts-stack/.worktrees/06patch/builds/dist/06patch-verification",
-  "compose_archive_sha256": "d31b78a78b353911f05f0e10b547ba05188f80d98e1d58b9e3df1488ff6fec0e"
+  "compose_archive_sha256": "d31b78a78b353911f05f0e10b547ba05188f80d98e1d58b9e3df1488ff6fec0e",
+  "remote_evidence": "arm64-verification.json"
 }

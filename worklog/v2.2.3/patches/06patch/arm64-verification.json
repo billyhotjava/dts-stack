@@ -1,0 +1,137 @@
+{
+  "image-verification": {
+    "source_sha": "07e76104388812dc3ff56583713cbe1b5b99f0c2",
+    "baseline_sha": "a385ccda356f44c4322958f797d82b887d50c21a",
+    "image": "dts-admin:1.0.0",
+    "image_id": "sha256:6a1b745448fcd332d16523e9f5d81a63074cdd7da272e03f141969535915698e",
+    "architecture": "arm64",
+    "jar_sha256": "08d172295b55837b5b3229d6356ea05d7dfcc1a19fba0811e01c5fd101c3486b",
+    "image_tar": "dts-admin_1.0.0-20260915-125710.tar",
+    "image_tar_sha256": "40beadc00144f50836b550aaf53e72a25c3074e80554fd3dc6db2ef4e1ccc7ac",
+    "image_jar_matches_build": true,
+    "liquibase_manifest_verified": true
+  },
+  "runtime-verification": {
+    "native_tests": [
+      {
+        "name": "com.yuzhi.dts.admin.service.personnel.PersonnelImportHistoryRegressionTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.personnel.PersonnelImportServiceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.personnel.KeycloakUserProvisioningServiceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.keycloak.KeycloakAdminStrictLookupTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "containers": [
+      {
+        "name": "dts-stack_dts-admin_1",
+        "image": "dts-admin:1.0.0",
+        "image_id": "sha256:6a1b745448fcd332d16523e9f5d81a63074cdd7da272e03f141969535915698e",
+        "status": "running",
+        "health": "healthy",
+        "compose_project": "dts-stack",
+        "compose_working_dir": "/data/dts-stack"
+      },
+      {
+        "name": "dts-stack_dts-pg_1",
+        "image": "postgres:17.6",
+        "image_id": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+        "status": "running",
+        "health": "healthy",
+        "compose_project": "dts-stack",
+        "compose_working_dir": "/data/dts-stack"
+      },
+      {
+        "name": "dts-keycloak",
+        "image": "quay.io/keycloak/keycloak:26.3.4",
+        "image_id": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+        "status": "running",
+        "health": "healthy",
+        "compose_project": "dts-stack",
+        "compose_working_dir": "/data/dts-stack"
+      },
+      {
+        "name": "dts-proxy",
+        "image": "traefik:v3.5.2",
+        "image_id": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+        "status": "running",
+        "health": "healthy",
+        "compose_project": "dts-stack",
+        "compose_working_dir": "/data/dts-stack"
+      },
+      {
+        "name": "dts-mdm-mock",
+        "image": "eclipse-temurin:21.0.9_10-jre-noble",
+        "image_id": "sha256:325009191e12e9c2cd7eaad522ad8189d0d250d76b144749cebf4c7e95a1c136",
+        "status": "running",
+        "health": null,
+        "compose_project": "dts06patch-mdm-test",
+        "compose_working_dir": "/root/dts06patch-artifacts"
+      }
+    ],
+    "ui_acceptance": "NOT_RUN",
+    "environment": "fresh ARM64 MDM integration environment; not the populated customer database"
+  },
+  "mdm-repeat-acceptance": {
+    "same_json_replayed": true,
+    "history_rows": [
+      {
+        "id": 1201,
+        "batch_id": 1101,
+        "account": "patch06_repeat_user_01",
+        "keycloak_user_id": "6b70e519-c044-42be-be57-be768313ea29",
+        "status": "SUCCESS",
+        "batch_status": "COMPLETED",
+        "success_records": 1,
+        "failure_records": 0
+      },
+      {
+        "id": 1202,
+        "batch_id": 1102,
+        "account": "patch06_repeat_user_01",
+        "keycloak_user_id": "6b70e519-c044-42be-be57-be768313ea29",
+        "status": "SUCCESS",
+        "batch_status": "COMPLETED",
+        "success_records": 1,
+        "failure_records": 0
+      }
+    ],
+    "distinct_keycloak_accounts": 1,
+    "keycloak_user_id": "6b70e519-c044-42be-be57-be768313ea29",
+    "test_account_enabled_after_acceptance": false,
+    "result": "PASS"
+  },
+  "keycloak-bootstrap": {
+    "realm": "S10",
+    "management_client": "dts-system",
+    "management_token_verified": true,
+    "seed_user_profile_sha256": "0708187146ff6fad8895bdd1e963b053f9a68f7d509897780c47fbf250264ca3",
+    "imported_seed_users": 0
+  },
+  "verified_at": "2026-09-15T13:12:00+08:00",
+  "server": "116.204.25.38",
+  "os": "Kylin Linux Advanced Server V10; aarch64; Docker 18.09.0; Compose 1.29.2",
+  "build_directory": "/opt/dts",
+  "deployment_directory": "/data/dts-stack",
+  "external_http_probe": "NOT_VERIFIED: workstation request to port 38012 received an empty reply; server-local health and MDM acceptance passed"
+}
