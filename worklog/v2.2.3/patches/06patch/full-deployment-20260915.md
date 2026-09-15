@@ -11,7 +11,7 @@
 - 远程源码及构建目录：`/opt/dts`；部署目录：`/data/dts-stack`；Compose 项目：`dts-stack`。
 - 系统：麒麟 V10、aarch64、Docker 18.09.0。Compose 1.29.2 使用本分支 `tools/compose/arm` 中的离线归档安装。
 
-远端已同步到 `986bd2c91`。后续 `imgversion.conf` 的 dbt 标签修正及本文在本地提交后，因连接中断尚未同步到远端；运行 `.env` 已使用 `dts-dbt:1.11.2`。
+远端已同步到 `8433c9cb4`，包含后续 dbt、Airflow、Addax 构建兼容修复。最终配置及文档提交 SHA 以完整包的 `misc/release-manifest.json` 为准。七个应用的源码与各自 Dockerfile 自 `07e761043` 起无差异；各镜像记录实际构建 SHA，不将它们宣称为在最终文档提交上重新编译。
 
 源码以已推送分支的 Git bundle 同步到服务器的裸仓库，再在 `/opt/dts` 执行 `git pull --ff-only` 并核对 SHA。没有复制未提交的应用源码、容器内替换 JAR 或创建临时修补镜像。
 
@@ -45,36 +45,65 @@ Elasticsearch 所需 `vm.max_map_count=262144` 已写入服务器 `/etc/sysctl.d
 
 变更前备份位于服务器 `/root/dts-full-deploy-20260915/backups`，包含 admin、Keycloak 数据库及运行配置。该目录权限受限，不作为可分享交付物。
 
-本轮保留原两条成功历史，并在更换域名和凭据后再次用同一 JSON 回调：
+更换域名和凭据后、服务器重新开机后，分别对同一 JSON 再次执行真实回调：
 
 | 批次 | 历史记录 | 批次状态 | 成功 / 失败 |
 | --- | --- | --- | --- |
 | 1101 | 1201 | COMPLETED | 1 / 0 |
 | 1102 | 1202 | COMPLETED | 1 / 0 |
 | 1251 | 1301 | COMPLETED | 1 / 0 |
+| 1451 | 1501 | COMPLETED | 1 / 0 |
 
-三条历史属于 `patch06_repeat_user_01`，复用同一个 Keycloak ID `6b70e519-c044-42be-be57-be768313ea29`。原两条记录内容保留；PostgreSQL 配置重建后再次确认三个挂载路径和三条历史均保留。测试账号保持禁用，自动导入不启用账号登录。
+四条历史属于 `patch06_repeat_user_01`，复用同一个 Keycloak ID `6b70e519-c044-42be-be57-be768313ea29`。重启后复测逐项核对前三条记录，内容保持不变；第四次同步新增一条合法历史。数据库挂载保持原路径。测试账号保持禁用，自动导入不启用账号登录。
 
 原生 ARM64 的 16 项 MDM 回归结果沿用 [arm64-verification.json](arm64-verification.json)，包含每种约束状态下 8,000 条历史的完整摘要核对。配置修复不代替现场存量数据库的升级验证。
 
-## 验证与交付状态
+## 关机恢复
 
-截至 2026-09-15 14:23（北京时间），完整部署尚未完成。约 14:20 起远程连接中断：既有 SSH 连接无返回，新连接在 SSH banner/密钥交换前关闭；HTTPS 同时失败。直连及另一代理路径均不能取得服务器响应，而 GitHub HTTPS 正常。尚不能区分服务器状态与该目标的网络链路问题，不能据此判断密码错误或宣称容器已停止。
+14:20 左右的连接中断由用户确认是服务器关机。15:10 左右重新登录成功。Docker 开机日志记录其清理网络数据库 `local-kv.db`，旧容器引用的网络 ID 随后报不存在；普通 `up -d` 创建新网络后，旧容器仍不能启动。
 
-连接中断前的最后一次容器快照：
+先保存容器镜像和挂载清单，再在 `/data/dts-stack` 使用原项目 `dts-stack`、原 `docker-compose.legacy.yml` 分批 `up -d --force-recreate --no-deps`，让容器接入重建后的网络。PostgreSQL、Kafka、Elasticsearch、Keycloak、代理的镜像及持久化挂载前后对照一致，MDM 原记录和登录状态通过重新登录及数据查询复核。没有删除数据卷，没有恢复空数据库，没有修改 Docker 全局配置。
 
-- 14 个服务处于运行状态：admin、platform、ingestion、analytics、metrics、两个前端、PostgreSQL、Keycloak、Traefik、Kafka、Kafka UI、Elasticsearch、OpenMetadata。具有健康检查的服务均为 healthy；其余已分别通过页面或实际 API 检查。
-- OpenMetadata 初始化容器退出码为 0；管理员新密码登录、采集机器人受保护 API 调用及 DTS 两个服务的令牌配置核对通过。
-- dbt 原生构建仍在下载依赖；Addax、Airflow 构建尚未取得完成证据。OpenMetadata ingestion 大镜像仍在传输。后台任务可能继续运行，恢复连接后必须先读现有日志、镜像及容器状态，避免重复构建或重复初始化。
-- Airflow 四个服务、dbt 服务、OpenMetadata ingestion 服务尚未取得部署完成证据。完整离线包尚未生成、未校验、未交付。
-- `bi.test`、`biadmin.test`、`sso.test` 已验证解析到目标服务器；`test` 根域及 `api.test`、`meta.test`、`flow.test` 当时仍无 A 记录。需要补齐相关 DNS 后再执行公网入口验收。
+今后如重启后再次出现相同网络丢失错误，先对照 `docker logs`、`journalctl -u docker` 和 `docker inspect` 确认现象；保存当前挂载和镜像清单，再按数据库/基础设施、应用、前端/代理的依赖顺序在原部署目录重建容器。每批等待健康检查后再继续。不得用 `down -v` 或重跑首次初始化处理这一问题。此次没有再次重启服务器验证开机自动恢复，不能把单次人工恢复视为问题根治。
 
-`meta`、`flow` 在六月配置中使用平台代理认证；已登录平台的 Cookie 为主机范围，不能直接推断独立子域页面具备有效会话。这两个页面尚未进行真实登录验收，恢复后应分别验证，不能以 OpenMetadata API 正常替代页面验收。
+## 原生依赖镜像
 
-已完成真实浏览器登录：`sysadmin` 进入管理端，组织机构页显示 `06patch验证部门`；`opadmin` 进入平台工作台。使用实际服务器响应，没有页面数据替身。浏览器证据位于工作站 `/data/dts-stack/.artifacts/06patch-arm64-ui`；其中 `*-state.json` 含会话凭据，不可分享。
+| 镜像 | 实际构建源码 | 验证 |
+| --- | --- | --- |
+| `dts-dbt:1.11.2` | `c26f38a05` | ARM64；`dbt --version` 为 1.11.2，Postgres 插件 1.10.0 |
+| `dts-airflow-om:2.9.3-om` | `29d499e39` | ARM64；OpenSSL 导入检查；具体服务及插件 API 结果见验证文件 |
+| `dts-addax:6.0.8` | `8433c9cb4` | ARM64；默认容器参数执行官方 streamreader/streamwriter 示例，10 条记录、0 失败 |
 
-MDM 以外未执行真实业务数据源、调度任务、元数据采集和 BI 报表的完整业务验收。账号未绑定业务部门，工作台显示空数据，不将此视为业务验收通过。
+Airflow 原始开放依赖选择了新的 dbt 解析器构建后端，下载重试停滞；固定 `dbt-core==1.11.2` 后完成安装。实际初始化又发现 `pyOpenSSL 24.1.0` 与 `cryptography 50.0.1` 不兼容，报 `GEN_EMAIL` 属性错误。固定 `cryptography==42.0.8` 并在 Dockerfile 中验证 `import OpenSSL`，重新构建原标签，不在运行容器内安装或替换依赖。
 
-恢复操作顺序：先确认服务器与 SSH 通路，再读取 `/root/dts-full-deploy-20260915` 中的构建退出码及日志，核对现存镜像 ID 和 Compose 状态；完成剩余构建和服务初始化，验证版本与凭据，补齐完整包、校验清单和公开入口验收。保留已存在的数据、密钥、MDM 历史及已导出的镜像文件。
+Addax 官方归档为 776,842,872 字节，SHA-256：`52b0c34fd2b0bdc544bbc83e147e731b6b3cccd4befe4784d7ee16805dd54775`。从官方 GitHub Release 下载后，在上传两端核对官方摘要。默认 seccomp 下容器内 tar 解压失败；同镜像放宽 seccomp 后成功，但服务器 Docker 守护进程不支持构建安全参数。最终使用 `ADDAX_RELEASE_FILE` 和正式 `Dockerfile.offline`，让 Docker 解包已校验的本地归档。正常 Addax 任务无需放宽 seccomp，本轮示例已验证。
 
-现场增量包 `2.2.3-06patch.1-arm64.tar.gz` 仍然只含 admin 修复镜像，SHA-256 为 `60b72f0c7d810191b96d9a5d2eaf9cf0eb294ae7db550b7666a9134d77eb8f74`。本次完整联调环境与后续完整包不改变 [现场增量升级要求](README.md#现场增量升级)。不得把联调环境 `.env`、数据库或证书覆盖到现场。
+重复构建命令在远程 `/opt/dts` 执行，先完成 Git 提交同步和 SHA 核对：
+
+```bash
+PIP_INDEX_URL=https://mirrors.aliyun.com/pypi/simple/ \
+  bash builds/dts-build.sh --image dts-dbt dts-airflow-om --legacy
+
+ADDAX_RELEASE_FILE=/root/dts-full-deploy-20260915/addax-6.0.8.tar.gz \
+  bash builds/dts-build.sh --image dts-addax --legacy
+```
+
+Airflow 旧版基础镜像和 OpenMetadata 依赖的 `pip check` 仍报告版本冲突，涉及部分 Google provider、protobuf、dbt/SQL 血缘解析等。保留完整诊断日志；本轮服务/API 和示例检查不代表这些扩展连接器及业务采集流程已经通过验收，不将此依赖集合标记为完全一致。
+
+## 服务、页面与交付证据
+
+21 个 Compose 服务的镜像 ID、状态，以及 Airflow 认证 API/插件 API、OpenMetadata 机器人 API 的实际结果见 [full-verification.json](full-verification.json)。本轮验证为 18 个常驻服务运行、3 个一次性服务退出码为 0；已定义的健康检查全部通过。Airflow 数据库、scheduler、triggerer 健康，认证 DAG 列表和 OpenMetadata 插件 health/health-auth 接口均返回 200。OpenMetadata ingestion 在没有 dbt artifacts 的空环境中返回 `SKIPPED`、退出码 0；这不代表已完成元数据采集。Addax 为按需任务镜像，不额外常驻一个同名容器。
+
+已在开机后完成真实浏览器重新登录：`sysadmin` 进入管理端，组织机构页显示 `06patch验证部门`；`opadmin` 进入平台工作台。使用真实服务器响应，无页面数据替身。浏览器证据在工作站 `/data/dts-stack/.artifacts/06patch-arm64-ui`；`*-state.json` 含会话凭据，不可分享。
+
+截至本轮验收，`bi.test`、`biadmin.test`、`sso.test` 可解析到目标服务器；`test` 根域及 `api.test`、`meta.test`、`flow.test` 无 A 记录。需补齐相关 DNS 才能继续这些公网入口的验收。`meta`、`flow` 使用平台代理认证，而平台 Cookie 为主机范围，两者独立子域的真实登录尚未通过验收，不能以后台 API 正常代替页面验收。
+
+MDM 以外未执行真实业务数据源、调度 DAG、dbt 模型、元数据采集和 BI 报表的完整验收。账号未绑定业务部门，工作台为空，不将空页面视为业务验收通过。全栈回滚未演练；MDM 的唯一约束回退边界继续遵守 README。
+
+## 完整包与现场增量包
+
+完整联调包文件名为 `2.2.3-06patch.1-full-arm64.tar.gz`，存放在服务器 `/opt/dts/builds/legacy-dist/`。使用正式 `builds/dts-build.sh --pack --no-images` 生成配置，组合正式构建/导出的 18 个 ARM64 镜像；补齐 `images/`、`dts-stack/`、`misc/` 格式的版本、镜像、回退边界和校验清单。保留 dbt 项目、宏、profiles、Airflow 插件和运行脚本；此空环境没有实际业务模型或 DAG。
+
+完整包完成与否以 `/root/dts-full-deploy-20260915/full-package-verification.json` 为准，包含最终源码 SHA、包 SHA-256、镜像数量、包内逐文件校验结果和运行镜像一致性。校验旁文件为同名 `.tar.gz.sha256`。包内不放运行 `.env`、现场密钥、数据库备份或浏览器会话文件；它不能代替服务器运行配置备份。
+
+现场增量包 `2.2.3-06patch.1-arm64.tar.gz` 保持原样，只含 admin 修复镜像，SHA-256 为 `60b72f0c7d810191b96d9a5d2eaf9cf0eb294ae7db550b7666a9134d77eb8f74`。已有约 8,000 条人员历史的现场应按 [现场增量升级要求](README.md#现场增量升级) 操作，不得用完整联调环境的 `.env`、数据库或证书覆盖现场。
