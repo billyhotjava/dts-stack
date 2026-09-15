@@ -53,8 +53,10 @@ RUN if [ "${INSTALL_APT_DEPS}" = "1" ] || [ "${INSTALL_APT_DEPS}" = "true" ]; th
       rm -rf /var/lib/apt/lists/*; \
     fi
 
+# Keep the legacy release on dbt Core 1.11.2; the adapter's open-ended Core
+# dependency can otherwise select a newer major prerelease during a rebuild.
 RUN python -m pip install --no-cache-dir --progress-bar off pip==26.0 \
- && pip install --no-cache-dir --progress-bar off "dbt-postgres==1.10.0"
+ && pip install --no-cache-dir --progress-bar off "dbt-core==1.11.2" "dbt-postgres==1.10.0"
 # RUN pip install "dbt-trino==1.11.2"
 
 WORKDIR /workspace
