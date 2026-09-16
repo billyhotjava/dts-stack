@@ -18,6 +18,9 @@ public interface AdminKeycloakUserRepository extends JpaRepository<AdminKeycloak
 
     Optional<AdminKeycloakUser> findByEmailIgnoreCase(String email);
 
+    /** 该部门下是否还有人员快照。 */
+    boolean existsByDeptCodeIgnoreCase(String deptCode);
+
     Page<AdminKeycloakUser> findByUsernameContainingIgnoreCase(String username, Pageable pageable);
 
     Page<AdminKeycloakUser> findByMdmEnabled(int mdmEnabled, Pageable pageable);

@@ -3,6 +3,7 @@ package com.yuzhi.dts.admin.service.personnel;
 import com.yuzhi.dts.admin.config.MdmGatewayProperties;
 import com.yuzhi.dts.admin.domain.OrganizationNode;
 import com.yuzhi.dts.admin.repository.OrganizationRepository;
+import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakGroupDTO;
 import com.yuzhi.dts.admin.service.dto.keycloak.KeycloakUserDTO;
 import com.yuzhi.dts.admin.service.dto.personnel.PersonnelPayload;
 import com.yuzhi.dts.admin.service.keycloak.KeycloakAdminClient;
@@ -13,6 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
@@ -80,6 +82,7 @@ public class KeycloakUserProvisioningService {
         Map<String, List<String>> desiredAttrs = KeycloakUserAttributesMapper.toAttributes(payload);
 
         var existingOpt = keycloakAdminClient.findByUsernameStrict(username, token);
+        boolean preexisting = existingOpt.isPresent();
         String keycloakUserId;
         if (existingOpt.isPresent()) {
             KeycloakUserDTO existing = existingOpt.orElseThrow();
@@ -118,7 +121,7 @@ public class KeycloakUserProvisioningService {
             }
         }
         assignBaseRoles(keycloakUserId, token);
-        assignDeptGroup(keycloakUserId, payload, token);
+        syncDeptGroup(keycloakUserId, payload, token, preexisting);
         return keycloakUserId;
     }
 
@@ -173,7 +176,19 @@ public class KeycloakUserProvisioningService {
         }
     }
 
-    private void assignDeptGroup(String userId, PersonnelPayload payload, String token) {
+    /**
+     * 把用户对齐到 payload 指定的部门组：先摘掉其它部门组，再挂到目标组。
+     *
+     * <p>此前这里只调 {@code addUserToGroup}，人员调岗后会同时留在新旧两个部门组下，
+     * 既让部门显示错乱，也放大了按部门授权的数据可见范围。
+     *
+     * <p>只摘除能在 {@code organization_node} 里按 keycloakGroupId 反查到的组，
+     * 即「本系统认定的部门组」；专项组、权限组等非部门组一律不动。
+     *
+     * @param preexisting 该用户在本次调用前就已存在于 Keycloak；为 {@code false} 时（刚创建）
+     *                    不可能挂着旧部门组，跳过清理以省掉一次 listUserGroups 远程调用
+     */
+    private void syncDeptGroup(String userId, PersonnelPayload payload, String token, boolean preexisting) {
         if (userId == null || token == null) {
             return;
         }
@@ -181,31 +196,69 @@ public class KeycloakUserProvisioningService {
         if (StringUtils.isBlank(deptCode)) {
             return;
         }
-        organizationRepository.findFirstByDeptCodeIgnoreCase(deptCode).ifPresent(node -> {
-            String groupId = node.getKeycloakGroupId();
+        Optional<OrganizationNode> targetOpt = organizationRepository.findFirstByDeptCodeIgnoreCase(deptCode);
+        if (targetOpt.isEmpty()) {
+            LOG.warn("dept {} not found in organization_node; user {} dept group unchanged", deptCode, userId);
+            return;
+        }
+        OrganizationNode node = targetOpt.orElseThrow();
+        String groupId = node.getKeycloakGroupId();
+        if (StringUtils.isBlank(groupId)) {
             String groupPath = buildGroupPath(node);
-            if (StringUtils.isBlank(groupId)) {
-                if (StringUtils.isBlank(groupPath)) {
-                    groupPath = buildGroupPathFromRepository(node);
-                }
-                if (StringUtils.isNotBlank(groupPath)) {
-                    keycloakAdminClient.findGroupByPath(groupPath, token).ifPresent(found -> {
+            if (StringUtils.isBlank(groupPath)) {
+                groupPath = buildGroupPathFromRepository(node);
+            }
+            if (StringUtils.isNotBlank(groupPath)) {
+                keycloakAdminClient
+                    .findGroupByPath(groupPath, token)
+                    .ifPresent(found -> {
                         node.setKeycloakGroupId(found.getId());
                         organizationRepository.save(node);
                     });
-                    groupId = node.getKeycloakGroupId();
-                }
+                groupId = node.getKeycloakGroupId();
             }
-            if (StringUtils.isBlank(groupId)) {
-                LOG.warn("dept {} has no Keycloak group id; user {} not bound to group", deptCode, userId);
-                return;
+        }
+        if (StringUtils.isBlank(groupId)) {
+            LOG.warn("dept {} has no Keycloak group id; user {} not bound to group", deptCode, userId);
+            return;
+        }
+        if (preexisting) {
+            removeStaleDeptGroups(userId, groupId, token);
+        }
+        try {
+            keycloakAdminClient.addUserToGroup(userId, groupId, token);
+        } catch (Exception ex) {
+            LOG.warn("bind user {} to dept {} group failed: {}", userId, deptCode, ex.getMessage());
+        }
+    }
+
+    /** 摘除用户当前挂着的、除 {@code keepGroupId} 以外的所有部门组。 */
+    private void removeStaleDeptGroups(String userId, String keepGroupId, String token) {
+        List<KeycloakGroupDTO> current;
+        try {
+            current = keycloakAdminClient.listUserGroups(userId, token);
+        } catch (Exception ex) {
+            LOG.warn("list groups for user {} failed, skip stale dept group cleanup: {}", userId, ex.getMessage());
+            return;
+        }
+        if (current == null || current.isEmpty()) {
+            return;
+        }
+        for (KeycloakGroupDTO group : current) {
+            if (group == null || StringUtils.isBlank(group.getId()) || StringUtils.equals(group.getId(), keepGroupId)) {
+                continue;
+            }
+            // 只有能反查到组织节点的组才是部门组；其余（专项组、权限组等）不属于 MDM 管辖范围。
+            if (organizationRepository.findByKeycloakGroupId(group.getId()).isEmpty()) {
+                continue;
             }
             try {
-                keycloakAdminClient.addUserToGroup(userId, groupId, token);
+                keycloakAdminClient.removeUserFromGroup(userId, group.getId(), token);
+                LOG.info("removed user {} from stale dept group {} ({})", userId, group.getId(), group.getPath());
             } catch (Exception ex) {
-                LOG.warn("bind user {} to dept {} group failed: {}", userId, deptCode, ex.getMessage());
+                LOG.warn("remove user {} from stale dept group {} failed: {}", userId, group.getId(), ex.getMessage());
             }
-        });
+        }
     }
 
     private String buildGroupPath(OrganizationNode node) {

@@ -219,6 +219,8 @@ public class PersonnelImportService {
                 firstNonBlank(payload.account(), payload.personCode()),
                 payload.fullName(),
                 attributes.getOrDefault("securityLevel", attributes.get("person_security_level")),
+                payload.deptCode(),
+                payload.deptName(),
                 null,
                 null,
                 resolveMdmEnabled(payload)
@@ -369,11 +371,19 @@ public class PersonnelImportService {
         auditV2Service.record(builder.build());
     }
 
+    /**
+     * 把本次导入的结果回写到 Keycloak 用户快照。
+     *
+     * <p>{@code deptCode}/{@code deptName} 是 Keycloak user attribute 的本地镜像，
+     * 页面部门显示由此而来；MDM 推送的是人员当前的完整归属，因此直接覆盖旧值。
+     */
     private void upsertSnapshot(
         String keycloakUserId,
         String username,
         String fullName,
         Object secLevelObj,
+        String deptCode,
+        String deptName,
         String groupPath,
         Boolean keycloakEnabled,
         Integer mdmEnabled
@@ -399,6 +409,12 @@ public class PersonnelImportService {
         }
         if (mdmEnabled != null) {
             snapshot.setMdmEnabled(mdmEnabled);
+        }
+        if (StringUtils.isNotBlank(deptCode)) {
+            snapshot.setDeptCode(deptCode.trim());
+        }
+        if (StringUtils.isNotBlank(deptName)) {
+            snapshot.setDeptName(deptName.trim());
         }
         if (StringUtils.isNotBlank(groupPath)) {
             String normalized = normalizeGroupPath(groupPath);
