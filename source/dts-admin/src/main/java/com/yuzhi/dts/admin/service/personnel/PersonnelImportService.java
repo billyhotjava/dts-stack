@@ -235,7 +235,8 @@ public class PersonnelImportService {
                 record.setMessage("Dry-run 模式，未写入 Keycloak");
                 return RecordOutcome.oneSkipped();
             }
-            String keycloakUserId = provisioningService.provision(payload);
+            KeycloakUserProvisioningService.ProvisionResult provisioned = provisioningService.provision(payload);
+            String keycloakUserId = provisioned.keycloakUserId();
             record.setKeycloakUserId(keycloakUserId);
             Map<String, Object> attributes = payload.attributes() == null ? Map.of() : payload.attributes();
             upsertSnapshot(
@@ -246,7 +247,8 @@ public class PersonnelImportService {
                 payload.deptCode(),
                 payload.deptName(),
                 null,
-                null,
+                // 新建账号在 Keycloak 中是禁用的，快照同步写禁用；已有账号的启用状态不动。
+                provisioned.created() ? Boolean.FALSE : null,
                 resolveMdmEnabled(payload)
             );
             record.setStatus(PersonRecordStatus.SUCCESS);

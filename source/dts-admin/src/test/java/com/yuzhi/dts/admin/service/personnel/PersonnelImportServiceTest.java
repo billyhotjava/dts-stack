@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.admin.config.MdmGatewayProperties;
+import com.yuzhi.dts.admin.domain.AdminKeycloakUser;
 import com.yuzhi.dts.admin.domain.PersonImportBatch;
 import com.yuzhi.dts.admin.domain.PersonImportRecord;
 import com.yuzhi.dts.admin.domain.enumeration.PersonRecordStatus;
@@ -45,7 +46,8 @@ class PersonnelImportServiceTest {
             return batch;
         });
         when(batchRepository.getReferenceById(42L)).thenReturn(savedBatch);
-        when(provisioningService.provision(any(PersonnelPayload.class))).thenReturn("kc-1");
+        when(provisioningService.provision(any(PersonnelPayload.class)))
+            .thenReturn(new KeycloakUserProvisioningService.ProvisionResult("kc-1", false));
         when(adminKeycloakUserRepository.findByKeycloakId("kc-1")).thenReturn(java.util.Optional.empty());
         when(adminKeycloakUserRepository.findByUsernameIgnoreCase("alice")).thenReturn(java.util.Optional.empty());
         when(adminKeycloakUserRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -90,7 +92,8 @@ class PersonnelImportServiceTest {
             return batch;
         });
         when(batchRepository.getReferenceById(9L)).thenReturn(savedBatch);
-        when(provisioningService.provision(any(PersonnelPayload.class))).thenReturn("kc-1");
+        when(provisioningService.provision(any(PersonnelPayload.class)))
+            .thenReturn(new KeycloakUserProvisioningService.ProvisionResult("kc-1", false));
         when(adminKeycloakUserRepository.findByKeycloakId("kc-1")).thenReturn(java.util.Optional.empty());
         when(adminKeycloakUserRepository.findByUsernameIgnoreCase("alice")).thenReturn(java.util.Optional.empty());
         when(adminKeycloakUserRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
@@ -134,6 +137,74 @@ class PersonnelImportServiceTest {
         assertThat(rejectedRecord.getAccount()).isEqualTo("bob");
         assertThat(rejectedRecord.getMessage()).contains("deptCode");
         verify(provisioningService, never()).provision(broken);
+    }
+
+    @Test
+    void importFromMdmShouldSnapshotNewUserAsDisabled() {
+        AdminKeycloakUserRepository snapshots = mock(AdminKeycloakUserRepository.class);
+        KeycloakUserProvisioningService provisioning = mock(KeycloakUserProvisioningService.class);
+        when(provisioning.provision(any(PersonnelPayload.class)))
+            .thenReturn(new KeycloakUserProvisioningService.ProvisionResult("kc-new", true));
+        when(snapshots.findByKeycloakId("kc-new")).thenReturn(java.util.Optional.empty());
+        when(snapshots.findByUsernameIgnoreCase("alice")).thenReturn(java.util.Optional.empty());
+        java.util.List<AdminKeycloakUser> saved = new java.util.ArrayList<>();
+        when(snapshots.save(any())).thenAnswer(invocation -> {
+            saved.add(invocation.getArgument(0));
+            return invocation.getArgument(0);
+        });
+
+        PersonnelImportResult result = simpleService(provisioning, snapshots).importFromMdm("mdm-ref", java.util.List.of(payload("alice")), Map.of());
+
+        assertThat(result.successRecords()).isEqualTo(1);
+        assertThat(saved).hasSize(1);
+        assertThat(saved.get(0).isEnabled()).isFalse();
+    }
+
+    @Test
+    void importFromMdmShouldKeepEnabledStateOfExistingSnapshot() {
+        AdminKeycloakUserRepository snapshots = mock(AdminKeycloakUserRepository.class);
+        KeycloakUserProvisioningService provisioning = mock(KeycloakUserProvisioningService.class);
+        when(provisioning.provision(any(PersonnelPayload.class)))
+            .thenReturn(new KeycloakUserProvisioningService.ProvisionResult("kc-1", false));
+        AdminKeycloakUser existing = new AdminKeycloakUser();
+        existing.setKeycloakId("kc-1");
+        existing.setUsername("alice");
+        existing.setEnabled(true);
+        when(snapshots.findByKeycloakId("kc-1")).thenReturn(java.util.Optional.of(existing));
+        when(snapshots.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        simpleService(provisioning, snapshots).importFromMdm("mdm-ref", java.util.List.of(payload("alice")), Map.of());
+
+        assertThat(existing.isEnabled()).isTrue();
+    }
+
+    private PersonnelImportService simpleService(KeycloakUserProvisioningService provisioning, AdminKeycloakUserRepository snapshots) {
+        PersonImportBatchRepository batchRepository = mock(PersonImportBatchRepository.class);
+        PersonImportRecordRepository recordRepository = mock(PersonImportRecordRepository.class);
+        PersonImportBatch savedBatch = new PersonImportBatch();
+        savedBatch.setId(11L);
+        when(batchRepository.save(any(PersonImportBatch.class))).thenAnswer((Answer<PersonImportBatch>) invocation -> {
+            PersonImportBatch batch = invocation.getArgument(0);
+            if (batch.getId() == null) {
+                batch.setId(11L);
+            }
+            return batch;
+        });
+        when(batchRepository.getReferenceById(11L)).thenReturn(savedBatch);
+        when(recordRepository.save(any(PersonImportRecord.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        return new PersonnelImportService(
+            batchRepository,
+            recordRepository,
+            mock(PersonnelProfileService.class),
+            mock(PersonnelExcelParser.class),
+            mock(PersonnelApiClient.class),
+            mock(AuditV2Service.class),
+            provisioning,
+            snapshots,
+            new ObjectMapper(),
+            new MdmGatewayProperties(),
+            new NoopTransactionManager()
+        );
     }
 
     private PersonnelPayload payload(String account) {

@@ -212,7 +212,10 @@ class PersonnelImportHistoryRegressionTest {
             ));
             return r;
         });
-        when(provisioning.provision(any())).thenAnswer(call -> "kc-" + ((PersonnelPayload) call.getArgument(0)).account());
+        when(provisioning.provision(any()))
+            .thenAnswer(call ->
+                new KeycloakUserProvisioningService.ProvisionResult("kc-" + ((PersonnelPayload) call.getArgument(0)).account(), false)
+            );
         when(snapshots.save(any())).thenAnswer(call -> call.getArgument(0));
         var excel = mock(PersonnelExcelParser.class);
         when(excel.parse(any(), any())).thenReturn(List.of(payload("alice")));
