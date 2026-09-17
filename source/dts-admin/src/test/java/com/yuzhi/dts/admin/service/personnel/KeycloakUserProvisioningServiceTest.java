@@ -252,6 +252,7 @@ class KeycloakUserProvisioningServiceTest {
         verify(keycloakAdminClient).createUser(sent.capture(), eq("token"));
         assertThat(sent.getValue().getEnabled()).isFalse();
         assertThat(result.created()).isTrue();
+        assertThat(result.enabled()).isFalse();
         assertThat(result.keycloakUserId()).isEqualTo("kc-new");
     }
 
@@ -287,6 +288,7 @@ class KeycloakUserProvisioningServiceTest {
         verify(keycloakAdminClient).updateUser(eq("kc-1"), sent.capture(), eq("token"));
         assertThat(sent.getValue().getEnabled()).isTrue();
         assertThat(result.created()).isFalse();
+        assertThat(result.enabled()).isTrue();
         verify(keycloakAdminClient, never()).createUser(any(KeycloakUserDTO.class), eq("token"));
     }
 

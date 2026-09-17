@@ -83,8 +83,10 @@ public class KeycloakUserProvisioningService {
         var existingOpt = keycloakAdminClient.findByUsernameStrict(username, token);
         boolean preexisting = existingOpt.isPresent();
         String keycloakUserId;
+        Boolean keycloakEnabled;
         if (existingOpt.isPresent()) {
             KeycloakUserDTO existing = existingOpt.orElseThrow();
+            keycloakEnabled = existing.getEnabled();
             boolean dirty = false;
             if (!StringUtils.equals(existing.getFullName(), payload.fullName())) {
                 existing.setFullName(payload.fullName());
@@ -105,6 +107,7 @@ public class KeycloakUserProvisioningService {
             // MDM 新建的账号一律先禁用，由管理员在 DTS 中核对后启用（走现有审批）。
             // 院级状态（status）只同步到 mdm_enabled 供查看，不决定能否登录。
             dto.setEnabled(false);
+            keycloakEnabled = Boolean.FALSE;
             dto.setEmailVerified(false);
             dto.setAttributes(desiredAttrs);
             KeycloakUserDTO created = keycloakAdminClient.createUser(dto, token);
@@ -123,7 +126,7 @@ public class KeycloakUserProvisioningService {
         }
         assignBaseRoles(keycloakUserId, token);
         syncDeptGroup(keycloakUserId, payload, token, preexisting);
-        return new ProvisionResult(keycloakUserId, !preexisting);
+        return new ProvisionResult(keycloakUserId, !preexisting, keycloakEnabled);
     }
 
     /**
@@ -131,8 +134,9 @@ public class KeycloakUserProvisioningService {
      *
      * @param keycloakUserId Keycloak 侧的 user id
      * @param created        本次调用新建了 Keycloak 用户（新建用户默认禁用）
+     * @param enabled        Keycloak 中该账号当前的启用状态；未知时为 {@code null}
      */
-    public record ProvisionResult(String keycloakUserId, boolean created) {}
+    public record ProvisionResult(String keycloakUserId, boolean created, Boolean enabled) {}
 
     private boolean attributesEqual(Map<String, List<String>> left, Map<String, List<String>> right) {
         return normalizeAttributes(left).equals(normalizeAttributes(right));

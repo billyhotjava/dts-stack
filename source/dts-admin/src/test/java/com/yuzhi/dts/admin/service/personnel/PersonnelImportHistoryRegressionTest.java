@@ -214,7 +214,7 @@ class PersonnelImportHistoryRegressionTest {
         });
         when(provisioning.provision(any()))
             .thenAnswer(call ->
-                new KeycloakUserProvisioningService.ProvisionResult("kc-" + ((PersonnelPayload) call.getArgument(0)).account(), false)
+                new KeycloakUserProvisioningService.ProvisionResult("kc-" + ((PersonnelPayload) call.getArgument(0)).account(), false, null)
             );
         when(snapshots.save(any())).thenAnswer(call -> call.getArgument(0));
         var excel = mock(PersonnelExcelParser.class);

@@ -247,8 +247,8 @@ public class PersonnelImportService {
                 payload.deptCode(),
                 payload.deptName(),
                 null,
-                // 新建账号在 Keycloak 中是禁用的，快照同步写禁用；已有账号的启用状态不动。
-                provisioned.created() ? Boolean.FALSE : null,
+                // 以 Keycloak 实际启用状态为准：新建账号为禁用；已有账号不随同步改变，但快照要与之一致。
+                provisioned.enabled(),
                 resolveMdmEnabled(payload)
             );
             record.setStatus(PersonRecordStatus.SUCCESS);

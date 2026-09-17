@@ -5,13 +5,12 @@
     xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
 
     <!--
-      06patch：部门归属改由 Keycloak 快照承载。
-      六月基线沿用 4d53821ba「移除 PersonProfile 写入」之后的形态：person_profile 已无写入方，
-      而 resolveDepartments 仍只读该表，MDM 侧调岗因此永远反映不到页面。
-      这两列是 Keycloak user attribute dept_code/dept_name 的本地镜像。
-      仅新增列与索引，不改动任何既有迁移及其校验和。
+      部门归属改由 Keycloak 快照承载。此前 resolveDepartments 只读 person_profile，
+      而该表自 4d53821ba「移除 PersonProfile 写入」起再无写入方，导致 MDM 侧调岗
+      在页面上永不生效。这两列是 Keycloak user attribute dept_code/dept_name 的本地镜像，
+      与 realm_roles / group_paths / person_security_level 同属快照语义。
     -->
-    <changeSet id="20260916-01-admin-keycloak-user-dept" author="dts">
+    <changeSet id="20260916-02-admin-keycloak-user-dept" author="dts">
         <addColumn tableName="admin_keycloak_user">
             <column name="dept_code" type="varchar(64)"/>
             <column name="dept_name" type="varchar(128)"/>
