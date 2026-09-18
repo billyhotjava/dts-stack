@@ -111,6 +111,7 @@
     <include file="config/liquibase/changelog/20260617-01_remove_workbench_data_management_menu.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20260914-01_person_import_history_constraints.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20260916_02_admin_keycloak_user_dept.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20260918_01_admin_keycloak_user_person_code.xml" relativeToChangelogFile="false"/>
     <!-- jhipster-needle-liquibase-add-changelog - JHipster will add liquibase changelogs here -->
     <!-- jhipster-needle-liquibase-add-constraints-changelog - JHipster will add liquibase constraints changelogs here -->
     <!-- jhipster-needle-liquibase-add-incremental-changelog - JHipster will add incremental liquibase changelogs here -->
