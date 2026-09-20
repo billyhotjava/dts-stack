@@ -40,7 +40,7 @@ class KeycloakUserProvisioningServiceTest {
             .thenReturn(new TokenResponse("token", null, null, null, null, null, null, null));
         when(keycloakAdminClient.findByUsernameStrict("alice", "token")).thenThrow(new IllegalStateException("Keycloak 查询失败"));
 
-        assertThatThrownBy(() -> service.provision(payload)).isInstanceOf(IllegalStateException.class).hasMessageContaining("Keycloak 查询失败");
+        assertThatThrownBy(() -> service.provision(payload, "alice")).isInstanceOf(IllegalStateException.class).hasMessageContaining("Keycloak 查询失败");
 
         verify(keycloakAdminClient, never()).createUser(any(KeycloakUserDTO.class), eq("token"));
     }
@@ -85,7 +85,7 @@ class KeycloakUserProvisioningServiceTest {
         oldDept.setKeycloakGroupId("grp-old");
         when(organizationRepository.findByKeycloakGroupId("grp-old")).thenReturn(java.util.Optional.of(oldDept));
 
-        String userId = service.provision(payloadWithDept("alice", "D002")).keycloakUserId();
+        String userId = service.provision(payloadWithDept("alice", "D002"), "alice").keycloakUserId();
 
         assertThat(userId).isEqualTo("kc-1");
         verify(keycloakAdminClient).removeUserFromGroup("kc-1", "grp-old", "token");
@@ -126,7 +126,7 @@ class KeycloakUserProvisioningServiceTest {
         when(keycloakAdminClient.listUserGroups("kc-1", "token")).thenReturn(java.util.List.of(adhocGroup));
         when(organizationRepository.findByKeycloakGroupId("grp-adhoc")).thenReturn(java.util.Optional.empty());
 
-        service.provision(payloadWithDept("alice", "D002"));
+        service.provision(payloadWithDept("alice", "D002"), "alice");
 
         verify(keycloakAdminClient, never()).removeUserFromGroup(eq("kc-1"), eq("grp-adhoc"), eq("token"));
         verify(keycloakAdminClient).addUserToGroup("kc-1", "grp-new", "token");
@@ -179,8 +179,8 @@ class KeycloakUserProvisioningServiceTest {
             return null;
         }).when(keycloakAdminClient).removeUserFromGroup(eq("kc-1"), any(), eq("token"));
 
-        service.provision(payloadWithDept("alice", "PATCH06_SAME_A"));
-        service.provision(payloadWithDept("alice", "PATCH06_SAME_B"));
+        service.provision(payloadWithDept("alice", "PATCH06_SAME_A"), "alice");
+        service.provision(payloadWithDept("alice", "PATCH06_SAME_B"), "alice");
 
         assertThat(current).extracting(KeycloakGroupDTO::getId).containsExactly("grp-b");
         verify(keycloakAdminClient).removeUserFromGroup("kc-1", "grp-a", "token");
@@ -246,7 +246,7 @@ class KeycloakUserProvisioningServiceTest {
             Map.of("status", "1", "person_security_level", "3")
         );
 
-        KeycloakUserProvisioningService.ProvisionResult result = service.provision(payload);
+        KeycloakUserProvisioningService.ProvisionResult result = service.provision(payload, "newbie");
 
         org.mockito.ArgumentCaptor<KeycloakUserDTO> sent = org.mockito.ArgumentCaptor.forClass(KeycloakUserDTO.class);
         verify(keycloakAdminClient).createUser(sent.capture(), eq("token"));
@@ -282,7 +282,7 @@ class KeycloakUserProvisioningServiceTest {
             Map.of("status", "0", "person_security_level", "3")
         );
 
-        KeycloakUserProvisioningService.ProvisionResult result = service.provision(payload);
+        KeycloakUserProvisioningService.ProvisionResult result = service.provision(payload, "alice");
 
         org.mockito.ArgumentCaptor<KeycloakUserDTO> sent = org.mockito.ArgumentCaptor.forClass(KeycloakUserDTO.class);
         verify(keycloakAdminClient).updateUser(eq("kc-1"), sent.capture(), eq("token"));

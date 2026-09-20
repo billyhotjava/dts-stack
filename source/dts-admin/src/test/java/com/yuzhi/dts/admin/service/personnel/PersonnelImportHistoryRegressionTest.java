@@ -212,7 +212,7 @@ class PersonnelImportHistoryRegressionTest {
             ));
             return r;
         });
-        when(provisioning.provision(any()))
+        when(provisioning.provision(any(), any()))
             .thenAnswer(call ->
                 new KeycloakUserProvisioningService.ProvisionResult("kc-" + ((PersonnelPayload) call.getArgument(0)).account(), false, null)
             );
@@ -222,7 +222,8 @@ class PersonnelImportHistoryRegressionTest {
         var api = mock(PersonnelApiClient.class);
         when(api.fetch(null)).thenReturn(new PersonnelApiClient.ApiFetchResult(List.of(payload("alice")), null));
         var target = new PersonnelImportService(batches, records, mock(PersonnelProfileService.class), excel,
-            api, mock(AuditV2Service.class), provisioning, snapshots, new ObjectMapper(), new MdmGatewayProperties(), tx);
+            api, mock(AuditV2Service.class), provisioning, snapshots, new ObjectMapper(), new MdmGatewayProperties(), tx,
+            new KeycloakUsernameAllocator(snapshots));
         var proxy = new ProxyFactory(target);
         proxy.addAdvice(new TransactionInterceptor(tx, new AnnotationTransactionAttributeSource()));
         return (PersonnelImportService) proxy.getProxy();
