@@ -4,7 +4,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${SCRIPT_DIR}/build"
 CLASSES_DIR="${BUILD_DIR}/classes"
-OUTPUT_JAR="${SCRIPT_DIR}/../dags/addax-env-runner.jar"
+OUTPUT_JAR="${OUTPUT_JAR:-${BUILD_DIR}/addax-env-runner.jar}"
 MAIN_CLASS="com.yuzhi.dts.addax.AddaxEnvRunner"
 JAVA_RELEASE="${JAVA_RELEASE:-17}"
 JAVAC_BIN="${JAVAC:-javac}"

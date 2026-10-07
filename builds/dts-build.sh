@@ -565,6 +565,7 @@ create_temp_context_from_repo_paths() {
 
 locate_addax_runner_jar() {
   local candidates=(
+    "${REPO_ROOT}/services/dts-airflow/runner/build/addax-env-runner.jar"
     "${REPO_ROOT}/services/dts-airflow/dags/addax-env-runner.jar"
     "${REPO_ROOT}/services/dts-airflow/runner/target/addax-env-runner.jar"
   )
@@ -588,7 +589,12 @@ inject_addax_runner_jar_to_context() {
     echo "[dts-build] ERROR: addax runner build script is missing or not executable: ${runner_build_script}" >&2
     return 1
   fi
-  if ! "${runner_build_script}"; then
+  local runner_args=(--rm -v "${REPO_ROOT}:/workspace" -w /workspace)
+  if [[ "${RELEASE_ARCH}" == "arm64" && -z "${DOCKER_PLATFORM_SUPPORTED}" ]]; then
+    runner_args+=(--security-opt seccomp=unconfined --ulimit nproc=65535)
+  fi
+  if ! docker run "${runner_args[@]}" --entrypoint /bin/bash "${MAVEN_IMAGE}" -lc \
+    'export JAVA_HOME=/opt/java/openjdk; export PATH=/opt/java/openjdk/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin; bash services/dts-airflow/runner/build-runner.sh'; then
     echo "[dts-build] ERROR: failed to compile addax runner from current source." >&2
     return 1
   fi

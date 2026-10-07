@@ -44,9 +44,7 @@ RUN set -eux; \
     pnpm --version; \
     unset npm_config_registry npm_config_proxy npm_config_https_proxy http_proxy https_proxy
 
-# Keep the pnpm content-addressable store on a BuildKit cache mount. It survives
-# --no-cache (which only invalidates layers, not cache mounts), so even release
-# rebuilds resolve packages from local disk instead of re-downloading them.
+# Use an ordinary image layer so Docker 18's classic builder works as well.
 ENV PNPM_STORE_DIR=/pnpm-store
 
 # Install dependencies without running lifecycle scripts (skip lefthook, etc.)
