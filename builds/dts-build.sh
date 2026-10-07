@@ -479,6 +479,12 @@ build_image_ctx() {
   local output_dir="$5"
   shift 5
   local args=("$@")
+  if [[ "$name" == "dts-admin-webapp" || "$name" == "dts-platform-webapp" ]]; then
+    args+=(--build-arg "ALPINE_REPO_MAIN=${ALPINE_REPO_MAIN:-}"
+      --build-arg "ALPINE_REPO_COMMUNITY=${ALPINE_REPO_COMMUNITY:-}"
+      --build-arg "APK_HTTP_PROXY=${APK_HTTP_PROXY:-}"
+      --build-arg "APK_HTTPS_PROXY=${APK_HTTPS_PROXY:-}")
+  fi
   if [[ "$name" == "dts-dbt" ]]; then
     local base_manifest candidate_arch
     if [[ "${RELEASE_ARCH}" == "arm64" ]]; then
