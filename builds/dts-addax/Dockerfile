@@ -4,9 +4,7 @@
 # Compile with Java 17 on Jammy: this native compiler also works with the
 # legacy Docker ARM64 seccomp profile; modern glibc/JDK 21 builders do not.
 ARG ADDAX_JDK_IMAGE=eclipse-temurin:17-jdk-jammy@sha256:43f4431cc895d37ceb115e2e1f160545ec45caee9c1cb4246fc6bb879d58aeda
-FROM ${ADDAX_JDK_IMAGE} AS addax-builder
-
-LABEL maintainer="DTS Build"
+FROM alpine:3.20 AS addax-source
 
 ARG ADDAX_VERSION=6.0.8
 ARG ADDAX_RELEASE_URL=https://github.com/wgzhao/Addax/releases/download/${ADDAX_VERSION}/addax-${ADDAX_VERSION}.tar.gz
@@ -15,10 +13,17 @@ ARG ADDAX_SHA256=52b0c34fd2b0bdc544bbc83e147e731b6b3cccd4befe4784d7ee16805dd5477
 ADD ${ADDAX_RELEASE_URL} /tmp/addax.tar.gz
 
 RUN echo "${ADDAX_SHA256}  /tmp/addax.tar.gz" | sha256sum -c - \
- && tar xzf /tmp/addax.tar.gz -C /opt/ --no-same-permissions --no-same-owner \
+ && tar -xzof /tmp/addax.tar.gz -C /opt/ \
  && mv /opt/addax-${ADDAX_VERSION} /opt/addax \
- && rm /tmp/addax.tar.gz \
- && chmod +x /opt/addax/bin/*.sh \
+ && rm /tmp/addax.tar.gz
+
+# BusyBox extraction avoids GNU tar syscalls rejected by the legacy ARM64
+# seccomp profile. Only the validated engine tree crosses into the compiler.
+FROM ${ADDAX_JDK_IMAGE} AS addax-builder
+ARG ADDAX_VERSION=6.0.8
+COPY --from=addax-source /opt/addax /opt/addax
+
+RUN chmod +x /opt/addax/bin/*.sh \
  && sed -i 's/if \[ ! -r "${JOB_FILE}" \]/if false/' /opt/addax/bin/addax.sh \
  && sed -i 's/if \[ ! -w "${LOG_DIR}" \]/if false/' /opt/addax/bin/addax.sh \
  && mkdir -p /opt/addax/log && chmod 777 /opt/addax/log
