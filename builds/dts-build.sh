@@ -485,6 +485,9 @@ build_image_ctx() {
       --build-arg "APK_HTTP_PROXY=${APK_HTTP_PROXY:-}"
       --build-arg "APK_HTTPS_PROXY=${APK_HTTPS_PROXY:-}")
   fi
+  if [[ "$name" == "dts-airflow-om" && -n "${AIRFLOW_BASE_IMAGE:-}" ]]; then
+    args+=(--build-arg "AIRFLOW_BASE_IMAGE=${AIRFLOW_BASE_IMAGE}")
+  fi
   if [[ "$name" == "dts-dbt" ]]; then
     local base_manifest candidate_arch
     if [[ "${RELEASE_ARCH}" == "arm64" ]]; then
@@ -510,6 +513,9 @@ build_image_ctx() {
     # context for disconnected builders. The Dockerfile still verifies SHA256.
     if [[ -n "${ADDAX_RELEASE_URL:-}" ]]; then
       args+=(--build-arg "ADDAX_RELEASE_URL=${ADDAX_RELEASE_URL}")
+    fi
+    if [[ -n "${ADDAX_JDK_IMAGE:-}" ]]; then
+      args+=(--build-arg "ADDAX_JDK_IMAGE=${ADDAX_JDK_IMAGE}")
     fi
     if ! inject_addax_runner_jar_to_context "$context_dir"; then
       echo "[dts-build] ERROR: fail to prepare addax runner jar for dts-addax build."

@@ -1,4 +1,7 @@
-FROM apache/airflow:2.9.3
+# Avoid unrelated providers whose old dependency pins conflict with the
+# OpenMetadata SDK. Keep the Airflow major/minor version and API unchanged.
+ARG AIRFLOW_BASE_IMAGE=apache/airflow:slim-2.9.3-python3.12
+FROM ${AIRFLOW_BASE_IMAGE}
 
 ARG PIP_INDEX_URL=
 ARG PIP_TRUSTED_HOST=
@@ -16,9 +19,12 @@ ENV PIP_RETRIES=${PIP_RETRIES}
 RUN python -m pip install --no-cache-dir \
     --default-timeout=${PIP_DEFAULT_TIMEOUT} \
     --retries=${PIP_RETRIES} \
-    --use-deprecated=legacy-resolver \
+    "apache-airflow==${AIRFLOW_VERSION}" \
     dbt-core==1.10.22 \
     dbt-adapters==1.24.5 \
     dbt-common==1.38.0 \
     openmetadata-managed-apis==1.11.5.0 \
-    openmetadata-ingestion==1.11.5.0
+    openmetadata-ingestion==1.11.5.0 \
+    docker==6.1.3 \
+    psycopg2-binary==2.9.11 \
+ && python -m pip check

@@ -1,8 +1,10 @@
 # Addax ETL engine — downloads pre-built release (pure Java, platform-independent).
 # No platform-specific directives — runs natively on ARM64 or AMD64.
 
-# Compile with an LTS JDK while targeting Java 17 bytecode; runtime remains Java 17.
-FROM maven:3.9.9-eclipse-temurin-21 AS addax-builder
+# Compile with Java 17 on Jammy: this native compiler also works with the
+# legacy Docker ARM64 seccomp profile; modern glibc/JDK 21 builders do not.
+ARG ADDAX_JDK_IMAGE=eclipse-temurin:17-jdk-jammy@sha256:43f4431cc895d37ceb115e2e1f160545ec45caee9c1cb4246fc6bb879d58aeda
+FROM ${ADDAX_JDK_IMAGE} AS addax-builder
 
 LABEL maintainer="DTS Build"
 
