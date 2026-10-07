@@ -488,6 +488,9 @@ build_image_ctx() {
   if [[ "$name" == "dts-airflow-om" && -n "${AIRFLOW_BASE_IMAGE:-}" ]]; then
     args+=(--build-arg "AIRFLOW_BASE_IMAGE=${AIRFLOW_BASE_IMAGE}")
   fi
+  if [[ "$name" == "dts-airflow-om" && -n "${AIRFLOW_MODEL_URL:-}" ]]; then
+    args+=(--build-arg "AIRFLOW_MODEL_URL=${AIRFLOW_MODEL_URL}")
+  fi
   if [[ "$name" == "dts-dbt" ]]; then
     local base_manifest candidate_arch
     if [[ "${RELEASE_ARCH}" == "arm64" ]]; then

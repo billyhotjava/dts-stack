@@ -10,6 +10,7 @@ ARG PIP_RETRIES=10
 ARG HTTP_PROXY=
 ARG HTTPS_PROXY=
 ARG NO_PROXY=
+ARG AIRFLOW_MODEL_URL=https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl
 
 ENV PIP_INDEX_URL=${PIP_INDEX_URL}
 ENV PIP_TRUSTED_HOST=${PIP_TRUSTED_HOST}
@@ -57,6 +58,6 @@ RUN python -m pip install --no-cache-dir \
     pandas==2.2.3 \
     presidio-analyzer==2.2.358 \
     spacy==3.7.5 \
-    https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl \
+    "${AIRFLOW_MODEL_URL}#sha256=6a0f857a2b4d219c6fa17d455f82430b365bf53171a2d919b9376e5dc9be032e" \
  && python -m pip check \
  && python -c 'from metadata.workflow.metadata import MetadataWorkflow; from openmetadata_managed_apis.workflows.ingestion.registry import build_registry; import spacy; spacy.load("en_core_web_md")'
