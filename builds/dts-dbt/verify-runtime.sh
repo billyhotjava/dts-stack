@@ -10,7 +10,9 @@ emit_failure() {
 }
 
 load_metadata() {
-  if [ ! -r "$METADATA_FILE" ] || [ ! -r "$LOCK_FILE" ]; then
+  # Old Docker seccomp profiles can reject faccessat2 used by test -r even
+  # when open/read succeeds. Check the actual operation without loosening it.
+  if ! ( : < "$METADATA_FILE" && : < "$LOCK_FILE" ) 2>/dev/null; then
     emit_failure DBT_RUNTIME_METADATA_INVALID
     return 20
   fi

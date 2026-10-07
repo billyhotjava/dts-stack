@@ -626,7 +626,8 @@ inject_addax_runner_jar_to_context() {
 
 build_metrics_webapp() {
   local webapp_dir="${REPO_ROOT}/source/dts-metrics-webapp"
-  local output_dir="${REPO_ROOT}/source/dts-metrics/target/generated-resources/static/metrics"
+  # Keep generated assets outside the backend target/ removed by Maven clean.
+  local output_dir="${REPO_ROOT}/source/dts-metrics-webapp/dist/generated-resources/static/metrics"
   if [[ ! -f "${webapp_dir}/package.json" ]]; then
     return 0
   fi

@@ -94,7 +94,7 @@
                 <directory>src/main/resources</directory>
             </resource>
             <resource>
-                <directory>${project.build.directory}/generated-resources</directory>
+                <directory>${project.basedir}/../dts-metrics-webapp/dist/generated-resources</directory>
             </resource>
         </resources>
         <plugins>

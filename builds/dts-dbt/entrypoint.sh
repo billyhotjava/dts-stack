@@ -8,7 +8,7 @@ fail_closed() {
   exit 42
 }
 
-if [ ! -r "$METADATA_FILE" ]; then
+if ! ( : < "$METADATA_FILE" ) 2>/dev/null; then
   printf '{"status":"FAILED","code":"DBT_RUNTIME_METADATA_INVALID"}\n' >&2
   exit 43
 fi
