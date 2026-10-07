@@ -16,6 +16,8 @@ ARG INSTALL_GIT=0
 ARG HTTP_PROXY
 ARG HTTPS_PROXY
 ARG NO_PROXY
+ARG PIP_INDEX_URL=https://pypi.org/simple
+ARG PIP_DEFAULT_TIMEOUT=60
 
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -98,7 +100,7 @@ RUN set -eu; \
     [ "${TARGETPLATFORM}" = "linux/${TARGETARCH}" ]; \
     [ "$(uname -m)" = "${machine}" ]; \
     [ "${DBT_RUNTIME_BASE_PLATFORM_MANIFEST_DIGEST}" = "${expected_base}" ]; \
-    python -m pip install --no-cache-dir --progress-bar off \
+    python -m pip install --no-cache-dir --progress-bar off --index-url "${PIP_INDEX_URL}" --timeout "${PIP_DEFAULT_TIMEOUT}" \
       --require-hashes \
       --requirement /opt/dts-runtime/requirements.lock; \
     printf '%s\n' \

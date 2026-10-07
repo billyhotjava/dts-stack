@@ -489,6 +489,8 @@ build_image_ctx() {
       candidate_arch=AMD64
     fi
     args+=(--build-arg "DBT_RUNTIME_BASE_IMAGE=${DBT_RUNTIME_BASE_IMAGE:-python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93}"
+      --build-arg "PIP_INDEX_URL=${PIP_INDEX_URL:-https://pypi.org/simple}"
+      --build-arg "PIP_DEFAULT_TIMEOUT=${PIP_DEFAULT_TIMEOUT:-60}"
       --build-arg "TARGETPLATFORM=linux/${RELEASE_ARCH}" --build-arg "TARGETARCH=${RELEASE_ARCH}"
       --build-arg "DBT_RUNTIME_PLATFORM=linux/${RELEASE_ARCH}"
       --build-arg "DBT_RUNTIME_BASE_PLATFORM_MANIFEST_DIGEST=${base_manifest}"

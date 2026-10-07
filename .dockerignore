@@ -32,6 +32,10 @@ worklog/
 # Large build artifacts — exclude to prevent multi-GB context sent to Docker daemon
 builds/dist
 builds/legacy-dist
+builds/offline
+builds/opmanager-dist
+builds/opmanager-legacy-dist
+.gitnexus
 .pnpm-store
 
 # Airflow / dbt runtime dirs
