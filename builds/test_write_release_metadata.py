@@ -13,6 +13,26 @@ spec.loader.exec_module(metadata)
 
 
 class ReleaseMetadataTest(unittest.TestCase):
+    def test_native_release_rejects_wrong_arch_revision_and_duplicate_tags(self):
+        for architecture, revision, copies, error in (
+            ("amd64", "a" * 40, 1, "Wrong image platform"),
+            ("arm64", "b" * 40, 1, "source revision mismatch"),
+            ("arm64", "a" * 40, 2, "Duplicate image tag"),
+        ):
+            with self.subTest(error=error), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                (root / "images").mkdir()
+                config = json.dumps({"architecture": architecture, "os": "linux", "config": {"Labels": {"org.opencontainers.image.revision": revision}}}).encode()
+                manifest = json.dumps([{"Config": "config.json", "RepoTags": ["dts-platform:2.2.3-test"], "Layers": []}]).encode()
+                for number in range(copies):
+                    with tarfile.open(root / "images" / (str(number) + ".tar"), "w") as archive:
+                        for name, raw in (("config.json", config), ("manifest.json", manifest)):
+                            entry = tarfile.TarInfo(name)
+                            entry.size = len(raw)
+                            archive.addfile(entry, io.BytesIO(raw))
+                with self.assertRaisesRegex(ValueError, error):
+                    metadata.write_metadata(root, "extra", "a" * 40, "arm64")
+
     def test_archive_identity_and_lite_upgrader_checksums_match_actual_bytes(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

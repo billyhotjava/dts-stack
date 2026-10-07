@@ -80,20 +80,25 @@ COPY entrypoint.sh /usr/local/bin/dts-dbt-entrypoint
 
 RUN set -eu; \
     actual_lock_sha256="$(sha256sum /opt/dts-runtime/requirements.lock | awk '{print $1}')"; \
-    expected_candidate_profile_id="H83-RT01-LINUX-AMD64-DBT11022-PG1100-LOCK-${DBT_RUNTIME_LOCK_SHA256}"; \
+    case "${TARGETARCH}" in \
+      amd64) machine=x86_64; candidate_arch=AMD64; expected_base=sha256:00af38ae2ed311628970782e8a2d7f014d8909dbc63cb97bc0a158187f4db045 ;; \
+      arm64) machine=aarch64; candidate_arch=ARM64; expected_base=sha256:4fcdc7a15c936b4ffb35dac253215a8e679ea4d25d5e0ffa025fca0d6a702448 ;; \
+      *) echo 'unsupported dbt runtime architecture' >&2; exit 1 ;; \
+    esac; \
+    expected_candidate_profile_id="H83-RT01-LINUX-${candidate_arch}-DBT11022-PG1100-LOCK-${DBT_RUNTIME_LOCK_SHA256}"; \
     [ "${actual_lock_sha256}" = "${DBT_RUNTIME_LOCK_SHA256}" ]; \
     [ "${DBT_RUNTIME_CANDIDATE_PROFILE_ID}" = "${expected_candidate_profile_id}" ]; \
     [ "${TARGETPLATFORM}" = "${DBT_RUNTIME_PLATFORM}" ]; \
-    [ "${TARGETARCH}" = "amd64" ]; \
-    [ "$(uname -m)" = "x86_64" ]; \
-    [ "${DBT_RUNTIME_BASE_PLATFORM_MANIFEST_DIGEST}" = "sha256:00af38ae2ed311628970782e8a2d7f014d8909dbc63cb97bc0a158187f4db045" ]; \
+    [ "${TARGETPLATFORM}" = "linux/${TARGETARCH}" ]; \
+    [ "$(uname -m)" = "${machine}" ]; \
+    [ "${DBT_RUNTIME_BASE_PLATFORM_MANIFEST_DIGEST}" = "${expected_base}" ]; \
     python -m pip install --no-cache-dir --progress-bar off \
       --require-hashes \
       --requirement /opt/dts-runtime/requirements.lock; \
     printf '%s\n' \
       "IMAGE_CERTIFICATION_STATUS=NOT_CERTIFIED" \
       "IMAGE_RUNTIME_PLATFORM=${DBT_RUNTIME_PLATFORM}" \
-      "IMAGE_RUNTIME_ARCH=amd64" \
+      "IMAGE_RUNTIME_ARCH=${TARGETARCH}" \
       "IMAGE_BASE_INDEX_DIGEST=sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93" \
       "IMAGE_BASE_PLATFORM_MANIFEST_DIGEST=${DBT_RUNTIME_BASE_PLATFORM_MANIFEST_DIGEST}" \
       "IMAGE_REQUIREMENTS_LOCK_SHA256=${DBT_RUNTIME_LOCK_SHA256}" \

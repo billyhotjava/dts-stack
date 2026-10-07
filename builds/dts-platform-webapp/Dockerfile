@@ -50,7 +50,7 @@ RUN set -eux; \
 ENV PNPM_STORE_DIR=/pnpm-store
 
 # Install dependencies without running lifecycle scripts (skip lefthook, etc.)
-RUN --mount=type=cache,target=/pnpm-store,sharing=locked \
+RUN \
     set -eux; \
     if [ -n "${NPM_REGISTRY:-}" ]; then \
         export npm_config_registry="${NPM_REGISTRY}"; \

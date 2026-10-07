@@ -1181,6 +1181,7 @@ generate_env_base(){
   chmod 600 "${env_tmp}" || { rm -f -- "${env_tmp}"; return 1; }
   cat > "${env_tmp}" <<EOF
 # ====== Base & Traefik ======
+COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-dts-stack}
 BASE_DOMAIN=${BASE_DOMAIN}
 TLS_PORT=${TLS_PORT}
 TRAEFIK_DASHBOARD=${TRAEFIK_DASHBOARD}

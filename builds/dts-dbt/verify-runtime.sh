@@ -72,14 +72,15 @@ if actual_lock_sha256 != expected_lock_sha256:
     fail("DBT_RUNTIME_LOCK_SHA256_MISMATCH")
 
 expected_candidate_id = (
-    "H83-RT01-LINUX-AMD64-DBT11022-PG1100-LOCK-" + actual_lock_sha256
+    "H83-RT01-LINUX-" + runtime_arch.upper() + "-DBT11022-PG1100-LOCK-" + actual_lock_sha256
 )
 if candidate_profile_id != expected_candidate_id:
     fail("DBT_RUNTIME_CANDIDATE_IDENTITY_MISMATCH")
 
-if runtime_platform != "linux/amd64" or runtime_arch != "amd64":
+machines = {"amd64": {"x86_64", "amd64"}, "arm64": {"aarch64", "arm64"}}
+if runtime_arch not in machines or runtime_platform != "linux/" + runtime_arch:
     fail("DBT_RUNTIME_PLATFORM_MISMATCH")
-if platform.system().lower() != "linux" or platform.machine().lower() not in {"x86_64", "amd64"}:
+if platform.system().lower() != "linux" or platform.machine().lower() not in machines[runtime_arch]:
     fail("DBT_RUNTIME_PLATFORM_MISMATCH")
 if candidate_status != "NOT_CERTIFIED":
     fail("DBT_RUNTIME_STATUS_TAMPERED")
@@ -157,9 +158,11 @@ candidate_status = sys.argv[7]
 actual_lock_sha256 = hashlib.sha256(lock_path.read_bytes()).hexdigest()
 if actual_lock_sha256 != expected_lock_sha256:
     fail("DBT_RUNTIME_LOCK_SHA256_MISMATCH")
-if candidate_profile_id != "H83-RT01-LINUX-AMD64-DBT11022-PG1100-LOCK-" + actual_lock_sha256:
+runtime_arch = runtime_platform.removeprefix("linux/")
+if candidate_profile_id != "H83-RT01-LINUX-" + runtime_arch.upper() + "-DBT11022-PG1100-LOCK-" + actual_lock_sha256:
     fail("DBT_RUNTIME_CANDIDATE_IDENTITY_MISMATCH")
-if runtime_platform != "linux/amd64" or platform.machine().lower() not in {"x86_64", "amd64"}:
+machines = {"amd64": {"x86_64", "amd64"}, "arm64": {"aarch64", "arm64"}}
+if runtime_arch not in machines or runtime_platform != "linux/" + runtime_arch or platform.system().lower() != "linux" or platform.machine().lower() not in machines[runtime_arch]:
     fail("DBT_RUNTIME_PLATFORM_MISMATCH")
 if candidate_status != "NOT_CERTIFIED":
     fail("DBT_RUNTIME_STATUS_TAMPERED")

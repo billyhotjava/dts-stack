@@ -37,14 +37,25 @@ def image_records(path):
         return records
 
 
-def write_metadata(root, metadata_dir, revision):
+def write_metadata(root, metadata_dir, revision, architecture=None):
     metadata = root / metadata_dir
     metadata.mkdir(parents=True, exist_ok=True)
     images = []
     checksums = []
+    seen_tags = {}
     for path in sorted((root / "images").glob("*.tar")):
         digest = sha256(path)
-        images.append({"archive": path.name, "sha256": digest, "images": image_records(path)})
+        records = image_records(path)
+        for image in records:
+            if architecture and (image["architecture"] != architecture or image["os"] != "linux"):
+                raise ValueError("Wrong image platform in {}: {}/{}".format(path.name, image["os"], image["architecture"]))
+            for tag in image["tags"]:
+                if tag in seen_tags:
+                    raise ValueError("Duplicate image tag in package: {}".format(tag))
+                seen_tags[tag] = image["imageId"]
+                if architecture and tag.rsplit("/", 1)[-1].startswith("dts-") and image["sourceRevision"] != revision:
+                    raise ValueError("DTS image source revision mismatch: {}".format(tag))
+        images.append({"archive": path.name, "sha256": digest, "images": records})
         checksums.append(f"{digest}  {path.name}\n")
     # The lite upgrader reads .env after imgversion.conf. Align only image tags
     # actually shipped in this archive; retain all other site-specific values.
@@ -69,6 +80,7 @@ def write_metadata(root, metadata_dir, revision):
         "formatVersion": 1,
         "version": revision[:12],
         "sourceCommit": revision,
+        "architecture": architecture,
         "generatedAt": datetime.now(timezone.utc).isoformat(),
         "images": images,
         "imagesIncluded": bool(images),
@@ -80,7 +92,8 @@ def write_metadata(root, metadata_dir, revision):
         checksum_file.write_text("".join(checksums))
     else:
         # --no-images is explicit; the lite upgrader treats an absent file as preloaded.
-        checksum_file.unlink(missing_ok=True)
+        if checksum_file.exists():
+            checksum_file.unlink()
     file_checksums = []
     for directory in (root / "dts-stack", metadata):
         for path in sorted(directory.rglob("*")):
@@ -94,5 +107,6 @@ if __name__ == "__main__":
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--metadata-dir", choices=("extra", "misc"), required=True)
     parser.add_argument("--revision", required=True)
+    parser.add_argument("--architecture", choices=("amd64", "arm64"))
     args = parser.parse_args()
-    write_metadata(args.root, args.metadata_dir, args.revision)
+    write_metadata(args.root, args.metadata_dir, args.revision, args.architecture)
