@@ -32,3 +32,14 @@ RUN python -m pip install --no-cache-dir \
     docker==6.1.3 \
     psycopg2-binary==2.9.11 \
  && python -m pip check
+
+# Addax DAGs import DockerOperator. Preserve the provider version used by the
+# original Airflow image and use its Python 3.12 / requests-compatible SDK.
+RUN python -m pip install --no-cache-dir \
+    --default-timeout=${PIP_DEFAULT_TIMEOUT} \
+    --retries=${PIP_RETRIES} \
+    "apache-airflow==${AIRFLOW_VERSION}" \
+    apache-airflow-providers-docker==3.12.2 \
+    docker==7.1.0 \
+ && python -m pip check \
+ && python -c 'from airflow.providers.docker.operators.docker import DockerOperator'
