@@ -1,4 +1,6 @@
-FROM python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93
+ARG DBT_RUNTIME_BASE_IMAGE=python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93
+FROM ${DBT_RUNTIME_BASE_IMAGE}
+ARG DBT_RUNTIME_BASE_IMAGE
 
 ARG TARGETPLATFORM
 ARG TARGETARCH
@@ -79,6 +81,10 @@ COPY verify-runtime.sh /usr/local/bin/verify-dbt-runtime
 COPY entrypoint.sh /usr/local/bin/dts-dbt-entrypoint
 
 RUN set -eu; \
+    case "${DBT_RUNTIME_BASE_IMAGE}" in \
+      *@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93) ;; \
+      *) echo 'dbt base image must use the pinned index digest' >&2; exit 1 ;; \
+    esac; \
     actual_lock_sha256="$(sha256sum /opt/dts-runtime/requirements.lock | awk '{print $1}')"; \
     case "${TARGETARCH}" in \
       amd64) machine=x86_64; candidate_arch=AMD64; expected_base=sha256:00af38ae2ed311628970782e8a2d7f014d8909dbc63cb97bc0a158187f4db045 ;; \

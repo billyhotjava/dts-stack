@@ -2,7 +2,7 @@
 # No platform-specific directives — runs natively on ARM64 or AMD64.
 
 # Compile with an LTS JDK while targeting Java 17 bytecode; runtime remains Java 17.
-FROM eclipse-temurin:21-jdk AS addax-builder
+FROM maven:3.9.9-eclipse-temurin-21 AS addax-builder
 
 LABEL maintainer="DTS Build"
 

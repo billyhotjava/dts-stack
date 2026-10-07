@@ -488,7 +488,8 @@ build_image_ctx() {
       base_manifest=sha256:00af38ae2ed311628970782e8a2d7f014d8909dbc63cb97bc0a158187f4db045
       candidate_arch=AMD64
     fi
-    args+=(--build-arg "TARGETPLATFORM=linux/${RELEASE_ARCH}" --build-arg "TARGETARCH=${RELEASE_ARCH}"
+    args+=(--build-arg "DBT_RUNTIME_BASE_IMAGE=${DBT_RUNTIME_BASE_IMAGE:-python:3.11-slim@sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93}"
+      --build-arg "TARGETPLATFORM=linux/${RELEASE_ARCH}" --build-arg "TARGETARCH=${RELEASE_ARCH}"
       --build-arg "DBT_RUNTIME_PLATFORM=linux/${RELEASE_ARCH}"
       --build-arg "DBT_RUNTIME_BASE_PLATFORM_MANIFEST_DIGEST=${base_manifest}"
       --build-arg "DBT_RUNTIME_CANDIDATE_PROFILE_ID=H83-RT01-LINUX-${candidate_arch}-DBT11022-PG1100-LOCK-01d7c02b6bf4fefdfc188cbf9ef8aed4fb243c227c060103f195c4ca45af5f02")
