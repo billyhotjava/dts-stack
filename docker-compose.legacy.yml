@@ -1353,6 +1353,11 @@ services:
     entrypoint: /bin/bash
     command: [ "-lc", "sleep infinity" ]
     working_dir: /opt/dbt
+    # Docker 18.09's ARM64 seccomp profile rejects clone3 in the native
+    # dbt-extractor thread pool, as it does for the JVM services above.
+    # This compatibility exception is restricted to the legacy stack.
+    security_opt:
+      - seccomp=unconfined
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       DBT_LOG_PATH: /opt/dbt-logs

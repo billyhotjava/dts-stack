@@ -42,6 +42,7 @@ services/dts-airflow/runner/target/
 .skills/**/*.pyc
 .skills/**/*.pyo
 builds/offline/
+builds/dts-addax/release-cache/
 # Local Maven cache used by dts-admin dev container
 source/dts-admin/.m2/
 source/dts-analytics/target/
