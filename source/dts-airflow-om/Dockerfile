@@ -43,3 +43,20 @@ RUN python -m pip install --no-cache-dir \
     docker==7.1.0 \
  && python -m pip check \
  && python -c 'from airflow.providers.docker.operators.docker import DockerOperator'
+
+# The managed API imports every workflow, including classification, at startup.
+# These imports are not covered by the upstream SDK's base requirements. Keep
+# their dependencies and NLP model in the image, never install them at a site.
+RUN python -m pip install --no-cache-dir \
+    --default-timeout=${PIP_DEFAULT_TIMEOUT} \
+    --retries=${PIP_RETRIES} \
+    "apache-airflow==${AIRFLOW_VERSION}" \
+    'openmetadata-ingestion[dbt,elasticsearch,postgres]==1.11.5.0' \
+    cachetools==5.5.2 \
+    numpy==1.26.4 \
+    pandas==2.2.3 \
+    presidio-analyzer==2.2.358 \
+    spacy==3.7.5 \
+    https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl \
+ && python -m pip check \
+ && python -c 'from metadata.workflow.metadata import MetadataWorkflow; from openmetadata_managed_apis.workflows.ingestion.registry import build_registry; import spacy; spacy.load("en_core_web_md")'
