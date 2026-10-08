@@ -3,6 +3,7 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
+source "${REPO_ROOT}/bin/lib/dts-runtime-files.sh"
 
 # Enable BuildKit if Docker supports it (>= 18.09 with experimental, or >= 23.0 default).
 # Older Docker on Kylin/EulerOS may not support it — detect and skip.
@@ -1293,6 +1294,8 @@ pack_deployment() {
       echo "[dts-build]   + ${dir}/"
     fi
   done
+
+  dts_prepare_airflow_runtime_permissions "${pack_dir}"
 
   # Local dbt profiles may contain warehouse credentials. Canonical
   # materialization uses a short-lived tmpfs lease, so local profiles must never

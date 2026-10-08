@@ -182,11 +182,9 @@ public final class ModelingDbtCompiler {
         String select = columns
             .stream()
             .map(column ->
-                "    cast(" +
-                column +
+                "    " +
+                castToPostgresType(column, fieldTypes.get(column).type().postgresType()) +
                 " as " +
-                fieldTypes.get(column).type().postgresType() +
-                ") as " +
                 column
             )
             .collect(Collectors.joining(",\n"));
@@ -557,7 +555,10 @@ public final class ModelingDbtCompiler {
      * casting to a date, number or boolean. Those are treated as NULL; text targets keep the value as is.
      */
     private static String castExpression(String expression, String type) {
-        String target = POSTGRES_CAST_TYPES.get(type);
+        return castToPostgresType(expression, POSTGRES_CAST_TYPES.get(type));
+    }
+
+    private static String castToPostgresType(String expression, String target) {
         if ("text".equals(target)) return "cast(" + expression + " as text)";
         return "cast(nullif(trim(cast(" + expression + " as text)), '') as " + target + ")";
     }

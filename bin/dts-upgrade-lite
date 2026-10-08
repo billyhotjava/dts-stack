@@ -771,6 +771,7 @@ sync_new_runtime_files() {
     cp -p "${source_file}" "${target_file}"
     cmp -s "${source_file}" "${target_file}" || die "runtime copy verification failed: ${rel}"
   done
+  dts_prepare_airflow_runtime_permissions "${TARGET_DIR}"
   append_line "${SUMMARY_FILE}" "- runtime sync: managed code updated with backup; site files preserved"
 }
 

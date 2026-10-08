@@ -1227,5 +1227,6 @@ upgrade_sync_new_files() {
     upgrade_append_log "synced runtime file ${relative_path}"
   done < <(find "${source_root}" -type f | sort)
 
+  dts_prepare_airflow_runtime_permissions "${target_dir}"
   upgrade_append_summary "- runtime files synced: total=${synced_count}, updated=${updated_count}, added=${added_count}"
 }

@@ -121,3 +121,16 @@ dts_preflight_runtime_paths() {
     [[ ! -d "${target_dir}/${rel}" ]] || return 1
   done < <(find "${source_root}" -type f -print0)
 }
+
+# extra is mounted read-only and consumed by Airflow UID 50000. Host-side
+# packaging/install/upgrade must make code readable even under root umask 077.
+dts_prepare_airflow_runtime_permissions() {
+  local root="${1%/}" extra="${1%/}/services/dts-airflow/extra"
+  [[ -d "${extra}" ]] || return 0
+  dts_no_symlink_path "${root}" "services/dts-airflow/extra" || {
+    echo "Unsafe Airflow runtime path: ${extra}" >&2
+    return 1
+  }
+  find "${extra}" -type d -exec chmod a+rx -- {} +
+  find "${extra}" -type f -exec chmod a+r -- {} +
+}

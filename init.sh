@@ -2,6 +2,7 @@
 set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
+source "${SCRIPT_DIR}/bin/lib/dts-runtime-files.sh"
 
 MODE=""
 SECRET=""
@@ -445,6 +446,7 @@ prepare_data_dirs(){
       fi
     fi
   fi
+  dts_prepare_airflow_runtime_permissions "${SCRIPT_DIR}"
   # Ensure JDBC driver jars are readable by non-root container users (e.g. airflow).
   if [[ -d "services/dts-platform/drivers" ]]; then
     chmod 755 services/dts-platform/drivers 2>/dev/null || true
