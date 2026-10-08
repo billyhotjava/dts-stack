@@ -449,6 +449,10 @@ export default function AccessPlanDetailPage() {
 		});
 	};
 
+	const returnToFiles = taskBelongsToRoute && task && inferAccessKind(task) === "file";
+	const returnPath = returnToFiles ? "/foundation/data-sources/files" : "/foundation/data-sources";
+	const returnLabel = returnToFiles ? "返回离线文件接入" : "返回接入概览";
+
 	if ((loading && !task) || !taskBelongsToRoute) {
 		return (
 			<div className={styles.centerState}>
@@ -462,7 +466,7 @@ export default function AccessPlanDetailPage() {
 			<div className={styles.page}>
 				<PageHeader
 					title="接入任务详情"
-					actions={<Button onClick={() => router.push("/foundation/data-sources")}>返回接入概览</Button>}
+					actions={<Button onClick={() => router.push(returnPath)}>{returnLabel}</Button>}
 				/>
 				<Alert
 					type="error"
@@ -613,7 +617,7 @@ export default function AccessPlanDetailPage() {
 				title={task.name || "接入任务详情"}
 				actions={
 					<Space wrap>
-						<Button onClick={() => router.push("/foundation/data-sources")}>返回接入概览</Button>
+						<Button onClick={() => router.push(returnPath)}>{returnLabel}</Button>
 						<Button
 							disabled={taskDeleted || operation !== null}
 							onClick={() =>
