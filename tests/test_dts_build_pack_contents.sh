@@ -38,6 +38,9 @@ cp "${REPO_ROOT}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py" \
   "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
 cp "${REPO_ROOT}/bin/lib/dts-runtime-files.sh" "${TEST_REPO}/bin/lib/dts-runtime-files.sh"
 chmod +x "${TEST_REPO}/builds/dts-build.sh"
+# A root checkout with umask 077 must still produce imports readable by Airflow UID 50000.
+chmod 700 "${TEST_REPO}/services/dts-airflow/extra" "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
+chmod 600 "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
 
 cat > "${TEST_REPO}/init.sh" <<'EOF_FILE'
 #!/usr/bin/env bash
@@ -231,6 +234,19 @@ ARCHIVE_CONTENTS="$(tar -tzf "${PACKAGE_PATH}")"
 PACKAGE_EXTRACT="${TMP_DIR}/package-extract"
 mkdir -p "${PACKAGE_EXTRACT}"
 tar -xzf "${PACKAGE_PATH}" -C "${PACKAGE_EXTRACT}"
+python3 - "${PACKAGE_PATH}" <<'PY_PERMISSIONS'
+import sys, tarfile
+with tarfile.open(sys.argv[1]) as archive:
+    for path in (
+        "dts-stack/services/dts-airflow/extra",
+        "dts-stack/services/dts-airflow/extra/dts_runtime",
+        "dts-stack/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py",
+    ):
+        entry = archive.getmember(path)
+        required = 0o005 if entry.isdir() else 0o004
+        assert entry.mode & required == required, f"Airflow cannot read packaged {path}: {entry.mode:o}"
+        assert entry.mode & 0o002 == 0, f"Packaged runtime is world writable: {path}"
+PY_PERMISSIONS
 
 if ! grep -Fqx 'DTS_IMAGE_VERSION=2.2.3-20260829210503' "${PACKAGE_EXTRACT}/dts-stack/imgversion.conf"; then
   echo "expected packaged imgversion.conf to record the immutable release version" >&2

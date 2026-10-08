@@ -201,6 +201,56 @@ class ModelingDbtCompilerTest {
     }
 
     @Test
+    void normalizesBlankTextInFinalTypedProjectionWithoutAnExplicitSourceCast() {
+        ModelingCompilerContract.CompilerModel base = PjmModelingFixture.projectNode().compilerModel();
+        ModelingCompilerContract.CompilerModel model = new ModelingCompilerContract.CompilerModel(
+            "blank-values", base.layer(), base.modelType(), base.implementationMode(), "blank_values",
+            new ModelingCompilerContract.Grain("one row per project", List.of("project_no")),
+            List.of(), base.sourceRefs(), List.of("project_no", "optional_value", "description"), List.of(), 1
+        );
+        Map<String, String> targets = Map.of(
+            "date", "date",
+            "timestamp", "timestamp without time zone",
+            "timestamptz", "timestamp with time zone",
+            "decimal(12,2)", "numeric(12,2)",
+            "integer", "integer",
+            "bigint", "bigint",
+            "boolean", "boolean",
+            "uuid", "uuid",
+            "jsonb", "jsonb"
+        );
+        for (Map.Entry<String, String> target : targets.entrySet()) {
+            ModelSpecCompilerProjection.ImplementationProjection projection = new ModelSpecCompilerProjection.ImplementationProjection(
+                model, "tenant-a", "a".repeat(64), 1, "b".repeat(64), "model.dts.blank_values",
+                InputMode.PHYSICAL_ASSET, List.of(),
+                List.of(new FieldMapping("raw_value", "optional_value")),
+                Map.of("targetPhysicalName", "blank_values", "loadStrategy", "FULL"),
+                "table", model.grain().keys(), "plan-a",
+                List.of(
+                    new ModelSpecCompilerProjection.CompilerField("project_no", "string", false),
+                    new ModelSpecCompilerProjection.CompilerField("optional_value", target.getKey(), true),
+                    new ModelSpecCompilerProjection.CompilerField("description", "varchar(64)", true)
+                )
+            );
+
+            ModelingDbtCompiler.CompiledArtifacts artifacts = ModelingDbtCompiler.compile(projection);
+
+            assertThat(artifacts.files().get("blank_values.sql"))
+                .as("final %s projection must accept blank source text", target.getKey())
+                .contains("cast(nullif(trim(cast(optional_value as text)), '') as " + target.getValue() + ") as optional_value")
+                .contains("cast(description as text) as description")
+                .doesNotContain("nullif(trim(cast(description");
+            assertThat(artifacts.files().get("stg_blank_values.sql"))
+                .contains("raw_value as optional_value")
+                .doesNotContain("nullif");
+            assertThat(artifacts.files().get("blank_values.yml"))
+                .contains("contract:", "enforced: true", "data_type: " + target.getValue())
+                .containsPattern("(?s)name: project_no.*?tests:\\n          - not_null");
+            assertThat(ModelingDbtCompiler.compile(projection).files()).isEqualTo(artifacts.files());
+        }
+    }
+
+    @Test
     void compilesOrdinaryImplementationThroughADeterministicEphemeralStg() {
         ModelingCompilerContract.CompilerModel model = PjmModelingFixture.projectNode().compilerModel();
         ModelSpecCompilerProjection.ImplementationProjection implementation = new ModelSpecCompilerProjection.ImplementationProjection(
