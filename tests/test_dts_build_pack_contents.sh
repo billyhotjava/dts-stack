@@ -208,24 +208,27 @@ EOF_DISK
 EOF_DF
 chmod +x "${FAKE_BIN}/df"
 
+git -C "${TEST_REPO}" init -q
+git -C "${TEST_REPO}" add .
+git -C "${TEST_REPO}" -c core.hooksPath=/dev/null -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm fixture
+
 # Metadata must inspect actual Docker-save manifests, not placeholder text files.
 python3 - "${TEST_REPO}" <<'PY'
-import io, json, sys, tarfile
+import io, json, platform, subprocess, sys, tarfile
 from pathlib import Path
+architecture = 'arm64' if platform.machine() in ('aarch64', 'arm64') else 'amd64'
+revision = subprocess.check_output(['git', '-C', sys.argv[1], 'rev-parse', 'HEAD'], text=True).strip()
 for path in Path(sys.argv[1]).glob('builds/*dist/*.tar'):
     with tarfile.open(path, 'w') as archive:
         for name, value in {
             'manifest.json': [{'Config': 'config.json', 'RepoTags': [path.stem.replace('_', ':', 1)], 'Layers': []}],
-            'config.json': {'architecture': 'amd64', 'os': 'linux', 'config': {'Labels': {}}},
+            'config.json': {'architecture': architecture, 'os': 'linux', 'config': {'Labels': {'org.opencontainers.image.revision': revision}}},
         }.items():
             raw = json.dumps(value).encode()
             entry = tarfile.TarInfo(name)
             entry.size = len(raw)
             archive.addfile(entry, io.BytesIO(raw))
 PY
-git -C "${TEST_REPO}" init -q
-git -C "${TEST_REPO}" add .
-git -C "${TEST_REPO}" -c core.hooksPath=/dev/null -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm fixture
 
 PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP=20260829210503 \
   "${TEST_REPO}/builds/dts-build.sh" --pack --no-images --output "${PACKAGE_PATH}" >/dev/null

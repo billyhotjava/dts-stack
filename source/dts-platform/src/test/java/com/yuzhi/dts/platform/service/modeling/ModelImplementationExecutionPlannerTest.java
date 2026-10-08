@@ -22,10 +22,17 @@ class ModelImplementationExecutionPlannerTest {
             ))
             .containsEntry(ModelSpecContract.ModelType.FACT, List.of(
                 ModelLifecycleContract.InputMode.PHYSICAL_ASSET,
-                ModelLifecycleContract.InputMode.UPSTREAM_MODEL
+                ModelLifecycleContract.InputMode.UPSTREAM_MODEL,
+                ModelLifecycleContract.InputMode.GENERATED
             ))
-            .containsEntry(ModelSpecContract.ModelType.SUMMARY, List.of(ModelLifecycleContract.InputMode.UPSTREAM_MODEL))
-            .containsEntry(ModelSpecContract.ModelType.APPLICATION, List.of(ModelLifecycleContract.InputMode.UPSTREAM_MODEL));
+            .containsEntry(ModelSpecContract.ModelType.SUMMARY, List.of(
+                ModelLifecycleContract.InputMode.UPSTREAM_MODEL,
+                ModelLifecycleContract.InputMode.GENERATED
+            ))
+            .containsEntry(ModelSpecContract.ModelType.APPLICATION, List.of(
+                ModelLifecycleContract.InputMode.UPSTREAM_MODEL,
+                ModelLifecycleContract.InputMode.GENERATED
+            ));
         assertThat(capabilities.loadStrategies()).containsExactly("FULL", "INCREMENTAL");
         assertThat(capabilities.materializationsByLoadStrategy()).containsEntry("FULL", List.of("table", "view"));
         assertThat(capabilities.materializationsByLoadStrategy()).containsEntry("INCREMENTAL", List.of("incremental"));
