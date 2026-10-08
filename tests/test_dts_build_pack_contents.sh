@@ -374,8 +374,8 @@ if ! grep -qx 'images/dts-admin_test.tar' <<<"${OPMANAGER_CONTENTS}"; then
   exit 1
 fi
 
-if ! grep -qx 'images/dts-platform_test.tar' <<<"${OPMANAGER_CONTENTS}"; then
-  echo "expected opmanager archive to include legacy image tar" >&2
+if grep -qx 'images/dts-platform_test.tar' <<<"${OPMANAGER_CONTENTS}"; then
+  echo "normal opmanager archive unexpectedly includes a legacy image tar" >&2
   exit 1
 fi
 
@@ -402,5 +402,13 @@ OPMANAGER_LEGACY_DEFAULT_ARCHIVE="${TEST_REPO}/builds/opmanager-legacy-dist/dts-
 
 if [[ ! -f "${OPMANAGER_LEGACY_DEFAULT_ARCHIVE}" ]]; then
   echo "expected --legacy --opmanager-package to create a default tar.gz under builds/opmanager-legacy-dist" >&2
+  exit 1
+fi
+
+
+OPMANAGER_LEGACY_CONTENTS="$(tar -tzf "${OPMANAGER_LEGACY_DEFAULT_ARCHIVE}")"
+if ! grep -qx 'images/dts-platform_test.tar' <<<"${OPMANAGER_LEGACY_CONTENTS}" ||
+   grep -qx 'images/dts-admin_test.tar' <<<"${OPMANAGER_LEGACY_CONTENTS}"; then
+  echo "legacy opmanager archive must contain only legacy image tars" >&2
   exit 1
 fi
