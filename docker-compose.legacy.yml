@@ -158,6 +158,15 @@ services:
     platform: ${DTS_RUNTIME_PLATFORM:-linux/arm64}
     image: ${IMAGE_KAFKA:-apache/kafka:4.1.2}
     container_name: dts-kafka
+    # Legacy Docker 18.09 ARM64 default seccomp rejects faccessat2, so bash `[[ -w ]]`
+    # misreports /opt/kafka/config/ as not writable. Use busybox test (faccessat) instead
+    # of loosening seccomp; then hand over to the image's original entrypoint.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - >-
+        sed -i 's/\[\[ ! -w "\$$1" \]\]/! busybox test -w "$$1"/' /etc/kafka/docker/configure
+        && exec /__cacert_entrypoint.sh /etc/kafka/docker/run
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       CLUSTER_ID: ${KAFKA_CLUSTER_ID:-4L6g3nShT-eMCtK--X86sw}
