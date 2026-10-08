@@ -670,6 +670,8 @@ ensure_distinct_service_tokens(){
     DTS_INBOUND_FROM_AIRFLOW
     DTS_INBOUND_FROM_ADMIN
   )
+  # Legacy-only metrics producer: rotate it with the others when it is configured.
+  [[ -n "${DTS_INBOUND_FROM_METRICS:-}" ]] && token_names+=(DTS_INBOUND_FROM_METRICS)
   local -a seen_names=()
   local -a seen_values=()
   local name value replacement duplicate index legacy_shared
@@ -901,8 +903,7 @@ generate_env_base(){
     : "${PG_DB_METRICS:=dts_metrics}"
     : "${PG_USER_METRICS:=dts_metrics}"
     : "${PG_PWD_METRICS:=${SECRET}}"
-    : "${DTS_INBOUND_FROM_METRICS:=${SECRET}}"
-    : "${DTS_METRICS_TO_PLATFORM:=${DTS_INBOUND_FROM_METRICS}}"
+    : "${DTS_INBOUND_FROM_METRICS:=$(generate_fernet)}"
     : "${DTS_METRICS_SERVICE_NAME:=dts-metrics}"
     : "${DTS_METRICS_API_BASE_PATH:=/api/metrics}"
     : "${IMAGE_DTS_METRICS:=dts-metrics:1.0.0}"
@@ -1025,6 +1026,7 @@ generate_env_base(){
   DTS_ANALYTICS_TO_PLATFORM="${DTS_INBOUND_FROM_ANALYTICS}"
   DTS_AIRFLOW_TO_PLATFORM="${DTS_INBOUND_FROM_AIRFLOW}"
   DTS_ADMIN_TO_PLATFORM="${DTS_INBOUND_FROM_ADMIN}"
+  if [[ -n "${DTS_INBOUND_FROM_METRICS:-}" ]]; then DTS_METRICS_TO_PLATFORM="${DTS_INBOUND_FROM_METRICS}"; fi
   : "${DTS_MODEL_RUNTIME_SPEC_SIGNING_KEY:=$(generate_fernet)}"
 
   # ---------- Edition / optional service capabilities ----------
