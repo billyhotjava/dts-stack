@@ -477,6 +477,9 @@ write_runtime_checks() {
 }
 
 write_image_package_plan() {
+  if [[ -n "${SOURCE_VALUES[DTS_IMAGE_VERSION]:-}" ]]; then
+    append_line "${SUMMARY_FILE}" "- release version: ${SOURCE_VALUES[DTS_IMAGE_VERSION]}"
+  fi
   append_line "${SUMMARY_FILE}" ""
   append_line "${SUMMARY_FILE}" "## Images"
   if [[ ! -d "${IMAGES_DIR}" ]]; then

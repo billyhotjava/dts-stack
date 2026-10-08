@@ -74,6 +74,12 @@ fi
 exit 0
 EOF_DOCKER
 chmod +x "${FAKE_BIN}/docker"
+# Keep legacy tests isolated on hosts that already install Compose v1.
+cat > "${FAKE_BIN}/docker-compose" <<'EOF_LEGACY_COMPOSE'
+#!/usr/bin/env bash
+exec "$(dirname -- "${BASH_SOURCE[0]}")/docker" compose "$@"
+EOF_LEGACY_COMPOSE
+chmod +x "${FAKE_BIN}/docker-compose"
 
 run_upgrade() {
   local target_dir="$1"

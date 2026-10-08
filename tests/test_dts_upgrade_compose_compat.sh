@@ -69,6 +69,10 @@ EOF_USAGE
       shift
       ;;
     config)
+      if [[ "${2:-}" == "--services" ]]; then
+        printf 'dts-platform\n'
+        exit 0
+      fi
       if [[ "${2:-}" == "--format" && "${3:-}" == "json" ]]; then
         cat >&2 <<'EOF_USAGE'
 Validate and view the Compose file.

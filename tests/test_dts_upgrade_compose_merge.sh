@@ -41,6 +41,10 @@ if [[ "${1:-}" == "compose" ]]; then
         shift
         ;;
       config)
+        if [[ "${2:-}" == "--services" ]]; then
+          printf 'dts-platform\n'
+          exit 0
+        fi
         if [[ "${2:-}" == "--format" && "${3:-}" == "json" ]]; then
           cat "${compose_file}.json"
           exit 0
