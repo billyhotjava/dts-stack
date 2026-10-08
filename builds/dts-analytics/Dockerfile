@@ -87,8 +87,9 @@ RUN set -eux; \
     echo $TZ > /etc/timezone; \
     rm -rf /var/lib/apt/lists/*
 COPY --from=build /workspace/dist/app.jar /app/app.jar
+RUN chmod 0644 /app/app.jar
 COPY builds/dts-analytics/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+RUN chmod 0755 /docker-entrypoint.sh
 
 EXPOSE 3000
 ENTRYPOINT ["/docker-entrypoint.sh"]

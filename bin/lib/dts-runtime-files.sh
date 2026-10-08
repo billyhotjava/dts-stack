@@ -122,15 +122,55 @@ dts_preflight_runtime_paths() {
   done < <(find "${source_root}" -type f -print0)
 }
 
-# extra is mounted read-only and consumed by Airflow UID 50000. Host-side
-# packaging/install/upgrade must make code readable even under root umask 077.
+# Public code must be readable independently of the checkout/build umask.
+# Never follow symlinks when adjusting deployment permissions.
+dts_prepare_public_runtime_tree() {
+  local root="${1%/}" rel="$2" tree="${1%/}/$2" links
+  [[ -d "${tree}" ]] || return 0
+  dts_no_symlink_path "${root}" "${rel}" || return 1
+  links="$(find "${tree}" -type l -print -quit)" || return 1
+  [[ -z "${links}" ]] || { echo "Unsafe runtime symlink: ${links}" >&2; return 1; }
+  find "${tree}" -type d -exec chmod 0755 -- {} + || return 1
+  find "${tree}" -type f -exec chmod 0644 -- {} + || return 1
+  find "${tree}" -type f -name '*.sh' -exec chmod 0755 -- {} + || return 1
+}
+
+# extra is mounted read-only and consumed by Airflow UID 50000.
 dts_prepare_airflow_runtime_permissions() {
-  local root="${1%/}" extra="${1%/}/services/dts-airflow/extra"
-  [[ -d "${extra}" ]] || return 0
-  dts_no_symlink_path "${root}" "services/dts-airflow/extra" || {
-    echo "Unsafe Airflow runtime path: ${extra}" >&2
-    return 1
-  }
-  find "${extra}" -type d -exec chmod a+rx -- {} +
-  find "${extra}" -type f -exec chmod a+r -- {} +
+  dts_prepare_public_runtime_tree "$1" services/dts-airflow/extra
+}
+
+dts_prepare_runtime_permissions() {
+  local root="${1%/}" tree file
+  dts_prepare_airflow_runtime_permissions "${root}" || return 1
+  dts_prepare_public_runtime_tree "${root}" services/dts-airflow/plugins || return 1
+  dts_prepare_public_runtime_tree "${root}" services/dts-platform/drivers || return 1
+  tree="${root}/services/dts-dbt"
+  if [[ -d "${tree}" ]]; then
+    dts_no_symlink_path "${root}" services/dts-dbt || return 1
+    # Allow access to the named artifact export, without exposing private siblings.
+    chmod 0711 -- "${tree}" || return 1
+    dts_prepare_public_runtime_tree "${root}" services/dts-dbt/target || return 1
+    while IFS= read -r -d '' file; do
+      chmod 0755 -- "${file}" || return 1
+    done < <(find "${tree}" -maxdepth 1 -type f -name '*.sh' -print0)
+  fi
+}
+
+# The command prefix may be Compose v1/v2 or an upgrader's existing wrapper.
+# Perform the actual import instead of test -r, which can misreport on old seccomp.
+dts_check_airflow_runtime_import() {
+  local services="$1" service
+  shift
+  for service in dts-airflow-webserver dts-airflow-scheduler dts-airflow-triggerer; do
+    case $'\n'"${services}"$'\n' in
+      *$'\n'"${service}"$'\n'*) ;;
+      *) continue ;;
+    esac
+    "$@" exec -T --user 50000:0 "${service}" python -B -c \
+      'import os; assert os.geteuid() == 50000; import dts_runtime.dbt_task_factory' || {
+      echo "[dts-runtime] Airflow runtime import failed: ${service}" >&2
+      return 1
+    }
+  done
 }

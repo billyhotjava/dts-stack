@@ -446,7 +446,7 @@ prepare_data_dirs(){
       fi
     fi
   fi
-  dts_prepare_airflow_runtime_permissions "${SCRIPT_DIR}"
+  dts_prepare_runtime_permissions "${SCRIPT_DIR}"
   # Ensure JDBC driver jars are readable by non-root container users (e.g. airflow).
   if [[ -d "services/dts-platform/drivers" ]]; then
     chmod 755 services/dts-platform/drivers 2>/dev/null || true
@@ -1843,6 +1843,8 @@ else
   "${compose_run[@]}" up -d dts-openmetadata >/dev/null 2>&1 || true
   "${compose_run[@]}" up -d
 fi
+
+dts_check_airflow_runtime_import $'dts-airflow-webserver\ndts-airflow-scheduler\ndts-airflow-triggerer' "${compose_run[@]}"
 
 # 输出可访问地址
 host_vars=(HOST_SSO HOST_TRINO HOST_RANGER HOST_API HOST_ADMIN_UI HOST_PLATFORM_UI HOST_ANALYTICS HOST_META HOST_FLOW)

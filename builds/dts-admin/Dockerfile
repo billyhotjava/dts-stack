@@ -147,5 +147,6 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /workspace/dist/app.jar /app/app.jar
+RUN chmod 0644 /app/app.jar
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

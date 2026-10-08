@@ -208,8 +208,7 @@ services:
     command:
       - -c
       - |
-        find /opt/airflow/dags /opt/airflow/plugins /opt/airflow/extra /opt/airflow/config -type f ! -perm /o+r -exec chmod o+r {} + 2>/dev/null || true
-        find /opt/airflow/dags /opt/airflow/plugins /opt/airflow/extra /opt/airflow/config -type d ! -perm /o+rx -exec chmod o+rx {} + 2>/dev/null || true
+        python -B -c 'import dts_runtime.dbt_task_factory' || exit 1
         airflow db migrate
         airflow users create --username "${AIRFLOW_ADMIN_USERNAME}" --password "${AIRFLOW_ADMIN_PASSWORD}" --firstname "${AIRFLOW_ADMIN_FIRSTNAME}" --lastname "${AIRFLOW_ADMIN_LASTNAME}" --role Admin --email "${AIRFLOW_ADMIN_EMAIL}" || true
     container_name: dts-airflow-init
@@ -840,7 +839,7 @@ services:
         type: bind
       - bind:
           create_host_path: true
-          selinux: Z
+          selinux: z
         source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
@@ -1434,19 +1433,19 @@ services:
         type: bind
       - bind:
           create_host_path: true
-          selinux: Z
+          selinux: z
         source: ./services/dts-dbt
         target: /opt/dts/dbt
         type: bind
       - bind:
           create_host_path: true
-          selinux: Z
+          selinux: z
         source: ./services/dts-dbt/profiles
         target: /opt/dts/dbt-profiles
         type: bind
       - bind:
           create_host_path: true
-          selinux: Z
+          selinux: z
         source: ./services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind

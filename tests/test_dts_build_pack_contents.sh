@@ -41,6 +41,7 @@ chmod +x "${TEST_REPO}/builds/dts-build.sh"
 # A root checkout with umask 077 must still produce imports readable by Airflow UID 50000.
 chmod 700 "${TEST_REPO}/services/dts-airflow/extra" "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
 chmod 600 "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
+chmod 700 "${TEST_REPO}/services/dts-dbt/profiles"
 
 cat > "${TEST_REPO}/init.sh" <<'EOF_FILE'
 #!/usr/bin/env bash
@@ -230,8 +231,9 @@ for path in Path(sys.argv[1]).glob('builds/*dist/*.tar'):
             archive.addfile(entry, io.BytesIO(raw))
 PY
 
-PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP=20260829210503 \
-  "${TEST_REPO}/builds/dts-build.sh" --pack --no-images --output "${PACKAGE_PATH}" >/dev/null
+(umask 0077
+ PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP=20260829210503 \
+   "${TEST_REPO}/builds/dts-build.sh" --pack --no-images --output "${PACKAGE_PATH}" >/dev/null)
 ARCHIVE_CONTENTS="$(tar -tzf "${PACKAGE_PATH}")"
 
 PACKAGE_EXTRACT="${TMP_DIR}/package-extract"
@@ -249,6 +251,9 @@ with tarfile.open(sys.argv[1]) as archive:
         required = 0o005 if entry.isdir() else 0o004
         assert entry.mode & required == required, f"Airflow cannot read packaged {path}: {entry.mode:o}"
         assert entry.mode & 0o002 == 0, f"Packaged runtime is world writable: {path}"
+    assert archive.getmember("dts-stack/services/dts-dbt").mode == 0o711
+    assert archive.getmember("dts-stack/services/dts-dbt/target").mode == 0o755
+    assert archive.getmember("dts-stack/services/dts-dbt/profiles").mode == 0o700
 PY_PERMISSIONS
 
 if ! grep -Fqx 'DTS_IMAGE_VERSION=2.2.3-20260829210503' "${PACKAGE_EXTRACT}/dts-stack/imgversion.conf"; then

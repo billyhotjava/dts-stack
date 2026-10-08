@@ -771,7 +771,7 @@ sync_new_runtime_files() {
     cp -p "${source_file}" "${target_file}"
     cmp -s "${source_file}" "${target_file}" || die "runtime copy verification failed: ${rel}"
   done
-  dts_prepare_airflow_runtime_permissions "${TARGET_DIR}"
+  dts_prepare_runtime_permissions "${TARGET_DIR}"
   append_line "${SUMMARY_FILE}" "- runtime sync: managed code updated with backup; site files preserved"
 }
 
@@ -799,13 +799,17 @@ start_stack() {
 }
 
 postcheck() {
-  local running
+  local running configured
   running="$(run_compose "${TARGET_DIR}" -f "${COMPOSE_FILE}" ps --services 2>/dev/null || true)"
   if [[ -z "${running//[$'\t\r\n ']/}" ]]; then
     warn "postcheck found no services from compose ps"
     append_line "${SUMMARY_FILE}" "- postcheck: no services returned by compose ps"
     return 0
   fi
+  configured="$(run_compose "${TARGET_DIR}" -f "${COMPOSE_FILE}" config --services)" ||
+    die "cannot inspect services for runtime import postcheck"
+  dts_check_airflow_runtime_import "${configured}" run_compose "${TARGET_DIR}" -f "${COMPOSE_FILE}" ||
+    die "Airflow runtime import postcheck failed"
   append_line "${SUMMARY_FILE}" "- postcheck services: ${running//$'\n'/, }"
 }
 

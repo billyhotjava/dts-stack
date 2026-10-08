@@ -11,6 +11,22 @@ FORBIDDEN_DATABASES="${OPENMETADATA_FORBIDDEN_DATABASES:-dts_platform,dts-platfo
 ALLOW_NO_AUTH="${OPENMETADATA_ALLOW_NO_AUTH:-false}"
 export ALLOW_NO_AUTH FORBIDDEN_DATABASES MANIFEST CATALOG
 
+# Missing artifacts are optional; inaccessible artifacts are a failed ingestion.
+python3 - "${MANIFEST}" "${RUN_RESULTS}" "${CATALOG}" <<'PY_ARTIFACT_ACCESS'
+import sys
+from pathlib import Path
+
+for name in sys.argv[1:]:
+    try:
+        with Path(name).open("rb"):
+            pass
+    except FileNotFoundError:
+        continue
+    except OSError:
+        print("[openmetadata-ingestion] status=failed reason=dbt_artifact_access_failed", file=sys.stderr)
+        raise SystemExit(1)
+PY_ARTIFACT_ACCESS
+
 if [ ! -f "${MANIFEST}" ] || [ ! -f "${RUN_RESULTS}" ]; then
   echo "[openmetadata-ingestion] status=skipped reason=dbt_artifacts_not_found" >&2
   exit 0

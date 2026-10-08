@@ -64,5 +64,6 @@ ENV TZ=Asia/Shanghai \
     JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -XX:MaxRAMPercentage=75.0"
 WORKDIR /app
 COPY --from=build /workspace/dist/app.jar /app/app.jar
+RUN chmod 0644 /app/app.jar
 EXPOSE 8084
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

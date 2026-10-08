@@ -78,4 +78,11 @@ upgrade_restore_backed_up_files "${TARGET_DIR}" "${UPGRADE_BACKUP_DIR}" "${UPGRA
 grep -Fq 'old factory' "${TARGET_DIR}/${RUNTIME_REL}"
 test ! -e "${TARGET_DIR}/${NEW_REL}"
 grep -Fq 'site config' "${TARGET_DIR}/${SITE_REL}"
+# An unchanged file must not retain unreadable permissions after synchronization.
+cp "${SOURCE_ROOT}/${RUNTIME_REL}" "${TARGET_DIR}/${RUNTIME_REL}"
+chmod 700 "${TARGET_DIR}/services/dts-airflow/extra" "$(dirname "${TARGET_DIR}/${RUNTIME_REL}")"
+chmod 600 "${TARGET_DIR}/${RUNTIME_REL}"
+upgrade_sync_new_files "${SOURCE_ROOT}" "${TARGET_DIR}"
+[[ "$(stat -c %a "${TARGET_DIR}/${RUNTIME_REL}")" == 644 ]]
+[[ "$(stat -c %a "${TARGET_DIR}/services/dts-airflow/extra")" == 755 ]]
 echo 'runtime package and rollback contract OK'

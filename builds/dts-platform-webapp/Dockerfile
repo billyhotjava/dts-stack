@@ -120,7 +120,7 @@ RUN set -eux; \
 # Template-based Nginx config rendered at container start
 COPY builds/dts-platform-webapp/nginx.conf.template /etc/nginx/http.d/default.conf.template
 COPY builds/dts-platform-webapp/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+RUN chmod 0755 /docker-entrypoint.sh
 
 EXPOSE 80
 

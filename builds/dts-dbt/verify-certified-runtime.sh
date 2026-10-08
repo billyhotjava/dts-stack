@@ -9,7 +9,8 @@ emit_failure() {
 }
 
 verify_install() {
-  if [ ! -r "$METADATA_FILE" ] || [ ! -r "$LOCK_FILE" ]; then
+  # Verify open/read: old Docker seccomp can reject test -r/faccessat2.
+  if ! ( : < "$METADATA_FILE" && : < "$LOCK_FILE" ) 2>/dev/null; then
     emit_failure DBT_RUNTIME_METADATA_INVALID
     return 20
   fi

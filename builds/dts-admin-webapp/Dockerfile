@@ -116,7 +116,7 @@ RUN set -eux; \
     find /usr/share/nginx/html -type f -exec chmod 644 {} + || true
 COPY builds/dts-admin-webapp/nginx.conf /etc/nginx/http.d/default.conf
 COPY builds/dts-admin-webapp/docker-entrypoint.sh /docker-entrypoint.sh
-RUN chmod +x /docker-entrypoint.sh
+RUN chmod 0755 /docker-entrypoint.sh
 
 EXPOSE 80
 

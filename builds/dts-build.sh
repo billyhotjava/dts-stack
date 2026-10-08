@@ -1295,8 +1295,6 @@ pack_deployment() {
     fi
   done
 
-  dts_prepare_airflow_runtime_permissions "${pack_dir}"
-
   # Local dbt profiles may contain warehouse credentials. Canonical
   # materialization uses a short-lived tmpfs lease, so local profiles must never
   # cross the deployment-package boundary.
@@ -1539,6 +1537,8 @@ MERGE_RULES
 }
 ROLLBACK_MANIFEST
   echo "[dts-build]   + extra/rollback-manifest.json"
+
+  dts_prepare_runtime_permissions "${pack_dir}"
 
   python3 "${REPO_ROOT}/builds/write-release-metadata.py" \
     --root "${tmp_dir}" --metadata-dir extra --revision "$(git -C "${REPO_ROOT}" rev-parse HEAD)" --architecture "${RELEASE_ARCH}"

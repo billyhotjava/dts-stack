@@ -60,6 +60,7 @@ ARG ADDAX_RUNNER_JAR=addax-env-runner.jar
 
 COPY --from=addax-builder /opt/addax /opt/addax
 COPY ${ADDAX_RUNNER_JAR} /opt/addax/addax-env-runner.jar
+RUN chmod 0644 /opt/addax/addax-env-runner.jar
 
 WORKDIR /opt/addax
 

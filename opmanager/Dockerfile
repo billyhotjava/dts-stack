@@ -11,6 +11,7 @@ WORKDIR /app/dts-opmanager
 COPY --from=docker-cli /usr/local/bin/docker /usr/local/bin/docker
 COPY --from=docker-cli /usr/local/libexec/docker/cli-plugins/docker-compose /usr/local/lib/docker/cli-plugins/docker-compose
 COPY target/dts-opmanager-*.jar /app/dts-opmanager/dts-opmanager.jar
+RUN chmod 0644 /app/dts-opmanager/dts-opmanager.jar
 
 RUN mkdir -p /opt/dts-opmanager/data /opt/dts-opmanager/packages
 

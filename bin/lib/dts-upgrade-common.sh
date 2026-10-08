@@ -369,12 +369,17 @@ upgrade_start_target_stack() {
 
 upgrade_postcheck() {
   local target_dir="$1"
-  local running_services
+  local running_services configured_services
 
   running_services="$(upgrade_running_services_output "${target_dir}" UPGRADE_RUNTIME_COMPOSE_FILES)"
   if [[ -z "${running_services//[$'\t\r\n ']/}" ]]; then
     upgrade_die "postcheck found no running services"
   fi
+
+  configured_services="$(upgrade_run_target_compose "${target_dir}" UPGRADE_RUNTIME_COMPOSE_FILES config --services)" ||
+    upgrade_die "cannot inspect services for runtime import postcheck"
+  dts_check_airflow_runtime_import "${configured_services}" upgrade_run_target_compose "${target_dir}" UPGRADE_RUNTIME_COMPOSE_FILES ||
+    upgrade_die "Airflow runtime import postcheck failed"
 
   upgrade_append_log "postcheck running services: ${running_services//$'\n'/, }"
   upgrade_append_summary "- running services: ${running_services//$'\n'/, }"
@@ -1227,6 +1232,6 @@ upgrade_sync_new_files() {
     upgrade_append_log "synced runtime file ${relative_path}"
   done < <(find "${source_root}" -type f | sort)
 
-  dts_prepare_airflow_runtime_permissions "${target_dir}"
+  dts_prepare_runtime_permissions "${target_dir}"
   upgrade_append_summary "- runtime files synced: total=${synced_count}, updated=${updated_count}, added=${added_count}"
 }

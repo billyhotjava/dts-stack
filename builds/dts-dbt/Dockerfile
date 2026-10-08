@@ -114,7 +114,7 @@ RUN set -eu; \
       "IMAGE_DBT_CORE_VERSION=1.10.22" \
       "IMAGE_DBT_POSTGRES_VERSION=1.10.0" \
       > /opt/dts-runtime/runtime-metadata; \
-    chmod 0444 /opt/dts-runtime/runtime-metadata; \
+    chmod 0444 /opt/dts-runtime/runtime-metadata /opt/dts-runtime/requirements.lock; \
     chmod 0555 /usr/local/bin/verify-dbt-runtime /usr/local/bin/dts-dbt-entrypoint; \
     /usr/local/bin/verify-dbt-runtime --verify-install
 
