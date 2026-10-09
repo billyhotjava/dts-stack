@@ -988,7 +988,9 @@ init_images_legacy() {
   IMAGE_DTS_ADMIN="${IMAGE_DTS_ADMIN:-dts-admin:local}"
   IMAGE_DTS_PLATFORM="${IMAGE_DTS_PLATFORM:-dts-platform:local}"
   IMAGE_DTS_INGESTION="${IMAGE_DTS_INGESTION:-dts-ingestion:local}"
-  IMAGE_DTS_METRICS="${IMAGE_DTS_METRICS:-dts-metrics:local}"
+  # Match the deployment default (init.sh, docker-compose.legacy.yml) when
+  # imgversion.conf does not declare the legacy metrics image.
+  IMAGE_DTS_METRICS="${IMAGE_DTS_METRICS:-dts-metrics:1.0.0}"
   IMAGE_DTS_ANALYTICS="${IMAGE_DTS_ANALYTICS:-dts-analytics:local}"
   IMAGE_DTS_ADMIN_WEBAPP="${IMAGE_DTS_ADMIN_WEBAPP:-dts-admin-webapp:local}"
   IMAGE_DTS_PLATFORM_WEBAPP="${IMAGE_DTS_PLATFORM_WEBAPP:-dts-platform-webapp:local}"

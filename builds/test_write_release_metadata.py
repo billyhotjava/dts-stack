@@ -85,6 +85,31 @@ class ReleaseMetadataTest(unittest.TestCase):
                     self.assertEqual((root / "dts-stack" / "imgversion.conf").read_text(),
                                      "DTS_PRODUCT_VERSION=2.2.3\nIMAGE_DTS_ADMIN=dts-admin:2.2.3-local\nIMAGE_POSTGRES=postgres:17.6\n")
 
+    def test_undeclared_image_uses_compose_default_tag(self):
+        # imgversion.conf does not declare the legacy metrics image; the deployment
+        # resolves ${IMAGE_DTS_METRICS:-dts-metrics:1.0.0}, so that tag is accepted.
+        for shipped_tag, error in (("dts-metrics:local", "not declared"), ("dts-metrics:1.0.0", None)):
+            with self.subTest(shipped_tag=shipped_tag), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                (root / "images").mkdir()
+                (root / "dts-stack").mkdir()
+                (root / "dts-stack" / "imgversion.conf").write_text("IMAGE_DTS_ADMIN=dts-admin:1.0.0\n")
+                (root / "dts-stack" / "docker-compose.legacy.yml").write_text(
+                    "services:\n  dts-metrics:\n    image: ${IMAGE_DTS_METRICS:-dts-metrics:1.0.0}\n"
+                    "  dts-admin:\n    image: ${IMAGE_DTS_ADMIN:-dts-admin:other}\n")
+                config = json.dumps({"architecture": "arm64", "os": "linux", "config": {"Labels": {"org.opencontainers.image.revision": "a" * 40}}}).encode()
+                manifest = json.dumps([{"Config": "config.json", "RepoTags": [shipped_tag], "Layers": []}]).encode()
+                with tarfile.open(root / "images" / "metrics.tar", "w") as archive:
+                    for name, raw in (("config.json", config), ("manifest.json", manifest)):
+                        entry = tarfile.TarInfo(name)
+                        entry.size = len(raw)
+                        archive.addfile(entry, io.BytesIO(raw))
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        metadata.write_metadata(root, "extra", "a" * 40, "arm64")
+                else:
+                    metadata.write_metadata(root, "extra", "a" * 40, "arm64")
+
     def test_explicit_no_images_does_not_emit_empty_rejected_checksum_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

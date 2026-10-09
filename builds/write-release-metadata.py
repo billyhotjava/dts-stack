@@ -39,12 +39,18 @@ def image_records(path):
 
 def require_declared_dts_images(config, tags):
     """Upgrades only load replacement images, so each shipped DTS image must carry
-    exactly the tag that imgversion.conf declares for this release."""
-    declared = set()
+    the tag the deployment resolves: the imgversion.conf value, or for a key that
+    imgversion.conf does not declare, the ${IMAGE_X:-default} of the compose files."""
+    declared_keys = {}
     for line in config.read_text().splitlines():
-        match = re.fullmatch(r"IMAGE_[A-Z0-9_]+=(.*)", line.strip())
+        match = re.fullmatch(r"(IMAGE_[A-Z0-9_]+)=(.*)", line.strip())
         if match:
-            declared.add(match[1].strip("\"'"))
+            declared_keys[match[1]] = match[2].strip("\"'")
+    declared = set(declared_keys.values())
+    for compose in sorted(config.parent.glob("docker-compose*.yml")):
+        for key, default in re.findall(r"\$\{(IMAGE_[A-Z0-9_]+):-([^}]+)\}", compose.read_text()):
+            if key not in declared_keys:
+                declared.add(default.strip("\"'"))
     for tag in sorted(tags):
         if tag.rsplit("/", 1)[-1].startswith("dts-") and tag not in declared:
             raise ValueError("Shipped DTS image tag is not declared in imgversion.conf: {}".format(tag))
