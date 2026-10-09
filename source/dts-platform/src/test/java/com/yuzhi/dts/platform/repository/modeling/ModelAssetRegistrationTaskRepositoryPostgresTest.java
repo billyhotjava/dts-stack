@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.repository.modeling;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.yuzhi.dts.platform.repository.modeling.ModelAssetRegistrationTaskRepository.State;
+import com.zaxxer.hikari.HikariDataSource;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.time.Duration;
@@ -56,6 +57,71 @@ class ModelAssetRegistrationTaskRepositoryPostgresTest {
             "candidate_version int, to_status varchar(32))"
         );
         tasks = new ModelAssetRegistrationTaskRepository(jdbc);
+    }
+
+    @Test
+    void aClaimCommitsBeforeRegistrationWhenPoolAutoCommitIsDisabled() {
+        UUID candidate = UUID.randomUUID();
+        tasks.enqueue(TENANT, candidate, 4, UUID.randomUUID(), "dev", NOW);
+        var task = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+        try (HikariDataSource pool = productionPool()) {
+            var pooledJdbc = new JdbcTemplate(pool);
+            var manager = new org.springframework.jdbc.datasource.DataSourceTransactionManager(pool);
+            var proxied = transactionalTasks(pooledJdbc, manager);
+
+            assertThat(proxied.claim(task, NOW, NOW.plusSeconds(300))).isTrue();
+            var committed = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+            assertThat(committed.attempts()).isEqualTo(1);
+            assertThat(committed.nextAttemptAt()).isEqualTo(NOW.plusSeconds(300));
+            assertThat(proxied.claim(task, NOW, NOW.plusSeconds(300))).isFalse();
+            new org.springframework.transaction.support.TransactionTemplate(manager).executeWithoutResult(status -> {
+                assertThat(proxied.lockAttempt(task, 1)).isTrue();
+                assertThat(proxied.markSucceeded(task, 1, NOW.plusSeconds(1))).isTrue();
+            });
+            assertThat(tasks.findByCandidate(TENANT, candidate).orElseThrow().state()).isEqualTo(State.SUCCEEDED);
+        }
+    }
+
+    @Test
+    void aFailureAndItsBackoffCommitWhenPoolAutoCommitIsDisabled() {
+        UUID candidate = UUID.randomUUID();
+        tasks.enqueue(TENANT, candidate, 4, null, "dev", NOW);
+        var task = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+        try (HikariDataSource pool = productionPool()) {
+            var manager = new org.springframework.jdbc.datasource.DataSourceTransactionManager(pool);
+            var proxied = transactionalTasks(new JdbcTemplate(pool), manager);
+            assertThat(proxied.claim(task, NOW, NOW.plusSeconds(300))).isTrue();
+
+            proxied.markFailed(task, 1, "CATALOG_UNAVAILABLE", "目录不可用", NOW.plusSeconds(60), NOW);
+
+            var failed = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+            assertThat(failed.state()).isEqualTo(State.FAILED);
+            assertThat(failed.attempts()).isEqualTo(1);
+            assertThat(failed.lastErrorCode()).isEqualTo("CATALOG_UNAVAILABLE");
+            assertThat(failed.lastErrorMessage()).isEqualTo("目录不可用");
+            assertThat(failed.nextAttemptAt()).isEqualTo(NOW.plusSeconds(60));
+            assertThat(tasks.findDue(NOW.plusSeconds(59), 5, 10)).isEmpty();
+            assertThat(tasks.findDue(NOW.plusSeconds(60), 5, 10)).hasSize(1);
+        }
+    }
+
+    private static HikariDataSource productionPool() {
+        HikariDataSource pool = new HikariDataSource();
+        pool.setJdbcUrl(POSTGRES.getJdbcUrl());
+        pool.setUsername(POSTGRES.getUsername());
+        pool.setPassword(POSTGRES.getPassword());
+        pool.setAutoCommit(false);
+        pool.setMaximumPoolSize(2);
+        return pool;
+    }
+
+    private static ModelAssetRegistrationTaskRepository transactionalTasks(
+        JdbcTemplate jdbc, org.springframework.jdbc.datasource.DataSourceTransactionManager manager
+    ) {
+        var factory = new org.springframework.aop.framework.ProxyFactory(new ModelAssetRegistrationTaskRepository(jdbc));
+        factory.addAdvice(new org.springframework.transaction.interceptor.TransactionInterceptor(
+            manager, new org.springframework.transaction.annotation.AnnotationTransactionAttributeSource()));
+        return (ModelAssetRegistrationTaskRepository) factory.getProxy();
     }
 
     @Test

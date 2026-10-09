@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
@@ -115,6 +116,26 @@ class CandidateGovernanceQualityRerunServiceTest {
         assertThat(result.runs()).singleElement().extracting(QualityRunRef::runId).isEqualTo(RUN_ID);
         verify(evidence, never()).evaluateLive(candidate());
         verify(reruns, never()).rerun(CANDIDATE_ID, "retry-1", ACTOR, ACTIVE_DEPT, List.of());
+    }
+
+    @Test
+    void alreadyPassedQualityReturnsWithoutCreatingAnotherRun() {
+        QualityEvidence passed = new QualityEvidence(
+            "source:lake/schema:dwd/table:budget", RULE_ID, VERSION_ID, BINDING_ID, RUN_ID,
+            "SUCCEEDED", NOW.minusSeconds(10), "c".repeat(64), List.of()
+        );
+        when(reruns.findReplay(CANDIDATE_ID, "already-passed")).thenReturn(Optional.empty());
+        when(evidence.evaluateLive(candidate())).thenReturn(new GovernanceQualitySummaryView(
+            true, EvidenceState.PASSED, null, null, 3600, List.of(passed)
+        ));
+
+        var result = service.rerun(TENANT, ACTOR, PLAN_ID, CANDIDATE_ID, 4, "already-passed", ACTIVE_DEPT);
+
+        assertThat(result.candidateId()).isEqualTo(CANDIDATE_ID);
+        assertThat(result.replayed()).isFalse();
+        assertThat(result.runs()).isEmpty();
+        verify(reruns).findReplay(CANDIDATE_ID, "already-passed");
+        verifyNoMoreInteractions(reruns);
     }
 
     @Test
