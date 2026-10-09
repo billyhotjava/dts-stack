@@ -24,11 +24,8 @@ mkdir -p \
   "${FAKE_BIN}"
 
 cp "${REPO_ROOT}/builds/dts-build.sh" "${TEST_REPO}/builds/dts-build.sh"
-
 # dts-build.sh sources the shared runtime permission helpers.
-
 mkdir -p "${TEST_REPO}/bin/lib"
-
 cp "${REPO_ROOT}/bin/lib/dts-runtime-files.sh" "${TEST_REPO}/bin/lib/dts-runtime-files.sh"
 chmod +x "${TEST_REPO}/builds/dts-build.sh"
 
@@ -128,15 +125,20 @@ PATH="${FAKE_BIN}:${PATH}" \
   PREBUILD_JARS=0 \
   "${TEST_REPO}/builds/dts-build.sh" --image dts-admin --legacy >/dev/null
 
-EXPECTED_VERSION='2.2.3-20260829210503'
-if ! grep -Fq -- "-t dts-admin:${EXPECTED_VERSION}" "${DOCKER_LOG}"; then
-  echo "expected Docker build to use the product-version plus timestamp tag" >&2
+# imgversion.conf fixes the image tag; the build timestamp only marks build files.
+EXPECTED_TAG='dts-admin:2.2.3-local'
+if ! grep -Fq -- "-t ${EXPECTED_TAG} " "${DOCKER_LOG}"; then
+  echo "expected Docker build to use the tag declared in imgversion.conf" >&2
   cat "${DOCKER_LOG}" >&2
+  exit 1
+fi
+if grep -Fq -- "-t dts-admin:2.2.3-20260829210503" "${DOCKER_LOG}"; then
+  echo "build timestamp must not be written into the image tag" >&2
   exit 1
 fi
 
 for expected_label in \
-  "org.opencontainers.image.version=${EXPECTED_VERSION}" \
+  'org.opencontainers.image.version=2.2.3-local' \
   'org.opencontainers.image.revision=388400785fa78e2c8e393bb0f724e3361e4a4122' \
   'com.yuzhi.dts.product.version=2.2.3' \
   'com.yuzhi.dts.build.timestamp=20260829210503'
@@ -148,20 +150,20 @@ do
   fi
 done
 
-if [[ ! -f "${TEST_REPO}/builds/legacy-dist/dts-admin_${EXPECTED_VERSION}.tar" ]]; then
-  echo "expected exported image tar to use the immutable image version" >&2
+EXPECTED_TAR='dts-admin_2.2.3-local-20260829210503.tar'
+if [[ ! -f "${TEST_REPO}/builds/legacy-dist/${EXPECTED_TAR}" ]]; then
+  echo "expected exported image tar name to carry the build timestamp" >&2
   find "${TEST_REPO}/builds" -maxdepth 3 -type f -print >&2
   exit 1
 fi
 
-# Packaging selects images and tags from this record instead of recomputing them.
+# Packaging selects this build's tars from the manifest; tags stay as declared.
 BUILD_MANIFEST="${TEST_REPO}/builds/legacy-dist/build-manifest-20260829210503.conf"
 for expected_line in \
   'DTS_BUILD_TIMESTAMP=20260829210503' \
   'SOURCE_COMMIT=388400785fa78e2c8e393bb0f724e3361e4a4122' \
-  "DTS_IMAGE_VERSION=${EXPECTED_VERSION}" \
-  "IMAGE_DTS_ADMIN=dts-admin:${EXPECTED_VERSION}" \
-  "ARCHIVE=dts-admin_${EXPECTED_VERSION}.tar"
+  "TAG=${EXPECTED_TAG}" \
+  "ARCHIVE=${EXPECTED_TAR}"
 do
   if ! grep -Fqx -- "${expected_line}" "${BUILD_MANIFEST}" 2>/dev/null; then
     echo "expected build manifest line: ${expected_line}" >&2
@@ -169,9 +171,13 @@ do
     exit 1
   fi
 done
-if [[ "$(grep -c '^IMAGE_' "${BUILD_MANIFEST}")" != 1 ]]; then
-  echo "build manifest must only re-point images this build produced" >&2
+if grep -q '^IMAGE_\|^DTS_IMAGE_VERSION=' "${BUILD_MANIFEST}"; then
+  echo "build manifest must not redefine image versions" >&2
   cat "${BUILD_MANIFEST}" >&2
+  exit 1
+fi
+if [[ "$(printf '%s\n' 'DTS_PRODUCT_VERSION=2.2.3' 'IMAGE_DTS_ADMIN=dts-admin:2.2.3-local')" != "$(cat "${TEST_REPO}/imgversion.conf")" ]]; then
+  echo "build must not modify imgversion.conf" >&2
   exit 1
 fi
 

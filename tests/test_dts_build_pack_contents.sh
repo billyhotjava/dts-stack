@@ -78,6 +78,7 @@ EOF_FILE
 cat > "${TEST_REPO}/imgversion.conf" <<'EOF_FILE'
 DTS_PRODUCT_VERSION=2.2.3
 IMAGE_DTS_ADMIN=dts-admin:2.2.3-local
+IMAGE_DTS_PLATFORM=dts-platform:2.2.3-local
 EOF_FILE
 
 cat > "${TEST_REPO}/imgversion.dts-source.conf" <<'EOF_FILE'
@@ -219,16 +220,15 @@ import io, json, platform, subprocess, sys, tarfile
 from pathlib import Path
 architecture = 'arm64' if platform.machine() in ('aarch64', 'arm64') else 'amd64'
 revision = subprocess.check_output(['git', '-C', sys.argv[1], 'rev-parse', 'HEAD'], text=True).strip()
-# Fixture tars carry the timestamped tags a real build of 20260829210503 produces;
-# the build manifest beside them is what packaging uses to select images and tags.
-release_tags = {'dts-admin_test.tar': 'dts-admin:2.2.3-20260829210503',
-                'dts-platform_test.tar': 'dts-platform:2.2.3-20260829210503'}
+# Fixture tars carry the tags imgversion.conf declares; the build manifest of
+# 20260829210503 beside them is what packaging uses to select this build's files.
+release_tags = {'dts-admin_test.tar': 'dts-admin:2.2.3-local',
+                'dts-platform_test.tar': 'dts-platform:2.2.3-local'}
 for path in Path(sys.argv[1]).glob('builds/*dist/*.tar'):
     tag = release_tags.get(path.name, path.stem.replace('_', ':', 1))
-    key = 'IMAGE_' + tag.split(':', 1)[0].upper().replace('-', '_')
     (path.parent / 'build-manifest-20260829210503.conf').write_text(
-        'DTS_BUILD_TIMESTAMP=20260829210503\nSOURCE_COMMIT=%s\nDTS_IMAGE_VERSION=2.2.3-20260829210503\n%s=%s\nARCHIVE=%s\n'
-        % (revision, key, tag, path.name))
+        'DTS_BUILD_TIMESTAMP=20260829210503\nSOURCE_COMMIT=%s\nTAG=%s\nARCHIVE=%s\n'
+        % (revision, tag, path.name))
     with tarfile.open(path, 'w') as archive:
         for name, value in {
             'manifest.json': [{'Config': 'config.json', 'RepoTags': [tag], 'Layers': []}],
@@ -265,15 +265,10 @@ with tarfile.open(sys.argv[1]) as archive:
     assert archive.getmember("dts-stack/services/dts-dbt/profiles").mode == 0o700
 PY_PERMISSIONS
 
-if ! grep -Fqx 'DTS_IMAGE_VERSION=2.2.3-20260829210503' "${PACKAGE_EXTRACT}/dts-stack/imgversion.conf"; then
-  echo "expected packaged imgversion.conf to record the immutable release version" >&2
-  cat "${PACKAGE_EXTRACT}/dts-stack/imgversion.conf" >&2
-  exit 1
-fi
-
-if ! grep -Fqx 'IMAGE_DTS_ADMIN=dts-admin:2.2.3-20260829210503' "${PACKAGE_EXTRACT}/dts-stack/imgversion.conf"; then
-  echo "expected packaged DTS image reference to use the immutable release version" >&2
-  cat "${PACKAGE_EXTRACT}/dts-stack/imgversion.conf" >&2
+# imgversion.conf defines the release image tags; upgrades only replace images.
+if ! cmp -s "${TEST_REPO}/imgversion.conf" "${PACKAGE_EXTRACT}/dts-stack/imgversion.conf"; then
+  echo "packaged imgversion.conf must be shipped unchanged" >&2
+  diff "${TEST_REPO}/imgversion.conf" "${PACKAGE_EXTRACT}/dts-stack/imgversion.conf" >&2 || true
   exit 1
 fi
 
@@ -427,7 +422,7 @@ if ! grep -qx 'images/dts-platform_test.tar' <<<"${OPMANAGER_LEGACY_CONTENTS}" |
   exit 1
 fi
 
-# --- Standalone --pack must package exactly one recorded build (no clock-derived tags). ---
+# --- Standalone --pack must package exactly one recorded build. ---
 write_fixture_image() {
   python3 - "$1" "$2" "$(git -C "${TEST_REPO}" rev-parse HEAD)" <<'PY_IMAGE'
 import io, json, platform, sys, tarfile
@@ -443,11 +438,11 @@ with tarfile.open(sys.argv[1], 'w') as archive:
         archive.addfile(entry, io.BytesIO(raw))
 PY_IMAGE
 }
-final_value() { grep -E "^$2=" "$1" | tail -n1 | cut -d= -f2-; }
 
-# A stale tar from an interrupted or older build has no manifest and must be ignored.
-STALE_TAR="${TEST_REPO}/builds/dist/dts-admin_2.2.3-20260101000000.tar"
-write_fixture_image "${STALE_TAR}" "dts-admin:2.2.3-20260101000000"
+# Every build reuses the declared tag, so an older build leaves another tar of the
+# same image in dist/. Without its manifest it must not be shipped.
+STALE_TAR="${TEST_REPO}/builds/dist/dts-admin_2.2.3-local-20260101000000.tar"
+write_fixture_image "${STALE_TAR}" "dts-admin:2.2.3-local"
 STANDALONE_PACKAGE="${TMP_DIR}/standalone.tar.gz"
 PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP= "${TEST_REPO}/builds/dts-build.sh" --pack --output "${STANDALONE_PACKAGE}" >/dev/null
 STANDALONE_EXTRACT="${TMP_DIR}/standalone"
@@ -458,19 +453,14 @@ if [[ "$(ls "${STANDALONE_EXTRACT}/images")" != "dts-admin_test.tar" ]]; then
   ls "${STANDALONE_EXTRACT}/images" >&2
   exit 1
 fi
-if [[ "$(final_value "${STANDALONE_EXTRACT}/dts-stack/imgversion.conf" IMAGE_DTS_ADMIN)" != "dts-admin:2.2.3-20260829210503" ]]; then
-  echo "standalone --pack must reference the tag that was built, not a new timestamp" >&2
-  cat "${STANDALONE_EXTRACT}/dts-stack/imgversion.conf" >&2
-  exit 1
-fi
+cmp -s "${TEST_REPO}/imgversion.conf" "${STANDALONE_EXTRACT}/dts-stack/imgversion.conf"
 
 # Two recorded builds: refuse to guess, and package only the one that is named.
 cat > "${TEST_REPO}/builds/dist/build-manifest-20260101000000.conf" <<EOF_MANIFEST
 DTS_BUILD_TIMESTAMP=20260101000000
 SOURCE_COMMIT=$(git -C "${TEST_REPO}" rev-parse HEAD)
-DTS_IMAGE_VERSION=2.2.3-20260101000000
-IMAGE_DTS_ADMIN=dts-admin:2.2.3-20260101000000
-ARCHIVE=dts-admin_2.2.3-20260101000000.tar
+TAG=dts-admin:2.2.3-local
+ARCHIVE=dts-admin_2.2.3-local-20260101000000.tar
 EOF_MANIFEST
 if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack \
   --output "${TMP_DIR}/ambiguous.tar.gz" >"${TMP_DIR}/ambiguous.log" 2>&1; then
@@ -484,11 +474,19 @@ PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP=20260101000000 \
 SELECTED_EXTRACT="${TMP_DIR}/selected"
 mkdir -p "${SELECTED_EXTRACT}"
 tar -xzf "${SELECTED_PACKAGE}" -C "${SELECTED_EXTRACT}"
-if [[ "$(ls "${SELECTED_EXTRACT}/images")" != "dts-admin_2.2.3-20260101000000.tar" ||
-      "$(final_value "${SELECTED_EXTRACT}/dts-stack/imgversion.conf" IMAGE_DTS_ADMIN)" != "dts-admin:2.2.3-20260101000000" ]]; then
-  echo "DTS_BUILD_TIMESTAMP must select exactly that build's images and tags" >&2
+if [[ "$(ls "${SELECTED_EXTRACT}/images")" != "dts-admin_2.2.3-local-20260101000000.tar" ]] ||
+   ! cmp -s "${TEST_REPO}/imgversion.conf" "${SELECTED_EXTRACT}/dts-stack/imgversion.conf"; then
+  echo "DTS_BUILD_TIMESTAMP must select exactly that build's files and keep imgversion.conf" >&2
   exit 1
 fi
+
+# A timestamp naming no recorded build is an error, not a fallback.
+if PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP=20250101000000 "${TEST_REPO}/builds/dts-build.sh" --pack \
+  --output "${TMP_DIR}/unknown-build.tar.gz" >"${TMP_DIR}/unknown-build.log" 2>&1; then
+  echo "--pack unexpectedly accepted an unknown build timestamp" >&2
+  exit 1
+fi
+grep -q 'no build manifest' "${TMP_DIR}/unknown-build.log"
 
 # A build recorded for another commit must not be packaged with this checkout.
 sed -i 's/^SOURCE_COMMIT=.*/SOURCE_COMMIT=0000000000000000000000000000000000000000/' \
@@ -500,11 +498,11 @@ if PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP=20260101000000 "${TEST_REPO}/b
 fi
 grep -q 'was made from 0000000000000000000000000000000000000000' "${TMP_DIR}/stale-commit.log"
 
-# Without any recorded build, a versioned standalone package cannot know its tags.
+# Without any recorded build, tars of the same tag cannot be told apart.
 rm -f "${TEST_REPO}/builds/dist/"build-manifest-*.conf
 if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack \
   --output "${TMP_DIR}/unrecorded.tar.gz" >"${TMP_DIR}/unrecorded.log" 2>&1; then
-  echo "--pack unexpectedly derived image tags without a build manifest" >&2
+  echo "--pack unexpectedly packaged image tars without a build manifest" >&2
   exit 1
 fi
 grep -q 'no build manifest' "${TMP_DIR}/unrecorded.log"
