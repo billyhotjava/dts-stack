@@ -506,3 +506,35 @@ if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack \
   exit 1
 fi
 grep -q 'no build manifest' "${TMP_DIR}/unrecorded.log"
+
+# --- A release build must verify DTS_BUILD_EXPECTED_SHA in every kind of checkout. ---
+# In a linked worktree .git is a file; the checks must still run, not be skipped.
+WORKTREE="${TMP_DIR}/linked-worktree"
+git -C "${TEST_REPO}" worktree add -q --detach "${WORKTREE}"
+touch "${WORKTREE}/untracked-release-input"
+if PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_EXPECTED_SHA="$(git -C "${TEST_REPO}" rev-parse HEAD)" \
+  "${WORKTREE}/builds/dts-build.sh" --pack --no-images --output "${TMP_DIR}/worktree.tar.gz" >"${TMP_DIR}/worktree.log" 2>&1; then
+  echo "release pack in a dirty linked worktree unexpectedly skipped the clean-source check" >&2
+  exit 1
+fi
+if grep -q 'is not a git worktree' "${TMP_DIR}/worktree.log" ||
+   ! grep -q 'release source worktree must be clean' "${TMP_DIR}/worktree.log"; then
+  echo "linked worktree must be recognised and its release checks enforced" >&2
+  cat "${TMP_DIR}/worktree.log" >&2
+  exit 1
+fi
+
+# Outside git the expected SHA cannot be verified, so the release must stop.
+EXPORTED="${TMP_DIR}/exported-source"
+mkdir -p "${EXPORTED}"
+git -C "${TEST_REPO}" archive HEAD | tar -x -C "${EXPORTED}"
+if PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_EXPECTED_SHA="$(git -C "${TEST_REPO}" rev-parse HEAD)" \
+  "${EXPORTED}/builds/dts-build.sh" --pack --no-images --output "${TMP_DIR}/exported.tar.gz" >"${TMP_DIR}/exported.log" 2>&1; then
+  echo "release pack outside git unexpectedly skipped DTS_BUILD_EXPECTED_SHA" >&2
+  exit 1
+fi
+if ! grep -q 'not a readable git worktree' "${TMP_DIR}/exported.log"; then
+  echo "release pack outside git must stop because DTS_BUILD_EXPECTED_SHA cannot be verified" >&2
+  cat "${TMP_DIR}/exported.log" >&2
+  exit 1
+fi

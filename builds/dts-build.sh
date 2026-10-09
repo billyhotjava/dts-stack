@@ -1751,7 +1751,15 @@ attempt_git_pull() {
     return 0
   fi
 
-  if [[ ! -d "${REPO_ROOT}/.git" ]]; then
+  # Ask git rather than testing for a .git directory: in a linked worktree .git
+  # is a file, and a release build must never skip its SHA checks silently.
+  local toplevel
+  toplevel="$(git -C "${REPO_ROOT}" rev-parse --show-toplevel 2>/dev/null || true)"
+  if [[ -z "${toplevel}" || "$(cd -- "${toplevel}" && pwd -P)" != "$(cd -- "${REPO_ROOT}" && pwd -P)" ]]; then
+    if [[ -n "${DTS_BUILD_EXPECTED_SHA:-}" ]]; then
+      echo "[dts-build] ERROR: DTS_BUILD_EXPECTED_SHA is set but ${REPO_ROOT} is not a readable git worktree" >&2
+      return 1
+    fi
     echo "[dts-build] INFO: ${REPO_ROOT} is not a git worktree; skipping git pull"
     return 0
   fi
