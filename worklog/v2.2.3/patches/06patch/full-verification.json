@@ -1,0 +1,411 @@
+{
+  "timestamp_utc": "2026-09-15T07:39:59.477759Z",
+  "source_sha": "8433c9cb4d79c21687936f314bb19903a1a4041e",
+  "containers": [
+    {
+      "name": "dts-stack_dts-admin_1",
+      "service": "dts-admin",
+      "image": "dts-admin:1.0.0",
+      "image_id": "sha256:6a1b745448fcd332d16523e9f5d81a63074cdd7da272e03f141969535915698e",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-admin-webapp_1",
+      "service": "dts-admin-webapp",
+      "image": "dts-admin-webapp:1.0.0",
+      "image_id": "sha256:aa081212a1e3a2d515c4cbbd1f1a547bccc403fc563fedd35ff5d99cd733a5b9",
+      "status": "running",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-airflow-init",
+      "service": "dts-airflow-init",
+      "image": "dts-airflow-om:2.9.3-om",
+      "image_id": "sha256:76d1e2ef9e4847cd3c5b54e527f7021022878fb7c1a788cc7dfade6384dd243c",
+      "status": "exited",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-airflow-scheduler",
+      "service": "dts-airflow-scheduler",
+      "image": "dts-airflow-om:2.9.3-om",
+      "image_id": "sha256:76d1e2ef9e4847cd3c5b54e527f7021022878fb7c1a788cc7dfade6384dd243c",
+      "status": "running",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-airflow-triggerer",
+      "service": "dts-airflow-triggerer",
+      "image": "dts-airflow-om:2.9.3-om",
+      "image_id": "sha256:76d1e2ef9e4847cd3c5b54e527f7021022878fb7c1a788cc7dfade6384dd243c",
+      "status": "running",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-airflow-webserver",
+      "service": "dts-airflow-webserver",
+      "image": "dts-airflow-om:2.9.3-om",
+      "image_id": "sha256:76d1e2ef9e4847cd3c5b54e527f7021022878fb7c1a788cc7dfade6384dd243c",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-analytics_1",
+      "service": "dts-analytics",
+      "image": "dts-analytics:1.0.0",
+      "image_id": "sha256:59959d74c29f1eb7d91a97ebbcbc3af5d4d5cb87a1d2fb7281adf91c3def7553",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-dbt",
+      "service": "dts-dbt",
+      "image": "dts-dbt:1.11.2",
+      "image_id": "sha256:aa9aefa19d77255f46fbe51102e20fff161a57ddbd7a05928139753cded8dfc2",
+      "status": "running",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-elasticsearch",
+      "service": "dts-elasticsearch",
+      "image": "docker.elastic.co/elasticsearch/elasticsearch:8.11.4",
+      "image_id": "sha256:1bb9b52029dd72d09cfd9955a8d44c531dc4947c65e4a91427ed1053dc6e83d8",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-ingestion_1",
+      "service": "dts-ingestion",
+      "image": "dts-ingestion:1.0.0",
+      "image_id": "sha256:99359495af0056b3e328bbcc57fa8347bf90a74888ceb708021896385bd47878",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-kafka",
+      "service": "dts-kafka",
+      "image": "apache/kafka:4.1.2",
+      "image_id": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-kafka-ui",
+      "service": "dts-kafka-ui",
+      "image": "provectuslabs/kafka-ui:v0.7.2",
+      "image_id": "sha256:70d79d1d10e01f6c22a57c33b660dcc847704de9baad101fa4006af2ed1fd985",
+      "status": "running",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-keycloak",
+      "service": "dts-keycloak",
+      "image": "quay.io/keycloak/keycloak:26.3.4",
+      "image_id": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-metrics_1",
+      "service": "dts-metrics",
+      "image": "dts-metrics:1.0.0",
+      "image_id": "sha256:c272950af8c9fdd245093b92f656b3bb8a39c17a95889633c63692bc7bc0be13",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-openmetadata",
+      "service": "dts-openmetadata",
+      "image": "openmetadata/server:1.11.5",
+      "image_id": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "status": "running",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-openmetadata-ingestion",
+      "service": "dts-openmetadata-ingestion",
+      "image": "openmetadata/ingestion:1.11.5",
+      "image_id": "sha256:b2b04c93f914d98aa6cf6921178c52648abc0772fa07efec8d28a0ed1c75c4de",
+      "status": "exited",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-openmetadata-init",
+      "service": "dts-openmetadata-init",
+      "image": "openmetadata/server:1.11.5",
+      "image_id": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "status": "exited",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-pg_1",
+      "service": "dts-pg",
+      "image": "postgres:17.6",
+      "image_id": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-platform_1",
+      "service": "dts-platform",
+      "image": "dts-platform:1.0.0",
+      "image_id": "sha256:995c4f799ebb2c1d5c2d2d07625c88e327a99d1b883374d74de71df2ce0bea02",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-stack_dts-platform-webapp_1",
+      "service": "dts-platform-webapp",
+      "image": "dts-platform-webapp:1.0.0",
+      "image_id": "sha256:62c6db957c5c55b67223395e95937f2fcbd8fab97308604250f1fd92b41f49ed",
+      "status": "running",
+      "exit_code": 0,
+      "health": null,
+      "working_dir": "/data/dts-stack"
+    },
+    {
+      "name": "dts-proxy",
+      "service": "dts-proxy",
+      "image": "traefik:v3.5.2",
+      "image_id": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+      "status": "running",
+      "exit_code": 0,
+      "health": "healthy",
+      "working_dir": "/data/dts-stack"
+    }
+  ],
+  "airflow": {
+    "/health": {
+      "http": 200,
+      "body": {
+        "dag_processor": {
+          "latest_dag_processor_heartbeat": null,
+          "status": null
+        },
+        "metadatabase": {
+          "status": "healthy"
+        },
+        "scheduler": {
+          "latest_scheduler_heartbeat": "2026-09-15T07:39:55.710992+00:00",
+          "status": "healthy"
+        },
+        "triggerer": {
+          "latest_triggerer_heartbeat": "2026-09-15T07:39:56.808168+00:00",
+          "status": "healthy"
+        }
+      }
+    },
+    "/api/v1/dags?limit=1": {
+      "http": 200,
+      "body": {
+        "dags": [],
+        "total_entries": 0
+      }
+    },
+    "/api/v1/openmetadata/health": {
+      "http": 200,
+      "body": {
+        "status": "healthy",
+        "version": "1.11.5.0"
+      }
+    },
+    "/api/v1/openmetadata/health-auth": {
+      "http": 200,
+      "body": {
+        "status": "healthy",
+        "version": "1.11.5.0"
+      }
+    }
+  },
+  "openmetadata": {
+    "http": 200,
+    "database_service_count": 0
+  },
+  "business_acceptance": "MDM repeated import and DTS login verified; no business datasource, DAG, dbt model or BI acceptance",
+  "baseline_sha": "a385ccda356f44c4322958f797d82b887d50c21a",
+  "addax_example": {
+    "image": "dts-addax:6.0.8",
+    "image_id": "sha256:e4b1f93f3de8d757530f5150e4388f1cbf9f31ed926e53971403100ead85e304",
+    "architecture": "arm64",
+    "records": 10,
+    "failed_records": 0,
+    "exit_code": 0,
+    "default_seccomp": true,
+    "network": "none"
+  },
+  "airflow_dependency_check": {
+    "status": "CONFLICTS_REMAIN",
+    "log": "/root/dts-full-deploy-20260915/airflow-pip-check.log",
+    "full_connector_acceptance": false
+  },
+  "public_dns": {
+    "resolved": [
+      "bi.test.yuzhicloud.com",
+      "biadmin.test.yuzhicloud.com",
+      "sso.test.yuzhicloud.com"
+    ],
+    "no_a_record": [
+      "test.yuzhicloud.com",
+      "api.test.yuzhicloud.com",
+      "meta.test.yuzhicloud.com",
+      "flow.test.yuzhicloud.com"
+    ]
+  },
+  "full_stack_rollback_rehearsed": false,
+  "mdm-replay-after-reboot": {
+    "receipt_http": 200,
+    "original_rows_preserved": true,
+    "same_person_rows": [
+      {
+        "id": 1201,
+        "batch_id": 1101,
+        "account": "patch06_repeat_user_01",
+        "keycloak_user_id": "6b70e519-c044-42be-be57-be768313ea29",
+        "status": "SUCCESS",
+        "batch_status": "COMPLETED",
+        "success_records": 1,
+        "failure_records": 0
+      },
+      {
+        "id": 1202,
+        "batch_id": 1102,
+        "account": "patch06_repeat_user_01",
+        "keycloak_user_id": "6b70e519-c044-42be-be57-be768313ea29",
+        "status": "SUCCESS",
+        "batch_status": "COMPLETED",
+        "success_records": 1,
+        "failure_records": 0
+      },
+      {
+        "id": 1301,
+        "batch_id": 1251,
+        "account": "patch06_repeat_user_01",
+        "keycloak_user_id": "6b70e519-c044-42be-be57-be768313ea29",
+        "status": "SUCCESS",
+        "batch_status": "COMPLETED",
+        "success_records": 1,
+        "failure_records": 0
+      },
+      {
+        "id": 1501,
+        "batch_id": 1451,
+        "account": "patch06_repeat_user_01",
+        "keycloak_user_id": "6b70e519-c044-42be-be57-be768313ea29",
+        "status": "SUCCESS",
+        "batch_status": "COMPLETED",
+        "success_records": 1,
+        "failure_records": 0
+      }
+    ],
+    "distinct_keycloak_ids": 1,
+    "result": "PASS"
+  },
+  "post-reboot-infra-recovery": [
+    {
+      "service": "dts-kafka",
+      "persistent_mounts_unchanged": true,
+      "image_unchanged": true,
+      "health": "healthy"
+    },
+    {
+      "service": "dts-elasticsearch",
+      "persistent_mounts_unchanged": true,
+      "image_unchanged": true,
+      "health": "healthy"
+    },
+    {
+      "service": "dts-pg",
+      "persistent_mounts_unchanged": true,
+      "image_unchanged": true,
+      "health": "healthy"
+    },
+    {
+      "service": "dts-keycloak",
+      "persistent_mounts_unchanged": true,
+      "image_unchanged": true,
+      "health": "starting"
+    },
+    {
+      "service": "dts-proxy",
+      "persistent_mounts_unchanged": true,
+      "image_unchanged": true,
+      "health": "healthy"
+    }
+  ],
+  "admin-login-verification": {
+    "url": "https://biadmin.test.yuzhicloud.com/admin/my-changes",
+    "loginHttp": 200,
+    "pageErrors": [],
+    "usedRealServer": true,
+    "usedFixtureResponses": false,
+    "tls": "self-signed certificate accepted only in isolated test context"
+  },
+  "admin-orgs-verification": {
+    "checkedAt": "2026-09-15T07:26:15.560Z",
+    "url": "https://biadmin.test.yuzhicloud.com/admin/orgs",
+    "mdmDepartmentVisible": true,
+    "realLoginAndData": true,
+    "afterServerReboot": true,
+    "publicDNS": true
+  },
+  "platform-login-verification": {
+    "url": "https://bi.test.yuzhicloud.com/#/workbench",
+    "loginHttp": 200,
+    "pageErrors": [],
+    "usedRealServer": true,
+    "usedFixtureResponses": false,
+    "publicDNS": true,
+    "hostMapping": false,
+    "tls": "self-signed certificate accepted only in isolated test context"
+  },
+  "dbt_connection": {
+    "database_connection": "PASS",
+    "full_dbt_debug": "FAIL",
+    "reason": "git executable missing in baseline dbt image",
+    "exit_code": 1
+  },
+  "dbt_profile_template": {
+    "site_password_removed": true,
+    "initialize_from_site_env": "PASS",
+    "existing_profile_preserved": "PASS"
+  }
+}

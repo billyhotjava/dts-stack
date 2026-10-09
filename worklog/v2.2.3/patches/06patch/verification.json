@@ -1,0 +1,46 @@
+{
+  "version": "2.2.3-06patch.1",
+  "baseline_sha": "a385ccda356f44c4322958f797d82b887d50c21a",
+  "source_sha": "a604b66c0af80c8bd353c52b6e6b10a807da8ebf",
+  "verified_at": "2026-09-15T11:45:43.586205+08:00",
+  "host_architecture": "x86_64",
+  "build_checkout": "/data/dts-stack/.worktrees/06patch",
+  "jar": "/data/dts-stack/.worktrees/06patch/source/dts-admin/target/dts-admin-2.2.3-SNAPSHOT.jar",
+  "jar_sha256": "b8dae14e1c01bd1fff0888f787329d8cae2e4ec09a75143c4f85147bdfa5fb9c",
+  "tests": [
+    {
+      "name": "com.yuzhi.dts.admin.service.personnel.PersonnelImportHistoryRegressionTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.admin.service.personnel.PersonnelImportServiceTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.admin.service.personnel.KeycloakUserProvisioningServiceTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.admin.service.keycloak.KeycloakAdminStrictLookupTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "remote_arm_build": "PASS; native source SHA 07e76104388812dc3ff56583713cbe1b5b99f0c2; 16 tests passed",
+  "remote_deployment": "PASS; admin, PostgreSQL, Keycloak, Traefik healthy; same JSON imported twice with one Keycloak account",
+  "business_ui_acceptance": "NOT_RUN",
+  "evidence_directory": "/data/dts-stack/.worktrees/06patch/builds/dist/06patch-verification",
+  "compose_archive_sha256": "d31b78a78b353911f05f0e10b547ba05188f80d98e1d58b9e3df1488ff6fec0e",
+  "remote_evidence": "arm64-verification.json"
+}

@@ -1,0 +1,11 @@
+{
+  "depts": [
+    {"deptCode": "PATCH06_SAME_A", "deptName": "06patch同文件验证部门甲", "parentCode": "", "status": "1"},
+    {"deptCode": "PATCH06_SAME_B", "deptName": "06patch同文件验证部门乙", "parentCode": "", "status": "1"}
+  ],
+  "users": [
+    {"userCode": "patch06_same_file_01", "userName": "06patch同文件重复人员", "diepId": "PATCH06_OLD", "deptCode": "PATCH06_SAME_A", "deptName": "06patch同文件验证部门甲", "status": "0", "securityLevel": "1"},
+    {"userCode": "patch06_same_file_01", "userName": "06patch同文件重复人员", "diepId": "PATCH06_NEW", "deptCode": "PATCH06_SAME_B", "deptName": "06patch同文件验证部门乙", "status": "1", "securityLevel": "1"},
+    {"userCode": "patch06_same_file_02", "userName": "06patch后续人员", "diepId": "PATCH06_NEXT", "deptCode": "PATCH06_SAME_A", "deptName": "06patch同文件验证部门甲", "status": "0", "securityLevel": "1"}
+  ]
+}
