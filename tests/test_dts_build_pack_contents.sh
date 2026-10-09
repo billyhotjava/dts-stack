@@ -219,10 +219,19 @@ import io, json, platform, subprocess, sys, tarfile
 from pathlib import Path
 architecture = 'arm64' if platform.machine() in ('aarch64', 'arm64') else 'amd64'
 revision = subprocess.check_output(['git', '-C', sys.argv[1], 'rev-parse', 'HEAD'], text=True).strip()
+# Fixture tars carry the timestamped tags a real build of 20260829210503 produces;
+# the build manifest beside them is what packaging uses to select images and tags.
+release_tags = {'dts-admin_test.tar': 'dts-admin:2.2.3-20260829210503',
+                'dts-platform_test.tar': 'dts-platform:2.2.3-20260829210503'}
 for path in Path(sys.argv[1]).glob('builds/*dist/*.tar'):
+    tag = release_tags.get(path.name, path.stem.replace('_', ':', 1))
+    key = 'IMAGE_' + tag.split(':', 1)[0].upper().replace('-', '_')
+    (path.parent / 'build-manifest-20260829210503.conf').write_text(
+        'DTS_BUILD_TIMESTAMP=20260829210503\nSOURCE_COMMIT=%s\nDTS_IMAGE_VERSION=2.2.3-20260829210503\n%s=%s\nARCHIVE=%s\n'
+        % (revision, key, tag, path.name))
     with tarfile.open(path, 'w') as archive:
         for name, value in {
-            'manifest.json': [{'Config': 'config.json', 'RepoTags': [path.stem.replace('_', ':', 1)], 'Layers': []}],
+            'manifest.json': [{'Config': 'config.json', 'RepoTags': [tag], 'Layers': []}],
             'config.json': {'architecture': architecture, 'os': 'linux', 'config': {'Labels': {'org.opencontainers.image.revision': revision}}},
         }.items():
             raw = json.dumps(value).encode()
@@ -417,3 +426,85 @@ if ! grep -qx 'images/dts-platform_test.tar' <<<"${OPMANAGER_LEGACY_CONTENTS}" |
   echo "legacy opmanager archive must contain only legacy image tars" >&2
   exit 1
 fi
+
+# --- Standalone --pack must package exactly one recorded build (no clock-derived tags). ---
+write_fixture_image() {
+  python3 - "$1" "$2" "$(git -C "${TEST_REPO}" rev-parse HEAD)" <<'PY_IMAGE'
+import io, json, platform, sys, tarfile
+architecture = 'arm64' if platform.machine() in ('aarch64', 'arm64') else 'amd64'
+with tarfile.open(sys.argv[1], 'w') as archive:
+    for name, value in {
+        'manifest.json': [{'Config': 'config.json', 'RepoTags': [sys.argv[2]], 'Layers': []}],
+        'config.json': {'architecture': architecture, 'os': 'linux', 'config': {'Labels': {'org.opencontainers.image.revision': sys.argv[3]}}},
+    }.items():
+        raw = json.dumps(value).encode()
+        entry = tarfile.TarInfo(name)
+        entry.size = len(raw)
+        archive.addfile(entry, io.BytesIO(raw))
+PY_IMAGE
+}
+final_value() { grep -E "^$2=" "$1" | tail -n1 | cut -d= -f2-; }
+
+# A stale tar from an interrupted or older build has no manifest and must be ignored.
+STALE_TAR="${TEST_REPO}/builds/dist/dts-admin_2.2.3-20260101000000.tar"
+write_fixture_image "${STALE_TAR}" "dts-admin:2.2.3-20260101000000"
+STANDALONE_PACKAGE="${TMP_DIR}/standalone.tar.gz"
+PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP= "${TEST_REPO}/builds/dts-build.sh" --pack --output "${STANDALONE_PACKAGE}" >/dev/null
+STANDALONE_EXTRACT="${TMP_DIR}/standalone"
+mkdir -p "${STANDALONE_EXTRACT}"
+tar -xzf "${STANDALONE_PACKAGE}" -C "${STANDALONE_EXTRACT}"
+if [[ "$(ls "${STANDALONE_EXTRACT}/images")" != "dts-admin_test.tar" ]]; then
+  echo "standalone --pack must ship only the recorded build's archives" >&2
+  ls "${STANDALONE_EXTRACT}/images" >&2
+  exit 1
+fi
+if [[ "$(final_value "${STANDALONE_EXTRACT}/dts-stack/imgversion.conf" IMAGE_DTS_ADMIN)" != "dts-admin:2.2.3-20260829210503" ]]; then
+  echo "standalone --pack must reference the tag that was built, not a new timestamp" >&2
+  cat "${STANDALONE_EXTRACT}/dts-stack/imgversion.conf" >&2
+  exit 1
+fi
+
+# Two recorded builds: refuse to guess, and package only the one that is named.
+cat > "${TEST_REPO}/builds/dist/build-manifest-20260101000000.conf" <<EOF_MANIFEST
+DTS_BUILD_TIMESTAMP=20260101000000
+SOURCE_COMMIT=$(git -C "${TEST_REPO}" rev-parse HEAD)
+DTS_IMAGE_VERSION=2.2.3-20260101000000
+IMAGE_DTS_ADMIN=dts-admin:2.2.3-20260101000000
+ARCHIVE=dts-admin_2.2.3-20260101000000.tar
+EOF_MANIFEST
+if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack \
+  --output "${TMP_DIR}/ambiguous.tar.gz" >"${TMP_DIR}/ambiguous.log" 2>&1; then
+  echo "--pack unexpectedly chose between several builds" >&2
+  exit 1
+fi
+grep -q 'contains several builds' "${TMP_DIR}/ambiguous.log"
+SELECTED_PACKAGE="${TMP_DIR}/selected.tar.gz"
+PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP=20260101000000 \
+  "${TEST_REPO}/builds/dts-build.sh" --pack --output "${SELECTED_PACKAGE}" >/dev/null
+SELECTED_EXTRACT="${TMP_DIR}/selected"
+mkdir -p "${SELECTED_EXTRACT}"
+tar -xzf "${SELECTED_PACKAGE}" -C "${SELECTED_EXTRACT}"
+if [[ "$(ls "${SELECTED_EXTRACT}/images")" != "dts-admin_2.2.3-20260101000000.tar" ||
+      "$(final_value "${SELECTED_EXTRACT}/dts-stack/imgversion.conf" IMAGE_DTS_ADMIN)" != "dts-admin:2.2.3-20260101000000" ]]; then
+  echo "DTS_BUILD_TIMESTAMP must select exactly that build's images and tags" >&2
+  exit 1
+fi
+
+# A build recorded for another commit must not be packaged with this checkout.
+sed -i 's/^SOURCE_COMMIT=.*/SOURCE_COMMIT=0000000000000000000000000000000000000000/' \
+  "${TEST_REPO}/builds/dist/build-manifest-20260101000000.conf"
+if PATH="${FAKE_BIN}:${PATH}" DTS_BUILD_TIMESTAMP=20260101000000 "${TEST_REPO}/builds/dts-build.sh" --pack \
+  --output "${TMP_DIR}/stale-commit.tar.gz" >"${TMP_DIR}/stale-commit.log" 2>&1; then
+  echo "--pack unexpectedly packaged a build from another commit" >&2
+  exit 1
+fi
+grep -q 'was made from 0000000000000000000000000000000000000000' "${TMP_DIR}/stale-commit.log"
+
+# Without any recorded build, a versioned standalone package cannot know its tags.
+rm -f "${TEST_REPO}/builds/dist/"build-manifest-*.conf
+if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack \
+  --output "${TMP_DIR}/unrecorded.tar.gz" >"${TMP_DIR}/unrecorded.log" 2>&1; then
+  echo "--pack unexpectedly derived image tags without a build manifest" >&2
+  exit 1
+fi
+grep -q 'no build manifest' "${TMP_DIR}/unrecorded.log"

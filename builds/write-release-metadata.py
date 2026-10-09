@@ -37,6 +37,21 @@ def image_records(path):
         return records
 
 
+def require_release_images_shipped(config, tags):
+    """Every image pinned to this release version must be inside the package."""
+    values = {}
+    for line in config.read_text().splitlines():
+        match = re.fullmatch(r"(DTS_IMAGE_VERSION|IMAGE_[A-Z0-9_]+)=(.*)", line.strip())
+        if match:
+            values[match[1]] = match[2].strip("\"'")
+    version = values.pop("DTS_IMAGE_VERSION", "")
+    if not version:
+        return
+    for key, reference in sorted(values.items()):
+        if reference.rsplit(":", 1)[-1] == version and reference not in tags:
+            raise ValueError("Release image is not shipped in package: {}={}".format(key, reference))
+
+
 def write_metadata(root, metadata_dir, revision, architecture=None):
     metadata = root / metadata_dir
     metadata.mkdir(parents=True, exist_ok=True)
@@ -61,6 +76,8 @@ def write_metadata(root, metadata_dir, revision, architecture=None):
     # actually shipped in this archive; retain all other site-specific values.
     tags = {tag for archive in images for image in archive["images"] for tag in image["tags"]}
     config = root / "dts-stack" / "imgversion.conf"
+    if images and config.exists():
+        require_release_images_shipped(config, tags)
     environment = root / "dts-stack" / ".env"
     if config.exists() and environment.exists():
         shipped = {}

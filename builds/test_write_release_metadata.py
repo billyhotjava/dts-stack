@@ -60,6 +60,31 @@ class ReleaseMetadataTest(unittest.TestCase):
                 digest, filename = line.split("  ")
                 self.assertEqual(digest, metadata.sha256(root / filename))
 
+    def test_release_version_images_must_be_shipped(self):
+        # A standalone --pack once re-derived tags from the clock: imgversion named
+        # 2.2.3-T2 while images/ held the 2.2.3-T1 build. That package must not be produced.
+        for shipped_tag, error in (("dts-admin:2.2.3-20260101000000", "not shipped"), ("dts-admin:2.2.3-20260202000000", None)):
+            with self.subTest(shipped_tag=shipped_tag), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                (root / "images").mkdir()
+                (root / "dts-stack").mkdir()
+                (root / "dts-stack" / "imgversion.conf").write_text(
+                    "DTS_PRODUCT_VERSION=2.2.3\nIMAGE_DTS_ADMIN=dts-admin:2.2.3-local\nIMAGE_DTS_PLATFORM=dts-platform:2.2.3-local\n"
+                    "\nDTS_IMAGE_VERSION=2.2.3-20260202000000\nIMAGE_DTS_ADMIN=dts-admin:2.2.3-20260202000000\n")
+                config = json.dumps({"architecture": "arm64", "os": "linux", "config": {"Labels": {"org.opencontainers.image.revision": "a" * 40}}}).encode()
+                manifest = json.dumps([{"Config": "config.json", "RepoTags": [shipped_tag], "Layers": []}]).encode()
+                with tarfile.open(root / "images" / "admin.tar", "w") as archive:
+                    for name, raw in (("config.json", config), ("manifest.json", manifest)):
+                        entry = tarfile.TarInfo(name)
+                        entry.size = len(raw)
+                        archive.addfile(entry, io.BytesIO(raw))
+                if error:
+                    with self.assertRaisesRegex(ValueError, error):
+                        metadata.write_metadata(root, "extra", "a" * 40, "arm64")
+                else:
+                    # Keys this build did not produce keep their values and are not required.
+                    metadata.write_metadata(root, "extra", "a" * 40, "arm64")
+
     def test_explicit_no_images_does_not_emit_empty_rejected_checksum_file(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

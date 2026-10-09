@@ -24,6 +24,12 @@ mkdir -p \
   "${FAKE_BIN}"
 
 cp "${REPO_ROOT}/builds/dts-build.sh" "${TEST_REPO}/builds/dts-build.sh"
+
+# dts-build.sh sources the shared runtime permission helpers.
+
+mkdir -p "${TEST_REPO}/bin/lib"
+
+cp "${REPO_ROOT}/bin/lib/dts-runtime-files.sh" "${TEST_REPO}/bin/lib/dts-runtime-files.sh"
 chmod +x "${TEST_REPO}/builds/dts-build.sh"
 
 cat > "${TEST_REPO}/imgversion.conf" <<'EOF_CONF'
@@ -145,6 +151,27 @@ done
 if [[ ! -f "${TEST_REPO}/builds/legacy-dist/dts-admin_${EXPECTED_VERSION}.tar" ]]; then
   echo "expected exported image tar to use the immutable image version" >&2
   find "${TEST_REPO}/builds" -maxdepth 3 -type f -print >&2
+  exit 1
+fi
+
+# Packaging selects images and tags from this record instead of recomputing them.
+BUILD_MANIFEST="${TEST_REPO}/builds/legacy-dist/build-manifest-20260829210503.conf"
+for expected_line in \
+  'DTS_BUILD_TIMESTAMP=20260829210503' \
+  'SOURCE_COMMIT=388400785fa78e2c8e393bb0f724e3361e4a4122' \
+  "DTS_IMAGE_VERSION=${EXPECTED_VERSION}" \
+  "IMAGE_DTS_ADMIN=dts-admin:${EXPECTED_VERSION}" \
+  "ARCHIVE=dts-admin_${EXPECTED_VERSION}.tar"
+do
+  if ! grep -Fqx -- "${expected_line}" "${BUILD_MANIFEST}" 2>/dev/null; then
+    echo "expected build manifest line: ${expected_line}" >&2
+    cat "${BUILD_MANIFEST}" >&2 || true
+    exit 1
+  fi
+done
+if [[ "$(grep -c '^IMAGE_' "${BUILD_MANIFEST}")" != 1 ]]; then
+  echo "build manifest must only re-point images this build produced" >&2
+  cat "${BUILD_MANIFEST}" >&2
   exit 1
 fi
 
