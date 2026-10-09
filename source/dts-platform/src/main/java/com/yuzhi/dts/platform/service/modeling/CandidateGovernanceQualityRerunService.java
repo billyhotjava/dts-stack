@@ -92,7 +92,7 @@ public class CandidateGovernanceQualityRerunService {
             .filter(CandidateGovernanceQualityRerunService::rerunnable)
             .toList();
         if (eligible.isEmpty() && current.passed()) {
-            return result(candidate.id(), new RerunReceipt(false, List.of()));
+            return new RerunResult(candidate.id(), false, List.of());
         }
         if (eligible.isEmpty()) {
             throw new ModelReleaseCandidateException(

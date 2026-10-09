@@ -9,6 +9,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 /**
  * F15 K3: durable handoff from a confirmed build to catalog asset registration. One row per release
@@ -135,6 +137,7 @@ public class ModelAssetRegistrationTaskRepository {
      * Claims one attempt by pushing its next attempt out by the lease. Returns false if another worker or a
      * manual registration got there first, so an attempt runs at most once per lease.
      */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public boolean claim(TaskView expected, Instant now, Instant leaseUntil) {
         return jdbcTemplate.update(
             """
@@ -158,6 +161,7 @@ public class ModelAssetRegistrationTaskRepository {
         ) == 1;
     }
 
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void markFailed(TaskView expected, int attempt, String errorCode, String errorMessage, Instant nextAttemptAt, Instant now) {
         jdbcTemplate.update(
             """
