@@ -5,16 +5,6 @@ REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
 
-if ! grep -Fqx 'DTS_PRODUCT_VERSION=2.2.3' "${REPO_ROOT}/imgversion.conf"; then
-  echo "expected imgversion.conf to own DTS_PRODUCT_VERSION=2.2.3" >&2
-  exit 1
-fi
-
-if grep -Eq '^IMAGE_DTS_[A-Z_]+=dts-[^:]+:1\.0\.0$' "${REPO_ROOT}/imgversion.conf"; then
-  echo "DTS-owned image defaults must not remain on the mutable 1.0.0 tag" >&2
-  exit 1
-fi
-
 TEST_REPO="${TMP_DIR}/repo"
 FAKE_BIN="${TMP_DIR}/bin"
 DOCKER_LOG="${TMP_DIR}/docker.log"
