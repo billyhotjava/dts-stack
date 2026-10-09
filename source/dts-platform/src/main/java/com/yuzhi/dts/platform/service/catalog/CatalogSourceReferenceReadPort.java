@@ -34,6 +34,13 @@ public interface CatalogSourceReferenceReadPort {
         return java.util.List.of();
     }
 
+    record SourceFieldDetails(String name, String dataType, Boolean nullable, String comment, String securityLevel) {}
+
+    default java.util.List<SourceFieldDetails> readFieldDetails(UUID tableId, String actorDepartmentId) {
+        return readFields(tableId, null, null, null, actorDepartmentId).stream()
+            .map(field -> new SourceFieldDetails(field.name(), field.dataType(), field.nullable(), null, null)).toList();
+    }
+
     enum SourceStatus {
         AVAILABLE,
         MISSING,

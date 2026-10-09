@@ -1,3 +1,5 @@
+import { ModelFieldSourceDialog } from "./ModelFieldSourceDialog";
+import { ModelSourceInventoryDialog } from "./ModelSourceInventoryDialog";
 import { useEffect, useMemo, useState } from "react";
 import { listBusinessProcessesApi, type Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
 import { ModelDimensionHistoryFields } from "./ModelDimensionHistoryFields";
@@ -44,20 +46,19 @@ function ValidationMessage({ message }: { message?: string }) {
 }
 
 function FieldsPanel(props: ModelSpecFormProps & { dimensionMode: boolean }) {
+	const [fieldDialog, setFieldDialog] = useState<"import" | "association" | "sources" | null>(null);
 	const {
 		draft,
 		context,
 		fieldRowIds,
 		dimensionMode,
 		readOnly,
-		selectedModel,
 		validationErrors,
 		onAddFields,
 		onRemoveBlankFields,
 		onUpdateField,
 		onDeleteField,
 		onStandardChange,
-		onDialog,
 	} = props;
 	return (
 		<section className="dmx-editor-panel">
@@ -65,7 +66,7 @@ function FieldsPanel(props: ModelSpecFormProps & { dimensionMode: boolean }) {
 			<ValidationMessage message={validationErrors.fields} />
 			<ModelFieldEditorTable
 				bindings={draft.standardBindings}
-				canAssociate={Boolean(selectedModel)}
+				canAssociate={!readOnly && !draft.codeAuthoritative}
 				canOpenCode={false}
 				showCodeAction={false}
 				dimensionMode={dimensionMode}
@@ -73,7 +74,8 @@ function FieldsPanel(props: ModelSpecFormProps & { dimensionMode: boolean }) {
 				fields={draft.fields}
 				onAddFields={onAddFields}
 				onDelete={onDeleteField}
-				onOpenAssociation={() => onDialog("association")}
+				onOpenAssociation={() => setFieldDialog("association")}
+				onOpenImport={draft.codeAuthoritative ? undefined : () => setFieldDialog("import")}
 				onOpenCode={() => undefined}
 				onRemoveBlankFields={onRemoveBlankFields}
 				onStandardChange={onStandardChange}
@@ -81,6 +83,23 @@ function FieldsPanel(props: ModelSpecFormProps & { dimensionMode: boolean }) {
 				readOnly={readOnly}
 				standards={context.standards}
 			/>
+			{fieldDialog === "sources" ? (
+				<ModelSourceInventoryDialog
+					planId={draft.planId || context.planId}
+					onClose={() => setFieldDialog(null)}
+					onSourcesChanged={props.onSourcesChanged}
+				/>
+			) : null}
+			{!readOnly && !draft.codeAuthoritative && (fieldDialog === "import" || fieldDialog === "association") ? (
+				<ModelFieldSourceDialog
+					mode={fieldDialog}
+					draft={draft}
+					context={context}
+					onApply={props.onChange}
+					onClose={() => setFieldDialog(null)}
+					onMaintainSources={() => setFieldDialog("sources")}
+				/>
+			) : null}
 		</section>
 	);
 }

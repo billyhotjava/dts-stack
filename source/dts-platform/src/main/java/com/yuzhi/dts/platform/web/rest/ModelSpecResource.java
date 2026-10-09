@@ -46,6 +46,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/modeling/model-specs")
 public class ModelSpecResource {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.service.modeling.ModelDefinitionInputsService definitionInputs;
+
 
     private static final String MODELING_MAINTAINER_EXPRESSION =
         "isAuthenticated()";
@@ -163,6 +166,7 @@ public class ModelSpecResource {
     ) {
         ModelSpecUpdateRequestDecoder.DecodeResult decoded = updateDecoder.decodeDefinition(body);
         if (!decoded.valid()) throw invalidRequest(decoded.issues());
+        if (definitionInputs != null) definitionInputs.requireModernClient(serverTenantId, id);
         ModelSpecView view = service.updateDefinition(serverTenantId, actorId(), id, parseExpected(ifMatch), decoded.command());
         return ResponseEntity.ok().eTag(ModelSpecApplicationService.etag(view)).body(ApiResponses.ok(view));
     }

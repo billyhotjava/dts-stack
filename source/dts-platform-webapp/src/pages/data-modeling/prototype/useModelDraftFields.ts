@@ -1,3 +1,4 @@
+import { removeFieldReferences } from "./services/modelFieldSources";
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import type { ModelSpecField } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { isBlankModelField } from "./ModelFieldEditorTable";
@@ -41,6 +42,7 @@ export function useModelDraftFields(
 		setDraft({
 			...draft,
 			fields,
+			fieldMappings: draft.fieldMappings.filter((mapping) => fieldNames.has(mapping.targetField)),
 			standardBindings: draft.standardBindings.filter((binding) => fieldNames.has(binding.fieldName)),
 			timeSemanticsFields: draft.timeSemanticsFields.filter((fieldName) => fieldNames.has(fieldName)),
 		});
@@ -53,7 +55,7 @@ export function useModelDraftFields(
 			if (!current || !isModelSpecDraft(current)) return current;
 			const fieldName = current.fields[index]?.name;
 			return {
-				...current,
+				...removeFieldReferences(current, fieldName || ""),
 				fields: current.fields.filter((_, row) => row !== index),
 				standardBindings: current.standardBindings.filter((binding) => binding.fieldName !== fieldName),
 				timeSemanticsFields: current.timeSemanticsFields.filter((item) => item !== fieldName),

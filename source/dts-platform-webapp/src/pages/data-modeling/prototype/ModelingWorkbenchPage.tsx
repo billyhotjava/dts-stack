@@ -1,3 +1,4 @@
+import { hydrateDefinitionInputs } from "./services/modelFieldSources";
 import { Alert, Button as AntButton, Select, Space } from "antd";
 import { normalizeModelWizardStep } from "@/api/modelDeliveryStatusApi";
 import { selectedModelingDepartment, selectModelingDepartment } from "@/api/modelingAccessApi";
@@ -479,7 +480,7 @@ function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
 				: validateModelDraftInput(preparedDraft, context.implementationCapabilities);
 		setValidationErrors(nextValidationErrors);
 		if (Object.keys(nextValidationErrors).length) return false;
-		if (wizardStep !== "definition" && preparedDraft.base) {
+		if (preparedDraft.base && (wizardStep !== "definition" || authoring.context?.openDraft)) {
 			return await authoring.save("VISUAL");
 		}
 		savingRef.current = true;
@@ -493,7 +494,10 @@ function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
 				models: context.models,
 				implementationCapabilities: context.implementationCapabilities,
 			});
-			const projectedDraft = modelDraftFromView(saved.model, saved.implementation);
+			const projectedDraft = hydrateDefinitionInputs(
+				modelDraftFromView(saved.model, saved.implementation),
+				saved.definitionInputs || null,
+			);
 			const savedDraft =
 				saved.model.implementationMode === "DBT_MANAGED" && !saved.implementation
 					? { ...projectedDraft, physicalName: preparedDraft.physicalName }

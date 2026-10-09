@@ -51,6 +51,9 @@ import org.springframework.transaction.annotation.Transactional;
 /** One public command boundary for visual and code authoring over the same canonical draft. */
 @Service
 public class ModelAuthoringDraftService {
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.service.modeling.ModelDefinitionInputsService definitionInputs;
+
 
     private final ModelSpecApplicationService modelSpecs;
     private final ModelLifecycleService lifecycle;
@@ -250,6 +253,7 @@ public class ModelAuthoringDraftService {
             .filter(candidate -> candidate.draftId().equals(saved.draftId()))
             .orElseThrow(() -> error("MODEL_AUTHORING_DRAFT_NOT_FOUND", "The saved authoring draft was not found", ModelAuthoringException.Kind.NOT_FOUND));
         AuthoringProjection savedProjection = project(withFiles(open.sourceBundle(), files), savedDraft.modelSpecSnapshot());
+        if (definitionInputs != null) definitionInputs.promoteToImplementation(tenantId, actorId, modelSpecId, savedDraft.modelSpecSnapshot());
         return new SaveAuthoringDraftView(
             saved.draftId(),
             saved.etag(),

@@ -1,3 +1,4 @@
+import { hydrateDefinitionInputs, loadDefinitionInputs } from "./modelFieldSources";
 import { listDataMarts } from "@/api/dataMartApi";
 import type { ModelAuthoringSnapshot, ModelAuthoringSnapshotInput } from "@/api/dbtImplementationDraftApi";
 import {
@@ -112,6 +113,7 @@ export type ConceptDimensionDraft = {
 };
 
 export type ModelSpecDraft = {
+	definitionInputsEtag?: string;
 	createKind: ModelSpecCreateKind;
 	base: ModelSpecView | null;
 	planId: string;
@@ -177,6 +179,7 @@ export type ModelSaveContext = {
 };
 
 export type ModelDraftSaveResult = {
+	definitionInputs?: import("./modelFieldSources").SavedDefinitionInputs | null;
 	model: CanonicalModelSpecView;
 	implementation: ModelImplementationView | null;
 };
@@ -600,7 +603,10 @@ export function modelDraftFromAuthoringSnapshot(
 
 export async function loadModelWorkbenchDraft(model: ModelSpecView): Promise<ModelSpecDraft> {
 	const lifecycle = await getModelLifecycle(model.id);
-	return modelDraftFromView(model, lifecycle.implementation);
+	return hydrateDefinitionInputs(
+		modelDraftFromView(model, lifecycle.implementation),
+		await loadDefinitionInputs(model.id),
+	);
 }
 
 export type ModelWorkbenchCatalogContext = Pick<ModelWorkbenchContext, "domains" | "models" | "dimensions">;
@@ -738,6 +744,25 @@ export function applyModelDraftFieldPatch(
 						binding.fieldName === oldName ? { ...binding, fieldName: nextName } : binding,
 					),
 		timeSemanticsFields,
+		fieldMappings: (draft.fieldMappings || []).map((mapping) =>
+			mapping.targetField === oldName ? { ...mapping, targetField: nextName } : mapping,
+		),
+		casts:
+			oldName === nextName || !(oldName in (draft.casts || {}))
+				? draft.casts
+				: Object.fromEntries(
+						Object.entries(draft.casts).map(([key, value]) => [key === oldName ? nextName : key, value]),
+					),
+		filters: (draft.filters || []).map((filter) =>
+			filter.field === oldName ? { ...filter, field: nextName } : filter,
+		),
+		groupBy: (draft.groupBy || []).map((name) => (name === oldName ? nextName : name)),
+		deduplicateBy: (draft.deduplicateBy || []).map((name) => (name === oldName ? nextName : name)),
+		aggregations: (draft.aggregations || []).map((item) => ({
+			...item,
+			targetField: item.targetField === oldName ? nextName : item.targetField,
+			sourceField: item.sourceField === oldName ? nextName : item.sourceField,
+		})),
 	};
 }
 

@@ -104,6 +104,7 @@ export type CreateDimensionModelResult = {
 export type DimensionModelOperationView = CreateDimensionModelResult;
 
 export type ModelDraftOperationCommand = {
+	definitionInputs?: import("@/pages/data-modeling/prototype/services/modelFieldSources").DefinitionInputs | null;
 	saveMode?: "DEFINITION_ONLY" | "WITH_IMPLEMENTATION";
 	create: CreateModelSpecCommand;
 	modelSpec: UpdateModelSpecCommand;
@@ -111,6 +112,7 @@ export type ModelDraftOperationCommand = {
 };
 
 export type ModelDraftOperationResult = {
+	definitionInputs?: import("@/pages/data-modeling/prototype/services/modelFieldSources").SavedDefinitionInputs | null;
 	model: CanonicalModelSpecView;
 	implementation: ModelImplementationView | null;
 	replayed: boolean;

@@ -58,6 +58,11 @@ import {
 	validateModelDraftInput,
 } from "./modelWorkbenchService";
 
+vi.mock("./modelFieldSources", async (original) => ({
+	...(await original<typeof import("./modelFieldSources")>()),
+	loadDefinitionInputs: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock("@/api/dimensionDefinitionApi", () => ({
 	confirmDimensionDefinition: vi.fn(),
 	createDimensionDefinition: vi.fn(),

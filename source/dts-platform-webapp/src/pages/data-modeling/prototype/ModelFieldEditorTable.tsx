@@ -11,7 +11,7 @@ const SECURITY_LEVELS = [
 	{ value: "SECRET", label: "秘密" },
 	{ value: "CONFIDENTIAL", label: "机密" },
 ];
-const IMPORT_UNAVAILABLE_REASON = "当前版本暂不支持从表/视图导入字段结构";
+const IMPORT_UNAVAILABLE_REASON = "当前编辑器不可导入字段；请打开可编辑的模型草稿";
 
 export type ModelFieldEditorTableProps = {
 	fields: ModelSpecField[];
@@ -30,6 +30,7 @@ export type ModelFieldEditorTableProps = {
 	showCodeAction?: boolean;
 	onOpenCode: () => void;
 	onOpenAssociation: () => void;
+	onOpenImport?: () => void;
 };
 
 export const isBlankModelField = (field: ModelSpecField): boolean => !field.name.trim() && !field.displayName?.trim();
@@ -62,6 +63,7 @@ export function ModelFieldEditorTable({
 	showCodeAction = true,
 	onOpenCode,
 	onOpenAssociation,
+	onOpenImport,
 }: ModelFieldEditorTableProps) {
 	const [insertCount, setInsertCount] = useState("1");
 	const [showStandards, setShowStandards] = useState(false);
@@ -192,9 +194,8 @@ export function ModelFieldEditorTable({
 								? `${binding.standardElementId}@${binding.standardElementVersion}`
 								: "";
 						const currentStandard = standards.find((standard) => standard.id === binding?.standardElementId);
-						const bindingUnavailable = standardValue && !standards.some(
-							(standard) => `${standard.id}@${standard.version}` === standardValue,
-						);
+						const bindingUnavailable =
+							standardValue && !standards.some((standard) => `${standard.id}@${standard.version}` === standardValue);
 						return (
 							<select
 								aria-label={`字段 ${index + 1} 标准`}
@@ -277,11 +278,15 @@ export function ModelFieldEditorTable({
 				<Button
 					disabled={!canAssociate || readOnly}
 					onClick={onOpenAssociation}
-					title={canAssociate ? undefined : "请先保存模型后关联字段"}
+					title={canAssociate && !readOnly ? undefined : "当前模型为只读或使用代码配置，请先创建可编辑草稿"}
 				>
 					字段关联
 				</Button>
-				<Button disabled title={IMPORT_UNAVAILABLE_REASON}>
+				<Button
+					disabled={readOnly || !onOpenImport}
+					onClick={onOpenImport}
+					title={readOnly || !onOpenImport ? IMPORT_UNAVAILABLE_REASON : undefined}
+				>
 					从表/视图导入
 				</Button>
 			</div>

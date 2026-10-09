@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+ <changeSet id="20261009-01-definition-inputs" author="dts">
+  <sql><![CDATA[
+ALTER TABLE modeling_dbt_implementation_draft ADD COLUMN draft_phase varchar(24) NOT NULL DEFAULT 'IMPLEMENTATION';
+ALTER TABLE modeling_dbt_implementation_draft ALTER COLUMN source_bundle_snapshot DROP NOT NULL;
+ALTER TABLE modeling_dbt_implementation_draft ALTER COLUMN expires_at DROP NOT NULL;
+ALTER TABLE modeling_dbt_implementation_draft ADD CONSTRAINT ck_modeling_draft_phase CHECK (
+ (draft_phase = 'IMPLEMENTATION' AND source_bundle_snapshot IS NOT NULL AND expires_at IS NOT NULL)
+ OR (draft_phase = 'DEFINITION' AND status = 'DRAFT' AND source_bundle_snapshot IS NULL AND expires_at IS NULL
+     AND model_spec_snapshot IS NOT NULL AND coalesce((model_spec_snapshot->>'schemaVersion') = '2',false)));
+CREATE UNIQUE INDEX uk_modeling_definition_actor ON modeling_dbt_implementation_draft(tenant_id, model_spec_id, actor_id) WHERE draft_phase = 'DEFINITION';
+  ]]></sql>
+  <rollback><sql splitStatements="false"><![CDATA[
+DO $$ BEGIN
+ IF EXISTS (SELECT 1 FROM modeling_dbt_implementation_draft WHERE draft_phase='DEFINITION') THEN
+  RAISE EXCEPTION 'Export and explicitly remove definition drafts before reverting this migration';
+ END IF;
+END $$;
+DROP INDEX uk_modeling_definition_actor;
+ALTER TABLE modeling_dbt_implementation_draft DROP CONSTRAINT ck_modeling_draft_phase;
+ALTER TABLE modeling_dbt_implementation_draft ALTER COLUMN source_bundle_snapshot SET NOT NULL;
+ALTER TABLE modeling_dbt_implementation_draft ALTER COLUMN expires_at SET NOT NULL;
+ALTER TABLE modeling_dbt_implementation_draft DROP COLUMN draft_phase;
+  ]]></sql></rollback>
+ </changeSet>
+</databaseChangeLog>

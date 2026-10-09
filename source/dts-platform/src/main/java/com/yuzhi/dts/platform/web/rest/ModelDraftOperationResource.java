@@ -60,7 +60,7 @@ public class ModelDraftOperationResource {
         if (request == null) throw invalidRequest(List.of());
         return contexts.withContext(tenantId, actorProvider.currentActor(),
             java.util.Arrays.asList(request.create(), request.modelSpec()),
-            resolved -> saveResolved(new DraftOperationRequest(resolved.get(0), resolved.get(1), request.implementation(), request.saveMode())));
+            resolved -> saveResolved(new DraftOperationRequest(resolved.get(0), resolved.get(1), request.implementation(), request.saveMode(), request.definitionInputs())));
     }
 
     private ResponseEntity<ApiResponse<SaveResult>> saveResolved(DraftOperationRequest request) {
@@ -91,7 +91,9 @@ public class ModelDraftOperationResource {
         if (!modelSpec.valid()) throw invalidRequest(modelSpec.issues());
 
         SaveResult saved = saveMode == SaveMode.DEFINITION_ONLY
-            ? service.saveDefinition(tenantId, actorId(), create.command(), modelSpec.command())
+            ? (request.definitionInputs() == null
+                ? service.saveDefinition(tenantId, actorId(), create.command(), modelSpec.command())
+                : service.saveDefinition(tenantId, actorId(), create.command(), modelSpec.command(), request.definitionInputs()))
             : service.save(
                 tenantId,
                 actorId(),
@@ -140,8 +142,14 @@ public class ModelDraftOperationResource {
         JsonNode create,
         JsonNode modelSpec,
         ModelLifecycleResource.ImplementationWriteRequest implementation,
-        String saveMode
-    ) {}
+        String saveMode,
+        JsonNode definitionInputs
+    ) {
+        public DraftOperationRequest(JsonNode create, JsonNode modelSpec,
+            ModelLifecycleResource.ImplementationWriteRequest implementation, String saveMode) {
+            this(create, modelSpec, implementation, saveMode, null);
+        }
+    }
 
     private enum SaveMode {
         DEFINITION_ONLY,

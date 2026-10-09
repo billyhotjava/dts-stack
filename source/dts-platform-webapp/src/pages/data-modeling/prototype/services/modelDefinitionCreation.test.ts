@@ -134,14 +134,22 @@ it("retains logical validation and never sends invalid fields", async () => {
 	expect(saveModelDraftOperation).not.toHaveBeenCalled();
 });
 it("saves an ODS definition without creating an ingestion or implementation", async () => {
-	const draft = { ...definition(), createKind: "source" as const, warehouseLayerCode: "ODS", dataMartId: "", subjectDomainId: "" };
+	const draft = {
+		...definition(),
+		createKind: "source" as const,
+		warehouseLayerCode: "ODS",
+		dataMartId: "",
+		subjectDomainId: "",
+	};
 	expect(validateModelDefinitionInput(draft)).toEqual({});
 	await saveModelDefinitionDraft(draft, context);
-	expect(saveModelDraftOperation).toHaveBeenCalledWith(expect.objectContaining({
-		saveMode: "DEFINITION_ONLY",
-		implementation: null,
-		modelSpec: expect.objectContaining({ modelType: "SOURCE", layer: "ODS", sourceRefs: [], dependsOn: [] }),
-	}));
+	expect(saveModelDraftOperation).toHaveBeenCalledWith(
+		expect.objectContaining({
+			saveMode: "DEFINITION_ONLY",
+			implementation: null,
+			modelSpec: expect.objectContaining({ modelType: "SOURCE", layer: "ODS", sourceRefs: [], dependsOn: [] }),
+		}),
+	);
 	expect(saveModelImplementation).not.toHaveBeenCalled();
 	expect(validateModelImplementation).not.toHaveBeenCalled();
 });
@@ -177,7 +185,7 @@ it("existing definition uses the loaded canonical revision and does not write im
 		status: "DRAFT",
 	} as any;
 	const draft = { ...definition(), base };
-	vi.mocked(api.put).mockResolvedValue({ ...base, revision: 4 });
+	vi.mocked(api.put).mockResolvedValue({ model: { ...base, revision: 4 }, definitionInputs: null });
 	await saveExistingModelDefinition(draft, context);
 	expect(api.put).toHaveBeenCalledWith(
 		expect.objectContaining({
@@ -191,12 +199,104 @@ it("existing definition uses the loaded canonical revision and does not write im
 	expect(draft.base.revision).toBe(3);
 });
 
+it("atomically saves and returns definition inputs for an existing draft", async () => {
+	const base: any = {
+		id: "10000000-0000-0000-0000-000000000002",
+		compatibilityMode: "CANONICAL",
+		revision: 3,
+		checksum: "abc",
+		status: "DRAFT",
+	};
+	const sourceBindingId = "70000000-0000-0000-0000-000000000001";
+	const draft = {
+		...definition(),
+		base,
+		definitionInputsEtag: "inputs-1",
+		implementationInputMode: "PHYSICAL_ASSET" as const,
+		sourceRefs: [
+			{
+				kind: "TABLE" as const,
+				ref: "source",
+				layer: "ODS" as const,
+				role: "PRIMARY" as const,
+				sortOrder: 0,
+				sourceBindingId,
+				resolvedVersion: "v1",
+			},
+		],
+		fieldMappings: [{ targetField: "project_id", sourceField: "src_0.source_project_id" }],
+	};
+	const savedInputs = {
+		etag: "inputs-2",
+		value: {
+			schemaVersion: 1,
+			inputMode: "PHYSICAL_ASSET",
+			inputs: [{ sourceBindingId, resolvedVersion: "v1" }],
+			fieldMappings: draft.fieldMappings,
+		},
+	};
+	vi.mocked(api.put).mockResolvedValue({ model: { ...base, revision: 4 }, definitionInputs: savedInputs });
+	const saved = await saveExistingModelDefinition(draft, context);
+	expect(api.put).toHaveBeenCalledWith(
+		expect.objectContaining({
+			url: expect.stringContaining("/definition-inputs"),
+			data: expect.objectContaining({ expectedInputsEtag: "inputs-1", inputs: savedInputs.value }),
+		}),
+	);
+	expect(saved.definitionInputs).toEqual(savedInputs);
+	expect(saved.model.revision).toBe(4);
+	expect(draft.definitionInputsEtag).toBe("inputs-1");
+});
+it("includes unsaved mappings in the first atomic definition operation", async () => {
+	const sourceBindingId = "70000000-0000-0000-0000-000000000001";
+	const draft = {
+		...definition(),
+		createKind: "dimension-table" as const,
+		warehouseLayerCode: "DWD",
+		dimensionDefinitionId: "50000000-0000-0000-0000-000000000001",
+		implementationInputMode: "PHYSICAL_ASSET" as const,
+		sourceRefs: [
+			{
+				kind: "TABLE" as const,
+				ref: "source",
+				layer: "ODS" as const,
+				role: "PRIMARY" as const,
+				sortOrder: 0,
+				sourceBindingId,
+				resolvedVersion: "v1",
+			},
+		],
+		fieldMappings: [{ targetField: "project_id", sourceField: "src_0.source_project_id" }],
+	};
+	await saveModelDefinitionDraft(draft, {
+		...context,
+		dimensionDefinitions: [{ id: draft.dimensionDefinitionId, revision: 1 } as any],
+	});
+	expect(saveModelDraftOperation).toHaveBeenCalledWith(
+		expect.objectContaining({
+			definitionInputs: expect.objectContaining({
+				inputs: [{ sourceBindingId, resolvedVersion: "v1" }],
+				fieldMappings: draft.fieldMappings,
+			}),
+		}),
+	);
+});
+
 it("accepts source-free structure generation without losing logical dependencies", () => {
-	const draft = makeDraft({ ...definition(), implementationInputMode: "GENERATED", generationStrategyType: "SCHEMA_ONLY", physicalName: "dws_schema_test", dependsOn: [{ modelSpecId: "60000000-0000-0000-0000-000000000001", revision: 2 }] });
+	const draft = makeDraft({
+		...definition(),
+		implementationInputMode: "GENERATED",
+		generationStrategyType: "SCHEMA_ONLY",
+		physicalName: "dws_schema_test",
+		dependsOn: [{ modelSpecId: "60000000-0000-0000-0000-000000000001", revision: 2 }],
+	});
 	expect(validateModelDraftInput(draft).implementationInputMode).toBeUndefined();
 	expect(modelDraftToUpdateCommand(draft).dependsOn).toEqual(draft.dependsOn);
 	expect(validateModelDraftInput({ ...draft, materialization: "view" }).implementationInputMode).toContain("普通表");
-	expect(validateModelDraftInput({ ...draft, fieldMappings: [{ sourceField: "id", targetField: "project_id" }] }).implementationInputMode).toContain("空的映射");
+	expect(
+		validateModelDraftInput({ ...draft, fieldMappings: [{ sourceField: "id", targetField: "project_id" }] })
+			.implementationInputMode,
+	).toContain("空的映射");
 });
 it("never serializes the structure generator as a dimension business generation strategy", () => {
 	const draft = makeDraft({ implementationInputMode: "GENERATED", generationStrategyType: "SCHEMA_ONLY" });

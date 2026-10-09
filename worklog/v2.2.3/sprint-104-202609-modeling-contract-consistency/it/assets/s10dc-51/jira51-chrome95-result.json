@@ -1,0 +1,50 @@
+[
+  {
+    "viewport": {
+      "width": 1366,
+      "height": 768
+    },
+    "geometry": {
+      "left": 193,
+      "right": 1173,
+      "top": 224,
+      "bottom": 544,
+      "viewWidth": 1366,
+      "viewHeight": 768,
+      "scrollHeight": 320,
+      "clientHeight": 320
+    },
+    "checks": [
+      "associate-unsaved",
+      "import",
+      "cancel",
+      "source-version-conflict"
+    ],
+    "unexpectedErrors": [],
+    "writes": []
+  },
+  {
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "geometry": {
+      "left": 8,
+      "right": 382,
+      "top": 242,
+      "bottom": 602,
+      "viewWidth": 390,
+      "viewHeight": 844,
+      "scrollHeight": 360,
+      "clientHeight": 360
+    },
+    "checks": [
+      "associate-unsaved",
+      "import",
+      "cancel",
+      "source-version-conflict"
+    ],
+    "unexpectedErrors": [],
+    "writes": []
+  }
+]

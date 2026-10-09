@@ -556,7 +556,7 @@ public class DbtImplementationDraftRepository {
                    validation_summary, commit_idempotency_key,
                    implementation_id, implementation_revision, implementation_checksum,
                    artifact_count, committed_at, created_date, last_modified_date
-              from modeling_dbt_implementation_draft
+              from (select * from modeling_dbt_implementation_draft where draft_phase = 'IMPLEMENTATION') implementation_draft
             """;
     }
 

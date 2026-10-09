@@ -143,7 +143,7 @@ describe("ModelFieldEditorTable", () => {
 		expect(nextProps.onUpdate).toHaveBeenCalledWith(0, { securityLevel: "SECRET" });
 	});
 
-	it("opens code and persisted-model association, while import remains contract-disabled", async () => {
+	it("opens code and association, and explains when the host does not provide import", async () => {
 		const nextProps = await render();
 		click("代码模式");
 		click("字段关联");
@@ -153,6 +153,17 @@ describe("ModelFieldEditorTable", () => {
 			item.textContent?.includes("从表/视图导入"),
 		);
 		expect(importButton).toHaveProperty("disabled", true);
-		expect(importButton?.getAttribute("title")).toBe("当前版本暂不支持从表/视图导入字段结构");
+		expect(importButton?.getAttribute("title")).toBe("当前编辑器不可导入字段；请打开可编辑的模型草稿");
+	});
+	it("opens field import for an editable unsaved model and disables it for read-only models", async () => {
+		const onOpenImport = vi.fn();
+		await render({ ...props(), onOpenImport } as ReturnType<typeof props>);
+		click("从表/视图导入");
+		expect(onOpenImport).toHaveBeenCalledOnce();
+		await render({ ...props(), onOpenImport, readOnly: true } as ReturnType<typeof props>);
+		const button = Array.from(container.querySelectorAll("button")).find((item) =>
+			item.textContent?.includes("从表/视图导入"),
+		);
+		expect(button).toHaveProperty("disabled", true);
 	});
 });

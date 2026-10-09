@@ -209,6 +209,19 @@ public class JpaCatalogSourceReferenceReadAdapter implements CatalogSourceRefere
             .map(column -> new SourceField(column.getName(), column.getDataType(), column.getNullable())).toList();
     }
 
+    @Override
+    public List<SourceFieldDetails> readFieldDetails(UUID tableId, String actorDepartmentId) {
+        if (resolveTable(tableId, actorDepartmentId).status() != SourceStatus.AVAILABLE) return List.of();
+        CatalogTableSchema table = tables.findById(tableId).orElse(null);
+        if (table == null) return List.of();
+        String classification = table.getClassification();
+        if (classification == null && table.getDataset() != null) classification = table.getDataset().getClassification();
+        final String securityLevel = classification;
+        return columns.findByTable(table).stream().sorted(Comparator.comparing(CatalogColumnSchema::getName))
+            .map(column -> new SourceFieldDetails(column.getName(), column.getDataType(), column.getNullable(),
+                column.getComment(), securityLevel)).toList();
+    }
+
     private boolean canRead(CatalogDataset dataset, String actorDepartmentId) {
         return dataset != null &&
         accessChecker.canRead(dataset) &&

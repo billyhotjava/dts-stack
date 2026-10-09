@@ -250,7 +250,7 @@ public class ModelImplementationInputPolicy {
         return Map.copyOf(modes);
     }
 
-    private static boolean allowsImplementationUpstream(ModelType ownerType, ModelSpecView upstream) {
+    static boolean allowsImplementationUpstream(ModelType ownerType, ModelSpecView upstream) {
         if (ownerType == null || !ModelSpecContract.isCanonicalModel(upstream)) return false;
         return switch (ownerType) {
             case SOURCE, DIMENSION -> false;

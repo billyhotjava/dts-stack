@@ -25,6 +25,17 @@ public class ModelDraftSaveApplicationService {
     private final ModelSpecApplicationService modelSpecs;
     private final ModelLifecycleService lifecycle;
     private final ModelSpecSnapshotCodec modelSpecCodec;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModelDefinitionInputsService definitionInputs;
+
+    @Transactional
+    public SaveResult saveDefinition(String tenantId, String actorId, CreateModelSpecCommand create,
+        UpdateModelSpecCommand modelSpec, com.fasterxml.jackson.databind.JsonNode inputs) {
+        SaveResult saved = saveDefinition(tenantId, actorId, create, modelSpec);
+        var savedInputs = inputs == null ? null : definitionInputs.save(tenantId, actorId, saved.model(), inputs, null, saved.replayed());
+        return new SaveResult(saved.model(), saved.implementation(), saved.replayed(), savedInputs);
+    }
+
 
     public ModelDraftSaveApplicationService(
         ModelSpecApplicationService modelSpecs,
@@ -193,6 +204,11 @@ public class ModelDraftSaveApplicationService {
     public record SaveResult(
         ModelSpecView model,
         ImplementationView implementation,
-        boolean replayed
-    ) {}
+        boolean replayed,
+        ModelDefinitionInputsService.Saved definitionInputs
+    ) {
+        public SaveResult(ModelSpecView model, ImplementationView implementation, boolean replayed) {
+            this(model, implementation, replayed, null);
+        }
+    }
 }

@@ -1,3 +1,4 @@
+import { definitionInputsOf, type SavedDefinitionInputs } from "./modelFieldSources";
 import api from "@/api/apiClient";
 import { saveModelDraftOperation } from "@/api/modelSpecApi";
 import type { CanonicalModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
@@ -47,8 +48,9 @@ export async function saveModelDefinitionDraft(
 		modelSpec,
 		implementation: null,
 		saveMode: "DEFINITION_ONLY",
+		definitionInputs: definitionInputsOf(writable),
 	});
-	return { model: saved.model, implementation: saved.implementation };
+	return { model: saved.model, implementation: saved.implementation, definitionInputs: saved.definitionInputs };
 }
 
 export async function saveExistingModelDefinition(
@@ -59,11 +61,16 @@ export async function saveExistingModelDefinition(
 	const prepared = prepareModelDraftForSave(draft, context.dimensionDefinitions);
 	const errors = Object.values(validateModelDefinitionInput(prepared));
 	if (errors.length) throw new Error(errors.join("；"));
-	const model = await api.put<CanonicalModelSpecView>({
-		url: `/modeling/model-specs/${encodeURIComponent(draft.base.id)}/definition`,
+	const inputs = definitionInputsOf(prepared);
+	const saved = await api.put<{ model: CanonicalModelSpecView; definitionInputs: SavedDefinitionInputs | null }>({
+		url: `/modeling/model-specs/${encodeURIComponent(draft.base.id)}/definition-inputs`,
 		headers: { "If-Match": toModelSpecEtag(draft.base) },
-		data: modelDraftToUpdateCommand(prepared),
+		data: {
+			definition: modelDraftToUpdateCommand(prepared),
+			inputs,
+			expectedInputsEtag: prepared.definitionInputsEtag || null,
+		},
 		_skipErrorToast: true,
 	} as any);
-	return { model, implementation: draft.implementationBase };
+	return { model: saved.model, implementation: draft.implementationBase, definitionInputs: saved.definitionInputs };
 }

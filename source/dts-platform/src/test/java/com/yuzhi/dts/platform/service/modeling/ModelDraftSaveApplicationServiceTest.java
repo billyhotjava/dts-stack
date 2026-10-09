@@ -44,6 +44,29 @@ class ModelDraftSaveApplicationServiceTest {
         service = new ModelDraftSaveApplicationService(modelSpecs, lifecycle, modelSpecCodec);
     }
 
+
+    @Test
+    void firstDefinitionSaveReturnsDurableMappingsThroughTheSameTransaction() throws Exception {
+        var definitions = mock(ModelDefinitionInputsService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service,"definitionInputs",definitions);
+        var create = createCommand(); var update = updateCommand();
+        when(create.idempotencyKey()).thenReturn("definition-fields-1");
+        when(create.withIdempotencyKey(any())).thenReturn(create);
+        var seed = model(1,"a".repeat(64)); var savedModel = model(2,"b".repeat(64));
+        when(modelSpecs.create(eq("tenant"),eq("alice"),any())).thenReturn(new CreateResult(seed,false));
+        when(modelSpecs.updateDefinition(eq("tenant"),eq("alice"),eq(MODEL_ID),any(),eq(update))).thenReturn(savedModel);
+        var inputs = new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode().put("schemaVersion",1);
+        var savedInputs = new ModelDefinitionInputsService.Saved(inputs,"input-etag");
+        when(definitions.save("tenant","alice",savedModel,inputs,null,false)).thenReturn(savedInputs);
+        var saved = service.saveDefinition("tenant","alice",create,update,inputs);
+        assertThat(saved.definitionInputs()).isEqualTo(savedInputs);
+        assertThat(saved.model()).isSameAs(savedModel);
+        assertThat(saved.implementation()).isNull();
+        assertThat(ModelDraftSaveApplicationService.class.getMethod("saveDefinition",String.class,String.class,
+            CreateModelSpecCommand.class,UpdateModelSpecCommand.class,com.fasterxml.jackson.databind.JsonNode.class).getAnnotation(Transactional.class)).isNotNull();
+        verify(lifecycle,never()).saveImplementation(any(),any(),any(),any(),any(),any(),any(),any());
+    }
+
     @Test
     void commitsCreateFullDefinitionAndFirstImplementationThroughOneTransactionalBoundary() throws Exception {
         CreateModelSpecCommand create = createCommand();

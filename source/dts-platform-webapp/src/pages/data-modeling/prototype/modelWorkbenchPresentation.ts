@@ -121,6 +121,7 @@ export function modelDraftFingerprint(draft: ModelDraft): string {
 		standardBindings: draft.standardBindings,
 		implementationMode: draft.implementationMode,
 		implementationInputMode: draft.implementationInputMode,
+		authoringImplementationInputs: draft.authoringImplementationInputs,
 		generationStrategyType: draft.generationStrategyType,
 		fieldMappings: draft.fieldMappings,
 		casts: draft.casts,

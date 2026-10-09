@@ -113,7 +113,7 @@ class ModelAuthoringDraftServiceTest {
             List.of()
         );
         when(modelSpecs.get(TENANT, MODEL_ID)).thenReturn(published);
-        when(writeAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(true);
+        when(writeAccess.canEdit(TENANT, MODEL_ID, ACTOR)).thenReturn(true);
         when(lifecycle.timeline(TENANT, MODEL_ID)).thenReturn(new TimelineView(null, List.of(), List.of()));
         when(drafts.findAuthoringByIdempotency(eq(TENANT), eq(ACTOR), eq(MODEL_ID), eq(PLAN_ID), eq("fork-92"), any()))
             .thenReturn(Optional.empty());
@@ -152,7 +152,7 @@ class ModelAuthoringDraftServiceTest {
     void requiresTheExplicitForkIntentForPublishedModels() {
         ModelSpecView published = model(ModelStatus.PUBLISHED, 1, CHECKSUM, ImplementationMode.DBT_MANAGED);
         when(modelSpecs.get(TENANT, MODEL_ID)).thenReturn(published);
-        when(writeAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(true);
+        when(writeAccess.canEdit(TENANT, MODEL_ID, ACTOR)).thenReturn(true);
         when(lifecycle.timeline(TENANT, MODEL_ID)).thenReturn(new TimelineView(null, List.of(), List.of()));
         when(drafts.findAuthoringByIdempotency(eq(TENANT), eq(ACTOR), eq(MODEL_ID), eq(PLAN_ID), eq("edit-92"), any()))
             .thenReturn(Optional.empty());
