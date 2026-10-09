@@ -17,7 +17,7 @@ import yaml
 repo = pathlib.Path(sys.argv[1])
 errors = []
 
-for compose_file in ("docker-compose-app.yml", "docker-compose.legacy.yml"):
+for compose_file in ("docker-compose-app.yml", "docker-compose.dev.yml", "docker-compose.legacy.yml"):
     services = (yaml.safe_load((repo / compose_file).read_text(encoding="utf-8")) or {}).get("services") or {}
 
     def env(service):
