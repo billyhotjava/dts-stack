@@ -556,9 +556,9 @@ public class IngestionTaskResource {
 
             boolean hasJobConfig = request.jobConfig() != null && !request.jobConfig().isEmpty();
             String streamSelection = resolveStreamSelection(request.streams());
-            List<String> configTables = stripTablePlaceholders(
-                mergeTables(extractTables(mergedReaderConfig), extractTables(writerConfig))
-            );
+            List<String> readerConfigTables = stripTablePlaceholders(extractTables(mergedReaderConfig));
+            List<String> writerConfigTables = stripTablePlaceholders(extractTables(writerConfig));
+            List<String> configTables = !readerConfigTables.isEmpty() ? readerConfigTables : writerConfigTables;
             if (streamTables.isEmpty() && !configTables.isEmpty()) {
                 streamTables = configTables;
                 streamSelection = "manual";

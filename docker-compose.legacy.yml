@@ -453,7 +453,7 @@ services:
       - ./config:/opt/dts/config:ro,z
       # Optional: mount vendor PKI client jar(s) like svs-uk_custom.jar into /opt/dts/vendor
       - ./services/dts-admin/vendor:/opt/dts/vendor:ro,z
-      - ./services/dts-platform/drivers:/opt/dts/drivers:z
+      - ${STACK_ROOT}/services/dts-platform/drivers:/opt/dts/drivers:z
     networks:
       - dts-core
     healthcheck:
@@ -629,7 +629,7 @@ services:
       - ./services/certs/truststore.p12:/etc/dts/truststore.p12:ro,z
       - ./logs/dts-platform:/logs/dts-platform:z
       # Mount vendor JDBC driver(s) for Hive to avoid Hadoop conflicts
-      - ./services/dts-platform/drivers:/opt/dts/drivers:z
+      - ${STACK_ROOT}/services/dts-platform/drivers:/opt/dts/drivers:z
       # Encrypted attachments storage (host-bound)
       - ./services/dts-platform/upload:/opt/dts/upload:Z
       - ./services/dts-dbt:/opt/dts/dbt:z
@@ -637,7 +637,7 @@ services:
       - /dev/shm/dts-dbt-runtime:/run/dts-dbt-runtime:z
       - ./services/dts-platform/prepare-dbt-runtime-profile-root.sh:/opt/dts/bin/prepare-dbt-runtime-profile-root.sh:ro,z
       - ./services/dts-platform/dts-platform-entrypoint.sh:/opt/dts/bin/dts-platform-entrypoint.sh:ro,z
-      - ./services/dts-airflow/dags:/opt/airflow/dags:z
+      - ${STACK_ROOT}/services/dts-airflow/dags:/opt/airflow/dags:z
     networks:
       - dts-core
     healthcheck:
@@ -740,7 +740,7 @@ services:
       JAVA_TOOL_OPTIONS: -Djava.io.tmpdir=/apptmp
     volumes:
       - ./logs/dts-ingestion:/logs/dts-ingestion:z
-      - ./services/dts-airflow/dags:/opt/airflow/dags:z
+      - ${STACK_ROOT}/services/dts-airflow/dags:/opt/airflow/dags:z
       - ${STACK_ROOT}/services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:z
     security_opt:
       - seccomp=unconfined
@@ -790,7 +790,7 @@ services:
     ports: []
     volumes:
       - ./logs/dts-analytics:/logs/dts-analytics:z
-      - ./services/dts-platform/drivers:/opt/dts/jdbc:ro,z
+      - ${STACK_ROOT}/services/dts-platform/drivers:/opt/dts/jdbc:ro,z
     networks:
       - dts-core
     healthcheck:
@@ -1151,12 +1151,12 @@ services:
       dts-pg:
         condition: service_healthy
     volumes:
-      - ./services/dts-airflow/dags:/opt/airflow/dags
+      - ${STACK_ROOT}/services/dts-airflow/dags:/opt/airflow/dags
       - ./logs/airflow:/opt/airflow/logs
       - ./services/dts-airflow/plugins:/opt/airflow/plugins
       - ./services/dts-airflow/extra:/opt/airflow/extra:ro,z
       - ./services/dts-airflow/config:/opt/airflow/config
-      - ./services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:ro,z
+      - ${STACK_ROOT}/services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:ro,z
       - /var/run/docker.sock:/var/run/docker.sock
     restart: "no"
     networks:
@@ -1213,12 +1213,12 @@ services:
     ports:
       - "${AIRFLOW_WEBSERVER_PORT:-18090}:8080"
     volumes:
-      - ./services/dts-airflow/dags:/opt/airflow/dags
+      - ${STACK_ROOT}/services/dts-airflow/dags:/opt/airflow/dags
       - ./logs/airflow:/opt/airflow/logs
       - ./services/dts-airflow/plugins:/opt/airflow/plugins
       - ./services/dts-airflow/extra:/opt/airflow/extra:ro,z
       - ./services/dts-airflow/config:/opt/airflow/config
-      - ./services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:ro,z
+      - ${STACK_ROOT}/services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:ro,z
       - /var/run/docker.sock:/var/run/docker.sock
     labels:
       - "traefik.enable=true"
@@ -1292,12 +1292,12 @@ services:
       OPENMETADATA_AUTH_TOKEN: ${DTS_PLATFORM_OPENMETADATA_AUTH_TOKEN}
       OPENMETADATA_DBT_SERVICE: ${DTS_PLATFORM_OPENMETADATA_SERVICE_NAME:-hive}
     volumes:
-      - ./services/dts-airflow/dags:/opt/airflow/dags
+      - ${STACK_ROOT}/services/dts-airflow/dags:/opt/airflow/dags
       - ./logs/airflow:/opt/airflow/logs
       - ./services/dts-airflow/plugins:/opt/airflow/plugins
       - ./services/dts-airflow/extra:/opt/airflow/extra:ro,z
       - ./services/dts-airflow/config:/opt/airflow/config
-      - ./services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:ro,z
+      - ${STACK_ROOT}/services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:ro,z
       - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
     networks:
@@ -1344,12 +1344,12 @@ services:
       OPENMETADATA_AUTH_TOKEN: ${DTS_PLATFORM_OPENMETADATA_AUTH_TOKEN}
       OPENMETADATA_DBT_SERVICE: ${DTS_PLATFORM_OPENMETADATA_SERVICE_NAME:-hive}
     volumes:
-      - ./services/dts-airflow/dags:/opt/airflow/dags
+      - ${STACK_ROOT}/services/dts-airflow/dags:/opt/airflow/dags
       - ./logs/airflow:/opt/airflow/logs
       - ./services/dts-airflow/plugins:/opt/airflow/plugins
       - ./services/dts-airflow/extra:/opt/airflow/extra:ro,z
       - ./services/dts-airflow/config:/opt/airflow/config
-      - ./services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:ro,z
+      - ${STACK_ROOT}/services/dts-platform/drivers:${STACK_ROOT}/services/dts-platform/drivers:ro,z
       - /var/run/docker.sock:/var/run/docker.sock
     restart: unless-stopped
     networks:

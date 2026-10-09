@@ -2,6 +2,10 @@ networks:
   dts-core:
     driver: bridge
     name: dts-core
+  # PRS 现场：Trino 需访问花卉业务 MySQL 所在网络；仅在启用 trino profile 时使用。
+  huahui-legacy:
+    external: true
+    name: ${TRINO_LEGACY_NETWORK:-docker_huahui}
 services:
   dts-admin:
     depends_on:
@@ -162,7 +166,7 @@ services:
       - bind:
           create_host_path: true
           selinux: z
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: /opt/dts/drivers
         type: bind
       - bind:
@@ -260,7 +264,7 @@ services:
     volumes:
       - bind:
           create_host_path: true
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -289,7 +293,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
       - bind:
@@ -358,7 +362,7 @@ services:
     volumes:
       - bind:
           create_host_path: true
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -387,7 +391,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
       - bind:
@@ -443,7 +447,7 @@ services:
     volumes:
       - bind:
           create_host_path: true
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -472,7 +476,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
       - bind:
@@ -549,7 +553,7 @@ services:
     volumes:
       - bind:
           create_host_path: true
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -578,7 +582,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: ${STACK_ROOT}/services/dts-platform/drivers
         type: bind
       - bind:
@@ -670,7 +674,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: /opt/dts/jdbc
         type: bind
   dts-dbt:
@@ -834,7 +838,7 @@ services:
       - bind:
           create_host_path: true
           selinux: z
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:
@@ -1245,6 +1249,83 @@ services:
         source: ./services/dts-platform/prepare-dbt-runtime-profile-root.sh
         target: /opt/dts/bin/prepare-dbt-runtime-profile-root.sh
         type: bind
+  dts-trino:
+    container_name: dts-trino
+    # 默认不启动；PRS 等需要联邦查询的现场用 COMPOSE_PROFILES=trino 启用。
+    profiles:
+      - trino
+    depends_on:
+      dts-pg:
+        condition: service_healthy
+        required: true
+    environment:
+      # Sprint-32 F2: Trino federation must use a read-only or restricted MySQL account.
+      # Keep TRINO_MYSQL_* as an explicit override for existing deployments, but make the
+      # default path prefer readonly settings and never fall back to root.
+      TRINO_MYSQL_JDBC_URL: ${TRINO_MYSQL_JDBC_URL:-${TRINO_MYSQL_READONLY_JDBC_URL:-jdbc:mysql://mysql:3306?useUnicode=true&characterEncoding=utf8&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Shanghai}}
+      TRINO_MYSQL_PASSWORD: ${TRINO_MYSQL_PASSWORD:-${TRINO_MYSQL_READONLY_PASSWORD:-}}
+      TRINO_MYSQL_USER: ${TRINO_MYSQL_USER:-${TRINO_MYSQL_READONLY_USER:-trino_readonly}}
+      TRINO_PG_PASSWORD: ${TRINO_PG_PASSWORD:-${PG_PWD_BIADMIN:-}}
+      TRINO_PG_USER: ${TRINO_PG_USER:-${PG_USER_BIADMIN:-biadmin}}
+      TZ: ${TZ:-Asia/Shanghai}
+    healthcheck:
+      interval: 10s
+      retries: 30
+      start_period: 30s
+      test:
+        - CMD-SHELL
+        - /usr/lib/trino/bin/health-check
+      timeout: 10s
+    image: ${IMAGE_TRINO:-trinodb/trino:451}
+    networks:
+      dts-core: null
+      huahui-legacy: null
+    ports:
+      - ${TRINO_BIND_HOST:-127.0.0.1}:${TRINO_HTTP_PORT:-18083}:8080
+    restart: unless-stopped
+    volumes:
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/config.properties
+        target: /etc/trino/config.properties
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/resource-groups.properties
+        target: /etc/trino/resource-groups.properties
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/resource-groups.json
+        target: /etc/trino/resource-groups.json
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/access-control.properties
+        target: /etc/trino/access-control.properties
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/access-control.json
+        target: /etc/trino/access-control.json
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/init/catalog
+        target: /etc/trino/catalog
+        type: bind
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/dts-trino/hive-conf
+        target: /etc/trino/hive-conf
+        type: bind
   dts-platform:
     command:
       - /opt/dts/bin/dts-platform-entrypoint.sh
@@ -1422,7 +1503,7 @@ services:
       - bind:
           create_host_path: true
           selinux: z
-        source: ./services/dts-platform/drivers
+        source: ${STACK_ROOT}/services/dts-platform/drivers
         target: /opt/dts/drivers
         type: bind
       - bind:
@@ -1446,7 +1527,7 @@ services:
       - bind:
           create_host_path: true
           selinux: z
-        source: ./services/dts-airflow/dags
+        source: ${STACK_ROOT}/services/dts-airflow/dags
         target: /opt/airflow/dags
         type: bind
       - bind:

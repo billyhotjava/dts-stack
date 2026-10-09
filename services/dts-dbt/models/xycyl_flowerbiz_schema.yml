@@ -1,269 +1,2982 @@
 version: 2
-
 models:
-  # ═══ DWD Canonical 维度表 ═══
-  - name: xycyl_dim_flowerbiz_status
-    description: "报花单状态码 canonical 维度表（v2: 8 状态完整匹配生产分布）"
-    columns:
-      - name: status_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: code
-        description: "状态原始码"
-        tests:
-          - unique: { config: { severity: warn } }
-
-  - name: xycyl_dim_flowerbiz_biztype
-    description: "报花 bizType canonical 维度表（v2: 移除 amount_direction，因 biz_total_rent 已自带正负号）"
-    columns:
-      - name: biztype_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: code
-        description: "bizType 原始码"
-        tests:
-          - unique: { config: { severity: warn } }
-      - name: biz_category
-        tests:
-          - accepted_values:
-              values: ['lease', 'sale', 'gift', 'baddebt', 'material']
-              config: { severity: warn }
-      - name: prod_volume
-        tests:
-          - accepted_values:
-              values: ['active', 'pilot', 'unused']
-              config: { severity: warn }
-
-  - name: xycyl_dim_flowerbiz_recovery_type
-    description: "回收类型 canonical 维度表（报损/回购/留用，3 个值与生产匹配）"
-    columns:
-      - name: recovery_type_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dim_flowerbiz_change_type
-    description: "变更类型 canonical 维度表（v2: 真实仅 3 个值——纯金额/货物变更/比率调整）"
-    columns:
-      - name: change_type_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dim_flowerbiz_cost_type
-    description: "报花额外费用类型 canonical（v2: 5 类，labels 对齐 title 真实分布）"
-    columns:
-      - name: cost_type_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  # ═══ DWD Alias 维度表 ═══
-  - name: xycyl_dim_flowerbiz_status_alias
-    description: "状态别名表 alias_raw → canonical_code"
-    columns:
-      - name: alias_raw
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dim_flowerbiz_biztype_alias
-    description: "bizType 别名表 alias_raw → canonical_code"
-    columns:
-      - name: alias_raw
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dim_flowerbiz_recovery_type_alias
-    description: "回收类型别名表"
-    columns:
-      - name: alias_raw
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dim_flowerbiz_change_type_alias
-    description: "变更类型别名表"
-    columns:
-      - name: alias_raw
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dim_flowerbiz_cost_type_alias
-    description: "额外费用类型别名表"
-    columns:
-      - name: alias_raw
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  # ═══ DWD 事实表 ═══
-  - name: xycyl_dwd_flowerbiz_main
-    description: "报花单主表事实层（v2: 4 列分类金额——rent/cost/sale/extra；biz_total_rent 已自带正负号）"
-    columns:
-      - name: biz_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: biz_code
-        tests:
-          - not_null: { config: { severity: warn } }
-      - name: status
-        tests:
-          - accepted_values:
-              values: ['20', '1', '21', '2', '3', '4', '5', '-1']
-              config: { severity: warn }
-      - name: biz_type
-        tests:
-          - accepted_values:
-              values: ['1', '2', '3', '4', '6', '7', '8', '10', '11', '12']
-              config: { severity: warn }
-      - name: biz_category
-        tests:
-          - accepted_values:
-              values: ['lease', 'sale', 'gift', 'baddebt', 'material']
-              config: { severity: warn }
-      - name: business_date
-        tests:
-          - not_null: { config: { severity: warn } }
-      - name: biz_month
-        tests:
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dwd_flowerbiz_item
-    description: "报花明细事实层（v2: line_rent_total/line_cost_total 派生）"
-    columns:
-      - name: biz_item_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: biz_id
-        tests:
-          - relationships:
-              to: ref('xycyl_dwd_flowerbiz_main')
-              field: biz_id
-              config: { severity: warn }
-
-  - name: xycyl_dwd_flowerbiz_change
-    description: "变更单事实层（v2: 申请/确认双角色；before/after 货物对完整暴露）"
-    columns:
-      - name: change_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: change_type
-        tests:
-          - accepted_values:
-              values: ['1', '2', '3']
-              config: { severity: warn }
-
-  - name: xycyl_dwd_flowerbiz_recovery
-    description: "回收事实层（v2: 主表+明细+报花单 三方 JOIN；recovery_cost_amount 派生）"
-    columns:
-      - name: recovery_item_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: recovery_type
-        tests:
-          - accepted_values:
-              values: ['1', '2', '3']
-              config: { severity: warn }
-
-  - name: xycyl_dwd_flowerbiz_log
-    description: "报花单操作日志事实层（v2: log_biz_type 与 main_biz_type 区分；operation_kind 语义化）"
-    columns:
-      - name: log_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dwd_flowerbiz_extra_cost
-    description: "报花额外费用事实层（v2: cost_type 标签对齐生产 title）"
-    columns:
-      - name: extra_cost_id
-        tests:
-          - unique: { config: { severity: warn } }
-          - not_null: { config: { severity: warn } }
-      - name: cost_type
-        tests:
-          - accepted_values:
-              values: ['1', '2', '3', '4', '5']
-              config: { severity: warn }
-
-  # ═══ DWS 汇总表 ═══
-  - name: xycyl_dws_flowerbiz_project_monthly
-    description: "项目 × 客户 × 月份 × biz_category 汇总（v2: 4 列金额；customer_name 反范式）"
-    columns:
-      - name: period_month
-        tests:
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dws_flowerbiz_customer_monthly
-    description: "客户 × 月份 × biz_category 汇总（v2: 4 列金额；customer_name 反范式）"
-    columns:
-      - name: period_month
-        tests:
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_dws_flowerbiz_curing_user_monthly
-    description: "养护人 × 月份 × biz_category 汇总（v2: 4 列金额）"
-    columns:
-      - name: period_month
-        tests:
-          - not_null: { config: { severity: warn } }
-
-  # ═══ ADS Mart 模型 ═══
-  - name: xycyl_ads_flowerbiz_lease_summary
-    description: "1. 租赁汇总（v2: rent_amount 已自带正负号，自然得到加摆-撤摆净额）"
-    columns:
-      - name: 业务月份
-        tests:
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_ads_flowerbiz_lease_detail
-    description: "2. 租赁明细（v2: 字段对齐 dwd_item，position_full_name/good_norms/good_specs）"
-
-  - name: xycyl_ads_flowerbiz_pending
-    description: "3. 待处理报花单（v2: 4 列金额；urgent/审核时间字段补全）"
-
-  - name: xycyl_ads_flowerbiz_sale_summary
-    description: "4. 销售/赠花汇总（v2: sale_amount 来自 total_amount，gift 仅 cost_amount）"
-    columns:
-      - name: 业务月份
-        tests:
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_ads_flowerbiz_baddebt_summary
-    description: "5. 坏账汇总（v2: 拆 cost_amount/rent_amount 双指标）"
-    columns:
-      - name: 业务月份
-        tests:
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_ads_flowerbiz_change_log
-    description: "6. 变更日志（v2: 完整 before/after 货物对；申请/确认双角色）"
-
-  - name: xycyl_ads_flowerbiz_recovery_detail
-    description: "7. 回收明细（v2: recovery_cost_amount 派生；good_norms/good_specs 补全）"
-
-  - name: xycyl_ads_flowerbiz_curing_workload
-    description: "8. 养护人工作量（v2: 4 列金额——租金净额/处理成本/销售金额）"
-    columns:
-      - name: 业务月份
-        tests:
-          - not_null: { config: { severity: warn } }
-
-  - name: xycyl_ads_flowerbiz_audit_trail
-    description: "9. 审批/操作流水（v2: 用 main.biz_type；operation_kind 语义化）"
-
-  - name: xycyl_ads_flowerbiz_extra_cost_summary
-    description: "10. 报花额外费用汇总（v2: 运费/人工/垃圾清理/其他 4 类，移除 税费 单列）"
-    columns:
-      - name: 业务月份
-        tests:
-          - not_null: { config: { severity: warn } }
+- name: xycyl_dim_flowerbiz_status
+  description: '报花单状态码 canonical 维度表（v2: 8 状态完整匹配生产分布）'
+  columns:
+  - name: status_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: code
+    description: 状态原始码
+    tests:
+    - unique:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: label
+    meta:
+      expected_data_type: text
+  - name: is_draft
+    meta:
+      expected_data_type: boolean
+  - name: is_pending_audit
+    meta:
+      expected_data_type: boolean
+  - name: is_rejected
+    meta:
+      expected_data_type: boolean
+  - name: is_picking
+    meta:
+      expected_data_type: boolean
+  - name: is_accounting
+    meta:
+      expected_data_type: boolean
+  - name: is_pending_settlement
+    meta:
+      expected_data_type: boolean
+  - name: is_finished
+    meta:
+      expected_data_type: boolean
+  - name: is_cancelled
+    meta:
+      expected_data_type: boolean
+  - name: is_in_progress
+    meta:
+      expected_data_type: boolean
+  - name: sort_order
+    meta:
+      expected_data_type: integer
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_biztype
+  description: '报花 bizType canonical 维度表（v2: 移除 amount_direction，因 biz_total_rent 已自带正负号）'
+  columns:
+  - name: biztype_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: code
+    description: bizType 原始码
+    tests:
+    - unique:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: label
+    meta:
+      expected_data_type: text
+  - name: biz_category
+    tests:
+    - accepted_values:
+        values:
+        - lease
+        - sale
+        - gift
+        - baddebt
+        - material
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: is_lease
+    meta:
+      expected_data_type: boolean
+  - name: is_sale
+    meta:
+      expected_data_type: boolean
+  - name: is_gift
+    meta:
+      expected_data_type: boolean
+  - name: is_baddebt
+    meta:
+      expected_data_type: boolean
+  - name: is_material
+    meta:
+      expected_data_type: boolean
+  - name: prod_volume
+    tests:
+    - accepted_values:
+        values:
+        - active
+        - pilot
+        - unused
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: sort_order
+    meta:
+      expected_data_type: integer
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_recovery_type
+  description: 回收类型 canonical 维度表（报损/回购/留用，3 个值与生产匹配）
+  columns:
+  - name: recovery_type_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: code
+    meta:
+      expected_data_type: text
+  - name: label
+    meta:
+      expected_data_type: text
+  - name: is_loss
+    meta:
+      expected_data_type: boolean
+  - name: is_buyback
+    meta:
+      expected_data_type: boolean
+  - name: is_keep
+    meta:
+      expected_data_type: boolean
+  - name: sort_order
+    meta:
+      expected_data_type: integer
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_change_type
+  description: '变更类型 canonical 维度表（v2: 真实仅 3 个值——纯金额/货物变更/比率调整）'
+  columns:
+  - name: change_type_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: code
+    meta:
+      expected_data_type: text
+  - name: label
+    meta:
+      expected_data_type: text
+  - name: is_amount_only
+    meta:
+      expected_data_type: boolean
+  - name: is_goods_change
+    meta:
+      expected_data_type: boolean
+  - name: is_rate_change
+    meta:
+      expected_data_type: boolean
+  - name: prod_volume
+    meta:
+      expected_data_type: text
+  - name: sort_order
+    meta:
+      expected_data_type: integer
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_cost_type
+  description: '报花额外费用类型 canonical（v2: 5 类，labels 对齐 title 真实分布）'
+  columns:
+  - name: cost_type_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: numeric
+  - name: code
+    meta:
+      expected_data_type: text
+  - name: label
+    meta:
+      expected_data_type: text
+  - name: is_freight
+    meta:
+      expected_data_type: boolean
+  - name: is_labor
+    meta:
+      expected_data_type: boolean
+  - name: is_other
+    meta:
+      expected_data_type: boolean
+  - name: is_garbage
+    meta:
+      expected_data_type: boolean
+  - name: prod_volume
+    meta:
+      expected_data_type: text
+  - name: sort_order
+    meta:
+      expected_data_type: integer
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_status_alias
+  description: 状态别名表 alias_raw → canonical_code
+  columns:
+  - name: alias_raw
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: canonical_code
+    meta:
+      expected_data_type: text
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_biztype_alias
+  description: bizType 别名表 alias_raw → canonical_code
+  columns:
+  - name: alias_raw
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: canonical_code
+    meta:
+      expected_data_type: text
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_recovery_type_alias
+  description: 回收类型别名表
+  columns:
+  - name: alias_raw
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: canonical_code
+    meta:
+      expected_data_type: text
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_change_type_alias
+  description: 变更类型别名表
+  columns:
+  - name: alias_raw
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: canonical_code
+    meta:
+      expected_data_type: text
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dim_flowerbiz_cost_type_alias
+  description: 额外费用类型别名表
+  columns:
+  - name: alias_raw
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: canonical_code
+    meta:
+      expected_data_type: text
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DIM
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dwd_flowerbiz_main
+  description: '报花单主表事实层（v2: 4 列分类金额——rent/cost/sale/extra；biz_total_rent 已自带正负号）'
+  columns:
+  - name: biz_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: biz_code
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: biz_title
+    meta:
+      expected_data_type: text
+  - name: batch_code
+    meta:
+      expected_data_type: text
+  - name: source_row_id
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: source_system
+    meta:
+      expected_data_type: text
+  - name: source_imported_at
+    meta:
+      expected_data_type: timestamp
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: customer_phone
+    meta:
+      expected_data_type: text
+  - name: customer_address
+    meta:
+      expected_data_type: text
+  - name: tenant_id
+    meta:
+      expected_data_type: bigint
+  - name: apply_user_id
+    meta:
+      expected_data_type: bigint
+  - name: apply_user_name
+    meta:
+      expected_data_type: text
+  - name: examine_user_id
+    meta:
+      expected_data_type: bigint
+  - name: examine_user_name
+    meta:
+      expected_data_type: text
+  - name: review_user_id
+    meta:
+      expected_data_type: bigint
+  - name: review_user_name
+    meta:
+      expected_data_type: text
+  - name: sign_user_id
+    meta:
+      expected_data_type: bigint
+  - name: sign_user_name
+    meta:
+      expected_data_type: text
+  - name: reject_user_id
+    meta:
+      expected_data_type: bigint
+  - name: reject_user_name
+    meta:
+      expected_data_type: text
+  - name: curing_user_id
+    meta:
+      expected_data_type: bigint
+  - name: curing_user_name
+    meta:
+      expected_data_type: text
+  - name: project_manage_id
+    meta:
+      expected_data_type: bigint
+  - name: project_manage_name
+    meta:
+      expected_data_type: text
+  - name: biz_manage_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_manage_name
+    meta:
+      expected_data_type: text
+  - name: biz_type_raw
+    meta:
+      expected_data_type: text
+  - name: biz_type
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '6'
+        - '7'
+        - '8'
+        - '10'
+        - '11'
+        - '12'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: biztype_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_type_label
+    meta:
+      expected_data_type: text
+  - name: biz_category
+    tests:
+    - accepted_values:
+        values:
+        - lease
+        - sale
+        - gift
+        - baddebt
+        - material
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: is_lease_biz
+    meta:
+      expected_data_type: boolean
+  - name: is_sale_biz
+    meta:
+      expected_data_type: boolean
+  - name: is_gift_biz
+    meta:
+      expected_data_type: boolean
+  - name: is_baddebt_biz
+    meta:
+      expected_data_type: boolean
+  - name: is_material_biz
+    meta:
+      expected_data_type: boolean
+  - name: status_raw
+    meta:
+      expected_data_type: text
+  - name: status
+    tests:
+    - accepted_values:
+        values:
+        - '20'
+        - '1'
+        - '21'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        - '-1'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: status_id
+    meta:
+      expected_data_type: bigint
+  - name: status_label
+    meta:
+      expected_data_type: text
+  - name: is_draft
+    meta:
+      expected_data_type: boolean
+  - name: is_pending_audit
+    meta:
+      expected_data_type: boolean
+  - name: is_rejected
+    meta:
+      expected_data_type: boolean
+  - name: is_picking
+    meta:
+      expected_data_type: boolean
+  - name: is_accounting
+    meta:
+      expected_data_type: boolean
+  - name: is_pending_settlement
+    meta:
+      expected_data_type: boolean
+  - name: is_finished
+    meta:
+      expected_data_type: boolean
+  - name: is_cancelled
+    meta:
+      expected_data_type: boolean
+  - name: is_in_progress
+    meta:
+      expected_data_type: boolean
+  - name: urgent_raw
+    meta:
+      expected_data_type: text
+  - name: bad_debt_type_raw
+    meta:
+      expected_data_type: text
+  - name: transfer_type_raw
+    meta:
+      expected_data_type: text
+  - name: source_type_raw
+    meta:
+      expected_data_type: text
+  - name: bear_cost_type_raw
+    meta:
+      expected_data_type: numeric
+  - name: sales_payment_type_raw
+    meta:
+      expected_data_type: text
+  - name: changer_type_raw
+    meta:
+      expected_data_type: text
+  - name: change_flower_type_raw
+    meta:
+      expected_data_type: text
+  - name: rent_update_type_raw
+    meta:
+      expected_data_type: numeric
+  - name: accounting_status_raw
+    meta:
+      expected_data_type: integer
+  - name: cut_confirm_status_raw
+    meta:
+      expected_data_type: text
+  - name: print_status_raw
+    meta:
+      expected_data_type: text
+  - name: rent_amount
+    meta:
+      expected_data_type: numeric
+  - name: cost_amount
+    meta:
+      expected_data_type: numeric
+  - name: sale_amount
+    meta:
+      expected_data_type: numeric
+  - name: extra_cost_amount
+    meta:
+      expected_data_type: numeric
+  - name: biz_total_rent
+    meta:
+      expected_data_type: numeric
+  - name: biz_total_cost
+    meta:
+      expected_data_type: numeric
+  - name: total_amount
+    meta:
+      expected_data_type: numeric
+  - name: total_extra_cost
+    meta:
+      expected_data_type: numeric
+  - name: total_extra_price
+    meta:
+      expected_data_type: numeric
+  - name: fare
+    meta:
+      expected_data_type: text
+  - name: labor_cost
+    meta:
+      expected_data_type: numeric
+  - name: cleaning_fee
+    meta:
+      expected_data_type: numeric
+  - name: tax_rate
+    meta:
+      expected_data_type: numeric
+  - name: rent_discount_ratio
+    meta:
+      expected_data_type: numeric
+  - name: lease_term
+    meta:
+      expected_data_type: text
+  - name: apply_time
+    meta:
+      expected_data_type: timestamp
+  - name: examine_time
+    meta:
+      expected_data_type: timestamp
+  - name: review_time
+    meta:
+      expected_data_type: timestamp
+  - name: sign_time
+    meta:
+      expected_data_type: timestamp
+  - name: reject_time
+    meta:
+      expected_data_type: timestamp
+  - name: start_lease_time
+    meta:
+      expected_data_type: timestamp
+  - name: plan_finish_time
+    meta:
+      expected_data_type: timestamp
+  - name: cut_confirm_time
+    meta:
+      expected_data_type: timestamp
+  - name: settlement_time
+    meta:
+      expected_data_type: timestamp
+  - name: finish_time
+    meta:
+      expected_data_type: timestamp
+  - name: document_finish_time
+    meta:
+      expected_data_type: timestamp
+  - name: business_date
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: timestamp
+  - name: biz_year
+    meta:
+      expected_data_type: text
+  - name: biz_quarter
+    meta:
+      expected_data_type: text
+  - name: biz_month
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: pending_days
+    meta:
+      expected_data_type: integer
+  - name: approval_days
+    meta:
+      expected_data_type: integer
+  - name: expense_id
+    meta:
+      expected_data_type: bigint
+  - name: expense_code
+    meta:
+      expected_data_type: text
+  - name: settle_id
+    meta:
+      expected_data_type: bigint
+  - name: settle_code
+    meta:
+      expected_data_type: text
+  - name: task_info_id
+    meta:
+      expected_data_type: bigint
+  - name: task_item_id
+    meta:
+      expected_data_type: bigint
+  - name: task_code
+    meta:
+      expected_data_type: text
+  - name: remark
+    meta:
+      expected_data_type: text
+  - name: give_describe
+    meta:
+      expected_data_type: text
+  - name: sale_describe
+    meta:
+      expected_data_type: text
+  - name: reject_reason
+    meta:
+      expected_data_type: text
+  - name: back_reason
+    meta:
+      expected_data_type: text
+  - name: created_by
+    meta:
+      expected_data_type: text
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_by
+    meta:
+      expected_data_type: text
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWD
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dwd_flowerbiz_item
+  description: '报花明细事实层（v2: line_rent_total/line_cost_total 派生）'
+  columns:
+  - name: biz_item_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_row_id
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: biz_id
+    tests:
+    - relationships:
+        to: ref('xycyl_dwd_flowerbiz_main')
+        field: biz_id
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: parent_item_id
+    meta:
+      expected_data_type: numeric
+  - name: biz_code
+    meta:
+      expected_data_type: text
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: curing_user_id
+    meta:
+      expected_data_type: bigint
+  - name: curing_user_name
+    meta:
+      expected_data_type: text
+  - name: position_id
+    meta:
+      expected_data_type: bigint
+  - name: position_name
+    meta:
+      expected_data_type: text
+  - name: position_full_name
+    meta:
+      expected_data_type: text
+  - name: good_price_id
+    meta:
+      expected_data_type: numeric
+  - name: green_name
+    meta:
+      expected_data_type: text
+  - name: good_norms
+    meta:
+      expected_data_type: text
+  - name: good_specs
+    meta:
+      expected_data_type: text
+  - name: good_unit
+    meta:
+      expected_data_type: text
+  - name: good_type_raw
+    meta:
+      expected_data_type: text
+  - name: project_green_id
+    meta:
+      expected_data_type: bigint
+  - name: old_green_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_type_raw
+    meta:
+      expected_data_type: text
+  - name: biz_type
+    meta:
+      expected_data_type: text
+  - name: biz_type_label
+    meta:
+      expected_data_type: text
+  - name: biz_category
+    meta:
+      expected_data_type: text
+  - name: is_lease_biz
+    meta:
+      expected_data_type: boolean
+  - name: is_sale_biz
+    meta:
+      expected_data_type: boolean
+  - name: is_gift_biz
+    meta:
+      expected_data_type: boolean
+  - name: is_baddebt_biz
+    meta:
+      expected_data_type: boolean
+  - name: is_material_biz
+    meta:
+      expected_data_type: boolean
+  - name: plant_number
+    meta:
+      expected_data_type: integer
+  - name: total_number
+    meta:
+      expected_data_type: integer
+  - name: good_number
+    meta:
+      expected_data_type: integer
+  - name: reject_number
+    meta:
+      expected_data_type: integer
+  - name: frm_loss_number
+    meta:
+      expected_data_type: integer
+  - name: buyback_number
+    meta:
+      expected_data_type: integer
+  - name: keep_number
+    meta:
+      expected_data_type: integer
+  - name: net_receipts_number
+    meta:
+      expected_data_type: integer
+  - name: transfer_number
+    meta:
+      expected_data_type: integer
+  - name: distribute_purchase_number
+    meta:
+      expected_data_type: integer
+  - name: distribute_base_number
+    meta:
+      expected_data_type: integer
+  - name: distribute_slow_number
+    meta:
+      expected_data_type: integer
+  - name: real_purchase_number
+    meta:
+      expected_data_type: integer
+  - name: real_out_number
+    meta:
+      expected_data_type: integer
+  - name: finish_number
+    meta:
+      expected_data_type: integer
+  - name: finish_distribute_number
+    meta:
+      expected_data_type: integer
+  - name: rent
+    meta:
+      expected_data_type: numeric
+  - name: cost
+    meta:
+      expected_data_type: numeric
+  - name: real_purchase_price
+    meta:
+      expected_data_type: numeric
+  - name: real_out_price
+    meta:
+      expected_data_type: numeric
+  - name: real_slow_price
+    meta:
+      expected_data_type: numeric
+  - name: line_rent_total
+    meta:
+      expected_data_type: numeric
+  - name: line_cost_total
+    meta:
+      expected_data_type: numeric
+  - name: put_time
+    meta:
+      expected_data_type: timestamp
+  - name: confirm_put_time
+    meta:
+      expected_data_type: timestamp
+  - name: confirm_put_user_id
+    meta:
+      expected_data_type: bigint
+  - name: start_time
+    meta:
+      expected_data_type: timestamp
+  - name: end_time
+    meta:
+      expected_data_type: timestamp
+  - name: distribute_store_house_id
+    meta:
+      expected_data_type: bigint
+  - name: distribute_slow_house_id
+    meta:
+      expected_data_type: bigint
+  - name: back_storehouse_id
+    meta:
+      expected_data_type: bigint
+  - name: transfer_cut_green_id
+    meta:
+      expected_data_type: bigint
+  - name: business_date
+    meta:
+      expected_data_type: timestamp
+  - name: biz_month
+    meta:
+      expected_data_type: text
+  - name: biz_year
+    meta:
+      expected_data_type: bigint
+  - name: main_status
+    meta:
+      expected_data_type: text
+  - name: main_status_label
+    meta:
+      expected_data_type: text
+  - name: main_is_finished
+    meta:
+      expected_data_type: text
+  - name: main_is_cancelled
+    meta:
+      expected_data_type: text
+  - name: main_is_in_progress
+    meta:
+      expected_data_type: text
+  - name: is_orphan
+    meta:
+      expected_data_type: boolean
+  - name: transfer_type_raw
+    meta:
+      expected_data_type: text
+  - name: combination_to_scene_raw
+    meta:
+      expected_data_type: text
+  - name: force_change_flowers_raw
+    meta:
+      expected_data_type: text
+  - name: reduction_flower_way_raw
+    meta:
+      expected_data_type: text
+  - name: expense_status_raw
+    meta:
+      expected_data_type: text
+  - name: source_text
+    meta:
+      expected_data_type: text
+  - name: rent_des
+    meta:
+      expected_data_type: numeric
+  - name: bad_debt_reason
+    meta:
+      expected_data_type: text
+  - name: remark
+    meta:
+      expected_data_type: text
+  - name: created_by
+    meta:
+      expected_data_type: text
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_by
+    meta:
+      expected_data_type: text
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWD
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dwd_flowerbiz_change
+  description: '变更单事实层（v2: 申请/确认双角色；before/after 货物对完整暴露）'
+  columns:
+  - name: change_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: change_code
+    meta:
+      expected_data_type: text
+  - name: change_title
+    meta:
+      expected_data_type: text
+  - name: source_row_id
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: biz_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_code
+    meta:
+      expected_data_type: text
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: main_biz_type
+    meta:
+      expected_data_type: text
+  - name: main_biz_type_label
+    meta:
+      expected_data_type: text
+  - name: change_type_raw
+    meta:
+      expected_data_type: text
+  - name: change_type
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: change_type_id
+    meta:
+      expected_data_type: bigint
+  - name: change_type_label
+    meta:
+      expected_data_type: text
+  - name: is_amount_only
+    meta:
+      expected_data_type: boolean
+  - name: is_goods_change
+    meta:
+      expected_data_type: boolean
+  - name: is_rate_change
+    meta:
+      expected_data_type: boolean
+  - name: status_raw
+    meta:
+      expected_data_type: text
+  - name: change_status
+    meta:
+      expected_data_type: text
+  - name: change_status_label
+    meta:
+      expected_data_type: text
+  - name: apply_user_id
+    meta:
+      expected_data_type: bigint
+  - name: apply_user_name
+    meta:
+      expected_data_type: text
+  - name: apply_time
+    meta:
+      expected_data_type: timestamp
+  - name: confirmed_user_id
+    meta:
+      expected_data_type: bigint
+  - name: confirmed_user_name
+    meta:
+      expected_data_type: text
+  - name: confirmed_time
+    meta:
+      expected_data_type: timestamp
+  - name: confirm_lag_days
+    meta:
+      expected_data_type: bigint
+  - name: change_number
+    meta:
+      expected_data_type: integer
+  - name: before_total_amount
+    meta:
+      expected_data_type: numeric
+  - name: after_total_amount
+    meta:
+      expected_data_type: numeric
+  - name: amount_delta
+    meta:
+      expected_data_type: numeric
+  - name: before_settlement_time
+    meta:
+      expected_data_type: timestamp
+  - name: after_settlement_time
+    meta:
+      expected_data_type: timestamp
+  - name: settlement_time_delta_days
+    meta:
+      expected_data_type: bigint
+  - name: before_good_price_id
+    meta:
+      expected_data_type: numeric
+  - name: before_good_name
+    meta:
+      expected_data_type: text
+  - name: before_good_type_raw
+    meta:
+      expected_data_type: text
+  - name: before_good_norms
+    meta:
+      expected_data_type: text
+  - name: before_good_specs
+    meta:
+      expected_data_type: text
+  - name: before_good_unit
+    meta:
+      expected_data_type: text
+  - name: after_good_price_id
+    meta:
+      expected_data_type: numeric
+  - name: after_good_name
+    meta:
+      expected_data_type: text
+  - name: after_good_type_raw
+    meta:
+      expected_data_type: text
+  - name: after_good_norms
+    meta:
+      expected_data_type: text
+  - name: after_good_specs
+    meta:
+      expected_data_type: text
+  - name: after_good_unit
+    meta:
+      expected_data_type: text
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWD
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dwd_flowerbiz_recovery
+  description: '回收事实层（v2: 主表+明细+报花单 三方 JOIN；recovery_cost_amount 派生）'
+  columns:
+  - name: recovery_item_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: recovery_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_code
+    meta:
+      expected_data_type: text
+  - name: biz_item_id
+    meta:
+      expected_data_type: bigint
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: main_biz_type
+    meta:
+      expected_data_type: text
+  - name: main_biz_type_label
+    meta:
+      expected_data_type: text
+  - name: goods_price_id
+    meta:
+      expected_data_type: numeric
+  - name: good_name
+    meta:
+      expected_data_type: text
+  - name: good_norms
+    meta:
+      expected_data_type: text
+  - name: good_specs
+    meta:
+      expected_data_type: text
+  - name: good_unit
+    meta:
+      expected_data_type: text
+  - name: good_type_raw
+    meta:
+      expected_data_type: text
+  - name: recovery_type_raw
+    meta:
+      expected_data_type: text
+  - name: recovery_type
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: recovery_type_id
+    meta:
+      expected_data_type: bigint
+  - name: recovery_type_label
+    meta:
+      expected_data_type: text
+  - name: is_loss
+    meta:
+      expected_data_type: boolean
+  - name: is_buyback
+    meta:
+      expected_data_type: boolean
+  - name: is_keep
+    meta:
+      expected_data_type: boolean
+  - name: recovery_number
+    meta:
+      expected_data_type: integer
+  - name: real_recovery_number
+    meta:
+      expected_data_type: integer
+  - name: effective_recovery_number
+    meta:
+      expected_data_type: integer
+  - name: good_cost
+    meta:
+      expected_data_type: numeric
+  - name: recovery_cost_amount
+    meta:
+      expected_data_type: numeric
+  - name: distribution_user_id
+    meta:
+      expected_data_type: bigint
+  - name: distribution_user_name
+    meta:
+      expected_data_type: text
+  - name: distribution_time
+    meta:
+      expected_data_type: timestamp
+  - name: recovery_user_id
+    meta:
+      expected_data_type: bigint
+  - name: recovery_user_name
+    meta:
+      expected_data_type: text
+  - name: store_house_id
+    meta:
+      expected_data_type: bigint
+  - name: store_house_name
+    meta:
+      expected_data_type: text
+  - name: recovery_status_raw
+    meta:
+      expected_data_type: text
+  - name: recovery_status_label
+    meta:
+      expected_data_type: text
+  - name: item_status_raw
+    meta:
+      expected_data_type: text
+  - name: plan_recovery_time
+    meta:
+      expected_data_type: timestamp
+  - name: head_recovery_time
+    meta:
+      expected_data_type: timestamp
+  - name: item_recovery_time
+    meta:
+      expected_data_type: timestamp
+  - name: effective_date
+    meta:
+      expected_data_type: timestamp
+  - name: recovery_month
+    meta:
+      expected_data_type: text
+  - name: recovery_year
+    meta:
+      expected_data_type: bigint
+  - name: tenant_id
+    meta:
+      expected_data_type: bigint
+  - name: item_source_row_id
+    meta:
+      expected_data_type: bigint
+  - name: item_source_table
+    meta:
+      expected_data_type: text
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWD
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dwd_flowerbiz_log
+  description: '报花单操作日志事实层（v2: log_biz_type 与 main_biz_type 区分；operation_kind 语义化）'
+  columns:
+  - name: log_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: bigint
+  - name: source_row_id
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: biz_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_code
+    meta:
+      expected_data_type: text
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: sorts
+    meta:
+      expected_data_type: text
+  - name: main_biz_type
+    meta:
+      expected_data_type: text
+  - name: main_biz_type_label
+    meta:
+      expected_data_type: text
+  - name: main_biz_category
+    meta:
+      expected_data_type: text
+  - name: log_biz_type_raw
+    meta:
+      expected_data_type: text
+  - name: log_status_raw
+    meta:
+      expected_data_type: text
+  - name: log_status
+    meta:
+      expected_data_type: text
+  - name: log_status_label
+    meta:
+      expected_data_type: text
+  - name: is_finished_at_log
+    meta:
+      expected_data_type: boolean
+  - name: is_cancelled_at_log
+    meta:
+      expected_data_type: boolean
+  - name: operation_title
+    meta:
+      expected_data_type: numeric
+  - name: operation_user_id
+    meta:
+      expected_data_type: numeric
+  - name: operation_user_name
+    meta:
+      expected_data_type: numeric
+  - name: operation_time
+    meta:
+      expected_data_type: timestamp
+  - name: operation_content
+    meta:
+      expected_data_type: numeric
+  - name: operation_kind
+    meta:
+      expected_data_type: numeric
+  - name: prev_operation_time
+    meta:
+      expected_data_type: timestamp
+  - name: days_since_prev
+    meta:
+      expected_data_type: bigint
+  - name: operation_month
+    meta:
+      expected_data_type: text
+  - name: operation_year
+    meta:
+      expected_data_type: bigint
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWD
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dwd_flowerbiz_extra_cost
+  description: '报花额外费用事实层（v2: cost_type 标签对齐生产 title）'
+  columns:
+  - name: extra_cost_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: numeric
+  - name: source_row_id
+    meta:
+      expected_data_type: bigint
+  - name: source_table
+    meta:
+      expected_data_type: text
+  - name: biz_id
+    meta:
+      expected_data_type: bigint
+  - name: biz_code
+    meta:
+      expected_data_type: text
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: biz_type_raw
+    meta:
+      expected_data_type: text
+  - name: biz_type
+    meta:
+      expected_data_type: text
+  - name: biz_type_label
+    meta:
+      expected_data_type: text
+  - name: biz_category
+    meta:
+      expected_data_type: text
+  - name: cost_type_raw
+    meta:
+      expected_data_type: numeric
+  - name: cost_type
+    tests:
+    - accepted_values:
+        values:
+        - '1'
+        - '2'
+        - '3'
+        - '4'
+        - '5'
+        config:
+          severity: warn
+    meta:
+      expected_data_type: numeric
+  - name: cost_type_id
+    meta:
+      expected_data_type: numeric
+  - name: cost_type_label
+    meta:
+      expected_data_type: numeric
+  - name: is_freight
+    meta:
+      expected_data_type: boolean
+  - name: is_labor
+    meta:
+      expected_data_type: boolean
+  - name: is_other
+    meta:
+      expected_data_type: boolean
+  - name: is_garbage
+    meta:
+      expected_data_type: boolean
+  - name: title
+    meta:
+      expected_data_type: text
+  - name: free_amount
+    meta:
+      expected_data_type: numeric
+  - name: price_amount
+    meta:
+      expected_data_type: numeric
+  - name: tax_rate
+    meta:
+      expected_data_type: numeric
+  - name: pay_user_id
+    meta:
+      expected_data_type: bigint
+  - name: pay_user_name
+    meta:
+      expected_data_type: text
+  - name: pay_time
+    meta:
+      expected_data_type: timestamp
+  - name: expense_id
+    meta:
+      expected_data_type: bigint
+  - name: expense_code
+    meta:
+      expected_data_type: text
+  - name: business_date
+    meta:
+      expected_data_type: timestamp
+  - name: biz_month
+    meta:
+      expected_data_type: text
+  - name: biz_year
+    meta:
+      expected_data_type: bigint
+  - name: remark
+    meta:
+      expected_data_type: text
+  - name: created_by
+    meta:
+      expected_data_type: text
+  - name: created_at
+    meta:
+      expected_data_type: timestamp
+  - name: updated_by
+    meta:
+      expected_data_type: text
+  - name: updated_at
+    meta:
+      expected_data_type: timestamp
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWD
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dws_flowerbiz_project_monthly
+  description: '项目 × 客户 × 月份 × biz_category 汇总（v2: 4 列金额；customer_name 反范式）'
+  columns:
+  - name: period_year
+    meta:
+      expected_data_type: text
+  - name: period_month
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: project_id
+    meta:
+      expected_data_type: bigint
+  - name: project_name
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: biz_category
+    meta:
+      expected_data_type: text
+  - name: biz_count
+    meta:
+      expected_data_type: bigint
+  - name: finished_biz_count
+    meta:
+      expected_data_type: bigint
+  - name: in_progress_biz_count
+    meta:
+      expected_data_type: bigint
+  - name: rent_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: cost_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: sale_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: extra_cost_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: rent_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: cost_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: sale_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: extra_cost_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: biz_count_change
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_add
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_cut
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_transfer
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_baddebt
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_sale
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_gift
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_material
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_add_basket
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_cut_basket
+    meta:
+      expected_data_type: bigint
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dws_flowerbiz_customer_monthly
+  description: '客户 × 月份 × biz_category 汇总（v2: 4 列金额；customer_name 反范式）'
+  columns:
+  - name: period_year
+    meta:
+      expected_data_type: text
+  - name: period_month
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: customer_name
+    meta:
+      expected_data_type: text
+  - name: biz_category
+    meta:
+      expected_data_type: text
+  - name: biz_count
+    meta:
+      expected_data_type: bigint
+  - name: finished_biz_count
+    meta:
+      expected_data_type: bigint
+  - name: in_progress_biz_count
+    meta:
+      expected_data_type: bigint
+  - name: rent_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: cost_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: sale_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: extra_cost_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: rent_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: cost_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: sale_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: extra_cost_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: biz_count_baddebt
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_sale
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_gift
+    meta:
+      expected_data_type: bigint
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_dws_flowerbiz_curing_user_monthly
+  description: '养护人 × 月份 × biz_category 汇总（v2: 4 列金额）'
+  columns:
+  - name: period_year
+    meta:
+      expected_data_type: text
+  - name: period_month
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: curing_user_id
+    meta:
+      expected_data_type: bigint
+  - name: curing_user_name
+    meta:
+      expected_data_type: text
+  - name: biz_category
+    meta:
+      expected_data_type: text
+  - name: biz_count
+    meta:
+      expected_data_type: bigint
+  - name: finished_biz_count
+    meta:
+      expected_data_type: bigint
+  - name: in_progress_biz_count
+    meta:
+      expected_data_type: bigint
+  - name: rent_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: cost_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: sale_amount_finished
+    meta:
+      expected_data_type: numeric
+  - name: rent_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: cost_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: sale_amount_all
+    meta:
+      expected_data_type: numeric
+  - name: biz_count_lease
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_sale
+    meta:
+      expected_data_type: bigint
+  - name: biz_count_gift
+    meta:
+      expected_data_type: bigint
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: DWS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_ads_flowerbiz_overview
+  description: 0. PRS 租赁经营总览固定报表入口（业务月份 × 项目 × 客户 × 业务大类）
+  columns:
+  - name: 年份
+    meta:
+      expected_data_type: text
+  - name: 业务月份
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 业务大类
+    meta:
+      expected_data_type: text
+  - name: 报花单数
+    meta:
+      expected_data_type: bigint
+  - name: 项目数
+    meta:
+      expected_data_type: bigint
+  - name: 客户数
+    meta:
+      expected_data_type: bigint
+  - name: 已结束单数
+    meta:
+      expected_data_type: bigint
+  - name: 在途单数
+    meta:
+      expected_data_type: bigint
+  - name: 换花单数
+    meta:
+      expected_data_type: bigint
+  - name: 加摆单数
+    meta:
+      expected_data_type: bigint
+  - name: 撤摆单数
+    meta:
+      expected_data_type: bigint
+  - name: 调花单数
+    meta:
+      expected_data_type: bigint
+  - name: 销售单数
+    meta:
+      expected_data_type: bigint
+  - name: 赠送单数
+    meta:
+      expected_data_type: bigint
+  - name: 坏账单数
+    meta:
+      expected_data_type: bigint
+  - name: 租金净额
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本
+    meta:
+      expected_data_type: numeric
+  - name: 销售金额
+    meta:
+      expected_data_type: numeric
+  - name: 额外费用
+    meta:
+      expected_data_type: numeric
+  - name: 租金净额已结束
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本已结束
+    meta:
+      expected_data_type: numeric
+  - name: 销售金额已结束
+    meta:
+      expected_data_type: numeric
+  - name: 额外费用已结束
+    meta:
+      expected_data_type: numeric
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_ads_flowerbiz_lease_summary
+  description: '1. 租赁汇总（v2: rent_amount 已自带正负号，自然得到加摆-撤摆净额）'
+  columns:
+  - name: 年份
+    meta:
+      expected_data_type: text
+  - name: 业务月份
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 业务大类
+    meta:
+      expected_data_type: text
+  - name: 报花单数
+    meta:
+      expected_data_type: text
+  - name: 已结束单数
+    meta:
+      expected_data_type: text
+  - name: 在途单数
+    meta:
+      expected_data_type: text
+  - name: 换花单数
+    meta:
+      expected_data_type: text
+  - name: 加摆单数
+    meta:
+      expected_data_type: text
+  - name: 撤摆单数
+    meta:
+      expected_data_type: text
+  - name: 调花单数
+    meta:
+      expected_data_type: text
+  - name: 租金净额已结束
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本已结束
+    meta:
+      expected_data_type: numeric
+  - name: 额外费用已结束
+    meta:
+      expected_data_type: numeric
+  - name: 租金净额全口径
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本全口径
+    meta:
+      expected_data_type: numeric
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_ads_flowerbiz_lease_detail
+  description: '2. 租赁明细（v2: 字段对齐 dwd_item，position_full_name/good_norms/good_specs）'
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+  columns:
+  - name: 报花单id
+    meta:
+      expected_data_type: text
+  - name: 报花单号
+    meta:
+      expected_data_type: text
+  - name: 业务类型code
+    meta:
+      expected_data_type: text
+  - name: 业务类型
+    meta:
+      expected_data_type: text
+  - name: 状态code
+    meta:
+      expected_data_type: text
+  - name: 状态
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 摆位id
+    meta:
+      expected_data_type: text
+  - name: 摆位
+    meta:
+      expected_data_type: text
+  - name: 摆位全路径
+    meta:
+      expected_data_type: text
+  - name: 绿植定价id
+    meta:
+      expected_data_type: text
+  - name: 绿植名
+    meta:
+      expected_data_type: text
+  - name: 规格
+    meta:
+      expected_data_type: text
+  - name: 规格描述
+    meta:
+      expected_data_type: text
+  - name: 单位
+    meta:
+      expected_data_type: text
+  - name: 数量
+    meta:
+      expected_data_type: integer
+  - name: 单棵月租金
+    meta:
+      expected_data_type: numeric
+  - name: 单棵成本
+    meta:
+      expected_data_type: numeric
+  - name: 行租金合计
+    meta:
+      expected_data_type: numeric
+  - name: 行成本合计
+    meta:
+      expected_data_type: numeric
+  - name: 业务时间
+    meta:
+      expected_data_type: timestamp
+  - name: 业务月份
+    meta:
+      expected_data_type: text
+  - name: 起租时间
+    meta:
+      expected_data_type: timestamp
+  - name: 停租时间
+    meta:
+      expected_data_type: timestamp
+  - name: 摆放时间
+    meta:
+      expected_data_type: timestamp
+  - name: 确认摆放时间
+    meta:
+      expected_data_type: timestamp
+  - name: 养护人id
+    meta:
+      expected_data_type: text
+  - name: 养护人
+    meta:
+      expected_data_type: text
+  - name: 主表缺失标记
+    meta:
+      expected_data_type: text
+  - name: 明细id
+    meta:
+      expected_data_type: text
+- name: xycyl_ads_flowerbiz_pending
+  description: '3. 待处理报花单（v2: 4 列金额；urgent/审核时间字段补全）'
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+  columns:
+  - name: 报花单id
+    meta:
+      expected_data_type: text
+  - name: 报花单号
+    meta:
+      expected_data_type: text
+  - name: 标题
+    meta:
+      expected_data_type: text
+  - name: 业务类型code
+    meta:
+      expected_data_type: text
+  - name: 业务类型
+    meta:
+      expected_data_type: text
+  - name: 业务大类
+    meta:
+      expected_data_type: text
+  - name: 状态code
+    meta:
+      expected_data_type: text
+  - name: 状态
+    meta:
+      expected_data_type: text
+  - name: 紧急标记
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 申请人id
+    meta:
+      expected_data_type: text
+  - name: 申请人
+    meta:
+      expected_data_type: text
+  - name: 养护人
+    meta:
+      expected_data_type: text
+  - name: 项目经理
+    meta:
+      expected_data_type: text
+  - name: 租金净额
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本
+    meta:
+      expected_data_type: numeric
+  - name: 销售金额
+    meta:
+      expected_data_type: numeric
+  - name: 额外费用
+    meta:
+      expected_data_type: numeric
+  - name: 申请时间
+    meta:
+      expected_data_type: timestamp
+  - name: 审核时间
+    meta:
+      expected_data_type: timestamp
+  - name: 起租时间
+    meta:
+      expected_data_type: timestamp
+  - name: 计划完工时间
+    meta:
+      expected_data_type: timestamp
+  - name: 业务时间
+    meta:
+      expected_data_type: timestamp
+  - name: 业务月份
+    meta:
+      expected_data_type: text
+  - name: 已挂起天数
+    meta:
+      expected_data_type: integer
+  - name: 是否超期
+    meta:
+      expected_data_type: boolean
+- name: xycyl_ads_flowerbiz_sale_summary
+  description: '4. 销售/赠花汇总（v2: sale_amount 来自 total_amount，gift 仅 cost_amount）'
+  columns:
+  - name: 年份
+    meta:
+      expected_data_type: text
+  - name: 业务月份
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 总单数
+    meta:
+      expected_data_type: text
+  - name: 销售单数
+    meta:
+      expected_data_type: text
+  - name: 赠送单数
+    meta:
+      expected_data_type: text
+  - name: 销售金额已结束
+    meta:
+      expected_data_type: numeric
+  - name: 销售成本已结束
+    meta:
+      expected_data_type: numeric
+  - name: 赠送成本已结束
+    meta:
+      expected_data_type: numeric
+  - name: 销售金额全口径
+    meta:
+      expected_data_type: numeric
+  - name: 销售成本全口径
+    meta:
+      expected_data_type: numeric
+  - name: 赠送成本全口径
+    meta:
+      expected_data_type: numeric
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_ads_flowerbiz_baddebt_summary
+  description: '5. 坏账汇总（v2: 拆 cost_amount/rent_amount 双指标）'
+  columns:
+  - name: 年份
+    meta:
+      expected_data_type: text
+  - name: 业务月份
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 坏账单数
+    meta:
+      expected_data_type: text
+  - name: 坏账成本已结束
+    meta:
+      expected_data_type: numeric
+  - name: 坏账租金损失已结束
+    meta:
+      expected_data_type: numeric
+  - name: 坏账成本全口径
+    meta:
+      expected_data_type: numeric
+  - name: 坏账租金损失全口径
+    meta:
+      expected_data_type: numeric
+  - name: 业务大类
+    meta:
+      expected_data_type: text
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_ads_flowerbiz_change_log
+  description: '6. 变更日志（v2: 完整 before/after 货物对；申请/确认双角色）'
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+  columns:
+  - name: 变更id
+    meta:
+      expected_data_type: text
+  - name: 变更单号
+    meta:
+      expected_data_type: text
+  - name: 变更标题
+    meta:
+      expected_data_type: text
+  - name: 报花单id
+    meta:
+      expected_data_type: text
+  - name: 报花单号
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 报花业务类型
+    meta:
+      expected_data_type: text
+  - name: 变更类型code
+    meta:
+      expected_data_type: text
+  - name: 变更类型
+    meta:
+      expected_data_type: text
+  - name: 是否纯金额变更
+    meta:
+      expected_data_type: boolean
+  - name: 是否货物变更
+    meta:
+      expected_data_type: boolean
+  - name: 是否比率变更
+    meta:
+      expected_data_type: boolean
+  - name: 变更状态code
+    meta:
+      expected_data_type: text
+  - name: 变更状态
+    meta:
+      expected_data_type: text
+  - name: 变更数量
+    meta:
+      expected_data_type: integer
+  - name: 申请人id
+    meta:
+      expected_data_type: text
+  - name: 申请人
+    meta:
+      expected_data_type: text
+  - name: 申请时间
+    meta:
+      expected_data_type: timestamp
+  - name: 确认人id
+    meta:
+      expected_data_type: text
+  - name: 确认人
+    meta:
+      expected_data_type: text
+  - name: 确认时间
+    meta:
+      expected_data_type: timestamp
+  - name: 确认耗时天数
+    meta:
+      expected_data_type: integer
+  - name: 变更前金额
+    meta:
+      expected_data_type: numeric
+  - name: 变更后金额
+    meta:
+      expected_data_type: numeric
+  - name: 金额差额
+    meta:
+      expected_data_type: numeric
+  - name: 变更前起租期
+    meta:
+      expected_data_type: text
+  - name: 变更后起租期
+    meta:
+      expected_data_type: text
+  - name: 起租期变化天数
+    meta:
+      expected_data_type: integer
+  - name: 变更前绿植名
+    meta:
+      expected_data_type: text
+  - name: 变更前规格
+    meta:
+      expected_data_type: text
+  - name: 变更前规格描述
+    meta:
+      expected_data_type: text
+  - name: 变更后绿植名
+    meta:
+      expected_data_type: text
+  - name: 变更后规格
+    meta:
+      expected_data_type: text
+  - name: 变更后规格描述
+    meta:
+      expected_data_type: text
+  - name: 是否更换绿植
+    meta:
+      expected_data_type: boolean
+  - name: 变更月份
+    meta:
+      expected_data_type: text
+  - name: 备注
+    meta:
+      expected_data_type: text
+- name: xycyl_ads_flowerbiz_recovery_detail
+  description: '7. 回收明细（v2: recovery_cost_amount 派生；good_norms/good_specs 补全）'
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+  columns:
+  - name: 回收明细id
+    meta:
+      expected_data_type: text
+  - name: 回收单id
+    meta:
+      expected_data_type: text
+  - name: 报花单id
+    meta:
+      expected_data_type: text
+  - name: 报花单号
+    meta:
+      expected_data_type: text
+  - name: 报花明细id
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 报花业务类型
+    meta:
+      expected_data_type: text
+  - name: 回收类型code
+    meta:
+      expected_data_type: text
+  - name: 回收类型
+    meta:
+      expected_data_type: text
+  - name: 是否报损
+    meta:
+      expected_data_type: boolean
+  - name: 是否回购
+    meta:
+      expected_data_type: boolean
+  - name: 是否留用
+    meta:
+      expected_data_type: boolean
+  - name: 回收状态
+    meta:
+      expected_data_type: text
+  - name: 绿植定价id
+    meta:
+      expected_data_type: text
+  - name: 绿植名
+    meta:
+      expected_data_type: text
+  - name: 规格
+    meta:
+      expected_data_type: text
+  - name: 规格描述
+    meta:
+      expected_data_type: text
+  - name: 单位
+    meta:
+      expected_data_type: text
+  - name: 计划回收数
+    meta:
+      expected_data_type: integer
+  - name: 实际回收数
+    meta:
+      expected_data_type: integer
+  - name: 实际或计划回收数
+    meta:
+      expected_data_type: integer
+  - name: 单棵成本
+    meta:
+      expected_data_type: numeric
+  - name: 回收成本金额
+    meta:
+      expected_data_type: numeric
+  - name: 配送人id
+    meta:
+      expected_data_type: text
+  - name: 配送人
+    meta:
+      expected_data_type: text
+  - name: 配送时间
+    meta:
+      expected_data_type: timestamp
+  - name: 回收人id
+    meta:
+      expected_data_type: text
+  - name: 回收人
+    meta:
+      expected_data_type: text
+  - name: 入库库房id
+    meta:
+      expected_data_type: text
+  - name: 入库库房
+    meta:
+      expected_data_type: text
+  - name: 计划回收时间
+    meta:
+      expected_data_type: timestamp
+  - name: 单据回收时间
+    meta:
+      expected_data_type: timestamp
+  - name: 明细回收时间
+    meta:
+      expected_data_type: timestamp
+  - name: 业务时间
+    meta:
+      expected_data_type: timestamp
+  - name: 业务月份
+    meta:
+      expected_data_type: text
+- name: xycyl_ads_flowerbiz_curing_workload
+  description: '8. 养护人工作量（v2: 4 列金额——租金净额/处理成本/销售金额）'
+  columns:
+  - name: 年份
+    meta:
+      expected_data_type: text
+  - name: 业务月份
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: 养护人id
+    meta:
+      expected_data_type: text
+  - name: 养护人
+    meta:
+      expected_data_type: text
+  - name: 业务大类
+    meta:
+      expected_data_type: text
+  - name: 经手单数
+    meta:
+      expected_data_type: text
+  - name: 已结束单数
+    meta:
+      expected_data_type: text
+  - name: 在途单数
+    meta:
+      expected_data_type: text
+  - name: 租赁单数
+    meta:
+      expected_data_type: text
+  - name: 销售单数
+    meta:
+      expected_data_type: text
+  - name: 赠送单数
+    meta:
+      expected_data_type: text
+  - name: 租金净额已结束
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本已结束
+    meta:
+      expected_data_type: numeric
+  - name: 销售金额已结束
+    meta:
+      expected_data_type: numeric
+  - name: 租金净额全口径
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本全口径
+    meta:
+      expected_data_type: numeric
+  - name: 销售金额全口径
+    meta:
+      expected_data_type: numeric
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_ads_flowerbiz_audit_trail
+  description: '9. 审批/操作流水（v2: 用 main.biz_type；operation_kind 语义化）'
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+  columns:
+  - name: 日志id
+    meta:
+      expected_data_type: text
+  - name: 报花单id
+    meta:
+      expected_data_type: text
+  - name: 报花单号
+    meta:
+      expected_data_type: text
+  - name: 业务类型code
+    meta:
+      expected_data_type: text
+  - name: 业务类型
+    meta:
+      expected_data_type: text
+  - name: 业务大类
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 顺序号
+    meta:
+      expected_data_type: text
+  - name: 状态code
+    meta:
+      expected_data_type: text
+  - name: 状态
+    meta:
+      expected_data_type: text
+  - name: 操作动作
+    meta:
+      expected_data_type: text
+  - name: 操作分类
+    meta:
+      expected_data_type: text
+  - name: 操作内容
+    meta:
+      expected_data_type: text
+  - name: 操作人id
+    meta:
+      expected_data_type: text
+  - name: 操作人
+    meta:
+      expected_data_type: text
+  - name: 操作时间
+    meta:
+      expected_data_type: timestamp
+  - name: 操作月份
+    meta:
+      expected_data_type: text
+  - name: 上一步时间
+    meta:
+      expected_data_type: timestamp
+  - name: 距上一步天数
+    meta:
+      expected_data_type: integer
+  - name: 该步是否已结束
+    meta:
+      expected_data_type: text
+  - name: 该步是否作废
+    meta:
+      expected_data_type: text
+- name: xycyl_ads_flowerbiz_extra_cost_summary
+  description: '10. 报花额外费用汇总（v2: 运费/人工/垃圾清理/其他 4 类，移除 税费 单列）'
+  columns:
+  - name: 年份
+    meta:
+      expected_data_type: text
+  - name: 业务月份
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 涉及单数
+    meta:
+      expected_data_type: bigint
+  - name: 费用条数
+    meta:
+      expected_data_type: bigint
+  - name: 不含税成本合计
+    meta:
+      expected_data_type: numeric
+  - name: 含税金额合计
+    meta:
+      expected_data_type: numeric
+  - name: 运费合计
+    meta:
+      expected_data_type: numeric
+  - name: 人工费合计
+    meta:
+      expected_data_type: numeric
+  - name: 垃圾清理费合计
+    meta:
+      expected_data_type: numeric
+  - name: 其他费用合计
+    meta:
+      expected_data_type: numeric
+  - name: 运费条数
+    meta:
+      expected_data_type: bigint
+  - name: 人工费条数
+    meta:
+      expected_data_type: bigint
+  - name: 垃圾清理费条数
+    meta:
+      expected_data_type: bigint
+  - name: 其他费用条数
+    meta:
+      expected_data_type: bigint
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_ads_flowerbiz_finance_cost
+  description: 11. PRS 销售坏账与费用固定报表入口（合并销售、坏账、额外费用）
+  columns:
+  - name: 年份
+    meta:
+      expected_data_type: text
+  - name: 业务月份
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 销售相关单数
+    meta:
+      expected_data_type: text
+  - name: 销售单数
+    meta:
+      expected_data_type: text
+  - name: 赠送单数
+    meta:
+      expected_data_type: text
+  - name: 销售金额全口径
+    meta:
+      expected_data_type: numeric
+  - name: 销售成本全口径
+    meta:
+      expected_data_type: numeric
+  - name: 赠送成本全口径
+    meta:
+      expected_data_type: numeric
+  - name: 坏账单数
+    meta:
+      expected_data_type: text
+  - name: 坏账成本全口径
+    meta:
+      expected_data_type: numeric
+  - name: 坏账租金损失全口径
+    meta:
+      expected_data_type: numeric
+  - name: 额外费用涉及单数
+    meta:
+      expected_data_type: numeric
+  - name: 费用条数
+    meta:
+      expected_data_type: numeric
+  - name: 不含税成本合计
+    meta:
+      expected_data_type: numeric
+  - name: 含税金额合计
+    meta:
+      expected_data_type: numeric
+  - name: 运费合计
+    meta:
+      expected_data_type: numeric
+  - name: 人工费合计
+    meta:
+      expected_data_type: numeric
+  - name: 垃圾清理费合计
+    meta:
+      expected_data_type: numeric
+  - name: 其他费用合计
+    meta:
+      expected_data_type: numeric
+  - name: 成本费用合计
+    meta:
+      expected_data_type: numeric
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
+- name: xycyl_ads_flowerbiz_project_customer
+  description: 12. PRS 项目客户经营固定报表入口（业务月份 × 项目 × 客户）
+  columns:
+  - name: 年份
+    meta:
+      expected_data_type: text
+  - name: 业务月份
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    meta:
+      expected_data_type: text
+  - name: 项目id
+    meta:
+      expected_data_type: text
+  - name: 项目
+    meta:
+      expected_data_type: text
+  - name: 客户
+    meta:
+      expected_data_type: text
+  - name: 报花单数
+    meta:
+      expected_data_type: bigint
+  - name: 已结束单数
+    meta:
+      expected_data_type: bigint
+  - name: 在途单数
+    meta:
+      expected_data_type: bigint
+  - name: 租赁单数
+    meta:
+      expected_data_type: bigint
+  - name: 销售单数
+    meta:
+      expected_data_type: bigint
+  - name: 赠送单数
+    meta:
+      expected_data_type: bigint
+  - name: 坏账单数
+    meta:
+      expected_data_type: bigint
+  - name: 物料单数
+    meta:
+      expected_data_type: bigint
+  - name: 租金净额
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本
+    meta:
+      expected_data_type: numeric
+  - name: 销售金额
+    meta:
+      expected_data_type: numeric
+  - name: 额外费用
+    meta:
+      expected_data_type: numeric
+  - name: 坏账成本
+    meta:
+      expected_data_type: numeric
+  - name: 坏账租金损失
+    meta:
+      expected_data_type: numeric
+  - name: 租金净额已结束
+    meta:
+      expected_data_type: numeric
+  - name: 处理成本已结束
+    meta:
+      expected_data_type: numeric
+  - name: 销售金额已结束
+    meta:
+      expected_data_type: numeric
+  - name: 额外费用已结束
+    meta:
+      expected_data_type: numeric
+  - name: etl_time
+    meta:
+      expected_data_type: timestamp
+  meta:
+    owner: prs-data-team
+    owner_dept: PRS
+    classification: INTERNAL
+    domain: flowerbiz
+    data_layer: ADS
+    governed_package: xycyl-flowerbiz
