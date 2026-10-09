@@ -151,6 +151,38 @@ class WorkspaceServiceTest {
         assertThat(recreate).contains("-f", context.targetStack().resolve("docker-compose-app.yml").toString(), "up", "-d", "--force-recreate");
     }
 
+    @Test
+    void legacySiteSelectsLegacyComposeWhenAppFileAlsoExists() throws Exception {
+        TestContext context = newContext();
+        Files.writeString(context.targetStack().resolve(".env"), "LEGACY_STACK=true\nDEPLOY_MODE=app\n");
+        Files.writeString(context.targetStack().resolve("docker-compose-app.yml"), "services: {}\n");
+        Files.writeString(context.targetStack().resolve("docker-compose.legacy.yml"), "services: {}\n");
+        assertThat(context.service().recreateContainers().success()).isTrue();
+        assertThat(context.runner().commands().getLast()).contains(context.targetStack().resolve("docker-compose.legacy.yml").toString());
+    }
+
+    @Test
+    void legacySiteFailsWhenLegacyComposeIsMissing() throws Exception {
+        TestContext context = newContext();
+        Files.writeString(context.targetStack().resolve(".env"), "LEGACY_STACK=true\n");
+        Files.writeString(context.targetStack().resolve("docker-compose-app.yml"), "services: {}\n");
+        assertThat(context.service().recreateContainers().success()).isFalse();
+        assertThat(context.runner().commands()).isEmpty();
+    }
+
+    @Test
+    void selectedServicesAreValidatedAndRecreatedWithoutDependencies() throws Exception {
+        TestContext context = newContext();
+        Files.writeString(context.targetStack().resolve("docker-compose-app.yml"), "services: {}\n");
+        context.runner().stdout(List.of("docker", "compose", "-f", context.targetStack().resolve("docker-compose-app.yml").toString(), "config", "--services"), "dts-admin\ndts-pg\n");
+        assertThat(context.service().recreateContainers(List.of("dts-admin")).success()).isTrue();
+        assertThat(context.runner().commands().getLast()).endsWith("up", "-d", "--force-recreate", "--no-deps", "--no-build", "dts-admin");
+        assertThat(context.service().recreateContainers(List.of("unknown-service")).success()).isFalse();
+        assertThat(context.runner().commands().getLast()).endsWith("config", "--services");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> context.service().recreateContainers(List.of("--remove-orphans")))
+            .isInstanceOf(IllegalArgumentException.class);
+    }
+
     private TestContext newContext() throws Exception {
         Path packageRoot = tempDir.resolve("packages");
         Path targetStack = tempDir.resolve("target-stack");

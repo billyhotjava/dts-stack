@@ -256,6 +256,17 @@ tar -xzf /opt/dts-opmanager/packages/dts-opmanager-upgrade-*.tar.gz -C /opt/dts-
 7. 在工作区页加载 `images/*.tar`。
 8. 重建容器并观察运行状态。
 
+### 更新建模运行文件并限制重建范围
+
+登记并预检正式升级工作区后，调用 `POST /api/opmanager/workspace/prepare-runtime`。
+此入口验证文件和镜像校验和，备份并更新受管理的运行文件，规范公开运行目录权限，
+只更新已交付镜像的 `.env` 版本项。现场密码、Compose、profiles、MDM 和持久化数据保留。
+备份位于 `data/runtime-backups/`，包含原文件及新增文件清单，供恢复使用。
+然后加载镜像、处理必要的 Compose 行差异，再重建目标服务。
+`POST /api/opmanager/workspace/recreate-containers` 可接受 `{"services":["dts-platform"]}`，
+按现场 `.env` 的 `LEGACY_STACK` 选择 legacy 配置，并使用 `--no-deps --no-build`。
+未指定服务列表时保留原有全量重建行为。重建后仍须检查健康状态和 Airflow 实际用户导入。
+
 ## 常见问题
 
 ### `chdir to cwd ("/opt/dts-opmanager") ... no such file or directory`

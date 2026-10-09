@@ -105,6 +105,14 @@ public class WorkspaceService {
     }
 
     public WorkspaceOperationResult recreateContainers() {
+        return recreateContainers(List.of());
+    }
+
+    public synchronized WorkspaceOperationResult recreateContainers(List<String> services) {
+        if (services != null && services.stream().anyMatch(service -> service == null || !service.matches("[a-zA-Z0-9][a-zA-Z0-9_-]*"))) {
+            throw new IllegalArgumentException("invalid compose service name");
+        }
+        services = services == null ? List.of() : List.copyOf(services);
         if (!properties.isDockerEnabled()) {
             return new WorkspaceOperationResult(false, "docker access is disabled", List.of());
         }
@@ -146,7 +154,22 @@ public class WorkspaceService {
                 command.addAll(List.of("--project-directory", targetStackDir.toString()));
             }
         }
-        command.addAll(List.of("-f", effectiveComposeFile.toString(), "up", "-d", "--force-recreate"));
+        command.addAll(List.of("-f", effectiveComposeFile.toString()));
+        if (!services.isEmpty()) {
+            List<String> configCommand = new ArrayList<>(command);
+            configCommand.addAll(List.of("config", "--services"));
+            CommandResult config = commandRunner.run(configCommand, DETECT_TIMEOUT);
+            outputs.add(new WorkspaceCommandOutput(config.command(), config.success(), config.summary()));
+            List<String> configuredServices = config.trimmedStdout().lines().toList();
+            if (!config.success() || !configuredServices.containsAll(services)) {
+                return new WorkspaceOperationResult(false, "requested service is missing from target compose", List.copyOf(outputs));
+            }
+        }
+        command.addAll(List.of("up", "-d", "--force-recreate"));
+        if (!services.isEmpty()) {
+            command.addAll(List.of("--no-deps", "--no-build"));
+            command.addAll(services);
+        }
         CommandResult recreate = commandRunner.run(command, COMPOSE_TIMEOUT);
         outputs.add(new WorkspaceCommandOutput(recreate.command(), recreate.success(), recreate.summary()));
         return new WorkspaceOperationResult(recreate.success(), recreate.success() ? "containers recreated" : "container recreate failed", List.copyOf(outputs));
@@ -255,6 +278,15 @@ public class WorkspaceService {
 
     private Path composeFile() {
         Path target = targetStackDir();
+        String legacy = siteEnvValue(target, "LEGACY_STACK");
+        if (legacy.equalsIgnoreCase("true") || legacy.equals("1")) {
+            Path compose = target.resolve("docker-compose.legacy.yml");
+            return Files.isRegularFile(compose) ? compose : null;
+        }
+        String mode = siteEnvValue(target, "DEPLOY_MODE");
+        if (!mode.isBlank() && !List.of("app", "single").contains(mode)) {
+            throw new IllegalArgumentException("unsupported site DEPLOY_MODE: " + mode);
+        }
         for (String candidate : List.of("docker-compose-app.yml", "docker-compose.legacy.yml", "docker-compose.yml")) {
             Path compose = target.resolve(candidate).normalize();
             if (Files.isRegularFile(compose) && compose.startsWith(target)) {
@@ -262,6 +294,28 @@ public class WorkspaceService {
             }
         }
         return null;
+    }
+
+    private String siteEnvValue(Path target, String key) {
+        Path env = target.resolve(".env");
+        if (!Files.isRegularFile(env)) {
+            return "";
+        }
+        try {
+            for (String line : Files.readAllLines(env, StandardCharsets.UTF_8)) {
+                String value = line.trim().replaceFirst("^export\\s+", "");
+                if (value.startsWith(key + "=")) {
+                    value = value.substring(key.length() + 1).trim();
+                    if (value.length() >= 2 && ((value.startsWith("\"") && value.endsWith("\"")) || (value.startsWith("'") && value.endsWith("'")))) {
+                        value = value.substring(1, value.length() - 1);
+                    }
+                    return value;
+                }
+            }
+            return "";
+        } catch (IOException e) {
+            throw new IllegalStateException("cannot read site deployment mode", e);
+        }
     }
 
     private CommandResult detectCompose() {

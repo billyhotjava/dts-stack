@@ -1,6 +1,9 @@
 package com.yuzhi.dts.opmanager.web.rest;
 
 import com.yuzhi.dts.opmanager.workspace.WorkspaceOperationResult;
+import com.yuzhi.dts.opmanager.workspace.RecreateContainersRequest;
+import com.yuzhi.dts.opmanager.workspace.RuntimeUpdateService;
+import java.util.List;
 import com.yuzhi.dts.opmanager.workspace.WorkspaceRootRequest;
 import com.yuzhi.dts.opmanager.workspace.WorkspaceService;
 import com.yuzhi.dts.opmanager.workspace.WorkspaceStatus;
@@ -19,8 +22,11 @@ public class WorkspaceResource {
 
     private final WorkspaceService workspaceService;
 
-    public WorkspaceResource(WorkspaceService workspaceService) {
+    private final RuntimeUpdateService runtimeUpdateService;
+
+    public WorkspaceResource(WorkspaceService workspaceService, RuntimeUpdateService runtimeUpdateService) {
         this.workspaceService = workspaceService;
+        this.runtimeUpdateService = runtimeUpdateService;
     }
 
     @GetMapping
@@ -43,8 +49,13 @@ public class WorkspaceResource {
         return workspaceService.loadImages();
     }
 
+    @PostMapping("/prepare-runtime")
+    public WorkspaceOperationResult prepareRuntime() {
+        return runtimeUpdateService.prepareRuntime();
+    }
+
     @PostMapping("/recreate-containers")
-    public WorkspaceOperationResult recreateContainers() {
-        return workspaceService.recreateContainers();
+    public WorkspaceOperationResult recreateContainers(@RequestBody(required = false) RecreateContainersRequest request) {
+        return workspaceService.recreateContainers(request == null ? List.of() : request.services());
     }
 }
