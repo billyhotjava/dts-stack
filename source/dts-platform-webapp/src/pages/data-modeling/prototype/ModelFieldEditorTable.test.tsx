@@ -103,7 +103,7 @@ describe("ModelFieldEditorTable", () => {
 	it("renders only the approved default dimension columns and applies checkbox patches", async () => {
 		const nextProps = await render();
 		const headers = Array.from(container.querySelectorAll("th")).map((header) => header.textContent);
-		expect(headers).toEqual(["序号", "字段名称", "类型", "字段显示名", "主键", "非空", "维度属性编码", "操作"]);
+		expect(headers).toEqual(["序号", "字段名称", "数据类型", "字段显示名", "主键", "非空", "维度属性编码", "操作"]);
 		expect(container.textContent).not.toContain("字段作用");
 		expect(container.textContent).not.toContain("字段标准");
 		expect(container.textContent).not.toContain("允许为空");
@@ -166,4 +166,19 @@ describe("ModelFieldEditorTable", () => {
 		);
 		expect(button).toHaveProperty("disabled", true);
 	});
+});
+
+
+it("distinguishes data type from modeling role and edits them independently (S10DC-119)", async () => {
+ const nextProps = { ...props(), dimensionMode: false };
+ await render(nextProps);
+ const header = (name: string) => [...container.querySelectorAll("th")].find((item) => item.textContent === name);
+ expect(header("数据类型")?.querySelector("[title]")?.getAttribute("title")).toContain("字符串");
+ expect(header("字段作用")?.querySelector("[title]")?.getAttribute("title")).toContain("度量");
+ const selects = container.querySelectorAll("tbody select");
+ act(() => { selects[0].value = "BIGINT"; selects[0].dispatchEvent(new Event("change", { bubbles: true })); });
+ expect(nextProps.onUpdate).toHaveBeenLastCalledWith(0, { dataType: "BIGINT" });
+ act(() => { selects[1].value = "MEASURE"; selects[1].dispatchEvent(new Event("change", { bubbles: true })); });
+ expect(nextProps.onUpdate).toHaveBeenLastCalledWith(0, { role: "MEASURE" });
+ expect(nextProps.onUpdate).toHaveBeenCalledTimes(2);
 });
