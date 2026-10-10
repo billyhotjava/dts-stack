@@ -619,7 +619,7 @@ export function SubjectDomainForm({
 	return (
 		<div className="dmx-planning-editor">
 			{editing ? <div className="dmx-capability-note">状态：{SUBJECT_DOMAIN_STATUS_LABEL[editing.status]}</div> : null}
-			<div className="dmx-form-grid">
+			<div className="dmx-form-grid items-start">
 				<label>
 					<span className="required">主题域编码</span>
 					<input
