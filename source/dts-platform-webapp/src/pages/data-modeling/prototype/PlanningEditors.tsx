@@ -290,7 +290,7 @@ export function WarehouseLayerForm({
 					<span className="required">所属系统类型</span>
 					<select
 						disabled={!editable || busy}
-						onChange={(event) => setSystemLayerCode(event.target.value)}
+						onChange={(event) => setSystemLayerCode(event.target.value as WarehouseLayerView["systemLayerCode"])}
 						value={systemLayerCode}
 					>
 						<option value="ODS_RAW">原始接入层 · ODS_RAW</option>
