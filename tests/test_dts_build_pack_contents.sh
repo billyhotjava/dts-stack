@@ -4,6 +4,9 @@ set -euo pipefail
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "${TMP_DIR}"' EXIT
+# Packaging must stage next to its output, never in the system temp directory.
+export TMPDIR="${TMP_DIR}/system-tmp"
+mkdir -p "${TMPDIR}"
 
 TEST_REPO="${TMP_DIR}/repo"
 FAKE_BIN="${TMP_DIR}/bin"
@@ -536,5 +539,23 @@ fi
 if ! grep -q 'not a readable git worktree' "${TMP_DIR}/exported.log"; then
   echo "release pack outside git must stop because DTS_BUILD_EXPECTED_SHA cannot be verified" >&2
   cat "${TMP_DIR}/exported.log" >&2
+  exit 1
+fi
+
+# --- A failed opmanager package must not leave its multi-GB staging directory behind. ---
+cp "${TEST_REPO}/builds/write-release-metadata.py" "${TMP_DIR}/write-release-metadata.py"
+printf 'raise SystemExit("simulated release metadata failure")\n' > "${TEST_REPO}/builds/write-release-metadata.py"
+FAILED_OPMANAGER_OUTPUT="${TMP_DIR}/failed-opmanager"
+if PATH="${FAKE_BIN}:${PATH}" BUILD_TS=20260524 "${TEST_REPO}/builds/dts-build.sh" \
+  --opmanager-output "${FAILED_OPMANAGER_OUTPUT}" >"${TMP_DIR}/failed-opmanager.log" 2>&1; then
+  echo "opmanager package unexpectedly succeeded with failing release metadata" >&2
+  exit 1
+fi
+grep -q 'simulated release metadata failure' "${TMP_DIR}/failed-opmanager.log"
+cp "${TMP_DIR}/write-release-metadata.py" "${TEST_REPO}/builds/write-release-metadata.py"
+leftovers="$(find "${TMP_DIR}" -name '.dts-package.*' -print; find "${TMPDIR}" -mindepth 1 -maxdepth 1 -print)"
+if [[ -n "${leftovers}" ]]; then
+  echo "packaging left staging directories behind:" >&2
+  echo "${leftovers}" >&2
   exit 1
 fi

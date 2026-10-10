@@ -1322,6 +1322,25 @@ build_single_image() {
   fi
 }
 
+# Packaging stages several GB of image archives. Keep the staging directory on the
+# output's filesystem (/tmp is tmpfs, i.e. RAM, on some hosts) and remove it on every
+# exit, including a step failing under set -e.
+PACKAGING_TMP_DIRS=()
+cleanup_packaging_tmp_dirs() {
+  local dir
+  for dir in ${PACKAGING_TMP_DIRS[@]+"${PACKAGING_TMP_DIRS[@]}"}; do
+    rm -rf -- "${dir}"
+  done
+}
+trap cleanup_packaging_tmp_dirs EXIT
+
+packaging_tmp_dir_for() {
+  local parent
+  parent="$(dirname -- "$1")"
+  mkdir -p -- "${parent}"
+  mktemp -d "${parent}/.dts-package.XXXXXX"
+}
+
 pack_deployment() {
   load_image_versions
   local output_path="${PACK_OUTPUT:-}"
@@ -1342,7 +1361,8 @@ pack_deployment() {
 
   # Create temporary directory for packaging
   local tmp_dir
-  tmp_dir="$(mktemp -d)"
+  tmp_dir="$(packaging_tmp_dir_for "${output_path}")"
+  PACKAGING_TMP_DIRS+=("${tmp_dir}")
   local pack_dir="${tmp_dir}/dts-stack"
   local images_dir="${tmp_dir}/images"
   local extra_dir="${tmp_dir}/extra"
@@ -1711,7 +1731,8 @@ create_opmanager_upgrade_package() {
 
   echo "[dts-build] Creating opmanager upgrade package: ${archive_path}"
   local tmp_dir
-  tmp_dir="$(mktemp -d)"
+  tmp_dir="$(packaging_tmp_dir_for "${archive_path}")"
+  PACKAGING_TMP_DIRS+=("${tmp_dir}")
   local previous_pack_output="${PACK_OUTPUT}"
   local previous_pack_include_images="${PACK_INCLUDE_IMAGES}"
   local pack_path="${tmp_dir}/dts-stack.tar.gz"
