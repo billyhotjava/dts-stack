@@ -55,9 +55,10 @@ class CatalogModelSemanticSyncRequeuePostgresTest {
         jdbc.execute("create table gov_indicator_definition (id uuid primary key, metric_type varchar(32), category varchar(32))");
         jdbc.execute("create table gov_indicator_run (id uuid primary key)");
         jdbc.execute("create table gov_indicator_version (indicator_id uuid, version varchar(32), status varchar(32))");
-        try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
-            var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
-            for (String changelog : CHANGELOGS) {
+        // Closing a Liquibase instance closes its connection, so each changelog gets its own.
+        for (String changelog : CHANGELOGS) {
+            try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())) {
+                var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
                 try (Liquibase liquibase = new Liquibase(changelog, new ClassLoaderResourceAccessor(), database)) {
                     liquibase.setChangeLogParameter("uuidType", "uuid");
                     liquibase.setChangeLogParameter("datetimeType", "datetime");
