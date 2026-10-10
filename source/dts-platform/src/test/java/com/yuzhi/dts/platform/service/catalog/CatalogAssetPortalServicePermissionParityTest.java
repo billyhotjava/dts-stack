@@ -97,6 +97,16 @@ class CatalogAssetPortalServicePermissionParityTest {
                 assetTagService,
                 assetRegistrationService
             );
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "classificationWriteLock",
+            org.mockito.Mockito.mock(CatalogClassificationWriteLock.class));
+        // This fixture tests authorization; directory validation has dedicated boundary tests.
+        CatalogOwnerDirectory directory = org.mockito.Mockito.mock(CatalogOwnerDirectory.class, invocation -> {
+            if (invocation.getMethod().getName().equals("department")) return invocation.getArgument(0);
+            if (invocation.getMethod().getName().equals("assignment"))
+                return new CatalogOwnerDirectory.Assignment(invocation.getArgument(0), invocation.getArgument(1));
+            return org.mockito.Mockito.RETURNS_DEFAULTS.answer(invocation);
+        });
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "ownerDirectory", directory);
     }
 
     @AfterEach
