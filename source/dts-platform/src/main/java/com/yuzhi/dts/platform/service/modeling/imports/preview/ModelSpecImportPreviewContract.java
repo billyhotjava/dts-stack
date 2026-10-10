@@ -176,6 +176,8 @@ public final class ModelSpecImportPreviewContract {
         UUID runId,
         String previewHash,
         String applyPayloadChecksum,
+        RunStatus status,
+        Instant expiresAt,
         PreviewSummary summary,
         List<PreviewItem> items
     ) {}

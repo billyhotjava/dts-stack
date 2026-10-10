@@ -141,6 +141,8 @@ class ModelSpecImportResourceTest {
             UUID.randomUUID(),
             "a".repeat(64),
             "b".repeat(64),
+            RunStatus.PREVIEWED,
+            Instant.parse("2026-10-10T10:00:00Z"),
             new PreviewSummary(1, 1, 0, 1, 0, 0, 0),
             List.of()
         );
@@ -149,7 +151,15 @@ class ModelSpecImportResourceTest {
         when(requestParser.parse(httpRequest)).thenReturn(parsed);
         when(service.preview(parsed)).thenReturn(response);
 
-        resource.preview(httpRequest);
+        ApiResponse<PreviewResponse> result = resource.preview(httpRequest);
+
+        com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper()
+            .findAndRegisterModules()
+            .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
+            .valueToTree(result);
+        assertThat(result.getData()).isSameAs(response);
+        assertThat(json.path("data").path("status").asText()).isEqualTo("PREVIEWED");
+        assertThat(json.path("data").path("expiresAt").asText()).isEqualTo("2026-10-10T10:00:00Z");
 
         org.mockito.InOrder admissionOrder = org.mockito.Mockito.inOrder(
             admissionGate,

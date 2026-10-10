@@ -274,6 +274,8 @@ public class ModelSpecImportPreviewService {
             preview.runId(),
             preview.previewHash(),
             preview.applyPayload().checksum(),
+            preview.status(),
+            preview.expiresAt(),
             preview.summary(),
             preview.items()
         );
