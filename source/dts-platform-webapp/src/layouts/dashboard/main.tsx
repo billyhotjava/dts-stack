@@ -4,6 +4,7 @@ import type { MenuTree } from "#/entity";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { LineLoading } from "@/components/loading";
 import { useMenuStore } from "@/store/menuStore";
+import { collectMenuPaths, isPathInMenuTree } from "@/utils/menuRouteAccess";
 import { cn } from "@/utils";
 import {
 	isExternalPath,
@@ -77,92 +78,11 @@ const resolveAuthForPath = (index: Map<string, string[]>, pathname: string): str
 	return matchedAuth;
 };
 
-/**
- * find auth by path
- * @param path
- * @returns
- */
-/**
- * Collect all reachable paths from the menu tree (for route-level access check).
- * Only includes non-hidden, non-disabled, non-deleted leaf and branch paths.
- */
-const collectMenuPaths = (menus: MenuTree[]): Set<string> => {
-	const paths = new Set<string>();
-	const stack = Array.isArray(menus) ? [...menus] : [];
-	while (stack.length) {
-		const node = stack.pop();
-		if (!node) continue;
-		if (isMenuDeleted(node)) continue;
-		const meta = parseMenuMetadata(node.metadata);
-		if (isMenuHidden(node, meta) || isMenuDisabled(node, meta)) continue;
-		const path = resolveMenuPath(node, meta);
-		if (path && !isExternalPath(path)) {
-			paths.add(path.endsWith("/") ? path.slice(0, -1) : path);
-		}
-		if (Array.isArray(node.children)) {
-			for (const child of node.children) {
-				stack.push(child as MenuTree);
-			}
-		}
-	}
-	return paths;
-};
-
-/**
- * Paths that are always reachable regardless of menu configuration.
- * Platform core pages (workbench, settings, etc.) are not gated by menu visibility.
- * BI paths (/bi/*) are NOT in this list — they are subject to menu-based access control.
- */
-const ALWAYS_ALLOWED_PREFIXES = [
-	"/workbench",
-	"/explore",
-	"/governance",
-	"/catalog",
-	"/foundation",
-	"/modeling",
-	"/security",
-	"/services",
-	"/ops",
-	"/my",
-	"/settings",
-];
-
-const INTERNAL_ROUTE_HOSTS: Record<string, string[]> = {
-	"/data-architecture": ["/data-modeling/planning/spaces"],
-	"/bi/card": ["/bi/questions"],
-	"/bi/metrics": ["/data-modeling/metrics/atomic"],
-};
-
-/** Check if pathname is reachable from any menu path (exact or prefix match). */
-export const isPathInMenuTree = (menuPaths: Set<string>, pathname: string): boolean => {
-	if (menuPaths.size === 0) return true; // menus not loaded → graceful degradation
-	const normalized = pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
-	const reachablePaths = new Set(
-		Array.from(menuPaths, (path) => {
-			const routePath = path.split(/[?#]/, 1)[0] || "/";
-			return routePath.length > 1 && routePath.endsWith("/") ? routePath.slice(0, -1) : routePath;
-		}),
-	);
-	// Platform core paths are always allowed
-	if (ALWAYS_ALLOWED_PREFIXES.some((p) => normalized === p || normalized.startsWith(`${p}/`))) return true;
-	if (reachablePaths.has(normalized)) return true;
-	for (const [internalPath, hosts] of Object.entries(INTERNAL_ROUTE_HOSTS)) {
-		if (
-			(normalized === internalPath || normalized.startsWith(`${internalPath}/`)) &&
-			hosts.some((host) => reachablePaths.has(host))
-		) {
-			return true;
-		}
-	}
-	// Prefix match: /bi/dashboards/123 is reachable via /bi/dashboards
-	for (const menuPath of reachablePaths) {
-		if (normalized.startsWith(`${menuPath}/`)) return true;
-	}
-	return false;
-};
+export { isPathInMenuTree } from "@/utils/menuRouteAccess";
 
 const Main = () => {
-	const menus = useMenuStore((s) => s.menus || []);
+	const menus = useMenuStore((s) => s.menus);
+	const loaded = useMenuStore((s) => s.loaded);
 
 	const { pathname } = useLocation();
 	const guardPath = pathname;
@@ -171,7 +91,9 @@ const Main = () => {
 	const menuPaths = useMemo(() => collectMenuPaths(menus), [menus]);
 	const pathReachable = useMemo(() => isPathInMenuTree(menuPaths, guardPath), [menuPaths, guardPath]);
 
-	// If menus are loaded but the path is not in the menu tree, block access.
+	if (!loaded) return <LineLoading />;
+
+	// Loaded empty menus also deny business pages.
 	if (!pathReachable) {
 		return (
 			<Suspense fallback={<LineLoading />}>

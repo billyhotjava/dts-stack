@@ -243,7 +243,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 				case "layers": {
 					const layer = asWarehouseLayer(row.source);
 					return [
-						{ key: "open", label: layer?.builtin || !canMaintain ? "查看" : "编辑", onClick: () => openRow(row) },
+						{ key: "open", label: "查看", onClick: () => openRow(row) },
 						{
 							key: "delete",
 							label: "删除",
@@ -493,7 +493,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 				<Drawer
 					footer={<Button onClick={closeDrawer}>关闭</Button>}
 					onClose={closeDrawer}
-					title={`${drawer.editing ? (canMaintain && !viewingRetiredMart ? "编辑" : "查看") : "新建"}${
+					title={`${drawer.editing ? (canMaintain && !viewingRetiredMart && route.view !== "layers" ? "编辑" : "查看") : "新建"}${
 						route.view === "business-domains" ? (drawer.catalogView === "domains" ? "数据域" : "业务分类") : route.title
 					}`}
 				>

@@ -39,6 +39,14 @@ const SYSTEM_LAYER_GROUP: Record<string, string> = {
 	ADS: "应用层",
 };
 
+const WAREHOUSE_MODEL_TYPE_LABEL: Record<string, string> = {
+	SOURCE: "贴源表",
+	DIMENSION: "维度",
+	FACT: "明细表",
+	SUMMARY: "汇总表",
+	APPLICATION: "应用表",
+};
+
 const SYSTEM_LAYER_MODEL_TYPES: Record<string, string> = {
 	ODS_RAW: "仅规划展示",
 	ODS_STANDARDIZED: "仅规划展示",
@@ -180,6 +188,7 @@ export function BusinessProcessForm({
 }
 
 export function WarehouseLayerForm({
+	initial,
 	canMaintain,
 	onDone,
 }: {
@@ -187,15 +196,26 @@ export function WarehouseLayerForm({
 	canMaintain: boolean;
 	onDone: (message: string) => Promise<void>;
 }) {
-	const [code, setCode] = useState("");
-	const [name, setName] = useState("");
-	const [systemLayerCode, setSystemLayerCode] = useState("DWD");
-	const [description, setDescription] = useState("");
-	const [namingPrefix, setNamingPrefix] = useState("");
+	const editing = useMemo(() => asWarehouseLayer(initial), [initial]);
+	const editable = canMaintain && !editing;
+	const [code, setCode] = useState(editing?.code || "");
+	const [name, setName] = useState(editing?.name || "");
+	const [systemLayerCode, setSystemLayerCode] = useState(editing?.systemLayerCode || "DWD");
+	const [description, setDescription] = useState(editing?.responsibility || "");
+	const [namingPrefix, setNamingPrefix] = useState(editing?.namingPrefixes.join("、") || "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const [focusCodeAfterRequest, setFocusCodeAfterRequest] = useState(false);
 	const codeInputRef = useRef<HTMLInputElement>(null);
+
+	useEffect(() => {
+		setCode(editing?.code || "");
+		setName(editing?.name || "");
+		setSystemLayerCode(editing?.systemLayerCode || "DWD");
+		setDescription(editing?.responsibility || "");
+		setNamingPrefix(editing?.namingPrefixes.join("、") || "");
+		setError("");
+	}, [editing]);
 
 	useEffect(() => {
 		if (busy || !focusCodeAfterRequest) return;
@@ -205,6 +225,7 @@ export function WarehouseLayerForm({
 	}, [busy, focusCodeAfterRequest]);
 
 	const create = async () => {
+		if (!editable || busy) return;
 		const normalizedCode = code.trim().toLocaleUpperCase();
 		const normalizedName = name.trim();
 		const normalizedPrefix = namingPrefix.trim().toLocaleLowerCase();
@@ -229,9 +250,7 @@ export function WarehouseLayerForm({
 			const failure = normalizeModelingRequestFailure(cause, "数仓分层创建失败。");
 			if (failure.code === "WAREHOUSE_LAYER_CODE_CONFLICT") {
 				setFocusCodeAfterRequest(true);
-				setError(
-					`分层编码 ${normalizedCode} 已存在或曾被使用，请更换一个未使用过的编码（已删除编码不能复用）。`,
-				);
+				setError(`分层编码 ${normalizedCode} 已存在或曾被使用，请更换一个未使用过的编码（已删除编码不能复用）。`);
 			} else {
 				setError(failure.message);
 			}
@@ -242,11 +261,16 @@ export function WarehouseLayerForm({
 
 	return (
 		<div className="dmx-planning-editor">
+			{editing ? (
+				<div className="dmx-capability-note">
+					已有分层仅供查看；系统分层由平台维护，自定义分层可按现有规则新建或删除。
+				</div>
+			) : null}
 			<div className="dmx-form-grid">
 				<label>
 					<span className="required">分层编码</span>
 					<input
-						disabled={!canMaintain || busy}
+						disabled={!editable || busy}
 						onChange={(event) => setCode(event.target.value)}
 						placeholder="例如：FIN_DETAIL"
 						ref={codeInputRef}
@@ -256,7 +280,7 @@ export function WarehouseLayerForm({
 				<label>
 					<span className="required">分层名称</span>
 					<input
-						disabled={!canMaintain || busy}
+						disabled={!editable || busy}
 						onChange={(event) => setName(event.target.value)}
 						placeholder="例如：财务明细层"
 						value={name}
@@ -265,7 +289,7 @@ export function WarehouseLayerForm({
 				<label>
 					<span className="required">所属系统类型</span>
 					<select
-						disabled={!canMaintain || busy}
+						disabled={!editable || busy}
 						onChange={(event) => setSystemLayerCode(event.target.value)}
 						value={systemLayerCode}
 					>
@@ -283,12 +307,19 @@ export function WarehouseLayerForm({
 				</label>
 				<label>
 					<span>模型类型</span>
-					<input disabled value={SYSTEM_LAYER_MODEL_TYPES[systemLayerCode] || "—"} />
+					<input
+						disabled
+						value={
+							editing
+								? editing.modelTypes.map((type) => WAREHOUSE_MODEL_TYPE_LABEL[type] || type).join("、") || "—"
+								: SYSTEM_LAYER_MODEL_TYPES[systemLayerCode] || "—"
+						}
+					/>
 				</label>
 				<label>
 					<span>命名前缀</span>
 					<input
-						disabled={!canMaintain || busy}
+						disabled={!editable || busy}
 						onChange={(event) => setNamingPrefix(event.target.value)}
 						placeholder="例如：fin_dwd_"
 						value={namingPrefix}
@@ -297,7 +328,7 @@ export function WarehouseLayerForm({
 				<label className="dmx-form-field--wide">
 					<span>加工责任</span>
 					<textarea
-						disabled={!canMaintain || busy}
+						disabled={!editable || busy}
 						onChange={(event) => setDescription(event.target.value)}
 						value={description}
 					/>
@@ -308,11 +339,13 @@ export function WarehouseLayerForm({
 					{error}
 				</div>
 			) : null}
-			<div className="dmx-catalog-actions">
-				<Button disabled={!canMaintain || busy} primary onClick={() => void create()}>
-					{busy ? "处理中…" : "新建数仓分层"}
-				</Button>
-			</div>
+			{!editing ? (
+				<div className="dmx-catalog-actions">
+					<Button disabled={!editable || busy} primary onClick={() => void create()}>
+						{busy ? "处理中…" : "新建数仓分层"}
+					</Button>
+				</div>
+			) : null}
 		</div>
 	);
 }
@@ -443,7 +476,7 @@ export function DataMartForm({
 				<div className="dmx-capability-note">状态：{DATA_MART_STATUS_LABEL[retired ? "RETIRED" : editing.status]}</div>
 			) : null}
 			{retired ? <div className="dmx-capability-note">{retiredMessage}</div> : null}
-			<div className="dmx-form-grid">
+			<div className="dmx-form-grid" style={{ alignItems: "start" }}>
 				<label>
 					<span className="required">英文缩写</span>
 					<input

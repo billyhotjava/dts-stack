@@ -16,6 +16,7 @@ import {
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router";
 import type { WorkbenchComponentDescriptor } from "@/api/services/workbenchService";
+import { useMenuRouteAccess } from "@/hooks/useMenuRouteAccess";
 
 export type WorkbenchComponentDefinition = {
 	key: string;
@@ -36,6 +37,8 @@ type WorkbenchEntryCardProps = {
 
 function WorkbenchEntryCard({ definition }: WorkbenchEntryCardProps) {
 	const navigate = useNavigate();
+	const canAccess = useMenuRouteAccess();
+	const canOpen = Boolean(definition.route && canAccess(definition.route));
 	const Icon = definition.icon;
 
 	return (
@@ -73,8 +76,9 @@ function WorkbenchEntryCard({ definition }: WorkbenchEntryCardProps) {
 					type="primary"
 					size="small"
 					data-testid={`workbench-entry-action-${definition.key}`}
-					onClick={() => definition.route && navigate(definition.route)}
-					disabled={!definition.route}
+					onClick={() => canOpen && definition.route && navigate(definition.route)}
+					disabled={!canOpen}
+					title={canOpen ? undefined : "当前账号未获此页面访问权限"}
 				>
 					{definition.actionText ?? "进入"}
 				</Button>

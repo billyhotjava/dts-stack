@@ -7,6 +7,7 @@ import { PlatformSummaryCards } from "@/components/console-page";
 import { EmptyState } from "@/components/empty-state";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useRouter } from "@/routes/hooks";
+import { useMenuRouteAccess } from "@/hooks/useMenuRouteAccess";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatTime } from "@/utils/textUtils";
 
@@ -31,6 +32,7 @@ const todoTypeLabel = (value: unknown): string => TODO_TYPE_LABELS[String(value 
 
 export default function Page() {
 	const { push } = useRouter();
+	const canAccess = useMenuRouteAccess();
 	const [todos, setTodos] = useState<WorkbenchTodoItem[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [typeFilter, setTypeFilter] = useState<string>("ALL");
@@ -129,19 +131,19 @@ export default function Page() {
 				{
 					key: "approval",
 					label: "前往审批",
-					hidden: record.type !== "ACCESS_APPROVAL",
+					hidden: record.type !== "ACCESS_APPROVAL" || !canAccess("/security/dataset-access-approval"),
 					onClick: () => push("/security/dataset-access-approval"),
 				},
 				{
 					key: "quality",
 					label: "查看质量",
-					hidden: record.type !== "QUALITY",
-					onClick: () => push("/governance/rules"),
+					hidden: record.type !== "QUALITY" || !canAccess("/governance/rules/catalog"),
+					onClick: () => push("/governance/rules/catalog"),
 				},
 				{
 					key: "drift",
 					label: "查看详情",
-					hidden: record.type !== "SCHEMA_DRIFT",
+					hidden: record.type !== "SCHEMA_DRIFT" || !canAccess("/catalog/assets"),
 					onClick: () => push("/catalog/assets"),
 				},
 			],
@@ -155,7 +157,9 @@ export default function Page() {
 				title="待办中心"
 				extra={
 					<Space>
-						<Button onClick={() => push("/workbench")}>返回工作台</Button>
+						<Button disabled={!canAccess("/workbench")} onClick={() => push("/workbench")}>
+							返回工作台
+						</Button>
 						<Button type="primary" onClick={() => void loadTodos()}>
 							刷新待办
 						</Button>
@@ -168,8 +172,12 @@ export default function Page() {
 			<Card title="待办清单" extra={<Tag>{filteredTodos.length} 条</Tag>}>
 				<div className="mb-4 flex flex-wrap items-center gap-2">
 					<Select value={typeFilter} onChange={setTypeFilter} options={TYPE_OPTIONS} style={{ width: 180 }} />
-					<Button onClick={() => push("/security/dataset-access-approval")}>审批入口</Button>
-					<Button onClick={() => push("/governance/rules/catalog")}>质量规则</Button>
+					{canAccess("/security/dataset-access-approval") ? (
+						<Button onClick={() => push("/security/dataset-access-approval")}>审批入口</Button>
+					) : null}
+					{canAccess("/governance/rules/catalog") ? (
+						<Button onClick={() => push("/governance/rules/catalog")}>质量规则</Button>
+					) : null}
 				</div>
 				{filteredTodos.length ? (
 					<CompactTable

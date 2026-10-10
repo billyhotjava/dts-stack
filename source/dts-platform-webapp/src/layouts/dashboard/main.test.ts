@@ -48,11 +48,16 @@ describe("dashboard route reachability", () => {
 	});
 });
 
-
 describe("S10DC-127/128 menu boundaries", () => {
 	it.each([
-		"/workbench/todo", "/security/dataset-access-approval", "/governance/rules/catalog",
-		"/foundation/data-sources", "/explore/etl", "/catalog/assets", "/services/apis", "/ops/overview",
+		"/workbench/todo",
+		"/security/dataset-access-approval",
+		"/governance/rules/catalog",
+		"/foundation/data-sources",
+		"/explore/etl",
+		"/catalog/assets",
+		"/services/apis",
+		"/ops/overview",
 	])("does not grant %s through an unrelated menu", (path) => {
 		expect(isPathInMenuTree(new Set(["/bi/questions"]), path)).toBe(false);
 	});
@@ -63,7 +68,9 @@ describe("S10DC-127/128 menu boundaries", () => {
 		expect(isPathInMenuTree(new Set(), "/governance/rules/catalog")).toBe(false);
 	});
 	it("keeps granted page detail routes and query strings reachable", () => {
-		expect(isPathInMenuTree(new Set(["/governance/rules/catalog"]), "/governance/rules/catalog/rule-1/edit")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/governance/rules/catalog"]), "/governance/rules/catalog/rule-1/edit")).toBe(
+			true,
+		);
 		expect(isPathInMenuTree(new Set(["/workbench/todo"]), "/workbench/todo?type=QUALITY")).toBe(true);
 	});
 });
