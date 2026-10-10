@@ -487,7 +487,11 @@ export default function AnalysisEditorPage() {
 					</Col>
 					<Col>
 						<Space>
-							<Button onClick={() => navigate("/bi/data")}>返回数据集</Button>
+							{id ? (
+								<Button onClick={() => navigate("/bi/questions")}>返回分析卡片</Button>
+							) : (
+								<Button onClick={() => navigate("/bi/data")}>返回数据集</Button>
+							)}
 							{analysis && <Button onClick={() => void openVersions()}>版本历史</Button>}
 							<Button
 								disabled={!canExport}

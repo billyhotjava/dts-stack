@@ -80,3 +80,10 @@ test("analysis publication audience comes from the platform directory and blocke
 	assert.doesNotMatch(EDITOR_SOURCE, /message=\{blocker\.code\}/);
 	assert.match(EDITOR_SOURCE, /publicationClassificationFloor\(contract\?\.dataset\.classification\)/);
 });
+
+test("saved analyses return to the analysis card list while new drafts return to datasets", () => {
+	assert.match(
+		EDITOR_SOURCE,
+		/\{id \? \([\s\S]*?navigate\("\/bi\/questions"\)\}>返回分析卡片<[\s\S]*?\) : \([\s\S]*?navigate\("\/bi\/data"\)\}>返回数据集</,
+	);
+});
