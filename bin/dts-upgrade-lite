@@ -402,6 +402,25 @@ check_postgres_major() {
   append_line "${SUMMARY_FILE}" "- postgres compatibility: ok (${current_major} -> ${target_major})"
 }
 
+# imgversion.conf leaves some images undeclared (dts-metrics exists only in the legacy
+# stack), so the deployment resolves the compose default ${IMAGE_X:-tag}. When this
+# package ships that default tag, refresh the key like a declared one; otherwise a site
+# .env that pins an older tag keeps running the old image after every upgrade.
+add_shipped_compose_image_defaults() {
+  local compose="${SOURCE_ROOT}/${COMPOSE_FILE}"
+  local manifest="${EXTRA_DIR}/release-manifest.json"
+  local key default
+  [[ -f "${compose}" && -f "${manifest}" ]] || return 0
+  while IFS=$'\t' read -r key default; do
+    [[ -n "${key}" && -z "${SOURCE_SEEN[${key}]+x}" ]] || continue
+    grep -Fq "\"${default}\"" "${manifest}" || continue
+    SOURCE_KEYS+=("${key}")
+    SOURCE_SEEN["${key}"]=1
+    SOURCE_VALUES["${key}"]="${default}"
+    SOURCE_FROM["${key}"]="${COMPOSE_FILE}"
+  done < <(grep -oE '\$\{IMAGE_[A-Z0-9_]+:-[^}"'"'"' ]+\}' "${compose}" | sed -E 's/^\$\{([A-Z0-9_]+):-(.*)\}$/\1\t\2/' | sort -u)
+}
+
 write_env_plan() {
   local key source_value target_value action
   HAS_IMAGE_CHANGE=0
@@ -573,6 +592,7 @@ run_plan() {
   load_source_env
   load_target_env
   detect_mode
+  add_shipped_compose_image_defaults
   check_postgres_major
   write_runtime_checks
   write_env_plan
@@ -893,6 +913,7 @@ run_apply() {
   load_source_env
   load_target_env
   detect_mode
+  add_shipped_compose_image_defaults
   check_postgres_major
   write_runtime_checks
   write_env_plan
