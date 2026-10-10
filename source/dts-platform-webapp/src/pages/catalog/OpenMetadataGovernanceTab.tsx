@@ -73,7 +73,8 @@ export function OpenMetadataGovernanceTab({
 	const initialized = useRef({ asset: "", owner: false });
 	const ownershipEdited = useRef(false);
 	const loadedDirectory = useRef("");
-	const assetIdentity = `${assetType}:${assetKey}:${dataset.id}`;
+	// Contract metadata reloads after saves; only a different asset resets this draft.
+	const assetIdentity = String(dataset.id);
 	const selectedDept = Form.useWatch("ownerDept", form);
 	const selectedOwner = Form.useWatch("businessOwner", form);
 
