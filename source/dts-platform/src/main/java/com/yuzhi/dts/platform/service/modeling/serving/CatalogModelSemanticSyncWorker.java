@@ -25,6 +25,15 @@ public class CatalogModelSemanticSyncWorker {
     @Async
     @EventListener(ApplicationReadyEvent.class)
     public void onReady() {
+        // A credential or endpoint fix only takes effect after a restart, so give those failures a fresh cycle now.
+        try {
+            int requeued = service.requeueConfigurationFailures();
+            if (requeued > 0) {
+                LOG.info("Catalog semantic sync re-queued {} configuration failures after startup", requeued);
+            }
+        } catch (RuntimeException failure) {
+            LOG.error("Catalog semantic sync startup re-queue failed", failure);
+        }
         tick();
     }
 

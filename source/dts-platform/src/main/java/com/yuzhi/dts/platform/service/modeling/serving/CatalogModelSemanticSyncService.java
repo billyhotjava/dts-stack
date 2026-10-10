@@ -41,12 +41,20 @@ public class CatalogModelSemanticSyncService {
         "CATALOG_MODEL_SEMANTIC_TIME_FIELD_NOT_FOUND",
         "CATALOG_MODEL_SEMANTIC_AGGREGATION_UNSUPPORTED",
         "CATALOG_MODEL_SEMANTIC_CLASSIFICATION_INVALID",
-        "ANALYTICS_SEMANTIC_PUBLISH_NOT_CONFIGURED",
         "MODEL_QUERY_DATASET_PHYSICAL_ASSET_REQUIRED",
         "MODEL_QUERY_DATASET_PHYSICAL_TARGET_REQUIRED",
         "MODEL_QUERY_DATASET_MODEL_IDENTITY_REQUIRED",
         "MODEL_QUERY_DATASET_ID_REQUIRED",
         "MODEL_QUERY_DATASET_CONTRACT_NOT_READY"
+    );
+    /**
+     * Failures caused by deployment configuration rather than the model: a missing or rejected Analytics publish
+     * credential. They retry with backoff, and since fixing them needs a restart, they are re-queued at startup.
+     */
+    static final Set<String> CONFIGURATION_ERROR_CODES = Set.of(
+        "ANALYTICS_SEMANTIC_PUBLISH_NOT_CONFIGURED",
+        "ANALYTICS_SEMANTIC_PUBLISH_HTTP_401",
+        "ANALYTICS_SEMANTIC_PUBLISH_HTTP_403"
     );
 
     private final CatalogModelServingProjectionRepository repository;
@@ -255,7 +263,13 @@ public class CatalogModelSemanticSyncService {
         return now.plus(RETRY_DELAYS.get(failureNumber - 1));
     }
 
+    /** Re-queues rows that failed only on deployment configuration; called once the service has (re)started. */
+    public int requeueConfigurationFailures() {
+        return repository.requeueFailedSync(CONFIGURATION_ERROR_CODES);
+    }
+
     private static boolean isPermanent(String errorCode) {
+        if (CONFIGURATION_ERROR_CODES.contains(errorCode)) return false;
         if (PERMANENT_ERROR_CODES.contains(errorCode)) return true;
         if (errorCode != null && errorCode.startsWith("ANALYTICS_SEMANTIC_PUBLISH_HTTP_")) {
             try {

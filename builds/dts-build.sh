@@ -321,7 +321,23 @@ preflight_check() {
   else
     echo "[dts-build] Layer cache: enabled — pass --no-cache for a clean-room release build"
   fi
+  run_contract_tests
   echo "[dts-build] === Pre-flight OK ==="
+}
+
+run_contract_tests() {
+  local runner="${REPO_ROOT}/tests/run-contract-tests.sh"
+  # Scratch repositories used by the contract tests themselves carry no runner.
+  [[ -f "${runner}" && -z "${DTS_CONTRACT_TESTS_RUNNING:-}" ]] || return 0
+  if [[ "${DTS_BUILD_SKIP_CONTRACT_TESTS:-}" == "1" ]]; then
+    echo "[dts-build] WARNING: contract tests SKIPPED (DTS_BUILD_SKIP_CONTRACT_TESTS=1); this build is not release-verified." >&2
+    return 0
+  fi
+  echo "[dts-build] Running static contract tests"
+  if ! bash "${runner}"; then
+    echo "[dts-build] ERROR: contract tests failed; fix them before building a release." >&2
+    exit 1
+  fi
 }
 
 required_min_disk_gb() {

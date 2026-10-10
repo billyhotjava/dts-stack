@@ -646,6 +646,38 @@ public class CatalogModelServingProjectionRepository {
         ) == 1;
     }
 
+    /**
+     * Starts a new delivery cycle for every failed model and indicator row whose last error is one of
+     * {@code errorCodes}, exactly like {@link #requestSyncRetry} and {@link #retryIndicatorSync} would per row.
+     */
+    @Transactional
+    public int requeueFailedSync(Collection<String> errorCodes) {
+        if (errorCodes == null || errorCodes.isEmpty()) return 0;
+        List<String> codes = List.copyOf(errorCodes);
+        String placeholders = String.join(", ", java.util.Collections.nCopies(codes.size(), "?"));
+        int models = jdbcTemplate.update(
+            """
+            update modeling_catalog_model_serving_projection
+               set sync_status = 'SYNC_PENDING', sync_attempts = 0,
+                   last_sync_error = null, next_sync_at = null,
+                   version = version + 1, updated_at = current_timestamp
+             where sync_status = 'SYNC_FAILED' and serving_ref is not null
+               and last_sync_error in (%s)
+            """.formatted(placeholders),
+            codes.toArray()
+        );
+        int indicators = jdbcTemplate.update(
+            """
+            update modeling_catalog_indicator_serving_projection
+               set sync_status = 'SYNC_PENDING', sync_attempts = 0,
+                   next_sync_at = now(), version = version + 1, updated_at = now()
+             where sync_status = 'SYNC_FAILED' and last_sync_error in (%s)
+            """.formatted(placeholders),
+            codes.toArray()
+        );
+        return models + indicators;
+    }
+
     private Optional<ModelServingProjection> lock(String tenantId, UUID modelSpecId) {
         return jdbcTemplate
             .query(

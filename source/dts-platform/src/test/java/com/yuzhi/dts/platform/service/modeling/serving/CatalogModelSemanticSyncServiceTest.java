@@ -136,6 +136,48 @@ class CatalogModelSemanticSyncServiceTest {
         assertThat(result.failed()).isEqualTo(1);
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({
+        "ANALYTICS_SEMANTIC_PUBLISH_NOT_CONFIGURED, 60",
+        "ANALYTICS_SEMANTIC_PUBLISH_HTTP_401, 60",
+        "ANALYTICS_SEMANTIC_PUBLISH_HTTP_403, 60",
+        "ANALYTICS_SEMANTIC_PUBLISH_HTTP_400, -1"
+    })
+    void configurationFailuresRetryWhileOtherClientErrorsStayPermanent(String errorCode, long retryAfterSeconds) {
+        CatalogModelServingProjectionRepository repository = mock(CatalogModelServingProjectionRepository.class);
+        CatalogModelSemanticPayloadFactory payloadFactory = mock(CatalogModelSemanticPayloadFactory.class);
+        AnalyticsSemanticPublishClient client = mock(AnalyticsSemanticPublishClient.class);
+        SyncCandidate candidate = candidate(0);
+        when(repository.claimSyncCandidates(any(Integer.class), any(Instant.class), any(java.time.Duration.class)))
+            .thenReturn(List.of(candidate));
+        when(payloadFactory.create(candidate)).thenThrow(new AnalyticsSemanticPublishClient.SemanticPublishException(errorCode));
+        Instant expectedNext = retryAfterSeconds < 0 ? null : NOW.plusSeconds(retryAfterSeconds);
+        when(repository.markSyncFailed("tenant-a", MODEL_ID, 7, errorCode, expectedNext)).thenReturn(true);
+
+        service(repository, payloadFactory, client).synchronizeOnce();
+
+        verify(repository).markSyncFailed("tenant-a", MODEL_ID, 7, errorCode, expectedNext);
+    }
+
+    @Test
+    void startupRequeueCoversOnlyConfigurationFailures() {
+        CatalogModelServingProjectionRepository repository = mock(CatalogModelServingProjectionRepository.class);
+        when(repository.requeueFailedSync(CatalogModelSemanticSyncService.CONFIGURATION_ERROR_CODES)).thenReturn(2);
+
+        int requeued = service(
+            repository,
+            mock(CatalogModelSemanticPayloadFactory.class),
+            mock(AnalyticsSemanticPublishClient.class)
+        ).requeueConfigurationFailures();
+
+        assertThat(requeued).isEqualTo(2);
+        assertThat(CatalogModelSemanticSyncService.CONFIGURATION_ERROR_CODES).containsExactlyInAnyOrder(
+            "ANALYTICS_SEMANTIC_PUBLISH_NOT_CONFIGURED",
+            "ANALYTICS_SEMANTIC_PUBLISH_HTTP_401",
+            "ANALYTICS_SEMANTIC_PUBLISH_HTTP_403"
+        );
+    }
+
     @Test
     void permanentIdentityFailureIsProblemizedWithoutRetryDelay() {
         CatalogModelServingProjectionRepository repository = mock(CatalogModelServingProjectionRepository.class);
