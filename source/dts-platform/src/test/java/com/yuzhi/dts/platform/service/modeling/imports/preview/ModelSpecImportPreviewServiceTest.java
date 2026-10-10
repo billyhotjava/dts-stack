@@ -12,6 +12,7 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationChecksumCodec;
 import com.yuzhi.dts.platform.service.modeling.ModelPackageCanonicalProjector;
+import com.yuzhi.dts.platform.service.modeling.ModelingSourceScopeGuard;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.CreateModelSpecCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecSnapshotCodec;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ImplementationMode;
@@ -66,6 +67,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -101,6 +103,9 @@ class ModelSpecImportPreviewServiceTest {
     @Mock
     private DimensionDefinitionImportResolver dimensionDefinitionResolver;
 
+    @Mock
+    private ModelingSourceScopeGuard sourceScope;
+
     private ObjectMapper objectMapper;
     private ModelSpecImportPreviewService service;
 
@@ -125,6 +130,49 @@ class ModelSpecImportPreviewServiceTest {
             TENANT,
             Clock.fixed(NOW, ZoneOffset.UTC)
         );
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "sourceScope", sourceScope);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "READY", "BLOCKED", "MIXED" })
+    void returnsInitialPreviewLifecycleConsistentWithRecovery(String scenario) {
+        stubCurrentContext("BLOCKED".equals(scenario) ? "source-v2" : "source-v1");
+        ModelPackage modelPackage = "MIXED".equals(scenario)
+            ? packageWithReadyFactAndBlockedDimension()
+            : packageForPreview();
+
+        var response = service.preview(request(modelPackage));
+
+        ArgumentCaptor<PersistedRun> runCaptor = ArgumentCaptor.forClass(PersistedRun.class);
+        verify(repository).save(runCaptor.capture(), any());
+        PersistedRun persisted = runCaptor.getValue();
+        RunStatus expectedStatus = "BLOCKED".equals(scenario) ? RunStatus.BLOCKED : RunStatus.PREVIEWED;
+        ObjectMapper responseMapper = objectMapper.copy().findAndRegisterModules()
+            .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+        com.fasterxml.jackson.databind.JsonNode initial = responseMapper.valueToTree(response);
+        assertThat(initial.path("status").asText()).isEqualTo(expectedStatus.name());
+        assertThat(initial.path("expiresAt").asText()).isEqualTo(NOW.plusSeconds(7200).toString());
+        assertThat(persisted.status()).isEqualTo(expectedStatus);
+        assertThat(persisted.expiresAt()).isEqualTo(NOW.plusSeconds(7200));
+
+        when(repository.findRun(TENANT, response.runId())).thenReturn(
+            Optional.of(
+                new StoredRun(
+                    response.runId(),
+                    persisted.planId(),
+                    response.previewHash(),
+                    response.applyPayloadChecksum(),
+                    persisted.status(),
+                    persisted.expiresAt(),
+                    response.summary(),
+                    response.items()
+                )
+            )
+        );
+        com.fasterxml.jackson.databind.JsonNode recovered = responseMapper.valueToTree(service.get(response.runId()));
+        assertThat(recovered.path("status")).isEqualTo(initial.path("status"));
+        assertThat(recovered.path("expiresAt")).isEqualTo(initial.path("expiresAt"));
+        assertThat(recovered.path("summary")).isEqualTo(initial.path("summary"));
     }
 
     @Test
