@@ -523,6 +523,7 @@ export function SubjectDomainForm({
 	const [martId, setMartId] = useState(editing?.martId || "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
+	const codeInputRef = useRef<HTMLInputElement>(null);
 	const purposeInputRef = useRef<HTMLTextAreaElement>(null);
 
 	useEffect(() => {
@@ -553,6 +554,12 @@ export function SubjectDomainForm({
 			purposeInputRef.current?.focus();
 			return;
 		}
+		const normalizedCode = code.trim().toUpperCase();
+		if (!editing && !/^[A-Z][A-Z0-9_]{1,63}$/.test(normalizedCode)) {
+			setError("主题域编码须为 2-64 位，以字母开头，仅使用字母、数字和下划线，例如 RISK_DOMAIN_V1_0。");
+			codeInputRef.current?.focus();
+			return;
+		}
 		setBusy(true);
 		setError("");
 		try {
@@ -564,7 +571,7 @@ export function SubjectDomainForm({
 				});
 			else
 				await createSubjectDomain({
-					code: code.trim(),
+					code: normalizedCode,
 					name: name.trim(),
 					purpose: purpose.trim() || undefined,
 					martId,
@@ -619,8 +626,14 @@ export function SubjectDomainForm({
 						disabled={Boolean(editing) || !canMaintain || busy}
 						onChange={(event) => setCode(event.target.value)}
 						placeholder="例如：BUDGET_COCKPIT"
+						ref={codeInputRef}
 						value={code}
 					/>
+					{!editing ? (
+						<small className="dmx-capability-note">
+							2-64 位，以字母开头，仅使用字母、数字和下划线，例如 RISK_DOMAIN_V1_0；小写字母保存时转为大写。
+						</small>
+					) : null}
 				</label>
 				<label>
 					<span className="required">主题域名称</span>
