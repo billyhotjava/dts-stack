@@ -154,7 +154,7 @@ public class QualityRunService {
         if (workflowRunId == null) {
             throw new IllegalArgumentException("缺少质量工作流实例ID");
         }
-        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > 128) {
+        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > QualityRunKeyLimits.MAX_TRIGGER_REF_LENGTH) {
             throw new IllegalArgumentException("质量工作流触发标识无效");
         }
         return triggerInternal(
@@ -179,7 +179,7 @@ public class QualityRunService {
         if (workflowRunId == null) {
             throw new IllegalArgumentException("缺少质量工作流实例ID");
         }
-        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > 128) {
+        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > QualityRunKeyLimits.MAX_TRIGGER_REF_LENGTH) {
             throw new IllegalArgumentException("质量工作流触发标识无效");
         }
         return triggerInternal(
@@ -204,7 +204,7 @@ public class QualityRunService {
         if (workflowRunId == null) {
             throw new IllegalArgumentException("缺少质量工作流实例ID");
         }
-        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > 128) {
+        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > QualityRunKeyLimits.MAX_TRIGGER_REF_LENGTH) {
             throw new IllegalArgumentException("质量工作流触发标识无效");
         }
         return triggerInternal(
@@ -233,7 +233,7 @@ public class QualityRunService {
         String triggerRef
     ) {
         if (ruleVersionId == null) throw new IllegalArgumentException("缺少规则版本ID");
-        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > 128) {
+        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > QualityRunKeyLimits.MAX_TRIGGER_REF_LENGTH) {
             throw new IllegalArgumentException("质量运行幂等标识无效");
         }
         String normalizedTriggerRef = triggerRef.trim();
@@ -268,7 +268,7 @@ public class QualityRunService {
     ) {
         if (workflowRunId == null) throw new IllegalArgumentException("缺少质量工作流实例ID");
         if (ruleVersionId == null) throw new IllegalArgumentException("缺少规则版本ID");
-        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > 128) {
+        if (triggerRef == null || triggerRef.isBlank() || triggerRef.length() > QualityRunKeyLimits.MAX_TRIGGER_REF_LENGTH) {
             throw new IllegalArgumentException("质量工作流触发标识无效");
         }
         List<GovQualityRun> replay = runRepository.findByTriggerRefOrderByCreatedDateAsc(triggerRef.trim());

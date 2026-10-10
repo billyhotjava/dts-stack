@@ -20,10 +20,9 @@ import org.mockito.ArgumentCaptor;
 
 class GovernanceQualityRerunAdapterTest {
 
-    // Limits enforced by QualityWorkflowOrchestrator.startPinnedModelQuality and the gov_quality_* columns.
-    private static final int MAX_IDEMPOTENCY_KEY = 160;
-    private static final int MAX_SOURCE_REF = 128;
-    private static final int MAX_MULTI_RULE_SOURCE_REF = 125;
+    private static final int MAX_IDEMPOTENCY_KEY = QualityRunKeyLimits.MAX_IDEMPOTENCY_KEY_LENGTH;
+    private static final int MAX_SOURCE_REF = QualityRunKeyLimits.MAX_TRIGGER_REF_LENGTH;
+    private static final int MAX_MULTI_RULE_SOURCE_REF = QualityRunKeyLimits.MAX_MULTI_RULE_TRIGGER_REF_LENGTH;
 
     private final QualityWorkflowOrchestrator workflows = mock(QualityWorkflowOrchestrator.class);
     private final GovernanceQualityRerunAdapter adapter = new GovernanceQualityRerunAdapter(
@@ -67,6 +66,40 @@ class GovernanceQualityRerunAdapterTest {
         }
         assertThat(keys.getAllValues()).doesNotHaveDuplicates();
         assertThat(keys.getAllValues().get(0).substring(0, 106)).isEqualTo(keys.getAllValues().get(1).substring(0, 106));
+    }
+
+    @Test
+    void realOrchestratorAcceptsTheGeneratedKeysForSingleAndMultiRuleWorkflows() {
+        // The orchestrator validates key lengths before touching storage; with empty repositories the first
+        // failure it can reach afterwards is the missing binding, never "幂等标识无效"/"来源标识过长".
+        QualityWorkflowOrchestrator orchestrator = new QualityWorkflowOrchestrator(
+            mock(com.yuzhi.dts.platform.repository.governance.GovQualityWorkflowRunRepository.class),
+            mock(com.yuzhi.dts.platform.repository.governance.GovRuleBindingRepository.class),
+            mock(QualityRunService.class),
+            mock(QualityDatasetReadGuard.class),
+            mock(DefaultLakeDatasetGuard.class),
+            mock(QualityAuditRecorder.class)
+        );
+        GovernanceQualityRerunAdapter real = new GovernanceQualityRerunAdapter(orchestrator, mock(GovQualityRunRepository.class));
+        String asset = "dataset:postgres:dts:public:ods_project_detail:ods_project_detail";
+
+        for (List<QualityEvidence> scope : List.of(List.of(evidence(asset)), List.of(evidence(asset), evidence(asset)))) {
+            org.assertj.core.api.Assertions
+                .assertThatThrownBy(() -> real.rerun(UUID.randomUUID(), "x".repeat(300), "xiezm", "1153", scope))
+                .isInstanceOf(jakarta.persistence.EntityNotFoundException.class)
+                .hasMessageContaining("模型质量规则绑定不存在");
+        }
+    }
+
+    @Test
+    void workflowKeyRejectsPrefixesThatLeaveTooLittleRoomForTheAssetDigest() {
+        String prefix = "p".repeat(QualityRunKeyLimits.MAX_MULTI_RULE_TRIGGER_REF_LENGTH - 15);
+
+        org.assertj.core.api.Assertions
+            .assertThatThrownBy(() -> GovernanceQualityRerunAdapter.workflowKey(prefix, "dataset:a"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("asset digest");
+        assertThat(GovernanceQualityRerunAdapter.workflowKey("p".repeat(16), "dataset:a")).hasSize(16 + 64);
     }
 
     @Test

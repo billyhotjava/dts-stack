@@ -54,6 +54,20 @@ class ModelSpecImportForwardRestoreServiceTest {
     private static final Instant NOW = Instant.parse("2026-08-02T00:00:00Z");
 
     @Test
+    void derivedKeysFitTheirColumnsForTheLongestAcceptedCommandKey() {
+        String longest = "k".repeat(ModelSpecImportReconciliationContract.MAX_IDEMPOTENCY_KEY_LENGTH);
+
+        String implementationKey = ModelSpecImportForwardRestoreService.derivedKey(longest, ":implementation");
+        String eventIdentity = ModelSpecImportForwardRestoreService.derivedKey(longest, ":" + MODEL_ID);
+
+        // modeling_model_implementation_command_receipt.idempotency_key is varchar(128).
+        assertThat(implementationKey).hasSizeLessThanOrEqualTo(128);
+        assertThat(eventIdentity).hasSizeLessThanOrEqualTo(128);
+        assertThat(ModelSpecImportForwardRestoreService.derivedKey(longest + "x", ":implementation"))
+            .isNotEqualTo(implementationKey);
+    }
+
+    @Test
     void loadsHistoricalPayloadServerSideAndAppendsBothRestoredHeadsAgainstExactPostPins() {
         Fixture fixture = fixture();
         ModelSpecView historicalModel = model(8, RESTORE_MODEL_CHECKSUM);
@@ -65,7 +79,8 @@ class ModelSpecImportForwardRestoreServiceTest {
             .thenReturn(UndoEligibility.eligible());
         when(fixture.modelSpecs().revision("tenant-a", restore.restoreModel())).thenReturn(historicalModel);
         when(fixture.reconciliation().findHistoricalImplementation(
-            "tenant-a", MODEL_ID, restore.restorePins(), restore.idempotencyKey() + ":implementation"
+            "tenant-a", MODEL_ID, restore.restorePins(),
+            ModelSpecImportForwardRestoreService.derivedKey(restore.idempotencyKey(), ":implementation")
         )).thenReturn(Optional.of(new HistoricalImplementation("finance", "model.finance.budget", historicalCommand)));
         when(fixture.checksums().contentChecksum(historicalCommand)).thenReturn(RESTORE_IMPLEMENTATION_CHECKSUM);
         when(fixture.modelSpecs().update(eq("tenant-a"), eq("alice"), eq(MODEL_ID), any(), any()))
@@ -85,7 +100,7 @@ class ModelSpecImportForwardRestoreServiceTest {
         verify(fixture.audit()).auditActionStrict(
             eq("MODELING_DBT_IMPORT_FORWARD_UNDO_ITEM"),
             eq(SUCCESS),
-            eq("undo-83:" + MODEL_ID),
+            eq(ModelSpecImportForwardRestoreService.derivedKey("undo-83", ":" + MODEL_ID)),
             auditPayload.capture()
         );
         assertThat(auditPayload.getValue()).isInstanceOfSatisfying(Map.class, payload ->

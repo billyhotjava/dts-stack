@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 public class GovernanceQualityRerunAdapter implements GovernanceQualityRerunPort {
 
     private static final int MAX_RUNS = 100;
-    private static final int ASSET_DIGEST_LENGTH = 16;
+    private static final int MIN_ASSET_DIGEST_LENGTH = 16;
 
     private final QualityWorkflowOrchestrator workflows;
     private final GovQualityRunRepository runRepository;
@@ -74,9 +74,7 @@ public class GovernanceQualityRerunAdapter implements GovernanceQualityRerunPort
         for (var group : groups.entrySet()) {
             // One workflow owns one asset. Keep the release command prefix for replay,
             // and derive a stable per-asset key so retries cannot duplicate workflows.
-            // The orchestrator caps multi-rule source refs at 125 characters (it appends the rule index),
-            // so the asset part is a shortened digest: 106-character prefix + 16 = 122.
-            String assetKey = prefix + DigestUtils.sha256Hex(group.getKey()).substring(0, ASSET_DIGEST_LENGTH);
+            String assetKey = workflowKey(prefix, group.getKey());
             var workflow = workflows.startPinnedModelQuality(
                 group.getValue().stream()
                     .map(item -> new PinnedQualityBinding(item.ruleId(), item.ruleVersionId(), item.bindingId()))
@@ -89,6 +87,25 @@ public class GovernanceQualityRerunAdapter implements GovernanceQualityRerunPort
             runs.addAll(workflow.ruleRuns());
         }
         return new RerunReceipt(false, runs.stream().map(GovernanceQualityRerunAdapter::toRef).toList());
+    }
+
+    /**
+     * The key doubles as the workflow trigger ref, so it is sized against the strictest (multi-rule) trigger ref limit
+     * whatever the rule count, keeping the key stable for a retried command.
+     */
+    static String workflowKey(String prefix, String assetKey) {
+        int digestLength = Math.min(
+            64,
+            Math.min(QualityRunKeyLimits.MAX_MULTI_RULE_TRIGGER_REF_LENGTH, QualityRunKeyLimits.MAX_IDEMPOTENCY_KEY_LENGTH) -
+            prefix.length()
+        );
+        if (digestLength < MIN_ASSET_DIGEST_LENGTH) {
+            throw new IllegalStateException(
+                "governance quality rerun prefix leaves " + digestLength + " characters for the asset digest; at least " +
+                MIN_ASSET_DIGEST_LENGTH + " are required"
+            );
+        }
+        return prefix + DigestUtils.sha256Hex(assetKey).substring(0, digestLength);
     }
 
     private static String triggerPrefix(UUID candidateId, String idempotencyKey) {

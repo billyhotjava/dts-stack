@@ -16,6 +16,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelStatus;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.UpdateModelSpecCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecSnapshotCodec;
+import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.RevisionPins;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationRepository.HistoricalImplementation;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationRepository.UndoEligibility;
@@ -126,7 +127,7 @@ public class ModelSpecImportForwardRestoreService {
                 tenantId,
                 command.modelSpecId(),
                 command.restorePins(),
-                command.idempotencyKey() + ":implementation"
+                derivedKey(command.idempotencyKey(), ":implementation")
             )
             .orElseThrow(() -> conflict(
                 "MODEL_IMPORT_UNDO_IMPLEMENTATION_HISTORY_MISSING",
@@ -251,7 +252,7 @@ public class ModelSpecImportForwardRestoreService {
         ModelSpecView restoredModel,
         ImplementationView restoredImplementation
     ) {
-        String eventIdentity = command.idempotencyKey() + ":" + command.modelSpecId();
+        String eventIdentity = derivedKey(command.idempotencyKey(), ":" + command.modelSpecId());
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("eventIdentity", eventIdentity);
         payload.put("actor", actorId);
@@ -270,6 +271,14 @@ public class ModelSpecImportForwardRestoreService {
             eventIdentity,
             payload
         );
+    }
+
+    /**
+     * Command keys may be up to {@link ModelSpecImportReconciliationContract#MAX_IDEMPOTENCY_KEY_LENGTH} characters, but
+     * derived keys land in 128-character columns, so they are built from a fixed-length digest of the command key.
+     */
+    static String derivedKey(String idempotencyKey, String suffix) {
+        return "model-import-restore:" + ModelPackageChecksum.sha256Text(idempotencyKey) + suffix;
     }
 
     private static void requireCommand(ForwardRestoreCommand command) {

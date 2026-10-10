@@ -249,13 +249,13 @@ public class QualityWorkflowOrchestrator {
         if (StringUtils.isBlank(actor)) {
             throw new IllegalArgumentException("模型质量工作流缺少执行人");
         }
-        if (normalizedKey.isBlank() || normalizedKey.length() > 160) {
+        if (normalizedKey.isBlank() || normalizedKey.length() > QualityRunKeyLimits.MAX_IDEMPOTENCY_KEY_LENGTH) {
             throw new IllegalArgumentException("模型质量工作流幂等标识无效");
         }
-        if (normalizedRef.isBlank() || normalizedRef.length() > 128) {
+        if (normalizedRef.isBlank() || normalizedRef.length() > QualityRunKeyLimits.MAX_TRIGGER_REF_LENGTH) {
             throw new IllegalArgumentException("模型质量工作流来源标识无效");
         }
-        if (normalizedPins.size() > 1 && normalizedRef.length() > 125) {
+        if (normalizedPins.size() > 1 && normalizedRef.length() > QualityRunKeyLimits.MAX_MULTI_RULE_TRIGGER_REF_LENGTH) {
             throw new IllegalArgumentException("模型质量工作流来源标识过长");
         }
         String normalizedTriggerType = normalizeStatus(triggerType);
@@ -518,7 +518,7 @@ public class QualityWorkflowOrchestrator {
             StringUtils.trimToNull(sourceRef),
             workflowTriggerRef(proposedId, normalizedTriggerType)
         );
-        if (triggerRef.length() > 128) {
+        if (triggerRef.length() > QualityRunKeyLimits.MAX_TRIGGER_REF_LENGTH) {
             throw new IllegalArgumentException("质量工作流来源标识过长");
         }
         Instant effectiveScheduledAt = scheduledAt != null ? scheduledAt : now;
@@ -713,7 +713,7 @@ public class QualityWorkflowOrchestrator {
         if (StringUtils.isBlank(triggerType) || triggerType.length() > 32) {
             throw new IllegalArgumentException("质量工作流触发类型无效");
         }
-        if (StringUtils.isBlank(idempotencyKey) || idempotencyKey.length() > 160) {
+        if (StringUtils.isBlank(idempotencyKey) || idempotencyKey.length() > QualityRunKeyLimits.MAX_IDEMPOTENCY_KEY_LENGTH) {
             throw new IllegalArgumentException("质量工作流幂等标识无效");
         }
     }
