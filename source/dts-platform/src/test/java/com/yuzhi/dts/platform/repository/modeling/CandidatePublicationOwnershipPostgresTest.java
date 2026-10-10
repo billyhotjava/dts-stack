@@ -23,7 +23,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
 class CandidatePublicationOwnershipPostgresTest {
-    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
+    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
+        .withCreateContainerCmdModifier(command -> {
+            if ("true".equals(System.getenv("DTS_TESTCONTAINERS_LEGACY_SECCOMP"))) {
+                command.getHostConfig().withSecurityOpts(java.util.List.of("seccomp=unconfined"));
+            }
+        });
     private JdbcTemplate jdbc;
     private CandidatePublicationRepository repository;
     private CatalogOwnerDirectory directory;
