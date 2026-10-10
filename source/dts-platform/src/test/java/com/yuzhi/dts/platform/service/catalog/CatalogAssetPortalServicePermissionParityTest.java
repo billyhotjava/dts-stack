@@ -107,6 +107,8 @@ class CatalogAssetPortalServicePermissionParityTest {
             return org.mockito.Mockito.RETURNS_DEFAULTS.answer(invocation);
         });
         org.springframework.test.util.ReflectionTestUtils.setField(service, "ownerDirectory", directory);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "permissionAudit",
+            org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.modeling.ModelingPermissionAudit.class));
     }
 
     @AfterEach
@@ -167,7 +169,8 @@ class CatalogAssetPortalServicePermissionParityTest {
             .thenReturn(new PageImpl<>(List.of(), PageRequest.of(0, 20), 0));
         when(datasetRepository.findAll(any(Specification.class), any(PageRequest.class)))
             .thenReturn(new PageImpl<>(List.of(dataset), PageRequest.of(0, 20), 1));
-        when(accessChecker.departmentAllowedExact(dataset, "D01")).thenReturn(true);
+        when(accessChecker.departmentAllowedExact(org.mockito.ArgumentMatchers.argThat(actual -> actual != null &&
+            java.util.Objects.equals(actual.getId(), dataset.getId()) && java.util.Objects.equals(actual.getOwnerDept(), dataset.getOwnerDept())), eq("D01"))).thenReturn(true);
         when(assetTagService.listAssetTags(any())).thenReturn(Map.of());
 
         CatalogAssetPortalService.AssetPage result = service.listGovernanceIntakeAssets(query(), "D01");
@@ -260,7 +263,8 @@ class CatalogAssetPortalServicePermissionParityTest {
         when(assetRepository.findById(datasetId)).thenReturn(Optional.empty());
         when(datasetRepository.findById(datasetId)).thenReturn(Optional.of(legacy));
         when(accessChecker.canRead(legacy)).thenReturn(true);
-        when(accessChecker.departmentAllowed(legacy, "D01")).thenReturn(true);
+        when(accessChecker.departmentAllowed(org.mockito.ArgumentMatchers.argThat(actual -> actual != null &&
+            java.util.Objects.equals(actual.getId(), legacy.getId()) && java.util.Objects.equals(actual.getOwnerDept(), legacy.getOwnerDept())), eq("D01"))).thenReturn(true);
         when(assetTagService.listAssetTags(any())).thenReturn(Map.of());
 
         CatalogAssetPortalService.AssetDetail detail = service.getAsset(datasetId, "D01");
@@ -312,7 +316,8 @@ class CatalogAssetPortalServicePermissionParityTest {
         legacy.setOwnerDept("D01");
         when(assetRepository.findById(datasetId)).thenReturn(Optional.empty());
         when(datasetRepository.findById(datasetId)).thenReturn(Optional.of(legacy));
-        when(accessChecker.departmentAllowedExact(legacy, "D01")).thenReturn(true);
+        when(accessChecker.departmentAllowedExact(org.mockito.ArgumentMatchers.argThat(actual -> actual != null &&
+            java.util.Objects.equals(actual.getId(), legacy.getId()) && java.util.Objects.equals(actual.getOwnerDept(), legacy.getOwnerDept())), eq("D01"))).thenReturn(true);
         when(assetTagService.listAssetTags(any())).thenReturn(Map.of());
 
         CatalogAssetPortalService.AssetDetail detail = service.getAsset(datasetId, "D01");
@@ -796,7 +801,8 @@ class CatalogAssetPortalServicePermissionParityTest {
                 return new PageImpl<>(content, pageRequest, datasets.size());
             });
         when(accessChecker.canRead(dataset)).thenReturn(true);
-        when(accessChecker.departmentAllowed(dataset, "D01")).thenReturn(true);
+        when(accessChecker.departmentAllowed(org.mockito.ArgumentMatchers.argThat(actual -> actual != null &&
+            java.util.Objects.equals(actual.getId(), dataset.getId()) && java.util.Objects.equals(actual.getOwnerDept(), dataset.getOwnerDept())), eq("D01"))).thenReturn(true);
         when(assetTagService.listAssetTags(any())).thenReturn(Map.of());
 
         CatalogAssetPortalService.AssetPage result = service.listAssets(
