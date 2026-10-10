@@ -62,6 +62,9 @@ if DTS_DBT_RUNTIME_PROFILE_ROOT="${invalid_uid_parent}/dts-dbt-runtime" \
 fi
 
 if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+  # The repair scenarios need a UID different from root, including root-run builds.
+  repair_expected_uid="$(id -u)"
+  [[ "${repair_expected_uid}" != "0" ]] || repair_expected_uid=1001
   root_owned_parent="${test_root}/root-owned-case"
   mkdir -m 0755 -- "${root_owned_parent}"
   root_owned_runtime_root="${root_owned_parent}/dts-dbt-runtime"
@@ -69,11 +72,11 @@ if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
 
   sudo -n env \
     DTS_DBT_RUNTIME_PROFILE_ROOT="${root_owned_runtime_root}" \
-    DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID="$(id -u)" \
+    DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID="${repair_expected_uid}" \
     DTS_DBT_RUNTIME_PROFILE_REPAIR_DOCKER_CREATED_ROOT="true" \
     sh "${HELPER}"
 
-  [[ "$(stat -c '%u' "${root_owned_runtime_root}")" == "$(id -u)" ]]
+  [[ "$(stat -c '%u' "${root_owned_runtime_root}")" == "${repair_expected_uid}" ]]
   [[ "$(stat -c '%a' "${root_owned_runtime_root}")" == "700" ]]
 
   stale_uid_parent="${test_root}/stale-uid-case"
@@ -132,7 +135,7 @@ if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
   sudo -n touch "${nonempty_runtime_root}/active-lease"
   if sudo -n env \
     DTS_DBT_RUNTIME_PROFILE_ROOT="${nonempty_runtime_root}" \
-    DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID="$(id -u)" \
+    DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID="${repair_expected_uid}" \
     DTS_DBT_RUNTIME_PROFILE_REPAIR_DOCKER_CREATED_ROOT="true" \
     sh "${HELPER}" >/dev/null 2>&1; then
     echo "preflight repaired a non-empty root-owned runtime root" >&2
