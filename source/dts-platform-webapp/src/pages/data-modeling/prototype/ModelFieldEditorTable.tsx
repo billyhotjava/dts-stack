@@ -93,7 +93,7 @@ export function ModelFieldEditorTable({
 				),
 			},
 			{
-				title: "类型",
+				title: <span title="决定字段保存的值，如字符串、数字、日期。">数据类型</span>,
 				key: "dataType",
 				render: (_, { field, index }) => (
 					<select
@@ -166,7 +166,7 @@ export function ModelFieldEditorTable({
 			);
 		} else {
 			base.push({
-				title: "字段作用",
+				title: <span title="决定字段参与建模的方式，如键、属性、时间、度量；不由数据类型自动决定。">字段作用</span>,
 				key: "role",
 				render: (_, { field, index }) => (
 					<select

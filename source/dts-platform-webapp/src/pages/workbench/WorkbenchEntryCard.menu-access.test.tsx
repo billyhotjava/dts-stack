@@ -20,7 +20,8 @@ vi.mock("antd", () => {
 	};
 });
 import { renderWorkbenchComponent } from "./workbenchComponentRegistry";
-const menu = (path: string) => ({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
+const menu = (path: string) =>
+	({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
 let container: HTMLDivElement;
 let root: Root;
 const Location = () => <output>{useLocation().pathname}</output>;

@@ -25,7 +25,8 @@ const Child = () => {
 	}, []);
 	return <div>protected-page</div>;
 };
-const menu = (path: string) => ({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
+const menu = (path: string) =>
+	({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
 beforeEach(() => {
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 	container = document.createElement("div");
@@ -57,12 +58,15 @@ it("does not mount protected content while menu grants are loading", async () =>
 	expect(container.textContent).toContain("loading-menus");
 	expect(read).not.toHaveBeenCalled();
 });
-it.each([{ menus: [] }, { menus: [menu("/workbench")] }])("does not mount a directly entered ungranted page: %j", async ({ menus }) => {
-	useMenuStore.getState().setMenus(menus);
-	await render();
-	expect(container.textContent).toContain("menu-denied");
-	expect(read).not.toHaveBeenCalled();
-});
+it.each([{ menus: [] }, { menus: [menu("/workbench")] }])(
+	"does not mount a directly entered ungranted page: %j",
+	async ({ menus }) => {
+		useMenuStore.getState().setMenus(menus);
+		await render();
+		expect(container.textContent).toContain("menu-denied");
+		expect(read).not.toHaveBeenCalled();
+	},
+);
 it("mounts granted content and removes it after menu revocation", async () => {
 	useMenuStore.getState().setMenus([menu("/security/dataset-access-approval")]);
 	await render();

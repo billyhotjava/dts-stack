@@ -168,17 +168,22 @@ describe("ModelFieldEditorTable", () => {
 	});
 });
 
-
 it("distinguishes data type from modeling role and edits them independently (S10DC-119)", async () => {
- const nextProps = { ...props(), dimensionMode: false };
- await render(nextProps);
- const header = (name: string) => [...container.querySelectorAll("th")].find((item) => item.textContent === name);
- expect(header("数据类型")?.querySelector("[title]")?.getAttribute("title")).toContain("字符串");
- expect(header("字段作用")?.querySelector("[title]")?.getAttribute("title")).toContain("度量");
- const selects = container.querySelectorAll("tbody select");
- act(() => { selects[0].value = "BIGINT"; selects[0].dispatchEvent(new Event("change", { bubbles: true })); });
- expect(nextProps.onUpdate).toHaveBeenLastCalledWith(0, { dataType: "BIGINT" });
- act(() => { selects[1].value = "MEASURE"; selects[1].dispatchEvent(new Event("change", { bubbles: true })); });
- expect(nextProps.onUpdate).toHaveBeenLastCalledWith(0, { role: "MEASURE" });
- expect(nextProps.onUpdate).toHaveBeenCalledTimes(2);
+	const nextProps = { ...props(), dimensionMode: false };
+	await render(nextProps);
+	const header = (name: string) => [...container.querySelectorAll("th")].find((item) => item.textContent === name);
+	expect(header("数据类型")?.querySelector("[title]")?.getAttribute("title")).toContain("字符串");
+	expect(header("字段作用")?.querySelector("[title]")?.getAttribute("title")).toContain("度量");
+	const selects = container.querySelectorAll("tbody select");
+	act(() => {
+		selects[0].value = "BIGINT";
+		selects[0].dispatchEvent(new Event("change", { bubbles: true }));
+	});
+	expect(nextProps.onUpdate).toHaveBeenLastCalledWith(0, { dataType: "BIGINT" });
+	act(() => {
+		selects[1].value = "MEASURE";
+		selects[1].dispatchEvent(new Event("change", { bubbles: true }));
+	});
+	expect(nextProps.onUpdate).toHaveBeenLastCalledWith(0, { role: "MEASURE" });
+	expect(nextProps.onUpdate).toHaveBeenCalledTimes(2);
 });

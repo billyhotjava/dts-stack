@@ -6,7 +6,9 @@ const menu = (path: string, extra = {}) =>
 	({ id: path, name: path, path, type: PermissionType.MENU, children: [], ...extra }) as unknown as MenuTree;
 describe("granted menu route collection", () => {
 	it("does not turn a directory node into a grant for unrelated siblings", () => {
-		const paths = collectMenuPaths([menu("/governance", { type: PermissionType.GROUP, children: [menu("/governance/reports")] })]);
+		const paths = collectMenuPaths([
+			menu("/governance", { type: PermissionType.GROUP, children: [menu("/governance/reports")] }),
+		]);
 		expect([...paths]).toEqual(["/governance/reports"]);
 		expect(isPathInMenuTree(paths, "/governance/rules/catalog")).toBe(false);
 	});
@@ -14,7 +16,9 @@ describe("granted menu route collection", () => {
 		"excludes unavailable branches and their descendants: %j",
 		(flags) => {
 			expect(
-				collectMenuPaths([menu("/governance", { type: PermissionType.GROUP, children: [menu("/governance/reports")], ...flags })]).size,
+				collectMenuPaths([
+					menu("/governance", { type: PermissionType.GROUP, children: [menu("/governance/reports")], ...flags }),
+				]).size,
 			).toBe(0);
 		},
 	);
@@ -27,7 +31,9 @@ describe("granted menu route collection", () => {
 	});
 	it("allows an explicitly navigable container without treating missing menus as access", () => {
 		expect(
-			collectMenuPaths([menu("/governance/overview", { type: PermissionType.GROUP, component: "overview" })]).has("/governance/overview"),
+			collectMenuPaths([menu("/governance/overview", { type: PermissionType.GROUP, component: "overview" })]).has(
+				"/governance/overview",
+			),
 		).toBe(true);
 		expect(isPathInMenuTree(new Set(), "/workbench/todo")).toBe(false);
 	});

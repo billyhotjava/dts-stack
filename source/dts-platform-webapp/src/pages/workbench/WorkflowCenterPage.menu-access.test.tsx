@@ -25,7 +25,8 @@ vi.mock("@/components/empty-state", () => ({ EmptyState: () => null }));
 vi.mock("@/components/table", () => ({ actionColumn: () => ({}), CompactTable: () => null }));
 import Page from "./WorkflowCenterPage";
 
-const menu = (path: string) => ({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
+const menu = (path: string) =>
+	({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
