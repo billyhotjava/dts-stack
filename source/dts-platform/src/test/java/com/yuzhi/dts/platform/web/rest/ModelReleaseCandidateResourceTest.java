@@ -201,6 +201,7 @@ class ModelReleaseCandidateResourceTest {
     void replayedQualityCommandRetriesWorkflowStartAndReturnsStableFailure() throws Exception {
         CandidateView qualityRunning = candidateAtVersion(5);
         when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("xiezm", "INST"));
+        when(governanceQualityReruns.governanceQualityRequired()).thenReturn(true);
         when(
             service.runQuality(
                 "server-tenant",
@@ -255,6 +256,49 @@ class ModelReleaseCandidateResourceTest {
         );
     }
 
+    @Test
+    void advisoryGovernanceRerunFailureDoesNotFailTheEngineeringQualityRun() throws Exception {
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("xiezm", "INST"));
+        when(governanceQualityReruns.governanceQualityRequired()).thenReturn(false);
+        when(service.runQuality("server-tenant", "xiezm", PLAN_ID, CANDIDATE_ID, 4, "quality-advisory", "validate"))
+            .thenReturn(new CommandResult(candidateAtVersion(5), false, List.of()));
+        when(governanceQualityReruns.rerun("server-tenant", "xiezm", PLAN_ID, CANDIDATE_ID,
+            5, "quality-advisory:governance", "INST"))
+            .thenThrow(new IllegalArgumentException("模型质量工作流幂等标识无效"));
+
+        mockMvc.perform(post("/api/modeling/plans/{planId}/release-candidates/{candidateId}/quality", PLAN_ID, CANDIDATE_ID)
+                .header("If-Match", ETAG)
+                .header("Idempotency-Key", "quality-advisory")
+                .header("X-Active-Dept", "INST")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\":\"validate\"}"))
+            .andExpect(status().isOk())
+            .andExpect(header().string("ETag", "\"release-candidate:" + CANDIDATE_ID + ":5\""));
+    }
+
+    @Test
+    void advisoryGovernanceBusinessFailureDoesNotFailTheEngineeringQualityRun() throws Exception {
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("xiezm", "INST"));
+        when(governanceQualityReruns.governanceQualityRequired()).thenReturn(false);
+        when(service.runQuality("server-tenant", "xiezm", PLAN_ID, CANDIDATE_ID, 4, "quality-no-rule", "validate"))
+            .thenReturn(new CommandResult(candidateAtVersion(5), false, List.of()));
+        when(governanceQualityReruns.rerun("server-tenant", "xiezm", PLAN_ID, CANDIDATE_ID,
+            5, "quality-no-rule:governance", "INST"))
+            .thenThrow(new ModelReleaseCandidateException(
+                "MODEL_SPEC_GOVERNANCE_QUALITY_BINDING_REQUIRED",
+                "当前资产没有可启动的已发布质量规则",
+                ModelReleaseCandidateException.Kind.UNPROCESSABLE
+            ));
+
+        mockMvc.perform(post("/api/modeling/plans/{planId}/release-candidates/{candidateId}/quality", PLAN_ID, CANDIDATE_ID)
+                .header("If-Match", ETAG)
+                .header("Idempotency-Key", "quality-no-rule")
+                .header("X-Active-Dept", "INST")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\":\"validate\"}"))
+            .andExpect(status().isOk());
+    }
+
     @org.junit.jupiter.params.ParameterizedTest
     @org.junit.jupiter.params.provider.CsvSource({
         "MODEL_SPEC_GOVERNANCE_QUALITY_BINDING_REQUIRED, UNPROCESSABLE, 422",
@@ -265,6 +309,7 @@ class ModelReleaseCandidateResourceTest {
         String code, ModelReleaseCandidateException.Kind kind, int httpStatus
     ) throws Exception {
         when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("xiezm", "INST"));
+        when(governanceQualityReruns.governanceQualityRequired()).thenReturn(true);
         when(service.runQuality("server-tenant", "xiezm", PLAN_ID, CANDIDATE_ID, 4, "quality-business", "validate"))
             .thenReturn(new CommandResult(candidateAtVersion(5), false, List.of()));
         String message = "请在配置质量规则中检查规则发布状态和资产关联";

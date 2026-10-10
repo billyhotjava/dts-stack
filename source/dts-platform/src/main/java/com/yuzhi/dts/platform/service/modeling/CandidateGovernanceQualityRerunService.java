@@ -105,6 +105,11 @@ public class CandidateGovernanceQualityRerunService {
         return result(candidate.id(), reruns.rerun(candidate.id(), key, actor, activeDepartmentId, eligible));
     }
 
+    /** An engineering quality run only fails on a governance rerun failure when governance quality gates publication. */
+    public boolean governanceQualityRequired() {
+        return evidence.governanceQualityRequired();
+    }
+
     private void requireMaintainer(String tenantId, String actorId, UUID planId) {
         Set<DeliveryActorRole> current = duties.currentDuties();
         boolean maintainer = current != null && current.contains(DeliveryActorRole.MODEL_MAINTAINER);

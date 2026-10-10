@@ -476,9 +476,18 @@ public class ModelReleaseCandidateResource {
                 key + ":governance",
                 activeDept
             );
-        } catch (ModelReleaseCandidateException ex) {
-            throw ex;
         } catch (RuntimeException ex) {
+            // The rerun ran in its own transaction, which has already rolled back here.
+            if (!governanceQualityReruns.governanceQualityRequired()) {
+                LOG.warn(
+                    "event=model_governance_quality_start_skipped candidateId={} reason={}",
+                    candidateId,
+                    ex instanceof ModelReleaseCandidateException failure ? failure.code() : ex.getClass().getSimpleName(),
+                    ex
+                );
+                return write(command);
+            }
+            if (ex instanceof ModelReleaseCandidateException failure) throw failure;
             LOG.error("event=model_governance_quality_start_failed candidateId={}", candidateId, ex);
             throw new ModelReleaseCandidateException(
                 "MODEL_SPEC_GOVERNANCE_QUALITY_START_FAILED",

@@ -306,6 +306,12 @@ public class CandidateGovernanceQualityEvidenceService {
         }
     }
 
+    /** Whether governance quality gates publication; an unreadable policy counts as required. */
+    public boolean governanceQualityRequired() {
+        Policy policy = policy();
+        return !policy.available() || policy.qualityGate() == QualityGate.BLOCKING;
+    }
+
     private Policy policy() {
         try {
             Policy policy = governancePolicy.resolve();

@@ -641,6 +641,7 @@
                         <testInclude>**/service/governance/QualitySqlScopeValidatorTest.java</testInclude>
                         <testInclude>**/service/governance/QualityDatasetReadGuardTest.java</testInclude>
                         <testInclude>**/service/governance/QualityDatasetCatalogServiceTest.java</testInclude>
+                        <testInclude>**/service/governance/GovernanceQualityRerunAdapterTest.java</testInclude>
                         <testInclude>**/service/governance/QualityDashboardAuthorizationTest.java</testInclude>
                         <testInclude>**/service/governance/QualityReportExportServiceTest.java</testInclude>
                         <testInclude>**/service/governance/QualityRunServiceExecutableDefinitionTest.java</testInclude>

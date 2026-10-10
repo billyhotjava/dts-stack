@@ -20,6 +20,7 @@ import org.springframework.stereotype.Component;
 public class GovernanceQualityRerunAdapter implements GovernanceQualityRerunPort {
 
     private static final int MAX_RUNS = 100;
+    private static final int ASSET_DIGEST_LENGTH = 16;
 
     private final QualityWorkflowOrchestrator workflows;
     private final GovQualityRunRepository runRepository;
@@ -73,7 +74,9 @@ public class GovernanceQualityRerunAdapter implements GovernanceQualityRerunPort
         for (var group : groups.entrySet()) {
             // One workflow owns one asset. Keep the release command prefix for replay,
             // and derive a stable per-asset key so retries cannot duplicate workflows.
-            String assetKey = prefix + DigestUtils.sha256Hex(group.getKey());
+            // The orchestrator caps multi-rule source refs at 125 characters (it appends the rule index),
+            // so the asset part is a shortened digest: 106-character prefix + 16 = 122.
+            String assetKey = prefix + DigestUtils.sha256Hex(group.getKey()).substring(0, ASSET_DIGEST_LENGTH);
             var workflow = workflows.startPinnedModelQuality(
                 group.getValue().stream()
                     .map(item -> new PinnedQualityBinding(item.ruleId(), item.ruleVersionId(), item.bindingId()))
