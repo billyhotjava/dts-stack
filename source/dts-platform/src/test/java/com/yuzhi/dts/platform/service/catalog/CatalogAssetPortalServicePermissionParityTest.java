@@ -431,8 +431,11 @@ class CatalogAssetPortalServicePermissionParityTest {
             )
         )
             .isInstanceOfSatisfying(
-                ResponseStatusException.class,
-                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT)
+                com.yuzhi.dts.platform.security.modeling.ModelingIdentityException.class,
+                ex -> {
+                    assertThat(ex.status()).isEqualTo(409);
+                    assertThat(ex.code()).isEqualTo("CLASSIFICATION_DOWNGRADE_FORBIDDEN");
+                }
             );
 
         assertThat(extension.getClassification()).isEqualTo("DATA_SECRET");
@@ -479,8 +482,11 @@ class CatalogAssetPortalServicePermissionParityTest {
             )
         )
             .isInstanceOfSatisfying(
-                ResponseStatusException.class,
-                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT)
+                com.yuzhi.dts.platform.security.modeling.ModelingIdentityException.class,
+                ex -> {
+                    assertThat(ex.status()).isEqualTo(409);
+                    assertThat(ex.code()).isEqualTo("CLASSIFICATION_DOWNGRADE_FORBIDDEN");
+                }
             );
 
         assertThat(extension.getClassification()).isEqualTo("INTERNAL");
