@@ -1,0 +1,189 @@
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx:PlanningPage",
+    "name": "PlanningPage",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx"
+  },
+  "direction": "upstream",
+  "impactedCount": 2,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 1,
+    "processes_affected": 1,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 1,
+    "2": 1
+  },
+  "affected_processes": [
+    {
+      "name": "DataModelingPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx",
+      "affected_process_count": 10,
+      "total_hits": 20,
+      "earliest_broken_step": 1
+    }
+  ],
+  "affected_modules": [
+    {
+      "name": "Prototype",
+      "hits": 2,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx:DataModelingSurface",
+        "name": "DataModelingSurface",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_6_datamodelingpage",
+            "label": "DataModelingPage → SafeString",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_1_datamodelingpage",
+            "label": "DataModelingPage → RouterPush",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_4_datamodelingpage",
+            "label": "DataModelingPage → DomainNodes",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_2_datamodelingpage",
+            "label": "DataModelingPage → RouterPush",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_30_datamodelingpage",
+            "label": "DataModelingPage → UseTransientMessage",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_5_datamodelingpage",
+            "label": "DataModelingPage → EmptyProjection",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_14_datamodelingpage",
+            "label": "DataModelingPage → UseModelingAuthorization",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_0_datamodelingpage",
+            "label": "DataModelingPage → RouterPush",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_3_datamodelingpage",
+            "label": "DataModelingPage → Text",
+            "processType": "cross_community",
+            "step": 2
+          },
+          {
+            "id": "proc_13_datamodelingpage",
+            "label": "DataModelingPage → HasDataModelingMenuGrant",
+            "processType": "cross_community",
+            "step": 2
+          }
+        ]
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx:DataModelingPage",
+        "name": "DataModelingPage",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_2_datamodelingpage",
+            "label": "DataModelingPage → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_5_datamodelingpage",
+            "label": "DataModelingPage → EmptyProjection",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_14_datamodelingpage",
+            "label": "DataModelingPage → UseModelingAuthorization",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_6_datamodelingpage",
+            "label": "DataModelingPage → SafeString",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_3_datamodelingpage",
+            "label": "DataModelingPage → Text",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_0_datamodelingpage",
+            "label": "DataModelingPage → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_13_datamodelingpage",
+            "label": "DataModelingPage → HasDataModelingMenuGrant",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_1_datamodelingpage",
+            "label": "DataModelingPage → RouterPush",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_4_datamodelingpage",
+            "label": "DataModelingPage → DomainNodes",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_30_datamodelingpage",
+            "label": "DataModelingPage → UseTransientMessage",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -18,6 +18,7 @@ import { useUserInfo } from "@/store/userStore";
 import type { DataModelingRoute } from "../types";
 import { CatalogDomainForm } from "./PlanningCatalogEditors";
 import {
+	asDataMart,
 	asWarehouseLayer,
 	BusinessProcessForm,
 	DataMartForm,
@@ -159,6 +160,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 
 	const creatable = CREATABLE_VIEWS.has(route.view);
 	const hasActions = CREATABLE_VIEWS.has(route.view);
+	const viewingRetiredMart = route.view === "marts" && asDataMart(drawer.editing)?.status === "RETIRED";
 
 	const handleDone = useCallback(
 		async (result: string) => {
@@ -214,9 +216,16 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 				case "business-domains":
 				case "business-categories":
 				case "domains":
-				case "marts":
 				case "subjects":
 					return [{ key: "open", label: canMaintain ? "编辑" : "查看", onClick: () => openRow(row) }];
+				case "marts":
+					return [
+						{
+							key: "open",
+							label: canMaintain && asDataMart(row.source)?.status !== "RETIRED" ? "编辑" : "查看",
+							onClick: () => openRow(row),
+						},
+					];
 				case "processes": {
 					const process = row.source as Sprint64BusinessProcess;
 					const retired = String(process.lifecycleStatus || "ACTIVE").toUpperCase() === "RETIRED";
@@ -484,7 +493,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 				<Drawer
 					footer={<Button onClick={closeDrawer}>关闭</Button>}
 					onClose={closeDrawer}
-					title={`${drawer.editing ? (canMaintain ? "编辑" : "查看") : "新建"}${
+					title={`${drawer.editing ? (canMaintain && !viewingRetiredMart ? "编辑" : "查看") : "新建"}${
 						route.view === "business-domains" ? (drawer.catalogView === "domains" ? "数据域" : "业务分类") : route.title
 					}`}
 				>

@@ -335,3 +335,13 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(navigation).not.toMatch(/title: "首页"|title: "系统管理"|home\/recent|home\/tasks/);
 	});
 });
+
+describe("data mart form guidance (S10DC-125)", () => {
+	it("explains immutable retirement and the accepted code format in the planning editor", () => {
+		const editors = read("./prototype/PlanningEditors.tsx");
+		expect(editors).toContain("已退役的数据集市仅供查看");
+		expect(editors).toContain("仅使用字母、数字和下划线");
+		expect(editors).toContain("RISK_MART_V1_0");
+		expect(editors).toContain("小写字母保存时转为大写");
+	});
+});

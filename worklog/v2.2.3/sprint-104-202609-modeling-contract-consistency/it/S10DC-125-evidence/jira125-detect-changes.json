@@ -1,0 +1,321 @@
+{
+  "summary": {
+    "changed_count": 7,
+    "affected_count": 21,
+    "changed_files": 5,
+    "risk_level": "critical"
+  },
+  "changed_symbols": [
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx:DataMartForm",
+      "name": "DataMartForm",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx:DataMartForm.save@359:1",
+      "name": "save",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx:DataMartForm.confirmPublish@392:1",
+      "name": "confirmPublish",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx:SubjectDomainForm",
+      "name": "SubjectDomainForm",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx:PlanningPage",
+      "name": "PlanningPage",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx:PlanningPage.rowActions@210:1",
+      "name": "rowActions",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx",
+      "change_type": "touched"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx:PlanningPage.rowActions@211:2.onClick@223:55",
+      "name": "onClick",
+      "type": "Function",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx",
+      "change_type": "touched"
+    }
+  ],
+  "affected_processes": [
+    {
+      "id": "proc_0_datamodelingpage",
+      "name": "DataModelingPage → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 9,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_1_datamodelingpage",
+      "name": "DataModelingPage → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 9,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_2_datamodelingpage",
+      "name": "DataModelingPage → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 9,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_3_datamodelingpage",
+      "name": "DataModelingPage → Text",
+      "process_type": "cross_community",
+      "step_count": 9,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_4_datamodelingpage",
+      "name": "DataModelingPage → DomainNodes",
+      "process_type": "cross_community",
+      "step_count": 8,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_5_datamodelingpage",
+      "name": "DataModelingPage → EmptyProjection",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_6_datamodelingpage",
+      "name": "DataModelingPage → SafeString",
+      "process_type": "cross_community",
+      "step_count": 6,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_13_datamodelingpage",
+      "name": "DataModelingPage → HasDataModelingMenuGrant",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_14_datamodelingpage",
+      "name": "DataModelingPage → UseModelingAuthorization",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_30_datamodelingpage",
+      "name": "DataModelingPage → UseTransientMessage",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 3
+        }
+      ]
+    },
+    {
+      "id": "proc_86_render",
+      "name": "Render → AsWarehouseLayer",
+      "process_type": "intra_community",
+      "step_count": 3,
+      "changed_steps": [
+        {
+          "symbol": "rowActions",
+          "step": 2
+        }
+      ]
+    },
+    {
+      "id": "proc_260_datamartform",
+      "name": "DataMartForm → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "DataMartForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_261_datamartform",
+      "name": "DataMartForm → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "DataMartForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_262_datamartform",
+      "name": "DataMartForm → RouterPush",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "DataMartForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_263_datamartform",
+      "name": "DataMartForm → Text",
+      "process_type": "cross_community",
+      "step_count": 5,
+      "changed_steps": [
+        {
+          "symbol": "DataMartForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_264_datamartform",
+      "name": "DataMartForm → DomainNodes",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "DataMartForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_305_datamartform",
+      "name": "DataMartForm → RecordValue",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "save",
+          "step": 2
+        },
+        {
+          "symbol": "DataMartForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_308_subjectdomainform",
+      "name": "SubjectDomainForm → RecordValue",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "SubjectDomainForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_309_datamartform",
+      "name": "DataMartForm → SafeString",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "save",
+          "step": 2
+        },
+        {
+          "symbol": "DataMartForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_312_subjectdomainform",
+      "name": "SubjectDomainForm → SafeString",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "SubjectDomainForm",
+          "step": 1
+        }
+      ]
+    },
+    {
+      "id": "proc_313_planningpage",
+      "name": "PlanningPage → RecordValue",
+      "process_type": "cross_community",
+      "step_count": 4,
+      "changed_steps": [
+        {
+          "symbol": "PlanningPage",
+          "step": 1
+        }
+      ]
+    }
+  ]
+}

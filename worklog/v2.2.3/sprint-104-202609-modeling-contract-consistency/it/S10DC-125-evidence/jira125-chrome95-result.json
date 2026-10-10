@@ -1,0 +1,137 @@
+{
+  "browser": "95.0.4638.0",
+  "results": [
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "geometry": {
+        "left": 655.6875,
+        "right": 1366,
+        "top": 0,
+        "bottom": 768,
+        "width": 1366,
+        "height": 768,
+        "scrollHeight": 768,
+        "clientHeight": 768
+      },
+      "checks": [
+        "invalid-code-blocked-no-request",
+        "lowercase-normalized-create",
+        "retired-read-only-no-request",
+        "current-update-with-if-match",
+        "server-retirement-lock-preserve-values"
+      ],
+      "writes": [
+        {
+          "path": "/api/modeling/data-marts",
+          "method": "POST",
+          "body": {
+            "code": "RISK_MART_V1_0",
+            "name": "风险集市",
+            "purpose": "风险分析",
+            "ownerId": "owner-1",
+            "businessCategoryIds": [
+              "category-1"
+            ],
+            "idempotencyKey": "ba35f78a-624e-482c-bcff-695299015db1"
+          }
+        },
+        {
+          "path": "/api/modeling/data-marts/mart-125",
+          "method": "PUT",
+          "body": {
+            "name": "风险集市更新",
+            "purpose": "风险分析",
+            "ownerId": "owner-1",
+            "businessCategoryIds": [
+              "category-1"
+            ]
+          },
+          "ifMatch": "\"data-mart:mart-125:2:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+        },
+        {
+          "path": "/api/modeling/data-marts/mart-125",
+          "method": "PUT",
+          "body": {
+            "name": "保留未保存的名称",
+            "purpose": "风险分析",
+            "ownerId": "owner-1",
+            "businessCategoryIds": [
+              "category-1"
+            ]
+          },
+          "ifMatch": "\"data-mart:mart-125:2:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+        }
+      ],
+      "unexpectedErrors": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "geometry": {
+        "left": 0,
+        "right": 390,
+        "top": 0,
+        "bottom": 844,
+        "width": 390,
+        "height": 844,
+        "scrollHeight": 844,
+        "clientHeight": 844
+      },
+      "checks": [
+        "invalid-code-blocked-no-request",
+        "lowercase-normalized-create",
+        "retired-read-only-no-request",
+        "current-update-with-if-match",
+        "server-retirement-lock-preserve-values"
+      ],
+      "writes": [
+        {
+          "path": "/api/modeling/data-marts",
+          "method": "POST",
+          "body": {
+            "code": "RISK_MART_V1_0",
+            "name": "风险集市",
+            "purpose": "风险分析",
+            "ownerId": "owner-1",
+            "businessCategoryIds": [
+              "category-1"
+            ],
+            "idempotencyKey": "a4c4b41f-997d-41f4-897a-2170db0920f5"
+          }
+        },
+        {
+          "path": "/api/modeling/data-marts/mart-125",
+          "method": "PUT",
+          "body": {
+            "name": "风险集市更新",
+            "purpose": "风险分析",
+            "ownerId": "owner-1",
+            "businessCategoryIds": [
+              "category-1"
+            ]
+          },
+          "ifMatch": "\"data-mart:mart-125:2:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+        },
+        {
+          "path": "/api/modeling/data-marts/mart-125",
+          "method": "PUT",
+          "body": {
+            "name": "保留未保存的名称",
+            "purpose": "风险分析",
+            "ownerId": "owner-1",
+            "businessCategoryIds": [
+              "category-1"
+            ]
+          },
+          "ifMatch": "\"data-mart:mart-125:2:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\""
+        }
+      ],
+      "unexpectedErrors": []
+    }
+  ]
+}

@@ -336,6 +336,11 @@ export function DataMartForm({
 	const [businessCategoryId, setBusinessCategoryId] = useState(editing?.businessCategoryIds[0] || "");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
+	const codeInputRef = useRef<HTMLInputElement>(null);
+	const [retiredId, setRetiredId] = useState<string | null>(null);
+	const retired = editing?.status === "RETIRED" || Boolean(editing && retiredId === editing.id);
+	const editable = canMaintain && !retired;
+	const retiredMessage = "已退役的数据集市仅供查看，不能修改或保存；如需继续建设，请新建数据集市。";
 
 	useEffect(() => {
 		let active = true;
@@ -359,9 +364,16 @@ export function DataMartForm({
 
 	const save = async () => {
 		if (!canMaintain) return setError("当前账号无数据集市维护权限");
+		if (retired) return setError(retiredMessage);
 		if (!ownerId) return setError("当前登录身份缺少人员 ID，不能维护数据集市");
 		if (!code.trim() || !name.trim() || !purpose.trim() || !businessCategoryId) {
 			return setError("请补齐编码、名称、用途和业务分类");
+		}
+		const normalizedCode = code.trim().toUpperCase();
+		if (!editing && !/^[A-Z][A-Z0-9_]{1,63}$/.test(normalizedCode)) {
+			setError("英文缩写须为 2-64 位，以字母开头，仅使用字母、数字和下划线，例如 RISK_MART_V1_0。");
+			codeInputRef.current?.focus();
+			return;
 		}
 		setBusy(true);
 		setError("");
@@ -375,7 +387,7 @@ export function DataMartForm({
 				});
 			else
 				await createDataMart({
-					code: code.trim(),
+					code: normalizedCode,
 					name: name.trim(),
 					purpose: purpose.trim(),
 					ownerId,
@@ -384,7 +396,11 @@ export function DataMartForm({
 				});
 			await onDone(editing ? "数据集市已更新" : "数据集市已创建");
 		} catch (cause) {
-			setError(normalizeModelingRequestFailure(cause, "数据集市保存失败。").message);
+			const failure = normalizeModelingRequestFailure(cause, "数据集市保存失败。");
+			if (editing && failure.code === "DATA_MART_RETIRED_IMMUTABLE") {
+				setRetiredId(editing.id);
+				setError(retiredMessage);
+			} else setError(failure.message);
 		} finally {
 			setBusy(false);
 		}
@@ -423,24 +439,33 @@ export function DataMartForm({
 
 	return (
 		<div className="dmx-planning-editor">
-			{editing ? <div className="dmx-capability-note">状态：{DATA_MART_STATUS_LABEL[editing.status]}</div> : null}
+			{editing ? (
+				<div className="dmx-capability-note">状态：{DATA_MART_STATUS_LABEL[retired ? "RETIRED" : editing.status]}</div>
+			) : null}
+			{retired ? <div className="dmx-capability-note">{retiredMessage}</div> : null}
 			<div className="dmx-form-grid">
 				<label>
 					<span className="required">英文缩写</span>
 					<input
-						disabled={Boolean(editing) || !canMaintain || busy}
+						disabled={Boolean(editing) || !editable || busy}
+						ref={codeInputRef}
 						onChange={(event) => setCode(event.target.value)}
 						value={code}
 					/>
+					{!editing ? (
+						<small className="dmx-capability-note">
+							2-64 位，以字母开头，仅使用字母、数字和下划线，例如 RISK_MART_V1_0；小写字母保存时转为大写。
+						</small>
+					) : null}
 				</label>
 				<label>
 					<span className="required">中文名称</span>
-					<input disabled={!canMaintain || busy} onChange={(event) => setName(event.target.value)} value={name} />
+					<input disabled={!editable || busy} onChange={(event) => setName(event.target.value)} value={name} />
 				</label>
 				<label>
 					<span className="required">业务分类</span>
 					<select
-						disabled={!canMaintain || busy}
+						disabled={!editable || busy}
 						onChange={(event) => setBusinessCategoryId(event.target.value)}
 						value={businessCategoryId}
 					>
@@ -454,11 +479,7 @@ export function DataMartForm({
 				</label>
 				<label className="dmx-form-field--wide">
 					<span className="required">用途说明</span>
-					<textarea
-						disabled={!canMaintain || busy}
-						onChange={(event) => setPurpose(event.target.value)}
-						value={purpose}
-					/>
+					<textarea disabled={!editable || busy} onChange={(event) => setPurpose(event.target.value)} value={purpose} />
 				</label>
 			</div>
 			{error ? (
@@ -467,16 +488,16 @@ export function DataMartForm({
 				</div>
 			) : null}
 			<div className="dmx-catalog-actions">
-				<Button disabled={!canMaintain || busy} primary onClick={() => void save()}>
+				<Button disabled={!editable || busy} primary onClick={() => void save()}>
 					{busy ? "处理中…" : editing ? "保存数据集市" : "新建数据集市"}
 				</Button>
-				{editing && editing.status === "DRAFT" ? (
-					<Button disabled={!canMaintain || busy} onClick={() => void confirmPublish()}>
+				{!retired && editing && editing.status === "DRAFT" ? (
+					<Button disabled={!editable || busy} onClick={() => void confirmPublish()}>
 						确认发布
 					</Button>
 				) : null}
-				{editing && editing.status === "CURRENT" ? (
-					<Button danger disabled={!canMaintain || busy} onClick={() => void retire()}>
+				{!retired && editing && editing.status === "CURRENT" ? (
+					<Button danger disabled={!editable || busy} onClick={() => void retire()}>
 						退役
 					</Button>
 				) : null}

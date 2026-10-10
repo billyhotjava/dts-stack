@@ -457,3 +457,45 @@ describe("PlanningPage", () => {
 		expect(onDone).not.toHaveBeenCalled();
 	});
 });
+
+describe("data mart lifecycle actions (S10DC-125)", () => {
+	it.each(["DRAFT", "CURRENT", "RETIRED"])(
+		"opens %s data marts with the correct action and drawer title",
+		async (status) => {
+			mocks.canMaintain = true;
+			const mart = {
+				id: "mart-125",
+				code: "RISK_MART",
+				name: "风险集市",
+				purpose: "风险分析",
+				ownerId: "user-1",
+				businessCategoryIds: ["category-1"],
+				status,
+				revision: 2,
+				checksum: "a".repeat(64),
+			};
+			mocks.listPlanningCatalogDomains.mockResolvedValue([
+				{ id: "category-1", code: "RISK", name: "风险管理", parentId: null },
+			]);
+			mocks.loadPlanningProjection.mockResolvedValue({
+				headers: ["编码", "名称"],
+				rows: [{ id: mart.id, cells: [mart.code, mart.name], source: mart }],
+				readOnlyReason: null,
+			});
+			await renderPlanning({ workspace: "planning", view: "marts", title: "数据集市", description: "维护数据集市。" });
+			const row = container.querySelector('[data-row-key="mart-125"]');
+			const action = [...(row?.querySelectorAll("button") ?? [])].find(
+				(button) => buttonText(button) === (status === "RETIRED" ? "查看" : "编辑"),
+			);
+			expect(action).toBeDefined();
+			await act(async () => action?.click());
+			const dialog = container.querySelector('[role="dialog"]');
+			expect(dialog?.textContent).toContain(`${status === "RETIRED" ? "查看" : "编辑"}数据集市`);
+			const save = [...(dialog?.querySelectorAll("button") ?? [])].find(
+				(button) => buttonText(button) === "保存数据集市",
+			);
+			expect(save?.disabled).toBe(status === "RETIRED");
+			if (status === "RETIRED") expect(dialog?.textContent).toContain("已退役的数据集市仅供查看");
+		},
+	);
+});
