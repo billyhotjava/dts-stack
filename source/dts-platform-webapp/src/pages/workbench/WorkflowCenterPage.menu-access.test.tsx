@@ -3,6 +3,7 @@ import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MenuTree } from "#/entity";
+import { PermissionType } from "#/enum";
 import { useMenuStore } from "@/store/menuStore";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), todos: vi.fn() }));
@@ -24,7 +25,7 @@ vi.mock("@/components/empty-state", () => ({ EmptyState: () => null }));
 vi.mock("@/components/table", () => ({ actionColumn: () => ({}), CompactTable: () => null }));
 import Page from "./WorkflowCenterPage";
 
-const menu = (path: string) => ({ id: path, name: path, path, type: 1, children: [] }) as unknown as MenuTree;
+const menu = (path: string) => ({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {

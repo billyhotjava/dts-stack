@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { MenuTree } from "#/entity";
+import { PermissionType } from "#/enum";
 import { collectMenuPaths, isPathInMenuTree } from "./menuRouteAccess";
 const menu = (path: string, extra = {}) =>
-	({ id: path, name: path, path, type: 1, children: [], ...extra }) as unknown as MenuTree;
+	({ id: path, name: path, path, type: PermissionType.MENU, children: [], ...extra }) as unknown as MenuTree;
 describe("granted menu route collection", () => {
 	it("does not turn a directory node into a grant for unrelated siblings", () => {
-		const paths = collectMenuPaths([menu("/governance", { type: 0, children: [menu("/governance/reports")] })]);
+		const paths = collectMenuPaths([menu("/governance", { type: PermissionType.GROUP, children: [menu("/governance/reports")] })]);
 		expect([...paths]).toEqual(["/governance/reports"]);
 		expect(isPathInMenuTree(paths, "/governance/rules/catalog")).toBe(false);
 	});
@@ -13,12 +14,12 @@ describe("granted menu route collection", () => {
 		"excludes unavailable branches and their descendants: %j",
 		(flags) => {
 			expect(
-				collectMenuPaths([menu("/governance", { type: 0, children: [menu("/governance/reports")], ...flags })]).size,
+				collectMenuPaths([menu("/governance", { type: PermissionType.GROUP, children: [menu("/governance/reports")], ...flags })]).size,
 			).toBe(0);
 		},
 	);
 	it("resolves relative child paths against their directory", () => {
-		const paths = collectMenuPaths([menu("/governance", { type: 0, children: [menu("reports")] })]);
+		const paths = collectMenuPaths([menu("/governance", { type: PermissionType.GROUP, children: [menu("reports")] })]);
 		expect([...paths]).toEqual(["/governance/reports"]);
 	});
 	it("excludes external links from local page grants", () => {
@@ -26,7 +27,7 @@ describe("granted menu route collection", () => {
 	});
 	it("allows an explicitly navigable container without treating missing menus as access", () => {
 		expect(
-			collectMenuPaths([menu("/governance/overview", { type: 0, component: "overview" })]).has("/governance/overview"),
+			collectMenuPaths([menu("/governance/overview", { type: PermissionType.GROUP, component: "overview" })]).has("/governance/overview"),
 		).toBe(true);
 		expect(isPathInMenuTree(new Set(), "/workbench/todo")).toBe(false);
 	});

@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MenuTree } from "#/entity";
+import { PermissionType } from "#/enum";
 import { useMenuStore } from "@/store/menuStore";
 vi.mock("antd", () => {
 	const Container = ({ children }: { children: ReactNode }) => <div>{children}</div>;
@@ -19,7 +20,7 @@ vi.mock("antd", () => {
 	};
 });
 import { renderWorkbenchComponent } from "./workbenchComponentRegistry";
-const menu = (path: string) => ({ id: path, name: path, path, type: 1, children: [] }) as unknown as MenuTree;
+const menu = (path: string) => ({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
 let container: HTMLDivElement;
 let root: Root;
 const Location = () => <output>{useLocation().pathname}</output>;

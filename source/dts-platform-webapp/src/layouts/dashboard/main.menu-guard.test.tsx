@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MenuTree } from "#/entity";
+import { PermissionType } from "#/enum";
 import { useMenuStore } from "@/store/menuStore";
 vi.mock("@/components/auth/auth-guard", () => ({
 	AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</>,
@@ -24,7 +25,7 @@ const Child = () => {
 	}, []);
 	return <div>protected-page</div>;
 };
-const menu = (path: string) => ({ id: path, name: path, path, type: 1, children: [] }) as unknown as MenuTree;
+const menu = (path: string) => ({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
 beforeEach(() => {
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 	container = document.createElement("div");
