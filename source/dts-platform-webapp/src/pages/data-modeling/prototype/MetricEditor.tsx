@@ -152,7 +152,9 @@ export function MetricEditor({
 						<MetricOwnershipSelect
 							kind="user"
 							value={String(values.owner || "")}
-							onChange={(value) => set("owner", value)}
+							onChange={(value, deptCode) =>
+								onChange({ ...values, owner: value, ...(deptCode ? { ownerDept: deptCode } : {}) })
+							}
 						/>
 					</MetricField>
 					<MetricField label="责任部门">

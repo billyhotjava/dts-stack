@@ -41,11 +41,20 @@ it("shows names but saves the username and department code", async () => {
 	await render("user");
 	expect(props().options).toEqual([{ value: "xiezm", label: "谢志民（xiezm）" }]);
 	await act(async () => props().onChange("xiezm"));
-	expect(changed).toHaveBeenLastCalledWith("xiezm");
+	expect(changed).toHaveBeenLastCalledWith("xiezm", undefined);
 	await render("department");
 	expect(props().options).toEqual([{ value: "1152", label: "项目部（1152）" }]);
 	await act(async () => props().onChange("1152"));
-	expect(changed).toHaveBeenLastCalledWith("1152");
+	expect(changed).toHaveBeenLastCalledWith("1152", undefined);
+});
+
+it("passes the selected person's directory department so the editor can align the owning department", async () => {
+	mocks.users.mockResolvedValue([{ id: "uuid", username: "xiezm", displayName: "谢志民", deptCode: "1153" }]);
+	await render("user");
+	await act(async () => props().onChange("xiezm"));
+	expect(changed).toHaveBeenLastCalledWith("xiezm", "1153");
+	await act(async () => props().onChange(undefined));
+	expect(changed).toHaveBeenLastCalledWith("", undefined);
 });
 
 it("retains an existing value when the directory has no matching entry and allows clearing", async () => {
@@ -55,7 +64,7 @@ it("retains an existing value when the directory has no matching entry and allow
 	expect(props().options).toContainEqual({ value: "previous-owner", label: "previous-owner" });
 	expect(changed).not.toHaveBeenCalled();
 	await act(async () => props().onChange(undefined));
-	expect(changed).toHaveBeenLastCalledWith("");
+	expect(changed).toHaveBeenLastCalledWith("", undefined);
 });
 
 it("debounces directory searches and ignores late responses", async () => {

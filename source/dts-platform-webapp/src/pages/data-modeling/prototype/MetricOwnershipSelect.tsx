@@ -10,10 +10,11 @@ export function MetricOwnershipSelect({
 }: {
 	kind: "user" | "department";
 	value: string;
-	onChange: (value: string) => void;
+	/** For people, `deptCode` is the selected person's directory department, when known. */
+	onChange: (value: string, deptCode?: string) => void;
 }) {
 	const [keyword, setKeyword] = useState("");
-	const [options, setOptions] = useState<{ value: string; label: string }[]>([]);
+	const [options, setOptions] = useState<{ value: string; label: string; deptCode?: string }[]>([]);
 	const [loading, setLoading] = useState(false);
 	useEffect(() => {
 		let cancelled = false;
@@ -25,6 +26,7 @@ export function MetricOwnershipSelect({
 						? (await searchUsers(keyword)).map((user) => ({
 								value: user.username,
 								label: `${user.displayName || user.fullName || user.username}（${user.username}）`,
+								deptCode: user.deptCode,
 							}))
 						: (await listDepartments(keyword)).map((department) => ({
 								value: department.code,
@@ -56,7 +58,7 @@ export function MetricOwnershipSelect({
 			options={displayedOptions}
 			onSearch={setKeyword}
 			onChange={(selected: string | undefined) => {
-				onChange(selected || "");
+				onChange(selected || "", options.find((option) => option.value === selected)?.deptCode);
 				setKeyword("");
 			}}
 			placeholder={`请选择${label}`}
