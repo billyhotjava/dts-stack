@@ -168,6 +168,7 @@ public class PublicResource {
                 link,
                 ctx.dept(),
                 ctx.classification(),
+                ctx.rolesList(),
                 resolveClientIp(request),
                 resolveSharePassword(request))) {
             return ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden");
@@ -322,6 +323,7 @@ public class PublicResource {
                 link,
                 ctx.dept(),
                 ctx.classification(),
+                ctx.rolesList(),
                 resolveClientIp(request),
                 resolveSharePassword(request))) {
             return ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden");

@@ -3,12 +3,19 @@ package com.yuzhi.dts.analytics.service;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.analytics.domain.AnalyticsPublicLink;
 import com.yuzhi.dts.analytics.repository.AnalyticsPublicLinkRepository;
+import com.yuzhi.dts.analytics.service.publication.AnalysisPublicationService.PublicationCommand;
+import com.yuzhi.dts.analytics.service.publication.DashboardPublicationService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,18 +27,34 @@ public class PublicLinkService {
     public static final String MODEL_DASHBOARD = "dashboard";
     public static final String MODEL_SCREEN = "screen";
 
+    /** Mirrors platform INSTITUTE_PRIVILEGED_ROLES: exempt from the department dimension only. */
+    private static final Set<String> INSTITUTE_PRIVILEGED_ROLES =
+        Set.of("ROLE_ADMIN", "ROLE_OP_ADMIN", "ROLE_INST_DATA_OWNER", "ROLE_INST_LEADER");
+
     private final AnalyticsPublicLinkRepository publicLinkRepository;
     private final AnalyticsConsumerClassificationService classificationService;
     private final ScreenAuditService screenAuditService;
+    private final DashboardPublicationService dashboardPublicationService;
 
     public PublicLinkService(
         AnalyticsPublicLinkRepository publicLinkRepository,
         AnalyticsConsumerClassificationService classificationService,
         ScreenAuditService screenAuditService
     ) {
+        this(publicLinkRepository, classificationService, screenAuditService, null);
+    }
+
+    @Autowired
+    public PublicLinkService(
+        AnalyticsPublicLinkRepository publicLinkRepository,
+        AnalyticsConsumerClassificationService classificationService,
+        ScreenAuditService screenAuditService,
+        DashboardPublicationService dashboardPublicationService
+    ) {
         this.publicLinkRepository = publicLinkRepository;
         this.classificationService = classificationService;
         this.screenAuditService = screenAuditService;
+        this.dashboardPublicationService = dashboardPublicationService;
     }
 
     public Optional<String> publicUuidFor(String model, long modelId) {
@@ -121,6 +144,22 @@ public class PublicLinkService {
             String classification,
             String clientIp,
             String plainPassword) {
+        return canAccess(link, dept, classification, List.of(), clientIp, plainPassword);
+    }
+
+    /**
+     * A published dashboard's share link is scoped by the dashboard's published audience
+     * (departments/roles, expiry and classification), the same rule the platform applies when
+     * listing the dashboard. The creator's department captured on the link only applies while
+     * no published audience exists.
+     */
+    public boolean canAccess(
+            AnalyticsPublicLink link,
+            String dept,
+            String classification,
+            List<String> roles,
+            String clientIp,
+            String plainPassword) {
         if (link == null) {
             return false;
         }
@@ -143,10 +182,11 @@ public class PublicLinkService {
         String normalizedDept = normalizeScopeValue(dept);
         String normalizedClassification = normalizeScopeValue(classification);
 
-        if (
-            !scopeMatches(linkDept, normalizedDept) ||
-            !classificationAllows(normalizedClassification, linkClassification)
-        ) {
+        Optional<PublicationCommand> audience = publishedDashboardAudience(link);
+        boolean scopeAllowed = audience
+            .map(value -> audienceAllows(value, normalizedDept, normalizedClassification, roles))
+            .orElseGet(() -> scopeMatches(linkDept, normalizedDept));
+        if (!scopeAllowed || !classificationAllows(normalizedClassification, linkClassification)) {
             return deny(link, "SCOPE_OR_CLASSIFICATION_BLOCKED");
         }
 
@@ -226,6 +266,46 @@ public class PublicLinkService {
             return false;
         }
         return stored.equals(current);
+    }
+
+    private Optional<PublicationCommand> publishedDashboardAudience(AnalyticsPublicLink link) {
+        if (
+            dashboardPublicationService == null ||
+            link.getModelId() == null ||
+            !MODEL_DASHBOARD.equalsIgnoreCase(link.getModel())
+        ) {
+            return Optional.empty();
+        }
+        return dashboardPublicationService
+            .publishedAudience(link.getModelId())
+            .filter(audience -> !audience.deptCodes().isEmpty() || !audience.roleCodes().isEmpty());
+    }
+
+    private static boolean audienceAllows(
+            PublicationCommand audience,
+            String dept,
+            String classification,
+            List<String> roles) {
+        if (audience.expiresAt() != null && !Instant.now().isBefore(audience.expiresAt())) {
+            return false;
+        }
+        Set<String> callerRoles = roles == null
+            ? Set.of()
+            : roles.stream().map(PublicLinkService::normalizeRole).filter(r -> r != null).collect(Collectors.toSet());
+        boolean roleOk = audience.roleCodes().isEmpty() ||
+            audience.roleCodes().stream().map(PublicLinkService::normalizeRole).anyMatch(callerRoles::contains);
+        boolean deptOk = audience.deptCodes().isEmpty() ||
+            callerRoles.stream().anyMatch(INSTITUTE_PRIVILEGED_ROLES::contains) ||
+            (dept != null && audience.deptCodes().stream().anyMatch(code -> code.trim().equalsIgnoreCase(dept)));
+        return roleOk && deptOk && classificationAllows(classification, audience.classification());
+    }
+
+    private static String normalizeRole(String role) {
+        if (role == null || role.isBlank()) {
+            return null;
+        }
+        String upper = role.trim().toUpperCase(Locale.ROOT);
+        return upper.startsWith("ROLE_") ? upper : "ROLE_" + upper;
     }
 
     private static boolean classificationAllows(String caller, String asset) {

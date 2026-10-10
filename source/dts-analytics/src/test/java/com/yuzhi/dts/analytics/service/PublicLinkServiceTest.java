@@ -9,6 +9,9 @@ import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.analytics.domain.AnalyticsPublicLink;
 import com.yuzhi.dts.analytics.repository.AnalyticsPublicLinkRepository;
+import com.yuzhi.dts.analytics.service.publication.AnalysisPublicationService.PublicationCommand;
+import com.yuzhi.dts.analytics.service.publication.DashboardPublicationService;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,6 +110,78 @@ class PublicLinkServiceTest {
             7L,
             null
         );
+    }
+
+    @Test
+    void published_dashboard_link_follows_the_published_department_audience_not_the_creator_department() {
+        PublicLinkService scoped = dashboardScopedService(new PublicationCommand(
+            List.of("1153"), List.of(), "DATA_INTERNAL", null));
+        AnalyticsPublicLink link = creatorScopedDashboardLink();
+
+        assertThat(scoped.canAccess(link, "1153", "GENERAL", List.of("ROLE_USER"), null, null)).isTrue();
+        assertThat(scoped.canAccess(link, "1152", "GENERAL", List.of("ROLE_USER"), null, null)).isFalse();
+        assertThat(scoped.canAccess(link, null, "GENERAL", List.of("ROLE_USER"), null, null)).isFalse();
+    }
+
+    @Test
+    void published_dashboard_role_audience_admits_matching_roles_from_any_department() {
+        PublicLinkService scoped = dashboardScopedService(new PublicationCommand(
+            List.of(), List.of("DATA_VIEWER"), "DATA_INTERNAL", null));
+        AnalyticsPublicLink link = creatorScopedDashboardLink();
+
+        assertThat(scoped.canAccess(link, "2001", "GENERAL", List.of("ROLE_DATA_VIEWER"), null, null)).isTrue();
+        assertThat(scoped.canAccess(link, "1152", "GENERAL", List.of("ROLE_USER"), null, null)).isFalse();
+    }
+
+    @Test
+    void institute_privileged_roles_are_exempt_from_the_department_dimension_only() {
+        PublicLinkService scoped = dashboardScopedService(new PublicationCommand(
+            List.of("1153"), List.of("DATA_VIEWER"), "DATA_INTERNAL", null));
+        AnalyticsPublicLink link = creatorScopedDashboardLink();
+
+        assertThat(scoped.canAccess(
+            link, "2001", "GENERAL", List.of("ROLE_INST_DATA_OWNER", "ROLE_DATA_VIEWER"), null, null)).isTrue();
+        assertThat(scoped.canAccess(link, "2001", "GENERAL", List.of("ROLE_INST_DATA_OWNER"), null, null)).isFalse();
+    }
+
+    @Test
+    void published_dashboard_audience_still_enforces_expiry_classification_and_link_controls() {
+        AnalyticsPublicLink link = creatorScopedDashboardLink();
+        PublicLinkService expired = dashboardScopedService(new PublicationCommand(
+            List.of("1153"), List.of(), "DATA_INTERNAL", Instant.now().minusSeconds(60)));
+        PublicLinkService secret = dashboardScopedService(new PublicationCommand(
+            List.of("1153"), List.of(), "DATA_SECRET", null));
+
+        assertThat(expired.canAccess(link, "1153", "GENERAL", List.of(), null, null)).isFalse();
+        assertThat(secret.canAccess(link, "1153", "INTERNAL", List.of(), null, null)).isFalse();
+        assertThat(secret.canAccess(link, "1153", "GENERAL", List.of(), null, null)).isTrue();
+
+        link.setPasswordHash(PublicLinkService.hashPassword("share-pass"));
+        assertThat(secret.canAccess(link, "1153", "GENERAL", List.of(), null, "wrong")).isFalse();
+        assertThat(secret.canAccess(link, "1153", "GENERAL", List.of(), null, "share-pass")).isTrue();
+    }
+
+    @Test
+    void dashboard_without_published_audience_keeps_the_creator_department_scope() {
+        DashboardPublicationService publications = Mockito.mock(DashboardPublicationService.class);
+        when(publications.publishedAudience(9L)).thenReturn(Optional.empty());
+        PublicLinkService scoped = new PublicLinkService(repository, classificationService, auditService, publications);
+        AnalyticsPublicLink link = creatorScopedDashboardLink();
+
+        assertThat(scoped.canAccess(link, "1152", "GENERAL", List.of(), null, null)).isTrue();
+        assertThat(scoped.canAccess(link, "1153", "GENERAL", List.of(), null, null)).isFalse();
+    }
+
+    private PublicLinkService dashboardScopedService(PublicationCommand audience) {
+        DashboardPublicationService publications = Mockito.mock(DashboardPublicationService.class);
+        when(publications.publishedAudience(9L)).thenReturn(Optional.of(audience));
+        return new PublicLinkService(repository, classificationService, auditService, publications);
+    }
+
+    private AnalyticsPublicLink creatorScopedDashboardLink() {
+        AnalyticsPublicLink link = link(PublicLinkService.MODEL_DASHBOARD, 9L, "INTERNAL");
+        link.setDept("1152");
+        return link;
     }
 
     private AnalyticsPublicLink link(String model, long modelId, String classification) {

@@ -31,6 +31,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
@@ -425,6 +426,17 @@ public class DashboardPublicationService {
         }).toList());
         value.put("audience", audienceMap(audience));
         return write(value);
+    }
+
+    /** Audience of the dashboard's current published revision; empty while it is not published. */
+    @Transactional(readOnly = true)
+    public Optional<PublicationCommand> publishedAudience(long dashboardId) {
+        return dashboards
+            .findById(dashboardId)
+            .filter(dashboard -> "PUBLISHED".equals(dashboard.getLifecycleStatus()))
+            .map(AnalyticsDashboard::getPublishedRevisionId)
+            .flatMap(revisions::findById)
+            .map(this::audienceFrom);
     }
 
     private PublicationCommand audienceFrom(AnalyticsRevision revision) {
