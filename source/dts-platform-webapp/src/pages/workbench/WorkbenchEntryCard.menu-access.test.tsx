@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MenuTree } from "#/entity";
 import { PermissionType } from "#/enum";
 import { useMenuStore } from "@/store/menuStore";
+
 vi.mock("antd", () => {
 	const Container = ({ children }: { children: ReactNode }) => <div>{children}</div>;
 	return {
@@ -13,13 +14,15 @@ vi.mock("antd", () => {
 		Space: Container,
 		Typography: { Text: Container },
 		Button: ({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) => (
-			<button onClick={onClick} disabled={disabled}>
+			<button type="button" onClick={onClick} disabled={disabled}>
 				{children}
 			</button>
 		),
 	};
 });
+
 import { renderWorkbenchComponent } from "./workbenchComponentRegistry";
+
 const menu = (path: string) =>
 	({ id: path, name: path, path, type: PermissionType.MENU, children: [] }) as unknown as MenuTree;
 let container: HTMLDivElement;

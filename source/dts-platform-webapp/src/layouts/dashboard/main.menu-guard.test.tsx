@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MenuTree } from "#/entity";
 import { PermissionType } from "#/enum";
 import { useMenuStore } from "@/store/menuStore";
+
 vi.mock("@/components/auth/auth-guard", () => ({
 	AuthGuard: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
@@ -15,7 +16,9 @@ vi.mock("react-router", async (original) => ({
 	...(await original<typeof import("react-router")>()),
 	ScrollRestoration: () => null,
 }));
+
 import Main from "./main";
+
 let container: HTMLDivElement;
 let root: Root;
 const read = vi.fn();

@@ -4,8 +4,8 @@ import type { MenuTree } from "#/entity";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { LineLoading } from "@/components/loading";
 import { useMenuStore } from "@/store/menuStore";
-import { collectMenuPaths, isPathInMenuTree } from "@/utils/menuRouteAccess";
 import { cn } from "@/utils";
+import { collectMenuPaths, isPathInMenuTree } from "@/utils/menuRouteAccess";
 import {
 	isExternalPath,
 	isMenuDeleted,

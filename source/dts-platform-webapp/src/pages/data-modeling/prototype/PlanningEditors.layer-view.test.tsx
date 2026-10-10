@@ -6,6 +6,7 @@ import type { WarehouseLayerView } from "@/api/warehouseLayerApi";
 
 const mocks = vi.hoisted(() => ({ create: vi.fn() }));
 vi.mock("@/api/warehouseLayerApi", () => ({ createWarehouseLayer: mocks.create }));
+
 import { WarehouseLayerForm } from "./PlanningEditors";
 
 let container: HTMLDivElement;

@@ -1,0 +1,157 @@
+{
+  "browser": "95.0.4638.0",
+  "sourceCommit": "5ae57bb7eb07abe35a975adef5c2c7624e0a11b7",
+  "scope": "actual components, isolated API response fixtures; not deployed-platform acceptance",
+  "results": [
+    {
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "formGeometry": {
+        "code": {
+          "x": 707.6875,
+          "y": 170,
+          "width": 310.15625,
+          "height": 52,
+          "right": 1017.84375
+        },
+        "name": {
+          "x": 1025.84375,
+          "y": 170,
+          "width": 310.15625,
+          "height": 52,
+          "right": 1336
+        },
+        "dialog": {
+          "x": 655.6875,
+          "y": 0,
+          "width": 710.3125,
+          "height": 768,
+          "right": 1366
+        }
+      },
+      "layer": {
+        "values": [
+          {
+            "value": "FIN_ADS",
+            "disabled": true
+          },
+          {
+            "value": "财务应用层",
+            "disabled": true
+          },
+          {
+            "value": "ADS",
+            "disabled": true
+          },
+          {
+            "value": "应用层",
+            "disabled": true
+          },
+          {
+            "value": "应用表、维度",
+            "disabled": true
+          },
+          {
+            "value": "fin_ads_、finance_",
+            "disabled": true
+          },
+          {
+            "value": "面向财务报表与服务",
+            "disabled": true
+          }
+        ],
+        "buttons": [
+          "",
+          "切换内置分层"
+        ]
+      },
+      "checks": [
+        "mart-input-size-and-alignment",
+        "custom-and-builtin-layer-complete-read-only",
+        "ungranted-granted-revoked-homepage-shortcut",
+        "ungranted-granted-revoked-approval-quality-shortcuts",
+        "field-type-and-role-independent"
+      ],
+      "errors": [],
+      "failed": [],
+      "writes": []
+    },
+    {
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "formGeometry": {
+        "code": {
+          "x": 52,
+          "y": 170,
+          "width": 308,
+          "height": 52,
+          "right": 360
+        },
+        "name": {
+          "x": 52,
+          "y": 366.171875,
+          "width": 308,
+          "height": 52,
+          "right": 360
+        },
+        "dialog": {
+          "x": 0,
+          "y": 0,
+          "width": 390,
+          "height": 844,
+          "right": 390
+        }
+      },
+      "layer": {
+        "values": [
+          {
+            "value": "FIN_ADS",
+            "disabled": true
+          },
+          {
+            "value": "财务应用层",
+            "disabled": true
+          },
+          {
+            "value": "ADS",
+            "disabled": true
+          },
+          {
+            "value": "应用层",
+            "disabled": true
+          },
+          {
+            "value": "应用表、维度",
+            "disabled": true
+          },
+          {
+            "value": "fin_ads_、finance_",
+            "disabled": true
+          },
+          {
+            "value": "面向财务报表与服务",
+            "disabled": true
+          }
+        ],
+        "buttons": [
+          "",
+          "切换内置分层"
+        ]
+      },
+      "checks": [
+        "mart-input-size-and-alignment",
+        "custom-and-builtin-layer-complete-read-only",
+        "ungranted-granted-revoked-homepage-shortcut",
+        "ungranted-granted-revoked-approval-quality-shortcuts",
+        "field-type-and-role-independent"
+      ],
+      "errors": [],
+      "failed": [],
+      "writes": []
+    }
+  ]
+}

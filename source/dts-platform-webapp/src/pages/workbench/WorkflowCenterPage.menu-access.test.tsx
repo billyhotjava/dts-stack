@@ -11,7 +11,7 @@ vi.mock("@/routes/hooks", () => ({ useRouter: () => ({ push: mocks.push }) }));
 vi.mock("@/api/services/workbenchService", () => ({ default: { todos: mocks.todos } }));
 vi.mock("antd", () => ({
 	Button: ({ children, onClick, disabled }: { children: ReactNode; onClick?: () => void; disabled?: boolean }) => (
-		<button onClick={onClick} disabled={disabled}>
+		<button type="button" onClick={onClick} disabled={disabled}>
 			{children}
 		</button>
 	),
@@ -23,6 +23,7 @@ vi.mock("antd", () => ({
 vi.mock("@/components/console-page", () => ({ PlatformSummaryCards: () => null }));
 vi.mock("@/components/empty-state", () => ({ EmptyState: () => null }));
 vi.mock("@/components/table", () => ({ actionColumn: () => ({}), CompactTable: () => null }));
+
 import Page from "./WorkflowCenterPage";
 
 const menu = (path: string) =>

@@ -1,0 +1,10 @@
+{
+  "url": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?step=definition&view=visual",
+  "department": "信息化",
+  "importEnabled": true,
+  "associationEnabled": true,
+  "previewFieldRows": 42,
+  "associationTitle": "来源字段对应关系",
+  "source": "ods_risk_info_v2",
+  "scope": "real deployed page; source preview POST is read-only; no import apply, model save or build performed; persistence acceptance remains pending"
+}

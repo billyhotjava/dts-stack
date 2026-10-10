@@ -1,0 +1,43 @@
+{
+  "url": "https://bi.test.yuzhicloud.com/#/data-architecture?view=marts",
+  "codeError": "英文缩写须为 2-64 位，以字母开头，仅使用字母、数字和下划线，例如 RISK_MART_V1_0。",
+  "retired": {
+    "title": "查看数据集市",
+    "note": "查看数据集市状态：已退役已退役的数据集市仅供查看，不能修改或保存；如需继续建设，请新建数据集市。英文缩写中文名称业务分类请选择用途说明-保存数据集市关 闭",
+    "controls": [
+      {
+        "value": "PROJECT_MART",
+        "disabled": true
+      },
+      {
+        "value": "项目集市",
+        "disabled": true
+      },
+      {
+        "value": "",
+        "disabled": true
+      },
+      {
+        "value": "-",
+        "disabled": true
+      }
+    ],
+    "buttons": [
+      {
+        "text": "",
+        "disabled": false
+      },
+      {
+        "text": "保存数据集市",
+        "disabled": true
+      },
+      {
+        "text": "关 闭",
+        "disabled": false
+      }
+    ]
+  },
+  "writes": [],
+  "scope": "real deployed page: invalid-code rejection and retired read-only only; no create/save performed",
+  "image": "sha256:56205d3abe4128dd46130d9b9614b0c5a608e0fdf266552bcd01a012684f25de"
+}

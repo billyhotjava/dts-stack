@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { MenuTree } from "#/entity";
 import { PermissionType } from "#/enum";
 import { collectMenuPaths, isPathInMenuTree } from "./menuRouteAccess";
+
 const menu = (path: string, extra = {}) =>
 	({ id: path, name: path, path, type: PermissionType.MENU, children: [], ...extra }) as unknown as MenuTree;
 describe("granted menu route collection", () => {

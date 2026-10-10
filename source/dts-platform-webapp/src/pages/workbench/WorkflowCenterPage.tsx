@@ -6,8 +6,8 @@ import workbenchService, { type WorkbenchTodoItem } from "@/api/services/workben
 import { PlatformSummaryCards } from "@/components/console-page";
 import { EmptyState } from "@/components/empty-state";
 import { actionColumn, CompactTable } from "@/components/table";
-import { useRouter } from "@/routes/hooks";
 import { useMenuRouteAccess } from "@/hooks/useMenuRouteAccess";
+import { useRouter } from "@/routes/hooks";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatTime } from "@/utils/textUtils";
 
