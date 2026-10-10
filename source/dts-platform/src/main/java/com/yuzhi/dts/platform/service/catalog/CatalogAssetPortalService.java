@@ -107,6 +107,9 @@ public class CatalogAssetPortalService {
     private final CatalogAssetRegistrationService assetRegistrationService;
     private final CatalogAssetStatusViewService assetStatusViewService;
 
+    @Autowired
+    private CatalogOwnerDirectory ownerDirectory;
+
     public CatalogAssetPortalService(
         OpenMetadataAssetCacheRepository assetRepository,
         OpenMetadataColumnCacheRepository columnRepository,
@@ -693,6 +696,14 @@ public class CatalogAssetPortalService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
         }
         extension.setOmAsset(asset);
+        CatalogOwnerDirectory.Assignment ownership = resolveGovernanceOwnership(update,
+            CatalogAssetContractMapper.businessOwner(asset, extension, legacy),
+            CatalogAssetContractMapper.ownerDepartment(extension, legacy), activeDept);
+        if (ownership != null) {
+            extension.setBusinessOwner(ownership.owner());
+            extension.setOwnerDept(ownership.department());
+            extension.setOwnershipOverridden(true);
+        }
         if (update != null) {
             if (update.domainId() != null) {
                 extension.setDomainId(update.domainId());
@@ -711,13 +722,6 @@ public class CatalogAssetPortalService {
             }
             if (update.warehouseLayer() != null) {
                 extension.setWarehouseLayer(normalize(update.warehouseLayer()));
-            }
-            if (update.ownerDept() != null) {
-                validateGovernanceOwnerAssignment(update.ownerDept(), activeDept);
-                extension.setOwnerDept(blankToNull(update.ownerDept()));
-            }
-            if (update.businessOwner() != null) {
-                extension.setBusinessOwner(blankToNull(update.businessOwner()));
             }
             if (update.lifecycleStatus() != null) {
                 extension.setLifecycleStatus(normalize(update.lifecycleStatus()));
@@ -750,6 +754,11 @@ public class CatalogAssetPortalService {
         if (!canMaintainGovernance(null, legacy, activeDept)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
         }
+        CatalogOwnerDirectory.Assignment ownership = resolveGovernanceOwnership(update, legacy.getOwner(), legacy.getOwnerDept(), activeDept);
+        if (ownership != null) {
+            legacy.setOwner(ownership.owner());
+            legacy.setOwnerDept(ownership.department());
+        }
         if (update != null) {
             if (update.securityPolicyRefs() != null) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "该资产的安全策略请在资产治理页维护");
@@ -769,13 +778,6 @@ public class CatalogAssetPortalService {
             }
             if (update.warehouseLayer() != null) {
                 legacy.setWarehouseLayer(normalize(update.warehouseLayer()));
-            }
-            if (update.ownerDept() != null) {
-                validateGovernanceOwnerAssignment(update.ownerDept(), activeDept);
-                legacy.setOwnerDept(blankToNull(update.ownerDept()));
-            }
-            if (update.businessOwner() != null) {
-                legacy.setOwner(blankToNull(update.businessOwner()));
             }
             if (update.lifecycleStatus() != null) {
                 legacy.setLifecycleStatus(normalize(update.lifecycleStatus()));
@@ -1124,7 +1126,7 @@ public class CatalogAssetPortalService {
             ? classificationService.resolve("ASSET", subjectKey).map(CatalogClassificationSnapshot::getEffectiveLevel).orElse(null)
             : null;
         if (extension == null && legacy != null && !StringUtils.hasText(sealedClassification)) {
-            return accessChecker.canRead(legacy) && accessChecker.departmentAllowed(legacy, activeDept);
+            return accessChecker.canRead(legacy) && catalogDepartmentAllowed(legacy, activeDept, false);
         }
         CatalogDataset effective = new CatalogDataset();
         effective.setId(legacy != null ? legacy.getId() : null);
@@ -1141,12 +1143,9 @@ public class CatalogAssetPortalService {
             )
         );
         effective.setOwnerDept(
-            firstNonBlank(
-                extension != null ? extension.getOwnerDept() : null,
-                legacy != null ? legacy.getOwnerDept() : null
-            )
+            CatalogAssetContractMapper.ownerDepartment(extension, legacy)
         );
-        return accessChecker.canRead(effective) && accessChecker.departmentAllowed(effective, activeDept);
+        return accessChecker.canRead(effective) && catalogDepartmentAllowed(effective, activeDept, false);
     }
 
     private String classificationSubjectKey(CatalogAssetExtension extension, CatalogDataset legacy) {
@@ -1184,10 +1183,7 @@ public class CatalogAssetPortalService {
         if (isInstitutePrivileged()) {
             return true;
         }
-        String ownerDept = firstNonBlank(
-            extension != null ? extension.getOwnerDept() : null,
-            legacy != null ? legacy.getOwnerDept() : null
-        );
+        String ownerDept = CatalogAssetContractMapper.ownerDepartment(extension, legacy);
         if (!StringUtils.hasText(ownerDept)) {
             return false;
         }
@@ -1195,7 +1191,40 @@ public class CatalogAssetPortalService {
         effective.setName("openmetadata-governance-maintenance");
         effective.setEnabled(Boolean.TRUE);
         effective.setOwnerDept(ownerDept);
-        return accessChecker.departmentAllowedExact(effective, activeDept);
+        return catalogDepartmentAllowed(effective, activeDept, true);
+    }
+
+    /** Normalize unique aliases before applying the unchanged access policy. */
+    private boolean catalogDepartmentAllowed(CatalogDataset dataset, String activeDept, boolean exact) {
+        if (ownerDirectory == null || isInstitutePrivileged() || isSuperAdmin() ||
+            !StringUtils.hasText(dataset.getOwnerDept()) || !StringUtils.hasText(activeDept)) {
+            return exact ? accessChecker.departmentAllowedExact(dataset, activeDept) : accessChecker.departmentAllowed(dataset, activeDept);
+        }
+        try {
+            CatalogDataset normalized = new CatalogDataset();
+            normalized.setId(dataset.getId());
+            normalized.setOwnerDept(ownerDirectory.department(dataset.getOwnerDept()));
+            String context = ownerDirectory.department(activeDept);
+            return exact ? accessChecker.departmentAllowedExact(normalized, context) : accessChecker.departmentAllowed(normalized, context);
+        } catch (ResponseStatusException invalid) {
+            if (invalid.getStatusCode().value() == 422) return false;
+            throw invalid;
+        }
+    }
+
+    private CatalogOwnerDirectory.Assignment resolveGovernanceOwnership(
+        GovernanceUpdate update, String currentOwner, String currentDepartment, String activeDept
+    ) {
+        if (update == null || (update.businessOwner() == null && update.ownerDept() == null)) return null;
+        String nextOwner = update.businessOwner() == null ? blankToNull(currentOwner) : blankToNull(update.businessOwner());
+        String nextDepartment = update.ownerDept() == null ? blankToNull(currentDepartment) : blankToNull(update.ownerDept());
+        if (java.util.Objects.equals(nextOwner, blankToNull(currentOwner)) &&
+            java.util.Objects.equals(nextDepartment, blankToNull(currentDepartment)) &&
+            !(update.businessOwner() != null && update.businessOwner().isBlank())) return null;
+        if (ownerDirectory == null) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "人员及部门目录暂不可用");
+        CatalogOwnerDirectory.Assignment assignment = ownerDirectory.assignment(nextOwner, nextDepartment);
+        validateGovernanceOwnerAssignment(assignment.department(), activeDept);
+        return assignment;
     }
 
     private void validateGovernanceOwnerAssignment(String ownerDept, String activeDept) {
@@ -1210,7 +1239,7 @@ public class CatalogAssetPortalService {
         proposed.setName("openmetadata-governance-owner-assignment");
         proposed.setEnabled(Boolean.TRUE);
         proposed.setOwnerDept(proposedOwnerDept);
-        if (!accessChecker.departmentAllowedExact(proposed, activeDept)) {
+        if (!catalogDepartmentAllowed(proposed, activeDept, true)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "部门维护者只能设置当前部门为资产责任部门");
         }
     }
@@ -1224,20 +1253,20 @@ public class CatalogAssetPortalService {
         if (VisibilityScope.CONSUMER.equals(visibilityScope)) {
             return canRead(extension, legacy, activeDept);
         }
-        if (legacy != null) {
+        if (legacy != null && (extension == null || !extension.isOwnershipOverridden())) {
             if (StringUtils.hasText(legacy.getClassification())) {
                 return canRead(extension, legacy, activeDept);
             }
             if (!StringUtils.hasText(legacy.getOwnerDept())) {
                 return isInstitutePrivileged();
             }
-            return !Boolean.FALSE.equals(legacy.getEnabled()) && accessChecker.departmentAllowedExact(legacy, activeDept);
+            return !Boolean.FALSE.equals(legacy.getEnabled()) && catalogDepartmentAllowed(legacy, activeDept, true);
         }
         if (extension != null && Boolean.FALSE.equals(extension.getEnabled())) {
             return false;
         }
         if (extension != null && StringUtils.hasText(extension.getClassification())) {
-            return canRead(extension, null, activeDept);
+            return canRead(extension, legacy, activeDept);
         }
         if (extension == null || !StringUtils.hasText(extension.getOwnerDept())) {
             return isInstitutePrivileged();
@@ -1246,7 +1275,7 @@ public class CatalogAssetPortalService {
         synthetic.setName("openmetadata-governance-intake");
         synthetic.setEnabled(Boolean.TRUE);
         synthetic.setOwnerDept(extension.getOwnerDept());
-        return accessChecker.departmentAllowedExact(synthetic, activeDept);
+        return catalogDepartmentAllowed(synthetic, activeDept, true);
     }
 
     private boolean isCatalogMaintainer() {
@@ -1283,8 +1312,8 @@ public class CatalogAssetPortalService {
             asset.getDisplayName(),
             firstNonBlank(extension != null ? extension.getClassification() : null, legacy != null ? legacy.getClassification() : null),
             firstNonBlank(extension != null ? extension.getWarehouseLayer() : null, legacy != null ? legacy.getWarehouseLayer() : null),
-            firstNonBlank(extension != null ? extension.getOwnerDept() : null, legacy != null ? legacy.getOwnerDept() : null),
-            firstNonBlank(extension != null ? extension.getBusinessOwner() : null, legacy != null ? legacy.getOwner() : null, asset.getOwnerName()),
+            contract.ownerDept(),
+            contract.owner(),
             extension != null ? extension.getDomainId() : (legacy != null && legacy.getDomain() != null ? legacy.getDomain().getId() : null),
             firstNonBlank(extension != null ? extension.getLifecycleStatus() : null, legacy != null ? legacy.getLifecycleStatus() : null),
             firstNonBlank(asset.getDescription(), legacy != null ? legacy.getDescription() : null),

@@ -117,13 +117,13 @@ public class AdminDirectoryGateway {
 
     /**
      * Admin API may return org nodes without deptCode.
-     * Fall back to name as deptCode so the frontend dropdown is populated.
+     * Use the stable organization ID when the business code is absent.
      */
     private void backfillDeptCodes(List<OrgNode> nodes) {
         if (nodes == null) return;
         for (OrgNode node : nodes) {
-            if (!StringUtils.hasText(node.getDeptCode()) && StringUtils.hasText(node.getName())) {
-                node.setDeptCode(node.getName().trim());
+            if (!StringUtils.hasText(node.getDeptCode()) && node.getId() != null) {
+                node.setDeptCode(node.getId().toString());
             }
             backfillDeptCodes(node.getChildren());
         }
@@ -166,27 +166,30 @@ public class AdminDirectoryGateway {
     }
 
     public Optional<UserSummary> findUserByPrincipalKey(String principalKey) {
-        if (!properties.isEnabled() || !StringUtils.hasText(principalKey)) {
+        try {
+            return resolveUserByPrincipalKey(principalKey);
+        } catch (AdminGatewayException ex) {
+            LOG.debug("Authoritative directory user lookup failed for principal key {}: {}", principalKey, ex.getMessage());
             return Optional.empty();
         }
+    }
+
+    /** Exact lookup for writes: a transport failure must not look like an unknown person. */
+    public Optional<UserSummary> resolveUserByPrincipalKey(String principalKey) {
+        if (!properties.isEnabled() || !StringUtils.hasText(principalKey)) return Optional.empty();
         String key = principalKey.trim();
         try {
             PlatformUser user = transport.exchangeEnvelopeData(
-                AdminGatewayTarget.API,
-                HttpMethod.GET,
+                AdminGatewayTarget.API, HttpMethod.GET,
                 buildQuerySuffix("/platform/directory/users/resolve", "principalKey", key),
-                null,
-                PLATFORM_USER,
-                AdminGatewayRequestOptions.defaults()
+                null, PLATFORM_USER, AdminGatewayRequestOptions.defaults()
             );
             UserSummary summary = normalizePlatformUsers(user == null ? List.of() : List.of(user)).stream().findFirst().orElse(null);
-            if (matchesPrincipalKey(summary, key)) {
-                return Optional.of(summary);
-            }
+            return matchesPrincipalKey(summary, key) ? Optional.of(summary) : Optional.empty();
         } catch (AdminGatewayException ex) {
-            LOG.debug("Authoritative directory user lookup failed for principal key {}: {}", key, ex.getMessage());
+            if (Integer.valueOf(404).equals(ex.getUpstreamStatus())) return Optional.empty();
+            throw ex;
         }
-        return Optional.empty();
     }
 
     private boolean matchesPrincipalKey(UserSummary summary, String principalKey) {

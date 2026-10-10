@@ -40,14 +40,14 @@ function flattenOrgs(nodes: OrgNode[], out: DeptDto[] = []): DeptDto[] {
 	return out;
 }
 
-export async function listDepartments(keyword?: string): Promise<DeptDto[]> {
+export async function listDepartments(keyword?: string, options: { strict?: boolean } = {}): Promise<DeptDto[]> {
 	try {
 		const data = await apiClient.get<any>({ url: "/directory/orgs" });
 		const arr: OrgNode[] = Array.isArray(data)
 			? (data as OrgNode[])
 			: Array.isArray((data as any)?.data)
 				? ((data as any).data as OrgNode[])
-			: [];
+				: [];
 		let flat = flattenOrgs(arr);
 		const kw = (keyword || "").trim().toLowerCase();
 		if (kw) {
@@ -59,8 +59,9 @@ export async function listDepartments(keyword?: string): Promise<DeptDto[]> {
 					(d.aliases || []).some((alias) => alias.toLowerCase().includes(kw)),
 			);
 		}
-		return flat.slice(0, 100);
+		return options.strict ? flat : flat.slice(0, 100);
 	} catch (e) {
+		if (options.strict) throw e;
 		console.warn(`[deptService] platform /api/directory/orgs failed: ${(e as any)?.message || e}`);
 		return [];
 	}

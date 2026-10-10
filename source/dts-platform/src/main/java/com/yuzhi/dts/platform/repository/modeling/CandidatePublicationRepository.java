@@ -44,10 +44,18 @@ public class CandidatePublicationRepository {
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
+    private final com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory ownerDirectory;
 
     public CandidatePublicationRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+        this(jdbcTemplate, objectMapper, null);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public CandidatePublicationRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper,
+        com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory ownerDirectory) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
+        this.ownerDirectory = ownerDirectory;
     }
 
     /** Reads the already-registered physical Catalog identity without creating or reconciling anything. */
@@ -702,6 +710,13 @@ public class CandidatePublicationRepository {
                 "Catalog physical locator is ambiguous; merge the listed legacy asset before retry"
             );
         }
+        com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory.Assignment ownership =
+            new com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory.Assignment(null, null);
+        // An existing empty assignment may have been deliberately cleared by a maintainer.
+        // Only the first registration supplies a creator default; reconciliation never transfers ownership.
+        if (ownerDirectory != null && matching.isEmpty()) {
+            ownership = ownerDirectory.creator(candidate.audit().createdBy()).orElse(ownership);
+        }
         UUID proposedId = CandidatePublicationAssetFactory.catalogDatasetId(
             target.sourceId(),
             evidence.schemaName(),
@@ -712,13 +727,13 @@ public class CandidatePublicationRepository {
                 """
                 insert into catalog_dataset (
                     id, name, domain_id, type, source_id,
-                    classification, owner, hive_database, hive_table,
+                    classification, owner, owner_dept, hive_database, hive_table,
                     tags, description, warehouse_layer, enabled,
                     exposed_by, lifecycle_status, snapshot_time,
                     created_by, created_date,
                     last_modified_by, last_modified_date
                 ) values (
-                    ?, ?, ?, 'jdbc', ?, ?, ?, ?, ?, ?, ?, ?, true,
+                    ?, ?, ?, 'jdbc', ?, ?, ?, ?, ?, ?, ?, ?, ?, true,
                     'VIEW', ?, ?, ?, ?, ?, ?
                 )
                 on conflict do nothing
@@ -728,7 +743,8 @@ public class CandidatePublicationRepository {
                 model.domainId(),
                 target.sourceId(),
                 canonicalClassification,
-                actor,
+                ownership.owner(),
+                ownership.department(),
                 evidence.schemaName(),
                 evidence.identifier(),
                 tags,

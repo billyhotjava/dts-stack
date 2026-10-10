@@ -36,6 +36,13 @@ public class CatalogAssetExtension extends AbstractAuditingEntity<UUID> implemen
     @Column(name = "business_owner", length = 128)
     private String businessOwner;
 
+    @Column(name = "ownership_overridden", nullable = false)
+    private boolean ownershipOverridden;
+
+    public boolean isOwnershipOverridden() { return ownershipOverridden; }
+    public void setOwnershipOverridden(boolean ownershipOverridden) { this.ownershipOverridden = ownershipOverridden; }
+
+
     @Column(name = "lifecycle_status", length = 32)
     private String lifecycleStatus;
 

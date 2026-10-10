@@ -1,5 +1,5 @@
 import { Alert, Button, Collapse, Descriptions, Form, Input, message, Select, Tag } from "antd";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	type ClassificationFactView,
 	getCatalogClassificationFacts,
@@ -7,13 +7,15 @@ import {
 	updateCatalogAssetV2Governance,
 } from "@/api/platformApi";
 import { type DeptDto, listDepartments } from "@/api/services/deptService";
-import { searchUsers, type UserDirectoryEntry } from "@/api/services/userDirectoryService";
+import { resolveDirectoryUser, searchUsers, type UserDirectoryEntry } from "@/api/services/userDirectoryService";
 import { AssetTagPanel } from "@/components/catalog/tags/AssetTagPanel";
 import type { CatalogDomainOption } from "@/hooks/useCatalogDomainOptions";
 import { useUserInfo } from "@/store/userStore";
 import { classificationText } from "./assets/assetPageShared";
 import {
 	defaultOwnerFields,
+	isServiceOwner,
+	normalizeOwnerDept,
 	deptForOwner,
 	deptSelectOptions,
 	ownerLeavesDept,
@@ -65,27 +67,66 @@ export function OpenMetadataGovernanceTab({
 	const userInfo = useUserInfo();
 	const [departments, setDepartments] = useState<DeptDto[]>([]);
 	const [directoryUsers, setDirectoryUsers] = useState<UserDirectoryEntry[]>([]);
-	const [directoryLoading, setDirectoryLoading] = useState(false);
+	const [directoryLoading, setDirectoryLoading] = useState(true);
+	const [directoryError, setDirectoryError] = useState(false);
+	const [directoryRetry, setDirectoryRetry] = useState(0);
+	const initialized = useRef({ asset: "", owner: false });
+	const ownershipEdited = useRef(false);
+	const loadedDirectory = useRef("");
+	const assetIdentity = `${assetType}:${assetKey}:${dataset.id}`;
 	const selectedDept = Form.useWatch("ownerDept", form);
 	const selectedOwner = Form.useWatch("businessOwner", form);
 
 	useEffect(() => {
-		form.setFieldsValue({
-			domainId: dataset.domainId,
-			warehouseLayer: dataset.warehouseLayer,
-			...defaultOwnerFields(dataset, userInfo),
-			securityPolicyRefs: dataset.securityPolicyRefs,
-		});
-	}, [dataset, form, userInfo]);
+		if (initialized.current.asset !== assetIdentity) {
+			initialized.current = { asset: assetIdentity, owner: false };
+			ownershipEdited.current = false;
+			form.resetFields();
+			form.setFieldsValue({
+				domainId: dataset.domainId,
+				warehouseLayer: dataset.warehouseLayer,
+				businessOwner: isServiceOwner(dataset.owner) ? undefined : dataset.owner,
+				ownerDept: dataset.ownerDept,
+				securityPolicyRefs: dataset.securityPolicyRefs,
+			});
+		}
+		if (
+			!initialized.current.owner &&
+			!directoryLoading &&
+			!directoryError &&
+			userInfo.username &&
+			loadedDirectory.current === `${assetIdentity}:${userInfo.username}`
+		) {
+			form.setFieldsValue(defaultOwnerFields(dataset, userInfo, directoryUsers, departments));
+			initialized.current.owner = true;
+		}
+	}, [assetIdentity, dataset, form, userInfo, directoryUsers, departments, directoryLoading, directoryError]);
 
 	useEffect(() => {
 		let cancelled = false;
 		setDirectoryLoading(true);
-		void Promise.all([listDepartments(), searchUsers()])
-			.then(([depts, users]) => {
+		setDirectoryError(false);
+		const principalKeys = [
+			...new Set(
+				[dataset.owner, userInfo.username].filter((key): key is string => Boolean(key?.trim()) && !isServiceOwner(key)),
+			),
+		];
+		void Promise.all([
+			listDepartments(undefined, { strict: true }),
+			searchUsers(undefined, { strict: true }),
+			Promise.all(principalKeys.map((key) => resolveDirectoryUser(key))),
+		])
+			.then(([depts, users, exact]) => {
 				if (cancelled) return;
+				if (!depts.length) throw new Error("No organization directory available");
+				const byName = new Map(users.map((user) => [user.username, user]));
+				for (const user of exact) if (user) byName.set(user.username, user);
+				loadedDirectory.current = `${assetIdentity}:${userInfo.username}`;
 				setDepartments(depts);
-				setDirectoryUsers(users);
+				setDirectoryUsers([...byName.values()]);
+			})
+			.catch(() => {
+				if (!cancelled) setDirectoryError(true);
 			})
 			.finally(() => {
 				if (!cancelled) setDirectoryLoading(false);
@@ -93,31 +134,36 @@ export function OpenMetadataGovernanceTab({
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [assetIdentity, userInfo.username, directoryRetry]);
 
 	const deptOptions = useMemo(
 		() => deptSelectOptions(departments, selectedDept, directoryUsers),
 		[departments, selectedDept, directoryUsers],
 	);
 	const ownerOptions = useMemo(
-		() => ownerSelectOptions(directoryUsers, selectedDept, selectedOwner),
-		[directoryUsers, selectedDept, selectedOwner],
+		() => ownerSelectOptions(directoryUsers, selectedDept, selectedOwner, departments),
+		[directoryUsers, selectedDept, selectedOwner, departments],
 	);
 	const searchOwners = async (keyword: string) => {
-		const found = await searchUsers(keyword);
-		setDirectoryUsers((current) => [
-			...current,
-			...found.filter((user) => !current.some((known) => known.username === user.username)),
-		]);
+		try {
+			const found = await searchUsers(keyword, { strict: true });
+			setDirectoryUsers((current) => [
+				...current,
+				...found.filter((user) => !current.some((known) => known.username === user.username)),
+			]);
+		} catch {
+			message.error("人员搜索暂不可用，请稍后重试；已选人员已保留。");
+		}
 	};
 	const onOwnerFieldsChange = (changed: Record<string, unknown>) => {
+		if ("businessOwner" in changed || "ownerDept" in changed) ownershipEdited.current = true;
 		if ("businessOwner" in changed) {
-			const dept = deptForOwner(directoryUsers, changed.businessOwner as string | undefined);
-			if (dept) form.setFieldValue("ownerDept", dept);
+			const dept = deptForOwner(directoryUsers, changed.businessOwner as string | undefined, departments);
+			if (changed.businessOwner) form.setFieldValue("ownerDept", dept);
 		}
 		if (
 			"ownerDept" in changed &&
-			ownerLeavesDept(directoryUsers, form.getFieldValue("businessOwner"), changed.ownerDept as string)
+			ownerLeavesDept(directoryUsers, form.getFieldValue("businessOwner"), changed.ownerDept as string, departments)
 		) {
 			form.setFieldValue("businessOwner", undefined);
 		}
@@ -150,22 +196,58 @@ export function OpenMetadataGovernanceTab({
 
 	const saveGovernance = async () => {
 		const values = await form.validateFields();
+		const writeOwnership = ownershipEdited.current || (!dataset.owner?.trim() && !directoryError);
+		if (writeOwnership) {
+			if (directoryError || directoryLoading) {
+				message.error("人员及部门目录尚未就绪，请重试后再修改归属。");
+				return;
+			}
+			if (
+				values.businessOwner &&
+				ownerLeavesDept(directoryUsers, values.businessOwner, values.ownerDept, departments)
+			) {
+				message.error("业务负责人与归属部门不匹配，请重新选择。");
+				return;
+			}
+			values.businessOwner = values.businessOwner?.trim() || "";
+			values.ownerDept = normalizeOwnerDept(departments, values.ownerDept) || values.ownerDept?.trim() || "";
+		} else {
+			delete values.businessOwner;
+			delete values.ownerDept;
+		}
 		setSaving(true);
 		try {
 			const detail: any = await updateCatalogAssetV2Governance(String(dataset.id), values);
 			const asset = detail?.asset || {};
 			const nextDomainId = asset.domainId ?? values.domainId ?? dataset.domainId;
 			const nextDomainName = domainOptions.find((option) => option.key === nextDomainId)?.name;
+			const nextOwner = Object.prototype.hasOwnProperty.call(asset, "owner")
+				? asset.owner
+				: Object.prototype.hasOwnProperty.call(asset, "businessOwner")
+					? asset.businessOwner
+					: writeOwnership
+						? values.businessOwner || null
+						: dataset.owner;
+			const nextDept = Object.prototype.hasOwnProperty.call(asset, "ownerDept")
+				? asset.ownerDept
+				: writeOwnership
+					? values.ownerDept || null
+					: dataset.ownerDept;
 			onChanged({
 				...dataset,
 				domainId: nextDomainId,
 				domainName: nextDomainName ?? dataset.domainName,
 				warehouseLayer: asset.warehouseLayer ?? values.warehouseLayer ?? dataset.warehouseLayer,
-				ownerDept: asset.ownerDept ?? values.ownerDept ?? dataset.ownerDept,
-				owner: asset.owner ?? values.businessOwner ?? dataset.owner,
+				ownerDept: nextDept,
+				owner: nextOwner,
 				governanceStatus: asset.governanceStatus ?? dataset.governanceStatus,
 				securityPolicyRefs: asset.securityPolicyRefs ?? values.securityPolicyRefs ?? dataset.securityPolicyRefs,
 			});
+			form.setFieldsValue({
+				businessOwner: isServiceOwner(nextOwner) ? undefined : nextOwner || undefined,
+				ownerDept: nextDept || undefined,
+			});
+			ownershipEdited.current = false;
 			message.success("治理信息已保存");
 		} finally {
 			setSaving(false);
@@ -252,6 +334,33 @@ export function OpenMetadataGovernanceTab({
 						description="请稍后刷新页面重试；其他治理信息仍可继续维护。"
 					/>
 				) : null}
+				{directoryError ? (
+					<Alert
+						type="warning"
+						showIcon
+						message="人员及部门目录暂不可用，已有归属已保留。"
+						action={
+							<Button size="small" onClick={() => setDirectoryRetry((value) => value + 1)}>
+								重试
+							</Button>
+						}
+					/>
+				) : null}
+				{!ownershipEdited.current &&
+				(isServiceOwner(dataset.owner) ||
+					(!directoryLoading &&
+						!directoryError &&
+						dataset.owner &&
+						!directoryUsers.some((user) => user.username === dataset.owner || user.id === dataset.owner))) ? (
+					<Alert type="warning" showIcon message="历史负责人不是有效的目录人员，请确认并选择业务负责人。" />
+				) : null}
+				{selectedOwner &&
+				selectedDept &&
+				!directoryLoading &&
+				!directoryError &&
+				ownerLeavesDept(directoryUsers, selectedOwner, selectedDept, departments) ? (
+					<Alert type="warning" showIcon message="业务负责人与归属部门不匹配，请重新选择后保存。" />
+				) : null}
 				<Form form={form} layout="vertical" onValuesChange={onOwnerFieldsChange}>
 					<div className="grid gap-x-4 md:grid-cols-2">
 						<Form.Item
@@ -269,12 +378,17 @@ export function OpenMetadataGovernanceTab({
 								notFoundContent={domainLoading ? "正在加载数据域..." : "暂无可用数据域"}
 							/>
 						</Form.Item>
-						<Form.Item label="业务负责人" name="businessOwner" extra="默认当前登录人；选择人员会同步其所属部门。">
+						<Form.Item
+							label="业务负责人"
+							name="businessOwner"
+							extra="未指定时默认当前登录人；已保存的负责人保持不变。选择人员会同步其所属部门。"
+						>
 							<Select
 								allowClear
 								showSearch
 								optionFilterProp="label"
 								loading={directoryLoading}
+								disabled={directoryLoading || directoryError}
 								placeholder="请选择业务负责人"
 								options={ownerOptions}
 								onSearch={(keyword) => void searchOwners(keyword)}
@@ -287,6 +401,7 @@ export function OpenMetadataGovernanceTab({
 								showSearch
 								optionFilterProp="label"
 								loading={directoryLoading}
+								disabled={directoryLoading || directoryError}
 								placeholder="请选择归属部门"
 								options={deptOptions}
 								notFoundContent={directoryLoading ? "正在加载部门..." : "暂无可选部门"}
@@ -306,7 +421,7 @@ export function OpenMetadataGovernanceTab({
 					<Form.Item label="权限、脱敏与行过滤引用" name="securityPolicyRefs">
 						<Input.TextArea rows={3} placeholder="例如 grant:<id>, masking:<id>, row-filter:<id>，或 JSON 引用清单" />
 					</Form.Item>
-					<Button type="primary" onClick={() => void saveGovernance()} loading={saving}>
+					<Button type="primary" onClick={() => void saveGovernance()} loading={saving} disabled={directoryLoading}>
 						保存治理信息
 					</Button>
 				</Form>

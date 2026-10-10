@@ -75,7 +75,26 @@ public class OrganizationVisibilityService {
         if (nodes != null && !nodes.isEmpty()) {
             defaultDept = collectRoots(nodes, sink, null);
         }
+        List<OrgNode> flattened = new java.util.ArrayList<>();
+        flattenOrganizations(nodes, flattened);
+        for (OrgNode root : flattened) {
+            if (!(Boolean.TRUE.equals(root.getIsRoot()) || root.getParentId() == null) || !StringUtils.hasText(root.getName())) continue;
+            String legacyName = root.getName().trim();
+            long matches = flattened.stream().filter(node -> (node.getName() != null && legacyName.equals(node.getName().trim())) ||
+                (node.getDeptCode() != null && legacyName.equals(node.getDeptCode().trim())) || (node.getId() != null && legacyName.equals(node.getId().toString())))
+                .map(node -> node.getId() == null ? node.getDeptCode() : node.getId().toString()).distinct().count();
+            if (matches == 1) sink.add(legacyName);
+        }
         return new RootSnapshot(sink, defaultDept);
+    }
+
+    private void flattenOrganizations(List<OrgNode> nodes, List<OrgNode> result) {
+        if (nodes == null) return;
+        for (OrgNode node : nodes) {
+            if (node == null) continue;
+            result.add(node);
+            flattenOrganizations(node.getChildren(), result);
+        }
     }
 
     private String collectRoots(List<OrgNode> nodes, Set<String> sink, String currentDefault) {

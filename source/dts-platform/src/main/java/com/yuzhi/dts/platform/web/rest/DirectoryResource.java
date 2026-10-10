@@ -35,6 +35,18 @@ public class DirectoryResource {
         return ApiResponses.ok(list);
     }
 
+    @GetMapping("/users/resolve")
+    public ApiResponse<UserSummary> resolveUser(@RequestParam(name = "principalKey") String principalKey) {
+        try {
+            return ApiResponses.ok(adminDirectoryGateway.resolveUserByPrincipalKey(principalKey)
+                .orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(
+                    org.springframework.http.HttpStatus.NOT_FOUND, "人员不存在或无法确认")));
+        } catch (com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayException ex) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE, "人员目录暂不可用，请稍后重试");
+        }
+    }
+
     @GetMapping("/roles")
     public ApiResponse<List<AdminDirectoryGateway.RoleSummary>> roles() {
         List<AdminDirectoryGateway.RoleSummary> roles = adminDirectoryGateway.listRoles();

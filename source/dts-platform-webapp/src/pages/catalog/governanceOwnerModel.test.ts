@@ -40,7 +40,6 @@ test("defaults apply only where the asset has no owner or department", () => {
 		ownerDept: "OPS",
 	});
 	assert.deepEqual(deptSelectOptions([{ code: "IT", nameZh: "信息化" }], "信息化"), [
-		{ value: "信息化", label: "信息化" },
 		{ value: "IT", label: "信息化（IT）" },
 	]);
 });

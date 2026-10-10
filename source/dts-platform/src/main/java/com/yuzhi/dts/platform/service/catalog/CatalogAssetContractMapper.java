@@ -45,8 +45,8 @@ public final class CatalogAssetContractMapper {
             asset.getTableName(),
             firstNonBlank(extension != null ? extension.getClassification() : null, legacy != null ? legacy.getClassification() : null),
             firstNonBlank(extension != null ? extension.getWarehouseLayer() : null, legacy != null ? legacy.getWarehouseLayer() : null),
-            firstNonBlank(extension != null ? extension.getOwnerDept() : null, legacy != null ? legacy.getOwnerDept() : null),
-            firstNonBlank(extension != null ? extension.getBusinessOwner() : null, legacy != null ? legacy.getOwner() : null, asset.getOwnerName()),
+            ownerDepartment(extension, legacy),
+            businessOwner(asset, extension, legacy),
             firstUuid(extension != null ? extension.getDomainId() : null, legacyDomainId(legacy)),
             profile.lifecycleStatus(),
             profile.governanceStatus(),
@@ -58,6 +58,16 @@ public final class CatalogAssetContractMapper {
             asset.getSyncStatus(),
             "openmetadata-cache"
         );
+    }
+
+    public static String ownerDepartment(CatalogAssetExtension extension, CatalogDataset legacy) {
+        if (extension != null && extension.isOwnershipOverridden()) return extension.getOwnerDept();
+        return firstNonBlank(extension != null ? extension.getOwnerDept() : null, legacy != null ? legacy.getOwnerDept() : null);
+    }
+
+    public static String businessOwner(OpenMetadataAssetCache asset, CatalogAssetExtension extension, CatalogDataset legacy) {
+        if (extension != null && extension.isOwnershipOverridden()) return extension.getBusinessOwner();
+        return firstNonBlank(extension != null ? extension.getBusinessOwner() : null, legacy != null ? legacy.getOwner() : null, asset.getOwnerName());
     }
 
     public static CatalogAssetContract fromLegacy(CatalogDataset dataset) {
@@ -129,11 +139,8 @@ public final class CatalogAssetContractMapper {
         }
         if (
             !StringUtils.hasText(firstNonBlank(
-                    extension != null ? extension.getBusinessOwner() : null,
-                    extension != null ? extension.getOwnerDept() : null,
-                    legacy != null ? legacy.getOwner() : null,
-                    legacy != null ? legacy.getOwnerDept() : null,
-                    asset.getOwnerName()
+                    businessOwner(asset, extension, legacy),
+                    ownerDepartment(extension, legacy)
                 ))
         ) {
             missing.add("owner");

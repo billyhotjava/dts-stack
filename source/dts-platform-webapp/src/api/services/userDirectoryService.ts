@@ -15,7 +15,7 @@ const unwrap = (payload: any): any[] => {
 	return [];
 };
 
-export async function searchUsers(keyword?: string): Promise<UserDirectoryEntry[]> {
+export async function searchUsers(keyword?: string, options: { strict?: boolean } = {}): Promise<UserDirectoryEntry[]> {
 	try {
 		const params: Record<string, string> = {};
 		if (keyword && keyword.trim()) {
@@ -48,8 +48,21 @@ export async function searchUsers(keyword?: string): Promise<UserDirectoryEntry[
 			})
 			.filter((it: UserDirectoryEntry | null): it is UserDirectoryEntry => Boolean(it));
 	} catch (error) {
+		if (options.strict) throw error;
 		console.warn("[userDirectoryService] searchUsers failed:", (error as any)?.message || error);
 		return [];
+	}
+}
+
+/** Load a saved owner independently of the first page of search candidates. */
+export async function resolveDirectoryUser(principalKey: string): Promise<UserDirectoryEntry | undefined> {
+	try {
+		const payload = await apiClient.get<any>({ url: "/directory/users/resolve", params: { principalKey } });
+		const item = payload?.data || payload;
+		return item?.username ? { ...item, id: String(item.id || item.username) } : undefined;
+	} catch (error) {
+		if ((error as { response?: { status?: number } })?.response?.status === 404) return undefined;
+		throw error;
 	}
 }
 
