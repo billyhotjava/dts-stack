@@ -47,3 +47,23 @@ describe("dashboard route reachability", () => {
 		expect(isPathInMenuTree(menuPaths, "/bi/card/new")).toBe(false);
 	});
 });
+
+
+describe("S10DC-127/128 menu boundaries", () => {
+	it.each([
+		"/workbench/todo", "/security/dataset-access-approval", "/governance/rules/catalog",
+		"/foundation/data-sources", "/explore/etl", "/catalog/assets", "/services/apis", "/ops/overview",
+	])("does not grant %s through an unrelated menu", (path) => {
+		expect(isPathInMenuTree(new Set(["/bi/questions"]), path)).toBe(false);
+	});
+	it("does not inherit todo access from the workbench homepage", () => {
+		expect(isPathInMenuTree(new Set(["/workbench"]), "/workbench/todo")).toBe(false);
+	});
+	it("denies feature pages when the loaded menu list is empty", () => {
+		expect(isPathInMenuTree(new Set(), "/governance/rules/catalog")).toBe(false);
+	});
+	it("keeps granted page detail routes and query strings reachable", () => {
+		expect(isPathInMenuTree(new Set(["/governance/rules/catalog"]), "/governance/rules/catalog/rule-1/edit")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/workbench/todo"]), "/workbench/todo?type=QUALITY")).toBe(true);
+	});
+});
