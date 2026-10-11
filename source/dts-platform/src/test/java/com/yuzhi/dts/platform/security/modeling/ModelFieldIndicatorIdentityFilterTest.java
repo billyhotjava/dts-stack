@@ -166,7 +166,7 @@ class ModelFieldIndicatorIdentityFilterTest {
     }
 
     private void authenticate(boolean stableId) {
-        var roles = List.of(new SimpleGrantedAuthority("ROLE_INST_DATA_OWNER"));
+        java.util.Collection<org.springframework.security.core.GrantedAuthority> roles = List.of(new SimpleGrantedAuthority("ROLE_INST_DATA_OWNER"));
         Map<String, Object> attributes = stableId
             ? Map.of("sub", "old-subject", "directory_user_id", "stable-id") : Map.of("sub", "old-subject");
         var principal = new DefaultOAuth2AuthenticatedPrincipal("alice", attributes, roles);
