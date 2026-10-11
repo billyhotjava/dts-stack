@@ -105,6 +105,36 @@ class ModelAssetRegistrationTaskRepositoryPostgresTest {
         }
     }
 
+    @Test
+    void aReconcilerEnqueueCommitsWhenPoolAutoCommitIsDisabled() {
+        UUID candidate = UUID.randomUUID();
+        try (HikariDataSource pool = productionPool()) {
+            var proxied = transactionalTasks(new JdbcTemplate(pool), new org.springframework.jdbc.datasource.DataSourceTransactionManager(pool));
+
+            proxied.enqueue(TENANT, candidate, 4, null, "dev", NOW);
+
+            var queued = tasks.findByCandidate(TENANT, candidate).orElseThrow();
+            assertThat(queued.state()).isEqualTo(State.PENDING);
+            assertThat(queued.builtCandidateVersion()).isEqualTo(4);
+        }
+    }
+
+    @Test
+    void aBuildHandoffEnqueueRollsBackWithTheBuiltTransaction() {
+        UUID candidate = UUID.randomUUID();
+        try (HikariDataSource pool = productionPool()) {
+            var manager = new org.springframework.jdbc.datasource.DataSourceTransactionManager(pool);
+            var proxied = transactionalTasks(new JdbcTemplate(pool), manager);
+
+            new org.springframework.transaction.support.TransactionTemplate(manager).executeWithoutResult(status -> {
+                proxied.enqueue(TENANT, candidate, 4, null, "dev", NOW);
+                status.setRollbackOnly();
+            });
+
+            assertThat(tasks.findByCandidate(TENANT, candidate)).isEmpty();
+        }
+    }
+
     private static HikariDataSource productionPool() {
         HikariDataSource pool = new HikariDataSource();
         pool.setJdbcUrl(POSTGRES.getJdbcUrl());
