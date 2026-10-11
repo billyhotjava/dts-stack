@@ -27,7 +27,10 @@ public class ModelingIdentityFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        return !path.equals("/api/modeling") && !path.startsWith("/api/modeling/");
+        // Indicator drafts read a pinned model revision and need the same current directory identity.
+        return !path.equals("/api/modeling") && !path.startsWith("/api/modeling/") &&
+            !path.equals("/api/governance/indicators/model-field-drafts") &&
+            !path.startsWith("/api/governance/indicators/model-field-drafts/");
     }
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)

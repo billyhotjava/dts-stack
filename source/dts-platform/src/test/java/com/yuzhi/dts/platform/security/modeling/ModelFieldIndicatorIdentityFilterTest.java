@@ -27,7 +27,6 @@ import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrinci
 class ModelFieldIndicatorIdentityFilterTest {
 
     private static final String DRAFT_PATH = "/api/governance/indicators/model-field-drafts";
-    private static final String INDICATOR_ID = "/60000000-0000-0000-0000-000000000132";
     private final AdminDirectoryGateway directory = mock(AdminDirectoryGateway.class);
     private final ModelSpecAccessService access = mock(ModelSpecAccessService.class);
     private final ModelingPermissionAudit audit = mock(ModelingPermissionAudit.class);
