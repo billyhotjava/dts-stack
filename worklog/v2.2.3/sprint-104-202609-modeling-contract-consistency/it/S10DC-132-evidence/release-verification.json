@@ -1,0 +1,54 @@
+{
+  "sourceCommit": "6ff23b3a85d2e5cfbe5e7ebac1ec1b6d18fa21d8",
+  "package": "/opt/prod/s10/releases/s10dc132/dts-opmanager-upgrade-s10dc132.tar.gz",
+  "packageSha256": "04d488d4f75b89f83f0b941c6c54ab09bd53a79815c9d4a9f67f12e592b39e6f",
+  "packageBytes": 555672195,
+  "fileChecksumsVerified": 2566,
+  "images": [
+    {
+      "archive": "/opt/prod/s10/releases/s10dc132/package/images/dts-platform_1.0.0-20261011133729.tar",
+      "imageId": "sha256:bdafaefc7fa6c9ddb7110ae28b4e4d75335d17c6147359fad15d7d31f1025a33",
+      "architecture": "arm64",
+      "tag": "dts-platform:1.0.0",
+      "sourceRevision": "6ff23b3a85d2e5cfbe5e7ebac1ec1b6d18fa21d8",
+      "sha256": "7870d39d525b096ca698cecdae28e8735ab8d64df493eff0d3474bce44ffef72"
+    }
+  ],
+  "jarSha256": "9a5ff633bafe9e3d902358d3ecfb13169ee39a5b2df1d22a3241595956b2ff2f",
+  "mountedRuntimeVerified": [
+    {
+      "path": "services/dts-platform/dts-platform-entrypoint.sh",
+      "sha256": "47e17b19dcc1114a3fc0df6eebedf48add4ffaeb90af40d36758ea1cc8706e0c"
+    },
+    {
+      "path": "services/dts-platform/prepare-dbt-runtime-profile-root.sh",
+      "sha256": "abda13d425223301c53a8469b929d9960720ffe4dbbc87186f7a152a26a53b22"
+    }
+  ],
+  "releaseManifest": {
+    "formatVersion": 1,
+    "version": "6ff23b3a85d2",
+    "sourceCommit": "6ff23b3a85d2e5cfbe5e7ebac1ec1b6d18fa21d8",
+    "architecture": "arm64",
+    "generatedAt": "2026-10-11T05:39:02.519332+00:00",
+    "images": [
+      {
+        "archive": "dts-platform_1.0.0-20261011133729.tar",
+        "sha256": "7870d39d525b096ca698cecdae28e8735ab8d64df493eff0d3474bce44ffef72",
+        "images": [
+          {
+            "imageId": "sha256:bdafaefc7fa6c9ddb7110ae28b4e4d75335d17c6147359fad15d7d31f1025a33",
+            "tags": [
+              "dts-platform:1.0.0"
+            ],
+            "architecture": "arm64",
+            "os": "linux",
+            "sourceRevision": "6ff23b3a85d2e5cfbe5e7ebac1ec1b6d18fa21d8"
+          }
+        ]
+      }
+    ],
+    "imagesIncluded": true,
+    "runtimeFilesRequired": true
+  }
+}

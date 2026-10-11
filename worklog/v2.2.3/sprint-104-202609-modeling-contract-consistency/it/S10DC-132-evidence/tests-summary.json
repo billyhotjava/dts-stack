@@ -1,0 +1,92 @@
+{
+  "sourceCommit": "6ff23b3a85d2e5cfbe5e7ebac1ec1b6d18fa21d8",
+  "suites": [
+    {
+      "name": "com.yuzhi.dts.platform.security.modeling.ModelFieldIndicatorIdentityFilterTest",
+      "tests": "19",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "time": "1.87"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.security.modeling.ModelingIdentityFilterTest",
+      "tests": "3",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "time": "0.024"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.security.modeling.ModelingIdentityServiceTest",
+      "tests": "20",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "time": "0.214"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.governance.ModelFieldIndicatorDraftServiceTest",
+      "tests": "5",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "time": "0.554"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecDomainWriteAccessAdapterTest",
+      "tests": "3",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "time": "0.079"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecPlanWriteAccessAdapterTest",
+      "tests": "1",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "time": "0.005"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelingAuthorizationServiceTest",
+      "tests": "5",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "time": "0.029"
+    }
+  ],
+  "total": 56,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "pathPredicateCoverage": [
+    {
+      "type": "INSTRUCTION",
+      "missed": "0",
+      "covered": "27"
+    },
+    {
+      "type": "BRANCH",
+      "missed": "1",
+      "covered": "7"
+    },
+    {
+      "type": "LINE",
+      "missed": "0",
+      "covered": "4"
+    },
+    {
+      "type": "COMPLEXITY",
+      "missed": "1",
+      "covered": "4"
+    },
+    {
+      "type": "METHOD",
+      "missed": "0",
+      "covered": "1"
+    }
+  ]
+}

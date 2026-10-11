@@ -1,0 +1,49 @@
+{
+  "passed": true,
+  "code": "s10dc132_20261011054314",
+  "indicatorId": "3b1b9e8e-c639-4e76-9af9-f8abe98d6760",
+  "steps": [
+    {
+      "step": "create",
+      "httpStatus": 201,
+      "url": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic?indicatorId=3b1b9e8e-c639-4e76-9af9-f8abe98d6760"
+    },
+    {
+      "step": "list",
+      "codeFound": true
+    },
+    {
+      "step": "reopen",
+      "fixedSource": "3832cc01-77e0-4fd2-862c-5f8a5e1568c2@r4",
+      "field": "project_count"
+    },
+    {
+      "step": "editAndReopen",
+      "httpStatus": 200,
+      "name": "S10DC-132 保存验收（编辑后）"
+    }
+  ],
+  "errors": [],
+  "navigations": [
+    "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic",
+    "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic",
+    "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic?indicatorId=3b1b9e8e-c639-4e76-9af9-f8abe98d6760",
+    "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic",
+    "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic?indicatorId=3b1b9e8e-c639-4e76-9af9-f8abe98d6760",
+    "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic?indicatorId=3b1b9e8e-c639-4e76-9af9-f8abe98d6760",
+    "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic",
+    "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic?indicatorId=3b1b9e8e-c639-4e76-9af9-f8abe98d6760"
+  ],
+  "finalUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic?indicatorId=3b1b9e8e-c639-4e76-9af9-f8abe98d6760",
+  "finishedAt": "2026-10-11T05:44:32.155Z",
+  "harnessAdjustment": "Ant Design 中文按钮自动插入空格，编辑按钮使用 /编\\s*辑/ 定位；继续同一条已创建草稿，无重复创建。",
+  "sourceCommit": "6ff23b3a85d2e5cfbe5e7ebac1ec1b6d18fa21d8",
+  "cleanup": {
+    "passed": true,
+    "code": "s10dc132_20261011054314",
+    "indicatorId": "3b1b9e8e-c639-4e76-9af9-f8abe98d6760",
+    "httpStatus": 200,
+    "status": "ARCHIVED",
+    "finishedAt": "2026-10-11T05:47:32.038Z"
+  }
+}
