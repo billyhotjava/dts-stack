@@ -23,6 +23,15 @@ public class ModelPublicationQualityEvidenceRepository {
     }
 
     public List<QualityWorkItem> findQualityRunning(int limit) {
+        return findQualityRunning(limit, null);
+    }
+
+    /**
+     * One page of QUALITY_RUNNING candidates in id order, starting after {@code afterCandidateId} (or from the
+     * start when null). Candidates that stay WAITING or BLOCKED are not modified, so a fixed oldest-first page
+     * would return the same ones forever and starve the rest; callers page through all of them instead.
+     */
+    public List<QualityWorkItem> findQualityRunning(int limit, UUID afterCandidateId) {
         if (limit < 1 || limit > 100) {
             throw new IllegalArgumentException(
                 "limit must be between 1 and 100"
@@ -112,7 +121,8 @@ public class ModelPublicationQualityEvidenceRepository {
                        and entry.candidate_id = candidate.id
               ) runs on true
              where candidate.status = 'QUALITY_RUNNING'
-             order by candidate.last_modified_date, candidate.id
+               and (cast(? as uuid) is null or candidate.id > cast(? as uuid))
+             order by candidate.id
              limit ?
             """,
             (row, rowNumber) ->
@@ -129,6 +139,8 @@ public class ModelPublicationQualityEvidenceRepository {
                     row.getInt("run_count"),
                     row.getInt("verified_count")
                 ),
+            afterCandidateId,
+            afterCandidateId,
             limit
         );
     }

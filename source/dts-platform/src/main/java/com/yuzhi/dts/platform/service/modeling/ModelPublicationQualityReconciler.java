@@ -32,6 +32,7 @@ public class ModelPublicationQualityReconciler {
     private final CandidateGovernanceQualityEvidenceService governanceQuality;
     private final CandidateQualityAssetRegistrationService qualityAssets;
     private final ModelingExecutionAuthorization executionAuthorization;
+    private UUID cursor;
 
     public ModelPublicationQualityReconciler(
         ModelPublicationQualityEvidenceRepository evidence,
@@ -71,9 +72,22 @@ public class ModelPublicationQualityReconciler {
         fixedDelayString = "${dts.modeling.publication.quality-reconcile-delay-ms:5000}"
     )
     public void reconcilePending() {
-        List<QualityWorkItem> work = evidence.findQualityRunning(BATCH_SIZE);
+        // WAITING and BLOCKED candidates keep their row unchanged, so each run continues after the previous page
+        // and wraps around at the end; otherwise 20 stuck candidates would starve every newer one.
+        List<QualityWorkItem> work = evidence.findQualityRunning(BATCH_SIZE, cursor);
+        cursor = work.size() < BATCH_SIZE ? null : work.get(work.size() - 1).candidateId();
         for (QualityWorkItem item : work) {
-            QualityReconcileResult result = reconcile(item);
+            QualityReconcileResult result;
+            try {
+                result = reconcile(item);
+            } catch (RuntimeException failure) {
+                LOG.warn(
+                    "event=model_publication_quality_reconcile_failed candidateId={}",
+                    item.candidateId(),
+                    failure
+                );
+                continue;
+            }
             if (result.outcome() == QualityReconcileOutcome.BLOCKED) {
                 LOG.warn(
                     "event=model_publication_quality_reconcile_blocked candidateId={} code={}",

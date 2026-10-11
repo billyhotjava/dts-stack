@@ -295,7 +295,7 @@ class ModelPublicationQualityReconcilerTest {
     void deniedTransitionDoesNotAbortTheRemainingBatchAndClearsIdentity() {
         CandidateView running = candidate(DeliveryStatus.QUALITY_RUNNING, 8);
         var item = work("COMPLETED", null, 1, 1, 1);
-        when(evidence.findQualityRunning(20)).thenReturn(List.of(item, item));
+        when(evidence.findQualityRunning(20, null)).thenReturn(List.of(item, item));
         when(candidates.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(running));
         when(governanceQuality.evaluateLive(running)).thenReturn(passingGovernance());
         when(commands.transitionWithQualityEvidence(eq(TENANT), eq("publisher-id"), eq(CANDIDATE_ID), any(), any()))
@@ -307,6 +307,45 @@ class ModelPublicationQualityReconcilerTest {
         verify(commands, org.mockito.Mockito.times(2)).transitionWithQualityEvidence(
             eq(TENANT), eq("publisher-id"), eq(CANDIDATE_ID), any(), any());
         assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional()).isEmpty();
+    }
+
+    @Test
+    void stuckCandidatesDoNotStarveLaterPagesAndThePagingWrapsAround() {
+        List<QualityWorkItem> firstPage = java.util.stream.IntStream.range(0, 20)
+            .mapToObj(index -> workFor(new UUID(0x31, index + 1)))
+            .toList();
+        UUID lastOfFirstPage = firstPage.get(19).candidateId();
+        QualityWorkItem later = workFor(new UUID(0x31, 99));
+        when(evidence.findQualityRunning(20, null)).thenReturn(firstPage);
+        when(evidence.findQualityRunning(20, lastOfFirstPage)).thenReturn(List.of(later));
+
+        reconciler.reconcilePending();
+        reconciler.reconcilePending();
+        reconciler.reconcilePending();
+
+        verify(candidates).find(TENANT, later.candidateId());
+        var order = org.mockito.Mockito.inOrder(evidence);
+        order.verify(evidence).findQualityRunning(20, null);
+        order.verify(evidence).findQualityRunning(20, lastOfFirstPage);
+        order.verify(evidence).findQualityRunning(20, null);
+    }
+
+    @Test
+    void anUnexpectedFailureOfOneCandidateDoesNotAbortTheRemainingBatch() {
+        QualityWorkItem broken = workFor(new UUID(0x32, 1));
+        QualityWorkItem next = workFor(new UUID(0x32, 2));
+        when(evidence.findQualityRunning(20, null)).thenReturn(List.of(broken, next));
+        when(candidates.find(TENANT, broken.candidateId())).thenThrow(new IllegalStateException("database unavailable"));
+
+        reconciler.reconcilePending();
+
+        verify(candidates).find(TENANT, next.candidateId());
+    }
+
+    private static QualityWorkItem workFor(UUID candidateId) {
+        return new QualityWorkItem(
+            TENANT, candidateId, PLAN_ID, 8, QUALITY_COMMAND_EVENT_ID, RUN_GROUP_ID, "RUNNING", null, 1, 1, 0
+        );
     }
 
     private static QualityWorkItem work(
