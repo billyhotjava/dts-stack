@@ -77,3 +77,28 @@
 **主要风险**：终态恢复的合法转换、运行文件保留、唤醒与领取并发、原发起人撤权、Java/Airflow版本兼容和在途操作回退；由两个T01冻结，不凭空放宽。评审流程重构另行登记，不在本次范围。
 
 **F4–F11 说明**：sprint README 的「Feature 与执行顺序」表历史上只登记 F1–F3，F4–F11 状态分散在各自章节。本次补建队列时按现状索引，不回溯补全，避免制造未经核对的状态。
+
+## Sprint-105：建模内核简化与稳固性重构（202610）
+
+**目录**：`worklog/v2.2.3/sprint-105-202610-modeling-kernel-simplification`
+**规划日期**：2026-10-12（同日按 Sprint-104 复审修订为第 2 版）；**源码基线**：`c9377b342`
+**状态**：DRAFT（规划完成；Q1–Q4 已于 2026-10-12 决策，全部按推荐方案 A；待评审与容量排期）
+**类型**：Architecture Refactoring（减法式重构，不新增业务能力，不新建平行台账、状态机或流程引擎）
+**目标**：继承 S104 已确认的决策（F15 模块职责、F13/F14 A01–A05、质量策略默认 ADVISORY），接手 S104 未完成的重构：tbd 版本语义改造阶段 0–5、评审 D3 错误码目录、R4 测试白名单遗漏；候选单收窄为发布单；统一判定与新鲜度裁决；dbt 单向生成（Q2 = A）；legacy 清退；API 收敛，前端契约改为生成。
+**复审记录**：[Sprint-104 复审与对齐](sprint-105-202610-modeling-kernel-simplification/assets/Sprint104复审与对齐-20261012.md)
+**依赖 S104**：F13/F14 M0 冻结前 F3 不改代码；F14-T04/T05 合入前 F3-T01 不改派发和回调路径；F3-T03 依赖 F13/F14 M4 和 F15-T05；F3-T02 依赖 F11 身份结论；F4-T04 依赖 F12-T02。
+
+| Feature | 优先级 | Task 数 | 状态 |
+|---|---|---|---|
+| [F0-交付基线复杂度度量与冻结](sprint-105-202610-modeling-kernel-simplification/features/F0-交付基线复杂度度量与冻结/README.md) | P0 | 5 | DRAFT |
+| [F1-建模领域对象与职责契约](sprint-105-202610-modeling-kernel-simplification/features/F1-建模领域对象与职责契约/README.md) | P0 | 4 | DRAFT |
+| [F2-状态机收敛与门禁Checks化](sprint-105-202610-modeling-kernel-simplification/features/F2-状态机收敛与门禁Checks化/README.md) | P0 | 5 | DRAFT |
+| [F3-构建尝试身份统一与发布单职责收窄](sprint-105-202610-modeling-kernel-simplification/features/F3-构建尝试身份统一与发布单职责收窄/README.md) | P0 | 6 | DRAFT |
+| [F4-dbt单向生成与实现模式收敛](sprint-105-202610-modeling-kernel-simplification/features/F4-dbt单向生成与实现模式收敛/README.md) | P1 | 5 | DRAFT |
+| [F5-规范检查Lint化与规划层解耦](sprint-105-202610-modeling-kernel-simplification/features/F5-规范检查Lint化与规划层解耦/README.md) | P1 | 4 | DRAFT |
+| [F6-Legacy与迁移代码限期清退](sprint-105-202610-modeling-kernel-simplification/features/F6-Legacy与迁移代码限期清退/README.md) | P1 | 4 | DRAFT |
+| [F7-API资源收敛与前端契约生成](sprint-105-202610-modeling-kernel-simplification/features/F7-API资源收敛与前端契约生成/README.md) | P2 | 5 | DRAFT |
+| [F8-测试策略重构](sprint-105-202610-modeling-kernel-simplification/features/F8-测试策略重构/README.md) | P0（T05）/P1 | 5 | DRAFT |
+| [F9-集中验收与交付](sprint-105-202610-modeling-kernel-simplification/features/F9-集中验收与交付/README.md) | P0 | 4 | DRAFT |
+
+**统计**：10 个 Feature、47 个 Task；READY=0、DRAFT=47。M0/M1 为硬承诺（M0 第一项为 F8-T05 测试白名单修复），M2 以后按容量顺延。G0–G4=PENDING。
