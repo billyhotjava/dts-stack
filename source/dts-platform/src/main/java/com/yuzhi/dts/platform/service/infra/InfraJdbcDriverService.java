@@ -2,10 +2,12 @@ package com.yuzhi.dts.platform.service.infra;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.config.Constants;
 import com.yuzhi.dts.platform.domain.infra.InfraJdbcDriver;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.infra.InfraJdbcDriverRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.infra.dto.InfraJdbcDriverDto;
 import com.yuzhi.dts.platform.service.infra.dto.InfraJdbcDriverUpdateRequest;
 import java.io.BufferedReader;
@@ -14,6 +16,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -142,19 +145,23 @@ public class InfraJdbcDriverService {
             stream
                 .filter(path -> Files.isRegularFile(path))
                 .filter(path -> path.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
+                .sorted(Comparator.comparing(path -> path.getFileName().toString()))
                 .forEach(path -> {
                     String fileName = path.getFileName().toString();
                     String key = fileName.toLowerCase(Locale.ROOT);
                     InfraJdbcDriver entity = byName.get(key);
                     if (entity == null) {
                         JarMetadata metadata = parseJarMetadata(path);
-                        InfraJdbcDriver created = new InfraJdbcDriver();
-                        created.setFileName(fileName);
-                        created.setFilePath(path.toString());
-                        created.setDriverClass(metadata.driverClass());
-                        created.setVersion(metadata.version());
-                        created.setJdkSpec(metadata.jdkSpec());
-                        driverRepository.save(created);
+                        driverRepository.insertIfAbsent(
+                            UUID.randomUUID(),
+                            fileName,
+                            path.toString(),
+                            metadata.driverClass(),
+                            metadata.version(),
+                            metadata.jdkSpec(),
+                            SecurityUtils.getCurrentUserLogin().orElse(Constants.SYSTEM),
+                            Instant.now()
+                        );
                         return;
                     }
                     boolean changed = false;
