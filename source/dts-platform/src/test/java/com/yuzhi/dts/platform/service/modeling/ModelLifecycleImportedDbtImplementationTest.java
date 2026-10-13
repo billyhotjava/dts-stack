@@ -341,6 +341,10 @@ class ModelLifecycleImportedDbtImplementationTest {
         AuditService audit = mock(AuditService.class);
         ModelLifecycleCommandReceiptRepository receipts = mock(ModelLifecycleCommandReceiptRepository.class);
         when(receipts.payloadHash(any())).thenReturn("f".repeat(64));
+        ModelImplementationInputPolicy inputPolicy = new ModelImplementationInputPolicy(
+            modelSpecs, modelSpecRepository, lifecycle, mock(ModelSpecSourceValidationPort.class)
+        );
+        org.springframework.test.util.ReflectionTestUtils.setField(inputPolicy, "sourceScope", mock(ModelingSourceScopeGuard.class));
         ModelLifecycleService service = new ModelLifecycleService(
             modelSpecs,
             modelSpecRepository,
@@ -349,12 +353,7 @@ class ModelLifecycleImportedDbtImplementationTest {
             writeAccess,
             mock(ModelLifecycleCompilerPort.class),
             mock(ModelLifecycleTestEvidencePort.class),
-            new ModelImplementationInputPolicy(
-                modelSpecs,
-                modelSpecRepository,
-                lifecycle,
-                mock(ModelSpecSourceValidationPort.class)
-            ),
+            inputPolicy,
             receipts,
             audit,
             Clock.fixed(NOW, ZoneOffset.UTC)
