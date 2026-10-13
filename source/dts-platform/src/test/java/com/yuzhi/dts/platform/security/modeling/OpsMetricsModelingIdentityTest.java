@@ -56,7 +56,7 @@ class OpsMetricsModelingIdentityTest {
         when(plans.listPlans()).thenAnswer(invocation -> List.of(
             new WarehousePlanProjection(PLAN_A, "A 部门规划", "dept-a", "DESIGNING"),
             new WarehousePlanProjection(PLAN_B, "B 部门规划", "dept-b", "DESIGNING")
-        ).stream().filter(plan -> ModelingIdentity.department(plan.ownerDept())).toList());
+        ).stream().filter(plan -> ModelingIdentity.department(plan.ownerDepartmentId())).toList());
     }
 
     @AfterEach
@@ -85,7 +85,7 @@ class OpsMetricsModelingIdentityTest {
             return List.of(
                 new WarehousePlanProjection(PLAN_A, "A 部门规划", "dept-a", "DESIGNING"),
                 new WarehousePlanProjection(PLAN_B, "B 部门规划", "dept-b", "DESIGNING")
-            ).stream().filter(plan -> ModelingIdentity.department(plan.ownerDept())).toList();
+            ).stream().filter(plan -> ModelingIdentity.department(plan.ownerDepartmentId())).toList();
         });
         mvc().perform(get(URL)).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.availablePlans.length()").value(institute ? 2 : 1))
