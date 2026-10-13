@@ -102,3 +102,37 @@
 | [F9-集中验收与交付](sprint-105-202610-modeling-kernel-simplification/features/F9-集中验收与交付/README.md) | P0 | 4 | DRAFT |
 
 **统计**：10 个 Feature、47 个 Task；READY=0、DRAFT=47。M0/M1 为硬承诺（M0 第一项为 F8-T05 测试白名单修复），M2 以后按容量顺延。G0–G4=PENDING。
+
+**第 3 版（2026-10-13）权限轨道**：按《DTS 数据平台权限方案（征求意见稿）》落地；第 17 章待客户确认事项按工作假设推进（A11–A14）。编号与 S104 F11–F15 同号不同义。
+
+| Feature | 优先级 | Task 数 | 状态 |
+|---|---|---|---|
+| [F10-权限方案落地基线与承接对齐](sprint-105-202610-modeling-kernel-simplification/features/F10-权限方案落地基线与承接对齐/README.md) | P0 | 4 | DRAFT |
+| [F11-统一授权底座](sprint-105-202610-modeling-kernel-simplification/features/F11-统一授权底座/README.md) | P0 | 6 | DRAFT |
+| [F12-模型安全](sprint-105-202610-modeling-kernel-simplification/features/F12-模型安全/README.md) | P0 | 6 | DRAFT |
+| [F13-数据安全](sprint-105-202610-modeling-kernel-simplification/features/F13-数据安全/README.md) | P0 | 6 | DRAFT |
+| [F14-大屏与报表安全](sprint-105-202610-modeling-kernel-simplification/features/F14-大屏与报表安全/README.md) | P1 | 6 | DRAFT |
+| [F15-密级贯通升级切换与权限验收](sprint-105-202610-modeling-kernel-simplification/features/F15-密级贯通升级切换与权限验收/README.md) | P0 | 4 | DRAFT |
+
+**合计**：16 个 Feature、79 个 Task；READY=0、DRAFT=79。
+
+## Sprint-106：批量逆向建模——离线 dbt 开发与 ZIP 导入优化（202611）
+
+**目录**：`worklog/v2.2.3/sprint-106-202611-batch-reverse-modeling-dbt-zip`
+**规划日期**：2026-10-13；**源码基线**：`b0b3435b1`
+**状态**：DRAFT（Q1–Q5 待用户决策，按推荐方案编写）
+**目标**：线下按平台导出的开发包编写 dbt 工程 → 离线校验 → ZIP 导入；逐模型语义随包携带、来源批量映射、千级模型异步导入、增量重导差异审核、按批次构建与发布。
+**依赖**：S104 F12-T02/T06/T08；S105 F4-T04、F3、F12-T03。
+
+| Feature | 优先级 | Task 数 | 状态 |
+|---|---|---|---|
+| [F0-规模基线与边界对齐](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F0-规模基线与边界对齐/README.md) | P0 | 3 | DRAFT |
+| [F1-离线开发套件](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F1-离线开发套件/README.md) | P0 | 3 | DRAFT |
+| [F2-包内语义驱动的批量配置](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F2-包内语义驱动的批量配置/README.md) | P0 | 4 | DRAFT |
+| [F3-来源批量映射与登记](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F3-来源批量映射与登记/README.md) | P0 | 3 | DRAFT |
+| [F4-大规模导入性能与异步化](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F4-大规模导入性能与异步化/README.md) | P0 | 4 | DRAFT |
+| [F5-增量重导与差异审核](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F5-增量重导与差异审核/README.md) | P1 | 3 | DRAFT |
+| [F6-导入后批量构建与发布](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F6-导入后批量构建与发布/README.md) | P1 | 3 | DRAFT |
+| [F7-集中验收与交付](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F7-集中验收与交付/README.md) | P0 | 3 | DRAFT |
+
+**统计**：8 个 Feature、26 个 Task；READY=0、DRAFT=26。N0/N1 为硬承诺。
