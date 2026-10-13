@@ -336,6 +336,7 @@ class ModelLifecycleImportedDbtImplementationTest {
         when(modelSpecs.get("tenant-a", MODEL_ID)).thenReturn(model);
         when(modelSpecRepository.lockPlan("tenant-a", PLAN_ID)).thenReturn(Optional.of(new PlanState(PLAN_ID, "DRAFT")));
         when(writeAccess.canMaintain("tenant-a", PLAN_ID, "alice")).thenReturn(true);
+        when(writeAccess.canEdit("tenant-a", MODEL_ID, "alice")).thenReturn(true);
         when(lifecycle.findImplementation("tenant-a", MODEL_ID)).thenReturn(Optional.empty());
         AuditService audit = mock(AuditService.class);
         ModelLifecycleCommandReceiptRepository receipts = mock(ModelLifecycleCommandReceiptRepository.class);
