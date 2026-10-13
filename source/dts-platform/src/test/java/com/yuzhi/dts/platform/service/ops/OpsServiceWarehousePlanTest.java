@@ -36,7 +36,7 @@ class OpsServiceWarehousePlanTest {
 
     private ModelingIdentityService modelingIdentities(String role) {
         var directory = mock(AdminDirectoryGateway.class);
-        var authorities = List.of(new SimpleGrantedAuthority("ROLE_INST_DATA_OWNER"));
+        java.util.Collection<org.springframework.security.core.GrantedAuthority> authorities = List.of(new SimpleGrantedAuthority("ROLE_INST_DATA_OWNER"));
         var principal = new DefaultOAuth2AuthenticatedPrincipal("alice", Map.of("sub", "old-subject", "directory_user_id", "stable-id"), authorities);
         SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(principal, null, authorities));
         when(directory.currentModelingUser("stable-id"))
