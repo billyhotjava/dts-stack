@@ -700,8 +700,9 @@ public class ModelLifecycleService {
         if (actorId == null || actorId.isBlank()) {
             throw new ModelSpecException("MODEL_SPEC_ACTOR_REQUIRED", "Authenticated actor is required", ModelSpecException.Kind.FORBIDDEN);
         }
-        PlanState plan = modelSpecRepository.lockPlan(tenantId, model.planId()).orElseThrow(() -> notFound("Warehouse plan was not found"));
+        // Authorization locks the plan and model for update; acquire it before any shared plan lock.
         writeAccess.requireEdit(tenantId, model.id(), actorId);
+        PlanState plan = modelSpecRepository.lockPlan(tenantId, model.planId()).orElseThrow(() -> notFound("Warehouse plan was not found"));
         if ("ARCHIVED".equals(plan.lifecycleStatus()) || !writeAccess.canEdit(tenantId, model.id(), actorId)) {
             throw new ModelSpecException(
                 "MODEL_SPEC_PLAN_FORBIDDEN",
@@ -914,10 +915,11 @@ public class ModelLifecycleService {
                 ModelSpecException.Kind.FORBIDDEN
             );
         }
+        // Receipt replays must use the same plan-before-model lock order as fresh commands.
+        writeAccess.requireEdit(tenantId, result.modelSpecId(), actorId);
         PlanState plan = modelSpecRepository
             .lockPlan(tenantId, result.planId())
             .orElseThrow(() -> notFound("Warehouse plan was not found"));
-        writeAccess.requireEdit(tenantId, result.modelSpecId(), actorId);
         if ("ARCHIVED".equals(plan.lifecycleStatus()) || !writeAccess.canEdit(tenantId, result.modelSpecId(), actorId)) {
             throw new ModelSpecException(
                 "MODEL_SPEC_PLAN_FORBIDDEN",
