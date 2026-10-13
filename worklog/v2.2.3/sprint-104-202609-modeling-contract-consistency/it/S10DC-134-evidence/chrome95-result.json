@@ -1,0 +1,39 @@
+{
+  "passed": true,
+  "browser": "95.0.4638.0",
+  "scenario": "Real deployed page and read APIs; compile conflicts intercepted, no build started",
+  "intercepted": [
+    {
+      "path": "/api/modeling/model-specs/9753dd46-5d7c-3740-9e01-04d700d34e1c/lifecycle/compile",
+      "status": 409,
+      "simulated": true
+    },
+    {
+      "path": "/api/modeling/model-specs/bc50716c-fe79-33bc-b1d0-ac622c56df06/lifecycle/compile",
+      "status": 409,
+      "simulated": true
+    },
+    {
+      "path": "/api/modeling/model-specs/eb1712e8-0322-3194-869e-219cf2316258/lifecycle/compile",
+      "status": 409,
+      "simulated": true
+    },
+    {
+      "path": "/api/modeling/model-specs/f98dd710-cbfd-3c93-af2b-fe13018920ba/lifecycle/compile",
+      "status": 409,
+      "simulated": true
+    },
+    {
+      "path": "/api/modeling/model-specs/bd74ca1b-5067-36fe-9e7e-9e55372dc612/lifecycle/compile",
+      "status": 409,
+      "simulated": true
+    }
+  ],
+  "pageErrors": [],
+  "viewportChecks": [
+    "1366x768",
+    "390x844"
+  ],
+  "harnessCompatibility": "Playwright 1.48.2 for Chrome 95 locator compatibility",
+  "sourceCommit": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1"
+}

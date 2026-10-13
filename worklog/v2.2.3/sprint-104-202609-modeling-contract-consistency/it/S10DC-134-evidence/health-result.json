@@ -1,0 +1,45 @@
+{
+  "sourceCommit": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1",
+  "containers": [
+    {
+      "name": "dts-stack_dts-platform_1",
+      "id": "a3a32d63bfa658438183198c100d1ef2d74986d957dfc78929feaf5d1417a011",
+      "imageId": "sha256:c76ab730e1a2a0d58df5660b6389bb99e09d5a11ec911cd5095493a335de0f48",
+      "health": "healthy",
+      "sourceRevision": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1"
+    },
+    {
+      "name": "dts-stack_dts-platform-webapp_1",
+      "id": "9641bba221614ec2f6ed1eb1a58574b4a6466d3f4ac504bb205eaef4d8300640",
+      "imageId": "sha256:ce379dd27fb3c26bc1748d37a60dfc708efca4212255171b3911265de8f7caab",
+      "health": null,
+      "sourceRevision": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1"
+    }
+  ],
+  "unchangedContainerCount": 21,
+  "unchangedContainers": [
+    "dts-stack_dts-metrics_1",
+    "dts-openmetadata-ingestion",
+    "dts-openmetadata",
+    "dts-stack_dts-admin_1",
+    "dts-airflow-webserver",
+    "dts-airflow-triggerer",
+    "dts-airflow-scheduler",
+    "dts-openmetadata-init",
+    "dts-kafka-ui",
+    "dts-stack_dts-analytics_1",
+    "dts-keycloak",
+    "dts-airflow-init",
+    "dts-stack_dts-ingestion_1",
+    "dts-proxy",
+    "dts-kafka",
+    "dts-stack_dts-admin-webapp_1",
+    "dts-elasticsearch",
+    "dts-stack_dts-pg_1",
+    "dts-dbt",
+    "dts-opmanager",
+    "portainer"
+  ],
+  "runtimeJarSha256": "28b43d0ecc1fd8fe6c9689531ffc0ed63f62a275228646817a01be973ab3ee4f",
+  "mountsPreserved": true
+}

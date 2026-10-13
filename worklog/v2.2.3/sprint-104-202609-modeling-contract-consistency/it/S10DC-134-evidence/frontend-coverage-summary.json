@@ -1,0 +1,3 @@
+{"total": {"lines":{"total":21,"covered":21,"skipped":0,"pct":100},"statements":{"total":27,"covered":26,"skipped":0,"pct":96.29},"functions":{"total":6,"covered":6,"skipped":0,"pct":100},"branches":{"total":19,"covered":16,"skipped":0,"pct":84.21},"branchesTrue":{"total":0,"covered":0,"skipped":0,"pct":"Unknown"}}
+,"/workspace/dts-platform-webapp/src/pages/data-modeling/prototype/services/compileSelectedModels.ts": {"lines":{"total":21,"covered":21,"skipped":0,"pct":100},"functions":{"total":6,"covered":6,"skipped":0,"pct":100},"statements":{"total":27,"covered":26,"skipped":0,"pct":96.29},"branches":{"total":19,"covered":16,"skipped":0,"pct":84.21}}
+}

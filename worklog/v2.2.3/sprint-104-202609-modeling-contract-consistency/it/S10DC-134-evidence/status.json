@@ -1,0 +1,81 @@
+{
+  "ticket": "S10DC-134",
+  "ticketStatus": "OPEN_PENDING_SCOPE_DECISION",
+  "sourceCommit": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1",
+  "sourceAndTests": {
+    "status": "PASSED",
+    "backendTests": 84,
+    "frontendTests": 14,
+    "postgresConcurrency": [
+      5,
+      10
+    ],
+    "fixes": [
+      "plan lock acquisition order for writes and receipt replay",
+      "settle in-flight compile requests and report failing model names",
+      "bounded support for now/md5/concat_ws/chr in modeling SQL only"
+    ],
+    "batchCompileCoverage": {
+      "measuredSourceCommit": "675c63bef3cb37f26b1ef5bdb5eaae498ce754c1",
+      "sourceFileUnchangedInFinalRelease": true,
+      "linePercent": 100,
+      "branchPercent": 84.21
+    }
+  },
+  "formalBuildAndPackage": {
+    "status": "PASSED",
+    "packageSha256": "dab8bcf7d87ca5573d350756eb9f1b2ecf59dbd3acbd6c3c30ba8215576e8c48",
+    "fileChecksumsVerified": 2566,
+    "isolatedOfflineInstall": "NOT_RUN"
+  },
+  "containerDeployment": {
+    "status": "PASSED",
+    "deploymentDirectory": "/data/dts-stack",
+    "backendHealth": "healthy",
+    "mountsPreserved": true,
+    "otherContainersUnchanged": 21
+  },
+  "realPageAcceptance": {
+    "compileAndStart": "PASSED",
+    "dataBuild": "BLOCKED",
+    "latestCandidateId": "cdb7cf20-c728-45da-816a-457f8642f546",
+    "latestCandidateStatus": "BUILD_FAILED",
+    "latestCompileRequestsPassed": 27,
+    "selectedModels": 10,
+    "lockResponse": 200,
+    "blockerCode": "MODELING_SOURCE_READ_SET_UNVERIFIABLE",
+    "blocker": "Imported staging SQL calls nullif_placeholder/parse_numeric_safe/parse_date_safe macros; current read-set guard cannot verify their expansion",
+    "chrome95": {
+      "version": "95.0.4638.0",
+      "passed": true,
+      "errorState": "Five compile 409 responses simulated; no build created in that scenario",
+      "viewports": [
+        "1366x768",
+        "390x844"
+      ],
+      "pageErrors": 0
+    }
+  },
+  "nextScopeProposal": {
+    "decisionRequired": true,
+    "approach": "Reuse existing dbt import and candidate bundle flow; implement bounded static pure macro expansion without database access, verify expanded SQL reads and controlled platform helpers, include the complete dependency closure and checksums, surface unsupported macros during preview",
+    "deny": [
+      "run_query",
+      "statement",
+      "adapter.execute",
+      "dynamic sources",
+      "hooks",
+      "environment or file access",
+      "unknown unverifiable macros"
+    ],
+    "acceptance": [
+      "complete imported project with all staging SQL and macros",
+      "malicious macro and hidden source rejection",
+      "offline bundle dependency completeness",
+      "real selected model builds and physical relation verification"
+    ]
+  },
+  "jiraComment": "https://jira.yuzhicloud.com/browse/S10DC-134?focusedCommentId=11098#comment-11098",
+  "serverEvidenceDirectory": "/opt/prod/s10/releases/s10dc134",
+  "recordedAt": "2026-10-13T05:17:57.649369+00:00"
+}

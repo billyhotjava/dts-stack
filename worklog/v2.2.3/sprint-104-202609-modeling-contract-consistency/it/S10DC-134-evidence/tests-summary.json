@@ -1,0 +1,89 @@
+{
+  "sourceCommit": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1",
+  "suites": [
+    {
+      "name": "com.yuzhi.dts.platform.service.governance.QualitySqlScopeValidatorTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecPlanWriteAccessAdapterTest",
+      "tests": "1",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.web.rest.ModelLifecycleResourceTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelingAuthorizationServiceTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelLifecycleServiceTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.governance.ModelingIdentityFunctionReadSetTest",
+      "tests": "16",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelLifecycleConcurrentCompilePostgresTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepositoryTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.repository.modeling.ModelLifecycleCommandReceiptRepositoryTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.governance.ModelingNowReadSetTest",
+      "tests": "12",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelLifecycleImportedDbtImplementationTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelingSqlReadSetGuardTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ]
+}

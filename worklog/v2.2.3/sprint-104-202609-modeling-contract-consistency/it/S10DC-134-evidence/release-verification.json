@@ -1,0 +1,99 @@
+{
+  "sourceCommit": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1",
+  "package": "/opt/prod/s10/releases/s10dc134/dts-opmanager-upgrade-s10dc134.tar.gz",
+  "packageSha256": "dab8bcf7d87ca5573d350756eb9f1b2ecf59dbd3acbd6c3c30ba8215576e8c48",
+  "packageBytes": 606606066,
+  "fileChecksumsVerified": 2566,
+  "images": [
+    {
+      "archive": "dts-platform-webapp_1.0.0-20261013125040.tar",
+      "imageId": "sha256:ce379dd27fb3c26bc1748d37a60dfc708efca4212255171b3911265de8f7caab",
+      "sha256": "37162a67ab335b0fc7f1f9d9efe2ebb8bc642d3fd6c094585bbeae2aa1fab728",
+      "tags": [
+        "dts-platform-webapp:1.0.0"
+      ],
+      "architecture": "arm64",
+      "sourceRevision": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1"
+    },
+    {
+      "archive": "dts-platform_1.0.0-20261013125040.tar",
+      "imageId": "sha256:c76ab730e1a2a0d58df5660b6389bb99e09d5a11ec911cd5095493a335de0f48",
+      "sha256": "f8991a1ad22120dfaa52c1b6b2349e7c3dafdfc63c666ea57b209dda4de59f4b",
+      "tags": [
+        "dts-platform:1.0.0"
+      ],
+      "architecture": "arm64",
+      "sourceRevision": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1"
+    }
+  ],
+  "jarSha256": "28b43d0ecc1fd8fe6c9689531ffc0ed63f62a275228646817a01be973ab3ee4f",
+  "mountedRuntimeVerified": [
+    {
+      "path": "services/dts-platform/dts-platform-entrypoint.sh",
+      "sha256": "47e17b19dcc1114a3fc0df6eebedf48add4ffaeb90af40d36758ea1cc8706e0c"
+    },
+    {
+      "path": "services/dts-platform/prepare-dbt-runtime-profile-root.sh",
+      "sha256": "abda13d425223301c53a8469b929d9960720ffe4dbbc87186f7a152a26a53b22"
+    },
+    {
+      "path": "services/dts-dbt/run-model-build.sh",
+      "sha256": "7d6b05282be292f36e5369db019904914c4e4eebcd8926d8e400cb815e065899"
+    },
+    {
+      "path": "services/dts-dbt/run-tests.sh",
+      "sha256": "2c61fa6fe5de7379a2ef7540f48c6d3d2e0e02a1888b2ef00f1e564b89cf4d24"
+    }
+  ],
+  "dbtModelPaths": [
+    "models",
+    "dbt_model/models"
+  ],
+  "dagDelivery": {
+    "mode": "generated per model build by packaged platform code",
+    "packagedGeneratorClasses": [
+      "BOOT-INF/classes/com/yuzhi/dts/platform/service/etl/DbtDagService.class"
+    ]
+  },
+  "releaseManifest": {
+    "formatVersion": 1,
+    "version": "2a69b4c2cfa6",
+    "sourceCommit": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1",
+    "architecture": "arm64",
+    "generatedAt": "2026-10-13T04:52:29.104512+00:00",
+    "images": [
+      {
+        "archive": "dts-platform-webapp_1.0.0-20261013125040.tar",
+        "sha256": "37162a67ab335b0fc7f1f9d9efe2ebb8bc642d3fd6c094585bbeae2aa1fab728",
+        "images": [
+          {
+            "imageId": "sha256:ce379dd27fb3c26bc1748d37a60dfc708efca4212255171b3911265de8f7caab",
+            "tags": [
+              "dts-platform-webapp:1.0.0"
+            ],
+            "architecture": "arm64",
+            "os": "linux",
+            "sourceRevision": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1"
+          }
+        ]
+      },
+      {
+        "archive": "dts-platform_1.0.0-20261013125040.tar",
+        "sha256": "f8991a1ad22120dfaa52c1b6b2349e7c3dafdfc63c666ea57b209dda4de59f4b",
+        "images": [
+          {
+            "imageId": "sha256:c76ab730e1a2a0d58df5660b6389bb99e09d5a11ec911cd5095493a335de0f48",
+            "tags": [
+              "dts-platform:1.0.0"
+            ],
+            "architecture": "arm64",
+            "os": "linux",
+            "sourceRevision": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1"
+          }
+        ]
+      }
+    ],
+    "imagesIncluded": true,
+    "runtimeFilesRequired": true
+  }
+}

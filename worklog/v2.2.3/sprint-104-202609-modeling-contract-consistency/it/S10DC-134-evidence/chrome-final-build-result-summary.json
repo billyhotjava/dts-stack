@@ -1,0 +1,220 @@
+{
+  "startedAt": "2026-10-13T05:00:53.050Z",
+  "url": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+  "requests": [
+    {
+      "path": "/api/modeling/model-specs/36bba05d-dc00-311b-8f16-5f7ffd789f46/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/9753dd46-5d7c-3740-9e01-04d700d34e1c/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/b728ec08-8d89-3277-aee4-28d3fee0735a/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/3156e2a7-9dc3-37e9-a26d-291d1bcf5d20/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/26079989-772d-3ecf-955a-ed9aaca53954/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/5fe3c15d-7536-31fd-bcf6-cdc7c98e5d79/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/4ec9b706-1d83-3bc7-b683-8ef08bf2022e/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/c206ba90-92e9-378e-a74d-40b5b81ecbe5/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/e8ca8195-c901-3897-95d4-568a329301b5/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/59dab45a-a5da-33f8-80c3-36c64b0e4d36/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/b06fc4ec-5292-30a4-8063-bdac18a3385f/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/7624ca37-c1d5-3cc5-b952-9a9c0ed38d39/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/c581f6a2-3071-36b6-a08c-f76205180d6a/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/a0ebfe09-f967-32c0-b233-80023f6d5b01/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/c0ef1f45-30b1-35c7-a21c-fdd520e74b52/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/02d6b093-d68a-3d3d-a039-7f3f3a40278d/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/b7dcfc9c-16ac-3a30-b6e4-e3254bf7592d/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/56923a3b-13dc-39a5-bc88-1d82b95a4890/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/ca96d87e-032d-3f0b-ab44-5c70220091be/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/cf578a99-babc-30c9-8331-088ca5df450b/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/eabe0a8c-7f0d-3226-969f-03937150ab0e/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/fed829ba-fcb9-3ba5-b0b4-4fea234f82e3/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/cf313d6a-3b5e-3b27-8823-5553ef126830/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/5941d6c7-5d05-395c-a26d-129adb1106a6/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/43d1697e-897a-384b-9ceb-e079a44359ce/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/7c77b07a-04d8-3e48-8324-1167e30a2d3d/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/model-specs/04552c90-41e0-3d6a-8c59-6639f2db7113/lifecycle/compile",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK"
+    },
+    {
+      "path": "/api/modeling/plans/77c33cca-1df6-4d57-a0fc-9a4c59d93dfc/release-candidates/b41f8ae9-29c9-4657-992c-7aac98400f0c/replacement",
+      "status": 201,
+      "method": "POST",
+      "code": null,
+      "message": "OK",
+      "candidateId": "cdb7cf20-c728-45da-816a-457f8642f546",
+      "state": "DRAFT"
+    },
+    {
+      "path": "/api/modeling/plans/77c33cca-1df6-4d57-a0fc-9a4c59d93dfc/release-candidates/cdb7cf20-c728-45da-816a-457f8642f546/lock",
+      "status": 200,
+      "method": "POST",
+      "code": null,
+      "message": "OK",
+      "candidateId": "cdb7cf20-c728-45da-816a-457f8642f546",
+      "state": "BUILDING"
+    }
+  ],
+  "pageErrors": [],
+  "passed": true,
+  "clickedAt": "2026-10-13T05:01:03.163Z",
+  "lockStatus": 200,
+  "candidateId": "cdb7cf20-c728-45da-816a-457f8642f546",
+  "finishedAt": "2026-10-13T05:01:10.612Z",
+  "sourceCommit": "2a69b4c2cfa63f992845bf150ea5e0b7b8b965d1"
+}
