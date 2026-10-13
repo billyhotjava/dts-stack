@@ -3297,14 +3297,38 @@ export function getTemplateById(id: string): ScreenTemplate | undefined {
 /**
  * 基于模板创建新配置（生成新的组件ID）
  */
+function isRawSqlDataSource(dataSource: DataSourceConfig | undefined): boolean {
+    const type = dataSource?.sourceType ?? dataSource?.type;
+    return type === 'sql' || type === 'database';
+}
+
+/**
+ * Built-in templates document their intended warehouse queries as raw SQL bound to a fixed
+ * database. A new screen must not inherit those bindings: the author binds governed data
+ * sources explicitly, so the template only contributes layout and presentation.
+ */
+function withoutRawSqlDataSource(component: ScreenComponent): ScreenComponent {
+    if (!isRawSqlDataSource(component.dataSource)) return component;
+    const { dataSource: _dataSource, ...rest } = component;
+    return rest;
+}
+
 export function createConfigFromTemplate(template: ScreenTemplate): Omit<ScreenConfig, 'id'> {
     const timestamp = Date.now();
     return {
         schemaVersion: SCREEN_SCHEMA_VERSION,
         ...template.config,
         components: template.config.components.map((comp, idx) => ({
-            ...comp,
+            ...withoutRawSqlDataSource(comp),
             id: `comp_${timestamp}_${idx}_${Math.random().toString(36).substr(2, 9)}`,
         })),
+        ...(template.config.pages
+            ? {
+                  pages: template.config.pages.map((page) => ({
+                      ...page,
+                      components: page.components.map(withoutRawSqlDataSource),
+                  })),
+              }
+            : {}),
     };
 }
