@@ -274,7 +274,7 @@ public final class QualitySqlScopeValidator {
 
         private final IdentifierDialect identifierDialect;
         private final boolean qualityPolicy;
-        private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series");
+        private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series", "now");
         private String reasonCode;
         private String detail;
 
@@ -492,6 +492,8 @@ public final class QualitySqlScopeValidator {
                 );
             } else if (
                 // The name is allowed, but these clauses can smuggle subqueries into an allowed call.
+                // Only the built-in zero-argument timestamp form is supported in modeling SQL.
+                ("now".equalsIgnoreCase(name) && function.getParameters() != null && !function.getParameters().isEmpty()) ||
                 function.getNamedParameters() != null ||
                 function.getAttribute() != null ||
                 function.getHavingClause() != null ||
