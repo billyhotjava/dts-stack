@@ -62,8 +62,9 @@ test("findBestMenuMatch matches nested BI routes using canonical joined path", (
 	assert.equal(match?.id, "bi-screens");
 });
 
-test("metrics service paths are treated as reverse-proxy external navigation", () => {
-	assert.equal(isExternalPath("/metrics/center"), true);
-	assert.equal(isExternalPath("/metrics/semantic/publish"), true);
+test("retired metrics service paths are routed in-app instead of as external navigation", () => {
+	assert.equal(isExternalPath("/metrics/center"), false);
+	assert.equal(isExternalPath("/metrics/semantic/publish"), false);
 	assert.equal(isExternalPath("/bi-apps/metrics/center"), false);
+	assert.equal(isExternalPath("/dashboards/1"), true);
 });

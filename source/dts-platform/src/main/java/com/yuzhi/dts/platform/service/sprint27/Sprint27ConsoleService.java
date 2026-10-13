@@ -97,7 +97,7 @@ public class Sprint27ConsoleService {
         List<Map<String, Object>> chainItems = List.of(
             chain("task", "采集任务", "接入", "dts-ingestion", number(governanceData.get("running")) > 0 ? "processing" : "success", "/explore/etl/transform"),
             chain("model", "转换模型", "加工", "dts-platform", number(observabilityData.get("failed")) > 0 ? "warning" : "success", "/modeling/dbt-files"),
-            chain("metric", "指标口径", "消费", "dts-platform", "success", "/metrics/center"),
+            chain("metric", "指标口径", "消费", "dts-platform", "success", "/data-modeling/metrics/atomic"),
             chain("bi", "分析看板", "发布", "dts-analytics", "success", "/bi/project-cockpit")
         );
 
@@ -244,7 +244,7 @@ public class Sprint27ConsoleService {
         List<Map<String, Object>> checks = new ArrayList<>();
         checks.addAll(listChecks(governanceData.get("checks")));
         checks.add(check("elt-execution", "ELT", "采集/转换执行异常", ingestionFailed == 0, ingestionFailed, "=0", "BLOCKER", "/explore/etl"));
-        checks.add(check("metric-validation", "指标", "指标校验失败", indicatorFailed == 0, indicatorFailed, "=0", "BLOCKER", "/metrics/operations"));
+        checks.add(check("metric-validation", "指标", "指标校验失败", indicatorFailed == 0, indicatorFailed, "=0", "BLOCKER", "/ops/instances"));
         checks.add(check("event-dispatch", "事件", "事件分发失败", eventFailed == 0, eventFailed, "=0", "WARN", "/ops/events"));
         checks.add(check("dbt-release-gate", "dbt", "dbt release gate", !dbtBlocked, dbt.data() == null ? "未返回" : "checked", "不阻断", "BLOCKER", "/modeling/dbt-files"));
         if (sourceError) {

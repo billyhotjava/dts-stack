@@ -140,14 +140,6 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                 || isAnalyticsAssetPermission(method, path)
                 || isAnalyticsClassificationConsumer(method, path);
         }
-        if ("dts-metrics".equals(service)) {
-            return isGet(method, path, "/api/internal/capabilities")
-                || isMetricsReferenceResolve(method, path)
-                || isMetricsAssetPermission(method, path)
-                || isMetricsCatalogRead(method, path)
-                || isMetricsLineageDryRun(method, path)
-                || isMetricsDbtPublishGateway(method, path);
-        }
         if ("dts-airflow".equals(service)) {
             return isAirflowProfileLease(method, path)
                 || isAirflowMaterializationRunGroup(method, path)
@@ -333,51 +325,6 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
         } catch (IllegalArgumentException ignored) {
             return false;
         }
-    }
-
-    private boolean isMetricsAssetPermission(String method, String path) {
-        return isPost(method, path, "/api/internal/asset-permission/check")
-            || isPost(method, path, "/api/internal/v1/asset-permission/policy")
-            || isPost(method, path, "/api/internal/asset-permission/policy")
-            || isPost(method, path, "/api/internal/asset-permission/batch-check")
-            || isPost(method, path, "/api/internal/asset-permission/accessible-ids")
-            || isGet(method, path, "/api/internal/asset-permission/grants")
-            || isGet(method, path, "/api/internal/v1/asset-permission/audit/denied")
-            || isGet(method, path, "/api/internal/v1/asset-permission/audit/denied.csv")
-            || isGet(method, path, "/api/internal/v1/asset-permission/audit/policy-injection")
-            || isPost(method, path, "/api/internal/v1/asset-permission/audit/policy-injection");
-    }
-
-    private boolean isMetricsCatalogRead(String method, String path) {
-        if (!HttpMethod.GET.matches(method) || path == null) {
-            return false;
-        }
-        if ("/api/catalog/assets-v2".equals(path)) {
-            return true;
-        }
-        return path.startsWith("/api/catalog/assets-v2/")
-            && (path.endsWith("/contract") || path.endsWith("/schema-contract"));
-    }
-
-    private boolean isMetricsReferenceResolve(String method, String path) {
-        return isPost(method, path, "/api/internal/glossary/terms/resolve")
-            || isPost(method, path, "/api/internal/domains/resolve")
-            || isPost(method, path, "/api/internal/data-standards/resolve");
-    }
-
-    private boolean isMetricsLineageDryRun(String method, String path) {
-        return isGet(method, path, "/api/internal/v1/lineage/backfill/dry-run");
-    }
-
-    private boolean isMetricsDbtPublishGateway(String method, String path) {
-        return isPost(method, path, "/api/internal/metrics/model-validation")
-            || isPost(
-                method,
-                path,
-                "/api/internal/catalog/taggable-assets/register"
-            )
-            || isPost(method, path, "/api/etl/dbt/release-gate/check")
-            || isPost(method, path, "/api/etl/dbt/release/submit");
     }
 
     private boolean isDeleteAnalyticsGrant(String method, String path) {

@@ -1,10 +1,5 @@
-import { useEffect } from "react";
-import { LineLoading } from "@/components/loading";
+import { Navigate } from "react-router";
 
 export default function IndicatorCenterPage() {
-	useEffect(() => {
-		window.location.assign("/metrics/center");
-	}, []);
-
-	return <LineLoading />;
+	return <Navigate to="/data-modeling/metrics/atomic" replace />;
 }

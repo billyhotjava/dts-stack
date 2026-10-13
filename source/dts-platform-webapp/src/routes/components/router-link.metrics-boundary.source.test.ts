@@ -4,7 +4,8 @@ import test from "node:test";
 
 const SOURCE = readFileSync(new URL("./router-link.tsx", import.meta.url), "utf8");
 
-test("metrics routes use browser navigation instead of the platform React router", () => {
-	assert.match(SOURCE, /href === "\/metrics" \|\| href\.startsWith\("\/metrics\/"\)/);
-	assert.match(SOURCE, /target=\{isSameOriginProxyEscape \? undefined : "_blank"\}/);
+test("retired /metrics paths stay inside the platform React router", () => {
+	assert.doesNotMatch(SOURCE, /startsWith\("\/metrics/);
+	assert.doesNotMatch(SOURCE, /isSameOriginProxyEscape/);
+	assert.match(SOURCE, /href\.startsWith\("\/dashboards"\) \|\| href\.startsWith\("\/screen"\)/);
 });

@@ -102,7 +102,7 @@ LEGACY_STACK=true
 BASE_DOMAIN=bi.site.local
 IMAGE_POSTGRES=postgres:17.5
 IMAGE_DTS_ADMIN=dts-admin:1.0.0
-IMAGE_DTS_METRICS=dts-metrics:2.2.3-20261009081229
+IMAGE_DTS_OPTIONAL=dts-optional:2.2.3-20261009081229
 IMAGE_DTS_UNSHIPPED=dts-unshipped:site
 SITE_ONLY=keep-me
 EOF_TARGET_ENV
@@ -114,8 +114,8 @@ services:
     image: ${IMAGE_DTS_ADMIN}
     extra_hosts:
       - mdm.local:10.0.0.9
-  dts-metrics:
-    image: ${IMAGE_DTS_METRICS:-dts-metrics:1.0.0}
+  dts-optional:
+    image: ${IMAGE_DTS_OPTIONAL:-dts-optional:1.0.0}
   dts-unshipped:
     image: ${IMAGE_DTS_UNSHIPPED:-dts-unshipped:1.0.0}
 EOF_SOURCE_COMPOSE
@@ -173,7 +173,7 @@ cat > "${EXTRA_DIR}/release-manifest.json" <<'EOF_MANIFEST'
   "buildTimestamp": "20260829210503",
   "runtimeFilesRequired": true,
   "imagesIncluded": true,
-  "images": [{"archive": "dts-admin.tar", "images": [{"tags": ["dts-metrics:1.0.0"]}]}]
+  "images": [{"archive": "dts-admin.tar", "images": [{"tags": ["dts-optional:1.0.0"]}]}]
 }
 EOF_MANIFEST
 (cd "${TMP_DIR}" && find dts-stack extra -type f ! -name files-checksums.txt -print0 | sort -z | xargs -0 sha256sum) > "${EXTRA_DIR}/files-checksums.txt"
@@ -228,7 +228,7 @@ if [[ -z "${PLAN_REPORT}" || ! -f "${PLAN_REPORT}/report.html" ]]; then
   echo "expected plan report.html" >&2
   exit 1
 fi
-if ! grep -Pq '^UPDATE_IMAGE\tIMAGE_DTS_METRICS\t' "${PLAN_REPORT}/env-plan.tsv"; then
+if ! grep -Pq '^UPDATE_IMAGE\tIMAGE_DTS_OPTIONAL\t' "${PLAN_REPORT}/env-plan.tsv"; then
   echo "expected env plan to refresh an undeclared image whose compose default is shipped" >&2
   exit 1
 fi
@@ -268,8 +268,8 @@ if ! grep -Fq "IMAGE_DTS_ADMIN=dts-admin:2.2.3-20260829210503" "${TARGET_DIR}/.e
   echo "expected apply to update IMAGE_DTS_ADMIN" >&2
   exit 1
 fi
-if ! grep -Fxq "IMAGE_DTS_METRICS=dts-metrics:1.0.0" "${TARGET_DIR}/.env"; then
-  echo "expected apply to move IMAGE_DTS_METRICS to the shipped compose default" >&2
+if ! grep -Fxq "IMAGE_DTS_OPTIONAL=dts-optional:1.0.0" "${TARGET_DIR}/.env"; then
+  echo "expected apply to move IMAGE_DTS_OPTIONAL to the shipped compose default" >&2
   exit 1
 fi
 if ! grep -Fxq "IMAGE_DTS_UNSHIPPED=dts-unshipped:site" "${TARGET_DIR}/.env"; then

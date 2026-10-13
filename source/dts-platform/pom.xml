@@ -910,7 +910,6 @@
                         <testInclude>**/service/integration/ScreenSyncClientTest.java</testInclude>
                         <testInclude>**/web/rest/CatalogLineageResourceImpactTest.java</testInclude>
                         <testInclude>**/service/modeling/BusinessProcessApplicationServiceTest.java</testInclude>
-                        <testInclude>**/web/rest/internal/CatalogDomainInternalResourceTest.java</testInclude>
                         <testInclude>**/repository/iam/IamAssetActionPolicyRepositoryIT.java</testInclude>
                         <testInclude>**/security/policy/AssetActionTest.java</testInclude>
                         <testInclude>**/service/security/AccessCheckerCanPerformTest.java</testInclude>
@@ -931,7 +930,6 @@
                         <testInclude>**/service/catalog/CatalogAssetPortalStatsTest.java</testInclude>
                         <testInclude>**/service/catalog/CatalogAssetTag*.java</testInclude>
                         <testInclude>**/service/catalog/CodeAssetGrantWriterTest.java</testInclude>
-                        <testInclude>**/service/catalog/CatalogExternalAssetIdentity*.java</testInclude>
                         <testInclude>**/service/catalog/CatalogTag*.java</testInclude>
                         <testInclude>**/service/catalog/CatalogAssetStatusViewServiceTest.java</testInclude>
                         <testInclude>**/service/catalog/CatalogUnifiedAssetDirectoryServiceTest.java</testInclude>
@@ -940,6 +938,7 @@
                         <testInclude>**/service/infra/JdbcClassificationLifecycleIT.java</testInclude>
                         <testInclude>**/service/infra/Sprint89JdbcCatalogSyncRollbackIT.java</testInclude>
                         <testInclude>**/security/ServiceDependencyAuthenticationFilterTest.java</testInclude>
+                        <testInclude>**/web/rest/capability/PlatformCapabilityResourceTest.java</testInclude>
                         <testInclude>**/web/rest/CatalogSearchResourceTagFilterTest.java</testInclude>
                         <testInclude>**/web/rest/catalog/CatalogAssetPortalResourceTest.java</testInclude>
                         <testInclude>**/web/rest/catalog/CatalogAssetPortalTagFilterResourceTest.java</testInclude>
@@ -952,7 +951,6 @@
                         <testInclude>**/web/rest/catalog/CatalogDatasetGovernanceSummaryTest.java</testInclude>
                         <testInclude>**/web/rest/catalog/CatalogResourceHelperUnassignedDomainTest.java</testInclude>
                         <testInclude>**/web/rest/catalog/CatalogTag*.java</testInclude>
-                        <testInclude>**/web/rest/internal/CatalogExternalAssetIdentity*.java</testInclude>
                         <testInclude>**/web/rest/internal/DbtRuntimeProfile*.java</testInclude>
                         <testInclude>**/web/rest/internal/ModelMaterializationRunInternalResourceTest.java</testInclude>
                         <testInclude>**/web/rest/internal/ModelMaterializationRuntimeSpecInternalResourceTest.java</testInclude>

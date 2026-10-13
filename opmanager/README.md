@@ -207,7 +207,7 @@ tar -xzf "$OPMANAGER_HOME/packages"/dts-opmanager-upgrade-*.tar.gz -C "$OPMANAGE
 cd /opt/prod/s10/v2.2.3
 
 ./builds/dts-build.sh \
-  --image dts-admin dts-admin-webapp dts-ingestion dts-platform dts-platform-webapp dts-analytics dts-metrics \
+  --image dts-admin dts-admin-webapp dts-ingestion dts-platform dts-platform-webapp dts-analytics \
   --legacy \
   --opmanager-package
 ```
@@ -223,7 +223,7 @@ builds/opmanager-legacy-dist/          # legacy 升级包，仅用于鲲鹏/麒�
 
 ```bash
 ./builds/dts-build.sh \
-  --image dts-admin dts-admin-webapp dts-ingestion dts-platform dts-platform-webapp dts-analytics dts-metrics \
+  --image dts-admin dts-admin-webapp dts-ingestion dts-platform dts-platform-webapp dts-analytics \
   --legacy \
   --opmanager-output /tmp/release
 ```
