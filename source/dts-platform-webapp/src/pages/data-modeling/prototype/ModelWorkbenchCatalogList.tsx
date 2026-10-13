@@ -51,6 +51,7 @@ type CatalogRow = {
 export type ModelWorkbenchCatalogListProps = {
 	busy: boolean;
 	scopePlanId?: string | null;
+	refreshKey?: number;
 	detailsReady?: boolean;
 	canMaintain: boolean;
 	dimensions: DimensionDefinitionView[];
@@ -76,6 +77,7 @@ export type ModelWorkbenchCatalogListProps = {
 export function ModelWorkbenchCatalogList({
 	busy,
 	scopePlanId,
+	refreshKey = 0,
 	detailsReady = true,
 	canMaintain,
 	dimensions,
@@ -207,6 +209,7 @@ export function ModelWorkbenchCatalogList({
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each filter change intentionally resets server paging.
 	useEffect(() => setPage(1), [domainFilter, layerFilter, normalized, planFilter, statusFilter, typeFilter]);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: refresh delivery results without resetting list state.
 	useEffect(() => {
 		let active = true;
 		if (scopePlanId === null) {
@@ -242,7 +245,7 @@ export function ModelWorkbenchCatalogList({
 		return () => {
 			active = false;
 		};
-	}, [domainFilter, layerFilter, page, planFilter, query, scopePlanId, statusFilter, typeFilter]);
+	}, [domainFilter, layerFilter, page, planFilter, query, scopePlanId, statusFilter, typeFilter, refreshKey]);
 
 	const serverRows = useMemo<CatalogRow[]>(
 		() =>
@@ -344,7 +347,7 @@ export function ModelWorkbenchCatalogList({
 			clearTimeout(timer);
 			controller.abort();
 		};
-	}, [pageModelIdsKey, models, runningRefreshTick]);
+	}, [pageModelIdsKey, models, runningRefreshTick, refreshKey]);
 	useEffect(() => {
 		if (!runningBuildIds || summaryResult.loading) return;
 		const timer = setTimeout(() => setRunningRefreshTick((tick) => tick + 1), RUNNING_BUILD_REFRESH_MS);

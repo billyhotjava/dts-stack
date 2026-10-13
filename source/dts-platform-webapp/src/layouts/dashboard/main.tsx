@@ -5,7 +5,7 @@ import { AuthGuard } from "@/components/auth/auth-guard";
 import { LineLoading } from "@/components/loading";
 import { useMenuStore } from "@/store/menuStore";
 import { cn } from "@/utils";
-import { collectMenuPaths, isPathInMenuTree } from "@/utils/menuRouteAccess";
+import { collectMenuPaths, isPathInMenuTree, resolveMenuAuthorizationPath } from "@/utils/menuRouteAccess";
 import {
 	isExternalPath,
 	isMenuDeleted,
@@ -85,10 +85,10 @@ const Main = () => {
 	const loaded = useMenuStore((s) => s.loaded);
 
 	const { pathname } = useLocation();
-	const guardPath = pathname;
+	const menuPaths = useMemo(() => collectMenuPaths(menus), [menus]);
+	const guardPath = useMemo(() => resolveMenuAuthorizationPath(menuPaths, pathname), [menuPaths, pathname]);
 	const authIndex = useMemo(() => buildAuthIndex(menus), [menus]);
 	const currentNavAuth = useMemo(() => resolveAuthForPath(authIndex, guardPath), [authIndex, guardPath]);
-	const menuPaths = useMemo(() => collectMenuPaths(menus), [menus]);
 	const pathReachable = useMemo(() => isPathInMenuTree(menuPaths, guardPath), [menuPaths, guardPath]);
 
 	if (!loaded) return <LineLoading />;

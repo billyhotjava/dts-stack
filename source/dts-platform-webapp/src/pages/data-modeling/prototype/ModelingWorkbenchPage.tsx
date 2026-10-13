@@ -1,4 +1,3 @@
-import { hydrateDefinitionInputs } from "./services/modelFieldSources";
 import { Alert, Button as AntButton, Select, Space } from "antd";
 import { normalizeModelWizardStep } from "@/api/modelDeliveryStatusApi";
 import { selectedModelingDepartment, selectModelingDepartment } from "@/api/modelingAccessApi";
@@ -8,6 +7,7 @@ import { ModelAccessDrawer } from "./ModelAccessDrawer";
 import { ModelWizardFrame } from "./ModelWizardFrame";
 import { ModelWorkbenchNavigationGuard } from "./ModelWorkbenchNavigationGuard";
 import { resolveRequestedModelSelection } from "./modelingWorkbenchNavigation";
+import { hydrateDefinitionInputs } from "./services/modelFieldSources";
 import { useModelDeliveryStatus } from "./useModelDeliveryStatus";
 import { useModelDraftFields } from "./useModelDraftFields";
 import { useModelAccess, useModelingAuthorization } from "./useModelingAccess";
@@ -665,7 +665,8 @@ function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
 					dimensions={listContext.dimensions}
 					domains={listContext.domains}
 					failureMessage={failure?.message || ""}
-					key={`model-list:${materializationRefreshKey}`}
+					key={`model-list:${context?.planId || "unscoped"}`}
+					refreshKey={materializationRefreshKey}
 					models={listContext.models}
 					onArchiveModel={(item) => void archiveModel(item)}
 					onCloneDimension={(item) => void cloneDimension(item)}

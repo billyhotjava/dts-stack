@@ -219,9 +219,10 @@ it.each([
 	const count = mocks.summaries.mock.calls.length;
 	await click(action, row());
 	expect(container.querySelector('[role="dialog"]')).not.toBeNull();
-	mocks.state = "BUILT";
+	mocks.state = "SUCCEEDED";
 	await click(close);
 	expect(page()).toBe("4");
+	expect(row().textContent).toContain("构建完成");
 	expect((container.querySelector('[aria-label="搜索模型列表"]') as HTMLInputElement).value).toBe("Model");
 	expect((container.querySelector('[aria-label="按数据域筛选"]') as HTMLSelectElement).value).toBe("domain-test");
 	expect(container.textContent).toContain("已选 1 个模型");
