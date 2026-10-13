@@ -1,55 +1,81 @@
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 
-const repoFile = (path: string) => new URL(`../../../../../../${path}`, import.meta.url);
-const read = (path: string) => readFileSync(repoFile(path), "utf8");
+const APP_COMPOSE = readFileSync(new URL("../../../../../../docker-compose-app.yml", import.meta.url), "utf8");
+const LEGACY_COMPOSE = readFileSync(new URL("../../../../../../docker-compose.legacy.yml", import.meta.url), "utf8");
+const INIT_SH = readFileSync(new URL("../../../../../../init.sh", import.meta.url), "utf8");
+const BUILD_SH = readFileSync(new URL("../../../../../../builds/dts-build.sh", import.meta.url), "utf8");
+const IMGVERSION = readFileSync(new URL("../../../../../../imgversion.conf", import.meta.url), "utf8");
+const IMGVERSION_SOURCE = readFileSync(new URL("../../../../../../imgversion.dts-source.conf", import.meta.url), "utf8");
+const PLATFORM_APPLICATION_YML = readFileSync(
+	new URL("../../../../../dts-platform/src/main/resources/config/application.yml", import.meta.url),
+	"utf8",
+);
 
-const APP_COMPOSE = read("docker-compose-app.yml");
-const LEGACY_COMPOSE = read("docker-compose.legacy.yml");
-const INIT_SH = read("init.sh");
-const BUILD_SH = read("builds/dts-build.sh");
-const IMGVERSION = read("imgversion.conf");
-const IMGVERSION_SOURCE = read("imgversion.dts-source.conf");
-const ROOT_POM = read("source/pom.xml");
-const PLATFORM_APPLICATION_YML = read("source/dts-platform/src/main/resources/config/application.yml");
+const sliceBetween = (source: string, startMarker: string, endMarker: string) => {
+	const start = source.indexOf(startMarker);
+	const end = source.indexOf(endMarker, start + startMarker.length);
+	assert.notEqual(start, -1, `missing start marker: ${startMarker}`);
+	assert.notEqual(end, -1, `missing end marker: ${endMarker}`);
+	return source.slice(start, end);
+};
 
-const METRICS_DEPLOY_KEYS =
-	/IMAGE_DTS_METRICS|PG_DB_METRICS|PG_USER_METRICS|PG_PWD_METRICS|DTS_INBOUND_FROM_METRICS|DTS_METRICS_TO_PLATFORM|DTS_METRICS_API_BASE_PATH|DTS_METRICS_SERVICE_NAME|DTS_LEGACY_METRICS_ENABLED/;
-
-for (const [name, compose] of [
-	["app", APP_COMPOSE],
-	["legacy", LEGACY_COMPOSE],
-] as const) {
-	test(`${name} compose no longer starts, routes or configures dts-metrics`, () => {
-		assert.doesNotMatch(compose, /^\s{2}dts-metrics:/m);
-		assert.doesNotMatch(compose, /dts-metrics-api|dts-metrics-ui/);
-		assert.doesNotMatch(compose, METRICS_DEPLOY_KEYS);
-		// Old /metrics bookmarks must reach platform-webapp, which redirects them in-app.
-		assert.doesNotMatch(compose, /!PathPrefix\(`\/metrics`\)/);
-	});
-}
-
-test("init no longer generates or writes dts-metrics configuration", () => {
-	assert.doesNotMatch(INIT_SH, METRICS_DEPLOY_KEYS);
-	assert.doesNotMatch(INIT_SH, /logs\/dts-metrics/);
+test("default app compose no longer starts or routes dts-metrics", () => {
+	assert.doesNotMatch(APP_COMPOSE, /^\s{2}dts-metrics:/m);
+	assert.doesNotMatch(APP_COMPOSE, /dts-metrics-api|dts-metrics-ui/);
+	assert.doesNotMatch(APP_COMPOSE, /IMAGE_DTS_METRICS/);
+	assert.doesNotMatch(APP_COMPOSE, /PG_DB_METRICS|PG_USER_METRICS|PG_PWD_METRICS/);
+	assert.doesNotMatch(APP_COMPOSE, /DTS_INBOUND_FROM_METRICS|DTS_METRICS_TO_PLATFORM/);
+	assert.doesNotMatch(APP_COMPOSE, /DTS_METRICS_API_BASE_PATH|DTS_METRICS_SERVICE_NAME/);
+	assert.doesNotMatch(APP_COMPOSE, /!PathPrefix\(`\/metrics`\)/);
 });
 
-test("image version files do not declare a dts-metrics image", () => {
-	// imgversion.conf is frozen; historical comments may remain, but no active declaration.
-	assert.doesNotMatch(IMGVERSION, /^\s*IMAGE_DTS_METRICS=/m);
-	assert.doesNotMatch(IMGVERSION_SOURCE, /^\s*IMAGE_DTS_METRICS=/m);
+test("legacy compose keeps the explicit dts-metrics rollback surface", () => {
+	assert.match(LEGACY_COMPOSE, /^\s{2}dts-metrics:/m);
+	assert.match(LEGACY_COMPOSE, /dts-metrics-api|dts-metrics-ui/);
+	assert.match(LEGACY_COMPOSE, /DTS_METRICS_TO_PLATFORM/);
+	assert.match(LEGACY_COMPOSE, /DTS_PLATFORM_INBOUND_TRUSTED_SERVICES/);
 });
 
-test("build no longer compiles, images or packages dts-metrics", () => {
-	assert.doesNotMatch(BUILD_SH, /dts-metrics|build_metrics_webapp|IMAGE_DTS_METRICS/);
-	assert.doesNotMatch(ROOT_POM, /<module>dts-metrics<\/module>/);
-	for (const path of ["source/dts-metrics", "source/dts-metrics-webapp", "builds/dts-metrics"]) {
-		assert.equal(existsSync(repoFile(`${path}/pom.xml`)) || existsSync(repoFile(`${path}/package.json`)) || existsSync(repoFile(`${path}/Dockerfile`)), false, path);
+test("init default env template does not emit dts-metrics variables", () => {
+	const defaultEnvTemplate = sliceBetween(INIT_SH, "cat > .env <<EOF", "Legacy dts-metrics");
+	assert.match(defaultEnvTemplate, /DTS_LEGACY_METRICS_ENABLED=\$\{DTS_LEGACY_METRICS_ENABLED\}/);
+	for (const key of [
+		"PG_DB_METRICS",
+		"PG_USER_METRICS",
+		"PG_PWD_METRICS",
+		"DTS_INBOUND_FROM_METRICS",
+		"DTS_METRICS_TO_PLATFORM",
+		"DTS_METRICS_SERVICE_NAME",
+		"DTS_METRICS_API_BASE_PATH",
+		"IMAGE_DTS_METRICS",
+	]) {
+		assert.doesNotMatch(defaultEnvTemplate, new RegExp(`^${key}=`, "m"));
 	}
+	assert.match(INIT_SH, /DTS_LEGACY_METRICS_ENABLED.*LEGACY_STACK/);
+	assert.match(INIT_SH, /Legacy dts-metrics \(disabled in default app stack\)/);
 });
 
-test("platform no longer trusts a dts-metrics service identity", () => {
+test("default image version files exclude the dts-metrics image", () => {
+	assert.doesNotMatch(IMGVERSION, /^IMAGE_DTS_METRICS=/m);
+	assert.doesNotMatch(IMGVERSION_SOURCE, /^IMAGE_DTS_METRICS=/m);
+	assert.match(IMGVERSION_SOURCE, /legacy-only/);
+});
+
+test("default build-all path excludes dts-metrics while explicit and legacy paths remain", () => {
+	const normalAll = sliceBetween(BUILD_SH, "build_all_normal() {", "build_all_legacy() {");
+	const legacyAll = sliceBetween(BUILD_SH, "build_all_legacy() {", "build_single_image() {");
+	const singleImage = sliceBetween(BUILD_SH, "build_single_image() {", "pack_deployment() {");
+
+	assert.doesNotMatch(normalAll, /dts-metrics|build_metrics_webapp|IMAGE_DTS_METRICS/);
+	assert.match(legacyAll, /dts-metrics/);
+	assert.match(singleImage, /dts-metrics/);
+	assert.match(BUILD_SH, /explicit legacy metrics rollback image/);
+});
+
+test("platform inbound defaults do not trust dts-metrics unless legacy compose opts in", () => {
+	assert.doesNotMatch(PLATFORM_APPLICATION_YML, /dts-admin,dts-ingestion,dts-airflow,dts-analytics,dts-metrics/);
 	assert.doesNotMatch(PLATFORM_APPLICATION_YML, /^\s+dts-metrics:/m);
-	assert.doesNotMatch(PLATFORM_APPLICATION_YML, /DTS_INBOUND_FROM_METRICS/);
+	assert.match(LEGACY_COMPOSE, /dts-admin,dts-ingestion,dts-airflow,dts-analytics,dts-metrics/);
 });

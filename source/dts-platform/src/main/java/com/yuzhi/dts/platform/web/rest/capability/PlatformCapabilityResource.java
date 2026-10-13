@@ -1,10 +1,12 @@
 package com.yuzhi.dts.platform.web.rest.capability;
 
+import com.yuzhi.dts.platform.config.metrics.DtsMetricsCapabilityProperties;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -13,23 +15,70 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api")
 public class PlatformCapabilityResource {
 
-    private final String edition;
+    private final DtsMetricsCapabilityProperties metricsProperties;
 
-    public PlatformCapabilityResource(@Value("${DTS_EDITION:foundation}") String edition) {
-        this.edition = edition;
+    public PlatformCapabilityResource(DtsMetricsCapabilityProperties metricsProperties) {
+        this.metricsProperties = metricsProperties;
     }
 
     @GetMapping("/capabilities")
     public Map<String, Object> capabilities() {
+        return buildCapabilities(false);
+    }
+
+    @GetMapping("/internal/capabilities")
+    @PreAuthorize("hasAuthority('" + AuthoritiesConstants.SERVICE_INTERNAL + "') and @metricsInternalAccess.isMetricsService(authentication)")
+    public Map<String, Object> internalCapabilities() {
+        return buildCapabilities(true);
+    }
+
+    private Map<String, Object> buildCapabilities(boolean internal) {
+        Map<String, Object> metrics = new LinkedHashMap<>();
+        metrics.put("enabled", true);
+        metrics.put("edition", metricsProperties.getEdition());
+        metrics.put("apiBasePath", metricsProperties.getApiBasePath());
+        metrics.put("serviceName", metricsProperties.getServiceName());
+        metrics.put("mode", "remote-service");
+        metrics.put("serviceBoundary", "optional-value-added-service");
+        metrics.put("partnerDelivery", "metric-pack");
+        metrics.put("platformOwned", List.of(
+            "IAM",
+            "asset_grant",
+            "catalog",
+            "data-source",
+            "audit",
+            "dbt-publish-gateway"
+        ));
+        metrics.put("metricsOwned", List.of(
+            "semantic-domain",
+            "business-object",
+            "metric-dsl",
+            "dws-ads-artifact-candidate",
+            "metric-pack-validation"
+        ));
+        metrics.put("requiredPlatformContracts", List.of(
+            "/api/internal/capabilities",
+            "/api/catalog/assets-v2/{id}/contract",
+            "/api/internal/glossary/terms/resolve",
+            "/api/internal/domains/resolve",
+            "/api/internal/data-standards/resolve",
+            "/api/internal/asset-permission/check",
+            "/api/internal/v1/asset-permission/policy",
+            "/api/internal/metrics/model-validation",
+            "/api/etl/dbt/release/submit",
+            "platform-audit"
+        ));
+
         Map<String, Object> capabilities = new LinkedHashMap<>();
-        capabilities.put("edition", edition);
+        capabilities.put("edition", metricsProperties.getEdition());
         capabilities.put("checkedAt", Instant.now().toString());
+        capabilities.put("metrics", metrics);
         capabilities.put("goldenPath", goldenPathCapabilities());
-        capabilities.put("catalog", catalogCapabilities());
-        capabilities.put("permissions", permissionCapabilities());
+        capabilities.put("catalog", catalogCapabilities(internal));
+        capabilities.put("permissions", permissionCapabilities(internal));
         capabilities.put("classification", classificationCapabilities());
-        capabilities.put("audit", auditCapabilities());
-        capabilities.put("dbtPublish", dbtPublishCapabilities());
+        capabilities.put("audit", auditCapabilities(internal));
+        capabilities.put("dbtPublish", dbtPublishCapabilities(internal));
         return capabilities;
     }
 
@@ -59,7 +108,7 @@ public class PlatformCapabilityResource {
         return goldenPath;
     }
 
-    private Map<String, Object> catalogCapabilities() {
+    private Map<String, Object> catalogCapabilities(boolean internal) {
         Map<String, Object> catalog = new LinkedHashMap<>();
         catalog.put("contractVersion", "2026-05-sprint31a");
         catalog.put("assetTypes", List.of(
@@ -102,11 +151,11 @@ public class PlatformCapabilityResource {
             "/api/catalog/assets-v2/migration/dry-run"
         ));
         catalog.put("migrationDryRunEndpoint", "/api/catalog/assets-v2/migration/dry-run");
-        catalog.put("internalOnly", false);
+        catalog.put("internalOnly", internal);
         return catalog;
     }
 
-    private Map<String, Object> permissionCapabilities() {
+    private Map<String, Object> permissionCapabilities(boolean internal) {
         Map<String, Object> permissions = new LinkedHashMap<>();
         permissions.put("source", "platform-asset-grant");
         permissions.put("actions", List.of("READ", "PREVIEW", "EDIT", "PUBLISH", "GRANT", "MANAGE"));
@@ -120,6 +169,16 @@ public class PlatformCapabilityResource {
         ));
         permissions.put("grantTargets", List.of("USER", "ROLE", "DEPT"));
         permissions.put("assetIdContract", "use grantAssetType/grantAssetId from catalog contract");
+        if (internal) {
+            permissions.put("endpoints", List.of(
+                "/api/internal/asset-permission/check",
+                "/api/internal/v1/asset-permission/policy",
+                "/api/internal/asset-permission/policy",
+                "/api/internal/asset-permission/batch-check",
+                "/api/internal/asset-permission/accessible-ids",
+                "/api/internal/asset-permission/grants"
+            ));
+        }
         return permissions;
     }
 
@@ -135,19 +194,23 @@ public class PlatformCapabilityResource {
         return classification;
     }
 
-    private Map<String, Object> auditCapabilities() {
+    private Map<String, Object> auditCapabilities(boolean internal) {
         Map<String, Object> audit = new LinkedHashMap<>();
         audit.put("enabled", true);
         audit.put("source", "platform-audit");
-        audit.put("serviceAuth", "user-session");
+        audit.put("serviceAuth", internal ? "X-DTS-Service + X-DTS-Service-Token" : "user-session");
         return audit;
     }
 
-    private Map<String, Object> dbtPublishCapabilities() {
+    private Map<String, Object> dbtPublishCapabilities(boolean internal) {
         Map<String, Object> dbt = new LinkedHashMap<>();
         dbt.put("mode", "platform-gated");
         dbt.put("requiresGovernanceReady", true);
         dbt.put("governanceGapEndpoint", "/api/catalog/assets-v2/governance-gaps");
+        dbt.put("validationGateway", "/api/internal/metrics/model-validation");
+        if (internal) {
+            dbt.put("publishGateway", "platform");
+        }
         return dbt;
     }
 }

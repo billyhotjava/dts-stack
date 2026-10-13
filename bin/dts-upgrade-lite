@@ -402,8 +402,8 @@ check_postgres_major() {
   append_line "${SUMMARY_FILE}" "- postgres compatibility: ok (${current_major} -> ${target_major})"
 }
 
-# imgversion.conf may leave an image undeclared (optional or legacy-only services), so
-# the deployment resolves the compose default ${IMAGE_X:-tag}. When this
+# imgversion.conf leaves some images undeclared (dts-metrics exists only in the legacy
+# stack), so the deployment resolves the compose default ${IMAGE_X:-tag}. When this
 # package ships that default tag, refresh the key like a declared one; otherwise a site
 # .env that pins an older tag keeps running the old image after every upgrade.
 add_shipped_compose_image_defaults() {

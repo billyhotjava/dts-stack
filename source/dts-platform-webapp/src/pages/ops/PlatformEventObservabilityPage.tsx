@@ -41,6 +41,10 @@ const statusColor = (value?: string) => {
 	return "default";
 };
 
+const openMetricsOperations = () => {
+	window.location.assign("/metrics/operations");
+};
+
 const formatDateTime = (value?: string) => {
 	if (!value) return "-";
 	try {
@@ -186,7 +190,7 @@ export default function PlatformEventObservabilityPage() {
 					<Space wrap>
 						<Button onClick={() => navigate("/ops/events")}>查看事件</Button>
 						<Button onClick={() => navigate("/explore/etl")}>ELT 控制台</Button>
-						<Button onClick={() => navigate("/ops/instances")}>指标运营台</Button>
+						<Button onClick={openMetricsOperations}>指标运营台</Button>
 						<Button onClick={() => navigate("/catalog/lineage/impact")}>查看关联链路</Button>
 						<Button onClick={() => navigate("/ops/audit-evidence")}>导出证据</Button>
 						<Button onClick={() => navigate("/ops/release-governance")}>发布治理</Button>
@@ -252,7 +256,7 @@ export default function PlatformEventObservabilityPage() {
 						<Button block onClick={() => navigate("/explore/etl")}>
 							ELT 链路
 						</Button>
-						<Button block onClick={() => navigate("/ops/instances")}>
+						<Button block onClick={openMetricsOperations}>
 							指标链路
 						</Button>
 						<Button block onClick={() => navigate("/catalog/lineage/impact")}>

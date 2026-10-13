@@ -338,6 +338,7 @@ dts:
           dts-ingestion: ${DTS_INBOUND_FROM_INGESTION:}
           dts-airflow:   ${DTS_INBOUND_FROM_AIRFLOW:}
           dts-analytics: ${DTS_INBOUND_FROM_ANALYTICS:}
+          dts-metrics:   ${DTS_INBOUND_FROM_METRICS:}
           dts-admin:     ${DTS_INBOUND_FROM_ADMIN:}
     events:
       kafka:

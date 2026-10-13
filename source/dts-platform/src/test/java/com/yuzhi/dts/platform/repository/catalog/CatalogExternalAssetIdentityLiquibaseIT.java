@@ -2,12 +2,23 @@ package com.yuzhi.dts.platform.repository.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.reset;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
+import com.yuzhi.dts.platform.service.catalog.CatalogAssetIdentity;
+import com.yuzhi.dts.platform.service.catalog.CatalogAssetType;
+import com.yuzhi.dts.platform.service.catalog.CatalogExternalAssetIdentityRegistry;
+import com.yuzhi.dts.platform.service.catalog.CatalogExternalAssetIdentityRegistry.Registration;
+import com.yuzhi.dts.platform.service.catalog.CodeAssetGrantWriter;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.List;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import liquibase.Contexts;
@@ -23,6 +34,10 @@ import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @Testcontainers
 class CatalogExternalAssetIdentityLiquibaseIT {
@@ -124,6 +139,379 @@ class CatalogExternalAssetIdentityLiquibaseIT {
             .isInstanceOf(SQLException.class)
             .extracting(exception -> ((SQLException) exception).getSQLState())
             .isEqualTo("23514");
+    }
+
+    @Test
+    void stagesPartialRunsAndRejectsSupersededCompletion()
+        throws Exception {
+        String source = "dts-metrics";
+        String scope =
+            "tenant:tenant-a/env:prod/dialect:generic/metric-pack:core";
+        String baselineKey = scope + "/metric:legacy_revenue";
+        String stagedKey = scope + "/metric:revenue";
+        String winningKey = scope + "/metric:margin";
+        UUID baselineRunId = UUID.randomUUID();
+        UUID stagedRunId = UUID.randomUUID();
+        UUID winningRunId = UUID.randomUUID();
+        DriverManagerDataSource dataSource = dataSourceInSchema();
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        CodeAssetGrantWriter grantWriter = mock(
+            CodeAssetGrantWriter.class
+        );
+        CatalogExternalAssetIdentityRegistry registry =
+            new CatalogExternalAssetIdentityRegistry(
+                jdbcTemplate,
+                grantWriter
+            );
+        TransactionTemplate transaction = new TransactionTemplate(
+            new DataSourceTransactionManager(dataSource)
+        );
+
+        transaction.executeWithoutResult(status ->
+            registry.register(
+                source,
+                scope,
+                baselineRunId,
+                0,
+                1,
+                true,
+                List.of(
+                    new Registration(
+                        "METRIC",
+                        baselineKey,
+                        baselineKey,
+                        "D00"
+                    )
+                )
+            )
+        );
+        assertThat(activeKeys(jdbcTemplate, scope))
+            .containsExactly(baselineKey);
+        reset(grantWriter);
+
+        transaction.executeWithoutResult(status ->
+            registry.register(
+                source,
+                scope,
+                stagedRunId,
+                0,
+                2,
+                false,
+                List.of(
+                    new Registration(
+                        "METRIC",
+                        baselineKey,
+                        "changed-before-complete",
+                        "D01"
+                    ),
+                    new Registration(
+                        "METRIC",
+                        stagedKey,
+                        stagedKey,
+                        "D01"
+                    )
+                )
+            )
+        );
+
+        assertThat(identityExists(jdbcTemplate, stagedKey)).isFalse();
+        assertThat(identityActive(jdbcTemplate, baselineKey)).isTrue();
+        assertThat(identityRemoteId(jdbcTemplate, baselineKey))
+            .isEqualTo(baselineKey);
+        assertThat(identityOwnerDept(jdbcTemplate, baselineKey))
+            .isEqualTo("D00");
+        assertThat(activeKeys(jdbcTemplate, scope))
+            .containsExactly(baselineKey);
+        assertThat(
+            syncState(jdbcTemplate, source, scope)
+        )
+            .containsEntry("active_run_id", stagedRunId)
+            .containsEntry("next_batch_index", 1)
+            .containsEntry("batch_count", 2);
+        verifyNoInteractions(grantWriter);
+
+        transaction.executeWithoutResult(status ->
+            registry.register(
+                source,
+                scope,
+                winningRunId,
+                0,
+                1,
+                true,
+                List.of(
+                    new Registration(
+                        "METRIC",
+                        winningKey,
+                        winningKey,
+                        "D02"
+                    )
+                )
+            )
+        );
+
+        assertThat(activeKeys(jdbcTemplate, scope))
+            .containsExactly(winningKey);
+        assertThat(identityExists(jdbcTemplate, stagedKey)).isFalse();
+        assertThat(identityActive(jdbcTemplate, baselineKey)).isFalse();
+        assertThat(
+            syncRunStatus(
+                jdbcTemplate,
+                source,
+                scope,
+                stagedRunId
+            )
+        )
+            .isEqualTo("SUPERSEDED");
+        assertThat(
+            syncRunStatus(
+                jdbcTemplate,
+                source,
+                scope,
+                winningRunId
+            )
+        )
+            .isEqualTo("COMPLETED");
+        assertThat(
+            syncState(jdbcTemplate, source, scope)
+        )
+            .containsEntry("last_completed_run_id", winningRunId)
+            .containsEntry("next_batch_index", 0)
+            .containsEntry("active_run_id", null)
+            .containsEntry("batch_count", null);
+        verify(grantWriter)
+            .synchronizeExternalCodeAsset(
+                new CatalogAssetIdentity(
+                    CatalogAssetType.METRIC,
+                    winningKey,
+                    winningKey,
+                    source + ":" + winningKey
+                ),
+                "D02",
+                source,
+                "INTERNAL",
+                "ACTIVE"
+            );
+        verify(grantWriter)
+            .synchronizeExternalCodeAsset(
+                new CatalogAssetIdentity(
+                    CatalogAssetType.METRIC,
+                    baselineKey,
+                    baselineKey,
+                    source + ":" + baselineKey
+                ),
+                null,
+                source,
+                "INTERNAL",
+                "INACTIVE"
+            );
+
+        assertThatThrownBy(() ->
+            transaction.executeWithoutResult(status ->
+                registry.register(
+                    source,
+                    scope,
+                    stagedRunId,
+                    1,
+                    2,
+                    true,
+                    List.of(
+                        new Registration(
+                            "METRIC",
+                            scope + "/metric:orders",
+                            scope + "/metric:orders",
+                            "D01"
+                        )
+                    )
+                )
+            )
+        )
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("superseded");
+        assertThatThrownBy(() ->
+            transaction.executeWithoutResult(status ->
+                registry.register(
+                    source,
+                    scope,
+                    stagedRunId,
+                    0,
+                    2,
+                    false,
+                    List.of(
+                        new Registration(
+                            "METRIC",
+                            stagedKey,
+                            stagedKey,
+                            "D01"
+                        )
+                    )
+                )
+            )
+        )
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("superseded");
+        assertThat(activeKeys(jdbcTemplate, scope))
+            .containsExactly(winningKey);
+
+        transaction.executeWithoutResult(status ->
+            registry.register(
+                source,
+                scope,
+                baselineRunId,
+                0,
+                1,
+                true,
+                List.of(
+                    new Registration(
+                        "METRIC",
+                        baselineKey,
+                        baselineKey,
+                        "D00"
+                    )
+                )
+            )
+        );
+        transaction.executeWithoutResult(status ->
+            registry.register(
+                source,
+                scope,
+                winningRunId,
+                0,
+                1,
+                true,
+                List.of(
+                    new Registration(
+                        "METRIC",
+                        winningKey,
+                        winningKey,
+                        "D02"
+                    )
+                )
+            )
+        );
+        verifyNoMoreInteractions(grantWriter);
+    }
+
+    @Test
+    void legacyUnknownCountBatchesRemainStagedUntilComplete()
+        throws Exception {
+        String source = "dts-metrics";
+        String scope =
+            "tenant:tenant-a/env:prod/dialect:generic/metric-pack:legacy";
+        String firstKey = scope + "/metric:revenue";
+        String finalKey = scope + "/metric:margin";
+        UUID syncRunId = UUID.randomUUID();
+        DriverManagerDataSource dataSource = dataSourceInSchema();
+        JdbcTemplate jdbcTemplate = new JdbcTemplate(dataSource);
+        CodeAssetGrantWriter grantWriter = mock(
+            CodeAssetGrantWriter.class
+        );
+        CatalogExternalAssetIdentityRegistry registry =
+            new CatalogExternalAssetIdentityRegistry(
+                jdbcTemplate,
+                grantWriter
+            );
+        TransactionTemplate transaction = new TransactionTemplate(
+            new DataSourceTransactionManager(dataSource)
+        );
+
+        transaction.executeWithoutResult(status ->
+            registry.register(
+                source,
+                scope,
+                syncRunId,
+                0,
+                1,
+                true,
+                false,
+                List.of(
+                    new Registration(
+                        "METRIC",
+                        firstKey,
+                        firstKey,
+                        "D01"
+                    )
+                )
+            )
+        );
+
+        assertThat(identityExists(jdbcTemplate, firstKey)).isFalse();
+        assertThat(
+            stagedItemCount(
+                jdbcTemplate,
+                source,
+                scope,
+                syncRunId
+            )
+        )
+            .isEqualTo(1);
+        verifyNoInteractions(grantWriter);
+
+        transaction.executeWithoutResult(status ->
+            registry.register(
+                source,
+                scope,
+                syncRunId,
+                0,
+                1,
+                true,
+                true,
+                List.of(
+                    new Registration(
+                        "METRIC",
+                        finalKey,
+                        finalKey,
+                        "D01"
+                    )
+                )
+            )
+        );
+
+        assertThat(activeKeys(jdbcTemplate, scope))
+            .containsExactlyInAnyOrder(firstKey, finalKey);
+        assertThat(
+            stagedItemCount(
+                jdbcTemplate,
+                source,
+                scope,
+                syncRunId
+            )
+        )
+            .isZero();
+        assertThat(
+            syncRunStatus(
+                jdbcTemplate,
+                source,
+                scope,
+                syncRunId
+            )
+        )
+            .isEqualTo("COMPLETED");
+        verify(grantWriter)
+            .synchronizeExternalCodeAsset(
+                new CatalogAssetIdentity(
+                    CatalogAssetType.METRIC,
+                    firstKey,
+                    firstKey,
+                    source + ":" + firstKey
+                ),
+                "D01",
+                source,
+                "INTERNAL",
+                "ACTIVE"
+            );
+        verify(grantWriter)
+            .synchronizeExternalCodeAsset(
+                new CatalogAssetIdentity(
+                    CatalogAssetType.METRIC,
+                    finalKey,
+                    finalKey,
+                    source + ":" + finalKey
+                ),
+                "D01",
+                source,
+                "INTERNAL",
+                "ACTIVE"
+            );
     }
 
     @Test
@@ -287,6 +675,162 @@ class CatalogExternalAssetIdentityLiquibaseIT {
                 return result.getBoolean(1);
             }
         }
+    }
+
+    private DriverManagerDataSource dataSourceInSchema() {
+        String jdbcUrl = POSTGRES.getJdbcUrl();
+        String separator = jdbcUrl.contains("?") ? "&" : "?";
+        return new DriverManagerDataSource(
+            jdbcUrl + separator + "currentSchema=" + schema,
+            POSTGRES.getUsername(),
+            POSTGRES.getPassword()
+        );
+    }
+
+    private boolean identityActive(
+        JdbcTemplate jdbcTemplate,
+        String canonicalKey
+    ) {
+        return Boolean.TRUE.equals(
+            jdbcTemplate.queryForObject(
+                """
+                select active
+                  from catalog_external_asset_identity
+                 where canonical_asset_key = ?
+                """,
+                Boolean.class,
+                canonicalKey
+            )
+        );
+    }
+
+    private boolean identityExists(
+        JdbcTemplate jdbcTemplate,
+        String canonicalKey
+    ) {
+        return Boolean.TRUE.equals(
+            jdbcTemplate.queryForObject(
+                """
+                select exists (
+                    select 1
+                      from catalog_external_asset_identity
+                     where canonical_asset_key = ?
+                )
+                """,
+                Boolean.class,
+                canonicalKey
+            )
+        );
+    }
+
+    private String identityRemoteId(
+        JdbcTemplate jdbcTemplate,
+        String canonicalKey
+    ) {
+        return jdbcTemplate.queryForObject(
+            """
+            select remote_asset_id
+              from catalog_external_asset_identity
+             where canonical_asset_key = ?
+            """,
+            String.class,
+            canonicalKey
+        );
+    }
+
+    private String identityOwnerDept(
+        JdbcTemplate jdbcTemplate,
+        String canonicalKey
+    ) {
+        return jdbcTemplate.queryForObject(
+            """
+            select owner_dept
+              from catalog_external_asset_identity
+             where canonical_asset_key = ?
+            """,
+            String.class,
+            canonicalKey
+        );
+    }
+
+    private String syncRunStatus(
+        JdbcTemplate jdbcTemplate,
+        String source,
+        String scope,
+        UUID syncRunId
+    ) {
+        return jdbcTemplate.queryForObject(
+            """
+            select status
+              from catalog_external_asset_sync_run
+             where source_service = ?
+               and registration_scope = ?
+               and sync_run_id = ?
+            """,
+            String.class,
+            source,
+            scope,
+            syncRunId
+        );
+    }
+
+    private int stagedItemCount(
+        JdbcTemplate jdbcTemplate,
+        String source,
+        String scope,
+        UUID syncRunId
+    ) {
+        Integer count = jdbcTemplate.queryForObject(
+            """
+            select count(*)
+              from catalog_external_asset_sync_item
+             where source_service = ?
+               and registration_scope = ?
+               and sync_run_id = ?
+            """,
+            Integer.class,
+            source,
+            scope,
+            syncRunId
+        );
+        return count == null ? 0 : count;
+    }
+
+    private List<String> activeKeys(
+        JdbcTemplate jdbcTemplate,
+        String scope
+    ) {
+        return jdbcTemplate.queryForList(
+            """
+            select canonical_asset_key
+              from catalog_external_asset_identity
+             where registration_scope = ?
+               and active = true
+             order by canonical_asset_key
+            """,
+            String.class,
+            scope
+        );
+    }
+
+    private java.util.Map<String, Object> syncState(
+        JdbcTemplate jdbcTemplate,
+        String source,
+        String scope
+    ) {
+        return jdbcTemplate.queryForMap(
+            """
+            select active_run_id,
+                   next_batch_index,
+                   batch_count,
+                   last_completed_run_id
+              from catalog_external_asset_sync_state
+             where source_service = ?
+               and registration_scope = ?
+            """,
+            source,
+            scope
+        );
     }
 
     private boolean tableExists(String tableName) throws Exception {

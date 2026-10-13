@@ -56,7 +56,7 @@
   - `--opmanager-package`
   - `--opmanager-output <dir-or-tar.gz>`
   - 推荐只使用镜像列表驱动的固定流程：
-    `./builds/dts-build.sh --image dts-admin dts-admin-webapp dts-ingestion dts-platform dts-platform-webapp dts-analytics --legacy --opmanager-package`
+    `./builds/dts-build.sh --image dts-admin dts-admin-webapp dts-ingestion dts-platform dts-platform-webapp dts-analytics dts-metrics --legacy --opmanager-package`
 - REST API 已有第一版：
   - `/api/opmanager/runtime`
   - `/api/opmanager/packages`
@@ -94,7 +94,7 @@
 ```bash
 cd /opt/prod/s10/v2.2.3
 ./builds/dts-build.sh \
-  --image dts-admin dts-admin-webapp dts-ingestion dts-platform dts-platform-webapp dts-analytics \
+  --image dts-admin dts-admin-webapp dts-ingestion dts-platform dts-platform-webapp dts-analytics dts-metrics \
   --legacy \
   --opmanager-package
 ```

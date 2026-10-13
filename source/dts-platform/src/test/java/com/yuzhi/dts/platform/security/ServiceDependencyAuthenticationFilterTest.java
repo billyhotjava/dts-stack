@@ -46,6 +46,8 @@ class ServiceDependencyAuthenticationFilterTest {
         "/api/catalog/classifications/consumers/access-bindings/guard";
     private static final String ANALYTICS_CLASSIFICATION_EXPORT_SEAL =
         "/api/catalog/classifications/consumers/exports/seal";
+    private static final String METRICS_ASSET_PERMISSION_POLICY_V1 = "/api/internal/v1/asset-permission/policy";
+    private static final String METRICS_ASSET_PERMISSION_POLICY_LEGACY = "/api/internal/asset-permission/policy";
     private static final String ANALYTICS_ASSET_PERMISSION_BATCH_CHECK = "/api/internal/asset-permission/batch-check";
     private static final String ANALYTICS_ASSET_PERMISSION_ACCESSIBLE_IDS = "/api/internal/asset-permission/accessible-ids";
     private static final String ANALYTICS_ASSET_PERMISSION_OWNERSHIP = "/api/internal/asset-permission/ownership";
@@ -53,6 +55,17 @@ class ServiceDependencyAuthenticationFilterTest {
         "/api/internal/analysis-datasets/11111111-1111-1111-1111-111111111111/versions/3";
     private static final String ANALYTICS_REPORT_REGISTRATION =
         "/api/internal/reports/registrations";
+    private static final String INTERNAL_CAPABILITIES = "/api/internal/capabilities";
+    private static final String INTERNAL_GLOSSARY_TERMS_RESOLVE = "/api/internal/glossary/terms/resolve";
+    private static final String INTERNAL_DOMAINS_RESOLVE = "/api/internal/domains/resolve";
+    private static final String INTERNAL_DATA_STANDARDS_RESOLVE = "/api/internal/data-standards/resolve";
+    private static final String METRICS_ASSET_CONTRACT = "/api/catalog/assets-v2/33333333-3333-3333-3333-333333333333/contract";
+    private static final String METRICS_ASSET_SCHEMA_CONTRACT = "/api/catalog/assets-v2/33333333-3333-3333-3333-333333333333/schema-contract";
+    private static final String METRICS_LINEAGE_BACKFILL_DRY_RUN = "/api/internal/v1/lineage/backfill/dry-run";
+    private static final String METRICS_PERMISSION_DENIED_AUDIT = "/api/internal/v1/asset-permission/audit/denied";
+    private static final String METRICS_PERMISSION_DENIED_AUDIT_CSV = "/api/internal/v1/asset-permission/audit/denied.csv";
+    private static final String METRICS_POLICY_INJECTION_AUDIT = "/api/internal/v1/asset-permission/audit/policy-injection";
+    private static final String METRICS_MODEL_VALIDATION = "/api/internal/metrics/model-validation";
     private static final String AIRFLOW_PROFILE_LEASE =
         "/api/internal/modeling/materialization/profile-leases/10000000-0000-0000-0000-000000000001";
     private static final String AIRFLOW_RUNTIME_SPEC =
@@ -78,7 +91,6 @@ class ServiceDependencyAuthenticationFilterTest {
         Map<String, String> trusted = new LinkedHashMap<>();
         trusted.put("dts-ingestion", "ingestion-secret");
         trusted.put("dts-analytics", "analytics-secret");
-        // A retired producer whose token is still configured (e.g. a stale site .env).
         trusted.put("dts-metrics", "metrics-secret");
         trusted.put("dts-airflow", "airflow-secret");
         trusted.put("dts-admin", "admin-secret");
@@ -233,31 +245,60 @@ class ServiceDependencyAuthenticationFilterTest {
     }
 
     @Test
-    void retiredMetricsServiceToken_isRejectedOnFormerMetricsPaths() throws Exception {
-        for (String[] call : new String[][] {
-            { "GET", "/api/internal/capabilities" },
-            { "POST", "/api/internal/metrics/model-validation" },
-            { "POST", "/api/internal/glossary/terms/resolve" },
-            { "POST", "/api/internal/domains/resolve" },
-            { "POST", "/api/internal/data-standards/resolve" },
-            { "POST", "/api/internal/catalog/taggable-assets/register" },
-            { "POST", ANALYTICS_ASSET_PERMISSION_CHECK },
-            { "GET", "/api/catalog/assets-v2" },
-            { "POST", "/api/etl/dbt/release/submit" },
-        }) {
-            SecurityContextHolder.clearContext();
-            ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
-            MockHttpServletRequest req = new MockHttpServletRequest();
-            req.addHeader(SERVICE_HEADER, "dts-metrics");
-            req.addHeader(TOKEN_HEADER, "metrics-secret");
-            req.setMethod(call[0]);
-            req.setRequestURI(call[1]);
+    void metricsMatchingToken_canAccessInternalCapabilities() throws Exception {
+        ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        req.addHeader(SERVICE_HEADER, "dts-metrics");
+        req.addHeader(TOKEN_HEADER, "metrics-secret");
+        req.setMethod("GET");
+        req.setRequestURI(INTERNAL_CAPABILITIES);
 
-            filter.doFilter(req, new MockHttpServletResponse(), chain);
+        filter.doFilter(req, new MockHttpServletResponse(), chain);
 
-            assertThat(SecurityContextHolder.getContext().getAuthentication()).as(call[0] + " " + call[1]).isNull();
-        }
-        verify(svcTokenAuthService, never()).authenticateService(any(), any());
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        assertThat(auth).isNotNull();
+        assertThat(auth.getPrincipal()).isEqualTo("service:dts-metrics");
+        assertThat(auth.getAuthorities()).extracting(Object::toString).contains(AuthoritiesConstants.SERVICE_INTERNAL);
+    }
+
+    @Test
+    void metricsMatchingToken_canReadAndCheckAssetPermissionsOnly() throws Exception {
+        assertMetricsCanAccess("POST", ANALYTICS_ASSET_PERMISSION_CHECK);
+        assertMetricsCanAccess("POST", METRICS_ASSET_PERMISSION_POLICY_V1);
+        assertMetricsCanAccess("POST", METRICS_ASSET_PERMISSION_POLICY_LEGACY);
+        assertMetricsCanAccess("POST", ANALYTICS_ASSET_PERMISSION_BATCH_CHECK);
+        assertMetricsCanAccess("POST", ANALYTICS_ASSET_PERMISSION_ACCESSIBLE_IDS);
+        assertMetricsCanAccess("GET", "/api/internal/asset-permission/grants");
+    }
+
+    @Test
+    void metricsMatchingToken_canReadCatalogContractsAndUseDbtGateway() throws Exception {
+        assertMetricsCanAccess("GET", "/api/catalog/assets-v2");
+        assertMetricsCanAccess("GET", METRICS_ASSET_CONTRACT);
+        assertMetricsCanAccess("GET", METRICS_ASSET_SCHEMA_CONTRACT);
+        assertMetricsCanAccess("GET", METRICS_LINEAGE_BACKFILL_DRY_RUN);
+        assertMetricsCanAccess("GET", METRICS_PERMISSION_DENIED_AUDIT);
+        assertMetricsCanAccess("GET", METRICS_PERMISSION_DENIED_AUDIT_CSV);
+        assertMetricsCanAccess("GET", METRICS_POLICY_INJECTION_AUDIT);
+        assertMetricsCanAccess("POST", METRICS_POLICY_INJECTION_AUDIT);
+        assertMetricsCanAccess("POST", METRICS_MODEL_VALIDATION);
+        assertMetricsCanAccess(
+            "POST",
+            "/api/internal/catalog/taggable-assets/register"
+        );
+        assertMetricsCanAccess("POST", "/api/etl/dbt/release-gate/check");
+        assertMetricsCanAccess("POST", "/api/etl/dbt/release/submit");
+    }
+
+    @Test
+    void metricsMatchingToken_canResolveGlossaryTerms() throws Exception {
+        assertMetricsCanAccess("POST", INTERNAL_GLOSSARY_TERMS_RESOLVE);
+    }
+
+    @Test
+    void metricsMatchingToken_canResolvePlatformDomainsAndDataStandards() throws Exception {
+        assertMetricsCanAccess("POST", INTERNAL_DOMAINS_RESOLVE);
+        assertMetricsCanAccess("POST", INTERNAL_DATA_STANDARDS_RESOLVE);
     }
 
     @Test
@@ -337,6 +378,21 @@ class ServiceDependencyAuthenticationFilterTest {
             "POST",
             "/api/internal/modeling/materialization/profile-leases/1-1-1-1-1/consume"
         );
+    }
+
+    @Test
+    void metricsMatchingToken_cannotMutateAssetPermissionGrants() throws Exception {
+        ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        req.addHeader(SERVICE_HEADER, "dts-metrics");
+        req.addHeader(TOKEN_HEADER, "metrics-secret");
+        req.setMethod("POST");
+        req.setRequestURI("/api/internal/asset-permission/grants");
+
+        filter.doFilter(req, new MockHttpServletResponse(), chain);
+
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verify(svcTokenAuthService, never()).authenticateService(any(), any());
     }
 
     @Test
@@ -476,6 +532,25 @@ class ServiceDependencyAuthenticationFilterTest {
         filter.doFilter(req, new MockHttpServletResponse(), localChain);
 
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        verify(localChain).doFilter(any(), any());
+    }
+
+    private void assertMetricsCanAccess(String method, String path) throws Exception {
+        SecurityContextHolder.clearContext();
+        FilterChain localChain = mock(FilterChain.class);
+        ServiceDependencyAuthenticationFilter filter = new ServiceDependencyAuthenticationFilter(props, svcTokenAuthService);
+        MockHttpServletRequest req = new MockHttpServletRequest();
+        req.addHeader(SERVICE_HEADER, "dts-metrics");
+        req.addHeader(TOKEN_HEADER, "metrics-secret");
+        req.setMethod(method);
+        req.setRequestURI(path);
+
+        filter.doFilter(req, new MockHttpServletResponse(), localChain);
+
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        assertThat(auth).isNotNull();
+        assertThat(auth.getPrincipal()).isEqualTo("service:dts-metrics");
+        assertThat(auth.getAuthorities()).extracting(Object::toString).contains(AuthoritiesConstants.SERVICE_INTERNAL);
         verify(localChain).doFilter(any(), any());
     }
 
