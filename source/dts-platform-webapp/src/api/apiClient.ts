@@ -346,6 +346,9 @@ axiosInstance.interceptors.response.use(
 			return res.data as any;
 		}
 
+		// 204 No Content is a successful response without an envelope (e.g. REST deletes).
+		if (res.status === 204) return undefined as any;
+
 		if (!res.data) throw new Error(t("sys.api.apiRequestFailed"));
 
 		// 特殊处理Keycloak API
