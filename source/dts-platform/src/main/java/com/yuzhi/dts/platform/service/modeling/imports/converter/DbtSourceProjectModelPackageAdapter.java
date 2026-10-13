@@ -310,7 +310,7 @@ final class DbtSourceProjectModelPackageAdapter {
             List.copyOf(sources.values()),
             List.copyOf(technicalNodes),
             List.copyOf(models),
-            List.copyOf(issues)
+            ModelPackageContract.boundedIssues(issues)
         );
         return Optional.of(ModelPackageChecksum.withChecksum(withoutChecksum));
     }

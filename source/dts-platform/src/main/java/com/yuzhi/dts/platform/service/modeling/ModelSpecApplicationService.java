@@ -1361,6 +1361,73 @@ public class ModelSpecApplicationService {
         return archived;
     }
 
+    /**
+     * Retires a model that an import created so the same dbt package can be imported again. Unlike {@link #archive},
+     * imported drafts are retired rather than deleted, because their implementation receipts are append-only.
+     * References from other active models still block, so callers retire downstream models first.
+     */
+    public ModelSpecView retireForImportReset(
+        String serverTenantId,
+        String actorId,
+        UUID modelSpecId,
+        ExpectedVersion expected,
+        UUID importResetId
+    ) {
+        requireServerContext(serverTenantId, actorId);
+        requireCanonicalWriteEnabled();
+        if (modelSpecId == null || importResetId == null || expected == null || !modelSpecId.equals(expected.modelSpecId())) {
+            throw new ModelSpecException(
+                "MODEL_IMPORT_RESET_TARGET_INVALID",
+                "Import reset requires the model id, its expected version and the reset id",
+                ModelSpecException.Kind.BAD_REQUEST
+            );
+        }
+        StoredModelSpec stored = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
+        ModelSpecView current = compatibilityReader.read(stored);
+        planWriteAccess.requireEdit(serverTenantId, modelSpecId, actorId);
+        validateWriteContext(serverTenantId, actorId, current.planId(), current.domainId());
+        requireExpected(current, expected);
+        if (repository.hasActiveModelReferences(serverTenantId, modelSpecId)) {
+            throw new ModelSpecException(
+                "MODEL_SPEC_ARCHIVE_REFERENCED",
+                "The ModelSpec is referenced by another active ModelSpec",
+                ModelSpecException.Kind.CONFLICT
+            );
+        }
+        ModelSpecView retired = current;
+        if (current.status() != ModelStatus.ARCHIVED) {
+            retired = codec.toLifecycleView(current, ModelStatus.ARCHIVED, current.revision(), clock.instant());
+            int head = repository.compareAndSetLifecycle(
+                serverTenantId,
+                actorId,
+                current.revision(),
+                current.checksum(),
+                current.status(),
+                retired
+            );
+            if (head == 0) {
+                StoredModelSpec latest = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
+                throw revisionConflict(compatibilityReader.read(latest));
+            }
+            if (repository.updateV2RevisionLifecycle(serverTenantId, actorId, current.status(), retired, codec.write(retired)) == 0) {
+                throw new ModelSpecException(
+                    "MODEL_SPEC_ARCHIVE_CONFLICT",
+                    "ModelSpec changed before the archive was committed",
+                    ModelSpecException.Kind.CONFLICT
+                );
+            }
+        }
+        if (repository.markImportReset(serverTenantId, modelSpecId, importResetId) == 0) {
+            throw new ModelSpecException(
+                "MODEL_IMPORT_RESET_CONFLICT",
+                "The model was already retired by another import reset",
+                ModelSpecException.Kind.CONFLICT
+            );
+        }
+        audit("MODELING_MODEL_SPEC_ARCHIVE", serverTenantId, actorId, retired);
+        return retired;
+    }
+
     private void audit(String actionCode, String tenantId, String actorId, ModelSpecView view) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("actor", actorId);

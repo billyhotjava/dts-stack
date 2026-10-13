@@ -159,7 +159,7 @@ public final class LegacyTsvModelPackageAdapter {
             List.of(),
             List.of(),
             List.copyOf(models),
-            List.copyOf(issues)
+            ModelPackageContract.boundedIssues(issues)
         );
         return Optional.of(ModelPackageChecksum.withChecksum(withoutChecksum));
     }

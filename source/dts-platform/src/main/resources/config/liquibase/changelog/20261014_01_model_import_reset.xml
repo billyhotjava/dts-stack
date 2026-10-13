@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <!--
+  Import reset retires the models a dbt package created so the same package can be imported again.
+  Retired rows keep their history; they only stop claiming the active name, dimension code and dbt ownership.
+ -->
+ <changeSet id="20261014-01-model-import-reset" author="dts">
+  <sql splitStatements="true">
+   ALTER TABLE modeling_model_spec ADD COLUMN IF NOT EXISTS import_reset_id uuid;
+   ALTER TABLE modeling_model_implementation ADD COLUMN IF NOT EXISTS import_reset_id uuid;
+
+   CREATE TABLE IF NOT EXISTS modeling_model_import_reset (
+       id uuid PRIMARY KEY,
+       tenant_id varchar(128) NOT NULL,
+       plan_id uuid NOT NULL,
+       project_key varchar(128) NOT NULL,
+       scope_checksum varchar(64) NOT NULL,
+       idempotency_key varchar(256) NOT NULL,
+       reason varchar(1000),
+       model_count integer NOT NULL,
+       items_json jsonb NOT NULL,
+       created_by varchar(128) NOT NULL,
+       created_date timestamp without time zone NOT NULL,
+       CONSTRAINT uk_model_import_reset_idempotency UNIQUE (tenant_id, idempotency_key),
+       CONSTRAINT ck_model_import_reset_payload CHECK (
+           btrim(tenant_id) &lt;&gt; '' AND btrim(project_key) &lt;&gt; '' AND btrim(idempotency_key) &lt;&gt; ''
+           AND scope_checksum ~ '^[0-9a-f]{64}$' AND model_count &gt; 0 AND jsonb_typeof(items_json) = 'array'
+       )
+   );
+   CREATE INDEX IF NOT EXISTS idx_model_import_reset_plan ON modeling_model_import_reset (tenant_id, plan_id, created_date);
+
+   DROP INDEX IF EXISTS uk_model_spec_v2_plan_name;
+   CREATE UNIQUE INDEX uk_model_spec_v2_plan_name
+       ON modeling_model_spec (tenant_id, plan_id, lower(name))
+       WHERE contract_version = 2 AND import_reset_id IS NULL;
+
+   DROP INDEX IF EXISTS uk_model_spec_v2_dimension_code;
+   CREATE UNIQUE INDEX uk_model_spec_v2_dimension_code
+       ON modeling_model_spec (tenant_id, lower(dimension_profile ->> 'dimensionCode'))
+       WHERE contract_version = 2 AND model_type = 'DIMENSION' AND dimension_profile IS NOT NULL AND import_reset_id IS NULL;
+
+   ALTER TABLE modeling_model_implementation DROP CONSTRAINT IF EXISTS uk_modeling_model_implementation_dbt;
+   CREATE UNIQUE INDEX uk_modeling_model_implementation_dbt
+       ON modeling_model_implementation (tenant_id, project_key, dbt_unique_id)
+       WHERE import_reset_id IS NULL;
+  </sql>
+  <!-- Forward-only: retired rows may share names and dbt identities with their successors, so the old constraints cannot be restored. -->
+  <rollback/>
+ </changeSet>
+</databaseChangeLog>

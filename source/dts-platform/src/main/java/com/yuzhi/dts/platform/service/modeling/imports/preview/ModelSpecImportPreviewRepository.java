@@ -161,6 +161,21 @@ public class ModelSpecImportPreviewRepository {
         );
     }
 
+    /** Number of earlier import generations of this dbt node that an import reset retired. */
+    public int retiredGenerations(String tenantId, String projectKey, String dbtUniqueId) {
+        Integer count = jdbcTemplate.queryForObject(
+            """
+            select count(*) from modeling_model_implementation
+             where tenant_id = ? and project_key = ? and dbt_unique_id = ? and import_reset_id is not null
+            """,
+            Integer.class,
+            tenantId,
+            projectKey,
+            dbtUniqueId
+        );
+        return count == null ? 0 : count;
+    }
+
     public Optional<ModelOwnershipSnapshot> findOwnership(String tenantId, String projectKey, String dbtUniqueId) {
         return jdbcTemplate.query(
             """
@@ -190,6 +205,7 @@ public class ModelSpecImportPreviewRepository {
                      limit 1
               ) sql_artifact on true
              where i.tenant_id = ? and i.project_key = ? and i.dbt_unique_id = ?
+               and i.import_reset_id is null
             """,
             (row, rowNumber) ->
                 new ModelOwnershipSnapshot(

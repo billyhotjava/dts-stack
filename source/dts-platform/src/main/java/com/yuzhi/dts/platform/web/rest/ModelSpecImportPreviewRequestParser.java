@@ -39,7 +39,7 @@ public class ModelSpecImportPreviewRequestParser {
     public static final int MAX_SOURCE_NODES = 200;
     public static final int MAX_COLUMNS_PER_NODE = 500;
     public static final int MAX_DEPENDENCIES_PER_NODE = 500;
-    public static final int MAX_PACKAGE_ISSUES = 20;
+    public static final int MAX_PACKAGE_ISSUES = com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.MAX_PACKAGE_ISSUES;
     public static final int MAX_ISSUE_TEXT_BYTES = 2 * 1024;
     public static final int MAX_JSON_TOKENS = 100_000;
     public static final int MAX_JSON_FIELDS = 40_000;

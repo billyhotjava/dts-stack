@@ -235,26 +235,24 @@ public class ModelPackageCanonicalProjector {
         try {
             if (request.externalDbtOwned()) {
                 inputMode = InputMode.GENERATED;
-                inputs = List.of(
-                    new GeneratedInput(
-                        "DBT",
-                        Map.of(
-                            "projectKey",
-                            request.projectKey(),
-                            "dbtUniqueId",
-                            request.model().dbtUniqueId(),
-                            "resourcePath",
-                            request.model().resourcePath(),
-                            "effectiveSqlChecksum",
-                            java.util.Objects.requireNonNullElse(
-                                implementationCodec.artifactChecksum(
-                                    request.model().sql() == null ? null : request.model().sql().effectiveSql()
-                                ),
-                                ""
-                            )
-                        )
+                Map<String, Object> config = new java.util.LinkedHashMap<>();
+                config.put("projectKey", request.projectKey());
+                config.put("dbtUniqueId", request.model().dbtUniqueId());
+                config.put("resourcePath", request.model().resourcePath());
+                config.put(
+                    "effectiveSqlChecksum",
+                    java.util.Objects.requireNonNullElse(
+                        implementationCodec.artifactChecksum(
+                            request.model().sql() == null ? null : request.model().sql().effectiveSql()
+                        ),
+                        ""
                     )
                 );
+                // STG and macro SQL travel with the model's implementation; a change there is an implementation change.
+                if (request.technicalClosureChecksum() != null) {
+                    config.put("technicalClosureChecksum", request.technicalClosureChecksum());
+                }
+                inputs = List.of(new GeneratedInput("DBT", Map.copyOf(config)));
             } else if (!dependencies.isEmpty()) {
                 inputMode = InputMode.UPSTREAM_MODEL;
                 inputs = dependencies
@@ -557,12 +555,32 @@ public class ModelPackageCanonicalProjector {
         List<StandardBinding> standardBindings,
         UUID businessProcessId,
         UUID dataMartId,
-        UUID subjectDomainId
+        UUID subjectDomainId,
+        String technicalClosureChecksum
     ) {
         public ProjectRequest {
             sources = sources == null ? List.of() : List.copyOf(sources);
             dependencies = dependencies == null ? List.of() : List.copyOf(dependencies);
             standardBindings = standardBindings == null ? List.of() : List.copyOf(standardBindings);
+        }
+
+        /** Compatibility constructor for callers that do not track the model's STG and macro dependencies. */
+        public ProjectRequest(
+            UUID planId,
+            UUID domainId,
+            String projectKey,
+            PackageModel model,
+            boolean externalDbtOwned,
+            List<SourceTarget> sources,
+            List<DependencyTarget> dependencies,
+            DimensionDefinitionRef dimensionDefinitionRef,
+            List<StandardBinding> standardBindings,
+            UUID businessProcessId,
+            UUID dataMartId,
+            UUID subjectDomainId
+        ) {
+            this(planId, domainId, projectKey, model, externalDbtOwned, sources, dependencies, dimensionDefinitionRef,
+                standardBindings, businessProcessId, dataMartId, subjectDomainId, null);
         }
 
         /** Compatibility constructor for callers created before stable business-context overrides. */

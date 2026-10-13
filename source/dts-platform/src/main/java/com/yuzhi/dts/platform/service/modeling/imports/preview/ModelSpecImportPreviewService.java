@@ -747,7 +747,8 @@ public class ModelSpecImportPreviewService {
                 input.standardBindings().getOrDefault(model.dbtUniqueId(), List.of()),
                 input.businessContexts().getOrDefault(model.dbtUniqueId(), ModelBusinessContext.EMPTY).businessProcessId(),
                 input.businessContexts().getOrDefault(model.dbtUniqueId(), ModelBusinessContext.EMPTY).dataMartId(),
-                input.businessContexts().getOrDefault(model.dbtUniqueId(), ModelBusinessContext.EMPTY).subjectDomainId()
+                input.businessContexts().getOrDefault(model.dbtUniqueId(), ModelBusinessContext.EMPTY).subjectDomainId(),
+                technicalClosureChecksum(input.modelPackage(), graph.technicalPathNodes(model.dbtUniqueId()))
             )
         );
         addCanonicalIssues(model, canonical.issues(), issues);
@@ -982,7 +983,7 @@ public class ModelSpecImportPreviewService {
             expectedOwnerIdentity,
             canonical.implementationChecksum(),
             canonical.effectiveSqlChecksum(),
-            targetModelSpecId(plan, input.modelPackage(), model, current),
+            targetModelSpecId(plan, input.modelPackage(), model, current, current == null ? retiredGenerations(serverTenantId, input.modelPackage(), model) : 0),
             targetRevision(current, modelSpecChecksum),
             targetImplementationRevision(current, canonical.implementationChecksum()),
             current == null ? 0 : current.currentRevision(),
@@ -1130,21 +1131,46 @@ public class ModelSpecImportPreviewService {
         );
     }
 
-    private static UUID targetModelSpecId(
+    /**
+     * Digest of the STG/ephemeral models and macros this model's SQL runs through. Null when there are none, which
+     * keeps the implementation checksum of self-contained models unchanged.
+     */
+    static String technicalClosureChecksum(ModelPackage modelPackage, java.util.Collection<String> technicalPathNodes) {
+        if (technicalPathNodes == null || technicalPathNodes.isEmpty()) return null;
+        Map<String, String> checksums = new java.util.HashMap<>();
+        for (var node : modelPackage.technicalNodes() == null ? List.<com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.TechnicalNode>of() : modelPackage.technicalNodes()) {
+            if (node != null && node.dbtUniqueId() != null) {
+                checksums.put(node.dbtUniqueId(), node.sql() == null ? "" : Objects.toString(node.sql().effectiveSqlChecksum(), ""));
+            }
+        }
+        StringBuilder closure = new StringBuilder();
+        new java.util.TreeSet<>(technicalPathNodes).forEach(id -> closure.append(id).append('=').append(checksums.getOrDefault(id, "")).append('\n'));
+        return com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum.sha256Text(closure.toString());
+    }
+
+    private int retiredGenerations(String serverTenantId, ModelPackage modelPackage, PackageModel model) {
+        String projectKey = modelPackage.dbt() == null ? "" : modelPackage.dbt().projectName();
+        return repository.retiredGenerations(serverTenantId, projectKey, model.dbtUniqueId());
+    }
+
+    /**
+     * Generation 0 keeps the original deterministic identity; each import reset starts a new generation so the
+     * re-imported model never reuses a retired model id.
+     */
+    static UUID targetModelSpecId(
         PlanSnapshot plan,
         ModelPackage modelPackage,
         PackageModel model,
-        ModelOwnershipSnapshot current
+        ModelOwnershipSnapshot current,
+        int retiredGenerations
     ) {
         if (current != null) {
             return current.modelSpecId();
         }
         String projectKey = modelPackage.dbt() == null ? "" : modelPackage.dbt().projectName();
-        return UUID.nameUUIDFromBytes(
-            (plan.tenantId() + ":" + plan.id() + ":" + projectKey + ":" + model.dbtUniqueId()).getBytes(
-                    java.nio.charset.StandardCharsets.UTF_8
-                )
-        );
+        String identity = plan.tenantId() + ":" + plan.id() + ":" + projectKey + ":" + model.dbtUniqueId() +
+            (retiredGenerations > 0 ? ":generation:" + retiredGenerations : "");
+        return UUID.nameUUIDFromBytes(identity.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     private static int targetRevision(ModelOwnershipSnapshot current, String proposedChecksum) {

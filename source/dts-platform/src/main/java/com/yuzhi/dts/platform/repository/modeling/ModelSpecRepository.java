@@ -105,6 +105,24 @@ public class ModelSpecRepository {
             """.formatted(pairs), ModelSpecRepository::mapStored, args.toArray());
     }
 
+    /** Stamps a model and its implementation as retired by an import reset; returns 0 when already retired. */
+    public int markImportReset(String tenantId, UUID modelSpecId, UUID importResetId) {
+        int models = jdbcTemplate.update(
+            "update modeling_model_spec set import_reset_id = ? where tenant_id = ? and id = ? and import_reset_id is null",
+            importResetId,
+            tenantId,
+            modelSpecId
+        );
+        if (models == 0) return 0;
+        jdbcTemplate.update(
+            "update modeling_model_implementation set import_reset_id = ? where tenant_id = ? and model_spec_id = ? and import_reset_id is null",
+            importResetId,
+            tenantId,
+            modelSpecId
+        );
+        return models;
+    }
+
     public boolean hasActiveModelReferences(String tenantId, UUID modelSpecId) {
         Boolean referenced = jdbcTemplate.queryForObject(
             """

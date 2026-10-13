@@ -146,6 +146,7 @@ public class ModelingDbtArtifactImportService {
                 select 1
                   from modeling_model_implementation i
                  where i.tenant_id = ? and i.project_key = ? and i.dbt_unique_id = ?
+                   and i.import_reset_id is null
                    and i.model_spec_id <> ?
             )
             """,

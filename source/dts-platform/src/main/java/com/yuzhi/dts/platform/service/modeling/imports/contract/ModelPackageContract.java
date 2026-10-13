@@ -223,6 +223,31 @@ public final class ModelPackageContract {
         String recoveryAction
     ) {}
 
+    /** Package issues kept by inspection; preview accepts exactly this many so an inspected package always previews. */
+    public static final int MAX_PACKAGE_ISSUES = 200;
+    public static final String PACKAGE_ISSUES_TRUNCATED_CODE = "MODEL_PACKAGE_ISSUES_TRUNCATED";
+
+    /**
+     * Bounds package issues to {@link #MAX_PACKAGE_ISSUES}. Errors are kept before warnings so truncation never hides
+     * a blocking problem, and the closing marker carries the most severe level among the dropped issues.
+     */
+    public static java.util.List<ImportIssue> boundedIssues(java.util.List<ImportIssue> issues) {
+        if (issues == null || issues.size() <= MAX_PACKAGE_ISSUES) return issues == null ? java.util.List.of() : java.util.List.copyOf(issues);
+        java.util.List<ImportIssue> ordered = new java.util.ArrayList<>(issues);
+        ordered.sort(java.util.Comparator.comparing(issue -> "ERROR".equals(issue.severity()) ? 0 : 1));
+        java.util.List<ImportIssue> kept = new java.util.ArrayList<>(ordered.subList(0, MAX_PACKAGE_ISSUES - 1));
+        boolean droppedError = ordered.subList(MAX_PACKAGE_ISSUES - 1, ordered.size()).stream().anyMatch(issue -> "ERROR".equals(issue.severity()));
+        kept.add(new ImportIssue(
+            PACKAGE_ISSUES_TRUNCATED_CODE,
+            droppedError ? "ERROR" : "WARNING",
+            "$.issues",
+            null,
+            "模型包问题共 " + issues.size() + " 条，超过 " + MAX_PACKAGE_ISSUES + " 条，后续问题已截断",
+            "先修复已返回的问题，再重新检查模型包"
+        ));
+        return java.util.List.copyOf(kept);
+    }
+
     public static boolean isDimensionDefinitionCode(String value) {
         return value != null && DIMENSION_DEFINITION_CODE.matcher(value).matches();
     }

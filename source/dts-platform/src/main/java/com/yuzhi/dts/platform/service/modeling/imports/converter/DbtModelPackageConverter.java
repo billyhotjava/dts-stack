@@ -246,7 +246,7 @@ public final class DbtModelPackageConverter {
             List.copyOf(packageSources),
             List.copyOf(technicalNodes),
             List.copyOf(packageModels),
-            List.copyOf(issues)
+            ModelPackageContract.boundedIssues(issues)
         );
         return ModelPackageChecksum.withChecksum(withoutChecksum);
     }

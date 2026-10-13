@@ -1,0 +1,318 @@
+package com.yuzhi.dts.platform.service.modeling.imports.reset;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService.ExpectedVersion;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecPlanWriteAccessPort;
+import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+/**
+ * Retires every model that one dbt project imported into a warehouse plan, so the same package can be imported
+ * again as new models. Nothing is deleted: models become ARCHIVED, implementations and receipts stay readable, and the
+ * retired rows stop claiming the plan name, dimension code and dbt ownership (see 20261014_01_model_import_reset).
+ */
+@Service
+public class ModelSpecImportResetService {
+
+    /** Candidate states that no longer hold the model. PUBLISHED still does and must be rolled back first. */
+    private static final Set<String> RELEASED_CANDIDATE_STATES = Set.of("CANCELLED", "STALE", "REJECTED", "ROLLED_BACK");
+
+    public record ResetScopeRequest(UUID planId, String projectKey) {}
+
+    public record ResetRequest(UUID planId, String projectKey, String scopeChecksum, String reason) {}
+
+    public record Blocker(String code, UUID modelSpecId, String modelName, String detail) {}
+
+    public record ResetItem(UUID modelSpecId, String name, String dbtUniqueId, String status, int revision) {}
+
+    public record ResetPreview(UUID planId, String projectKey, String scopeChecksum, List<ResetItem> items, List<Blocker> blockers) {
+        public boolean resettable() {
+            return !items.isEmpty() && blockers.isEmpty();
+        }
+    }
+
+    public record ResetResult(UUID resetId, UUID planId, String projectKey, int modelCount, boolean replayed) {}
+
+    record ScopeRow(UUID modelSpecId, String name, String dbtUniqueId, String status, int revision, String checksum, Set<UUID> references) {}
+
+    private final JdbcTemplate jdbcTemplate;
+    private final ModelSpecApplicationService modelSpecs;
+    private final ObjectMapper objectMapper;
+    private final ModelSpecPlanWriteAccessPort planAccess;
+    private final Clock clock;
+
+    public ModelSpecImportResetService(
+        JdbcTemplate jdbcTemplate,
+        ModelSpecApplicationService modelSpecs,
+        ObjectMapper objectMapper,
+        ModelSpecPlanWriteAccessPort planAccess
+    ) {
+        this(jdbcTemplate, modelSpecs, objectMapper, planAccess, Clock.systemUTC());
+    }
+
+    ModelSpecImportResetService(
+        JdbcTemplate jdbcTemplate,
+        ModelSpecApplicationService modelSpecs,
+        ObjectMapper objectMapper,
+        ModelSpecPlanWriteAccessPort planAccess,
+        Clock clock
+    ) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.modelSpecs = modelSpecs;
+        this.objectMapper = objectMapper;
+        this.planAccess = planAccess;
+        this.clock = clock;
+    }
+
+    @Transactional(readOnly = true)
+    public ResetPreview preview(String tenantId, String actorId, ResetScopeRequest request) {
+        requireScope(request == null ? null : request.planId(), request == null ? null : request.projectKey());
+        requireMaintainer(tenantId, actorId, request.planId());
+        return previewScope(tenantId, request.planId(), request.projectKey().trim());
+    }
+
+    @Transactional
+    public ResetResult reset(String tenantId, String actorId, String idempotencyKey, ResetRequest request) {
+        requireScope(request == null ? null : request.planId(), request == null ? null : request.projectKey());
+        requireMaintainer(tenantId, actorId, request.planId());
+        if (!StringUtils.hasText(idempotencyKey) || idempotencyKey.length() > 256) {
+            throw failure("MODEL_IMPORT_RESET_IDEMPOTENCY_KEY_REQUIRED", "Idempotency-Key is required", ModelSpecException.Kind.BAD_REQUEST, Map.of());
+        }
+        String projectKey = request.projectKey().trim();
+        // Serialize resets and imports of the same dbt project in one tenant.
+        jdbcTemplate.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", result -> {}, "model-import-reset:" + tenantId + ":" + projectKey);
+        List<Map<String, Object>> replay = jdbcTemplate.queryForList(
+            "select id, plan_id, project_key, scope_checksum, model_count from modeling_model_import_reset where tenant_id = ? and idempotency_key = ?",
+            tenantId,
+            idempotencyKey
+        );
+        if (!replay.isEmpty()) {
+            Map<String, Object> row = replay.getFirst();
+            if (!request.planId().equals(row.get("plan_id")) || !projectKey.equals(row.get("project_key")) || !Objects.equals(request.scopeChecksum(), row.get("scope_checksum"))) {
+                throw failure("MODEL_IMPORT_RESET_IDEMPOTENCY_CONFLICT", "The Idempotency-Key was used for a different reset", ModelSpecException.Kind.CONFLICT, Map.of());
+            }
+            return new ResetResult((UUID) row.get("id"), request.planId(), projectKey, ((Number) row.get("model_count")).intValue(), true);
+        }
+        ResetPreview preview = previewScope(tenantId, request.planId(), projectKey);
+        if (preview.items().isEmpty()) {
+            throw failure("MODEL_IMPORT_RESET_EMPTY", "No active imported model belongs to this dbt project in the plan", ModelSpecException.Kind.CONFLICT, Map.of());
+        }
+        if (!preview.scopeChecksum().equals(request.scopeChecksum())) {
+            throw failure("MODEL_IMPORT_RESET_SCOPE_CHANGED", "The reset scope changed after the preview; preview again", ModelSpecException.Kind.CONFLICT, Map.of("scopeChecksum", preview.scopeChecksum()));
+        }
+        if (!preview.blockers().isEmpty()) {
+            throw failure("MODEL_IMPORT_RESET_BLOCKED", "Resolve the listed blockers before resetting", ModelSpecException.Kind.CONFLICT, Map.of("blockers", preview.blockers()));
+        }
+        UUID resetId = UUID.randomUUID();
+        Map<UUID, ScopeRow> scope = new LinkedHashMap<>();
+        loadScope(tenantId, request.planId(), projectKey).forEach(row -> scope.put(row.modelSpecId(), row));
+        for (ScopeRow row : downstreamFirst(scope)) {
+            modelSpecs.retireForImportReset(tenantId, actorId, row.modelSpecId(), new ExpectedVersion(row.modelSpecId(), row.revision(), row.checksum()), resetId);
+        }
+        try {
+            jdbcTemplate.update(
+                """
+                insert into modeling_model_import_reset
+                    (id, tenant_id, plan_id, project_key, scope_checksum, idempotency_key, reason, model_count, items_json, created_by, created_date)
+                values (?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), ?, ?)
+                """,
+                resetId,
+                tenantId,
+                request.planId(),
+                projectKey,
+                preview.scopeChecksum(),
+                idempotencyKey,
+                request.reason() == null ? null : request.reason().strip(),
+                preview.items().size(),
+                objectMapper.writeValueAsString(preview.items()),
+                actorId,
+                Timestamp.from(clock.instant())
+            );
+        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+            throw new IllegalStateException("Import reset items could not be serialized", failure);
+        }
+        return new ResetResult(resetId, request.planId(), projectKey, preview.items().size(), false);
+    }
+
+    private ResetPreview previewScope(String tenantId, UUID planId, String projectKey) {
+        List<ScopeRow> rows = loadScope(tenantId, planId, projectKey);
+        Set<UUID> ids = new HashSet<>();
+        rows.forEach(row -> ids.add(row.modelSpecId()));
+        Map<UUID, String> names = new LinkedHashMap<>();
+        rows.forEach(row -> names.put(row.modelSpecId(), row.name()));
+        List<Blocker> blockers = new ArrayList<>();
+        if (!ids.isEmpty()) {
+            String[] idArray = ids.stream().map(UUID::toString).toArray(String[]::new);
+            jdbcTemplate.query(
+                """
+                select distinct e.model_spec_id, c.status, c.id
+                  from modeling_model_release_candidate_entry e
+                  join modeling_model_release_candidate c on c.tenant_id = e.tenant_id and c.id = e.candidate_id
+                 where e.tenant_id = ? and e.model_spec_id = any (cast(? as uuid[]))
+                 order by 1, 3
+                """,
+                result -> {
+                    String status = result.getString("status");
+                    if (RELEASED_CANDIDATE_STATES.contains(status)) return;
+                    UUID modelSpecId = result.getObject("model_spec_id", UUID.class);
+                    blockers.add(new Blocker(
+                        "PUBLISHED".equals(status) ? "MODEL_IMPORT_RESET_PUBLISHED" : "MODEL_IMPORT_RESET_ACTIVE_CANDIDATE",
+                        modelSpecId,
+                        names.get(modelSpecId),
+                        "PUBLISHED".equals(status)
+                            ? "Roll back release candidate " + result.getObject("id", UUID.class) + " first"
+                            : "Cancel release candidate " + result.getObject("id", UUID.class) + " (" + status + ") first"
+                    ));
+                },
+                tenantId,
+                idArray
+            );
+            jdbcTemplate.query(
+                """
+                select distinct e.model_spec_id, e.binding_id
+                  from modeling_plan_execution_binding_entry e
+                 where e.tenant_id = ? and e.model_spec_id = any (cast(? as uuid[]))
+                """,
+                result -> {
+                    UUID modelSpecId = result.getObject("model_spec_id", UUID.class);
+                    blockers.add(new Blocker("MODEL_IMPORT_RESET_EXECUTION_BINDING", modelSpecId, names.get(modelSpecId),
+                        "Remove the model from execution binding " + result.getObject("binding_id", UUID.class) + " first"));
+                },
+                tenantId,
+                idArray
+            );
+            jdbcTemplate.query(
+                """
+                select s.id, s.name, ref.model_spec_id
+                  from modeling_model_spec s
+                  cross join lateral (
+                      select dependency ->> 'modelSpecId' as model_spec_id from jsonb_array_elements(coalesce(s.depends_on, '[]'::jsonb)) dependency
+                      union
+                      select dimension_ref ->> 'modelSpecId' from jsonb_array_elements(coalesce(s.dimension_refs, '[]'::jsonb)) dimension_ref
+                  ) ref
+                 where s.tenant_id = ? and s.contract_version = 2 and s.status <> 'ARCHIVED'
+                   and ref.model_spec_id = any (cast(? as text[]))
+                   and not (s.id = any (cast(? as uuid[])))
+                 order by 2
+                """,
+                result -> {
+                    UUID referenced = UUID.fromString(result.getString("model_spec_id"));
+                    blockers.add(new Blocker("MODEL_IMPORT_RESET_EXTERNAL_REFERENCE", referenced, names.get(referenced),
+                        "Referenced by model " + result.getString("name") + " (" + result.getObject("id", UUID.class) + ") outside this import"));
+                },
+                tenantId,
+                idArray,
+                idArray
+            );
+        }
+        List<ResetItem> items = rows.stream()
+            .map(row -> new ResetItem(row.modelSpecId(), row.name(), row.dbtUniqueId(), row.status(), row.revision()))
+            .toList();
+        StringBuilder scopeIdentity = new StringBuilder(planId + "\n" + projectKey + "\n");
+        rows.forEach(row -> scopeIdentity.append(row.modelSpecId()).append(':').append(row.revision()).append(':').append(row.checksum()).append('\n'));
+        return new ResetPreview(planId, projectKey, ModelPackageChecksum.sha256Text(scopeIdentity.toString()), items, List.copyOf(blockers));
+    }
+
+    private List<ScopeRow> loadScope(String tenantId, UUID planId, String projectKey) {
+        return jdbcTemplate.query(
+            """
+            select s.id, s.name, i.dbt_unique_id, s.status, s.revision, s.current_checksum,
+                   coalesce((
+                       select jsonb_agg(ref.model_spec_id) from (
+                           select dependency ->> 'modelSpecId' as model_spec_id from jsonb_array_elements(coalesce(s.depends_on, '[]'::jsonb)) dependency
+                           union
+                           select dimension_ref ->> 'modelSpecId' from jsonb_array_elements(coalesce(s.dimension_refs, '[]'::jsonb)) dimension_ref
+                       ) ref where ref.model_spec_id is not null
+                   ), '[]'::jsonb)::text as references_json
+              from modeling_model_implementation i
+              join modeling_model_spec s on s.tenant_id = i.tenant_id and s.id = i.model_spec_id
+             where i.tenant_id = ? and i.plan_id = ? and i.project_key = ?
+               and i.import_reset_id is null and s.import_reset_id is null and s.contract_version = 2
+             order by s.name, s.id
+            """,
+            (result, rowNumber) -> new ScopeRow(
+                result.getObject("id", UUID.class),
+                result.getString("name"),
+                result.getString("dbt_unique_id"),
+                result.getString("status"),
+                result.getInt("revision"),
+                result.getString("current_checksum"),
+                references(result.getString("references_json"))
+            ),
+            tenantId,
+            planId,
+            projectKey
+        );
+    }
+
+    private Set<UUID> references(String json) {
+        Set<UUID> result = new LinkedHashSet<>();
+        try {
+            for (var node : objectMapper.readTree(json)) {
+                try {
+                    result.add(UUID.fromString(node.asText()));
+                } catch (IllegalArgumentException ignored) {
+                    // Malformed references cannot point into the scope.
+                }
+            }
+        } catch (com.fasterxml.jackson.core.JsonProcessingException failure) {
+            throw new IllegalStateException("Model references could not be read", failure);
+        }
+        return result;
+    }
+
+    /** Orders the scope so every model is retired before the in-scope models it references. */
+    static List<ScopeRow> downstreamFirst(Map<UUID, ScopeRow> scope) {
+        List<ScopeRow> ordered = new ArrayList<>();
+        Set<UUID> done = new HashSet<>();
+        Set<UUID> visiting = new HashSet<>();
+        for (UUID id : scope.keySet()) visitReferrers(id, scope, done, visiting, ordered);
+        return ordered;
+    }
+
+    private static void visitReferrers(UUID id, Map<UUID, ScopeRow> scope, Set<UUID> done, Set<UUID> visiting, List<ScopeRow> ordered) {
+        if (done.contains(id)) return;
+        if (!visiting.add(id)) {
+            throw failure("MODEL_IMPORT_RESET_REFERENCE_CYCLE", "Imported models reference each other in a cycle", ModelSpecException.Kind.CONFLICT, Map.of("modelSpecId", id));
+        }
+        for (ScopeRow other : scope.values()) {
+            if (other.references().contains(id)) visitReferrers(other.modelSpecId(), scope, done, visiting, ordered);
+        }
+        visiting.remove(id);
+        done.add(id);
+        ordered.add(scope.get(id));
+    }
+
+    private void requireMaintainer(String tenantId, String actorId, UUID planId) {
+        if (!StringUtils.hasText(actorId) || !planAccess.canMaintain(tenantId, planId, actorId)) {
+            // Same answer as a missing plan, so the endpoint does not reveal other departments' plans.
+            throw failure("MODEL_IMPORT_RESET_PLAN_NOT_FOUND", "Warehouse plan not found", ModelSpecException.Kind.NOT_FOUND, Map.of());
+        }
+    }
+
+    private static void requireScope(UUID planId, String projectKey) {
+        if (planId == null || !StringUtils.hasText(projectKey) || projectKey.trim().length() > 128) {
+            throw failure("MODEL_IMPORT_RESET_REQUEST_INVALID", "planId and projectKey are required", ModelSpecException.Kind.BAD_REQUEST, Map.of());
+        }
+    }
+
+    private static ModelSpecException failure(String code, String message, ModelSpecException.Kind kind, Map<String, Object> details) {
+        return new ModelSpecException(code, message, kind, details);
+    }
+}
