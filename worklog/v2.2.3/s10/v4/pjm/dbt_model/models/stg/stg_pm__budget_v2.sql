@@ -4,11 +4,12 @@
 -- 已执行/剩余/超支等派生口径下沉 DWD。金额按源值解析，不做单位换算。
 
 SELECT
-  o.id AS source_row_id,
+  o.id::bigint AS source_row_id,
   'ods_budget_v2'::text AS source_table,
   COALESCE({{ nullif_placeholder("o._dts_source_system") }}, 'excel') AS source_system,
   o._dts_import_time AS imported_at,
-  o.snapshot_date AS snapshot_date,
+  -- 源库定义为 date，经平台接入落地为 varchar；统一按日期解析，两种来源类型都能处理。
+  {{ parse_date_safe("o.snapshot_date") }} AS snapshot_date,
 
   {{ nullif_placeholder("o.project_no") }} AS project_no,
   {{ nullif_placeholder("o.budget_no") }} AS budget_no,

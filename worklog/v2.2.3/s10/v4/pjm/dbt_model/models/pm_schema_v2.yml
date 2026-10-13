@@ -1895,7 +1895,7 @@ models:
     data_type: text
   - name: source_row_id
     description: 源记录行标识
-    data_type: integer
+    data_type: bigint
   - name: source_table
     description: 源表
     data_type: text
@@ -2527,7 +2527,7 @@ models:
     data_type: text
   - name: source_row_id
     description: 源记录行标识
-    data_type: integer
+    data_type: bigint
   - name: source_table
     description: 源表
     data_type: text
@@ -2858,7 +2858,7 @@ models:
     data_type: text
   - name: source_row_id
     description: 源记录行标识
-    data_type: integer
+    data_type: bigint
   - name: source_table
     description: 源表
     data_type: text

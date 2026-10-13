@@ -139,7 +139,7 @@ models:
         config:
           severity: warn
     description: 源记录行标识
-    data_type: integer
+    data_type: bigint
   - name: source_table
     description: 源表
     data_type: text
@@ -366,7 +366,7 @@ models:
         config:
           severity: warn
     description: 源记录行标识
-    data_type: integer
+    data_type: bigint
   - name: source_table
     description: 源表
     data_type: text
@@ -493,7 +493,7 @@ models:
         config:
           severity: warn
     description: 源记录行标识
-    data_type: integer
+    data_type: bigint
   - name: source_table
     description: 源表
     data_type: text
