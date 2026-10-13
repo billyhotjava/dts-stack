@@ -53,10 +53,10 @@ class OpsMetricsModelingIdentityTest {
         authenticate(true, "ROLE_INST_DATA_OWNER");
         when(directory.currentModelingUser("stable-id")).thenReturn(user("ROLE_DEPT_DATA_OWNER", true));
         when(runs.findForMetrics(any(), any(), any(), any(), any(), any())).thenReturn(List.of(run(PLAN_A)));
-        when(plans.listPlans()).thenAnswer(invocation -> List.of(
+        doAnswer(invocation -> List.of(
             new WarehousePlanProjection(PLAN_A, "A 部门规划", "dept-a", "DESIGNING"),
             new WarehousePlanProjection(PLAN_B, "B 部门规划", "dept-b", "DESIGNING")
-        ).stream().filter(plan -> ModelingIdentity.department(plan.ownerDepartmentId())).toList());
+        ).stream().filter(plan -> ModelingIdentity.department(plan.ownerDepartmentId())).toList()).when(plans).listPlans();
     }
 
     @AfterEach
@@ -75,7 +75,7 @@ class OpsMetricsModelingIdentityTest {
         var previous = SecurityContextHolder.getContext();
         when(directory.currentModelingUser("stable-id")).thenReturn(user(role, true));
         when(runs.findForMetrics(any(), any(), any(), any(), any(), any())).thenReturn(List.of(run(PLAN_A), run(PLAN_B)));
-        when(plans.listPlans()).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
             var current = ModelingIdentity.current();
             assertThat(current.id()).isEqualTo("stable-id");
             assertThat(current.deptCode()).isEqualTo("dept-a");
@@ -86,7 +86,7 @@ class OpsMetricsModelingIdentityTest {
                 new WarehousePlanProjection(PLAN_A, "A 部门规划", "dept-a", "DESIGNING"),
                 new WarehousePlanProjection(PLAN_B, "B 部门规划", "dept-b", "DESIGNING")
             ).stream().filter(plan -> ModelingIdentity.department(plan.ownerDepartmentId())).toList();
-        });
+        }).when(plans).listPlans();
         mvc().perform(get(URL)).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.availablePlans.length()").value(institute ? 2 : 1))
             .andExpect(jsonPath("$.data.availablePlans[0].name").value("A 部门规划"))
@@ -137,10 +137,10 @@ class OpsMetricsModelingIdentityTest {
     @CsvSource({ "503,MODELING_IDENTITY_UNAVAILABLE", "403,PLAN_READ_DENIED" })
     void unrelatedIdentityErrorsFromPlanReadAreNotSilentlyDowngraded(int status, String code) throws Exception {
         var previous = SecurityContextHolder.getContext();
-        when(plans.listPlans()).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
             assertThat(ModelingIdentity.current().id()).isEqualTo("stable-id");
             throw new ModelingIdentityException(status, code, "plan read failed");
-        });
+        }).when(plans).listPlans();
         mvc().perform(get(URL)).andExpect(status().is(status)).andExpect(jsonPath("$.code").value(code));
         assertThat(ModelingIdentity.optional()).isEmpty();
         assertThat(SecurityContextHolder.getContext()).isSameAs(previous);
@@ -150,10 +150,10 @@ class OpsMetricsModelingIdentityTest {
     void planStorageFailureRestoresIdentityAndRemainsAFailure() {
         var previous = SecurityContextHolder.getContext();
         var failure = new IllegalStateException("plan storage unavailable");
-        when(plans.listPlans()).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
             assertThat(ModelingIdentity.current().id()).isEqualTo("stable-id");
             throw failure;
-        });
+        }).when(plans).listPlans();
         assertThatThrownBy(() -> service().devCenterMetrics(7, null, null, null, null, null)).isSameAs(failure);
         assertThat(ModelingIdentity.optional()).isEmpty();
         assertThat(SecurityContextHolder.getContext()).isSameAs(previous);
@@ -166,11 +166,11 @@ class OpsMetricsModelingIdentityTest {
         var outer = new ModelingUser("stable-id", "old", "Old", "dept-old", "旧部门", List.of("ROLE_EMPLOYEE"), true, "GENERAL");
         ModelingIdentity.set(outer);
         var failure = new IllegalStateException("read failure");
-        when(plans.listPlans()).thenAnswer(invocation -> {
+        doAnswer(invocation -> {
             assertThat(ModelingIdentity.current().deptCode()).isEqualTo("dept-a");
             if (fail) throw failure;
             return List.of();
-        });
+        }).when(plans).listPlans();
         if (fail) assertThatThrownBy(() -> service().devCenterMetrics(7, null, null, null, null, null)).isSameAs(failure);
         else service().devCenterMetrics(7, null, null, null, null, null);
         assertThat(ModelingIdentity.current()).isSameAs(outer);

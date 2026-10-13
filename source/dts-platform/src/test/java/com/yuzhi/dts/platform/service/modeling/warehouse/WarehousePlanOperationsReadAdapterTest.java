@@ -6,7 +6,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.modeling.ModelingIdentityService;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
+import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.WarehousePlanActor;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanContract.LifecycleStatus;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanContract.OnboardingMode;
@@ -15,7 +17,6 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.security.authentication.TestingAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 class WarehousePlanOperationsReadAdapterTest {
@@ -45,7 +46,9 @@ class WarehousePlanOperationsReadAdapterTest {
 
     @Test
     void readsOnlyTheConfiguredServerTenantAndMapsOperationsFields() {
-        authenticate(AuthoritiesConstants.INST_LEADER);
+        var identities = new ModelingIdentityService(mock(AdminDirectoryGateway.class));
+        var reader = new ModelingUser("institute-leader", "leader", "Leader", null, null,
+            List.of(AuthoritiesConstants.INST_LEADER), true, "GENERAL");
         UUID planId = UUID.fromString("10000000-0000-0000-0000-000000000001");
         WarehousePlanApplicationService plans = mock(WarehousePlanApplicationService.class);
         WarehousePlanActorProvider actorProvider = mock(WarehousePlanActorProvider.class);
@@ -72,7 +75,7 @@ class WarehousePlanOperationsReadAdapterTest {
             "tenant-a"
         );
 
-        assertThat(adapter.listPlans())
+        assertThat(identities.withIdentity(reader, adapter::listPlans))
             .containsExactly(
                 new com.yuzhi.dts.platform.service.ops.WarehousePlanOperationsReadPort.WarehousePlanProjection(
                     planId,
@@ -86,7 +89,9 @@ class WarehousePlanOperationsReadAdapterTest {
 
     @Test
     void excludesPlansOutsideTheAuthenticatedDepartment() {
-        authenticate(AuthoritiesConstants.EMPLOYEE);
+        var identities = new ModelingIdentityService(mock(AdminDirectoryGateway.class));
+        var reader = new ModelingUser("department-owner-a", "owner", "Owner", "dept-a", "A 部门",
+            List.of(AuthoritiesConstants.DEPT_DATA_OWNER), true, "GENERAL");
         UUID readableId = UUID.fromString("10000000-0000-0000-0000-000000000001");
         UUID hiddenId = UUID.fromString("10000000-0000-0000-0000-000000000002");
         WarehousePlanApplicationService plans = mock(WarehousePlanApplicationService.class);
@@ -98,7 +103,7 @@ class WarehousePlanOperationsReadAdapterTest {
                     plan(hiddenId, "Hidden", "owner-b", "dept-b")
                 )
             );
-        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("employee-a", "dept-a"));
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("department-owner-a", "dept-a"));
 
         WarehousePlanOperationsReadAdapter adapter = new WarehousePlanOperationsReadAdapter(
             plans,
@@ -107,7 +112,7 @@ class WarehousePlanOperationsReadAdapterTest {
             "tenant-a"
         );
 
-        assertThat(adapter.listPlans())
+        assertThat(identities.withIdentity(reader, adapter::listPlans))
             .extracting(com.yuzhi.dts.platform.service.ops.WarehousePlanOperationsReadPort.WarehousePlanProjection::id)
             .containsExactly(readableId)
             .doesNotContain(hiddenId);
@@ -127,9 +132,5 @@ class WarehousePlanOperationsReadAdapterTest {
             LifecycleStatus.DESIGNING,
             1
         );
-    }
-
-    private static void authenticate(String authority) {
-        SecurityContextHolder.getContext().setAuthentication(new TestingAuthenticationToken("actor", "n/a", authority));
     }
 }
