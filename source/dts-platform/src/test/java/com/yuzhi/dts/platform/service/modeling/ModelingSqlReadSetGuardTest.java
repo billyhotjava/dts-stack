@@ -1,7 +1,12 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import static org.assertj.core.api.Assertions.*;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
+import com.yuzhi.dts.platform.service.modeling.ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class ModelingSqlReadSetGuardTest {
@@ -34,5 +39,40 @@ class ModelingSqlReadSetGuardTest {
         assertThatCode(() -> ModelingSqlReadSetGuard.requireDeclared("select row_number() over(partition by id order by id) as n from ods.orders",List.of("ods.orders"))).doesNotThrowAnyException();
         assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared("select row_number() over(order by (select id from secret.payroll)) from ods.orders",List.of("ods.orders"))).isInstanceOf(ModelSpecException.class);
         assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared("select * from generate_series(1,(select id from secret.payroll))",List.of())).isInstanceOf(ModelSpecException.class);
+    }
+
+    private static final String NULLIF = "{% macro nullif_placeholder(expr) -%}\n(case when {{ expr }} is null then null else nullif(btrim(regexp_replace(cast({{ expr }} as text), '[\\u00A0]', '', 'g')), '') end)\n{%- endmacro %}";
+    private static final String NUMERIC = "{% macro parse_numeric_safe(expr) -%}\n(case when translate({{ nullif_placeholder(expr) }}, '０', '0') ~ '^-?[0-9]+$' then {{ nullif_placeholder(expr) }}::double precision::numeric else null end)\n{%- endmacro %}";
+    private static final String DATE = "{% macro parse_date_safe(expr) -%}\npublic.dts_try_to_date(cast({{ nullif_placeholder(expr) }} as text))\n{%- endmacro %}";
+    private static final String STG = "{{ config(materialized='view', tags=['stg']) }}\nselect {{ nullif_placeholder(\"o.project_no\") }} as project_no, {{ parse_numeric_safe('o.amount') }}::numeric as amount, {{ parse_date_safe(\"o.plan_date\") }} as plan_date from {{ source('pm_ods_v2', 'budget_v2') }} o";
+    private static void requireArtifacts(String... pathAndContent) {
+        List<CandidateArtifact> artifacts = new ArrayList<>();
+        for (int i = 0; i < pathAndContent.length; i += 2) artifacts.add(new CandidateArtifact(pathAndContent[i], "x", pathAndContent[i + 1]));
+        ModelingSqlReadSetGuard.requireArtifacts(List.of(new CandidateArtifactEntry(UUID.randomUUID(), 1, "m", 1, "i", "model.p.stg", artifacts)),
+            List.of(new PinnedSourceDefinition(UUID.randomUUID(), "v1", "pm_ods_v2", "public", "ods_budget_v2")));
+    }
+    @Test void expandsPackageExpressionMacrosBeforeVerifyingTheReadSet() {
+        assertThatCode(() -> requireArtifacts("macros/nullif_placeholder.sql", NULLIF, "macros/parse_numeric_safe.sql", NUMERIC, "macros/parse_date_safe.sql", DATE, "models/stg/stg_budget.sql", STG)).doesNotThrowAnyException();
+    }
+    @Test void macroExpansionCannotHideAForeignRelationOrUseDynamicJinja() {
+        String leak = "{% macro lookup(expr) -%}(select max(salary) from secret.payroll where id = {{ expr }}){%- endmacro %}";
+        for (String[] scope : List.of(
+            new String[] { "macros/lookup.sql", leak, "models/a.sql", "select {{ lookup('o.id') }} from {{ source('pm_ods_v2', 'budget_v2') }} o" },
+            new String[] { "macros/nullif_placeholder.sql", NULLIF, "models/a.sql", "select {{ nullif_placeholder('(select max(x) from secret.payroll)') }}" },
+            new String[] { "macros/run.sql", "{% macro run(expr) -%}{{ run_query(expr) }}{%- endmacro %}", "models/a.sql", "select 1" },
+            new String[] { "macros/cond.sql", "{% macro cond(expr) -%}{% if expr %}{{ expr }}{% endif %}{%- endmacro %}", "models/a.sql", "select 1" },
+            new String[] { "macros/var.sql", "{% macro pick(expr) -%}{{ var('t') }}{%- endmacro %}", "models/a.sql", "select {{ pick('x') }}" },
+            new String[] { "macros/nullif_placeholder.sql", NULLIF, "models/a.sql", "select {{ nullif_placeholder(var('c')) }} from {{ source('pm_ods_v2', 'budget_v2') }}" },
+            new String[] { "macros/nullif_placeholder.sql", NULLIF, "models/a.sql", "select {{ nullif_placeholder('{{ x }}') }}" },
+            new String[] { "macros/schema.sql", "{% macro generate_schema_name(custom_schema_name, node) -%}secret{%- endmacro %}", "models/a.sql", "select 1" },
+            new String[] { "macros/hook.sql", "{% macro ensure_date_helpers() %}drop table secret.payroll{% endmacro %}", "models/a.sql", "select 1" },
+            new String[] { "macros/loop.sql", "{% macro a(x) -%}{{ b(x) }}{%- endmacro %}{% macro b(x) -%}{{ a(x) }}{%- endmacro %}", "models/a.sql", "select {{ a('1') }}" },
+            new String[] { "macros/extra.sql", NULLIF + "\nselect 1", "models/a.sql", "select 1" }))
+            assertThatThrownBy(() -> requireArtifacts(scope)).isInstanceOf(ModelSpecException.class);
+    }
+    @Test void modelPolicyAcceptsStringCleaningAndOnlyThePlatformDateHelper() {
+        assertThatCode(() -> ModelingSqlReadSetGuard.requireDeclared("select translate(regexp_replace(replace(o.a, ',', ''), '[%]', '', 'g'), '０', '0')::double precision, public.dts_try_to_date(o.d) from ods.orders o", List.of("ods.orders"))).doesNotThrowAnyException();
+        for (String sql : List.of("select public.dts_try_to_date(o.d, 'x') from ods.orders o", "select public.pg_read_file(o.d) from ods.orders o", "select other.dts_try_to_date(o.d) from ods.orders o", "select public.dts_try_to_date((select max(d) from secret.payroll)) from ods.orders o"))
+            assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared(sql, List.of("ods.orders"))).isInstanceOf(ModelSpecException.class);
     }
 }

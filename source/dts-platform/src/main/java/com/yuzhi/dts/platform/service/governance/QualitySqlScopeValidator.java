@@ -274,7 +274,9 @@ public final class QualitySqlScopeValidator {
 
         private final IdentifierDialect identifierDialect;
         private final boolean qualityPolicy;
-        private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series", "now", "md5", "concat_ws", "chr");
+        private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series", "now", "md5", "concat_ws", "chr", "regexp_replace", "translate", "replace");
+        /** Helpers created by the platform dbt runtime itself (on-run-start ensure_date_helpers); packages cannot redefine them. */
+        private static final Set<List<String>> MODEL_PLATFORM_FUNCTIONS = Set.of(List.of("public", "dts_try_to_date"));
         private String reasonCode;
         private String detail;
 
@@ -485,6 +487,16 @@ public final class QualitySqlScopeValidator {
         public <S> Void visit(Function function, S context) {
             List<String> nameParts = function.getMultipartName();
             String name = nameParts != null && nameParts.size() == 1 ? nameParts.get(0) : null;
+            if (!qualityPolicy && nameParts != null && MODEL_PLATFORM_FUNCTIONS.contains(nameParts.stream().map(part -> part.toLowerCase(Locale.ROOT)).toList())) {
+                if (
+                    function.getParameters() == null || function.getParameters().size() != 1 || function.getNamedParameters() != null ||
+                    function.getAttribute() != null || function.getHavingClause() != null || function.getKeep() != null ||
+                    function.getLimit() != null || (function.getOrderByElements() != null && !function.getOrderByElements().isEmpty())
+                ) {
+                    reject("UNSUPPORTED_FUNCTION", String.join(".", nameParts));
+                }
+                return super.visit(function, context);
+            }
             if (!StringUtils.hasText(name) || !(SAFE_FUNCTIONS.contains(name.toLowerCase(Locale.ROOT)) || (!qualityPolicy && MODEL_FUNCTIONS.contains(name.toLowerCase(Locale.ROOT))))) {
                 reject(
                     "UNSUPPORTED_FUNCTION",
@@ -552,8 +564,8 @@ public final class QualitySqlScopeValidator {
             String typeName = dataType != null ? dataType.getDataType() : null;
             if (
                 !StringUtils.hasText(typeName) ||
-                !typeName.matches("^[A-Za-z][A-Za-z0-9_]*$") ||
-                !(SAFE_CAST_TYPES.contains(typeName.toLowerCase(Locale.ROOT)) || (!qualityPolicy && Set.of("integer", "int", "bigint", "double", "float", "boolean", "date", "timestamp", "varchar", "decimal").contains(typeName.toLowerCase(Locale.ROOT)))) ||
+                !(typeName.matches("^[A-Za-z][A-Za-z0-9_]*$") || (!qualityPolicy && "double precision".equalsIgnoreCase(typeName))) ||
+                !(SAFE_CAST_TYPES.contains(typeName.toLowerCase(Locale.ROOT)) || (!qualityPolicy && Set.of("integer", "int", "bigint", "double", "double precision", "float", "boolean", "date", "timestamp", "varchar", "decimal").contains(typeName.toLowerCase(Locale.ROOT)))) ||
                 StringUtils.hasText(dataType.getCharacterSet()) ||
                 (dataType.getArgumentsStringList() != null && !dataType.getArgumentsStringList().isEmpty()) ||
                 (dataType.getArrayData() != null && !dataType.getArrayData().isEmpty()) ||

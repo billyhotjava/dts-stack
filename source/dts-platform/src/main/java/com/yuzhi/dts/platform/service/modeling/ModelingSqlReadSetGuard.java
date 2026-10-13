@@ -9,9 +9,13 @@ public final class ModelingSqlReadSetGuard {
     private ModelingSqlReadSetGuard() {}
     private static final Pattern STATIC_REFERENCE = Pattern.compile("\\{\\{\\s*(?:ref|source)\\s*\\(\\s*(['\"])[A-Za-z_][A-Za-z0-9_]*\\1(?:\\s*,\\s*(['\"])[A-Za-z_][A-Za-z0-9_]*\\2)?\\s*\\)\\s*}}", Pattern.CASE_INSENSITIVE);
     public static void requireDeclared(String sql, Collection<String> physicalReferences) {
+        requireDeclared(sql, physicalReferences, ModelingSafeMacroLibrary.EMPTY);
+    }
+    private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros) {
         Set<String> allowed = new HashSet<>();
         if (physicalReferences != null) physicalReferences.forEach(ref -> { if (ref != null) allowed.add(normalize(ref)); });
-        var matcher = STATIC_REFERENCE.matcher(stripConfig(Objects.toString(sql, "")));
+        // Safe expression macros are inlined first so the relations they wrap are still verified below.
+        var matcher = STATIC_REFERENCE.matcher(macros.expand(stripConfig(Objects.toString(sql, ""))));
         StringBuilder resolved = new StringBuilder();
         int ordinal = 0;
         while (matcher.find()) {
@@ -102,8 +106,15 @@ public final class ModelingSqlReadSetGuard {
     public static void requireArtifacts(java.util.List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries,
         java.util.List<ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition> sources) {
         var references = sources.stream().map(source -> source.schemaName() + "." + source.tableName()).toList();
-        entries.forEach(entry -> entry.artifacts().stream().filter(artifact -> artifact.path().toLowerCase(Locale.ROOT).endsWith(".sql"))
-            .forEach(artifact -> requireDeclared(artifact.content(), references)));
+        var sqlArtifacts = entries.stream().flatMap(entry -> entry.artifacts().stream())
+            .filter(artifact -> artifact.path().toLowerCase(Locale.ROOT).endsWith(".sql")).toList();
+        var macroFiles = sqlArtifacts.stream().filter(ModelingSqlReadSetGuard::isMacro).map(artifact -> artifact.content()).toList();
+        ModelingSafeMacroLibrary macros = ModelingSafeMacroLibrary.parse(macroFiles);
+        if (macros == null) throw denied();
+        sqlArtifacts.stream().filter(artifact -> !isMacro(artifact)).forEach(artifact -> requireDeclared(artifact.content(), references, macros));
+    }
+    private static boolean isMacro(com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact artifact) {
+        return artifact.path().replace('\\', '/').toLowerCase(Locale.ROOT).startsWith("macros/");
     }
     private static String normalize(String ref) { String value = ref.trim().replace("`", ""); return value.contains("\"") ? value.replace("\"", "") : value.toLowerCase(Locale.ROOT); }
     private static ModelSpecException denied() { return new ModelSpecException("MODELING_SOURCE_READ_SET_UNVERIFIABLE", "查询来源无法完整核验，请使用已声明的数据来源", ModelSpecException.Kind.UNPROCESSABLE); }
