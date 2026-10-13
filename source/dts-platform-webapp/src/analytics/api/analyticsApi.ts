@@ -1368,9 +1368,9 @@ export class HttpError extends Error {
 
 export class AuthError extends HttpError {}
 
-// Dashboard shares require login; other public endpoints retain their own error UI.
+// Dashboard, card and screen shares require login; other public endpoints retain their own error UI.
 function isPublicAnalyticsUrl(url: string): boolean {
-	if (/\/api\/public\/(?:pivot\/)?dashboard\//.test(url)) return false;
+	if (/\/api\/public\/(?:pivot\/)?(?:dashboard|card|screen)\//.test(url)) return false;
 	return (
 		url.includes("/api/public/") ||
 		url.includes("/bi/api/public/") ||

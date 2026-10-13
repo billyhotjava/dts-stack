@@ -106,6 +106,8 @@ public class PublicResource {
 
     @GetMapping(path = "/card/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> card(@PathVariable("uuid") String uuid, HttpServletRequest request) {
+        Optional<ResponseEntity<String>> authenticationFailure = MetabaseAuth.requireUser(sessionService, request);
+        if (authenticationFailure.isPresent()) return authenticationFailure.orElseThrow();
         AnalyticsPublicLink link = publicLinkService.findByPublicUuid(uuid).orElse(null);
         if (link == null || !PublicLinkService.MODEL_CARD.equals(link.getModel())) {
             return ResponseEntity.notFound().build();
@@ -129,6 +131,8 @@ public class PublicResource {
     @PostMapping(path = "/card/{uuid}/query", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> cardQuery(
             @PathVariable("uuid") String uuid, @RequestBody(required = false) JsonNode body, HttpServletRequest request) {
+        Optional<ResponseEntity<String>> authenticationFailure = MetabaseAuth.requireUser(sessionService, request);
+        if (authenticationFailure.isPresent()) return authenticationFailure.orElseThrow();
         AnalyticsPublicLink link = publicLinkService.findByPublicUuid(uuid).orElse(null);
         if (link == null || !PublicLinkService.MODEL_CARD.equals(link.getModel())) {
             return ResponseEntity.notFound().build();
@@ -183,6 +187,12 @@ public class PublicResource {
 
     @GetMapping(path = "/screen/{uuid}", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> screen(@PathVariable("uuid") String uuid, HttpServletRequest request) {
+        // Public link requires authentication before the link or its scope is evaluated
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) {
+            return ResponseEntity.status(401).contentType(MediaType.APPLICATION_JSON).body(
+                objectMapper.createObjectNode().put("error", "Authentication required").put("loginUrl", "/"));
+        }
         AnalyticsPublicLink link = publicLinkService.findByPublicUuid(uuid).orElse(null);
         if (link == null || !PublicLinkService.MODEL_SCREEN.equals(link.getModel())) {
             return ResponseEntity.notFound().build();
@@ -195,12 +205,6 @@ public class PublicResource {
                 resolveClientIp(request),
                 resolveSharePassword(request))) {
             return ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden");
-        }
-        // Public link now requires authentication
-        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
-        if (user.isEmpty()) {
-            return ResponseEntity.status(401).contentType(MediaType.APPLICATION_JSON).body(
-                objectMapper.createObjectNode().put("error", "Authentication required").put("loginUrl", "/"));
         }
 
         AnalyticsScreen screen = screenRepository.findById(link.getModelId()).orElse(null);
@@ -837,6 +841,8 @@ public class PublicResource {
     }
 
     private ResponseEntity<?> authorizePublicScreen(String uuid, HttpServletRequest request) {
+        Optional<ResponseEntity<String>> authenticationFailure = MetabaseAuth.requireUser(sessionService, request);
+        if (authenticationFailure.isPresent()) return authenticationFailure.orElseThrow();
         AnalyticsPublicLink link = publicLinkService.findByPublicUuid(uuid).orElse(null);
         if (link == null || !PublicLinkService.MODEL_SCREEN.equals(link.getModel())) {
             return ResponseEntity.notFound().build();

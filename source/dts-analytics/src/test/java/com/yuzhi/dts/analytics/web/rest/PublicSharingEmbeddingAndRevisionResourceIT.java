@@ -113,12 +113,13 @@ class PublicSharingEmbeddingAndRevisionResourceIT {
                 .andReturn();
         String cardUuid = objectMapper.readTree(cardPublicLinkResponse.getResponse().getContentAsString()).get("uuid").asText();
 
-        mockMvc.perform(get("/api/public/card/%s".formatted(cardUuid)).accept(MediaType.APPLICATION_JSON))
+        mockMvc.perform(get("/api/public/card/%s".formatted(cardUuid)).cookie(sessionCookie).accept(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value((int) cardId))
                 .andExpect(jsonPath("$.public_uuid").value(cardUuid));
 
         mockMvc.perform(post("/api/public/card/%s/query".formatted(cardUuid))
+                        .cookie(sessionCookie)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
                 .andExpect(status().isOk())

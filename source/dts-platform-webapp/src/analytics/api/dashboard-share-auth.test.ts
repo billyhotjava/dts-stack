@@ -26,7 +26,12 @@ it.each([
 	"/bi/api/public/dashboard/share-id",
 	"/analytics/api/public/dashboard/share-id/dashcard/1/card/2/query",
 	"/bi/api/public/pivot/dashboard/share-id/dashcard/1/card/2/query",
-])("redirects unauthenticated dashboard share requests back through login: %s", async (url) => {
+	"/bi/api/public/card/card-id",
+	"/bi/api/public/card/card-id/query",
+	"/bi/api/public/pivot/card/card-id/query",
+	"/bi/api/public/screen/screen-id",
+	"/bi/api/public/screen/screen-id/project-cockpit/overview",
+])("redirects unauthenticated share requests back through login: %s", async (url) => {
 	request.mockResolvedValue(new Response(null, { status: 401 }));
 	await fetchWithPlatformAuth(url);
 	expect(mocks.refresh).toHaveBeenCalledOnce();
@@ -53,7 +58,7 @@ it.each([403, 404])("does not turn an authenticated denial into a login loop: %s
 
 it("preserves the existing handling of other public endpoints", async () => {
 	request.mockResolvedValue(new Response(null, { status: 401 }));
-	await fetchWithPlatformAuth("/bi/api/public/card/card-id");
+	await fetchWithPlatformAuth("/bi/api/explore-session/public/session-id");
 	expect(mocks.refresh).not.toHaveBeenCalled();
 	expect(mocks.replace).not.toHaveBeenCalled();
 });
