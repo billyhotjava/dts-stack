@@ -10,7 +10,7 @@
 
 ## 工作内容
 
-1. 规范文档（中文）：逐键说明含义、取值、默认值、是否必填、示例；覆盖现有键（`model_type`、`layer`、`grain`、`fact_shape`、`time_semantics`、`domain_code`、`source_refs`、`field_roles`、`consumption_scenarios`、`dimension_*`、`technical_only`）和 F2-T01 新增键。列级 `meta.dts`（如 `dimension_attribute_code`）单列一节。
+1. 规范文档（中文）：逐键说明含义、取值、默认值、是否必填、示例；覆盖现有键（PJM 使用的 camelCase 写法为主：`modelType`、`layer`、`grain`、`factShape`、`timeSemantics`、`domainCode`、`sourceRefs`、`fieldRoles`、`consumptionScenarios`、`dimension*`、`technicalOnly`、`overrideSource`，并注明 snake_case 别名）和 F2-T01 新增的包内分组键；明确说明包内键不是目标环境编码，目标对象在导入时逐键确认。列级 `meta.dts`（如 `dimension_attribute_code`）单列一节。
 2. JSON Schema：从 `ModelPackageContract.SemanticMetadata` 生成或与之做一致性测试（字段增减时测试失败），避免文档和代码漂移。
 3. 同时说明 `dts_project.yml`（目录约定）和 `dts_retire.yml`（下线声明，F5-T03）的格式。
 4. 版本号：规范带 `schemaVersion`，平台兼容旧版本。

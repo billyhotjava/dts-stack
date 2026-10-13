@@ -128,11 +128,12 @@
 |---|---|---|---|
 | [F0-规模基线与边界对齐](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F0-规模基线与边界对齐/README.md) | P0 | 3 | DRAFT |
 | [F1-离线开发套件](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F1-离线开发套件/README.md) | P0 | 3 | DRAFT |
-| [F2-包内语义驱动的批量配置](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F2-包内语义驱动的批量配置/README.md) | P0 | 4 | DRAFT |
+| [F2-包内语义驱动的批量配置](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F2-包内语义驱动的批量配置/README.md) | P0 | 5 | DRAFT |
 | [F3-来源批量映射与登记](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F3-来源批量映射与登记/README.md) | P0 | 3 | DRAFT |
 | [F4-大规模导入性能与异步化](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F4-大规模导入性能与异步化/README.md) | P0 | 4 | DRAFT |
 | [F5-增量重导与差异审核](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F5-增量重导与差异审核/README.md) | P1 | 3 | DRAFT |
 | [F6-导入后批量构建与发布](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F6-导入后批量构建与发布/README.md) | P1 | 3 | DRAFT |
 | [F7-集中验收与交付](sprint-106-202611-batch-reverse-modeling-dbt-zip/features/F7-集中验收与交付/README.md) | P0 | 3 | DRAFT |
 
-**统计**：8 个 Feature、26 个 Task；READY=0、DRAFT=26。N0/N1 为硬承诺。
+**统计**：8 个 Feature、27 个 Task；READY=0、IN_PROGRESS=1（F0-T02）、DRAFT=26。N0/N1 为硬承诺。
+**现场样例**：`s10/v4/pjm/pjm-dbt-model.zip`（用户确认基本满足客户要求），画像见 sprint-106 `assets/PJM样例画像-20261013.md`。

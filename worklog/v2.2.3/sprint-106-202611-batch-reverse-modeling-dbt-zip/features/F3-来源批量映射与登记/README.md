@@ -15,6 +15,7 @@
 
 - 来源登记：`ReverseImportSourceRegistration` 打开 `ModelSourceInventoryDialog`，从资产目录逐个登记确认；预览时按规划的来源绑定（`findSourceBindings`）解析，并做可见性检查。
 - S104 F12 规则：按表名建议只接受唯一且可见的已确认匹配，同名多库不猜测，不覆盖手动映射；来源问题按根因合并。
+- PJM 样例：1 个 source `pm_ods_v2`、10 张带业务字段的关系表（357 列，另有入湖技术字段 `_dts_*`），可以做字段结构核对。
 - API 接入落地的 ODS 表由数据集成创建，资产目录中的 `fieldSnapshot` 只有技术列（此前分析）；如线下按业务字段写 `source` 列，结构核对需以 F3-T03 的口径处理。
 
 ## 3. 需求
