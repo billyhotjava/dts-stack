@@ -6,18 +6,18 @@
 
 ## 目标
 
-S104 整体评审 R4 已指出：`source/dts-platform/pom.xml` 中 `maven-compiler-plugin` 的 `testIncludes` 是白名单，不在名单内的测试从未被编译执行。按当前源码（`c9377b342`）统计，317 个建模测试类中有 96 个不在白名单里（`**/service/modeling/imports/**/*.java` 通配之外），例如 `ModelSpecSourceBindingLockIT`、`ModelReleaseCandidateLiquibaseIT`、`ModelingIdentityServiceTest`、`ModelAuthoringModelValidatorTest`。本任务修复这一点，并防止再次发生。
+S104 整体评审 R4 已指出：`source/dts-platform/pom.xml` 中 `maven-compiler-plugin` 的 `testIncludes` 是白名单，不在名单内的测试从未被编译执行。按当前源码（`c9377b342`）统计，317 个建模测试类中有 55 个不在白名单里（按 Ant 通配规则逐条匹配；2026-10-13 复核更正，原写 96）；不限于建模，全平台 721 个测试类中有 204 个未编译（复杂度基线 B18），例如 `PlatformCapabilityResourceTest`。建模测试示例：例如 `ModelSpecSourceBindingLockIT`、`ModelReleaseCandidateLiquibaseIT`、`ModelingIdentityServiceTest`、`ModelAuthoringModelValidatorTest`。本任务修复这一点，并防止再次发生。
 
 ## 工作内容
 
 1. **复核统计**：用脚本精确对比白名单与测试文件（含通配规则、`testExcludes`、surefire/failsafe 的配置），区分"未编译"和"已编译但被其他配置排除"两类。注意 `*IT` 可能另有执行方式，需确认后再下结论。
 2. **决定修复方式**（评审后选一种）：
-   - 方式 A：建模测试改为通配纳入（如 `**/modeling/**/*.java`），再用 `testExcludes` 显式排除确实不能运行的测试并注明原因；
+   - 方式 A：`dts-platform` 全部测试改为通配纳入（如 `**/*Test.java`、`**/*IT.java`），再用 `testExcludes` 显式排除确实不能运行的测试并注明原因；只纳入建模目录会留下约 150 个非建模测试继续不被编译；
    - 方式 B：保持白名单，把遗漏项逐个补入。
    推荐 A，因为白名单本身就是遗漏的来源。
 3. **全量执行一次**：在构建目录用正式入口运行，记录新纳入测试的通过/失败情况。已知基线失败（评审 R4 提到 `DbtImplementationDraftServiceSecurityTest` 5 例、`ModelSpecStageGateServiceTest` 1 例 NPE；tbd §5 提到 `ModelMaterializationStartServiceIT` 缺少身份夹具）一并登记。
 4. **失败处置**：本任务不负责修复全部失败。每个失败归入以下之一，并写明责任人：代码缺陷（转对应 Feature）、测试过期（转 F8-T04 改写或删除）、环境依赖（显式豁免并注明恢复条件）。
-5. **CI 守护**：新增脚本检查，新增 `*Test.java`/`*IT.java` 未被编译配置覆盖时构建失败（对应 F0-T04 Z7）。
+5. **CI 守护**：新增脚本检查，新增 `*Test.java`/`*IT.java` 未被编译配置覆盖时构建失败（对应 F0-T04 Z7）。首次上线时以本任务第 1 步得到的存量未编译清单作为显式豁免基线，豁免只减不增，否则守护会被存量测试立即阻断。
 
 ## 不做
 
