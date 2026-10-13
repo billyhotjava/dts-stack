@@ -207,8 +207,19 @@ class OpsMetricsModelingIdentityTest {
             .andExpect(jsonPath("$.data.availablePlans[0].id").value(PLAN_A.toString()));
     }
 
+    @Test
+    void otherOperationsReadsDoNotRequireModelingIdentity() {
+        SecurityContextHolder.clearContext();
+        var service = service();
+        assertThat(service.overview()).containsEntry("totalRuns", 0L);
+        assertThat(service.listInstances(null, null, null, 10)).isEmpty();
+        assertThat(service.listAlerts(10)).isEmpty();
+        assertThat(service.listBackfills()).isEmpty();
+        verifyNoInteractions(directory, plans);
+    }
+
     private OpsService service() {
-        return new OpsService(runs, mock(GovQualityRunRepository.class), plans, mock(OpsBackfillRequestRepository.class), mock(AirflowClient.class), new ObjectMapper());
+        return new OpsService(runs, mock(GovQualityRunRepository.class), plans, mock(OpsBackfillRequestRepository.class), mock(AirflowClient.class), new ObjectMapper(), identities);
     }
 
     private MockMvc mvc() {

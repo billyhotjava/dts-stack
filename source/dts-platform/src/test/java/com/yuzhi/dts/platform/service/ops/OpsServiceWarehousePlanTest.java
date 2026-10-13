@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.ops;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -10,16 +11,38 @@ import com.yuzhi.dts.platform.domain.infra.InfraExternalRunLog;
 import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import com.yuzhi.dts.platform.repository.infra.InfraExternalRunLogRepository;
 import com.yuzhi.dts.platform.repository.ops.OpsBackfillRequestRepository;
-import com.yuzhi.dts.platform.security.modeling.ModelingIdentityException;
+import com.yuzhi.dts.platform.security.modeling.ModelingIdentityService;
+import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
+import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
 import com.yuzhi.dts.platform.service.ops.WarehousePlanOperationsReadPort.WarehousePlanProjection;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.core.DefaultOAuth2AuthenticatedPrincipal;
 
 class OpsServiceWarehousePlanTest {
+
+    @AfterEach
+    void clearContext() {
+        SecurityContextHolder.clearContext();
+    }
+
+    private ModelingIdentityService modelingIdentities(String role) {
+        var directory = mock(AdminDirectoryGateway.class);
+        var authorities = List.of(new SimpleGrantedAuthority("ROLE_INST_DATA_OWNER"));
+        var principal = new DefaultOAuth2AuthenticatedPrincipal("alice", Map.of("sub", "old-subject", "directory_user_id", "stable-id"), authorities);
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(principal, null, authorities));
+        when(directory.currentModelingUser("stable-id"))
+            .thenReturn(new ModelingUser("stable-id", "alice", "Alice", "FIN", "财务部", List.of(role), true, "GENERAL"));
+        return new ModelingIdentityService(directory);
+    }
 
     @Test
     void devCenterMetricsUsesCanonicalWarehousePlanProjection() {
@@ -43,7 +66,8 @@ class OpsServiceWarehousePlanTest {
             warehousePlans,
             mock(OpsBackfillRequestRepository.class),
             mock(AirflowClient.class),
-            new ObjectMapper()
+            new ObjectMapper(),
+            modelingIdentities("ROLE_INST_DATA_OWNER")
         );
 
         Map<String, Object> result = service.devCenterMetrics(7, null, null, null, null, planId);
@@ -78,9 +102,6 @@ class OpsServiceWarehousePlanTest {
         run.setStartedAt(Instant.now());
 
         when(runLogs.findForMetrics(any(), any(), any(), any(), any(), any())).thenReturn(List.of(run));
-        // /api/ops is outside the modeling identity filter, so the plan port has no identity to use.
-        when(warehousePlans.listPlans())
-            .thenThrow(new ModelingIdentityException(401, "MODELING_REAUTHENTICATION_REQUIRED", "请重新登录后进入数据建模"));
 
         OpsService service = new OpsService(
             runLogs,
@@ -88,7 +109,8 @@ class OpsServiceWarehousePlanTest {
             warehousePlans,
             mock(OpsBackfillRequestRepository.class),
             mock(AirflowClient.class),
-            new ObjectMapper()
+            new ObjectMapper(),
+            modelingIdentities("ROLE_EMPLOYEE")
         );
 
         Map<String, Object> result = service.devCenterMetrics(7, null, null, null, null, null);
@@ -97,5 +119,6 @@ class OpsServiceWarehousePlanTest {
         Map<String, Object> summary = (Map<String, Object>) result.get("summary");
         assertThat(summary).containsEntry("totalRuns", 1L);
         assertThat((List<?>) result.get("availablePlans")).isEmpty();
+        verifyNoInteractions(warehousePlans);
     }
 }

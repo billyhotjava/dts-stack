@@ -8,6 +8,7 @@ import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import com.yuzhi.dts.platform.repository.infra.InfraExternalRunLogRepository;
 import com.yuzhi.dts.platform.repository.ops.OpsBackfillRequestRepository;
 import com.yuzhi.dts.platform.security.modeling.ModelingIdentityException;
+import com.yuzhi.dts.platform.security.modeling.ModelingIdentityService;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
 import com.yuzhi.dts.platform.service.ops.WarehousePlanOperationsReadPort.WarehousePlanProjection;
 import java.time.Instant;
@@ -28,6 +29,8 @@ import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -48,6 +51,7 @@ public class OpsService {
     private final OpsBackfillRequestRepository backfillRepository;
     private final AirflowClient airflowClient;
     private final ObjectMapper objectMapper;
+    private final ModelingIdentityService modelingIdentities;
 
     public OpsService(
         InfraExternalRunLogRepository runLogRepository,
@@ -55,7 +59,8 @@ public class OpsService {
         WarehousePlanOperationsReadPort warehousePlanReadPort,
         OpsBackfillRequestRepository backfillRepository,
         AirflowClient airflowClient,
-        ObjectMapper objectMapper
+        ObjectMapper objectMapper,
+        ModelingIdentityService modelingIdentities
     ) {
         this.runLogRepository = runLogRepository;
         this.qualityRunRepository = qualityRunRepository;
@@ -63,6 +68,7 @@ public class OpsService {
         this.backfillRepository = backfillRepository;
         this.airflowClient = airflowClient;
         this.objectMapper = objectMapper;
+        this.modelingIdentities = modelingIdentities;
     }
 
     public Map<String, Object> overview() {
@@ -83,16 +89,16 @@ public class OpsService {
         return data;
     }
 
-    /**
-     * Operations endpoints run outside the modeling identity filter. Without a modeling identity the
-     * metrics are reported without plan enrichment instead of failing the whole request with a 401
-     * that the web client treats as an expired session.
-     */
+    /** Bind current directory facts only while reading plans; operations viewers still receive metrics. */
     private List<WarehousePlanProjection> visiblePlans() {
+        var authentication = SecurityContextHolder.getContext().getAuthentication();
+        String stableId = authentication != null && authentication.isAuthenticated() &&
+            authentication.getPrincipal() instanceof OAuth2AuthenticatedPrincipal principal
+                ? principal.getAttribute("directory_user_id") : null;
         try {
-            return warehousePlanReadPort.listPlans();
+            return modelingIdentities.asCurrentUser(stableId, warehousePlanReadPort::listPlans);
         } catch (ModelingIdentityException exception) {
-            LOG.debug("Dev-center metrics without warehouse plans: {}", exception.code());
+            if (exception.status() != 403 || !"MODELING_ROLE_REQUIRED".equals(exception.code())) throw exception;
             return List.of();
         }
     }
@@ -247,7 +253,7 @@ public class OpsService {
         data.put("trend", trend);
         data.put("topFailures", topFailures);
         data.put("availableOwnerDepts", ownerDeptOptions.stream().sorted(String::compareToIgnoreCase).toList());
-        data.put("availablePlans", buildPlanOptions(plans, planRunCounter, normalizedPlanId));
+        data.put("availablePlans", buildPlanOptions(plans, planRunCounter));
         data.put("filters", filters);
         return data;
     }
@@ -361,8 +367,7 @@ public class OpsService {
 
     private List<Map<String, Object>> buildPlanOptions(
         List<WarehousePlanProjection> plans,
-        Map<UUID, Long> planRunCounter,
-        UUID selectedPlanId
+        Map<UUID, Long> planRunCounter
     ) {
         if (plans == null || plans.isEmpty()) {
             return List.of();
@@ -371,11 +376,6 @@ public class OpsService {
             .stream()
             .filter(plan -> plan != null && plan.id() != null)
             .sorted(Comparator.comparing(plan -> safeText(plan.name()), String.CASE_INSENSITIVE_ORDER))
-            .filter(
-                plan ->
-                    planRunCounter.getOrDefault(plan.id(), 0L) > 0 ||
-                    (selectedPlanId != null && selectedPlanId.equals(plan.id()))
-            )
             .map(plan -> {
                 Map<String, Object> row = new LinkedHashMap<>();
                 row.put("id", plan.id());
