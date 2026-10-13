@@ -274,7 +274,7 @@ public final class QualitySqlScopeValidator {
 
         private final IdentifierDialect identifierDialect;
         private final boolean qualityPolicy;
-        private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series", "now");
+        private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series", "now", "md5", "concat_ws", "chr");
         private String reasonCode;
         private String detail;
 
@@ -492,8 +492,11 @@ public final class QualitySqlScopeValidator {
                 );
             } else if (
                 // The name is allowed, but these clauses can smuggle subqueries into an allowed call.
-                // Only the built-in zero-argument timestamp form is supported in modeling SQL.
+                // Keep the newly supported built-ins on their documented argument counts.
                 ("now".equalsIgnoreCase(name) && function.getParameters() != null && !function.getParameters().isEmpty()) ||
+                (("md5".equalsIgnoreCase(name) || "chr".equalsIgnoreCase(name)) &&
+                    (function.getParameters() == null || function.getParameters().size() != 1)) ||
+                ("concat_ws".equalsIgnoreCase(name) && (function.getParameters() == null || function.getParameters().size() < 2)) ||
                 function.getNamedParameters() != null ||
                 function.getAttribute() != null ||
                 function.getHavingClause() != null ||
