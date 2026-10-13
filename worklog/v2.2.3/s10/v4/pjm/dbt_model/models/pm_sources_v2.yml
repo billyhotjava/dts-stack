@@ -222,6 +222,30 @@ sources:
     - name: _dts_import_time
       description: DTSIMPORT时间
       data_type: timestamp without time zone
+    - name: _dts_source_table
+      description: DTS源表
+      data_type: character varying
+    - name: _dts_batch_id
+      description: DTSBATCH标识
+      data_type: character varying
+    - name: _dts_execution_id
+      description: DTSEXECUTION标识
+      data_type: character varying
+    - name: _dts_task_id
+      description: DTS任务标识
+      data_type: character varying
+    - name: _dts_source_file
+      description: DTS源FILE
+      data_type: character varying
+    - name: _dts_source_sheet
+      description: DTS源SHEET
+      data_type: character varying
+    - name: _dts_file_hash
+      description: DTSFILEHASH
+      data_type: character varying
+    - name: _dts_row_number
+      description: DTS行NUMBER
+      data_type: integer
   - name: quality_issue_v2
     identifier: ods_quality_issue_v2
     description: 质量信息汇总表 — 质量问题事实（21个业务字段）
@@ -298,6 +322,30 @@ sources:
     - name: _dts_import_time
       description: DTSIMPORT时间
       data_type: timestamp without time zone
+    - name: _dts_source_table
+      description: DTS源表
+      data_type: character varying
+    - name: _dts_batch_id
+      description: DTSBATCH标识
+      data_type: character varying
+    - name: _dts_execution_id
+      description: DTSEXECUTION标识
+      data_type: character varying
+    - name: _dts_task_id
+      description: DTS任务标识
+      data_type: character varying
+    - name: _dts_source_file
+      description: DTS源FILE
+      data_type: character varying
+    - name: _dts_source_sheet
+      description: DTS源SHEET
+      data_type: character varying
+    - name: _dts_file_hash
+      description: DTSFILEHASH
+      data_type: character varying
+    - name: _dts_row_number
+      description: DTS行NUMBER
+      data_type: integer
   - name: quality_measure_v2
     identifier: ods_quality_measure_v2
     description: 质量跟进措施表 — 已纳入质量措施闭环 STG/DWD/DWS/ADS 语义链路
@@ -706,6 +754,30 @@ sources:
     - name: _dts_import_time
       description: DTSIMPORT时间
       data_type: timestamp without time zone
+    - name: _dts_source_table
+      description: DTS源表
+      data_type: character varying
+    - name: _dts_batch_id
+      description: DTSBATCH标识
+      data_type: character varying
+    - name: _dts_execution_id
+      description: DTSEXECUTION标识
+      data_type: character varying
+    - name: _dts_task_id
+      description: DTS任务标识
+      data_type: character varying
+    - name: _dts_source_file
+      description: DTS源FILE
+      data_type: character varying
+    - name: _dts_source_sheet
+      description: DTS源SHEET
+      data_type: character varying
+    - name: _dts_file_hash
+      description: DTSFILEHASH
+      data_type: character varying
+    - name: _dts_row_number
+      description: DTS行NUMBER
+      data_type: integer
   - name: risk_info_v2
     identifier: ods_risk_info_v2
     description: 风险信息汇总表 — 风险台账事实（31个业务字段）
@@ -812,6 +884,30 @@ sources:
     - name: _dts_import_time
       description: DTSIMPORT时间
       data_type: timestamp without time zone
+    - name: _dts_source_table
+      description: DTS源表
+      data_type: character varying
+    - name: _dts_batch_id
+      description: DTSBATCH标识
+      data_type: character varying
+    - name: _dts_execution_id
+      description: DTSEXECUTION标识
+      data_type: character varying
+    - name: _dts_task_id
+      description: DTS任务标识
+      data_type: character varying
+    - name: _dts_source_file
+      description: DTS源FILE
+      data_type: character varying
+    - name: _dts_source_sheet
+      description: DTS源SHEET
+      data_type: character varying
+    - name: _dts_file_hash
+      description: DTSFILEHASH
+      data_type: character varying
+    - name: _dts_row_number
+      description: DTS行NUMBER
+      data_type: integer
   - name: risk_measure_v2
     identifier: ods_risk_measure_v2
     description: 风险跟进措施表 — 已纳入风险措施闭环 STG/DWD/DWS/ADS 语义链路
@@ -951,6 +1047,30 @@ sources:
     - name: _dts_import_time
       description: DTSIMPORT时间
       data_type: timestamp without time zone
+    - name: _dts_source_table
+      description: DTS源表
+      data_type: character varying
+    - name: _dts_batch_id
+      description: DTSBATCH标识
+      data_type: character varying
+    - name: _dts_execution_id
+      description: DTSEXECUTION标识
+      data_type: character varying
+    - name: _dts_task_id
+      description: DTS任务标识
+      data_type: character varying
+    - name: _dts_source_file
+      description: DTS源FILE
+      data_type: character varying
+    - name: _dts_source_sheet
+      description: DTS源SHEET
+      data_type: character varying
+    - name: _dts_file_hash
+      description: DTSFILEHASH
+      data_type: character varying
+    - name: _dts_row_number
+      description: DTS行NUMBER
+      data_type: integer
   - name: material_info_v2
     identifier: ods_material_info_v2
     description: 重要物料信息表 — 已纳入重要物料交付 STG/DWD/DWS/ADS 语义链路
@@ -1112,6 +1232,30 @@ sources:
     - name: _dts_import_time
       description: DTSIMPORT时间
       data_type: timestamp without time zone
+    - name: _dts_source_table
+      description: DTS源表
+      data_type: character varying
+    - name: _dts_batch_id
+      description: DTSBATCH标识
+      data_type: character varying
+    - name: _dts_execution_id
+      description: DTSEXECUTION标识
+      data_type: character varying
+    - name: _dts_task_id
+      description: DTS任务标识
+      data_type: character varying
+    - name: _dts_source_file
+      description: DTS源FILE
+      data_type: character varying
+    - name: _dts_source_sheet
+      description: DTS源SHEET
+      data_type: character varying
+    - name: _dts_file_hash
+      description: DTSFILEHASH
+      data_type: character varying
+    - name: _dts_row_number
+      description: DTS行NUMBER
+      data_type: integer
     - name: snapshot_date
       description: 业务快照日期；不得使用 _dts_import_time 代替
       data_type: date

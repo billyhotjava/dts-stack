@@ -1,7 +1,7 @@
 {{ config(materialized='view', tags=['project-management-v3', 'stg', 'tech-state']) }}
 
 SELECT
-  o.id AS source_row_id,
+  o.id::bigint AS source_row_id,
   'ods_tech_state_v2'::text AS source_table,
   COALESCE({{ nullif_placeholder("o._dts_source_system") }}, 'excel') AS source_system,
   o._dts_import_time AS imported_at,

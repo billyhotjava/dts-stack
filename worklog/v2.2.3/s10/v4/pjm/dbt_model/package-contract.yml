@@ -8,7 +8,7 @@ package:
 
 inventory:
   sources: 10
-  sourceColumns: 357
+  sourceColumns: 405
   models: 63
   modelColumns: 1329
   dbtTests: 135
