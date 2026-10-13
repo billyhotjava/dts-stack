@@ -146,3 +146,31 @@ cd /tmp/dts-upgrade/dts-stack
 - `apply` 后仍是旧镜像：检查 `image-plan.txt`、`docker load` 记录和 `.env IMAGE_*`。
 - MDM 或现场路由异常：优先检查 `docker-compose.legacy.yml` 是否被人工改动；`dts-upgrade-lite` 默认不会覆盖它。
 - 需要人工接收新配置：从 `config-conflicts/` 或 `runtime-conflicts/` 中取 `.new` 文件，人工合并后再重启。
+
+## 7. dts-metrics 退役后的现场处置
+
+自提交 `refactor(metrics): retire the dts-metrics service` 起，交付包不再包含 dts-metrics：新版 `docker-compose.legacy.yml` 删除了 `dts-metrics` 服务及其路由，`dts-platform` 不再接受 `dts-metrics` 服务身份，`/metrics/*` 旧地址改由 platform 页面跳转到新的指标与运维页面。`dts-upgrade-lite` 不覆盖现场 compose，因此已部署过 dts-metrics 的现场需要人工处置一次。
+
+1. 生成升级报告后，在 `compose.diff` 中确认以下差异：删除 `dts-metrics` 服务块；`dts-platform-ui` 路由规则去掉 `!PathPrefix(\`/metrics\`)`；删除 `PG_DB_METRICS`、`PG_USER_METRICS`、`PG_PWD_METRICS`、`DTS_INBOUND_FROM_METRICS`、`DTS_METRICS_*` 等引用；platform 新增 `DTS_EDITION`。
+2. 执行 `apply` 前，备份现场 compose，再按 `compose.diff` 人工合并上述差异，其余现场定制保持不变：
+
+   ```bash
+   cd /data/dts-stack
+   cp -a docker-compose.legacy.yml docker-compose.legacy.yml.bak-$(date +%Y%m%d%H%M%S)
+   # 按 compose.diff 人工合并 dts-metrics 相关差异
+   docker-compose -f docker-compose.legacy.yml config -q
+   ```
+
+3. 停止并移除旧容器（只删容器，不删数据卷和数据库）。合并 compose 前执行：
+
+   ```bash
+   docker-compose -f docker-compose.legacy.yml.bak-<时间戳> stop dts-metrics
+   docker-compose -f docker-compose.legacy.yml.bak-<时间戳> rm -f dts-metrics
+   ```
+
+   也可以用 `docker ps -a | grep dts-metrics` 找到容器名后执行 `docker stop`、`docker rm`。
+
+4. 按第 3 节执行 `apply`，它会以合并后的 compose 重建全部容器。
+5. 保留项：`.env` 中残留的 `IMAGE_DTS_METRICS`、`PG_*_METRICS`、`DTS_INBOUND_FROM_METRICS` 等键不再被引用，按现场配置保护原则保留；`dts_metrics` 数据库和 dts-metrics 镜像暂不删除，确认无需回退后再按镜像清理规则单独处理。
+6. 验收：`docker-compose -f docker-compose.legacy.yml ps` 中不再有 dts-metrics；浏览器访问 `https://bi.<域名>/metrics/center` 会跳转到指标设计页面（`/data-modeling/metrics/atomic`），不再是 404；`dts-platform` 日志中没有服务凭据校验错误。
+7. 回退：用第 2 步的 `docker-compose.legacy.yml.bak-*` 恢复 compose，并按第 5 节回滚产品文件。
