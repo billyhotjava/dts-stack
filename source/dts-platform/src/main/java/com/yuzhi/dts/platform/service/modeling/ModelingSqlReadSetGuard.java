@@ -108,8 +108,14 @@ public final class ModelingSqlReadSetGuard {
         var references = sources.stream().map(source -> source.schemaName() + "." + source.tableName()).toList();
         var sqlArtifacts = entries.stream().flatMap(entry -> entry.artifacts().stream())
             .filter(artifact -> artifact.path().toLowerCase(Locale.ROOT).endsWith(".sql")).toList();
-        var macroFiles = sqlArtifacts.stream().filter(ModelingSqlReadSetGuard::isMacro).map(artifact -> artifact.content()).toList();
-        ModelingSafeMacroLibrary macros = ModelingSafeMacroLibrary.parse(macroFiles);
+        // Several models may carry the same macro file; identical copies count once, diverging copies are ambiguous.
+        Map<String, String> macroFiles = new LinkedHashMap<>();
+        for (var artifact : sqlArtifacts) {
+            if (!isMacro(artifact)) continue;
+            String previous = macroFiles.putIfAbsent(artifact.path().replace('\\', '/').toLowerCase(Locale.ROOT), Objects.toString(artifact.content(), ""));
+            if (previous != null && !previous.equals(Objects.toString(artifact.content(), ""))) throw denied();
+        }
+        ModelingSafeMacroLibrary macros = ModelingSafeMacroLibrary.parse(macroFiles.values());
         if (macros == null) throw denied();
         sqlArtifacts.stream().filter(artifact -> !isMacro(artifact)).forEach(artifact -> requireDeclared(artifact.content(), references, macros));
     }

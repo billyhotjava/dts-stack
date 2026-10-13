@@ -54,6 +54,14 @@ class ModelingSqlReadSetGuardTest {
     @Test void expandsPackageExpressionMacrosBeforeVerifyingTheReadSet() {
         assertThatCode(() -> requireArtifacts("macros/nullif_placeholder.sql", NULLIF, "macros/parse_numeric_safe.sql", NUMERIC, "macros/parse_date_safe.sql", DATE, "models/stg/stg_budget.sql", STG)).doesNotThrowAnyException();
     }
+    @Test void identicalMacroCopiesFromSeveralModelsCountOnceButDivergingCopiesAreRejected() {
+        List<CandidateArtifact> first = List.of(new CandidateArtifact("macros/nullif_placeholder.sql", "x", NULLIF), new CandidateArtifact("models/a.sql", "x", "select {{ nullif_placeholder('o.a') }} from {{ source('pm_ods_v2', 'budget_v2') }} o"));
+        List<CandidateArtifact> second = List.of(new CandidateArtifact("macros/nullif_placeholder.sql", "x", NULLIF), new CandidateArtifact("models/b.sql", "x", "select 1"));
+        var sources = List.of(new PinnedSourceDefinition(UUID.randomUUID(), "v1", "pm_ods_v2", "public", "ods_budget_v2"));
+        assertThatCode(() -> ModelingSqlReadSetGuard.requireArtifacts(List.of(new CandidateArtifactEntry(UUID.randomUUID(), 1, "m", 1, "i", "model.p.a", first), new CandidateArtifactEntry(UUID.randomUUID(), 1, "m", 1, "i", "model.p.b", second)), sources)).doesNotThrowAnyException();
+        List<CandidateArtifact> diverging = List.of(new CandidateArtifact("macros/nullif_placeholder.sql", "x", NULLIF.replace("btrim", "trim")), new CandidateArtifact("models/b.sql", "x", "select 1"));
+        assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireArtifacts(List.of(new CandidateArtifactEntry(UUID.randomUUID(), 1, "m", 1, "i", "model.p.a", first), new CandidateArtifactEntry(UUID.randomUUID(), 1, "m", 1, "i", "model.p.b", diverging)), sources)).isInstanceOf(ModelSpecException.class);
+    }
     @Test void macroExpansionCannotHideAForeignRelationOrUseDynamicJinja() {
         String leak = "{% macro lookup(expr) -%}(select max(salary) from secret.payroll where id = {{ expr }}){%- endmacro %}";
         for (String[] scope : List.of(

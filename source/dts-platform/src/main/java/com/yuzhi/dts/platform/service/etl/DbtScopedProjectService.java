@@ -281,6 +281,27 @@ public class DbtScopedProjectService {
             workspaceDir.resolve("models"),
             Set.of(".sql")
         );
+        for (CandidateArtifact macro : artifactsByPath.values()) {
+            if (!isMacroPath(macro.path())) continue;
+            // Workspace macros back platform hooks and run-operations; a package may only repeat them verbatim.
+            Path workspaceMacro = workspaceDir.resolve(macro.path()).normalize();
+            ensureInside(workspaceDir, workspaceMacro);
+            if (!Files.isRegularFile(workspaceMacro)) continue;
+            try {
+                if (!sha256(Files.readAllBytes(workspaceMacro)).equals(macro.contentChecksum())) {
+                    throw new ScopedProjectException(
+                        "MATERIALIZATION_NODE_CONFLICT",
+                        "Candidate macro conflicts with the dbt workspace: " + macro.path()
+                    );
+                }
+            } catch (IOException failure) {
+                throw new ScopedProjectException(
+                    "MATERIALIZATION_WORKSPACE_READ_FAILED",
+                    "Unable to inspect workspace macro: " + macro.path(),
+                    failure
+                );
+            }
+        }
         for (Map.Entry<String, CandidateArtifact> node : artifactsByNode.entrySet()) {
             Path workspaceNode = workspaceNodes.get(node.getKey());
             if (workspaceNode == null) continue;
@@ -432,12 +453,15 @@ public class DbtScopedProjectService {
             path.isAbsolute() ||
             normalized.equals("..") ||
             normalized.startsWith("../") ||
-            !normalized.startsWith("models/") ||
-            !(normalized.endsWith(".sql") || normalized.endsWith(".yml") || normalized.endsWith(".yaml"))
+            !(
+                (normalized.startsWith("models/") &&
+                    (normalized.endsWith(".sql") || normalized.endsWith(".yml") || normalized.endsWith(".yaml"))) ||
+                (isMacroPath(normalized) && normalized.endsWith(".sql"))
+            )
         ) {
             throw new ScopedProjectException(
                 "MATERIALIZATION_ARTIFACT_INVALID",
-                "Candidate artifact must be a SQL/YAML file below models/"
+                "Candidate artifact must be a SQL/YAML file below models/ or a SQL macro below macros/"
             );
         }
         return normalized;
@@ -643,8 +667,13 @@ public class DbtScopedProjectService {
         return parts[2];
     }
 
+    private static boolean isMacroPath(String path) {
+        return path != null && path.startsWith("macros/");
+    }
+
+    /** Package macros are not dbt nodes; they only carry the pure macros the read-set guard already expanded. */
     private String sqlNodeName(String path) {
-        return path != null && path.endsWith(".sql")
+        return path != null && path.endsWith(".sql") && !isMacroPath(path)
             ? normalizeName(stripExtension(Path.of(path).getFileName().toString()))
             : null;
     }

@@ -373,6 +373,28 @@ class DbtScopedProjectServiceTest {
         );
     }
 
+    @Test
+    void writesPackageMacrosWithoutTreatingThemAsNodesOrOverridingWorkspaceMacros() throws Exception {
+        DbtScopedProjectService.CandidateArtifactEntry base = candidateEntry();
+        String macro = "{% macro clean(expr) -%}nullif(btrim({{ expr }}), ''){%- endmacro %}\n";
+        List<DbtScopedProjectService.CandidateArtifact> artifacts = new java.util.ArrayList<>(base.artifacts());
+        artifacts.add(artifact("macros/clean.sql", macro));
+        artifacts.add(artifact("macros/dts_marker.sql", "{% macro dts_marker() %}1{% endmacro %}\n"));
+        DbtScopedProjectService.ScopedCandidateProject project = service.prepareCandidate(List.of(withArtifacts(base, artifacts)));
+        Path projectDir = Path.of(project.projectDir());
+        assertThat(Files.readString(projectDir.resolve("macros/clean.sql"), StandardCharsets.UTF_8)).isEqualTo(macro);
+        assertThat(Files.readString(projectDir.resolve("macros/dts_marker.sql"), StandardCharsets.UTF_8)).doesNotContain("modelSpecId");
+
+        List<DbtScopedProjectService.CandidateArtifact> overriding = new java.util.ArrayList<>(base.artifacts());
+        overriding.add(artifact("macros/dts_marker.sql", "{% macro dts_marker() %}2{% endmacro %}\n"));
+        assertFailureCode(() -> service.prepareCandidate(List.of(withArtifacts(base, overriding))), "MATERIALIZATION_NODE_CONFLICT");
+        for (String path : List.of("macros/clean.yml", "macros/../dbt_project.yml", "seeds/clean.sql")) {
+            List<DbtScopedProjectService.CandidateArtifact> invalid = new java.util.ArrayList<>(base.artifacts());
+            invalid.add(artifact(path, macro));
+            assertFailureCode(() -> service.prepareCandidate(List.of(withArtifacts(base, invalid))), "MATERIALIZATION_ARTIFACT_INVALID");
+        }
+    }
+
     private DbtScopedProjectService.CandidateArtifactEntry candidateEntry() {
         String root = "models/dwd/model_30000000_0000_0000_0000_000000000001/v2/i5/";
         return new DbtScopedProjectService.CandidateArtifactEntry(

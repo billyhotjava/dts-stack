@@ -1915,7 +1915,7 @@ public class ModelMaterializationBuildRepository
                     or (
                         a.status = 'IMPORTED'
                         and a.node_kind in ('STG', 'EPHEMERAL')
-                        and lower(a.path) like 'models/%.sql'
+                        and (lower(a.path) like 'models/%.sql' or lower(a.path) like 'macros/%.sql')
                     )
                )
                and (
@@ -2268,7 +2268,7 @@ public class ModelMaterializationBuildRepository
                     or (
                         status = 'IMPORTED'
                         and node_kind in ('STG', 'EPHEMERAL')
-                        and lower(path) like 'models/%.sql'
+                        and (lower(path) like 'models/%.sql' or lower(path) like 'macros/%.sql')
                     )
                )
                and (
