@@ -281,27 +281,7 @@ public class DbtScopedProjectService {
             workspaceDir.resolve("models"),
             Set.of(".sql")
         );
-        for (CandidateArtifact macro : artifactsByPath.values()) {
-            if (!isMacroPath(macro.path())) continue;
-            // Workspace macros back platform hooks and run-operations; a package may only repeat them verbatim.
-            Path workspaceMacro = workspaceDir.resolve(macro.path()).normalize();
-            ensureInside(workspaceDir, workspaceMacro);
-            if (!Files.isRegularFile(workspaceMacro)) continue;
-            try {
-                if (!sha256(Files.readAllBytes(workspaceMacro)).equals(macro.contentChecksum())) {
-                    throw new ScopedProjectException(
-                        "MATERIALIZATION_NODE_CONFLICT",
-                        "Candidate macro conflicts with the dbt workspace: " + macro.path()
-                    );
-                }
-            } catch (IOException failure) {
-                throw new ScopedProjectException(
-                    "MATERIALIZATION_WORKSPACE_READ_FAILED",
-                    "Unable to inspect workspace macro: " + macro.path(),
-                    failure
-                );
-            }
-        }
+        validateCandidateMacros(workspaceDir, artifactsByPath.values());
         for (Map.Entry<String, CandidateArtifact> node : artifactsByNode.entrySet()) {
             Path workspaceNode = workspaceNodes.get(node.getKey());
             if (workspaceNode == null) continue;
@@ -665,6 +645,64 @@ public class DbtScopedProjectService {
     private String dbtSelector(String uniqueId) {
         String[] parts = uniqueId.split("\\.", -1);
         return parts[2];
+    }
+
+    /** dbt or the platform runtime invokes these without a model call site, so packages must never redefine them. */
+    private static final Pattern PLATFORM_INVOKED_MACRO = Pattern.compile(
+        "generate_[a-z_]*_name|.*__.*|materialization_.*|test_.*|ensure_date_helpers|truncate_relation"
+    );
+    private static final Pattern MACRO_DEFINITION = Pattern.compile("\\{%-?\\s*macro\\s+([A-Za-z_][A-Za-z0-9_]*)");
+    private static final Pattern MATERIALIZATION_DEFINITION = Pattern.compile("\\{%-?\\s*materialization\\b");
+
+    /**
+     * Package macros may replace an ordinary workspace macro at the same path, so the macro the read-set guard expanded
+     * is the one dbt runs. Workspace files that back hooks, run-operations or materializations stay authoritative, and a
+     * macro name already defined by another workspace file is rejected because dbt would see it twice.
+     */
+    private static void validateCandidateMacros(Path workspaceDir, java.util.Collection<CandidateArtifact> artifacts) {
+        Map<String, String> workspaceOwners = new LinkedHashMap<>();
+        Map<String, String> workspaceContent = new LinkedHashMap<>();
+        Path macrosDir = workspaceDir.resolve("macros");
+        if (Files.isDirectory(macrosDir)) {
+            try (var files = Files.walk(macrosDir)) {
+                for (Path file : files.filter(Files::isRegularFile).filter(file -> file.toString().endsWith(".sql")).sorted().toList()) {
+                    String relative = workspaceDir.relativize(file).toString().replace('\\', '/');
+                    String content = Files.readString(file, StandardCharsets.UTF_8);
+                    workspaceContent.put(relative, content);
+                    macroNames(content).forEach(name -> workspaceOwners.putIfAbsent(name, relative));
+                }
+            } catch (IOException failure) {
+                throw new ScopedProjectException("MATERIALIZATION_WORKSPACE_READ_FAILED", "Unable to inspect workspace macros", failure);
+            }
+        }
+        for (CandidateArtifact macro : artifacts) {
+            if (!isMacroPath(macro.path())) continue;
+            for (String name : macroNames(macro.content())) {
+                if (PLATFORM_INVOKED_MACRO.matcher(name).matches()) {
+                    throw macroConflict("Candidate macro redefines a platform-invoked macro: " + name);
+                }
+                String owner = workspaceOwners.get(name);
+                if (owner != null && !owner.equals(macro.path())) {
+                    throw macroConflict("Candidate macro " + name + " is already defined by workspace file " + owner);
+                }
+            }
+            String existing = workspaceContent.get(macro.path());
+            if (existing == null || sha256(existing.getBytes(StandardCharsets.UTF_8)).equals(macro.contentChecksum())) continue;
+            if (MATERIALIZATION_DEFINITION.matcher(existing).find() || macroNames(existing).stream().anyMatch(name -> PLATFORM_INVOKED_MACRO.matcher(name).matches())) {
+                throw macroConflict("Candidate macro conflicts with a platform workspace macro: " + macro.path());
+            }
+        }
+    }
+
+    private static Set<String> macroNames(String content) {
+        Set<String> names = new LinkedHashSet<>();
+        Matcher matcher = MACRO_DEFINITION.matcher(content == null ? "" : content);
+        while (matcher.find()) names.add(matcher.group(1));
+        return names;
+    }
+
+    private static ScopedProjectException macroConflict(String message) {
+        return new ScopedProjectException("MATERIALIZATION_NODE_CONFLICT", message);
     }
 
     private static boolean isMacroPath(String path) {

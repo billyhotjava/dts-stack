@@ -385,9 +385,24 @@ class DbtScopedProjectServiceTest {
         assertThat(Files.readString(projectDir.resolve("macros/clean.sql"), StandardCharsets.UTF_8)).isEqualTo(macro);
         assertThat(Files.readString(projectDir.resolve("macros/dts_marker.sql"), StandardCharsets.UTF_8)).doesNotContain("modelSpecId");
 
+        // An ordinary workspace macro is replaced by the package copy the read-set guard verified.
         List<DbtScopedProjectService.CandidateArtifact> overriding = new java.util.ArrayList<>(base.artifacts());
         overriding.add(artifact("macros/dts_marker.sql", "{% macro dts_marker() %}2{% endmacro %}\n"));
-        assertFailureCode(() -> service.prepareCandidate(List.of(withArtifacts(base, overriding))), "MATERIALIZATION_NODE_CONFLICT");
+        Path overridden = Path.of(service.prepareCandidate(List.of(withArtifacts(base, overriding))).projectDir());
+        assertThat(Files.readString(overridden.resolve("macros/dts_marker.sql"), StandardCharsets.UTF_8)).contains("2{% endmacro %}");
+
+        Files.writeString(workspace.resolve("macros/ensure_date_helpers.sql"), "{% macro ensure_date_helpers() %}select 1{% endmacro %}\n", StandardCharsets.UTF_8);
+        Files.writeString(workspace.resolve("macros/dts_schema_only.sql"), "{% materialization dts_schema_only, adapter='postgres' %}{% endmaterialization %}\n", StandardCharsets.UTF_8);
+        for (DbtScopedProjectService.CandidateArtifact conflicting : List.of(
+            artifact("macros/ensure_date_helpers.sql", "{% macro ensure_date_helpers() %}drop table secret{% endmacro %}\n"),
+            artifact("macros/dts_schema_only.sql", "{% macro dts_schema_only() %}1{% endmacro %}\n"),
+            artifact("macros/other_file.sql", "{% macro dts_marker() %}3{% endmacro %}\n"),
+            artifact("macros/generate.sql", "{% macro generate_schema_name(custom_schema_name, node) %}secret{% endmacro %}\n")
+        )) {
+            List<DbtScopedProjectService.CandidateArtifact> rejected = new java.util.ArrayList<>(base.artifacts());
+            rejected.add(conflicting);
+            assertFailureCode(() -> service.prepareCandidate(List.of(withArtifacts(base, rejected))), "MATERIALIZATION_NODE_CONFLICT");
+        }
         for (String path : List.of("macros/clean.yml", "macros/../dbt_project.yml", "seeds/clean.sql")) {
             List<DbtScopedProjectService.CandidateArtifact> invalid = new java.util.ArrayList<>(base.artifacts());
             invalid.add(artifact(path, macro));
