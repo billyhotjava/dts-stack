@@ -7,6 +7,7 @@ import com.yuzhi.dts.platform.domain.ops.OpsBackfillRequest;
 import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import com.yuzhi.dts.platform.repository.infra.InfraExternalRunLogRepository;
 import com.yuzhi.dts.platform.repository.ops.OpsBackfillRequestRepository;
+import com.yuzhi.dts.platform.security.modeling.ModelingIdentityException;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
 import com.yuzhi.dts.platform.service.ops.WarehousePlanOperationsReadPort.WarehousePlanProjection;
 import java.time.Instant;
@@ -82,6 +83,20 @@ public class OpsService {
         return data;
     }
 
+    /**
+     * Operations endpoints run outside the modeling identity filter. Without a modeling identity the
+     * metrics are reported without plan enrichment instead of failing the whole request with a 401
+     * that the web client treats as an expired session.
+     */
+    private List<WarehousePlanProjection> visiblePlans() {
+        try {
+            return warehousePlanReadPort.listPlans();
+        } catch (ModelingIdentityException exception) {
+            LOG.debug("Dev-center metrics without warehouse plans: {}", exception.code());
+            return List.of();
+        }
+    }
+
     public Map<String, Object> devCenterMetrics(
         Integer days,
         String entryKey,
@@ -106,7 +121,7 @@ public class OpsService {
             normalizedArtifactName
         );
 
-        List<WarehousePlanProjection> plans = warehousePlanReadPort.listPlans();
+        List<WarehousePlanProjection> plans = visiblePlans();
         Map<UUID, WarehousePlanProjection> planById = new HashMap<>();
         for (WarehousePlanProjection plan : plans) {
             if (plan != null && plan.id() != null) {
