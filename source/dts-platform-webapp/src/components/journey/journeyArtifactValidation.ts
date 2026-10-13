@@ -30,7 +30,7 @@ export const ARTIFACT_VALIDATION_API_NAMES: Record<JourneyContextParamKey, strin
 	modelSpecId: "GET /api/modeling/models/{id}",
 	revision: "GET /api/modeling/models/{id}",
 	modelType: "GET /api/modeling/models/{id}",
-	metricId: "GET /api/metrics/{id}",
+	metricId: "GET /api/governance/indicators/{id}",
 	serviceId: "GET /api/services/{id}",
 	runId: "GET /api/ops/runs/{id}",
 	auditId: "GET /api/audit/records/{id}",

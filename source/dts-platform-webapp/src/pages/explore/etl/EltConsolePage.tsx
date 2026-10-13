@@ -25,14 +25,6 @@ type ChainItem = {
 	path: string;
 };
 
-const openPlatformOrMetricsPath = (navigate: ReturnType<typeof useNavigate>, path: string) => {
-	if (path === "/metrics" || path.startsWith("/metrics/")) {
-		window.location.assign(path);
-		return;
-	}
-	navigate(path);
-};
-
 const FALLBACK_OBSERVABILITY: IngestionExecutionObservabilityDTO = {
 	total: 0,
 	success: 0,
@@ -182,9 +174,9 @@ export default function EltConsolePage() {
 				key: "metric",
 				asset: "指标口径",
 				stage: "消费",
-				owner: "dts-metrics",
+				owner: "dts-platform",
 				status: "success",
-				path: "/metrics/center",
+				path: "/data-modeling/metrics/atomic",
 			},
 			{
 				key: "bi",
@@ -247,7 +239,7 @@ export default function EltConsolePage() {
 			},
 		},
 		actionColumn<ChainItem>(
-			(record) => [{ key: "enter", label: "进入", onClick: () => openPlatformOrMetricsPath(navigate, record.path) }],
+			(record) => [{ key: "enter", label: "进入", onClick: () => navigate(record.path) }],
 			{ width: 160 },
 		),
 	];
@@ -309,7 +301,7 @@ export default function EltConsolePage() {
 							<button
 								key={stage.key}
 								type="button"
-								onClick={() => openPlatformOrMetricsPath(navigate, stage.path)}
+								onClick={() => navigate(stage.path)}
 								className="rounded-lg border border-border/70 bg-background p-4 text-left transition hover:border-primary/60 hover:bg-primary/5"
 							>
 								<div className="mb-3 flex items-center justify-between gap-2">

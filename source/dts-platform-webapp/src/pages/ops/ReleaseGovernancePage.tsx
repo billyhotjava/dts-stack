@@ -34,14 +34,6 @@ type CheckRow = {
 	path: string;
 };
 
-const openPlatformOrMetricsPath = (navigate: ReturnType<typeof useNavigate>, path: string) => {
-	if (path === "/metrics" || path.startsWith("/metrics/")) {
-		window.location.assign(path);
-		return;
-	}
-	navigate(path);
-};
-
 const EMPTY_INGESTION: IngestionExecutionObservabilityDTO = {
 	total: 0,
 	success: 0,
@@ -196,7 +188,7 @@ export default function ReleaseGovernancePage() {
 				actual: String(indicatorFailed),
 				threshold: "=0",
 				severity: "BLOCKER",
-				path: "/metrics/operations",
+				path: "/ops/instances",
 			},
 			{
 				key: "event-dispatch",
@@ -244,7 +236,7 @@ export default function ReleaseGovernancePage() {
 			render: (value) => <Tag color={value === "BLOCKER" ? "red" : "orange"}>{value}</Tag>,
 		},
 		actionColumn<CheckRow>(
-			(record) => [{ key: "enter", label: "进入", onClick: () => openPlatformOrMetricsPath(navigate, record.path) }],
+			(record) => [{ key: "enter", label: "进入", onClick: () => navigate(record.path) }],
 			{ width: 160 },
 		),
 	];
@@ -325,7 +317,7 @@ export default function ReleaseGovernancePage() {
 						<Button block onClick={() => navigate("/explore/etl")}>
 							ELT 控制台
 						</Button>
-						<Button block onClick={() => openPlatformOrMetricsPath(navigate, "/metrics/operations")}>
+						<Button block onClick={() => navigate("/ops/instances")}>
 							指标运营台
 						</Button>
 						<Button block onClick={() => navigate("/ops/events")}>

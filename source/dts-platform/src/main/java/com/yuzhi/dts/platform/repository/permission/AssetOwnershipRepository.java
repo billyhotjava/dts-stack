@@ -15,8 +15,6 @@ public interface AssetOwnershipRepository extends JpaRepository<AssetOwnership, 
 
     List<AssetOwnership> findByOwnerDeptCode(String ownerDeptCode);
 
-    List<AssetOwnership> findBySourceId(String sourceId);
-
     @Query("""
         select o from AssetOwnership o
         where (:assetType is null or o.assetType = :assetType)

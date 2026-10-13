@@ -358,9 +358,6 @@ prepare_data_dirs(){
     "logs/postgresql"
     "logs/traefik"
   )
-  if [[ "${DTS_LEGACY_METRICS_ENABLED:-false}" == "true" || "${DTS_LEGACY_METRICS_ENABLED:-false}" == "1" ]]; then
-    data_dirs+=("logs/dts-metrics")
-  fi
   if [[ "${ENABLE_MINIO:-false}" == "true" ]]; then
     data_dirs+=("services/dts-minio/data")
   fi
@@ -394,9 +391,6 @@ prepare_data_dirs(){
     "logs/dts-ingestion"
     "logs/dts-analytics"
   )
-  if [[ "${DTS_LEGACY_METRICS_ENABLED:-false}" == "true" || "${DTS_LEGACY_METRICS_ENABLED:-false}" == "1" ]]; then
-    log_dirs+=("logs/dts-metrics")
-  fi
   for dir in "${log_dirs[@]}"; do
     if [[ -d "${dir}" ]]; then
       chmod -R 777 "${dir}" 2>/dev/null || true
@@ -672,8 +666,6 @@ ensure_distinct_service_tokens(){
     DTS_INBOUND_FROM_AIRFLOW
     DTS_INBOUND_FROM_ADMIN
   )
-  # Legacy-only metrics producer: rotate it with the others when it is configured.
-  [[ -n "${DTS_INBOUND_FROM_METRICS:-}" ]] && token_names+=(DTS_INBOUND_FROM_METRICS)
   local -a seen_names=()
   local -a seen_values=()
   local name value replacement duplicate index legacy_shared
@@ -899,18 +891,6 @@ generate_env_base(){
   : "${PG_USER_ANALYTICS:=dts_analytics}"
   : "${PG_PWD_ANALYTICS:=${SECRET}}"
 
-  # dts-metrics retired from the default app stack. Legacy stack can still opt in.
-  : "${DTS_LEGACY_METRICS_ENABLED:=${LEGACY_STACK}}"
-  if [[ "${DTS_LEGACY_METRICS_ENABLED}" == "true" || "${DTS_LEGACY_METRICS_ENABLED}" == "1" ]]; then
-    : "${PG_DB_METRICS:=dts_metrics}"
-    : "${PG_USER_METRICS:=dts_metrics}"
-    : "${PG_PWD_METRICS:=${SECRET}}"
-    : "${DTS_INBOUND_FROM_METRICS:=$(generate_fernet)}"
-    : "${DTS_METRICS_SERVICE_NAME:=dts-metrics}"
-    : "${DTS_METRICS_API_BASE_PATH:=/api/metrics}"
-    : "${IMAGE_DTS_METRICS:=dts-metrics:1.0.0}"
-  fi
-
   # OpenMetadata
   : "${PG_DB_OPENMETADATA:=openmetadata_db}"
   : "${PG_USER_OPENMETADATA:=openmetadata}"
@@ -1039,7 +1019,6 @@ generate_env_base(){
   DTS_ANALYTICS_TO_PLATFORM="${DTS_INBOUND_FROM_ANALYTICS}"
   DTS_AIRFLOW_TO_PLATFORM="${DTS_INBOUND_FROM_AIRFLOW}"
   DTS_ADMIN_TO_PLATFORM="${DTS_INBOUND_FROM_ADMIN}"
-  if [[ -n "${DTS_INBOUND_FROM_METRICS:-}" ]]; then DTS_METRICS_TO_PLATFORM="${DTS_INBOUND_FROM_METRICS}"; fi
   : "${DTS_MODEL_RUNTIME_SPEC_SIGNING_KEY:=$(generate_fernet)}"
 
   # ---------- Edition / optional service capabilities ----------
@@ -1506,23 +1485,7 @@ IMAGE_DTS_ANALYTICS=${IMAGE_DTS_ANALYTICS}
 
 # ====== 可选能力 ======
 DTS_EDITION=${DTS_EDITION}
-DTS_LEGACY_METRICS_ENABLED=${DTS_LEGACY_METRICS_ENABLED}
 EOF
-
-  if [[ "${DTS_LEGACY_METRICS_ENABLED}" == "true" || "${DTS_LEGACY_METRICS_ENABLED}" == "1" ]]; then
-    cat >> "${env_tmp}" <<EOF
-
-# ====== Legacy dts-metrics (disabled in default app stack) ======
-PG_DB_METRICS=${PG_DB_METRICS}
-PG_USER_METRICS=${PG_USER_METRICS}
-PG_PWD_METRICS=${PG_PWD_METRICS}
-DTS_INBOUND_FROM_METRICS=${DTS_INBOUND_FROM_METRICS}
-DTS_METRICS_TO_PLATFORM=${DTS_METRICS_TO_PLATFORM}
-DTS_METRICS_SERVICE_NAME=${DTS_METRICS_SERVICE_NAME}
-DTS_METRICS_API_BASE_PATH=${DTS_METRICS_API_BASE_PATH}
-IMAGE_DTS_METRICS=${IMAGE_DTS_METRICS}
-EOF
-  fi
 
   # Append optional hosts/env blocks conditionally to .env
   if [[ "${ENABLE_MINIO:-false}" == "true" ]]; then

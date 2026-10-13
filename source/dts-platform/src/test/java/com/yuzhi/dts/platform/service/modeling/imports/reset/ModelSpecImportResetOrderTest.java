@@ -43,6 +43,17 @@ class ModelSpecImportResetOrderTest {
             .isEqualTo("MODEL_IMPORT_RESET_REFERENCE_CYCLE");
     }
 
+    @Test
+    void springCanChooseTheInjectionConstructor() {
+        for (Class<?> type : List.of(ModelSpecImportResetService.class, com.yuzhi.dts.platform.web.rest.ModelSpecImportResetResource.class)) {
+            var constructors = type.getDeclaredConstructors();
+            long autowired = java.util.Arrays.stream(constructors)
+                .filter(constructor -> constructor.isAnnotationPresent(org.springframework.beans.factory.annotation.Autowired.class))
+                .count();
+            assertThat(constructors.length == 1 || autowired == 1).as(type.getSimpleName()).isTrue();
+        }
+    }
+
     private static ModelSpecImportResetService.ScopeRow row(UUID id, String name, Set<UUID> references) {
         return new ModelSpecImportResetService.ScopeRow(id, name, "model.pjm." + name, "PUBLISHED", 1, "c".repeat(64), references);
     }
