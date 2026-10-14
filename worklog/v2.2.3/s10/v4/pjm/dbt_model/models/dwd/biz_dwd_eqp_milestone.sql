@@ -6,9 +6,49 @@
 --   无实际完成时间：计划已过 → 逾期未完成；30 天内到期 → 临期未完成；否则未到期；计划与实际都为空 → 未排计划。
 -- 甘特图区段：本节点计划开始 = 上一节点计划完成时间（首节点无开始时间）。
 
+-- 设备层级（eqp_dev_*）：biz_dwd_eqp_device / _milestone / _payment 三处内联同一段 CTE，修改时三处同步。
 WITH stg AS (
   SELECT * FROM {{ ref('stg_eqp__node_plan') }}
   WHERE device_no IS NOT NULL
+),
+eqp_dev_base AS (
+  SELECT * FROM {{ ref('stg_eqp__project_info') }}
+  WHERE device_no IS NOT NULL
+),
+eqp_dev_children AS (
+  SELECT parent_device_no, count(*) AS child_cnt
+  FROM eqp_dev_base
+  WHERE parent_device_no IS NOT NULL
+  GROUP BY parent_device_no
+),
+eqp_dev_levels AS (
+  SELECT
+    d.*,
+    p1.device_no AS p1_no, p1.device_name AS p1_name,
+    p2.device_no AS p2_no, p2.device_name AS p2_name,
+    p3.device_no AS p3_no, p3.device_name AS p3_name,
+    CASE
+      WHEN d.parent_device_no IS NULL THEN 1
+      WHEN p1.parent_device_no IS NULL THEN 2
+      WHEN p2.parent_device_no IS NULL THEN 3
+      WHEN p3.parent_device_no IS NULL THEN 4
+    END AS level_no,
+    COALESCE(ch.child_cnt, 0) AS child_cnt
+  FROM eqp_dev_base d
+  LEFT JOIN eqp_dev_children ch ON ch.parent_device_no = d.device_no
+  LEFT JOIN eqp_dev_base p1 ON p1.device_no = d.parent_device_no
+  LEFT JOIN eqp_dev_base p2 ON p2.device_no = p1.parent_device_no
+  LEFT JOIN eqp_dev_base p3 ON p3.device_no = p2.parent_device_no
+),
+eqp_dev_tree AS (
+  SELECT
+    l.*,
+    CASE l.level_no WHEN 1 THEN l.device_no WHEN 2 THEN l.p1_no WHEN 3 THEN l.p2_no WHEN 4 THEN l.p3_no END AS root_device_no,
+    CASE l.level_no WHEN 1 THEN l.device_name WHEN 2 THEN l.p1_name WHEN 3 THEN l.p2_name WHEN 4 THEN l.p3_name END AS root_device_name,
+    CASE l.level_no WHEN 1 THEN NULL WHEN 2 THEN l.device_no WHEN 3 THEN l.p1_no WHEN 4 THEN l.p2_no END AS subsystem_no,
+    CASE l.level_no WHEN 1 THEN NULL WHEN 2 THEN l.device_name WHEN 3 THEN l.p1_name WHEN 4 THEN l.p2_name END AS subsystem_name,
+    CASE WHEN l.child_cnt = 0 THEN l.contract_amount END AS leaf_contract_amount
+  FROM eqp_dev_levels l
 ),
 unpivoted AS (
   SELECT source_row_id, source_table, source_system, imported_at, device_no, device_name, 'PUBLISH' AS milestone_code, publish_plan_date AS plan_date, publish_actual_date AS actual_date FROM stg
@@ -64,8 +104,8 @@ SELECT
   d.root_device_name,
   d.subsystem_no,
   d.subsystem_name,
-  d.parent_device_name,
-  d.display_order,
+  d.p1_name AS parent_device_name,
+  d.source_row_num AS display_order,
   d.resp_unit,
   d.resp_person,
 
@@ -107,4 +147,4 @@ SELECT
   now() AS etl_time
 FROM sequenced s
 JOIN {{ ref('dim_eqp_milestone_status') }} st ON st.code = s.status_code
-LEFT JOIN {{ ref('biz_dwd_eqp_device') }} d ON d.device_no = s.device_no
+LEFT JOIN eqp_dev_tree d ON d.device_no = s.device_no

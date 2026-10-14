@@ -587,6 +587,9 @@ models:
       - kind: TABLE
         ref: source.pm_analytics_v3.pm_ods_eqp.eqp_node_plan
         layer: ODS
+      - kind: TABLE
+        ref: source.pm_analytics_v3.pm_ods_eqp.eqp_project_info
+        layer: ODS
       fieldRoles:
         milestone_record_id: KEY
         device_no: ATTRIBUTE
@@ -750,6 +753,9 @@ models:
       sourceRefs:
       - kind: TABLE
         ref: source.pm_analytics_v3.pm_ods_eqp.eqp_payment_plan
+        layer: ODS
+      - kind: TABLE
+        ref: source.pm_analytics_v3.pm_ods_eqp.eqp_project_info
         layer: ODS
       fieldRoles:
         payment_id: KEY

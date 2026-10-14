@@ -60,7 +60,7 @@ FACTS = {
     },
     "biz_dwd_eqp_milestone": {
         "domain": "Domain_Prj",
-        "source": "eqp_node_plan",
+        "source": ["eqp_node_plan", "eqp_project_info"],
         "keys": ["milestone_record_id"],
         "grain": "每行代表一个设备的一个标准采购节点",
         "shape": "ACCUMULATING_SNAPSHOT",
@@ -70,7 +70,7 @@ FACTS = {
     },
     "biz_dwd_eqp_payment": {
         "domain": "FINANCE",
-        "source": "eqp_payment_plan",
+        "source": ["eqp_payment_plan", "eqp_project_info"],
         "keys": ["payment_id"],
         "grain": "每行代表一个设备的一个付款节点",
         "shape": "ACCUMULATING_SNAPSHOT",
@@ -167,7 +167,8 @@ def semantic_spec(name: str) -> dict:
         spec = FACTS[name]
         return {**base, "modelType": "FACT", "layer": "DWD", "grain": {"statement": spec["grain"], "keys": spec["keys"]},
                 "factShape": spec["shape"], "timeSemantics": {"type": spec["time_type"], "fields": spec["time_fields"]},
-                "domainCode": spec["domain"], "sourceRefs": [{"kind": "TABLE", "ref": SOURCE_PREFIX + spec["source"], "layer": "ODS"}],
+                "domainCode": spec["domain"], "sourceRefs": [{"kind": "TABLE", "ref": SOURCE_PREFIX + src, "layer": "ODS"}
+                               for src in ([spec["source"]] if isinstance(spec["source"], str) else spec["source"])],
                 "fieldRoles": {}}
     if name in SUMMARIES:
         domain, keys, statement = SUMMARIES[name]

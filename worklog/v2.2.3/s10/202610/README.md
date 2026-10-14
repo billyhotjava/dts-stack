@@ -8,7 +8,7 @@
 
 | 交付物 | 位置 | 说明 |
 |---|---|---|
-| 逆向导入 ZIP | [`pjm-dbt-model-20261014.zip`](pjm-dbt-model-20261014.zip) | SHA256 `72c8a99919ccc416099bfd8e0b776db98391d05f0f8e457c3f2124ca45aedaa6`，111 个文件，不含 profiles、日志、运行结果 |
+| 逆向导入 ZIP | [`pjm-dbt-model-20261014.zip`](pjm-dbt-model-20261014.zip) | SHA256 `9769774de7d8b2673090391fdfb5a362f9c4e5d9f38da83508e492653f959d6c`，111 个文件，不含 profiles、日志、运行结果 |
 | dbt 源码 | [`../v4/pjm/dbt_model`](../v4/pjm/dbt_model) | 在 v4 项目 `pm_analytics_v3` 中扩展（版本 2.1.0 → 2.2.0）；原有 63 个节点未改动 |
 | ODS 建表 | `../v4/pjm/dbt_model/ods_ddl/ods_eqp_create_tables.sql` | 3 张 `ods_eqp_*`，只建不删；字段映射在 `ods-field-mapping/ods_eqp_*.csv` |
 | 测试数据 | [`test/`](test/) | `generate_eqp_test_data.py` 生成 19 台设备（4 级层级）、12 条节点计划、48 条付款计划；日期混用多种写法 |
@@ -25,6 +25,8 @@
 | DWD 维度 | `dim_eqp_milestone` | 7 个标准节点：发布公示 → 完成招标 → 合同签署 → 设备到货 → 设备测试投入使用 → 设备验收 → 档案归档 |
 | DWD 维度 | `dim_eqp_milestone_status` | 按期完成 / 逾期完成 / 逾期未完成 / 临期未完成 / 未到期 / 未排计划 |
 | DWD 事实 | `biz_dwd_eqp_device` | 每行一个设备（含各层级）。按"父设备编号"还原层级，最多 4 级，超过时由测试拦截。金额只在叶子设备上统计 |
+
+设备层级 CTE（`eqp_dev_*`）在设备、节点、付款三张事实表里各内联一份，三处文本相同、都只读 `stg_eqp__project_info`。没有改成 DWD 引用 DWD，也没有抽成宏：平台物化时的来源核验只接受参数为字符串字面量的表达式宏，宏里不能带表引用。
 | DWD 事实 | `biz_dwd_eqp_milestone` | 设备 × 7 个节点。状态以当天为基准；甘特区段起点 = 上一节点的计划完成时间 |
 | DWD 事实 | `biz_dwd_eqp_payment` | 每行一个付款节点。计划/实付金额 = 合同金额 × 比例 |
 | DWS | `biz_dws_eqp_device_monthly` | 设备 × 计划月份：还原原始表"按月份排节点"的格子 |
@@ -53,7 +55,25 @@
   - 未付款补算正确：光电跟踪仪 842.8 − 252.84 = 589.96。
 - 大屏的 12 条 SQL 在"不筛选"和"三个筛选都选上"两种情况下都执行成功。
 
-还没做：导入测试环境、发布物化、大屏部署、页面验收。
+### 测试环境（bi.test，2026-10-14）
+
+| 步骤 | 结果 |
+|---|---|
+| ODS | `biadmin.public` 建 3 张 `ods_eqp_*`，并灌入 `test/` 的测试数据（19 / 12 / 48 行） |
+| 数据目录 | 对"数仓 (biadmin)"执行 JDBC 采集，新增 3 个数据集；密级设为 INTERNAL，和原有 ODS 一致（不设密级时，源登记会报 `SOURCE_NOT_AVAILABLE`） |
+| 源清单 | 3 张表登记到计划 `77c33cca…` 的源清单，13 个源全部 AVAILABLE |
+| 包检查 + 预览 | 53 个业务模型：eqp 10 个 CREATE，原有 43 个 SKIP，0 冲突、0 阻断 |
+| 导入 | 10 个 eqp 模型导入为草稿；随后修复后的包重新导入，3 张 DWD 事实表更新到第 2 版 |
+| 编译 | 10 个模型全部 PASSED |
+| 物化构建 | **未通过**。发布候选 `4256b139…` 状态为 BUILD_FAILED，原因是 `MATERIALIZATION_SOURCE_MISSING`（平台缺口，见下） |
+
+平台预览暴露了两个包问题，本地 `dbt build` 发现不了，均已修复（修复后 `dbt build` 仍为 PASS=242）：
+1. 节点、付款事实表的 `meta.dts.sourceRefs` 只声明了主表，缺 `eqp_project_info`，预览报 `MODEL_SPEC_SOURCE_INVALID`。已在生成脚本里补上。
+2. 两张事实表原来 JOIN 了 `biz_dwd_eqp_device`（DWD 引用 DWD）。现在改为直接从 STG 推导层级，和设备台账逐行比对 0 差异。
+
+**平台缺口（阻断物化）**：导入时，包里的源定义（`eqp_sources.yml`）不会成为模型的实现产物。物化时，平台只能到部署的 dbt 工作区（`services/dts-dbt`）里找源定义。原有 PJM 模型能构建，是因为正式交付包的工作区自带 `dbt_model/models/pm_sources_v2.yml`。也就是说，**任何引入新 ODS 源的导入包，现在都无法在平台上物化**。
+
+还没做：发布物化、大屏部署、页面验收（被上面的缺口阻断）。
 
 ## 4. 大屏设计
 
