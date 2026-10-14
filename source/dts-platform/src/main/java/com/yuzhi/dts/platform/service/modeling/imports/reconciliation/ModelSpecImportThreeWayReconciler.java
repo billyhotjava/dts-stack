@@ -125,9 +125,39 @@ public class ModelSpecImportThreeWayReconciler {
             JsonNode value = business.get(field);
             if (value != null) merged.set(field, value.deepCopy());
         }
+        realignFieldReferences(incoming, merged);
         preserveFieldSemantics(business, merged);
         preserveStandardBindings(business, merged);
         return merged;
+    }
+
+    /**
+     * Grain keys and time fields name concrete fields. When the package renamed or dropped a field they
+     * reference, the preserved value no longer describes the incoming contract (the lifecycle gate then
+     * rejects every compile), so the package's own grain / time semantics are taken instead.
+     */
+    private static void realignFieldReferences(JsonNode incoming, ObjectNode merged) {
+        if (incoming == null || !incoming.isObject()) return;
+        Set<String> fieldNames = new LinkedHashSet<>();
+        merged.path("fields").forEach(field -> {
+            if (field.path("name").isTextual()) fieldNames.add(field.path("name").asText());
+        });
+        if (fieldNames.isEmpty()) return;
+        realign(incoming, merged, "grain", "keys", fieldNames);
+        realign(incoming, merged, "timeSemantics", "fields", fieldNames);
+    }
+
+    private static void realign(JsonNode incoming, ObjectNode merged, String property, String names, Set<String> fieldNames) {
+        JsonNode preserved = merged.path(property).path(names);
+        if (!preserved.isArray()) return;
+        for (JsonNode name : preserved) {
+            if (!name.isTextual() || !fieldNames.contains(name.asText())) {
+                JsonNode replacement = incoming.get(property);
+                if (replacement == null) merged.remove(property);
+                else merged.set(property, replacement.deepCopy());
+                return;
+            }
+        }
     }
 
     private void preserveStandardBindings(ObjectNode current, ObjectNode incoming) {

@@ -166,6 +166,54 @@ class ModelSpecImportThreeWayReconcilerTest {
         ).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("bijective");
     }
 
+    @Test
+    void takesIncomingGrainAndTimeFieldsWhenThePreservedOnesNameRemovedFields() throws Exception {
+        JsonNode current = MAPPER.readTree(
+            """
+            {"description":"客户业务定义",
+             "grain":{"statement":"每行一个设备","keys":["device_id"]},
+             "timeSemantics":{"type":"MILESTONE_DATES","fields":["plan_date"]},
+             "fields":[{"name":"device_id","role":"KEY"},{"name":"plan_date","role":"TIME"}]}
+            """
+        );
+        JsonNode incoming = MAPPER.readTree(
+            """
+            {"description":"包内定义",
+             "grain":{"statement":"每行一个任务","keys":["task_id"]},
+             "timeSemantics":{"type":"MILESTONE_DATES","fields":["plan_finish_date"]},
+             "fields":[{"name":"task_id","role":"KEY"},{"name":"plan_finish_date","role":"TIME"}]}
+            """
+        );
+
+        var proposed = reconciler
+            .evaluate(new DriftInput(checkpoint(), new TechnicalPin(9, BASE_IMPLEMENTATION), INCOMING, new MappingPin(7, MODEL_ETAG), current, incoming, false))
+            .proposedModelSpec();
+
+        assertThat(proposed.path("description").asText()).isEqualTo("客户业务定义");
+        assertThat(proposed.path("grain").path("keys").get(0).asText()).isEqualTo("task_id");
+        assertThat(proposed.path("timeSemantics").path("fields").get(0).asText()).isEqualTo("plan_finish_date");
+    }
+
+    @Test
+    void keepsPreservedGrainWhileItsFieldsStillExist() throws Exception {
+        JsonNode current = MAPPER.readTree(
+            """
+            {"grain":{"statement":"客户确认粒度","keys":["task_id"]},"fields":[{"name":"task_id","role":"KEY"}]}
+            """
+        );
+        JsonNode incoming = MAPPER.readTree(
+            """
+            {"grain":{"statement":"包内粒度","keys":["task_id"]},"fields":[{"name":"task_id","role":"KEY"},{"name":"extra"}]}
+            """
+        );
+
+        var proposed = reconciler
+            .evaluate(new DriftInput(checkpoint(), new TechnicalPin(9, BASE_IMPLEMENTATION), INCOMING, new MappingPin(7, MODEL_ETAG), current, incoming, false))
+            .proposedModelSpec();
+
+        assertThat(proposed.path("grain").path("statement").asText()).isEqualTo("客户确认粒度");
+    }
+
     private static DriftInput input(
         MergeCheckpoint checkpoint,
         String incoming,
