@@ -1304,6 +1304,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'tab-switcher':
             case 'shape':
             case 'container':
+            case 'section-panel':
+            case 'divider':
             case 'image':
             case 'video':
             case 'iframe':
