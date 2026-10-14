@@ -863,6 +863,29 @@
               "supportsFlow": false
             }
           ]
+        },
+        {
+          "key": "catalog.classification",
+          "title": "资产密级",
+          "actions": [
+            {
+              "code": "CATALOG_CLASSIFICATION_RAISE",
+              "display": "调高资产密级",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_CLASSIFICATION_DOWNGRADE_REJECTED",
+              "display": "拒绝降低资产密级",
+              "phases": [
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
         }
       ]
     },
@@ -2230,6 +2253,54 @@
             {
               "code": "MODELING_DBT_DRAFT_BASE_SYNC",
               "display": "同步 dbt 实现草稿基线",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.permissions",
+          "title": "建模权限",
+          "actions": [
+            {
+              "code": "MODELING_IDENTITY_DENIED",
+              "display": "建模身份核验拒绝",
+              "phases": [
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_OPERATION_SCOPE_DENIED",
+              "display": "模型操作权限拒绝",
+              "phases": [
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_MODEL_EDIT_DENIED",
+              "display": "模型编辑权限拒绝",
+              "phases": [
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_MODEL_ACCESS_GRANT",
+              "display": "授予模型编辑共享",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_MODEL_ACCESS_REVOKE",
+              "display": "撤销模型编辑共享",
               "phases": [
                 "SUCCESS",
                 "FAIL"

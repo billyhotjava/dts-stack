@@ -33,6 +33,10 @@ class AuditActionCatalogIntegrityTest {
     private static final Pattern LITERAL_ACTION = Pattern.compile(
         "\\b(?:auditAction|auditActionStrict|recordAction|recordStrict|record|auditDenied|audit)\\s*\\(\\s*\"([A-Z][A-Z0-9_]{3,})\""
     );
+    /** Helpers that take the actor first, e.g. recordAs(actor, "CODE", ...) or permissionAudit.denied(actor, "CODE", ...). */
+    private static final Pattern ACTOR_FIRST_ACTION = Pattern.compile(
+        "\\b(?:recordAs|denied|success)\\s*\\(\\s*[^,;()]+(?:\\([^()]*\\))?[^,;()]*,\\s*\"([A-Z][A-Z0-9_]{3,})\""
+    );
     /** Literals passed to local helpers that build the final code themselves (checked via DERIVED_CODES). */
     private static final Set<String> NOT_ACTION_CODES = Set.of(
         "APPROVED", "CREATE", "UPDATE", "EXECUTE", "MODELING_DATA_MART_", "MODELING_SUBJECT_DOMAIN_"
@@ -93,9 +97,12 @@ class AuditActionCatalogIntegrityTest {
             files.filter(path -> path.toString().endsWith(".java")).forEach(sources::add);
         }
         for (Path source : sources) {
-            Matcher matcher = LITERAL_ACTION.matcher(Files.readString(source));
-            while (matcher.find()) {
-                if (!NOT_ACTION_CODES.contains(matcher.group(1))) emitted.add(matcher.group(1));
+            String text = Files.readString(source);
+            for (Pattern pattern : List.of(LITERAL_ACTION, ACTOR_FIRST_ACTION)) {
+                Matcher matcher = pattern.matcher(text);
+                while (matcher.find()) {
+                    if (!NOT_ACTION_CODES.contains(matcher.group(1))) emitted.add(matcher.group(1));
+                }
             }
         }
         assertThat(emitted).hasSizeGreaterThan(DERIVED_CODES.size());
