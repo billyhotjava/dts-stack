@@ -84,17 +84,27 @@ public class ModelSpecImportCandidateTransactionWorker {
             resultStatus = created.replayed() ? ResultStatus.SKIPPED : ResultStatus.CREATED;
         } else if ("UPDATE".equals(candidate.action())) {
             importPortableDimensionDefinition(command, decoded);
-            model = modelSpecs.update(
-                command.tenantId(),
-                command.actorId(),
+            ExpectedVersion expected = new ExpectedVersion(
                 candidate.targetModelSpecId(),
-                new ExpectedVersion(
-                    candidate.targetModelSpecId(),
-                    candidate.expectedModelRevision(),
-                    candidate.expectedModelChecksum()
-                ),
-                decoded.updateCommand()
+                candidate.expectedModelRevision(),
+                candidate.expectedModelChecksum()
             );
+            // A published model keeps serving; the import lands as its next DRAFT revision.
+            model = "PUBLISHED".equals(candidate.expectedModelStatus())
+                ? modelSpecs.reviseImportedPublished(
+                    command.tenantId(),
+                    command.actorId(),
+                    candidate.targetModelSpecId(),
+                    expected,
+                    decoded.updateCommand()
+                )
+                : modelSpecs.update(
+                    command.tenantId(),
+                    command.actorId(),
+                    candidate.targetModelSpecId(),
+                    expected,
+                    decoded.updateCommand()
+                );
             resultStatus = ResultStatus.UPDATED;
         } else {
             throw new IllegalArgumentException("Candidate action cannot be applied: " + candidate.action());

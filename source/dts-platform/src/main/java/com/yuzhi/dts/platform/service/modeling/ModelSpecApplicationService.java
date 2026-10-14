@@ -578,6 +578,53 @@ public class ModelSpecApplicationService {
      * Explicitly forks one immutable published revision into the next editable head while keeping
      * the stable ModelSpec identity and the published revision row intact.
      */
+    /**
+     * Reverse import of a changed package onto a PUBLISHED model: the import becomes a new DRAFT revision
+     * while the published revision keeps serving until the next release, the same way dbt schema sync does.
+     * Authoring forks cannot be used here because imported closures (STG SQL, macros) are outside the
+     * static-only authoring allowlist.
+     */
+    @Transactional
+    public ModelSpecView reviseImportedPublished(
+        String serverTenantId,
+        String actorId,
+        UUID modelSpecId,
+        ExpectedVersion expected,
+        UpdateModelSpecCommand command
+    ) {
+        requireServerContext(serverTenantId, actorId);
+        requireCanonicalWriteEnabled();
+        if (modelSpecId == null) throw notFound(null);
+        if (expected == null || !modelSpecId.equals(expected.modelSpecId())) {
+            throw new ModelSpecException(
+                "MODEL_SPEC_IF_MATCH_INVALID",
+                "A strong If-Match precondition for this ModelSpec is required",
+                expected == null ? ModelSpecException.Kind.PRECONDITION_REQUIRED : ModelSpecException.Kind.BAD_REQUEST
+            );
+        }
+        StoredModelSpec stored = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
+        ModelSpecView current = compatibilityReader.read(stored);
+        planWriteAccess.requireEdit(serverTenantId, modelSpecId, actorId);
+        validateWriteContext(serverTenantId, actorId, current.planId(), current.domainId());
+        requireExpected(current, expected);
+        if (ModelSpecContract.hasHistoricalTypeBoundaryViolation(current)) {
+            throw new ModelSpecException(
+                "MODEL_SPEC_LEGACY_READONLY",
+                "Historical ModelSpec rows with non-canonical type boundaries are read-only",
+                ModelSpecException.Kind.CONFLICT
+            );
+        }
+        if (current.status() != ModelStatus.PUBLISHED || current.implementationMode() != ImplementationMode.DBT_MANAGED) {
+            throw new ModelSpecException(
+                "MODEL_SPEC_STATUS_READONLY",
+                "Only a PUBLISHED DBT-managed ModelSpec can take an imported revision",
+                ModelSpecException.Kind.CONFLICT,
+                Map.of("status", current.status())
+            );
+        }
+        return createDraftFromPublished(serverTenantId, actorId, current, command, "MODELING_MODEL_SPEC_IMPORT_REVISION_CREATE");
+    }
+
     @Transactional
     public ModelSpecView forkPublishedForAuthoring(
         String serverTenantId,

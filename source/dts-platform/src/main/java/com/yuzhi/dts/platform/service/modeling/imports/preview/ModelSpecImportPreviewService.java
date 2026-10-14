@@ -887,8 +887,10 @@ public class ModelSpecImportPreviewService {
         boolean effectiveSqlChanged = current != null &&
         conversionMode == ConversionMode.DBT_BACKED &&
         !Objects.equals(current.effectiveSqlChecksum(), canonical.effectiveSqlChecksum());
+        // PUBLISHED models take the import as a new DRAFT revision (see ModelSpecApplicationService.reviseImportedPublished).
         boolean modelStatusConflict = current != null &&
         !"DRAFT".equals(current.currentModelStatus()) &&
+        !("PUBLISHED".equals(current.currentModelStatus()) && "DBT_MANAGED".equals(current.ownership())) &&
         (modelChanged || implementationChanged || effectiveSqlChanged || implementationMappingChanged);
         if (ownershipConflict) {
             issues.add(

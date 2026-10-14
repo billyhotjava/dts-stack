@@ -571,7 +571,30 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
-    void conflictsWhenChangedExistingModelIsNotDraft() {
+    void conflictsWhenChangedExistingModelIsNeitherDraftNorPublished() {
+        stubCurrentContext("source-v1");
+        ModelPackage original = dbtBackedPackage("select budget_id from source_budget");
+        service.preview(request(original));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PersistedItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(repository).save(any(PersistedRun.class), itemsCaptor.capture());
+        PersistedItem created = itemsCaptor.getValue().getFirst();
+        var implementation = readTree(created.proposedImplementationJson());
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget")).thenReturn(
+            Optional.of(existingOwnership(created, implementation, "ARCHIVED"))
+        );
+
+        var response = service.preview(request(dbtBackedPackage("select budget_id, amount from source_budget")));
+
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.CONFLICT);
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_MODEL_STATUS_READONLY");
+        });
+    }
+
+    @Test
+    void updatesChangedPublishedDbtModelAsItsNextDraftRevision() {
         stubCurrentContext("source-v1");
         ModelPackage original = dbtBackedPackage("select budget_id from source_budget");
         service.preview(request(original));
@@ -584,12 +607,13 @@ class ModelSpecImportPreviewServiceTest {
         when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget")).thenReturn(
             Optional.of(existingOwnership(created, implementation, "PUBLISHED"))
         );
+        stubReconciliationBase(created, implementation);
 
         var response = service.preview(request(dbtBackedPackage("select budget_id, amount from source_budget")));
 
         assertThat(response.items()).singleElement().satisfies(item -> {
-            assertThat(item.action()).isEqualTo(Action.CONFLICT);
-            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_MODEL_STATUS_READONLY");
+            assertThat(item.action()).isEqualTo(Action.UPDATE);
+            assertThat(item.issues()).extracting("code").doesNotContain("MODEL_IMPORT_MODEL_STATUS_READONLY");
         });
     }
 

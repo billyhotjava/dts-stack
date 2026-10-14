@@ -296,6 +296,122 @@ class ModelSpecImportCandidateTransactionWorkerTest {
         verify(artifactImports).importArtifacts(any());
     }
 
+    @Test
+    void importsAChangedPublishedModelAsItsNextDraftRevision() {
+        ModelSpecApplicationService modelSpecs = mock(ModelSpecApplicationService.class);
+        ModelLifecycleService lifecycle = mock(ModelLifecycleService.class);
+        ModelingDbtArtifactImportService artifactImports = mock(ModelingDbtArtifactImportService.class);
+        ModelSpecImportApplyCommandCodec commandCodec = mock(ModelSpecImportApplyCommandCodec.class);
+        ModelSpecImportApplyRepository repository = mock(ModelSpecImportApplyRepository.class);
+        ModelSpecImportCandidateTransactionWorker worker = new ModelSpecImportCandidateTransactionWorker(
+            modelSpecs,
+            lifecycle,
+            artifactImports,
+            commandCodec,
+            repository,
+            mock(DimensionDefinitionApplicationService.class)
+        );
+        UUID modelId = UUID.randomUUID();
+        UUID planId = UUID.randomUUID();
+        UUID implementationId = UUID.randomUUID();
+        String publishedChecksum = "c".repeat(64);
+        String proposedChecksum = "a".repeat(64);
+        String implementationChecksum = "b".repeat(64);
+        Candidate candidate = new Candidate(
+            "model.pjm.published_fact",
+            modelId,
+            2,
+            2,
+            1,
+            publishedChecksum,
+            "PUBLISHED",
+            1,
+            "d".repeat(64),
+            proposedChecksum,
+            implementationChecksum,
+            "UPDATE",
+            "DBT_BACKED",
+            "{}",
+            "{}",
+            "{}",
+            "{}",
+            "{}",
+            "{}"
+        );
+        UpdateModelSpecCommand update = mock(UpdateModelSpecCommand.class);
+        SaveImplementationCommand implementationCommand = new SaveImplementationCommand(
+            InputMode.GENERATED,
+            List.of(new GeneratedInput("DBT", Map.of("dbtUniqueId", candidate.dbtUniqueId()))),
+            List.of(),
+            Map.of(),
+            ImplementationMode.DBT_MANAGED,
+            "table",
+            "stable-model-import-key:impl"
+        );
+        when(commandCodec.decode(eq(candidate), eq("{}"), eq(Set.of()))).thenReturn(
+            new DecodedCandidate(
+                mock(CreateModelSpecCommand.class),
+                update,
+                implementationCommand,
+                "pjm",
+                List.of(
+                    new ImportedArtifact(
+                        candidate.dbtUniqueId(),
+                        NodeKind.MODEL,
+                        ArtifactType.SQL,
+                        "models/published_fact.sql",
+                        ModelPackageChecksum.sha256Text("select 1 as k"),
+                        "select 1 as k",
+                        "table"
+                    )
+                )
+            )
+        );
+        ModelSpecView revised = mock(ModelSpecView.class);
+        when(revised.id()).thenReturn(modelId);
+        when(revised.planId()).thenReturn(planId);
+        when(revised.revision()).thenReturn(2);
+        when(revised.checksum()).thenReturn(proposedChecksum);
+        when(revised.status()).thenReturn(ModelStatus.DRAFT);
+        when(modelSpecs.reviseImportedPublished(eq("tenant"), eq("actor"), eq(modelId), any(), eq(update))).thenReturn(revised);
+        ImplementationView implementation = mock(ImplementationView.class);
+        when(implementation.id()).thenReturn(implementationId);
+        when(implementation.implementationRevision()).thenReturn(2);
+        when(implementation.implementationChecksum()).thenReturn(implementationChecksum);
+        when(
+            lifecycle.saveImportedDbtImplementation(any(), any(), eq(modelId), any(), eq(ModelStatus.DRAFT), any(), any(), any(), any())
+        ).thenReturn(implementation);
+        when(artifactImports.importArtifacts(any())).thenReturn(
+            new ImportResult(modelId, planId, 2, proposedChecksum, implementationId, 2, implementationChecksum, 1)
+        );
+        when(repository.recordSuccess(any(), any(), any(), any(), any())).thenAnswer(invocation -> invocation.getArgument(4));
+
+        CandidateResult result = worker.execute(
+            new ModelSpecImportCandidateTransactionWorker.Execution(
+                "tenant",
+                "actor",
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                0,
+                candidate,
+                "{}",
+                "candidate-key",
+                "candidate-hash",
+                "owner-token",
+                Set.of()
+            )
+        );
+
+        assertThat(result.status()).isEqualTo(ResultStatus.UPDATED);
+        assertThat(result.revision()).isEqualTo(2);
+        ArgumentCaptor<ModelSpecApplicationService.ExpectedVersion> expected =
+            ArgumentCaptor.forClass(ModelSpecApplicationService.ExpectedVersion.class);
+        verify(modelSpecs).reviseImportedPublished(eq("tenant"), eq("actor"), eq(modelId), expected.capture(), eq(update));
+        assertThat(expected.getValue().revision()).isEqualTo(1);
+        assertThat(expected.getValue().checksum()).isEqualTo(publishedChecksum);
+        org.mockito.Mockito.verify(modelSpecs, org.mockito.Mockito.never()).update(any(), any(), any(), any(), any());
+    }
+
     private static Candidate candidate(UUID modelId, String modelChecksum, String implementationChecksum) {
         return new Candidate(
             "model.pjm.simple",
