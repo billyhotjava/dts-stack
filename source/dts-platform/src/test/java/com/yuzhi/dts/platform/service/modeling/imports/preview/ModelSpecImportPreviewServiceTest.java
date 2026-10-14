@@ -252,6 +252,23 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
+    void blocksSourcesOutsideTheExecutionTargetDataSource() {
+        stubCurrentContext("source-v1");
+        UUID otherDataSource = UUID.fromString("a0000000-0000-0000-0000-000000000002");
+        var fence = org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetSourceFence.class);
+        when(fence.isOutsideTarget(otherDataSource)).thenReturn(true);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "executionTargetFence", fence);
+        when(repository.findSourceBindingDataSources(TENANT, PLAN_ID)).thenReturn(Map.of(BINDING_ID, otherDataSource));
+
+        var response = service.preview(request(packageForPreview()));
+
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.BLOCKED);
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_SOURCE_OUTSIDE_EXECUTION_TARGET");
+        });
+    }
+
+    @Test
     void preservesSourceLayerFromExplicitPackageRelationMapping() {
         stubCurrentContext("source-v1");
         String packageSourceId = "source.pm_analytics_v3.pm_ods_v2.budget_v2";

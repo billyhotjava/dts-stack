@@ -509,7 +509,12 @@ public class ModelSpecRepository {
                                case when upper(c.warehouse_layer) = 'DIM' then 'DWD'
                                     else coalesce(nullif(upper(c.warehouse_layer), ''), 'ODS') end
                            else 'ODS'
-                       end as source_layer
+                       end as source_layer,
+                       case
+                           when s.source_type = 'CONNECTION_TABLE' then nullif(s.locator_json ->> 'connectionId', '')
+                           when s.source_type = 'CATALOG_TABLE' then c.source_id::text
+                           else null
+                       end as data_source_id
                   from modeling_warehouse_plan_source s
                   left join catalog_table_schema t
                     on s.source_type = 'CATALOG_TABLE'
@@ -536,7 +541,14 @@ public class ModelSpecRepository {
                     } catch (IllegalArgumentException | NullPointerException invalidLayer) {
                         return null;
                     }
-                    return new PhysicalSourceProjection(kind, ref, layer, row.getString("source_version"));
+                    UUID dataSourceId;
+                    try {
+                        String rawDataSource = row.getString("data_source_id");
+                        dataSourceId = rawDataSource == null ? null : UUID.fromString(rawDataSource);
+                    } catch (IllegalArgumentException invalidDataSource) {
+                        return null;
+                    }
+                    return new PhysicalSourceProjection(kind, ref, layer, row.getString("source_version"), dataSourceId);
                 },
                 tenantId,
                 planId,
@@ -1314,5 +1326,10 @@ public class ModelSpecRepository {
 
     public record ReclassificationReplay(int revision, String checksum) {}
 
-    public record PhysicalSourceProjection(SourceKind kind, String ref, Layer layer, String resolvedVersion) {}
+    /** {@code dataSourceId} is the infra data source holding a TABLE source; null when the catalog does not know it. */
+    public record PhysicalSourceProjection(SourceKind kind, String ref, Layer layer, String resolvedVersion, UUID dataSourceId) {
+        public PhysicalSourceProjection(SourceKind kind, String ref, Layer layer, String resolvedVersion) {
+            this(kind, ref, layer, resolvedVersion, null);
+        }
+    }
 }

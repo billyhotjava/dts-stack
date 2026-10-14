@@ -162,6 +162,9 @@ public class ModelSpecImportPreviewService {
     private final ModelPackageValidator packageValidator;
     private final ModelSpecImportThreeWayReconciler threeWayReconciler;
     private final ModelSpecSnapshotCodec modelSpecSnapshotCodec;
+
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetSourceFence executionTargetFence;
     private final ModelSpecImportSemanticOverrideResolver semanticOverrideResolver =
         new ModelSpecImportSemanticOverrideResolver();
     private final String serverTenantId;
@@ -688,6 +691,7 @@ public class ModelSpecImportPreviewService {
             issues,
             sourceNodeBindings
         );
+        addExecutionTargetIssues(plan, model, bindings, issues);
 
         Set<String> selected = new HashSet<>(input.selectedUniqueIds());
         List<String> unselectedDependencies = graph
@@ -1363,6 +1367,29 @@ public class ModelSpecImportPreviewService {
             }
         }
         return resolved.values().stream().sorted(Comparator.comparing(binding -> binding.bindingId().toString())).toList();
+    }
+
+    /** Imported SQL runs on the single dbt execution target; a table in another data source cannot be read there. */
+    private void addExecutionTargetIssues(
+        PlanSnapshot plan,
+        PackageModel model,
+        List<ResolvedBinding> bindings,
+        List<PreviewIssue> issues
+    ) {
+        if (executionTargetFence == null || bindings.isEmpty()) return;
+        Map<UUID, UUID> dataSources = repository.findSourceBindingDataSources(serverTenantId, plan.id());
+        for (ResolvedBinding binding : bindings) {
+            if (!executionTargetFence.isOutsideTarget(dataSources.get(binding.bindingId()))) continue;
+            issues.add(
+                issue(
+                    "MODEL_IMPORT_SOURCE_OUTSIDE_EXECUTION_TARGET",
+                    "$.context.sourceMappings",
+                    model.dbtUniqueId(),
+                    "Source binding " + binding.bindingId() + " is not in the model execution target data source",
+                    "Ingest the table into the execution target database and map the source to that table"
+                )
+            );
+        }
     }
 
     private static boolean isInternalSourceRef(SourceRef sourceRef, PackageGraph graph) {

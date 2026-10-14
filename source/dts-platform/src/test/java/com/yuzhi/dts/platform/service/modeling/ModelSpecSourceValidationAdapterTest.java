@@ -126,6 +126,34 @@ class ModelSpecSourceValidationAdapterTest {
     }
 
     @Test
+    void rejectsExecutionSourceHeldByAnotherDataSource() {
+        UUID target = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        UUID other = UUID.fromString("a0000000-0000-0000-0000-000000000002");
+        ModelExecutionTargetSourceFence fence = org.mockito.Mockito.mock(ModelExecutionTargetSourceFence.class);
+        org.mockito.Mockito.doCallRealMethod().when(fence).requireInsideTarget(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        when(fence.isOutsideTarget(other)).thenReturn(true);
+        lenient().when(fence.isOutsideTarget(target)).thenReturn(false);
+        org.springframework.test.util.ReflectionTestUtils.setField(validation, "executionTargetFence", fence);
+        SourceBindingState binding = confirmedBinding("v1", LOCATOR_JSON);
+        SourceLocator locator = new SourceLocator(ASSET_ID, null, null, null, null, null, null);
+        when(repository.findSourceBinding(TENANT, PLAN_ID, BINDING_ID)).thenReturn(Optional.of(binding));
+        when(resolver.resolve(SourceType.CATALOG_TABLE, locator, new AccessContext(TENANT, ACTOR, DEPARTMENT)))
+            .thenReturn(ResolvedSource.available("客户表", "v1"));
+        when(repository.findCurrentPhysicalSource(TENANT, PLAN_ID, BINDING_ID, "v1"))
+            .thenReturn(Optional.of(new PhysicalSourceProjection(SourceKind.TABLE, "public.orders", Layer.ODS, "v1", target)))
+            .thenReturn(Optional.of(new PhysicalSourceProjection(SourceKind.TABLE, "public.orders", Layer.ODS, "v1", other)));
+
+        assertThat(validation.resolveCurrentBindingForExecutionCompiler(TENANT, PLAN_ID, BINDING_ID, "v1"))
+            .contains(source("public.orders", "v1"));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                validation.resolveCurrentBindingForExecutionCompiler(TENANT, PLAN_ID, BINDING_ID, "v1")
+            )
+            .isInstanceOfSatisfying(ModelSpecException.class, failure ->
+                assertThat(failure.code()).isEqualTo(ModelExecutionTargetSourceFence.OUTSIDE_TARGET)
+            );
+    }
+
+    @Test
     void resolvesMaterializationCompilerRelationThroughCurrentUserExecutionPath() {
         SourceBindingState binding = confirmedBinding("v1", LOCATOR_JSON);
         SourceLocator locator = new SourceLocator(ASSET_ID, null, null, null, null, null, null);

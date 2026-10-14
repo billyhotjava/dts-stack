@@ -32,6 +32,8 @@ public class ModelSpecSourceValidationAdapter implements ModelSpecSourceValidati
 
     @org.springframework.beans.factory.annotation.Autowired
     private ModelingSourceScopeGuard sourceScope;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ModelExecutionTargetSourceFence executionTargetFence;
     private final ModelSpecRepository repository;
     private final SourceReferenceResolver resolver;
     private final WarehousePlanActorProvider actorProvider;
@@ -185,6 +187,9 @@ public class ModelSpecSourceValidationAdapter implements ModelSpecSourceValidati
                 .findCurrentPhysicalSource(tenantId, planId, sourceBindingId, resolvedVersion)
                 .orElse(null);
             if (source == null) return Optional.empty();
+            if (executionTargetFence != null && source.kind() == SourceKind.TABLE) {
+                executionTargetFence.requireInsideTarget(sourceBindingId, source.dataSourceId());
+            }
             return Optional.of(
                 new SourceRef(
                     source.kind(),
@@ -222,6 +227,9 @@ public class ModelSpecSourceValidationAdapter implements ModelSpecSourceValidati
                 .findCurrentPhysicalSource(tenantId, planId, sourceBindingId, resolvedVersion)
                 .orElse(null);
             if (source == null) return Optional.empty();
+            if (executionTargetFence != null && source.kind() == SourceKind.TABLE) {
+                executionTargetFence.requireInsideTarget(sourceBindingId, source.dataSourceId());
+            }
             return Optional.of(
                 new SourceRef(
                     source.kind(),

@@ -21,6 +21,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -159,6 +160,39 @@ public class ModelSpecImportPreviewRepository {
             tenantId,
             planId
         );
+    }
+
+    /** Data source of each TABLE binding of the plan, where the catalog or the locator knows it. */
+    public Map<UUID, UUID> findSourceBindingDataSources(String tenantId, UUID planId) {
+        Map<UUID, UUID> result = new java.util.HashMap<>();
+        jdbcTemplate.query(
+            """
+            select s.id,
+                   case
+                       when s.source_type = 'CONNECTION_TABLE' then nullif(s.locator_json ->> 'connectionId', '')
+                       when s.source_type = 'CATALOG_TABLE' then c.source_id::text
+                   end as data_source_id
+              from modeling_warehouse_plan_source s
+              left join catalog_table_schema t
+                on s.source_type = 'CATALOG_TABLE'
+               and t.id::text = coalesce(nullif(s.locator_json ->> 'assetId', ''), s.source_id)
+              left join catalog_dataset c on c.id = t.dataset_id
+             where s.tenant_id = ? and s.plan_id = ?
+               and s.source_type in ('CATALOG_TABLE', 'CONNECTION_TABLE')
+            """,
+            (org.springframework.jdbc.core.RowCallbackHandler) row -> {
+                String dataSource = row.getString("data_source_id");
+                if (dataSource == null) return;
+                try {
+                    result.put(row.getObject("id", UUID.class), UUID.fromString(dataSource));
+                } catch (IllegalArgumentException ignored) {
+                    // An unparsable locator cannot be fenced here; the build-time fence rejects nothing it cannot read.
+                }
+            },
+            tenantId,
+            planId
+        );
+        return Map.copyOf(result);
     }
 
     /** Number of earlier import generations of this dbt node that an import reset retired. */
