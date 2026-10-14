@@ -56,6 +56,8 @@ const COMPONENT_TYPES = new Set<ScreenComponent["type"]>([
 	"marquee",
 	"shape",
 	"container",
+	"section-panel",
+	"divider",
 	"datetime",
 	"image",
 	"video",
