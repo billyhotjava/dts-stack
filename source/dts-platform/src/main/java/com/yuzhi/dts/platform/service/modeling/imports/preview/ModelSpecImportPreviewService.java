@@ -678,7 +678,16 @@ public class ModelSpecImportPreviewService {
         }
 
         ResolvedDomain domain = resolveDomainForModel(input, context.domains(), model, issues);
-        List<ResolvedBinding> bindings = resolveSourcesForModel(input, context.sources(), graph, model, sourceNodeIds, issues);
+        TreeMap<String, UUID> sourceNodeBindings = new TreeMap<>();
+        List<ResolvedBinding> bindings = resolveSourcesForModel(
+            input,
+            context.sources(),
+            graph,
+            model,
+            sourceNodeIds,
+            issues,
+            sourceNodeBindings
+        );
 
         Set<String> selected = new HashSet<>(input.selectedUniqueIds());
         List<String> unselectedDependencies = graph
@@ -958,6 +967,8 @@ public class ModelSpecImportPreviewService {
         dependencyProjection.set("canonicalDependencies", objectMapper.valueToTree(dependencies));
         dependencyProjection.set("technicalPathNodes", objectMapper.valueToTree(graph.technicalPathNodes(model.dbtUniqueId())));
         dependencyProjection.set("sourceNodes", objectMapper.valueToTree(sourceNodeIds));
+        // Apply turns these into binding-pinned dbt source definitions for the model's technical closure.
+        dependencyProjection.set("sourceNodeBindings", objectMapper.valueToTree(sourceNodeBindings));
         ObjectNode evidence = evidenceProjection(canonical, orderedIssues);
         if (reconciliation != null) {
             evidence.put("reconciliationAction", reconciliation.action().name());
@@ -1267,7 +1278,8 @@ public class ModelSpecImportPreviewService {
         PackageGraph graph,
         PackageModel model,
         Set<String> sourceNodeIds,
-        List<PreviewIssue> issues
+        List<PreviewIssue> issues,
+        Map<String, UUID> sourceNodeBindings
     ) {
         TreeMap<String, RelationHint> relations = new TreeMap<>();
         for (String sourceNodeId : sourceNodeIds) {
@@ -1321,6 +1333,9 @@ public class ModelSpecImportPreviewService {
             }
             ResolvedBinding binding = matches.getFirst();
             resolved.put(binding.bindingId(), binding);
+            if (sourceNodeIds.contains(relation.uniqueId())) {
+                sourceNodeBindings.put(relation.uniqueId(), binding.bindingId());
+            }
             if (
                 !"CONFIRMED".equals(binding.confirmationStatus()) ||
                 !"AVAILABLE".equals(binding.resolutionStatus()) ||

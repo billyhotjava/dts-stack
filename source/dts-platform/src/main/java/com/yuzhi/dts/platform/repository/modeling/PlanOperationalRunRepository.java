@@ -297,6 +297,12 @@ public class PlanOperationalRunRepository {
                         and a.node_kind in ('STG', 'EPHEMERAL')
                         and lower(a.path) like 'models/%.sql'
                     )
+                    or (
+                        a.status = 'IMPORTED'
+                        and a.node_kind = 'SOURCE'
+                        and a.artifact_type = 'SCHEMA'
+                        and position('models/_dts_import_sources/' in lower(a.path)) = 1
+                    )
                )
                and (
                     a.artifact_type in ('SQL', 'TEST', 'STG_SQL')

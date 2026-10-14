@@ -220,6 +220,8 @@ class ModelSpecImportPreviewServiceTest {
             "\"planId\":\"" + PLAN_ID + "\"",
             "\"previewHash\":\"" + response.previewHash() + "\""
         );
+        // Apply derives binding-pinned dbt source definitions from the resolved logical source bindings.
+        assertThat(runCaptor.getValue().applyPlanJson()).contains("sourceNodeBindings", "source.pjm.budget", BINDING_ID.toString());
         assertThat(itemsCaptor.getValue()).singleElement().satisfies(item -> {
             assertThat(item.action()).isEqualTo(Action.CREATE);
             assertThat(item.sourceSnapshotJson()).contains("\"freshness\":\"CURRENT\"");

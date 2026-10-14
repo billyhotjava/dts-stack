@@ -109,6 +109,32 @@ public class DbtScopedProjectService {
         }
     }
 
+    /** Normalized {@code source.table} identities that the deployed dbt workspace defines. */
+    public Set<String> workspaceSourceDefinitions() {
+        Path workspaceDir = resolveWorkspaceDir();
+        Set<String> definitions = new java.util.TreeSet<>();
+        try {
+            for (Path modelsDir : modelRoots(workspaceDir)) {
+                if (!Files.isDirectory(modelsDir)) continue;
+                try (var walk = Files.walk(modelsDir)) {
+                    for (Path file : walk.filter(Files::isRegularFile).toList()) {
+                        String lower = file.toString().toLowerCase(Locale.ROOT);
+                        if (!(lower.endsWith(".yml") || lower.endsWith(".yaml"))) continue;
+                        extractSourceDefinitions(Files.readString(file, StandardCharsets.UTF_8))
+                            .forEach(source -> definitions.add(source.sourceName() + "." + source.tableName()));
+                    }
+                }
+            }
+        } catch (IOException failure) {
+            throw new ScopedProjectException(
+                "MATERIALIZATION_WORKSPACE_READ_FAILED",
+                "Unable to read workspace dbt source definitions",
+                failure
+            );
+        }
+        return Set.copyOf(definitions);
+    }
+
     /** Marks a deterministic candidate bundle eligible for normal age/count cleanup. */
     public void releaseCandidateProject(String bundleChecksum) {
         if (bundleChecksum == null || !SHA_256.matcher(bundleChecksum).matches()) {

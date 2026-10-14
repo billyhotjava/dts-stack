@@ -16,10 +16,12 @@ import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.UpstreamMo
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.CreateModelSpecCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ImplementationMode;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.UpdateModelSpecCommand;
+import com.yuzhi.dts.platform.service.modeling.ImportedDbtSourceDefinitions;
 import com.yuzhi.dts.platform.service.modeling.ModelingDbtArtifactImportService.ArtifactType;
 import com.yuzhi.dts.platform.service.modeling.ModelingDbtArtifactImportService.ImportedArtifact;
 import com.yuzhi.dts.platform.service.modeling.ModelingDbtArtifactImportService.NodeKind;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPlanContract.Candidate;
+import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.DimensionDefinitionBlueprint;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -167,6 +169,9 @@ public class ModelSpecImportApplyCommandCodec {
             );
             addStructured(result, uniqueId.asText(), kind, technical);
         }
+        importedSourceArtifacts(dependency).forEach(artifact ->
+            result.put(artifact.dbtUniqueId() + "\u0000" + artifact.artifactType().name(), artifact)
+        );
         return result
             .values()
             .stream()
@@ -238,6 +243,38 @@ public class ModelSpecImportApplyCommandCodec {
         }
         ImportedArtifact artifact = new ImportedArtifact(uniqueId, kind, type, path, checksum, content, materialization);
         target.put(uniqueId + "\u0000" + type.name(), artifact);
+    }
+
+    /**
+     * One binding-pinned source definition per logical dbt source the preview resolved for this model.
+     * Only identities are stored; the physical relation is rendered from the pinned binding at build time.
+     */
+    static List<ImportedArtifact> importedSourceArtifacts(JsonNode dependency) {
+        List<ImportedArtifact> result = new ArrayList<>();
+        dependency.path("sourceNodeBindings").fields().forEachRemaining(entry -> {
+            UUID bindingId = entry.getValue().isTextual() ? uuid(entry.getValue().asText()) : null;
+            ImportedDbtSourceDefinitions.fromSourceUniqueId(entry.getKey(), bindingId).ifPresent(definition -> {
+                String content = ImportedDbtSourceDefinitions.storedContent(definition);
+                result.add(new ImportedArtifact(
+                    entry.getKey(),
+                    NodeKind.SOURCE,
+                    ArtifactType.SCHEMA,
+                    ImportedDbtSourceDefinitions.path(definition),
+                    ModelPackageChecksum.sha256Text(content),
+                    content,
+                    "source"
+                ));
+            });
+        });
+        return List.copyOf(result);
+    }
+
+    private static UUID uuid(String value) {
+        try {
+            return value == null ? null : UUID.fromString(value);
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
     }
 
     private UpdateModelSpecCommand update(CreateModelSpecCommand command) {

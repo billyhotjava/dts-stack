@@ -207,6 +207,18 @@ class DbtScopedProjectServiceTest {
     }
 
     @Test
+    void listsNormalizedWorkspaceSourceDefinitions() throws Exception {
+        Files.writeString(
+            workspace.resolve("models/ods/pm_sources.yml"),
+            "version: 2\nsources:\n  - name: PM_ODS_V2\n    tables:\n      - name: Budget_V2\n      - risk_info_v2\n",
+            StandardCharsets.UTF_8
+        );
+
+        assertThat(service.workspaceSourceDefinitions())
+            .containsExactlyInAnyOrder("ods.finance_event", "pm_ods_v2.budget_v2", "pm_ods_v2.risk_info_v2");
+    }
+
+    @Test
     void rejectsWorkspaceSourceWithTheRightNameButMissingTable() throws Exception {
         Files.writeString(
             workspace.resolve("models/ods/sources.yml"),

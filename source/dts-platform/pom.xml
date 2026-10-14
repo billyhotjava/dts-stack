@@ -727,6 +727,7 @@
                         <testInclude>**/repository/modeling/ModelSchemaDependencyArtifactsTest.java</testInclude>
                         <testInclude>**/service/modeling/GovernanceModelSpecStandardEvidenceAdapterTest.java</testInclude>
                         <testInclude>**/service/modeling/ModelMaterializationDispatchServiceTest.java</testInclude>
+                        <testInclude>**/service/modeling/ImportedDbtSourceDefinitionsTest.java</testInclude>
                         <testInclude>**/service/modeling/ModelMaterializationRunArtifactServiceTest.java</testInclude>
                         <testInclude>**/service/modeling/PlanOperationalRunArtifactServiceTest.java</testInclude>
                         <testInclude>**/service/modeling/PlanOperationalRunServiceTest.java</testInclude>

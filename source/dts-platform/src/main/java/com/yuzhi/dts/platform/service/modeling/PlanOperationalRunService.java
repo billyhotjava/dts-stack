@@ -413,8 +413,10 @@ public class PlanOperationalRunService {
             );
         }
         ScopedCandidateProject project =
-            scopedProjects.prepareCandidate(PinnedDbtSourceArtifacts.attach(
-                scope.entries(), pinnedSources
+            scopedProjects.prepareCandidate(ImportedDbtSourceDefinitions.attach(
+                PinnedDbtSourceArtifacts.attach(scope.entries(), pinnedSources),
+                pinnedSources,
+                scopedProjects.workspaceSourceDefinitions()
             ));
         ModelRuntimeSpecTokenCodec.IssuedToken issued =
             tokens.issue(opened.pipelineRunGroupId(), now);

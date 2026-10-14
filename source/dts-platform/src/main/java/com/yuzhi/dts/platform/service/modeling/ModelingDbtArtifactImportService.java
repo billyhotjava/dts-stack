@@ -274,6 +274,8 @@ public class ModelingDbtArtifactImportService {
         MODEL,
         STG,
         EPHEMERAL,
+        /** Binding-pinned dbt source definition; see {@link ImportedDbtSourceDefinitions}. */
+        SOURCE,
     }
 
     public enum ArtifactType {

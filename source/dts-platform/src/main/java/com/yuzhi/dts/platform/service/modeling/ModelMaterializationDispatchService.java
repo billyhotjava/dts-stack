@@ -420,7 +420,11 @@ public class ModelMaterializationDispatchService {
 
             List<ModelMaterializationBuildRepository.BuildArtifact> pinnedDependencies =
                 builds.loadPinnedDependencyArtifacts(scope);
-            var artifacts = toArtifacts(scope, pinnedDependencies, pinnedSources);
+            var artifacts = ImportedDbtSourceDefinitions.attach(
+                toArtifacts(scope, pinnedDependencies, pinnedSources),
+                pinnedSources,
+                scopedProjects.workspaceSourceDefinitions()
+            );
             ModelingSqlReadSetGuard.requireArtifacts(toArtifacts(scope, List.of(), pinnedSources), pinnedSources);
             ScopedCandidateProject project = scopedProjects.prepareCandidate(artifacts);
             ModelRuntimeSpecTokenCodec.IssuedToken runtimeToken =
