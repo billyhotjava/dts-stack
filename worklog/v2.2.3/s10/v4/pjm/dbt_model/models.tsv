@@ -62,3 +62,16 @@ biz_ads_quality_measure_kpi_v2	ADS	models/ads/biz_ads_quality_measure_kpi_v2.sql
 biz_ads_tech_state_measure_kpi_v2	ADS	models/ads/biz_ads_tech_state_measure_kpi_v2.sql			public	table	project-management,biz,ads,tech-state-measure	DRAFT	true		技术状态措施闭环应用表—措施数、闭环率和闭环时长
 biz_ads_risk_measure_kpi_v2	ADS	models/ads/biz_ads_risk_measure_kpi_v2.sql			public	table	project-management,biz,ads,risk-measure	DRAFT	true		风险措施闭环应用表—措施数、闭环率和高风险待办
 biz_ads_material_delivery_kpi_v2	ADS	models/ads/biz_ads_material_delivery_kpi_v2.sql			public	table	project-management,biz,ads,material	DRAFT	true		物料采购与交付应用表—到货、逾期、检验和高风险计数
+stg_eqp__project_info	STG	models/stg/stg_eqp__project_info.sql			public	view	project-management,stg,eqp	DRAFT	true		设备采购项目基本信息 STG：类型转换+占位符收敛，层级与金额口径派生下沉 DWD	
+stg_eqp__node_plan	STG	models/stg/stg_eqp__node_plan.sql			public	view	project-management,stg,eqp	DRAFT	true		设备采购节点计划 STG：7 节点计划/实际时间解析（只到月份按月末）	
+stg_eqp__payment_plan	STG	models/stg/stg_eqp__payment_plan.sql			public	view	project-management,stg,eqp	DRAFT	true		设备采购付款计划 STG：付款比例统一为百分数，日期解析	
+dim_eqp_milestone	DWD	models/dwd/dim_eqp_milestone.sql			public	table	project-management,dim,dwd,eqp	DRAFT	true		设备采购标准节点维度（7 个节点，稳定ID+中文标签+阶段）	
+dim_eqp_milestone_status	DWD	models/dwd/dim_eqp_milestone_status.sql			public	table	project-management,dim,dwd,eqp	DRAFT	true		设备采购节点执行状态维度	
+biz_dwd_eqp_device	DWD	models/dwd/biz_dwd_eqp_device.sql			public	table	project-management,biz,dwd,eqp	DRAFT	true		设备采购项目台账—层级还原、责任单位、资金（万元）	
+biz_dwd_eqp_milestone	DWD	models/dwd/biz_dwd_eqp_milestone.sql			public	table	project-management,biz,dwd,eqp	DRAFT	true		设备采购节点事实表—设备×7节点，状态与延期	
+biz_dwd_eqp_payment	DWD	models/dwd/biz_dwd_eqp_payment.sql			public	table	project-management,biz,dwd,eqp	DRAFT	true		设备采购付款事实表—比例、计划/实付金额与状态	
+biz_dws_eqp_device_monthly	DWS	models/dws/biz_dws_eqp_device_monthly.sql			public	table	project-management,biz,dws,eqp	DRAFT	true		设备×计划月份节点汇总—还原客户原始表月度格子	
+biz_dws_eqp_milestone_progress	DWS	models/dws/biz_dws_eqp_milestone_progress.sql			public	table	project-management,biz,dws,eqp	DRAFT	true		节点进度汇总—一级设备×责任单位×节点	
+biz_dws_eqp_payment_monthly	DWS	models/dws/biz_dws_eqp_payment_monthly.sql			public	table	project-management,biz,dws,eqp	DRAFT	true		付款月度汇总—计划与实付金额	
+biz_ads_eqp_tracking_board	ADS	models/ads/biz_ads_eqp_tracking_board.sql			public	table	project-management,biz,ads,eqp	DRAFT	true		设备采购跟踪台账—全层级、金额与节点向上汇总	
+biz_ads_eqp_kpi	ADS	models/ads/biz_ads_eqp_kpi.sql			public	table	project-management,biz,ads,eqp	DRAFT	true		设备采购核心指标—全部与每个一级设备	

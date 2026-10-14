@@ -1,7 +1,7 @@
 {
-  "version": "v4-2026-05-18",
+  "version": "v4-2026-10-14",
   "frozenAt": "2026-05-18",
-  "freezeNote": "口径冻结基线 v1。单一权威源:v3/metrics/原始指标大表.xlsx + 二次指标大表.xlsx。本字典定义大屏每个 KPI 与权威指标的映射关系,以及客户可读的业务文案/计算公式/阈值。",
+  "freezeNote": "口径冻结基线 v1。单一权威源:v3/metrics/原始指标大表.xlsx + 二次指标大表.xlsx。本字典定义大屏每个 KPI 与权威指标的映射关系,以及客户可读的业务文案/计算公式/阈值。 2026-10-14 追加设备采购域（eqp）16 个指标，口径见 metric-handbook.md「设备采购域」。",
   "$schema": {
     "metric": {
       "code": "唯一标识(对齐 Excel 二次指标 code 或自定义)",
@@ -1398,7 +1398,10 @@
     "pjm_budg_total": {
       "code": "pjm_budg_total",
       "displayName": "预算总额(调整后)",
-      "legacyAliases": ["预算金额", "总预算"],
+      "legacyAliases": [
+        "预算金额",
+        "总预算"
+      ],
       "domain": "预算",
       "category": "基础",
       "unit": "万元",
@@ -1415,7 +1418,10 @@
     "pjm_budg_executed": {
       "code": "pjm_budg_executed",
       "displayName": "已执行金额",
-      "legacyAliases": ["已占用", "已使用"],
+      "legacyAliases": [
+        "已占用",
+        "已使用"
+      ],
       "domain": "预算",
       "category": "基础",
       "unit": "万元",
@@ -1432,7 +1438,9 @@
     "pjm_budg_book_cost": {
       "code": "pjm_budg_book_cost",
       "displayName": "账面成本",
-      "legacyAliases": ["已确认支出"],
+      "legacyAliases": [
+        "已确认支出"
+      ],
       "domain": "预算",
       "category": "基础",
       "unit": "万元",
@@ -1449,7 +1457,9 @@
     "pjm_budg_prepaid": {
       "code": "pjm_budg_prepaid",
       "displayName": "预付账款",
-      "legacyAliases": ["在途资金"],
+      "legacyAliases": [
+        "在途资金"
+      ],
       "domain": "预算",
       "category": "基础",
       "unit": "万元",
@@ -1466,7 +1476,9 @@
     "pjm_budg_payable": {
       "code": "pjm_budg_payable",
       "displayName": "应付账款",
-      "legacyAliases": ["已确认未付"],
+      "legacyAliases": [
+        "已确认未付"
+      ],
       "domain": "预算",
       "category": "基础",
       "unit": "万元",
@@ -1483,7 +1495,10 @@
     "pjm_budg_remaining": {
       "code": "pjm_budg_remaining",
       "displayName": "预算剩余可用",
-      "legacyAliases": ["剩余预算", "可用余额"],
+      "legacyAliases": [
+        "剩余预算",
+        "可用余额"
+      ],
       "domain": "预算",
       "category": "基础",
       "unit": "万元",
@@ -1500,7 +1515,9 @@
     "pjm_budg_item_cnt": {
       "code": "pjm_budg_item_cnt",
       "displayName": "预算条目数",
-      "legacyAliases": ["预算明细数"],
+      "legacyAliases": [
+        "预算明细数"
+      ],
       "domain": "预算",
       "category": "基础",
       "unit": "个",
@@ -1517,7 +1534,10 @@
     "pjm_budg_execution_rate": {
       "code": "pjm_budg_execution_rate",
       "displayName": "预算执行率",
-      "legacyAliases": ["执行率", "预算使用率"],
+      "legacyAliases": [
+        "执行率",
+        "预算使用率"
+      ],
       "domain": "预算",
       "category": "率",
       "unit": "%",
@@ -1538,7 +1558,9 @@
     "pjm_budg_book_rate": {
       "code": "pjm_budg_book_rate",
       "displayName": "账面入账率",
-      "legacyAliases": ["入账率"],
+      "legacyAliases": [
+        "入账率"
+      ],
       "domain": "预算",
       "category": "率",
       "unit": "%",
@@ -1555,7 +1577,9 @@
     "pjm_budg_payable_ratio": {
       "code": "pjm_budg_payable_ratio",
       "displayName": "应付占比",
-      "legacyAliases": ["应付款占比"],
+      "legacyAliases": [
+        "应付款占比"
+      ],
       "domain": "预算",
       "category": "率",
       "unit": "%",
@@ -1576,7 +1600,9 @@
     "pjm_budg_overrun_amount": {
       "code": "pjm_budg_overrun_amount",
       "displayName": "超支金额",
-      "legacyAliases": ["超预算金额"],
+      "legacyAliases": [
+        "超预算金额"
+      ],
       "domain": "预算",
       "category": "预警",
       "unit": "万元",
@@ -1597,7 +1623,9 @@
     "pjm_budg_overrun_cnt": {
       "code": "pjm_budg_overrun_cnt",
       "displayName": "超支条目数",
-      "legacyAliases": ["超预算条目数"],
+      "legacyAliases": [
+        "超预算条目数"
+      ],
       "domain": "预算",
       "category": "预警",
       "unit": "个",
@@ -1618,7 +1646,9 @@
     "pjm_budg_health_score": {
       "code": "pjm_budg_health_score",
       "displayName": "预算健康度评分",
-      "legacyAliases": ["预算健康分"],
+      "legacyAliases": [
+        "预算健康分"
+      ],
       "domain": "预算",
       "category": "健康度",
       "unit": "分",
@@ -1635,6 +1665,290 @@
       },
       "excelRef": "(预算台账)派生:健康分",
       "dbtField": "biz_ads_budget_derived_v2.pjm_budg_health_score"
+    },
+    "pjm_eqp_device_cnt": {
+      "displayName": "采购设备数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "台",
+      "direction": "NEUTRAL",
+      "definition": "纳入跟踪的叶子设备数（不含设备类别、分系统汇总行）",
+      "formula": "叶子设备计数",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.device_cnt",
+      "code": "pjm_eqp_device_cnt"
+    },
+    "pjm_eqp_contract_signed_cnt": {
+      "displayName": "已签合同设备数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "台",
+      "direction": "UP",
+      "definition": "\"合同签署\"节点已有实际完成时间的设备数",
+      "formula": "合同签署实际完成时间非空的设备计数",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.contract_signed_cnt",
+      "code": "pjm_eqp_contract_signed_cnt"
+    },
+    "pjm_eqp_contract_sign_rate": {
+      "displayName": "合同签署率",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "率",
+      "unit": "%",
+      "direction": "UP",
+      "definition": "已签合同设备占采购设备的比例",
+      "formula": "已签合同设备数 ÷ 采购设备数 × 100%",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.contract_sign_rate",
+      "code": "pjm_eqp_contract_sign_rate"
+    },
+    "pjm_eqp_arrived_cnt": {
+      "displayName": "已到货设备数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "台",
+      "direction": "UP",
+      "definition": "\"设备到货\"节点已完成的设备数",
+      "formula": "设备到货实际完成时间非空的设备计数",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.arrived_cnt",
+      "code": "pjm_eqp_arrived_cnt"
+    },
+    "pjm_eqp_accepted_cnt": {
+      "displayName": "已验收设备数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "台",
+      "direction": "UP",
+      "definition": "\"设备验收\"节点已完成的设备数",
+      "formula": "设备验收实际完成时间非空的设备计数",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.accepted_cnt",
+      "code": "pjm_eqp_accepted_cnt"
+    },
+    "pjm_eqp_milestone_progress_rate": {
+      "displayName": "节点完成率",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "率",
+      "unit": "%",
+      "direction": "UP",
+      "definition": "已完成节点占已排计划节点的比例",
+      "formula": "已完成节点数 ÷ 已排计划节点数 × 100%",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.milestone_progress_rate",
+      "code": "pjm_eqp_milestone_progress_rate"
+    },
+    "pjm_eqp_on_time_rate": {
+      "displayName": "节点按期完成率",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "率",
+      "unit": "%",
+      "direction": "UP",
+      "definition": "已完成节点中按期（实际 ≤ 计划）完成的比例",
+      "formula": "(已完成节点数 − 逾期完成节点数) ÷ 已完成节点数 × 100%",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": {
+        "warning": 90.0,
+        "critical": 80.0,
+        "rule": "<"
+      },
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.on_time_completion_rate",
+      "code": "pjm_eqp_on_time_rate"
+    },
+    "pjm_eqp_overdue_milestone_cnt": {
+      "displayName": "逾期未完成节点数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "预警",
+      "unit": "个",
+      "direction": "DOWN",
+      "definition": "计划完成时间已过、仍无实际完成时间的节点数",
+      "formula": "计划完成时间 < 基准日 且 实际完成时间为空 的节点计数",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": {
+        "warning": 1,
+        "critical": 3,
+        "rule": ">="
+      },
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.overdue_milestone_cnt",
+      "code": "pjm_eqp_overdue_milestone_cnt"
+    },
+    "pjm_eqp_due_soon_cnt": {
+      "displayName": "临期节点数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "预警",
+      "unit": "个",
+      "direction": "DOWN",
+      "definition": "30 天内到期、尚未完成的节点数",
+      "formula": "0 ≤ 计划完成时间 − 基准日 ≤ 30 且未完成的节点计数",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.due_soon_milestone_cnt",
+      "code": "pjm_eqp_due_soon_cnt"
+    },
+    "pjm_eqp_lagging_device_cnt": {
+      "displayName": "滞后设备数",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "预警",
+      "unit": "台",
+      "direction": "DOWN",
+      "definition": "存在逾期未完成节点，或已过后墙时间仍未验收的设备数",
+      "formula": "健康状态 = 滞后 的叶子设备计数",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": {
+        "warning": 1,
+        "critical": 3,
+        "rule": ">="
+      },
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.lagging_device_cnt",
+      "code": "pjm_eqp_lagging_device_cnt"
+    },
+    "pjm_eqp_approved_amount": {
+      "displayName": "批复金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "NEUTRAL",
+      "definition": "叶子设备批复金额合计",
+      "formula": "Σ 批复金额（叶子设备）",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.approved_amount",
+      "code": "pjm_eqp_approved_amount"
+    },
+    "pjm_eqp_contract_amount": {
+      "displayName": "合同金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "NEUTRAL",
+      "definition": "已签合同的叶子设备合同金额合计",
+      "formula": "Σ 合同金额（叶子设备）",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.contract_amount",
+      "code": "pjm_eqp_contract_amount"
+    },
+    "pjm_eqp_paid_amount": {
+      "displayName": "已付款金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "NEUTRAL",
+      "definition": "叶子设备已付款金额合计",
+      "formula": "Σ 已付款金额（叶子设备）",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.paid_amount",
+      "code": "pjm_eqp_paid_amount"
+    },
+    "pjm_eqp_unpaid_amount": {
+      "displayName": "未付款金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "NEUTRAL",
+      "definition": "合同金额中尚未支付的部分",
+      "formula": "Σ 未付款金额；表内未填时按 合同金额 − 已付款金额 补算",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.unpaid_amount",
+      "code": "pjm_eqp_unpaid_amount"
+    },
+    "pjm_eqp_deduction_amount": {
+      "displayName": "扣款金额",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "基础",
+      "unit": "万元",
+      "direction": "DOWN",
+      "definition": "合同执行中发生的扣款合计",
+      "formula": "Σ 扣款金额（叶子设备）",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.deduction_amount",
+      "code": "pjm_eqp_deduction_amount"
+    },
+    "pjm_eqp_payment_rate": {
+      "displayName": "付款进度",
+      "legacyAliases": [],
+      "domain": "设备采购",
+      "category": "率",
+      "unit": "%",
+      "direction": "UP",
+      "definition": "已付款占合同金额的比例",
+      "formula": "已付款金额 ÷ 合同金额 × 100%",
+      "scope": "不受时间筛选；受一级设备/责任单位筛选控制；设备数只计叶子设备",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "frequency": "随入湖批次刷新（当日基准）",
+      "thresholds": null,
+      "excelRef": "项目1014.xlsx（客户原始表）",
+      "dbtField": "biz_ads_eqp_kpi.payment_rate",
+      "code": "pjm_eqp_payment_rate"
     }
   },
   "fieldDictionary": {
@@ -1961,6 +2275,65 @@
         }
       ],
       "note": "数据规范化: Y/YES/TRUE/已*/是 → 是; N/NO/FALSE/未*/否 → 否"
+    },
+    "eqp_milestone_status": {
+      "displayName": "设备采购节点状态",
+      "definition": "按计划/实际完成时间与当日基准判定的节点执行状态。",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "enumValues": [
+        {
+          "code": "按期完成",
+          "label": "按期完成",
+          "description": "实际完成时间不晚于计划完成时间"
+        },
+        {
+          "code": "逾期完成",
+          "label": "逾期完成",
+          "description": "已完成，但晚于计划完成时间"
+        },
+        {
+          "code": "逾期未完成",
+          "label": "逾期未完成",
+          "description": "计划完成时间已过，仍未完成（红色预警）"
+        },
+        {
+          "code": "临期未完成",
+          "label": "临期未完成",
+          "description": "30 天内到期且尚未完成（黄色关注）"
+        },
+        {
+          "code": "未到期",
+          "label": "未到期",
+          "description": "距计划完成时间超过 30 天"
+        },
+        {
+          "code": "未排计划",
+          "label": "未排计划",
+          "description": "计划与实际完成时间均未填写"
+        }
+      ]
+    },
+    "eqp_health": {
+      "displayName": "设备健康状态",
+      "definition": "设备采购执行的整体健康判断。",
+      "sourceTable": "设备采购项目跟踪表（项目1014）",
+      "enumValues": [
+        {
+          "code": "滞后",
+          "label": "滞后",
+          "description": "存在逾期未完成节点，或已过后墙时间仍未验收"
+        },
+        {
+          "code": "关注",
+          "label": "关注",
+          "description": "存在临期节点或逾期完成的节点"
+        },
+        {
+          "code": "正常",
+          "label": "正常",
+          "description": "各节点均按计划推进"
+        }
+      ]
     }
   }
 }

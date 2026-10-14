@@ -9,7 +9,7 @@ dbt_model/
 ├── dbt_project.yml              # dbt 项目配置（profile=dts）
 ├── package-contract.yml         # ZIP 完整性、模型数量与导入边界契约
 ├── model-governance.md          # 建模分层与命名治理规则
-├── models.tsv                   # 63 个 dbt 节点的分层清单
+├── models.tsv                   # 76 个 dbt 节点的分层清单
 ├── macros/                      # 通用宏
 │   ├── ensure_date_helpers.sql
 │   ├── get_custom_schema.sql
@@ -18,6 +18,8 @@ dbt_model/
 │   └── parse_numeric_safe.sql
 ├── models/
 │   ├── pm_sources_v2.yml        # ODS 源表声明
+│   ├── eqp_sources.yml          # 设备采购域（eqp）ODS 源表声明
+│   ├── eqp_stg.yml / eqp_schema.yml  # 设备采购域字段契约与 DTS 语义（由 scripts/sync_eqp_contracts.py 生成）
 │   ├── pm_stg_v2.yml            # STG 层字段与测试
 │   ├── pm_schema_v2.yml         # DWD/DWS/ADS 层字段与测试
 │   ├── stg/                     # 标准化层（view）
@@ -62,6 +64,25 @@ dbt_model/
 
 真实验收目标为网信部的部门公共层；43 个模型已成功创建为草稿，
 工作台选择网信部查看。导入成功不代表发布或物化成功。
+
+## 设备采购域（eqp，2026-10-14 新增）
+
+`eqp` 是 equipment 的缩写，指客户《项目1014》设备采购项目跟踪表（`worklog/v2.2.3/s10/202610/项目1014.xlsx`）。
+本域所有表名都带 `eqp` 前缀，与现场已运行的 `_v2` 模型不重名；同包重新导入时，原有 43 个模型内容未变时预览应判为 SKIP（以导入预览结果为准），不改动现场正在运行的表。
+
+| 层 | 模型 | 说明 |
+|---|---|---|
+| ODS | `ods_eqp_project_info` / `ods_eqp_node_plan` / `ods_eqp_payment_plan` | 项目基本信息、节点计划（7 节点 × 计划/实际）、付款计划；建表脚本 `ods_ddl/ods_eqp_create_tables.sql` 只建不删 |
+| STG | `stg_eqp__*` | 类型转换；只填到月份的计划（2026年9月 / 2026-09）按当月最后一天解析；付款比例 30% / 0.3 统一为 30 |
+| DWD | `dim_eqp_milestone`、`dim_eqp_milestone_status` | 7 个标准节点；6 种节点状态 |
+| DWD | `biz_dwd_eqp_device` | 按"父设备编号"还原 一 / （一） / 1 / 4.1 层级（最多 4 级）；金额只在叶子设备上统计 |
+| DWD | `biz_dwd_eqp_milestone`、`biz_dwd_eqp_payment` | 设备 × 节点长表及状态、延期；付款计划/实付金额 = 合同金额 × 比例 |
+| DWS | `biz_dws_eqp_device_monthly` 等 3 个 | 设备 × 月份节点格子（还原原表月度排布）、节点进度、付款月度 |
+| ADS | `biz_ads_eqp_tracking_board`、`biz_ads_eqp_kpi` | 全层级跟踪台账（金额与节点向上汇总）、核心指标 |
+
+口径要点：节点状态以当天为基准——有实际完成时间按"实际 ≤ 计划"区分按期/逾期完成；未完成时计划已过为逾期未完成、30 天内到期为临期；
+未付款金额表内未填时按"合同金额 − 已付款金额"补算。测试数据与生成脚本在 `worklog/v2.2.3/s10/202610/test/`。
+平台 SQL 守卫只允许白名单函数，本域 SQL 不使用 `string_agg`、递归 CTE 和 `interval`。
 
 ## 分层约定
 
@@ -117,6 +138,7 @@ dbt test --profile dts
 
 ## 当前纳入语义链路的 ODS 表
 
+- `ods_eqp_project_info` / `ods_eqp_node_plan` / `ods_eqp_payment_plan`（设备采购域）
 - `ods_project_subject_domain_v2`
 - `ods_quality_issue_v2`
 - `ods_tech_state_v2`

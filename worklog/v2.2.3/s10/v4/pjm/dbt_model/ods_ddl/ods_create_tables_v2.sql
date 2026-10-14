@@ -2,13 +2,13 @@
 -- 项目管理 ODS 建表 DDL v2（手动建表，非 dbt 模型）
 -- 所有表名增加 _v2 后缀，与 v1 表隔离共存
 -- 来源: v2/ods-verify 字段定义 + v1 DDL 基线
--- 注意: 执行此脚本会 DROP 所有 _v2 ODS 表并重建！已有数据会丢失。
+-- 只建不删（2026-10-14 起）: 表已存在时跳过，绝不 DROP；现场 ODS 由接入任务维护。
+-- 需要重建测试库时，请先人工确认并单独删除，不要把 DROP 写回本脚本。
 -- 所有字段 varchar — 类型转换由 dbt STG 层处理，业务归一化与派生由 DWD 层处理
 -- ============================================================
 
 -- ─── 0. 进度信息汇总表（来源: project1.xlsx，33个业务字段） ───
-DROP TABLE IF EXISTS ods_project_subject_domain_v2 CASCADE;
-CREATE TABLE ods_project_subject_domain_v2 (
+CREATE TABLE IF NOT EXISTS ods_project_subject_domain_v2 (
     id                   serial PRIMARY KEY,
     project_no           varchar(500),   -- 项目编号
     subsystem            varchar(500),   -- 分系统/分任务
@@ -48,8 +48,7 @@ CREATE TABLE ods_project_subject_domain_v2 (
 );
 
 -- ─── 1. 进度跟进措施表（23个业务字段） ───
-DROP TABLE IF EXISTS ods_progress_measure_v2 CASCADE;
-CREATE TABLE ods_progress_measure_v2 (
+CREATE TABLE IF NOT EXISTS ods_progress_measure_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目编号（下拉选择）
     subsystem                varchar(500),   -- 分系统/分任务
@@ -79,8 +78,7 @@ CREATE TABLE ods_progress_measure_v2 (
 );
 
 -- ─── 2. 质量信息汇总表（21个业务字段） ───
-DROP TABLE IF EXISTS ods_quality_issue_v2 CASCADE;
-CREATE TABLE ods_quality_issue_v2 (
+CREATE TABLE IF NOT EXISTS ods_quality_issue_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目编号（下拉选择）
     subsystem                varchar(500),   -- 分系统/分任务
@@ -108,8 +106,7 @@ CREATE TABLE ods_quality_issue_v2 (
 );
 
 -- ─── 3. 质量跟进措施表（33个业务字段） ───
-DROP TABLE IF EXISTS ods_quality_measure_v2 CASCADE;
-CREATE TABLE ods_quality_measure_v2 (
+CREATE TABLE IF NOT EXISTS ods_quality_measure_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目编号（下拉选择）
     subsystem                varchar(500),   -- 分系统/分任务
@@ -149,8 +146,7 @@ CREATE TABLE ods_quality_measure_v2 (
 );
 
 -- ─── 4. 技术状态信息汇总表（33个业务字段） ───
-DROP TABLE IF EXISTS ods_tech_state_v2 CASCADE;
-CREATE TABLE ods_tech_state_v2 (
+CREATE TABLE IF NOT EXISTS ods_tech_state_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目编号（下拉选择）
     tech_state_name          varchar(2000),  -- 技术状态项名称、代号
@@ -190,8 +186,7 @@ CREATE TABLE ods_tech_state_v2 (
 );
 
 -- ─── 5. 技术状态跟进措施表（41个业务字段） ───
-DROP TABLE IF EXISTS ods_tech_state_measure_v2 CASCADE;
-CREATE TABLE ods_tech_state_measure_v2 (
+CREATE TABLE IF NOT EXISTS ods_tech_state_measure_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目编号（下拉选择）
     tech_state_name          varchar(2000),  -- 技术状态项名称、代号
@@ -239,8 +234,7 @@ CREATE TABLE ods_tech_state_measure_v2 (
 );
 
 -- ─── 6. 风险信息汇总表（31个业务字段） ───
-DROP TABLE IF EXISTS ods_risk_info_v2 CASCADE;
-CREATE TABLE ods_risk_info_v2 (
+CREATE TABLE IF NOT EXISTS ods_risk_info_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目编号（下拉选择）
     risk_name                varchar(2000),  -- 风险名称
@@ -278,8 +272,7 @@ CREATE TABLE ods_risk_info_v2 (
 );
 
 -- ─── 7. 风险跟进措施表（42个业务字段） ───
-DROP TABLE IF EXISTS ods_risk_measure_v2 CASCADE;
-CREATE TABLE ods_risk_measure_v2 (
+CREATE TABLE IF NOT EXISTS ods_risk_measure_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目编号（下拉选择）
     risk_name                varchar(2000),  -- 风险名称
@@ -328,8 +321,7 @@ CREATE TABLE ods_risk_measure_v2 (
 );
 
 -- ─── 8. 重要物料信息表（29个业务字段） ───
-DROP TABLE IF EXISTS ods_material_info_v2 CASCADE;
-CREATE TABLE ods_material_info_v2 (
+CREATE TABLE IF NOT EXISTS ods_material_info_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目编号（下拉选择）
     subsystem                varchar(500),   -- 分系统/分任务
@@ -365,8 +357,7 @@ CREATE TABLE ods_material_info_v2 (
 );
 
 -- ─── 9. 预算执行台账表（来源: budget.xlsx，9个业务字段；科研经费"三本账"快照） ───
-DROP TABLE IF EXISTS ods_budget_v2 CASCADE;
-CREATE TABLE ods_budget_v2 (
+CREATE TABLE IF NOT EXISTS ods_budget_v2 (
     id                       serial PRIMARY KEY,
     project_no               varchar(500),   -- 项目号
     budget_no                varchar(500),   -- 预算编号

@@ -2,26 +2,28 @@ version: 1
 package:
   name: pjm-dbt-model
   dbtProject: pm_analytics_v3
-  dbtProjectVersion: 2.1.0
+  dbtProjectVersion: 2.2.0
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
   rootEntry: dbt_project.yml
 
 inventory:
-  sources: 10
-  sourceColumns: 405
-  models: 63
-  modelColumns: 1329
-  dbtTests: 135
+  sources: 13
+  sourceColumns: 475
+  models: 76
+  modelColumns: 1614
+  dbtTests: 165
   technicalNodes:
-    stg: 10
+    stg: 13
     dwdAliases: 10
-    total: 20
+    total: 23
   businessModels:
-    dimensions: 8
-    facts: 10
-    summaries: 10
-    applications: 15
-    total: 43
+    dimensions: 10
+    facts: 13
+    summaries: 13
+    applications: 17
+    total: 53
+  # 2026-10-14 新增设备采购域（eqp = equipment）：3 STG + 2 维度 + 3 事实 + 3 汇总 + 2 应用，
+  # 对应客户《项目1014》报表；表名统一带 eqp 前缀，与现场已运行的 _v2 模型不重名。
 
 requiredEntries:
   - dbt_project.yml
@@ -44,8 +46,8 @@ forbiddenEntries:
   - target/partial_parse.msgpack
 
 reverseModeling:
-  modelSpecs: 43
-  technicalNodes: 20
+  modelSpecs: 53
+  technicalNodes: 23
   requiresTargetPlanningMapping: true
   targetPlanningMappings:
     - dataDomain
@@ -66,8 +68,8 @@ reverseModeling:
 indicators:
   catalogEntry: docs/metric-handbook.md
   registryEntry: docs/metric-registry.json
-  stableCodes: 77
-  creatableDefinitions: 76
+  stableCodes: 93
+  creatableDefinitions: 92
   contextualChartHelpers: 1
   creationMode: MANUAL_AFTER_MODEL_ONLINE
   autoCreatedByReverseModeling: false

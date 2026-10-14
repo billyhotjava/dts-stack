@@ -1,0 +1,209 @@
+version: 2
+models:
+- name: stg_eqp__project_info
+  description: 设备采购项目基本信息 STG：类型转换 + 占位符收敛，层级与金额口径派生下沉 DWD
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 源记录行标识
+    data_type: bigint
+  - name: source_table
+    description: 源表
+    data_type: text
+  - name: source_system
+    description: 源系统
+    data_type: text
+  - name: imported_at
+    description: 源导入时间
+    data_type: timestamp without time zone
+  - name: source_row_num
+    description: 源 Excel 行号
+    data_type: integer
+  - name: seq_no
+    description: 序号（一/（一）/1/4.1）
+    data_type: text
+  - name: parent_device_no
+    description: 父设备编号
+    data_type: text
+  - name: device_no
+    description: 设备编号
+    data_type: text
+  - name: device_name
+    description: 设备名称
+    data_type: text
+  - name: resp_unit
+    description: 责任单位
+    data_type: text
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: capability_deadline
+    description: 科工局形成能力要求时间（项目后墙时间）
+    data_type: date
+  - name: approved_amount
+    description: 批复金额（万元）
+    data_type: numeric
+  - name: contract_amount
+    description: 合同金额（万元）
+    data_type: numeric
+  - name: paid_amount
+    description: 已付款金额（万元）
+    data_type: numeric
+  - name: unpaid_amount
+    description: 未付款金额（万元）
+    data_type: numeric
+  - name: deduction_amount
+    description: 扣款金额（万元）
+    data_type: numeric
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: true
+      modelType: STG
+      layer: STG
+- name: stg_eqp__node_plan
+  description: 设备采购节点计划 STG：7 个节点计划/实际时间解析（只到月份按月末），保持宽表
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 源记录行标识
+    data_type: bigint
+  - name: source_table
+    description: 源表
+    data_type: text
+  - name: source_system
+    description: 源系统
+    data_type: text
+  - name: imported_at
+    description: 源导入时间
+    data_type: timestamp without time zone
+  - name: seq_no
+    description: 序号（一/（一）/1/4.1）
+    data_type: text
+  - name: device_no
+    description: 设备编号
+    data_type: text
+  - name: device_name
+    description: 设备名称
+    data_type: text
+  - name: publish_plan_date
+    description: 发布公示计划完成时间
+    data_type: date
+  - name: publish_actual_date
+    description: 发布公示实际完成时间
+    data_type: date
+  - name: bid_plan_date
+    description: 完成招标计划完成时间
+    data_type: date
+  - name: bid_actual_date
+    description: 完成招标实际完成时间
+    data_type: date
+  - name: contract_plan_date
+    description: 合同签署计划完成时间
+    data_type: date
+  - name: contract_actual_date
+    description: 合同签署实际完成时间
+    data_type: date
+  - name: arrival_plan_date
+    description: 设备到货计划完成时间
+    data_type: date
+  - name: arrival_actual_date
+    description: 设备到货实际完成时间
+    data_type: date
+  - name: test_plan_date
+    description: 设备测试投入使用计划完成时间
+    data_type: date
+  - name: test_actual_date
+    description: 设备测试投入使用实际完成时间
+    data_type: date
+  - name: accept_plan_date
+    description: 设备验收计划完成时间
+    data_type: date
+  - name: accept_actual_date
+    description: 设备验收实际完成时间
+    data_type: date
+  - name: archive_plan_date
+    description: 档案归档计划完成时间
+    data_type: date
+  - name: archive_actual_date
+    description: 档案归档实际完成时间
+    data_type: date
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: true
+      modelType: STG
+      layer: STG
+- name: stg_eqp__payment_plan
+  description: 设备采购付款计划 STG：付款比例统一为百分数，日期解析
+  columns:
+  - name: source_row_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 源记录行标识
+    data_type: bigint
+  - name: source_table
+    description: 源表
+    data_type: text
+  - name: source_system
+    description: 源系统
+    data_type: text
+  - name: imported_at
+    description: 源导入时间
+    data_type: timestamp without time zone
+  - name: seq_no
+    description: 序号（一/（一）/1/4.1）
+    data_type: text
+  - name: device_no
+    description: 设备编号
+    data_type: text
+  - name: device_name
+    description: 设备名称
+    data_type: text
+  - name: payment_node_name
+    description: 付款节点名称
+    data_type: text
+  - name: payment_condition
+    description: 付款条件
+    data_type: text
+  - name: payment_ratio_pct
+    description: 付款比例（%）
+    data_type: numeric
+  - name: plan_payment_date
+    description: 计划付款日期
+    data_type: date
+  - name: actual_payment_date
+    description: 实际付款日期
+    data_type: date
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: true
+      modelType: STG
+      layer: STG
