@@ -59,7 +59,8 @@ describe("pages opened from a granted menu", () => {
 		expect(resolveRedirectedRoute("/modeling/models/m-1")).toBe("/data-modeling/dimensions/workbench?modelSpecId=m-1");
 		expect(isPathInMenuTree(new Set(["/data-modeling/dimensions/workbench"]), "/modeling/models/m-1")).toBe(true);
 		expect(isPathInMenuTree(new Set(["/catalog/assets"]), "/modeling/models/m-1")).toBe(false);
-		expect(isPathInMenuTree(new Set(["/data-architecture?view=subjects"]), "/governance/subjects")).toBe(true);
+		// Rendered by the dynamic resolver (governance center), not a redirect: no borrowed grant.
+		expect(isPathInMenuTree(new Set(["/data-architecture?view=subjects"]), "/governance/subjects")).toBe(false);
 	});
 	it("hosts asset detail pages under the catalog menus that open them", () => {
 		expect(isPathInMenuTree(new Set(["/catalog/search"]), "/catalog/datasets/d-1?tab=governance")).toBe(true);

@@ -1,5 +1,4 @@
 import type { MenuTree } from "#/entity";
-import { legacySubjectAreasTarget } from "@/pages/data-architecture/navigation";
 import { legacyDataModelingTarget } from "@/pages/data-modeling/LegacyDataModelingRedirect";
 import {
 	hasMenuComponent,
@@ -114,8 +113,9 @@ const LEGACY_DATA_MODELING_EXACT = new Set([
 const isUnder = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
 /**
- * Legacy routes only redirect, so they are authorized as the page they redirect to; otherwise the
- * guard would reject a bookmark or a stored detailRoute before the redirect could run.
+ * Legacy routes that static-routes.tsx maps to LegacyDataModelingRedirect only redirect, so they are
+ * authorized as the page they redirect to; otherwise the guard would reject a bookmark or a stored
+ * detailRoute before the redirect could run. Paths rendered by DynamicMenuResolver are not listed.
  */
 export const resolveRedirectedRoute = (route: string): string => {
 	const [pathAndSearch] = route.split("#", 1);
@@ -125,7 +125,6 @@ export const resolveRedirectedRoute = (route: string): string => {
 	if (isUnder(path, "/modeling") || isUnder(path, "/studio/modeling") || LEGACY_DATA_MODELING_EXACT.has(path)) {
 		return legacyDataModelingTarget(path, search);
 	}
-	if (path === "/governance/subjects") return legacySubjectAreasTarget(search);
 	return route;
 };
 
