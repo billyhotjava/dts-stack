@@ -87,6 +87,105 @@
                 "SUCCESS"
               ],
               "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_ASSET_OVERVIEW",
+              "display": "查看数据资产概览",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_ASSET_CREATE",
+              "display": "登记数据资产",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_ASSET_UPDATE",
+              "display": "修改数据资产",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_ASSET_DELETE",
+              "display": "删除数据资产",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_ASSET_CONTRACT_VIEW",
+              "display": "查看数据资产契约",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_ASSET_SCHEMA_CONTRACT_VIEW",
+              "display": "查看数据资产结构契约",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_ASSET_RESOLUTION_FAILURE_VIEW",
+              "display": "查看资产解析失败记录",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_ASSET_MIGRATION_DRY_RUN",
+              "display": "试运行数据资产迁移",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_GOVERNANCE_GAP_VIEW",
+              "display": "查看资产治理缺口",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_RECONCILIATION_CHECK",
+              "display": "执行资产目录对账检查",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_SEARCH",
+              "display": "搜索数据资产",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         },
@@ -394,6 +493,51 @@
                 "SUCCESS"
               ],
               "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_LINEAGE_DIFF_VIEW",
+              "display": "查看血缘差异",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_LINEAGE_FAILURE_REPORT_VIEW",
+              "display": "查看血缘失败报告",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_LINEAGE_SYNC",
+              "display": "同步数据血缘",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "LINEAGE_INGEST_WRITE",
+              "display": "写入接入血缘",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "LINEAGE_INGEST_EXECUTION_SYNC",
+              "display": "同步接入执行血缘",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         },
@@ -406,6 +550,24 @@
               "display": "查看 catalog.domain.asset-stats",
               "phases": [
                 "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_DOMAIN_LIST",
+              "display": "查看主题域列表",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_DOMAIN_TREE",
+              "display": "查看主题域树",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
               ],
               "supportsFlow": false
             }
@@ -436,93 +598,6 @@
               "display": "删除 catalog.data-product",
               "phases": [
                 "SUCCESS"
-              ],
-              "supportsFlow": false
-            }
-          ]
-        },
-        {
-          "key": "catalog.dataset",
-          "title": "catalog.dataset",
-          "actions": [
-            {
-              "code": "CATALOG_DATASET_ACCESS_REQUEST_READ",
-              "display": "查看 catalog.dataset.access.request",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "CATALOG_DATASET_ACCESS_WORKFLOW_READ",
-              "display": "查看 catalog.dataset.access.workflow",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "CATALOG_DATASET_ACCESS_REQUEST_CREATE",
-              "display": "创建 catalog.dataset.access.request",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "CATALOG_DATASET_ACCESS_TASK_READ",
-              "display": "查看 catalog.dataset.access.task",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "CATALOG_DATASET_ACCESS_REQUEST_CANCEL_UPDATE",
-              "display": "更新 catalog.dataset.access.request.cancel",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "CATALOG_DATASET_ACCESS_TASK_APPROVE_UPDATE",
-              "display": "更新 catalog.dataset.access.task.approve",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "CATALOG_DATASET_ACCESS_TASK_REJECT_UPDATE",
-              "display": "更新 catalog.dataset.access.task.reject",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "CATALOG_DATASET_ACCESS_TASK_DECIDE_UPDATE",
-              "display": "更新 catalog.dataset.access.task.decide",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "CATALOG_DATASET_ACCESS_TASK_BATCH_DECIDE_UPDATE",
-              "display": "更新 catalog.dataset.access.task.batch.decide",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
               ],
               "supportsFlow": false
             }
@@ -649,6 +724,138 @@
             {
               "code": "CATALOG_DATASET_ACCESS_TASK_BATCH_DECIDE_UPDATE",
               "display": "审批任务-批量决议",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "catalog.classificationMapping",
+          "title": "密级映射与脱敏联动",
+          "actions": [
+            {
+              "code": "CATALOG_CLASSIFICATION_MAPPING_REPLACE",
+              "display": "替换密级映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_CLASSIFICATION_MAPPING_VALIDATE",
+              "display": "校验密级映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_CLASSIFICATION_MASKING_LINKAGE_VIEW",
+              "display": "查看密级与脱敏联动",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "catalog.schemaDrift",
+          "title": "结构漂移",
+          "actions": [
+            {
+              "code": "CATALOG_SCHEMA_DRIFT_POLICY_UPDATE",
+              "display": "修改结构漂移策略",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_SCHEMA_DRIFT_TICKET_UPDATE",
+              "display": "处理结构漂移工单",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "catalog.standardMapping",
+          "title": "标准映射",
+          "actions": [
+            {
+              "code": "CATALOG_STANDARD_MAPPING_VALIDATE",
+              "display": "校验标准映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_STANDARD_MAPPING_AUTOMAP_PREVIEW",
+              "display": "预览标准自动映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_STANDARD_MAPPING_AUTOMAP_APPLY",
+              "display": "应用标准自动映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "catalog.sync",
+          "title": "元数据同步",
+          "actions": [
+            {
+              "code": "CATALOG_SYNC_CONFIG_VIEW",
+              "display": "查看元数据同步配置",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_SYNC_CONFIG_UPDATE",
+              "display": "修改元数据同步配置",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_SYNC_PIPELINE_LIST",
+              "display": "查看元数据同步管道",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_SYNC_RUN_DIAG",
+              "display": "诊断元数据同步运行",
               "phases": [
                 "SUCCESS",
                 "FAIL"
@@ -946,6 +1153,33 @@
                 "FAIL"
               ],
               "supportsFlow": true
+            },
+            {
+              "code": "MODELING_TEMPLATE_INSTALL",
+              "display": "安装行业建模模板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_TEMPLATE_REFERENCE_VIEW",
+              "display": "查看建模模板引用",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_TEMPLATE_VALIDATE",
+              "display": "校验建模模板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         },
@@ -1301,7 +1535,9 @@
             {
               "code": "MODEL_IMPLEMENTATION_OWNERSHIP_TRANSITION",
               "display": "接管模型代码实现",
-              "phases": ["SUCCESS"],
+              "phases": [
+                "SUCCESS"
+              ],
               "supportsFlow": false
             },
             {
@@ -1578,6 +1814,429 @@
               "supportsFlow": false
             }
           ]
+        },
+        {
+          "key": "modeling.architecture.domains",
+          "title": "业务分类与数据域",
+          "actions": [
+            {
+              "code": "CATALOG_DOMAIN_CREATE",
+              "display": "创建业务分类或数据域",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_DOMAIN_UPDATE",
+              "display": "修改业务分类或数据域",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_DOMAIN_MOVE",
+              "display": "移动业务分类或数据域",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_DOMAIN_DELETE",
+              "display": "删除业务分类或数据域",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.architecture.businessProcesses",
+          "title": "业务过程",
+          "actions": [
+            {
+              "code": "MODELING_BUSINESS_PROCESS_LIST",
+              "display": "查看业务过程列表",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_BUSINESS_PROCESS_CREATE",
+              "display": "创建业务过程",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_BUSINESS_PROCESS_DELETE",
+              "display": "停用业务过程",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SPRINT64_PROCESS_LIST",
+              "display": "查看业务过程列表（旧接口）",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SPRINT64_PROCESS_CREATE",
+              "display": "创建业务过程（旧接口）",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SPRINT64_PROCESS_DELETE",
+              "display": "停用业务过程（旧接口）",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.architecture.dataMarts",
+          "title": "数据集市",
+          "actions": [
+            {
+              "code": "MODELING_DATA_MART_CREATE",
+              "display": "创建数据集市",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_DATA_MART_UPDATE",
+              "display": "修改数据集市",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_DATA_MART_CURRENT",
+              "display": "确认数据集市",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_DATA_MART_RETIRED",
+              "display": "退役数据集市",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_WAREHOUSE_DATA_MART_BASELINE_SAVE",
+              "display": "保存数据集市基线",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.architecture.subjectDomains",
+          "title": "主题域",
+          "actions": [
+            {
+              "code": "MODELING_SUBJECT_DOMAIN_CREATE",
+              "display": "创建主题域",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_SUBJECT_DOMAIN_UPDATE",
+              "display": "修改主题域",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_SUBJECT_DOMAIN_CURRENT",
+              "display": "确认主题域",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_SUBJECT_DOMAIN_RETIRED",
+              "display": "退役主题域",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.metadataStandards",
+          "title": "元数据标准",
+          "actions": [
+            {
+              "code": "MODELING_METADATA_STANDARD_LIST",
+              "display": "查看元数据标准列表",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_VIEW",
+              "display": "查看元数据标准",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_REFERENCE_VIEW",
+              "display": "查看元数据标准引用",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_EDIT",
+              "display": "编辑元数据标准",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_DELETE",
+              "display": "删除元数据标准",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_IMPORT",
+              "display": "导入元数据标准",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_TEMPLATE_DOWNLOAD",
+              "display": "下载元数据标准模板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_STANDARD_TEMPLATE_DOWNLOAD",
+              "display": "下载数据标准模板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.standardBindings",
+          "title": "标准绑定",
+          "actions": [
+            {
+              "code": "MODELING_STANDARD_BINDING_DRAFT_CREATE",
+              "display": "创建标准绑定草稿",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_STANDARD_BINDING_DRAFT_VIEW",
+              "display": "查看标准绑定草稿",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.standardPackages",
+          "title": "标准包",
+          "actions": [
+            {
+              "code": "MODELING_STANDARD_PACKAGE_PREVIEW",
+              "display": "预览标准包",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_STANDARD_PACKAGE_APPLY",
+              "display": "应用标准包",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_STANDARD_PACKAGE_ROLLBACK",
+              "display": "回滚标准包",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_STANDARD_PACKAGE_RUNS",
+              "display": "查看标准包运行记录",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_STANDARD_PACKAGE_RUN_VIEW",
+              "display": "查看标准包运行详情",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_STANDARD_PACKAGE_BUILTIN_LIST",
+              "display": "查看内置标准包",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_STANDARD_PACKAGE_BUILTIN_INSTALL",
+              "display": "安装内置标准包",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.dimensionDefinitions",
+          "title": "维度定义",
+          "actions": [
+            {
+              "code": "MODELING_DIMENSION_DEFINITION_DELETE",
+              "display": "删除维度定义",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SPRINT64_DIMENSION_CREATE",
+              "display": "创建维度（旧接口）",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SPRINT64_DIMENSION_DELETE",
+              "display": "删除维度（旧接口）",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SPRINT64_MODELING_CANDIDATES_CONFIRM",
+              "display": "确认建模候选（旧接口）",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "modeling.implementation",
+          "title": "模型实现",
+          "actions": [
+            {
+              "code": "MODELING_DBT_DRAFT_BASE_SYNC",
+              "display": "同步 dbt 实现草稿基线",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
         }
       ]
     },
@@ -1766,6 +2425,114 @@
               "display": "指标发布一致性预检",
               "phases": [
                 "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_LIST_BY_DOMAIN",
+              "display": "按数据域查看指标",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_LIST_BY_TEMPLATE",
+              "display": "按模板查看指标",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_CALCULATE",
+              "display": "计算指标",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_REGISTER",
+              "display": "注册指标分析版本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_DERIVATION_VALIDATE",
+              "display": "校验派生指标",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_PUBLISH_REVISION",
+              "display": "发布指标版本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_VERSION_DIFF",
+              "display": "对比指标版本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_VERSION_ROLLBACK",
+              "display": "回滚指标版本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_SUBSCRIBE",
+              "display": "订阅指标",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_UNSUBSCRIBE",
+              "display": "取消订阅指标",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_OPS_OVERVIEW",
+              "display": "查看指标运营概览",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_OPS_TREND",
+              "display": "查看指标运营趋势",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
               ],
               "supportsFlow": false
             }
@@ -2408,6 +3175,180 @@
               "supportsFlow": true
             }
           ]
+        },
+        {
+          "key": "governance.indicatorTemplates",
+          "title": "指标模板",
+          "actions": [
+            {
+              "code": "GOV_INDICATOR_TEMPLATE_LIST",
+              "display": "查看指标模板列表",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_TEMPLATE_VIEW",
+              "display": "查看指标模板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_TEMPLATE_EDIT",
+              "display": "编辑指标模板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_TEMPLATE_DELETE",
+              "display": "删除指标模板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_INDICATOR_TEMPLATE_APPLY",
+              "display": "应用指标模板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "governance.referenceCodes",
+          "title": "参考代码",
+          "actions": [
+            {
+              "code": "GOV_REFERENCE_CODE_LIST",
+              "display": "查看参考代码列表",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_VIEW",
+              "display": "查看参考代码",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_REFERENCE_VIEW",
+              "display": "查看参考代码引用",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_OPS_OVERVIEW",
+              "display": "查看参考代码运营概览",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_EDIT",
+              "display": "编辑参考代码",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_DELETE",
+              "display": "删除参考代码",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_ITEM_LIST",
+              "display": "查看参考代码项",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_ITEM_EDIT",
+              "display": "编辑参考代码项",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_ITEM_IMPORT",
+              "display": "导入参考代码项",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_ITEM_IMPORT_ROLLBACK",
+              "display": "回滚参考代码项导入",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_MAPPING_LIST",
+              "display": "查看参考代码映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_MAPPING_EDIT",
+              "display": "编辑参考代码映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "GOV_REFERENCE_CODE_SEED_SYNC",
+              "display": "同步内置参考代码",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
         }
       ]
     },
@@ -2890,6 +3831,39 @@
               "supportsFlow": false
             }
           ]
+        },
+        {
+          "key": "explore.scriptStudio",
+          "title": "脚本开发",
+          "actions": [
+            {
+              "code": "DEV_SCRIPT_CREATE",
+              "display": "创建脚本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "DEV_SCRIPT_UPDATE",
+              "display": "更新脚本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "DEV_SCRIPT_EXECUTE",
+              "display": "执行脚本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
         }
       ]
     },
@@ -3140,6 +4114,15 @@
                 "FAIL"
               ],
               "supportsFlow": true
+            },
+            {
+              "code": "VIS_OPEN",
+              "display": "打开看板",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         },
@@ -3306,6 +4289,84 @@
               "supportsFlow": true
             }
           ]
+        },
+        {
+          "key": "visualization.reports",
+          "title": "数据大屏",
+          "actions": [
+            {
+              "code": "REPORT_LIST",
+              "display": "查看大屏列表",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "REPORT_VIEW",
+              "display": "查看大屏",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "REPORT_CREATE",
+              "display": "新建大屏",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "REPORT_UPDATE",
+              "display": "修改大屏",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "REPORT_DELETE",
+              "display": "删除大屏",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "REPORT_PURGE",
+              "display": "清理大屏",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "REPORT_SHARE",
+              "display": "共享大屏",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "REPORT_REVOKE",
+              "display": "取消大屏共享",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
         }
       ]
     },
@@ -3446,6 +4507,33 @@
                 "FAIL"
               ],
               "supportsFlow": true
+            },
+            {
+              "code": "SERVICE_PRODUCT_EDIT",
+              "display": "编辑数据产品",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SERVICE_PRODUCT_DELETE",
+              "display": "删除数据产品",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SERVICE_PRODUCT_VERSION_CREATE",
+              "display": "创建数据产品版本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         },
@@ -3650,6 +4738,39 @@
               "display": "查看IAM 主体列表",
               "phases": [
                 "SUCCESS"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "iam.assetActionPolicies",
+          "title": "资产操作策略",
+          "actions": [
+            {
+              "code": "IAM_ASSET_ACTION_POLICY_VIEW",
+              "display": "查看资产操作策略",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "IAM_ASSET_ACTION_POLICY_REQUEST_LIST",
+              "display": "查看资产操作策略申请",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "IAM_ASSET_ACTION_POLICY_REQUEST",
+              "display": "申请资产操作策略",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
               ],
               "supportsFlow": false
             }
@@ -3931,6 +5052,42 @@
                 "FAIL"
               ],
               "supportsFlow": true
+            },
+            {
+              "code": "FOUNDATION_DATASOURCE_IMPACT",
+              "display": "查看数据源影响范围",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SERVICE_AUTH_DENIED",
+              "display": "数据源服务访问被拒绝",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INFRA_CONNECTOR_REGISTRY_SEED",
+              "display": "初始化连接器注册表",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INFRA_EXCEL_IMPORT",
+              "display": "导入 Excel 数据",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         },
@@ -3993,6 +5150,42 @@
                 "FAIL"
               ],
               "supportsFlow": true
+            },
+            {
+              "code": "INFRA_EXTERNAL_RUN_SYNC",
+              "display": "同步外部运行记录",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INGESTION_CHANGELOG_CREATE",
+              "display": "创建接入变更记录",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INGESTION_MAPPING_SYNC",
+              "display": "同步 ODS 表映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INGESTION_MAPPING_DELETE",
+              "display": "删除 ODS 表映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         }
@@ -4834,6 +6027,15 @@
                 "FAIL"
               ],
               "supportsFlow": false
+            },
+            {
+              "code": "DBT_MODEL_SYNC",
+              "display": "同步 dbt 模型资产",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         }
@@ -5059,6 +6261,15 @@
                 "FAIL"
               ],
               "supportsFlow": false
+            },
+            {
+              "code": "SQL_WORKBENCH_PUBLISHED_QUERY_DATASET_READ",
+              "display": "读取已发布查询数据集",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             }
           ]
         },
@@ -5204,6 +6415,39 @@
               "supportsFlow": false
             }
           ]
+        },
+        {
+          "key": "workbench.preferences",
+          "title": "工作台偏好",
+          "actions": [
+            {
+              "code": "WORKBENCH_PREFERENCES_READ",
+              "display": "查看工作台偏好",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "WORKBENCH_PREFERENCES_SAVE",
+              "display": "保存工作台偏好",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "WORKBENCH_PREFERENCES_RESET",
+              "display": "重置工作台偏好",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
         }
       ]
     },
@@ -5319,15 +6563,6 @@
             {
               "code": "VIS_DASHBOARD_SHARE_READ",
               "display": "查看 vis.dashboard.share",
-              "phases": [
-                "SUCCESS",
-                "FAIL"
-              ],
-              "supportsFlow": false
-            },
-            {
-              "code": "VIS_DASHBOARD_ACCESS_VISIT",
-              "display": "VISIT vis.dashboard.access",
               "phases": [
                 "SUCCESS",
                 "FAIL"
