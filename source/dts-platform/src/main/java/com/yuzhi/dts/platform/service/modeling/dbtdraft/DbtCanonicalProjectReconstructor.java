@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yuzhi.dts.platform.service.modeling.ImportedDbtSourceDefinitions;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.Resolution;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.ModelInput;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencySnapshotResolver.PhysicalSource;
@@ -189,6 +190,8 @@ final class DbtCanonicalProjectReconstructor {
         }
         LinkedHashMap<String, ArtifactEvidence> sql = new LinkedHashMap<>();
         Map<String, Map<String, ArtifactEvidence>> structured = new LinkedHashMap<>();
+        // Import-time source pins (identity + binding id only) carry no #suffix; keep them as plain project files.
+        LinkedHashMap<String, String> importedSources = new LinkedHashMap<>();
         (artifacts == null ? List.<ArtifactEvidence>of() : artifacts)
             .stream()
             .filter(Objects::nonNull)
@@ -204,6 +207,13 @@ final class DbtCanonicalProjectReconstructor {
                 );
                 String type = Objects.toString(artifact.artifactType(), "").toUpperCase(Locale.ROOT);
                 if ("CONFIG".equals(type) && ".dts/dbt-project-bundle.json".equals(artifact.artifactPath())) return;
+                if ("SCHEMA".equals(type) && ImportedDbtSourceDefinitions.isImportedSource(artifact.artifactPath())) {
+                    String path = normalizedPath(artifact.artifactPath(), artifact.artifactContent());
+                    if (!path.endsWith(".yml") || importedSources.putIfAbsent(path, artifact.artifactContent()) != null) {
+                        throw unavailable();
+                    }
+                    return;
+                }
                 if ("SQL".equals(type)) {
                     String path = normalizedPath(artifact.artifactPath(), artifact.artifactContent());
                     if (!path.endsWith(".sql") || sql.putIfAbsent(path, artifact) != null) throw unavailable();
@@ -254,6 +264,7 @@ final class DbtCanonicalProjectReconstructor {
             )
         );
         sql.forEach((path, artifact) -> files.put(path, artifact.artifactContent()));
+        importedSources.forEach(files::put);
         addSameProjectDependencyStubs(implementation.projectKey(), modelNames, dependencies, files);
         ObjectNode schemaRoot = objectMapper.createObjectNode();
         schemaRoot.put("version", 2);

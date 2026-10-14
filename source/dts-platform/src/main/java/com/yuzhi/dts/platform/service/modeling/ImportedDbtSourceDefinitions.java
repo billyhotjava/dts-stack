@@ -62,7 +62,7 @@ public final class ImportedDbtSourceDefinitions {
             "\n        meta:\n          dts_source_binding_id: " + definition.sourceBindingId() + "\n";
     }
 
-    static boolean isImportedSource(String path) {
+    public static boolean isImportedSource(String path) {
         return path != null && path.replace('\\', '/').toLowerCase(Locale.ROOT).startsWith(PATH_PREFIX);
     }
 

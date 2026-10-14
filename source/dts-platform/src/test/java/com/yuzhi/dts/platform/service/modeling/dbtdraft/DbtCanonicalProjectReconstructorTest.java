@@ -132,6 +132,49 @@ class DbtCanonicalProjectReconstructorTest {
             .containsExactly("model.pm_analytics_v3.biz_dws_progress_monthly_v2");
     }
 
+    @Test
+    void keepsImportTimeSourcePinsSoPublishedSourceReadersCanBeForked() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        DbtCanonicalProjectReconstructor reconstructor = new DbtCanonicalProjectReconstructor(objectMapper);
+        String stgPath = "models/stg/stg_eqp__project_info.sql";
+        String pinPath = "models/_dts_import_sources/pm_ods_eqp__eqp_project_info.yml";
+        String pin =
+            "version: 2\nsources:\n  - name: pm_ods_eqp\n    tables:\n      - name: eqp_project_info\n" +
+            "        meta:\n          dts_source_binding_id: d7ef4713-4743-4614-966d-4f780ab0921d\n";
+        String config = "{\"enabled\":true,\"materialized\":\"table\"}";
+        String schema = "{\"columns\":[{\"name\":\"task_no\",\"dataType\":\"varchar\",\"role\":\"ATTRIBUTE\",\"tests\":[]}],\"tests\":[]}";
+
+        var canonical = reconstructor.reconstruct(
+            implementation(objectMapper),
+            List.of(
+                artifact("SQL", TARGET_PATH, "select * from {{ ref('stg_eqp__project_info') }}\n"),
+                artifact("CONFIG", TARGET_PATH + "#config", config),
+                artifact("SCHEMA", TARGET_PATH + "#schema", schema),
+                artifact("DEPENDENCY", TARGET_PATH + "#dependency", "[\"model.pm_analytics_v3.stg_eqp__project_info\"]"),
+                artifact("SQL", stgPath, "select device_no as task_no from {{ source('pm_ods_eqp', 'eqp_project_info') }}\n"),
+                artifact("CONFIG", stgPath + "#config", "{\"enabled\":true,\"materialized\":\"view\"}"),
+                artifact("SCHEMA", stgPath + "#schema", schema),
+                artifact("DEPENDENCY", stgPath + "#dependency", "[\"source.pm_analytics_v3.pm_ods_eqp.eqp_project_info\"]"),
+                artifact("SCHEMA", pinPath, pin)
+            ),
+            MODEL_ID,
+            1,
+            MODEL_CHECKSUM,
+            2,
+            IMPLEMENTATION_CHECKSUM
+        );
+
+        assertThat(canonical.files()).containsEntry(pinPath, pin);
+        var validated = new AdvancedDbtDraftStaticValidator().validate(canonical.files());
+        var stg = validated
+            .nodes()
+            .stream()
+            .filter(node -> "model.pm_analytics_v3.stg_eqp__project_info".equals(node.dbtUniqueId()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(stg.dependencies()).containsExactly("source.pm_analytics_v3.pm_ods_eqp.eqp_project_info");
+    }
+
     private static ImplementationSnapshot implementation(ObjectMapper objectMapper) {
         return new ImplementationSnapshot(
             IMPLEMENTATION_ID,
