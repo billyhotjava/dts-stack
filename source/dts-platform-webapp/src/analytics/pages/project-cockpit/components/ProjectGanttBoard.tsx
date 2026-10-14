@@ -233,11 +233,11 @@ function GanttZoomToolbar({ zoom, setZoom, dark, meta }: {
 		: "bg-blue-600/10 border-blue-600/40 text-blue-700";
 	const idleCls = dark
 		? "bg-slate-700/30 border-slate-500/30 text-white/60 hover:bg-slate-700/50"
-		: "bg-white border-border-default text-text-secondary hover:bg-surface-muted";
+		: "bg-white border-border-default text-[#475569] hover:bg-surface-muted";
 	return (
 		<div className="flex items-center justify-between gap-4 px-1 pb-2">
 			<div className="flex items-center gap-2">
-				<span className={`text-xs ${dark ? "text-white/60" : "text-text-secondary"}`}>时间粒度</span>
+				<span className={`text-xs ${dark ? "text-white/60" : "text-[#475569]"}`}>时间粒度</span>
 				<div className="inline-flex -space-x-px">
 					{options.map((k, idx) => {
 						const isActive = zoom === k;
@@ -260,7 +260,7 @@ function GanttZoomToolbar({ zoom, setZoom, dark, meta }: {
 				</div>
 			</div>
 			{meta ? (
-				<span className={`text-[11px] ${dark ? "text-white/45" : "text-text-tertiary"}`}>{meta}</span>
+				<span className={`text-[11px] ${dark ? "text-white/45" : "text-[#64748b]"}`}>{meta}</span>
 			) : null}
 		</div>
 	);
@@ -469,7 +469,7 @@ function FlatGantt({ tasks, maxHeight, onTaskClick, sideTextColor, dark, highlig
 										>
 											<span className={`text-xs ${dark ? "text-white/50" : "text-gray-400"}`}>{collapsed ? "▸" : "▾"}</span>
 											<strong>{group.name}</strong>
-											<span className={`text-xs ${dark ? "text-white/50" : "text-text-secondary"}`}>{group.tasks.length} 项</span>
+											<span className={`text-xs ${dark ? "text-white/50" : "text-[#475569]"}`}>{group.tasks.length} 项</span>
 										</div>
 										{!collapsed && group.tasks.map((task) => (
 											<FlatGanttRow
@@ -513,7 +513,7 @@ function FlatGridHeader({ dark, headerBg, lineColor }: {
 	headerBg: string;
 	lineColor: string;
 }) {
-	const text = dark ? "text-white/70" : "text-text-secondary";
+	const text = dark ? "text-white/70" : "text-[#475569]";
 	return (
 		<div
 			className={`sticky left-0 z-30 flex-shrink-0 grid gap-3 items-center px-4 text-xs font-semibold ${text}`}
@@ -639,13 +639,13 @@ const FlatGanttRow = memo(function FlatGanttRow({ task, scale, dark, rowBg, rowH
 					borderRight: `1px solid ${lineColor}`,
 				}}
 			>
-				<div className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-text-secondary"}`}>
-					<strong className={`truncate text-[13px] ${dark ? "text-[#e8ecf2]" : "text-text-primary"}`} title={task.name}>{task.name}</strong>
+				<div className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}>
+					<strong className={`truncate text-[13px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`} title={task.name}>{task.name}</strong>
 					{task.subprojectName ? (
 						<span className="truncate" title={task.subprojectName}>{task.subprojectName}</span>
 					) : null}
 				</div>
-				<span className={`truncate text-xs ${dark ? "text-white/85" : "text-text-secondary"}`} title={owner || undefined}>
+				<span className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`} title={owner || undefined}>
 					{owner || "--"}
 				</span>
 				<span className="text-xs truncate" style={sideTextStyle} title="计划完成日期">{task.planEndDate || task.planDate || "--"}</span>
@@ -829,7 +829,7 @@ function HierGridHeader({ dark, headerBg, lineColor }: {
 	headerBg: string;
 	lineColor: string;
 }) {
-	const text = dark ? "text-white/70" : "text-text-secondary";
+	const text = dark ? "text-white/70" : "text-[#475569]";
 	return (
 		<div
 			className={`sticky left-0 z-30 flex-shrink-0 grid gap-3 items-center px-4 text-xs font-semibold ${text}`}
@@ -921,13 +921,13 @@ function HierGanttRow({ project, scale, dark, rowBg, rowHoverBg, lineColor, side
 					borderRight: `1px solid ${lineColor}`,
 				}}
 			>
-				<div className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-text-secondary"}`}>
-					<strong className={`truncate text-[14px] ${dark ? "text-[#e8ecf2]" : "text-text-primary"}`} title={project.name}>{project.name}</strong>
+				<div className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}>
+					<strong className={`truncate text-[14px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`} title={project.name}>{project.name}</strong>
 					<span className="truncate">
 						{project.subprojects.length} 子项目 · {allTasks.length} 任务
 					</span>
 				</div>
-				<span className={`truncate text-xs ${dark ? "text-white/85" : "text-text-secondary"}`}>
+				<span className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}>
 					{project.responsibleDept ?? ""}{project.manager ? ` · ${project.manager}` : ""}
 				</span>
 				<span className="text-right text-[18px] font-bold" style={sideTextStyle}>
@@ -976,7 +976,7 @@ function HierGanttRow({ project, scale, dark, rowBg, rowHoverBg, lineColor, side
 function EmptyShell({ dark, message }: { dark?: boolean; message: string }) {
 	return (
 		<div
-			className={`flex items-center justify-center min-h-[220px] border border-dashed rounded-2xl ${dark ? "border-slate-400/20 bg-slate-900/60 text-white/50" : "border-border-default bg-surface-muted text-text-secondary"}`}
+			className={`flex items-center justify-center min-h-[220px] border border-dashed rounded-2xl ${dark ? "border-slate-400/20 bg-slate-900/60 text-white/50" : "border-border-default bg-[#f8fafc] text-[#475569]"}`}
 		>
 			{message}
 		</div>
