@@ -66,11 +66,6 @@ const INTERNAL_CORE_PATHS = new Set(["/", "/dashboard", "/settings/profile", "/h
 
 const CATALOG_MENUS = ["/catalog/assets", "/catalog/search", "/catalog/metadata-management", "/catalog/data-products"];
 const BI_MENUS = ["/bi/dashboards", "/bi/questions", "/bi/data", "/bi/portal"];
-const METRIC_MENUS = [
-	"/data-modeling/metrics/atomic",
-	"/data-modeling/metrics/derived",
-	"/data-modeling/metrics/composite",
-];
 const OPS_MENUS = ["/ops/overview", "/ops/instances", "/ops/alerts", "/ops/backfill"];
 const ACCESS_APPROVAL_MENUS = ["/security/dataset-access-approval", "/security/data-security"];
 
@@ -88,7 +83,8 @@ const INTERNAL_ROUTE_HOSTS: Record<string, string[]> = {
 	"/bi/collections": ["/bi/dashboards", "/bi/questions"],
 	"/catalog/datasets": CATALOG_MENUS,
 	"/catalog/metadata": ["/catalog/metadata-management"],
-	"/governance/indicators/dictionary": METRIC_MENUS,
+	// Same host as directOverrideParentPath in dynamic-resolver.tsx.
+	"/governance/indicators/dictionary": ["/data-modeling/metrics/atomic"],
 	"/governance/permission-audit": ACCESS_APPROVAL_MENUS,
 	"/governance/asset-grants": ["/security/dataset-access-approval"],
 	"/my/asset-grants": [...CATALOG_MENUS, "/security/dataset-access-approval"],

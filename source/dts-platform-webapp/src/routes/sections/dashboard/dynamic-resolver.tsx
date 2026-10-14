@@ -178,6 +178,8 @@ const isWithinBase = (pathname: string, normalizedBase?: string) => {
 
 const directOverrideParentPath = (pathname: string) => {
 	if (pathname.startsWith("/catalog/datasets/")) return "/catalog/assets";
+	// Opened from the asset directory and metric pages; without a host it falls back to the /governance group page.
+	if (pathname === "/governance/indicators/dictionary") return "/data-modeling/metrics/atomic";
 	if (STANDARD_PACKAGE_SOURCE_BY_PATH[pathname]) return "/governance";
 	return "";
 };
