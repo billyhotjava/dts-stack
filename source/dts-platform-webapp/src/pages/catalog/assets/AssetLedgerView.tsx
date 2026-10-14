@@ -8,6 +8,7 @@ import { updateCatalogAssetV2Governance } from "@/api/platformApi";
 import { writeTagIds } from "@/components/catalog/tags/catalogTagUrlState";
 import { GovernedAssetTagPanel } from "@/components/catalog/tags/GovernedAssetTagPanel";
 import { CompactTable } from "@/components/table";
+import { useMenuRouteAccess } from "@/hooks/useMenuRouteAccess";
 import { useRouter } from "@/routes/hooks";
 import { type AssetDomainAssignmentFailure, assignAssetsToDomain } from "./assetBatchDomainAssignment";
 import { ASSET_TYPE_DICT, resolveEnumLabel } from "./assetEnumLabels";
@@ -96,6 +97,7 @@ export function AssetLedgerView({
 	onPageChange,
 	onAssetChanged,
 }: AssetLedgerViewProps) {
+	const canAccessRoute = useMenuRouteAccess();
 	const router = useRouter();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const associationTagId = searchParams.get("manageTag") || "";
@@ -212,13 +214,8 @@ export function AssetLedgerView({
 	};
 
 	const editAsset = (row: AssetDirectoryRow) => {
-		const family = String(row.assetFamily || row.assetType || "");
-		if (family === "DATASET") {
-			router.push(`/catalog/datasets/${row.id}?tab=governance`);
-			return;
-		}
-		const sourceRoute = family === "SCREEN" ? "/bi/screens" : row.detailRoute;
-		if (sourceRoute) router.push(sourceRoute);
+		const target = assetEditRoute(row);
+		if (target) router.push(target);
 	};
 
 	const isInteractiveTarget = (event: ReactMouseEvent<HTMLElement>) =>
@@ -454,13 +451,14 @@ export function AssetLedgerView({
 						width: 110,
 						fixed: "right",
 						render: (_, row) => {
-							const family = String(row.assetFamily || row.assetType || "");
-							const editable = family === "DATASET" || family === "SCREEN" || Boolean(row.detailRoute);
+							const target = assetEditRoute(row);
+							const permitted = Boolean(target) && canAccessRoute(target as string);
 							return (
 								<Button
 									type="link"
 									size="small"
-									disabled={!editable}
+									disabled={!permitted}
+									title={target && !permitted ? "当前账号没有该资产来源功能的菜单权限" : undefined}
 									onClick={(event) => {
 										event.stopPropagation();
 										editAsset(row);
@@ -479,7 +477,15 @@ export function AssetLedgerView({
 	);
 }
 
+/** Page where an asset is maintained; DATASET opens its own governance tab. */
+function assetEditRoute(row: AssetDirectoryRow): string | undefined {
+	const family = String(row.assetFamily || row.assetType || "");
+	if (family === "DATASET") return `/catalog/datasets/${row.id}?tab=governance`;
+	return family === "SCREEN" ? "/bi/screens" : row.detailRoute || undefined;
+}
+
 function UnifiedAssetDetailDrawer({ asset, onClose }: { asset: AssetDirectoryRow | null; onClose: () => void }) {
+	const canAccessRoute = useMenuRouteAccess();
 	const family = String(asset?.assetFamily || asset?.assetType || "");
 	const relationships = asset?.relationships || [];
 	const sourceRoute = family === "SCREEN" ? "/bi/screens" : asset?.detailRoute;
@@ -554,7 +560,7 @@ function UnifiedAssetDetailDrawer({ asset, onClose }: { asset: AssetDirectoryRow
 						)}
 					</div>
 
-					{sourceRoute ? (
+					{sourceRoute && canAccessRoute(sourceRoute) ? (
 						<div className="flex justify-end">
 							<Link to={sourceRoute}>{family === "SCREEN" ? "进入大屏管理" : "进入来源功能"}</Link>
 						</div>

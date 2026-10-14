@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MenuTree } from "#/entity";
 import { PermissionType } from "#/enum";
-import { collectMenuPaths, isPathInMenuTree } from "./menuRouteAccess";
+import { collectMenuPaths, isPathInMenuTree, resolveRedirectedRoute } from "./menuRouteAccess";
 
 const menu = (path: string, extra = {}) =>
 	({ id: path, name: path, path, type: PermissionType.MENU, children: [], ...extra }) as unknown as MenuTree;
@@ -51,5 +51,27 @@ describe("granted menu route collection", () => {
 		for (const route of ["/", "/dashboard", "/settings/profile", "/help"])
 			expect(isPathInMenuTree(new Set(), route)).toBe(true);
 		expect(isPathInMenuTree(new Set(), "/settings/other")).toBe(false);
+	});
+});
+
+describe("pages opened from a granted menu", () => {
+	it("authorizes a legacy model route as the modeling workbench it redirects to", () => {
+		expect(resolveRedirectedRoute("/modeling/models/m-1")).toBe("/data-modeling/dimensions/workbench?modelSpecId=m-1");
+		expect(isPathInMenuTree(new Set(["/data-modeling/dimensions/workbench"]), "/modeling/models/m-1")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/catalog/assets"]), "/modeling/models/m-1")).toBe(false);
+		expect(isPathInMenuTree(new Set(["/data-architecture?view=subjects"]), "/governance/subjects")).toBe(true);
+	});
+	it("hosts asset detail pages under the catalog menus that open them", () => {
+		expect(isPathInMenuTree(new Set(["/catalog/search"]), "/catalog/datasets/d-1?tab=governance")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/bi/data"]), "/bi/virtual-datasets/7")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/ops/overview"]), "/ops/events")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/bi/screens"]), "/catalog/datasets/d-1")).toBe(false);
+		expect(isPathInMenuTree(new Set(["/catalog/assets"]), "/governance/indicators/dictionary")).toBe(false);
+	});
+	it("keeps hub hosts exact so they never grant sibling pages", () => {
+		expect(isPathInMenuTree(new Set(["/bi/dashboards"]), "/bi")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/bi/dashboards"]), "/bi/screens")).toBe(false);
+		expect(isPathInMenuTree(new Set(["/ops/overview"]), "/explore/etl")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/ops/overview"]), "/explore/etl/scripts")).toBe(false);
 	});
 });

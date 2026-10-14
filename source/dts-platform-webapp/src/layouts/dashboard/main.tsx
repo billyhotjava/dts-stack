@@ -5,7 +5,12 @@ import { AuthGuard } from "@/components/auth/auth-guard";
 import { LineLoading } from "@/components/loading";
 import { useMenuStore } from "@/store/menuStore";
 import { cn } from "@/utils";
-import { collectMenuPaths, isPathInMenuTree, resolveMenuAuthorizationPath } from "@/utils/menuRouteAccess";
+import {
+	collectMenuPaths,
+	isPathInMenuTree,
+	resolveMenuAuthorizationPath,
+	resolveRedirectedRoute,
+} from "@/utils/menuRouteAccess";
 import {
 	isExternalPath,
 	isMenuDeleted,
@@ -86,7 +91,11 @@ const Main = () => {
 
 	const { pathname } = useLocation();
 	const menuPaths = useMemo(() => collectMenuPaths(menus), [menus]);
-	const guardPath = useMemo(() => resolveMenuAuthorizationPath(menuPaths, pathname), [menuPaths, pathname]);
+	// Legacy routes are guarded as the page they redirect to.
+	const guardPath = useMemo(
+		() => resolveMenuAuthorizationPath(menuPaths, resolveRedirectedRoute(pathname).split("?", 1)[0]),
+		[menuPaths, pathname],
+	);
 	const authIndex = useMemo(() => buildAuthIndex(menus), [menus]);
 	const currentNavAuth = useMemo(() => resolveAuthForPath(authIndex, guardPath), [authIndex, guardPath]);
 	const pathReachable = useMemo(() => isPathInMenuTree(menuPaths, guardPath), [menuPaths, guardPath]);

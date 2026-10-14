@@ -25,8 +25,11 @@ test("asset directory keeps only the existing bounded batch actions", () => {
 
 test("asset rows navigate to the canonical detail page and expose an explicit edit action", () => {
 	assert.match(SOURCE, /router\.push\(`\/catalog\/datasets\/\$\{row\.id\}`\)/);
-	assert.match(SOURCE, /router\.push\(`\/catalog\/datasets\/\$\{row\.id\}\?tab=governance`\)/);
-	assert.match(SOURCE, /const sourceRoute = family === "SCREEN" \? "\/bi\/screens" : row\.detailRoute/);
+	assert.match(SOURCE, /return `\/catalog\/datasets\/\$\{row\.id\}\?tab=governance`/);
+	assert.match(SOURCE, /return family === "SCREEN" \? "\/bi\/screens" : row\.detailRoute/);
+	// The edit action is disabled instead of leading into a 403 page.
+	assert.match(SOURCE, /disabled=\{!permitted\}/);
+	assert.match(SOURCE, /canAccessRoute\(sourceRoute\)/);
 	assert.match(SOURCE, /title: "资产名称"/);
 	assert.match(SOURCE, /title: "数据源类型"/);
 	assert.match(SOURCE, /title: "来源系统"/);

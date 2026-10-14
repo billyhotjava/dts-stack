@@ -1,4 +1,6 @@
 import type { MenuTree } from "#/entity";
+import { legacySubjectAreasTarget } from "@/pages/data-architecture/navigation";
+import { legacyDataModelingTarget } from "@/pages/data-modeling/LegacyDataModelingRedirect";
 import {
 	hasMenuComponent,
 	isContainerMenu,
@@ -62,25 +64,83 @@ export const resolveMenuAuthorizationPath = (menuPaths: Set<string>, pathname: s
 
 // Redirect shell and personal help/profile pages have no independent business menu.
 const INTERNAL_CORE_PATHS = new Set(["/", "/dashboard", "/settings/profile", "/help"]);
+
+const CATALOG_MENUS = ["/catalog/assets", "/catalog/search", "/catalog/metadata-management", "/catalog/data-products"];
+const BI_MENUS = ["/bi/dashboards", "/bi/questions", "/bi/data", "/bi/portal"];
+const METRIC_MENUS = [
+	"/data-modeling/metrics/atomic",
+	"/data-modeling/metrics/derived",
+	"/data-modeling/metrics/composite",
+];
+const OPS_MENUS = ["/ops/overview", "/ops/instances", "/ops/alerts", "/ops/backfill"];
+const ACCESS_APPROVAL_MENUS = ["/security/dataset-access-approval", "/security/data-security"];
+
+/**
+ * Detail and sub pages without a menu of their own, keyed by path prefix. They are reachable only
+ * through a granted menu page that links to them; the page APIs still enforce their own permissions.
+ */
 const INTERNAL_ROUTE_HOSTS: Record<string, string[]> = {
 	"/data-architecture": ["/data-modeling/planning/spaces"],
+	"/data-modeling/planning": ["/data-architecture"],
 	"/bi/card": ["/bi/questions"],
 	"/bi/metrics": ["/data-modeling/metrics/atomic"],
+	"/bi/virtual-datasets": ["/bi/data", "/bi/questions"],
+	"/bi/explore": ["/bi/questions"],
+	"/bi/collections": ["/bi/dashboards", "/bi/questions"],
+	"/catalog/datasets": CATALOG_MENUS,
+	"/catalog/metadata": ["/catalog/metadata-management"],
+	"/governance/indicators/dictionary": METRIC_MENUS,
+	"/governance/permission-audit": ACCESS_APPROVAL_MENUS,
+	"/governance/asset-grants": ["/security/dataset-access-approval"],
+	"/my/asset-grants": [...CATALOG_MENUS, "/security/dataset-access-approval"],
+	"/ops/events": OPS_MENUS,
+	"/ops/logs": OPS_MENUS,
+	"/ops/release-governance": OPS_MENUS,
+	"/ops/audit-evidence": OPS_MENUS,
+};
+
+/** Hub pages hosted like INTERNAL_ROUTE_HOSTS, but without granting the pages beneath them. */
+const INTERNAL_EXACT_ROUTE_HOSTS: Record<string, string[]> = {
+	"/bi": BI_MENUS,
+	"/explore/etl": ["/explore/etl/scripts", ...OPS_MENUS],
+};
+
+const LEGACY_DATA_MODELING_EXACT = new Set([
+	"/studio/low-code-development",
+	"/studio/projects",
+	"/studio/sql-modeling",
+]);
+
+const isUnder = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
+
+/**
+ * Legacy routes only redirect, so they are authorized as the page they redirect to; otherwise the
+ * guard would reject a bookmark or a stored detailRoute before the redirect could run.
+ */
+export const resolveRedirectedRoute = (route: string): string => {
+	const [pathAndSearch] = route.split("#", 1);
+	const queryIndex = pathAndSearch.indexOf("?");
+	const search = queryIndex >= 0 ? pathAndSearch.slice(queryIndex) : "";
+	const path = normalizeRoutePath(route);
+	if (isUnder(path, "/modeling") || isUnder(path, "/studio/modeling") || LEGACY_DATA_MODELING_EXACT.has(path)) {
+		return legacyDataModelingTarget(path, search);
+	}
+	if (path === "/governance/subjects") return legacySubjectAreasTarget(search);
+	return route;
 };
 
 /** Business pages require a granted menu; a homepage grant never includes the todo page. */
 export const isPathInMenuTree = (menuPaths: Set<string>, pathname: string): boolean => {
-	const normalized = normalizeRoutePath(resolveMenuAuthorizationPath(menuPaths, pathname));
+	const normalized = normalizeRoutePath(resolveMenuAuthorizationPath(menuPaths, resolveRedirectedRoute(pathname)));
 	if (INTERNAL_CORE_PATHS.has(normalized)) return true;
 	const reachablePaths = new Set(Array.from(menuPaths, normalizeRoutePath));
 	if (reachablePaths.has(normalized)) return true;
+	const hostGranted = (hosts: string[]) => hosts.some((host) => reachablePaths.has(host));
 	for (const [internalPath, hosts] of Object.entries(INTERNAL_ROUTE_HOSTS)) {
-		if (
-			(normalized === internalPath || normalized.startsWith(`${internalPath}/`)) &&
-			hosts.some((host) => reachablePaths.has(host))
-		)
-			return true;
+		if (isUnder(normalized, internalPath) && hostGranted(hosts)) return true;
 	}
+	const exactHosts = INTERNAL_EXACT_ROUTE_HOSTS[normalized];
+	if (exactHosts && hostGranted(exactHosts)) return true;
 	for (const menuPath of reachablePaths) {
 		if (menuPath !== "/" && menuPath !== "/workbench" && normalized.startsWith(`${menuPath}/`)) return true;
 	}
