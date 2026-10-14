@@ -13,7 +13,10 @@ test("catalog asset detail override renders before menu-match fallback redirects
 		SOURCE,
 		/pathname === "\/governance\/indicators\/dictionary"\) return "\/data-modeling\/metrics\/atomic"/,
 	);
-	assert.match(SOURCE, /if \(!menusLoaded\)[\s\S]*directOverridePath[\s\S]*renderDashboardComponent\(directOverridePath/);
+	assert.match(
+		SOURCE,
+		/if \(!menusLoaded\)[\s\S]*directOverridePath[\s\S]*renderDashboardComponent\(directOverridePath/,
+	);
 	assert.match(SOURCE, /menu-backed routes may have deeper non-menu operational detail pages/);
 	assert.match(SOURCE, /overrideParentPath && !directOverrideParent/);
 	assert.equal((SOURCE.match(/if \(directOverridePath/g) || []).length, 2);
