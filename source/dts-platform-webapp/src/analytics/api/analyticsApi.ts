@@ -1385,11 +1385,39 @@ function redirectToLoginWithCurrentPath() {
 	window.location.replace(resolveLoginHref(resolveCurrentAppPath()));
 }
 
+/** Delays before retrying a read that failed inside the gateway (S10DC-154). */
+export const GATEWAY_RETRY_DELAYS_MS = [1000, 3000];
+
+/**
+ * Traefik answers an empty 5xx without reaching the analytics service when its forward-auth
+ * call to dts-platform fails, e.g. while that container restarts during a deployment.
+ */
+async function isEmptyGatewayFailure(response: Response): Promise<boolean> {
+	if (response.status < 500 || response.status > 504) return false;
+	const text = await response
+		.clone()
+		.text()
+		.catch(() => "");
+	return text.length === 0;
+}
+
+async function fetchThroughGateway(url: string, init: RequestInit): Promise<Response> {
+	let response = await fetch(url, init);
+	const method = (init.method ?? "GET").toUpperCase();
+	if (method !== "GET" && method !== "HEAD") return response;
+	for (const delay of GATEWAY_RETRY_DELAYS_MS) {
+		if (!(await isEmptyGatewayFailure(response))) return response;
+		await new Promise((resolve) => setTimeout(resolve, delay));
+		response = await fetch(url, init);
+	}
+	return response;
+}
+
 async function apiFetch(url: string, init: RequestInit, allowRedirect: boolean): Promise<Response> {
 	const headers = withPlatformAuthorization(init.headers);
 	if (!headers.has("accept")) headers.set("accept", "application/json");
 
-	const response = await fetch(url, { ...init, credentials: "include", headers });
+	const response = await fetchThroughGateway(url, { ...init, credentials: "include", headers });
 	if (response.status !== 401 || !allowRedirect || isPublicAnalyticsUrl(url)) {
 		return response;
 	}
@@ -1467,9 +1495,11 @@ function extractErrorRetryable(response: Response, bodyText: string): boolean | 
 
 function buildHttpError(response: Response, bodyText: string): HttpError {
 	const requestId = extractRequestId(response);
-	const errorCode = extractErrorCode(response, bodyText);
-	const retryable = extractErrorRetryable(response, bodyText);
-	const baseMsg = "HTTP " + response.status + " " + response.statusText + ": " + bodyText;
+	const gatewayFailure = response.status >= 500 && response.status <= 504 && bodyText.length === 0;
+	const errorCode = gatewayFailure ? "GATEWAY_UPSTREAM_UNAVAILABLE" : extractErrorCode(response, bodyText);
+	const retryable = gatewayFailure ? true : extractErrorRetryable(response, bodyText);
+	const detail = gatewayFailure ? "网关暂时无法完成请求鉴权或转发，平台服务可能正在重启，请稍后重试" : bodyText;
+	const baseMsg = "HTTP " + response.status + " " + response.statusText + ": " + detail;
 	const taggedMsg = errorCode ? baseMsg + " [code=" + errorCode + "]" : baseMsg;
 	const retryableTag = typeof retryable === "boolean" ? " [retryable=" + String(retryable) + "]" : "";
 	const requestTag = requestId ? " [requestId=" + requestId + "]" : "";
