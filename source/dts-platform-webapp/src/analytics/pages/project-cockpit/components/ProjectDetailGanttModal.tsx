@@ -4,11 +4,23 @@ import ReactDOM from "react-dom";
 import type { CardData, MajorProject, MajorProjectRisk } from "../../screens/types";
 import { aggregateMajorProjects, type FlatProjectNodeRow } from "../utils/majorProjectAggregator";
 import { ProjectGanttBoard, type ProjectGanttTask } from "./ProjectGanttBoard";
+import { type GanttFlatColumnMode, type GanttLegendKey, resolveGanttLegend } from "./projectGanttBoard.helpers";
 import "./ProjectDetailGanttModal.css";
+
+/**
+ * Optional per-screen settings of the detail modal (gantt-chart config detailColumns / detailLegend /
+ * detailHideEmptyInfo). Omitted values keep the PJM cockpit layout that existing screens rely on.
+ */
+export interface GanttDetailOptions {
+	columns?: GanttFlatColumnMode;
+	legend?: GanttLegendKey[];
+	hideEmptyInfo?: boolean;
+}
 
 interface Props {
 	project: MajorProject | null;
 	onClose: () => void;
+	detail?: GanttDetailOptions;
 }
 
 /**
@@ -25,12 +37,14 @@ export function BoardHierarchicalGanttWithModal({
 	dark,
 	sideTextColor,
 	defaultZoom,
+	detail,
 }: {
 	cardData: CardData | null | undefined;
 	maxHeight?: number;
 	dark?: boolean;
 	sideTextColor?: string;
 	defaultZoom?: "day" | "week" | "month" | "quarter";
+	detail?: GanttDetailOptions;
 }) {
 	const [activeProject, setActiveProject] = useState<MajorProject | null>(null);
 
@@ -57,6 +71,7 @@ export function BoardHierarchicalGanttWithModal({
 			<ProjectDetailGanttModal
 				project={activeProject}
 				onClose={handleClose}
+				detail={detail}
 			/>
 		</>
 	);
@@ -151,7 +166,7 @@ function buildFlatRowsFromCardData(cardData: CardData): FlatProjectNodeRow[] {
 	}));
 }
 
-export function ProjectDetailGanttModal({ project, onClose }: Props) {
+export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 	const [highlightedTask, setHighlightedTask] = useState<string | undefined>(undefined);
 	const [activeSub, setActiveSub] = useState<string>("全部");
 	const highlightTimerRef = useRef<number | null>(null);
@@ -223,16 +238,17 @@ export function ProjectDetailGanttModal({ project, onClose }: Props) {
 			<div className="pgm-modal-window" onClick={(e) => e.stopPropagation()}>
 				<ModalHeader project={project} onClose={onClose} />
 				<div className="pgm-modal-body">
-					<ModalSidebar project={project} onRiskClick={handleRiskClick} />
+					<ModalSidebar project={project} onRiskClick={handleRiskClick} hideEmpty={detail?.hideEmptyInfo === true} />
 					<ModalGanttArea
 						project={project}
 						visibleTasks={visibleTasks}
 						activeSub={activeSub}
 						onSubChange={setActiveSub}
 						highlightedTaskName={highlightedTask}
+						columns={detail?.columns}
 					/>
 				</div>
-				<ModalFooter />
+				<ModalFooter legend={resolveGanttLegend(detail?.legend)} />
 			</div>
 		</div>,
 		document.body
@@ -261,7 +277,7 @@ function ModalHeader({ project, onClose }: { project: MajorProject; onClose: () 
 	);
 }
 
-function ModalSidebar({ project, onRiskClick }: { project: MajorProject; onRiskClick: (taskRef: string | undefined) => void }) {
+function ModalSidebar({ project, onRiskClick, hideEmpty }: { project: MajorProject; onRiskClick: (taskRef: string | undefined) => void; hideEmpty?: boolean }) {
 	const milestoneRatePct = project.kpi?.milestoneRate != null
 		? Math.round(project.kpi.milestoneRate * 100)
 		: undefined;
@@ -271,18 +287,20 @@ function ModalSidebar({ project, onRiskClick }: { project: MajorProject; onRiskC
 			<section>
 				<h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">项目信息</h3>
 				<dl className="grid grid-cols-[80px_1fr] gap-y-1.5 text-xs">
-					<dt className="text-slate-500">责任部门</dt>
-					<dd className="font-semibold text-slate-700">{project.responsibleDept ?? "--"}</dd>
-					<dt className="text-slate-500">项目经理</dt>
-					<dd className="font-semibold text-slate-700">{project.manager ?? "--"}</dd>
-					<dt className="text-slate-500">所领导</dt>
-					<dd className="font-semibold text-slate-700">{project.instituteLeader ?? "--"}</dd>
-					<dt className="text-slate-500">启动</dt>
-					<dd className="font-semibold text-slate-700">{project.startDate ?? "--"}</dd>
-					<dt className="text-slate-500">计划交付</dt>
-					<dd className="font-semibold text-slate-700">{project.plannedDeliveryDate ?? "--"}</dd>
-					<dt className="text-slate-500">阶段</dt>
-					<dd className="font-semibold text-slate-700">{project.stage ?? "--"}</dd>
+					{(
+						[
+							["责任部门", project.responsibleDept],
+							["项目经理", project.manager],
+							["所领导", project.instituteLeader],
+							["启动", project.startDate],
+							["计划交付", project.plannedDeliveryDate],
+							["阶段", project.stage],
+						] as Array<[string, string | undefined]>
+					)
+						.filter(([, value]) => !hideEmpty || (value != null && String(value).trim() !== ""))
+						.map(([label, value]) => (
+							<InfoRow key={label} label={label} value={value} />
+						))}
 				</dl>
 			</section>
 
@@ -291,12 +309,16 @@ function ModalSidebar({ project, onRiskClick }: { project: MajorProject; onRiskC
 				<h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">关键指标</h3>
 				<div className="grid grid-cols-2 gap-2">
 					<KpiMini label="完成率" value={project.kpi?.completionRate ?? 0} suffix="%" />
-					<KpiMini
-						label="里程碑"
-						value={milestoneRatePct ?? "--"}
-						suffix={milestoneRatePct != null ? "%" : ""}
-					/>
-					<KpiMini label="高风险" value={project.kpi?.highRiskCount ?? 0} suffix="项" />
+					{!hideEmpty || milestoneRatePct != null ? (
+						<KpiMini
+							label="里程碑"
+							value={milestoneRatePct ?? "--"}
+							suffix={milestoneRatePct != null ? "%" : ""}
+						/>
+					) : null}
+					{!hideEmpty || project.kpi?.highRiskCount != null ? (
+						<KpiMini label="高风险" value={project.kpi?.highRiskCount ?? 0} suffix="项" />
+					) : null}
 					<KpiMini label="累计延期" value={project.kpi?.delayDays ?? 0} suffix="d" />
 				</div>
 			</section>
@@ -333,6 +355,15 @@ function ModalSidebar({ project, onRiskClick }: { project: MajorProject; onRiskC
 	);
 }
 
+function InfoRow({ label, value }: { label: string; value?: string }) {
+	return (
+		<>
+			<dt className="text-slate-500">{label}</dt>
+			<dd className="font-semibold text-slate-700">{value ?? "--"}</dd>
+		</>
+	);
+}
+
 function KpiMini({ label, value, suffix }: { label: string; value: number | string; suffix?: string }) {
 	return (
 		<div className="bg-slate-50 rounded-lg p-2.5">
@@ -351,12 +382,14 @@ function ModalGanttArea({
 	activeSub,
 	onSubChange,
 	highlightedTaskName,
+	columns,
 }: {
 	project: MajorProject;
 	visibleTasks: ProjectGanttTask[];
 	activeSub: string;
 	onSubChange: (sub: string) => void;
 	highlightedTaskName?: string;
+	columns?: GanttFlatColumnMode;
 }) {
 	const subNames = ["全部", ...project.subprojects.map((sp) => sp.name)];
 	return (
@@ -384,20 +417,27 @@ function ModalGanttArea({
 					renderMode="flat"
 					highlightedTaskName={highlightedTaskName}
 					dark={false}
+					flatColumns={columns}
 				/>
 			</div>
 		</div>
 	);
 }
 
-function ModalFooter() {
+const LEGEND_ENTRIES: Record<GanttLegendKey, { color: string; label: string; shape?: "diamond" | "line" }> = {
+	plan: { color: "#2563eb", label: "计划" },
+	actual: { color: "#10b981", label: "实际" },
+	baseline: { color: "#cbd5e1", label: "基线" },
+	milestone: { color: "#f59e0b", label: "里程碑", shape: "diamond" },
+	today: { color: "#ef4444", label: "今日", shape: "line" },
+};
+
+function ModalFooter({ legend }: { legend: GanttLegendKey[] }) {
 	return (
 		<div className="flex items-center justify-center gap-5 h-11 border-t border-slate-200 bg-slate-50 flex-shrink-0 text-xs text-slate-500">
-			<Legend color="#2563eb" label="计划" />
-			<Legend color="#10b981" label="实际" />
-			<Legend color="#cbd5e1" label="基线" />
-			<Legend color="#f59e0b" label="里程碑" shape="diamond" />
-			<Legend color="#ef4444" label="今日" shape="line" />
+			{legend.map((key) => (
+				<Legend key={key} {...LEGEND_ENTRIES[key]} />
+			))}
 		</div>
 	);
 }

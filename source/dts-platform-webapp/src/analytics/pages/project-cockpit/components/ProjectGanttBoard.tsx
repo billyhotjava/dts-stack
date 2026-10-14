@@ -1,7 +1,8 @@
 // @ts-nocheck — migrated from analytics-webapp, pending unused-import cleanup
 import { useCallback, useMemo, useRef, useState, memo } from "react";
 import type { MajorProject } from "../../screens/types";
-import { getGanttOwnerLabelPlacement, resolveGanttBaselineRange, resolveGanttSideTextStyle } from "./projectGanttBoard.helpers";
+import { getGanttOwnerLabelPlacement, resolveGanttBaselineRange, resolveGanttFlatColumns, resolveGanttSideTextStyle } from "./projectGanttBoard.helpers";
+import type { GanttFlatColumnLayout, GanttFlatColumnMode } from "./projectGanttBoard.helpers";
 
 export type ProjectGanttTask = {
 	id?: string;
@@ -32,6 +33,8 @@ type Props = {
 	sideTextColor?: string;
 	dark?: boolean;
 	defaultZoom?: ZoomLevel;
+	/** Flat mode only: left-grid columns; omitted keeps the default PJM layout. */
+	flatColumns?: GanttFlatColumnMode;
 };
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -58,7 +61,6 @@ interface TimeScale {
 }
 
 const MS_PER_DAY = 86_400_000;
-const LEFT_GRID_WIDTH_FLAT = 480;
 const LEFT_GRID_WIDTH_HIER = 440;
 const HEADER_HEIGHT = 48;
 const FLAT_ROW_HEIGHT = 52;
@@ -362,6 +364,7 @@ export function ProjectGanttBoard(props: Props) {
 			dark={props.dark}
 			highlightedTaskName={props.highlightedTaskName}
 			defaultZoom={props.defaultZoom}
+			columns={resolveGanttFlatColumns(props.flatColumns)}
 		/>
 	);
 }
@@ -370,7 +373,8 @@ export function ProjectGanttBoard(props: Props) {
 // FlatGantt — two-pane layout with sticky left grid + scrollable timeline
 // ──────────────────────────────────────────────────────────────────────────
 
-function FlatGantt({ tasks, maxHeight, onTaskClick, sideTextColor, dark, highlightedTaskName, defaultZoom }: {
+function FlatGantt({ tasks, maxHeight, onTaskClick, sideTextColor, dark, highlightedTaskName, defaultZoom, columns }: {
+	columns: GanttFlatColumnLayout;
 	tasks: ProjectGanttTask[];
 	maxHeight?: number;
 	onTaskClick?: (task: ProjectGanttTask) => void;
@@ -441,13 +445,13 @@ function FlatGantt({ tasks, maxHeight, onTaskClick, sideTextColor, dark, highlig
 					background: dark ? "rgba(15,23,36,0.4)" : "#fff",
 				}}
 			>
-				<div style={{ minWidth: "100%", width: LEFT_GRID_WIDTH_FLAT + scale.totalPx }}>
+				<div style={{ minWidth: "100%", width: columns.width + scale.totalPx }}>
 					{/* Sticky header row */}
 					<div
 						className="flex sticky top-0 z-20"
 						style={{ background: headerBg, borderBottom: `1px solid ${lineColor}`, height: HEADER_HEIGHT }}
 					>
-						<FlatGridHeader dark={dark} headerBg={headerBg} lineColor={lineColor} />
+						<FlatGridHeader dark={dark} headerBg={headerBg} lineColor={lineColor} columns={columns} />
 						<GanttTimelineHeader scale={scale} dark={dark} />
 					</div>
 
@@ -483,6 +487,7 @@ function FlatGantt({ tasks, maxHeight, onTaskClick, sideTextColor, dark, highlig
 												sideTextStyle={sideTextStyle}
 												highlightedTaskName={highlightedTaskName}
 												onTaskClick={onTaskClick}
+												columns={columns}
 											/>
 										))}
 									</div>
@@ -500,6 +505,7 @@ function FlatGantt({ tasks, maxHeight, onTaskClick, sideTextColor, dark, highlig
 								sideTextStyle={sideTextStyle}
 								highlightedTaskName={highlightedTaskName}
 								onTaskClick={onTaskClick}
+								columns={columns}
 							/>
 						))}
 				</div>
@@ -508,7 +514,8 @@ function FlatGantt({ tasks, maxHeight, onTaskClick, sideTextColor, dark, highlig
 	);
 }
 
-function FlatGridHeader({ dark, headerBg, lineColor }: {
+function FlatGridHeader({ dark, headerBg, lineColor, columns }: {
+	columns: GanttFlatColumnLayout;
 	dark?: boolean;
 	headerBg: string;
 	lineColor: string;
@@ -518,23 +525,22 @@ function FlatGridHeader({ dark, headerBg, lineColor }: {
 		<div
 			className={`sticky left-0 z-30 flex-shrink-0 grid gap-3 items-center px-4 text-xs font-semibold ${text}`}
 			style={{
-				width: LEFT_GRID_WIDTH_FLAT,
+				width: columns.width,
 				height: HEADER_HEIGHT,
-				gridTemplateColumns: "1.4fr 0.9fr 0.9fr 0.9fr 0.7fr",
+				gridTemplateColumns: columns.template,
 				background: headerBg,
 				borderRight: `1px solid ${lineColor}`,
 			}}
 		>
-			<span>任务</span>
-			<span>责任人</span>
-			<span>计划</span>
-			<span>实际</span>
-			<span className="text-right">延期</span>
+			{columns.columns.map((column) => (
+				<span key={column.key} className={column.key === "delay" ? "text-right" : undefined}>{column.label}</span>
+			))}
 		</div>
 	);
 }
 
-const FlatGanttRow = memo(function FlatGanttRow({ task, scale, dark, rowBg, rowHoverBg, lineColor, sideTextStyle, highlightedTaskName, onTaskClick }: {
+const FlatGanttRow = memo(function FlatGanttRow({ task, scale, dark, rowBg, rowHoverBg, lineColor, sideTextStyle, highlightedTaskName, onTaskClick, columns }: {
+	columns: GanttFlatColumnLayout;
 	task: ProjectGanttTask;
 	scale: TimeScale;
 	dark?: boolean;
@@ -633,8 +639,8 @@ const FlatGanttRow = memo(function FlatGanttRow({ task, scale, dark, rowBg, rowH
 			<div
 				className="sticky left-0 z-10 flex-shrink-0 grid gap-3 items-center px-4"
 				style={{
-					width: LEFT_GRID_WIDTH_FLAT,
-					gridTemplateColumns: "1.4fr 0.9fr 0.9fr 0.9fr 0.7fr",
+					width: columns.width,
+					gridTemplateColumns: columns.template,
 					background: effectiveBg,
 					borderRight: `1px solid ${lineColor}`,
 				}}
@@ -648,6 +654,9 @@ const FlatGanttRow = memo(function FlatGanttRow({ task, scale, dark, rowBg, rowH
 				<span className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`} title={owner || undefined}>
 					{owner || "--"}
 				</span>
+				{columns.columns.some((column) => column.key === "planStart") ? (
+					<span className="text-xs truncate" style={sideTextStyle} title="计划开始日期">{task.planStartDate || "--"}</span>
+				) : null}
 				<span className="text-xs truncate" style={sideTextStyle} title="计划完成日期">{task.planEndDate || task.planDate || "--"}</span>
 				<span className="text-xs truncate" style={sideTextStyle} title="实际完成日期">{task.actualDate || (task.actualStartDate ? "进行中" : "未开始")}</span>
 				<span className="text-xs text-right" style={deviationLabel ? { color: deviationColor, fontWeight: 600 } : sideTextStyle}>

@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import { ProjectGanttBoard, type ProjectGanttTask } from '../../../project-cockpit/components/ProjectGanttBoard';
 import { BoardHierarchicalGanttWithModal } from '../../../project-cockpit/components/ProjectDetailGanttModal';
+import type { GanttLegendKey } from '../../../project-cockpit/components/projectGanttBoard.helpers';
 import { isLightColor, SCREEN_UI_FONT_FAMILY } from './optionBuilders';
 import type { EChartsRendererProps } from './types';
 
@@ -39,6 +40,11 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         sideTextColor={typeof c.sideTextColor === 'string' ? c.sideTextColor : undefined}
                         dark={isLightColor(t.textPrimary)}
                         defaultZoom={defaultZoom}
+                        detail={{
+                            columns: c.detailColumns === 'planRange' ? 'planRange' : undefined,
+                            legend: Array.isArray(c.detailLegend) ? (c.detailLegend as GanttLegendKey[]) : undefined,
+                            hideEmptyInfo: c.detailHideEmptyInfo === true,
+                        }}
                     />
                 );
             }

@@ -213,7 +213,13 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '看板',             value: 'board' },
             { label: '详细看板',         value: 'board-hierarchical' },
         ], defaultValue: '' },
+        { key: 'detailColumns', label: '明细列',     type: 'select', group: 'chart', options: [
+            { label: '默认（计划 / 实际）',               value: '' },
+            { label: '计划开始 / 计划完成 / 实际完成',    value: 'planRange' },
+        ], defaultValue: '' },
+        { key: 'detailHideEmptyInfo', label: '明细隐藏无数据项', type: 'boolean', group: 'chart', defaultValue: false },
         { key: 'sideTextColor', label: '侧边文字色', type: 'color',  group: 'appearance' },
+        { key: 'detailLegend',  label: '明细图例',   type: 'json',   group: 'advanced' },
         { key: 'tasks',         label: '任务数据',   type: 'json',   group: 'advanced' },
     ],
 };
