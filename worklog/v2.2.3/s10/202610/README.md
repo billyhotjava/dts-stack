@@ -15,6 +15,7 @@
 | 测试数据 | [`test/`](test/) | `generate_eqp_test_data.py` 生成 20 个任务（5 级层级）、83 行节点导入、48 条付款计划；覆盖不需要的节点、数据异常、上级填报金额冲突、后墙冲突等样例 |
 | 大屏 | [`screen-instances/gpmc-eqp-tracking-1014.json`](screen-instances/gpmc-eqp-tracking-1014.json) | 由 `build_eqp_screen.py` 生成，格式与 v4 `screen-instances` 相同（`{{DATABASE_ID}}` 由部署脚本替换） |
 | 指标口径 | `../v4/pjm/metric-handbook.md`「设备采购域」、`metric-registry.json` | 新增 16 个 `pjm_eqp_*` 指标和 2 个枚举字典；注册表共 93 个稳定代码 |
+| 大屏指标计算规则 | [`eqp-screen-metric-rules.md`](eqp-screen-metric-rules.md) | 大屏每个组件的计算规则与原理、筛选作用范围、各筛选组合的预期值、独立重算核对结果（90 组全部一致）和待确认口径 |
 
 `../v4/pjm/pjm-dbt-model.zip` 是测试人员当前使用的旧包，没有动。它已经和 v4 源码不一致：源码多了 eqp 域，以本目录的新 ZIP 为准。
 
