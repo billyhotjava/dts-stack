@@ -6,6 +6,7 @@
 --   无实际完成时间：计划已过 → 逾期未完成；30 天内到期 → 临期未完成；否则未到期；计划与实际都为空 → 未排计划。
 -- 甘特图区段：本节点计划开始 = 上一节点计划完成时间（首节点无开始时间）。
 
+-- 物化时 ODS 源定义由平台按计划源绑定生成（models/_dts_import_sources.yml）；包内 eqp_sources.yml 只作字段契约。
 -- 设备层级（eqp_dev_*）：biz_dwd_eqp_device / _milestone / _payment 三处内联同一段 CTE，修改时三处同步。
 WITH stg AS (
   SELECT * FROM {{ ref('stg_eqp__node_plan') }}

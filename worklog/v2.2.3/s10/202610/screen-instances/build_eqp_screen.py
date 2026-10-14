@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""生成《设备采购项目跟踪驾驶舱》大屏实例 JSON（schemaVersion 3，与 v4 screen-instances 同格式）。
+"""生成《设备采购项目跟踪驾驶舱》大屏实例 JSON（服务端大屏规格 schemaVersion 2；v3/v4 历史模板标的 3 会被当前 analytics 拒绝）。
 
 设计取向（对照 v4/bi/dashboard-series-design.md「浅色治理驾驶舱」）：
 - enterprise-light 主题：浅灰蓝画布、白色面板、统一圆角与细边框，不用霓虹装饰；
@@ -75,11 +75,11 @@ FILTER_STYLE = {"labelColor": T["textSecondary"], "inputBackground": "#ffffff", 
                 "optionTextColor": T["text"], "placeholder": "全部"}
 add("eqp-filter-root", "filter-select", "一级设备", 24, 76, 300, 44, 60,
     {"label": "一级设备", "variableKey": "rootDeviceNo", **FILTER_STYLE},
-    sql("SELECT DISTINCT root_device_name AS label, root_device_no AS value FROM biz_ads_eqp_tracking_board "
+    sql("SELECT DISTINCT root_device_name AS label, root_device_no AS value FROM public.biz_ads_eqp_tracking_board "
         "WHERE root_device_no IS NOT NULL ORDER BY root_device_no", bindings=[], max_rows=200))
 add("eqp-filter-unit", "filter-select", "责任单位", 340, 76, 260, 44, 60,
     {"label": "责任单位", "variableKey": "respUnit", **FILTER_STYLE},
-    sql("SELECT DISTINCT resp_unit AS label, resp_unit AS value FROM biz_ads_eqp_tracking_board "
+    sql("SELECT DISTINCT resp_unit AS label, resp_unit AS value FROM public.biz_ads_eqp_tracking_board "
         "WHERE resp_unit IS NOT NULL [[AND root_device_no = {{rootDeviceNo}}]] ORDER BY resp_unit",
         bindings=[BINDINGS[0]], max_rows=200))
 add("eqp-filter-health", "filter-select", "健康状态", 616, 76, 220, 44, 60,
@@ -90,7 +90,7 @@ add("eqp-legend", "title", "状态图例", 1180, 76, 716, 44, 60,
      "fontSize": 13, "fontWeight": "400", "color": T["textMuted"], "textAlign": "flex-end"})
 
 # ── 关键指标 ──
-LEAF = "FROM biz_ads_eqp_tracking_board b WHERE b.is_leaf " + FILTERS.format(a="b.") + " " + HEALTH_FILTER.format(a="b.")
+LEAF = "FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf " + FILTERS.format(a="b.") + " " + HEALTH_FILTER.format(a="b.")
 KPI_BINDINGS = BINDINGS + [{"name": "healthLabel", "variableKey": "healthLabel"}]
 kpis = [
     ("eqp-kpi-devices", "采购设备数", "台", 0, T["accent"], "SELECT count(*) AS v " + LEAF,
@@ -142,8 +142,8 @@ SELECT m.root_device_name AS "重大项目",
        m.status_label AS "完成情况",
        m.resp_unit AS "责任科室",
        m.resp_person AS "责任人"
-FROM biz_dwd_eqp_milestone m
-JOIN biz_ads_eqp_tracking_board b ON b.device_no = m.device_no
+FROM public.biz_dwd_eqp_milestone m
+JOIN public.biz_ads_eqp_tracking_board b ON b.device_no = m.device_no
 WHERE m.plan_date IS NOT NULL {FILTERS.format(a='m.')} {HEALTH_FILTER.format(a='b.')}
 ORDER BY m.display_order, m.milestone_seq
 """
@@ -164,7 +164,7 @@ add("eqp-milestone-bar", "bar-chart", "节点执行情况", RX + 12, MAIN_Y + 44
                     "scope": SCOPE, "sourceTable": SOURCE, "frequency": FREQ}},
     sql("""SELECT p.milestone_label AS "节点", sum(p.on_time_cnt) AS "按期完成", sum(p.done_late_cnt) AS "逾期完成",
            sum(p.overdue_open_cnt) AS "逾期未完成", sum(p.due_soon_cnt + p.pending_cnt) AS "待完成"
-           FROM biz_dws_eqp_milestone_progress p WHERE 1=1 """ + FILTERS.format(a="p.") + """
+           FROM public.biz_dws_eqp_milestone_progress p WHERE 1=1 """ + FILTERS.format(a="p.") + """
            GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq"""))
 
 # ── 右侧：资金执行 ──
@@ -178,7 +178,7 @@ add("eqp-funding-bar", "bar-chart", "资金计划与执行", RX + 12, FY + 44, R
      "metricNote": {"displayName": "资金计划与执行", "definition": "按月对比计划付款（合同金额 × 付款比例）与实际付款",
                     "scope": SCOPE, "sourceTable": SOURCE, "frequency": FREQ}},
     sql("""SELECT f.period_month AS "月份", sum(f.plan_amount) AS "计划付款", sum(f.actual_amount) AS "实际付款"
-           FROM biz_dws_eqp_payment_monthly f WHERE 1=1 """ + FILTERS.format(a="f.") + """
+           FROM public.biz_dws_eqp_payment_monthly f WHERE 1=1 """ + FILTERS.format(a="f.") + """
            GROUP BY f.period_month ORDER BY f.period_month"""))
 
 # ── 底部：跟踪明细 ──
@@ -190,16 +190,16 @@ SELECT b.seq_no AS "序号",
        b.resp_unit AS "责任单位", b.resp_person AS "责任人",
        to_char(b.capability_deadline, 'YYYY-MM-DD') AS "后墙时间",
        b.approved_amount AS "批复金额", b.contract_amount AS "合同金额", b.paid_amount AS "已付款",
-       b.unpaid_amount AS "未付款", b.payment_rate AS "付款进度%",
+       b.unpaid_amount AS "未付款", b.payment_rate AS "付款进度",
        b.current_stage_label AS "当前阶段", b.next_milestone_label AS "下一节点",
        to_char(b.next_milestone_plan_date, 'YYYY-MM-DD') AS "下一节点计划",
        b.overdue_milestone_cnt AS "逾期节点", b.health_label AS "健康状态"
-FROM biz_ads_eqp_tracking_board b
+FROM public.biz_ads_eqp_tracking_board b
 WHERE 1=1 {FILTERS.format(a='b.')} {HEALTH_FILTER.format(a='b.')}
 ORDER BY b.display_order
 """
 cols = [("序号", 64), ("设备名称", 230), ("责任单位", 130), ("责任人", 80), ("后墙时间", 110), ("批复金额", 100),
-        ("合同金额", 100), ("已付款", 100), ("未付款", 100), ("付款进度%", 96), ("当前阶段", 140), ("下一节点", 140),
+        ("合同金额", 100), ("已付款", 100), ("未付款", 100), ("付款进度", 96), ("当前阶段", 140), ("下一节点", 140),
         ("下一节点计划", 120), ("逾期节点", 84), ("健康状态", 90)]
 add("eqp-detail-table", "table", "设备采购跟踪明细", 40, TY + 48, W - 80, H - TY - 16 - 60, 30,
     {"title": "", "columns": [{"source": c, "alias": c, "width": w} for c, w in cols],
@@ -214,7 +214,7 @@ add("eqp-detail-table", "table", "设备采购跟踪明细", 40, TY + 48, W - 80
          {"columnKey": "逾期节点", "operator": ">=", "value": 1, "color": "#991b1b"},
      ],
      "columnNotes": {
-         "付款进度%": metric("pjm_eqp_payment_rate", "付款进度", "%", "已付款占合同金额的比例", "已付款金额 ÷ 合同金额 × 100%", "UP", "率"),
+         "付款进度": metric("pjm_eqp_payment_rate", "付款进度", "%", "已付款占合同金额的比例", "已付款金额 ÷ 合同金额 × 100%", "UP", "率"),
          "健康状态": {"displayName": "健康状态", "definition": "滞后=有逾期未完成节点或已过后墙未验收；关注=30 天内到期或逾期完成；正常=按计划推进",
                     "sourceTable": SOURCE, "frequency": FREQ},
          "未付款": {"displayName": "未付款金额", "definition": "表内未填时按 合同金额 − 已付款金额 补算", "unit": "万元",
@@ -223,7 +223,7 @@ add("eqp-detail-table", "table", "设备采购跟踪明细", 40, TY + 48, W - 80
     sql(detail_sql, KPI_BINDINGS, max_rows=2000))
 
 screen = {
-    "schemaVersion": 3,
+    "schemaVersion": 2,
     "id": "gpmc-eqp-tracking-1014",
     "name": "设备采购项目跟踪驾驶舱",
     "description": "设备采购项目跟踪（客户《项目1014》）：设备层级 × 7 个采购节点的分层甘特、节点执行、资金计划与执行、全层级跟踪明细。金额单位万元，状态以当日为基准。",

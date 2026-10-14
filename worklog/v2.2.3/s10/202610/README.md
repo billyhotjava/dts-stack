@@ -8,7 +8,7 @@
 
 | 交付物 | 位置 | 说明 |
 |---|---|---|
-| 逆向导入 ZIP | [`pjm-dbt-model-20261014.zip`](pjm-dbt-model-20261014.zip) | SHA256 `9769774de7d8b2673090391fdfb5a362f9c4e5d9f38da83508e492653f959d6c`，111 个文件，不含 profiles、日志、运行结果 |
+| 逆向导入 ZIP | [`pjm-dbt-model-20261014.zip`](pjm-dbt-model-20261014.zip) | SHA256 `dc18ff066d84f9395c98879292d3ad5034d1de8a22981dd432ebe60037c006c5`，111 个文件，不含 profiles、日志、运行结果 |
 | dbt 源码 | [`../v4/pjm/dbt_model`](../v4/pjm/dbt_model) | 在 v4 项目 `pm_analytics_v3` 中扩展（版本 2.1.0 → 2.2.0）；原有 63 个节点未改动 |
 | ODS 建表 | `../v4/pjm/dbt_model/ods_ddl/ods_eqp_create_tables.sql` | 3 张 `ods_eqp_*`，只建不删；字段映射在 `ods-field-mapping/ods_eqp_*.csv` |
 | 测试数据 | [`test/`](test/) | `generate_eqp_test_data.py` 生成 19 台设备（4 级层级）、12 条节点计划、48 条付款计划；日期混用多种写法 |
@@ -65,15 +65,28 @@
 | 包检查 + 预览 | 53 个业务模型：eqp 10 个 CREATE，原有 43 个 SKIP，0 冲突、0 阻断 |
 | 导入 | 10 个 eqp 模型导入为草稿；随后修复后的包重新导入，3 张 DWD 事实表更新到第 2 版 |
 | 编译 | 10 个模型全部 PASSED |
-| 物化构建 | **未通过**。发布候选 `4256b139…` 状态为 BUILD_FAILED，原因是 `MATERIALIZATION_SOURCE_MISSING`（平台缺口，见下） |
+| 物化构建 | 第一次失败（`MATERIALIZATION_SOURCE_MISSING`，平台缺口，见下）；平台修复部署后，候选 `9e2a1545…` 的 10 个模型全部 BUILT / VERIFIED |
+| 质量与发布 | 质量检查 QUALITY_PASSED，10 个 eqp 模型全部 PUBLISHED；原有已发布模型未受影响 |
+| 数据核对 | biadmin 中设备 19 行、付款 48 行、节点 84 行；层级合同金额 2772.7、光电跟踪仪未付款 589.96，与本地验证一致 |
+| 大屏 | 分析服务大屏 id 10「设备采购项目跟踪驾驶舱」已创建并发布，密级 INTERNAL |
+| 页面验收 | 无头 Chrome 打开 `/#/bi/screens/10/preview`：22 次数据查询全部 200，无控制台错误，KPI、甘特完成率、明细表数值和健康状态着色正确。**版式有缺陷待修**：KPI 色块遮挡标题和数值、甘特左侧名称列空白、右侧两张图基本为空且坐标标签重叠、筛选框被截断 |
 
 平台预览暴露了两个包问题，本地 `dbt build` 发现不了，均已修复（修复后 `dbt build` 仍为 PASS=242）：
 1. 节点、付款事实表的 `meta.dts.sourceRefs` 只声明了主表，缺 `eqp_project_info`，预览报 `MODEL_SPEC_SOURCE_INVALID`。已在生成脚本里补上。
 2. 两张事实表原来 JOIN 了 `biz_dwd_eqp_device`（DWD 引用 DWD）。现在改为直接从 STG 推导层级，和设备台账逐行比对 0 差异。
 
-**平台缺口（阻断物化）**：导入时，包里的源定义（`eqp_sources.yml`）不会成为模型的实现产物。物化时，平台只能到部署的 dbt 工作区（`services/dts-dbt`）里找源定义。原有 PJM 模型能构建，是因为正式交付包的工作区自带 `dbt_model/models/pm_sources_v2.yml`。也就是说，**任何引入新 ODS 源的导入包，现在都无法在平台上物化**。
+**平台缺口（已修复，v2.2.3 `bff56d02e`、`e8c1021d8`，镜像 `55027894c8ec`）**：
+- 导入包引入新 ODS 源时，源定义不随导入保存，物化报 `MATERIALIZATION_SOURCE_MISSING`。现在导入时按源绑定保存逻辑源身份，物化时由平台生成 `models/_dts_import_sources.yml`（物理表取自锁定的源绑定，工作区已有定义的优先）。
+- 物化时不校验源表是否在执行目标库所在的数据源。现在跨数据源的绑定在导入预览和物化时都会被拒绝。
+- 已知限制：修复前已导入的草稿重新导入同一个包会判为 SKIP，不会补源定义；本次通过 3 张 DWD 头部注释变更触发更新。
 
-还没做：发布物化、大屏部署、页面验收（被上面的缺口阻断）。
+**大屏部署要点**（v3 `deploy-screens.sh` 已不适用）：
+- 接口是 `POST /bi/api/screens`（复数），之后 `POST /bi/api/screens/{id}/publish`；数据库 id 为 1（数据湖·数仓）。
+- 规格版本必须是 `schemaVersion: 2`；v3/v4 历史模板标的 3 会被拒绝。
+- SQL 里的表必须带 schema（`public.biz_...`），列别名不能含 `%`，否则平台无法解析数据来源，大屏密级推导失败（409）。
+- 新物化的表要等数据目录采集后才有按物理表的密级快照，之前发布大屏会 409；本次手动触发了一次采集。
+
+还没做：大屏版式修正后的复验。
 
 ## 4. 大屏设计
 

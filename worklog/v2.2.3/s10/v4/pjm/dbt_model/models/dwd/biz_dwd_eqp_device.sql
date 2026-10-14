@@ -5,6 +5,7 @@
 -- 金额（万元）只在叶子设备上统计：上级行即便填写金额也视为汇总值，不参与合计，避免重复计数。
 -- 未付款金额：表中已填按填报值；未填按 合同金额 − 已付款金额 补算。
 
+-- 物化时 ODS 源定义由平台按计划源绑定生成（models/_dts_import_sources.yml）；包内 eqp_sources.yml 只作字段契约。
 -- 设备层级（eqp_dev_*）：biz_dwd_eqp_device / _milestone / _payment 三处内联同一段 CTE，修改时三处同步。
 WITH eqp_dev_base AS (
   SELECT * FROM {{ ref('stg_eqp__project_info') }}

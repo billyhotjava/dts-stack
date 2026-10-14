@@ -4,6 +4,7 @@
 -- 计划付款金额 = 合同金额 × 付款比例；合同未签（合同金额为空）时金额为空、仅保留比例与日期。
 -- 状态：已付 / 逾期未付（计划日期已过）/ 待付。
 
+-- 物化时 ODS 源定义由平台按计划源绑定生成（models/_dts_import_sources.yml）；包内 eqp_sources.yml 只作字段契约。
 -- 设备层级（eqp_dev_*）：biz_dwd_eqp_device / _milestone / _payment 三处内联同一段 CTE，修改时三处同步。
 WITH stg AS (
   SELECT * FROM {{ ref('stg_eqp__payment_plan') }}
