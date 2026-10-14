@@ -1,7 +1,7 @@
 version: 2
 models:
 - name: dim_eqp_milestone
-  description: 设备采购标准节点维度（7 个节点，稳定 ID + 中文标签 + 阶段，按顺序首尾相接）
+  description: 设备采购标准节点维度（7 个节点，稳定 ID + 中文标签 + 阶段）
   columns:
   - name: milestone_id
     tests:
@@ -86,7 +86,7 @@ models:
       dimensionStrategy: STATIC_DBT_SQL_TYPE_1
       dimensionDefinitionCode: dim_3f6c0b8e2a7d4c51b9e04d7a6c2f1e85
       dimensionDefinition:
-        name: 设备采购标准节点维度（7 个节点，稳定 ID + 中文标签 + 阶段，按顺序首尾相接）
+        name: 设备采购标准节点维度（7 个节点，稳定 ID + 中文标签 + 阶段）
         abbreviation: dim_eqp_milestone
         definition: 每行一个设备采购标准节点
         attributes:
@@ -131,7 +131,7 @@ models:
           primaryKey: false
           order: 8
 - name: dim_eqp_milestone_status
-  description: 设备采购节点执行状态维度（按期完成/逾期完成/逾期未完成/临期/未到期/不需要/数据异常）
+  description: 设备采购节点执行状态维度（按期完成/逾期完成/逾期未完成/临期/未到期/未排计划）
   columns:
   - name: status_id
     tests:
@@ -209,7 +209,7 @@ models:
       dimensionStrategy: STATIC_DBT_SQL_TYPE_1
       dimensionDefinitionCode: dim_8a1d5e7c3b9f4a26a0c7e5d2b4f61c93
       dimensionDefinition:
-        name: 设备采购节点执行状态维度（按期完成/逾期完成/逾期未完成/临期/未到期/不需要/数据异常）
+        name: 设备采购节点执行状态维度（按期完成/逾期完成/逾期未完成/临期/未到期/未排计划）
         abbreviation: dim_eqp_milestone_status
         definition: 每行一个设备采购节点执行状态
         attributes:

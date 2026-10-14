@@ -28,8 +28,8 @@ MODEL_DESCRIPTIONS = {
     "stg_eqp__project_info": "设备采购任务基本信息 STG：类型转换 + 占位符收敛 + 任务层级还原（最多 6 级，task_path 供子树判断）",
     "stg_eqp__node_plan": "设备采购节点计划 STG：\"项目节点计划-导入\"长表，每行一个任务 × 节点，日期解析与节点名称规范化",
     "stg_eqp__payment_plan": "设备采购付款计划 STG：付款比例统一为百分数，日期解析",
-    "dim_eqp_milestone": "设备采购标准节点维度（7 个节点，稳定 ID + 中文标签 + 阶段，按顺序首尾相接）",
-    "dim_eqp_milestone_status": "设备采购节点执行状态维度（按期完成/逾期完成/逾期未完成/临期/未到期/不需要/数据异常）",
+    "dim_eqp_milestone": "设备采购标准节点维度（7 个节点，稳定 ID + 中文标签 + 阶段）",
+    "dim_eqp_milestone_status": "设备采购节点执行状态维度（按期完成/逾期完成/逾期未完成/临期/未到期/未排计划）",
     "biz_dwd_eqp_device": "设备采购任务台账 — 设备即任务，层级、责任单位、后墙时间与各任务自己的金额填报值（万元）",
     "biz_dwd_eqp_milestone": "设备采购节点事实表 — 任务 × 7 个标准节点，计划开始/计划完成/实际开始（推算）/实际完成/状态",
     "biz_dwd_eqp_payment": "设备采购付款事实表 — 付款节点、比例、计划/实付金额与状态",
@@ -41,6 +41,8 @@ MODEL_DESCRIPTIONS = {
     "biz_ads_eqp_kpi": "设备采购核心指标（应用表）— 全部与每个一级任务各一行",
 }
 
+# Dimension definitions are create-only on the platform: keep these two names identical to the published
+# definitions (2026-10-14 first import); new status values live in the SQL rows, not in the definition.
 DIMENSIONS = {
     # name: (domain, dimensionDefinitionCode, key, grain statement)
     "dim_eqp_milestone": ("Domain_Prj", "dim_3f6c0b8e2a7d4c51b9e04d7a6c2f1e85", "milestone_id", "每行一个设备采购标准节点"),

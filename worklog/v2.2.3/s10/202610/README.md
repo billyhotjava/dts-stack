@@ -9,7 +9,7 @@
 
 | 交付物 | 位置 | 说明 |
 |---|---|---|
-| 逆向导入 ZIP | [`pjm-dbt-model-20261014.zip`](pjm-dbt-model-20261014.zip) | 第 2 版（任务口径，dbt 项目 2.3.0）：SHA256 `babf07acaa82fc4e1961d7ab6677badb0a5cee6c697f69f8a0426e7881a402d1`，119 个文件，不含 profiles、日志、运行结果；第 1 版见 git 历史 |
+| 逆向导入 ZIP | [`pjm-dbt-model-20261014.zip`](pjm-dbt-model-20261014.zip) | 第 2 版（任务口径，dbt 项目 2.3.0）：SHA256 `0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7`，119 个文件，不含 profiles、日志、运行结果；第 1 版见 git 历史 |
 | dbt 源码 | [`../v4/pjm/dbt_model`](../v4/pjm/dbt_model) | 在 v4 项目 `pm_analytics_v3` 中扩展（版本 2.1.0 → 2.3.0）；原有 63 个节点未改动 |
 | ODS 建表 | `../v4/pjm/dbt_model/ods_ddl/ods_eqp_create_tables.sql` | `ods_eqp_project_info` / `ods_eqp_node_plan_import` / `ods_eqp_payment_plan`，只建不删；字段映射在 `ods-field-mapping/ods_eqp_*.csv`。旧宽表 `ods_eqp_node_plan` 不再建模 |
 | 测试数据 | [`test/`](test/) | `generate_eqp_test_data.py` 生成 20 个任务（5 级层级）、83 行节点导入、48 条付款计划；覆盖不需要的节点、数据异常、上级填报金额冲突、后墙冲突等样例 |
