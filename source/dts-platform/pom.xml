@@ -640,6 +640,7 @@
                         <testInclude>**/service/etl/DbtAssetSyncServiceTest.java</testInclude>
                         <testInclude>**/service/etl/OdsTableMappingSyncServiceTest.java</testInclude>
                         <testInclude>**/service/etl/AirflowDbtExecutionGatewayTest.java</testInclude>
+                        <testInclude>**/service/etl/AirflowClientDagPagingTest.java</testInclude>
                         <testInclude>**/service/etl/DbtConfigServiceTest.java</testInclude>
                         <testInclude>**/service/etl/DbtRuntimeProfile*.java</testInclude>
                         <testInclude>**/service/etl/DbtTargetConnectionFactoryTest.java</testInclude>

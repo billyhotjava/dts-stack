@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.AirflowProperties;
 import java.net.URI;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -133,23 +135,54 @@ public class AirflowClient {
         }
     }
 
+    /** Airflow's default [api] maximum_page_limit; larger requests are silently capped server-side. */
+    static final int DAG_PAGE_LIMIT = 100;
+
     public Optional<Map<String, Object>> listDags(int limit) {
+        return listDagPages(Math.max(1, limit));
+    }
+
+    /** Lists every DAG, paging with offset so no DAG beyond the server page limit is skipped. */
+    public Optional<Map<String, Object>> listAllDags() {
+        return listDagPages(Integer.MAX_VALUE);
+    }
+
+    private Optional<Map<String, Object>> listDagPages(int limit) {
         if (!properties.isEnabled()) {
             return Optional.empty();
         }
-        int safeLimit = Math.max(1, Math.min(limit, 200));
-        URI uri = buildUri("/dags", Map.of("limit", safeLimit, "order_by", "dag_id"));
+        List<Object> dags = new ArrayList<>();
+        Object totalEntries = null;
         try {
-            HttpHeaders headers = defaultHeaders();
-            HttpEntity<Void> entity = new HttpEntity<>(headers);
-            ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.GET, entity, Map.class);
-            return Optional.ofNullable(response.getBody());
+            HttpEntity<Void> entity = new HttpEntity<>(defaultHeaders());
+            while (dags.size() < limit) {
+                int pageLimit = Math.min(DAG_PAGE_LIMIT, limit - dags.size());
+                URI uri = buildUri("/dags", Map.of("limit", pageLimit, "offset", dags.size(), "order_by", "dag_id"));
+                ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.GET, entity, Map.class);
+                Map<?, ?> body = response.getBody();
+                if (body == null) {
+                    break;
+                }
+                totalEntries = body.get("total_entries");
+                if (!(body.get("dags") instanceof List<?> page) || page.isEmpty()) {
+                    break;
+                }
+                dags.addAll(page);
+                if (totalEntries instanceof Number total && dags.size() >= total.longValue()) {
+                    break;
+                }
+            }
         } catch (HttpStatusCodeException ex) {
             LOG.warn("Airflow dag list failed status={} body={}", ex.getStatusCode().value(), ex.getResponseBodyAsString());
+            return Optional.empty();
         } catch (Exception ex) {
             LOG.warn("Airflow dag list error: {}", ex.getMessage());
+            return Optional.empty();
         }
-        return Optional.empty();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("dags", dags);
+        result.put("total_entries", totalEntries != null ? totalEntries : dags.size());
+        return Optional.of(result);
     }
 
     public Optional<Map<String, Object>> setDagPaused(String dagId, boolean paused) {

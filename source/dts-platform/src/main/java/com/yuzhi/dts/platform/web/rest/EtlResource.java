@@ -437,7 +437,7 @@ public class EtlResource {
         } catch (AirflowClient.AirflowApiException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Airflow DAG 查询失败: " + ex.getMessage(), ex);
         }
-        Map<String, Object> dagList = airflowClient.listDags(200).orElse(null);
+        Map<String, Object> dagList = airflowClient.listAllDags().orElse(null);
         if (dagList == null) {
             return null;
         }

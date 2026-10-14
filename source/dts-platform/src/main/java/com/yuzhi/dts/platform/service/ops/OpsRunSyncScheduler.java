@@ -84,7 +84,7 @@ public class OpsRunSyncScheduler {
         if (!airflowProperties.isEnabled()) {
             return;
         }
-        Map<String, Object> payload = airflowClient.listDags(MAX_TASKS).orElse(Map.of());
+        Map<String, Object> payload = airflowClient.listAllDags().orElse(Map.of());
         Object dags = payload.get("dags");
         if (!(dags instanceof List<?> list)) {
             return;
