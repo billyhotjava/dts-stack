@@ -65,24 +65,36 @@ dbt_model/
 真实验收目标为网信部的部门公共层；43 个模型已成功创建为草稿，
 工作台选择网信部查看。导入成功不代表发布或物化成功。
 
-## 设备采购域（eqp，2026-10-14 新增）
+## 设备采购域（eqp，2026-10-14 新增，2026-10-14 改为任务口径）
 
 `eqp` 是 equipment 的缩写，指客户《项目1014》设备采购项目跟踪表（`worklog/v2.2.3/s10/202610/项目1014.xlsx`）。
+客户是做设备的：**设备编号 / 设备名称即任务编号 / 任务名称**，模型字段统一为 `task_*`（Excel 表头与 ODS 列名不变）。
 本域所有表名都带 `eqp` 前缀，与现场已运行的 `_v2` 模型不重名；同包重新导入时，原有 43 个模型内容未变时预览应判为 SKIP（以导入预览结果为准），不改动现场正在运行的表。
 
 | 层 | 模型 | 说明 |
 |---|---|---|
-| ODS | `ods_eqp_project_info` / `ods_eqp_node_plan` / `ods_eqp_payment_plan` | 项目基本信息、节点计划（7 节点 × 计划/实际）、付款计划；建表脚本 `ods_ddl/ods_eqp_create_tables.sql` 只建不删 |
-| STG | `stg_eqp__*` | 类型转换；只填到月份的计划（2026年9月 / 2026-09）按当月最后一天解析；付款比例 30% / 0.3 统一为 30 |
-| DWD | `dim_eqp_milestone`、`dim_eqp_milestone_status` | 7 个标准节点；6 种节点状态 |
-| DWD | `biz_dwd_eqp_device` | 按"父设备编号"还原 一 / （一） / 1 / 4.1 层级（最多 4 级）；金额只在叶子设备上统计 |
-| DWD | `biz_dwd_eqp_milestone`、`biz_dwd_eqp_payment` | 设备 × 节点长表及状态、延期；付款计划/实付金额 = 合同金额 × 比例 |
-| DWS | `biz_dws_eqp_device_monthly` 等 3 个 | 设备 × 月份节点格子（还原原表月度排布）、节点进度、付款月度 |
-| ADS | `biz_ads_eqp_tracking_board`、`biz_ads_eqp_kpi` | 全层级跟踪台账（金额与节点向上汇总）、核心指标 |
+| ODS | `ods_eqp_project_info` / `ods_eqp_node_plan_import` / `ods_eqp_payment_plan` | 对应"项目基本信息""项目节点计划-导入"（长表：任务 × 节点）"项目付款计划"；建表脚本 `ods_ddl/ods_eqp_create_tables.sql` 只建不删。旧宽表 `ods_eqp_node_plan`（客户填写用的"项目节点计划"）不再建模 |
+| STG | `stg_eqp__*` | 类型转换；任务层级在 `stg_eqp__project_info` 一处还原（按"父设备编号"，最多 6 级，`task_path` 供子树判断）；日期支持 Excel 序列号，只填到月份的按月末；付款比例 30% / 0.3 统一为 30 |
+| DWD | `dim_eqp_milestone`、`dim_eqp_milestone_status` | 7 个标准节点；7 种节点状态（含"不需要""数据异常"） |
+| DWD | `biz_dwd_eqp_device` | 任务台账：层级、责任单位、后墙时间，金额为各任务自己的填报值 |
+| DWD | `biz_dwd_eqp_milestone` | 每个任务固定 7 个节点；计划开始 / 计划完成 / 实际开始（推算）/ 实际完成与状态 |
+| DWD | `biz_dwd_eqp_payment` | 付款计划/实付金额 = 所属任务合同金额 × 比例 |
+| DWS | `biz_dws_eqp_task_rollup` | 金额从最小节点逐级累加到上级；节点计数按子树合并 |
+| DWS | `biz_dws_eqp_device_monthly` 等 3 个 | 任务 × 月份节点格子（还原原表月度排布）、节点进度、付款月度 |
+| ADS | `biz_ads_eqp_tracking_board`、`biz_ads_eqp_kpi` | 全层级跟踪台账（取逐级汇总值）、核心指标 |
 
-口径要点：节点状态以当天为基准——有实际完成时间按"实际 ≤ 计划"区分按期/逾期完成；未完成时计划已过为逾期未完成、30 天内到期为临期；
-未付款金额表内未填时按"合同金额 − 已付款金额"补算。测试数据与生成脚本在 `worklog/v2.2.3/s10/202610/test/`。
-平台 SQL 守卫只允许白名单函数，本域 SQL 不使用 `string_agg`、递归 CTE 和 `interval`。
+口径要点：
+- **金额逐级汇总**：五个金额各自计算，节点值 = 下级有值 → 下级之和，下级都没值 → 本节点填报值（1.1.1 + 1.1.2 → 1.1，1.1 + 1.2 → 1）。
+  实现为"贡献节点（自己有值且下级都没值）在子树内求和"，不用递归。上级行自己填报的值与汇总不一致时以汇总为准，填报值与差额另列并告警。
+- **未付款**：任务未填但有合同金额时按"合同金额 − 已付款金额"补算（客户样例中扣款不冲减未付款）。
+- **节点**：没有计划完成时间 = 该任务不需要此节点（不参与链条、统计、甘特）；没有计划却有实际完成 = 数据异常。
+  计划开始 = 上一个需要节点的计划完成，第一个需要节点 = 计划完成前 30 天；
+  实际开始（推算）= 上一个需要节点的实际完成，第一个需要节点 = 计划开始；上一节点未完成而本节点已完成时取计划开始并标记顺序异常。
+  状态以当天为基准：有实际按"实际 ≤ 计划"区分按期/逾期完成；未完成时计划已过为逾期未完成、30 天内到期为临期。
+- **数据质量告警**（severity=warn，不阻断）：节点数据异常、重复导入、导入里的设备编号不存在、节点顺序异常、上级金额与汇总不一致、下级后墙晚于上级。
+  节点名称不认识、任务编号重复、层级断链或超过 6 级为 error。
+
+测试数据与生成脚本在 `worklog/v2.2.3/s10/202610/test/`。平台 SQL 守卫只允许白名单函数，本域 SQL 不使用 `string_agg`、递归 CTE 和 `interval`。
 
 ## 分层约定
 
@@ -138,7 +150,7 @@ dbt test --profile dts
 
 ## 当前纳入语义链路的 ODS 表
 
-- `ods_eqp_project_info` / `ods_eqp_node_plan` / `ods_eqp_payment_plan`（设备采购域）
+- `ods_eqp_project_info` / `ods_eqp_node_plan_import` / `ods_eqp_payment_plan`（设备采购域）
 - `ods_project_subject_domain_v2`
 - `ods_quality_issue_v2`
 - `ods_tech_state_v2`

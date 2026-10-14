@@ -1,5 +1,5 @@
 -- 设备采购项目跟踪（eqp = equipment，设备采购域）ODS 源表。
--- 对应 worklog/v2.2.3/s10/202610/项目1014.xlsx 中用户拆分的 3 个结构化 sheet。
+-- 对应 worklog/v2.2.3/s10/202610/项目1014.xlsx 中的"项目基本信息""项目节点计划-导入""项目付款计划"3 个 sheet。
 -- 结构按平台接入落地形态：业务列一律 varchar，主键 bigint，附带 _dts_* 技术字段。
 -- 只建不删：现场已存在同名表时跳过，绝不 DROP（现场 ODS 由接入任务维护）。
 
@@ -30,26 +30,16 @@ CREATE TABLE IF NOT EXISTS ods_eqp_project_info (
     _dts_row_number          integer
 );
 
--- 项目节点计划
-CREATE TABLE IF NOT EXISTS ods_eqp_node_plan (
+-- 项目节点计划-导入（长表：每行一个任务 × 一个节点）
+-- 旧的宽表 ods_eqp_node_plan 对应客户填写用的"项目节点计划"sheet，已不再建模，现场已建的表保留不动。
+CREATE TABLE IF NOT EXISTS ods_eqp_node_plan_import (
     id                  bigserial PRIMARY KEY,
-    seq_no                   varchar(500),   -- 序号
-    device_no                varchar(500),   -- 设备编号
-    device_name              varchar(500),   -- 设备名称
-    publish_plan_date        varchar(500),   -- 发布公示-计划完成时间
-    publish_actual_date      varchar(500),   -- 发布公示-实际完成时间
-    bid_plan_date            varchar(500),   -- 完成招标-计划完成时间
-    bid_actual_date          varchar(500),   -- 完成招标-实际完成时间
-    contract_plan_date       varchar(500),   -- 合同签署-计划完成时间
-    contract_actual_date     varchar(500),   -- 合同签署-实际完成时间
-    arrival_plan_date        varchar(500),   -- 设备到货-计划完成时间
-    arrival_actual_date      varchar(500),   -- 设备到货-实际完成时间
-    test_plan_date           varchar(500),   -- 设备测试投入使用-计划完成时间
-    test_actual_date         varchar(500),   -- 设备测试投入使用-实际完成时间
-    accept_plan_date         varchar(500),   -- 设备验收-计划完成时间
-    accept_actual_date       varchar(500),   -- 设备验收-实际完成时间
-    archive_plan_date        varchar(500),   -- 档案归档-计划完成时间
-    archive_actual_date      varchar(500),   -- 档案归档-实际完成时间
+    seq_no                   varchar(500),   -- 序号（导入行号）
+    device_no                varchar(500),   -- 设备编号（即任务编号）
+    device_name              varchar(500),   -- 设备名称（即任务名称）
+    node_name                varchar(500),   -- 节点名称
+    plan_finish_date         varchar(500),   -- 计划完成时间
+    actual_finish_date       varchar(500),   -- 实际完成时间
     _dts_source_system       varchar(200),
     _dts_source_table        varchar(300),
     _dts_import_time         timestamp DEFAULT timezone('Asia/Shanghai', now()),

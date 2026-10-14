@@ -1,7 +1,7 @@
 {{ config(materialized='view', tags=['project-management-v3', 'stg', 'eqp']) }}
 
 -- 设备采购付款计划 STG：付款比例统一为百分数（30% / 0.3 → 30），日期解析。
--- 计划付款金额 = 合同金额 × 比例，在 DWD 关联设备后派生。
+-- 设备编号即任务编号。计划付款金额 = 所属任务的合同金额 × 比例，在 DWD 关联任务后派生。
 
 SELECT
   o.id::bigint AS source_row_id,
@@ -10,8 +10,8 @@ SELECT
   o._dts_import_time AS imported_at,
 
   {{ nullif_placeholder("o.seq_no") }} AS seq_no,
-  {{ nullif_placeholder("o.device_no") }} AS device_no,
-  {{ nullif_placeholder("o.device_name") }} AS device_name,
+  {{ nullif_placeholder("o.device_no") }} AS task_no,
+  {{ nullif_placeholder("o.device_name") }} AS task_name,
   {{ nullif_placeholder("o.payment_node_name") }} AS payment_node_name,
   {{ nullif_placeholder("o.payment_condition") }} AS payment_condition,
   {{ eqp_parse_ratio("o.payment_ratio") }}::numeric AS payment_ratio_pct,

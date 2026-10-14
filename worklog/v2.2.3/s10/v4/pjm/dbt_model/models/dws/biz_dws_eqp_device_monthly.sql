@@ -1,6 +1,7 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'dws', 'eqp']) }}
 
--- 设备 × 计划月份 节点汇总：还原客户原始表"按月份排节点"的格子（一个格子可含多个节点）。
+-- 任务 × 计划月份 节点汇总：还原客户原始表"按月份排节点"的格子（一个格子可含多个节点）。
+-- 只含需要的节点（有计划完成时间）；不需要的节点和数据异常行没有计划月份，不进格子。
 -- 格子标签按 7 个标准节点顺序拼接；格子状态取该月节点中最严重的状态（逾期未完成 > 临期 > 未到期 > 逾期完成 > 按期完成）。
 
 WITH m AS (
@@ -10,10 +11,10 @@ WITH m AS (
 cell AS (
   SELECT
     m.plan_month AS period_month,
-    m.device_no,
-    max(m.device_name) AS device_name,
-    max(m.root_device_no) AS root_device_no,
-    max(m.root_device_name) AS root_device_name,
+    m.task_no,
+    max(m.task_name) AS task_name,
+    max(m.root_task_no) AS root_task_no,
+    max(m.root_task_name) AS root_task_name,
     max(m.subsystem_name) AS subsystem_name,
     max(m.resp_unit) AS resp_unit,
     max(m.display_order) AS display_order,
@@ -32,15 +33,15 @@ cell AS (
     max(CASE WHEN m.milestone_code = 'ARCHIVE' THEN m.milestone_label END)
     ) AS milestone_labels
   FROM m
-  GROUP BY m.plan_month, m.device_no
+  GROUP BY m.plan_month, m.task_no
 )
 
 SELECT
   c.period_month,
-  c.device_no,
-  c.device_name,
-  c.root_device_no,
-  c.root_device_name,
+  c.task_no,
+  c.task_name,
+  c.root_task_no,
+  c.root_task_name,
   c.subsystem_name,
   c.resp_unit,
   c.display_order,

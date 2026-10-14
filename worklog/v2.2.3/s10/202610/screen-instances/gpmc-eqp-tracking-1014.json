@@ -135,7 +135,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT root_device_name AS label, root_device_no AS value FROM public.biz_ads_eqp_tracking_board WHERE root_device_no IS NOT NULL ORDER BY root_device_no",
+          "query": "SELECT DISTINCT root_task_name AS label, root_task_no AS value FROM public.biz_ads_eqp_tracking_board WHERE root_task_no IS NOT NULL ORDER BY root_task_no",
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
@@ -173,7 +173,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT resp_unit AS label, resp_unit AS value FROM public.biz_ads_eqp_tracking_board WHERE resp_unit IS NOT NULL [[AND root_device_no = {{rootDeviceNo}}]] ORDER BY resp_unit",
+          "query": "SELECT DISTINCT resp_unit AS label, resp_unit AS value FROM public.biz_ads_eqp_tracking_board WHERE resp_unit IS NOT NULL [[AND root_task_no = {{rootDeviceNo}}]] ORDER BY resp_unit",
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": [
@@ -294,9 +294,9 @@
           "category": "基础",
           "unit": "台",
           "direction": "NEUTRAL",
-          "definition": "纳入跟踪的叶子设备数",
-          "formula": "叶子设备计数",
-          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "definition": "纳入跟踪的叶子设备数（设备即任务）",
+          "formula": "叶子任务计数",
+          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null,
@@ -308,7 +308,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -359,7 +359,7 @@
           "direction": "UP",
           "definition": "已签合同设备占采购设备的比例",
           "formula": "已签合同设备数 ÷ 采购设备数 × 100%",
-          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null,
@@ -371,7 +371,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT round(100.0 * sum(CASE WHEN b.contract_actual_date IS NOT NULL THEN 1 ELSE 0 END) / NULLIF(count(*), 0), 1) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "query": "SELECT round(100.0 * sum(CASE WHEN b.contract_actual_date IS NOT NULL THEN 1 ELSE 0 END) / NULLIF(count(*), 0), 1) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -420,9 +420,9 @@
           "category": "率",
           "unit": "%",
           "direction": "UP",
-          "definition": "已完成节点占已排计划节点的比例",
-          "formula": "已完成节点数 ÷ 已排计划节点数 × 100%",
-          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "definition": "已完成节点占需要节点的比例（没有计划完成时间的节点不需要）",
+          "formula": "已完成节点数 ÷ 需要的节点数 × 100%",
+          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null,
@@ -434,7 +434,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT round(100.0 * sum(b.completed_milestone_cnt) / NULLIF(sum(b.planned_milestone_cnt), 0), 1) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "query": "SELECT round(100.0 * sum(CASE WHEN m.is_completed THEN 1 ELSE 0 END) / NULLIF(count(*), 0), 1) AS v FROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no = m.task_no WHERE m.is_required [[AND m.root_task_no = {{rootDeviceNo}}]] [[AND m.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -485,7 +485,7 @@
           "direction": "DOWN",
           "definition": "计划完成时间已过、仍未完成的节点数",
           "formula": "计划完成时间 < 基准日 且 实际完成时间为空 的节点计数",
-          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": {
@@ -501,7 +501,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(sum(b.overdue_milestone_cnt), 0) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "query": "SELECT count(*) AS v FROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no = m.task_no WHERE m.is_required [[AND m.root_task_no = {{rootDeviceNo}}]] [[AND m.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] AND m.status_code = 'OVERDUE'",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -550,9 +550,9 @@
           "category": "基础",
           "unit": "万元",
           "direction": "NEUTRAL",
-          "definition": "已签合同的叶子设备合同金额合计",
-          "formula": "Σ 合同金额（叶子设备）",
-          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "definition": "合同金额逐级汇总值",
+          "formula": "Σ 合同金额，从最小节点开始累加到上级（下级有值取下级之和，下级都没值取本节点填报值）",
+          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null,
@@ -564,7 +564,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(sum(b.contract_amount), 0) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "query": "SELECT COALESCE(sum(b.contract_contrib), 0) AS v FROM public.biz_ads_eqp_tracking_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -615,7 +615,7 @@
           "direction": "UP",
           "definition": "已付款占合同金额的比例",
           "formula": "已付款金额 ÷ 合同金额 × 100%",
-          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null,
@@ -627,7 +627,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT round(100.0 * sum(b.paid_amount) / NULLIF(sum(b.contract_amount), 0), 1) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "query": "SELECT round(100.0 * sum(b.paid_contrib) / NULLIF(sum(b.contract_contrib), 0), 1) AS v FROM public.biz_ads_eqp_tracking_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -709,7 +709,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT m.root_device_name AS \"重大项目\", concat_ws(' · ', m.subsystem_name, m.device_name) AS \"子项目\", m.milestone_label AS \"任务\", m.stage_label AS \"类型\", to_char(COALESCE(m.segment_start_date, m.plan_date - 30), 'YYYY-MM-DD') AS \"计划开始日期\", to_char(m.plan_date, 'YYYY-MM-DD') AS \"计划完成日期\", to_char(m.actual_date, 'YYYY-MM-DD') AS \"实际完成日期\", m.is_completed AS \"是否完成\", m.is_overdue_completed AS \"是否超期完成\", m.is_overdue_open AS \"是否未完成\", m.delay_days AS \"延期天数\", CASE m.status_code WHEN 'OVERDUE' THEN '高' WHEN 'DUE_SOON' THEN '中' ELSE '低' END AS \"风险等级\", m.status_label AS \"完成情况\", m.resp_unit AS \"责任科室\", m.resp_person AS \"责任人\" FROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.device_no = m.device_no WHERE m.plan_date IS NOT NULL [[AND m.root_device_no = {{rootDeviceNo}}]] [[AND m.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] ORDER BY m.display_order, m.milestone_seq",
+          "query": "SELECT m.root_task_name AS \"重大项目\", concat_ws(' · ', m.subsystem_name, m.task_name) AS \"子项目\", m.milestone_label AS \"任务\", m.stage_label AS \"类型\", to_char(m.plan_start_date, 'YYYY-MM-DD') AS \"计划开始日期\", to_char(m.plan_finish_date, 'YYYY-MM-DD') AS \"计划完成日期\", to_char(m.actual_start_date, 'YYYY-MM-DD') AS \"实际开始日期\", to_char(m.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成日期\", m.is_completed AS \"是否完成\", m.is_overdue_completed AS \"是否超期完成\", m.is_overdue_open AS \"是否未完成\", m.delay_days AS \"延期天数\", CASE m.status_code WHEN 'OVERDUE' THEN '高' WHEN 'DUE_SOON' THEN '中' ELSE '低' END AS \"风险等级\", m.status_label AS \"完成情况\", m.resp_unit AS \"责任科室\", m.resp_person AS \"责任人\" FROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no = m.task_no WHERE m.is_required [[AND m.root_task_no = {{rootDeviceNo}}]] [[AND m.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] ORDER BY m.display_order, m.milestone_seq",
           "queryTimeoutSeconds": 30,
           "maxRows": 5000,
           "parameterBindings": [
@@ -825,7 +825,7 @@
         "metricNote": {
           "displayName": "节点执行情况",
           "definition": "7 个标准节点各自的完成与逾期构成",
-          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）"
         }
@@ -834,7 +834,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT p.milestone_label AS \"节点\", sum(p.on_time_cnt) AS \"按期完成\", sum(p.done_late_cnt) AS \"逾期完成\", sum(p.overdue_open_cnt) AS \"逾期未完成\", sum(p.due_soon_cnt + p.pending_cnt) AS \"待完成\" FROM public.biz_dws_eqp_milestone_progress p WHERE 1=1 [[AND p.root_device_no = {{rootDeviceNo}}]] [[AND p.resp_unit = {{respUnit}}]] GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq DESC",
+          "query": "SELECT p.milestone_label AS \"节点\", sum(p.on_time_cnt) AS \"按期完成\", sum(p.done_late_cnt) AS \"逾期完成\", sum(p.overdue_open_cnt) AS \"逾期未完成\", sum(p.due_soon_cnt + p.pending_cnt) AS \"待完成\" FROM public.biz_dws_eqp_milestone_progress p WHERE 1=1 [[AND p.root_task_no = {{rootDeviceNo}}]] [[AND p.resp_unit = {{respUnit}}]] GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq DESC",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -936,7 +936,7 @@
         "metricNote": {
           "displayName": "资金计划与执行",
           "definition": "按月对比计划付款（合同金额 × 付款比例）与实际付款",
-          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）"
         }
@@ -945,7 +945,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT f.period_month AS \"月份\", sum(f.plan_amount) AS \"计划付款\", sum(f.actual_amount) AS \"实际付款\" FROM public.biz_dws_eqp_payment_monthly f WHERE 1=1 [[AND f.root_device_no = {{rootDeviceNo}}]] [[AND f.resp_unit = {{respUnit}}]] GROUP BY f.period_month ORDER BY f.period_month",
+          "query": "SELECT f.period_month AS \"月份\", sum(f.plan_amount) AS \"计划付款\", sum(f.actual_amount) AS \"实际付款\" FROM public.biz_dws_eqp_payment_monthly f WHERE 1=1 [[AND f.root_task_no = {{rootDeviceNo}}]] [[AND f.resp_unit = {{respUnit}}]] GROUP BY f.period_month ORDER BY f.period_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1021,7 +1021,7 @@
           {
             "source": "设备名称",
             "alias": "设备名称",
-            "width": 230
+            "width": 200
           },
           {
             "source": "责任单位",
@@ -1087,6 +1087,11 @@
             "source": "健康状态",
             "alias": "健康状态",
             "width": 90
+          },
+          {
+            "source": "数据核对",
+            "alias": "数据核对",
+            "width": 150
           }
         ],
         "pageSize": 8,
@@ -1147,7 +1152,7 @@
             "direction": "UP",
             "definition": "已付款占合同金额的比例",
             "formula": "已付款金额 ÷ 合同金额 × 100%",
-            "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+            "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
             "sourceTable": "设备采购项目跟踪表（项目1014）",
             "frequency": "随入湖批次刷新（当日基准）",
             "thresholds": null,
@@ -1161,7 +1166,14 @@
           },
           "未付款": {
             "displayName": "未付款金额",
-            "definition": "表内未填时按 合同金额 − 已付款金额 补算",
+            "definition": "逐级汇总；任务未填时按 合同金额 − 已付款金额 补算",
+            "unit": "万元",
+            "sourceTable": "设备采购项目跟踪表（项目1014）",
+            "frequency": "随入湖批次刷新（当日基准）"
+          },
+          "合同金额": {
+            "displayName": "合同金额",
+            "definition": "从最小节点开始累加到上级；上级自己填报的值与下级汇总不一致时以汇总为准，并在“数据核对”列提示",
             "unit": "万元",
             "sourceTable": "设备采购项目跟踪表（项目1014）",
             "frequency": "随入湖批次刷新（当日基准）"
@@ -1172,7 +1184,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.seq_no AS \"序号\", concat(CASE b.level_no WHEN 2 THEN ' ' WHEN 3 THEN ' ' WHEN 4 THEN ' ' ELSE '' END, b.device_name) AS \"设备名称\", b.resp_unit AS \"责任单位\", b.resp_person AS \"责任人\", to_char(b.capability_deadline, 'YYYY-MM-DD') AS \"后墙时间\", b.approved_amount AS \"批复金额\", b.contract_amount AS \"合同金额\", b.paid_amount AS \"已付款\", b.unpaid_amount AS \"未付款\", b.payment_rate AS \"付款进度\", b.current_stage_label AS \"当前阶段\", b.next_milestone_label AS \"下一节点\", to_char(b.next_milestone_plan_date, 'YYYY-MM-DD') AS \"下一节点计划\", b.overdue_milestone_cnt AS \"逾期节点\", b.health_label AS \"健康状态\" FROM public.biz_ads_eqp_tracking_board b WHERE 1=1 [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] ORDER BY b.display_order",
+          "query": "SELECT b.seq_no AS \"序号\", concat(CASE b.level_no WHEN 2 THEN ' ' WHEN 3 THEN ' ' WHEN 4 THEN ' ' WHEN 5 THEN ' ' WHEN 6 THEN ' ' ELSE '' END, b.task_name) AS \"设备名称\", b.resp_unit AS \"责任单位\", b.resp_person AS \"责任人\", to_char(b.capability_deadline, 'YYYY-MM-DD') AS \"后墙时间\", b.approved_amount AS \"批复金额\", b.contract_amount AS \"合同金额\", b.paid_amount AS \"已付款\", b.unpaid_amount AS \"未付款\", b.payment_rate AS \"付款进度\", b.current_stage_label AS \"当前阶段\", b.next_milestone_label AS \"下一节点\", to_char(b.next_milestone_plan_date, 'YYYY-MM-DD') AS \"下一节点计划\", b.overdue_milestone_cnt AS \"逾期节点\", b.health_label AS \"健康状态\", concat_ws('；', CASE WHEN b.has_amount_conflict THEN '金额与下级汇总不一致' END, CASE WHEN b.data_error_milestone_cnt > 0 THEN '节点无计划有实际' END, CASE WHEN b.is_deadline_after_parent THEN '后墙晚于上级' END) AS \"数据核对\" FROM public.biz_ads_eqp_tracking_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] ORDER BY b.display_order",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [

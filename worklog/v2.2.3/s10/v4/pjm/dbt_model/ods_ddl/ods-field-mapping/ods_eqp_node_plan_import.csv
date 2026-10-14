@@ -1,0 +1,7 @@
+序号,Excel表头,ODS字段名,类型
+1,序号,seq_no,varchar
+2,设备编号,device_no,varchar
+3,设备名称,device_name,varchar
+4,节点名称,node_name,varchar
+5,计划完成时间,plan_finish_date,varchar
+6,实际完成时间,actual_finish_date,varchar

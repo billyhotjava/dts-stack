@@ -15,13 +15,13 @@ sources:
       description: 序号
       data_type: character varying
     - name: parent_device_no
-      description: 父设备编号
+      description: 父设备编号（即父任务编号）
       data_type: character varying
     - name: device_no
-      description: 设备编号
+      description: 设备编号（即任务编号）
       data_type: character varying
     - name: device_name
-      description: 设备名称
+      description: 设备名称（即任务名称）
       data_type: character varying
     - name: resp_unit
       description: 责任单位
@@ -77,63 +77,30 @@ sources:
     - name: _dts_row_number
       description: DTS行号
       data_type: integer
-  - name: eqp_node_plan
-    identifier: ods_eqp_node_plan
-    description: 设备采购节点计划表 — 7 个节点的计划/实际完成时间（宽表）
+  - name: eqp_node_plan_import
+    identifier: ods_eqp_node_plan_import
+    description: 设备采购节点计划导入表 — 每行一个任务 × 一个节点的计划/实际完成时间（长表）
     columns:
     - name: id
       description: 标识
       data_type: bigint
     - name: seq_no
-      description: 序号
+      description: 序号（导入行号）
       data_type: character varying
     - name: device_no
-      description: 设备编号
+      description: 设备编号（即任务编号）
       data_type: character varying
     - name: device_name
-      description: 设备名称
+      description: 设备名称（即任务名称）
       data_type: character varying
-    - name: publish_plan_date
-      description: 发布公示-计划完成时间
+    - name: node_name
+      description: 节点名称
       data_type: character varying
-    - name: publish_actual_date
-      description: 发布公示-实际完成时间
+    - name: plan_finish_date
+      description: 计划完成时间
       data_type: character varying
-    - name: bid_plan_date
-      description: 完成招标-计划完成时间
-      data_type: character varying
-    - name: bid_actual_date
-      description: 完成招标-实际完成时间
-      data_type: character varying
-    - name: contract_plan_date
-      description: 合同签署-计划完成时间
-      data_type: character varying
-    - name: contract_actual_date
-      description: 合同签署-实际完成时间
-      data_type: character varying
-    - name: arrival_plan_date
-      description: 设备到货-计划完成时间
-      data_type: character varying
-    - name: arrival_actual_date
-      description: 设备到货-实际完成时间
-      data_type: character varying
-    - name: test_plan_date
-      description: 设备测试投入使用-计划完成时间
-      data_type: character varying
-    - name: test_actual_date
-      description: 设备测试投入使用-实际完成时间
-      data_type: character varying
-    - name: accept_plan_date
-      description: 设备验收-计划完成时间
-      data_type: character varying
-    - name: accept_actual_date
-      description: 设备验收-实际完成时间
-      data_type: character varying
-    - name: archive_plan_date
-      description: 档案归档-计划完成时间
-      data_type: character varying
-    - name: archive_actual_date
-      description: 档案归档-实际完成时间
+    - name: actual_finish_date
+      description: 实际完成时间
       data_type: character varying
     - name: _dts_source_system
       description: DTS源系统
@@ -176,10 +143,10 @@ sources:
       description: 序号
       data_type: character varying
     - name: device_no
-      description: 设备编号
+      description: 设备编号（即任务编号）
       data_type: character varying
     - name: device_name
-      description: 设备名称
+      description: 设备名称（即任务名称）
       data_type: character varying
     - name: payment_node_name
       description: 付款节点名称

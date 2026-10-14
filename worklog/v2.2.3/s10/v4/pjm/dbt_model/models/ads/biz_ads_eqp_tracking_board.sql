@@ -1,117 +1,95 @@
 {{ config(materialized='table', tags=['project-management-v3', 'biz', 'ads', 'eqp']) }}
 
--- 设备采购跟踪台账（应用表）：每行一个设备，覆盖 一 / （一） / 1 / 4.1 全部层级，按原表顺序排列。
--- 叶子设备：金额取自身；上级行：金额与节点计数为下属叶子设备合计。
--- 7 个节点各给出计划/实际时间和状态，直接支撑大屏"跟踪明细"表与客户原始表对照。
--- 健康状态：有逾期未完成节点或已过后墙时间未验收 → 红；有临期或逾期完成节点 → 黄；其余 → 绿。
+-- 设备采购跟踪台账（应用表）：每行一个任务（设备编号即任务编号），覆盖 一 / （一） / 1 / 4.1 全部层级，按原表顺序排列。
+-- 金额与节点计数取自 biz_dws_eqp_task_rollup：从最小节点开始逐级累加到上级（本任务 + 全部下级）。
+-- 7 个节点各给出本任务自己的计划完成/实际完成时间和状态（不需要的节点状态为"不需要"），直接支撑大屏"跟踪明细"表与客户原始表对照。
+-- 健康状态：子树有逾期未完成节点或已过后墙时间未验收 → 红；有临期或逾期完成节点 → 黄；其余 → 绿。
+-- 数据问题（节点数据异常、上级填报金额与下级汇总不一致、下级后墙晚于上级）单独标出，不影响健康状态。
 
 WITH d AS (
   SELECT * FROM {{ ref('biz_dwd_eqp_device') }}
 ),
+r AS (
+  SELECT * FROM {{ ref('biz_dws_eqp_task_rollup') }}
+),
 ms AS (
   SELECT
-    m.device_no,
-    count(CASE WHEN m.status_code <> 'UNPLANNED' THEN 1 END) AS planned_milestone_cnt,
-    sum(CASE WHEN m.is_completed THEN 1 ELSE 0 END) AS completed_milestone_cnt,
-    sum(CASE WHEN m.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS overdue_milestone_cnt,
-    sum(CASE WHEN m.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS due_soon_milestone_cnt,
-    sum(CASE WHEN m.status_code = 'DONE_LATE' THEN 1 ELSE 0 END) AS done_late_milestone_cnt,
+    m.task_no,
     max(CASE WHEN m.is_completed THEN m.milestone_seq END) AS last_done_seq,
     max(CASE WHEN m.is_next_milestone THEN m.milestone_label END) AS next_milestone_label,
-    max(CASE WHEN m.is_next_milestone THEN m.plan_date END) AS next_milestone_plan_date,
+    max(CASE WHEN m.is_next_milestone THEN m.plan_finish_date END) AS next_milestone_plan_date,
     max(CASE WHEN m.milestone_code = 'ACCEPT' AND m.is_completed THEN 1 ELSE 0 END) AS is_accepted_flag,
-    max(CASE WHEN m.milestone_code = 'PUBLISH' THEN m.plan_date END) AS publish_plan_date,
-    max(CASE WHEN m.milestone_code = 'PUBLISH' THEN m.actual_date END) AS publish_actual_date,
+    max(CASE WHEN m.milestone_code = 'PUBLISH' THEN m.plan_finish_date END) AS publish_plan_date,
+    max(CASE WHEN m.milestone_code = 'PUBLISH' THEN m.actual_finish_date END) AS publish_actual_date,
     max(CASE WHEN m.milestone_code = 'PUBLISH' THEN m.status_label END) AS publish_status,
-    max(CASE WHEN m.milestone_code = 'BID' THEN m.plan_date END) AS bid_plan_date,
-    max(CASE WHEN m.milestone_code = 'BID' THEN m.actual_date END) AS bid_actual_date,
+    max(CASE WHEN m.milestone_code = 'BID' THEN m.plan_finish_date END) AS bid_plan_date,
+    max(CASE WHEN m.milestone_code = 'BID' THEN m.actual_finish_date END) AS bid_actual_date,
     max(CASE WHEN m.milestone_code = 'BID' THEN m.status_label END) AS bid_status,
-    max(CASE WHEN m.milestone_code = 'CONTRACT' THEN m.plan_date END) AS contract_plan_date,
-    max(CASE WHEN m.milestone_code = 'CONTRACT' THEN m.actual_date END) AS contract_actual_date,
+    max(CASE WHEN m.milestone_code = 'CONTRACT' THEN m.plan_finish_date END) AS contract_plan_date,
+    max(CASE WHEN m.milestone_code = 'CONTRACT' THEN m.actual_finish_date END) AS contract_actual_date,
     max(CASE WHEN m.milestone_code = 'CONTRACT' THEN m.status_label END) AS contract_status,
-    max(CASE WHEN m.milestone_code = 'ARRIVAL' THEN m.plan_date END) AS arrival_plan_date,
-    max(CASE WHEN m.milestone_code = 'ARRIVAL' THEN m.actual_date END) AS arrival_actual_date,
+    max(CASE WHEN m.milestone_code = 'ARRIVAL' THEN m.plan_finish_date END) AS arrival_plan_date,
+    max(CASE WHEN m.milestone_code = 'ARRIVAL' THEN m.actual_finish_date END) AS arrival_actual_date,
     max(CASE WHEN m.milestone_code = 'ARRIVAL' THEN m.status_label END) AS arrival_status,
-    max(CASE WHEN m.milestone_code = 'TEST' THEN m.plan_date END) AS test_plan_date,
-    max(CASE WHEN m.milestone_code = 'TEST' THEN m.actual_date END) AS test_actual_date,
+    max(CASE WHEN m.milestone_code = 'TEST' THEN m.plan_finish_date END) AS test_plan_date,
+    max(CASE WHEN m.milestone_code = 'TEST' THEN m.actual_finish_date END) AS test_actual_date,
     max(CASE WHEN m.milestone_code = 'TEST' THEN m.status_label END) AS test_status,
-    max(CASE WHEN m.milestone_code = 'ACCEPT' THEN m.plan_date END) AS accept_plan_date,
-    max(CASE WHEN m.milestone_code = 'ACCEPT' THEN m.actual_date END) AS accept_actual_date,
+    max(CASE WHEN m.milestone_code = 'ACCEPT' THEN m.plan_finish_date END) AS accept_plan_date,
+    max(CASE WHEN m.milestone_code = 'ACCEPT' THEN m.actual_finish_date END) AS accept_actual_date,
     max(CASE WHEN m.milestone_code = 'ACCEPT' THEN m.status_label END) AS accept_status,
-    max(CASE WHEN m.milestone_code = 'ARCHIVE' THEN m.plan_date END) AS archive_plan_date,
-    max(CASE WHEN m.milestone_code = 'ARCHIVE' THEN m.actual_date END) AS archive_actual_date,
+    max(CASE WHEN m.milestone_code = 'ARCHIVE' THEN m.plan_finish_date END) AS archive_plan_date,
+    max(CASE WHEN m.milestone_code = 'ARCHIVE' THEN m.actual_finish_date END) AS archive_actual_date,
     max(CASE WHEN m.milestone_code = 'ARCHIVE' THEN m.status_label END) AS archive_status
   FROM {{ ref('biz_dwd_eqp_milestone') }} m
-  GROUP BY m.device_no
-),
-leaf AS (
-  SELECT d.*, ms.planned_milestone_cnt, ms.completed_milestone_cnt, ms.overdue_milestone_cnt,
-         ms.due_soon_milestone_cnt, ms.done_late_milestone_cnt
-  FROM d
-  LEFT JOIN ms ON ms.device_no = d.device_no
-  WHERE d.is_leaf
-),
-rollup AS (
-  SELECT
-    p.device_no,
-    count(l.device_no) AS leaf_device_cnt,
-    sum(l.approved_amount) AS approved_amount,
-    sum(l.contract_amount) AS contract_amount,
-    sum(l.paid_amount) AS paid_amount,
-    sum(l.unpaid_amount) AS unpaid_amount,
-    sum(l.deduction_amount) AS deduction_amount,
-    sum(COALESCE(l.planned_milestone_cnt, 0)) AS planned_milestone_cnt,
-    sum(COALESCE(l.completed_milestone_cnt, 0)) AS completed_milestone_cnt,
-    sum(COALESCE(l.overdue_milestone_cnt, 0)) AS overdue_milestone_cnt,
-    sum(COALESCE(l.due_soon_milestone_cnt, 0)) AS due_soon_milestone_cnt,
-    sum(COALESCE(l.done_late_milestone_cnt, 0)) AS done_late_milestone_cnt
-  FROM d p
-  JOIN leaf l
-    ON l.device_no = p.device_no
-    OR (NOT p.is_leaf AND (l.root_device_no = p.device_no OR l.subsystem_no = p.device_no OR l.parent_device_no = p.device_no))
-  GROUP BY p.device_no
+  GROUP BY m.task_no
 ),
 stage AS (
-  SELECT ms.device_no, md.label AS last_done_milestone_label
+  SELECT ms.task_no, md.label AS last_done_milestone_label
   FROM ms
   JOIN {{ ref('dim_eqp_milestone') }} md ON md.milestone_seq = ms.last_done_seq
 )
 
 SELECT
-  d.device_id,
-  d.device_no,
-  d.parent_device_no,
+  d.task_id,
+  d.task_no,
+  d.parent_task_no,
   d.seq_no,
-  d.device_name,
+  d.task_name,
   d.level_no,
   d.level_label,
   d.is_leaf,
-  d.root_device_no,
-  d.root_device_name,
+  d.task_path,
+  d.task_name_path,
+  d.root_task_no,
+  d.root_task_name,
   d.subsystem_no,
   d.subsystem_name,
-  d.device_path,
   d.display_order,
   d.resp_unit,
   d.resp_person,
   d.capability_deadline,
   d.days_to_deadline,
 
-  COALESCE(r.leaf_device_cnt, 0) AS leaf_device_cnt,
+  COALESCE(r.leaf_task_cnt, 0) AS leaf_task_cnt,
   r.approved_amount,
   r.contract_amount,
   r.paid_amount,
   r.unpaid_amount,
   r.deduction_amount,
-  CASE WHEN COALESCE(r.contract_amount, 0) = 0 THEN NULL ELSE round(r.paid_amount / r.contract_amount * 100, 2) END AS payment_rate,
+  r.payment_rate,
+  r.approved_contrib,
+  r.contract_contrib,
+  r.paid_contrib,
+  r.unpaid_contrib,
+  r.deduction_contrib,
 
   COALESCE(r.planned_milestone_cnt, 0) AS planned_milestone_cnt,
   COALESCE(r.completed_milestone_cnt, 0) AS completed_milestone_cnt,
   COALESCE(r.overdue_milestone_cnt, 0) AS overdue_milestone_cnt,
   COALESCE(r.due_soon_milestone_cnt, 0) AS due_soon_milestone_cnt,
   COALESCE(r.done_late_milestone_cnt, 0) AS done_late_milestone_cnt,
-  CASE WHEN COALESCE(r.planned_milestone_cnt, 0) = 0 THEN NULL
-       ELSE round(r.completed_milestone_cnt::numeric / r.planned_milestone_cnt * 100, 1) END AS milestone_progress_rate,
+  COALESCE(r.data_error_milestone_cnt, 0) AS data_error_milestone_cnt,
+  r.milestone_progress_rate,
   stage.last_done_milestone_label AS current_stage_label,
   ms.next_milestone_label,
   ms.next_milestone_plan_date,
@@ -127,6 +105,9 @@ SELECT
     WHEN COALESCE(r.due_soon_milestone_cnt, 0) + COALESCE(r.done_late_milestone_cnt, 0) > 0 THEN '关注'
     ELSE '正常'
   END AS health_label,
+  COALESCE(r.has_amount_conflict, false) AS has_amount_conflict,
+  d.is_deadline_after_parent,
+  (COALESCE(r.data_error_milestone_cnt, 0) > 0 OR COALESCE(r.has_amount_conflict, false) OR d.is_deadline_after_parent) AS has_data_issue,
 
   ms.publish_plan_date,
   ms.publish_actual_date,
@@ -152,6 +133,6 @@ SELECT
 
   current_date AS as_of_date
 FROM d
-LEFT JOIN rollup r ON r.device_no = d.device_no
-LEFT JOIN ms ON ms.device_no = d.device_no
-LEFT JOIN stage ON stage.device_no = d.device_no
+LEFT JOIN r ON r.task_no = d.task_no
+LEFT JOIN ms ON ms.task_no = d.task_no
+LEFT JOIN stage ON stage.task_no = d.task_no

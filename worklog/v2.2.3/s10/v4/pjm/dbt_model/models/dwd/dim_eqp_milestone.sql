@@ -1,6 +1,6 @@
 {{ config(materialized='table', tags=['project-management-v3', 'dim', 'dwd', 'eqp']) }}
 
--- 设备采购 7 个标准节点（客户原始表的节点口径），稳定 ID + 中文标签 + 阶段。
+-- 设备采购 7 个标准节点（客户原始表的节点口径），稳定 ID + 中文标签 + 阶段。每个任务固定这 7 个节点，按顺序首尾相接。
 SELECT milestone_id, code, label, milestone_seq, stage_code, stage_label, is_contract_gate, is_delivery_gate
 FROM (
   VALUES
