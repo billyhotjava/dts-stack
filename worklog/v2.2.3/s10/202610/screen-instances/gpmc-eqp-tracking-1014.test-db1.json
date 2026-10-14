@@ -701,6 +701,13 @@
         "renderMode": "board-hierarchical",
         "defaultZoom": "month",
         "sideTextColor": "#ffffff",
+        "detailColumns": "planRange",
+        "detailLegend": [
+          "plan",
+          "actual",
+          "today"
+        ],
+        "detailHideEmptyInfo": true,
         "backgroundColor": "transparent",
         "titleColor": "#ffffff",
         "tasks": []

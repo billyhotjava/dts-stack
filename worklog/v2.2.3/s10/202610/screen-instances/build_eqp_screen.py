@@ -158,6 +158,8 @@ ORDER BY m.display_order, m.milestone_seq
 """
 add("eqp-gantt", "gantt-chart", "设备采购分层甘特", 52, MAIN_Y + 60, 912, MAIN_H - 76, 30,
     {"title": "", "renderMode": "board-hierarchical", "defaultZoom": "month", "sideTextColor": T["text"],
+     # 节点只有 计划开始 / 计划完成 / 实际完成：明细弹窗按这三列展示，图例去掉基线与里程碑，隐藏 PJM 专用的空信息项
+     "detailColumns": "planRange", "detailLegend": ["plan", "actual", "today"], "detailHideEmptyInfo": True,
      "backgroundColor": "transparent", "titleColor": T["text"], "tasks": []},
     sql(gantt_sql, KPI_BINDINGS, max_rows=5000))
 
