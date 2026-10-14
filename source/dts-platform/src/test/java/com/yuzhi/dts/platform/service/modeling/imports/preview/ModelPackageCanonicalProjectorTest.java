@@ -171,6 +171,23 @@ class ModelPackageCanonicalProjectorTest {
     }
 
     @Test
+    void importResetGenerationGivesTheReimportedModelANewCreateIdempotencyKey() {
+        PackageModel model = ModelPackageFixtures.validPackage().models().getFirst();
+        var base = request(model, List.of(), null);
+        String original = projector.project(base).modelSpecCommand().idempotencyKey();
+        String firstGeneration = projector.project(withGeneration(base, 1)).modelSpecCommand().idempotencyKey();
+
+        assertThat(projector.project(withGeneration(base, 0)).modelSpecCommand().idempotencyKey()).isEqualTo(original);
+        assertThat(original).isEqualTo(
+            "model-import:" + UUID.nameUUIDFromBytes((PLAN_ID + ":pjm:" + model.dbtUniqueId()).getBytes(java.nio.charset.StandardCharsets.UTF_8))
+        );
+        assertThat(firstGeneration)
+            .isNotEqualTo(original)
+            .isEqualTo(projector.project(withGeneration(base, 1)).modelSpecCommand().idempotencyKey())
+            .isNotEqualTo(projector.project(withGeneration(base, 2)).modelSpecCommand().idempotencyKey());
+    }
+
+    @Test
     void preservesPackageFieldLabelsAndStaticDimensionStrategy() {
         PackageModel base = ModelPackageFixtures.validPackage().models().getFirst();
         SemanticMetadata semantics = base.semantics();
@@ -279,6 +296,25 @@ class ModelPackageCanonicalProjectorTest {
             List.of(new SourceTarget(BINDING_ID, "TABLE", "source.pjm.budget", "ODS", "source-v1")),
             dependencies,
             dimensionDefinitionRef
+        );
+    }
+
+    private static ProjectRequest withGeneration(ProjectRequest base, int importGeneration) {
+        return new ProjectRequest(
+            base.planId(),
+            base.domainId(),
+            base.projectKey(),
+            base.model(),
+            base.externalDbtOwned(),
+            base.sources(),
+            base.dependencies(),
+            base.dimensionDefinitionRef(),
+            base.standardBindings(),
+            base.businessProcessId(),
+            base.dataMartId(),
+            base.subjectDomainId(),
+            base.technicalClosureChecksum(),
+            importGeneration
         );
     }
 

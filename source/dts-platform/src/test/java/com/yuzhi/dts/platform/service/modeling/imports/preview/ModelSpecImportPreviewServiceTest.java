@@ -228,6 +228,28 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
+    void reimportAfterResetPlansANewModelIdAndCreateIdempotencyKey() {
+        // S10DC-158: the retired model keeps its create idempotency key, so the re-import must not reuse it.
+        stubCurrentContext("source-v1");
+        service.preview(request(packageForPreview()));
+        when(repository.retiredGenerations(TENANT, "pjm", "model.pjm.budget")).thenReturn(1);
+        service.preview(request(packageForPreview()));
+
+        ArgumentCaptor<PersistedRun> runCaptor = ArgumentCaptor.forClass(PersistedRun.class);
+        verify(repository, times(2)).save(runCaptor.capture(), any());
+        String original = runCaptor.getAllValues().get(0).applyPlanJson();
+        String reimport = runCaptor.getAllValues().get(1).applyPlanJson();
+        String originalKey = "model-import:" + UUID.nameUUIDFromBytes(
+            (PLAN_ID + ":pjm:model.pjm.budget").getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
+        String reimportKey = "model-import:" + UUID.nameUUIDFromBytes(
+            (PLAN_ID + ":pjm:model.pjm.budget:generation:1").getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
+        assertThat(original).contains(originalKey).doesNotContain(reimportKey);
+        assertThat(reimport).contains(reimportKey).doesNotContain(originalKey);
+    }
+
+    @Test
     void preservesSourceLayerFromExplicitPackageRelationMapping() {
         stubCurrentContext("source-v1");
         String packageSourceId = "source.pm_analytics_v3.pm_ods_v2.budget_v2";

@@ -734,6 +734,8 @@ public class ModelSpecImportPreviewService {
 
         ArrayNode sourceProjection = sourceProjection(bindings);
         DimensionDefinitionRef dimensionDefinitionRef = resolveDimensionDefinition(plan, model, domain, issues);
+        // Count once: the generation keys both the target model id and the create idempotency key.
+        int retiredGenerations = retiredGenerations(serverTenantId, input.modelPackage(), model);
         Projection canonical = canonicalProjector.project(
             new ProjectRequest(
                 plan.id(),
@@ -748,7 +750,8 @@ public class ModelSpecImportPreviewService {
                 input.businessContexts().getOrDefault(model.dbtUniqueId(), ModelBusinessContext.EMPTY).businessProcessId(),
                 input.businessContexts().getOrDefault(model.dbtUniqueId(), ModelBusinessContext.EMPTY).dataMartId(),
                 input.businessContexts().getOrDefault(model.dbtUniqueId(), ModelBusinessContext.EMPTY).subjectDomainId(),
-                technicalClosureChecksum(input.modelPackage(), graph.technicalPathNodes(model.dbtUniqueId()))
+                technicalClosureChecksum(input.modelPackage(), graph.technicalPathNodes(model.dbtUniqueId())),
+                retiredGenerations
             )
         );
         addCanonicalIssues(model, canonical.issues(), issues);
@@ -983,7 +986,7 @@ public class ModelSpecImportPreviewService {
             expectedOwnerIdentity,
             canonical.implementationChecksum(),
             canonical.effectiveSqlChecksum(),
-            targetModelSpecId(plan, input.modelPackage(), model, current, current == null ? retiredGenerations(serverTenantId, input.modelPackage(), model) : 0),
+            targetModelSpecId(plan, input.modelPackage(), model, current, current == null ? retiredGenerations : 0),
             targetRevision(current, modelSpecChecksum),
             targetImplementationRevision(current, canonical.implementationChecksum()),
             current == null ? 0 : current.currentRevision(),

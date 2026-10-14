@@ -491,10 +491,11 @@ public class ModelPackageCanonicalProjector {
         }
     }
 
+    /** Generation 0 keeps the original key; after an import reset the re-imported model must not replay the retired one. */
     private static String idempotencyKey(ProjectRequest request) {
-        UUID stable = UUID.nameUUIDFromBytes(
-            (request.planId() + ":" + request.projectKey() + ":" + request.model().dbtUniqueId()).getBytes(StandardCharsets.UTF_8)
-        );
+        String identity = request.planId() + ":" + request.projectKey() + ":" + request.model().dbtUniqueId() +
+            (request.importGeneration() > 0 ? ":generation:" + request.importGeneration() : "");
+        UUID stable = UUID.nameUUIDFromBytes(identity.getBytes(StandardCharsets.UTF_8));
         return "model-import:" + stable;
     }
 
@@ -556,12 +557,36 @@ public class ModelPackageCanonicalProjector {
         UUID businessProcessId,
         UUID dataMartId,
         UUID subjectDomainId,
-        String technicalClosureChecksum
+        String technicalClosureChecksum,
+        int importGeneration
     ) {
         public ProjectRequest {
             sources = sources == null ? List.of() : List.copyOf(sources);
             dependencies = dependencies == null ? List.of() : List.copyOf(dependencies);
             standardBindings = standardBindings == null ? List.of() : List.copyOf(standardBindings);
+            if (importGeneration < 0) {
+                throw new IllegalArgumentException("importGeneration cannot be negative");
+            }
+        }
+
+        /** Compatibility constructor for callers projecting a model that no import reset has retired. */
+        public ProjectRequest(
+            UUID planId,
+            UUID domainId,
+            String projectKey,
+            PackageModel model,
+            boolean externalDbtOwned,
+            List<SourceTarget> sources,
+            List<DependencyTarget> dependencies,
+            DimensionDefinitionRef dimensionDefinitionRef,
+            List<StandardBinding> standardBindings,
+            UUID businessProcessId,
+            UUID dataMartId,
+            UUID subjectDomainId,
+            String technicalClosureChecksum
+        ) {
+            this(planId, domainId, projectKey, model, externalDbtOwned, sources, dependencies, dimensionDefinitionRef,
+                standardBindings, businessProcessId, dataMartId, subjectDomainId, technicalClosureChecksum, 0);
         }
 
         /** Compatibility constructor for callers that do not track the model's STG and macro dependencies. */
