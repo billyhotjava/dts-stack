@@ -1,5 +1,6 @@
 package com.yuzhi.dts.analytics.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.config.AnalyticsOutboundPlatformProperties;
 import java.net.URI;
@@ -25,6 +26,7 @@ public class AnalyticsClassificationClient {
     public static final String SOURCE_CLASSIFICATION_MISSING =
         "CONSUMER_CLASSIFICATION_SOURCE_MISSING";
 
+    private static final String SQL_SOURCE_CODE_PREFIX = "CONSUMER_SQL_SOURCE_";
     private static final String SERVICE_HEADER = "X-DTS-Service";
     private static final String SERVICE_TOKEN_HEADER = "X-DTS-Service-Token";
     private static final String LEGACY_SOURCE_CLASSIFICATION_MISSING_DETAIL =
@@ -229,40 +231,101 @@ public class AnalyticsClassificationClient {
 
     public static class ClassificationContractException extends RuntimeException {
 
+        private static final ObjectMapper BODY_READER = new ObjectMapper();
+
         private final boolean sourceClassificationMissing;
+        private final int platformStatus;
+        private final String platformCode;
+        private final String platformMessage;
+        private final Integer platformSourceIndex;
 
         public ClassificationContractException(String message) {
             super(message);
             this.sourceClassificationMissing = false;
+            this.platformStatus = 0;
+            this.platformCode = null;
+            this.platformMessage = null;
+            this.platformSourceIndex = null;
         }
 
         public ClassificationContractException(String message, Throwable cause) {
             super(message, cause);
             this.sourceClassificationMissing = containsSourceClassificationMissing(cause);
+            RestClientResponseException response = response(cause);
+            JsonNode body = response == null ? null : body(response);
+            this.platformStatus = response == null ? 0 : response.getStatusCode().value();
+            this.platformCode = body == null ? null : text(body.path("code"));
+            this.platformMessage = body == null ? null : firstText(text(body.path("detail")), text(body.path("message")));
+            JsonNode index = body == null ? null : body.path("data").path("sourceIndex");
+            this.platformSourceIndex = index != null && index.canConvertToInt() ? index.asInt() : null;
         }
 
         public boolean isSourceClassificationMissing() {
             return sourceClassificationMissing;
         }
 
-        private static boolean containsSourceClassificationMissing(Throwable cause) {
+        /** The platform could not map one SQL source to exactly one catalog asset. */
+        public boolean isSqlSourceRejected() {
+            return platformCode != null && platformCode.startsWith(SQL_SOURCE_CODE_PREFIX);
+        }
+
+        /** No platform answer at all (disabled, timeout, connection refused) or a gateway/server outage. */
+        public boolean isPlatformUnavailable() {
+            return platformStatus == 0 || platformStatus == 502 || platformStatus == 503 || platformStatus == 504;
+        }
+
+        public String getPlatformMessage() {
+            return platformMessage;
+        }
+
+        public Integer getPlatformSourceIndex() {
+            return platformSourceIndex;
+        }
+
+        private static RestClientResponseException response(Throwable cause) {
             Throwable current = cause;
             while (current != null) {
                 if (current instanceof RestClientResponseException response) {
-                    String body = response.getResponseBodyAsString();
-                    if (
-                        StringUtils.hasText(body) &&
-                        (
-                            body.contains(SOURCE_CLASSIFICATION_MISSING) ||
-                            body.contains(LEGACY_SOURCE_CLASSIFICATION_MISSING_DETAIL)
-                        )
-                    ) {
-                        return true;
-                    }
+                    return response;
                 }
                 current = current.getCause();
             }
-            return false;
+            return null;
+        }
+
+        private static JsonNode body(RestClientResponseException response) {
+            String raw = response.getResponseBodyAsString();
+            if (!StringUtils.hasText(raw)) {
+                return null;
+            }
+            try {
+                return BODY_READER.readTree(raw);
+            } catch (Exception notJson) {
+                return null;
+            }
+        }
+
+        private static String text(JsonNode node) {
+            return node != null && node.isTextual() && StringUtils.hasText(node.asText()) ? node.asText() : null;
+        }
+
+        private static String firstText(String first, String second) {
+            return first != null ? first : second;
+        }
+
+        private static boolean containsSourceClassificationMissing(Throwable cause) {
+            RestClientResponseException response = response(cause);
+            if (response == null) {
+                return false;
+            }
+            String body = response.getResponseBodyAsString();
+            return (
+                StringUtils.hasText(body) &&
+                (
+                    body.contains(SOURCE_CLASSIFICATION_MISSING) ||
+                    body.contains(LEGACY_SOURCE_CLASSIFICATION_MISSING_DETAIL)
+                )
+            );
         }
     }
 }

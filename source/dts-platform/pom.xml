@@ -954,6 +954,7 @@
                         <testInclude>**/web/rest/catalog/CatalogDatasetGovernanceSummaryTest.java</testInclude>
                         <testInclude>**/web/rest/catalog/CatalogResourceHelperUnassignedDomainTest.java</testInclude>
                         <testInclude>**/web/rest/catalog/CatalogTag*.java</testInclude>
+                        <testInclude>**/service/catalog/ConsumerSqlSourceResolverTest.java</testInclude>
                         <testInclude>**/web/rest/internal/DbtRuntimeProfile*.java</testInclude>
                         <testInclude>**/web/rest/internal/ModelMaterializationRunInternalResourceTest.java</testInclude>
                         <testInclude>**/web/rest/internal/ModelMaterializationRuntimeSpecInternalResourceTest.java</testInclude>

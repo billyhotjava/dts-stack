@@ -2534,11 +2534,7 @@ public class ScreenResource {
         try {
             return classificationService.deriveScreen(screen);
         } catch (RuntimeException ex) {
-            throw new ResponseStatusException(
-                HttpStatus.CONFLICT,
-                "大屏密级无法确定，请补全所有数据源的资产身份或等待上游密级传播",
-                ex
-            );
+            throw screenClassificationFailure(ex);
         }
     }
 
@@ -2546,12 +2542,43 @@ public class ScreenResource {
         try {
             classificationService.prepareScreenDraft(screen);
         } catch (RuntimeException ex) {
-            throw new ResponseStatusException(
+            throw screenClassificationFailure(ex);
+        }
+    }
+
+    /** Tell the editor which source blocks classification instead of one generic conflict. */
+    static ResponseStatusException screenClassificationFailure(RuntimeException ex) {
+        if (ex instanceof AnalyticsConsumerClassificationService.ScreenSqlSourceException invalid) {
+            String where = invalid.getLocation() == null ? "" : invalid.getLocation() + " ";
+            return new ResponseStatusException(
                 HttpStatus.CONFLICT,
-                "大屏密级无法确定，请补全所有数据源的资产身份或等待上游密级传播",
+                "大屏数据来源无法识别：" + where + invalid.getReason(),
                 ex
             );
         }
+        if (ex instanceof AnalyticsConsumerClassificationService.ScreenSourcesUnresolvedException unresolved) {
+            return new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "大屏有未完成的数据来源，请先绑定数据库或补全资产身份：" + String.join("；", unresolved.getSources()),
+                ex
+            );
+        }
+        if (ex instanceof AnalyticsClassificationClient.ClassificationContractException contract) {
+            if (contract.isSourceClassificationMissing()) {
+                return new ResponseStatusException(HttpStatus.CONFLICT, "大屏引用的数据来源密级尚未确定，请等待上游密级传播后重试", ex);
+            }
+            if (contract.isPlatformUnavailable()) {
+                return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "密级服务暂不可用，请稍后重试", ex);
+            }
+            if (contract.getPlatformMessage() != null && !contract.getPlatformMessage().isBlank()) {
+                return new ResponseStatusException(HttpStatus.CONFLICT, "大屏密级无法确定：" + contract.getPlatformMessage(), ex);
+            }
+        }
+        return new ResponseStatusException(
+            HttpStatus.CONFLICT,
+            "大屏密级无法确定，请补全所有数据源的资产身份或等待上游密级传播",
+            ex
+        );
     }
 
     private AnalyticsClassificationClient.ClassificationResult requireCurrentScreenOrConflict(

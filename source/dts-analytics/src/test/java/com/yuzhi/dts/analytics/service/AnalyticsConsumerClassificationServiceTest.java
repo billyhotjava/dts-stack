@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.HttpServerErrorException;
 
 class AnalyticsConsumerClassificationServiceTest {
@@ -263,6 +264,93 @@ class AnalyticsConsumerClassificationServiceTest {
         )).thenThrow(failure);
 
         assertThatThrownBy(() -> service.prepareScreenDraft(screen)).isSameAs(failure);
+        verify(screenRepository, never()).save(screen);
+    }
+
+    @Test
+    void sql_with_placeholder_database_is_kept_as_unresolved_instead_of_dropped() throws Exception {
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(19L);
+        screen.setClassification("INTERNAL");
+        screen.setComponentsJson("""
+            [
+              {
+                "id": "dept-filter",
+                "type": "filter-select",
+                "name": "事业部/科室",
+                "dataSource": {
+                  "type": "sql",
+                  "sqlConfig": {
+                    "databaseId": "{{DATABASE_ID}}",
+                    "query": "SELECT dept AS label FROM public.biz_dwd_project_node_v2"
+                  }
+                }
+              }
+            ]
+            """);
+        screen.setPagesJson("[]");
+
+        service.prepareScreenDraft(screen);
+
+        JsonNode evidence = objectMapper.readTree(screen.getClassificationEvidenceJson());
+        assertThat(evidence.path("status").asText()).isEqualTo("BLOCKED_UNRESOLVED");
+        assertThat(evidence.path("unresolvedSources").get(0).asText())
+            .contains("事业部/科室")
+            .contains(":sql:");
+        verify(client, never()).resolveSqlSources(any());
+        assertThatThrownBy(() -> service.deriveScreen(screen))
+            .isInstanceOf(AnalyticsConsumerClassificationService.ScreenSourcesUnresolvedException.class);
+    }
+
+    @Test
+    void rejected_sql_source_names_the_component() {
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(20L);
+        screen.setClassification("INTERNAL");
+        screen.setComponentsJson("""
+            [
+              {
+                "id": "kpi",
+                "type": "number-card",
+                "name": "风险总数",
+                "dataSource": {"type": "sql", "sqlConfig": {"databaseId": 1, "query": "SELECT 1"}}
+              },
+              {
+                "id": "dept-filter",
+                "type": "filter-select",
+                "name": "事业部/科室",
+                "dataSource": {
+                  "type": "sql",
+                  "sqlConfig": {"databaseId": 1, "query": "SELECT dept FROM biz_dwd_project_node_v2"}
+                }
+              }
+            ]
+            """);
+        screen.setPagesJson("[]");
+        AnalyticsDatabase database = new AnalyticsDatabase();
+        database.setId(1L);
+        database.setDetailsJson("{\"platformDataSourceId\":\"a0000000-0000-0000-0000-000000000001\"}");
+        when(databaseRepository.findById(1L)).thenReturn(Optional.of(database));
+        String body = """
+            {"status":-1,"message":"SQL 数据来源 biz_dwd_project_node_v2 在多个库中同名（public, staging），请写成 schema.表名",
+             "code":"CONSUMER_SQL_SOURCE_AMBIGUOUS","data":{"sourceIndex":1,"table":"biz_dwd_project_node_v2"}}
+            """;
+        when(client.resolveSqlSources(any())).thenThrow(new AnalyticsClassificationClient.ClassificationContractException(
+            "Platform classification contract call failed",
+            HttpClientErrorException.create(
+                HttpStatus.UNPROCESSABLE_ENTITY,
+                "Unprocessable Entity",
+                HttpHeaders.EMPTY,
+                body.getBytes(StandardCharsets.UTF_8),
+                StandardCharsets.UTF_8
+            )
+        ));
+
+        assertThatThrownBy(() -> service.prepareScreenDraft(screen))
+            .isInstanceOfSatisfying(AnalyticsConsumerClassificationService.ScreenSqlSourceException.class, ex -> {
+                assertThat(ex.getLocation()).contains("事业部/科室").doesNotContain("风险总数");
+                assertThat(ex.getReason()).contains("public, staging");
+            });
         verify(screenRepository, never()).save(screen);
     }
 

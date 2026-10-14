@@ -121,10 +121,7 @@ public class AnalyticsConsumerClassificationService {
         }
         ScreenSources sources = screenSources(screen);
         if (!sources.unresolved().isEmpty()) {
-            throw new IllegalArgumentException(
-                "Screen contains data sources without classification identity: " +
-                String.join(", ", sources.unresolved())
-            );
+            throw new ScreenSourcesUnresolvedException(sources.unresolved());
         }
         LinkedHashSet<AnalyticsClassificationClient.SubjectRef> upstreams = new LinkedHashSet<>(
             sources.explicitSubjects()
@@ -147,9 +144,7 @@ public class AnalyticsConsumerClassificationService {
             upstreams.add(tableSubject(tableId));
         }
         if (!sources.sqlSources().isEmpty()) {
-            upstreams.addAll(client.resolveSqlSources(sources.sqlSources().stream()
-                .map(source -> new AnalyticsClassificationClient.SqlSource(platformSourceId(source.databaseId()), source.sql()))
-                .toList()));
+            upstreams.addAll(resolveScreenSqlSources(sources.sqlSources()));
         }
         for (Long databaseId : sources.databaseIds()) {
             upstreams.add(databaseSubject(databaseId));
@@ -189,6 +184,23 @@ public class AnalyticsConsumerClassificationService {
         }
         screenRepository.save(screen);
         return result;
+    }
+
+    private List<AnalyticsClassificationClient.SubjectRef> resolveScreenSqlSources(List<ScreenSqlSource> sqlSources) {
+        try {
+            return client.resolveSqlSources(sqlSources.stream()
+                .map(source -> new AnalyticsClassificationClient.SqlSource(platformSourceId(source.databaseId()), source.sql()))
+                .toList());
+        } catch (AnalyticsClassificationClient.ClassificationContractException ex) {
+            if (!ex.isSqlSourceRejected()) {
+                throw ex;
+            }
+            Integer index = ex.getPlatformSourceIndex();
+            String location = index != null && index >= 0 && index < sqlSources.size()
+                ? sqlSources.get(index).location()
+                : null;
+            throw new ScreenSqlSourceException(location, ex.getPlatformMessage(), ex);
+        }
     }
 
     public void prepareScreenDraft(AnalyticsScreen screen) {
@@ -582,18 +594,26 @@ public class AnalyticsConsumerClassificationService {
         private final LinkedHashSet<String> unresolved = new LinkedHashSet<>();
 
         private void collect(JsonNode node, String path) {
+            collect(node, path, null);
+        }
+
+        private void collect(JsonNode node, String path, String component) {
             if (node == null || node.isNull()) {
                 return;
             }
             if (node.isArray()) {
                 for (int i = 0; i < node.size(); i++) {
-                    collect(node.get(i), path + "[" + i + "]");
+                    collect(node.get(i), path + "[" + i + "]", component);
                 }
                 return;
             }
             if (!node.isObject()) {
                 return;
             }
+            if (node.path("id").isTextual() && node.path("type").isTextual()) {
+                component = firstText(node.path("name").asText(null), node.path("title").asText(null), node.path("id").asText());
+            }
+            String location = component == null ? path : path + "「" + component + "」";
             String subjectKey = firstText(
                 node.path("classificationSubjectKey").asText(null),
                 node.path("classification_subject_key").asText(null),
@@ -618,8 +638,12 @@ public class AnalyticsConsumerClassificationService {
             addPositive(node, tableIds, "source-table", "source_table", "tableId", "table_id");
             long sqlDatabase = node.path("databaseId").asLong(node.path("database_id").asLong(0));
             String sqlQuery = node.path("query").isTextual() ? node.path("query").asText() : null;
+            boolean sqlBinding = node.has("databaseId") || node.has("database_id") || path.endsWith(".sqlConfig");
             if (sqlDatabase > 0 && StringUtils.hasText(sqlQuery)) {
-                sqlSources.add(new ScreenSqlSource(sqlDatabase, sqlQuery));
+                sqlSources.add(new ScreenSqlSource(sqlDatabase, sqlQuery, location));
+            } else if (sqlBinding && StringUtils.hasText(sqlQuery)) {
+                // An unbound or placeholder database (e.g. an unreplaced {{DATABASE_ID}}) must not drop the SQL silently.
+                unresolved.add(location + ":sql:未绑定有效数据库");
             } else {
                 addPositive(node, databaseIds, "databaseId", "database_id");
             }
@@ -655,11 +679,12 @@ public class AnalyticsConsumerClassificationService {
                 }
                 String url = config.isObject() ? config.path("url").asText(null) : null;
                 if (!StringUtils.hasText(subjectKey)) {
-                    unresolved.add(path + ":api:" + firstText(url, "unknown"));
+                    unresolved.add(location + ":api:" + firstText(url, "unknown"));
                 }
             }
+            String owner = component;
             node.fields().forEachRemaining(entry ->
-                collect(entry.getValue(), path + "." + entry.getKey())
+                collect(entry.getValue(), path + "." + entry.getKey(), owner)
             );
         }
 
@@ -752,7 +777,43 @@ public class AnalyticsConsumerClassificationService {
         }
     }
 
-    private record ScreenSqlSource(long databaseId, String sql) {}
+    private record ScreenSqlSource(long databaseId, String sql, String location) {}
+
+    /** Some screen sources have no classification identity yet; drafts may be saved, publishing may not. */
+    public static class ScreenSourcesUnresolvedException extends IllegalArgumentException {
+
+        private final List<String> sources;
+
+        public ScreenSourcesUnresolvedException(List<String> sources) {
+            super("Screen contains data sources without classification identity: " + String.join(", ", sources));
+            this.sources = List.copyOf(sources);
+        }
+
+        public List<String> getSources() {
+            return sources;
+        }
+    }
+
+    /** The platform could not map one component's SQL to exactly one catalog asset. */
+    public static class ScreenSqlSourceException extends IllegalArgumentException {
+
+        private final String location;
+        private final String reason;
+
+        public ScreenSqlSourceException(String location, String reason, Throwable cause) {
+            super("Screen SQL source " + (location == null ? "" : location + " ") + "is invalid: " + reason, cause);
+            this.location = location;
+            this.reason = reason;
+        }
+
+        public String getLocation() {
+            return location;
+        }
+
+        public String getReason() {
+            return reason;
+        }
+    }
 
     private record ScreenSources(
         List<Long> cardIds,

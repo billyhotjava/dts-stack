@@ -33,6 +33,8 @@ public interface CatalogDatasetRepository extends JpaRepository<CatalogDataset, 
 
     Optional<CatalogDataset> findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(UUID sourceId, String hiveDatabase, String hiveTable);
 
+    List<CatalogDataset> findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(UUID sourceId, String hiveTable);
+
     boolean existsBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCaseAndEnabledTrue(
         UUID sourceId,
         String hiveDatabase,

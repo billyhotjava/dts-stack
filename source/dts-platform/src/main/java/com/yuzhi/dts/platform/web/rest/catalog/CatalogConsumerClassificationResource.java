@@ -9,10 +9,15 @@ import com.yuzhi.dts.platform.service.catalog.CatalogConsumerClassificationServi
 import com.yuzhi.dts.platform.service.catalog.CatalogConsumerClassificationService.DeriveCommand;
 import com.yuzhi.dts.platform.service.catalog.CatalogConsumerClassificationService.ExportSeal;
 import com.yuzhi.dts.platform.service.catalog.CatalogConsumerClassificationService.SubjectRef;
+import com.yuzhi.dts.platform.service.catalog.ConsumerSqlSourceResolver;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import com.yuzhi.dts.platform.web.rest.ApiResponses;
+import com.yuzhi.dts.platform.web.rest.ResultStatus;
 import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,9 +35,14 @@ public class CatalogConsumerClassificationResource {
         "')";
 
     private final CatalogConsumerClassificationService service;
+    private final ConsumerSqlSourceResolver sqlSourceResolver;
 
-    public CatalogConsumerClassificationResource(CatalogConsumerClassificationService service) {
+    public CatalogConsumerClassificationResource(
+        CatalogConsumerClassificationService service,
+        ConsumerSqlSourceResolver sqlSourceResolver
+    ) {
         this.service = service;
+        this.sqlSourceResolver = sqlSourceResolver;
     }
 
     @PostMapping("/derive")
@@ -49,25 +59,27 @@ public class CatalogConsumerClassificationResource {
             throw new IllegalArgumentException("SQL 数据来源数量必须在 1 到 256 之间");
         }
         var subjects = new java.util.LinkedHashSet<SubjectRef>();
-        for (SqlSource source : request.sources()) {
+        for (int i = 0; i < request.sources().size(); i++) {
+            SqlSource source = request.sources().get(i);
             if (source.sourceId() == null || source.sql() == null || source.sql().length() > 100000) {
                 throw new IllegalArgumentException("SQL 数据来源缺少连接身份或查询过长");
             }
-            String sql = source.sql().replace("[[", "").replace("]]", "").replaceAll("\\{\\{\\s*[A-Za-z_][A-Za-z0-9_]*\\s*}}", "NULL");
-            var tables = com.yuzhi.dts.platform.service.governance.QualitySqlScopeValidator.modelingReadTables(sql);
-            for (String table : tables) {
-                // Require explicit schema identity. Unknown or dynamic names fail closed.
-                String name = table.replace("\"", "").replace("`", "");
-                if (!name.matches("[A-Za-z_][A-Za-z0-9_$]*\\.[A-Za-z_][A-Za-z0-9_$]*")) {
-                    throw new IllegalArgumentException("SQL 数据来源需要明确的库表名称：" + table);
-                }
-                String[] parts = name.split("\\.");
-                subjects.add(new SubjectRef("ASSET",
-                    com.yuzhi.dts.platform.service.catalog.CatalogAssetKey.dataset(
-                        source.sourceId(), null, parts[0], parts[1], null)));
-            }
+            subjects.addAll(sqlSourceResolver.resolve(i, source.sourceId(), source.sql()));
         }
         return ApiResponses.ok(List.copyOf(subjects));
+    }
+
+    /** Callers locate the offending component through {@code data.sourceIndex}. */
+    @ExceptionHandler(ConsumerSqlSourceResolver.SqlSourceException.class)
+    public ResponseEntity<ApiResponse<Object>> handleSqlSourceRejected(ConsumerSqlSourceResolver.SqlSourceException exception) {
+        var data = new java.util.LinkedHashMap<String, Object>();
+        data.put("sourceIndex", exception.getSourceIndex());
+        if (exception.getTable() != null) {
+            data.put("table", exception.getTable());
+        }
+        return ResponseEntity
+            .status(HttpStatus.UNPROCESSABLE_ENTITY)
+            .body(new ApiResponse<>(ResultStatus.ERROR.getCode(), exception.getMessage(), exception.getCode(), data));
     }
 
     public record SqlSource(java.util.UUID sourceId, String sql) {}
