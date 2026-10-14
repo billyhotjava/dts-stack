@@ -73,19 +73,19 @@ FILTER_STYLE = {"labelColor": T["textSecondary"], "inputBackground": "#ffffff", 
                 "inputTextColor": T["text"], "optionSourceMode": "data", "dataOptionLabelField": "label",
                 "dataOptionValueField": "value", "dataOptionMax": 200, "optionBackground": "#ffffff",
                 "optionTextColor": T["text"], "placeholder": "全部"}
-add("eqp-filter-root", "filter-select", "一级设备", 24, 76, 300, 44, 60,
+add("eqp-filter-root", "filter-select", "一级设备", 24, 70, 300, 58, 60,
     {"label": "一级设备", "variableKey": "rootDeviceNo", **FILTER_STYLE},
     sql("SELECT DISTINCT root_device_name AS label, root_device_no AS value FROM public.biz_ads_eqp_tracking_board "
         "WHERE root_device_no IS NOT NULL ORDER BY root_device_no", bindings=[], max_rows=200))
-add("eqp-filter-unit", "filter-select", "责任单位", 340, 76, 260, 44, 60,
+add("eqp-filter-unit", "filter-select", "责任单位", 340, 70, 260, 58, 60,
     {"label": "责任单位", "variableKey": "respUnit", **FILTER_STYLE},
     sql("SELECT DISTINCT resp_unit AS label, resp_unit AS value FROM public.biz_ads_eqp_tracking_board "
         "WHERE resp_unit IS NOT NULL [[AND root_device_no = {{rootDeviceNo}}]] ORDER BY resp_unit",
         bindings=[BINDINGS[0]], max_rows=200))
-add("eqp-filter-health", "filter-select", "健康状态", 616, 76, 220, 44, 60,
+add("eqp-filter-health", "filter-select", "健康状态", 616, 70, 220, 58, 60,
     {"label": "健康状态", "variableKey": "healthLabel", **FILTER_STYLE, "optionSourceMode": "manual",
      "options": [{"label": "滞后", "value": "滞后"}, {"label": "关注", "value": "关注"}, {"label": "正常", "value": "正常"}]})
-add("eqp-legend", "title", "状态图例", 1180, 76, 716, 44, 60,
+add("eqp-legend", "title", "状态图例", 1180, 82, 716, 44, 60,
     {"text": "● 滞后：有逾期未完成节点或已过后墙未验收　● 关注：30 天内到期或逾期完成　● 正常",
      "fontSize": 13, "fontWeight": "400", "color": T["textMuted"], "textAlign": "flex-end"})
 
@@ -103,29 +103,28 @@ kpis = [
      metric("pjm_eqp_milestone_progress_rate", "节点完成率", "%", "已完成节点占已排计划节点的比例", "已完成节点数 ÷ 已排计划节点数 × 100%", "UP", "率")),
     ("eqp-kpi-overdue", "逾期未完成节点", "个", 0, T["danger"], "SELECT COALESCE(sum(b.overdue_milestone_cnt), 0) AS v " + LEAF,
      metric("pjm_eqp_overdue_milestone_cnt", "逾期未完成节点数", "个", "计划完成时间已过、仍未完成的节点数",
-            "计划完成时间 < 基准日 且 实际完成时间为空 的节点计数", "DOWN", "预警", {"warning": 1, "critical": 3, "rule": ">="})),
+            "计划完成时间 < 基准日 且 实际完成时间为空 的节点计数", "DOWN", "预警", {"warning": 1, "critical": 3, "rule": ">"})),
     ("eqp-kpi-contract", "合同金额", "万元", 1, T["textSecondary"], "SELECT COALESCE(sum(b.contract_amount), 0) AS v " + LEAF,
      metric("pjm_eqp_contract_amount", "合同金额", "万元", "已签合同的叶子设备合同金额合计", "Σ 合同金额（叶子设备）")),
     ("eqp-kpi-pay-rate", "付款进度", "%", 1, T["warning"],
      "SELECT round(100.0 * sum(b.paid_amount) / NULLIF(sum(b.contract_amount), 0), 1) AS v " + LEAF,
      metric("pjm_eqp_payment_rate", "付款进度", "%", "已付款占合同金额的比例", "已付款金额 ÷ 合同金额 × 100%", "UP", "率")),
 ]
-card_w, gap, x0, y0, card_h = 298, 16, 24, 132, 104
+card_w, gap, x0, y0, card_h = 298, 16, 24, 136, 104
 for i, (cid, title, unit, precision, color, query, note) in enumerate(kpis):
     x = x0 + i * (card_w + gap)
-    add(f"{cid}-bg", "shape", f"{title}-卡片", x, y0, card_w, card_h, 20,
-        {"shapeType": "rect", "fillColor": T["panel"], "borderColor": T["panelBorder"], "borderWidth": 1, "radius": 12})
-    add(f"{cid}-bar", "shape", f"{title}-色条", x, y0 + 18, 4, card_h - 36, 25,
-        {"shapeType": "rect", "fillColor": color, "borderColor": "transparent", "borderWidth": 0, "radius": 2})
-    add(cid, "number-card", title, x + 16, y0 + 8, card_w - 28, card_h - 16, 30,
+    add(cid, "number-card", title, x, y0, card_w, card_h, 30,
         {"title": title, "value": 0, "suffix": unit, "precision": precision, "titleFontSize": 15, "valueFontSize": 34,
-         "titleColor": T["textMuted"], "valueColor": color if cid == "eqp-kpi-overdue" else T["text"],
-         "backgroundColor": "transparent", "valueField": "v", "metricNote": note, "metricCode": note["code"]},
+         "titleColor": T["textMuted"], "valueColor": color, "backgroundColor": T["panel"],
+         "valueField": "v", "metricNote": note, "metricCode": note["code"]},
         sql(query, KPI_BINDINGS))
 
 # ── 主区域：分层甘特 ──
-MAIN_Y, MAIN_H = 252, 452
-panel("eqp-panel-gantt", "设备采购分层甘特（点击一级设备查看节点明细）", 24, MAIN_Y, 1252, MAIN_H, "📅")
+MAIN_Y, MAIN_H = 252, 300
+GANTT_W, CHART_W = 900, 470
+CHART_STYLE = {"compactLayoutPreset": "off", "seriesLabelPosition": "none", "chartPaddingTop": 44,
+               "chartPaddingBottom": 8, "chartPaddingLeft": 12, "chartPaddingRight": 16}
+panel("eqp-panel-gantt", "设备采购分层甘特（点击一级设备查看节点明细）", 24, MAIN_Y, GANTT_W, MAIN_H, "📅")
 gantt_sql = f"""
 SELECT m.root_device_name AS "重大项目",
        concat_ws(' · ', m.subsystem_name, m.device_name) AS "子项目",
@@ -147,33 +146,35 @@ JOIN public.biz_ads_eqp_tracking_board b ON b.device_no = m.device_no
 WHERE m.plan_date IS NOT NULL {FILTERS.format(a='m.')} {HEALTH_FILTER.format(a='b.')}
 ORDER BY m.display_order, m.milestone_seq
 """
-add("eqp-gantt", "gantt-chart", "设备采购分层甘特", 40, MAIN_Y + 48, 1220, MAIN_H - 64, 30,
+add("eqp-gantt", "gantt-chart", "设备采购分层甘特", 40, MAIN_Y + 48, GANTT_W - 32, MAIN_H - 60, 30,
     {"title": "", "renderMode": "board-hierarchical", "defaultZoom": "month", "sideTextColor": T["textSecondary"], "tasks": []},
     sql(gantt_sql, KPI_BINDINGS, max_rows=5000))
 
 # ── 右侧：节点执行 ──
-RX, RW = 1292, 604
-panel("eqp-panel-milestone", "节点执行情况", RX, MAIN_Y, RW, 220, "🧭")
-add("eqp-milestone-bar", "bar-chart", "节点执行情况", RX + 12, MAIN_Y + 44, RW - 24, 168, 30,
-    {"title": "", "horizontal": False, "stackMode": "stack", "xAxisField": "节点",
+RX, RW = 24 + GANTT_W + 16, CHART_W
+panel("eqp-panel-milestone", "节点执行情况", RX, MAIN_Y, RW, MAIN_H, "🧭")
+add("eqp-milestone-bar", "bar-chart", "节点执行情况", RX + 12, MAIN_Y + 44, RW - 24, MAIN_H - 52, 30,
+    {"title": "", "horizontal": True, "stackMode": "stack", "xAxisField": "节点", **CHART_STYLE,
+     "xAxisLabelRotate": 0, "xAxisLabelMaxLength": 0,
      "series": [{"field": "按期完成", "name": "按期完成"}, {"field": "逾期完成", "name": "逾期完成"},
                 {"field": "逾期未完成", "name": "逾期未完成"}, {"field": "待完成", "name": "待完成"}],
-     "colors": [T["success"], "#f59e0b", T["danger"], "#93c5fd"], "legend": {"show": True},
+     "seriesColors": [T["success"], "#f59e0b", T["danger"], "#93c5fd"], "legend": {"show": True},
      "titleFontSize": 0, "axisLabelColor": T["textSecondary"],
      "metricNote": {"displayName": "节点执行情况", "definition": "7 个标准节点各自的完成与逾期构成",
                     "scope": SCOPE, "sourceTable": SOURCE, "frequency": FREQ}},
     sql("""SELECT p.milestone_label AS "节点", sum(p.on_time_cnt) AS "按期完成", sum(p.done_late_cnt) AS "逾期完成",
            sum(p.overdue_open_cnt) AS "逾期未完成", sum(p.due_soon_cnt + p.pending_cnt) AS "待完成"
            FROM public.biz_dws_eqp_milestone_progress p WHERE 1=1 """ + FILTERS.format(a="p.") + """
-           GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq"""))
+           GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq DESC"""))
 
 # ── 右侧：资金执行 ──
-FY = MAIN_Y + 236
-panel("eqp-panel-funding", "资金计划与执行（万元）", RX, FY, RW, MAIN_H - 236, "💰")
-add("eqp-funding-bar", "bar-chart", "资金计划与执行", RX + 12, FY + 44, RW - 24, MAIN_H - 236 - 52, 30,
-    {"title": "", "horizontal": False, "stackMode": "off", "xAxisField": "月份",
+FX = RX + CHART_W + 16
+panel("eqp-panel-funding", "资金计划与执行（万元）", FX, MAIN_Y, W - 24 - FX, MAIN_H, "💰")
+add("eqp-funding-bar", "bar-chart", "资金计划与执行", FX + 12, MAIN_Y + 44, W - 24 - FX - 24, MAIN_H - 52, 30,
+    {"title": "", "horizontal": False, "stackMode": "off", "xAxisField": "月份", **CHART_STYLE,
+     "xAxisLabelRotate": 0,
      "series": [{"field": "计划付款", "name": "计划付款"}, {"field": "实际付款", "name": "实际付款"}],
-     "colors": ["#cbd5e1", T["accent"]], "legend": {"show": True}, "titleFontSize": 0,
+     "seriesColors": ["#94a3b8", T["accent"]], "legend": {"show": True}, "titleFontSize": 0,
      "axisLabelColor": T["textSecondary"],
      "metricNote": {"displayName": "资金计划与执行", "definition": "按月对比计划付款（合同金额 × 付款比例）与实际付款",
                     "scope": SCOPE, "sourceTable": SOURCE, "frequency": FREQ}},

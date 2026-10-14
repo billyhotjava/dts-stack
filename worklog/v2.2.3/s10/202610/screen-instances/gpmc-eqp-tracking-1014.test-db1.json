@@ -1,0 +1,1133 @@
+{
+  "schemaVersion": 2,
+  "name": "设备采购项目跟踪驾驶舱",
+  "description": "设备采购项目跟踪（客户《项目1014》）：设备层级 × 7 个采购节点的分层甘特、节点执行、资金计划与执行、全层级跟踪明细。金额单位万元，状态以当日为基准。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#f0f4f8",
+  "theme": "enterprise-light",
+  "globalVariables": [
+    {
+      "key": "rootDeviceNo",
+      "label": "一级设备",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "respUnit",
+      "label": "责任单位",
+      "type": "string",
+      "defaultValue": "",
+      "dependsOn": "rootDeviceNo"
+    },
+    {
+      "key": "healthLabel",
+      "label": "健康状态",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "eqp-header-bg",
+      "type": "shape",
+      "name": "头部背景",
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 64,
+      "zIndex": 90,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#044B8C",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0
+      }
+    },
+    {
+      "id": "eqp-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 24,
+      "y": 0,
+      "width": 760,
+      "height": 64,
+      "zIndex": 95,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "设备采购项目跟踪驾驶舱",
+        "fontSize": 26,
+        "fontWeight": "700",
+        "color": "#ffffff",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "eqp-header-note",
+      "type": "title",
+      "name": "口径说明",
+      "x": 820,
+      "y": 0,
+      "width": 820,
+      "height": 64,
+      "zIndex": 95,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "金额单位：万元 ｜ 节点状态以当日为基准 ｜ 数据来源：项目1014 设备采购跟踪表",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "rgba(255,255,255,0.78)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "eqp-header-time",
+      "type": "datetime",
+      "name": "时间",
+      "x": 1670,
+      "y": 0,
+      "width": 226,
+      "height": 64,
+      "zIndex": 95,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "format": "YYYY-MM-DD HH:mm",
+        "color": "#ffffff",
+        "fontSize": 15
+      }
+    },
+    {
+      "id": "eqp-filter-root",
+      "type": "filter-select",
+      "name": "一级设备",
+      "x": 24,
+      "y": 70,
+      "width": 300,
+      "height": 58,
+      "zIndex": 60,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "一级设备",
+        "variableKey": "rootDeviceNo",
+        "labelColor": "#334155",
+        "inputBackground": "#ffffff",
+        "inputBorderColor": "#cbd5e1",
+        "inputTextColor": "#0f172a",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#ffffff",
+        "optionTextColor": "#0f172a",
+        "placeholder": "全部"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT DISTINCT root_device_name AS label, root_device_no AS value FROM public.biz_ads_eqp_tracking_board WHERE root_device_no IS NOT NULL ORDER BY root_device_no",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "eqp-filter-unit",
+      "type": "filter-select",
+      "name": "责任单位",
+      "x": 340,
+      "y": 70,
+      "width": 260,
+      "height": 58,
+      "zIndex": 60,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "责任单位",
+        "variableKey": "respUnit",
+        "labelColor": "#334155",
+        "inputBackground": "#ffffff",
+        "inputBorderColor": "#cbd5e1",
+        "inputTextColor": "#0f172a",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#ffffff",
+        "optionTextColor": "#0f172a",
+        "placeholder": "全部"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT DISTINCT resp_unit AS label, resp_unit AS value FROM public.biz_ads_eqp_tracking_board WHERE resp_unit IS NOT NULL [[AND root_device_no = {{rootDeviceNo}}]] ORDER BY resp_unit",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-filter-health",
+      "type": "filter-select",
+      "name": "健康状态",
+      "x": 616,
+      "y": 70,
+      "width": 220,
+      "height": 58,
+      "zIndex": 60,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "健康状态",
+        "variableKey": "healthLabel",
+        "labelColor": "#334155",
+        "inputBackground": "#ffffff",
+        "inputBorderColor": "#cbd5e1",
+        "inputTextColor": "#0f172a",
+        "optionSourceMode": "manual",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#ffffff",
+        "optionTextColor": "#0f172a",
+        "placeholder": "全部",
+        "options": [
+          {
+            "label": "滞后",
+            "value": "滞后"
+          },
+          {
+            "label": "关注",
+            "value": "关注"
+          },
+          {
+            "label": "正常",
+            "value": "正常"
+          }
+        ]
+      }
+    },
+    {
+      "id": "eqp-legend",
+      "type": "title",
+      "name": "状态图例",
+      "x": 1180,
+      "y": 82,
+      "width": 716,
+      "height": 44,
+      "zIndex": 60,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "● 滞后：有逾期未完成节点或已过后墙未验收　● 关注：30 天内到期或逾期完成　● 正常",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "#64748b",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "eqp-kpi-devices",
+      "type": "number-card",
+      "name": "采购设备数",
+      "x": 24,
+      "y": 136,
+      "width": 298,
+      "height": 104,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "采购设备数",
+        "value": 0,
+        "suffix": "台",
+        "precision": 0,
+        "titleFontSize": 15,
+        "valueFontSize": 34,
+        "titleColor": "#64748b",
+        "valueColor": "#2563eb",
+        "backgroundColor": "#ffffff",
+        "valueField": "v",
+        "metricNote": {
+          "code": "pjm_eqp_device_cnt",
+          "displayName": "采购设备数",
+          "domain": "设备采购",
+          "category": "基础",
+          "unit": "台",
+          "direction": "NEUTRAL",
+          "definition": "纳入跟踪的叶子设备数",
+          "formula": "叶子设备计数",
+          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "sourceTable": "设备采购项目跟踪表（项目1014）",
+          "frequency": "随入湖批次刷新（当日基准）",
+          "thresholds": null,
+          "excelRef": "项目1014.xlsx（客户原始表）"
+        },
+        "metricCode": "pjm_eqp_device_cnt"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-kpi-sign-rate",
+      "type": "number-card",
+      "name": "合同签署率",
+      "x": 338,
+      "y": 136,
+      "width": 298,
+      "height": 104,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "合同签署率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 1,
+        "titleFontSize": 15,
+        "valueFontSize": 34,
+        "titleColor": "#64748b",
+        "valueColor": "#0891b2",
+        "backgroundColor": "#ffffff",
+        "valueField": "v",
+        "metricNote": {
+          "code": "pjm_eqp_contract_sign_rate",
+          "displayName": "合同签署率",
+          "domain": "设备采购",
+          "category": "率",
+          "unit": "%",
+          "direction": "UP",
+          "definition": "已签合同设备占采购设备的比例",
+          "formula": "已签合同设备数 ÷ 采购设备数 × 100%",
+          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "sourceTable": "设备采购项目跟踪表（项目1014）",
+          "frequency": "随入湖批次刷新（当日基准）",
+          "thresholds": null,
+          "excelRef": "项目1014.xlsx（客户原始表）"
+        },
+        "metricCode": "pjm_eqp_contract_sign_rate"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT round(100.0 * sum(CASE WHEN b.contract_actual_date IS NOT NULL THEN 1 ELSE 0 END) / NULLIF(count(*), 0), 1) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-kpi-progress",
+      "type": "number-card",
+      "name": "节点完成率",
+      "x": 652,
+      "y": 136,
+      "width": 298,
+      "height": 104,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "节点完成率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 1,
+        "titleFontSize": 15,
+        "valueFontSize": 34,
+        "titleColor": "#64748b",
+        "valueColor": "#059669",
+        "backgroundColor": "#ffffff",
+        "valueField": "v",
+        "metricNote": {
+          "code": "pjm_eqp_milestone_progress_rate",
+          "displayName": "节点完成率",
+          "domain": "设备采购",
+          "category": "率",
+          "unit": "%",
+          "direction": "UP",
+          "definition": "已完成节点占已排计划节点的比例",
+          "formula": "已完成节点数 ÷ 已排计划节点数 × 100%",
+          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "sourceTable": "设备采购项目跟踪表（项目1014）",
+          "frequency": "随入湖批次刷新（当日基准）",
+          "thresholds": null,
+          "excelRef": "项目1014.xlsx（客户原始表）"
+        },
+        "metricCode": "pjm_eqp_milestone_progress_rate"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT round(100.0 * sum(b.completed_milestone_cnt) / NULLIF(sum(b.planned_milestone_cnt), 0), 1) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-kpi-overdue",
+      "type": "number-card",
+      "name": "逾期未完成节点",
+      "x": 966,
+      "y": 136,
+      "width": 298,
+      "height": 104,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "逾期未完成节点",
+        "value": 0,
+        "suffix": "个",
+        "precision": 0,
+        "titleFontSize": 15,
+        "valueFontSize": 34,
+        "titleColor": "#64748b",
+        "valueColor": "#dc2626",
+        "backgroundColor": "#ffffff",
+        "valueField": "v",
+        "metricNote": {
+          "code": "pjm_eqp_overdue_milestone_cnt",
+          "displayName": "逾期未完成节点数",
+          "domain": "设备采购",
+          "category": "预警",
+          "unit": "个",
+          "direction": "DOWN",
+          "definition": "计划完成时间已过、仍未完成的节点数",
+          "formula": "计划完成时间 < 基准日 且 实际完成时间为空 的节点计数",
+          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "sourceTable": "设备采购项目跟踪表（项目1014）",
+          "frequency": "随入湖批次刷新（当日基准）",
+          "thresholds": {
+            "warning": 1,
+            "critical": 3,
+            "rule": ">"
+          },
+          "excelRef": "项目1014.xlsx（客户原始表）"
+        },
+        "metricCode": "pjm_eqp_overdue_milestone_cnt"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT COALESCE(sum(b.overdue_milestone_cnt), 0) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-kpi-contract",
+      "type": "number-card",
+      "name": "合同金额",
+      "x": 1280,
+      "y": 136,
+      "width": 298,
+      "height": 104,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "合同金额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 1,
+        "titleFontSize": 15,
+        "valueFontSize": 34,
+        "titleColor": "#64748b",
+        "valueColor": "#334155",
+        "backgroundColor": "#ffffff",
+        "valueField": "v",
+        "metricNote": {
+          "code": "pjm_eqp_contract_amount",
+          "displayName": "合同金额",
+          "domain": "设备采购",
+          "category": "基础",
+          "unit": "万元",
+          "direction": "NEUTRAL",
+          "definition": "已签合同的叶子设备合同金额合计",
+          "formula": "Σ 合同金额（叶子设备）",
+          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "sourceTable": "设备采购项目跟踪表（项目1014）",
+          "frequency": "随入湖批次刷新（当日基准）",
+          "thresholds": null,
+          "excelRef": "项目1014.xlsx（客户原始表）"
+        },
+        "metricCode": "pjm_eqp_contract_amount"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT COALESCE(sum(b.contract_amount), 0) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-kpi-pay-rate",
+      "type": "number-card",
+      "name": "付款进度",
+      "x": 1594,
+      "y": 136,
+      "width": 298,
+      "height": 104,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "付款进度",
+        "value": 0,
+        "suffix": "%",
+        "precision": 1,
+        "titleFontSize": 15,
+        "valueFontSize": 34,
+        "titleColor": "#64748b",
+        "valueColor": "#d97706",
+        "backgroundColor": "#ffffff",
+        "valueField": "v",
+        "metricNote": {
+          "code": "pjm_eqp_payment_rate",
+          "displayName": "付款进度",
+          "domain": "设备采购",
+          "category": "率",
+          "unit": "%",
+          "direction": "UP",
+          "definition": "已付款占合同金额的比例",
+          "formula": "已付款金额 ÷ 合同金额 × 100%",
+          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "sourceTable": "设备采购项目跟踪表（项目1014）",
+          "frequency": "随入湖批次刷新（当日基准）",
+          "thresholds": null,
+          "excelRef": "项目1014.xlsx（客户原始表）"
+        },
+        "metricCode": "pjm_eqp_payment_rate"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT round(100.0 * sum(b.paid_amount) / NULLIF(sum(b.contract_amount), 0), 1) AS v FROM public.biz_ads_eqp_tracking_board b WHERE b.is_leaf [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-panel-gantt",
+      "type": "section-panel",
+      "name": "设备采购分层甘特（点击一级设备查看节点明细）",
+      "x": 24,
+      "y": 252,
+      "width": 900,
+      "height": 300,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "设备采购分层甘特（点击一级设备查看节点明细）",
+        "titleIcon": "📅",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 40,
+        "headerBackground": "transparent",
+        "titleColor": "#0f172a",
+        "borderStyle": "solid",
+        "borderColor": [
+          "rgba(148, 163, 184, 0.28)"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 12,
+        "backgroundColor": "#ffffff",
+        "backdropBlur": 0,
+        "shadow": "subtle",
+        "padding": 16
+      }
+    },
+    {
+      "id": "eqp-gantt",
+      "type": "gantt-chart",
+      "name": "设备采购分层甘特",
+      "x": 40,
+      "y": 300,
+      "width": 868,
+      "height": 240,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "renderMode": "board-hierarchical",
+        "defaultZoom": "month",
+        "sideTextColor": "#334155",
+        "tasks": []
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT m.root_device_name AS \"重大项目\", concat_ws(' · ', m.subsystem_name, m.device_name) AS \"子项目\", m.milestone_label AS \"任务\", m.stage_label AS \"类型\", to_char(COALESCE(m.segment_start_date, m.plan_date - 30), 'YYYY-MM-DD') AS \"计划开始日期\", to_char(m.plan_date, 'YYYY-MM-DD') AS \"计划完成日期\", to_char(m.actual_date, 'YYYY-MM-DD') AS \"实际完成日期\", m.is_completed AS \"是否完成\", m.is_overdue_completed AS \"是否超期完成\", m.is_overdue_open AS \"是否未完成\", m.delay_days AS \"延期天数\", CASE m.status_code WHEN 'OVERDUE' THEN '高' WHEN 'DUE_SOON' THEN '中' ELSE '低' END AS \"风险等级\", m.status_label AS \"完成情况\", m.resp_unit AS \"责任科室\", m.resp_person AS \"责任人\" FROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.device_no = m.device_no WHERE m.plan_date IS NOT NULL [[AND m.root_device_no = {{rootDeviceNo}}]] [[AND m.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] ORDER BY m.display_order, m.milestone_seq",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 5000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-panel-milestone",
+      "type": "section-panel",
+      "name": "节点执行情况",
+      "x": 940,
+      "y": 252,
+      "width": 470,
+      "height": 300,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "节点执行情况",
+        "titleIcon": "🧭",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 40,
+        "headerBackground": "transparent",
+        "titleColor": "#0f172a",
+        "borderStyle": "solid",
+        "borderColor": [
+          "rgba(148, 163, 184, 0.28)"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 12,
+        "backgroundColor": "#ffffff",
+        "backdropBlur": 0,
+        "shadow": "subtle",
+        "padding": 16
+      }
+    },
+    {
+      "id": "eqp-milestone-bar",
+      "type": "bar-chart",
+      "name": "节点执行情况",
+      "x": 952,
+      "y": 296,
+      "width": 446,
+      "height": 248,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "horizontal": true,
+        "stackMode": "stack",
+        "xAxisField": "节点",
+        "compactLayoutPreset": "off",
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 44,
+        "chartPaddingBottom": 8,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 16,
+        "xAxisLabelRotate": 0,
+        "xAxisLabelMaxLength": 0,
+        "series": [
+          {
+            "field": "按期完成",
+            "name": "按期完成"
+          },
+          {
+            "field": "逾期完成",
+            "name": "逾期完成"
+          },
+          {
+            "field": "逾期未完成",
+            "name": "逾期未完成"
+          },
+          {
+            "field": "待完成",
+            "name": "待完成"
+          }
+        ],
+        "seriesColors": [
+          "#059669",
+          "#f59e0b",
+          "#dc2626",
+          "#93c5fd"
+        ],
+        "legend": {
+          "show": true
+        },
+        "titleFontSize": 0,
+        "axisLabelColor": "#334155",
+        "metricNote": {
+          "displayName": "节点执行情况",
+          "definition": "7 个标准节点各自的完成与逾期构成",
+          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "sourceTable": "设备采购项目跟踪表（项目1014）",
+          "frequency": "随入湖批次刷新（当日基准）"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT p.milestone_label AS \"节点\", sum(p.on_time_cnt) AS \"按期完成\", sum(p.done_late_cnt) AS \"逾期完成\", sum(p.overdue_open_cnt) AS \"逾期未完成\", sum(p.due_soon_cnt + p.pending_cnt) AS \"待完成\" FROM public.biz_dws_eqp_milestone_progress p WHERE 1=1 [[AND p.root_device_no = {{rootDeviceNo}}]] [[AND p.resp_unit = {{respUnit}}]] GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-panel-funding",
+      "type": "section-panel",
+      "name": "资金计划与执行（万元）",
+      "x": 1426,
+      "y": 252,
+      "width": 470,
+      "height": 300,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "资金计划与执行（万元）",
+        "titleIcon": "💰",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 40,
+        "headerBackground": "transparent",
+        "titleColor": "#0f172a",
+        "borderStyle": "solid",
+        "borderColor": [
+          "rgba(148, 163, 184, 0.28)"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 12,
+        "backgroundColor": "#ffffff",
+        "backdropBlur": 0,
+        "shadow": "subtle",
+        "padding": 16
+      }
+    },
+    {
+      "id": "eqp-funding-bar",
+      "type": "bar-chart",
+      "name": "资金计划与执行",
+      "x": 1438,
+      "y": 296,
+      "width": 446,
+      "height": 248,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "horizontal": false,
+        "stackMode": "off",
+        "xAxisField": "月份",
+        "compactLayoutPreset": "off",
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 44,
+        "chartPaddingBottom": 8,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 16,
+        "xAxisLabelRotate": 0,
+        "series": [
+          {
+            "field": "计划付款",
+            "name": "计划付款"
+          },
+          {
+            "field": "实际付款",
+            "name": "实际付款"
+          }
+        ],
+        "seriesColors": [
+          "#94a3b8",
+          "#2563eb"
+        ],
+        "legend": {
+          "show": true
+        },
+        "titleFontSize": 0,
+        "axisLabelColor": "#334155",
+        "metricNote": {
+          "displayName": "资金计划与执行",
+          "definition": "按月对比计划付款（合同金额 × 付款比例）与实际付款",
+          "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+          "sourceTable": "设备采购项目跟踪表（项目1014）",
+          "frequency": "随入湖批次刷新（当日基准）"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT f.period_month AS \"月份\", sum(f.plan_amount) AS \"计划付款\", sum(f.actual_amount) AS \"实际付款\" FROM public.biz_dws_eqp_payment_monthly f WHERE 1=1 [[AND f.root_device_no = {{rootDeviceNo}}]] [[AND f.resp_unit = {{respUnit}}]] GROUP BY f.period_month ORDER BY f.period_month",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "eqp-panel-detail",
+      "type": "section-panel",
+      "name": "设备采购跟踪明细（按客户原表层级与顺序）",
+      "x": 24,
+      "y": 568,
+      "width": 1872,
+      "height": 496,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "设备采购跟踪明细（按客户原表层级与顺序）",
+        "titleIcon": "📋",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 40,
+        "headerBackground": "transparent",
+        "titleColor": "#0f172a",
+        "borderStyle": "solid",
+        "borderColor": [
+          "rgba(148, 163, 184, 0.28)"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 12,
+        "backgroundColor": "#ffffff",
+        "backdropBlur": 0,
+        "shadow": "subtle",
+        "padding": 16
+      }
+    },
+    {
+      "id": "eqp-detail-table",
+      "type": "table",
+      "name": "设备采购跟踪明细",
+      "x": 40,
+      "y": 616,
+      "width": 1840,
+      "height": 436,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "columns": [
+          {
+            "source": "序号",
+            "alias": "序号",
+            "width": 64
+          },
+          {
+            "source": "设备名称",
+            "alias": "设备名称",
+            "width": 230
+          },
+          {
+            "source": "责任单位",
+            "alias": "责任单位",
+            "width": 130
+          },
+          {
+            "source": "责任人",
+            "alias": "责任人",
+            "width": 80
+          },
+          {
+            "source": "后墙时间",
+            "alias": "后墙时间",
+            "width": 110
+          },
+          {
+            "source": "批复金额",
+            "alias": "批复金额",
+            "width": 100
+          },
+          {
+            "source": "合同金额",
+            "alias": "合同金额",
+            "width": 100
+          },
+          {
+            "source": "已付款",
+            "alias": "已付款",
+            "width": 100
+          },
+          {
+            "source": "未付款",
+            "alias": "未付款",
+            "width": 100
+          },
+          {
+            "source": "付款进度",
+            "alias": "付款进度",
+            "width": 96
+          },
+          {
+            "source": "当前阶段",
+            "alias": "当前阶段",
+            "width": 140
+          },
+          {
+            "source": "下一节点",
+            "alias": "下一节点",
+            "width": 140
+          },
+          {
+            "source": "下一节点计划",
+            "alias": "下一节点计划",
+            "width": 120
+          },
+          {
+            "source": "逾期节点",
+            "alias": "逾期节点",
+            "width": 84
+          },
+          {
+            "source": "健康状态",
+            "alias": "健康状态",
+            "width": 90
+          }
+        ],
+        "pageSize": 8,
+        "autoPageSize": true,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "headerBackground": "#e2e8f0",
+        "headerColor": "#0f172a",
+        "bodyColor": "#334155",
+        "backgroundColor": "#ffffff",
+        "stripeColor": "#f8fafc",
+        "borderColor": "rgba(148,163,184,0.25)",
+        "fontSize": 13,
+        "headerFontSize": 13,
+        "titleFontSize": 0,
+        "conditionalRules": [
+          {
+            "columnKey": "健康状态",
+            "operator": "==",
+            "value": "滞后",
+            "color": "#991b1b",
+            "background": "rgba(254, 226, 226, 0.92)"
+          },
+          {
+            "columnKey": "健康状态",
+            "operator": "==",
+            "value": "关注",
+            "color": "#92400e",
+            "background": "rgba(254, 243, 199, 0.92)"
+          },
+          {
+            "columnKey": "健康状态",
+            "operator": "==",
+            "value": "正常",
+            "color": "#065f46",
+            "background": "rgba(209, 250, 229, 0.92)"
+          },
+          {
+            "columnKey": "逾期节点",
+            "operator": ">=",
+            "value": 1,
+            "color": "#991b1b"
+          }
+        ],
+        "columnNotes": {
+          "付款进度": {
+            "code": "pjm_eqp_payment_rate",
+            "displayName": "付款进度",
+            "domain": "设备采购",
+            "category": "率",
+            "unit": "%",
+            "direction": "UP",
+            "definition": "已付款占合同金额的比例",
+            "formula": "已付款金额 ÷ 合同金额 × 100%",
+            "scope": "受一级设备/责任单位筛选控制；设备数与金额只统计叶子设备",
+            "sourceTable": "设备采购项目跟踪表（项目1014）",
+            "frequency": "随入湖批次刷新（当日基准）",
+            "thresholds": null,
+            "excelRef": "项目1014.xlsx（客户原始表）"
+          },
+          "健康状态": {
+            "displayName": "健康状态",
+            "definition": "滞后=有逾期未完成节点或已过后墙未验收；关注=30 天内到期或逾期完成；正常=按计划推进",
+            "sourceTable": "设备采购项目跟踪表（项目1014）",
+            "frequency": "随入湖批次刷新（当日基准）"
+          },
+          "未付款": {
+            "displayName": "未付款金额",
+            "definition": "表内未填时按 合同金额 − 已付款金额 补算",
+            "unit": "万元",
+            "sourceTable": "设备采购项目跟踪表（项目1014）",
+            "frequency": "随入湖批次刷新（当日基准）"
+          }
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": 1,
+          "query": "SELECT b.seq_no AS \"序号\", concat(CASE b.level_no WHEN 2 THEN ' ' WHEN 3 THEN ' ' WHEN 4 THEN ' ' ELSE '' END, b.device_name) AS \"设备名称\", b.resp_unit AS \"责任单位\", b.resp_person AS \"责任人\", to_char(b.capability_deadline, 'YYYY-MM-DD') AS \"后墙时间\", b.approved_amount AS \"批复金额\", b.contract_amount AS \"合同金额\", b.paid_amount AS \"已付款\", b.unpaid_amount AS \"未付款\", b.payment_rate AS \"付款进度\", b.current_stage_label AS \"当前阶段\", b.next_milestone_label AS \"下一节点\", to_char(b.next_milestone_plan_date, 'YYYY-MM-DD') AS \"下一节点计划\", b.overdue_milestone_cnt AS \"逾期节点\", b.health_label AS \"健康状态\" FROM public.biz_ads_eqp_tracking_board b WHERE 1=1 [[AND b.root_device_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] ORDER BY b.display_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
