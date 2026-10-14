@@ -853,6 +853,166 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
+    void rebindsPublishedFactToCurrentSelectedDimensionRevisionWhenRevisingIt() {
+        stubCurrentContext("source-v1");
+        UUID dimensionDefinitionId = UUID.fromString("70000000-0000-0000-0000-000000000070");
+        when(dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)).thenReturn(
+            Optional.of(
+                new DimensionDefinitionImportResolver.ResolvedDimensionDefinition(
+                    dimensionDefinitionId,
+                    1,
+                    DIMENSION_CODE,
+                    DOMAIN_ID
+                )
+            )
+        );
+        ModelPackage modelPackage = packageWithDimensionDependency();
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget_dimension")).thenReturn(Optional.empty());
+        service.preview(request(modelPackage));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PersistedItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(repository).save(any(PersistedRun.class), itemsCaptor.capture());
+        PersistedItem dimension = itemsCaptor
+            .getValue()
+            .stream()
+            .filter(item -> "model.pjm.budget_dimension".equals(item.dbtUniqueId()))
+            .findFirst()
+            .orElseThrow();
+        PersistedItem fact = itemsCaptor
+            .getValue()
+            .stream()
+            .filter(item -> "model.pjm.budget".equals(item.dbtUniqueId()))
+            .findFirst()
+            .orElseThrow();
+        var dimensionImplementation = readTree(dimension.proposedImplementationJson());
+        var factImplementation = readTree(fact.proposedImplementationJson());
+        UUID dimensionImplementationId = UUID.fromString("51000000-0000-0000-0000-000000000070");
+        UUID factImplementationId = UUID.fromString("52000000-0000-0000-0000-000000000070");
+        UUID dimensionModelSpecId = UUID.fromString("61000000-0000-0000-0000-000000000070");
+        UUID factModelSpecId = UUID.fromString("62000000-0000-0000-0000-000000000070");
+        String dimensionImplementationChecksum = dimensionImplementation.path("implementationChecksum").asText();
+        String factImplementationChecksum = factImplementation.path("implementationChecksum").asText();
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget_dimension")).thenReturn(
+            Optional.of(
+                new ModelOwnershipSnapshot(
+                    dimensionImplementationId,
+                    dimensionModelSpecId,
+                    PLAN_ID,
+                    2,
+                    dimension.modelSpecChecksum(),
+                    1,
+                    dimensionImplementationChecksum,
+                    "DBT_MANAGED",
+                    "pjm",
+                    "model.pjm.budget_dimension",
+                    2,
+                    dimension.modelSpecChecksum(),
+                    "DIMENSION",
+                    "PUBLISHED",
+                    dimensionDefinitionId,
+                    1,
+                    dimensionImplementation.path("effectiveSqlChecksum").asText()
+                )
+            )
+        );
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget")).thenReturn(
+            Optional.of(
+                new ModelOwnershipSnapshot(
+                    factImplementationId,
+                    factModelSpecId,
+                    PLAN_ID,
+                    1,
+                    fact.modelSpecChecksum(),
+                    1,
+                    factImplementationChecksum,
+                    "DBT_MANAGED",
+                    "pjm",
+                    "model.pjm.budget",
+                    1,
+                    fact.modelSpecChecksum(),
+                    "FACT",
+                    "PUBLISHED",
+                    null,
+                    null,
+                    factImplementation.path("effectiveSqlChecksum").asText()
+                )
+            )
+        );
+        when(repository.findCurrentModelSpecSnapshot(TENANT, dimensionModelSpecId, 2)).thenReturn(
+            Optional.of(readTree(dimension.proposedModelSpecJson()))
+        );
+        when(repository.findCurrentModelSpecSnapshot(TENANT, factModelSpecId, 1)).thenReturn(
+            Optional.of(readTree(fact.proposedModelSpecJson()))
+        );
+        when(
+            repository.findLatestMergeCheckpoint(
+                TENANT,
+                PLAN_ID,
+                dimensionModelSpecId,
+                dimensionImplementationId,
+                "pjm",
+                "model.pjm.budget_dimension"
+            )
+        ).thenReturn(
+            Optional.of(
+                new MergeCheckpoint(
+                    TENANT,
+                    "pjm",
+                    "model.pjm.budget_dimension",
+                    dimensionImplementationChecksum,
+                    2,
+                    dimensionImplementationChecksum,
+                    2,
+                    dimension.modelSpecChecksum()
+                )
+            )
+        );
+        when(
+            repository.findLatestMergeCheckpoint(
+                TENANT,
+                PLAN_ID,
+                factModelSpecId,
+                factImplementationId,
+                "pjm",
+                "model.pjm.budget"
+            )
+        ).thenReturn(
+            Optional.of(
+                new MergeCheckpoint(
+                    TENANT,
+                    "pjm",
+                    "model.pjm.budget",
+                    factImplementationChecksum,
+                    1,
+                    factImplementationChecksum,
+                    1,
+                    fact.modelSpecChecksum()
+                )
+            )
+        );
+
+        var response = service.preview(request(modelPackage));
+
+        assertThat(response.items())
+            .filteredOn(item -> "model.pjm.budget_dimension".equals(item.dbtUniqueId()))
+            .singleElement()
+            .extracting("action")
+            .isEqualTo(Action.SKIP);
+        assertThat(response.items())
+            .filteredOn(item -> "model.pjm.budget".equals(item.dbtUniqueId()))
+            .singleElement()
+            .satisfies(item -> {
+                assertThat(item.action()).isEqualTo(Action.UPDATE);
+                var dimensionRefs = item.proposedModelSpec().path("dimensionRefs");
+                assertThat(dimensionRefs.size()).isEqualTo(1);
+                var ref = dimensionRefs.get(0);
+                assertThat(ref.path("modelSpecId").asText()).isEqualTo(dimensionModelSpecId.toString());
+                assertThat(ref.path("revision").asInt()).isEqualTo(2);
+            });
+    }
+
+    @Test
     void restoresCurrentCanonicalUpstreamPinsForDraftReimports() throws ReflectiveOperationException {
         UUID modelSpecId = UUID.fromString("62000000-0000-0000-0000-000000000071");
         UUID upstreamModelSpecId = UUID.fromString("61000000-0000-0000-0000-000000000071");

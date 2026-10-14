@@ -1956,9 +1956,13 @@ public class ModelSpecImportPreviewService {
         JsonNode reconciled,
         JsonNode incoming
     ) {
+        // A PUBLISHED dbt model takes the import as its next DRAFT revision, so it rebinds the same way.
+        boolean revisable = current != null && (
+            "DRAFT".equals(current.currentModelStatus()) ||
+            ("PUBLISHED".equals(current.currentModelStatus()) && "DBT_MANAGED".equals(current.ownership()))
+        );
         if (
-            current == null ||
-            !"DRAFT".equals(current.currentModelStatus()) ||
+            !revisable ||
             reconciled == null ||
             !reconciled.isObject() ||
             incoming == null ||
