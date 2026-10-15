@@ -554,8 +554,16 @@ public final class QualitySqlScopeValidator {
                 return false;
             }
             String doubledDelimiter = String.valueOf(delimiter) + delimiter;
-            String decoded = raw.substring(1, raw.length() - 1).replace(doubledDelimiter, String.valueOf(delimiter));
-            return decoded.matches(qualityPolicy ? "^[A-Za-z_][A-Za-z0-9_$]*$" : "^[\\p{L}_][\\p{L}\\p{N}_$]*$");
+            String encoded = raw.substring(1, raw.length() - 1);
+            String decoded = encoded.replace(doubledDelimiter, String.valueOf(delimiter));
+            if (qualityPolicy) {
+                return decoded.matches("^[A-Za-z_][A-Za-z0-9_$]*$");
+            }
+            // The AST has separated this quoted display name from the expression.
+            // Punctuation is valid here; retain quoting and control-character checks.
+            return !decoded.isBlank() &&
+                encoded.replace(doubledDelimiter, "").indexOf(delimiter) < 0 &&
+                decoded.chars().noneMatch(Character::isISOControl);
         }
 
         @Override
