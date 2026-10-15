@@ -5,11 +5,14 @@ import com.yuzhi.dts.platform.config.Constants;
 import com.yuzhi.dts.platform.service.etl.AirflowClient;
 import com.yuzhi.dts.platform.service.ingestion.IngestionServiceClient;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -26,6 +29,10 @@ public class OpsRunSyncScheduler {
     private final AirflowProperties airflowProperties;
     private final ExternalRunLogService externalRunLogService;
     private final AtomicBoolean running = new AtomicBoolean(false);
+
+    /** Placeholder ("preparing-*") ingestion runs older than this are converged away (S10DC-175). */
+    @Value("${dts.ops.ingestion-placeholder-timeout-minutes:30}")
+    private long ingestionPlaceholderTimeoutMinutes = 30L;
 
     public OpsRunSyncScheduler(
         IngestionServiceClient ingestionServiceClient,
@@ -46,6 +53,7 @@ public class OpsRunSyncScheduler {
         }
         try {
             syncIngestionRuns();
+            expireIngestionPlaceholders();
             syncAirflowRuns();
         } catch (Exception ex) {
             LOG.warn("[ops] sync runs failed: {}", ex.getMessage());
@@ -77,6 +85,15 @@ public class OpsRunSyncScheduler {
             if (executions != null && executions.getData() != null) {
                 externalRunLogService.syncIngestionExecutions(executions.getData(), Constants.SYSTEM);
             }
+        }
+    }
+
+    void expireIngestionPlaceholders() {
+        long minutes = Math.max(1L, ingestionPlaceholderTimeoutMinutes);
+        try {
+            externalRunLogService.expireIngestionPlaceholders(Instant.now().minus(Duration.ofMinutes(minutes)));
+        } catch (RuntimeException ex) {
+            LOG.warn("[ops] expire ingestion placeholders failed: {}", ex.getMessage());
         }
     }
 

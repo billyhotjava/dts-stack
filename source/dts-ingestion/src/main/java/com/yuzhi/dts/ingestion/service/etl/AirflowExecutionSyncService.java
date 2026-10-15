@@ -273,6 +273,64 @@ public class AirflowExecutionSyncService {
         }
     }
 
+    /**
+     * The preparing phase runs in an in-memory background thread. If that thread dies (service
+     * restart, executor rejection, a rolled-back transaction) the execution would stay "preparing"
+     * forever, because startup recovery only sees executions already past the threshold at boot.
+     * Converge such orphans to failed once they exceed the stale threshold (S10DC-175).
+     */
+    @Scheduled(fixedDelayString = "${dts.ingestion.preparing-timeout-sweep-interval-ms:60000}")
+    @Transactional
+    public void sweepStalePreparingExecutions() {
+        expireStalePreparingExecutions();
+    }
+
+    int expireStalePreparingExecutions() {
+        long thresholdMinutes = properties.getStaleExecutionThresholdMinutes() != null
+            ? properties.getStaleExecutionThresholdMinutes() : 60L;
+        Instant now = Instant.now();
+        Instant cutoff = now.minus(Duration.ofMinutes(Math.max(1L, thresholdMinutes)));
+        List<IngestionExecution> preparing = executionRepository.findByStatusWithTask("preparing");
+        int expired = 0;
+        for (IngestionExecution execution : preparing) {
+            Instant createdAt = execution.getCreatedAt() != null ? execution.getCreatedAt() : execution.getStartTime();
+            if (createdAt == null || createdAt.isAfter(cutoff)) {
+                continue;
+            }
+            String message = "执行准备阶段超过 " + thresholdMinutes + " 分钟未进入运行（后台准备线程已中断），已自动标记为失败";
+            if (execution.getStartTime() == null) {
+                execution.setStartTime(createdAt);
+            }
+            execution.setStatus("failed");
+            execution.setEndTime(now);
+            execution.setErrorMessage(message);
+            execution.setFailureCategory(ExecutionFailureClassifier.CATEGORY_RUNTIME);
+            execution.setFailureAdvice(ExecutionFailureClassifier.advice(ExecutionFailureClassifier.CATEGORY_RUNTIME));
+            try {
+                executionRepository.save(execution);
+            } catch (OptimisticLockException ole) {
+                LOG.warn("[preparing-timeout] optimistic lock conflict on execution {} — skipping", execution.getId());
+                continue;
+            }
+            IngestionTask canonicalTask = execution.getTask();
+            if (canonicalTask != null) {
+                if ("preparing".equalsIgnoreCase(canonicalTask.getLastExecutionStatus())) {
+                    canonicalTask.setLastExecutionStatus("failed");
+                    taskRepository.save(canonicalTask);
+                }
+                Map<String, Object> meta = new LinkedHashMap<>();
+                meta.put("taskId", canonicalTask.getId());
+                meta.put("executionId", execution.getId());
+                meta.put("failureCategory", ExecutionFailureClassifier.CATEGORY_RUNTIME);
+                meta.put("error", message);
+                auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.FAIL, canonicalTask.getName(), meta);
+            }
+            expired++;
+            LOG.warn("[preparing-timeout] execution {} stuck in preparing since {}, marked failed", execution.getId(), createdAt);
+        }
+        return expired;
+    }
+
     private void reconcileAdmissionDags() {
         if (ingestionTaskService != null) {
             ingestionTaskService.reconcileAdmissionDagDeployments();

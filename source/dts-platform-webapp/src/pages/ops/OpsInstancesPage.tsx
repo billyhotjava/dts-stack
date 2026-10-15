@@ -9,6 +9,7 @@ import { buildJourneyUrl, JourneyContextBar, JourneyGateEvidenceSummary } from "
 import { useLogPreview } from "@/components/log-preview/LogPreviewContext";
 import { PageHeader } from "@/components/page-header";
 import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
+import { resolveInstanceActionAvailability } from "./opsInstanceActions";
 import { PlanExecutionSchedulePanel } from "./PlanExecutionSchedulePanel";
 
 const { Text } = Typography;
@@ -164,6 +165,7 @@ export default function OpsInstancesPage() {
 				const isDbt =
 					record.entryKey === "DBT_RUN" || (record.entryKey === "AIRFLOW_DAG" && record.dagId?.includes("dbt"));
 				const failed = ["FAILED", "ERROR", "TIMED_OUT"].includes(String(record.status || "").toUpperCase());
+				const availability = resolveInstanceActionAvailability(record.status);
 				const keyword = encodeURIComponent(record.artifactName || record.artifactId || "");
 				const runId = encodeURIComponent(record.externalRunId || record.id);
 				return [
@@ -223,6 +225,7 @@ export default function OpsInstancesPage() {
 					{
 						key: "retry",
 						label: "重试",
+						hidden: !availability.showRetry,
 						disabled: true,
 						tooltip: "后端重试实例接口未接入，不能在前端伪造重试",
 					},
@@ -230,6 +233,7 @@ export default function OpsInstancesPage() {
 						key: "abort",
 						label: "终止实例",
 						danger: true,
+						hidden: !availability.showAbort,
 						disabled: true,
 						tooltip: "后端终止实例接口未接入，不能在前端伪造终止",
 					},

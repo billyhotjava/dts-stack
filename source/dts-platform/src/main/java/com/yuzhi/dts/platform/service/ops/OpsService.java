@@ -72,21 +72,72 @@ public class OpsService {
     }
 
     public Map<String, Object> overview() {
-        Instant since = Instant.now().minus(1, ChronoUnit.DAYS);
-        long totalRuns = runLogRepository.countByFinishedAtGreaterThanEqual(since);
-        long successRuns = runLogRepository.countByFinishedAtGreaterThanEqualAndStatusIn(since, SUCCESS_STATUSES);
-        long runningRuns = runLogRepository.countByStatusInAndFinishedAtIsNull(RUNNING_STATUSES);
+        Instant now = Instant.now();
+        Instant since = now.minus(1, ChronoUnit.DAYS);
+        List<InfraExternalRunLog> finishedRuns = realRuns(
+            runLogRepository.findByFinishedAtGreaterThanEqualAndFinishedAtLessThan(since, now.plusMillis(1))
+        );
+        long totalRuns = finishedRuns.size();
+        long successRuns = finishedRuns.stream().filter(run -> isSuccess(normalizeStatus(run.getStatus()))).count();
+        long runningRuns = realRuns(runLogRepository.findByStatusInAndFinishedAtIsNull(RUNNING_STATUSES)).size();
 
         long qualityFailures = qualityRunRepository.findTop100ByStatusOrderByCreatedDateDesc("FAILED").size();
         long alertCount = Math.max(0, qualityFailures);
 
         Map<String, Object> data = new LinkedHashMap<>();
-        data.put("generatedAt", Instant.now().toString());
+        data.put("generatedAt", now.toString());
         data.put("totalRuns", totalRuns);
         data.put("successRate", totalRuns > 0 ? roundRate(successRuns * 1.0 / totalRuns) : null);
         data.put("alerts", alertCount);
         data.put("running", runningRuns);
         return data;
+    }
+
+    /**
+     * Real runs only (S10DC-175): drops ingestion "preparing" placeholders and counts an ingestion
+     * execution once even though its Airflow DAG run is also recorded as an AIRFLOW_DAG instance.
+     */
+    List<InfraExternalRunLog> realRuns(List<InfraExternalRunLog> runs) {
+        if (runs == null || runs.isEmpty()) {
+            return List.of();
+        }
+        Map<String, Set<String>> ingestionDagRuns = new HashMap<>();
+        for (InfraExternalRunLog run : runs) {
+            if (run == null || isPlaceholder(run)) {
+                continue;
+            }
+            if (ExternalRunLogService.ENTRY_INGESTION.equalsIgnoreCase(safeText(run.getEntryKey())) && StringUtils.hasText(run.getExternalRunId())) {
+                String dagId = safeText(parseMetrics(run.getMetricsJson()).get("airflowDagId")).toLowerCase(Locale.ROOT);
+                ingestionDagRuns.computeIfAbsent(run.getExternalRunId().trim(), ignored -> new HashSet<>()).add(dagId);
+            }
+        }
+        List<InfraExternalRunLog> result = new ArrayList<>();
+        for (InfraExternalRunLog run : runs) {
+            if (run == null || isPlaceholder(run) || isIngestionDagRun(run, ingestionDagRuns)) {
+                continue;
+            }
+            result.add(run);
+        }
+        return result;
+    }
+
+    private boolean isPlaceholder(InfraExternalRunLog run) {
+        return ExternalRunLogService.STATUS_PREPARING.equals(normalizeStatus(run.getStatus()));
+    }
+
+    private boolean isIngestionDagRun(InfraExternalRunLog run, Map<String, Set<String>> ingestionDagRuns) {
+        if (!ExternalRunLogService.ENTRY_AIRFLOW.equalsIgnoreCase(safeText(run.getEntryKey())) || !StringUtils.hasText(run.getExternalRunId())) {
+            return false;
+        }
+        Set<String> dagIds = ingestionDagRuns.get(run.getExternalRunId().trim());
+        if (dagIds == null) {
+            return false;
+        }
+        String dagId = safeText(parseMetrics(run.getMetricsJson()).get("dagId"));
+        if (!StringUtils.hasText(dagId)) {
+            dagId = safeText(run.getArtifactName());
+        }
+        return dagIds.contains("") || dagIds.contains(dagId.toLowerCase(Locale.ROOT));
     }
 
     /** Bind current directory facts only while reading plans; operations viewers still receive metrics. */
@@ -118,13 +169,8 @@ public class OpsService {
         String normalizedOwnerDept = normalize(ownerDept);
         String normalizedArtifactName = normalize(artifactName);
         UUID normalizedPlanId = planId;
-        List<InfraExternalRunLog> runs = runLogRepository.findForMetrics(
-            since,
-            now,
-            normalizedEntry,
-            normalizedOwnerDept,
-            artifactId,
-            normalizedArtifactName
+        List<InfraExternalRunLog> runs = realRuns(
+            runLogRepository.findForMetrics(since, now, normalizedEntry, normalizedOwnerDept, artifactId, normalizedArtifactName)
         );
 
         List<WarehousePlanProjection> plans = visiblePlans();
@@ -508,25 +554,52 @@ public class OpsService {
             .toList();
     }
 
+    /**
+     * A run is a retry only when it carries explicit retry lineage. Repeated manual or scheduled runs
+     * of the same artifact on the same day are independent runs, not retries (S10DC-175).
+     */
     private long computeRetryRuns(List<InfraExternalRunLog> runs) {
-        Map<String, Long> attempts = new HashMap<>();
-        for (InfraExternalRunLog run : runs) {
-            Instant eventAt = safeInstant(run.getStartedAt(), run.getFinishedAt());
-            if (eventAt == null) {
-                continue;
-            }
-            LocalDate date = LocalDate.ofInstant(eventAt, METRICS_ZONE);
-            String key =
-                date + "|" + normalize(run.getEntryKey()) + "|" + safeText(run.getArtifactName()) + "|" + safeText(run.getArtifactId());
-            attempts.merge(key, 1L, Long::sum);
-        }
         long retries = 0L;
-        for (Long count : attempts.values()) {
-            if (count != null && count > 1) {
-                retries += count - 1;
+        for (InfraExternalRunLog run : runs) {
+            if (run != null && isRetryRun(parseMetrics(run.getMetricsJson()))) {
+                retries++;
             }
         }
         return retries;
+    }
+
+    private boolean isRetryRun(Map<String, Object> metrics) {
+        if (metrics == null || metrics.isEmpty()) {
+            return false;
+        }
+        if (hasRetryLineage(metrics)) {
+            return true;
+        }
+        return hasRetryLineage(toMap(metrics.get("conf")));
+    }
+
+    private boolean hasRetryLineage(Map<String, Object> values) {
+        if (values == null || values.isEmpty()) {
+            return false;
+        }
+        if (toLong(values.get("retryCount")) > 0) {
+            return true;
+        }
+        if (StringUtils.hasText(safeText(values.get("parentExecutionId"))) || StringUtils.hasText(safeText(values.get("retryOf")))) {
+            return true;
+        }
+        return toBoolean(values.get("retry")) || toBoolean(values.get("isRetry"));
+    }
+
+    private long toLong(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        try {
+            return value == null ? 0L : Long.parseLong(String.valueOf(value).trim());
+        } catch (NumberFormatException ex) {
+            return 0L;
+        }
     }
 
     private double computeMttrMinutes(List<InfraExternalRunLog> runs) {

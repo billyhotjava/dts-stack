@@ -20,6 +20,12 @@ public interface InfraExternalRunLogRepository extends JpaRepository<InfraExtern
 
     long countByStatusInAndFinishedAtIsNull(Collection<String> statuses);
 
+    List<InfraExternalRunLog> findByStatusInAndFinishedAtIsNull(Collection<String> statuses);
+
+    List<InfraExternalRunLog> findByEntryKeyIgnoreCaseAndArtifactId(String entryKey, UUID artifactId);
+
+    List<InfraExternalRunLog> findByEntryKeyIgnoreCaseAndExternalRunIdStartingWith(String entryKey, String externalRunIdPrefix);
+
     List<InfraExternalRunLog> findTop200ByOrderByStartedAtDesc();
 
     java.util.Optional<InfraExternalRunLog> findFirstByEntryKeyIgnoreCaseAndExternalRunId(

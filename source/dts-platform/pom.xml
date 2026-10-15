@@ -864,6 +864,8 @@
                         <testInclude>**/service/rollback/RollbackInvalidationServiceTest.java</testInclude>
                         <testInclude>**/service/rollback/RollbackDispatchWorkerTest.java</testInclude>
                         <testInclude>**/service/ops/OpsServiceWarehousePlanTest.java</testInclude>
+                        <testInclude>**/service/ops/OpsServiceRealRunMetricsTest.java</testInclude>
+                        <testInclude>**/service/ops/ExternalRunLogServiceIngestionRunTest.java</testInclude>
                         <testInclude>**/web/filter/ModelArchiveUploadLimitFilterTest.java</testInclude>
                         <testInclude>**/web/filter/ModelSpecImportCorrelationFilterTest.java</testInclude>
                         <testInclude>**/web/filter/AuditLoggingFilterTest.java</testInclude>

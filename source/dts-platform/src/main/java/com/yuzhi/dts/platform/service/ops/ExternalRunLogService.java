@@ -26,6 +26,10 @@ public class ExternalRunLogService {
     public static final String ENTRY_INGESTION = "INGESTION_TASK";
     public static final String ENTRY_DBT = "DBT_RUN";
     public static final String ENTRY_AIRFLOW = "AIRFLOW_DAG";
+    /** Run id the ingestion service assigns while an execution is still preparing (before Airflow/API start). */
+    public static final String PLACEHOLDER_RUN_PREFIX = "preparing-";
+    public static final String STATUS_PREPARING = "PREPARING";
+    public static final String METRIC_EXECUTION_DB_ID = "executionDbId";
 
     private final InfraExternalRunLogRepository repository;
     private final ObjectMapper objectMapper;
@@ -45,16 +49,34 @@ public class ExternalRunLogService {
         }
         String status = normalizeStatus(text(raw.get("status")));
         Instant startTime = parseInstant(raw.get("startTime"));
+        if (startTime == null) {
+            startTime = parseInstant(raw.get("createdAt"));
+        }
         Instant endTime = parseInstant(raw.get("endTime"));
         String taskName = text(raw.get("taskName"));
         String message = text(raw.get("errorMessage"));
+        Long executionDbId = longValue(raw.get("id"));
         Map<String, Object> metrics = new LinkedHashMap<>();
         metrics.put("taskId", raw.get("taskId"));
         metrics.put("taskName", taskName);
         metrics.put("logPath", raw.get("logPath"));
+        if (executionDbId != null) {
+            metrics.put(METRIC_EXECUTION_DB_ID, executionDbId);
+        }
+        putIfPresent(metrics, "airflowDagId", raw.get("airflowDagId"));
+        putIfPresent(metrics, "triggerMode", raw.get("triggerMode"));
+        putIfPresent(metrics, "parentExecutionId", raw.get("parentExecutionId"));
+        putIfPresent(metrics, "retryCount", raw.get("retryCount"));
         UUID artifactId = resolveIngestionArtifactId(raw.get("taskId"));
+
+        IngestionRunMatch match = resolveIngestionRun(externalRunId, status, executionDbId, artifactId);
+        if (match.supersededPlaceholder()) {
+            // A stale "preparing" snapshot arrived after the execution was already recorded under its real run id.
+            return Optional.of(match.row());
+        }
         return Optional.of(
-            upsertExternalRun(
+            applyExternalRun(
+                match.row() == null ? new InfraExternalRunLog() : match.row(),
                 ENTRY_INGESTION,
                 "INGESTION_TASK",
                 taskName,
@@ -69,6 +91,86 @@ public class ExternalRunLogService {
             )
         );
     }
+
+    /**
+     * One ingestion execution is one instance. The execution keeps its database id while its
+     * run id changes from the {@code preparing-*} placeholder to the real Airflow/API run id, so
+     * rows are matched by run id first and then by the execution database id (S10DC-175).
+     */
+    private IngestionRunMatch resolveIngestionRun(String externalRunId, String status, Long executionDbId, UUID artifactId) {
+        InfraExternalRunLog exact = repository.findFirstByEntryKeyIgnoreCaseAndExternalRunId(ENTRY_INGESTION, externalRunId).orElse(null);
+        // Only a still-preparing snapshot can be stale; an execution that failed while preparing keeps its preparing-* id for good.
+        boolean placeholderPayload = isPlaceholderRunId(externalRunId) && STATUS_PREPARING.equalsIgnoreCase(status);
+        if ((exact != null && !placeholderPayload) || executionDbId == null || artifactId == null) {
+            return new IngestionRunMatch(exact, false);
+        }
+        List<InfraExternalRunLog> sameExecution = new java.util.ArrayList<>(
+            repository
+                .findByEntryKeyIgnoreCaseAndArtifactId(ENTRY_INGESTION, artifactId)
+                .stream()
+                .filter(row -> executionDbId.equals(executionDbIdOf(row)))
+                .toList()
+        );
+        if (exact != null && sameExecution.stream().noneMatch(row -> row == exact || sameId(row, exact))) {
+            sameExecution.add(0, exact);
+        }
+        if (sameExecution.isEmpty()) {
+            return new IngestionRunMatch(null, false);
+        }
+        InfraExternalRunLog realRow = sameExecution
+            .stream()
+            .filter(row -> !isPlaceholderRunId(row.getExternalRunId()))
+            .findFirst()
+            .orElse(null);
+        InfraExternalRunLog keep = realRow != null ? realRow : (exact != null ? exact : sameExecution.get(0));
+        List<InfraExternalRunLog> duplicates = sameExecution.stream().filter(row -> row != keep && !sameId(row, keep)).toList();
+        if (!duplicates.isEmpty()) {
+            repository.deleteAll(duplicates);
+        }
+        // A stale "preparing" snapshot must never overwrite the row of the real run.
+        return new IngestionRunMatch(keep, placeholderPayload && realRow != null);
+    }
+
+    private boolean sameId(InfraExternalRunLog left, InfraExternalRunLog right) {
+        return left.getId() != null && left.getId().equals(right.getId());
+    }
+
+    /**
+     * Converges placeholder rows that never got merged into their real run (rows recorded before
+     * S10DC-175, or executions whose real run was never synced back). A placeholder still
+     * PREPARING after the cutoff is dropped; if the ingestion execution really is still preparing
+     * the next sync records it again.
+     */
+    public int expireIngestionPlaceholders(Instant cutoff) {
+        if (cutoff == null) {
+            return 0;
+        }
+        List<InfraExternalRunLog> stale = repository
+            .findByEntryKeyIgnoreCaseAndExternalRunIdStartingWith(ENTRY_INGESTION, PLACEHOLDER_RUN_PREFIX)
+            .stream()
+            .filter(row -> STATUS_PREPARING.equalsIgnoreCase(row.getStatus()))
+            .filter(row -> {
+                Instant reference = row.getStartedAt() != null ? row.getStartedAt() : row.getLastModifiedDate();
+                return reference == null || reference.isBefore(cutoff);
+            })
+            .toList();
+        if (stale.isEmpty()) {
+            return 0;
+        }
+        repository.deleteAll(stale);
+        LOG.info("[ops] expired {} orphan ingestion placeholder run(s) older than {}", stale.size(), cutoff);
+        return stale.size();
+    }
+
+    public static boolean isPlaceholderRunId(String externalRunId) {
+        return externalRunId != null && externalRunId.startsWith(PLACEHOLDER_RUN_PREFIX);
+    }
+
+    private Long executionDbIdOf(InfraExternalRunLog row) {
+        return row == null ? null : longValue(parseJsonMap(row.getMetricsJson()).get(METRIC_EXECUTION_DB_ID));
+    }
+
+    private record IngestionRunMatch(InfraExternalRunLog row, boolean supersededPlaceholder) {}
 
     public int syncIngestionExecutions(Object payload, String ownerDept) {
         if (payload == null) {
@@ -234,6 +336,36 @@ public class ExternalRunLogService {
         InfraExternalRunLog log = repository
             .findFirstByEntryKeyIgnoreCaseAndExternalRunId(entryKey, externalRunId)
             .orElseGet(InfraExternalRunLog::new);
+        return applyExternalRun(
+            log,
+            entryKey,
+            artifactType,
+            artifactName,
+            externalRunId,
+            status,
+            startedAt,
+            finishedAt,
+            message,
+            metricsJson,
+            ownerDept,
+            artifactId
+        );
+    }
+
+    private InfraExternalRunLog applyExternalRun(
+        InfraExternalRunLog log,
+        String entryKey,
+        String artifactType,
+        String artifactName,
+        String externalRunId,
+        String status,
+        Instant startedAt,
+        Instant finishedAt,
+        String message,
+        String metricsJson,
+        String ownerDept,
+        UUID artifactId
+    ) {
         log.setEntryKey(entryKey);
         log.setArtifactType(artifactType);
         log.setArtifactName(artifactName);
@@ -353,6 +485,26 @@ public class ExternalRunLogService {
 
     private String text(Object value) {
         return value == null ? null : value.toString();
+    }
+
+    private void putIfPresent(Map<String, Object> target, String key, Object value) {
+        if (value != null && StringUtils.hasText(value.toString())) {
+            target.put(key, value);
+        }
+    }
+
+    private static Long longValue(Object value) {
+        if (value instanceof Number number) {
+            return number.longValue();
+        }
+        if (value == null) {
+            return null;
+        }
+        try {
+            return Long.parseLong(value.toString().trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
     }
 
     private UUID uuid(Object value) {

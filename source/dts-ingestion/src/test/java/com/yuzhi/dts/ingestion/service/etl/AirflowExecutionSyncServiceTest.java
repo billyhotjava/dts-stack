@@ -304,6 +304,34 @@ class AirflowExecutionSyncServiceTest {
         when(airflowClient.getTaskLog(dagId, runId, "addax_ods_pjm_node_plan_import", 1)).thenReturn(Optional.of(log));
     }
 
+    @Test
+    void shouldExpireOrphanPreparingExecutionsPastStaleThreshold() {
+        IngestionTask task = task(30L, "task-orphan", "dag-orphan");
+        task.setLastExecutionStatus("preparing");
+        IngestionExecution orphan = runningExecution(301L, "preparing-722734ca", task);
+        orphan.setStatus("preparing");
+        orphan.setCreatedAt(Instant.now().minus(java.time.Duration.ofHours(2)));
+        IngestionExecution fresh = runningExecution(302L, "preparing-fresh001", task);
+        fresh.setStatus("preparing");
+        fresh.setCreatedAt(Instant.now().minus(java.time.Duration.ofMinutes(2)));
+        when(executionRepository.findByStatusWithTask("preparing")).thenReturn(List.of(orphan, fresh));
+
+        int expired = syncService.expireStalePreparingExecutions();
+
+        assertThat(expired).isEqualTo(1);
+        assertThat(orphan.getStatus()).isEqualTo("failed");
+        assertThat(orphan.getEndTime()).isNotNull();
+        assertThat(orphan.getStartTime()).isEqualTo(orphan.getCreatedAt());
+        assertThat(orphan.getErrorMessage()).contains("准备阶段");
+        assertThat(orphan.getFailureCategory()).isEqualTo(ExecutionFailureClassifier.CATEGORY_RUNTIME);
+        assertThat(task.getLastExecutionStatus()).isEqualTo("failed");
+        assertThat(fresh.getStatus()).isEqualTo("preparing");
+        verify(executionRepository).save(orphan);
+        verify(executionRepository, never()).save(fresh);
+        verify(auditService).auditAction(eq("INGESTION_TASK_EXECUTE"), eq(AuditStage.FAIL), eq("task-orphan"), any());
+        verify(airflowClient, never()).getDagRunLookup(any(), any());
+    }
+
     private IngestionTask task(Long id, String name, String dagId) {
         IngestionTask task = new IngestionTask();
         task.setId(id);
