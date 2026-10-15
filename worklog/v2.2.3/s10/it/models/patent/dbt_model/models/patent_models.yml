@@ -1,0 +1,94 @@
+version: 2
+
+models:
+  - name: dim_patent_lifecycle_status
+    description: "专利生命周期状态维度：每个稳定状态编码一行，覆盖申请、受理、审查、授权、维持和失效。"
+    config:
+      contract:
+        enforced: true
+      meta:
+        dts:
+          modelType: "DIMENSION"
+          layer: "DWD"
+          domainCode: "PATENT"
+          grain:
+            statement: "每个专利生命周期状态编码一行"
+            keys: ["patent_status_code"]
+          fieldRoles:
+            patent_status_code: "KEY"
+            patent_status_name: "ATTRIBUTE"
+            status_stage_order: "ATTRIBUTE"
+            is_active_status: "ATTRIBUTE"
+          dimensionStrategy: "STATIC_VALUES"
+          dimensionDefinitionCode: "dim_89b157adafb64a4cb64f179207530243"
+          dimensionDefinition:
+            name: "专利生命周期状态"
+            abbreviation: "专利状态"
+            definition: "统一描述专利从申请、审查、授权到失效的生命周期状态及其稳定编码。"
+            attributes:
+              - code: "PATENT_STATUS_CODE"
+                name: "专利状态编码"
+                definition: "跨系统稳定且唯一的专利生命周期状态编码。"
+                primaryKey: true
+                standardRef: null
+                standardVersion: null
+                order: 1
+              - code: "PATENT_STATUS_NAME"
+                name: "专利状态名称"
+                definition: "专利生命周期状态的业务显示名称。"
+                primaryKey: false
+                standardRef: null
+                standardVersion: null
+                order: 2
+              - code: "STATUS_STAGE_ORDER"
+                name: "状态阶段顺序"
+                definition: "专利生命周期状态的业务排序序号。"
+                primaryKey: false
+                standardRef: null
+                standardVersion: null
+                order: 3
+              - code: "IS_ACTIVE_STATUS"
+                name: "有效状态标识"
+                definition: "标识该状态是否代表有效专利权。"
+                primaryKey: false
+                standardRef: null
+                standardVersion: null
+                order: 4
+    columns:
+      - name: patent_status_code
+        description: "专利状态稳定英文编码"
+        data_type: text
+        config:
+          meta:
+            dts:
+              dimensionAttributeCode: "PATENT_STATUS_CODE"
+        data_tests:
+          - unique
+          - not_null
+      - name: patent_status_name
+        description: "专利状态中文名称"
+        data_type: text
+        config:
+          meta:
+            dts:
+              dimensionAttributeCode: "PATENT_STATUS_NAME"
+        data_tests:
+          - not_null
+      - name: status_stage_order
+        description: "专利生命周期阶段排序"
+        data_type: integer
+        config:
+          meta:
+            dts:
+              dimensionAttributeCode: "STATUS_STAGE_ORDER"
+        data_tests:
+          - not_null
+      - name: is_active_status
+        description: "是否代表有效专利权状态"
+        data_type: boolean
+        config:
+          meta:
+            dts:
+              dimensionAttributeCode: "IS_ACTIVE_STATUS"
+        data_tests:
+          - not_null

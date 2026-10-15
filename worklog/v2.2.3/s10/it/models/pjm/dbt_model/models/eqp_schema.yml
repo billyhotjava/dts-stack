@@ -1,0 +1,1685 @@
+version: 2
+models:
+- name: dim_eqp_milestone
+  description: 设备采购标准节点维度（7 个节点，稳定 ID + 中文标签 + 阶段）
+  columns:
+  - name: milestone_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 节点标识
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: MILESTONE_ID
+  - name: code
+    description: 标准编码
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: CODE
+  - name: label
+    description: 标准名称
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: LABEL
+  - name: milestone_seq
+    description: 节点顺序
+    data_type: integer
+    meta:
+      dts:
+        dimensionAttributeCode: MILESTONE_SEQ
+  - name: stage_code
+    description: 阶段编码
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: STAGE_CODE
+  - name: stage_label
+    description: 阶段名称
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: STAGE_LABEL
+  - name: is_contract_gate
+    description: 是否合同关口
+    data_type: boolean
+    meta:
+      dts:
+        dimensionAttributeCode: IS_CONTRACT_GATE
+  - name: is_delivery_gate
+    description: 是否交付关口
+    data_type: boolean
+    meta:
+      dts:
+        dimensionAttributeCode: IS_DELIVERY_GATE
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: DIMENSION
+      layer: DWD
+      grain:
+        statement: 每行一个设备采购标准节点
+        keys:
+        - milestone_id
+      domainCode: Domain_Prj
+      consumptionScenarios:
+      - 设备采购节点标准化与事实关联
+      fieldRoles:
+        milestone_id: KEY
+        code: ATTRIBUTE
+        label: ATTRIBUTE
+        milestone_seq: ATTRIBUTE
+        stage_code: ATTRIBUTE
+        stage_label: ATTRIBUTE
+        is_contract_gate: ATTRIBUTE
+        is_delivery_gate: ATTRIBUTE
+      dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+      dimensionDefinitionCode: dim_3f6c0b8e2a7d4c51b9e04d7a6c2f1e85
+      dimensionDefinition:
+        name: 设备采购标准节点维度（7 个节点，稳定 ID + 中文标签 + 阶段）
+        abbreviation: dim_eqp_milestone
+        definition: 每行一个设备采购标准节点
+        attributes:
+        - code: MILESTONE_ID
+          name: 节点标识
+          definition: 节点标识
+          primaryKey: true
+          order: 1
+        - code: CODE
+          name: 标准编码
+          definition: 标准编码
+          primaryKey: false
+          order: 2
+        - code: LABEL
+          name: 标准名称
+          definition: 标准名称
+          primaryKey: false
+          order: 3
+        - code: MILESTONE_SEQ
+          name: 节点顺序
+          definition: 节点顺序
+          primaryKey: false
+          order: 4
+        - code: STAGE_CODE
+          name: 阶段编码
+          definition: 阶段编码
+          primaryKey: false
+          order: 5
+        - code: STAGE_LABEL
+          name: 阶段名称
+          definition: 阶段名称
+          primaryKey: false
+          order: 6
+        - code: IS_CONTRACT_GATE
+          name: 是否合同关口
+          definition: 是否合同关口
+          primaryKey: false
+          order: 7
+        - code: IS_DELIVERY_GATE
+          name: 是否交付关口
+          definition: 是否交付关口
+          primaryKey: false
+          order: 8
+- name: dim_eqp_milestone_status
+  description: 设备采购节点执行状态维度（按期完成/逾期完成/逾期未完成/临期/未到期/未排计划）
+  columns:
+  - name: status_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 状态标识
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: STATUS_ID
+  - name: code
+    description: 标准编码
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: CODE
+  - name: label
+    description: 标准名称
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: LABEL
+  - name: is_completed
+    description: 是否已完成
+    data_type: boolean
+    meta:
+      dts:
+        dimensionAttributeCode: IS_COMPLETED
+  - name: is_overdue
+    description: 是否逾期
+    data_type: boolean
+    meta:
+      dts:
+        dimensionAttributeCode: IS_OVERDUE
+  - name: status_rank
+    description: 严重程度序号
+    data_type: integer
+    meta:
+      dts:
+        dimensionAttributeCode: STATUS_RANK
+  - name: color_hint
+    description: 展示色
+    data_type: text
+    meta:
+      dts:
+        dimensionAttributeCode: COLOR_HINT
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: DIMENSION
+      layer: DWD
+      grain:
+        statement: 每行一个设备采购节点执行状态
+        keys:
+        - status_id
+      domainCode: Domain_Prj
+      consumptionScenarios:
+      - 设备采购节点标准化与事实关联
+      fieldRoles:
+        status_id: KEY
+        code: ATTRIBUTE
+        label: ATTRIBUTE
+        is_completed: ATTRIBUTE
+        is_overdue: ATTRIBUTE
+        status_rank: ATTRIBUTE
+        color_hint: ATTRIBUTE
+      dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+      dimensionDefinitionCode: dim_8a1d5e7c3b9f4a26a0c7e5d2b4f61c93
+      dimensionDefinition:
+        name: 设备采购节点执行状态维度（按期完成/逾期完成/逾期未完成/临期/未到期/未排计划）
+        abbreviation: dim_eqp_milestone_status
+        definition: 每行一个设备采购节点执行状态
+        attributes:
+        - code: STATUS_ID
+          name: 状态标识
+          definition: 状态标识
+          primaryKey: true
+          order: 1
+        - code: CODE
+          name: 标准编码
+          definition: 标准编码
+          primaryKey: false
+          order: 2
+        - code: LABEL
+          name: 标准名称
+          definition: 标准名称
+          primaryKey: false
+          order: 3
+        - code: IS_COMPLETED
+          name: 是否已完成
+          definition: 是否已完成
+          primaryKey: false
+          order: 4
+        - code: IS_OVERDUE
+          name: 是否逾期
+          definition: 是否逾期
+          primaryKey: false
+          order: 5
+        - code: STATUS_RANK
+          name: 严重程度序号
+          definition: 严重程度序号
+          primaryKey: false
+          order: 6
+        - code: COLOR_HINT
+          name: 展示色
+          definition: 展示色
+          primaryKey: false
+          order: 7
+- name: biz_dwd_eqp_device
+  description: 设备采购任务台账 — 设备即任务，层级、责任单位、后墙时间与各任务自己的金额填报值（万元）
+  columns:
+  - name: task_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 任务标识
+    data_type: text
+  - name: task_no
+    description: 任务编号（设备编号）
+    data_type: text
+  - name: parent_task_no
+    description: 父任务编号（父设备编号）
+    data_type: text
+  - name: seq_no
+    description: 序号
+    data_type: text
+  - name: task_name
+    description: 任务名称（设备名称）
+    data_type: text
+  - name: level_no
+    tests:
+    - not_null:
+        config:
+          severity: error
+    description: 层级（1 设备类别 / 2 分系统 / 3 设备 / 4~6 子设备）
+    data_type: integer
+  - name: level_label
+    description: 层级名称
+    data_type: text
+  - name: is_leaf
+    description: 是否叶子任务
+    data_type: boolean
+  - name: child_cnt
+    description: 直接下级数
+    data_type: bigint
+  - name: task_path
+    description: 任务层级路径（编号）
+    data_type: text
+  - name: task_name_path
+    description: 任务层级路径（名称）
+    data_type: text
+  - name: root_task_no
+    description: 一级任务编号
+    data_type: text
+  - name: root_task_name
+    description: 一级任务名称
+    data_type: text
+  - name: subsystem_no
+    description: 分系统编号
+    data_type: text
+  - name: subsystem_name
+    description: 分系统名称
+    data_type: text
+  - name: parent_task_name
+    description: 父任务名称
+    data_type: text
+  - name: display_order
+    description: 原表显示顺序
+    data_type: integer
+  - name: resp_unit
+    description: 责任单位
+    data_type: text
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: capability_deadline
+    description: 科工局形成能力要求时间（项目后墙时间）
+    data_type: date
+  - name: days_to_deadline
+    description: 距后墙时间天数
+    data_type: integer
+  - name: parent_capability_deadline
+    description: 上级后墙时间
+    data_type: date
+  - name: is_deadline_after_parent
+    description: 后墙时间是否晚于上级
+    data_type: boolean
+  - name: approved_amount
+    description: 批复金额（万元）
+    data_type: numeric
+  - name: contract_amount
+    description: 合同金额（万元）
+    data_type: numeric
+  - name: paid_amount
+    description: 已付款金额（万元）
+    data_type: numeric
+  - name: unpaid_amount
+    description: 未付款金额（万元）
+    data_type: numeric
+  - name: deduction_amount
+    description: 扣款金额（万元）
+    data_type: numeric
+  - name: is_unpaid_derived
+    description: 未付款是否为补算值
+    data_type: boolean
+  - name: payment_rate
+    description: 付款进度（%）
+    data_type: numeric
+  - name: contract_to_approved_rate
+    description: 合同占批复比例（%）
+    data_type: numeric
+  - name: source_row_id
+    description: 源记录行标识
+    data_type: bigint
+  - name: source_table
+    description: 源表
+    data_type: text
+  - name: source_system
+    description: 源系统
+    data_type: text
+  - name: source_imported_at
+    description: 源导入时间
+    data_type: timestamp without time zone
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: FACT
+      layer: DWD
+      grain:
+        statement: 每行代表一个设备采购任务（设备即任务，含设备类别、分系统、设备、子设备各层级）
+        keys:
+        - task_id
+      factShape: ACCUMULATING_SNAPSHOT
+      timeSemantics:
+        type: MILESTONE_DATES
+        fields:
+        - capability_deadline
+      domainCode: Domain_Prj
+      sourceRefs:
+      - kind: TABLE
+        ref: source.pm_analytics_v3.pm_ods_eqp.eqp_project_info
+        layer: ODS
+      fieldRoles:
+        task_id: KEY
+        task_no: ATTRIBUTE
+        parent_task_no: ATTRIBUTE
+        seq_no: ATTRIBUTE
+        task_name: ATTRIBUTE
+        level_no: ATTRIBUTE
+        level_label: ATTRIBUTE
+        is_leaf: ATTRIBUTE
+        child_cnt: ATTRIBUTE
+        task_path: ATTRIBUTE
+        task_name_path: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        root_task_name: ATTRIBUTE
+        subsystem_no: ATTRIBUTE
+        subsystem_name: ATTRIBUTE
+        parent_task_name: ATTRIBUTE
+        display_order: ATTRIBUTE
+        resp_unit: ATTRIBUTE
+        resp_person: ATTRIBUTE
+        capability_deadline: TIME
+        days_to_deadline: MEASURE
+        parent_capability_deadline: ATTRIBUTE
+        is_deadline_after_parent: ATTRIBUTE
+        approved_amount: MEASURE
+        contract_amount: MEASURE
+        paid_amount: MEASURE
+        unpaid_amount: MEASURE
+        deduction_amount: MEASURE
+        is_unpaid_derived: ATTRIBUTE
+        payment_rate: MEASURE
+        contract_to_approved_rate: MEASURE
+        source_row_id: ATTRIBUTE
+        source_table: ATTRIBUTE
+        source_system: ATTRIBUTE
+        source_imported_at: ATTRIBUTE
+        etl_time: ATTRIBUTE
+- name: biz_dwd_eqp_milestone
+  description: 设备采购节点事实表 — 任务 × 7 个标准节点，计划开始/计划完成/实际开始（推算）/实际完成/状态
+  columns:
+  - name: milestone_record_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 节点记录标识
+    data_type: text
+  - name: task_no
+    description: 任务编号（设备编号）
+    data_type: text
+  - name: task_name
+    description: 任务名称（设备名称）
+    data_type: text
+  - name: seq_no
+    description: 序号
+    data_type: text
+  - name: level_no
+    description: 层级（1 设备类别 / 2 分系统 / 3 设备 / 4~6 子设备）
+    data_type: integer
+  - name: is_leaf
+    description: 是否叶子任务
+    data_type: boolean
+  - name: task_path
+    description: 任务层级路径（编号）
+    data_type: text
+  - name: root_task_no
+    description: 一级任务编号
+    data_type: text
+  - name: root_task_name
+    description: 一级任务名称
+    data_type: text
+  - name: subsystem_no
+    description: 分系统编号
+    data_type: text
+  - name: subsystem_name
+    description: 分系统名称
+    data_type: text
+  - name: parent_task_name
+    description: 父任务名称
+    data_type: text
+  - name: display_order
+    description: 原表显示顺序
+    data_type: integer
+  - name: resp_unit
+    description: 责任单位
+    data_type: text
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: milestone_id
+    description: 节点标识
+    data_type: text
+  - name: milestone_code
+    description: 节点编码
+    data_type: text
+  - name: milestone_label
+    description: 节点名称
+    data_type: text
+  - name: milestone_seq
+    description: 节点顺序
+    data_type: integer
+  - name: stage_code
+    description: 阶段编码
+    data_type: text
+  - name: stage_label
+    description: 阶段名称
+    data_type: text
+  - name: is_required
+    description: 是否需要该节点（有计划完成时间）
+    data_type: boolean
+  - name: plan_start_date
+    description: 计划开始时间（上一需要节点计划完成；首节点为计划完成前 30 天）
+    data_type: date
+  - name: plan_finish_date
+    description: 计划完成时间
+    data_type: date
+  - name: actual_start_date
+    description: 实际开始时间（推算：上一需要节点实际完成）
+    data_type: date
+  - name: actual_finish_date
+    description: 实际完成时间
+    data_type: date
+  - name: plan_month
+    description: 计划完成月份
+    data_type: text
+  - name: actual_month
+    description: 实际完成月份
+    data_type: text
+  - name: as_of_date
+    description: 统计基准日
+    data_type: date
+  - name: status_code
+    tests:
+    - accepted_values:
+        arguments:
+          values:
+          - DONE_ON_TIME
+          - DONE_LATE
+          - OVERDUE
+          - DUE_SOON
+          - PENDING
+          - NOT_REQUIRED
+          - DATA_ERROR
+        config:
+          severity: error
+    description: 状态编码
+    data_type: text
+  - name: status_id
+    description: 状态标识
+    data_type: text
+  - name: status_label
+    description: 状态名称
+    data_type: text
+  - name: status_rank
+    description: 严重程度序号
+    data_type: integer
+  - name: is_completed
+    description: 是否已完成
+    data_type: boolean
+  - name: is_overdue
+    description: 是否逾期
+    data_type: boolean
+  - name: is_overdue_completed
+    description: 是否逾期完成
+    data_type: boolean
+  - name: is_overdue_open
+    description: 是否逾期未完成
+    data_type: boolean
+  - name: is_open
+    description: 是否未完成
+    data_type: boolean
+  - name: is_in_progress
+    description: 是否进行中
+    data_type: boolean
+  - name: is_next_milestone
+    description: 是否下一待完成节点
+    data_type: boolean
+  - name: is_data_error
+    description: 是否数据异常（无计划有实际）
+    data_type: boolean
+  - name: is_sequence_anomaly
+    description: 是否顺序异常（上一节点未完成本节点已完成）
+    data_type: boolean
+  - name: is_plan_order_anomaly
+    description: 计划完成是否早于上一节点
+    data_type: boolean
+  - name: import_row_cnt
+    description: 导入行数（大于 1 为重复导入）
+    data_type: bigint
+  - name: delay_days
+    description: 延期天数
+    data_type: integer
+  - name: days_to_plan
+    description: 距计划完成天数
+    data_type: integer
+  - name: source_row_id
+    description: 源记录行标识
+    data_type: bigint
+  - name: source_table
+    description: 源表
+    data_type: text
+  - name: source_system
+    description: 源系统
+    data_type: text
+  - name: source_imported_at
+    description: 源导入时间
+    data_type: timestamp without time zone
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: FACT
+      layer: DWD
+      grain:
+        statement: 每行代表一个任务的一个标准采购节点（每个任务固定 7 行）
+        keys:
+        - milestone_record_id
+      factShape: ACCUMULATING_SNAPSHOT
+      timeSemantics:
+        type: MILESTONE_DATES
+        fields:
+        - plan_start_date
+        - plan_finish_date
+        - actual_start_date
+        - actual_finish_date
+      domainCode: Domain_Prj
+      sourceRefs:
+      - kind: TABLE
+        ref: source.pm_analytics_v3.pm_ods_eqp.eqp_node_plan_import
+        layer: ODS
+      - kind: TABLE
+        ref: source.pm_analytics_v3.pm_ods_eqp.eqp_project_info
+        layer: ODS
+      fieldRoles:
+        milestone_record_id: KEY
+        task_no: ATTRIBUTE
+        task_name: ATTRIBUTE
+        seq_no: ATTRIBUTE
+        level_no: ATTRIBUTE
+        is_leaf: ATTRIBUTE
+        task_path: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        root_task_name: ATTRIBUTE
+        subsystem_no: ATTRIBUTE
+        subsystem_name: ATTRIBUTE
+        parent_task_name: ATTRIBUTE
+        display_order: ATTRIBUTE
+        resp_unit: ATTRIBUTE
+        resp_person: ATTRIBUTE
+        milestone_id: ATTRIBUTE
+        milestone_code: ATTRIBUTE
+        milestone_label: ATTRIBUTE
+        milestone_seq: ATTRIBUTE
+        stage_code: ATTRIBUTE
+        stage_label: ATTRIBUTE
+        is_required: ATTRIBUTE
+        plan_start_date: TIME
+        plan_finish_date: TIME
+        actual_start_date: TIME
+        actual_finish_date: TIME
+        plan_month: ATTRIBUTE
+        actual_month: ATTRIBUTE
+        as_of_date: ATTRIBUTE
+        status_code: ATTRIBUTE
+        status_id: ATTRIBUTE
+        status_label: ATTRIBUTE
+        status_rank: ATTRIBUTE
+        is_completed: ATTRIBUTE
+        is_overdue: ATTRIBUTE
+        is_overdue_completed: ATTRIBUTE
+        is_overdue_open: ATTRIBUTE
+        is_open: ATTRIBUTE
+        is_in_progress: ATTRIBUTE
+        is_next_milestone: ATTRIBUTE
+        is_data_error: ATTRIBUTE
+        is_sequence_anomaly: ATTRIBUTE
+        is_plan_order_anomaly: ATTRIBUTE
+        import_row_cnt: ATTRIBUTE
+        delay_days: MEASURE
+        days_to_plan: MEASURE
+        source_row_id: ATTRIBUTE
+        source_table: ATTRIBUTE
+        source_system: ATTRIBUTE
+        source_imported_at: ATTRIBUTE
+        etl_time: ATTRIBUTE
+- name: biz_dwd_eqp_payment
+  description: 设备采购付款事实表 — 付款节点、比例、计划/实付金额与状态
+  columns:
+  - name: payment_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 付款记录标识
+    data_type: text
+  - name: task_no
+    description: 任务编号（设备编号）
+    data_type: text
+  - name: task_name
+    description: 任务名称（设备名称）
+    data_type: text
+  - name: root_task_no
+    description: 一级任务编号
+    data_type: text
+  - name: root_task_name
+    description: 一级任务名称
+    data_type: text
+  - name: subsystem_name
+    description: 分系统名称
+    data_type: text
+  - name: resp_unit
+    description: 责任单位
+    data_type: text
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: payment_seq
+    description: 付款序号
+    data_type: text
+  - name: payment_node_name
+    description: 付款节点名称
+    data_type: text
+  - name: payment_condition
+    description: 付款条件
+    data_type: text
+  - name: payment_ratio_pct
+    description: 付款比例（%）
+    data_type: numeric
+  - name: contract_amount
+    description: 合同金额（万元）
+    data_type: numeric
+  - name: plan_payment_amount
+    description: 计划付款金额（万元）
+    data_type: numeric
+  - name: actual_payment_amount
+    description: 实付金额（万元）
+    data_type: numeric
+  - name: plan_payment_date
+    description: 计划付款日期
+    data_type: date
+  - name: actual_payment_date
+    description: 实际付款日期
+    data_type: date
+  - name: plan_payment_month
+    description: 计划付款月份
+    data_type: text
+  - name: actual_payment_month
+    description: 实际付款月份
+    data_type: text
+  - name: payment_status_code
+    description: 付款状态编码
+    data_type: text
+  - name: payment_status_label
+    description: 付款状态
+    data_type: text
+  - name: is_paid
+    description: 是否已付
+    data_type: boolean
+  - name: is_overdue
+    description: 是否逾期
+    data_type: boolean
+  - name: delay_days
+    description: 延期天数
+    data_type: integer
+  - name: source_row_id
+    description: 源记录行标识
+    data_type: bigint
+  - name: source_table
+    description: 源表
+    data_type: text
+  - name: source_system
+    description: 源系统
+    data_type: text
+  - name: source_imported_at
+    description: 源导入时间
+    data_type: timestamp without time zone
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: FACT
+      layer: DWD
+      grain:
+        statement: 每行代表一个任务的一个付款节点
+        keys:
+        - payment_id
+      factShape: ACCUMULATING_SNAPSHOT
+      timeSemantics:
+        type: MILESTONE_DATES
+        fields:
+        - plan_payment_date
+        - actual_payment_date
+      domainCode: FINANCE
+      sourceRefs:
+      - kind: TABLE
+        ref: source.pm_analytics_v3.pm_ods_eqp.eqp_payment_plan
+        layer: ODS
+      - kind: TABLE
+        ref: source.pm_analytics_v3.pm_ods_eqp.eqp_project_info
+        layer: ODS
+      fieldRoles:
+        payment_id: KEY
+        task_no: ATTRIBUTE
+        task_name: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        root_task_name: ATTRIBUTE
+        subsystem_name: ATTRIBUTE
+        resp_unit: ATTRIBUTE
+        resp_person: ATTRIBUTE
+        payment_seq: ATTRIBUTE
+        payment_node_name: ATTRIBUTE
+        payment_condition: ATTRIBUTE
+        payment_ratio_pct: MEASURE
+        contract_amount: MEASURE
+        plan_payment_amount: MEASURE
+        actual_payment_amount: MEASURE
+        plan_payment_date: TIME
+        actual_payment_date: TIME
+        plan_payment_month: ATTRIBUTE
+        actual_payment_month: ATTRIBUTE
+        payment_status_code: ATTRIBUTE
+        payment_status_label: ATTRIBUTE
+        is_paid: ATTRIBUTE
+        is_overdue: ATTRIBUTE
+        delay_days: MEASURE
+        source_row_id: ATTRIBUTE
+        source_table: ATTRIBUTE
+        source_system: ATTRIBUTE
+        source_imported_at: ATTRIBUTE
+        etl_time: ATTRIBUTE
+- name: biz_dws_eqp_task_rollup
+  description: 任务逐级汇总 — 金额从最小节点累加到上级，节点计数按子树合并
+  columns:
+  - name: task_no
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 任务编号（设备编号）
+    data_type: text
+  - name: task_name
+    description: 任务名称（设备名称）
+    data_type: text
+  - name: parent_task_no
+    description: 父任务编号（父设备编号）
+    data_type: text
+  - name: level_no
+    description: 层级（1 设备类别 / 2 分系统 / 3 设备 / 4~6 子设备）
+    data_type: integer
+  - name: is_leaf
+    description: 是否叶子任务
+    data_type: boolean
+  - name: task_path
+    description: 任务层级路径（编号）
+    data_type: text
+  - name: root_task_no
+    description: 一级任务编号
+    data_type: text
+  - name: root_task_name
+    description: 一级任务名称
+    data_type: text
+  - name: display_order
+    description: 原表显示顺序
+    data_type: integer
+  - name: leaf_task_cnt
+    description: 叶子任务数
+    data_type: bigint
+  - name: approved_amount
+    description: 批复金额（万元）
+    data_type: numeric
+  - name: contract_amount
+    description: 合同金额（万元）
+    data_type: numeric
+  - name: paid_amount
+    description: 已付款金额（万元）
+    data_type: numeric
+  - name: unpaid_amount
+    description: 未付款金额（万元）
+    data_type: numeric
+  - name: deduction_amount
+    description: 扣款金额（万元）
+    data_type: numeric
+  - name: payment_rate
+    description: 付款进度（%）
+    data_type: numeric
+  - name: contract_to_approved_rate
+    description: 合同占批复比例（%）
+    data_type: numeric
+  - name: approved_contrib
+    description: 批复金额贡献值（万元，本任务计入汇总的部分）
+    data_type: numeric
+  - name: contract_contrib
+    description: 合同金额贡献值（万元）
+    data_type: numeric
+  - name: paid_contrib
+    description: 已付款金额贡献值（万元）
+    data_type: numeric
+  - name: unpaid_contrib
+    description: 未付款金额贡献值（万元）
+    data_type: numeric
+  - name: deduction_contrib
+    description: 扣款金额贡献值（万元）
+    data_type: numeric
+  - name: approved_amount_reported
+    description: 批复金额上级填报值（万元）
+    data_type: numeric
+  - name: contract_amount_reported
+    description: 合同金额上级填报值（万元）
+    data_type: numeric
+  - name: paid_amount_reported
+    description: 已付款金额上级填报值（万元）
+    data_type: numeric
+  - name: unpaid_amount_reported
+    description: 未付款金额上级填报值（万元）
+    data_type: numeric
+  - name: deduction_amount_reported
+    description: 扣款金额上级填报值（万元）
+    data_type: numeric
+  - name: approved_amount_diff
+    description: 批复金额填报与汇总差额（万元）
+    data_type: numeric
+  - name: contract_amount_diff
+    description: 合同金额填报与汇总差额（万元）
+    data_type: numeric
+  - name: paid_amount_diff
+    description: 已付款金额填报与汇总差额（万元）
+    data_type: numeric
+  - name: unpaid_amount_diff
+    description: 未付款金额填报与汇总差额（万元）
+    data_type: numeric
+  - name: deduction_amount_diff
+    description: 扣款金额填报与汇总差额（万元）
+    data_type: numeric
+  - name: has_amount_conflict
+    description: 上级填报金额是否与下级汇总不一致
+    data_type: boolean
+  - name: planned_milestone_cnt
+    description: 需要的节点数
+    data_type: numeric
+  - name: completed_milestone_cnt
+    description: 已完成节点数
+    data_type: numeric
+  - name: overdue_milestone_cnt
+    description: 逾期未完成节点数
+    data_type: numeric
+  - name: due_soon_milestone_cnt
+    description: 临期节点数
+    data_type: numeric
+  - name: done_late_milestone_cnt
+    description: 逾期完成节点数
+    data_type: numeric
+  - name: data_error_milestone_cnt
+    description: 数据异常节点数
+    data_type: numeric
+  - name: milestone_progress_rate
+    description: 节点完成率（%）
+    data_type: numeric
+  - name: as_of_date
+    description: 统计基准日
+    data_type: date
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: SUMMARY
+      layer: DWS
+      grain:
+        statement: 每行代表一个任务及其全部下级的逐级汇总
+        keys:
+        - task_no
+      domainCode: Domain_Prj
+      fieldRoles:
+        task_no: KEY
+        task_name: ATTRIBUTE
+        parent_task_no: ATTRIBUTE
+        level_no: ATTRIBUTE
+        is_leaf: ATTRIBUTE
+        task_path: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        root_task_name: ATTRIBUTE
+        display_order: ATTRIBUTE
+        leaf_task_cnt: MEASURE
+        approved_amount: MEASURE
+        contract_amount: MEASURE
+        paid_amount: MEASURE
+        unpaid_amount: MEASURE
+        deduction_amount: MEASURE
+        payment_rate: MEASURE
+        contract_to_approved_rate: MEASURE
+        approved_contrib: MEASURE
+        contract_contrib: MEASURE
+        paid_contrib: MEASURE
+        unpaid_contrib: MEASURE
+        deduction_contrib: MEASURE
+        approved_amount_reported: MEASURE
+        contract_amount_reported: MEASURE
+        paid_amount_reported: MEASURE
+        unpaid_amount_reported: MEASURE
+        deduction_amount_reported: MEASURE
+        approved_amount_diff: MEASURE
+        contract_amount_diff: MEASURE
+        paid_amount_diff: MEASURE
+        unpaid_amount_diff: MEASURE
+        deduction_amount_diff: MEASURE
+        has_amount_conflict: ATTRIBUTE
+        planned_milestone_cnt: MEASURE
+        completed_milestone_cnt: MEASURE
+        overdue_milestone_cnt: MEASURE
+        due_soon_milestone_cnt: MEASURE
+        done_late_milestone_cnt: MEASURE
+        data_error_milestone_cnt: MEASURE
+        milestone_progress_rate: MEASURE
+        as_of_date: TIME
+- name: biz_dws_eqp_device_monthly
+  description: 任务 × 计划月份 节点汇总 — 还原客户原始表按月排节点的格子
+  columns:
+  - name: period_month
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    description: 统计月份
+    data_type: text
+  - name: task_no
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    description: 任务编号（设备编号）
+    data_type: text
+  - name: task_name
+    description: 任务名称（设备名称）
+    data_type: text
+  - name: root_task_no
+    description: 一级任务编号
+    data_type: text
+  - name: root_task_name
+    description: 一级任务名称
+    data_type: text
+  - name: subsystem_name
+    description: 分系统名称
+    data_type: text
+  - name: resp_unit
+    description: 责任单位
+    data_type: text
+  - name: display_order
+    description: 原表显示顺序
+    data_type: integer
+  - name: planned_milestone_cnt
+    description: 需要的节点数
+    data_type: bigint
+  - name: completed_cnt
+    description: 已完成节点数
+    data_type: bigint
+  - name: done_late_cnt
+    description: 逾期完成节点数
+    data_type: bigint
+  - name: overdue_open_cnt
+    description: 逾期未完成节点数
+    data_type: bigint
+  - name: milestone_labels
+    description: 当月节点
+    data_type: text
+  - name: worst_status_code
+    description: 最严重状态编码
+    data_type: text
+  - name: worst_status_label
+    description: 最严重状态
+    data_type: text
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: SUMMARY
+      layer: DWS
+      grain:
+        statement: 每行代表一个任务在一个计划月份的节点汇总
+        keys:
+        - period_month
+        - task_no
+      domainCode: Domain_Prj
+      fieldRoles:
+        period_month: KEY
+        task_no: KEY
+        task_name: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        root_task_name: ATTRIBUTE
+        subsystem_name: ATTRIBUTE
+        resp_unit: ATTRIBUTE
+        display_order: ATTRIBUTE
+        planned_milestone_cnt: MEASURE
+        completed_cnt: MEASURE
+        done_late_cnt: MEASURE
+        overdue_open_cnt: MEASURE
+        milestone_labels: ATTRIBUTE
+        worst_status_code: ATTRIBUTE
+        worst_status_label: ATTRIBUTE
+- name: biz_dws_eqp_milestone_progress
+  description: 节点进度汇总 — 一级任务 × 责任单位 × 标准节点
+  columns:
+  - name: root_task_no
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    description: 一级任务编号
+    data_type: text
+  - name: root_task_name
+    description: 一级任务名称
+    data_type: text
+  - name: resp_unit
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    description: 责任单位
+    data_type: text
+  - name: milestone_code
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    description: 节点编码
+    data_type: text
+  - name: milestone_label
+    description: 节点名称
+    data_type: text
+  - name: milestone_seq
+    description: 节点顺序
+    data_type: integer
+  - name: planned_cnt
+    description: 需要的节点数
+    data_type: bigint
+  - name: completed_cnt
+    description: 已完成节点数
+    data_type: bigint
+  - name: on_time_cnt
+    description: 按期完成节点数
+    data_type: bigint
+  - name: done_late_cnt
+    description: 逾期完成节点数
+    data_type: bigint
+  - name: overdue_open_cnt
+    description: 逾期未完成节点数
+    data_type: bigint
+  - name: due_soon_cnt
+    description: 临期节点数
+    data_type: bigint
+  - name: pending_cnt
+    description: 未到期节点数
+    data_type: bigint
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: SUMMARY
+      layer: DWS
+      grain:
+        statement: 每行代表一个一级任务、责任单位在一个标准节点上的进度汇总
+        keys:
+        - root_task_no
+        - resp_unit
+        - milestone_code
+      domainCode: Domain_Prj
+      fieldRoles:
+        root_task_no: KEY
+        root_task_name: ATTRIBUTE
+        resp_unit: KEY
+        milestone_code: KEY
+        milestone_label: ATTRIBUTE
+        milestone_seq: ATTRIBUTE
+        planned_cnt: MEASURE
+        completed_cnt: MEASURE
+        on_time_cnt: MEASURE
+        done_late_cnt: MEASURE
+        overdue_open_cnt: MEASURE
+        due_soon_cnt: MEASURE
+        pending_cnt: MEASURE
+- name: biz_dws_eqp_payment_monthly
+  description: 付款月度汇总 — 一级任务 × 责任单位 × 月份，计划与实付金额
+  columns:
+  - name: period_month
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    description: 统计月份
+    data_type: text
+  - name: root_task_no
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    description: 一级任务编号
+    data_type: text
+  - name: root_task_name
+    description: 一级任务名称
+    data_type: text
+  - name: resp_unit
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    description: 责任单位
+    data_type: text
+  - name: plan_amount
+    description: 计划付款金额（万元）
+    data_type: numeric
+  - name: actual_amount
+    description: 实付金额（万元）
+    data_type: numeric
+  - name: plan_item_cnt
+    description: 计划付款笔数
+    data_type: bigint
+  - name: paid_item_cnt
+    description: 实付笔数
+    data_type: bigint
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: SUMMARY
+      layer: DWS
+      grain:
+        statement: 每行代表一个一级任务、责任单位在一个月份的付款汇总
+        keys:
+        - period_month
+        - root_task_no
+        - resp_unit
+      domainCode: FINANCE
+      fieldRoles:
+        period_month: KEY
+        root_task_no: KEY
+        root_task_name: ATTRIBUTE
+        resp_unit: KEY
+        plan_amount: MEASURE
+        actual_amount: MEASURE
+        plan_item_cnt: MEASURE
+        paid_item_cnt: MEASURE
+- name: biz_ads_eqp_tracking_board
+  description: 设备采购跟踪台账（应用表）— 全层级任务，金额与节点逐级汇总，7 节点计划/实际/状态
+  columns:
+  - name: task_id
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 任务标识
+    data_type: text
+  - name: task_no
+    description: 任务编号（设备编号）
+    data_type: text
+  - name: parent_task_no
+    description: 父任务编号（父设备编号）
+    data_type: text
+  - name: seq_no
+    description: 序号
+    data_type: text
+  - name: task_name
+    description: 任务名称（设备名称）
+    data_type: text
+  - name: level_no
+    description: 层级（1 设备类别 / 2 分系统 / 3 设备 / 4~6 子设备）
+    data_type: integer
+  - name: level_label
+    description: 层级名称
+    data_type: text
+  - name: is_leaf
+    description: 是否叶子任务
+    data_type: boolean
+  - name: task_path
+    description: 任务层级路径（编号）
+    data_type: text
+  - name: task_name_path
+    description: 任务层级路径（名称）
+    data_type: text
+  - name: root_task_no
+    description: 一级任务编号
+    data_type: text
+  - name: root_task_name
+    description: 一级任务名称
+    data_type: text
+  - name: subsystem_no
+    description: 分系统编号
+    data_type: text
+  - name: subsystem_name
+    description: 分系统名称
+    data_type: text
+  - name: display_order
+    description: 原表显示顺序
+    data_type: integer
+  - name: resp_unit
+    description: 责任单位
+    data_type: text
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: capability_deadline
+    description: 科工局形成能力要求时间（项目后墙时间）
+    data_type: date
+  - name: days_to_deadline
+    description: 距后墙时间天数
+    data_type: integer
+  - name: leaf_task_cnt
+    description: 叶子任务数
+    data_type: bigint
+  - name: approved_amount
+    description: 批复金额（万元）
+    data_type: numeric
+  - name: contract_amount
+    description: 合同金额（万元）
+    data_type: numeric
+  - name: paid_amount
+    description: 已付款金额（万元）
+    data_type: numeric
+  - name: unpaid_amount
+    description: 未付款金额（万元）
+    data_type: numeric
+  - name: deduction_amount
+    description: 扣款金额（万元）
+    data_type: numeric
+  - name: payment_rate
+    description: 付款进度（%）
+    data_type: numeric
+  - name: approved_contrib
+    description: 批复金额贡献值（万元，本任务计入汇总的部分）
+    data_type: numeric
+  - name: contract_contrib
+    description: 合同金额贡献值（万元）
+    data_type: numeric
+  - name: paid_contrib
+    description: 已付款金额贡献值（万元）
+    data_type: numeric
+  - name: unpaid_contrib
+    description: 未付款金额贡献值（万元）
+    data_type: numeric
+  - name: deduction_contrib
+    description: 扣款金额贡献值（万元）
+    data_type: numeric
+  - name: planned_milestone_cnt
+    description: 需要的节点数
+    data_type: numeric
+  - name: completed_milestone_cnt
+    description: 已完成节点数
+    data_type: numeric
+  - name: overdue_milestone_cnt
+    description: 逾期未完成节点数
+    data_type: numeric
+  - name: due_soon_milestone_cnt
+    description: 临期节点数
+    data_type: numeric
+  - name: done_late_milestone_cnt
+    description: 逾期完成节点数
+    data_type: numeric
+  - name: data_error_milestone_cnt
+    description: 数据异常节点数
+    data_type: numeric
+  - name: milestone_progress_rate
+    description: 节点完成率（%）
+    data_type: numeric
+  - name: current_stage_label
+    description: 当前阶段（最近完成节点）
+    data_type: text
+  - name: next_milestone_label
+    description: 下一节点
+    data_type: text
+  - name: next_milestone_plan_date
+    description: 下一节点计划完成时间
+    data_type: date
+  - name: health_code
+    description: 健康状态编码
+    data_type: text
+  - name: health_label
+    description: 健康状态
+    data_type: text
+  - name: has_amount_conflict
+    description: 上级填报金额是否与下级汇总不一致
+    data_type: boolean
+  - name: is_deadline_after_parent
+    description: 后墙时间是否晚于上级
+    data_type: boolean
+  - name: has_data_issue
+    description: 是否存在数据问题
+    data_type: boolean
+  - name: publish_plan_date
+    description: 发布公示计划完成时间
+    data_type: date
+  - name: publish_actual_date
+    description: 发布公示实际完成时间
+    data_type: date
+  - name: publish_status
+    description: 发布公示状态
+    data_type: text
+  - name: bid_plan_date
+    description: 完成招标计划完成时间
+    data_type: date
+  - name: bid_actual_date
+    description: 完成招标实际完成时间
+    data_type: date
+  - name: bid_status
+    description: 完成招标状态
+    data_type: text
+  - name: contract_plan_date
+    description: 合同签署计划完成时间
+    data_type: date
+  - name: contract_actual_date
+    description: 合同签署实际完成时间
+    data_type: date
+  - name: contract_status
+    description: 合同签署状态
+    data_type: text
+  - name: arrival_plan_date
+    description: 设备到货计划完成时间
+    data_type: date
+  - name: arrival_actual_date
+    description: 设备到货实际完成时间
+    data_type: date
+  - name: arrival_status
+    description: 设备到货状态
+    data_type: text
+  - name: test_plan_date
+    description: 设备测试投入使用计划完成时间
+    data_type: date
+  - name: test_actual_date
+    description: 设备测试投入使用实际完成时间
+    data_type: date
+  - name: test_status
+    description: 设备测试投入使用状态
+    data_type: text
+  - name: accept_plan_date
+    description: 设备验收计划完成时间
+    data_type: date
+  - name: accept_actual_date
+    description: 设备验收实际完成时间
+    data_type: date
+  - name: accept_status
+    description: 设备验收状态
+    data_type: text
+  - name: archive_plan_date
+    description: 档案归档计划完成时间
+    data_type: date
+  - name: archive_actual_date
+    description: 档案归档实际完成时间
+    data_type: date
+  - name: archive_status
+    description: 档案归档状态
+    data_type: text
+  - name: as_of_date
+    description: 统计基准日
+    data_type: date
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: APPLICATION
+      layer: ADS
+      grain:
+        statement: task_id 唯一确定一行输出
+        keys:
+        - task_id
+      domainCode: Domain_Prj
+      consumptionScenarios:
+      - 设备采购跟踪大屏 — 分层甘特与跟踪明细
+      fieldRoles:
+        task_id: KEY
+        task_no: ATTRIBUTE
+        parent_task_no: ATTRIBUTE
+        seq_no: ATTRIBUTE
+        task_name: ATTRIBUTE
+        level_no: ATTRIBUTE
+        level_label: ATTRIBUTE
+        is_leaf: ATTRIBUTE
+        task_path: ATTRIBUTE
+        task_name_path: ATTRIBUTE
+        root_task_no: ATTRIBUTE
+        root_task_name: ATTRIBUTE
+        subsystem_no: ATTRIBUTE
+        subsystem_name: ATTRIBUTE
+        display_order: ATTRIBUTE
+        resp_unit: ATTRIBUTE
+        resp_person: ATTRIBUTE
+        capability_deadline: TIME
+        days_to_deadline: MEASURE
+        leaf_task_cnt: MEASURE
+        approved_amount: MEASURE
+        contract_amount: MEASURE
+        paid_amount: MEASURE
+        unpaid_amount: MEASURE
+        deduction_amount: MEASURE
+        payment_rate: MEASURE
+        approved_contrib: MEASURE
+        contract_contrib: MEASURE
+        paid_contrib: MEASURE
+        unpaid_contrib: MEASURE
+        deduction_contrib: MEASURE
+        planned_milestone_cnt: MEASURE
+        completed_milestone_cnt: MEASURE
+        overdue_milestone_cnt: MEASURE
+        due_soon_milestone_cnt: MEASURE
+        done_late_milestone_cnt: MEASURE
+        data_error_milestone_cnt: MEASURE
+        milestone_progress_rate: MEASURE
+        current_stage_label: ATTRIBUTE
+        next_milestone_label: ATTRIBUTE
+        next_milestone_plan_date: TIME
+        health_code: ATTRIBUTE
+        health_label: ATTRIBUTE
+        has_amount_conflict: ATTRIBUTE
+        is_deadline_after_parent: ATTRIBUTE
+        has_data_issue: ATTRIBUTE
+        publish_plan_date: TIME
+        publish_actual_date: TIME
+        publish_status: ATTRIBUTE
+        bid_plan_date: TIME
+        bid_actual_date: TIME
+        bid_status: ATTRIBUTE
+        contract_plan_date: TIME
+        contract_actual_date: TIME
+        contract_status: ATTRIBUTE
+        arrival_plan_date: TIME
+        arrival_actual_date: TIME
+        arrival_status: ATTRIBUTE
+        test_plan_date: TIME
+        test_actual_date: TIME
+        test_status: ATTRIBUTE
+        accept_plan_date: TIME
+        accept_actual_date: TIME
+        accept_status: ATTRIBUTE
+        archive_plan_date: TIME
+        archive_actual_date: TIME
+        archive_status: ATTRIBUTE
+        as_of_date: TIME
+- name: biz_ads_eqp_kpi
+  description: 设备采购核心指标（应用表）— 全部与每个一级任务各一行
+  columns:
+  - name: scope_code
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    description: 统计范围编码
+    data_type: text
+  - name: scope_label
+    description: 统计范围
+    data_type: text
+  - name: task_cnt
+    description: 任务数（叶子）
+    data_type: bigint
+  - name: contract_signed_cnt
+    description: 已签合同任务数
+    data_type: bigint
+  - name: arrived_cnt
+    description: 已到货任务数
+    data_type: bigint
+  - name: accepted_cnt
+    description: 已验收任务数
+    data_type: bigint
+  - name: archived_cnt
+    description: 已归档任务数
+    data_type: bigint
+  - name: lagging_task_cnt
+    description: 滞后任务数
+    data_type: bigint
+  - name: watch_task_cnt
+    description: 关注任务数
+    data_type: bigint
+  - name: planned_milestone_cnt
+    description: 需要的节点数
+    data_type: numeric
+  - name: completed_milestone_cnt
+    description: 已完成节点数
+    data_type: numeric
+  - name: overdue_milestone_cnt
+    description: 逾期未完成节点数
+    data_type: numeric
+  - name: due_soon_milestone_cnt
+    description: 临期节点数
+    data_type: numeric
+  - name: approved_amount
+    description: 批复金额（万元）
+    data_type: numeric
+  - name: contract_amount
+    description: 合同金额（万元）
+    data_type: numeric
+  - name: paid_amount
+    description: 已付款金额（万元）
+    data_type: numeric
+  - name: unpaid_amount
+    description: 未付款金额（万元）
+    data_type: numeric
+  - name: deduction_amount
+    description: 扣款金额（万元）
+    data_type: numeric
+  - name: payment_rate
+    description: 付款进度（%）
+    data_type: numeric
+  - name: contract_sign_rate
+    description: 合同签署率（%）
+    data_type: numeric
+  - name: milestone_progress_rate
+    description: 节点完成率（%）
+    data_type: numeric
+  - name: on_time_completion_rate
+    description: 节点按期完成率（%）
+    data_type: numeric
+  - name: as_of_date
+    description: 统计基准日
+    data_type: date
+  config:
+    contract:
+      enforced: true
+  meta:
+    dts:
+      overrideSource: PJM dbt package contract v2.2.3 / eqp 2026-10
+      technicalOnly: false
+      modelType: APPLICATION
+      layer: ADS
+      grain:
+        statement: scope_code 唯一确定一行输出
+        keys:
+        - scope_code
+      domainCode: Domain_Prj
+      consumptionScenarios:
+      - 设备采购跟踪大屏 — 核心指标
+      fieldRoles:
+        scope_code: KEY
+        scope_label: ATTRIBUTE
+        task_cnt: MEASURE
+        contract_signed_cnt: MEASURE
+        arrived_cnt: MEASURE
+        accepted_cnt: MEASURE
+        archived_cnt: MEASURE
+        lagging_task_cnt: MEASURE
+        watch_task_cnt: MEASURE
+        planned_milestone_cnt: MEASURE
+        completed_milestone_cnt: MEASURE
+        overdue_milestone_cnt: MEASURE
+        due_soon_milestone_cnt: MEASURE
+        approved_amount: MEASURE
+        contract_amount: MEASURE
+        paid_amount: MEASURE
+        unpaid_amount: MEASURE
+        deduction_amount: MEASURE
+        payment_rate: MEASURE
+        contract_sign_rate: MEASURE
+        milestone_progress_rate: MEASURE
+        on_time_completion_rate: MEASURE
+        as_of_date: TIME

@@ -1,0 +1,85 @@
+version: 1
+package:
+  name: pjm-dbt-model
+  dbtProject: pm_analytics_v3
+  dbtProjectVersion: 2.3.0
+  deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
+  rootEntry: dbt_project.yml
+
+inventory:
+  sources: 13
+  sourceColumns: 464
+  models: 77
+  modelColumns: 1679
+  dbtTests: 176
+  technicalNodes:
+    stg: 13
+    dwdAliases: 10
+    total: 23
+  businessModels:
+    dimensions: 10
+    facts: 13
+    summaries: 14
+    applications: 17
+    total: 54
+  # 2026-10-14 新增设备采购域（eqp = equipment）：3 STG + 2 维度 + 3 事实 + 3 汇总 + 2 应用，
+  # 对应客户《项目1014》报表；表名统一带 eqp 前缀，与现场已运行的 _v2 模型不重名。
+  # 2026-10-14（2.3.0）：设备即任务，字段改为 task_*；节点计划改为"项目节点计划-导入"长表；新增汇总 biz_dws_eqp_task_rollup（金额逐级汇总）。
+
+requiredEntries:
+  - dbt_project.yml
+  - models/
+  - macros/
+  - tests/
+  - target/manifest.json
+  - target/catalog.json
+  - package-contract.yml
+  - docs/metric-handbook.md
+  - docs/metric-registry.json
+
+forbiddenEntries:
+  - profiles.yml
+  - .env
+  - logs/
+  - dbt_packages/
+  - target/index.html
+  - target/run_results.json
+  - target/partial_parse.msgpack
+
+reverseModeling:
+  modelSpecs: 53
+  technicalNodes: 23
+  requiresTargetPlanningMapping: true
+  targetPlanningMappings:
+    - dataDomain
+    - businessProcess
+    - dimensionDefinition
+    - dataMart
+    - subjectDomain
+  targetGovernanceMappings:
+    - fieldClassification
+  governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
+  doesNotExecuteSqlDuringInspection: true
+  semanticRules:
+    applicationConsumptionScenarioRequired: true
+    factAndSummaryConsumptionScenarioRequired: false
+    factSourceLayerRequired: true
+    staticDimensionSourcePolicy: DBT_SQL_GENERATION_WITH_PINNED_DIMENSION_DEFINITION
+
+indicators:
+  catalogEntry: docs/metric-handbook.md
+  registryEntry: docs/metric-registry.json
+  stableCodes: 93
+  creatableDefinitions: 92
+  contextualChartHelpers: 1
+  creationMode: MANUAL_AFTER_MODEL_ONLINE
+  autoCreatedByReverseModeling: false
+
+acceptance:
+  - manual and reverse-modeling paths resolve to the same dbt unique_id and dependency graph
+  - every business model has a pinned implementation revision before release
+  - every fact maps to a confirmed target business process and every application maps to a current data mart and subject domain
+  - every selected model has explicit field classification or sealed upstream evidence before publication
+  - build and test evidence belong to the same model and implementation checksums
+  - ONLINE requires a verified, existing physical relation
+  - assets are projected only after the corresponding model or relation is actually available

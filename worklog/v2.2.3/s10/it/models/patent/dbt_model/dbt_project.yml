@@ -1,0 +1,12 @@
+name: "patent_reverse_model"
+version: "1.1.0"
+config-version: 2
+profile: "dts"
+
+model-paths: ["models"]
+clean-targets: ["target", "dbt_packages"]
+
+models:
+  patent_reverse_model:
+    +materialized: table
+    +tags: ["domain:PATENT", "patent", "reverse-modeling-validation"]

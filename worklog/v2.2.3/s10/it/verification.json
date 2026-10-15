@@ -1,0 +1,280 @@
+{
+  "assets": 261,
+  "modelCounts": {
+    "pjmIncludingEqp": 77,
+    "finance": 24,
+    "patent": 1
+  },
+  "metricCount": 93,
+  "fixtureRows": {
+    "ods_eqp_node_plan_import": 83,
+    "ods_eqp_payment_plan": 48,
+    "ods_eqp_project_info": 20,
+    "ods_finance_aux_balance": 17,
+    "ods_finance_aux_balance_personal": 15,
+    "ods_finance_own_fund": 18,
+    "ods_finance_project_fund": 8,
+    "ods_budget_v2": 25,
+    "ods_material_info_v2": 10,
+    "ods_progress_measure_v2": 10,
+    "ods_project_subject_domain_v2": 50,
+    "ods_quality_issue_v2": 10,
+    "ods_quality_measure_v2": 10,
+    "ods_risk_info_v2": 10,
+    "ods_risk_measure_v2": 10,
+    "ods_tech_state_measure_v2": 10,
+    "ods_tech_state_v2": 10
+  },
+  "screens": [
+    {
+      "file": "screens/candidates/gpmc-strategic-overview-v5-dark.json",
+      "queries": 20,
+      "relations": [
+        "biz_dwd_budget_v2",
+        "biz_dwd_project_node_v2",
+        "biz_dws_quality_monthly_v2",
+        "biz_dws_risk_monthly_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/candidates/gpmc-strategic-overview-v5-light.json",
+      "queries": 20,
+      "relations": [
+        "biz_dwd_budget_v2",
+        "biz_dwd_project_node_v2",
+        "biz_dws_quality_monthly_v2",
+        "biz_dws_risk_monthly_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/eqp/gpmc-eqp-tracking-1014.json",
+      "queries": 12,
+      "relations": [
+        "biz_ads_eqp_tracking_board",
+        "biz_dwd_eqp_milestone",
+        "biz_dws_eqp_milestone_progress",
+        "biz_dws_eqp_payment_monthly"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-budget-board-v4.json",
+      "queries": 13,
+      "relations": [
+        "biz_dwd_budget_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-drill-budget-v4.json",
+      "queries": 7,
+      "relations": [
+        "biz_dwd_budget_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-drill-execution-v4.json",
+      "queries": 8,
+      "relations": [
+        "biz_dwd_project_node_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-drill-quality-v4.json",
+      "queries": 7,
+      "relations": [
+        "biz_dwd_quality_issue_v2",
+        "biz_dws_quality_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-drill-risk-v4.json",
+      "queries": 7,
+      "relations": [
+        "biz_dwd_risk_info_v2",
+        "biz_dws_risk_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-drill-tech-state-v4.json",
+      "queries": 7,
+      "relations": [
+        "biz_dwd_tech_state_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-execution-board-v4.json",
+      "queries": 13,
+      "relations": [
+        "biz_dwd_project_node_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-overview-v4.json",
+      "queries": 17,
+      "relations": [
+        "biz_ads_quality_kpi_v2",
+        "biz_ads_tech_state_kpi_v2",
+        "biz_dwd_budget_v2",
+        "biz_dwd_project_node_v2",
+        "biz_dws_progress_monthly_v2",
+        "biz_dws_quality_monthly_v2",
+        "biz_dws_risk_monthly_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-quality-board-v4.json",
+      "queries": 11,
+      "relations": [
+        "biz_dwd_project_node_v2",
+        "biz_dwd_quality_issue_v2",
+        "biz_dws_quality_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-risk-board-v4.json",
+      "queries": 12,
+      "relations": [
+        "biz_dwd_project_node_v2",
+        "biz_dwd_risk_info_v2",
+        "biz_dws_risk_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-strategic-overview-v4.json",
+      "queries": 19,
+      "relations": [
+        "biz_dwd_budget_v2",
+        "biz_dwd_project_node_v2",
+        "biz_dws_quality_monthly_v2",
+        "biz_dws_risk_monthly_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "screens/pjm/gpmc-tech-state-board-v4.json",
+      "queries": 13,
+      "relations": [
+        "biz_dwd_project_node_v2",
+        "biz_dwd_tech_state_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    }
+  ],
+  "sqlQueryCount": 186,
+  "scope": "static artifact consistency; database build and platform/browser acceptance not executed",
+  "verifiedAt": "2026-10-15T04:27:31.122445+00:00",
+  "sourceCommit": "288656e78e9c17d232fd044e1332c1b9678246a5",
+  "regression": {
+    "command": "python3 -B -m unittest discover -s worklog/v2.2.3/s10/it -p 'test_*.py' -v",
+    "passed": 7,
+    "failed": 0
+  },
+  "independentExcelCheck": {
+    "reader": "SheetJS CE 0.20.3",
+    "tablesPassed": 17
+  },
+  "serverScreenValidation": {
+    "validator": "source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/ScreenSpecValidator.java",
+    "sourceSha256": "44589bb0b1a27e47b199106f58e371f63447f6ee45fcc82ed3e77a44e2af902a",
+    "method": "validateForWrite, local temporary Java harness using actual source; no server writes",
+    "results": [
+      {
+        "file": "candidates/gpmc-strategic-overview-v5-dark.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "candidates/gpmc-strategic-overview-v5-light.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "eqp/gpmc-eqp-tracking-1014.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-budget-board-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-drill-budget-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-drill-execution-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-drill-quality-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-drill-risk-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-drill-tech-state-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-execution-board-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-overview-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-quality-board-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-risk-board-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-strategic-overview-v4.json",
+        "errors": [],
+        "warnings": []
+      },
+      {
+        "file": "pjm/gpmc-tech-state-board-v4.json",
+        "errors": [],
+        "warnings": []
+      }
+    ]
+  },
+  "phases": {
+    "sourceAndStaticChecks": "PASS",
+    "formalBuildAndDelivery": "NOT_RUN",
+    "containerDeployment": "NOT_RUN",
+    "realDatabaseAndPageAcceptance": "NOT_RUN"
+  },
+  "changeScope": {
+    "files": 272,
+    "paths": [
+      "worklog/v2.2.3/s10/README.md",
+      "worklog/v2.2.3/s10/it/"
+    ],
+    "gitnexusDetectChanges": "Diff touched 272 file(s) but no indexed symbols overlap those hunks — not a clean tree.",
+    "assessment": "Only newly added integration fixtures, documentation and local scripts; original generators and application symbols unchanged. New scripts were not in the existing index; manually reviewed callers are the local CLI and tests."
+  },
+  "whitespaceCheck": {
+    "newAndConvertedFiles": "PASS",
+    "preservedInputs": "Original CRLF CSVs and trailing empty TSV fields preserved byte-for-byte; pre-existing whitespace in copied source documentation retained."
+  }
+}

@@ -1,0 +1,9 @@
+序号,Excel表头,ODS字段名,类型
+1,序号,seq_no,varchar
+2,设备编号,device_no,varchar
+3,设备名称,device_name,varchar
+4,付款节点名称,payment_node_name,varchar
+5,付款条件,payment_condition,varchar
+6,付款比例,payment_ratio,varchar
+7,计划付款日期,plan_payment_date,varchar
+8,实际付款日期,actual_payment_date,varchar
