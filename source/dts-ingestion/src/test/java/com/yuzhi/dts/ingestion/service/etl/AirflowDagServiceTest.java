@@ -138,6 +138,8 @@ class AirflowDagServiceTest {
         String dagSource = readDag("task_addax_security_demo");
         assertThat(dagSource).contains("Mount(target=\"/decrypted\", source=None, type=\"tmpfs\", read_only=False)");
         assertThat(dagSource).contains("\"TMPDIR\": \"/decrypted\",");
+        // S10DC-174: the Addax JVM zone must match core.json's PRC column zone, not the image's UTC default.
+        assertThat(dagSource).contains("\"TZ\": os.environ.get(\"DTS_ADDAX_TIMEZONE\", \"Asia/Shanghai\"),");
         assertThat(dagSource).contains("\"DTS_INFRA_ENCRYPTION_KEY\": os.environ.get(\"DTS_INFRA_ENCRYPTION_KEY\", \"\"),");
         assertThat(dagSource).contains("\"DTS_INFRA_KEY_VERSION\": os.environ.get(\"DTS_INFRA_KEY_VERSION\", \"v1\"),");
         // docker.types.Mount 的 source 是必填位置参数；任何 Mount(...) 缺 source= 都会在 DAG 导入期抛 TypeError。

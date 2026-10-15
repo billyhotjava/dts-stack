@@ -49,6 +49,59 @@ public class PostgresqlWriter
     private static final DataBaseType DATABASE_TYPE = DataBaseType.PostgreSQL;
     private static final Logger log = LoggerFactory.getLogger(PostgresqlWriter.class);
 
+    /**
+     * S10DC-174: text values (CSV/XLSX text cells, varchar sources) bound to a PostgreSQL
+     * {@code date} or {@code timestamp} (without time zone) column are sent as an untyped literal
+     * and cast by PostgreSQL, so the stored value is exactly the calendar date / wall-clock time
+     * written in the source.
+     *
+     * <p>The stock Addax path converts the text twice through {@code java.util.Date}: it parses it
+     * in {@code common.column.timeZone} (core.json, {@code PRC}) and pgjdbc renders the resulting
+     * {@code java.sql.Date} in the JVM default zone. With the task container on UTC every date
+     * landed one day early ({@code 2026-07-28} became {@code 2026-07-27}). Binding the literal
+     * removes both conversions, so the result no longer depends on the container, JVM or database
+     * time zone.
+     *
+     * <p>{@code timestamptz} targets keep the stock binding: a text value without an offset is
+     * interpreted in the JVM default zone, which the dts-addax image pins to Asia/Shanghai.
+     * Non-text values (for example Excel date-formatted cells, JDBC dates) keep the stock binding;
+     * readers create them in the JVM default zone and pgjdbc renders them in the same zone.
+     *
+     * @return {@code true} when the value was bound here
+     */
+    public static boolean bindTemporalLiteral(PreparedStatement preparedStatement, int columnIndex, int columnSqlType,
+            String columnTypeName, Column column)
+            throws SQLException
+    {
+        if (!isTextIntoTemporal(columnSqlType, column) || !isLiteralTemporalTypeName(columnSqlType, columnTypeName)) {
+            return false;
+        }
+        String literal = column.asString().trim();
+        if (literal.isEmpty()) {
+            preparedStatement.setNull(columnIndex, columnSqlType);
+        }
+        else {
+            preparedStatement.setObject(columnIndex, literal, Types.OTHER);
+        }
+        return true;
+    }
+
+    static boolean isTextIntoTemporal(int columnSqlType, Column column)
+    {
+        return column != null
+                && column.getRawData() != null
+                && column.getType() == Column.Type.STRING
+                && (columnSqlType == Types.DATE || columnSqlType == Types.TIMESTAMP);
+    }
+
+    private static boolean isLiteralTemporalTypeName(int columnSqlType, String columnTypeName)
+    {
+        if (columnSqlType == Types.DATE) {
+            return "date".equalsIgnoreCase(columnTypeName);
+        }
+        return "timestamp".equalsIgnoreCase(columnTypeName);
+    }
+
     public static class Job
             extends Writer.Job
     {
@@ -144,6 +197,11 @@ public class PostgresqlWriter
                 {
                     if (column == null || column.getRawData() == null) {
                         preparedStatement.setObject(columnIndex, null);
+                        return preparedStatement;
+                    }
+
+                    if (isTextIntoTemporal(columnSqlType, column)
+                            && bindTemporalLiteral(preparedStatement, columnIndex, columnSqlType, getColumnTypeName(columnIndex), column)) {
                         return preparedStatement;
                     }
 

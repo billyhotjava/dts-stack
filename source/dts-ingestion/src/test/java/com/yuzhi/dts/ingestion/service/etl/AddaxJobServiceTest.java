@@ -844,6 +844,31 @@ class AddaxJobServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void s10dc174_csvDateAndTimestampColumnsReachTheWriterAsUnconvertedText() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "_fileType", "csv",
+            "_fileColumns", java.util.List.of(
+                Map.of("safeName", "plan_finish_date", "type", "date"),
+                Map.of("safeName", "checked_at", "type", "timestamp")
+            ),
+            "path", java.util.List.of("/opt/airflow/dags/exchange/csv/demo/node-plan-import.csv")
+        );
+
+        Map<String, Object> job = (Map<String, Object>) addaxJobService.createJob(
+            "s10dc174-csv", "txtfilereader", readerConfig, "postgresqlwriter", s10dc168WriterConfig(), null
+        ).jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> readerParams = (Map<String, Object>) ((Map<String, Object>) content.get("reader")).get("parameter");
+
+        // Reader-side "date" columns would go through java.util.Date in core.json's zone; the dts-addax
+        // postgresqlwriter overlay instead binds the text literal so PostgreSQL stores the file's calendar date.
+        assertThat((java.util.List<Map<String, Object>>) readerParams.get("column"))
+            .allSatisfy(column -> assertThat(column).containsEntry("type", "string").doesNotContainKey("format"));
+        assertThat(readerParams).doesNotContainKeys("dateFormat", "timeZone");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void s10dc168_csvReaderIndexesStayAlignedWhenAHeaderIsBlank() throws Exception {
         Map<String, Object> readerConfig = Map.of(
             "_fileType", "csv",

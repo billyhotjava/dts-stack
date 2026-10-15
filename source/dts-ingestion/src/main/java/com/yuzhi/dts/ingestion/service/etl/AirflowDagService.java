@@ -941,6 +941,9 @@ public class AirflowDagService {
 
             def build_addax_environment():
                 return {
+                    # S10DC-174: Addax core.json parses text dates in PRC; keep the task JVM in the same zone
+                    # so every text/date conversion agrees (the image default was UTC and shifted dates a day).
+                    "TZ": os.environ.get("DTS_ADDAX_TIMEZONE", "Asia/Shanghai"),
                     # Sprint-37: 上传密文解密到 tmpfs(/decrypted) 供 Addax 读取；密钥经 Airflow worker 透传，明文不落盘
                     "TMPDIR": "/decrypted",
                     "DTS_INFRA_ENCRYPTION_KEY": os.environ.get("DTS_INFRA_ENCRYPTION_KEY", ""),

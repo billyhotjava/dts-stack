@@ -32,6 +32,7 @@ COPY patches/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelHelper.java /t
 COPY patches/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelReader.java /tmp/addax-patch/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelReader.java
 COPY patches/main/com/wgzhao/addax/plugin/writer/postgresqlwriter/PostgresqlWriter.java /tmp/addax-patch/main/com/wgzhao/addax/plugin/writer/postgresqlwriter/PostgresqlWriter.java
 COPY patches/test/ExcelHelperSparseCellTest.java /tmp/addax-patch/test/ExcelHelperSparseCellTest.java
+COPY patches/test/PostgresqlWriterTemporalLiteralTest.java /tmp/addax-patch/test/PostgresqlWriterTemporalLiteralTest.java
 
 RUN mkdir -p /tmp/addax-patch/classes /tmp/addax-patch/test-classes \
  && javac -proc:none --release 17 -encoding UTF-8 \
@@ -44,6 +45,7 @@ RUN mkdir -p /tmp/addax-patch/classes /tmp/addax-patch/test-classes \
       -cp "/tmp/addax-patch/classes:/opt/addax/lib/*:/opt/addax/shared/*:/opt/addax/plugin/reader/excelreader/excelreader-${ADDAX_VERSION}.jar" \
       -d /tmp/addax-patch/test-classes \
       /tmp/addax-patch/test/ExcelHelperSparseCellTest.java \
+      /tmp/addax-patch/test/PostgresqlWriterTemporalLiteralTest.java \
  && jar --update \
       --file "/opt/addax/plugin/reader/excelreader/excelreader-${ADDAX_VERSION}.jar" \
       -C /tmp/addax-patch/classes \
@@ -54,11 +56,20 @@ RUN mkdir -p /tmp/addax-patch/classes /tmp/addax-patch/test-classes \
       com/wgzhao/addax/plugin/writer/postgresqlwriter \
  && java \
       -cp "/tmp/addax-patch/test-classes:/opt/addax/lib/*:/opt/addax/shared/*:/opt/addax/plugin/reader/excelreader/excelreader-${ADDAX_VERSION}.jar" \
-      com.yuzhi.dts.addax.patch.ExcelHelperSparseCellTest
+      com.yuzhi.dts.addax.patch.ExcelHelperSparseCellTest \
+ && java \
+      -cp "/tmp/addax-patch/test-classes:/opt/addax/lib/*:/opt/addax/shared/*:/opt/addax/plugin/reader/excelreader/excelreader-${ADDAX_VERSION}.jar:/opt/addax/plugin/writer/postgresqlwriter/postgresqlwriter-${ADDAX_VERSION}.jar" \
+      com.yuzhi.dts.addax.patch.PostgresqlWriterTemporalLiteralTest
 
 FROM eclipse-temurin:17-jre-jammy
 
 ARG ADDAX_RUNNER_JAR=addax-env-runner.jar
+
+# S10DC-174: keep the JVM default zone equal to conf/core.json common.column.timeZone (PRC), so
+# Addax's text<->date conversions and the JDBC drivers render dates in the same zone for every
+# reader/writer pair. Offset-less text into timestamptz is interpreted in this zone (the platform's
+# Asia/Shanghai convention); PostgreSQL date/timestamp targets bind text literally (writer overlay).
+ENV TZ=Asia/Shanghai
 
 COPY --from=addax-builder /opt/addax /opt/addax
 COPY ${ADDAX_RUNNER_JAR} /opt/addax/addax-env-runner.jar
