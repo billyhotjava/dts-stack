@@ -43,6 +43,8 @@ public class PortalMenuService {
 
     private static final Logger log = LoggerFactory.getLogger(PortalMenuService.class);
     private static final String MENU_SEED_HASH_KEY = "portal.menu.seed.hash";
+    /** created_by of the titleKey-only placeholder rows inserted by Liquibase 20260922_01. */
+    static final String BOOTSTRAP_PLACEHOLDER_ACTOR = "portal-menu-bootstrap-20260922";
 
     // NOTE: security.threeAdmins 同理（已在管理端实现）。
     private static final Set<String> DISABLED_SECTIONS = Set.of("iam");
@@ -815,6 +817,18 @@ public class PortalMenuService {
     }
 
     private void applySeedMaintenance(MenuSeed seed) {
+        // S10DC-163: retire Liquibase bootstrap placeholders first, so the seed upsert below rebuilds
+        // the real entries instead of leaving untranslated titleKey rows next to them.
+        try {
+            menuMutationTx.execute(status -> {
+                retireBootstrapPlaceholderMenus();
+                return null;
+            });
+        } catch (Exception ex) {
+            log.warn("Failed retiring portal menu bootstrap placeholders: {}", ex.getMessage());
+            log.debug("Portal menu bootstrap placeholder retirement error stack", ex);
+        }
+
         // Non-destructive: ensure missing seed nodes exist; do not wipe customized menus on upgrades.
         try {
             menuMutationTx.execute(status -> {
@@ -844,6 +858,44 @@ public class PortalMenuService {
             log.warn("Failed cleaning legacy portal menus: {}", ex.getMessage());
             log.debug("Legacy portal menu cleanup error stack", ex);
         }
+    }
+
+    /**
+     * Liquibase 20260922_01 inserts rows that only carry {@code {"titleKey": ...}} so that 20260916_03 can sort
+     * them on a database that the runtime seed has not populated yet. 20260916_03 then stores the seed hash, so the
+     * first application start runs the non-destructive seed maintenance instead of a full reset. The placeholders
+     * carry no key/sectionKey/entryKey, can never be matched by the seed, and would otherwise stay visible beside
+     * the seed-built entries with their raw titleKey as label and an unregistered route (S10DC-163).
+     */
+    private void retireBootstrapPlaceholderMenus() {
+        List<PortalMenu> menus = menuRepo.findAll();
+        if (menus == null || menus.isEmpty()) {
+            return;
+        }
+        boolean dirty = false;
+        for (PortalMenu menu : menus) {
+            if (!isBootstrapPlaceholderMenu(menu)) {
+                continue;
+            }
+            menu.setDeleted(true);
+            menuRepo.save(menu);
+            dirty = true;
+            log.info("Retired portal menu bootstrap placeholder id={} name={} path={}", menu.getId(), menu.getName(), menu.getPath());
+        }
+        if (dirty) {
+            menuRepo.flush();
+        }
+    }
+
+    private boolean isBootstrapPlaceholderMenu(PortalMenu menu) {
+        return (
+            menu != null &&
+            !menu.isDeleted() &&
+            BOOTSTRAP_PLACEHOLDER_ACTOR.equals(menu.getCreatedBy()) &&
+            !StringUtils.hasText(extractMetadataKey(menu)) &&
+            !StringUtils.hasText(extractSectionKey(menu)) &&
+            !StringUtils.hasText(extractEntryKey(menu))
+        );
     }
 
     private void cleanupLegacyRootMenus(MenuSeed seed) {
