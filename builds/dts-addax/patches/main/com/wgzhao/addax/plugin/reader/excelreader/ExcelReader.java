@@ -1,0 +1,163 @@
+/*
+ *
+ *  * Licensed to the Apache Software Foundation (ASF) under one
+ *  * or more contributor license agreements.  See the NOTICE file
+ *  * distributed with this work for additional information
+ *  * regarding copyright ownership.  The ASF licenses this file
+ *  * to you under the Apache License, Version 2.0 (the
+ *  * "License"); you may not use this file except in compliance
+ *  * with the License.  You may obtain a copy of the License at
+ *  *
+ *  *   http://www.apache.org/licenses/LICENSE-2.0
+ *  *
+ *  * Unless required by applicable law or agreed to in writing,
+ *  * software distributed under the License is distributed on an
+ *  * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ *  * KIND, either express or implied.  See the License for the
+ *  * specific language governing permissions and limitations
+ *  * under the License.
+ *
+ */
+
+package com.wgzhao.addax.plugin.reader.excelreader;
+
+import com.wgzhao.addax.core.base.Key;
+import com.wgzhao.addax.core.element.Record;
+import com.wgzhao.addax.core.exception.AddaxException;
+import com.wgzhao.addax.core.plugin.RecordSender;
+import com.wgzhao.addax.core.spi.Reader;
+import com.wgzhao.addax.core.util.Configuration;
+import com.wgzhao.addax.storage.util.FileHelper;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.wgzhao.addax.core.spi.ErrorCode.CONFIG_ERROR;
+import static com.wgzhao.addax.core.spi.ErrorCode.REQUIRED_VALUE;
+
+/**
+ * DTS-maintained overlay for Addax 6.0.8 ExcelReader.
+ *
+ * <p>Identical to upstream except that the task passes the optional {@code sheetName} and
+ * {@code sheetIndex} reader parameters to {@link ExcelHelper} (S10DC-167), so offline file access
+ * reads the worksheet chosen in the DTS access wizard instead of always the first one.
+ */
+public class ExcelReader
+        extends Reader
+{
+    public static class Job
+            extends Reader.Job
+    {
+
+        private static final Logger LOG = LoggerFactory.getLogger(Job.class);
+
+        private Configuration originConfig = null;
+        private List<String> sourceFiles;
+
+        @Override
+        public void init()
+        {
+            this.originConfig = this.getPluginJobConf();
+            // Compatible with the old version, path is a string before
+            String pathInString = this.originConfig.getNecessaryValue(Key.PATH, REQUIRED_VALUE);
+            List<String> path;
+            if (!pathInString.startsWith("[") && !pathInString.endsWith("]")) {
+                path = new ArrayList<>();
+                path.add(pathInString);
+            }
+            else {
+                path = this.originConfig.getList(Key.PATH, String.class);
+                if (null == path || path.isEmpty()) {
+                    throw AddaxException.asAddaxException(REQUIRED_VALUE, "the path is required");
+                }
+            }
+
+            this.sourceFiles = FileHelper.buildSourceTargets(path);
+            if (sourceFiles.isEmpty()) {
+                throw AddaxException.asAddaxException(CONFIG_ERROR,
+                        "Cannot find any file in path: " + path + ", assuring the path(s) exists and has right permission");
+            }
+            LOG.info("The number of files to read is: [{}]", this.sourceFiles.size());
+        }
+
+        @Override
+        public void destroy()
+        {
+            //
+        }
+
+        @Override
+        public List<Configuration> split(int adviceNumber)
+        {
+            LOG.debug("Begin to split...");
+            List<Configuration> readerSplitConfigs = new ArrayList<>();
+
+            int splitNumber = Math.min(this.sourceFiles.size(), adviceNumber);
+
+            List<List<String>> splitSourceFiles = FileHelper.splitSourceFiles(this.sourceFiles, splitNumber);
+            for (List<String> files : splitSourceFiles) {
+                Configuration splitConfig = this.originConfig.clone();
+                splitConfig.set(Key.SOURCE_FILES, files);
+                readerSplitConfigs.add(splitConfig);
+            }
+            LOG.debug("Split finished...");
+            return readerSplitConfigs;
+        }
+    }
+
+    public static class Task
+            extends Reader.Task
+    {
+        private static final Logger LOG = LoggerFactory.getLogger(Task.class);
+
+        private List<String> sourceFiles;
+        private boolean header = false;
+        private int skipRows = 0;
+        private String sheetName;
+        private Integer sheetIndex;
+
+        @Override
+        public void init()
+        {
+            Configuration readerSliceConfig = this.getPluginJobConf();
+            this.sourceFiles = readerSliceConfig.getList(Key.SOURCE_FILES, String.class);
+            this.header = readerSliceConfig.getBool("header", false);
+            if (this.header) {
+                LOG.info("The first row is skipped as a table header");
+            }
+            this.skipRows = readerSliceConfig.getInt("skipRows", 0);
+            if (this.skipRows > 0) {
+                LOG.info("The first {} rows is skipped", this.skipRows);
+            }
+            this.sheetName = readerSliceConfig.getString("sheetName", null);
+            this.sheetIndex = readerSliceConfig.getInt("sheetIndex");
+            if (this.sheetName != null || this.sheetIndex != null) {
+                LOG.info("Reading worksheet name=[{}] index=[{}]", this.sheetName, this.sheetIndex);
+            }
+        }
+
+        @Override
+        public void destroy()
+        {
+            //
+        }
+
+        @Override
+        public void startRead(RecordSender recordSender)
+        {
+            for (String file : sourceFiles) {
+                LOG.info("begin read file {}", file);
+                ExcelHelper excelHelper = new ExcelHelper(header, skipRows, sheetName, sheetIndex);
+                excelHelper.open(file);
+                Record record = excelHelper.readLine(recordSender.createRecord());
+                while (record != null) {
+                    recordSender.sendToWriter(record);
+                    record = excelHelper.readLine(recordSender.createRecord());
+                }
+                excelHelper.close();
+            }
+        }
+    }
+}

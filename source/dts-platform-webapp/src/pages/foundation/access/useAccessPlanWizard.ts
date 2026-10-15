@@ -33,8 +33,8 @@ import {
 	inferAccessKind,
 	toAccessPlanFormValues,
 } from "./accessPlanPayload";
-import { buildFileBaseName, isApiDataSource, isJdbcSource, normalizeTableName } from "./shared/ingestionFormHelpers";
 import { validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
+import { buildFileBaseName, isApiDataSource, isJdbcSource, normalizeTableName } from "./shared/ingestionFormHelpers";
 import { resolveCreatedTaskId } from "./shared/transformCreateAsyncRun.helpers";
 import { uploadTransformFileWithAdmission } from "./shared/transformCreateFileFlow.helpers";
 
@@ -357,10 +357,13 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 	const discoveryRequestIdRef = useRef(0);
 	const apiPreviewRequestIdRef = useRef(0);
 	const fileUploadRequestIdRef = useRef(0);
+	// The browser-side File of the current upload, kept so a worksheet switch can re-parse it.
+	const uploadedFileRef = useRef<File | null>(null);
 	const savedTaskIdRef = useRef<number>();
 
 	useEffect(() => {
 		savedTaskIdRef.current = undefined;
+		uploadedFileRef.current = null;
 		let active = true;
 		discoveryRequestIdRef.current += 1;
 		apiPreviewRequestIdRef.current += 1;
@@ -521,7 +524,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 	}, []);
 
 	const uploadFile = useCallback(
-		async (file: File) => {
+		async (file: File, options?: { sheetIndex?: number }) => {
 			const classification = normalizeClassification(form.getFieldValue("fileClassification"), undefined);
 			if (!classification) throw new Error("请选择有效的文件密级");
 			const requestId = ++fileUploadRequestIdRef.current;
@@ -535,6 +538,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 						previewLimit: 20,
 						previousFile: previousFile ? toAdmissionFile(previousFile) : null,
 						preserveSavedMapping: Boolean(editId),
+						sheetIndex: options?.sheetIndex,
 						uploadAndParse: async (upload, options) =>
 							toAdmissionFile(await ingestionTaskAPI.uploadAndParseFile(upload, options)),
 					}),
@@ -548,6 +552,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 				if (!fileFloorMatchesSelection(uploaded, classification)) {
 					throw new Error("文件密级封存与当前选择不一致，请重新上传");
 				}
+				uploadedFileRef.current = file;
 				setState((previous) => ({ ...previous, uploadingFile: false, fileUploadResult: uploaded }));
 				if (!form.getFieldValue("fileTargetTable")) {
 					const generated = normalizeTableName(
@@ -564,6 +569,21 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 			}
 		},
 		[editId, form, state.fileUploadResult],
+	);
+
+	/**
+	 * S10DC-167: re-parse the uploaded workbook on another worksheet. The managed file is
+	 * immutable and sealed per upload, so the switch re-uploads the same browser-side file with
+	 * the chosen sheet; fields, row count and preview then come from that worksheet.
+	 */
+	const selectFileSheet = useCallback(
+		async (sheetIndex: number) => {
+			const file = uploadedFileRef.current;
+			if (!file) throw new Error("请重新选择并上传文件后再切换工作表");
+			if (state.fileUploadResult?.sheetIndex === sheetIndex) return state.fileUploadResult;
+			return uploadFile(file, { sheetIndex });
+		},
+		[state.fileUploadResult, uploadFile],
 	);
 
 	// Keep the last valid name-to-column identity at wizard scope so back/next
@@ -675,6 +695,8 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 		previewApi,
 		resetApiPreview,
 		uploadFile,
+		selectFileSheet,
+		canSelectFileSheet: uploadedFileRef.current !== null,
 		setFileUploadResult,
 		submit,
 	};

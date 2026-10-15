@@ -105,6 +105,14 @@ export const extractManagedFileFromTask = (task: IngestionTaskDTO): ManagedFileU
 		fileType: typeof sourceConfig._fileType === "string" ? sourceConfig._fileType : "file",
 		originalName,
 		columns,
+		sheetName:
+			typeof sourceConfig._sheetName === "string" && sourceConfig._sheetName.trim()
+				? sourceConfig._sheetName
+				: undefined,
+		sheetIndex:
+			typeof sourceConfig._sheetIndex === "number" && Number.isInteger(sourceConfig._sheetIndex)
+				? sourceConfig._sheetIndex
+				: undefined,
 		fileHash: typeof sourceConfig._fileHash === "string" ? sourceConfig._fileHash : undefined,
 		fileSize: typeof sourceConfig._fileSize === "number" ? sourceConfig._fileSize : undefined,
 		keyVersion: typeof sourceConfig._keyVersion === "string" ? sourceConfig._keyVersion : undefined,
@@ -158,6 +166,9 @@ export const buildManagedFileSourceConfig = (
 	_fileType: file.fileType,
 	_fileColumns: file.columns,
 	_originalName: file.originalName,
+	// S10DC-167: the worksheet chosen in the wizard is what pre-check and the Addax run read.
+	...(file.sheetName ? { _sheetName: file.sheetName } : {}),
+	...(typeof file.sheetIndex === "number" ? { _sheetIndex: file.sheetIndex } : {}),
 	_autoId: autoId,
 	_fileLanding: fileLanding,
 	classification: file.classification,

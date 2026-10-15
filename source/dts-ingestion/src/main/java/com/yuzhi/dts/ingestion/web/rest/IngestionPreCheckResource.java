@@ -133,8 +133,8 @@ public class IngestionPreCheckResource {
         try {
             ParseResult parseResult;
             byte[] plain = fileUploadService.readPlainBytes(path);
+            String sheetSelector = resolveSourceSheetSelector(task.getSourceConfig());
             if (!isCsvTask(task, path)) {
-                String sheetSelector = resolveSourceSheetSelector(task.getSourceConfig());
                 if (StringUtils.hasText(sheetSelector)) {
                     excelParseService.validateFormulaCells(plain, sheetSelector);
                 } else {
@@ -142,7 +142,9 @@ public class IngestionPreCheckResource {
                 }
             }
             try (InputStream is = new ByteArrayInputStream(plain)) {
-                parseResult = isCsvTask(task, path) ? csvParseService.parse(is) : excelParseService.parse(is);
+                parseResult = isCsvTask(task, path)
+                    ? csvParseService.parse(is)
+                    : excelParseService.parse(is, sheetSelector);
             }
 
             if (task.getStagingTableName() != null && !task.getStagingTableName().isBlank()) {
@@ -504,7 +506,10 @@ public class IngestionPreCheckResource {
                 return sheet.trim();
             }
         }
-        JsonNode sheetIndex = sourceConfig.path("sheetIndex");
+        JsonNode sheetIndex = sourceConfig.path("_sheetIndex");
+        if (sheetIndex.isMissingNode() || sheetIndex.isNull()) {
+            sheetIndex = sourceConfig.path("sheetIndex");
+        }
         if (sheetIndex.isInt()) {
             return String.valueOf(sheetIndex.intValue());
         }

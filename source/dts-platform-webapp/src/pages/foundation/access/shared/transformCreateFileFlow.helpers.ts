@@ -148,9 +148,11 @@ type TransformFileUploadInput = {
 	previewLimit: number;
 	previousFile?: FileUploadResult | null;
 	preserveSavedMapping?: boolean;
+	/** Explicit worksheet of a multi-sheet workbook; omitted lets the server pick its default. */
+	sheetIndex?: number;
 	uploadAndParse: (
 		file: File,
-		options: { classification: ClassificationLevel; previewLimit: number },
+		options: { classification: ClassificationLevel; previewLimit: number; sheetIndex?: number },
 	) => Promise<FileUploadResult>;
 };
 
@@ -160,6 +162,7 @@ export async function uploadTransformFileWithAdmission({
 	previewLimit,
 	previousFile,
 	preserveSavedMapping,
+	sheetIndex,
 	uploadAndParse,
 }: TransformFileUploadInput): Promise<FileUploadResult> {
 	const classification = normalizeClassification(classificationValue, undefined);
@@ -167,7 +170,11 @@ export async function uploadTransformFileWithAdmission({
 		throw new Error("请先选择文件密级");
 	}
 	const uploaded = mergeFileClassificationAdmission(
-		await uploadAndParse(file, { classification, previewLimit }),
+		await uploadAndParse(file, {
+			classification,
+			previewLimit,
+			...(sheetIndex === undefined ? {} : { sheetIndex }),
+		}),
 		previousFile,
 	);
 	if (!preserveSavedMapping || !previousFile?.columns?.length || !uploaded.columns?.length) {

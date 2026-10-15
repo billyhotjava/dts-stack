@@ -29,6 +29,7 @@ RUN chmod +x /opt/addax/bin/*.sh \
  && mkdir -p /opt/addax/log && chmod 777 /opt/addax/log
 
 COPY patches/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelHelper.java /tmp/addax-patch/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelHelper.java
+COPY patches/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelReader.java /tmp/addax-patch/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelReader.java
 COPY patches/main/com/wgzhao/addax/plugin/writer/postgresqlwriter/PostgresqlWriter.java /tmp/addax-patch/main/com/wgzhao/addax/plugin/writer/postgresqlwriter/PostgresqlWriter.java
 COPY patches/test/ExcelHelperSparseCellTest.java /tmp/addax-patch/test/ExcelHelperSparseCellTest.java
 
@@ -37,6 +38,7 @@ RUN mkdir -p /tmp/addax-patch/classes /tmp/addax-patch/test-classes \
       -cp "/opt/addax/lib/*:/opt/addax/shared/*:/opt/addax/plugin/reader/excelreader/excelreader-${ADDAX_VERSION}.jar:/opt/addax/plugin/writer/postgresqlwriter/*" \
       -d /tmp/addax-patch/classes \
       /tmp/addax-patch/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelHelper.java \
+      /tmp/addax-patch/main/com/wgzhao/addax/plugin/reader/excelreader/ExcelReader.java \
       /tmp/addax-patch/main/com/wgzhao/addax/plugin/writer/postgresqlwriter/PostgresqlWriter.java \
  && javac -proc:none --release 17 -encoding UTF-8 \
       -cp "/tmp/addax-patch/classes:/opt/addax/lib/*:/opt/addax/shared/*:/opt/addax/plugin/reader/excelreader/excelreader-${ADDAX_VERSION}.jar" \
@@ -45,7 +47,7 @@ RUN mkdir -p /tmp/addax-patch/classes /tmp/addax-patch/test-classes \
  && jar --update \
       --file "/opt/addax/plugin/reader/excelreader/excelreader-${ADDAX_VERSION}.jar" \
       -C /tmp/addax-patch/classes \
-      com/wgzhao/addax/plugin/reader/excelreader/ExcelHelper.class \
+      com/wgzhao/addax/plugin/reader/excelreader \
  && jar --update \
       --file "/opt/addax/plugin/writer/postgresqlwriter/postgresqlwriter-${ADDAX_VERSION}.jar" \
       -C /tmp/addax-patch/classes \

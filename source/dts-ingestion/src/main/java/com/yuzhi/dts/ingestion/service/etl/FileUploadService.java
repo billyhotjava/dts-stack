@@ -78,7 +78,12 @@ public class FileUploadService {
         String delimiter
     ) {}
 
-    public record SheetMetadata(Integer index, String name) {}
+    /** rowCount: data rows below the header that carry values (style-only rows excluded). */
+    public record SheetMetadata(Integer index, String name, Integer rowCount) {
+        public SheetMetadata(Integer index, String name) {
+            this(index, name, null);
+        }
+    }
 
     public record FileColumn(String name, String type, String label) {}
 
@@ -481,7 +486,10 @@ public class FileUploadService {
                     sheetName = resolveRequestedSheetName(plain, sheetIndex);
                     sheets = listExcelSheets(plain);
                 }
-                columns = parseHeadersForUpload(plain, fileType);
+                String headerSheetSelector = sheetName != null
+                    ? sheetName
+                    : (sheetIndex == null ? null : String.valueOf(sheetIndex));
+                columns = parseHeadersForUpload(plain, fileType, headerSheetSelector);
                 rowCount = 0;
                 errorCount = 0;
                 preview = null;
@@ -630,10 +638,10 @@ public class FileUploadService {
         throw new IllegalArgumentException("暂不支持的文件类型: " + fileType);
     }
 
-    private List<FileColumn> parseHeadersForUpload(byte[] plain, String fileType) {
+    private List<FileColumn> parseHeadersForUpload(byte[] plain, String fileType, String sheetSelector) {
         try {
             if ("excel".equals(fileType)) {
-                return parseExcelHeaders(plain);
+                return parseExcelHeaders(plain, sheetSelector);
             }
             return parseCsvHeaders(plain);
         } catch (Exception ex) {
@@ -685,7 +693,7 @@ public class FileUploadService {
             int colCount = Math.max(headerRow.getLastCellNum(), 0);
             Set<String> used = new LinkedHashSet<>();
             List<FileColumn> columns = new ArrayList<>();
-            Row sampleRow = sheet.getRow(1);
+            Row sampleRow = ExcelSheetSupport.firstDataRow(sheet);
             for (int i = 0; i < colCount; i++) {
                 Cell headerCell = headerRow.getCell(i);
                 String rawLabel = cellToString(headerCell);
@@ -704,6 +712,10 @@ public class FileUploadService {
             List<List<String>> preview = new ArrayList<>();
             for (int rowIndex = dataStartRow; rowIndex <= lastRowNum; rowIndex++) {
                 Row row = sheet.getRow(rowIndex);
+                if (ExcelSheetSupport.isBlankRow(row)) {
+                    // S10DC-167: style-only rows carry no values; never count or preview them.
+                    continue;
+                }
                 List<String> rowData = normalizeExcelRow(row, colCount);
                 rowCount++;
                 if (preview.size() < previewLimit) {
@@ -757,6 +769,12 @@ public class FileUploadService {
                 }
             }
         }
+        // S10DC-167: without an explicit choice prefer the first worksheet that holds data.
+        for (SheetMetadata meta : sheets) {
+            if (meta.rowCount() != null && meta.rowCount() > 0) {
+                return meta.index();
+            }
+        }
         return sheets.isEmpty() ? 0 : sheets.get(0).index();
     }
 
@@ -775,7 +793,7 @@ public class FileUploadService {
             for (int i = 0; i < workbook.getNumberOfSheets(); i++) {
                 Sheet sheet = workbook.getSheetAt(i);
                 String name = sheet == null ? ("Sheet" + i) : sheet.getSheetName();
-                result.add(new SheetMetadata(i, name));
+                result.add(new SheetMetadata(i, name, ExcelSheetSupport.countDataRows(sheet)));
             }
             return result;
         } catch (Exception ex) {
@@ -1052,9 +1070,17 @@ public class FileUploadService {
     }
 
     public List<FileColumn> parseExcelHeaders(byte[] plain) throws Exception {
+        return parseExcelHeaders(plain, null);
+    }
+
+    /**
+     * Header columns of the worksheet a task reads. A blank selector keeps the legacy first-sheet
+     * behaviour; otherwise the selector is the saved sheet name or zero-based index (S10DC-167).
+     */
+    public List<FileColumn> parseExcelHeaders(byte[] plain, String sheetSelector) throws Exception {
         List<FileColumn> columns = new ArrayList<>();
         try (Workbook workbook = WorkbookFactory.create(new ByteArrayInputStream(plain))) {
-            Sheet sheet = workbook.getSheetAt(0);
+            Sheet sheet = ExcelSheetSupport.resolveSheet(workbook, sheetSelector);
             if (sheet == null) {
                 return columns;
             }
@@ -1062,7 +1088,7 @@ public class FileUploadService {
             if (headerRow == null) {
                 return columns;
             }
-            Row sampleRow = sheet.getRow(1);
+            Row sampleRow = ExcelSheetSupport.firstDataRow(sheet);
             Set<String> used = new LinkedHashSet<>();
             for (int i = 0; i < headerRow.getLastCellNum(); i++) {
                 Cell headerCell = headerRow.getCell(i);

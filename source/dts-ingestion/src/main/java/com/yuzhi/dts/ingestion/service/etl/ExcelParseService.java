@@ -55,8 +55,18 @@ public class ExcelParseService {
     }
 
     public ParseResult parse(java.io.InputStream inputStream) throws Exception {
+        return parse(inputStream, null);
+    }
+
+    /**
+     * Parse the worksheet a task reads. A blank selector keeps the legacy first-sheet behaviour;
+     * otherwise it is the saved sheet name or zero-based index. Rows without any cell value
+     * (style-only rows) are reported in {@code emptyRows} but are neither counted nor returned
+     * as data (S10DC-167).
+     */
+    public ParseResult parse(java.io.InputStream inputStream, String sheetSelector) throws Exception {
         try (Workbook workbook = WorkbookFactory.create(inputStream)) {
-            Sheet sheet = workbook.getSheetAt(0);
+            Sheet sheet = ExcelSheetSupport.resolveSheet(workbook, sheetSelector);
             if (sheet == null) {
                 return new ParseResult(0, List.of(), List.of(), List.of(), List.of());
             }
@@ -97,13 +107,10 @@ public class ExcelParseService {
                 throw new IllegalArgumentException(
                     "Excel 行数过多（" + lastRowNum + " 行），最大支持 " + MAX_ROWS + " 行");
             }
-            int totalRows = lastRowNum; // data rows = row 1..lastRowNum
-
             for (int r = 1; r <= lastRowNum; r++) {
                 Row row = sheet.getRow(r);
-                if (row == null) {
+                if (ExcelSheetSupport.isBlankRow(row)) {
                     emptyRows.add(r);
-                    rows.add(nullRow(colCount));
                     continue;
                 }
 
@@ -144,10 +151,12 @@ public class ExcelParseService {
                 }
 
                 if (allBlank) {
+                    // Values outside the header width only; keep the row so nothing is dropped silently.
                     emptyRows.add(r);
                 }
                 rows.add(rowData);
             }
+            int totalRows = rows.size();
 
             // 3. Infer column types from stats
             List<ColumnInfo> columns = new ArrayList<>(colCount);
@@ -426,14 +435,6 @@ public class ExcelParseService {
             LOG.debug("Cannot read cached formula value at row {}: {}", cell.getRowIndex(), e.getMessage());
             return null;
         }
-    }
-
-    private List<String> nullRow(int colCount) {
-        List<String> row = new ArrayList<>(colCount);
-        for (int i = 0; i < colCount; i++) {
-            row.add(null);
-        }
-        return row;
     }
 
     private String normalizePotentialNegativeNumberString(String value) {

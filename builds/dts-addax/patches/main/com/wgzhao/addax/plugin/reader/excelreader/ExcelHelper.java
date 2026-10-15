@@ -53,6 +53,12 @@ import org.apache.poi.ss.usermodel.WorkbookFactory;
  * a fixed record width and wider rows fail immediately instead of expanding work or silently
  * dropping data. Without a header, positional gaps are preserved through each row's last
  * physical cell, but trailing empty columns cannot be inferred.
+ *
+ * <p>S10DC-167: the worksheet is selectable ({@code sheetName} wins over {@code sheetIndex}; with
+ * neither the first worksheet is read, as before). An explicitly requested worksheet that does not
+ * exist fails the job instead of silently reading another one. Rows that carry no cell value
+ * (style-only rows such as {@code <c r="A2" s="2"/>}) are skipped, and style-only cells beyond the
+ * header no longer count towards the header-width check.
  */
 public class ExcelHelper
 {
@@ -63,11 +69,20 @@ public class ExcelHelper
     private FormulaEvaluator evaluator;
     private Iterator<Row> rowIterator;
     private int expectedColumnCount;
+    private final String sheetName;
+    private final Integer sheetIndex;
 
     public ExcelHelper(boolean header, int skipRows)
     {
+        this(header, skipRows, null, null);
+    }
+
+    public ExcelHelper(boolean header, int skipRows, String sheetName, Integer sheetIndex)
+    {
         this.header = header;
         this.skipRows = skipRows;
+        this.sheetName = sheetName == null || sheetName.trim().isEmpty() ? null : sheetName.trim();
+        this.sheetIndex = sheetIndex;
     }
 
     public void open(String filePath)
@@ -75,8 +90,7 @@ public class ExcelHelper
         try {
             this.file = new FileInputStream(filePath);
             workbook = WorkbookFactory.create(file);
-            // ONLY read the first sheet
-            Sheet sheet = workbook.getSheetAt(0);
+            Sheet sheet = resolveSheet(workbook);
             Row widthReferenceRow = sheet.getRow(sheet.getFirstRowNum());
             this.expectedColumnCount =
                     widthReferenceRow == null ? 0 : Math.max(0, widthReferenceRow.getLastCellNum());
@@ -103,6 +117,61 @@ public class ExcelHelper
         }
     }
 
+    private Sheet resolveSheet(Workbook book)
+    {
+        if (sheetName != null) {
+            Sheet named = book.getSheet(sheetName);
+            if (named == null) {
+                throw AddaxException.asAddaxException(
+                        ILLEGAL_VALUE, "Excel worksheet '" + sheetName + "' does not exist.");
+            }
+            return named;
+        }
+        if (sheetIndex != null) {
+            if (sheetIndex < 0 || sheetIndex >= book.getNumberOfSheets()) {
+                throw AddaxException.asAddaxException(
+                        ILLEGAL_VALUE,
+                        "Excel worksheet index " + sheetIndex + " is out of range (0.."
+                                + (book.getNumberOfSheets() - 1) + ").");
+            }
+            return book.getSheetAt(sheetIndex);
+        }
+        return book.getSheetAt(0);
+    }
+
+    static boolean hasCellValue(Cell cell)
+    {
+        if (cell == null) {
+            return false;
+        }
+        CellType type = cell.getCellType();
+        if (type == CellType.FORMULA) {
+            try {
+                type = cell.getCachedFormulaResultType();
+            }
+            catch (RuntimeException e) {
+                return true;
+            }
+        }
+        if (type == CellType.STRING) {
+            String value = cell.getStringCellValue();
+            return value != null && !value.trim().isEmpty();
+        }
+        return type == CellType.NUMERIC || type == CellType.BOOLEAN || type == CellType.ERROR;
+    }
+
+    /** One past the last column holding a value; 0 for a row without values. */
+    private static int valueColumnCount(Row row)
+    {
+        int count = 0;
+        for (Cell cell : row) {
+            if (hasCellValue(cell)) {
+                count = Math.max(count, cell.getColumnIndex() + 1);
+            }
+        }
+        return count;
+    }
+
     public void close()
     {
         try {
@@ -115,18 +184,27 @@ public class ExcelHelper
 
     public Record readLine(Record record)
     {
-        if (!rowIterator.hasNext()) {
+        Row row = null;
+        int valueColumns = 0;
+        while (rowIterator.hasNext()) {
+            Row candidate = rowIterator.next();
+            valueColumns = valueColumnCount(candidate);
+            if (valueColumns > 0) {
+                row = candidate;
+                break;
+            }
+        }
+        if (row == null) {
             return null;
         }
 
-        Row row = rowIterator.next();
         int rowColumnCount = Math.max(0, row.getLastCellNum());
         boolean hasHeaderSchema = header && expectedColumnCount > 0;
-        if (hasHeaderSchema && rowColumnCount > expectedColumnCount) {
+        if (hasHeaderSchema && valueColumns > expectedColumnCount) {
             throw AddaxException.asAddaxException(
                     ILLEGAL_VALUE,
                     "Excel row has "
-                            + rowColumnCount
+                            + valueColumns
                             + " columns, exceeding the "
                             + expectedColumnCount
                             + "-column header schema.");

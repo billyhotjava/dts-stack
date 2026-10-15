@@ -752,6 +752,61 @@ class AddaxJobServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void excelReaderReceivesWorksheetChosenInAccessWizard() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "_fileId", "file-002",
+            "_fileType", "excel",
+            "_fileColumns", java.util.List.of(Map.of("name", "node_name", "type", "string")),
+            "_originalName", "项目1014.xlsx",
+            "_sheetName", "项目节点计划-导入",
+            "_sheetIndex", 2,
+            "path", java.util.List.of("/opt/airflow/dags/exchange/excel/demo/source.xlsx")
+        );
+        Map<String, Object> writerConfig = Map.of(
+            "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
+            "username", "biadmin",
+            "password", "fixture-only-password",
+            "table", "ods_project_node_plan"
+        );
+
+        AddaxJobService.AddaxJobResult result = addaxJobService.createJob(
+            "file-sheet-test", "excelreader", readerConfig, "postgresqlwriter", writerConfig, null
+        );
+
+        Map<String, Object> job = (Map<String, Object>) result.jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> reader = (Map<String, Object>) content.get("reader");
+        Map<String, Object> readerParams = (Map<String, Object>) reader.get("parameter");
+        assertThat(reader.get("name")).isEqualTo("excelreader");
+        assertThat(readerParams).containsEntry("sheetName", "项目节点计划-导入");
+        assertThat(readerParams).containsEntry("sheetIndex", 2);
+        assertThat(readerParams).doesNotContainKeys("_sheetName", "_sheetIndex", "_fileId");
+        Map<String, Object> writerParams = (Map<String, Object>) ((Map<String, Object>) content.get("writer")).get("parameter");
+        assertThat((java.util.List<String>) writerParams.get("preSql"))
+            .anyMatch(sql -> sql.contains("\"_dts_source_sheet\" VARCHAR(500) DEFAULT '项目节点计划-导入'"));
+
+        AddaxJobService.AddaxJobResult legacy = addaxJobService.createJob(
+            "file-sheet-legacy",
+            "excelreader",
+            Map.of(
+                "_fileId", "file-003",
+                "_fileType", "excel",
+                "_fileColumns", java.util.List.of(Map.of("name", "node_name", "type", "string")),
+                "path", java.util.List.of("/opt/airflow/dags/exchange/excel/demo/legacy.xlsx")
+            ),
+            "postgresqlwriter",
+            writerConfig,
+            null
+        );
+        Map<String, Object> legacyJob = (Map<String, Object>) legacy.jobConfig().get("job");
+        Map<String, Object> legacyContent = (Map<String, Object>) ((java.util.List<?>) legacyJob.get("content")).get(0);
+        Map<String, Object> legacyReaderParams =
+            (Map<String, Object>) ((Map<String, Object>) legacyContent.get("reader")).get("parameter");
+        assertThat(legacyReaderParams).doesNotContainKeys("sheetName", "sheetIndex");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void boundFileKeepsExplicitWriterColumnsWithoutAnyTargetMutationSql() throws Exception {
         var result = addaxJobService.createJob(
             "bound-file-columns", "txtfilereader",

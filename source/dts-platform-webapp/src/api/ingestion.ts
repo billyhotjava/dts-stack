@@ -409,6 +409,8 @@ export type ManagedFileClassificationSealReference = ClassificationSealReference
 	fileChecksum?: string;
 };
 
+export type ManagedFileSheet = { index: number; name: string; rowCount?: number };
+
 /**
  * File metadata exposed to the access workspace. Server/container paths are
  * deliberately absent: persisted plans refer to the managed fileId and seal.
@@ -430,7 +432,8 @@ export interface ManagedFileUploadResult {
 	rowCount?: number;
 	errorCount?: number;
 	sourceFileType?: string;
-	sheets?: Array<{ index: number; name: string }>;
+	/** Worksheets of an uploaded workbook; rowCount excludes style-only rows (S10DC-167). */
+	sheets?: ManagedFileSheet[];
 	classification?: ClassificationLevel;
 	classificationSeal?: ManagedFileClassificationSealReference;
 	fieldClassifications?: Record<string, ClassificationLevel>;
@@ -668,7 +671,8 @@ export const normalizeManagedFileUploadResult = (value: unknown): ManagedFileUpl
 				const sheet = ingestionRecord(item);
 				const index = optionalNumber(sheet.index);
 				const name = optionalString(sheet.name);
-				return index !== undefined && name ? [{ index, name }] : [];
+				const rowCount = sheet.rowCount == null ? undefined : optionalNumber(sheet.rowCount);
+				return index !== undefined && name ? [{ index, name, ...(rowCount === undefined ? {} : { rowCount }) }] : [];
 			})
 		: undefined;
 	return {

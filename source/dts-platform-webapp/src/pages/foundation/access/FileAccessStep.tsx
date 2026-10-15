@@ -32,6 +32,10 @@ type Props = {
 	uploading: boolean;
 	userClassificationRank?: number;
 	onUpload: (file: File) => Promise<void>;
+	/** S10DC-167: re-parse the uploaded workbook on another worksheet. */
+	onSheetChange?: (sheetIndex: number) => Promise<void>;
+	/** False when the browser no longer holds the file (e.g. editing a saved task). */
+	canSwitchSheet?: boolean;
 	targetDataSources?: InfraDataSource[];
 	defaultDestination?: DefaultDestinationStatus | null;
 };
@@ -57,6 +61,18 @@ export const validateOfflineFile = (file: File) => {
 	return null;
 };
 
+const formatSheetOption = (sheet: { name: string; rowCount?: number }) =>
+	typeof sheet.rowCount === "number" ? `${sheet.name}（${sheet.rowCount} 行）` : sheet.name;
+
+export const describeParsedFile = (file: ManagedFileUploadResult) => {
+	const parts = [
+		`已解析 ${file.columns.length} 个字段`,
+		typeof file.rowCount === "number" ? `${file.rowCount} 行数据` : null,
+		file.sheetName ? `工作表“${file.sheetName}”` : null,
+	].filter(Boolean);
+	return `${parts.join("、")}，密级封存已生成。`;
+};
+
 const CLASSIFICATION_OPTIONS = (Object.keys(CLASSIFICATION_LABELS_ZH) as ClassificationLevel[]).map((value) => ({
 	value,
 	label: `${CLASSIFICATION_LABELS_ZH[value]} · ${value}`,
@@ -70,6 +86,8 @@ export function FileAccessStep({
 	uploading,
 	userClassificationRank,
 	onUpload,
+	onSheetChange,
+	canSwitchSheet = true,
 	targetDataSources = [],
 	defaultDestination,
 }: Props) {
@@ -309,7 +327,14 @@ export function FileAccessStep({
 						<Alert
 							type="info"
 							showIcon
-							message={`${fileUploadResult.originalName} · ${fileUploadResult.rowCount || 0} 行 · ${fileUploadResult.columns.length} 列`}
+							message={[
+								fileUploadResult.originalName,
+								fileUploadResult.sheetName ? `工作表 ${fileUploadResult.sheetName}` : null,
+								`${fileUploadResult.rowCount || 0} 行`,
+								`${fileUploadResult.columns.length} 列`,
+							]
+								.filter(Boolean)
+								.join(" · ")}
 							description="字段结构来自平台加密上传后的解析结果；字段密级统一继承文件密级。"
 						/>
 						<FileFieldMappingEditor
@@ -408,8 +433,31 @@ export function FileAccessStep({
 							<Tag color="blue">{fileUploadResult.classification}</Tag>
 						</Space>
 					}
-					description={`已解析 ${fileUploadResult.columns.length} 个字段，密级封存已生成。`}
+					description={describeParsedFile(fileUploadResult)}
 				/>
+			) : null}
+			{fileUploadResult && Array.isArray(fileUploadResult.sheets) && fileUploadResult.sheets.length > 1 ? (
+				<Form.Item
+					label="工作表"
+					extra={
+						canSwitchSheet
+							? "切换后将按所选工作表重新解析字段、行数和预览，任务运行时读取该工作表。"
+							: "如需切换工作表，请重新选择并上传文件。"
+					}
+				>
+					<Select
+						aria-label="选择工作表"
+						value={fileUploadResult.sheetIndex}
+						disabled={uploading || !canSwitchSheet || !onSheetChange}
+						options={fileUploadResult.sheets.map((sheet) => ({
+							label: formatSheetOption(sheet),
+							value: sheet.index,
+						}))}
+						onChange={(sheetIndex: number) => {
+							if (onSheetChange) void onSheetChange(sheetIndex).catch(() => undefined);
+						}}
+					/>
+				</Form.Item>
 			) : null}
 		</div>
 	);

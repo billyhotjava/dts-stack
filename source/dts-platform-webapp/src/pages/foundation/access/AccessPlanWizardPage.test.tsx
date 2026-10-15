@@ -63,6 +63,40 @@ describe("AccessPlanWizardPage", () => {
 		expect(useWizard).toHaveBeenCalledWith(expect.objectContaining({ kind: "api", editId: 7 }));
 	});
 
+	it("offers the worksheet selector for multi-sheet workbooks and re-parses through the wizard (S10DC-167)", () => {
+		useWizard.mockReturnValue({
+			...wizardState,
+			existingTask: null,
+			canSelectFileSheet: true,
+			selectFileSheet: vi.fn(),
+			fileUploadResult: {
+				fileId: "file-2",
+				fileType: "excel",
+				originalName: "项目1014.xlsx",
+				columns: [{ name: "node_name", label: "节点名称", type: "string" }],
+				rowCount: 1,
+				sheetIndex: 1,
+				sheetName: "项目节点计划",
+				sheets: [
+					{ index: 0, name: "项目基本信息", rowCount: 0 },
+					{ index: 1, name: "项目节点计划", rowCount: 1 },
+				],
+				classification: "INTERNAL",
+			},
+		});
+		const text = renderToStaticMarkup(
+			<MemoryRouter initialEntries={["/foundation/data-sources/access/new?kind=file"]}>
+				<AccessPlanWizardPage />
+			</MemoryRouter>,
+		);
+
+		expect(text).toContain("选择工作表");
+		expect(text).toContain("项目节点计划（1 行）");
+		expect(text).toContain("已解析 1 个字段、1 行数据、工作表“项目节点计划”");
+		expect(SOURCE).toMatch(/canSwitchSheet=\{wizard\.canSelectFileSheet\}/);
+		expect(SOURCE).toMatch(/await wizard\.selectFileSheet\(sheetIndex\)/);
+	});
+
 	it("acquires a synchronous submit lock before validation and reports a saved active plan", () => {
 		expect(SOURCE).toMatch(
 			/if \(!acquireSingleFlight\(submitLockRef\)\) return;\s*setSubmitError\(""\);\s*try \{\s*await validateCurrentStep\(\)/,

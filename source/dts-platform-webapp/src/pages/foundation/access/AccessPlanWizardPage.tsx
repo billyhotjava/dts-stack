@@ -180,6 +180,16 @@ export default function AccessPlanWizardPage() {
 						throw error;
 					}
 				}}
+				canSwitchSheet={wizard.canSelectFileSheet}
+				onSheetChange={async (sheetIndex) => {
+					try {
+						await wizard.selectFileSheet(sheetIndex);
+						toast.success("已按所选工作表重新解析");
+					} catch (error: unknown) {
+						toast.error(safeAccessPlanErrorMessage(error, "切换工作表失败"));
+						throw error;
+					}
+				}}
 			/>
 		);
 

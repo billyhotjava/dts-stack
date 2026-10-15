@@ -4194,7 +4194,11 @@ public class IngestionTaskService {
 
         String fileType = resolveUploadedFileType(task);
         byte[] plain = fileUploadService.readPlainBytes(Path.of(filePath));
-        int actualColumns = resolveUploadedFileColumnCount(fileType, plain);
+        int actualColumns = resolveUploadedFileColumnCount(
+            fileType,
+            plain,
+            resolveSourceSheetSelector(task.getSourceConfig())
+        );
         if (actualColumns < 1) {
             return;
         }
@@ -4210,7 +4214,7 @@ public class IngestionTaskService {
         }
     }
 
-    private int resolveUploadedFileColumnCount(String fileType, byte[] plain) {
+    private int resolveUploadedFileColumnCount(String fileType, byte[] plain, String sheetSelector) {
         String normalized = normalizeUploadedFileType(fileType);
         if (isCsvLikeExtension(normalized)) {
             try {
@@ -4221,7 +4225,7 @@ public class IngestionTaskService {
         }
         if (isExcelLikeType(normalized)) {
             try {
-                return fileUploadService.parseExcelHeaders(plain).size();
+                return fileUploadService.parseExcelHeaders(plain, sheetSelector).size();
             } catch (Exception ex) {
                 throw new IllegalArgumentException("Excel 入湖文件解析失败：" + ex.getMessage(), ex);
             }
@@ -4296,7 +4300,10 @@ public class IngestionTaskService {
             }
         }
 
-        JsonNode sheetIndex = sourceConfig.path("sheetIndex");
+        JsonNode sheetIndex = sourceConfig.path("_sheetIndex");
+        if (sheetIndex.isMissingNode() || sheetIndex.isNull()) {
+            sheetIndex = sourceConfig.path("sheetIndex");
+        }
         if (sheetIndex.isInt()) {
             return String.valueOf(sheetIndex.intValue());
         }

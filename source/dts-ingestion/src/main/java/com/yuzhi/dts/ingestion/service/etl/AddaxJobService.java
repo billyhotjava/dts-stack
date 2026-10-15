@@ -265,7 +265,7 @@ public class AddaxJobService {
 
     private static final List<String> FILE_METADATA_KEYS = List.of(
         "_fileId", "_filePath", "_containerPath", "_fileType", "_fileColumns", "_originalName", "_autoId",
-        "_fileHash", "fileHash", "_fileSize", "fileSize", "_sheetName", "sheetName", "sheetIndex",
+        "_fileHash", "fileHash", "_fileSize", "fileSize", "_sheetName", "sheetName", "_sheetIndex", "sheetIndex",
         "_sourceSheet", "sourceSheet", "_rowNumberOffset", "_keyVersion", "_encrypted", "_fileLanding"
     );
     private static final List<String> FILE_TYPE_HINT_KEYS = List.of(
@@ -336,6 +336,7 @@ public class AddaxJobService {
         if (isFileReaderType(readerType)) {
             ensureFileReaderConfig(readerType, resolvedReader);
             stripFileMetadataKeys(resolvedReader);
+            applyExcelSheetSelection(readerType, readerConfig, resolvedReader);
         } else {
             resolvedReader = ensureDriver(readerType, resolvedReader);
         }
@@ -2349,6 +2350,51 @@ public class AddaxJobService {
             source = normalizeText(readerConfig.get("sourceApp"));
         }
         return StringUtils.hasText(source) ? source : "uploaded_file";
+    }
+
+    /**
+     * S10DC-167: hand the worksheet chosen in the access wizard to the DTS excelreader overlay
+     * ({@code sheetName}/{@code sheetIndex}); without a saved choice Addax keeps reading the first
+     * worksheet, which is what legacy tasks were previewed against.
+     */
+    private void applyExcelSheetSelection(
+        String readerType,
+        Map<String, Object> sourceConfig,
+        Map<String, Object> resolvedReader
+    ) {
+        if (!"excelreader".equalsIgnoreCase(readerType) && !"excel".equalsIgnoreCase(readerType)) {
+            return;
+        }
+        String sheetName = resolveFileSourceSheet(sourceConfig);
+        if (StringUtils.hasText(sheetName)) {
+            resolvedReader.put("sheetName", sheetName.trim());
+        }
+        Integer sheetIndex = resolveFileSourceSheetIndex(sourceConfig);
+        if (sheetIndex != null) {
+            resolvedReader.put("sheetIndex", sheetIndex);
+        }
+    }
+
+    private Integer resolveFileSourceSheetIndex(Map<String, Object> readerConfig) {
+        if (readerConfig == null || readerConfig.isEmpty()) {
+            return null;
+        }
+        for (String key : List.of("_sheetIndex", "sheetIndex")) {
+            Object value = readerConfig.get(key);
+            if (value instanceof Number number) {
+                return number.intValue() >= 0 ? number.intValue() : null;
+            }
+            String text = firstStringValue(value);
+            if (StringUtils.hasText(text)) {
+                try {
+                    int parsed = Integer.parseInt(text.trim());
+                    return parsed >= 0 ? parsed : null;
+                } catch (NumberFormatException ignored) {
+                    return null;
+                }
+            }
+        }
+        return null;
     }
 
     private String resolveFileSourceSheet(Map<String, Object> readerConfig) {

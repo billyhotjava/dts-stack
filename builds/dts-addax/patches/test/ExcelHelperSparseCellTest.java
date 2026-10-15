@@ -2,11 +2,20 @@ package com.yuzhi.dts.addax.patch;
 
 import com.wgzhao.addax.core.element.Record;
 import com.wgzhao.addax.core.exception.AddaxException;
+import com.wgzhao.addax.core.plugin.RecordSender;
 import com.wgzhao.addax.core.spi.ErrorCode;
 import com.wgzhao.addax.core.transport.record.DefaultRecord;
+import com.wgzhao.addax.core.util.Configuration;
 import com.wgzhao.addax.plugin.reader.excelreader.ExcelHelper;
+import com.wgzhao.addax.plugin.reader.excelreader.ExcelReader;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import org.apache.poi.ss.usermodel.CellStyle;
+import org.apache.poi.ss.usermodel.FillPatternType;
+import org.apache.poi.ss.usermodel.IndexedColors;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
 import org.apache.poi.ss.usermodel.Workbook;
@@ -20,6 +29,10 @@ public final class ExcelHelperSparseCellTest {
         readsSparseRowsAtHeaderWidth();
         preservesMiddleGapsWithoutHeader();
         doesNotSilentlyDropColumnsBeyondHeader();
+        skipsStyleOnlyRowsAndTrailingStyledCells();
+        readsWorksheetSelectedByNameOrIndex();
+        rejectsMissingWorksheetInsteadOfReadingAnother();
+        readerTaskPassesWorksheetSelectionToHelper();
         System.out.println("ExcelHelperSparseCellTest: all tests passed");
     }
 
@@ -117,6 +130,150 @@ public final class ExcelHelperSparseCellTest {
             } finally {
                 helper.close();
             }
+        } finally {
+            Files.deleteIfExists(workbookPath);
+        }
+    }
+
+    /** S10DC-167 fixture: style-only first sheet, data on later sheets with style-only gaps/tail. */
+    private static Path multiSheetWorkbook() throws Exception {
+        Path workbookPath = Files.createTempFile("addax-excelreader-multisheet-", ".xlsx");
+        try (Workbook workbook = new XSSFWorkbook()) {
+            CellStyle styled = workbook.createCellStyle();
+            styled.setFillForegroundColor(IndexedColors.LIGHT_YELLOW.getIndex());
+            styled.setFillPattern(FillPatternType.SOLID_FOREGROUND);
+
+            Sheet basic = workbook.createSheet("项目基本信息");
+            Row basicHeader = basic.createRow(0);
+            basicHeader.createCell(0).setCellValue("项目编号");
+            basicHeader.createCell(1).setCellValue("项目名称");
+            for (int r = 1; r <= 19; r++) {
+                Row row = basic.createRow(r);
+                row.createCell(0).setCellStyle(styled);
+                row.createCell(1).setCellStyle(styled);
+            }
+
+            Sheet imported = workbook.createSheet("项目节点计划-导入");
+            Row header = imported.createRow(0);
+            header.createCell(0).setCellValue("节点名称");
+            header.createCell(1).setCellValue("完成比例");
+            Row first = imported.createRow(1);
+            first.createCell(0).setCellValue("设计");
+            first.createCell(1).setCellValue(50);
+            for (int c = 2; c < 6; c++) {
+                first.createCell(c).setCellStyle(styled);
+            }
+            Row gap = imported.createRow(2);
+            gap.createCell(0).setCellStyle(styled);
+            gap.createCell(1).setCellValue("   ");
+            Row second = imported.createRow(3);
+            second.createCell(0).setCellValue("施工");
+            for (int r = 4; r < 10; r++) {
+                Row tail = imported.createRow(r);
+                for (int c = 0; c < 6; c++) {
+                    tail.createCell(c).setCellStyle(styled);
+                }
+            }
+            try (var output = Files.newOutputStream(workbookPath)) {
+                workbook.write(output);
+            }
+        }
+        return workbookPath;
+    }
+
+    private static List<Record> readAll(Path workbookPath, String sheetName, Integer sheetIndex) {
+        ExcelHelper helper = new ExcelHelper(true, 0, sheetName, sheetIndex);
+        helper.open(workbookPath.toString());
+        try {
+            List<Record> records = new ArrayList<>();
+            Record record = helper.readLine(new DefaultRecord());
+            while (record != null) {
+                records.add(record);
+                record = helper.readLine(new DefaultRecord());
+            }
+            return records;
+        } finally {
+            helper.close();
+        }
+    }
+
+    private static void skipsStyleOnlyRowsAndTrailingStyledCells() throws Exception {
+        Path workbookPath = multiSheetWorkbook();
+        try {
+            assertEquals(0, readAll(workbookPath, null, null).size(), "style-only first sheet rows");
+            List<Record> records = readAll(workbookPath, "项目节点计划-导入", null);
+            assertEquals(2, records.size(), "data rows without style-only gap/tail");
+            assertEquals(2, records.get(0).getColumnNumber(), "header width despite styled cells");
+            assertEquals("设计", records.get(0).getColumn(0).asString(), "first row");
+            assertEquals("施工", records.get(1).getColumn(0).asString(), "second row");
+            assertEquals("", records.get(1).getColumn(1).asString(), "second row missing cell");
+        } finally {
+            Files.deleteIfExists(workbookPath);
+        }
+    }
+
+    private static void readsWorksheetSelectedByNameOrIndex() throws Exception {
+        Path workbookPath = multiSheetWorkbook();
+        try {
+            assertEquals("设计", readAll(workbookPath, null, 1).get(0).getColumn(0).asString(), "by index");
+            assertEquals(
+                    "设计",
+                    readAll(workbookPath, "项目节点计划-导入", 0).get(0).getColumn(0).asString(),
+                    "name wins over index");
+        } finally {
+            Files.deleteIfExists(workbookPath);
+        }
+    }
+
+    private static void rejectsMissingWorksheetInsteadOfReadingAnother() throws Exception {
+        Path workbookPath = multiSheetWorkbook();
+        try {
+            for (Object[] selector : new Object[][] {{"不存在", null}, {null, 5}}) {
+                try {
+                    readAll(workbookPath, (String) selector[0], (Integer) selector[1]);
+                    throw new AssertionError("expected missing worksheet to fail");
+                } catch (AddaxException exception) {
+                    assertEquals(ErrorCode.ILLEGAL_VALUE, exception.getErrorCode(), "missing worksheet error code");
+                }
+            }
+        } finally {
+            Files.deleteIfExists(workbookPath);
+        }
+    }
+
+    private static void readerTaskPassesWorksheetSelectionToHelper() throws Exception {
+        Path workbookPath = multiSheetWorkbook();
+        try {
+            ExcelReader.Task task = new ExcelReader.Task();
+            task.setPluginJobConf(Configuration.from(Map.of(
+                    "sourceFiles", List.of(workbookPath.toString()),
+                    "header", true,
+                    "sheetName", "项目节点计划-导入",
+                    "sheetIndex", 1)));
+            task.init();
+            List<Record> sent = new ArrayList<>();
+            task.startRead(new RecordSender() {
+                @Override
+                public Record createRecord() {
+                    return new DefaultRecord();
+                }
+
+                @Override
+                public void sendToWriter(Record record) {
+                    sent.add(record);
+                }
+
+                @Override
+                public void flush() {}
+
+                @Override
+                public void terminate() {}
+
+                @Override
+                public void shutdown() {}
+            });
+            assertEquals(2, sent.size(), "reader task records from selected worksheet");
+            assertEquals("施工", sent.get(1).getColumn(0).asString(), "reader task second record");
         } finally {
             Files.deleteIfExists(workbookPath);
         }
