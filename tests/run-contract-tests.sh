@@ -19,6 +19,7 @@ TESTS=(
   test_dts_runtime_permissions.sh
   test_dts_image_versioning.sh
   test_dts_build_pack_contents.sh
+  test_platform_tests_compiled.sh
   test_offline_build_deps.sh
   test_dts_upgrade_e2e.sh
   test_dts_upgrade_env_merge.sh

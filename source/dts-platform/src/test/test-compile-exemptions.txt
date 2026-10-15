@@ -1,0 +1,13 @@
+# dts-platform 测试编译排除清单（pom.xml testExcludes 的唯一来源）。
+# 每行格式：'<路径或 Ant 通配> | <原因> | <负责人/下一步>'。
+# tests/test_platform_tests_compiled.sh 保持本清单与 pom.xml 完全一致。
+# 清单只减不增：修好或删除测试后，同步删除对应行与其 testExclude。
+# 基线 2026-10-15（Sprint-105 F8-T05，代码基线 1386bc436）。
+# 注：2026-04 的 cf5ff765 会话重构 TODO 排除项（PortalSessionResourceTest 等 3 个）
+# 已在当前基线验证编译通过且 9 个测试全部通过，故不再排除；另 2 个（DbtReleaseSubmissionServiceTest、
+# EtlResourceTest）对应文件已删除，模式已无匹配，一并清理。
+com/yuzhi/dts/platform/repository/modeling/DimensionDefinitionRepositoryIT.java | 从未被旧白名单编译，已与当前 DimensionDefinitionContract.View API 不符 | F8-T04 改写或删除
+com/yuzhi/dts/platform/service/modeling/Sprint73DimensionModelContractTest.java | 从未被旧白名单编译，已与当前 CreateCommand 构造器不符 | F8-T04 改写或删除
+com/yuzhi/dts/platform/service/modeling/warehouse/CatalogDomainResolutionAdapterIT.java | 从未被旧白名单编译，CatalogDomainResource.getDomainTree 签名已变 | F8-T04 改写或删除
+com/yuzhi/dts/platform/web/rest/GovernanceResourceQualityHistoryTest.java | 从未被旧白名单编译，GovernanceResource.getRuleHistory 签名已变 | F8-T04 改写或删除
+com/yuzhi/dts/platform/web/rest/WarehousePlanSourceInventoryResourceTest.java | 从未被旧白名单编译，WarehousePlanResource 构造器已变 | F8-T04 改写或删除

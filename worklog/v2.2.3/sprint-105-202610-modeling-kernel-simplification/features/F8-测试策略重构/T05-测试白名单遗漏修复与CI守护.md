@@ -1,6 +1,6 @@
 # F8-T05：测试白名单遗漏修复与 CI 守护
 
-**状态**：DRAFT；**类型**：构建/测试；**优先级**：P0（M0 第一项）；**估算**：M
+**状态**：IN_PROGRESS；**类型**：构建/测试；**优先级**：P0（M0 第一项）；**估算**：M
 **负责人**：建模后端 + 构建负责人，人员待定
 **依赖**：无；**消费方**：F8 其余任务、所有新增测试、F9-T01
 
@@ -37,4 +37,15 @@ S104 整体评审 R4 已指出：`source/dts-platform/pom.xml` 中 `maven-compil
 
 ## 实际结果
 
-NOT_RUN。
+2026-10-15 在基线 `1386bc436` 上实施（IN_PROGRESS，编译级验证完成，全量 surefire 执行待补）：
+
+- `source/dts-platform/pom.xml`：`testIncludes` 由 440 条白名单改为单个 `**/*.java`；
+  单个 `<testExcludes>` 块保留 5 个 owned 豁免（`test-compile-exemptions.txt` 同步，守护脚本校验一致）。
+- 全量 `test-compile`（`mvn -o -pl dts-platform test-compile`）**BUILD SUCCESS**；
+  去掉排除项反证恰好 5 个文件失败（12 处错误），与豁免清单一一对应。
+- 2026-04 cf5ff765 TODO 的 3 个旧排除项在当前基线编译通过且 9 个测试全过，已取消排除；
+  另 2 个无匹配文件的死模式一并清理。`OpsServiceWarehousePlanTest` 在当前基线编译通过，无需交接。
+- `tests/test_platform_tests_compiled.sh` 已加入 `tests/run-contract-tests.sh`，
+  27 个契约测试全部通过；两种回退（未登记排除、恢复旧白名单）均实测可拦截。
+- 证据：`assets/测试白名单核对-20261015.md`。
+- 待补（DoD 剩余）：surefire 全量执行与新纳入失败分类、failsafe `*IT`、5 个豁免的 F8-T04 改写/删除。
