@@ -54,3 +54,16 @@ describe("reverse-modeling apply state contract", () => {
 		expect(page).toContain("返回上一步重新生成预览");
 	});
 });
+
+// S10DC-182: the preview button and request use the same current source resolution.
+describe("reverse-modeling source readiness contract", () => {
+	it("checks current selected sources and submits the resolved binding IDs", () => {
+		const page = readFileSync(new URL("./ReverseModelingPage.tsx", import.meta.url), "utf8");
+		expect(page).toContain("sources: planContext.sources");
+		expect(page).toContain("sourceMappings: resolvedSourceMappings");
+		expect(page).toContain("if (!canMaintain || busy || !inspection || previewIssues.length) return;");
+		expect(page).toContain("context: { planId, domainMappings, sourceMappings: resolvedSourceMappings }");
+		expect(page).toContain("disabled={!canMaintain || previewIssues.length > 0 || Boolean(busy)}");
+		expect(inspectionSource).toContain("requiredImportSources(inspection.package, selected)");
+	});
+});

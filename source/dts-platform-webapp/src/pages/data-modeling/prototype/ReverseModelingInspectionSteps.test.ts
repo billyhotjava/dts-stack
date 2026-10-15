@@ -81,8 +81,22 @@ describe("reverse modeling preview readiness", () => {
 			"请选择数仓规划",
 			"请映射数据域：PRJ",
 			"dim_risk_level_v2：请确认发布密级",
-			"dim_risk_level_v2：请选择业务过程",
 		]);
+	});
+
+	it.each(["FACT", "APPLICATION"])("lets a %s draft proceed before its business planning is completed", (modelType) => {
+		const override = applyModelSecurityLevel(
+			{ modelUniqueId: "model.pm.dim_risk_level_v2" },
+			["risk_level_id"],
+			"INTERNAL",
+		);
+		expect(
+			previewReadinessIssues({
+				...base,
+				inspection: inspection([{ name: "risk_level_id" }], modelType),
+				semanticOverrides: { "model.pm.dim_risk_level_v2": override },
+			}),
+		).toEqual([]);
 	});
 
 	it("explains models whose package carries no typed field contract", () => {

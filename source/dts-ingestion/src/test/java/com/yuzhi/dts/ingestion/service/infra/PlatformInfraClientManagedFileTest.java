@@ -1,0 +1,102 @@
+package com.yuzhi.dts.ingestion.service.infra;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.*;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.*;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.ingestion.config.IngestionOutboundPlatformProperties;
+import com.yuzhi.dts.ingestion.domain.IngestionExecution;
+import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import com.yuzhi.dts.ingestion.repository.IngestionSchemaSnapshotRepository;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.web.client.RestTemplateBuilder;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestTemplate;
+
+class PlatformInfraClientManagedFileTest {
+    private final ObjectMapper mapper = new ObjectMapper();
+
+    @Test
+    void successfulLegacyFileExecutionCarriesOnlyWhitelistedLandingConfiguration() throws Exception {
+        PlatformInfraClient client = client();
+        MockRestServiceServer server = server(client);
+        server.expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
+            .andExpect(method(HttpMethod.POST))
+            .andExpect(header("X-DTS-Service", "dts-ingestion"))
+            .andExpect(content().string(allOf(
+                containsString("\"_fileLanding\""), containsString("\"targetTable\":\"public.ods_budget\""),
+                containsString("\"sourceName\":\"original_name\""), containsString("\"_fileId\":\"managed-file-id\""),
+                not(containsString("hidden-password")), not(containsString("secret-host-path")), not(containsString("_fileColumns")))))
+            .andRespond(withSuccess("{\"status\":200,\"data\":{\"synced\":true}}", MediaType.APPLICATION_JSON));
+        // Older successful file executions have no targetTables; physical confirmation is done server-side.
+        assertThat(client.syncIngestionExecutionLineage(task(), execution())).isTrue();
+        server.verify();
+    }
+
+    @Test
+    void unacknowledgedPublicationIsFailureAndSameExecutionMayBeRetried() throws Exception {
+        PlatformInfraClient client = client();
+        MockRestServiceServer server = server(client);
+        server.expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
+            .andRespond(withSuccess("{\"status\":200,\"data\":{\"synced\":false}}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
+            .andRespond(withSuccess("{\"status\":200,\"data\":{\"synced\":true}}", MediaType.APPLICATION_JSON));
+        assertThat(client.syncIngestionExecutionLineage(task(), execution())).isFalse();
+        assertThat(client.syncIngestionExecutionLineage(task(), execution())).isTrue();
+        server.verify();
+    }
+
+    @Test
+    void failedServerPublicationCannotBeReportedAsSuccessful() throws Exception {
+        PlatformInfraClient client = client();
+        MockRestServiceServer server = server(client);
+        server.expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
+            .andRespond(withServerError());
+        assertThat(client.syncIngestionExecutionLineage(task(), execution())).isFalse();
+        server.verify();
+    }
+
+    private PlatformInfraClient client() {
+        var properties = new IngestionOutboundPlatformProperties();
+        properties.setBaseUrl("http://platform.test");
+        properties.setApiPath("/api");
+        properties.setServiceName("dts-ingestion");
+        properties.setServiceToken("test-service-token");
+        var settings = mock(IngestionSettingsService.class);
+        when(settings.getSettings(IngestionSettingsService.SERVICE_PLATFORM))
+            .thenReturn(new IngestionSettingsService.SettingsSnapshot(Map.of()));
+        return new PlatformInfraClient(new RestTemplateBuilder(), settings, mapper, properties, mock(IngestionSchemaSnapshotRepository.class));
+    }
+
+    private MockRestServiceServer server(PlatformInfraClient client) {
+        return MockRestServiceServer.bindTo((RestTemplate) ReflectionTestUtils.getField(client, "restTemplate")).build();
+    }
+
+    private IngestionTask task() throws Exception {
+        var task = new IngestionTask();
+        task.setId(12L);
+        task.setSourceType("txtfilereader");
+        task.setSourceConfig(mapper.readTree("""
+            {"_fileId":"managed-file-id","_originalName":"budget.xlsx","password":"hidden-password",
+             "_filePath":"secret-host-path","_fileColumns":[{"name":"raw"}],
+             "_fileLanding":{"targetTable":"public.ods_budget","password":"hidden-password",
+               "columns":[{"name":"renamed","sourceName":"original_name","label":"original_name","password":"hidden-password"}]}}
+            """));
+        return task;
+    }
+
+    private IngestionExecution execution() {
+        var execution = new IngestionExecution();
+        execution.setId(100L);
+        execution.setExecutionId("file-execution-100");
+        execution.setStatus("success");
+        return execution;
+    }
+}

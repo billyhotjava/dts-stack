@@ -88,6 +88,24 @@ describe("resolveUserClassificationRank", () => {
 });
 
 describe("safeAccessPlanErrorMessage", () => {
+	it("uses data classification wording for safe current and legacy file validation errors", () => {
+		for (const message of [
+			"请选择有效的数据密级",
+			"请选择有效的文件密级",
+			"数据密级已变更，请按当前密级重新上传",
+			"文件密级已变更，请按当前密级重新上传",
+			"缺少文件密级封存，请重新上传文件",
+		]) {
+			expect(safeAccessPlanErrorMessage(new Error(message), "保存失败")).toBe(message.replace(/文件密级/g, "数据密级"));
+		}
+		expect(safeAccessPlanErrorMessage(new Error("文件密级 SECRET; token=sensitive-value"), "保存失败")).toBe(
+			"保存失败",
+		);
+		expect(safeAccessPlanErrorMessage(new Error("CLASSIFICATION_SEAL_STALE"), "保存失败")).toContain(
+			"数据密级记录已变化",
+		);
+	});
+
 	it("shows the safe database authentication guidance and rejects raw JDBC details", () => {
 		expect(
 			safeAccessPlanErrorMessage(new Error("数据库认证失败，请检查用户名、密码及来源 IP 授权"), "源表发现失败"),

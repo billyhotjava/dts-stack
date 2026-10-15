@@ -69,9 +69,7 @@ export function AccessPlanReviewStep({
 				<Descriptions.Item label="同步">
 					{kind === "file" ? "全量导入" : values.syncMode === "incremental" ? "增量同步" : "全量同步"}
 				</Descriptions.Item>
-				<Descriptions.Item label="提交后">
-					{editing ? "更新配置并立即生效" : "保存并立即生效"}
-				</Descriptions.Item>
+				<Descriptions.Item label="提交后">{editing ? "更新配置并立即生效" : "保存并立即生效"}</Descriptions.Item>
 			</Descriptions>
 			{kind === "file" ? (
 				<Alert
@@ -79,14 +77,14 @@ export function AccessPlanReviewStep({
 					showIcon
 					message={
 						<Space>
-							<span>文件密级封存</span>
+							<span>数据密级确认</span>
 							{level ? <Tag>{CLASSIFICATION_LABELS_ZH[level]}</Tag> : null}
 						</Space>
 					}
 					description={
 						fileUploadResult?.classificationSeal
-							? "封存证据已生成；质量检测可按需执行，不影响计划生效和数据接入。"
-							: "尚未生成封存证据。"
+							? "数据密级已记录；质量检测可按需执行，不影响计划生效和数据接入。"
+							: "尚未完成数据密级确认。"
 					}
 				/>
 			) : null}

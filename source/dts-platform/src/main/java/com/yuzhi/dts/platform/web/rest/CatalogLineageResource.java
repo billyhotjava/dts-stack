@@ -1175,6 +1175,10 @@ public class CatalogLineageResource {
     public ApiResponse<OdsTableMappingSyncService.SyncResult> syncIngestionExecutionLineage(@RequestBody Map<String, Object> payload) {
         Map<String, Object> task = payloadMap(payload == null ? null : payload.get("task"));
         Map<String, Object> execution = payloadMap(payload == null ? null : payload.get("execution"));
+        boolean managedFile = payloadMap(task.get("sourceConfig")).get("_fileLanding") instanceof Map<?, ?>;
+        if (managedFile && !isIngestionServiceCaller()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "文件落地元数据同步仅允许接入服务调用");
+        }
         if (isApiTaskPayload(task)) {
             requireIngestionServiceCaller();
             validateApiLandingEvidence(task, execution);
@@ -1193,7 +1197,7 @@ public class CatalogLineageResource {
             isIngestionServiceCaller() ? payload : withoutTaskCreator(payload),
             observation
         );
-        if (isApiTaskPayload(task) && !result.synced()) {
+        if ((isApiTaskPayload(task) || managedFile) && !result.synced()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, result.message());
         }
         audit.auditAction(

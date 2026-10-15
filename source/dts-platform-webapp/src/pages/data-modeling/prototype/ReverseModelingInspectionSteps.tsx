@@ -15,7 +15,12 @@ import { createRenameMapping, type RenameMapping } from "./services/modelImportU
 import { candidateEligibility, inspectionSummary, packageProfileLabel } from "./services/reverseModelingInspection";
 
 import { ReverseImportBatchSettings, type ImportBatchControls } from "./ReverseImportBatchSettings";
-import { suggestImportSourceMappings } from "./services/importSourceMapping";
+import {
+	type PreviewReadinessInput,
+	requiredImportSources,
+	resolveImportSourceReadiness,
+	suggestImportSourceMappings,
+} from "./services/importSourceMapping";
 import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
 
 const SECURITY_LEVEL_OPTIONS = [
@@ -61,15 +66,6 @@ export function modelSecurityLevel(override: ModelSpecImportSemanticOverride, fi
 
 const NO_FIELD_CONTRACT_HINT = "dbt 包未提供带类型的字段定义（需 contract.enforced 且各列声明 data_type），无法确认字段发布密级";
 
-type PreviewReadinessInput = {
-	inspection: DbtArchiveInspection | null;
-	planId: string;
-	selected: string[];
-	packageDomains: string[];
-	domainMappings: Record<string, string>;
-	semanticOverrides: Record<string, ModelSpecImportSemanticOverride>;
-};
-
 /** Everything still blocking 生成预览, in the order a user can resolve it; empty means ready. */
 export function previewReadinessIssues({
 	inspection,
@@ -78,6 +74,8 @@ export function previewReadinessIssues({
 	packageDomains,
 	domainMappings,
 	semanticOverrides,
+	sources = [],
+	sourceMappings = {},
 }: PreviewReadinessInput): string[] {
 	if (!inspection) return ["请先完成包检查"];
 	const issues: string[] = [];
@@ -85,6 +83,7 @@ export function previewReadinessIssues({
 	const unmapped = packageDomains.filter((code) => !domainMappings[code]);
 	if (unmapped.length) issues.push(`请映射数据域：${unmapped.join("、")}`);
 	if (!selected.length) issues.push("请至少勾选一个可导入模型");
+	issues.push(...resolveImportSourceReadiness(inspection.package, selected, sources, sourceMappings).issues);
 	const byId = new Map(inspection.package.models.map((model) => [model.dbtUniqueId, model]));
 	for (const uniqueId of selected) {
 		const model = byId.get(uniqueId);
@@ -94,11 +93,6 @@ export function previewReadinessIssues({
 		const fieldNames = (model.columns || []).map((column) => column.name);
 		if (!fieldNames.length) issues.push(`${label}：${NO_FIELD_CONTRACT_HINT}，请取消勾选或补充后重新上传`);
 		else if (!modelSecurityLevel(override, fieldNames)) issues.push(`${label}：请确认发布密级`);
-		const modelType = override.modelType || model.semantics?.modelType || "";
-		if (modelType === "FACT" && !override.businessProcessId) issues.push(`${label}：请选择业务过程`);
-		if (modelType === "APPLICATION" && (!override.dataMartId || !override.subjectDomainId)) {
-			issues.push(`${label}：请选择数据集市和主题域`);
-		}
 	}
 	return issues;
 }
@@ -196,15 +190,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 				.filter((value): value is string => Boolean(value)),
 		),
 	);
-	const packageSources = Array.from(
-		new Map([
-			...inspection.package.sources.map((source) => [source.dbtUniqueId, source.name] as const),
-			...inspection.package.models
-				.flatMap((model) => model.semantics?.sourceRefs || [])
-				.filter((source) => Boolean(source.ref))
-				.map((source) => [String(source.ref), String(source.ref)] as const),
-		]).entries(),
-	);
+	const packageSources = requiredImportSources(inspection.package, selected);
 	const diagnostics =
 		inspection.report?.diagnostics ||
 		inspection.compatibility.issues.map((issue) => ({
@@ -712,6 +698,9 @@ function ImportSemanticsTable({
 								) : !options.length ? (
 									<small>该数据域无已确认业务过程</small>
 								) : null}
+								{!override.businessProcessId ? (
+									<small role="status">归属待完善：可先创建模型草稿，再补充业务过程。</small>
+								) : null}
 							</label>
 						);
 					}
@@ -719,6 +708,11 @@ function ImportSemanticsTable({
 						const subjects = subjectDomains.filter((subject) => subject.martId === override.dataMartId);
 						return (
 							<div className="dmx-import-planning-fields">
+								{!override.dataMartId || !override.subjectDomainId ? (
+									<small role="status">归属待完善：可先创建模型草稿，再调整数据集市和主题域。</small>
+								) : (
+									<small>业务归属可在模型草稿中调整。</small>
+								)}
 								<label className="dmx-import-planning-field">
 									<span>数据集市</span>
 									<select

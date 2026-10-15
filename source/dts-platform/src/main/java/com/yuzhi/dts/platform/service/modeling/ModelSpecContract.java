@@ -1434,6 +1434,9 @@ public final class ModelSpecContract {
         if (command.businessProcessId() != null && command.modelType() != ModelType.FACT) {
             issues.add(issue("MODEL_SPEC_BUSINESS_PROCESS_NOT_ALLOWED", "businessProcessId", "Business process belongs to FACT models only"));
         }
+        if (command.subjectDomainId() != null && command.dataMartId() == null) {
+            issues.add(issue("MODEL_SPEC_SUBJECT_DOMAIN_REQUIRES_MART", "dataMartId", "已选择主题时，请同时选择数据集市"));
+        }
         if (command.subjectDomainId() != null && command.modelType() != ModelType.APPLICATION) {
             issues.add(issue("MODEL_SPEC_SUBJECT_DOMAIN_NOT_ALLOWED", "subjectDomainId", "Subject domain belongs to APPLICATION models only"));
         }
@@ -1467,6 +1470,15 @@ public final class ModelSpecContract {
             issues.add(issue("MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED", "subjectDomainId", "APPLICATION requires a subject domain"));
         }
         return List.copyOf(issues);
+    }
+
+    /** Import creates a draft: only stable business ownership completeness is deferred, never technical validity. */
+    static List<FieldIssue> validateDraftImportCreate(CreateModelSpecCommand command) {
+        return validateDeliverableCreate(command).stream()
+            .map(issue -> STABLE_CONTEXT_REQUIRED_ISSUE_CODES.contains(issue.code())
+                ? new FieldIssue(issue.code(), issue.field(), IssueSeverity.WARNING, issue.message())
+                : issue)
+            .toList();
     }
 
     /**

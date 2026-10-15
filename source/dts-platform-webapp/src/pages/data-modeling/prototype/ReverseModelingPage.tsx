@@ -36,8 +36,8 @@ import { normalizeModelingRequestFailure } from "./services/planningProjectionSe
 import { isAdvancedDbtImportResult, isInspectionCandidateSelectable } from "./services/reverseModelingInspection";
 import { ReverseModelingPlanInitializer } from "./ReverseModelingPlanInitializer";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
-
 import { issueText } from "./ReverseModelingIssueText";
+import { resolveImportSourceReadiness } from "./services/importSourceMapping";
 import { initialImportOverrides, useImportBatchSettings } from "./ReverseImportBatchSettings";
 
 const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
@@ -174,10 +174,28 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			),
 		[inspection],
 	);
-	const previewIssues = useMemo(
-		() => previewReadinessIssues({ inspection, planId, selected, packageDomains, domainMappings, semanticOverrides: batch.effective }),
-		[inspection, planId, selected, packageDomains, domainMappings, batch.effective],
+	const resolvedSourceMappings = useMemo(
+		() =>
+			inspection
+				? resolveImportSourceReadiness(
+						inspection.package,
+						selected,
+						planContext.sources,
+						sourceMappings,
+					).mappings
+				: sourceMappings,
+		[inspection, selected, planContext.sources, sourceMappings],
 	);
+	const previewIssues = previewReadinessIssues({
+		inspection,
+		planId,
+		selected,
+		packageDomains,
+		domainMappings,
+		semanticOverrides: batch.effective,
+		sources: planContext.sources,
+		sourceMappings: resolvedSourceMappings,
+	});
 	const hasRetryableResult = Boolean(
 		(result?.overallRun?.items || result?.items || []).some((item) =>
 			item.issues.some((issue) => issue.retryable === true),
@@ -254,14 +272,14 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	};
 
 	const createPreview = async () => {
-		if (!inspection || !planId || !selected.length) return;
+		if (!canMaintain || busy || !inspection || previewIssues.length) return;
 		setBusy("preview");
 		setFailure(null);
 		try {
 			const next = await previewModelSpecImport({
 				package: inspection.package,
 				inspectionProof: inspection.inspectionProof,
-				context: { planId, domainMappings, sourceMappings },
+				context: { planId, domainMappings, sourceMappings: resolvedSourceMappings },
 				selectedUniqueIds: selected,
 				semanticOverrides: Object.values(batch.effective).filter((item) => selected.includes(item.modelUniqueId)),
 				renameMappings: renameMappingRequests(renameMappings),
@@ -452,7 +470,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								onSourcesChanged={(sources, sourcePlanId) => {
 									if (sourcePlanId === planId) setPlanContext(current => ({ ...current, sources }));
 								}}
-								sourceMappings={sourceMappings}
+								sourceMappings={resolvedSourceMappings}
 								sources={planContext.sources}
 								businessProcesses={planContext.businessProcesses}
 								dataMarts={planContext.dataMarts}

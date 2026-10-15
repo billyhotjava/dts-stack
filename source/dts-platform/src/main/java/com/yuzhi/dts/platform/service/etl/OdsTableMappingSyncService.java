@@ -16,6 +16,7 @@ import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationAdmissionService;
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationService;
+import com.yuzhi.dts.platform.service.infra.JdbcCatalogSyncService;
 import com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory;
 import com.yuzhi.dts.platform.service.catalog.lineage.IngestionLineageWriter;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
@@ -64,6 +65,7 @@ public class OdsTableMappingSyncService {
     private final ApplicationEventPublisher eventPublisher;
     private CatalogOwnerDirectory ownerDirectory;
     private CatalogClassificationService classificationService;
+    private JdbcCatalogSyncService jdbcCatalogSyncService;
 
     public OdsTableMappingSyncService(
         InfraOdsTableMappingRepository mappingRepository,
@@ -103,6 +105,11 @@ public class OdsTableMappingSyncService {
         this.classificationService = classificationService;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setJdbcCatalogSyncService(JdbcCatalogSyncService jdbcCatalogSyncService) {
+        this.jdbcCatalogSyncService = jdbcCatalogSyncService;
+    }
+
     @Transactional
     public SyncResult syncFromIngestionPayload(Map<String, Object> payload) {
         return syncFromIngestionPayload(payload, IngestionLineageWriter.LineageObservation.declared());
@@ -121,15 +128,28 @@ public class OdsTableMappingSyncService {
         if (connectionId == null) {
             return SyncResult.empty("未解析到数据源连接 ID");
         }
-        List<Map<String, String>> mappings = readTableMappings(task.get("tableMapping"));
+        Map<String, Object> sourceConfig = readMap(task.get("sourceConfig"));
+        boolean managedFile = sourceConfig.get("_fileLanding") instanceof Map<?, ?>;
+        Map<String, Object> fileLanding = readMap(sourceConfig.get("_fileLanding"));
         Map<String, Object> destinationConfig = readMap(task.get("destinationConfig"));
+        List<Map<String, String>> mappings = managedFile
+            ? managedFileMappings(sourceConfig, fileLanding, destinationConfig)
+            : readTableMappings(task.get("tableMapping"));
         String taskName = normalize(task.get("name"));
         String taskId = normalize(task.get("id"));
         Set<String> incomingSourceKeys = collectSourceKeys(mappings);
         int removed = pruneStaleTaskMappings(connectionId, incomingSourceKeys, taskName, taskId);
         Instant snapshotTime = Instant.now();
-        String sealedFileClassification = resolveSealedFileClassificationOrNull(task);
+        String sealedFileClassification = managedFile
+            ? resolveSealedFileClassification(task)
+            : resolveSealedFileClassificationOrNull(task);
+        if (managedFile && !StringUtils.hasText(sealedFileClassification)) {
+            throw new IllegalStateException("FILE_LANDING_CLASSIFICATION_SEAL_REQUIRED：文件落地缺少有效的数据密级封存");
+        }
         LandingDeclaration landing = resolveLandingDeclaration(task, destinationConfig, sealedFileClassification);
+        if (managedFile) {
+            landing = new LandingDeclaration(landing.classification(), managedFileFieldClassifications(fileLanding, landing), landing.owner(), landing.targetDataSourceId());
+        }
         int updated = 0;
         int lineageCreated = 0;
         int lineageUpdated = 0;
@@ -168,6 +188,13 @@ public class OdsTableMappingSyncService {
             applyLandingDeclaration(entity, landing, sourceRef);
             InfraOdsTableMapping savedMapping = mappingRepository.save(entity);
             updated++;
+            if (managedFile) {
+                if (observation == null || !"success".equalsIgnoreCase(observation.executionStatus())) {
+                    lineageSkipped++;
+                    continue;
+                }
+                publishManagedFileLanding(savedMapping, targetRef, fileLanding, landing, observation);
+            }
             IngestionLineageWriter.LineageObservation mappingObservation = observation.withSchemaFingerprint(
                 resolveSchemaFingerprint(payload, sourceRef, targetRef)
             );
@@ -178,8 +205,10 @@ public class OdsTableMappingSyncService {
             lineageCreated += lineage.created();
             lineageUpdated += lineage.updated();
             lineageSkipped += lineage.skipped();
-            projectLandingDeclaration(connectionId, targetRef, landing);
-            if (!columnSpecs.isEmpty()) {
+            if (!managedFile) {
+                projectLandingDeclaration(connectionId, targetRef, landing);
+            }
+            if (!managedFile && !columnSpecs.isEmpty()) {
                 syncColumns(entity, targetRef, columnSpecs, connectionId, snapshotTime);
             }
         }
@@ -215,6 +244,105 @@ public class OdsTableMappingSyncService {
             eventPublisher.publishEvent(new IngestionLandingCompletedEvent(landing.targetDataSourceId()));
         }
         return SyncResult.success(updated + removed, message);
+    }
+
+    /** The persisted file landing contract owns the concrete target, including historical tasks without tableMapping. */
+    private List<Map<String, String>> managedFileMappings(
+        Map<String, Object> sourceConfig,
+        Map<String, Object> fileLanding,
+        Map<String, Object> destinationConfig
+    ) {
+        UUID targetSourceId = parseUuid(destinationConfig.get("targetDataSourceId"));
+        if (targetSourceId == null) {
+            throw new IllegalStateException("FILE_LANDING_TARGET_SOURCE_REQUIRED：文件落地必须绑定明确的目标数据源");
+        }
+        String referenceSource = normalize(fileLanding.get("referenceDataSourceId"));
+        if (StringUtils.hasText(referenceSource) && !targetSourceId.toString().equalsIgnoreCase(referenceSource)) {
+            throw new IllegalStateException("FILE_LANDING_TARGET_SOURCE_MISMATCH：文件落地结构与目标数据源不一致");
+        }
+        String target = normalize(fileLanding.get("targetTable"));
+        if (!StringUtils.hasText(target) || !target.matches("[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*)?")) {
+            throw new IllegalStateException("FILE_LANDING_TARGET_INVALID：文件落地必须使用具体的目标表名");
+        }
+        TableRef targetRef = splitTarget(target, destinationConfig);
+        if (!targetRef.schema().matches("[A-Za-z_][A-Za-z0-9_]*")) {
+            throw new IllegalStateException("FILE_LANDING_TARGET_INVALID：目标表必须具有明确的数据库模式");
+        }
+        String source = normalize(sourceConfig.get("_originalName"));
+        if (!StringUtils.hasText(source)) {
+            source = normalize(sourceConfig.get("_fileId"));
+        }
+        if (!StringUtils.hasText(source)) {
+            throw new IllegalStateException("FILE_LANDING_SOURCE_REQUIRED：文件来源标识缺失");
+        }
+        return List.of(Map.of("source", source, "target", targetRef.schema() + "." + targetRef.table()));
+    }
+
+    private Map<String, String> managedFileFieldClassifications(Map<String, Object> fileLanding, LandingDeclaration landing) {
+        List<Map<String, Object>> columns = readObjectMaps(fileLanding.get("columns"));
+        if (columns.isEmpty()) {
+            throw new IllegalStateException("FILE_LANDING_COLUMNS_REQUIRED：文件落地缺少字段对应关系");
+        }
+        Map<String, String> fields = new LinkedHashMap<>();
+        Map<String, String> sourceFields = new java.util.TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        landing.fieldClassifications().forEach((name, level) -> sourceFields.merge(name, level, IngestionLandingProvenanceResolver::maxLevel));
+        for (Map<String, Object> column : columns) {
+            String configuredName = normalize(column.get("name"));
+            String name = configuredName == null ? "" : configuredName.toLowerCase(Locale.ROOT);
+            if (!name.matches("[a-z_][a-z0-9_]*") || fields.containsKey(name)) {
+                throw new IllegalStateException("FILE_LANDING_FIELD_MAPPING_INVALID：目标字段名无效或重复");
+            }
+            String label = normalize(column.get("label"));
+            String sourceName = normalize(column.get("sourceName"));
+            String level = SecurityLevelCatalog.maxDataCode(
+                landing.classification(), sourceFields.get(name),
+                StringUtils.hasText(label) ? sourceFields.get(label) : null,
+                StringUtils.hasText(sourceName) ? sourceFields.get(sourceName) : null
+            );
+            fields.put(name, level);
+        }
+        return Map.copyOf(fields);
+    }
+
+    private void publishManagedFileLanding(
+        InfraOdsTableMapping mapping,
+        TableRef target,
+        Map<String, Object> fileLanding,
+        LandingDeclaration landing,
+        IngestionLineageWriter.LineageObservation observation
+    ) {
+        if (!StringUtils.hasText(observation.executionId()) || "unknown".equalsIgnoreCase(observation.executionId())) {
+            throw new IllegalStateException("FILE_LANDING_EXECUTION_EVIDENCE_REQUIRED：缺少成功执行标识");
+        }
+        InfraDataSource source = dataSourceRepository.findById(landing.targetDataSourceId())
+            .orElseThrow(() -> new IllegalStateException("FILE_LANDING_TARGET_SOURCE_REQUIRED：目标数据源不存在"));
+        if (jdbcCatalogSyncService == null) {
+            throw new IllegalStateException("FILE_LANDING_CATALOG_SYNC_FAILED：单表元数据采集服务不可用，请重试");
+        }
+        CatalogOwnerDirectory.Assignment owner = landing.owner();
+        var provenance = new IngestionLandingProvenanceResolver.IngestionLandingProvenance(
+            landing.classification(), landing.fieldClassifications(),
+            owner == null ? null : owner.owner(), owner == null ? null : owner.department()
+        );
+        List<String> expectedColumns = readObjectMaps(fileLanding.get("columns")).stream()
+            .map(column -> normalize(column.get("name"))).toList();
+        JdbcCatalogSyncService.JdbcSyncResult result = jdbcCatalogSyncService.synchronizeLandingTable(
+            source, target.schema(), target.table(), provenance, expectedColumns
+        );
+        if (result == null || !"SUCCESS".equals(result.status()) || result.tablesDiscovered() != 1) {
+            throw new org.springframework.web.server.ResponseStatusException(
+                org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                "FILE_LANDING_CATALOG_SYNC_FAILED：数据已落地，元数据及数据密级发布失败，请重试执行回写"
+            );
+        }
+        CatalogDataset published = datasetRepository
+            .findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(landing.targetDataSourceId(), target.schema(), target.table())
+            .orElseThrow(() -> new IllegalStateException("FILE_LANDING_CATALOG_SYNC_FAILED：未找到已发布的目标资产，请重试执行回写"));
+        if (published.getId() == null || !landing.targetDataSourceId().equals(published.getSourceId())) {
+            throw new IllegalStateException("FILE_LANDING_CATALOG_SYNC_FAILED：目标资产标识不一致，请重试执行回写");
+        }
+        // Pin lineage to the observed target; never let a synthetic file source fall back to another source's same-named table.
+        mapping.setDatasetId(published.getId());
     }
 
     private String resolveSealedFileClassification(Map<String, Object> task) {

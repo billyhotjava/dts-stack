@@ -176,6 +176,58 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
+    void missingDraftOwnershipIsAWarningWhileTheActualPreviewActionRemainsCreate() {
+        stubCurrentContext("source-v1");
+        var request = new PreviewRequest(objectMapper.valueToTree(packageForPreview()), null,
+            new PreviewContext(PLAN_ID, Map.of(), Map.of()), List.of(), List.of(), List.of());
+        var response = service.preview(request);
+        assertThat(response.summary().blocked()).isZero();
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.CREATE);
+            assertThat(item.issues()).anySatisfy(issue -> {
+                assertThat(issue.code()).isEqualTo("MODEL_SPEC_BUSINESS_PROCESS_REQUIRED");
+                assertThat(issue.severity().name()).isEqualTo("WARNING");
+            });
+        });
+    }
+
+    @Test
+    void draftOwnershipWarningsNeverHideAnInvalidOrStaleSourceBinding() {
+        stubCurrentContext("source-v2");
+        var request = new PreviewRequest(objectMapper.valueToTree(packageForPreview()), null,
+            new PreviewContext(PLAN_ID, Map.of(), Map.of()), List.of(), List.of(), List.of());
+        var response = service.preview(request);
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.BLOCKED);
+            assertThat(item.issues()).anySatisfy(issue -> {
+                assertThat(issue.code()).isEqualTo("MODEL_IMPORT_SOURCE_VERSION_STALE");
+                assertThat(issue.severity().name()).isEqualTo("ERROR");
+            });
+        });
+    }
+
+    @Test
+    void aSelectedThemeWithoutAMartBlocksPreviewAsAStructuralError() {
+        stubCurrentContext("source-v1");
+        com.fasterxml.jackson.databind.node.ObjectNode payload = objectMapper.valueToTree(packageWithTechnicalBridge());
+        var model = (com.fasterxml.jackson.databind.node.ObjectNode) payload.path("models").get(1);
+        ((com.fasterxml.jackson.databind.node.ObjectNode) model.path("semantics")).put("modelType", "APPLICATION").put("layer", "ADS");
+        var modelPackage = ModelPackageChecksum.withChecksum(objectMapper.convertValue(payload, ModelPackage.class));
+        var overrides = List.of(new SemanticOverride("model.pjm.budget_summary", null, null, null, null, null, null, null,
+            null, null, null, null, SUBJECT_DOMAIN_ID));
+        var response = service.preview(new PreviewRequest(objectMapper.valueToTree(modelPackage), null,
+            new PreviewContext(PLAN_ID, Map.of(), Map.of()), List.of(), overrides, List.of()));
+        assertThat(response.items()).filteredOn(item -> "model.pjm.budget_summary".equals(item.dbtUniqueId()))
+            .singleElement().satisfies(item -> {
+                assertThat(item.action()).isEqualTo(Action.BLOCKED);
+                assertThat(item.issues()).anySatisfy(issue -> {
+                    assertThat(issue.code()).isEqualTo("MODEL_SPEC_SUBJECT_DOMAIN_REQUIRES_MART");
+                    assertThat(issue.severity().name()).isEqualTo("ERROR");
+                });
+            });
+    }
+
+    @Test
     void persistsRecoverableControlPlanePreviewWithoutSqlInDisplayProjection() {
         stubCurrentContext("source-v1");
 

@@ -1,6 +1,6 @@
 # 离线文件入湖后自动采集结构
 
-基线：`v2.2.3` / `84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84`。
+排查基线：`v2.2.3` / `84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84`。完成时合入远端至 `cf0c11cf8`，保留既有文件单表元数据及密级发布修复。
 
 ## 行为与范围
 
@@ -13,22 +13,24 @@
 
 ## 验证
 
-### 后端
+### 后端（本机补充验证，不替代远程 ARM 构建）
 
 正式 Maven 测试入口：
 
 ```sh
 cd /opt/prod/s10/v2.2.3/source
-mvn -B -o -pl dts-platform -am \
-  -Dtest=CatalogAutoSyncDefaultsTest,JdbcIntegrationCoordinatorAutoSyncTest,OdsTableMappingAutoSyncEventTest,CatalogSyncResourceJdbcRunStateTest,OdsTableMappingSyncServiceTest,RoutineCatalogSyncSourceContractTest,IngestionTaskProxyResourceTest \
+TESTCONTAINERS_RYUK_CONTAINER_IMAGE=testcontainers/ryuk:0.14.0 mvn -B -o -pl dts-platform -am -Dapi.version=1.44 \
+  -Dtest=CatalogAutoSyncDefaultsTest,JdbcIntegrationCoordinatorAutoSyncTest,OdsTableMappingAutoSyncEventTest,CatalogSyncResourceJdbcRunStateTest,OdsTableMappingSyncServiceTest,RoutineCatalogSyncSourceContractTest,IngestionTaskProxyResourceTest,OdsManagedFileClassificationTest,CatalogLineageResourceFileExecutionTest,CatalogLineageResourceIngestionExecutionTest,JdbcCatalogSyncLandingProvenanceIT \
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
-68 项通过，无跳过。覆盖默认开关、成功事件、失败/取消/声明不触发、目标数据源范围、事务提交与回滚、重复事件、扫描期间再次入湖、定时批次期间入湖、不可用数据源、失败记录和既有任务代理接口。
+92 项通过，无跳过，其中 5 项使用真实 PostgreSQL 18.4 测试容器。覆盖默认开关、成功事件、失败/取消/声明不触发、目标数据源范围、事务提交与回滚、重复事件、扫描期间再次入湖、定时批次期间入湖、不可用数据源、失败记录、单表入湖的密级发布和既有任务代理接口。
+
+测试进程指定 Docker API 1.44 和本机已有的 Ryuk 0.14.0，以兼容 Docker 29 并避免下载不可达的旧辅助镜像；未修改 Docker 或用户级配置。
 
 JaCoCo 本次修改的可执行行覆盖率：`CatalogFeatureProperties` 100%，`OdsTableMappingSyncService` 100%，`JdbcIntegrationCoordinator` 89.3%。这是修改行覆盖率，不是整个服务的全量覆盖率。
 
-扩展运行 `CatalogLineageResourceIngestionExecutionTest` 时发现一项失败：测试期待缺少 `qualifiedName`，实际首先报缺少 `executionSequence`。相关生产文件和测试文件与基线相同，本修复未修改它们。扩展运行总计 71 项，70 项通过，1 项失败；保留该结果，不将其计为通过。
+合并远端前，扩展运行曾出现一项既有 API 校验测试失败：测试期待缺少 `qualifiedName`，实际首先报缺少 `executionSequence`。随后合入的远端修复补齐了该测试输入；最终 92 项回归包含该测试，并全部通过。
 
 ### 前端与浏览器
 
@@ -44,4 +46,4 @@ JaCoCo 本次修改的可执行行覆盖率：`CatalogFeatureProperties` 100%，
 
 ## 交付阶段
 
-本记录覆盖源码、自动化测试和模拟后端的浏览器检查。正式交付包/镜像、部署目录发布以及真实环境页面验收尚未执行。
+本记录覆盖本机源码、自动化测试和模拟后端的浏览器检查。远程鲲鹏开发目录尚有他人未跟踪的 `worklog/v2.2.3/s10/202610/proposal1014.md`，依照干净工作区要求，未在其中构建或覆盖他人文件。正式远程交付包/镜像、部署目录发布以及真实环境页面验收尚未执行。

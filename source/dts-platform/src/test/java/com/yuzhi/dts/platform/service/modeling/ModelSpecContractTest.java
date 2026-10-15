@@ -30,6 +30,50 @@ import org.junit.jupiter.api.Test;
 class ModelSpecContractTest {
 
     @Test
+    void draftImportDefersOnlyStableOwnershipCompletenessAsWarnings() {
+        var application = validCommand(ModelType.APPLICATION, null);
+        assertThat(ModelSpecContract.validateDraftImportCreate(application)).allSatisfy(issue ->
+            assertThat(issue.severity()).isEqualTo(ModelSpecContract.IssueSeverity.WARNING));
+        assertThat(ModelSpecContract.validateDraftImportCreate(application)).extracting(ModelSpecContract.FieldIssue::code)
+            .contains("MODEL_SPEC_DATA_MART_REQUIRED", "MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED");
+        assertThat(ModelSpecContract.validateDeliverableCreate(application)).anySatisfy(issue -> {
+            assertThat(issue.code()).isEqualTo("MODEL_SPEC_DATA_MART_REQUIRED");
+            assertThat(issue.severity()).isEqualTo(ModelSpecContract.IssueSeverity.ERROR);
+        });
+        assertThat(ModelSpecContract.validateDraftImportCreate(validCommand(ModelType.FACT, null))).anySatisfy(issue -> {
+            assertThat(issue.code()).isEqualTo("MODEL_SPEC_BUSINESS_PROCESS_REQUIRED");
+            assertThat(issue.severity()).isEqualTo(ModelSpecContract.IssueSeverity.WARNING);
+        });
+    }
+
+    @Test
+    void completeDraftOwnershipDoesNotEmitWarningsAndTechnicalTypeErrorsRemainErrors() {
+        ObjectMapper mapper = new ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode complete = mapper.valueToTree(validCommand(ModelType.APPLICATION, null));
+        complete.put("dataMartId", UUID.randomUUID().toString());
+        complete.put("subjectDomainId", UUID.randomUUID().toString());
+        assertThat(ModelSpecContract.validateDraftImportCreate(mapper.convertValue(complete, CreateModelSpecCommand.class))).isEmpty();
+        complete.put("layer", "DWD");
+        assertThat(ModelSpecContract.validateDraftImportCreate(mapper.convertValue(complete, CreateModelSpecCommand.class)))
+            .anySatisfy(issue -> {
+                assertThat(issue.code()).isEqualTo("MODEL_SPEC_TYPE_LAYER_MISMATCH");
+                assertThat(issue.severity()).isEqualTo(ModelSpecContract.IssueSeverity.ERROR);
+            });
+    }
+
+    @Test
+    void aSelectedThemeWithoutAMartRemainsAStructuralErrorForDraftImport() {
+        var mapper = new ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode payload = mapper.valueToTree(validCommand(ModelType.APPLICATION, null));
+        payload.put("subjectDomainId", UUID.randomUUID().toString());
+        assertThat(ModelSpecContract.validateDraftImportCreate(mapper.convertValue(payload, CreateModelSpecCommand.class)))
+            .anySatisfy(issue -> {
+                assertThat(issue.code()).isEqualTo("MODEL_SPEC_SUBJECT_DOMAIN_REQUIRES_MART");
+                assertThat(issue.severity()).isEqualTo(ModelSpecContract.IssueSeverity.ERROR);
+            });
+    }
+
+    @Test
     void createContractContainsOnlyCanonicalClientInputs() {
         Set<String> fields = Arrays.stream(CreateModelSpecCommand.class.getRecordComponents())
             .map(RecordComponent::getName)

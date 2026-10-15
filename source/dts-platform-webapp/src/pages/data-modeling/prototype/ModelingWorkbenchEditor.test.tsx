@@ -299,6 +299,141 @@ afterEach(async () => {
 });
 
 describe("ModelingWorkbenchEditor", () => {
+	it("accepts a current data mart directly bound to the model data domain without a false warning", async () => {
+		const domainId = "20000000-0000-0000-0000-000000000001";
+		const props = makeProps({
+			definitionOnly: true,
+			draft: makeDraft({ createKind: "application", domainId, dataMartId: "mart-1", subjectDomainId: "subject-tech" }),
+		});
+		props.context.dataMarts = props.context.dataMarts.map((mart) => ({ ...mart, businessCategoryIds: [domainId] }));
+		await render(props);
+		expect(container.querySelector('[aria-label="归属待完善"]')).toBeNull();
+		expect(container.querySelector('[aria-label="归属对象不可用"]')).toBeNull();
+	});
+	it.each(["missing-mart", "retired-mart", "missing-subject", "retired-subject"] as const)(
+		"keeps %s as an unavailable-object error instead of promising deferred correction",
+		async (state) => {
+			const props = makeProps({
+				definitionOnly: true,
+				draft: makeDraft({
+					createKind: "application",
+					domainId: "20000000-0000-0000-0000-000000000001",
+					dataMartId: state === "missing-mart" ? "missing-mart" : "mart-1",
+					subjectDomainId: state === "missing-subject" ? "missing-subject" : "subject-tech",
+				}),
+			});
+			if (state === "retired-mart")
+				props.context.dataMarts = props.context.dataMarts.map((mart) => ({ ...mart, status: "RETIRED" }));
+			if (state === "retired-subject")
+				props.context.subjectDomains = props.context.subjectDomains.map((subject) => ({
+					...subject,
+					status: "RETIRED",
+				}));
+			await render(props);
+			expect(container.querySelector('[aria-label="归属待完善"]')).toBeNull();
+			const error = container.querySelector('[aria-label="归属对象不可用"]');
+			expect(error?.getAttribute("role")).toBe("alert");
+			expect(error?.textContent).toContain("请重新选择有效的数据集市和主题域后保存");
+			expect(error?.textContent).not.toContain("可先保存草稿");
+		},
+	);
+
+	it.each(["dimension-table", "fact", "summary", "application"] as const)(
+		"lets an existing %s draft change data domain while retaining application selections",
+		async (createKind) => {
+			const domainId = "20000000-0000-0000-0000-000000000001";
+			const targetId = "20000000-0000-0000-0000-000000000002";
+			const props = makeProps({
+				definitionOnly: true,
+				draft: makeDraft({
+					createKind,
+					domainId,
+					dataMartId: "mart-1",
+					subjectDomainId: "subject-tech",
+					base: { id: "model", status: "DRAFT", domainId, compatibilityMode: "CANONICAL" } as ModelSpecView,
+				}),
+			});
+			props.context.domains = [
+				...props.context.domains,
+				{ id: "category-2", code: "engineering", name: "工程业务" },
+				{ id: targetId, code: "engineering-domain", name: "工程域", parentCode: "engineering" },
+			];
+			await render(props);
+			const select = container.querySelector<HTMLSelectElement>('select[aria-label="数据域"]')!;
+			expect(select.disabled).toBe(false);
+			expect(Array.from(select.options).some((option) => option.value === targetId && !option.disabled)).toBe(true);
+			await act(async () => {
+				select.value = targetId;
+				select.dispatchEvent(new Event("change", { bubbles: true }));
+			});
+			expect(props.onChange).toHaveBeenLastCalledWith(
+				expect.objectContaining({ domainId: targetId, dataMartId: "mart-1", subjectDomainId: "subject-tech" }),
+			);
+		},
+	);
+	it.each(["PUBLISHED", "RETIRED"])("keeps %s model domains immutable", async (status) => {
+		await render(
+			makeProps({
+				definitionOnly: true,
+				draft: makeDraft({ base: { id: "model", status, compatibilityMode: "CANONICAL" } as ModelSpecView }),
+			}),
+		);
+		expect(container.querySelector<HTMLSelectElement>('select[aria-label="数据域"]')).toHaveProperty("disabled", true);
+	});
+	it("keeps a draft domain disabled without editing permission", async () => {
+		await render(
+			makeProps({
+				definitionOnly: true,
+				readOnly: true,
+				draft: makeDraft({ base: { id: "model", status: "DRAFT", compatibilityMode: "CANONICAL" } as ModelSpecView }),
+			}),
+		);
+		expect(container.querySelector<HTMLSelectElement>('select[aria-label="数据域"]')).toHaveProperty("disabled", true);
+	});
+	it("shows non-blocking application planning warnings without changing saved selections", async () => {
+		const props = makeProps({
+			definitionOnly: true,
+			draft: makeDraft({
+				createKind: "application",
+				domainId: "20000000-0000-0000-0000-000000000001",
+				dataMartId: "mart-1",
+				subjectDomainId: "subject-other",
+				base: { id: "model", status: "DRAFT", compatibilityMode: "CANONICAL" } as ModelSpecView,
+			}),
+		});
+		props.context.subjectDomains = [
+			...props.context.subjectDomains,
+			{ ...props.context.subjectDomains[0], id: "subject-other", name: "其他主题域", martId: "other-mart" },
+		];
+		await render(props);
+		const warning = container.querySelector('[aria-label="归属待完善"]');
+		expect(warning?.textContent).toContain("数据集市所属业务分类与数据域不一致");
+		expect(warning?.textContent).toContain("主题域不属于所选数据集市");
+		expect(warning?.textContent).toContain("可先保存草稿，后续在模型中补充或调整业务归属。");
+		expect(warning?.textContent).not.toContain("构建");
+		expect(warning?.textContent).not.toContain("发布");
+		expect(container.querySelector<HTMLSelectElement>('select[aria-label="数据集市"]')?.value).toBe("mart-1");
+		expect(container.querySelector<HTMLSelectElement>('select[aria-label="主题域"]')?.value).toBe("subject-other");
+		expect(props.onChange).not.toHaveBeenCalled();
+	});
+	it("shows missing application planning as a warning and removes it after compatible choices", async () => {
+		const props = makeProps({
+			definitionOnly: true,
+			draft: makeDraft({ createKind: "application", domainId: "20000000-0000-0000-0000-000000000001" }),
+		});
+		await render(props);
+		expect(container.querySelector('[aria-label="归属待完善"]')?.textContent).toContain("尚未选择数据集市和主题域");
+		props.context.dataMarts = props.context.dataMarts.map((mart) => ({
+			...mart,
+			businessCategoryIds: ["10000000-0000-0000-0000-000000000001"],
+		}));
+		await render({
+			...props,
+			draft: { ...(props.draft as ModelSpecDraft), dataMartId: "mart-1", subjectDomainId: "subject-tech" },
+		});
+		expect(container.querySelector('[aria-label="归属待完善"]')).toBeNull();
+	});
+
 	it("shows the wrongly bound category and lets a draft choose only its child domains", async () => {
 		const categoryId = "10000000-0000-0000-0000-000000000001";
 		const childId = "20000000-0000-0000-0000-000000000001";
@@ -325,12 +460,12 @@ describe("ModelingWorkbenchEditor", () => {
 		expect(container.textContent).not.toContain("已自动绑定业务过程");
 	});
 
-	it("requires an explicit replacement when a saved business process is absent from the list", async () => {
+	it("shows a non-blocking planning warning when a saved business process is absent from the list", async () => {
 		const props = makeProps({ definitionOnly: true, draft: makeDraft({ createKind: "fact", businessProcessId: "saved-process" }) });
 		await render(props);
 		expect(props.onChange).not.toHaveBeenCalled();
 		expect(container.querySelector<HTMLSelectElement>('select[aria-label="业务过程"]')?.value).toBe("saved-process");
-		expect(container.textContent).toContain("请核对数仓规划或重新选择后保存");
+		expect(container.textContent).toContain("归属待完善：已保存的业务过程不属于当前数据域。可先保存草稿，后续在模型中补充或调整业务归属。");
 	});
 
 	it("does not auto-bind a business process in read-only mode", async () => {
