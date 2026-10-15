@@ -22,6 +22,8 @@ class OdsStructurePackageImportTest {
         var result = convert(manifest("SOURCE", true));
         assertThat(result.sources()).isEmpty();
         assertThat(result.models()).singleElement().satisfies(model -> {
+            assertThat(model.conversion().mode()).isEqualTo(
+                com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ConversionMode.DBT_BACKED);
             assertThat(model.materialization()).isEqualTo("table");
             assertThat(model.config().get("materialized")).isEqualTo("dts_schema_only");
             assertThat(model.dependencies()).contains("macro.ods_fixture.materialization_dts_schema_only_postgres");
@@ -88,6 +90,18 @@ class OdsStructurePackageImportTest {
         var model = convert(manifest("SOURCE", false)).models().getFirst();
         assertThat(model.materialization()).isEqualTo("table");
         assertThat(model.dependencies()).doesNotContain("macro.ods_fixture.materialization_dts_schema_only_postgres");
+        assertThat(model.conversion().reasonCodes()).contains("MISSING_SOURCE");
+    }
+
+    @Test
+    void doesNotBypassMissingGrainForAnOdsStructure() {
+        ObjectNode manifest = manifest("SOURCE", true);
+        ((ObjectNode) manifest.path("nodes").path("model.ods_fixture.ods_orders").path("meta").path("dts"))
+            .remove("grain");
+        var model = convert(manifest).models().getFirst();
+        assertThat(model.conversion().mode()).isEqualTo(
+            com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ConversionMode.BLOCKED);
+        assertThat(model.conversion().reasonCodes()).contains("MISSING_GRAIN");
     }
 
     private com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage convert(ObjectNode manifest) {

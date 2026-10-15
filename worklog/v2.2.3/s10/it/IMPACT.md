@@ -10,4 +10,4 @@ Java 生产变更仅为显式 ODS 包识别/契约辅助类、转换器中的物
 
 初次影响分析中未索引到的脚本和宏已经人工补查入口：manage.py sync/check、ods_package.py build/check、verify_ods_runtime.py，以及 schema-only dbt materialization。索引刷新还报告 Java 同包符号注入上限和执行流采样上限，因此对遗漏符号不作“未被使用”的断言。
 
-对照验证：57 个后端相关回归、11 个资产失败场景、17 张 ODS 真实数据库复用与下游执行、632 个独立业务结果断言。扩大接入回归的既有数据库分表字段错误见 source-verification.json；当前平台导入/接入/页面验收仍需正式部署后执行。
+对照验证：58 个后端相关回归、11 个资产失败场景、17 张 ODS 真实数据库复用与下游执行、632 个独立业务结果断言。扩大接入回归的既有数据库分表字段错误见 source-verification.json；当前平台导入/接入/页面验收仍需正式部署后执行。

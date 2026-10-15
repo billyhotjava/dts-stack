@@ -1,7 +1,7 @@
 {
   "phase": "DEVELOPMENT_TESTS",
   "status": "PASS",
-  "focusedJavaTests": 57,
+  "focusedJavaTests": 58,
   "assetTests": 11,
   "suites": [
     {
@@ -34,7 +34,7 @@
     },
     {
       "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.OdsStructurePackageImportTest",
-      "tests": 8,
+      "tests": 9,
       "failures": 0,
       "errors": 0,
       "skipped": 0
@@ -68,5 +68,10 @@
     "affectedSourceModifiedInThisChange": false
   },
   "deployment": "NOT_EXECUTED",
-  "realPageAcceptance": "NOT_EXECUTED"
+  "realPageAcceptance": "NOT_EXECUTED",
+  "additionalCoverage": [
+    "source-free ODS is DBT_BACKED",
+    "ordinary source still requires physical source",
+    "missing grain still blocked"
+  ]
 }

@@ -203,6 +203,12 @@ public final class DbtModelPackageConverter {
             if (cycleNodes.contains(uniqueId) && conversion.mode() != ConversionMode.TECHNICAL_ONLY) {
                 conversion = new ConversionResult(ConversionMode.BLOCKED, append(conversion.reasonCodes(), "DEPENDENCY_CYCLE"));
             }
+            // Explicit ODS structures create their own empty source table. All other semantic failures remain blocked.
+            // The full creation contract is validated below before this model enters the package.
+            if (odsMaterializations.containsKey(uniqueId) && conversion.mode() == ConversionMode.BLOCKED &&
+                conversion.reasonCodes().equals(List.of("MISSING_SOURCE"))) {
+                conversion = new ConversionResult(ConversionMode.DBT_BACKED, List.of("ODS_STRUCTURE_SOURCE_FREE", "CUSTOM_MATERIALIZATION"));
+            }
             if (conversion.mode() == ConversionMode.TECHNICAL_ONLY || !"model".equalsIgnoreCase(resourceType)) {
                 technicalNodes.add(technicalNode(uniqueId, node, resourceType, sql, conversion));
                 continue;

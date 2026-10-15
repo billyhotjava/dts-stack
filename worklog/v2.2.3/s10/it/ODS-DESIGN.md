@@ -17,7 +17,7 @@ flowchart LR
 
 结构包没有上游 source 或模型依赖，只声明字段、主键、默认值及自增。ODS 的 id 是技术主键，业务列原样 text、可空；十个 `_dts_*` 字段用于接入追溯。金额、日期、布尔和业务分类继续由既有 STG/业务模型处理，财务元/万元不混换。
 
-显式标记 dts_ods_landing=true 才启用新导入规则。DbtModelPackageConverter 保留原 custom materialization 配置，将规范模型的物化表示为 table，并补齐隐式 materialization 宏依赖闭包。ModelOdsStructureSupport 检查 SOURCE/ODS、无物理上游、字段一致性、自增键及受限默认值；ModelPackageCanonicalProjector 在既有 DBT 输入配置中设置 buildMode=SCHEMA_ONLY。既有共享 SCHEMA_ONLY 支持和接入链路继续使用。
+显式标记 dts_ods_landing=true 才启用新导入规则。DbtModelPackageConverter 保留原 custom materialization 配置，将规范模型的物化表示为 table，并补齐隐式 materialization 宏依赖闭包。ModelOdsStructureSupport 检查 SOURCE/ODS、无物理上游、字段一致性、自增键及受限默认值；ModelPackageCanonicalProjector 在既有 DBT 输入配置中设置 buildMode=SCHEMA_ONLY。既有共享 SCHEMA_ONLY 支持和接入链路继续使用。仅显式标记且完整结构校验通过的 ODS 包可豁免单一 MISSING_SOURCE 分类错误；缺少粒度等其他错误仍阻断，普通模型不豁免来源要求。
 
 首次构建由随包 dts_schema_only 宏建表；重复构建检查实际字段集合、类型、可空性、主键、自增/default。兼容表通过只读 main statement 返回 dbt 回执并复用；不兼容抛出结构错误，禁止自动 DROP、TRUNCATE 或 ALTER 修复。普通未启用 reuse 的 schema-only 模型沿用“目标已存在则失败”的行为。
 

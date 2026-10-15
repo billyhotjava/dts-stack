@@ -39,7 +39,7 @@
 ## 验证边界
 
 - **源码/静态资产**：[verification.json](verification.json) 记录当前 261 份选定资产、17 组 CSV/Excel 的 364 行逐值对账、15 份 JSON 的引用检查、五类规划引用及 17 张结构契约检查；原 732 个文件全部保留。11 个资产回归覆盖文件漂移、CSV/Excel 分歧、错误数据库绑定、过期 manifest、规划缺失/重复数据域、ODS 自增和宏漂移。
-- **后端回归**：[source-verification.json](source-verification.json) 记录 57 个相关测试通过，覆盖结构包导入/校验、普通包兼容、SCHEMA_ONLY、接入目标解析、已有表结构守卫以及不生成破坏性 SQL 的绑定接入路径。扩大执行 AddaxJobServiceTest 时，既有数据库分表省略字段用例出现 reader=8/writer=2 错误；本次未改动该实现，独立记录，不宣称全模块全绿。
+- **后端回归**：[source-verification.json](source-verification.json) 记录 58 个相关测试通过，覆盖结构包导入/校验、普通包兼容、SCHEMA_ONLY、接入目标解析、已有表结构守卫以及不生成破坏性 SQL 的绑定接入路径。扩大执行 AddaxJobServiceTest 时，既有数据库分表省略字段用例出现 reader=8/writer=2 错误；本次未改动该实现，独立记录，不宣称全模块全绿。
 - **真实 PostgreSQL/dbt**：[runtime-verification.json](runtime-verification.json) 记录原生 PostgreSQL 16.15、dbt 1.10.22 的隔离 schema 实测：17 表创建、364 行写入、自增及默认值、重建行指纹不变、PJM 77/财务 24 下游模型执行、不兼容结构阻断且保留数据。PJM 3 个 warn 来自刻意异常样例，财务无 warn。临时 PostgreSQL 发行包缺少 LLVM，测试关闭可选 JIT，不修改模型 SQL。
 - **业务数值**：独立从 CSV 计算并对照 632 项结果（PJM 539、财务 93），覆盖预算三本账及超支、计划月节点数、设备各任务五类金额逐级汇总和全部合计、140 个标准节点的日期/运行日状态、年度基金收支余额及使用率、全部/重大/非重大项目经费、合同/个人辅助余额和借贷合计。不是全部 93 个 PJM 指标、所有脏数据组合或客户签字口径的穷尽证明。
 - **正式构建/交付包**：ODS ZIP 从干净已提交源码经 ods_package.py build 生成，真实 dbt parse 产生 manifest；状态与源 SHA/包 SHA 以 ods-release.json 为准。平台与 dbt 镜像另走 builds/dts-build.sh；不能把开发环境通过当作交付镜像验证。
