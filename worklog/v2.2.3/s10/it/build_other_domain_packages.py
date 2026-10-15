@@ -1,0 +1,294 @@
+"""Build finance/patent test ZIPs from committed inputs with installed ARM64 images."""
+from __future__ import annotations
+
+import argparse
+import csv
+import importlib.util
+import json
+import subprocess
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("pjm_package", ROOT / "pjm/models/build_integrated_package.py")
+pjmpack = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pjmpack)
+sha = pjmpack.sha
+SOURCE_CALL = pjmpack.SOURCE_CALL
+DBT_IMAGE = pjmpack.DBT_IMAGE
+PG_IMAGE = pjmpack.PG_IMAGE
+INPUTS = {
+    "finance": {"finance-dbt-model-reverse-import.zip": "745fef27442d95960c6d5df4b7084ed0d20746c2a3e29a29253bc83e2e357b9f",
+                "ods/finance-ods-model.zip": "57338de8893665585414a4030f63b006e7ea24cf9b424daf6e80d99f6e7005b8"},
+    "patent": {"patent-model-import-20260907.zip": "76bce6f104cc2c69d0902b9d6bf625b33a10c9bf79fb5501d3b5a46c653df3e5"},
+}
+EXPECTED = {"finance": (28, 24), "patent": (1, 1)}
+
+
+def extract(domain, project):
+    base = ROOT / domain / "models"
+    original_sql, lookup = {}, {}
+    name = next(iter(INPUTS[domain]))
+    with zipfile.ZipFile(base / name) as archive:
+        for item in archive.namelist():
+            relative = item.removeprefix("dbt_model/") if hasattr(item, "removeprefix") else item[10:] if item.startswith("dbt_model/") else item
+            if item.endswith("/") or not (relative.startswith(("models/", "macros/", "tests/")) or relative == "dbt_project.yml"):
+                continue
+            data = archive.read(item)
+            if relative.startswith("models/") and relative.endswith(".sql"):
+                original_sql[relative] = data
+            if relative.endswith((".yml", ".yaml")):
+                payload = yaml.safe_load(data)
+                if isinstance(payload, dict) and "sources" in payload:
+                    for source in payload.pop("sources"):
+                        for table in source["tables"]:
+                            lookup[(source["name"], table["name"])] = table.get("identifier", table["name"])
+                    if set(payload) <= {"version"}:
+                        continue
+                data = yaml.safe_dump(payload, allow_unicode=True, sort_keys=False).encode()
+            dest = project / relative
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+    if domain == "finance":
+        assert len(lookup) == 4
+        for relative, original in original_sql.items():
+            replaced = SOURCE_CALL.sub(lambda m: "{{ ref('" + lookup[(m[2], m[4])] + "') }}", original.decode())
+            (project / relative).write_text(replaced)
+        with zipfile.ZipFile(base / "ods/finance-ods-model.zip") as archive:
+            for name in archive.namelist():
+                if name.startswith("models/") and not name.endswith("/"):
+                    dest = project / "models/ods" / Path(name).name
+                elif name in {"macros/dts_schema_only.sql", "ods-tables.json"}:
+                    dest = project / name
+                else:
+                    continue
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(archive.read(name))
+        semantics = json.loads((base / "integrated-model-semantics.json").read_text())["models"]
+        for path in (project / "models").glob("*.yml"):
+            payload = yaml.safe_load(path.read_text())
+            for model in payload.get("models", []):
+                if model["name"] in semantics:
+                    meta = semantics[model["name"]]
+                    model.setdefault("config", {})["meta"] = {"dts": meta}
+                    if meta["modelType"] == "DIMENSION":
+                        for column in model["columns"]:
+                            column.setdefault("config", {}).setdefault("meta", {})["dts"] = {"dimensionAttributeCode": column["name"].upper()}
+                else:
+                    assert model["name"].startswith("stg_")
+                    model.setdefault("config", {})["meta"] = {"dts": {"technicalOnly": True, "domainCode": "FINANCE", "layer": "STG"}}
+            path.write_text(yaml.safe_dump(payload, allow_unicode=True, sort_keys=False))
+    return original_sql, lookup
+
+
+def add_internal_semantic_refs(project):
+    manifest = json.loads((project / "target/manifest.json").read_text())
+    nodes = manifest["nodes"]
+    for path in (project / "models").glob("*.yml"):
+        payload = yaml.safe_load(path.read_text())
+        for model in payload.get("models", []):
+            meta = model.get("config", {}).get("meta", {}).get("dts", {})
+            if meta.get("modelType") not in {"FACT", "SUMMARY", "APPLICATION"}:
+                continue
+            node = nodes["model.finance_analytics." + model["name"]]
+            refs, pending, seen = {}, list(node["depends_on"]["nodes"]), set()
+            while pending:
+                key = pending.pop()
+                if key in seen:
+                    continue
+                seen.add(key)
+                upstream = nodes[key]
+                semantic = upstream.get("meta", {}).get("dts", {})
+                if semantic.get("technicalOnly"):
+                    pending.extend(upstream["depends_on"]["nodes"])
+                elif semantic.get("modelType") != "DIMENSION":
+                    refs[key] = {"kind": "DBT_MODEL", "ref": key, "layer": semantic["layer"]}
+            meta["sourceRefs"] = [refs[key] for key in sorted(refs)]
+            assert meta["sourceRefs"], model["name"]
+        path.write_text(yaml.safe_dump(payload, allow_unicode=True, sort_keys=False))
+
+
+def qa_python(pg_name, work, program):
+    subprocess.run(["docker", "run", "--rm", "--interactive", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined",
+                    "-v", str(ROOT) + ":/qa-tools:ro", "-v", str(ROOT / "finance/testdata") + ":/fixtures:ro", "-v", str(work) + ":/qa",
+                    "--entrypoint", "python", DBT_IMAGE, "-"], input=program, text=True, check=True)
+
+
+QA_CONNECTION = """import csv,json,sys
+from pathlib import Path
+import psycopg2
+from psycopg2 import sql
+connection=psycopg2.connect(host='127.0.0.1',user='postgres',password='isolated_package_qa',dbname='biadmin')
+connection.autocommit=True
+"""
+LOAD_FIXTURES = QA_CONNECTION + """
+results={}
+for path in sorted(Path('/fixtures').glob('ods_*.csv')):
+    with path.open(encoding='utf-8-sig',newline='') as stream:
+        reader=csv.DictReader(stream); fields=reader.fieldnames; rows=[[r[f] or None for f in fields] for r in reader]
+    name=path.stem
+    with connection.cursor() as cursor:
+        cursor.executemany(sql.SQL('insert into public.{} ({}) values ({})').format(sql.Identifier(name),sql.SQL(',').join(map(sql.Identifier,fields)),sql.SQL(',').join(sql.Placeholder() for f in fields)),rows)
+        cursor.execute(sql.SQL("select count(*),count(distinct id),count(_dts_import_time),min(_dts_source_system),md5(string_agg(row_to_json(t)::text,',' order by id)) from public.{} t").format(sql.Identifier(name)))
+        actual,ids,timestamps,source,fingerprint=cursor.fetchone()
+        assert actual==ids==timestamps==len(rows) and source=='excel',name
+        results[name]={'rows':actual,'fingerprint':fingerprint}
+assert sum(t['rows'] for t in results.values())==58
+Path('/qa/fixture-load.json').write_text(json.dumps(results,indent=2))
+connection.close()
+"""
+CHECK_BUSINESS = QA_CONNECTION + """
+sys.path.insert(0,'/qa-tools')
+from business_assertions import verify_business
+expected=json.loads(Path('/qa/fixture-load.json').read_text())
+for name,value in expected.items():
+    with connection.cursor() as cursor:
+        cursor.execute(sql.SQL("select md5(string_agg(row_to_json(t)::text,',' order by id)) from public.{} t").format(sql.Identifier(name)))
+        assert cursor.fetchone()[0]==value['fingerprint'],'ODS rebuild changed rows: '+name
+result=verify_business(connection,Path('/fixtures'),'finance','public')
+result['odsRowsPreserved']=True
+Path('/qa/business-checks.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+connection.close()
+"""
+CHECK_PATENT = QA_CONNECTION + """
+with connection.cursor() as cursor:
+    cursor.execute('select patent_status_code,patent_status_name,status_stage_order,is_active_status from public.dim_patent_lifecycle_status order by status_stage_order')
+    rows=cursor.fetchall()
+assert [r[0] for r in rows]==['APPLICATION_SUBMITTED','FORMALLY_ACCEPTED','UNDER_EXAMINATION','AUTHORIZED','MAINTAINED','EXPIRED']
+assert [r[2] for r in rows]==[10,20,30,40,50,60]
+assert [r[3] for r in rows]==[False,False,False,True,True,False]
+Path('/qa/business-checks.json').write_text(json.dumps({'status':'PASS','staticRows':6,'codesOrderingAndActiveFlags':'PASS'},indent=2))
+connection.close()
+"""
+
+
+def validate_and_package(domain, repo, source_commit, output_dir):
+    base = ROOT / domain / "models"
+    inputs = {name: sha((base / name).read_bytes()) for name in INPUTS[domain]}
+    assert inputs == INPUTS[domain], "Committed input ZIP checksum drift"
+    with tempfile.TemporaryDirectory(prefix=domain + "-package-", dir=repo / "builds/offline") as tmp:
+        work = Path(tmp)
+        project = work / "project"
+        project.mkdir()
+        originals, lookup = extract(domain, project)
+        profiles = work / "profiles"
+        profiles.mkdir()
+        (profiles / "profiles.yml").write_text("dts:\n  target: qa\n  outputs:\n    qa:\n      type: postgres\n      host: 127.0.0.1\n      port: 5432\n      user: postgres\n      password: isolated_package_qa\n      dbname: biadmin\n      schema: public\n      threads: 4\n")
+        evidence = {"sourceCommit": source_commit, "domain": domain, "inputPackages": inputs, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
+                    "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection", "commands": []}
+        pg_name = "s10-" + domain + "-package-qa-" + str(time.time_ns())
+
+        def execute(*args):
+            log = output_dir / (domain + "-" + "-".join(args).replace(":", "-").replace("/", "-") + ".log")
+            with log.open("w") as stream:
+                result = subprocess.run(["docker", "run", "--rm", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined", "-e", "DBT_SEND_ANONYMOUS_USAGE_STATS=false",
+                    "-v", str(project) + ":/workspace", "-v", str(profiles) + ":/profiles:ro", "-w", "/workspace", "--entrypoint", "dbt", DBT_IMAGE, *args,
+                    "--project-dir", "/workspace", "--profiles-dir", "/profiles", "--no-use-colors"], stdout=stream, stderr=subprocess.STDOUT)
+            item = {"command": "dbt " + " ".join(args), "exitCode": result.returncode}
+            if args[0] in {"build", "run"} and (project / "target/run_results.json").exists():
+                results = json.loads((project / "target/run_results.json").read_text())["results"]
+                item["statuses"] = {status: sum(r["status"] == status for r in results) for status in sorted({r["status"] for r in results})}
+            evidence["commands"].append(item)
+            print(json.dumps(item), flush=True)
+            if result.returncode:
+                print(log.read_text()[-6000:], flush=True)
+                raise RuntimeError("Failed QA command; see " + str(log))
+
+        try:
+            subprocess.run(["docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE], check=True, stdout=subprocess.DEVNULL)
+            for attempt in range(30):
+                if subprocess.run(["docker", "exec", pg_name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "biadmin"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+                    break
+                time.sleep(1)
+            else:
+                raise RuntimeError("Isolated QA database not ready")
+            execute("parse", "--no-partial-parse")
+            if domain == "finance":
+                add_internal_semantic_refs(project)
+            execute("build", "--no-partial-parse")
+            if domain == "finance":
+                qa_python(pg_name, work, LOAD_FIXTURES)
+                execute("build", "--no-partial-parse")
+                execute("run", "--select", "path:models/ods")
+                qa_python(pg_name, work, CHECK_BUSINESS)
+                evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
+                evidence["fixtureSha256"] = {p.name: sha(p.read_bytes()) for p in sorted((ROOT / "finance/testdata").glob("ods_*.csv"))}
+                evidence["semanticContractSha256"] = sha((base / "integrated-model-semantics.json").read_bytes())
+                evidence["businessOracleSha256"] = sha((ROOT / "business_assertions.py").read_bytes())
+            else:
+                qa_python(pg_name, work, CHECK_PATENT)
+            evidence["businessChecks"] = json.loads((work / "business-checks.json").read_text())
+            execute("docs", "generate")
+            manifest = json.loads((project / "target/manifest.json").read_text())
+            catalog = json.loads((project / "target/catalog.json").read_text())
+            models = {key: n for key, n in manifest["nodes"].items() if n["resource_type"] == "model"}
+            canonical = {key: n for key, n in models.items() if n.get("meta", {}).get("dts", {}).get("modelType") and not n.get("meta", {}).get("dts", {}).get("technicalOnly")}
+            assert (len(models), len(canonical)) == EXPECTED[domain]
+            assert not manifest["sources"] and not catalog["sources"] and set(models) == set(catalog["nodes"])
+            assert all(dep in models for n in models.values() for dep in n["depends_on"]["nodes"])
+            assert all(not n["config"].get("database") and not n["config"].get("schema") for n in models.values())
+            assert manifest["metadata"]["dbt_version"] == "1.10.22"
+            assert {n["original_file_path"] for n in models.values() if not n["name"].startswith("ods_")} == set(originals)
+            changes = []
+            for path, original in originals.items():
+                expected = SOURCE_CALL.sub(lambda m: "{{ ref('" + lookup[(m[2], m[4])] + "') }}", original.decode())
+                assert (project / path).read_text() == expected, "Business SQL changed: " + path
+                if expected.encode() != original:
+                    changes.append(path)
+            for key, n in canonical.items():
+                meta = n["meta"]["dts"]
+                assert meta["domainCode"] and set(meta["fieldRoles"]) == set(n["columns"]), key
+                assert not any(meta.get(name) for name in ["domainId", "planId", "businessProcessId", "dataMartId", "subjectDomainId", "tenantId", "ownerId"])
+            if domain == "patent":
+                with zipfile.ZipFile(base / next(iter(inputs))) as old:
+                    assert yaml.safe_load(old.read("models/patent_models.yml")) == yaml.safe_load((project / "models/patent_models.yml").read_text())
+            counts = {kind: sum(n["meta"]["dts"]["modelType"] == kind for n in canonical.values()) for kind in ["SOURCE", "DIMENSION", "FACT", "SUMMARY", "APPLICATION"]}
+            evidence.update(models=len(models), canonicalModels=len(canonical), technicalModels=len(models)-len(canonical), externalSources=0, catalogModels=len(catalog["nodes"]), modelTypes=counts,
+                tests=sum(n["resource_type"] == "test" for n in manifest["nodes"].values()), dbtVersion=manifest["metadata"]["dbt_version"], sourceRefOnlySqlChanges=changes, originalSqlUnchanged=len(originals)-len(changes))
+            contract = {"version": 1, "package": {"name": domain + "-dbt-model-integrated", "dbtProject": manifest["metadata"]["project_name"], "sourceCommit": source_commit, "deliveryMode": "SOURCE_AND_OFFLINE_ARTIFACTS", "purpose": "EXISTING_IMAGE_IMPORT_TEST"},
+                "inventory": {"models": len(models), "modelSpecs": len(canonical), "technicalModels": len(models)-len(canonical), "sources": 0, "modelTypes": counts, "dbtTests": evidence["tests"]},
+                "reverseModeling": {"domainCodePolicy": "BUSINESS_HINT_NO_TARGET_RECORD_IDS", "planningBindingPolicy": "OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY", "governanceMappingPolicy": "EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE", "doesNotExecuteSqlDuringInspection": True}}
+            (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
+            (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n")
+            (project / "README.md").write_text("# " + domain + " 导入测试包（2026-10-15）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；只改来源关系和明确的导入语义，不修改业务 SQL 计算。财务包的 ODS 随包创建空结构或核验复用，测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
+            output = base / (domain + "-dbt-model-20261015-integrated.zip")
+            with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
+                for path in sorted(project.rglob("*")):
+                    if not path.is_file():
+                        continue
+                    relative = path.relative_to(project)
+                    if relative.parts[0] in {"logs", "dbt_packages"} or (relative.parts[0] == "target" and str(relative) not in {"target/manifest.json", "target/catalog.json"}):
+                        continue
+                    archive.write(path, str(relative))
+            output.with_name(output.name + ".sha256").write_text(sha(output.read_bytes()) + "  " + output.name + "\n")
+            output.with_name(domain + "-integrated-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n")
+            print(json.dumps({"output": str(output), "sha256": sha(output.read_bytes()), "evidence": evidence}, ensure_ascii=False), flush=True)
+        except Exception:
+            subprocess.run(["docker", "logs", "--tail", "40", pg_name])
+            raise
+        finally:
+            subprocess.run(["docker", "rm", "--force", pg_name], check=True, stdout=subprocess.DEVNULL)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--domain", choices=["finance", "patent", "all"], default="all")
+    parser.add_argument("--evidence-dir", type=Path, required=True)
+    args = parser.parse_args()
+    repo = next(p for p in ROOT.parents if (p / ".git").exists())
+    if repo != Path("/opt/prod/s10/v2.2.3") and Path("/opt/prod/s10/v2.2.3") not in repo.parents:
+        raise RuntimeError("Use authorized remote development/build directory")
+    assert subprocess.check_output(["git", "branch", "--show-current"], cwd=repo, text=True).strip() == "v2.2.3"
+    assert not subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True).strip(), "Commit all inputs before packaging"
+    commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    args.evidence_dir.mkdir(parents=True, exist_ok=True)
+    for domain in ["finance", "patent"] if args.domain == "all" else [args.domain]:
+        validate_and_package(domain, repo, commit, args.evidence_dir)
+
+
+if __name__ == "__main__":
+    main()

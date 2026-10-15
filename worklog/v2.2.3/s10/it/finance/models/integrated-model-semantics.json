@@ -1,0 +1,1007 @@
+{
+  "version": 1,
+  "policy": "Business codes and explicit definitions only; target planning records are chosen by operator",
+  "models": {
+    "biz_ads_own_fund_kpi": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "APPLICATION",
+      "layer": "ADS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "自有资金年度 KPI：按年度×基金类别输出余额、使用率、净变动率和同比增长率。",
+        "keys": [
+          "year_num",
+          "fund_category_code"
+        ]
+      },
+      "fieldRoles": {
+        "year_num": "KEY",
+        "fund_category_code": "KEY",
+        "fund_category_label": "ATTRIBUTE",
+        "fund_category_sort": "ATTRIBUTE",
+        "opening_amount": "MEASURE",
+        "increase_amount": "MEASURE",
+        "usage_amount": "MEASURE",
+        "year_end_balance": "MEASURE",
+        "usage_rate": "MEASURE",
+        "net_change_rate": "MEASURE",
+        "year_over_year_growth_rate": "MEASURE",
+        "usage_rate_level": "ATTRIBUTE",
+        "net_change_direction": "ATTRIBUTE",
+        "source_count": "MEASURE",
+        "record_count": "MEASURE",
+        "is_complete_sources": "ATTRIBUTE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "自有资金年度 KPI：按年度×基金类别输出余额、使用率、净变动率和同比增长率。"
+      ]
+    },
+    "biz_ads_project_fund_kpi": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "APPLICATION",
+      "layer": "ADS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "项目经费 KPI：按汇总范围输出经费、执行率、收款和超支指标。",
+        "keys": [
+          "summary_scope",
+          "scope_key"
+        ]
+      },
+      "fieldRoles": {
+        "summary_scope": "KEY",
+        "scope_key": "KEY",
+        "scope_label": "ATTRIBUTE",
+        "project_count": "MEASURE",
+        "record_count": "MEASURE",
+        "major_project_count": "MEASURE",
+        "completed_project_count": "MEASURE",
+        "sum_total_fund": "MEASURE",
+        "sum_direct_ctrl": "MEASURE",
+        "sum_reserve_indirect": "MEASURE",
+        "sum_direct_spent": "MEASURE",
+        "sum_indirect_spent": "MEASURE",
+        "sum_total_spent": "MEASURE",
+        "sum_remaining_fund": "MEASURE",
+        "sum_overspend_amount": "MEASURE",
+        "sum_received_fund": "MEASURE",
+        "sum_receivable_fund": "MEASURE",
+        "overall_direct_rate": "MEASURE",
+        "overall_total_rate": "MEASURE",
+        "overall_indirect_rate": "MEASURE",
+        "overall_received_rate": "MEASURE",
+        "overall_receivable_rate": "MEASURE",
+        "direct_rate_over_100_count": "MEASURE",
+        "total_rate_over_100_count": "MEASURE",
+        "avg_cycle_month_span": "MEASURE",
+        "earliest_cycle_start_date": "ATTRIBUTE",
+        "latest_cycle_end_date": "ATTRIBUTE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "项目经费 KPI：按汇总范围输出经费、执行率、收款和超支指标。"
+      ]
+    },
+    "biz_ads_aux_balance_kpi": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "APPLICATION",
+      "layer": "ADS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "合同辅助核算 KPI：输出余额、科目、合同和部门总览。 单行全局汇总，无业务分组键。",
+        "keys": []
+      },
+      "fieldRoles": {
+        "total_balance": "MEASURE",
+        "total_abs_balance": "MEASURE",
+        "subject_count": "MEASURE",
+        "contract_count": "MEASURE",
+        "dept_count": "MEASURE",
+        "record_count": "MEASURE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "合同辅助核算 KPI：输出余额、科目、合同和部门总览。"
+      ]
+    },
+    "biz_ads_aux_balance_personal_kpi": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "APPLICATION",
+      "layer": "ADS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "个人辅助核算 KPI：输出净余额、借贷方余额和人员规模。 单行全局汇总，无业务分组键。",
+        "keys": []
+      },
+      "fieldRoles": {
+        "net_balance": "MEASURE",
+        "debit_total": "MEASURE",
+        "credit_total": "MEASURE",
+        "employee_count": "MEASURE",
+        "subject_count": "MEASURE",
+        "dept_count": "MEASURE",
+        "record_count": "MEASURE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "个人辅助核算 KPI：输出净余额、借贷方余额和人员规模。"
+      ]
+    },
+    "dim_fund_source": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "DIMENSION",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "基金来源维度：以稳定 ASCII code 承载年初、预计增加和预计使用口径。",
+        "keys": [
+          "fund_source_id"
+        ]
+      },
+      "fieldRoles": {
+        "fund_source_id": "KEY",
+        "code": "ATTRIBUTE",
+        "raw_value": "ATTRIBUTE",
+        "label": "ATTRIBUTE",
+        "is_opening": "ATTRIBUTE",
+        "is_increase": "ATTRIBUTE",
+        "is_usage": "ATTRIBUTE",
+        "sort_order": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "基金来源维度：以稳定 ASCII code 承载年初、预计增加和预计使用口径。"
+      ],
+      "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
+      "dimensionDefinitionCode": "FIN_FUND_SOURCE",
+      "dimensionDefinition": {
+        "name": "基金来源维度：以稳定 ASCII code 承载年初、预计增加和预计使用口径。",
+        "abbreviation": "dim_fund_source",
+        "definition": "基金来源维度：以稳定 ASCII code 承载年初、预计增加和预计使用口径。",
+        "attributes": [
+          {
+            "code": "FUND_SOURCE_ID",
+            "name": "基金来源维度键",
+            "definition": "基金来源维度键",
+            "primaryKey": true,
+            "order": 1
+          },
+          {
+            "code": "CODE",
+            "name": "稳定基金来源编码",
+            "definition": "稳定基金来源编码",
+            "primaryKey": false,
+            "order": 2
+          },
+          {
+            "code": "RAW_VALUE",
+            "name": "ODS 基金来源原值",
+            "definition": "ODS 基金来源原值",
+            "primaryKey": false,
+            "order": 3
+          },
+          {
+            "code": "LABEL",
+            "name": "基金来源中文名称",
+            "definition": "基金来源中文名称",
+            "primaryKey": false,
+            "order": 4
+          },
+          {
+            "code": "IS_OPENING",
+            "name": "是否年初余额",
+            "definition": "是否年初余额",
+            "primaryKey": false,
+            "order": 5
+          },
+          {
+            "code": "IS_INCREASE",
+            "name": "是否预计增加",
+            "definition": "是否预计增加",
+            "primaryKey": false,
+            "order": 6
+          },
+          {
+            "code": "IS_USAGE",
+            "name": "是否预计使用",
+            "definition": "是否预计使用",
+            "primaryKey": false,
+            "order": 7
+          },
+          {
+            "code": "SORT_ORDER",
+            "name": "展示顺序",
+            "definition": "展示顺序",
+            "primaryKey": false,
+            "order": 8
+          }
+        ]
+      }
+    },
+    "dim_fund_category": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "DIMENSION",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "基金类别维度：以稳定 ASCII code 承载事业、职工福利和安全生产基金口径。",
+        "keys": [
+          "fund_category_id"
+        ]
+      },
+      "fieldRoles": {
+        "fund_category_id": "KEY",
+        "code": "ATTRIBUTE",
+        "raw_value": "ATTRIBUTE",
+        "label": "ATTRIBUTE",
+        "is_career": "ATTRIBUTE",
+        "is_welfare": "ATTRIBUTE",
+        "is_safety": "ATTRIBUTE",
+        "sort_order": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "基金类别维度：以稳定 ASCII code 承载事业、职工福利和安全生产基金口径。"
+      ],
+      "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
+      "dimensionDefinitionCode": "FIN_FUND_CATEGORY",
+      "dimensionDefinition": {
+        "name": "基金类别维度：以稳定 ASCII code 承载事业、职工福利和安全生产基金口径。",
+        "abbreviation": "dim_fund_category",
+        "definition": "基金类别维度：以稳定 ASCII code 承载事业、职工福利和安全生产基金口径。",
+        "attributes": [
+          {
+            "code": "FUND_CATEGORY_ID",
+            "name": "基金类别维度键",
+            "definition": "基金类别维度键",
+            "primaryKey": true,
+            "order": 1
+          },
+          {
+            "code": "CODE",
+            "name": "稳定基金类别编码",
+            "definition": "稳定基金类别编码",
+            "primaryKey": false,
+            "order": 2
+          },
+          {
+            "code": "RAW_VALUE",
+            "name": "ODS 基金类别原值",
+            "definition": "ODS 基金类别原值",
+            "primaryKey": false,
+            "order": 3
+          },
+          {
+            "code": "LABEL",
+            "name": "基金类别中文名称",
+            "definition": "基金类别中文名称",
+            "primaryKey": false,
+            "order": 4
+          },
+          {
+            "code": "IS_CAREER",
+            "name": "是否事业基金",
+            "definition": "是否事业基金",
+            "primaryKey": false,
+            "order": 5
+          },
+          {
+            "code": "IS_WELFARE",
+            "name": "是否职工福利基金",
+            "definition": "是否职工福利基金",
+            "primaryKey": false,
+            "order": 6
+          },
+          {
+            "code": "IS_SAFETY",
+            "name": "是否安全生产基金",
+            "definition": "是否安全生产基金",
+            "primaryKey": false,
+            "order": 7
+          },
+          {
+            "code": "SORT_ORDER",
+            "name": "展示顺序",
+            "definition": "展示顺序",
+            "primaryKey": false,
+            "order": 8
+          }
+        ]
+      }
+    },
+    "dim_project_status": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "DIMENSION",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "项目状态维度：以稳定 ASCII code 承载项目执行和收款状态。",
+        "keys": [
+          "project_status_id"
+        ]
+      },
+      "fieldRoles": {
+        "project_status_id": "KEY",
+        "code": "ATTRIBUTE",
+        "raw_value": "ATTRIBUTE",
+        "label": "ATTRIBUTE",
+        "is_active": "ATTRIBUTE",
+        "is_completed": "ATTRIBUTE",
+        "is_pending_collection": "ATTRIBUTE",
+        "is_audited": "ATTRIBUTE",
+        "is_pending_expense": "ATTRIBUTE",
+        "sort_order": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "项目状态维度：以稳定 ASCII code 承载项目执行和收款状态。"
+      ],
+      "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
+      "dimensionDefinitionCode": "FIN_PROJECT_STATUS",
+      "dimensionDefinition": {
+        "name": "项目状态维度：以稳定 ASCII code 承载项目执行和收款状态。",
+        "abbreviation": "dim_project_status",
+        "definition": "项目状态维度：以稳定 ASCII code 承载项目执行和收款状态。",
+        "attributes": [
+          {
+            "code": "PROJECT_STATUS_ID",
+            "name": "项目状态维度键",
+            "definition": "项目状态维度键",
+            "primaryKey": true,
+            "order": 1
+          },
+          {
+            "code": "CODE",
+            "name": "稳定项目状态编码",
+            "definition": "稳定项目状态编码",
+            "primaryKey": false,
+            "order": 2
+          },
+          {
+            "code": "RAW_VALUE",
+            "name": "ODS 项目状态原值",
+            "definition": "ODS 项目状态原值",
+            "primaryKey": false,
+            "order": 3
+          },
+          {
+            "code": "LABEL",
+            "name": "项目状态中文名称",
+            "definition": "项目状态中文名称",
+            "primaryKey": false,
+            "order": 4
+          },
+          {
+            "code": "IS_ACTIVE",
+            "name": "是否仍处于活跃执行阶段",
+            "definition": "是否仍处于活跃执行阶段",
+            "primaryKey": false,
+            "order": 5
+          },
+          {
+            "code": "IS_COMPLETED",
+            "name": "是否已完成",
+            "definition": "是否已完成",
+            "primaryKey": false,
+            "order": 6
+          },
+          {
+            "code": "IS_PENDING_COLLECTION",
+            "name": "是否已完成待收款",
+            "definition": "是否已完成待收款",
+            "primaryKey": false,
+            "order": 7
+          },
+          {
+            "code": "IS_AUDITED",
+            "name": "是否已完成审计",
+            "definition": "是否已完成审计",
+            "primaryKey": false,
+            "order": 8
+          },
+          {
+            "code": "IS_PENDING_EXPENSE",
+            "name": "是否支出待处理",
+            "definition": "是否支出待处理",
+            "primaryKey": false,
+            "order": 9
+          },
+          {
+            "code": "SORT_ORDER",
+            "name": "展示顺序",
+            "definition": "展示顺序",
+            "primaryKey": false,
+            "order": 10
+          }
+        ]
+      }
+    },
+    "dim_expense_category": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "DIMENSION",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "合同辅助核算费用类别维度。",
+        "keys": [
+          "expense_category_id"
+        ]
+      },
+      "fieldRoles": {
+        "expense_category_id": "KEY",
+        "code": "ATTRIBUTE",
+        "raw_value": "ATTRIBUTE",
+        "label": "ATTRIBUTE",
+        "sort_order": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "合同辅助核算费用类别维度。"
+      ],
+      "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
+      "dimensionDefinitionCode": "FIN_EXPENSE_CATEGORY",
+      "dimensionDefinition": {
+        "name": "合同辅助核算费用类别维度。",
+        "abbreviation": "dim_expense_category",
+        "definition": "合同辅助核算费用类别维度。",
+        "attributes": [
+          {
+            "code": "EXPENSE_CATEGORY_ID",
+            "name": "费用类别维度键",
+            "definition": "费用类别维度键",
+            "primaryKey": true,
+            "order": 1
+          },
+          {
+            "code": "CODE",
+            "name": "稳定费用类别编码",
+            "definition": "稳定费用类别编码",
+            "primaryKey": false,
+            "order": 2
+          },
+          {
+            "code": "RAW_VALUE",
+            "name": "费用类别原始中文值",
+            "definition": "费用类别原始中文值",
+            "primaryKey": false,
+            "order": 3
+          },
+          {
+            "code": "LABEL",
+            "name": "费用类别中文名称",
+            "definition": "费用类别中文名称",
+            "primaryKey": false,
+            "order": 4
+          },
+          {
+            "code": "SORT_ORDER",
+            "name": "展示顺序",
+            "definition": "展示顺序",
+            "primaryKey": false,
+            "order": 5
+          }
+        ]
+      }
+    },
+    "dim_balance_direction": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "DIMENSION",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "个人辅助核算借贷方向维度。",
+        "keys": [
+          "balance_direction_id"
+        ]
+      },
+      "fieldRoles": {
+        "balance_direction_id": "KEY",
+        "code": "ATTRIBUTE",
+        "label": "ATTRIBUTE",
+        "sort_order": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "个人辅助核算借贷方向维度。"
+      ],
+      "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
+      "dimensionDefinitionCode": "FIN_BALANCE_DIRECTION",
+      "dimensionDefinition": {
+        "name": "个人辅助核算借贷方向维度。",
+        "abbreviation": "dim_balance_direction",
+        "definition": "个人辅助核算借贷方向维度。",
+        "attributes": [
+          {
+            "code": "BALANCE_DIRECTION_ID",
+            "name": "借贷方向维度键",
+            "definition": "借贷方向维度键",
+            "primaryKey": true,
+            "order": 1
+          },
+          {
+            "code": "CODE",
+            "name": "稳定借贷方向编码",
+            "definition": "稳定借贷方向编码",
+            "primaryKey": false,
+            "order": 2
+          },
+          {
+            "code": "LABEL",
+            "name": "借贷方向中文名称",
+            "definition": "借贷方向中文名称",
+            "primaryKey": false,
+            "order": 3
+          },
+          {
+            "code": "SORT_ORDER",
+            "name": "展示顺序",
+            "definition": "展示顺序",
+            "primaryKey": false,
+            "order": 4
+          }
+        ]
+      }
+    },
+    "dim_personal_subject_category": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "DIMENSION",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "个人辅助核算科目类别维度。",
+        "keys": [
+          "subject_category_id"
+        ]
+      },
+      "fieldRoles": {
+        "subject_category_id": "KEY",
+        "code": "ATTRIBUTE",
+        "raw_value": "ATTRIBUTE",
+        "label": "ATTRIBUTE",
+        "sort_order": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "个人辅助核算科目类别维度。"
+      ],
+      "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
+      "dimensionDefinitionCode": "FIN_PERSONAL_SUBJECT_CATEGORY",
+      "dimensionDefinition": {
+        "name": "个人辅助核算科目类别维度。",
+        "abbreviation": "dim_personal_subject_category",
+        "definition": "个人辅助核算科目类别维度。",
+        "attributes": [
+          {
+            "code": "SUBJECT_CATEGORY_ID",
+            "name": "科目类别维度键",
+            "definition": "科目类别维度键",
+            "primaryKey": true,
+            "order": 1
+          },
+          {
+            "code": "CODE",
+            "name": "稳定科目类别编码",
+            "definition": "稳定科目类别编码",
+            "primaryKey": false,
+            "order": 2
+          },
+          {
+            "code": "RAW_VALUE",
+            "name": "科目类别原始中文值",
+            "definition": "科目类别原始中文值",
+            "primaryKey": false,
+            "order": 3
+          },
+          {
+            "code": "LABEL",
+            "name": "科目类别中文名称",
+            "definition": "科目类别中文名称",
+            "primaryKey": false,
+            "order": 4
+          },
+          {
+            "code": "SORT_ORDER",
+            "name": "展示顺序",
+            "definition": "展示顺序",
+            "primaryKey": false,
+            "order": 5
+          }
+        ]
+      }
+    },
+    "dim_expense_code_prefix": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "DIMENSION",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "会计科目编号前缀到费用类别稳定编码的映射。",
+        "keys": [
+          "prefix"
+        ]
+      },
+      "fieldRoles": {
+        "prefix": "KEY",
+        "expense_category_code": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "会计科目编号前缀到费用类别稳定编码的映射。"
+      ],
+      "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
+      "dimensionDefinitionCode": "FIN_EXPENSE_CODE_PREFIX",
+      "dimensionDefinition": {
+        "name": "会计科目编号前缀到费用类别稳定编码的映射。",
+        "abbreviation": "dim_expense_code_prefix",
+        "definition": "会计科目编号前缀到费用类别稳定编码的映射。",
+        "attributes": [
+          {
+            "code": "PREFIX",
+            "name": "科目编号前四位",
+            "definition": "科目编号前四位",
+            "primaryKey": true,
+            "order": 1
+          },
+          {
+            "code": "EXPENSE_CATEGORY_CODE",
+            "name": "费用类别稳定编码",
+            "definition": "费用类别稳定编码",
+            "primaryKey": false,
+            "order": 2
+          }
+        ]
+      }
+    },
+    "dim_personal_subject_code_prefix": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "DIMENSION",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "会计科目编号前缀到个人科目类别稳定编码的映射。",
+        "keys": [
+          "prefix"
+        ]
+      },
+      "fieldRoles": {
+        "prefix": "KEY",
+        "subject_category_code": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "会计科目编号前缀到个人科目类别稳定编码的映射。"
+      ],
+      "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
+      "dimensionDefinitionCode": "FIN_PERSONAL_SUBJECT_CODE_PREFIX",
+      "dimensionDefinition": {
+        "name": "会计科目编号前缀到个人科目类别稳定编码的映射。",
+        "abbreviation": "dim_personal_subject_code_prefix",
+        "definition": "会计科目编号前缀到个人科目类别稳定编码的映射。",
+        "attributes": [
+          {
+            "code": "PREFIX",
+            "name": "科目编号前四位",
+            "definition": "科目编号前四位",
+            "primaryKey": true,
+            "order": 1
+          },
+          {
+            "code": "SUBJECT_CATEGORY_CODE",
+            "name": "个人科目类别稳定编码",
+            "definition": "个人科目类别稳定编码",
+            "primaryKey": false,
+            "order": 2
+          }
+        ]
+      }
+    },
+    "biz_dwd_own_fund": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "FACT",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "自有资金核算明细事实：每行代表年度×基金来源×基金类别的金额。",
+        "keys": [
+          "own_fund_id"
+        ]
+      },
+      "fieldRoles": {
+        "own_fund_id": "KEY",
+        "source_row_id": "ATTRIBUTE",
+        "source_table": "ATTRIBUTE",
+        "year_num": "ATTRIBUTE",
+        "fund_source_raw": "ATTRIBUTE",
+        "fund_source": "ATTRIBUTE",
+        "fund_source_id": "ATTRIBUTE",
+        "fund_source_code": "ATTRIBUTE",
+        "fund_source_label": "ATTRIBUTE",
+        "fund_source_sort": "ATTRIBUTE",
+        "is_opening": "ATTRIBUTE",
+        "is_increase": "ATTRIBUTE",
+        "is_usage": "ATTRIBUTE",
+        "fund_category_raw": "ATTRIBUTE",
+        "fund_category": "ATTRIBUTE",
+        "fund_category_id": "ATTRIBUTE",
+        "fund_category_code": "ATTRIBUTE",
+        "fund_category_label": "ATTRIBUTE",
+        "fund_category_sort": "ATTRIBUTE",
+        "is_career": "ATTRIBUTE",
+        "is_welfare": "ATTRIBUTE",
+        "is_safety": "ATTRIBUTE",
+        "amount": "MEASURE",
+        "note": "ATTRIBUTE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "自有资金核算明细事实：每行代表年度×基金来源×基金类别的金额。"
+      ]
+    },
+    "biz_dwd_project_fund": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "FACT",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "项目经费核算明细事实：每行代表一个项目在一个研制周期的经费记录。",
+        "keys": [
+          "project_fund_id"
+        ]
+      },
+      "fieldRoles": {
+        "project_fund_id": "KEY",
+        "source_row_id": "ATTRIBUTE",
+        "source_table": "ATTRIBUTE",
+        "row_no": "ATTRIBUTE",
+        "project_id": "ATTRIBUTE",
+        "cycle_raw": "ATTRIBUTE",
+        "cycle": "ATTRIBUTE",
+        "cycle_start_date": "ATTRIBUTE",
+        "cycle_end_date": "ATTRIBUTE",
+        "cycle_start_month": "ATTRIBUTE",
+        "cycle_end_month": "ATTRIBUTE",
+        "cycle_month_span": "ATTRIBUTE",
+        "total_fund": "MEASURE",
+        "is_major_project": "ATTRIBUTE",
+        "research_dept": "ATTRIBUTE",
+        "project_status_raw": "ATTRIBUTE",
+        "project_status": "ATTRIBUTE",
+        "project_status_id": "ATTRIBUTE",
+        "project_status_code": "ATTRIBUTE",
+        "project_status_label": "ATTRIBUTE",
+        "project_is_active": "ATTRIBUTE",
+        "project_is_completed": "ATTRIBUTE",
+        "project_is_pending_collection": "ATTRIBUTE",
+        "project_is_audited": "ATTRIBUTE",
+        "project_is_pending_expense": "ATTRIBUTE",
+        "direct_ctrl": "MEASURE",
+        "reserve_indirect": "MEASURE",
+        "direct_spent": "MEASURE",
+        "direct_rate": "MEASURE",
+        "indirect_spent": "MEASURE",
+        "total_spent": "MEASURE",
+        "remaining_fund": "MEASURE",
+        "total_rate": "MEASURE",
+        "indirect_rate": "MEASURE",
+        "received_fund": "MEASURE",
+        "receivable_fund": "MEASURE",
+        "received_rate": "MEASURE",
+        "is_direct_rate_over_100": "ATTRIBUTE",
+        "is_total_rate_over_100": "ATTRIBUTE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "项目经费核算明细事实：每行代表一个项目在一个研制周期的经费记录。"
+      ]
+    },
+    "biz_dwd_aux_balance": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "FACT",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "合同辅助核算余额明细事实：每行代表科目×部门×合同的余额记录。",
+        "keys": [
+          "aux_balance_id"
+        ]
+      },
+      "fieldRoles": {
+        "aux_balance_id": "KEY",
+        "source_row_id": "ATTRIBUTE",
+        "source_table": "ATTRIBUTE",
+        "subject_code": "ATTRIBUTE",
+        "subject_code_prefix": "ATTRIBUTE",
+        "subject_name": "ATTRIBUTE",
+        "dept_name": "ATTRIBUTE",
+        "contract_name_raw": "ATTRIBUTE",
+        "contract_name": "ATTRIBUTE",
+        "contract_name_norm": "ATTRIBUTE",
+        "has_contract": "ATTRIBUTE",
+        "balance": "MEASURE",
+        "abs_balance": "MEASURE",
+        "balance_sign": "ATTRIBUTE",
+        "expense_category_code": "ATTRIBUTE",
+        "expense_category_id": "ATTRIBUTE",
+        "expense_category_label": "ATTRIBUTE",
+        "expense_category_sort": "ATTRIBUTE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "合同辅助核算余额明细事实：每行代表科目×部门×合同的余额记录。"
+      ]
+    },
+    "biz_dwd_aux_balance_personal": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "FACT",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "个人辅助核算余额明细事实：每行代表科目×部门×职工的余额记录。",
+        "keys": [
+          "personal_balance_id"
+        ]
+      },
+      "fieldRoles": {
+        "personal_balance_id": "KEY",
+        "source_row_id": "ATTRIBUTE",
+        "source_table": "ATTRIBUTE",
+        "subject_code": "ATTRIBUTE",
+        "subject_code_prefix": "ATTRIBUTE",
+        "subject_name": "ATTRIBUTE",
+        "employee_dept": "ATTRIBUTE",
+        "employee_name": "ATTRIBUTE",
+        "balance": "MEASURE",
+        "abs_balance": "MEASURE",
+        "balance_direction": "ATTRIBUTE",
+        "balance_direction_id": "ATTRIBUTE",
+        "balance_direction_label": "ATTRIBUTE",
+        "subject_category_code": "ATTRIBUTE",
+        "subject_category_id": "ATTRIBUTE",
+        "subject_category_label": "ATTRIBUTE",
+        "subject_category_sort": "ATTRIBUTE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "个人辅助核算余额明细事实：每行代表科目×部门×职工的余额记录。"
+      ]
+    },
+    "biz_dws_own_fund_yearly": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "SUMMARY",
+      "layer": "DWS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "自有资金年度汇总：按年度×基金类别沉淀年初、增加、使用和年末余额口径。",
+        "keys": [
+          "year_num",
+          "fund_category_code"
+        ]
+      },
+      "fieldRoles": {
+        "year_num": "KEY",
+        "fund_category_code": "KEY",
+        "fund_category_label": "ATTRIBUTE",
+        "fund_category_sort": "ATTRIBUTE",
+        "opening_amount": "MEASURE",
+        "increase_amount": "MEASURE",
+        "usage_amount": "MEASURE",
+        "derived_balance": "MEASURE",
+        "source_count": "MEASURE",
+        "record_count": "MEASURE",
+        "is_complete_sources": "ATTRIBUTE",
+        "usage_rate": "MEASURE",
+        "net_change_rate": "MEASURE",
+        "year_over_year_growth_rate": "MEASURE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "自有资金年度汇总：按年度×基金类别沉淀年初、增加、使用和年末余额口径。"
+      ]
+    },
+    "biz_dws_project_fund_summary": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "SUMMARY",
+      "layer": "DWS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "项目经费汇总：按全部项目、是否重大项目和项目状态产出汇总口径。",
+        "keys": [
+          "summary_scope",
+          "scope_key"
+        ]
+      },
+      "fieldRoles": {
+        "summary_scope": "KEY",
+        "scope_key": "KEY",
+        "scope_label": "ATTRIBUTE",
+        "project_count": "MEASURE",
+        "record_count": "MEASURE",
+        "earliest_cycle_start_date": "ATTRIBUTE",
+        "latest_cycle_end_date": "ATTRIBUTE",
+        "avg_cycle_month_span": "MEASURE",
+        "sum_total_fund": "MEASURE",
+        "sum_direct_ctrl": "MEASURE",
+        "sum_reserve_indirect": "MEASURE",
+        "sum_direct_spent": "MEASURE",
+        "sum_indirect_spent": "MEASURE",
+        "sum_total_spent": "MEASURE",
+        "sum_remaining_fund": "MEASURE",
+        "sum_overspend_amount": "MEASURE",
+        "sum_received_fund": "MEASURE",
+        "sum_receivable_fund": "MEASURE",
+        "direct_rate_over_100_count": "MEASURE",
+        "total_rate_over_100_count": "MEASURE",
+        "major_project_count": "MEASURE",
+        "completed_project_count": "MEASURE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "项目经费汇总：按全部项目、是否重大项目和项目状态产出汇总口径。"
+      ]
+    },
+    "biz_dws_aux_balance_by_dept": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "SUMMARY",
+      "layer": "DWS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "合同辅助余额部门汇总。",
+        "keys": [
+          "dept_name"
+        ]
+      },
+      "fieldRoles": {
+        "dept_name": "KEY",
+        "dept_balance": "MEASURE",
+        "dept_abs_balance": "MEASURE",
+        "subject_count": "MEASURE",
+        "contract_count": "MEASURE",
+        "expense_category_count": "MEASURE",
+        "record_count": "MEASURE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "合同辅助余额部门汇总。"
+      ]
+    },
+    "biz_dws_aux_balance_personal_by_dept": {
+      "overrideSource": "S10 finance descriptions, declared unique tests and existing aggregation grain",
+      "modelType": "SUMMARY",
+      "layer": "DWS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "个人辅助余额部门汇总。",
+        "keys": [
+          "employee_dept"
+        ]
+      },
+      "fieldRoles": {
+        "employee_dept": "KEY",
+        "net_balance": "MEASURE",
+        "debit_total": "MEASURE",
+        "credit_total": "MEASURE",
+        "abs_total": "MEASURE",
+        "employee_count": "MEASURE",
+        "subject_count": "MEASURE",
+        "record_count": "MEASURE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "个人辅助余额部门汇总。"
+      ]
+    }
+  }
+}
