@@ -1,0 +1,43 @@
+{
+  "zip": "pjm-dbt-model-20261015-integrated.zip",
+  "sha256": "5ae55d02b55d558bd6c916c815d2f4742e60bdb4770eb742ee30696b9fb92bf2",
+  "browser": "154.0.8037.97",
+  "startedAt": "2026-10-15T13:04:39.129Z",
+  "noPlanning": {
+    "planValue": "",
+    "previewEnabled": false,
+    "requirements": "\n请选择数仓规划\n请映射数据域：FINANCE、Domain_Prj、MATERIAL_SUPPLY、QUALITY、PRODUCT_TECH\nbiz_ads_budget_derived_v2：请确认发布密级\nbiz_ads_budget_derived_v2：请选择数据集市和主题域\nbiz_ads_budget_kpi_v2：请确认发布密级\nbiz_ads_budget_kpi_v2：请选择数据集市和主题域\nbiz_ads_composite_derived_v2：请确认发布密级\nbiz_ads_composite_derived_v2：请选择数据集市和主题域\nbiz_ads_eqp_kpi：请确认发布密级\nbiz_ads_eqp_kpi：请选择数据集市和主题域\nbiz_ads_eqp_tracking_board：请确认发布密级\nbiz_ads_eqp_tracking_board：请选择数据集市和主题域\nbiz_ads_material_delivery_kpi_v2：请确认发布密级\nbiz_ads_material_delivery_kpi_v2：请选择数据集市和主题域\nbiz_ads_progress_derived_v2：请确认发布密级\nbiz_ads_progress_derived_v2：请选择数据集市和主题域\nbiz_ads_progress_kpi_v2：请确认发布密级\nbiz_ads_progress_kpi_v2：请选择数据集市和主题域\nbiz_ads_project_follow_up_kpi_v2：请确认发布密级\nbiz_ads_project_follow_up_kpi_v2：请选择数据集市和主题域\nbiz_ads_quality_derived_v2：请确认发布密级\nbiz_ads_quality_derived_v2：请选择数据集市和主题域\nbiz_ads_quality_kpi_v2：请确认发布密级\nbiz_ads_quality_kpi_v2：请选择数据集市和主题域\nbiz_ads_quality_measure_kpi_v2：请确认发布密级\nbiz_ads_quality_measure_kpi_v2：请选择数据集市和主题域\nbiz_ads_risk_kpi_v2：请确认发布密级\nbiz_ads_risk_kpi_v2：请选择数据集市和主题域\nbiz_ads_risk_measure_kpi_v2：请确认发布密级\nbiz_ads_risk_measure_kpi_v2：请选择数据集市和主题域\nbiz_ads_tech_state_derived_v2：请确认发布密级\nbiz_ads_tech_state_derived_v2：请选择数据集市和主题域\nbiz_ads_tech_state_kpi_v2：请确认发布密级\nbiz_ads_tech_state_kpi_v2：请选择数据集市和主题域\nbiz_ads_tech_state_measure_kpi_v2：请确认发布密级\nbiz_ads_tech_state_measure_kpi_v2：请选择数据集市和主题域\nbiz_dwd_budget_v2：请确认发布密级\nbiz_dwd_budget_v2：请选择业务过程\nbiz_dwd_eqp_device：请确认发布密级\nbiz_dwd_eqp_device：请选择业务过程\nbiz_dwd_eqp_milestone：请确认发布密级\nbiz_dwd_eqp_milestone：请选择业务过程\nbiz_dwd_eqp_payment：请确认发布密级\nbiz_dwd_eqp_payment：请选择业务过程\nbiz_dwd_material_delivery_v2：请确认发布密级\nbiz_dwd_material_delivery_v2：请选择业务过程\nbiz_dwd_project_follow_up_v2：请确认发布密级\nbiz_dwd_project_follow_up_v2：请选择业务过程\nbiz_dwd_project_node_v2：请确认发布密级\nbiz_dwd_project_node_v2：请选择业务过程\nbiz_dwd_quality_issue_v2：请确认发布密级\nbiz_dwd_quality_issue_v2：请选择业务过程\nbiz_dwd_quality_measure_v2：请确认发布密级\nbiz_dwd_quality_measure_v2：请选择业务过程\nbiz_dwd_risk_info_v2：请确认发布密级\nbiz_dwd_risk_info_v2：请选择业务过程\nbiz_dwd_risk_measure_v2：请确认发布密级\nbiz_dwd_risk_measure_v2：请选择业务过程\nbiz_dwd_tech_state_measure_v2：请确认发布密级\nbiz_dwd_tech_state_measure_v2：请选择业务过程\nbiz_dwd_tech_state_v2：请确认发布密级\nbiz_dwd_tech_state_v2：请选择业务过程\nbiz_dws_budget_v2：请确认发布密级\nbiz_dws_eqp_device_monthly：请确认发布密级\nbiz_dws_eqp_milestone_progress：请确认发布密级\nbiz_dws_eqp_payment_monthly：请确认发布密级\nbiz_dws_eqp_task_rollup：请确认发布密级\nbiz_dws_material_delivery_monthly_v2：请确认发布密级\nbiz_dws_progress_monthly_v2：请确认发布密级\nbiz_dws_project_follow_up_monthly_v2：请确认发布密级\nbiz_dws_quality_measure_monthly_v2：请确认发布密级\nbiz_dws_quality_monthly_v2：请确认发布密级\nbiz_dws_risk_measure_monthly_v2：请确认发布密级\nbiz_dws_risk_monthly_v2：请确认发布密级\nbiz_dws_tech_state_measure_monthly_v2：请确认发布密级\nbiz_dws_tech_state_monthly_v2：请确认发布密级\ndim_change_category_v2：请确认发布密级\ndim_completion_status_v2：请确认发布密级\ndim_eqp_milestone：请确认发布密级\ndim_eqp_milestone_status：请确认发布密级\ndim_node_type_v2：请确认发布密级\ndim_quality_category_v2：请确认发布密级\ndim_quality_status_v2：请确认发布密级\ndim_risk_category_v2：请确认发布密级\ndim_risk_level_v2：请确认发布密级\ndim_signature_status_v2：请确认发布密级\nods_budget_v2：请确认发布密级\nods_eqp_node_plan_import：请确认发布密级\nods_eqp_payment_plan：请确认发布密级\nods_eqp_project_info：请确认发布密级\nods_material_info_v2：请确认发布密级\nods_progress_measure_v2：请确认发布密级\nods_project_subject_domain_v2：请确认发布密级\nods_quality_issue_v2：请确认发布密级\nods_quality_measure_v2：请确认发布密级\nods_risk_info_v2：请确认发布密级\nods_risk_measure_v2：请确认发布密级\nods_tech_state_measure_v2：请确认发布密级\nods_tech_state_v2：请确认发布密级\n取 消\n上一步\n生成预览"
+  },
+  "equipmentPreview": "导入预览\n\n这是服务端预检查结果；应用后只生成或更新草稿，不自动发布和构建。\n\n可处理 6 / 6\n新建 2\n更新 2\n跳过 2\n冲突 0\n阻断 0\n对象\t选择来源\t动作\t转换模式\t冲突处理\t原因与处理建议\n\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\nmodel.pm_analytics_v3.dim_eqp_milestone\t用户选择\tSKIP\tDBT_BACKED\t—\t\n—\n\nmodel.pm_analytics_v3.dim_eqp_milestone_status\t用户选择\tSKIP\tDBT_BACKED\t—\t\n—\n\nmodel.pm_analytics_v3.ods_eqp_node_plan_import\t用户选择\tCREATE\tDBT_BACKED\t—\t\n—\n\nmodel.pm_analytics_v3.ods_eqp_project_info\t用户选择\tCREATE\tDBT_BACKED\t—\t\n—\n\nmodel.pm_analytics_v3.biz_dwd_eqp_device\t用户选择\tUPDATE\tDBT_BACKED\t—\t\n—\n\nmodel.pm_analytics_v3.biz_dwd_eqp_milestone\t用户选择\tUPDATE\tDBT_BACKED\t—\t\n—\n取 消\n上一步\n生成模型",
+  "equipmentApply": "导入结果：PARTIAL\n成功 0\n新建 0\n更新 0\n跳过 2\n失败 1\n阻断 3\n对象\t结果\t模型\t版本\t失败原因\t后续操作\n\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\nmodel.pm_analytics_v3.dim_eqp_milestone\tSKIPPED\t433568f7-f07c-3411-9bb2-05db0e5b74e8\tr1\t\n—\n\t\n进入模型代码模式\n\nmodel.pm_analytics_v3.dim_eqp_milestone_status\tSKIPPED\t9a1f4b04-9fbb-3016-b6d5-71b3b9d99cca\tr1\t\n—\n\t\n进入模型代码模式\n\nmodel.pm_analytics_v3.ods_eqp_node_plan_import\tFAILED\t—\t—\t\nAPPLY/INTERNAL · MODEL_IMPORT_CANDIDATE_FAILED：Candidate apply failed; internal details were withheld；处理建议：RETRY；可重试：是；关联号：d112ddc5-eeac-45cc-ac90-e604bad26737\n\t—\nmodel.pm_analytics_v3.ods_eqp_project_info\tBLOCKED\t—\t—\t\nAPPLY/DEPENDENCY · MODEL_IMPORT_DEPENDENCY_FAILED：An upstream candidate failed in this apply attempt；处理建议：RETRY；可重试：否；关联号：c3ade9a9-5565-4f74-bb45-850fcceb6080\n\t—\nmodel.pm_analytics_v3.biz_dwd_eqp_device\tBLOCKED\t—\t—\t\nAPPLY/DEPENDENCY · MODEL_IMPORT_DEPENDENCY_FAILED：An upstream candidate failed in this apply attempt；处理建议：RETRY；可重试：否；关联号：6c873245-4c28-4845-9d90-34f2fa0fce12\n\t—\nmodel.pm_analytics_v3.biz_dwd_eqp_milestone\tBLOCKED\t—\t—\t\nAPPLY/DEPENDENCY · MODEL_IMPORT_DEPENDENCY_FAILED：An upstream candidate failed in this apply attempt；处理建议：RETRY；可重试：否；关联号：eb710c76-71cd-492a-ab0b-edfe5e22bdec\n\t—\n打开模型工作台\n取 消\n重试失败对象\n前向撤销本次导入\n返回逆向建模",
+  "finishedAt": "2026-10-15T13:07:46.473Z",
+  "sourceCommit": "76302a2498bae82cca52b185a60fc3b0fe6cc9eb",
+  "equipmentApplySummary": {
+    "result": "PARTIAL",
+    "created": 0,
+    "updated": 0,
+    "skipped": 2,
+    "failed": 1,
+    "blocked": 3,
+    "firstFailure": "model.pm_analytics_v3.ods_eqp_node_plan_import",
+    "code": "MODEL_IMPORT_CANDIDATE_FAILED",
+    "correlationId": "d112ddc5-eeac-45cc-ac90-e604bad26737",
+    "attemptId": "9dc91c7e-8137-438c-b30f-bb32c30c4cf8",
+    "serverException": "Applied ModelSpec does not match the frozen preview pins",
+    "serverLocation": "ModelSpecImportCandidateTransactionWorker.requireExpectedModel:310"
+  },
+  "imageIds": {
+    "dts-stack_dts-platform_1": "sha256:2ba36663f1fc1264516074632a93e6cadd80c2afdb3d5dcacb9870a73e3d3478",
+    "dts-stack_dts-platform-webapp_1": "sha256:b03443aeeb4a0aec7cdc85f522b853483be2113ee8bbf50022a6b126db9159a8",
+    "dts-dbt": "sha256:75f1a4cd1f4da3a4b7d706afd417ac700998213be29be48d1e6a5d5447b8ef75"
+  },
+  "scope": {
+    "applicationCodeChanged": false,
+    "imagesChanged": false,
+    "deployed": false,
+    "apiRepairUsed": false,
+    "chrome95Tested": false,
+    "all67Applied": false,
+    "runtimeCertified": false
+  }
+}
