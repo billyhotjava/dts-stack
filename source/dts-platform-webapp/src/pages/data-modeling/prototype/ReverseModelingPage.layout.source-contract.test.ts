@@ -39,7 +39,8 @@ describe("reverse-modeling responsive layout contract", () => {
 		expect(table).toMatch(/min-width:\s*0/);
 		expect(table).toMatch(/max-width:\s*100%/);
 		expect(table).not.toMatch(/min-width:\s*1250px/);
-		expect(inspectionSource).toContain("scroll={{ x: 1250 }}");
+		expect(inspectionSource).toContain('scroll={{ x: 1886, y: "min(480px, 55vh)" }}');
+		expect(inspectionSource).toContain("autoEllipsis={false}");
 	});
 });
 

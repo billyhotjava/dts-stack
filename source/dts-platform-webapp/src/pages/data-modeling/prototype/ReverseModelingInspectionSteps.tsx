@@ -22,6 +22,7 @@ import {
 	suggestImportSourceMappings,
 } from "./services/importSourceMapping";
 import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
+import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
 
 const SECURITY_LEVEL_OPTIONS = [
 	{ value: "PUBLIC", label: "公开" },
@@ -300,40 +301,12 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					<p>部分 SQL 无法完整转换为可视化配置，将保留原始 SQL。导入后请通过代码模式编辑，无需因此重新上传。</p>
 				</div>
 			) : null}
-			{groups
-				.filter((group) => group.items.length > 0)
-				.map((group) => (
-					<section key={group.title}>
-						<h4>{group.title}</h4>
-						<div className="dmx-inspection-diagnostics">
-							{group.items.map((diagnostic, index) => (
-								<div key={`${diagnostic.code}-${diagnostic.modelUniqueId || index}`}>
-									<Status tone={group.blocking ? "danger" : "info"}>{group.blocking ? "需处理" : "提示"}</Status>
-									<span>
-										{diagnostic.code === "CATALOG_MISSING"
-											? "包中缺少运行时字段类型信息。请在构建检查前确认字段类型，或补充 catalog.json。"
-											: diagnostic.code === "DBT_RUNTIME_NOT_CERTIFIED"
-												? "当前运行环境尚未通过对应认证。请在构建与检查阶段由管理员确认环境。"
-												: diagnostic.message}
-									</span>
-									<small>
-										{["CATALOG_MISSING", "DBT_RUNTIME_NOT_CERTIFIED"].includes(diagnostic.code)
-											? ""
-											: diagnostic.recoveryAction === "REUPLOAD"
-												? group.blocking
-													? "处理建议：修正受影响模型后重新上传"
-													: "如需消除此提示，可调整包内容后重新上传"
-												: diagnostic.recoveryAction === "CONTACT_ADMIN"
-													? "处理建议：联系管理员确认"
-													: diagnostic.recoveryAction
-														? `处理建议：${diagnostic.recoveryAction}`
-														: ""}
-									</small>
-								</div>
-							))}
-						</div>
-					</section>
-				))}
+			<ReverseModelingDiagnostics
+				groups={groups}
+				modelNames={Object.fromEntries(inspection.package.models.map((model) => [
+					model.dbtUniqueId, semanticOverrides[model.dbtUniqueId]?.businessName || model.name,
+				]))}
+			/>
 			{diagnostics.length > 0 ? (
 				<details>
 					<summary>查看技术诊断详情</summary>
@@ -520,6 +493,7 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "dbt 对象",
+				width: 280,
 				key: "object",
 				render: (_, { model }) => {
 					const eligibility = candidateEligibility(inspection, model.dbtUniqueId);
@@ -541,6 +515,7 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "业务名称",
+				width: 240,
 				key: "businessName",
 				render: (_, { model }) => {
 					const override = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
@@ -556,6 +531,7 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "模型类型",
+				width: 130,
 				key: "modelType",
 				render: (_, { model }) => {
 					const override = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
@@ -577,6 +553,7 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "目标分层",
+				width: 120,
 				key: "layer",
 				render: (_, { model }) => {
 					const override = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
@@ -597,6 +574,7 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "粒度说明",
+				width: 280,
 				key: "grain",
 				render: (_, { model }) => {
 					const override = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
@@ -614,6 +592,7 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "业务主键",
+				width: 240,
 				key: "businessKeys",
 				render: (_, { model }) => {
 					const override = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
@@ -636,6 +615,7 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "发布密级",
+				width: 140,
 				key: "securityLevel",
 				render: (_, { model }) => {
 					const override = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
@@ -667,8 +647,8 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "规划归属",
+				width: 320,
 				key: "planningContext",
-				width: 280,
 				ellipsis: false,
 				render: (_, { model }) => {
 					const override = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
@@ -755,6 +735,7 @@ function ImportSemanticsTable({
 			},
 			{
 				title: "字段数",
+				width: 80,
 				key: "columns",
 				align: "right",
 				render: (_, { model }) => model.columns?.length || 0,
@@ -786,7 +767,8 @@ function ImportSemanticsTable({
 				dataSource={rows}
 				pagination={false}
 				rowKey="key"
-				scroll={{ x: 1250 }}
+				autoEllipsis={false}
+				scroll={{ x: 1886, y: "min(480px, 55vh)" }}
 			/>
 		</section>
 	);

@@ -1,4 +1,6 @@
-import { Input, Select, Spin } from "antd";
+import { ReloadOutlined } from "@ant-design/icons";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button, Input, Select, Spin } from "antd";
 import { type FC, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Tree, type NodeRendererProps } from "react-arborist";
 import { TableContextMenu } from "./SchemaContextMenu";
@@ -34,6 +36,29 @@ export const SchemaTree: FC<SchemaTreeProps> = ({
   const [filter, setFilter] = useState("");
   const [debouncedFilter, setDebouncedFilter] = useState("");
   const [treeData, setTreeData] = useState<TreeNode[]>([]);
+  const queryClient = useQueryClient();
+  const refreshPending = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState(false);
+
+  const handleRefresh = async () => {
+    if (!dsId || refreshPending.current) return;
+    refreshPending.current = true;
+    setRefreshing(true);
+    setRefreshError(false);
+    try {
+      await queryClient.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          queryKey[0] === "sqlide" && queryKey[1] === "catalog" &&
+          (queryKey[2] === "datasources" || queryKey[3] === dsId),
+      }, { throwOnError: true });
+    } catch {
+      setRefreshError(true);
+    } finally {
+      refreshPending.current = false;
+      setRefreshing(false);
+    }
+  };
 
   // B4: adaptive height via ResizeObserver
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -126,15 +151,21 @@ export const SchemaTree: FC<SchemaTreeProps> = ({
     return Array.from(byTable.values());
   }, [searchHits]);
 
-  // B1: callback for SchemaRow to populate children without mutation
+  // Replace changed branches after a refresh; keep identical (including empty) branches stable.
   const onTablesLoaded = useCallback((schema: string, tables: TreeNode[]) => {
-    setTreeData((prev) =>
-      prev.map((node) =>
-        node.kind === "schema" && node.schema === schema && (node.children?.length ?? 0) === 0
-          ? { ...node, children: tables }
-          : node,
-      ),
-    );
+    setTreeData((prev) => {
+      let changed = false;
+      const next = prev.map((node) => {
+        if (node.kind !== "schema" || node.schema !== schema) return node;
+        const children = node.children ?? [];
+        if (children.length === tables.length && children.every((child, index) => child.id === tables[index].id)) {
+          return node;
+        }
+        changed = true;
+        return { ...node, children: tables };
+      });
+      return changed ? next : prev;
+    });
   }, []);
 
   const displayData = isSearchMode ? searchTreeData : treeData;
@@ -151,6 +182,16 @@ export const SchemaTree: FC<SchemaTreeProps> = ({
           style={{ width: "100%" }}
           placeholder="选择数据源"
         />
+        <Button
+          size="small"
+          icon={<ReloadOutlined />}
+          loading={refreshing}
+          disabled={!dsId || refreshing}
+          onClick={handleRefresh}
+        >
+          刷新库表
+        </Button>
+        {refreshError ? <div role="alert" style={{ fontSize: 12, color: "var(--ant-color-error)" }}>库表刷新失败，请重试。</div> : null}
         <Input
           size="small"
           placeholder="搜索表/列…"
@@ -265,9 +306,9 @@ const SchemaRow: FC<{
     node.isOpen ? schemaData.schema : null,
   );
 
-  // B1: when tables arrive and children not yet populated, notify parent via callback (no mutation)
+  // Keep expanded branches in sync with the latest catalog response.
   useEffect(() => {
-    if (node.isOpen && tables && (schemaData.children?.length ?? 0) === 0) {
+    if (node.isOpen && tables) {
       const childNodes: TreeNode[] = tables.map((t) => ({
         id: `table:${schemaData.schema}.${t.name}`,
         name: t.name,
@@ -275,10 +316,9 @@ const SchemaRow: FC<{
         schema: schemaData.schema,
         table: t.name,
       }));
-      // B5: even if childNodes is empty the parent will re-render with an empty children array
       onTablesLoaded(schemaData.schema, childNodes);
     }
-  }, [node.isOpen, tables, schemaData.schema, schemaData.children?.length, onTablesLoaded]);
+  }, [node.isOpen, tables, schemaData.schema, onTablesLoaded]);
 
   // UX fix (2026-04-16): clicking the schema name itself toggles expansion.
   // Previously only the tiny ▸/▾ chevron toggled, which was hard to hit.

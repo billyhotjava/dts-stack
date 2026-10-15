@@ -1541,6 +1541,11 @@
 	border: 1px solid #efd4ad;
 	background: #fff9ee;
 }
+.dmx-inspection-diagnostics .dmx-diagnostic-objects {
+	margin: 4px 0 0;
+	padding-left: 18px;
+	overflow-wrap: anywhere;
+}
 .dmx-inspection-diagnostics > div {
 	display: grid;
 	grid-template-columns: auto minmax(0, 1fr) auto;
@@ -2105,9 +2110,17 @@
 	min-width: 0;
 	max-width: 100%;
 }
+.dmx-import-semantics .ant-table-tbody > tr > td {
+	max-width: none;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
 .dmx-import-semantics input:not([type="checkbox"]),
 .dmx-import-semantics select {
-	min-width: 120px;
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	min-width: 0;
 	min-height: 30px;
 	padding: 4px 6px;
 	border: 1px solid #ccd4df;
