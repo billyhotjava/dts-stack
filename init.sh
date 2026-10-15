@@ -3,6 +3,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 source "${SCRIPT_DIR}/bin/lib/dts-runtime-files.sh"
+source "${SCRIPT_DIR}/bin/lib/dts-keycloak-realm.sh"
 
 MODE=""
 SECRET=""
@@ -1038,11 +1039,8 @@ generate_env_base(){
   # Prefer same-domain mount under platform UI to keep user-facing URLs consistent and avoid extra DNS/ports.
   : "${ANALYTICS_SITE_URL:=https://${HOST_PLATFORM_UI}/analytics}"
   : "${ANALYTICS_JAVA_TOOL_OPTIONS:=-Xms512m -Xmx1024m}"
-  : "${ANALYTICS_OIDC_CLIENT_ID:=analytics}"
-  : "${ANALYTICS_OIDC_CLIENT_SECRET:=${SECRET}}"
-  # When mounted under /analytics behind Traefik, the redirect URI must include the prefix.
-  : "${ANALYTICS_OIDC_REDIRECT_URI:=https://${HOST_PLATFORM_UI}/analytics/auth/oidc/callback}"
-  : "${ANALYTICS_OIDC_METADATA_URL:=https://${HOST_SSO}/realms/${KC_REALM}/.well-known/openid-configuration}"
+  # No analytics OIDC client keys: dts-analytics trusts the platform session (DTS_ANALYTICS_OIDC_ENABLED
+  # defaults to false and compose never passed these), so realm S10 needs no "analytics" client.
 
   # ---------- OpenMetadata ----------
   : "${OPENMETADATA_HTTP_PORT:=18585}"
@@ -1364,10 +1362,6 @@ DTS_ANALYTICS_BASE_URL=${DTS_ANALYTICS_BASE_URL}
 ANALYTICS_ENCRYPTION_SECRET=${ANALYTICS_ENCRYPTION_SECRET}
 ANALYTICS_SITE_URL=${ANALYTICS_SITE_URL}
 ANALYTICS_JAVA_TOOL_OPTIONS="${ANALYTICS_JAVA_TOOL_OPTIONS}"
-ANALYTICS_OIDC_CLIENT_ID=${ANALYTICS_OIDC_CLIENT_ID}
-ANALYTICS_OIDC_CLIENT_SECRET=${ANALYTICS_OIDC_CLIENT_SECRET}
-ANALYTICS_OIDC_REDIRECT_URI=${ANALYTICS_OIDC_REDIRECT_URI}
-ANALYTICS_OIDC_METADATA_URL=${ANALYTICS_OIDC_METADATA_URL}
 
 # ====== OpenMetadata ======
 OPENMETADATA_HTTP_PORT=${OPENMETADATA_HTTP_PORT}
@@ -1788,6 +1782,65 @@ wait_for_service_healthy() {
   return 1
 }
 
+# Fail the install instead of leaving dependants crash-looping (S10DC-166).
+die_service_not_ready() {
+  local svc="$1" detail="${2:-}"
+  echo "[init.sh] ERROR: ${svc} is not running/healthy${detail:+ (${detail})}." >&2
+  echo "[init.sh] ERROR: Inspect with: ${compose_run[*]} logs --tail 200 ${svc}" >&2
+  "${compose_run[@]}" ps >&2 || true
+  exit 1
+}
+
+# Start Keycloak on its own and create realm ${KC_REALM}, the dts-system client secret and the
+# triad accounts before any OIDC client (dts-admin, dts-platform) starts. Idempotent: an existing
+# realm, its users, passwords and client secrets are never reset (see bin/lib/dts-keycloak-realm.sh).
+provision_keycloak_realm() {
+  local kc_cid
+  echo "[init.sh] Starting Keycloak and provisioning realm ${KC_REALM} ..."
+  if ! "${compose_run[@]}" up -d dts-keycloak; then
+    die_service_not_ready dts-keycloak "compose up failed"
+  fi
+  if ! wait_for_service_healthy dts-keycloak "${DTS_INIT_KEYCLOAK_TIMEOUT:-420}"; then
+    die_service_not_ready dts-keycloak "not healthy within ${DTS_INIT_KEYCLOAK_TIMEOUT:-420}s"
+  fi
+  kc_cid="$("${compose_run[@]}" ps -q dts-keycloak 2>/dev/null | head -n 1 || true)"
+  [[ -n "${kc_cid}" ]] || die_service_not_ready dts-keycloak "container not found"
+  if [[ -n "${OAUTH2_PLATFORM_CLIENT_ID:-}" && "${OAUTH2_PLATFORM_CLIENT_ID}" == "${OAUTH2_ADMIN_CLIENT_ID}" \
+        && "${OAUTH2_PLATFORM_CLIENT_SECRET:-}" != "${OAUTH2_ADMIN_CLIENT_SECRET}" ]]; then
+    echo "[init.sh] WARNING: OAUTH2_PLATFORM_CLIENT_SECRET differs from OAUTH2_ADMIN_CLIENT_SECRET although both use client '${OAUTH2_ADMIN_CLIENT_ID}'; dts-platform will not authenticate." >&2
+  fi
+  if ! dts_keycloak_provision_realm "${kc_cid}" "${SCRIPT_DIR}/services/dts-keycloak/realm-dts.json" \
+      "${KC_REALM}" "${KC_ADMIN}" "${KC_ADMIN_PWD}" "${OAUTH2_ADMIN_CLIENT_ID}" "${OAUTH2_ADMIN_CLIENT_SECRET}" "${HOST_SSO}"; then
+    echo "[init.sh] ERROR: Keycloak realm ${KC_REALM} provisioning failed; dts-admin/dts-platform cannot start without it." >&2
+    exit 1
+  fi
+}
+
+# Bring up everything else; a dependency that never turns healthy must fail init (S10DC-166).
+compose_up_all() {
+  if ! "${compose_run[@]}" up -d; then
+    echo "[init.sh] ERROR: '${compose_run[*]} up -d' failed: a dependency did not become healthy or a container failed to start." >&2
+    echo "[init.sh] ERROR: Check '${compose_run[*]} logs --tail 200 <service>' for the services marked unhealthy above." >&2
+    "${compose_run[@]}" ps >&2 || true
+    exit 1
+  fi
+}
+
+# Final gate: the user-facing chain must exist and be healthy (or running when it has no healthcheck).
+verify_core_services() {
+  local svc cid running
+  for svc in dts-keycloak dts-admin dts-platform dts-platform-webapp dts-admin-webapp; do
+    cid="$("${compose_run[@]}" ps -q "${svc}" 2>/dev/null | head -n 1 || true)"
+    [[ -n "${cid}" ]] || die_service_not_ready "${svc}" "container was not created"
+    if ! wait_for_service_healthy "${svc}" "${DTS_INIT_HEALTH_TIMEOUT:-300}"; then
+      die_service_not_ready "${svc}" "not healthy within ${DTS_INIT_HEALTH_TIMEOUT:-300}s"
+    fi
+    running="$(docker inspect -f '{{.State.Running}}' "${cid}" 2>/dev/null || echo false)"
+    [[ "${running}" == "true" ]] || die_service_not_ready "${svc}" "container is not running"
+  done
+  echo "[init.sh] Core services healthy: dts-keycloak dts-admin dts-platform dts-platform-webapp dts-admin-webapp"
+}
+
 if [[ "${PG_MODE}" == "embedded" ]]; then
   # 先启动 Postgres，确保用户/库就绪，再启动其余服务，避免依赖服务初始化竞态
   echo "[init.sh] Bringing up Postgres first to prepare roles/databases ..."
@@ -1805,6 +1858,8 @@ if [[ "${PG_MODE}" == "embedded" ]]; then
   done
   # 收敛角色/数据库（幂等）
   ensure_pg_triplets
+  # Keycloak realm/client/triad accounts must exist before dts-admin starts (S10DC-166).
+  provision_keycloak_realm
   # Bring up Airflow first, then OpenMetadata, then the rest to avoid API detection races.
   echo "[init.sh] Bringing up Airflow services ..."
   "${compose_run[@]}" up -d dts-airflow-init dts-airflow-webserver dts-airflow-scheduler dts-airflow-triggerer >/dev/null 2>&1 || true
@@ -1818,13 +1873,14 @@ if [[ "${PG_MODE}" == "embedded" ]]; then
   echo "[init.sh] Bringing up OpenMetadata ..."
   "${compose_run[@]}" up -d dts-openmetadata >/dev/null 2>&1 || true
   echo "[init.sh] Bringing up the remaining services ..."
-  "${compose_run[@]}" up -d
+  compose_up_all
   if [[ "${FORCE_PG_ENSURE}" == "true" ]]; then
     echo "[init.sh] Re-running Postgres ensure script after stack up (forced)."
     ensure_pg_triplets
   fi
 else
   # 外部 PG：直接启动全部服务
+  provision_keycloak_realm
   echo "[init.sh] Bringing up Airflow services ..."
   "${compose_run[@]}" up -d dts-airflow-init dts-airflow-webserver dts-airflow-scheduler dts-airflow-triggerer >/dev/null 2>&1 || true
   if ! wait_for_service_healthy dts-airflow-webserver 90; then
@@ -1834,8 +1890,10 @@ else
   "${compose_run[@]}" up -d dts-openmetadata-init >/dev/null 2>&1 || \
     echo "[init.sh] WARNING: dts-openmetadata-init did not start; continuing." >&2
   "${compose_run[@]}" up -d dts-openmetadata >/dev/null 2>&1 || true
-  "${compose_run[@]}" up -d
+  compose_up_all
 fi
+
+verify_core_services
 
 dts_check_airflow_runtime_import $'dts-airflow-webserver\ndts-airflow-scheduler\ndts-airflow-triggerer' "${compose_run[@]}"
 
@@ -1857,5 +1915,5 @@ echo "[init.sh] OIDC settings:"
 echo "  SPRING_DATASOURCE_URL=jdbc:postgresql://dts-pg:\${PG_PORT}/\${DTADMIN_DB_NAME}"
 echo "  SPRING_DATASOURCE_USERNAME=\${DTADMIN_DB_USER}  SPRING_DATASOURCE_PASSWORD=\${DTADMIN_DB_PASSWORD}"
 echo "  Issuer: https://\${HOST_SSO}/realms/\${KC_REALM}"
-echo "  Admin client: \${OAUTH2_ADMIN_CLIENT_ID}  Secret: (use Keycloak value)"
-echo "  Platform client: \${OAUTH2_PLATFORM_CLIENT_ID}  Secret: (use Keycloak value)"
+echo "  Admin/Platform client: \${OAUTH2_ADMIN_CLIENT_ID}  Secret: OAUTH2_ADMIN_CLIENT_SECRET in .env (provisioned into Keycloak by init.sh)"
+echo "  Triad accounts: sysadmin / authadmin / auditadmin (created only if missing; initial password per product policy, change after first login)"

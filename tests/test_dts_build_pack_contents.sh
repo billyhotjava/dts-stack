@@ -40,6 +40,10 @@ mkdir -p "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
 cp "${REPO_ROOT}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py" \
   "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
 cp "${REPO_ROOT}/bin/lib/dts-runtime-files.sh" "${TEST_REPO}/bin/lib/dts-runtime-files.sh"
+# init.sh provisions Keycloak from these (S10DC-166); the package must carry both.
+cp "${REPO_ROOT}/bin/lib/dts-keycloak-realm.sh" "${TEST_REPO}/bin/lib/dts-keycloak-realm.sh"
+mkdir -p "${TEST_REPO}/services/dts-keycloak"
+cp "${REPO_ROOT}/services/dts-keycloak/realm-dts.json" "${TEST_REPO}/services/dts-keycloak/realm-dts.json"
 chmod +x "${TEST_REPO}/builds/dts-build.sh"
 # A root checkout with umask 077 must still produce imports readable by Airflow UID 50000.
 chmod 700 "${TEST_REPO}/services/dts-airflow/extra" "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
@@ -320,6 +324,12 @@ if ! grep -qx 'dts-stack/bin/test-helper.sh' <<<"${ARCHIVE_CONTENTS}"; then
   exit 1
 fi
 
+for keycloak_runtime_file in bin/lib/dts-keycloak-realm.sh services/dts-keycloak/realm-dts.json; do
+  if ! grep -qx "dts-stack/${keycloak_runtime_file}" <<<"${ARCHIVE_CONTENTS}"; then
+    echo "expected packaged archive to include ${keycloak_runtime_file}" >&2
+    exit 1
+  fi
+done
 if ! grep -qx 'dts-stack/bin/lib/shared.sh' <<<"${ARCHIVE_CONTENTS}"; then
   echo "expected packaged archive to include nested bin/lib/shared.sh" >&2
   exit 1

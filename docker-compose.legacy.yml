@@ -267,7 +267,7 @@ services:
     networks:
       - dts-core
 
-  # Note: Keycloak realm/clients are configured manually via UI. No auto-init.
+  # Note: init.sh provisions realm S10 (realm-dts.json), the dts-system secret and the triad accounts via kcadm (bin/lib/dts-keycloak-realm.sh).
 
   dts-admin:
     image: ${IMAGE_DTS_ADMIN:?Set IMAGE_DTS_ADMIN in imgversion.conf or .env}

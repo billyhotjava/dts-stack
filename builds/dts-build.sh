@@ -1465,7 +1465,9 @@ pack_deployment() {
   for required_runtime_file in \
     services/dts-dbt/run-model-build.sh \
     services/dts-airflow/extra/dts_runtime/dbt_task_factory.py \
-    bin/lib/dts-runtime-files.sh
+    bin/lib/dts-runtime-files.sh \
+    bin/lib/dts-keycloak-realm.sh \
+    services/dts-keycloak/realm-dts.json
   do
     if [[ ! -f "${pack_dir}/${required_runtime_file}" ]]; then
       echo "[dts-build] ERROR: required runtime file is missing from package: ${required_runtime_file}" >&2
