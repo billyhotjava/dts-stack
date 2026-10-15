@@ -45,7 +45,7 @@ def rewrite_refs(value, source_map):
 def build():
     base = Path(__file__).resolve().parent
     repo = next(path for path in base.parents if (path / ".git").exists())
-    if not repo.is_relative_to(Path("/opt/prod/s10/v2.2.3")):
+    if repo != Path("/opt/prod/s10/v2.2.3") and Path("/opt/prod/s10/v2.2.3") not in repo.parents:
         raise RuntimeError("Build inside the authorized development directory")
     if subprocess.check_output(["git", "branch", "--show-current"], cwd=repo, text=True).strip() != "v2.2.3":
         raise RuntimeError("Build branch must be v2.2.3")
