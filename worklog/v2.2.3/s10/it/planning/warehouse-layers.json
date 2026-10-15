@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "status": "TEST_BASELINE_NOT_APPLIED",
+  "businessCategoryCode": "S10_PRJ",
+  "menu": "数仓分层",
+  "items": [
+    {
+      "code": "ODS_RAW",
+      "name": "数据引入层",
+      "systemLayerCode": "ODS_RAW",
+      "layerGroup": "STAGING",
+      "modelTypes": [
+        "SOURCE"
+      ]
+    },
+    {
+      "code": "ODS_STANDARDIZED",
+      "name": "标准化引入层（可选）",
+      "systemLayerCode": "ODS_STANDARDIZED",
+      "layerGroup": "STAGING",
+      "modelTypes": [
+        "SOURCE"
+      ]
+    },
+    {
+      "code": "STG",
+      "name": "技术清洗层",
+      "systemLayerCode": "STG",
+      "layerGroup": "STAGING",
+      "modelTypes": []
+    },
+    {
+      "code": "DWD",
+      "name": "明细数据层及维度",
+      "systemLayerCode": "DWD",
+      "layerGroup": "COMMON",
+      "modelTypes": [
+        "DIMENSION",
+        "FACT"
+      ]
+    },
+    {
+      "code": "DWS",
+      "name": "汇总数据层",
+      "systemLayerCode": "DWS",
+      "layerGroup": "COMMON",
+      "modelTypes": [
+        "SUMMARY"
+      ]
+    },
+    {
+      "code": "ADS",
+      "name": "应用数据层",
+      "systemLayerCode": "ADS",
+      "layerGroup": "APPLICATION",
+      "modelTypes": [
+        "APPLICATION",
+        "DIMENSION"
+      ]
+    }
+  ],
+  "note": "对应当前 WarehouseLayerContract 系统分层。原包维度仍记为 DWD/DIMENSION，STG 和 alias 仅保留依赖关系，不伪造为业务事实模型。"
+}

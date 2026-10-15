@@ -1,0 +1,6 @@
+name: s10_pjm_ods
+version: '1.0.0'
+config-version: 2
+profile: dts
+model-paths: [models]
+macro-paths: [macros]

@@ -95,6 +95,19 @@ public final class DbtModelPackageConverter {
         includeAttachedTests(nodes, includedNodes, includedMacros);
         Set<String> macroClosureSeed = new TreeSet<>(includedMacros);
         Set<String> macroVisiting = new HashSet<>();
+        Map<String, String> odsMaterializations = new TreeMap<>();
+        for (String uniqueId : includedNodes) {
+            JsonNode node = nodes.get(uniqueId);
+            if (node == null || !node.path("config").path(com.yuzhi.dts.platform.service.modeling.ModelOdsStructureSupport.MARKER).asBoolean(false)) continue;
+            var semantics = request.semanticOverrides() == null ? semanticFromManifest(node)
+                : firstNonNull(request.semanticOverrides().get(uniqueId), semanticFromManifest(node));
+            com.yuzhi.dts.platform.service.modeling.ModelOdsStructureSupport.materialization(
+                text(node.path("config"), "materialized"), semantics, config(node.path("config")));
+            String macroId = "macro." + text(node, "package_name") + ".materialization_dts_schema_only_postgres";
+            if (!macros.containsKey(macroId)) throw new IllegalArgumentException("MODEL_ODS_STRUCTURE_MACRO_MISSING: " + macroId);
+            odsMaterializations.put(uniqueId, macroId);
+            macroClosureSeed.add(macroId);
+        }
         for (String macroUniqueId : macroClosureSeed) {
             includeMacroClosure(macroUniqueId, macros, includedMacros, macroVisiting, issues);
         }
@@ -194,23 +207,27 @@ public final class DbtModelPackageConverter {
                 technicalNodes.add(technicalNode(uniqueId, node, resourceType, sql, conversion));
                 continue;
             }
-            packageModels.add(
-                new PackageModel(
+            List<String> modelDependencies = new ArrayList<>(dependencies(node));
+            if (odsMaterializations.containsKey(uniqueId) && !modelDependencies.contains(odsMaterializations.get(uniqueId))) {
+                modelDependencies.add(odsMaterializations.get(uniqueId));
+            }
+            PackageModel converted = new PackageModel(
                     uniqueId,
                     firstNonBlank(text(node, "name"), suffix(uniqueId)),
                     text(node, "description"),
                     text(node, "original_file_path", "path"),
                     sql,
-                    materialization,
+                    com.yuzhi.dts.platform.service.modeling.ModelOdsStructureSupport.materialization(materialization, semantics, config(node.path("config"))),
                     config(node.path("config")),
                     strings(node.path("tags")),
                     columns(uniqueId, node, request.catalog(), semantics, testsByNode, issues, false),
                     testsByNode.getOrDefault(uniqueId, List.of()),
-                    dependencies(node),
+                    List.copyOf(modelDependencies),
                     semantics,
                     conversion
-                )
-            );
+                );
+            com.yuzhi.dts.platform.service.modeling.ModelOdsStructureSupport.isStructure(converted);
+            packageModels.add(converted);
         }
         for (String uniqueId : includedMacros) {
             JsonNode macro = macros.get(uniqueId);

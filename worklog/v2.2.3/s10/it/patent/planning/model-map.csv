@@ -1,0 +1,2 @@
+﻿name,file,businessCategoryCode,dataDomainCode,authoredDomainCode,warehouseLayerCode,modelType,technicalOnly,businessProcessCode,dataMartCode,subjectDomainCode,planningStatus,semanticEvidence
+dim_patent_lifecycle_status,patent/models/dbt_model/models/dim_patent_lifecycle_status.sql,S10_PRJ,PATENT,PATENT,DWD,DIMENSION,False,,,,TEST_BASELINE_NOT_APPLIED,package-meta.dts

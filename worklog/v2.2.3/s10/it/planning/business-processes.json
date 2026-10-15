@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "status": "TEST_BASELINE_NOT_APPLIED",
+  "businessCategoryCode": "S10_PRJ",
+  "menu": "业务过程",
+  "items": [
+    {
+      "code": "PRJ_PROGRESS",
+      "name": "项目进度管理",
+      "dataDomainCode": "Domain_Prj",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "PRJ_FOLLOWUP",
+      "name": "项目跟进闭环",
+      "dataDomainCode": "Domain_Prj",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "PRJ_RISK",
+      "name": "项目风险管理",
+      "dataDomainCode": "Domain_Prj",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "EQP_PROCUREMENT",
+      "name": "设备采购跟踪",
+      "dataDomainCode": "Domain_Prj",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "QUALITY_ISSUE",
+      "name": "质量问题归零",
+      "dataDomainCode": "QUALITY",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "QUALITY_MEASURE",
+      "name": "质量跟进闭环",
+      "dataDomainCode": "QUALITY",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "TECH_CHANGE",
+      "name": "技术状态更改",
+      "dataDomainCode": "PRODUCT_TECH",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "TECH_MEASURE",
+      "name": "技术状态跟进",
+      "dataDomainCode": "PRODUCT_TECH",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "MATERIAL_DELIVERY",
+      "name": "重要物料交付",
+      "dataDomainCode": "MATERIAL_SUPPLY",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "PRJ_BUDGET",
+      "name": "项目预算执行",
+      "dataDomainCode": "FINANCE",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "EQP_PAYMENT",
+      "name": "设备采购付款",
+      "dataDomainCode": "FINANCE",
+      "domainPackage": "pjm"
+    },
+    {
+      "code": "own-fund-accounting",
+      "name": "自有资金核算",
+      "dataDomainCode": "FINANCE",
+      "domainPackage": "finance"
+    },
+    {
+      "code": "project-fund-accounting",
+      "name": "项目经费核算",
+      "dataDomainCode": "FINANCE",
+      "domainPackage": "finance"
+    },
+    {
+      "code": "contract-aux-accounting",
+      "name": "合同辅助核算",
+      "dataDomainCode": "FINANCE",
+      "domainPackage": "finance"
+    },
+    {
+      "code": "personal-aux-accounting",
+      "name": "个人辅助核算",
+      "dataDomainCode": "FINANCE",
+      "domainPackage": "finance"
+    },
+    {
+      "code": "PRJ_OVERSIGHT",
+      "name": "项目综合统筹",
+      "dataDomainCode": "Domain_Prj",
+      "domainPackage": "pjm"
+    }
+  ],
+  "note": "财务四个过程沿用原导入手册编码，其余为本次测试规划编码；需在目标环境按编码映射真实 ID。维度与技术节点不强制绑定过程。"
+}

@@ -14,6 +14,9 @@ import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+import domain_layout
+import ods_package
+
 IT = Path(__file__).resolve().parent
 S10 = IT.parent
 REPO = S10.parents[2]
@@ -120,6 +123,7 @@ def assemble() -> None:
             raise ValueError(f"manual asset change; review before sync: {path}")
 
     def emit(dest: str, data: bytes, origin: str, transform: str = "copy", status: str = "fixture") -> None:
+        dest = domain_layout.destination(dest)
         path = IT / dest
         if path.exists() and dest not in previous_assets and path.read_bytes() != data:
             raise ValueError(f"refusing to overwrite unmanaged file: {path}")
@@ -223,6 +227,8 @@ def assemble() -> None:
             disposition = "model-source-reference"
         inventory.append({"path": src, "sha256": sha((S10 / src).read_bytes()), "disposition": disposition})
     (IT / "source-inventory.json").write_bytes(encoded({"sourceCommit": baseline, "files": inventory}))
+    domain_layout.generate(IT)
+    ods_package.generate(IT, REPO / "services/dts-dbt/macros/dts_schema_only.sql")
     print(f"sync: {len(assets)} assets; reviewed {len(inventory)} original files")
 
 
@@ -241,7 +247,7 @@ def check(root: Path = IT, origins: bool = False) -> dict:
             if member:
                 data = zipfile.ZipFile(io.BytesIO(data)).read(member)
             assert sha(data) == asset["originSha256"], f"origin drift: {asset['origin']}"
-    pjm = root / "models/pjm/dbt_model"
+    pjm = root / "pjm/models/dbt_model"
     parsed = json.loads((pjm / "target/manifest.json").read_text())
     models = {v["name"]: v for v in parsed["nodes"].values() if v["resource_type"] == "model"}
     assert len(models) == 77 and len(parsed["sources"]) == 13
@@ -255,16 +261,17 @@ def check(root: Path = IT, origins: bool = False) -> dict:
     assert len(json.loads((pjm / "target/catalog.json").read_text())["nodes"]) == 77
     with (pjm / "models.tsv").open() as stream:
         assert {r["name"] for r in csv.DictReader(stream, delimiter="\t")} == models.keys()
-    finance = root / "models/finance/dbt_model"
+    finance = root / "finance/models/dbt_model"
     assert len(list((finance / "models").rglob("*.sql"))) == 24
     assert not (finance / "target").exists(), "placeholder finance target must be excluded"
-    assert len(list((root / "models/patent/dbt_model/models").glob("*.sql"))) == 1
-    registry = json.loads((root / "models/pjm/metric-registry.json").read_text())["metrics"]
+    assert len(list((root / "patent/models/dbt_model/models").glob("*.sql"))) == 1
+    registry = json.loads((root / "pjm/models/metric-registry.json").read_text())["metrics"]
     assert len(registry) == 93 and {r["code"] for r in registry.values()} == registry.keys()
 
     row_counts = {}
     source_columns = {v["identifier"]: set(v["columns"]) for v in parsed["sources"].values()}
-    for csv_path in sorted((root / "testdata").glob("*/*.csv")):
+    csv_files = list((root / "pjm/testdata").rglob("ods_*.csv")) + list((root / "finance/testdata").glob("ods_*.csv"))
+    for csv_path in sorted(csv_files):
         table = csv_path.stem
         with csv_path.open(encoding="utf-8-sig", newline="") as stream:
             rows = list(csv.reader(stream))
@@ -286,13 +293,13 @@ def check(root: Path = IT, origins: bool = False) -> dict:
         row_counts[table] = len(rows) - 1
     assert row_counts.keys() == EXPECTED_ROWS.keys()
     for table, sheet in [("ods_eqp_project_info", "项目基本信息"), ("ods_eqp_node_plan_import", "项目节点计划-导入"), ("ods_eqp_payment_plan", "项目付款计划")]:
-        customer = read_xlsx(root / "testdata/eqp/原始信息表.xlsx", sheet)
+        customer = read_xlsx(root / "pjm/testdata/eqp/原始信息表.xlsx", sheet)
         assert customer[0] == EQP_HEADERS[table], f"customer sheet header mismatch: {sheet}"
-        assert customer[1:] == read_xlsx(root / f"testdata/eqp/{table}.xlsx")[1:], f"customer sheet data mismatch: {sheet}"
+        assert customer[1:] == read_xlsx(root / f"pjm/testdata/eqp/{table}.xlsx")[1:], f"customer sheet data mismatch: {sheet}"
 
     screens = []
     query_count = 0
-    for path in sorted((root / "screens").rglob("*.json")):
+    for path in sorted((root / "pjm/screens").rglob("gpmc-*.json")):
         spec = json.loads(path.read_text())
         assert spec["schemaVersion"] == 2, f"unsupported schema: {path}"
         ids = [c["id"] for c in spec["components"]]
@@ -307,13 +314,13 @@ def check(root: Path = IT, origins: bool = False) -> dict:
         assert relations <= models.keys(), f"unknown screen tables: {path}: {relations - models.keys()}"
         screens.append({"file": str(path.relative_to(root)), "queries": sum(bool(c.get("dataSource", {}).get("sqlConfig")) for c in spec["components"]), "relations": sorted(relations)})
     assert len(screens) == 15
-    tool = root / "testdata/eqp/tools/node-plan/项目节点计划转换.html"
+    tool = root / "pjm/testdata/eqp/tools/node-plan/项目节点计划转换.html"
     assert sha(tool.read_bytes()) == json.loads(tool.with_name(tool.name + ".manifest.json").read_text())["sha256"]
     assert not list(root.rglob("profiles.yml"))
     if origins:
         for source in json.loads((root / "source-inventory.json").read_text())["files"]:
             assert sha((root.parent / source["path"]).read_bytes()) == source["sha256"], f"inventory drift: {source['path']}"
-    return {"assets": len(manifest["assets"]), "modelCounts": {"pjmIncludingEqp": 77, "finance": 24, "patent": 1}, "metricCount": 93, "fixtureRows": row_counts, "screens": screens, "sqlQueryCount": query_count, "scope": "static artifact consistency; database build and platform/browser acceptance not executed"}
+    return {"assets": len(manifest["assets"]), "modelCounts": {"pjmIncludingEqp": 77, "finance": 24, "patent": 1}, "metricCount": 93, "fixtureRows": row_counts, "screens": screens, "sqlQueryCount": query_count, "warehousePlanning": domain_layout.verify(root), "odsStructure": ods_package.verify(root), "scope": "static artifact consistency; runtime results are recorded separately"}
 
 
 if __name__ == "__main__":

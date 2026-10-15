@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "status": "TEST_BASELINE_NOT_APPLIED",
+  "businessCategoryCode": "S10_PRJ",
+  "menu": "主题域",
+  "items": [
+    {
+      "code": "PJM_PROGRESS",
+      "name": "项目进度主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_FOLLOWUP",
+      "name": "跟进闭环主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_QUALITY",
+      "name": "质量管理主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_TECH",
+      "name": "技术状态主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_RISK",
+      "name": "风险管理主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_MATERIAL",
+      "name": "物料交付主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_BUDGET",
+      "name": "项目预算主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_EQP",
+      "name": "设备采购主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "PJM_OVERVIEW",
+      "name": "项目综合总览主题",
+      "dataMartCode": "PJM_MART"
+    },
+    {
+      "code": "FIN_OWN_FUND",
+      "name": "自有资金主题",
+      "dataMartCode": "FINANCE_MART"
+    },
+    {
+      "code": "FIN_PROJECT_FUND",
+      "name": "项目经费主题",
+      "dataMartCode": "FINANCE_MART"
+    },
+    {
+      "code": "FIN_CONTRACT_BALANCE",
+      "name": "合同辅助余额主题",
+      "dataMartCode": "FINANCE_MART"
+    },
+    {
+      "code": "FIN_PERSONAL_BALANCE",
+      "name": "个人辅助余额主题",
+      "dataMartCode": "FINANCE_MART"
+    }
+  ]
+}

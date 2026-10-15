@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "status": "TEST_BASELINE_NOT_APPLIED",
+  "businessCategoryCode": "S10_PRJ",
+  "menu": "数据集市",
+  "items": [
+    {
+      "code": "PJM_MART",
+      "name": "项目管理集市",
+      "businessCategoryCodes": [
+        "S10_PRJ"
+      ],
+      "purpose": "项目进度、质量、技术状态、风险、物料、预算与设备采购看板",
+      "domainPackages": [
+        "pjm"
+      ]
+    },
+    {
+      "code": "FINANCE_MART",
+      "name": "财务管理集市",
+      "businessCategoryCodes": [
+        "S10_PRJ"
+      ],
+      "purpose": "基金、项目经费、合同及个人辅助余额分析",
+      "domainPackages": [
+        "finance"
+      ]
+    }
+  ],
+  "note": "数据集市关联业务分类，主题域归属集市；不将数据集市直接绑定为单一数据域。专利仅静态维度，无应用模型，不新增空集市。"
+}

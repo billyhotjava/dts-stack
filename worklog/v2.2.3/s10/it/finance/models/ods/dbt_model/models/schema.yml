@@ -1,0 +1,547 @@
+{
+  "version": 2,
+  "models": [
+    {
+      "name": "ods_finance_aux_balance",
+      "description": "合同辅助余额",
+      "meta": {
+        "dts": {
+          "modelType": "SOURCE",
+          "layer": "ODS",
+          "domainCode": "FINANCE",
+          "grain": {
+            "statement": "每行一条原始接入记录，按批次保留",
+            "keys": [
+              "id"
+            ]
+          },
+          "fieldRoles": {
+            "id": "KEY",
+            "subject_code": "ATTRIBUTE",
+            "subject_name": "ATTRIBUTE",
+            "dept_name": "ATTRIBUTE",
+            "contract_name": "ATTRIBUTE",
+            "balance": "ATTRIBUTE",
+            "_dts_source_system": "ATTRIBUTE",
+            "_dts_source_table": "ATTRIBUTE",
+            "_dts_import_time": "ATTRIBUTE",
+            "_dts_batch_id": "ATTRIBUTE",
+            "_dts_execution_id": "ATTRIBUTE",
+            "_dts_task_id": "ATTRIBUTE",
+            "_dts_source_file": "ATTRIBUTE",
+            "_dts_source_sheet": "ATTRIBUTE",
+            "_dts_file_hash": "ATTRIBUTE",
+            "_dts_row_number": "ATTRIBUTE"
+          },
+          "technicalOnly": false
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "description": "id",
+          "data_type": "bigint",
+          "tests": [
+            "not_null",
+            "unique"
+          ]
+        },
+        {
+          "name": "subject_code",
+          "description": "subject_code",
+          "data_type": "text"
+        },
+        {
+          "name": "subject_name",
+          "description": "subject_name",
+          "data_type": "text"
+        },
+        {
+          "name": "dept_name",
+          "description": "dept_name",
+          "data_type": "text"
+        },
+        {
+          "name": "contract_name",
+          "description": "contract_name",
+          "data_type": "text"
+        },
+        {
+          "name": "balance",
+          "description": "balance",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_system",
+          "description": "_dts_source_system",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_table",
+          "description": "_dts_source_table",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_import_time",
+          "description": "_dts_import_time",
+          "data_type": "timestamp"
+        },
+        {
+          "name": "_dts_batch_id",
+          "description": "_dts_batch_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_execution_id",
+          "description": "_dts_execution_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_task_id",
+          "description": "_dts_task_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_file",
+          "description": "_dts_source_file",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "description": "_dts_source_sheet",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_file_hash",
+          "description": "_dts_file_hash",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_row_number",
+          "description": "_dts_row_number",
+          "data_type": "integer"
+        }
+      ]
+    },
+    {
+      "name": "ods_finance_aux_balance_personal",
+      "description": "个人辅助余额",
+      "meta": {
+        "dts": {
+          "modelType": "SOURCE",
+          "layer": "ODS",
+          "domainCode": "FINANCE",
+          "grain": {
+            "statement": "每行一条原始接入记录，按批次保留",
+            "keys": [
+              "id"
+            ]
+          },
+          "fieldRoles": {
+            "id": "KEY",
+            "subject_code": "ATTRIBUTE",
+            "subject_name": "ATTRIBUTE",
+            "employee_dept": "ATTRIBUTE",
+            "employee_name": "ATTRIBUTE",
+            "balance": "ATTRIBUTE",
+            "_dts_source_system": "ATTRIBUTE",
+            "_dts_source_table": "ATTRIBUTE",
+            "_dts_import_time": "ATTRIBUTE",
+            "_dts_batch_id": "ATTRIBUTE",
+            "_dts_execution_id": "ATTRIBUTE",
+            "_dts_task_id": "ATTRIBUTE",
+            "_dts_source_file": "ATTRIBUTE",
+            "_dts_source_sheet": "ATTRIBUTE",
+            "_dts_file_hash": "ATTRIBUTE",
+            "_dts_row_number": "ATTRIBUTE"
+          },
+          "technicalOnly": false
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "description": "id",
+          "data_type": "bigint",
+          "tests": [
+            "not_null",
+            "unique"
+          ]
+        },
+        {
+          "name": "subject_code",
+          "description": "subject_code",
+          "data_type": "text"
+        },
+        {
+          "name": "subject_name",
+          "description": "subject_name",
+          "data_type": "text"
+        },
+        {
+          "name": "employee_dept",
+          "description": "employee_dept",
+          "data_type": "text"
+        },
+        {
+          "name": "employee_name",
+          "description": "employee_name",
+          "data_type": "text"
+        },
+        {
+          "name": "balance",
+          "description": "balance",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_system",
+          "description": "_dts_source_system",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_table",
+          "description": "_dts_source_table",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_import_time",
+          "description": "_dts_import_time",
+          "data_type": "timestamp"
+        },
+        {
+          "name": "_dts_batch_id",
+          "description": "_dts_batch_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_execution_id",
+          "description": "_dts_execution_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_task_id",
+          "description": "_dts_task_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_file",
+          "description": "_dts_source_file",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "description": "_dts_source_sheet",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_file_hash",
+          "description": "_dts_file_hash",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_row_number",
+          "description": "_dts_row_number",
+          "data_type": "integer"
+        }
+      ]
+    },
+    {
+      "name": "ods_finance_own_fund",
+      "description": "年度基金信息",
+      "meta": {
+        "dts": {
+          "modelType": "SOURCE",
+          "layer": "ODS",
+          "domainCode": "FINANCE",
+          "grain": {
+            "statement": "每行一条原始接入记录，按批次保留",
+            "keys": [
+              "id"
+            ]
+          },
+          "fieldRoles": {
+            "id": "KEY",
+            "year_num": "ATTRIBUTE",
+            "fund_source": "ATTRIBUTE",
+            "fund_category": "ATTRIBUTE",
+            "amount": "ATTRIBUTE",
+            "note": "ATTRIBUTE",
+            "_dts_source_system": "ATTRIBUTE",
+            "_dts_source_table": "ATTRIBUTE",
+            "_dts_import_time": "ATTRIBUTE",
+            "_dts_batch_id": "ATTRIBUTE",
+            "_dts_execution_id": "ATTRIBUTE",
+            "_dts_task_id": "ATTRIBUTE",
+            "_dts_source_file": "ATTRIBUTE",
+            "_dts_source_sheet": "ATTRIBUTE",
+            "_dts_file_hash": "ATTRIBUTE",
+            "_dts_row_number": "ATTRIBUTE"
+          },
+          "technicalOnly": false
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "description": "id",
+          "data_type": "bigint",
+          "tests": [
+            "not_null",
+            "unique"
+          ]
+        },
+        {
+          "name": "year_num",
+          "description": "year_num",
+          "data_type": "text"
+        },
+        {
+          "name": "fund_source",
+          "description": "fund_source",
+          "data_type": "text"
+        },
+        {
+          "name": "fund_category",
+          "description": "fund_category",
+          "data_type": "text"
+        },
+        {
+          "name": "amount",
+          "description": "amount",
+          "data_type": "text"
+        },
+        {
+          "name": "note",
+          "description": "note",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_system",
+          "description": "_dts_source_system",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_table",
+          "description": "_dts_source_table",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_import_time",
+          "description": "_dts_import_time",
+          "data_type": "timestamp"
+        },
+        {
+          "name": "_dts_batch_id",
+          "description": "_dts_batch_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_execution_id",
+          "description": "_dts_execution_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_task_id",
+          "description": "_dts_task_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_file",
+          "description": "_dts_source_file",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "description": "_dts_source_sheet",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_file_hash",
+          "description": "_dts_file_hash",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_row_number",
+          "description": "_dts_row_number",
+          "data_type": "integer"
+        }
+      ]
+    },
+    {
+      "name": "ods_finance_project_fund",
+      "description": "项目经费信息",
+      "meta": {
+        "dts": {
+          "modelType": "SOURCE",
+          "layer": "ODS",
+          "domainCode": "FINANCE",
+          "grain": {
+            "statement": "每行一条原始接入记录，按批次保留",
+            "keys": [
+              "id"
+            ]
+          },
+          "fieldRoles": {
+            "id": "KEY",
+            "row_no": "ATTRIBUTE",
+            "project_id": "ATTRIBUTE",
+            "cycle": "ATTRIBUTE",
+            "total_fund": "ATTRIBUTE",
+            "is_major_project": "ATTRIBUTE",
+            "research_dept": "ATTRIBUTE",
+            "project_status": "ATTRIBUTE",
+            "direct_ctrl": "ATTRIBUTE",
+            "reserve_indirect": "ATTRIBUTE",
+            "direct_spent": "ATTRIBUTE",
+            "direct_rate": "ATTRIBUTE",
+            "indirect_spent": "ATTRIBUTE",
+            "received_fund": "ATTRIBUTE",
+            "receivable_fund": "ATTRIBUTE",
+            "_dts_source_system": "ATTRIBUTE",
+            "_dts_source_table": "ATTRIBUTE",
+            "_dts_import_time": "ATTRIBUTE",
+            "_dts_batch_id": "ATTRIBUTE",
+            "_dts_execution_id": "ATTRIBUTE",
+            "_dts_task_id": "ATTRIBUTE",
+            "_dts_source_file": "ATTRIBUTE",
+            "_dts_source_sheet": "ATTRIBUTE",
+            "_dts_file_hash": "ATTRIBUTE",
+            "_dts_row_number": "ATTRIBUTE"
+          },
+          "technicalOnly": false
+        }
+      },
+      "columns": [
+        {
+          "name": "id",
+          "description": "id",
+          "data_type": "bigint",
+          "tests": [
+            "not_null",
+            "unique"
+          ]
+        },
+        {
+          "name": "row_no",
+          "description": "row_no",
+          "data_type": "text"
+        },
+        {
+          "name": "project_id",
+          "description": "project_id",
+          "data_type": "text"
+        },
+        {
+          "name": "cycle",
+          "description": "cycle",
+          "data_type": "text"
+        },
+        {
+          "name": "total_fund",
+          "description": "total_fund",
+          "data_type": "text"
+        },
+        {
+          "name": "is_major_project",
+          "description": "is_major_project",
+          "data_type": "text"
+        },
+        {
+          "name": "research_dept",
+          "description": "research_dept",
+          "data_type": "text"
+        },
+        {
+          "name": "project_status",
+          "description": "project_status",
+          "data_type": "text"
+        },
+        {
+          "name": "direct_ctrl",
+          "description": "direct_ctrl",
+          "data_type": "text"
+        },
+        {
+          "name": "reserve_indirect",
+          "description": "reserve_indirect",
+          "data_type": "text"
+        },
+        {
+          "name": "direct_spent",
+          "description": "direct_spent",
+          "data_type": "text"
+        },
+        {
+          "name": "direct_rate",
+          "description": "direct_rate",
+          "data_type": "text"
+        },
+        {
+          "name": "indirect_spent",
+          "description": "indirect_spent",
+          "data_type": "text"
+        },
+        {
+          "name": "received_fund",
+          "description": "received_fund",
+          "data_type": "text"
+        },
+        {
+          "name": "receivable_fund",
+          "description": "receivable_fund",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_system",
+          "description": "_dts_source_system",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_table",
+          "description": "_dts_source_table",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_import_time",
+          "description": "_dts_import_time",
+          "data_type": "timestamp"
+        },
+        {
+          "name": "_dts_batch_id",
+          "description": "_dts_batch_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_execution_id",
+          "description": "_dts_execution_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_task_id",
+          "description": "_dts_task_id",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_file",
+          "description": "_dts_source_file",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "description": "_dts_source_sheet",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_file_hash",
+          "description": "_dts_file_hash",
+          "data_type": "text"
+        },
+        {
+          "name": "_dts_row_number",
+          "description": "_dts_row_number",
+          "data_type": "integer"
+        }
+      ]
+    }
+  ]
+}

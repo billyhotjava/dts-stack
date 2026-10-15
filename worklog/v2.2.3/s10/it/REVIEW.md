@@ -1,6 +1,6 @@
 # S10 资产审查
 
-审查日期：2026-10-15。基线：`288656e78e9c17d232fd044e1332c1b9678246a5`。范围覆盖 `v3`、`v4`、`202610` 下全部 732 个受 Git 管理文件，包括 ZIP 成员、模型 SQL/YAML、target 元数据、测试 Excel/CSV、大屏 JSON、生成器、HTML 原型、指标及历史验收资料。完整文件哈希及分类见 [source-inventory.json](source-inventory.json)。分类不代表对每份业务需求作了客户签字确认。
+审查日期：2026-10-15。资产来源基线见 `source-inventory.json.sourceCommit`。范围覆盖 `v3`、`v4`、`202610` 下全部 732 个受 Git 管理文件，包括 ZIP 成员、模型 SQL/YAML、target 元数据、测试 Excel/CSV、大屏 JSON、生成器、HTML 原型、指标及历史验收资料。完整文件哈希及分类见 [source-inventory.json](source-inventory.json)。分类不代表对每份业务需求作了客户签字确认。
 
 ## 发现与处理
 
@@ -28,8 +28,21 @@
 - CSV/Excel 逐值对照共 17 张 ODS、364 行；设备采购原始工作簿的 3 个导入 sheet 同时对照独立 Excel。
 - 13 主线大屏及 2 候选都使用数据库占位符，SQL 引用表必须在所选 77 模型中。此检查不覆盖 SQL 执行与列级语义。
 
+## 本次业务目录与 ODS 功能
+
+一级目录已按 pjm、finance、patent 组织，内部分为 models、testdata、screens、planning；预算和设备付款保留 FINANCE 域，6 个数据域没有按目录重复创建。数仓规划五类清单、16 个过程、2 个集市、13 个主题域有完整引用检查，均标为 TEST_BASELINE_NOT_APPLIED，尚未在平台落库。
+
+新增全部 17 个 SOURCE/ODS 结构模型，使用显式 dts_ods_landing 标记、SCHEMA_ONLY 构建模式、随包宏和自增 id。包无外部 source，先构建空表后接入，再导入下游包。普通模型包不自动进入此模式。兼容表重复构建只核验并复用；不兼容表阻断，数据保留。业务列为 text，沿用既有 STG 转换，不执行旧 DROP/TRUNCATE 脚本。
+
+源码变更限定于 dbt 包转换、规范模型映射、新 ODS 契约辅助类与 schema-only 宏；数据接入继续使用既有 SOURCE/ODS 目标解析、结构校验及只追加写入路径，没有另造接入实现。设计与验证步骤见 [ODS-DESIGN.md](ODS-DESIGN.md)。
+
 ## 验证边界
 
-本次源码/资产检查结果见 [verification.json](verification.json)：261 份生成资产核验通过；17 张 ODS 共 364 行通过逐值对账，另用 SheetJS 独立读取复核通过；7 个回归覆盖文件漂移、CSV/Excel 不一致、模型 manifest 漂移及数据库 ID 固化等失败场景。15 份 JSON 的 186 条 SQL 查询引用表均存在于所选模型；用当前服务端实际 `ScreenSpecValidator.validateForWrite` 做本地格式检查，15 份均零错误、零警告。原始模型 ZIP 和离线转换 HTML 保持原校验和，没有重新生成正式交付包。
+- **源码/静态资产**：[verification.json](verification.json) 记录当前 261 份选定资产、17 组 CSV/Excel 的 364 行逐值对账、15 份 JSON 的引用检查、五类规划引用及 17 张结构契约检查；原 732 个文件全部保留。11 个资产回归覆盖文件漂移、CSV/Excel 分歧、错误数据库绑定、过期 manifest、规划缺失/重复数据域、ODS 自增和宏漂移。
+- **后端回归**：[source-verification.json](source-verification.json) 记录 57 个相关测试通过，覆盖结构包导入/校验、普通包兼容、SCHEMA_ONLY、接入目标解析、已有表结构守卫以及不生成破坏性 SQL 的绑定接入路径。扩大执行 AddaxJobServiceTest 时，既有数据库分表省略字段用例出现 reader=8/writer=2 错误；本次未改动该实现，独立记录，不宣称全模块全绿。
+- **真实 PostgreSQL/dbt**：[runtime-verification.json](runtime-verification.json) 记录原生 PostgreSQL 16.15、dbt 1.10.22 的隔离 schema 实测：17 表创建、364 行写入、自增及默认值、重建行指纹不变、PJM 77/财务 24 下游模型执行、不兼容结构阻断且保留数据。PJM 3 个 warn 来自刻意异常样例，财务无 warn。临时 PostgreSQL 发行包缺少 LLVM，测试关闭可选 JIT，不修改模型 SQL。
+- **业务数值**：独立从 CSV 计算并对照 632 项结果（PJM 539、财务 93），覆盖预算三本账及超支、计划月节点数、设备各任务五类金额逐级汇总和全部合计、140 个标准节点的日期/运行日状态、年度基金收支余额及使用率、全部/重大/非重大项目经费、合同/个人辅助余额和借贷合计。不是全部 93 个 PJM 指标、所有脏数据组合或客户签字口径的穷尽证明。
+- **正式构建/交付包**：ODS ZIP 从干净已提交源码经 ods_package.py build 生成，真实 dbt parse 产生 manifest；状态与源 SHA/包 SHA 以 ods-release.json 为准。平台与 dbt 镜像另走 builds/dts-build.sh；不能把开发环境通过当作交付镜像验证。
+- **容器部署/真实页面**：本次未部署到 /data/dts-stack，未通过运行中的平台完成 ODS/下游包导入和文件接入，也未逐屏验收 Chrome 95。前一阶段 15 份 JSON 的本地 ScreenSpecValidator 检查不等于当前现场验收；后续来源中的设备大屏更新已同步，页面仍待验收。节点计划离线工具字节未变，其既有 Chromium 95 证据继续仅适用于该工具。
 
-本次未执行正式构建/交付包构建、容器部署、真实数据库 dbt build、平台模型/大屏导入或逐屏 Chrome 95 验收。历史 `dbt build`、页面编号和截图仅是原版本记录；不能视为本次目录整理后的环境验收结果。
+正式部署、规划落库、平台接入和页面验收必须使用同一提交的正式包及镜像；部署确认是下一阶段边界，不能通过复制文件或容器内补丁跳过。

@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "domainPackage": "patent",
+  "status": "TEST_BASELINE_NOT_APPLIED",
+  "catalogs": [
+    "../../planning/business-categories-and-domains.json",
+    "../../planning/business-processes.json",
+    "../../planning/warehouse-layers.json",
+    "../../planning/data-marts.json",
+    "../../planning/subject-domains.json"
+  ],
+  "models": [
+    {
+      "name": "dim_patent_lifecycle_status",
+      "file": "patent/models/dbt_model/models/dim_patent_lifecycle_status.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "PATENT",
+      "authoredDomainCode": "PATENT",
+      "warehouseLayerCode": "DWD",
+      "modelType": "DIMENSION",
+      "technicalOnly": false,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    }
+  ],
+  "odsTables": [],
+  "screens": []
+}

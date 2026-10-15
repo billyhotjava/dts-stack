@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "status": "TEST_BASELINE_NOT_APPLIED",
+  "businessCategoryCode": "S10_PRJ",
+  "menu": "业务分类与数据域",
+  "businessCategories": [
+    {
+      "code": "S10_PRJ",
+      "name": "研究所业务",
+      "parentCode": null
+    }
+  ],
+  "dataDomains": [
+    {
+      "code": "Domain_Prj",
+      "name": "项目管理域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "QUALITY",
+      "name": "质量管理域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "PRODUCT_TECH",
+      "name": "技术状态域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "MATERIAL_SUPPLY",
+      "name": "物料供应域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "FINANCE",
+      "name": "财务管理域",
+      "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "PATENT",
+      "name": "专利域",
+      "businessCategoryCode": "S10_PRJ"
+    }
+  ],
+  "domainPackages": [
+    {
+      "code": "pjm",
+      "name": "项目管理",
+      "dataDomainCodes": [
+        "Domain_Prj",
+        "QUALITY",
+        "PRODUCT_TECH",
+        "MATERIAL_SUPPLY",
+        "FINANCE"
+      ]
+    },
+    {
+      "code": "finance",
+      "name": "财务管理",
+      "dataDomainCodes": [
+        "FINANCE"
+      ]
+    },
+    {
+      "code": "patent",
+      "name": "专利样例",
+      "dataDomainCodes": [
+        "PATENT"
+      ]
+    }
+  ],
+  "note": "PJM 是业务工程目录，包内有多个数据域。FINANCE 在全局仅定义一次，由项目预算/设备付款与财务工程共同引用；不修改原包的域编码。"
+}

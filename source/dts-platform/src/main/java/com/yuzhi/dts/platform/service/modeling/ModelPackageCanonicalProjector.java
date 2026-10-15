@@ -252,6 +252,9 @@ public class ModelPackageCanonicalProjector {
                 if (request.technicalClosureChecksum() != null) {
                     config.put("technicalClosureChecksum", request.technicalClosureChecksum());
                 }
+                if (ModelOdsStructureSupport.isStructure(request.model())) {
+                    config.put("buildMode", "SCHEMA_ONLY");
+                }
                 inputs = List.of(new GeneratedInput("DBT", Map.copyOf(config)));
             } else if (!dependencies.isEmpty()) {
                 inputMode = InputMode.UPSTREAM_MODEL;

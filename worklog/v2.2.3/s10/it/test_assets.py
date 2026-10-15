@@ -30,13 +30,13 @@ class IntegrationAssetsTest(unittest.TestCase):
         self.assertEqual(len(result["screens"]), 15)
 
     def test_file_drift_blocks_check(self):
-        path = self.root / "testdata/pjm/ods_budget_v2.csv"
+        path = self.root / "pjm/testdata/project-management/ods_budget_v2.csv"
         path.write_bytes(path.read_bytes() + b"changed")
         with self.assertRaisesRegex(AssertionError, "asset drift"):
             manage.check(self.root)
 
     def test_csv_excel_disagreement_blocks_even_with_new_file_hash(self):
-        relative = "testdata/finance/ods_finance_own_fund.csv"
+        relative = "finance/testdata/ods_finance_own_fund.csv"
         path = self.root / relative
         path.write_text(path.read_text(encoding="utf-8-sig").replace("12500", "99999", 1), encoding="utf-8-sig")
         self.reseal(relative)
@@ -44,7 +44,7 @@ class IntegrationAssetsTest(unittest.TestCase):
             manage.check(self.root)
 
     def test_environment_bound_screen_blocks_even_with_new_file_hash(self):
-        relative = "screens/eqp/gpmc-eqp-tracking-1014.json"
+        relative = "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"
         path = self.root / relative
         path.write_text(path.read_text().replace("{{DATABASE_ID}}", "1"))
         self.reseal(relative)
@@ -52,7 +52,7 @@ class IntegrationAssetsTest(unittest.TestCase):
             manage.check(self.root)
 
     def test_unsupported_screen_version_blocks(self):
-        relative = "screens/pjm/gpmc-budget-board-v4.json"
+        relative = "pjm/screens/current/project-management/gpmc-budget-board-v4.json"
         path = self.root / relative
         spec = json.loads(path.read_text())
         spec["schemaVersion"] = 3
@@ -62,7 +62,7 @@ class IntegrationAssetsTest(unittest.TestCase):
             manage.check(self.root)
 
     def test_stale_manifest_blocks_even_with_new_file_hash(self):
-        relative = "models/pjm/dbt_model/target/manifest.json"
+        relative = "pjm/models/dbt_model/target/manifest.json"
         path = self.root / relative
         manifest = json.loads(path.read_text())
         key = next(k for k in manifest["nodes"] if k.endswith(".biz_dws_eqp_task_rollup"))
@@ -73,7 +73,7 @@ class IntegrationAssetsTest(unittest.TestCase):
             manage.check(self.root)
 
     def test_unknown_screen_table_blocks(self):
-        relative = "screens/eqp/gpmc-eqp-tracking-1014.json"
+        relative = "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"
         path = self.root / relative
         path.write_text(path.read_text().replace("public.biz_ads_eqp_tracking_board", "public.biz_missing_table"))
         self.reseal(relative)

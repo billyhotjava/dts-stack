@@ -1,58 +1,64 @@
-# S10 统一集成测试资产
+# S10 按业务组织的集成测试资产
 
-本目录把项目管理、设备采购、财务及专利样例按同一测试入口组织。它是可重新生成的集成测试快照；原始生成器和历史材料保留在 `../v3`、`../v4`、`../202610`。不要手工维护两份生成资产，修改原始来源后运行 `manage.py sync`，再检查差异。
+以业务包为一级目录，每个业务包内统一放置模型、测试数据、大屏和规划映射。设备采购属于项目管理；预算与设备付款沿用 FINANCE 数据域，财务目录与其共享同一个 FINANCE 定义。
 
 ```text
 it/
-├── screens/
-│   ├── pjm/              12 份项目管理 JSON，适配 schemaVersion 2
-│   ├── eqp/              1 份设备采购 JSON，数据库 ID 为占位符
-│   ├── candidates/       v5 战略总览浅色、深色候选
-│   └── prototypes/       HTML 视觉原型，不能导入平台
-├── testdata/
-│   ├── pjm/              10 张 ODS，CSV + Excel，共 155 行
-│   ├── eqp/              3 张 ODS，CSV + Excel，共 151 行
-│   │   ├── templates/    客户项目1014.xlsx
-│   │   └── tools/        节点计划离线转换 HTML、原打包清单、Chrome 95 证据
-│   └── finance/          4 张 ODS，Excel + 从 Excel 提取的 CSV，共 58 行
-└── models/
-    ├── pjm/              含设备采购，77 模型 / 13 来源，匹配的 manifest/catalog
-    ├── finance/          24 模型 / 4 来源，使用 reverse-import 包
-    └── patent/           1 个静态维度，无 ODS 输入
+├── planning/               数仓规划五类全局清单
+├── pjm/
+│   ├── models/             77 个下游模型；ods/ 为 13 个 ODS 结构模型
+│   ├── testdata/           project-management/ 155 行；eqp/ 151 行
+│   ├── screens/            current/ 13 主线；candidates/ 2 候选；prototypes/ 原型
+│   └── planning/           资产到数据域、分层、过程、集市、主题的映射
+├── finance/
+│   ├── models/             24 个下游模型；ods/ 为 4 个 ODS 结构模型
+│   ├── testdata/           4 组 CSV/Excel，58 行
+│   ├── screens/            当前缺少大屏，说明占位
+│   └── planning/
+└── patent/
+    ├── models/             1 个静态生命周期维度
+    ├── testdata/           静态 VALUES，无文件接入
+    ├── screens/            当前缺少大屏，说明占位
+    └── planning/
 ```
 
-| 业务 | 模型入口 | 测试数据 | 大屏 | 本次核验范围 |
-|---|---|---|---|---|
-| 项目管理 | [models/pjm](models/README.md) | [testdata/pjm](testdata/README.md) | [screens/pjm](screens/README.md) | 文件、SQL/manifest、来源字段、CSV/Excel、大屏引用表 |
-| 设备采购 | 同一个 PJM 项目，含任务逐级汇总 | [testdata/eqp](testdata/README.md) | [screens/eqp](screens/README.md) | 长表源、三表数据、原始工作簿、离线转换工具校验和 |
-| 财务 | [models/finance](models/README.md) | [testdata/finance](testdata/README.md) | 当前无平台 JSON | 包/源码一致性、4 份 Excel/CSV、字段及金额单位 |
-| 专利 | [models/patent](models/README.md) | SQL 内静态 VALUES | 当前无大屏 | 单维度样例包；不扩充不存在的业务链路 |
+| 业务包 | 入口 | 下游模型 / ODS 结构 | 测试行 | 大屏 JSON |
+|---|---|---:|---:|---:|
+| 项目管理（含设备采购） | [pjm](pjm/README.md) | 77 / 13 | 306 | 13 主线 + 2 候选 |
+| 财务 | [finance](finance/README.md) | 24 / 4 | 58 | 0 |
+| 专利样例 | [patent](patent/README.md) | 1 / 0 | SQL 静态值 | 0 |
 
-项目管理与设备采购共享一个 dbt 项目，不能分别当作两个重复包导入。财务项目编号与 PJM 样例不同，不能据此演示跨域项目关联。
+合计 102 个既有 dbt 节点、17 个新增 SOURCE/ODS 结构节点，共 119 个 SQL 模型；其中包括技术节点，不能把这个数当成业务模型数。PJM 指标注册表仍为 93 项，本次没有改变业务 SQL 和指标口径。
 
-集成测试顺序：
+## 使用顺序
 
-1. 运行下面的静态核验，阅读 [REVIEW.md](REVIEW.md) 中未关闭的问题。
-2. 在确认的测试环境建立来源映射，使用 [testdata/README.md](testdata/README.md) 指定的文件和工作表。
-3. 导入匹配的模型 ZIP；按实际规划上下文完成来源、业务过程、数据集市映射，再构建模型。
-4. 将大屏副本中的 `{{DATABASE_ID}}` 绑定到该测试数仓，导入 JSON，配置真实导航目标。
-5. 在 Chrome 95 上逐屏验证筛选、数值、表格、导航。目录整理的静态检查不替代这些验收。
+1. 按 [planning/README.md](planning/README.md) 对照平台五个规划功能，建立规划上下文。清单是测试基线，未写入平台数据库，不能直接当作平台 API 请求。
+2. 先导入本业务的 ODS 结构 ZIP，配置目标数仓/schema 并构建空表。结构包无外部 source，不要求提前手工建 ODS。
+3. 刷新目标数仓采集信息。在文件接入中选择“已有模型表”，选择相应 SOURCE/ODS 模型并映射业务列，再写入测试数据。id、导入时间及追溯列由表结构和接入任务处理。
+4. 将对应的既有下游 ZIP 导入，确认其 13/4 个 source 绑定到刚建立的 ODS；按规划映射完成导入和构建。两个阶段使用不同 ZIP，避免首次导入时形成“下游来源尚未建表”的依赖。
+5. PJM 大屏绑定实际数据库 ID，再导入 current/ JSON，配置实际导航并验收筛选、金额、节点状态和 Chrome 95 页面表现。
 
-在仓库根目录执行（Python 3，仅标准库）：
+ODS 包只创建空表。重复构建核验结构并保留数据；不兼容表会阻断，不自动改列或删除数据。业务字段按原始文本落地，日期、金额、布尔转换继续由 STG 完成。接入复用既有模型表时只追加，不把“全量同步”解释为清空目标表；同一文件重复接入可能产生重复业务记录，应在接入批次安排中明确处理。
+
+ODS 结构包依赖本次平台导入支持及随包交付的 dbt 宏。旧平台不能仅靠导入新 ZIP 获得完整能力。发布只能通过正式交付包，部署需要确认。
+
+## 验证与重建
+
+在仓库根目录执行静态一致性及失败场景回归：
 
 ```sh
 python3 -B worklog/v2.2.3/s10/it/manage.py check --origins
 python3 -B -m unittest discover -s worklog/v2.2.3/s10/it -p 'test_*.py'
 ```
 
-`--origins` 同时检查历史来源文件是否漂移；独立复制 `it` 到其他目录时可去掉此参数，检查快照内部一致性。重新整理仅在固定开发目录、`v2.2.3` 分支执行：
+[verification.json](verification.json) 是静态资产检查；[runtime-verification.json](runtime-verification.json) 记录隔离 PostgreSQL 上的实际建表、写入、重复构建、下游执行和选定业务数值对账。它们不代表运行中平台的页面验收。具体覆盖和缺口见 [REVIEW.md](REVIEW.md)。
+
+原始 732 个文件保留在 ../v3、../v4、../202610。[manifest.json](manifest.json) 记录 261 份原资产的来源、转换和哈希；[source-inventory.json](source-inventory.json) 记录全部来源库存；[ods-manifest.json](ods-manifest.json) 记录新增 17 个结构模型及建表宏哈希。修改生成资产时修改来源/生成器，再执行 manage.py sync，禁止手改生成文件。
+
+正式 ODS ZIP 入口仅允许固定开发目录、v2.2.3 分支和干净的已提交工作区：
 
 ```sh
-cd /opt/prod/s10/v2.2.3
-python3 -B worklog/v2.2.3/s10/it/manage.py sync
-python3 -B worklog/v2.2.3/s10/it/manage.py check --origins
+python3 -B worklog/v2.2.3/s10/it/ods_package.py build --dbt /path/to/dbt
 ```
 
-[manifest.json](manifest.json) 记录每份生成资产的来源、成员路径、转换规则和 SHA256；[source-inventory.json](source-inventory.json) 记录原目录全部 732 个受 Git 管理文件的去向分类。`sourceCommit` 是读取原始资产时的源码基线，不是本目录通过正式构建或部署的证明。
-
-本次只整理集成资产。正式交付包构建、容器部署、当前平台真实页面与客户 WPS 保存文件验收均需另行执行；既有 Chrome 95 证据仅适用于未改动的离线节点转换工具。
+入口使用真实 dbt parse 生成 manifest，不需要连接目标库。包内包含宏、声明、SQL 和 manifest；ods-release.json 记录源提交及包 SHA256。平台和 dbt 镜像另走 builds/dts-build.sh 正式构建入口。

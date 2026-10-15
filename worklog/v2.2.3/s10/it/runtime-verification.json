@@ -1,0 +1,184 @@
+{
+  "scope": "isolated PostgreSQL; actual dbt macro and SQL; no deployed platform/browser acceptance",
+  "domains": {
+    "pjm": {
+      "schema": "qa_s10_ods_pjm_9030efc85e",
+      "odsModels": 13,
+      "fixtureRows": {
+        "ods_eqp_node_plan_import": 83,
+        "ods_eqp_payment_plan": 48,
+        "ods_eqp_project_info": 20,
+        "ods_budget_v2": 25,
+        "ods_material_info_v2": 10,
+        "ods_progress_measure_v2": 10,
+        "ods_project_subject_domain_v2": 50,
+        "ods_quality_issue_v2": 10,
+        "ods_quality_measure_v2": 10,
+        "ods_risk_info_v2": 10,
+        "ods_risk_measure_v2": 10,
+        "ods_tech_state_measure_v2": 10,
+        "ods_tech_state_v2": 10
+      },
+      "create": {
+        "exitCode": 0,
+        "statusCounts": {
+          "success": 13,
+          "pass": 26,
+          "warn": 0
+        }
+      },
+      "reuse": {
+        "exitCode": 0,
+        "statusCounts": {
+          "success": 13,
+          "pass": 26,
+          "warn": 0
+        }
+      },
+      "dataPreserved": true,
+      "downstream": {
+        "exitCode": 0,
+        "statusCounts": {
+          "success": 78,
+          "pass": 173,
+          "warn": 3
+        }
+      },
+      "businessResults": {
+        "status": "PASS",
+        "assertions": 539,
+        "evidence": {
+          "budget": {
+            "total_budget": "5870.00",
+            "total_prepaid": "1163.12",
+            "total_book_cost": "2033.78",
+            "total_payable": "838.72",
+            "item_cnt": "25",
+            "total_executed": "4035.62",
+            "total_remaining": "1834.38",
+            "overrun_amount": "108.72",
+            "overrun_item_cnt": "4"
+          },
+          "plannedNodesByMonth": {
+            "2026-02": 1,
+            "2026-03": 2,
+            "2026-05": 3,
+            "2026-07": 4,
+            "2026-08": 5,
+            "2026-04": 2,
+            "2026-06": 3,
+            "2026-09": 5,
+            "2026-10": 5,
+            "2026-11": 5,
+            "2026-12": 4,
+            "2027-01": 3,
+            "2027-02": 3,
+            "2027-03": 2,
+            "2027-04": 2,
+            "2027-05": 1
+          },
+          "equipmentAmounts": {
+            "approved_amount": "5724",
+            "contract_amount": "2957.7",
+            "paid_amount": "1195.27",
+            "unpaid_amount": "1762.43",
+            "deduction_amount": "15.5"
+          },
+          "equipmentNodes": {
+            "asOfDate": "2026-10-15",
+            "standardNodes": 140,
+            "statuses": {
+              "NOT_REQUIRED": 57,
+              "PENDING": 44,
+              "DONE_LATE": 8,
+              "DONE_ON_TIME": 21,
+              "DUE_SOON": 7,
+              "OVERDUE": 2,
+              "DATA_ERROR": 1
+            }
+          }
+        },
+        "coverage": "Selected CSV-based monetary totals, grains and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules"
+      },
+      "incompatibleTable": {
+        "exitCode": 1,
+        "expectedBlock": "MODEL_SCHEMA_STRUCTURE_MISMATCH"
+      }
+    },
+    "finance": {
+      "schema": "qa_s10_ods_finance_2664d98e85",
+      "odsModels": 4,
+      "fixtureRows": {
+        "ods_finance_aux_balance": 17,
+        "ods_finance_aux_balance_personal": 15,
+        "ods_finance_own_fund": 18,
+        "ods_finance_project_fund": 8
+      },
+      "create": {
+        "exitCode": 0,
+        "statusCounts": {
+          "success": 4,
+          "pass": 8,
+          "warn": 0
+        }
+      },
+      "reuse": {
+        "exitCode": 0,
+        "statusCounts": {
+          "success": 4,
+          "pass": 8,
+          "warn": 0
+        }
+      },
+      "dataPreserved": true,
+      "downstream": {
+        "exitCode": 0,
+        "statusCounts": {
+          "success": 24,
+          "pass": 75,
+          "warn": 0
+        }
+      },
+      "businessResults": {
+        "status": "PASS",
+        "assertions": 93,
+        "evidence": {
+          "annualFundGroups": 8,
+          "projectFundRecords": 8,
+          "biz_ads_aux_balance_kpi": {
+            "record_count": "17",
+            "subject_count": "17",
+            "total_balance": "2218800.00",
+            "total_abs_balance": "2218800.00",
+            "contract_count": "13"
+          },
+          "biz_ads_aux_balance_personal_kpi": {
+            "record_count": "15",
+            "subject_count": "5",
+            "net_balance": "-65400.00",
+            "debit_total": "82000.00",
+            "credit_total": "147400.00",
+            "employee_count": "8"
+          }
+        },
+        "coverage": "Selected CSV-based monetary totals, grains and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules"
+      },
+      "incompatibleTable": {
+        "exitCode": 1,
+        "expectedBlock": "MODEL_SCHEMA_STRUCTURE_MISMATCH"
+      }
+    }
+  },
+  "postgresVersion": "PostgreSQL 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1) on x86_64-pc-linux-gnu, compiled by gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0, 64-bit",
+  "totalOdsModels": 17,
+  "totalFixtureRows": 364,
+  "status": "PASS",
+  "evidenceType": "DEVELOPMENT_INTEGRATION_TEST",
+  "sourceCommit": "db704d74a325d0804d5e590a9eb20027f154817a",
+  "sourceWorktreeDirty": true,
+  "dbtVersion": "1.10.22",
+  "macroSha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+  "nativeQaJit": "disabled: temporary PostgreSQL distribution does not include libLLVM",
+  "deploymentStatus": "NOT_DEPLOYED",
+  "pageAcceptance": "NOT_EXECUTED"
+}
