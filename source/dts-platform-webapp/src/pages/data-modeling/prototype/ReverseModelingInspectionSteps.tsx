@@ -93,11 +93,6 @@ export function previewReadinessIssues({
 		const fieldNames = (model.columns || []).map((column) => column.name);
 		if (!fieldNames.length) issues.push(`${label}：${NO_FIELD_CONTRACT_HINT}，请取消勾选或补充后重新上传`);
 		else if (!modelSecurityLevel(override, fieldNames)) issues.push(`${label}：请确认发布密级`);
-		const modelType = override.modelType || model.semantics?.modelType || "";
-		if (modelType === "FACT" && !override.businessProcessId) issues.push(`${label}：请选择业务过程`);
-		if (modelType === "APPLICATION" && (!override.dataMartId || !override.subjectDomainId)) {
-			issues.push(`${label}：请选择数据集市和主题域`);
-		}
 	}
 	return issues;
 }
@@ -703,6 +698,9 @@ function ImportSemanticsTable({
 								) : !options.length ? (
 									<small>该数据域无已确认业务过程</small>
 								) : null}
+								{!override.businessProcessId ? (
+									<small role="status">归属待完善：可先创建模型草稿，再补充业务过程。</small>
+								) : null}
 							</label>
 						);
 					}
@@ -710,6 +708,11 @@ function ImportSemanticsTable({
 						const subjects = subjectDomains.filter((subject) => subject.martId === override.dataMartId);
 						return (
 							<div className="dmx-import-planning-fields">
+								{!override.dataMartId || !override.subjectDomainId ? (
+									<small role="status">归属待完善：可先创建模型草稿，再调整数据集市和主题域。</small>
+								) : (
+									<small>业务归属可在模型草稿中调整。</small>
+								)}
 								<label className="dmx-import-planning-field">
 									<span>数据集市</span>
 									<select

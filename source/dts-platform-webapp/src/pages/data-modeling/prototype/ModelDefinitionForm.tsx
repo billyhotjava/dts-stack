@@ -124,8 +124,7 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 	});
 	const invalidCategory = draft.base?.status === "DRAFT"
 		? context.domains.find((item) => item.id === draft.base?.domainId && !item.parentCode) : undefined;
-	const domainOptions = context.domains.filter((item) => Boolean(item.parentCode) &&
-		(!invalidCategory || item.parentCode === invalidCategory.code));
+	const domainOptions = context.domains.filter((item) => Boolean(item.parentCode));
 	const missingPersistedDomain = Boolean(draft.domainId && !domainOptions.some((item) => item.id === draft.domainId));
 	const missingPersistedDefinition = Boolean(
 		draft.base &&
@@ -153,7 +152,7 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 						<span className="required">数据域</span>
 						<select
 							aria-label="数据域"
-							disabled={Boolean(draft.base) && !invalidCategory}
+							disabled={props.readOnly || Boolean(draft.base && draft.base.status !== "DRAFT")}
 							onChange={(event) => patch({ domainId: event.target.value })}
 							value={draft.domainId}
 						>
@@ -170,7 +169,11 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 							) : null}
 						</select>
 						<ValidationMessage message={validationErrors.domainId} />
-						{invalidCategory ? <small role="alert">原模型误选了业务分类，请选择该分类下的数据域并保存设计，再重新保存加工配置；已有执行或发布单记录的模型不能直接修正。</small> : null}
+						{invalidCategory ? (
+							<small role="alert">
+								原模型误选了业务分类，请选择有效数据域并保存草稿；业务过程、数据集市与主题域可在草稿阶段继续调整。
+							</small>
+						) : null}
 						{!missingPersistedDomain && !domainOptions.length ? (
 							<small>当前规划暂无数据域，请先在数仓规划中创建数据域。</small>
 						) : null}
@@ -334,8 +337,7 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 		!processBinding.processes.some((item) => item.id === draft.businessProcessId));
 	const invalidCategory = draft.base?.status === "DRAFT"
 		? context.domains.find((item) => item.id === draft.base?.domainId && !item.parentCode) : undefined;
-	const domainOptions = context.domains.filter((item) => Boolean(item.parentCode) &&
-		(!invalidCategory || item.parentCode === invalidCategory.code));
+	const domainOptions = context.domains.filter((item) => Boolean(item.parentCode));
 	const missingPersistedDomain = Boolean(draft.domainId && !domainOptions.some((item) => item.id === draft.domainId));
 	const dataMartOptions = context.dataMarts || [];
 	const subjectDomainOptions = (context.subjectDomains || []).filter((item) => item.martId === draft.dataMartId);
@@ -354,7 +356,7 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 						<span className="required">数据域</span>
 						<select
 							aria-label="数据域"
-							disabled={Boolean(draft.base) && !invalidCategory}
+							disabled={props.readOnly || Boolean(draft.base && draft.base.status !== "DRAFT")}
 							onChange={(event) => patch({ domainId: event.target.value, businessProcessId: "" })}
 							value={draft.domainId}
 						>
@@ -371,7 +373,11 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 							) : null}
 						</select>
 						<ValidationMessage message={validationErrors.domainId} />
-						{invalidCategory ? <small role="alert">原模型误选了业务分类，请选择该分类下的数据域并保存设计，再重新保存加工配置；已有执行或发布单记录的模型不能直接修正。</small> : null}
+						{invalidCategory ? (
+							<small role="alert">
+								原模型误选了业务分类，请选择有效数据域并保存草稿；业务过程、数据集市与主题域可在草稿阶段继续调整。
+							</small>
+						) : null}
 					</label>
 					{factMode ? (
 						// biome-ignore lint/a11y/noLabelWithoutControl: the select is conditional while its status text stays in the same labeled field.
@@ -396,8 +402,8 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 								<small>{processFailure ? "暂时无法核验业务过程，已保留原选择。" : processLoaded ? (props.readOnly && !draft.businessProcessId ? "尚未选择业务过程" : processBinding.message) : "正在读取业务过程…"}</small>
 							)}
 							<ValidationMessage message={validationErrors.businessProcessId} />
-							{missingProcess ? <ValidationMessage message="已保存的业务过程不在当前可选列表中，请核对数仓规划或重新选择后保存。" /> : null}
-							{!draft.businessProcessId ? <small>草稿可暂不选择；构建前请在数仓规划中确认本数据域的业务过程，再在此选择并保存模型。</small> : null}
+							{missingProcess ? <small role="status">归属待完善：已保存的业务过程不属于当前数据域。可先保存草稿，后续在模型中补充或调整业务归属。</small> : null}
+							{!draft.businessProcessId ? <small>可先保存草稿，后续在模型中补充或调整业务归属。可在数仓规划确认业务过程后再选择。</small> : null}
 							{processFailure ? <ValidationMessage message={processFailure} /> : null}
 						</label>
 					) : null}
@@ -440,7 +446,10 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 									))}
 									{missingPersistedSubjectDomain ? (
 										<option disabled value={draft.subjectDomainId}>
-											已失效主题域 · {draft.subjectDomainId}
+											{context.subjectDomains?.some((item) => item.id === draft.subjectDomainId)
+												? "已保存主题域（归属待核对）"
+												: "已失效主题域"}{" "}
+											· {draft.subjectDomainId}
 										</option>
 									) : null}
 								</select>
@@ -525,6 +534,64 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 	);
 }
 
+function PlanningContextWarnings({ draft, context }: Pick<ModelSpecFormProps, "draft" | "context">) {
+	if (draft.base && draft.base.status !== "DRAFT") return null;
+	const warnings: string[] = [];
+	const unavailable: string[] = [];
+	const domain = context.domains.find((item) => item.id === draft.domainId);
+	const modelType = MODEL_KIND_CONFIG[draft.createKind].modelType;
+	if (modelType === "FACT" && !draft.businessProcessId) warnings.push("尚未选择业务过程");
+	if (modelType === "APPLICATION") {
+		const mart = context.dataMarts?.find((item) => item.id === draft.dataMartId);
+		const subject = context.subjectDomains?.find((item) => item.id === draft.subjectDomainId);
+		const category = context.domains.find((item) => !item.parentCode && item.code === domain?.parentCode);
+		if (!draft.dataMartId && !draft.subjectDomainId) warnings.push("尚未选择数据集市和主题域");
+		else {
+			if (!draft.dataMartId) warnings.push("尚未选择数据集市");
+			if (!draft.subjectDomainId) warnings.push("尚未选择主题域");
+		}
+		if (draft.dataMartId && (!mart || mart.status !== "CURRENT")) unavailable.push("已选数据集市当前不可用");
+		if (
+			mart &&
+			domain &&
+			category &&
+			!(mart.businessCategoryIds || []).some((id) => id === domain.id || id === category.id)
+		)
+			warnings.push("数据集市所属业务分类与数据域不一致");
+		if (draft.subjectDomainId && (!subject || subject.status !== "CURRENT")) unavailable.push("已选主题域当前不可用");
+		else if (subject && !draft.dataMartId) unavailable.push("已选主题域需要先选择所属数据集市");
+		else if (subject && subject.martId !== draft.dataMartId) warnings.push("主题域不属于所选数据集市");
+	}
+	if (unavailable.length)
+		return (
+			<section className="dmx-inline-error" role="alert" aria-label="归属对象不可用">
+				<strong>归属对象不可用</strong>
+				<p>请重新选择有效的数据集市和主题域后保存。</p>
+				<ul>
+					{unavailable.map((message) => (
+						<li key={message}>{message}</li>
+					))}
+				</ul>
+			</section>
+		);
+	return warnings.length ? (
+		<section className="dmx-capability-note" role="status" aria-label="归属待完善">
+			<strong>归属待完善</strong>
+			<p>可先保存草稿，后续在模型中补充或调整业务归属。</p>
+			<ul>
+				{warnings.map((message) => (
+					<li key={message}>{message}</li>
+				))}
+			</ul>
+		</section>
+	) : null;
+}
+
 export function ModelDefinitionForm(props: DraftFormProps & { draft: ModelSpecDraft }) {
-	return isDimensionTableDraft(props.draft) ? <DimensionDraftForm {...props} /> : <CompatibilityDraftForm {...props} />;
+	return (
+		<>
+			<PlanningContextWarnings draft={props.draft} context={props.context} />
+			{isDimensionTableDraft(props.draft) ? <DimensionDraftForm {...props} /> : <CompatibilityDraftForm {...props} />}
+		</>
+	);
 }

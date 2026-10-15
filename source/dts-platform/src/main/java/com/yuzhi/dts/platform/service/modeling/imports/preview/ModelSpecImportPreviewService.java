@@ -1138,17 +1138,15 @@ public class ModelSpecImportPreviewService {
         List<CanonicalIssue> canonicalIssues,
         List<PreviewIssue> issues
     ) {
-        canonicalIssues.forEach(item ->
-            issues.add(
-                issue(
-                    item.code(),
-                    "$.package.models[" + model.dbtUniqueId() + "]." + item.field(),
-                    model.dbtUniqueId(),
-                    item.message(),
-                    "Correct the canonical model metadata and regenerate the package"
-                )
-            )
-        );
+        canonicalIssues.forEach(item -> {
+            boolean draftOwnership = Set.of("MODEL_SPEC_BUSINESS_PROCESS_REQUIRED", "MODEL_SPEC_DATA_MART_REQUIRED",
+                "MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED").contains(item.code());
+            issues.add(new PreviewIssue(
+                item.code(), draftOwnership ? Severity.WARNING : Severity.ERROR,
+                "$.package.models[" + model.dbtUniqueId() + "]." + item.field(), model.dbtUniqueId(), item.message(),
+                draftOwnership ? "可先创建草稿，稍后完善业务归属" : "Correct the canonical model metadata and regenerate the package"
+            ));
+        });
     }
 
     /**

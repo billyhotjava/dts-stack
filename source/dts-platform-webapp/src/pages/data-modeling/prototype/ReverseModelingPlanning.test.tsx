@@ -123,7 +123,9 @@ it("retains business process and both application mappings and clears preview bl
 		});
 	try {
 		await act(async () => root.render(<Harness />));
-		expect(issues()).toHaveLength(2);
+		expect(issues()).toEqual([]);
+		expect(host.textContent).toContain("归属待完善");
+		expect(host.textContent).toContain("可先创建模型草稿");
 		await change("model.pjm.FACT 业务过程", "process");
 		await change("model.pjm.APPLICATION 数据集市", "mart");
 		expect(select("model.pjm.APPLICATION 主题域").disabled).toBe(false);
@@ -148,7 +150,7 @@ it("retains business process and both application mappings and clears preview bl
 		await change("model.pjm.APPLICATION 数据集市", "empty");
 		expect(current["model.pjm.APPLICATION"].subjectDomainId).toBeUndefined();
 		expect(host.textContent).toContain("该数据集市无已确认主题域");
-		expect(issues()).toHaveLength(1);
+		expect(issues()).toEqual([]);
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();

@@ -121,6 +121,8 @@ class ModelSpecApplicationServiceTest {
         lenient().when(domainWriteAccess.canMaintain(DOMAIN_ID)).thenReturn(true);
         lenient().when(domainReadAccess.canRead(DOMAIN_ID)).thenReturn(true);
         lenient().when(planWriteAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(true);
+        lenient().when(planWriteAccess.canReadPlan(TENANT, PLAN_ID)).thenReturn(true);
+        lenient().when(planWriteAccess.canReadPlan(PLAN_ID)).thenReturn(true);
         StoredDimensionDefinition defaultDefinition = definition(
             UUID.fromString("60000000-0000-0000-0000-000000000001"),
             DOMAIN_ID,
@@ -178,7 +180,7 @@ class ModelSpecApplicationServiceTest {
             null
         );
         when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(repository.hasConfirmedBusinessProcess(BUSINESS_PROCESS_ID, DOMAIN_ID)).thenReturn(true);
+        when(repository.findConfirmedBusinessProcessDomain(BUSINESS_PROCESS_ID)).thenReturn(Optional.of(DOMAIN_ID));
         when(repository.insertV2(eq(TENANT), eq(ACTOR), eq(command), any(), anyString(), anyString())).thenReturn(1);
 
         ModelSpecApplicationService.CreateResult result = service.createImported(TENANT, ACTOR, previewedId, command);
@@ -196,7 +198,7 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
-    void rejectsAnImportedFactWhoseStableProcessDoesNotBelongToTheModelDomain() {
+    void rejectsAnImportedFactWhoseStableProcessIsUnavailable() {
         CreateModelSpecCommand command = withBusinessContext(
             command("fact-process-mismatch", "customer_process_mismatch"),
             BUSINESS_PROCESS_ID,
@@ -204,18 +206,18 @@ class ModelSpecApplicationServiceTest {
             null
         );
         when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(repository.hasConfirmedBusinessProcess(BUSINESS_PROCESS_ID, DOMAIN_ID)).thenReturn(false);
+        when(repository.findConfirmedBusinessProcessDomain(BUSINESS_PROCESS_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> service.createImported(TENANT, ACTOR, MODEL_ID, command))
             .isInstanceOf(ModelSpecException.class)
             .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("MODEL_SPEC_BUSINESS_PROCESS_CONTEXT_INVALID");
+            .isEqualTo("MODEL_SPEC_BUSINESS_PROCESS_REFERENCE_INVALID");
 
         verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
     }
 
     @Test
-    void rejectsAnImportedApplicationWhoseSubjectDoesNotBelongToTheSelectedMart() {
+    void rejectsAnImportedApplicationWhoseSubjectIsUnavailable() {
         UUID upstreamId = UUID.fromString("73000000-0000-0000-0000-000000000001");
         CreateModelSpecCommand command = withBusinessContext(
             derivedCommand(
@@ -229,19 +231,19 @@ class ModelSpecApplicationServiceTest {
             SUBJECT_DOMAIN_ID
         );
         when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(repository.hasCurrentDataMartForDomain(TENANT, DATA_MART_ID, DOMAIN_ID)).thenReturn(true);
-        when(repository.hasCurrentSubjectDomain(TENANT, SUBJECT_DOMAIN_ID, DATA_MART_ID)).thenReturn(false);
+        when(repository.hasCurrentDataMartReference(TENANT, DATA_MART_ID)).thenReturn(true);
+        when(repository.hasCurrentSubjectDomainReference(TENANT, SUBJECT_DOMAIN_ID)).thenReturn(false);
 
         assertThatThrownBy(() -> service.createImported(TENANT, ACTOR, MODEL_ID, command))
             .isInstanceOf(ModelSpecException.class)
             .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("MODEL_SPEC_SUBJECT_DOMAIN_CONTEXT_INVALID");
+            .isEqualTo("MODEL_SPEC_SUBJECT_DOMAIN_REFERENCE_INVALID");
 
         verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
     }
 
     @Test
-    void rejectsAnImportedApplicationWhoseDataMartDoesNotOwnTheModelDomain() {
+    void rejectsAnImportedApplicationWhoseDataMartIsUnavailable() {
         UUID upstreamId = UUID.fromString("73000000-0000-0000-0000-000000000002");
         CreateModelSpecCommand command = withBusinessContext(
             derivedCommand(
@@ -255,14 +257,14 @@ class ModelSpecApplicationServiceTest {
             SUBJECT_DOMAIN_ID
         );
         when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
-        when(repository.hasCurrentDataMartForDomain(TENANT, DATA_MART_ID, DOMAIN_ID)).thenReturn(false);
+        when(repository.hasCurrentDataMartReference(TENANT, DATA_MART_ID)).thenReturn(false);
 
         assertThatThrownBy(() -> service.createImported(TENANT, ACTOR, MODEL_ID, command))
             .isInstanceOf(ModelSpecException.class)
             .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("MODEL_SPEC_DATA_MART_CONTEXT_INVALID");
+            .isEqualTo("MODEL_SPEC_DATA_MART_REFERENCE_INVALID");
 
-        verify(repository, never()).hasCurrentSubjectDomain(anyString(), any(), any());
+        verify(repository, never()).hasCurrentSubjectDomainReference(anyString(), any());
         verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
     }
 
@@ -1379,23 +1381,23 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
-    void correctsOnlyAnUnusedDraftCategoryToItsOwnChildDomain() {
+    void correctsAnEditableDraftCategoryToAValidDataDomain() {
         assertDomainCorrection("allowed", null);
     }
 
     @Test
-    void refusesDomainCorrectionWithLifecycleEvidence() {
-        assertDomainCorrection("evidence", "MODEL_SPEC_DOMAIN_CORRECTION_IN_USE");
+    void allowsDraftDomainCorrectionWithoutRewritingLifecycleEvidence() {
+        assertDomainCorrection("evidence", null);
     }
 
     @Test
-    void refusesDomainCorrectionWithActiveReferences() {
-        assertDomainCorrection("referenced", "MODEL_SPEC_DOMAIN_CORRECTION_IN_USE");
+    void allowsDraftDomainCorrectionWithoutRewritingActiveReferences() {
+        assertDomainCorrection("referenced", null);
     }
 
     @Test
-    void refusesDomainCorrectionToAnotherCategory() {
-        assertDomainCorrection("other-category", "MODEL_SPEC_DOMAIN_CORRECTION_INVALID");
+    void allowsDraftDomainCorrectionAcrossWritableBusinessCategories() {
+        assertDomainCorrection("other-category", null);
     }
 
     @Test
@@ -1415,8 +1417,8 @@ class ModelSpecApplicationServiceTest {
             CatalogDomainResolutionPort.ResolutionStatus.AVAILABLE, "数据域", "CHILD", "owner", null, false,
             scenario.equals("other-category") ? UUID.randomUUID() : DOMAIN_ID));
         when(domainWriteAccess.canMaintain(targetId)).thenReturn(!scenario.equals("forbidden"));
-        if (scenario.equals("evidence")) when(repository.hasDomainCorrectionEvidence(TENANT, MODEL_ID)).thenReturn(true);
-        if (scenario.equals("referenced")) when(repository.hasActiveModelReferences(TENANT, MODEL_ID)).thenReturn(true);
+        if (scenario.equals("evidence")) lenient().when(repository.hasDomainCorrectionEvidence(TENANT, MODEL_ID)).thenReturn(true);
+        if (scenario.equals("referenced")) lenient().when(repository.hasActiveModelReferences(TENANT, MODEL_ID)).thenReturn(true);
         var base = update(create);
         var moved = new UpdateModelSpecCommand(base.planId(), targetId, base.modelType(), base.layer(), base.name(), base.description(),
             base.implementationMode(), base.materialization(), base.businessActivityRef(), base.consumptionScenario(), base.grain(),
@@ -1437,7 +1439,7 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
-    void rejectsMovingAModelToAnotherDomain() {
+    void movesADraftToAnotherWritableDataDomainWithANewRevision() {
         CreateModelSpecCommand create = command("create-1", "customer_detail");
         ModelSpecView current = codec.toCreatedView(MODEL_ID, create, NOW);
         when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
@@ -1451,12 +1453,17 @@ class ModelSpecApplicationServiceTest {
             base.dimensionRefs(), base.metricRefs(), base.standardBindings(), base.generationStrategy()
         );
 
-        assertThatThrownBy(
-            () -> service.update(TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, 1, current.checksum()), moved)
-        )
-            .isInstanceOf(ModelSpecException.class)
-            .extracting(error -> ((ModelSpecException) error).code())
-            .isEqualTo("MODEL_SPEC_DOMAIN_IMMUTABLE");
+        when(domainResolution.resolve(anotherDomain)).thenReturn(new DomainResolution(anotherDomain,
+            CatalogDomainResolutionPort.ResolutionStatus.AVAILABLE, "Another domain", "ANOTHER", "owner", null));
+        when(domainWriteAccess.canMaintain(anotherDomain)).thenReturn(true);
+        when(repository.compareAndSetV2(eq(TENANT), eq(ACTOR), eq(1), eq(current.checksum()), any(), any())).thenReturn(1);
+        ModelSpecView result = service.update(TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, 1, current.checksum()), moved);
+        assertThat(result.domainId()).isEqualTo(anotherDomain);
+        assertThat(result.revision()).isEqualTo(2);
+        assertThat(current.domainId()).isEqualTo(DOMAIN_ID);
+        verify(repository).insertV2Revision(eq(TENANT), eq(ACTOR), eq(result), anyString());
+        verify(repository, never()).hasDomainCorrectionEvidence(anyString(), any());
+        verify(repository, never()).hasActiveModelReferences(anyString(), any());
     }
 
     @Test
@@ -1780,7 +1787,7 @@ class ModelSpecApplicationServiceTest {
 
         verify(domainReadAccess).visibleDomainIds();
         verify(repository).listCurrentForRelationshipGraph(TENANT, PLAN_ID, Set.of(DOMAIN_ID), 501);
-        verify(domainReadAccess, never()).canRead(any());
+        verify(domainReadAccess).canRead(DOMAIN_ID);
     }
 
     @Test
@@ -1797,7 +1804,7 @@ class ModelSpecApplicationServiceTest {
 
         verify(repository).listCurrentForRelationshipGraph(TENANT, PLAN_ID, Set.of(DOMAIN_ID), cursor, 501);
         verify(domainReadAccess).visibleDomainIds();
-        verify(domainReadAccess, never()).canRead(any());
+        verify(domainReadAccess).canRead(DOMAIN_ID);
     }
 
     @Test
@@ -1823,7 +1830,7 @@ class ModelSpecApplicationServiceTest {
         verify(domainReadAccess).visibleDomainIds();
         verify(repository)
             .listRevisionsForRelationshipGraph(TENANT, List.of(reference), Set.of(DOMAIN_ID), 500);
-        verify(domainReadAccess, never()).canRead(any());
+        verify(domainReadAccess).canRead(DOMAIN_ID);
     }
 
     @Test
@@ -2301,6 +2308,165 @@ class ModelSpecApplicationServiceTest {
             null,
             idempotencyKey
         );
+    }
+
+    @Test
+    void createsImportedAndInteractiveApplicationDraftsWithExistingMismatchedOwnership() {
+        UUID upstreamId = stubDraftApplicationInput();
+        for (boolean imported : List.of(false, true)) {
+            var command = withBusinessContext(derivedCommand("draft-context-" + imported, "context_application",
+                ModelType.APPLICATION, List.of(new ModelRevisionRef(upstreamId, 1))), null, DATA_MART_ID, SUBJECT_DOMAIN_ID);
+            when(repository.insertV2(eq(TENANT), eq(ACTOR), eq(command), any(), anyString(), anyString())).thenReturn(1);
+            var result = imported ? service.createImported(TENANT, ACTOR, MODEL_ID, command) : service.create(TENANT, ACTOR, command);
+            assertThat(result.modelSpec().status()).isEqualTo(ModelStatus.DRAFT);
+            assertThat(result.modelSpec().dataMartId()).isEqualTo(DATA_MART_ID);
+            assertThat(result.modelSpec().subjectDomainId()).isEqualTo(SUBJECT_DOMAIN_ID);
+        }
+        verify(repository, never()).hasCurrentDataMartForDomain(anyString(), any(), any());
+        verify(repository, never()).hasCurrentSubjectDomain(anyString(), any(), any());
+    }
+
+    @Test
+    void importedApplicationDraftMayLeaveMartAndThemeForLater() {
+        UUID upstreamId = stubDraftApplicationInput();
+        var command = derivedCommand("draft-missing-ownership", "incomplete_ownership_application", ModelType.APPLICATION,
+            List.of(new ModelRevisionRef(upstreamId, 1)));
+        when(repository.insertV2(eq(TENANT), eq(ACTOR), eq(command), any(), anyString(), anyString())).thenReturn(1);
+        var result = service.createImported(TENANT, ACTOR, MODEL_ID, command);
+        assertThat(result.modelSpec().status()).isEqualTo(ModelStatus.DRAFT);
+        assertThat(result.modelSpec().dataMartId()).isNull();
+        assertThat(result.modelSpec().subjectDomainId()).isNull();
+    }
+
+    @Test
+    void savesMismatchedDraftOwnershipAndForksPublishedContentWithoutChangingItsHistory() {
+        UUID upstreamId = stubDraftApplicationInput();
+        var command = withBusinessContext(derivedCommand("draft-save-ownership", "ownership_application", ModelType.APPLICATION,
+            List.of(new ModelRevisionRef(upstreamId, 1))), null, DATA_MART_ID, SUBJECT_DOMAIN_ID);
+        ModelSpecView draft = codec.toCreatedView(MODEL_ID, command, NOW);
+        StoredModelSpec draftStored = stored(draft, null, null);
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(draftStored));
+        when(compatibilityReader.read(draftStored)).thenReturn(draft);
+        // Even a no-op draft save must validate selected reference existence without enforcing category membership.
+        assertThat(service.updateDefinition(TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, 1, draft.checksum()), fullUpdate(command))).isEqualTo(draft);
+        ModelSpecView published = codec.toLifecycleView(draft, ModelStatus.PUBLISHED, 1, NOW);
+        StoredModelSpec publishedStored = stored(published, null, null);
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(publishedStored));
+        when(compatibilityReader.read(publishedStored)).thenReturn(published);
+        when(repository.compareAndSetPublishedToDraftV2(eq(TENANT), eq(ACTOR), eq(1), eq(published.checksum()), any(), anyString())).thenReturn(1);
+        ModelSpecView fork = service.forkPublishedForAuthoring(TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, 1, published.checksum()));
+        assertThat(fork.status()).isEqualTo(ModelStatus.DRAFT);
+        assertThat(fork.revision()).isEqualTo(2);
+        assertThat(fork.dataMartId()).isEqualTo(DATA_MART_ID);
+        assertThat(published.status()).isEqualTo(ModelStatus.PUBLISHED);
+        assertThat(published.revision()).isEqualTo(1);
+    }
+
+    @Test
+    void stillRejectsASelectedThemeWithoutAMartBeforeTheDatabaseConstraint() {
+        var command = withBusinessContext(derivedCommand("theme-without-mart", "invalid_context", ModelType.APPLICATION,
+            List.of(new ModelRevisionRef(UUID.randomUUID(), 1))), null, null, SUBJECT_DOMAIN_ID);
+        assertThatThrownBy(() -> service.createImported(TENANT, ACTOR, MODEL_ID, command))
+            .isInstanceOf(ModelSpecException.class).extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_SPEC_VALIDATION_FAILED");
+        verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void processInAnotherVisibleDomainIsValidDraftContextButHiddenProcessIsRejected() {
+        UUID processDomain = UUID.fromString("20000000-0000-0000-0000-000000000099");
+        var command = withBusinessContext(command("visible-process", "process_draft"), BUSINESS_PROCESS_ID, null, null);
+        when(repository.findConfirmedBusinessProcessDomain(BUSINESS_PROCESS_ID)).thenReturn(Optional.of(processDomain));
+        when(domainReadAccess.canRead(processDomain)).thenReturn(false);
+        assertThatThrownBy(() -> service.createImported(TENANT, ACTOR, MODEL_ID, command))
+            .isInstanceOf(ModelSpecException.class).extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_SPEC_BUSINESS_PROCESS_REFERENCE_INVALID");
+        when(domainReadAccess.canRead(processDomain)).thenReturn(true);
+        when(repository.insertV2(eq(TENANT), eq(ACTOR), eq(command), any(), anyString(), anyString())).thenReturn(1);
+        assertThat(service.createImported(TENANT, ACTOR, MODEL_ID, command).modelSpec().status()).isEqualTo(ModelStatus.DRAFT);
+    }
+
+    @Test
+    void historicalRevisionUsesItsOwnDomainVisibilityAfterTheHeadMoves() {
+        UUID newDomain = UUID.fromString("20000000-0000-0000-0000-000000000002");
+        ModelSpecView old = codec.toCreatedView(MODEL_ID, command("old-domain-history", "history_model"), NOW);
+        ModelRevisionRef reference = new ModelRevisionRef(MODEL_ID, 1);
+        when(compatibilityReader.revision(TENANT, reference)).thenReturn(old);
+        when(domainReadAccess.canRead(DOMAIN_ID)).thenReturn(false);
+        lenient().when(domainReadAccess.canRead(newDomain)).thenReturn(true);
+        assertThatThrownBy(() -> service.revision(TENANT, reference)).isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code()).isEqualTo("MODEL_SPEC_NOT_FOUND");
+    }
+
+    @Test
+    void replaysTheOriginalCreateRevisionAfterADraftDomainCorrection() {
+        assertReplayAfterDomainCorrection(true);
+    }
+
+    @Test
+    void cannotReplayTheOriginalDomainWithOnlyCurrentDomainVisibility() {
+        assertReplayAfterDomainCorrection(false);
+    }
+
+    private void assertReplayAfterDomainCorrection(boolean originalVisible) {
+        var command = command("replay-domain-correction", "domain_replay");
+        var original = codec.toCreatedView(MODEL_ID, command, NOW);
+        UUID target = UUID.fromString("20000000-0000-0000-0000-000000000002");
+        var json = new ObjectMapper().valueToTree(update(command));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) json).put("domainId", target.toString());
+        var moved = codec.toUpdatedView(original, new ObjectMapper().convertValue(json, UpdateModelSpecCommand.class), 2, NOW.plusSeconds(1));
+        when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey()))
+            .thenReturn(Optional.of(stored(moved, codec.requestHash(command), codec.write(original))));
+        when(repository.findRevision(TENANT, MODEL_ID, 1)).thenReturn(Optional.of(stored(original, null, null)));
+        when(domainReadAccess.canRead(target)).thenReturn(true);
+        when(domainReadAccess.canRead(DOMAIN_ID)).thenReturn(originalVisible);
+        if (originalVisible) {
+            var replay = service.create(TENANT, ACTOR, command);
+            assertThat(replay.replayed()).isTrue();
+            assertThat(replay.modelSpec()).isEqualTo(original);
+        } else {
+            assertThatThrownBy(() -> service.create(TENANT, ACTOR, command)).isInstanceOf(ModelSpecException.class)
+                .extracting(error -> ((ModelSpecException) error).code()).isEqualTo("MODEL_SPEC_NOT_FOUND");
+        }
+        verify(repository, never()).insertV2(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void publishedImportCannotChangeItsDomainDuringTheDraftFork() {
+        var payload = new ObjectMapper().valueToTree(command("published-domain-fork", "published_domain_fork"));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) payload).put("implementationMode", "DBT_MANAGED");
+        var created = codec.toCreatedView(MODEL_ID, new ObjectMapper().convertValue(payload, CreateModelSpecCommand.class), NOW);
+        var published = codec.toLifecycleView(created, ModelStatus.PUBLISHED, 1, NOW);
+        var stored = stored(published, null, null);
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored));
+        when(compatibilityReader.read(stored)).thenReturn(published);
+        var json = new ObjectMapper().valueToTree(update(published));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) json).put("domainId", UUID.randomUUID().toString());
+        var replacement = new ObjectMapper().convertValue(json, UpdateModelSpecCommand.class);
+        assertThatThrownBy(() -> service.reviseImportedPublished(TENANT, ACTOR, MODEL_ID,
+            new ExpectedVersion(MODEL_ID, 1, published.checksum()), replacement)).isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code()).isEqualTo("MODEL_SPEC_DOMAIN_IMMUTABLE");
+        verify(repository, never()).compareAndSetPublishedToDraftV2(any(), any(), anyInt(), anyString(), any(), anyString());
+    }
+
+    private static UpdateModelSpecCommand fullUpdate(CreateModelSpecCommand command) {
+        return new UpdateModelSpecCommand(command.planId(), command.domainId(), command.modelType(), command.layer(),
+            command.name(), command.description(), command.implementationMode(), command.materialization(),
+            command.businessActivityRef(), command.consumptionScenario(), command.grain(), command.factShape(), command.timeSemantics(),
+            command.fields(), command.sourceRefs(), command.dependsOn(), command.dimensionRefs(), command.metricRefs(),
+            command.standardBindings(), command.generationStrategy(), command.dimensionProfile(), command.dataMartId(),
+            command.variantCode(), command.implementationPolicy(), command.warehouseLayerCode(), command.businessProcessId(), command.subjectDomainId());
+    }
+
+    private UUID stubDraftApplicationInput() {
+        UUID upstreamId = UUID.fromString("73000000-0000-0000-0000-000000000088");
+        ModelSpecView upstream = codec.toCreatedView(upstreamId, command("draft-upstream", "draft_upstream"), NOW);
+        StoredModelSpec stored = stored(upstream, null, null);
+        when(repository.findRevision(TENANT, upstreamId, 1)).thenReturn(Optional.of(stored));
+        when(compatibilityReader.read(stored)).thenReturn(upstream);
+        lenient().when(repository.hasCurrentDataMartReference(TENANT, DATA_MART_ID)).thenReturn(true);
+        lenient().when(repository.hasCurrentSubjectDomainReference(TENANT, SUBJECT_DOMAIN_ID)).thenReturn(true);
+        return upstreamId;
     }
 
     private static CreateModelSpecCommand withBusinessContext(

@@ -93,7 +93,8 @@ public class ModelSpecRepository {
                   cross join lateral jsonb_array_elements(coalesce(parent.snapshot_json -> 'dependsOn', '[]'::jsonb)) edge
                  where c.depth < 32
             ), unique_refs as (select distinct id, revision from closure limit 2001)
-            select false as current_head, r.contract_version, r.tenant_id, s.id, s.plan_id, s.domain_id,
+            select false as current_head, r.contract_version, r.tenant_id, s.id, s.plan_id,
+                   cast(r.snapshot_json ->> 'domainId' as uuid) as domain_id,
                    r.status, r.revision, null as current_checksum, r.content_checksum as revision_checksum,
                    r.snapshot_json::text as current_snapshot, s.idempotency_key, s.idempotency_request_hash,
                    s.idempotency_response_snapshot::text as idempotency_response_snapshot,
@@ -351,7 +352,8 @@ public class ModelSpecRepository {
         return jdbcTemplate
             .query(
                 """
-                select false as current_head, r.contract_version, r.tenant_id, s.id, s.plan_id, s.domain_id, r.status, r.revision,
+                select false as current_head, r.contract_version, r.tenant_id, s.id, s.plan_id,
+                   cast(r.snapshot_json ->> 'domainId' as uuid) as domain_id, r.status, r.revision,
                        null as current_checksum, r.content_checksum as revision_checksum,
                        r.snapshot_json::text as current_snapshot,
                        s.idempotency_key, s.idempotency_request_hash,
@@ -410,7 +412,8 @@ public class ModelSpecRepository {
         if (orderedDomainIds.isEmpty()) return List.of();
         StringBuilder sql = new StringBuilder(
             """
-            select false as current_head, r.contract_version, r.tenant_id, s.id, s.plan_id, s.domain_id, r.status, r.revision,
+            select false as current_head, r.contract_version, r.tenant_id, s.id, s.plan_id,
+                   cast(r.snapshot_json ->> 'domainId' as uuid) as domain_id, r.status, r.revision,
                    null as current_checksum, r.content_checksum as revision_checksum,
                    r.snapshot_json::text as current_snapshot,
                    s.idempotency_key, s.idempotency_request_hash,
@@ -424,7 +427,7 @@ public class ModelSpecRepository {
         List<Object> arguments = new ArrayList<>();
         arguments.add(tenantId);
         sql
-            .append(" and s.domain_id in (")
+            .append(" and cast(r.snapshot_json ->> 'domainId' as uuid) in (")
             .append(String.join(", ", java.util.Collections.nCopies(orderedDomainIds.size(), "?")))
             .append(") and (");
         arguments.addAll(orderedDomainIds);
@@ -1061,6 +1064,45 @@ public class ModelSpecRepository {
             view.businessProcessId(),
             view.subjectDomainId()
         );
+    }
+
+    /** Draft references must exist in the tenant even when their business ownership is unfinished. */
+    public boolean hasCurrentDataMartReference(String tenantId, UUID dataMartId) {
+        Boolean exists = jdbcTemplate.queryForObject(
+            """
+            select exists (
+                select 1 from modeling_data_mart
+                 where tenant_id = ? and id = ? and status = 'CURRENT'
+            )
+            """,
+            Boolean.class, tenantId, dataMartId
+        );
+        return Boolean.TRUE.equals(exists);
+    }
+
+    public boolean hasCurrentSubjectDomainReference(String tenantId, UUID subjectDomainId) {
+        Boolean exists = jdbcTemplate.queryForObject(
+            """
+            select exists (
+                select 1 from modeling_subject_domain
+                 where tenant_id = ? and id = ? and status = 'CURRENT'
+            )
+            """,
+            Boolean.class, tenantId, subjectDomainId
+        );
+        return Boolean.TRUE.equals(exists);
+    }
+
+    /** Business processes are global-domain records; the caller applies the existing domain read policy. */
+    public Optional<UUID> findConfirmedBusinessProcessDomain(UUID businessProcessId) {
+        return jdbcTemplate.query(
+            """
+            select domain_id from sprint64_business_process
+             where id = ? and confirmed = true and domain_id is not null
+            """,
+            (row, rowNumber) -> row.getObject("domain_id", UUID.class),
+            businessProcessId
+        ).stream().findFirst();
     }
 
     public boolean hasConfirmedBusinessProcess(UUID businessProcessId, UUID domainId) {

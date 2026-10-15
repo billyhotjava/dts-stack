@@ -79,7 +79,7 @@ public class ModelPackageCanonicalProjector {
     public List<CanonicalIssue> validateModelSpecProjection(JsonNode projection) {
         try {
             CreateModelSpecCommand command = objectMapper.convertValue(projection, CreateModelSpecCommand.class);
-            return ModelSpecContract.validateDeliverableCreate(command)
+            return ModelSpecContract.validateDraftImportCreate(command)
                 .stream()
                 .map(issue -> new CanonicalIssue(issue.code(), issue.field(), issue.message()))
                 .toList();
@@ -165,7 +165,7 @@ public class ModelPackageCanonicalProjector {
             request.businessProcessId(),
             request.subjectDomainId()
         );
-        ModelSpecContract.validateDeliverableCreate(modelCommand)
+        ModelSpecContract.validateDraftImportCreate(modelCommand)
             .forEach(issue -> issues.add(new CanonicalIssue(issue.code(), issue.field(), issue.message())));
 
         SaveImplementationCommand implementationCommand = implementation(request, modelCommand, dependencies, issues);

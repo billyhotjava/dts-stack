@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyContract.ApplyIssue;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyContract.ApplyRequest;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyContract.ApplyResponse;
@@ -914,6 +915,21 @@ public class ModelSpecImportApplyService {
     }
 
     static SanitizedFailure sanitizeCandidateFailure(RuntimeException failure) {
+        if (failure instanceof ModelSpecException modelFailure && modelFailure.kind() == ModelSpecException.Kind.UNPROCESSABLE) {
+            String message = switch (modelFailure.code()) {
+                case "MODEL_SPEC_DATA_MART_REFERENCE_INVALID" -> "所选数据集市不可用，请重新选择后生成预览";
+                case "MODEL_SPEC_SUBJECT_DOMAIN_REFERENCE_INVALID" -> "所选主题域不可用，请重新选择后生成预览";
+                case "MODEL_SPEC_BUSINESS_PROCESS_REFERENCE_INVALID" -> "所选业务过程不可用，请重新选择后生成预览";
+                case "MODEL_SPEC_SUBJECT_DOMAIN_REQUIRES_MART" -> "已选择主题域，请同时选择数据集市后生成预览";
+                case "MODEL_SPEC_DATA_MART_CONTEXT_INVALID" -> "数据集市归属需要确认，请核对模型配置后生成预览";
+                case "MODEL_SPEC_SUBJECT_DOMAIN_CONTEXT_INVALID" -> "主题域归属需要确认，请核对模型配置后生成预览";
+                case "MODEL_SPEC_BUSINESS_PROCESS_CONTEXT_INVALID" -> "业务过程归属需要确认，请核对模型配置后生成预览";
+                default -> null;
+            };
+            if (message != null) {
+                return new SanitizedFailure(modelFailure.code(), "VALIDATION", false, message, "REFRESH_PREVIEW", true);
+            }
+        }
         if (failure instanceof ModelSpecImportApplyException applyFailure) {
             return switch (applyFailure.code()) {
                 case "MODEL_IMPORT_IDEMPOTENCY_CONFLICT" ->

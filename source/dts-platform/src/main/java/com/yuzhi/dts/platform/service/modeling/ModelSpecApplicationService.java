@@ -268,7 +268,8 @@ public class ModelSpecApplicationService {
         rejectIssues(
             previewedModelSpecId == null
                 ? ModelSpecContract.validateInteractiveCreate(command)
-                : ModelSpecContract.validateDeliverableCreate(command)
+                : ModelSpecContract.validateDraftImportCreate(command).stream()
+                    .filter(issue -> issue.severity() != ModelSpecContract.IssueSeverity.WARNING).toList()
         );
         command = resolveWarehouseLayerSelection(command);
         String requestHash = codec.requestHash(command);
@@ -282,7 +283,7 @@ public class ModelSpecApplicationService {
                     ModelSpecException.Kind.CONFLICT
                 );
             }
-            return replay(existing, requestHash);
+            return replay(serverTenantId, existing, requestHash);
         }
 
         requireCanonicalWriteEnabled();
@@ -342,7 +343,7 @@ public class ModelSpecApplicationService {
                     ModelSpecException.Kind.CONFLICT
                 );
             }
-            return replay(concurrent, requestHash);
+            return replay(serverTenantId, concurrent, requestHash);
         }
         planWriteAccess.initializeOwner(serverTenantId, modelSpecId, actorId);
         repository.insertV2Revision(serverTenantId, actorId, view, responseSnapshot);
@@ -788,7 +789,12 @@ public class ModelSpecApplicationService {
         UpdateModelSpecCommand command,
         String auditAction
     ) {
-
+        if (!Objects.equals(command.planId(), current.planId())) {
+            throw new ModelSpecException("MODEL_SPEC_PLAN_IMMUTABLE", "已发布模型创建草稿时不能更换规划", ModelSpecException.Kind.UNPROCESSABLE);
+        }
+        if (!Objects.equals(command.domainId(), current.domainId())) {
+            throw new ModelSpecException("MODEL_SPEC_DOMAIN_IMMUTABLE", "请先创建草稿，再调整数据域", ModelSpecException.Kind.UNPROCESSABLE);
+        }
         command = resolveWarehouseLayerSelection(command);
         rejectIssues(ModelSpecContract.validateUpdate(command));
         Instant now = clock.instant();
@@ -1768,15 +1774,11 @@ public class ModelSpecApplicationService {
         }
     }
 
+    /** Draft ownership may be incomplete or mismatched; selected objects must still be available in the server tenant. */
     private void validateDataMartContext(String tenantId, UUID domainId, UUID dataMartId) {
-        if (dataMartId == null) return;
-        if (!repository.hasCurrentDataMartForDomain(tenantId, dataMartId, domainId)) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_DATA_MART_CONTEXT_INVALID",
-                "Select a current data mart whose business category owns the model data domain",
-                ModelSpecException.Kind.UNPROCESSABLE,
-                Map.of("domainId", domainId, "dataMartId", dataMartId)
-            );
+        if (dataMartId != null && !repository.hasCurrentDataMartReference(tenantId, dataMartId)) {
+            throw new ModelSpecException("MODEL_SPEC_DATA_MART_REFERENCE_INVALID",
+                "所选数据集市不可用，请重新选择", ModelSpecException.Kind.UNPROCESSABLE);
         }
     }
 
@@ -1788,32 +1790,22 @@ public class ModelSpecApplicationService {
         UUID businessProcessId,
         UUID subjectDomainId
     ) {
-        if (
-            modelType == ModelType.FACT &&
-            businessProcessId != null &&
-            !repository.hasConfirmedBusinessProcess(businessProcessId, domainId)
-        ) {
-            throw new ModelSpecException(
-                "MODEL_SPEC_BUSINESS_PROCESS_CONTEXT_INVALID",
-                "Select a confirmed business process from the model data domain",
-                ModelSpecException.Kind.UNPROCESSABLE,
-                Map.of("domainId", domainId, "businessProcessId", businessProcessId)
-            );
+        if (modelType == ModelType.FACT && businessProcessId != null) {
+            UUID processDomainId = repository.findConfirmedBusinessProcessDomain(businessProcessId).orElse(null);
+            if (processDomainId == null || !domainReadAccess.canRead(processDomainId)) {
+                throw new ModelSpecException("MODEL_SPEC_BUSINESS_PROCESS_REFERENCE_INVALID",
+                    "所选业务过程不可用，请重新选择", ModelSpecException.Kind.UNPROCESSABLE);
+            }
         }
-        if (
-            modelType == ModelType.APPLICATION &&
-            subjectDomainId != null &&
-            (dataMartId == null || !repository.hasCurrentSubjectDomain(tenantId, subjectDomainId, dataMartId))
-        ) {
-            Map<String, Object> context = new LinkedHashMap<>();
-            context.put("subjectDomainId", subjectDomainId);
-            if (dataMartId != null) context.put("dataMartId", dataMartId);
-            throw new ModelSpecException(
-                "MODEL_SPEC_SUBJECT_DOMAIN_CONTEXT_INVALID",
-                "Select a current subject domain from the model data mart",
-                ModelSpecException.Kind.UNPROCESSABLE,
-                Map.copyOf(context)
-            );
+        if (modelType == ModelType.APPLICATION && subjectDomainId != null) {
+            if (dataMartId == null) {
+                throw new ModelSpecException("MODEL_SPEC_SUBJECT_DOMAIN_REQUIRES_MART",
+                    "已选择主题时，请同时选择数据集市", ModelSpecException.Kind.UNPROCESSABLE);
+            }
+            if (!repository.hasCurrentSubjectDomainReference(tenantId, subjectDomainId)) {
+                throw new ModelSpecException("MODEL_SPEC_SUBJECT_DOMAIN_REFERENCE_INVALID",
+                    "所选主题不可用，请重新选择", ModelSpecException.Kind.UNPROCESSABLE);
+            }
         }
     }
 
@@ -1985,7 +1977,7 @@ public class ModelSpecApplicationService {
         );
     }
 
-    private CreateResult replay(StoredModelSpec stored, String requestHash) {
+    private CreateResult replay(String tenantId, StoredModelSpec stored, String requestHash) {
         if (!Objects.equals(stored.idempotencyRequestHash(), requestHash)) {
             throw new ModelSpecException(
                 "MODEL_SPEC_IDEMPOTENCY_CONFLICT",
@@ -2007,7 +1999,6 @@ public class ModelSpecApplicationService {
             response.compatibilityMode() != ModelSpecContract.CompatibilityMode.CANONICAL ||
             !Objects.equals(response.id(), stored.id()) ||
             !Objects.equals(response.planId(), stored.planId()) ||
-            !Objects.equals(response.domainId(), stored.domainId()) ||
             response.status() != ModelStatus.DRAFT ||
             response.revision() != 1 ||
             !Objects.equals(response.checksum(), responseChecksum) ||
@@ -2019,6 +2010,23 @@ public class ModelSpecApplicationService {
                 ModelSpecException.Kind.CONFLICT
             );
         }
+        // A later draft revision may correct its domain. Validate against the immutable original revision, not today's head.
+        StoredModelSpec original = stored.revision() == 1 ? stored : repository.findRevision(tenantId, stored.id(), 1).orElse(null);
+        ModelSpecView originalView = original == null ? null : codec.readView(original.currentSnapshot());
+        if (original == null || originalView == null || !Objects.equals(original.tenantId(), tenantId) ||
+            original.contractVersion() != ModelSpecContract.CONTRACT_VERSION || original.revision() != 1 ||
+            !Objects.equals(original.id(), response.id()) || !Objects.equals(original.planId(), response.planId()) ||
+            !Objects.equals(original.domainId(), response.domainId()) || !Objects.equals(original.checksum(), responseChecksum) ||
+            originalView.contractVersion() != ModelSpecContract.CONTRACT_VERSION ||
+            originalView.compatibilityMode() != ModelSpecContract.CompatibilityMode.CANONICAL ||
+            !Objects.equals(originalView.id(), response.id()) || !Objects.equals(originalView.planId(), response.planId()) ||
+            !Objects.equals(originalView.domainId(), response.domainId()) || originalView.revision() != 1 ||
+            !Objects.equals(originalView.checksum(), responseChecksum) ||
+            !Objects.equals(codec.contentChecksum(originalView), responseChecksum)) {
+            throw new ModelSpecException("MODEL_SPEC_IDEMPOTENCY_SNAPSHOT_INVALID",
+                "The original ModelSpec create response snapshot is inconsistent", ModelSpecException.Kind.CONFLICT);
+        }
+        if (!canRead(response)) throw notFound(response.id());
         return new CreateResult(response, true);
     }
 
@@ -2031,21 +2039,13 @@ public class ModelSpecApplicationService {
     }
 
     private void requireDomainCorrection(String tenantId, String actorId, ModelSpecView current, DomainResolution source, UUID targetId, boolean definitionOnly) {
-        if (!definitionOnly || current.status() != ModelStatus.DRAFT || source == null || !source.businessCategory()) {
-            throw new ModelSpecException("MODEL_SPEC_DOMAIN_IMMUTABLE", "已保存模型的数据域不可变更；仅允许修正误绑定业务分类的草稿。",
-                ModelSpecException.Kind.UNPROCESSABLE, List.of(fieldIssue("domainId", "数据域不可变更")));
+        if (current.status() != ModelStatus.DRAFT) {
+            throw new ModelSpecException("MODEL_SPEC_DOMAIN_IMMUTABLE", "仅可调整草稿的数据域，请先创建新的草稿版本。",
+                ModelSpecException.Kind.UNPROCESSABLE, List.of(fieldIssue("domainId", "仅可调整草稿数据域")));
         }
+        // Both domains are authorized under the same locked plan. Existing revision pins and runtime bindings stay unchanged.
         DomainResolution target = validateWriteContext(tenantId, actorId, current.planId(), targetId);
         requireDataDomain(target);
-        if (!Objects.equals(target.parentId(), current.domainId())) {
-            throw new ModelSpecException("MODEL_SPEC_DOMAIN_CORRECTION_INVALID", "只能修正到原业务分类直属的数据域。",
-                ModelSpecException.Kind.UNPROCESSABLE);
-        }
-        // validateWriteContext holds the plan lock used by lifecycle and candidate creation.
-        if (repository.hasDomainCorrectionEvidence(tenantId, current.id()) || repository.hasActiveModelReferences(tenantId, current.id())) {
-            throw new ModelSpecException("MODEL_SPEC_DOMAIN_CORRECTION_IN_USE", "模型已有执行、候选或引用记录，请在正确数据域下新建模型。",
-                ModelSpecException.Kind.CONFLICT);
-        }
     }
 
     private DomainResolution validateWriteContext(String tenantId, String actorId, UUID planId, UUID domainId) {

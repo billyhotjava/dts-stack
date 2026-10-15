@@ -554,7 +554,10 @@ public class ModelSpecStageGateService {
         ) {
             add(blockers, blocker(view, "MODEL_SPEC_CANONICAL_REQUIRED", "$", "历史模型需迁移后才能进入新门禁", "design"));
         } else {
-            for (FieldIssue issue : ModelSpecContract.validateView(view)) {
+            List<FieldIssue> definitionIssues = stage == Stage.RELEASE_READY
+                ? ModelSpecContract.validateView(view)
+                : ModelSpecContract.validateEditableView(view);
+            for (FieldIssue issue : definitionIssues) {
                 add(blockers, blocker(view, issue.code(), issue.field(), issue.message(), repairTab(issue.field())));
             }
         }

@@ -198,6 +198,7 @@ class ModelSpecStageGateServiceTest {
             lifecycle,
             sourceValidation
         );
+        org.springframework.test.util.ReflectionTestUtils.setField(adapter, "sourceScope", mock(ModelingSourceScopeGuard.class));
         ModelSpecStageGateService gates = new ModelSpecStageGateService(
             modelSpecs,
             repository,
@@ -1400,6 +1401,41 @@ class ModelSpecStageGateServiceTest {
             type == ModelType.FACT ? UUID.fromString("80000000-0000-0000-0000-000000000001") : null,
             type == ModelType.APPLICATION ? UUID.fromString("90000000-0000-0000-0000-000000000001") : null
         );
+    }
+
+    @Test
+    void draftPlanningContextCanBeCompletedAfterDevelopmentConstruction() {
+        ModelSpecView fact = spy(releaseReadyFact());
+        when(fact.businessProcessId()).thenReturn(null);
+        ModelSpecView application = spy(view(
+            ModelType.APPLICATION, null, null, null, List.of(),
+            List.of(new ModelRevisionRef(UUID.randomUUID(), 1)), List.of(), "dashboard"
+        ));
+        when(application.dataMartId()).thenReturn(null);
+        when(application.subjectDomainId()).thenReturn(null);
+        for (ModelSpecView model : List.of(fact, application)) {
+            for (Stage stage : List.of(Stage.DRAFT_SAVE, Stage.DESIGNED, Stage.IMPLEMENTATION_READY)) {
+                assertThat(ModelSpecStageGateService.evaluate(model, stage, GateEvidence.currentFor(model)).blockers())
+                    .extracting(ModelSpecStageGateService.GateBlocker::code)
+                    .doesNotContain("MODEL_SPEC_BUSINESS_PROCESS_REQUIRED", "MODEL_SPEC_DATA_MART_REQUIRED", "MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED");
+            }
+        }
+        assertThat(ModelSpecStageGateService.evaluate(fact, Stage.RELEASE_READY, GateEvidence.currentFor(fact)).blockers())
+            .extracting(ModelSpecStageGateService.GateBlocker::code).contains("MODEL_SPEC_BUSINESS_PROCESS_REQUIRED");
+        assertThat(ModelSpecStageGateService.evaluate(application, Stage.RELEASE_READY, GateEvidence.currentFor(application)).blockers())
+            .extracting(ModelSpecStageGateService.GateBlocker::code)
+            .contains("MODEL_SPEC_DATA_MART_REQUIRED", "MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED");
+    }
+
+    @Test
+    void deferringPlanningContextDoesNotBypassInvalidFieldDefinitions() {
+        ModelSpecView model = spy(releaseReadyFact());
+        when(model.businessProcessId()).thenReturn(null);
+        when(model.fields()).thenReturn(List.of());
+        assertThat(ModelSpecStageGateService.evaluate(model, Stage.IMPLEMENTATION_READY, GateEvidence.currentFor(model)).status())
+            .isEqualTo(GateStatus.BLOCKED);
+        assertThat(ModelSpecStageGateService.evaluate(model, Stage.IMPLEMENTATION_READY, GateEvidence.currentFor(model)).blockers())
+            .extracting(ModelSpecStageGateService.GateBlocker::code).doesNotContain("MODEL_SPEC_BUSINESS_PROCESS_REQUIRED");
     }
 
     private static ModelSpecView releaseReadyFact() {
