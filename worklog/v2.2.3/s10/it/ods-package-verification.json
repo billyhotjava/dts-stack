@@ -1,0 +1,28 @@
+{
+  "status": "PASS",
+  "sourceCommit": "2699734587c01c32f6b9328240e27ad3079aa541",
+  "dbtCore": "1.10.22",
+  "dbtPostgres": "1.10.0",
+  "archiveInspection": "actual DbtModelArchiveInspectService + SafeZipExtractor + ModelPackageValidator",
+  "canonicalProjection": "all 17 SOURCE/ODS models are DBT_BACKED and SCHEMA_ONLY; source refs empty",
+  "tests": 2,
+  "models": 17,
+  "packages": [
+    {
+      "domainPackage": "pjm",
+      "path": "pjm/models/ods/pjm-ods-model.zip",
+      "sha256": "e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f",
+      "models": 13
+    },
+    {
+      "domainPackage": "finance",
+      "path": "finance/models/ods/finance-ods-model.zip",
+      "sha256": "57338de8893665585414a4030f63b006e7ea24cf9b424daf6e80d99f6e7005b8",
+      "models": 4
+    }
+  ],
+  "profilesIncluded": false,
+  "logsIncluded": false,
+  "deployment": "NOT_EXECUTED",
+  "pageAcceptance": "NOT_EXECUTED"
+}
