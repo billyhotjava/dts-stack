@@ -1,5 +1,6 @@
 import api from "@/api/apiClient";
 import { withModelingRequestTimeout } from "@/api/modelingRequestTimeout";
+import { afterCatalogDomainMutation } from "@/api/catalogDomainEvents";
 
 export type PortalSessionStatus = {
 	authenticated?: boolean;
@@ -30,9 +31,10 @@ export const getCatalogSummary = () => api.get({ url: "/catalog/summary" });
 export const getCatalogConfig = () => api.get({ url: "/catalog/config" });
 export const listDomains = (page = 0, size = 10, keyword = "") =>
 	api.get({ url: "/catalog/domains", params: { page, size, keyword } });
-export const createDomain = (data: any) => api.post({ url: "/catalog/domains", data });
-export const updateDomain = (id: string, data: any) => api.put({ url: `/catalog/domains/${id}`, data });
-export const deleteDomain = (id: string) => api.delete({ url: `/catalog/domains/${id}` });
+export const createDomain = (data: any) => afterCatalogDomainMutation(api.post({ url: "/catalog/domains", data }));
+export const updateDomain = (id: string, data: any) =>
+	afterCatalogDomainMutation(api.put({ url: `/catalog/domains/${id}`, data }));
+export const deleteDomain = (id: string) => afterCatalogDomainMutation(api.delete({ url: `/catalog/domains/${id}` }));
 
 export const listDatasets = (params: any = {}) => api.get({ url: "/catalog/datasets", params });
 export const getDataset = (id: string) => api.get({ url: `/catalog/datasets/${id}` });
@@ -748,7 +750,7 @@ export const deleteDatasetGrant = (datasetId: string, grantId: string) =>
 export const getDomainTree = (options?: { withStats?: boolean }) =>
 	api.get({ url: `/catalog/domains/tree${options?.withStats ? "?withStats=true" : ""}` });
 export const moveDomain = (id: string, data: { newParentId?: string | null }) =>
-	api.post({ url: `/catalog/domains/${id}/move`, data });
+	afterCatalogDomainMutation(api.post({ url: `/catalog/domains/${id}/move`, data }));
 export const getDomainAssetStats = (
 	domainId: string,
 ): Promise<{

@@ -53,9 +53,7 @@ public class ModelingContextInitializationService {
             if (Set.of("PUBLISHED", "ARCHIVED").contains(plan.lifecycleStatus().name())) throw readOnly();
         } else {
             department = departments.resolve(selected.isEmpty() ? null : selected.iterator().next());
-            // The create service owns the single lock/key for all entry points, including direct plan creation.
-            planId = plans.create(tenant, new CreateWarehousePlanCommand("部门公共层", "共同维护部门数据模型", null,
-                actor.ownerId(), department, OnboardingMode.BUSINESS_FIRST, List.of(), key(department))).planId();
+            planId = createDepartmentContext(tenant, actor, department);
         }
         String resolvedId = planId.toString();
         return save.apply(requests.stream().map(node -> {
@@ -64,6 +62,24 @@ public class ModelingContextInitializationService {
             copy.put("planId", resolvedId);
             return (JsonNode) copy;
         }).toList());
+    }
+    /**
+     * Explicit initialization for entry points that need the department public layer before any model is saved
+     * (for example dbt reverse import). It uses the same plan command and idempotency key as the first model save,
+     * so both paths converge on one department context. An existing context is returned as-is, writable or not.
+     */
+    @Transactional(timeout = 30)
+    public CreationContext initialize(String tenant, WarehousePlanActor actor, String requestedDepartment) {
+        if (actor == null || !ModelingIdentity.matchesActor(actor.ownerId())) throw new ModelSpecException("MODELING_ROLE_REQUIRED", "当前建模身份无效", ModelSpecException.Kind.FORBIDDEN);
+        CreationContext existing = context(tenant, requestedDepartment);
+        if (existing.planId() != null) return existing;
+        String department = existing.departmentCode();
+        return new CreationContext(createDepartmentContext(tenant, actor, department), department, true);
+    }
+    // The create service owns the single lock/key for all entry points, including direct plan creation.
+    private UUID createDepartmentContext(String tenant, WarehousePlanActor actor, String department) {
+        return plans.create(tenant, new CreateWarehousePlanCommand("部门公共层", "共同维护部门数据模型", null,
+            actor.ownerId(), department, OnboardingMode.BUSINESS_FIRST, List.of(), key(department))).planId();
     }
     private static String key(String department) { return "modeling-context:dept:" + department + ":v1"; }
     private static ModelSpecException mismatch() { return new ModelSpecException("MODELING_CONTEXT_DEPARTMENT_MISMATCH", "模型与所选部门公共层不一致", ModelSpecException.Kind.BAD_REQUEST); }

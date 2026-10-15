@@ -79,6 +79,9 @@ class ModelSpecResourceTest {
     private ModelSpecApplicationService service;
 
     @MockBean
+    private com.yuzhi.dts.platform.service.modeling.ModelDefinitionInputsService definitionInputs;
+
+    @MockBean
     private ModelSpecStageGateService stageGateService;
 
     @MockBean
@@ -98,7 +101,10 @@ class ModelSpecResourceTest {
 
     @Test
     void creationContextIsAReadOnlyServerTenantLookupWithAnExplicitEmptyState() throws Exception {
-        when(contexts.existingContextId("server-tenant")).thenReturn(null, PLAN_ID);
+        when(contexts.context("server-tenant", null)).thenReturn(
+            new com.yuzhi.dts.platform.service.modeling.ModelingContextInitializationService.CreationContext(null, "1104", true),
+            new com.yuzhi.dts.platform.service.modeling.ModelingContextInitializationService.CreationContext(PLAN_ID, "1104", true)
+        );
         mockMvc.perform(get("/api/modeling/model-specs/creation-context").header("X-Tenant-Id", "ignored"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data").value(org.hamcrest.Matchers.hasKey("planId")))
@@ -107,7 +113,27 @@ class ModelSpecResourceTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.planId").value(PLAN_ID.toString()))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header().string("Cache-Control", "no-store"));
-        verify(contexts, org.mockito.Mockito.times(2)).existingContextId("server-tenant");
+        verify(contexts, org.mockito.Mockito.times(2)).context("server-tenant", null);
+        verify(contexts, org.mockito.Mockito.never()).initialize(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any());
+        org.mockito.Mockito.verifyNoInteractions(service);
+    }
+
+    @Test
+    void creationContextCanBeInitializedExplicitlyForTheSelectedDepartment() throws Exception {
+        var actor = new com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.WarehousePlanActor("alice", "1104");
+        when(actorProvider.currentActor()).thenReturn(actor);
+        when(contexts.initialize("server-tenant", actor, "1104"))
+            .thenReturn(new com.yuzhi.dts.platform.service.modeling.ModelingContextInitializationService.CreationContext(PLAN_ID, "1104", true));
+        mockMvc.perform(
+            post("/api/modeling/model-specs/creation-context")
+                .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"departmentCode\":\"1104\"}")
+        )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.planId").value(PLAN_ID.toString()))
+            .andExpect(jsonPath("$.data.departmentCode").value("1104"))
+            .andExpect(jsonPath("$.data.writable").value(true));
+        verify(contexts).initialize("server-tenant", actor, "1104");
         org.mockito.Mockito.verifyNoInteractions(service);
     }
 

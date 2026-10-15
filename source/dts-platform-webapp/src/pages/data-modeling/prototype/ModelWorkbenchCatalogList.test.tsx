@@ -221,6 +221,40 @@ describe("ModelWorkbenchCatalogList", () => {
 			expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenCalledWith(expect.objectContaining({ planId: scopePlanId }));
 		else expect(apiMocks.listWorkbenchCatalogPage).not.toHaveBeenCalled();
 		expect(container.querySelector('[aria-label="按规划筛选"]')).toBeNull();
+		// S10DC-171: a department without a public layer is an empty state, never a paging outage.
+		expect(container.textContent).not.toContain("分页服务暂不可用");
+		if (!scopePlanId) expect(container.textContent).toContain("当前部门尚未建立部门公共层");
+	});
+
+	it("still reports a real paging outage for a department that has a public layer", async () => {
+		apiMocks.listWorkbenchCatalogPage.mockRejectedValueOnce(new Error("503"));
+		await act(async () =>
+			root.render(
+				<ModelWorkbenchCatalogList
+					busy={false}
+					scopePlanId="selected-plan"
+					canMaintain
+					dimensions={[]}
+					domains={[]}
+					failureMessage=""
+					models={[]}
+					onArchiveModel={vi.fn()}
+					onCloneDimension={vi.fn()}
+					onChooseDimension={vi.fn()}
+					onChooseModel={vi.fn()}
+					onCreate={vi.fn()}
+					onGoToGraphDimension={vi.fn()}
+					onGoToGraphModel={vi.fn()}
+					onImport={vi.fn()}
+					onMaterialize={vi.fn()}
+					onRefresh={vi.fn()}
+					onRemoveDimension={vi.fn()}
+					onRemoveModel={vi.fn()}
+				/>,
+			),
+		);
+		expect(container.textContent).toContain("分页服务暂不可用");
+		expect(container.textContent).not.toContain("当前部门尚未建立部门公共层");
 	});
 
 	it("shows searchable records with explicit edit and view actions", async () => {

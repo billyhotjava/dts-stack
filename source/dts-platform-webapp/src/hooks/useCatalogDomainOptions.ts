@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { subscribeCatalogDomainsChanged } from "@/api/catalogDomainEvents";
 import { getDomainTree } from "@/api/platformApi";
 
 export type CatalogDomainNode = {
@@ -57,20 +58,46 @@ function flattenTree(nodes: CatalogDomainNode[], pathNames: string[] = [], out: 
 	return out;
 }
 
-async function loadDomainTree(): Promise<CatalogDomainNode[]> {
-	if (cachedTree) return cachedTree;
+/** Bumped on every invalidation so a request started before a domain change never re-populates the cache. */
+let generation = 0;
+const treeListeners = new Set<(tree: CatalogDomainNode[]) => void>();
+
+function publishTree(tree: CatalogDomainNode[]) {
+	for (const listener of Array.from(treeListeners)) listener(tree);
+}
+
+async function loadDomainTree(force = false): Promise<CatalogDomainNode[]> {
+	if (cachedTree && !force) return cachedTree;
 	if (!inFlight) {
-		inFlight = (async () => {
+		const requestGeneration = generation;
+		const request = (async () => {
 			const raw = await getDomainTree();
 			const tree = normalizeTree(raw);
-			cachedTree = tree;
+			if (requestGeneration === generation) {
+				cachedTree = tree;
+				publishTree(tree);
+			}
 			return tree;
 		})().finally(() => {
-			inFlight = null;
+			if (inFlight === request) inFlight = null;
 		});
+		inFlight = request;
 	}
 	return inFlight;
 }
+
+/**
+ * Drop the session cache after data domains change. Mounted consumers reload immediately; later mounts fetch
+ * the fresh tree. Domain writes through platformApi call this automatically via catalogDomainEvents.
+ */
+export function invalidateCatalogDomainOptions(): void {
+	generation += 1;
+	cachedTree = null;
+	inFlight = null;
+	if (treeListeners.size > 0) void loadDomainTree(true).catch(() => undefined);
+}
+
+subscribeCatalogDomainsChanged(invalidateCatalogDomainOptions);
 
 export function useCatalogDomainOptions() {
 	const [tree, setTree] = useState<CatalogDomainNode[]>(cachedTree ?? []);
@@ -79,12 +106,21 @@ export function useCatalogDomainOptions() {
 
 	useEffect(() => {
 		let alive = true;
-		if (cachedTree) return;
-		setLoading(true);
-		void loadDomainTree()
+		const listener = (next: CatalogDomainNode[]) => {
+			if (!alive) return;
+			setTree(next);
+			setError(null);
+			setLoading(false);
+		};
+		treeListeners.add(listener);
+		// Stale-while-revalidate: show the session cache at once, but always confirm it against the server so a
+		// domain created elsewhere (another tab, another user) appears on the next visit without a full reload.
+		if (!cachedTree) setLoading(true);
+		void loadDomainTree(true)
 			.then((t) => {
 				if (!alive) return;
-				setTree(t);
+				// A request superseded by an invalidation resolves with the old tree; prefer the fresh cache.
+				setTree(cachedTree ?? t);
 				setError(null);
 			})
 			.catch((e) => {
@@ -97,6 +133,7 @@ export function useCatalogDomainOptions() {
 			});
 		return () => {
 			alive = false;
+			treeListeners.delete(listener);
 		};
 	}, []);
 

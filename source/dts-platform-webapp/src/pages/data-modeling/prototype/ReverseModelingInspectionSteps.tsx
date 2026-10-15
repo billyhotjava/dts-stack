@@ -1,5 +1,5 @@
 import { FileArchive } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type {
 	ModelingImportContextHeader,
@@ -139,6 +139,8 @@ type ConfirmStepProps = {
 	plans: ModelingImportContextHeader[];
 	planId: string;
 	plansLoading: boolean;
+	/** Rendered in place of the empty plan hint, e.g. the department public-layer initializer. */
+	planInitializer?: ReactNode;
 	onPlanId: (value: string) => void;
 	selected: string[];
 	onSelected: (ids: string[]) => void;
@@ -165,6 +167,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 		plans,
 		planId,
 		plansLoading,
+		planInitializer,
 		onPlanId,
 		selected,
 		onSelected,
@@ -367,8 +370,14 @@ export function ConfirmStep(props: ConfirmStepProps) {
 							</option>
 						))}
 					</select>
-					{!plansLoading && !plans.length ? <small>当前环境尚未初始化模型导入环境。</small> : null}
 				</label>
+				{!plansLoading && !plans.length
+					? planInitializer || (
+							<small className="dmx-reverse-plan-init" role="alert">
+								当前部门尚未建立部门公共层（数仓规划）。请在模型工作台选择部门并创建部门公共层后，再返回逆向导入。
+							</small>
+						)
+					: null}
 				{!batchControls ? packageDomains.map((code) => (
 					<label key={code}>
 						<span>数据域 {code}</span>

@@ -86,14 +86,27 @@ public class CatalogAssetDirectoryReadAdapter {
         return Collections.unmodifiableMap(immutable);
     }
 
+    /**
+     * A model becomes a catalog asset only through publication (ADR-97-07; see CatalogModelServingService): the
+     * owner projects publication evidence to {@code modeling_catalog_model_serving_projection}. Never-published
+     * drafts stay in the modeling workbench. A published model that is being revised keeps its asset row.
+     */
     private List<OwnerAsset> loadSemanticModels(int maxRows) {
         return jdbcTemplate.query(
             """
-            select id, name, description, model_type, coalesce(subject_domain_id, domain_id) as domain_id,
-                   coalesce(warehouse_layer_code, layer) as warehouse_layer, status, last_modified_date
-              from modeling_model_spec
-             where upper(coalesce(status, '')) <> 'ARCHIVED'
-             order by last_modified_date desc nulls last, name, id
+            select m.id, m.name, m.description, m.model_type, coalesce(m.subject_domain_id, m.domain_id) as domain_id,
+                   coalesce(m.warehouse_layer_code, m.layer) as warehouse_layer, m.status, m.last_modified_date
+              from modeling_model_spec m
+             where upper(coalesce(m.status, '')) <> 'ARCHIVED'
+               and (
+                    upper(coalesce(m.status, '')) = 'PUBLISHED'
+                    or exists (
+                        select 1
+                          from modeling_catalog_model_serving_projection p
+                         where p.tenant_id = m.tenant_id and p.model_spec_id = m.id
+                    )
+               )
+             order by m.last_modified_date desc nulls last, m.name, m.id
              limit ?
             """,
             (rs, rowNum) -> new OwnerAsset(

@@ -213,9 +213,10 @@ export function ModelWorkbenchCatalogList({
 	useEffect(() => {
 		let active = true;
 		if (scopePlanId === null) {
+			// The department has no public layer yet: nothing to page on the server, and that is not an outage.
 			setCatalogPage(null);
 			setCatalogLoading(false);
-			setCompatibilityFallback(true);
+			setCompatibilityFallback(false);
 			return;
 		}
 		setCatalogLoading(true);
@@ -279,7 +280,9 @@ export function ModelWorkbenchCatalogList({
 		[objectAccess, catalogPage, canMaintain, dimensionById, modelById, onChooseDimension, onChooseModel],
 	);
 	const localPageCount = Math.ceil(filteredLocalRows.length / PAGE_SIZE);
-	const pageRows = compatibilityFallback
+	const departmentWithoutPlan = scopePlanId === null;
+	const useLocalRows = compatibilityFallback || departmentWithoutPlan;
+	const pageRows = useLocalRows
 		? filteredLocalRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 		: serverRows;
 	const pageModelIdsKey = pageRows
@@ -354,8 +357,8 @@ export function ModelWorkbenchCatalogList({
 		return () => clearTimeout(timer);
 	}, [runningBuildIds, summaryResult]);
 
-	const totalElements = compatibilityFallback ? filteredLocalRows.length : catalogPage?.totalElements || 0;
-	const pageCount = Math.max(1, compatibilityFallback ? localPageCount : catalogPage?.totalPages || 0);
+	const totalElements = useLocalRows ? filteredLocalRows.length : catalogPage?.totalElements || 0;
+	const pageCount = Math.max(1, useLocalRows ? localPageCount : catalogPage?.totalPages || 0);
 	const currentPage = Math.min(page, pageCount);
 	const selectedModels = models.filter((model) => selectedIds.has(model.id));
 	const selectedPlanId = selectedModels[0]?.planId || "";
@@ -697,7 +700,7 @@ export function ModelWorkbenchCatalogList({
 					{allPageModelsSelected ? "取消选择当前页" : "选择当前页"}
 				</Button>
 			</fieldset>
-			{compatibilityFallback ? (
+			{compatibilityFallback && !departmentWithoutPlan ? (
 				<output className="dmx-model-list-feedback">
 					分页服务暂不可用，当前显示本页已加载记录；刷新后可重试服务端分页。
 				</output>
@@ -708,7 +711,7 @@ export function ModelWorkbenchCatalogList({
 					<span>{selectedModels.map((model) => model.name).join("、")}</span>
 				</div>
 			) : null}
-			{catalogLoading && !compatibilityFallback ? (
+			{catalogLoading && !useLocalRows ? (
 				<RequestState description="正在按当前条件读取模型。" kind="loading" title="加载模型列表" />
 			) : pageRows.length ? (
 				<CompactTable<CatalogRow>
@@ -724,6 +727,12 @@ export function ModelWorkbenchCatalogList({
 					}}
 					rowClassName={(row) => (row.model && selectedIds.has(row.model.id) ? "selected" : "")}
 					rowKey={(row) => `${row.objectType}-${row.id}`}
+				/>
+			) : departmentWithoutPlan && !allLocalRows.length ? (
+				<RequestState
+					description="新建模型并首次保存草稿时会自动创建部门公共层；也可在“逆向建模”中直接创建部门公共层后导入 dbt 项目。"
+					kind="empty"
+					title="当前部门尚未建立部门公共层"
 				/>
 			) : (
 				<RequestState description="请调整搜索关键词后重试。" kind="empty" title="没有匹配模型" />

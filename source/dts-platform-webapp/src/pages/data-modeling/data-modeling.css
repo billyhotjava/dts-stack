@@ -2004,7 +2004,25 @@
 	color: #465164;
 	font-size: 13px;
 }
+.dmx-reverse-plan-init {
+	display: grid;
+	grid-column: 1 / -1;
+	gap: 8px;
+	margin-bottom: 14px;
+	padding: 10px 12px;
+	border: 1px dashed #ccd4df;
+	border-radius: 4px;
+	color: #465164;
+	font-size: 13px;
+}
+.dmx-reverse-plan-init-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	align-items: center;
+}
 .dmx-reverse-plan select,
+.dmx-reverse-plan-init select,
 .dmx-mapping-grid select,
 .dmx-preview-toolbar select,
 .dmx-publish-grid label input,

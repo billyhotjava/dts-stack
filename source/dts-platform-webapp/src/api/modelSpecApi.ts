@@ -365,6 +365,17 @@ export const getModelSpecCreationContext = (departmentCode = selectedModelingDep
 		_skipErrorToast: true,
 	} as any);
 
+/**
+ * Explicitly create (or return) the department public layer without saving a model. Same server path and
+ * idempotency key as the workbench's first save, so both entry points converge on one plan.
+ */
+export const initializeModelSpecCreationContext = (departmentCode = selectedModelingDepartment()) =>
+	api.post<{ planId: string | null; departmentCode: string; writable: boolean }>({
+		url: `${MODEL_SPEC_RESOURCE}/creation-context`,
+		data: { departmentCode: departmentCode || undefined },
+		_skipErrorToast: true,
+	} as any);
+
 export const createModelSpec = (data: CreateModelSpecCommand) =>
 	api.post<CanonicalModelSpecView>({
 		url: MODEL_SPEC_RESOURCE,

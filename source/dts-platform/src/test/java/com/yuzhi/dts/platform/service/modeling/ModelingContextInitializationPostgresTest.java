@@ -114,6 +114,31 @@ class ModelingContextInitializationPostgresTest {
     }
 
     @Test
+    void explicitInitializationCreatesTheSameDepartmentContextAsTheFirstSaveWithoutSavingAModel() {
+        var initialized = contexts.initialize("tenant", actor("alice"), null);
+        assertThat(initialized.planId()).isNotNull();
+        assertThat(initialized.writable()).isTrue();
+        assertThat(count("modeling_warehouse_plan")).isEqualTo(1);
+        assertThat(count("modeling_warehouse_plan_policy")).isEqualTo(1);
+        assertThat(count("saved_model")).isZero();
+        assertThat(contexts.initialize("tenant", actor("alice"), null).planId()).isEqualTo(initialized.planId());
+        assertThat(contexts.existingContextId("tenant")).isEqualTo(initialized.planId());
+        assertThat(save("tenant", "alice", "after-init")).isEqualTo(initialized.planId());
+        assertThat(count("modeling_warehouse_plan")).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select name from modeling_warehouse_plan", String.class)).isEqualTo("部门公共层");
+    }
+
+    @Test
+    void explicitInitializationReturnsAnExistingReadOnlyContextInsteadOfFailing() {
+        UUID id = save("tenant", "alice", "first");
+        jdbc.update("update modeling_warehouse_plan set lifecycle_status='ARCHIVED' where id=?", id);
+        var context = contexts.initialize("tenant", actor("alice"), null);
+        assertThat(context.planId()).isEqualTo(id);
+        assertThat(context.writable()).isFalse();
+        assertThat(count("modeling_warehouse_plan")).isEqualTo(1);
+    }
+
+    @Test
     void failedSaveRollsBackModelContextAndPolicyBeforeRetry() {
         assertThatThrownBy(() -> contexts.withContext("tenant", actor("alice"), request(), nodes -> {
             jdbc.update("insert into saved_model values ('failed', ?)", UUID.fromString(nodes.getFirst().get("planId").asText()));

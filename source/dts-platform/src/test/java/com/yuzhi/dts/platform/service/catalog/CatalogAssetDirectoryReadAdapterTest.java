@@ -40,6 +40,25 @@ class CatalogAssetDirectoryReadAdapterTest {
 
     @SuppressWarnings({ "rawtypes", "unchecked" })
     @Test
+    void listsOnlyPublishedOrServedModelsSoNeverPublishedDraftsAreNotCatalogAssets() {
+        JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
+        when(jdbcTemplate.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+        CatalogAssetDirectoryReadAdapter adapter = new CatalogAssetDirectoryReadAdapter(jdbcTemplate);
+
+        adapter.load(Set.of(CatalogAssetType.SEMANTIC_MODEL));
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbcTemplate).query(sql.capture(), any(RowMapper.class), any(Object[].class));
+        assertThat(sql.getValue())
+            .contains("from modeling_model_spec m")
+            .contains("<> 'ARCHIVED'")
+            .contains("= 'PUBLISHED'")
+            .contains("from modeling_catalog_model_serving_projection p")
+            .contains("p.tenant_id = m.tenant_id and p.model_spec_id = m.id");
+    }
+
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @Test
     void boundsOwnerQueriesWithOneOverflowSentinelAcrossTheRequestedFamilies() {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         when(jdbcTemplate.query(anyString(), any(RowMapper.class))).thenReturn(List.of());

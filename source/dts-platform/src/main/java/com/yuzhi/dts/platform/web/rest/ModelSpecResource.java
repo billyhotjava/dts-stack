@@ -120,6 +120,22 @@ public class ModelSpecResource {
             .body(ApiResponses.ok(contexts.context(serverTenantId, departmentCode)));
     }
 
+    /**
+     * Explicitly creates (or returns) the selected department's public layer without saving a model, so entry
+     * points such as reverse import do not depend on a prior workbench save. Same plan path as the first save.
+     */
+    @PostMapping("/creation-context")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<ModelingContextInitializationService.CreationContext>> initializeCreationContext(
+        @RequestBody(required = false) InitializeCreationContextRequest request
+    ) {
+        String departmentCode = request == null ? null : request.departmentCode();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+            .body(ApiResponses.ok(contexts.initialize(serverTenantId, actorProvider.currentActor(), departmentCode)));
+    }
+
+    public record InitializeCreationContextRequest(String departmentCode) {}
+
     @JsonInclude(JsonInclude.Include.ALWAYS)
     public record CreationContext(UUID planId) {}
 

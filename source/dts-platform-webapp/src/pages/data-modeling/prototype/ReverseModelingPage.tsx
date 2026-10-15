@@ -34,6 +34,7 @@ import {
 } from "./services/modelImportUiState";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { isAdvancedDbtImportResult, isInspectionCandidateSelectable } from "./services/reverseModelingInspection";
+import { ReverseModelingPlanInitializer } from "./ReverseModelingPlanInitializer";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 
 import { issueText } from "./ReverseModelingIssueText";
@@ -428,6 +429,15 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								planId={planId}
 								plans={plans}
 								plansLoading={loading}
+								planInitializer={
+									<ReverseModelingPlanInitializer
+										onInitialized={async (id) => {
+											setPlanId(id);
+											await loadPlans();
+										}}
+										onOpenWorkbench={() => navigate(dataModelingPath("dimensions", "workbench"))}
+									/>
+								}
 								selected={selected}
 								renameMappings={renameMappings}
 								semanticOverrides={batch.effective}
