@@ -9,7 +9,15 @@ if [[ ! -f dbt_project.yml ]]; then
   exit 1
 fi
 
-dbt deps --profiles-dir /root/.dbt
+# Sites are offline (S10DC-180): never run `dbt deps`, which downloads packages
+# from hub.getdbt.com/git. Packages, if a project ever declares them, must be
+# vendored into dbt_packages/ before delivery.
+for packages_file in packages.yml dependencies.yml; do
+  if [[ -f "${packages_file}" && ! -d dbt_packages ]]; then
+    echo "[dbt] ${packages_file} declares packages but dbt_packages/ is not vendored; refusing to download them offline." >&2
+    exit 1
+  fi
+done
 
 dbt test --profiles-dir /root/.dbt
 

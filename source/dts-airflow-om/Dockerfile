@@ -47,8 +47,11 @@ RUN python -m pip install --no-cache-dir \
 # The managed API imports every workflow, including classification, at startup.
 # These imports are not covered by the upstream SDK's base requirements. Keep
 # their dependencies and NLP model in the image, never install them at a site.
-ARG AIRFLOW_MODEL_URL=https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl
-ADD --chown=airflow:0 ${AIRFLOW_MODEL_URL} /tmp/en_core_web_md-3.7.1-py3-none-any.whl
+# S10DC-180: the model wheel is an offline build dependency
+# (builds/offline-deps.manifest). dts-build.sh stages the checksum-verified file
+# into offline-deps/ of this image's build context; the build never downloads it.
+# AIRFLOW_MODEL_URL is only an explicit fetch source for builds/offline-deps.sh.
+COPY --chown=airflow:0 offline-deps/en_core_web_md-3.7.1-py3-none-any.whl /tmp/en_core_web_md-3.7.1-py3-none-any.whl
 RUN printf '%s\n' '6a0f857a2b4d219c6fa17d455f82430b365bf53171a2d919b9376e5dc9be032e  /tmp/en_core_web_md-3.7.1-py3-none-any.whl' | sha256sum -c - \
  && python -m pip install --no-cache-dir \
     --default-timeout=${PIP_DEFAULT_TIMEOUT} \
@@ -64,3 +67,7 @@ RUN printf '%s\n' '6a0f857a2b4d219c6fa17d455f82430b365bf53171a2d919b9376e5dc9be0
  && python -m pip check \
  && python -c 'from metadata.workflow.metadata import MetadataWorkflow; from openmetadata_managed_apis.workflows.ingestion.registry import build_registry; import spacy; spacy.load("en_core_web_md")' \
  && rm /tmp/en_core_web_md-3.7.1-py3-none-any.whl
+
+# S10DC-180: sites are offline. dbt must not try to send anonymous usage events.
+ENV DBT_SEND_ANONYMOUS_USAGE_STATS=false \
+    DO_NOT_TRACK=1

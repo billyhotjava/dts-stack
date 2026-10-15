@@ -13,7 +13,7 @@ Prerequisites
   file.
 
 Run dbt test (inside the dbt container)
-- docker compose run --rm dts-dbt dbt deps --profiles-dir /root/.dbt
+- (no `dbt deps`: sites are offline; any dbt packages must be vendored into dbt_packages/ before delivery)
 - docker compose run --rm dts-dbt dbt test --profiles-dir /root/.dbt
 - docker compose run --rm dts-dbt dbt docs generate --profiles-dir /root/.dbt
 

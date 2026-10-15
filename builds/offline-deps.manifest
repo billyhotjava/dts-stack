@@ -1,0 +1,22 @@
+# Offline build dependencies (S10DC-180).
+#
+# Every third-party artifact that an image build would otherwise download from
+# the internet is listed here with its pinned version, size and sha256. The
+# files themselves are NOT committed: they live in the offline-deps directory
+# on the build host (DTS_OFFLINE_DEPS_DIR, default builds/offline/deps, which
+# is git- and docker-ignored). builds/offline-deps.sh prepares and verifies that
+# directory; builds/dts-build.sh stages the verified files into the image's
+# build context, so Dockerfiles only COPY local files and never ADD a URL.
+#
+# Changing a version means changing this line, the Dockerfile that consumes the
+# file, and re-running `builds/offline-deps.sh fetch` on the build host.
+# See docs/release/v2.2.3/offline-build-dependencies.md.
+#
+# Columns (whitespace separated):
+#   image  file  sha256  size_bytes  source_url  override_env
+# override_env names an optional environment variable that may point the fetch
+# at another source (an internal HTTP mirror, file:// URL or local path). The
+# downloaded file must still match the sha256 and size pinned here.
+
+dts-airflow-om  en_core_web_md-3.7.1-py3-none-any.whl  6a0f857a2b4d219c6fa17d455f82430b365bf53171a2d919b9376e5dc9be032e  42778935   https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.7.1/en_core_web_md-3.7.1-py3-none-any.whl  AIRFLOW_MODEL_URL
+dts-addax       addax-6.0.8.tar.gz                     52b0c34fd2b0bdc544bbc83e147e731b6b3cccd4befe4784d7ee16805dd54775  776842872  https://github.com/wgzhao/Addax/releases/download/6.0.8/addax-6.0.8.tar.gz                                          ADDAX_RELEASE_URL

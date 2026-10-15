@@ -1,5 +1,9 @@
-# Addax ETL engine — downloads pre-built release (pure Java, platform-independent).
+# Addax ETL engine — pre-built release (pure Java, platform-independent).
 # No platform-specific directives — runs natively on ARM64 or AMD64.
+# S10DC-180: the release tarball is an offline build dependency
+# (builds/offline-deps.manifest). dts-build.sh stages the checksum-verified file
+# into offline-deps/ of this build context; the build never downloads it.
+# ADDAX_RELEASE_URL is only an explicit fetch source for builds/offline-deps.sh.
 
 # Compile with Java 17 on Jammy: this native compiler also works with the
 # legacy Docker ARM64 seccomp profile; modern glibc/JDK 21 builders do not.
@@ -7,10 +11,10 @@ ARG ADDAX_JDK_IMAGE=eclipse-temurin:17-jdk-jammy@sha256:43f4431cc895d37ceb115e2e
 FROM alpine:3.20 AS addax-source
 
 ARG ADDAX_VERSION=6.0.8
-ARG ADDAX_RELEASE_URL=https://github.com/wgzhao/Addax/releases/download/${ADDAX_VERSION}/addax-${ADDAX_VERSION}.tar.gz
 ARG ADDAX_SHA256=52b0c34fd2b0bdc544bbc83e147e731b6b3cccd4befe4784d7ee16805dd54775
 
-ADD ${ADDAX_RELEASE_URL} /tmp/addax.tar.gz
+# COPY, not ADD: ADD would unpack a local tarball before its checksum is verified.
+COPY offline-deps/addax-${ADDAX_VERSION}.tar.gz /tmp/addax.tar.gz
 
 RUN echo "${ADDAX_SHA256}  /tmp/addax.tar.gz" | sha256sum -c - \
  && tar -xzof /tmp/addax.tar.gz -C /opt/ \

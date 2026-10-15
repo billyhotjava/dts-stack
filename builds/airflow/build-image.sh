@@ -56,11 +56,20 @@ if [[ "${HTTP_PROXY}" == *"host.docker.internal"* || "${HTTPS_PROXY}" == *"host.
   docker_args+=(--add-host=host.docker.internal:host-gateway)
 fi
 
+# S10DC-180: the spaCy model wheel comes from the checksum-verified offline-deps
+# directory (builds/offline-deps.manifest), never from the internet during the build.
+# AIRFLOW_MODEL_URL, if set, is only an explicit fetch source for offline-deps.sh.
+mkdir -p "${ROOT_DIR}/builds/offline"
+CONTEXT_DIR="$(mktemp -d "${ROOT_DIR}/builds/offline/.dts-airflow-om-context.XXXXXX")"
+trap 'rm -rf -- "${CONTEXT_DIR}"' EXIT
+cp "${ROOT_DIR}/source/dts-airflow-om/Dockerfile" "${CONTEXT_DIR}/Dockerfile"
+bash "${ROOT_DIR}/builds/offline-deps.sh" stage dts-airflow-om "${CONTEXT_DIR}/offline-deps" >/dev/null
+
 docker build \
-  "${docker_args[@]}" \
+  ${docker_args[@]+"${docker_args[@]}"} \
   -t "${IMAGE_TAG}" \
-  -f "${ROOT_DIR}/source/dts-airflow-om/Dockerfile" \
-  "${ROOT_DIR}" \
-  "${build_args[@]}"
+  -f "${CONTEXT_DIR}/Dockerfile" \
+  ${build_args[@]+"${build_args[@]}"} \
+  "${CONTEXT_DIR}"
 
 echo "[airflow-build] Done."

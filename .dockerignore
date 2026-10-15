@@ -34,6 +34,7 @@ builds/dist
 builds/legacy-dist
 builds/offline
 builds/dts-addax/release-cache
+builds/dts-addax/offline-deps
 builds/opmanager-dist
 builds/opmanager-legacy-dist
 .gitnexus

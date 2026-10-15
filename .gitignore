@@ -43,6 +43,8 @@ services/dts-airflow/runner/target/
 .skills/**/*.pyo
 builds/offline/
 builds/dts-addax/release-cache/
+# Offline build dependencies staged into a build context by dts-build.sh (S10DC-180).
+builds/dts-addax/offline-deps/
 # Local Maven cache used by dts-admin dev container
 source/dts-admin/.m2/
 source/dts-analytics/target/

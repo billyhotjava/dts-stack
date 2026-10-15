@@ -120,3 +120,8 @@ RUN set -eu; \
 
 WORKDIR /workspace
 ENTRYPOINT ["/usr/local/bin/dts-dbt-entrypoint"]
+
+# S10DC-180: sites are offline. dbt must not try to send anonymous usage events.
+# Declared last so the hash-locked dependency layers above stay cached.
+ENV DBT_SEND_ANONYMOUS_USAGE_STATS=false \
+    DO_NOT_TRACK=1

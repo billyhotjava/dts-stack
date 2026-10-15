@@ -29,6 +29,19 @@ BUILT_IMAGE_RECORDS=()
 # Selected by pack_deployment from a build manifest; reused by the opmanager package.
 PACK_BUILD_MANIFEST=""
 PACK_IMAGE_ARCHIVES=()
+# "<tag>|<image>|<file>|<sha256>" for every offline build dependency staged by this run.
+OFFLINE_DEP_RECORDS=()
+OFFLINE_DEPS_SCRIPT="${SCRIPT_DIR}/offline-deps.sh"
+# Temporary build contexts and staged offline-deps/ directories; removed after
+# each image build and on every exit.
+BUILD_CLEANUP_PATHS=()
+cleanup_build_paths() {
+  local path
+  for path in ${BUILD_CLEANUP_PATHS[@]+"${BUILD_CLEANUP_PATHS[@]}"}; do
+    rm -rf -- "${path}"
+  done
+  BUILD_CLEANUP_PATHS=()
+}
 # Layer cache is ON by default. Dependency layers (pnpm install / apk add / maven deps)
 # only rebuild when their inputs change, since every Dockerfile copies lockfiles before
 # sources. Use --no-cache (or DOCKER_NO_CACHE=1) for a clean-room release build.
@@ -76,6 +89,16 @@ Options:
   --no-images           Exclude image tarballs from package (smaller package, images loaded separately).
   --bg                  Run build in background via nohup. Safe for SSH sessions.
                         Log output goes to builds/dist/dts-build.log.
+
+Offline build dependencies (S10DC-180):
+  Third-party artifacts (spaCy model wheel, Addax release) are never downloaded by an
+  image build. They are read from DTS_OFFLINE_DEPS_DIR (default builds/offline/deps)
+  and checked against builds/offline-deps.manifest; a missing or mismatching file
+  stops the build before any image is built. Prepare the directory with
+  builds/offline-deps.sh (import|fetch|verify). Downloads during a build only with
+  DTS_OFFLINE_DEPS_ALLOW_DOWNLOAD=1 or an explicit AIRFLOW_MODEL_URL/ADDAX_RELEASE_URL
+  (internal URL, file:// URL or path), and the result is still sha256-verified.
+  See docs/release/v2.2.3/offline-build-dependencies.md.
 
 Examples:
   ${0##*/} -all
@@ -321,7 +344,52 @@ preflight_check() {
     echo "[dts-build] Layer cache: enabled — pass --no-cache for a clean-room release build"
   fi
   run_contract_tests
+  preflight_offline_deps
   echo "[dts-build] === Pre-flight OK ==="
+}
+
+# Images whose Dockerfile COPYs files from offline-deps/ (see builds/offline-deps.manifest).
+OFFLINE_DEP_IMAGES=(dts-airflow-om dts-addax)
+
+# Fail before the first (long) Maven/webapp build when an offline artifact is
+# missing or corrupt, instead of after half of an -all build.
+preflight_offline_deps() {
+  local -a images=()
+  local image candidate
+  if [[ "${MODE}" == "all" ]]; then
+    images=("${OFFLINE_DEP_IMAGES[@]}")
+  else
+    for image in ${IMAGE_ONLY[@]+"${IMAGE_ONLY[@]}"}; do
+      for candidate in "${OFFLINE_DEP_IMAGES[@]}"; do
+        [[ "${image}" == "${candidate}" ]] && images+=("${image}")
+      done
+    done
+  fi
+  [[ "${#images[@]}" -gt 0 ]] || return 0
+  echo "[dts-build] Checking offline build dependencies for: ${images[*]}"
+  if ! bash "${OFFLINE_DEPS_SCRIPT}" ensure "${images[@]}"; then
+    echo "[dts-build] ERROR: offline build dependencies are not ready; no image was built." >&2
+    exit 1
+  fi
+}
+
+# Hard-links/copies the verified offline artifacts of one image into
+# <context>/offline-deps and records them for the build manifest and image label.
+STAGED_OFFLINE_DEPS_LABEL=""
+stage_offline_deps() {
+  local name="$1" context_dir="$2" tag="$3"
+  local staged file sha
+  STAGED_OFFLINE_DEPS_LABEL=""
+  BUILD_CLEANUP_PATHS+=("${context_dir}/offline-deps")
+  if ! staged="$(bash "${OFFLINE_DEPS_SCRIPT}" stage "${name}" "${context_dir}/offline-deps")"; then
+    echo "[dts-build] ERROR: cannot stage offline build dependencies for ${name}." >&2
+    exit 1
+  fi
+  while read -r file sha; do
+    [[ -n "${file}" ]] || continue
+    OFFLINE_DEP_RECORDS+=("${tag}|${name}|${file}|${sha}")
+    STAGED_OFFLINE_DEPS_LABEL+="${STAGED_OFFLINE_DEPS_LABEL:+,}${file}@sha256:${sha}"
+  done <<<"${staged}"
 }
 
 run_contract_tests() {
@@ -443,7 +511,15 @@ write_build_manifests() {
         echo "TAG=${tag}"
         [[ -n "${archive}" ]] && echo "ARCHIVE=${archive}"
       done
-      unset seen
+      # Third-party artifacts baked into these images (builds/offline-deps.manifest).
+      local -A seen_deps=()
+      for record in ${OFFLINE_DEP_RECORDS[@]+"${OFFLINE_DEP_RECORDS[@]}"}; do
+        [[ -n "${seen["${record%%|*}"]+x}" ]] || continue
+        [[ -z "${seen_deps["${record#*|}"]+x}" ]] || continue
+        seen_deps["${record#*|}"]=1
+        echo "OFFLINE_DEP=${record#*|}"
+      done
+      unset seen seen_deps
     } > "${tmp}"
     mv -f "${tmp}" "${manifest}"
     echo "[dts-build] Wrote build manifest ${manifest}"
@@ -607,8 +683,18 @@ build_image_ctx() {
   if [[ "$name" == "dts-airflow-om" && -n "${AIRFLOW_BASE_IMAGE:-}" ]]; then
     args+=(--build-arg "AIRFLOW_BASE_IMAGE=${AIRFLOW_BASE_IMAGE}")
   fi
-  if [[ "$name" == "dts-airflow-om" && -n "${AIRFLOW_MODEL_URL:-}" ]]; then
-    args+=(--build-arg "AIRFLOW_MODEL_URL=${AIRFLOW_MODEL_URL}")
+  if [[ "$name" == "dts-airflow-om" ]]; then
+    # The Dockerfile only needs offline-deps/: build from a small private
+    # context instead of sending the whole repository to the daemon.
+    local airflow_context
+    # Keep it next to the default offline-deps directory (same filesystem, so
+    # staging can hard-link; builds/offline is git- and docker-ignored).
+    mkdir -p "${REPO_ROOT}/builds/offline"
+    airflow_context="$(mktemp -d "${REPO_ROOT}/builds/offline/.dts-airflow-om-context.XXXXXX")"
+    BUILD_CLEANUP_PATHS+=("${airflow_context}")
+    cp "$dockerfile" "${airflow_context}/Dockerfile"
+    dockerfile="${airflow_context}/Dockerfile"
+    context_dir="${airflow_context}"
   fi
   if [[ "$name" == "dts-dbt" ]]; then
     local base_manifest candidate_arch
@@ -631,11 +717,6 @@ build_image_ctx() {
   INJECT_ADDAX_RUNNER_BACKUP=""
 
   if [[ "$name" == "dts-addax" ]]; then
-    # A downloaded, checksum-pinned dependency may be staged in this build
-    # context for disconnected builders. The Dockerfile still verifies SHA256.
-    if [[ -n "${ADDAX_RELEASE_URL:-}" ]]; then
-      args+=(--build-arg "ADDAX_RELEASE_URL=${ADDAX_RELEASE_URL}")
-    fi
     if [[ -n "${ADDAX_JDK_IMAGE:-}" ]]; then
       args+=(--build-arg "ADDAX_JDK_IMAGE=${ADDAX_JDK_IMAGE}")
     fi
@@ -645,6 +726,14 @@ build_image_ctx() {
     fi
     injected_runner_jar="true"
   fi
+
+  local offline_label_args=()
+  case "$name" in
+    dts-airflow-om|dts-addax)
+      stage_offline_deps "$name" "$context_dir" "$tag"
+      offline_label_args+=(--label "com.yuzhi.dts.offline-deps=${STAGED_OFFLINE_DEPS_LABEL}")
+      ;;
+  esac
 
   local cache_args=()
   local cache_label="cached"
@@ -659,7 +748,9 @@ build_image_ctx() {
   docker build "${cache_args[@]}" --label "org.opencontainers.image.revision=${source_revision}" \
     --label "com.yuzhi.dts.product.version=${DTS_PRODUCT_VERSION:-unknown}" \
     --label "com.yuzhi.dts.build.timestamp=${DTS_BUILD_TIMESTAMP}" \
-    --label "org.opencontainers.image.version=${tag##*:}" -t "$tag" -f "$dockerfile" "${args[@]}" "$context_dir"
+    --label "org.opencontainers.image.version=${tag##*:}" ${offline_label_args[@]+"${offline_label_args[@]}"} \
+    -t "$tag" -f "$dockerfile" "${args[@]}" "$context_dir"
+  cleanup_build_paths
   save_image "$tag" "$output_dir"
   if [[ "$name" == "dts-addax" && "$injected_runner_jar" == "true" ]]; then
     if [[ -n "${INJECT_ADDAX_RUNNER_BACKUP}" ]]; then
@@ -1241,6 +1332,7 @@ cleanup_packaging_tmp_dirs() {
   for dir in ${PACKAGING_TMP_DIRS[@]+"${PACKAGING_TMP_DIRS[@]}"}; do
     rm -rf -- "${dir}"
   done
+  cleanup_build_paths
 }
 trap cleanup_packaging_tmp_dirs EXIT
 
