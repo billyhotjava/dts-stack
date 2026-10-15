@@ -17,7 +17,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -35,6 +37,7 @@ class JdbcIntegrationCoordinatorAutoSyncTest {
     private final InfraCatalogSyncRunRepository runs = mock(InfraCatalogSyncRunRepository.class);
     private final InfraDataSourceRepository sources = mock(InfraDataSourceRepository.class);
     private final InfraDataSource lake = new InfraDataSource();
+    private final BlockingQueue<RunState> completedRuns = new LinkedBlockingQueue<>();
     private JdbcIntegrationCoordinator coordinator;
 
     @BeforeEach
@@ -47,6 +50,9 @@ class JdbcIntegrationCoordinatorAutoSyncTest {
         when(runs.save(any())).thenAnswer(call -> {
             InfraCatalogSyncRun run = call.getArgument(0);
             if (run.getId() == null) run.setId(UUID.randomUUID());
+            if (run.getFinishedAt() != null) {
+                completedRuns.add(new RunState(run.getStatus(), run.getError(), run.getReason()));
+            }
             return run;
         });
         when(sync.synchronize(eq(lake), any())).thenReturn(result());
@@ -57,11 +63,11 @@ class JdbcIntegrationCoordinatorAutoSyncTest {
     }
 
     @Test
-    void collectsOnlyTheLandingSourceEvenWhenMultiSourceSelectionIsDisabled() {
+    void collectsOnlyTheLandingSourceEvenWhenMultiSourceSelectionIsDisabled() throws Exception {
         coordinator.onIngestionLandingCompleted(new IngestionLandingCompletedEvent(lake.getId()));
         verify(sync, timeout(3000)).synchronize(eq(lake), any());
         verify(sync, never()).synchronizeAllActive(any());
-        verify(runs, timeout(3000)).save(argThat(run -> "SUCCESS".equals(run.getStatus()) && "ingestion-completed".equals(run.getReason())));
+        assertThat(completedRuns.poll(3, TimeUnit.SECONDS)).isEqualTo(new RunState("SUCCESS", null, "ingestion-completed"));
     }
 
     @Test
@@ -91,7 +97,8 @@ class JdbcIntegrationCoordinatorAutoSyncTest {
             release.countDown();
         }
         verify(sync, timeout(3000).times(2)).synchronize(eq(lake), any());
-        verify(runs, timeout(3000).times(2)).save(argThat(run -> "SUCCESS".equals(run.getStatus())));
+        assertThat(completedRuns.poll(3, TimeUnit.SECONDS)).isEqualTo(new RunState("SUCCESS", null, "ingestion-completed"));
+        assertThat(completedRuns.poll(3, TimeUnit.SECONDS)).isEqualTo(new RunState("SUCCESS", null, "ingestion-completed"));
     }
 
     @Test
@@ -124,10 +131,10 @@ class JdbcIntegrationCoordinatorAutoSyncTest {
     }
 
     @Test
-    void collectionFailureIsRecordedWithoutFailingTheLandingCallback() {
+    void collectionFailureIsRecordedWithoutFailingTheLandingCallback() throws Exception {
         when(sync.synchronize(eq(lake), any())).thenThrow(new IllegalStateException("test JDBC unavailable"));
         coordinator.onIngestionLandingCompleted(new IngestionLandingCompletedEvent(lake.getId()));
-        verify(runs, timeout(3000)).save(argThat(run -> "FAILED".equals(run.getStatus()) && "test JDBC unavailable".equals(run.getError())));
+        assertThat(completedRuns.poll(3, TimeUnit.SECONDS)).isEqualTo(new RunState("FAILED", "test JDBC unavailable", "ingestion-completed"));
     }
 
     @Test
@@ -136,6 +143,8 @@ class JdbcIntegrationCoordinatorAutoSyncTest {
             context.registerBean(TransactionalEventListenerFactory.class);
             context.registerBean(JdbcIntegrationCoordinator.class, () -> coordinator);
             context.refresh();
+            context.publishEvent(new IngestionLandingCompletedEvent(lake.getId()));
+            verifyNoInteractions(sync);
             TransactionTemplate tx = new TransactionTemplate(new TestTransactionManager());
             tx.executeWithoutResult(status -> {
                 context.publishEvent(new IngestionLandingCompletedEvent(lake.getId()));
@@ -164,4 +173,6 @@ class JdbcIntegrationCoordinatorAutoSyncTest {
         @Override protected void doCommit(DefaultTransactionStatus status) {}
         @Override protected void doRollback(DefaultTransactionStatus status) {}
     }
+
+    private record RunState(String status, String error, String reason) {}
 }

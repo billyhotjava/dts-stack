@@ -88,7 +88,8 @@ class CatalogSyncResourceJdbcRunStateTest {
             features,
             mock(CatalogDatasetRepository.class),
             runRepository,
-            objectMapper
+            objectMapper,
+            dataSourceRepository
         );
         InceptorDataSourceRegistry registry = mock(InceptorDataSourceRegistry.class);
         when(registry.getActive()).thenReturn(Optional.empty());

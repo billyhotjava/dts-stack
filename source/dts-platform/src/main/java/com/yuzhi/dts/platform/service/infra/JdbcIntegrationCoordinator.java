@@ -3,14 +3,18 @@ package com.yuzhi.dts.platform.service.infra;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.CatalogFeatureProperties;
 import com.yuzhi.dts.platform.domain.infra.InfraCatalogSyncRun;
+import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.infra.InfraCatalogSyncRunRepository;
+import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.infra.JdbcCatalogSyncService.JdbcSyncResult;
+import com.yuzhi.dts.platform.service.infra.event.IngestionLandingCompletedEvent;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -20,6 +24,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 @Component
 public class JdbcIntegrationCoordinator {
@@ -31,8 +37,11 @@ public class JdbcIntegrationCoordinator {
     private final CatalogDatasetRepository datasetRepository;
     private final InfraCatalogSyncRunRepository syncRunRepository;
     private final ObjectMapper objectMapper;
+    private final InfraDataSourceRepository dataSourceRepository;
     private final AtomicReference<JdbcIntegrationStatus> lastStatus = new AtomicReference<>(JdbcIntegrationStatus.empty());
     private final AtomicBoolean syncing = new AtomicBoolean(false);
+    private final Set<UUID> pendingLandingSources = ConcurrentHashMap.newKeySet();
+    private final AtomicBoolean landingWorkerRunning = new AtomicBoolean(false);
     /**
      * Latest observed result per source, regardless of whether it came from a batch
      * (startup/scheduled/API) run or a single-source manual run. The batch-level
@@ -45,16 +54,18 @@ public class JdbcIntegrationCoordinator {
         CatalogFeatureProperties catalogFeatures,
         CatalogDatasetRepository datasetRepository,
         InfraCatalogSyncRunRepository syncRunRepository,
-        ObjectMapper objectMapper
+        ObjectMapper objectMapper,
+        InfraDataSourceRepository dataSourceRepository
     ) {
         this.syncService = syncService;
         this.catalogFeatures = catalogFeatures;
         this.datasetRepository = datasetRepository;
         this.syncRunRepository = syncRunRepository;
         this.objectMapper = objectMapper;
+        this.dataSourceRepository = dataSourceRepository;
     }
 
-    public JdbcIntegrationStatus synchronize(String reason) {
+    public synchronized JdbcIntegrationStatus synchronize(String reason) {
         if (!catalogFeatures.isMultiSourceEnabled()) {
             JdbcIntegrationStatus skipped = new JdbcIntegrationStatus(Instant.now(), reason, List.of(), "multi-source-disabled");
             lastStatus.set(skipped);
@@ -63,17 +74,7 @@ public class JdbcIntegrationCoordinator {
         if (!syncing.compareAndSet(false, true)) {
             return lastStatus.get();
         }
-        InfraCatalogSyncRun run = new InfraCatalogSyncRun();
-        run.setIntegration("JDBC");
-        run.setReason(reason);
-        run.setStatus("RUNNING");
-        run.setStartedAt(Instant.now());
-        run.setCatalogDatasetCountBefore(safeDatasetCount());
-        try {
-            syncRunRepository.save(run);
-        } catch (Exception ex) {
-            LOG.warn("Failed to record JDBC catalog sync run start: {}", ex.getMessage());
-        }
+        InfraCatalogSyncRun run = startRun(reason);
         try {
             List<JdbcSyncResult> results = syncService.synchronizeAllActive(run.getId());
             JdbcIntegrationStatus status = new JdbcIntegrationStatus(Instant.now(), reason, results, null);
@@ -101,6 +102,89 @@ public class JdbcIntegrationCoordinator {
         }, "jdbc-catalog-sync");
         t.setDaemon(true);
         t.start();
+    }
+
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onIngestionLandingCompleted(IngestionLandingCompletedEvent event) {
+        if (!catalogFeatures.isAutoSyncEnabled() || event.sourceId() == null) {
+            return;
+        }
+        pendingLandingSources.add(event.sourceId());
+        startLandingWorker();
+    }
+
+    private void startLandingWorker() {
+        if (!landingWorkerRunning.compareAndSet(false, true)) {
+            return;
+        }
+        Thread worker = new Thread(this::drainLandingSources, "jdbc-landing-catalog-sync");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    private void drainLandingSources() {
+        try {
+            UUID sourceId;
+            while ((sourceId = pendingLandingSources.stream().findFirst().orElse(null)) != null) {
+                pendingLandingSources.remove(sourceId);
+                try {
+                    synchronizeLandingSource(sourceId);
+                } catch (Exception ex) {
+                    LOG.warn("Automatic landing catalog sync failed for source {}: {}", sourceId, ex.getMessage());
+                }
+            }
+        } finally {
+            landingWorkerRunning.set(false);
+            // An event arriving while this worker exits must still get its own scan.
+            if (!pendingLandingSources.isEmpty()) {
+                startLandingWorker();
+            }
+        }
+    }
+
+    /** Serialize with scheduled batches; a landing during a scan remains pending for the next scan. */
+    private synchronized void synchronizeLandingSource(UUID sourceId) {
+        if (!catalogFeatures.isAutoSyncEnabled()) {
+            return;
+        }
+        InfraDataSource source = dataSourceRepository.findById(sourceId)
+            .filter(candidate -> "ACTIVE".equalsIgnoreCase(candidate.getStatus()))
+            .orElse(null);
+        if (source == null) {
+            LOG.debug("Skipping automatic catalog sync for unavailable landing source {}", sourceId);
+            return;
+        }
+        syncing.set(true);
+        InfraCatalogSyncRun run = startRun("ingestion-completed");
+        try {
+            JdbcSyncResult result;
+            try {
+                result = syncService.synchronize(source, run.getId());
+            } catch (Exception ex) {
+                result = JdbcSyncResult.failed(sourceId, ex.getMessage());
+            }
+            JdbcIntegrationStatus status = new JdbcIntegrationStatus(Instant.now(), run.getReason(), List.of(result), result.error());
+            lastStatus.set(status);
+            rememberResults(status.results(), status.timestamp(), status.reason());
+            persistRun(run, status);
+        } finally {
+            syncing.set(false);
+        }
+    }
+
+    private InfraCatalogSyncRun startRun(String reason) {
+        InfraCatalogSyncRun run = new InfraCatalogSyncRun();
+        run.setIntegration("JDBC");
+        run.setReason(reason);
+        run.setStatus("RUNNING");
+        run.setStartedAt(Instant.now());
+        run.setCatalogDatasetCountBefore(safeDatasetCount());
+        try {
+            syncRunRepository.save(run);
+        } catch (Exception ex) {
+            LOG.warn("Failed to record JDBC catalog sync run start: {}", ex.getMessage());
+        }
+        return run;
     }
 
     public JdbcIntegrationStatus currentStatus() {

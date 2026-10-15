@@ -27,14 +27,27 @@ beforeEach(() => {
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 	Object.defineProperty(window, "matchMedia", {
 		writable: true,
-		value: () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} }),
+		value: () => ({
+			matches: false,
+			addListener() {},
+			removeListener() {},
+			addEventListener() {},
+			removeEventListener() {},
+		}),
 	});
 	api.getCatalogSyncConfig.mockResolvedValue({ autoSyncEnabled: true, autoSyncCron: "0 0 3 * * *" });
-	api.getCatalogSyncStatus.mockResolvedValue({ jdbc: { inProgress: false, last: { timestamp: "2026-10-15T01:00:00Z" } } });
-	api.listCatalogSyncPipelines.mockResolvedValue([{ id: "lake-1", sourceId: "lake-1", integration: "JDBC", name: "默认数据湖" }]);
+	api.getCatalogSyncStatus.mockResolvedValue({
+		jdbc: { inProgress: false, last: { timestamp: "2026-10-15T01:00:00Z" } },
+	});
+	api.listCatalogSyncPipelines.mockResolvedValue([
+		{ id: "lake-1", sourceId: "lake-1", integration: "JDBC", name: "默认数据湖" },
+	]);
 	api.listCatalogSyncRuns.mockResolvedValue([]);
 	api.listSchemaDriftEvents.mockResolvedValue([]);
-	api.getTechMetadataTables.mockResolvedValue({ items: [{ fqn: "catalog:table-1", name: "ods_orders" }], metadataSource: "catalog" });
+	api.getTechMetadataTables.mockResolvedValue({
+		items: [{ fqn: "catalog:table-1", name: "ods_orders" }],
+		metadataSource: "catalog",
+	});
 	api.getTechMetadataTableDetail.mockResolvedValue({ found: false });
 	container = document.createElement("div");
 	document.body.appendChild(container);
@@ -53,7 +66,9 @@ it("refreshes source tables, details and history when automatic collection compl
 	api.getTechMetadataTableDetail.mockClear();
 	api.listCatalogSyncPipelines.mockClear();
 	api.listCatalogSyncRuns.mockClear();
-	api.getCatalogSyncStatus.mockResolvedValue({ jdbc: { inProgress: false, last: { timestamp: "2026-10-15T02:00:00Z" } } });
+	api.getCatalogSyncStatus.mockResolvedValue({
+		jdbc: { inProgress: false, last: { timestamp: "2026-10-15T02:00:00Z" } },
+	});
 	await act(async () => vi.advanceTimersByTimeAsync(5000));
 	expect(api.getTechMetadataTables).toHaveBeenCalledWith(expect.objectContaining({ sourceId: "lake-1" }));
 	expect(api.getTechMetadataTableDetail).toHaveBeenCalledWith("catalog:table-1");
@@ -71,7 +86,9 @@ it("does not reload table metadata on unchanged status polls", async () => {
 it("refresh task also refreshes the selected source table list", async () => {
 	await act(async () => root.render(<MetadataPage />));
 	api.getTechMetadataTables.mockClear();
-	const refresh = Array.from(container.querySelectorAll("button")).find((button) => button.textContent?.includes("刷新任务"));
+	const refresh = Array.from(container.querySelectorAll("button")).find((button) =>
+		button.textContent?.includes("刷新任务"),
+	);
 	expect(refresh).toBeDefined();
 	await act(async () => refresh?.click());
 	expect(api.getTechMetadataTables).toHaveBeenCalledWith(expect.objectContaining({ sourceId: "lake-1" }));

@@ -92,7 +92,8 @@ class OdsTableMappingSyncServiceTest {
             auditService,
             classificationAdmissionService,
             new ObjectMapper(),
-            entityManager
+            entityManager,
+            org.mockito.Mockito.mock(org.springframework.context.ApplicationEventPublisher.class)
         );
     }
 
