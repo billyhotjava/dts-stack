@@ -1,0 +1,18 @@
+{
+  "eventId": "analytics-screen-audit-1001-1792035240000",
+  "producer": "dts-analytics",
+  "sourceSystem": "analytics",
+  "occurredAt": "2026-10-15T03:34:00Z",
+  "actor": "xiezm",
+  "module": "SCREEN",
+  "action": "screen.update",
+  "operationName": "screen.update",
+  "resourceType": "SCREEN",
+  "resourceId": "42",
+  "targetIds": ["42"],
+  "targetTable": "SCREEN",
+  "result": "SUCCESS",
+  "buttonCode": "SCREEN_UPDATE",
+  "operationCode": "SCREEN_UPDATE",
+  "clientIp": "10.20.0.1"
+}

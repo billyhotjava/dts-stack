@@ -1,35 +1,22 @@
 package com.yuzhi.dts.analytics.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yuzhi.dts.analytics.config.DtsAdminProperties;
-import com.yuzhi.dts.analytics.service.audit.AdminAuditHttpHeadersFactory;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenAuditLog;
-import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenAuditLogRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
-import java.net.URI;
-import java.time.Duration;
+import com.yuzhi.dts.analytics.service.audit.AdminAuditIngestContract;
+import com.yuzhi.dts.analytics.service.audit.AnalyticsAuditOutboxService;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentLinkedQueue;
-import java.util.concurrent.atomic.AtomicLong;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.boot.web.client.RestTemplateBuilder;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.ResponseEntity;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.client.RestTemplate;
 import com.yuzhi.dts.analytics.web.support.RequestContext;
 import com.yuzhi.dts.analytics.web.support.RequestContextHolder;
 
@@ -38,40 +25,23 @@ import com.yuzhi.dts.analytics.web.support.RequestContextHolder;
 public class ScreenAuditService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ScreenAuditService.class);
-    private static final String SOURCE_SYSTEM = "analytics";
-    private static final int FAILOVER_QUEUE_MAX_SIZE = 5_000;
-    private static final int RETRY_BATCH_SIZE = 50;
+    static final String OUTBOX_SOURCE = "screen";
 
     private final AnalyticsScreenAuditLogRepository screenAuditLogRepository;
     private final AnalyticsUserRepository userRepository;
     private final ObjectMapper objectMapper;
-    private final RestTemplate restTemplate;
-    private final URI ingestEndpoint;
-    private final DtsAdminProperties adminProperties;
-    private final ConcurrentLinkedQueue<Map<String, Object>> failedEventQueue = new ConcurrentLinkedQueue<>();
-    private final AtomicLong droppedEventCount = new AtomicLong(0);
+    private final AnalyticsAuditOutboxService auditOutbox;
 
     public ScreenAuditService(
         AnalyticsScreenAuditLogRepository screenAuditLogRepository,
         AnalyticsUserRepository userRepository,
         ObjectMapper objectMapper,
-        RestTemplateBuilder restTemplateBuilder,
-        DtsAdminProperties adminProperties
+        AnalyticsAuditOutboxService auditOutbox
     ) {
         this.screenAuditLogRepository = screenAuditLogRepository;
         this.userRepository = userRepository;
         this.objectMapper = objectMapper;
-        this.restTemplate = restTemplateBuilder
-            .setConnectTimeout(Duration.ofSeconds(3))
-            .setReadTimeout(Duration.ofSeconds(5))
-            .build();
-        this.adminProperties = adminProperties;
-        this.ingestEndpoint = resolveEndpoint(adminProperties);
-        if (this.ingestEndpoint == null) {
-            LOG.warn("dts-admin base URL is not configured; screen audit forwarding to central audit will be disabled");
-        } else {
-            LOG.info("Screen audit forwarding enabled, endpoint={}", this.ingestEndpoint);
-        }
+        this.auditOutbox = auditOutbox;
     }
 
     public void log(Long screenId, Long actorId, String action, Object before, Object after, String requestId) {
@@ -95,23 +65,21 @@ public class ScreenAuditService {
         if (action == null || action.isBlank()) {
             return;
         }
-        if (ingestEndpoint == null) {
-            // 没配置中央审计端点时仅 log 一行，不阻塞业务
-            LOG.info("[cross-screen audit skipped: no admin endpoint] action={} actor={}", action, actorId);
-            return;
-        }
         try {
             String clientIp = resolveCurrentClientIp();
             Instant occurredAt = Instant.now();
             String actor = resolveActorUsername(actorId);
             String buttonCode = mapActionToButtonCode(action);
 
-            Map<String, Object> body = new HashMap<>();
-            body.put("sourceSystem", SOURCE_SYSTEM);
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("eventId", AdminAuditIngestContract.newEventId());
+            body.put("producer", AdminAuditIngestContract.PRODUCER);
+            body.put("sourceSystem", AdminAuditIngestContract.SOURCE_SYSTEM);
             body.put("occurredAt", occurredAt.toString());
             body.put("actor", actor);
             body.put("module", "SCREEN");
             body.put("action", action);
+            body.put("operationName", action);
             body.put("resourceType", "SCREEN_COMPLIANCE");
             body.put("resourceId", "*");
             body.put("targetIds", List.of("*"));
@@ -132,7 +100,7 @@ public class ScreenAuditService {
             if (StringUtils.hasText(clientIp)) {
                 body.put("clientIp", clientIp);
             }
-            postEvent(body);
+            auditOutbox.enqueue(OUTBOX_SOURCE, body);
         } catch (Exception ex) {
             LOG.warn("Failed to forward cross-screen audit event action={}: {}", action, ex.getMessage());
         }
@@ -149,7 +117,7 @@ public class ScreenAuditService {
             return null;
         }
 
-        // Capture client IP from request thread before @Async dispatch
+        // Capture client IP from the request thread
         String clientIp = resolveCurrentClientIp();
 
         AnalyticsScreenAuditLog log = new AnalyticsScreenAuditLog();
@@ -161,7 +129,7 @@ public class ScreenAuditService {
         log.setRequestId(trimToNull(requestId));
         AnalyticsScreenAuditLog saved = screenAuditLogRepository.save(log);
 
-        // Forward to dts-admin audit center asynchronously
+        // Durably queue for the dts-admin audit center (delivered by AnalyticsAuditOutboxService)
         forwardToAdmin(saved, clientIp);
 
         return saved;
@@ -185,34 +153,40 @@ public class ScreenAuditService {
         return new ArrayList<>(all.subList(0, safeLimit));
     }
 
-    // ---- Admin audit forwarding ----
+    // ---- Admin audit forwarding (durable outbox, S10DC-178) ----
 
-    @Async
     void forwardToAdmin(AnalyticsScreenAuditLog auditLog, String clientIp) {
-        if (ingestEndpoint == null || auditLog == null) {
+        if (auditLog == null) {
             return;
         }
         try {
             Map<String, Object> body = buildForwardPayload(auditLog, clientIp);
-            postEvent(body);
+            auditOutbox.enqueue(OUTBOX_SOURCE, body);
         } catch (Exception ex) {
             LOG.warn("Failed to forward screen audit event action={} screenId={}: {}",
                 auditLog.getAction(), auditLog.getScreenId(), ex.getMessage());
         }
     }
 
-    private Map<String, Object> buildForwardPayload(AnalyticsScreenAuditLog auditLog, String clientIp) {
+    Map<String, Object> buildForwardPayload(AnalyticsScreenAuditLog auditLog, String clientIp) {
         Instant occurredAt = auditLog.getCreatedAt() != null ? auditLog.getCreatedAt() : Instant.now();
         String actor = resolveActorUsername(auditLog.getActorId());
         String action = auditLog.getAction();
         String buttonCode = mapActionToButtonCode(action);
 
-        Map<String, Object> body = new HashMap<>();
-        body.put("sourceSystem", SOURCE_SYSTEM);
+        Map<String, Object> body = new LinkedHashMap<>();
+        // Deterministic per local ledger row (id + creation instant) so a replay/backfill from
+        // analytics_screen_audit_log is deduplicated by dts-admin instead of double-recorded.
+        body.put("eventId", auditLog.getId() != null
+            ? "analytics-screen-audit-" + auditLog.getId() + "-" + occurredAt.toEpochMilli()
+            : AdminAuditIngestContract.newEventId());
+        body.put("producer", AdminAuditIngestContract.PRODUCER);
+        body.put("sourceSystem", AdminAuditIngestContract.SOURCE_SYSTEM);
         body.put("occurredAt", occurredAt.toString());
         body.put("actor", actor);
         body.put("module", "SCREEN");
         body.put("action", action);
+        body.put("operationName", action);
         body.put("resourceType", "SCREEN");
         body.put("resourceId", String.valueOf(auditLog.getScreenId()));
         body.put("targetIds", List.of(String.valueOf(auditLog.getScreenId())));
@@ -296,89 +270,7 @@ public class ScreenAuditService {
         };
     }
 
-    private void postEvent(Map<String, Object> body) {
-        HttpHeaders headers = AdminAuditHttpHeadersFactory.build(adminProperties);
-        try {
-            ResponseEntity<Void> response = restTemplate.postForEntity(
-                ingestEndpoint, new HttpEntity<>(body, headers), Void.class);
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                LOG.warn("Forwarded screen audit event but received non-success status {} (action={})",
-                    response.getStatusCode(), body.get("action"));
-            }
-        } catch (RestClientException ex) {
-            LOG.warn("Failed to forward screen audit event action={}: {}", body.get("action"), ex.getMessage());
-            enqueueFailedEvent(body);
-        }
-    }
-
-    private void enqueueFailedEvent(Map<String, Object> body) {
-        while (failedEventQueue.size() >= FAILOVER_QUEUE_MAX_SIZE) {
-            Map<String, Object> dropped = failedEventQueue.poll();
-            if (dropped != null) {
-                long total = droppedEventCount.incrementAndGet();
-                if (total % 100 == 1) {
-                    LOG.warn("Screen audit failover queue full (max={}), dropping oldest. Total dropped: {}",
-                        FAILOVER_QUEUE_MAX_SIZE, total);
-                }
-            }
-        }
-        failedEventQueue.offer(body);
-    }
-
-    @Scheduled(fixedDelay = 30_000)
-    public void retryFailedEvents() {
-        if (ingestEndpoint == null) {
-            return;
-        }
-        int queueSize = failedEventQueue.size();
-        if (queueSize == 0) {
-            return;
-        }
-
-        int toProcess = Math.min(queueSize, RETRY_BATCH_SIZE);
-        List<Map<String, Object>> batch = new ArrayList<>(toProcess);
-        for (int i = 0; i < toProcess; i++) {
-            Map<String, Object> event = failedEventQueue.poll();
-            if (event == null) {
-                break;
-            }
-            batch.add(event);
-        }
-
-        HttpHeaders headers = AdminAuditHttpHeadersFactory.build(adminProperties);
-
-        int succeeded = 0;
-        for (Map<String, Object> body : batch) {
-            try {
-                ResponseEntity<Void> response = restTemplate.postForEntity(
-                    ingestEndpoint, new HttpEntity<>(body, headers), Void.class);
-                if (response.getStatusCode().is2xxSuccessful()) {
-                    succeeded++;
-                } else {
-                    enqueueFailedEvent(body);
-                }
-            } catch (RestClientException ex) {
-                enqueueFailedEvent(body);
-            }
-        }
-
-        LOG.info("Retried {} screen audit events, {} succeeded, {} still pending",
-            batch.size(), succeeded, failedEventQueue.size());
-    }
-
     // ---- Utility ----
-
-    private URI resolveEndpoint(DtsAdminProperties adminProperties) {
-        if (adminProperties == null || !adminProperties.isEnabled() || !StringUtils.hasText(adminProperties.getBaseUrl())) {
-            return null;
-        }
-        String base = adminProperties.getBaseUrl().replaceAll("/+$", "");
-        String apiPath = adminProperties.getApiPath();
-        String normalizedPath = StringUtils.hasText(apiPath)
-            ? "/" + apiPath.replaceAll("^/+", "").replaceAll("/+$", "")
-            : "";
-        return URI.create(base + normalizedPath + "/audit-events");
-    }
 
     private String toJson(Object value) {
         if (value == null) {

@@ -1,63 +1,55 @@
 package com.yuzhi.dts.analytics.service.audit;
 
-import com.yuzhi.dts.analytics.config.DtsAdminProperties;
-import java.net.URI;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.springframework.boot.web.client.RestTemplateBuilder;
-import org.springframework.http.HttpEntity;
-import org.springframework.http.ResponseEntity;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestTemplate;
 
+/**
+ * Fallback audit producer for analytics API calls (request filter + governed analysis queries).
+ *
+ * <p>S10DC-178: events used to be POSTed fire-and-forget without an {@code eventId}; dts-admin
+ * rejected every one of them (400, {@code eventId=missing}) and the failure was only logged at WARN.
+ * Events are now stamped per {@link AdminAuditIngestContract} and handed to the durable
+ * {@link AnalyticsAuditOutboxService}, which retries until dts-admin acknowledges.
+ */
 @Service
 public class AnalyticsAuditForwarderService {
 
-    private static final Logger LOG = LoggerFactory.getLogger(AnalyticsAuditForwarderService.class);
-    private static final String SOURCE_SYSTEM = "analytics";
+    static final String OUTBOX_SOURCE = "fallback";
 
-    private final DtsAdminProperties adminProperties;
-    private final RestTemplate restTemplate;
-    private final URI ingestEndpoint;
+    private final AnalyticsAuditOutboxService outbox;
 
-    public AnalyticsAuditForwarderService(DtsAdminProperties adminProperties, RestTemplateBuilder restTemplateBuilder) {
-        this.adminProperties = adminProperties;
-        this.restTemplate = restTemplateBuilder
-            .setConnectTimeout(Duration.ofSeconds(3))
-            .setReadTimeout(Duration.ofSeconds(5))
-            .build();
-        this.ingestEndpoint = resolveEndpoint(adminProperties);
-        if (this.ingestEndpoint == null) {
-            LOG.warn("dts-admin base URL is not configured; analytics fallback audit forwarding is disabled");
-        }
+    public AnalyticsAuditForwarderService(AnalyticsAuditOutboxService outbox) {
+        this.outbox = outbox;
     }
 
     @Async
     public void record(AnalyticsAuditEvent event) {
-        if (event == null || !adminProperties.isEnabled() || ingestEndpoint == null) {
+        if (event == null || !StringUtils.hasText(event.actor())) {
             return;
         }
-        if (!StringUtils.hasText(event.actor())) {
-            return;
-        }
+        outbox.enqueue(OUTBOX_SOURCE, toIngestBody(event, Instant.now()));
+    }
+
+    /** Wire payload for dts-admin {@code /api/audit-events}; pinned by the shared contract fixtures. */
+    static Map<String, Object> toIngestBody(AnalyticsAuditEvent event, Instant occurredAt) {
         Map<String, Object> body = new LinkedHashMap<>();
-        body.put("sourceSystem", SOURCE_SYSTEM);
-        body.put("occurredAt", Instant.now().toString());
+        body.put("eventId", AdminAuditIngestContract.newEventId());
+        body.put("producer", AdminAuditIngestContract.PRODUCER);
+        body.put("sourceSystem", AdminAuditIngestContract.SOURCE_SYSTEM);
+        body.put("occurredAt", occurredAt.toString());
         body.put("actor", event.actor());
         if (StringUtils.hasText(event.actorName())) {
             body.put("actorName", event.actorName());
         }
         body.put("module", event.module());
-        if (StringUtils.hasText(event.actionCode())) {
-            body.put("buttonCode", event.actionCode());
-            body.put("operationCode", event.actionCode());
-        }
+        String actionCode = StringUtils.hasText(event.actionCode()) ? event.actionCode() : fallbackActionCode(event);
+        body.put("buttonCode", actionCode);
+        body.put("operationCode", actionCode);
         body.put("operationName", event.action());
         body.put("summary", event.action());
         body.put("action", event.action());
@@ -66,7 +58,7 @@ public class AnalyticsAuditForwarderService {
         body.put("resourceType", event.resourceType());
         if (StringUtils.hasText(event.resourceId())) {
             body.put("resourceId", event.resourceId());
-            body.put("targetIds", java.util.List.of(event.resourceId()));
+            body.put("targetIds", List.of(event.resourceId()));
         }
         body.put("targetTable", event.resourceType());
         body.put("result", event.result());
@@ -81,33 +73,13 @@ public class AnalyticsAuditForwarderService {
         if (event.latencyMs() != null) {
             body.put("latencyMs", event.latencyMs());
         }
-        try {
-            HttpEntity<Map<String, Object>> entity = new HttpEntity<>(body, AdminAuditHttpHeadersFactory.build(adminProperties));
-            ResponseEntity<Void> response = restTemplate.postForEntity(ingestEndpoint, entity, Void.class);
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                LOG.warn("Forwarded analytics fallback audit but received status {} action={}", response.getStatusCode(), event.action());
-            }
-        } catch (Exception ex) {
-            LOG.warn("Failed to forward analytics fallback audit action={} uri={}: {}", event.action(), event.requestUri(), ex.getMessage());
-        }
+        body.values().removeIf(java.util.Objects::isNull);
+        return body;
     }
 
-    private static URI resolveEndpoint(DtsAdminProperties properties) {
-        if (properties == null || !properties.isEnabled() || !StringUtils.hasText(properties.getBaseUrl())) {
-            return null;
-        }
-        String base = properties.getBaseUrl().trim();
-        if (base.endsWith("/")) {
-            base = base.substring(0, base.length() - 1);
-        }
-        String apiPath = StringUtils.hasText(properties.getApiPath()) ? properties.getApiPath().trim() : "/api";
-        if (!apiPath.startsWith("/")) {
-            apiPath = "/" + apiPath;
-        }
-        if (apiPath.endsWith("/")) {
-            apiPath = apiPath.substring(0, apiPath.length() - 1);
-        }
-        return URI.create(base + apiPath + "/audit-events");
+    private static String fallbackActionCode(AnalyticsAuditEvent event) {
+        String type = StringUtils.hasText(event.operationType()) ? event.operationType() : "OPERATE";
+        return "ANALYTICS_" + type.trim().toUpperCase(java.util.Locale.ROOT);
     }
 
     public record AnalyticsAuditEvent(

@@ -1,0 +1,27 @@
+{
+  "eventId": "analytics-8b1d4e0a-2f3c-4a6b-b7d9-5c0e1f2a3b4c",
+  "producer": "dts-analytics",
+  "sourceSystem": "analytics",
+  "occurredAt": "2026-10-15T03:35:00Z",
+  "actor": "xiezm",
+  "actorName": "xiezm测试",
+  "module": "semantic",
+  "moduleKey": "semantic",
+  "moduleName": "自助BI与语义层",
+  "buttonCode": "SEMANTIC_QUERY_EXECUTE",
+  "operationCode": "SEMANTIC_QUERY_EXECUTE",
+  "operationName": "执行语义查询",
+  "summary": "执行语义查询",
+  "result": "SUCCESS",
+  "resourceType": "SEMANTIC",
+  "targetTable": "SEMANTIC",
+  "resourceId": "5",
+  "targetIds": ["5"],
+  "clientIp": "10.20.0.1",
+  "requestUri": "/api/semantic/query",
+  "httpMethod": "POST",
+  "clientAgent": "JUnit",
+  "attributes": {
+    "rowCount": 10
+  }
+}

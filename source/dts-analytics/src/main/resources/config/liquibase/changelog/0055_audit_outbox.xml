@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+      S10DC-178: durable ledger + delivery outbox for analytics audit events forwarded to
+      dts-admin /api/audit-events. Expand only; no existing table is touched.
+    -->
+    <changeSet id="0055-01-audit-outbox" author="claude">
+        <createTable tableName="analytics_audit_outbox">
+            <column name="id" type="uuid"><constraints primaryKey="true" nullable="false"/></column>
+            <column name="event_id" type="varchar(128)"><constraints nullable="false"/></column>
+            <column name="action" type="varchar(128)"/>
+            <column name="actor" type="varchar(255)"/>
+            <column name="payload_json" type="text"><constraints nullable="false"/></column>
+            <column name="status" type="varchar(16)" defaultValue="PENDING"><constraints nullable="false"/></column>
+            <column name="attempts" type="int" defaultValueNumeric="0"><constraints nullable="false"/></column>
+            <column name="next_attempt_at" type="timestamp with time zone"><constraints nullable="false"/></column>
+            <column name="last_error" type="varchar(512)"/>
+            <column name="sent_at" type="timestamp with time zone"/>
+            <column name="created_at" type="timestamp with time zone"><constraints nullable="false"/></column>
+            <column name="updated_at" type="timestamp with time zone"><constraints nullable="false"/></column>
+        </createTable>
+        <addUniqueConstraint tableName="analytics_audit_outbox"
+            columnNames="event_id"
+            constraintName="uk_analytics_audit_outbox_event"/>
+        <createIndex tableName="analytics_audit_outbox" indexName="idx_analytics_audit_outbox_due">
+            <column name="status"/>
+            <column name="next_attempt_at"/>
+        </createIndex>
+        <createIndex tableName="analytics_audit_outbox" indexName="idx_analytics_audit_outbox_created">
+            <column name="created_at"/>
+        </createIndex>
+        <rollback>
+            <dropTable tableName="analytics_audit_outbox"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

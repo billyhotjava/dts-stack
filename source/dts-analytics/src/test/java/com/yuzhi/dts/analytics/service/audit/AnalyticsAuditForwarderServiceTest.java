@@ -1,73 +1,95 @@
 package com.yuzhi.dts.analytics.service.audit;
 
-import static org.springframework.http.HttpMethod.POST;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
-import com.yuzhi.dts.analytics.config.DtsAdminProperties;
 import com.yuzhi.dts.analytics.service.audit.AnalyticsAuditForwarderService.AnalyticsAuditEvent;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.web.client.RestTemplateBuilder;
-import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
+import org.mockito.ArgumentCaptor;
 
 class AnalyticsAuditForwarderServiceTest {
 
     @Test
-    void recordShouldForwardStableActionCodeForAdminCatalogResolution() {
-        AnalyticsAuditForwarderService service = new AnalyticsAuditForwarderService(props(), new RestTemplateBuilder());
-        MockRestServiceServer server = bindServer(service);
-        server
-            .expect(requestTo("http://admin.test/api/audit-events"))
-            .andExpect(method(POST))
-            .andExpect(header("X-DTS-Service", "dts-analytics"))
-            .andExpect(header("X-DTS-Service-Token", "analytics-secret"))
-            .andExpect(jsonPath("$.sourceSystem").value("analytics"))
-            .andExpect(jsonPath("$.buttonCode").value("SCREEN_VIEW"))
-            .andExpect(jsonPath("$.operationCode").value("SCREEN_VIEW"))
-            .andExpect(jsonPath("$.operationName").value("查看大屏"))
-            .andExpect(jsonPath("$.summary").value("查看大屏"))
-            .andRespond(withSuccess("", MediaType.APPLICATION_JSON));
+    void recordShouldQueueContractCompliantEventWithStableActionCode() {
+        AnalyticsAuditOutboxService outbox = mock(AnalyticsAuditOutboxService.class);
+        AnalyticsAuditForwarderService service = new AnalyticsAuditForwarderService(outbox);
 
-        service.record(
-            new AnalyticsAuditEvent(
-                "xiezm",
-                "测试xiezm",
-                "analytics.screen",
-                "SCREEN_VIEW",
-                "查看大屏",
-                "READ",
-                "analytics.screen",
-                "42",
-                "SUCCESS",
-                "GET",
-                "/api/screen/42",
-                "10.20.0.1",
-                "JUnit",
-                12
-            )
+        service.record(event("SCREEN_VIEW", "查看大屏"));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(outbox).enqueue(eq("fallback"), captor.capture());
+        Map<String, Object> body = captor.getValue();
+        assertThat(AdminAuditIngestContract.violations(body)).isEmpty();
+        assertThat(String.valueOf(body.get("eventId"))).startsWith("analytics-");
+        assertThat(body)
+            .containsEntry("producer", "dts-analytics")
+            .containsEntry("sourceSystem", "analytics")
+            .containsEntry("buttonCode", "SCREEN_VIEW")
+            .containsEntry("operationCode", "SCREEN_VIEW")
+            .containsEntry("operationName", "查看大屏")
+            .containsEntry("summary", "查看大屏")
+            .containsEntry("clientAgent", "JUnit");
+    }
+
+    @Test
+    void everyEventGetsItsOwnEventId() {
+        AnalyticsAuditOutboxService outbox = mock(AnalyticsAuditOutboxService.class);
+        AnalyticsAuditForwarderService service = new AnalyticsAuditForwarderService(outbox);
+
+        service.record(event("ANALYSIS_QUERY", "执行治理分析查询"));
+        service.record(event("ANALYSIS_QUERY", "执行治理分析查询"));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(outbox, org.mockito.Mockito.times(2)).enqueue(eq("fallback"), captor.capture());
+        assertThat(captor.getAllValues().get(0).get("eventId"))
+            .isNotEqualTo(captor.getAllValues().get(1).get("eventId"));
+    }
+
+    @Test
+    void missingActionCodeFallsBackToOperationTypeCode() {
+        AnalyticsAuditOutboxService outbox = mock(AnalyticsAuditOutboxService.class);
+        new AnalyticsAuditForwarderService(outbox).record(event(null, "查看大屏"));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(outbox).enqueue(eq("fallback"), captor.capture());
+        assertThat(captor.getValue()).containsEntry("buttonCode", "ANALYTICS_READ");
+        assertThat(AdminAuditIngestContract.violations(captor.getValue())).isEmpty();
+    }
+
+    @Test
+    void anonymousEventsAreNotQueued() {
+        AnalyticsAuditOutboxService outbox = mock(AnalyticsAuditOutboxService.class);
+        new AnalyticsAuditForwarderService(outbox).record(
+            new AnalyticsAuditEvent(" ", null, "m", "A", "a", "READ", "r", null, "SUCCESS", "GET", "/api/x", null, null, 1)
         );
-
-        server.verify();
+        verify(outbox, never()).enqueue(any(), anyMap());
     }
 
-    private MockRestServiceServer bindServer(AnalyticsAuditForwarderService service) {
-        RestTemplate restTemplate = (RestTemplate) ReflectionTestUtils.getField(service, "restTemplate");
-        return MockRestServiceServer.bindTo(restTemplate).build();
-    }
-
-    private DtsAdminProperties props() {
-        DtsAdminProperties props = new DtsAdminProperties();
-        props.setEnabled(true);
-        props.setBaseUrl("http://admin.test");
-        props.setApiPath("/api");
-        props.setServiceName("dts-analytics");
-        props.setServiceToken("analytics-secret");
-        return props;
+    private static AnalyticsAuditEvent event(String actionCode, String action) {
+        return new AnalyticsAuditEvent(
+            "xiezm",
+            "测试xiezm",
+            "analytics.screen",
+            actionCode,
+            action,
+            "READ",
+            "analytics.screen",
+            "42",
+            "SUCCESS",
+            "GET",
+            "/api/screen/42",
+            "10.20.0.1",
+            "JUnit",
+            12
+        );
     }
 }

@@ -1,74 +1,71 @@
 package com.yuzhi.dts.analytics.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.springframework.http.HttpMethod.POST;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
-import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
-import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yuzhi.dts.analytics.config.DtsAdminProperties;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenAuditLog;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenAuditLogRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
+import com.yuzhi.dts.analytics.service.audit.AdminAuditIngestContract;
+import com.yuzhi.dts.analytics.service.audit.AnalyticsAuditOutboxService;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
-import org.springframework.boot.web.client.RestTemplateBuilder;
-import org.springframework.http.MediaType;
-import org.springframework.test.util.ReflectionTestUtils;
-import org.springframework.test.web.client.MockRestServiceServer;
-import org.springframework.web.client.RestTemplate;
+import org.mockito.ArgumentCaptor;
 
 class ScreenAuditServiceTest {
 
     @Test
-    void shouldForwardPlatformUsernameAsAuditActor() {
+    void shouldQueuePlatformUsernameAsAuditActorWithEventId() {
         AnalyticsScreenAuditLogRepository auditRepository = mock(AnalyticsScreenAuditLogRepository.class);
         AnalyticsUserRepository userRepository = mock(AnalyticsUserRepository.class);
-        AnalyticsUser actor = user();
-        when(userRepository.findById(7L)).thenReturn(Optional.of(actor));
-        ScreenAuditService service = new ScreenAuditService(
-            auditRepository,
-            userRepository,
-            new ObjectMapper(),
-            new RestTemplateBuilder(),
-            props()
-        );
-        MockRestServiceServer server = bindServer(service);
-        server
-            .expect(requestTo("http://admin.test/api/audit-events"))
-            .andExpect(method(POST))
-            .andExpect(jsonPath("$.sourceSystem").value("analytics"))
-            .andExpect(jsonPath("$.actor").value("xiezm"))
-            .andExpect(jsonPath("$.buttonCode").value("SCREEN_UPDATE"))
-            .andRespond(withSuccess("", MediaType.APPLICATION_JSON));
+        AnalyticsAuditOutboxService outbox = mock(AnalyticsAuditOutboxService.class);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user()));
+        ScreenAuditService service = new ScreenAuditService(auditRepository, userRepository, new ObjectMapper(), outbox);
 
         AnalyticsScreenAuditLog auditLog = new AnalyticsScreenAuditLog();
+        auditLog.setId(5L);
         auditLog.setScreenId(42L);
         auditLog.setActorId(7L);
         auditLog.setAction("screen.update");
 
         service.forwardToAdmin(auditLog, "10.20.0.1");
 
-        server.verify();
+        Map<String, Object> body = captured(outbox);
+        assertThat(body)
+            .containsEntry("sourceSystem", "analytics")
+            .containsEntry("producer", "dts-analytics")
+            .containsEntry("actor", "xiezm")
+            .containsEntry("buttonCode", "SCREEN_UPDATE");
+        assertThat(String.valueOf(body.get("eventId"))).startsWith("analytics-");
+        assertThat(AdminAuditIngestContract.violations(body)).isEmpty();
     }
 
-    private MockRestServiceServer bindServer(ScreenAuditService service) {
-        RestTemplate restTemplate = (RestTemplate) ReflectionTestUtils.getField(service, "restTemplate");
-        return MockRestServiceServer.bindTo(restTemplate).build();
+    @Test
+    void crossScreenEventIsQueuedWithEventId() {
+        AnalyticsUserRepository userRepository = mock(AnalyticsUserRepository.class);
+        AnalyticsAuditOutboxService outbox = mock(AnalyticsAuditOutboxService.class);
+        when(userRepository.findById(7L)).thenReturn(Optional.of(user()));
+        ScreenAuditService service = new ScreenAuditService(
+            mock(AnalyticsScreenAuditLogRepository.class), userRepository, new ObjectMapper(), outbox);
+
+        service.logCrossScreenEvent(7L, "screen.compliance.inventory", Map.of("total", 3), "req-1");
+
+        Map<String, Object> body = captured(outbox);
+        assertThat(body).containsEntry("actor", "xiezm").containsEntry("requestId", "req-1");
+        assertThat(AdminAuditIngestContract.violations(body)).isEmpty();
     }
 
-    private DtsAdminProperties props() {
-        DtsAdminProperties props = new DtsAdminProperties();
-        props.setEnabled(true);
-        props.setBaseUrl("http://admin.test");
-        props.setApiPath("/api");
-        props.setServiceName("dts-analytics");
-        props.setServiceToken("analytics-secret");
-        return props;
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> captured(AnalyticsAuditOutboxService outbox) {
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(outbox).enqueue(eq("screen"), captor.capture());
+        return captor.getValue();
     }
 
     private AnalyticsUser user() {
