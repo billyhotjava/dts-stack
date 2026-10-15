@@ -12,6 +12,8 @@ vi.mock("@/components/auth/auth-guard", () => ({
 }));
 vi.mock("@/components/loading", () => ({ LineLoading: () => <div>loading-menus</div> }));
 vi.mock("@/pages/sys/error/Page403", () => ({ default: () => <div>menu-denied</div> }));
+vi.mock("@/pages/sys/error/NoMenuAccessPage", () => ({ default: () => <div>no-menu-guide</div> }));
+vi.mock("@/global-config", () => ({ GLOBAL_CONFIG: { defaultRoute: "/workbench" } }));
 vi.mock("react-router", async (original) => ({
 	...(await original<typeof import("react-router")>()),
 	ScrollRestoration: () => null,
@@ -43,13 +45,16 @@ afterEach(async () => {
 	container.remove();
 	useMenuStore.getState().clearMenus();
 });
-const render = async () => {
+const render = async (entry = "/security/dataset-access-approval") => {
 	await act(async () =>
 		root.render(
-			<MemoryRouter initialEntries={["/security/dataset-access-approval"]}>
+			<MemoryRouter initialEntries={[entry]}>
 				<Routes>
 					<Route element={<Main />}>
 						<Route path="security/dataset-access-approval" element={<Child />} />
+						<Route path="workbench" element={<Child />} />
+						<Route path="dashboard/workbench" element={<Child />} />
+						<Route path="bi/screens" element={<div>granted-screens</div>} />
 					</Route>
 				</Routes>
 			</MemoryRouter>,
@@ -61,21 +66,41 @@ it("does not mount protected content while menu grants are loading", async () =>
 	expect(container.textContent).toContain("loading-menus");
 	expect(read).not.toHaveBeenCalled();
 });
-it.each([{ menus: [] }, { menus: [menu("/workbench")] }])(
-	"does not mount a directly entered ungranted page: %j",
-	async ({ menus }) => {
-		useMenuStore.getState().setMenus(menus);
-		await render();
-		expect(container.textContent).toContain("menu-denied");
+it("does not mount a directly entered ungranted page", async () => {
+	useMenuStore.getState().setMenus([menu("/workbench")]);
+	await render();
+	expect(container.textContent).toContain("menu-denied");
+	expect(read).not.toHaveBeenCalled();
+});
+it.each(["/workbench", "/dashboard/workbench", "/security/dataset-access-approval"])(
+	"guides an account without any granted menu instead of a 403 loop: %s",
+	async (entry) => {
+		useMenuStore.getState().setMenus([]);
+		await render(entry);
+		expect(container.textContent).toContain("no-menu-guide");
+		expect(container.textContent).not.toContain("menu-denied");
 		expect(read).not.toHaveBeenCalled();
 	},
 );
+it("sends an account without the workbench grant to its first granted page", async () => {
+	useMenuStore.getState().setMenus([menu("/bi/screens")]);
+	await render("/workbench");
+	expect(container.textContent).toContain("granted-screens");
+	expect(container.textContent).not.toContain("menu-denied");
+	expect(read).not.toHaveBeenCalled();
+});
+it("keeps the workbench for an account that was granted it", async () => {
+	useMenuStore.getState().setMenus([menu("/workbench")]);
+	await render("/workbench");
+	expect(container.textContent).toContain("protected-page");
+	expect(read).toHaveBeenCalledTimes(1);
+});
 it("mounts granted content and removes it after menu revocation", async () => {
 	useMenuStore.getState().setMenus([menu("/security/dataset-access-approval")]);
 	await render();
 	expect(container.textContent).toContain("protected-page");
 	expect(read).toHaveBeenCalledTimes(1);
-	await act(async () => useMenuStore.getState().setMenus([]));
+	await act(async () => useMenuStore.getState().setMenus([menu("/bi/screens")]));
 	expect(container.textContent).toContain("menu-denied");
 	expect(container.textContent).not.toContain("protected-page");
 });

@@ -1,12 +1,15 @@
 import { m } from "motion/react";
 import type { ReactNode } from "react";
 import { Helmet } from "react-helmet-async";
-import { NavLink } from "react-router";
+import { useTranslation } from "react-i18next";
+import { NavLink, useLocation } from "react-router";
 import MotionContainer from "@/components/animate/motion-container";
 import { varBounce } from "@/components/animate/variants/bounce";
 import { GLOBAL_CONFIG } from "@/global-config";
+import { useMenuStore } from "@/store/menuStore";
 import { Button } from "@/ui/button";
 import { Text, Title } from "@/ui/typography";
+import { resolveErrorHomePath } from "@/utils/menuLanding";
 
 interface ErrorLayoutProps {
 	title: string;
@@ -25,10 +28,16 @@ export default function ErrorLayout({
 	desc,
 	svg,
 	helmetTitle,
-	homePath = GLOBAL_CONFIG.defaultRoute,
-	buttonText = "Go to Home",
+	homePath,
+	buttonText,
 	slots = {},
 }: ErrorLayoutProps) {
+	const { t } = useTranslation();
+	const { pathname } = useLocation();
+	const menus = useMenuStore((state) => state.menus);
+	const loaded = useMenuStore((state) => state.loaded);
+	// A fixed default route sent ungranted accounts back to the same 403 page (S10DC-176).
+	const homeTarget = homePath ?? resolveErrorHomePath(loaded ? menus : null, GLOBAL_CONFIG.defaultRoute, pathname);
 	return (
 		<>
 			{helmetTitle && (
@@ -56,9 +65,9 @@ export default function ErrorLayout({
 					{slots.footer ? (
 						slots.footer
 					) : (
-						<NavLink to={homePath} className="mt-4 w-full flex justify-center">
+						<NavLink to={homeTarget} className="mt-4 w-full flex justify-center">
 							<Button size="lg" variant="contrast">
-								{buttonText}
+								{buttonText || t("sys.errorPage.actions.goHome", { defaultValue: "返回首页" })}
 							</Button>
 						</NavLink>
 					)}

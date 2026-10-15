@@ -1,10 +1,13 @@
 import { lazy, Suspense, useMemo } from "react";
-import { Outlet, ScrollRestoration, useLocation } from "react-router";
+import { Navigate, Outlet, ScrollRestoration, useLocation } from "react-router";
 import type { MenuTree } from "#/entity";
 import { AuthGuard } from "@/components/auth/auth-guard";
 import { LineLoading } from "@/components/loading";
+import { GLOBAL_CONFIG } from "@/global-config";
+import NoMenuAccessPage from "@/pages/sys/error/NoMenuAccessPage";
 import { useMenuStore } from "@/store/menuStore";
 import { cn } from "@/utils";
+import { isWorkbenchLandingPath, permittedLandingPath } from "@/utils/menuLanding";
 import {
 	collectMenuPaths,
 	isPathInMenuTree,
@@ -104,6 +107,13 @@ const Main = () => {
 
 	// Loaded empty menus also deny business pages.
 	if (!pathReachable) {
+		// The workbench is only the default landing page: send the account to a page it was granted.
+		if (isWorkbenchLandingPath(guardPath)) {
+			const landing = permittedLandingPath(menus, GLOBAL_CONFIG.defaultRoute);
+			if (landing && !isWorkbenchLandingPath(landing)) return <Navigate to={landing} replace />;
+		}
+		// No granted page at all (e.g. a new account without roles): explain instead of a 403 loop.
+		if (menuPaths.size === 0) return <NoMenuAccessPage />;
 		return (
 			<Suspense fallback={<LineLoading />}>
 				<Page403 />

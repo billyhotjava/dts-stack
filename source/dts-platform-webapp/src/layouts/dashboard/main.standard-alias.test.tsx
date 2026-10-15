@@ -12,6 +12,7 @@ const actor = vi.hoisted(() => ({ roles: ["ROLE_DEPT_DATA_OWNER"] }));
 vi.mock("@/store/userStore", () => ({ useUserInfo: () => actor, useUserToken: () => ({ authenticated: true }) }));
 vi.mock("@/components/loading", () => ({ LineLoading: () => <div>loading-menus</div> }));
 vi.mock("@/pages/sys/error/Page403", () => ({ default: () => <div>menu-denied</div> }));
+vi.mock("@/pages/sys/error/NoMenuAccessPage", () => ({ default: () => <div>no-menu-guide</div> }));
 vi.mock("react-router", async (original) => ({
 	...(await original<typeof import("react-router")>()),
 	ScrollRestoration: () => null,
@@ -86,15 +87,17 @@ it("inherits parent restrictions from the original menu branch", async () => {
 	expect(container.textContent).toContain("menu-denied");
 	expect(read).not.toHaveBeenCalled();
 });
-it.each([[], [menu("/workbench")], [menu(legacy, { hidden: true })], [menu(legacy, { disabled: true })]])(
-	"does not mount standards without an available matching grant: %j",
-	async (menus) => {
-		useMenuStore.getState().setMenus(menus);
-		await render(canonical);
-		expect(container.textContent).toContain("menu-denied");
-		expect(read).not.toHaveBeenCalled();
-	},
-);
+it.each([
+	{ menus: [], denial: "no-menu-guide" },
+	{ menus: [menu("/workbench")], denial: "menu-denied" },
+	{ menus: [menu(legacy, { hidden: true })], denial: "no-menu-guide" },
+	{ menus: [menu(legacy, { disabled: true })], denial: "no-menu-guide" },
+])("does not mount standards without an available matching grant: %j", async ({ menus, denial }) => {
+	useMenuStore.getState().setMenus(menus);
+	await render(canonical);
+	expect(container.textContent).toContain(denial);
+	expect(read).not.toHaveBeenCalled();
+});
 it("uses the actual menu metadata target and keeps sibling governance pages denied", async () => {
 	const paths = collectMenuPaths([menu("/modeling/standards/fields", { metadata: { externalLink: legacy } })]);
 	expect(isPathInMenuTree(paths, canonical)).toBe(true);
@@ -116,6 +119,6 @@ it("removes canonical content after the field-standard menu is revoked", async (
 	await render(canonical);
 	expect(container.textContent).toContain("field-standards");
 	await act(async () => useMenuStore.getState().setMenus([]));
-	expect(container.textContent).toContain("menu-denied");
+	expect(container.textContent).toContain("no-menu-guide");
 	expect(container.textContent).not.toContain("field-standards");
 });

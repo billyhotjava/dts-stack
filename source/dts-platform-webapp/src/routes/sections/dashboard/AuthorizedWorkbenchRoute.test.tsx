@@ -10,6 +10,7 @@ import { AuthorizedWorkbenchRoute, permittedLandingPath } from "./AuthorizedWork
 vi.mock("react-router", () => ({ Navigate: ({ to }: { to: string }) => <div data-target={to} /> }));
 vi.mock("@/components/loading", () => ({ LineLoading: () => <div>loading</div> }));
 vi.mock("@/global-config", () => ({ GLOBAL_CONFIG: { defaultRoute: "/workbench" } }));
+vi.mock("@/pages/sys/error/NoMenuAccessPage", () => ({ default: () => <div>当前账号尚未分配平台角色或权限</div> }));
 beforeAll(() => {
 	Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 });

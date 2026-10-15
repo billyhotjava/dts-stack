@@ -426,6 +426,7 @@ export const useFilteredNavData = () => {
 	const roles = useUserRoles();
 	const permissions = useUserPermissions();
 	const menus = useMenuStore((s) => s.menus || []);
+	const menusLoaded = useMenuStore((s) => s.loaded);
 
 	const authCodes = useMemo(() => {
 		const roleCodes = roles.map((role) => normalizeAuthCode(role)).filter(Boolean);
@@ -441,8 +442,9 @@ export const useFilteredNavData = () => {
 		[navGroups, authCodes, allowedRoutes],
 	);
 
-	// Fallback: if menu API returned nothing, show minimal nav so the platform is still usable.
-	if (filtered.length === 0 && menus.length === 0) {
+	// Fallback only while the menu tree has not loaded. A loaded empty tree means the account has no
+	// grant; showing the workbench entry then leads to a page it cannot open (S10DC-176).
+	if (filtered.length === 0 && menus.length === 0 && !menusLoaded) {
 		return FALLBACK_NAV_DATA;
 	}
 	return filtered;
