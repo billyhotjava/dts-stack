@@ -78,7 +78,13 @@ public class ModelSpecSnapshotCodec {
     }
 
     public ModelSpecView toUpdatedView(ModelSpecView current, UpdateModelSpecCommand command, int revision, Instant now) {
-        CreateModelSpecCommand updatedContent = asCreate(command, current);
+        return toUpdatedView(current, command, revision, now, null);
+    }
+
+    public ModelSpecView toUpdatedView(ModelSpecView current, UpdateModelSpecCommand command, int revision, Instant now,
+        DimensionDefinitionRef importedDefinitionRef) {
+        DimensionDefinitionRef definitionRef = importedDefinitionRef == null ? current.dimensionDefinitionRef() : importedDefinitionRef;
+        CreateModelSpecCommand updatedContent = asCreate(command, current, definitionRef);
         return toView(
             current.id(),
             updatedContent,
@@ -87,7 +93,7 @@ public class ModelSpecSnapshotCodec {
             contentChecksum(updatedContent),
             current.createdAt(),
             now,
-            current.dimensionDefinitionRef()
+            definitionRef
         );
     }
 
@@ -190,7 +196,7 @@ public class ModelSpecSnapshotCodec {
         );
     }
 
-    private static CreateModelSpecCommand asCreate(UpdateModelSpecCommand command, ModelSpecView current) {
+    private static CreateModelSpecCommand asCreate(UpdateModelSpecCommand command, ModelSpecView current, DimensionDefinitionRef definitionRef) {
         DimensionProfile updatedProfile = command.dimensionProfile();
         DimensionProfile currentProfile = current.dimensionProfile();
         if (
@@ -234,7 +240,7 @@ public class ModelSpecSnapshotCodec {
             command.businessProcessId() == null ? current.businessProcessId() : command.businessProcessId(),
             command.subjectDomainId() == null ? current.subjectDomainId() : command.subjectDomainId()
         );
-        return asCreate(effectiveCommand, current.dimensionDefinitionRef());
+        return asCreate(effectiveCommand, definitionRef);
     }
 
     public String write(Object value) {

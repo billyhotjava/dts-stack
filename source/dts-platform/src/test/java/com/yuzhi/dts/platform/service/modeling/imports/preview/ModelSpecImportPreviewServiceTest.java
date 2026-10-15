@@ -134,6 +134,35 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"MISSING,true", "UNCONFIRMED,true", "UNCONFIRMED,false", "AMBIGUOUS,true", "AMBIGUOUS,false"})
+    void optionalLegacyDomainHintsNeverWeakenExplicitDomainValidation(String scenario, boolean explicit) {
+        stubCurrentContext("source-v1");
+        if (scenario.equals("UNCONFIRMED")) {
+            when(repository.findPlatformDomainBindings()).thenReturn(List.of(new DomainBindingSnapshot(DOMAIN_ID, "DRAFT", NOW)));
+        } else if (scenario.equals("AMBIGUOUS")) {
+            UUID second = UUID.randomUUID();
+            when(repository.findPlatformDomainBindings()).thenReturn(List.of(
+                new DomainBindingSnapshot(DOMAIN_ID, "CONFIRMED", NOW), new DomainBindingSnapshot(second, "CONFIRMED", NOW)));
+            when(domainResolver.resolve(second)).thenReturn(new CatalogDomainResolutionPort.DomainResolution(second,
+                CatalogDomainResolutionPort.ResolutionStatus.AVAILABLE, "项目管理", "PROJECT_MANAGEMENT", "owner", "项目管理域"));
+        }
+        var modelPackage = packageForPreview();
+        var original = request(modelPackage);
+        String code = modelPackage.models().getFirst().semantics().domainCode();
+        String selection = scenario.equals("MISSING") ? UUID.randomUUID().toString() : "PROJECT_MANAGEMENT";
+        var response = service.preview(new PreviewRequest(original.modelPackage(), original.inspectionProof(),
+            new PreviewContext(PLAN_ID, explicit ? Map.of(code, selection) : Map.of(), Map.of()),
+            original.selectedUniqueIds(), original.semanticOverrides(), original.renameMappings()));
+        if (explicit) {
+            assertThat(response.summary().blocked()).isGreaterThan(0);
+            assertThat(response.items().getFirst().issues()).extracting("code").contains("MODEL_IMPORT_CONVERSION_BLOCKED");
+        } else {
+            assertThat(response.summary().blocked()).isZero();
+            assertThat(response.items().getFirst().proposedModelSpec().path("domainId").isNull()).isTrue();
+        }
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = { "READY", "BLOCKED", "MIXED" })
     void returnsInitialPreviewLifecycleConsistentWithRecovery(String scenario) {
         stubCurrentContext("BLOCKED".equals(scenario) ? "source-v2" : "source-v1");

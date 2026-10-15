@@ -65,15 +65,14 @@ export function modelSecurityLevel(override: ModelSpecImportSemanticOverride, fi
 	return levels.every((level) => level && level === levels[0]) ? levels[0] : "";
 }
 
-const NO_FIELD_CONTRACT_HINT = "dbt 包未提供带类型的字段定义（需 contract.enforced 且各列声明 data_type），无法确认字段发布密级";
+const NO_FIELD_CONTRACT_HINT =
+	"dbt 包未提供带类型的字段定义（需 contract.enforced 且各列声明 data_type），无法确认字段发布密级";
 
 /** Everything still blocking 生成预览, in the order a user can resolve it; empty means ready. */
 export function previewReadinessIssues({
 	inspection,
 	planId,
 	selected,
-	packageDomains,
-	domainMappings,
 	semanticOverrides,
 	sources = [],
 	sourceMappings = {},
@@ -81,8 +80,6 @@ export function previewReadinessIssues({
 	if (!inspection) return ["请先完成包检查"];
 	const issues: string[] = [];
 	if (!planId) issues.push("请选择数仓规划");
-	const unmapped = packageDomains.filter((code) => !domainMappings[code]);
-	if (unmapped.length) issues.push(`请映射数据域：${unmapped.join("、")}`);
 	if (!selected.length) issues.push("请至少勾选一个可导入模型");
 	issues.push(...resolveImportSourceReadiness(inspection.package, selected, sources, sourceMappings).issues);
 	const byId = new Map(inspection.package.models.map((model) => [model.dbtUniqueId, model]));
@@ -303,9 +300,12 @@ export function ConfirmStep(props: ConfirmStepProps) {
 			) : null}
 			<ReverseModelingDiagnostics
 				groups={groups}
-				modelNames={Object.fromEntries(inspection.package.models.map((model) => [
-					model.dbtUniqueId, semanticOverrides[model.dbtUniqueId]?.businessName || model.name,
-				]))}
+				modelNames={Object.fromEntries(
+					inspection.package.models.map((model) => [
+						model.dbtUniqueId,
+						semanticOverrides[model.dbtUniqueId]?.businessName || model.name,
+					]),
+				)}
 			/>
 			{diagnostics.length > 0 ? (
 				<details>
@@ -317,7 +317,12 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					))}
 				</details>
 			) : null}
-			{batchControls ? <ReverseImportBatchSettings controls={batchControls} context={{ domains, businessProcesses, dataMarts, subjectDomains }} /> : null}
+			{batchControls ? (
+				<ReverseImportBatchSettings
+					controls={batchControls}
+					context={{ domains, businessProcesses, dataMarts, subjectDomains }}
+				/>
+			) : null}
 			<div className="dmx-mapping-grid">
 				<label className="dmx-reverse-plan">
 					<span>数仓规划</span>
@@ -337,25 +342,42 @@ export function ConfirmStep(props: ConfirmStepProps) {
 							</small>
 						)
 					: null}
-				{!batchControls ? packageDomains.map((code) => (
-					<label key={code}>
-						<span>数据域 {code}</span>
-						<select onChange={(event) => onDomainMapping(code, event.target.value)} value={domainMappings[code] || ""}>
-							<option value="">请选择已确认数据域</option>
-							{domains.map((domain) => (
-								<option key={domain.domainId} value={domain.domainId}>
-									{domain.name || domain.code || domain.domainId}
-								</option>
-							))}
-						</select>
-					</label>
-				)) : null}
+				{!batchControls
+					? packageDomains.map((code) => (
+							<label key={code}>
+								<span>数据域 {code}</span>
+								<select
+									onChange={(event) => onDomainMapping(code, event.target.value)}
+									value={domainMappings[code] || ""}
+								>
+									<option value="">请选择已确认数据域</option>
+									{domains.map((domain) => (
+										<option key={domain.domainId} value={domain.domainId}>
+											{domain.name || domain.code || domain.domainId}
+										</option>
+									))}
+								</select>
+							</label>
+						))
+					: null}
 			</div>
-			{onSourcesChanged ? <ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} /> : null}
-			{sources.length && packageSources.length ? <Button onClick={() => {
-				Object.entries(suggestImportSourceMappings(packageSources, sources, sourceMappings)).forEach(([id, binding]) => onSourceMapping(id, binding));
-			}}>按同名源表匹配</Button> : null}
-			{!sources.length && packageSources.length ? <p role="alert">当前建模环境没有已确认且结构一致的来源，请先登记并确认来源。</p> : null}
+			{onSourcesChanged ? (
+				<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
+			) : null}
+			{sources.length && packageSources.length ? (
+				<Button
+					onClick={() => {
+						Object.entries(suggestImportSourceMappings(packageSources, sources, sourceMappings)).forEach(
+							([id, binding]) => onSourceMapping(id, binding),
+						);
+					}}
+				>
+					按同名源表匹配
+				</Button>
+			) : null}
+			{!sources.length && packageSources.length ? (
+				<p role="alert">当前建模环境没有已确认且结构一致的来源，请先登记并确认来源。</p>
+			) : null}
 			<div className="dmx-mapping-grid">
 				{packageSources.map(([sourceId, sourceName]) => (
 					<label key={sourceId}>
@@ -500,9 +522,17 @@ function ImportSemanticsTable({
 					return (
 						<>
 							{model.dbtUniqueId}
-							{batchControls ? <div>{batchControls.custom.includes(model.dbtUniqueId)
-								? <button type="button" onClick={() => batchControls.onInherit(model.dbtUniqueId)}>单独设置 · 恢复整包设置</button>
-								: <small>继承整包设置</small>}</div> : null}
+							{batchControls ? (
+								<div>
+									{batchControls.custom.includes(model.dbtUniqueId) ? (
+										<button type="button" onClick={() => batchControls.onInherit(model.dbtUniqueId)}>
+											单独设置 · 恢复整包设置
+										</button>
+									) : (
+										<small>继承整包设置</small>
+									)}
+								</div>
+							) : null}
 							<Status
 								tone={eligibility === "BLOCKED" ? "danger" : eligibility === "REQUIRES_MAPPING" ? "warning" : "success"}
 							>
@@ -543,6 +573,7 @@ function ImportSemanticsTable({
 							value={override.modelType || ""}
 						>
 							<option value="">请选择</option>
+							<option value="SOURCE">来源表</option>
 							<option value="DIMENSION">维度表</option>
 							<option value="FACT">明细表</option>
 							<option value="SUMMARY">汇总表</option>
@@ -565,6 +596,7 @@ function ImportSemanticsTable({
 							value={override.layer || ""}
 						>
 							<option value="">请选择</option>
+							<option value="ODS">ODS</option>
 							<option value="DWD">DWD</option>
 							<option value="DWS">DWS</option>
 							<option value="ADS">ADS</option>
@@ -656,7 +688,7 @@ function ImportSemanticsTable({
 						onSemanticOverride(model.dbtUniqueId, { ...override, ...next, modelUniqueId: model.dbtUniqueId });
 					const modelType = override.modelType || model.semantics?.modelType || "";
 					if (modelType === "FACT") {
-						const targetDomainId = domainMappings[model.semantics?.domainCode || ""] || "";
+						const targetDomainId = domainMappings[model.semantics?.domainCode?.trim() || model.dbtUniqueId] || "";
 						const options = businessProcesses.filter((process) => process.domainId === targetDomainId);
 						return (
 							<label className="dmx-import-planning-field">
@@ -757,8 +789,19 @@ function ImportSemanticsTable({
 	return (
 		<section>
 			<div className="dmx-summary-line">
-				<Button onClick={() => onSelected(inspection.package.models.filter(model => candidateEligibility(inspection, model.dbtUniqueId) !== "BLOCKED").map(model => model.dbtUniqueId))}>全选可导入模型</Button>
-				<Button onClick={() => onSelected([])}>取消全选</Button><span>已选择 {selected.length} 个模型</span>
+				<Button
+					onClick={() =>
+						onSelected(
+							inspection.package.models
+								.filter((model) => candidateEligibility(inspection, model.dbtUniqueId) !== "BLOCKED")
+								.map((model) => model.dbtUniqueId),
+						)
+					}
+				>
+					全选可导入模型
+				</Button>
+				<Button onClick={() => onSelected([])}>取消全选</Button>
+				<span>已选择 {selected.length} 个模型</span>
 			</div>
 			<p>发布密级由当前操作者显式确认；选择后应用到该模型全部字段，系统不会从测试数据或包名推断。</p>
 			<CompactTable

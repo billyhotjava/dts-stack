@@ -191,6 +191,7 @@ public final class ModelSpecContract {
     private static final Set<String> SOURCE_ROLES = enumNames(SourceRole.values());
     private static final Set<String> JOIN_TYPES = enumNames(JoinType.values());
     private static final Set<String> INTERACTIVE_DRAFT_DEFERRED_ISSUE_CODES = Set.of(
+        "MODEL_SPEC_DOMAIN_REQUIRED",
         "MODEL_SPEC_GRAIN_REQUIRED",
         "MODEL_SPEC_DIMENSION_KEY_REQUIRED",
         "MODEL_SPEC_UPSTREAM_REQUIRED",
@@ -200,6 +201,7 @@ public final class ModelSpecContract {
         "MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED"
     );
     private static final Set<String> STABLE_CONTEXT_REQUIRED_ISSUE_CODES = Set.of(
+        "MODEL_SPEC_DOMAIN_REQUIRED",
         "MODEL_SPEC_BUSINESS_PROCESS_REQUIRED",
         "MODEL_SPEC_DATA_MART_REQUIRED",
         "MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED"
@@ -1475,7 +1477,9 @@ public final class ModelSpecContract {
     /** Import creates a draft: only stable business ownership completeness is deferred, never technical validity. */
     static List<FieldIssue> validateDraftImportCreate(CreateModelSpecCommand command) {
         return validateDeliverableCreate(command).stream()
-            .map(issue -> STABLE_CONTEXT_REQUIRED_ISSUE_CODES.contains(issue.code())
+            .map(issue -> STABLE_CONTEXT_REQUIRED_ISSUE_CODES.contains(issue.code()) ||
+                (command != null && command.domainId() == null && command.implementationMode() == ImplementationMode.DBT_MANAGED &&
+                    "MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED".equals(issue.code()))
                 ? new FieldIssue(issue.code(), issue.field(), IssueSeverity.WARNING, issue.message())
                 : issue)
             .toList();
@@ -1514,6 +1518,9 @@ public final class ModelSpecContract {
         return validateView(view)
             .stream()
             .filter(issue -> !STABLE_CONTEXT_REQUIRED_ISSUE_CODES.contains(issue.code()))
+            .filter(issue -> !(view.status() == ModelStatus.DRAFT && view.domainId() == null &&
+                view.implementationMode() == ImplementationMode.DBT_MANAGED &&
+                "MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED".equals(issue.code())))
             .toList();
     }
 

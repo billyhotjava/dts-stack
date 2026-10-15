@@ -1027,7 +1027,10 @@ public class ModelSpecImportPreviewService {
             return null;
         }
         String systemCode = trim(model.semantics().dimensionDefinitionCode());
-        if (systemCode == null || domain == null) {
+        // Portable definitions enter the reusable definition catalog only after a domain has been resolved.
+        // The package blueprint stays in the frozen import payload while its model is an unbound draft.
+        if (domain == null) return null;
+        if (systemCode == null) {
             issues.add(
                 issue(
                     "MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
@@ -1139,8 +1142,7 @@ public class ModelSpecImportPreviewService {
         List<PreviewIssue> issues
     ) {
         canonicalIssues.forEach(item -> {
-            boolean draftOwnership = Set.of("MODEL_SPEC_BUSINESS_PROCESS_REQUIRED", "MODEL_SPEC_DATA_MART_REQUIRED",
-                "MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED").contains(item.code());
+            boolean draftOwnership = item.severity() == com.yuzhi.dts.platform.service.modeling.ModelSpecContract.IssueSeverity.WARNING;
             issues.add(new PreviewIssue(
                 item.code(), draftOwnership ? Severity.WARNING : Severity.ERROR,
                 "$.package.models[" + model.dbtUniqueId() + "]." + item.field(), model.dbtUniqueId(), item.message(),
@@ -1226,19 +1228,10 @@ public class ModelSpecImportPreviewService {
         List<PreviewIssue> issues
     ) {
         String packageDomain = model.semantics() == null ? null : trim(model.semantics().domainCode());
-        if (packageDomain == null) {
-            issues.add(
-                issue(
-                    "MODEL_PACKAGE_SEMANTIC_METADATA_REQUIRED",
-                    "$.package.models[" + model.dbtUniqueId() + "].semantics.domainCode",
-                    model.dbtUniqueId(),
-                    "A stable domainCode is required",
-                    "Add semantic domainCode and regenerate the package"
-                )
-            );
-            return null;
-        }
-        String hint = input.domainMappings().getOrDefault(packageDomain, packageDomain);
+        String mappingKey = packageDomain == null ? model.dbtUniqueId() : packageDomain;
+        String selectedDomain = trim(input.domainMappings().get(mappingKey));
+        if (packageDomain == null && selectedDomain == null) return null;
+        String hint = selectedDomain == null ? packageDomain : selectedDomain;
         List<ResolvedDomain> matches = domains
             .stream()
             .filter(domain ->
@@ -1248,10 +1241,11 @@ public class ModelSpecImportPreviewService {
             )
             .toList();
         if (matches.size() != 1) {
+            if (selectedDomain == null) return null;
             issues.add(
                 issue(
                     "MODEL_IMPORT_CONVERSION_BLOCKED",
-                    "$.context.domainMappings." + packageDomain,
+                    "$.context.domainMappings." + mappingKey,
                     model.dbtUniqueId(),
                     matches.isEmpty()
                         ? "No target domain matches the package domain code"
@@ -1263,10 +1257,11 @@ public class ModelSpecImportPreviewService {
         }
         ResolvedDomain match = matches.getFirst();
         if (!"CONFIRMED".equals(match.confirmationStatus()) || !"AVAILABLE".equals(match.resolutionStatus())) {
+            if (selectedDomain == null) return null;
             issues.add(
                 issue(
                     "MODEL_IMPORT_CONVERSION_BLOCKED",
-                    "$.context.domainMappings." + packageDomain,
+                    "$.context.domainMappings." + mappingKey,
                     model.dbtUniqueId(),
                     "The mapped target domain is not confirmed and available",
                     "Confirm and revalidate the domain in the warehouse plan"

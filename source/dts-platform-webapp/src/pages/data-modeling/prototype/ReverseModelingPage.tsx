@@ -168,7 +168,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			Array.from(
 				new Set(
 					(inspection?.package.models || [])
-						.map((model) => model.semantics?.domainCode?.trim())
+						.map((model) => model.semantics?.domainCode?.trim() || model.dbtUniqueId)
 						.filter((value): value is string => Boolean(value)),
 				),
 			),
@@ -177,12 +177,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const resolvedSourceMappings = useMemo(
 		() =>
 			inspection
-				? resolveImportSourceReadiness(
-						inspection.package,
-						selected,
-						planContext.sources,
-						sourceMappings,
-					).mappings
+				? resolveImportSourceReadiness(inspection.package, selected, planContext.sources, sourceMappings).mappings
 				: sourceMappings,
 		[inspection, selected, planContext.sources, sourceMappings],
 	);
@@ -425,7 +420,9 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							/>
 						) : null}
 						{step === 2 && preview && preview.status !== "PREVIEWED" ? (
-							<p role="alert">当前预览不可执行。请根据下方原因处理冲突或阻断项，返回上一步重新生成预览；预览过期时也需重新生成。</p>
+							<p role="alert">
+								当前预览不可执行。请根据下方原因处理冲突或阻断项，返回上一步重新生成预览；预览过期时也需重新生成。
+							</p>
 						) : null}
 						{step === 0 ? (
 							<StrategyStep archive={archive} onArchive={setArchive} />
@@ -435,14 +432,26 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								domains={planContext.domains}
 								inspection={inspection}
 								onPlanId={(id) => {
-									setPlanId(id); setSourceMappings({}); setDomainMappings({}); batch.reset();
-									setSemanticOverrides(current => Object.fromEntries(Object.entries(current).map(([key, value]) =>
-										[key, { ...value, businessProcessId: undefined, dataMartId: undefined, subjectDomainId: undefined }])));
+									setPlanId(id);
+									setSourceMappings({});
+									setDomainMappings({});
+									batch.reset();
+									setSemanticOverrides((current) =>
+										Object.fromEntries(
+											Object.entries(current).map(([key, value]) => [
+												key,
+												{ ...value, businessProcessId: undefined, dataMartId: undefined, subjectDomainId: undefined },
+											]),
+										),
+									);
 								}}
 								onDomainMapping={(code, value) => setDomainMappings((current) => ({ ...current, [code]: value }))}
 								onRenameMappings={setRenameMappings}
 								onSelected={setSelected}
-								onSemanticOverride={(id, value) => { batch.customize(id); setSemanticOverrides((current) => ({ ...current, [id]: value })); }}
+								onSemanticOverride={(id, value) => {
+									batch.customize(id);
+									setSemanticOverrides((current) => ({ ...current, [id]: value }));
+								}}
 								onSourceMapping={(code, value) => setSourceMappings((current) => ({ ...current, [code]: value }))}
 								planId={planId}
 								plans={plans}
@@ -459,16 +468,27 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								selected={selected}
 								renameMappings={renameMappings}
 								semanticOverrides={batch.effective}
-								batchControls={{ defaults: batch.defaults, custom: batch.custom, onInherit: batch.inherit, onChange: next => {
-									if (next.domainId !== batch.defaults.domainId) {
-										setDomainMappings(Object.fromEntries(packageDomains.map(code => [code, next.domainId])));
-										setSemanticOverrides(current => Object.fromEntries(Object.entries(current).map(([id, value]) =>
-											[id, { ...value, businessProcessId: undefined }])));
-									}
-									batch.setDefaults(next);
-								} }}
+								batchControls={{
+									defaults: batch.defaults,
+									custom: batch.custom,
+									onInherit: batch.inherit,
+									onChange: (next) => {
+										if (next.domainId !== batch.defaults.domainId) {
+											setDomainMappings(Object.fromEntries(packageDomains.map((code) => [code, next.domainId])));
+											setSemanticOverrides((current) =>
+												Object.fromEntries(
+													Object.entries(current).map(([id, value]) => [
+														id,
+														{ ...value, businessProcessId: undefined },
+													]),
+												),
+											);
+										}
+										batch.setDefaults(next);
+									},
+								}}
 								onSourcesChanged={(sources, sourcePlanId) => {
-									if (sourcePlanId === planId) setPlanContext(current => ({ ...current, sources }));
+									if (sourcePlanId === planId) setPlanContext((current) => ({ ...current, sources }));
 								}}
 								sourceMappings={resolvedSourceMappings}
 								sources={planContext.sources}
@@ -514,7 +534,13 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							取消
 						</Button>
 						{step > 0 && step < 3 ? (
-							<Button disabled={Boolean(busy)} onClick={() => { if (step === 2) setSelected(requestedSelection); setStep((current) => current - 1); }}>
+							<Button
+								disabled={Boolean(busy)}
+								onClick={() => {
+									if (step === 2) setSelected(requestedSelection);
+									setStep((current) => current - 1);
+								}}
+							>
 								上一步
 							</Button>
 						) : null}

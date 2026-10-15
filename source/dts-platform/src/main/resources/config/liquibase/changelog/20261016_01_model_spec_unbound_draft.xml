@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261016-01a-model-spec-unbound-draft" author="codex" dbms="postgresql">
+        <preConditions onFail="HALT"><tableExists tableName="modeling_model_spec"/></preConditions>
+        <comment>Expand draft persistence without rewriting existing model or reusable dimension records.</comment>
+        <sql splitStatements="true"><![CDATA[
+            SET LOCAL lock_timeout = '3s';
+            SET LOCAL statement_timeout = '30s';
+            ALTER TABLE modeling_model_spec DROP CONSTRAINT ck_model_spec_v2_identity;
+            ALTER TABLE modeling_model_spec ADD CONSTRAINT ck_model_spec_v2_identity CHECK (
+                contract_version = 2 AND plan_id IS NOT NULL
+                AND (domain_id IS NOT NULL OR status = 'DRAFT')
+                AND status IN ('DRAFT','DESIGNING','VALIDATING','READY_TO_PUBLISH','PUBLISHED','ARCHIVED')
+                AND current_checksum ~ '^[0-9a-f]{64}$'
+                AND idempotency_key IS NOT NULL AND btrim(idempotency_key) <> ''
+                AND idempotency_request_hash ~ '^[0-9a-f]{64}$'
+                AND idempotency_response_snapshot IS NOT NULL
+                AND jsonb_typeof(idempotency_response_snapshot) = 'object'
+            ) NOT VALID;
+            ALTER TABLE modeling_model_spec DROP CONSTRAINT ck_model_spec_dimension_definition_ref;
+            ALTER TABLE modeling_model_spec ADD CONSTRAINT ck_model_spec_dimension_definition_ref CHECK (
+                contract_version = 2 AND (
+                    (model_type = 'DIMENSION' AND dimension_definition_id IS NOT NULL AND dimension_definition_revision IS NOT NULL)
+                    OR (model_type = 'DIMENSION' AND status = 'DRAFT' AND domain_id IS NULL
+                        AND implementation_mode = 'DBT_MANAGED'
+                        AND dimension_definition_id IS NULL AND dimension_definition_revision IS NULL)
+                    OR (model_type <> 'DIMENSION' AND dimension_definition_id IS NULL AND dimension_definition_revision IS NULL)
+                )
+            ) NOT VALID;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="false"><![CDATA[
+                DO $$ BEGIN
+                    IF EXISTS (SELECT 1 FROM modeling_model_spec WHERE domain_id IS NULL
+                        OR (model_type = 'DIMENSION' AND dimension_definition_id IS NULL)) THEN
+                        RAISE EXCEPTION 'ROLLBACK_BLOCKED_UNBOUND_MODEL_DRAFTS: preserve or complete the unbound drafts before restoring the old constraints';
+                    END IF;
+                END $$;
+            ]]></sql>
+            <sql splitStatements="true"><![CDATA[
+                SET LOCAL lock_timeout = '3s';
+                SET LOCAL statement_timeout = '30s';
+                ALTER TABLE modeling_model_spec DROP CONSTRAINT ck_model_spec_v2_identity;
+                ALTER TABLE modeling_model_spec ADD CONSTRAINT ck_model_spec_v2_identity CHECK (
+                    contract_version = 2 AND plan_id IS NOT NULL AND domain_id IS NOT NULL
+                    AND status IN ('DRAFT','DESIGNING','VALIDATING','READY_TO_PUBLISH','PUBLISHED','ARCHIVED')
+                    AND current_checksum ~ '^[0-9a-f]{64}$'
+                    AND idempotency_key IS NOT NULL AND btrim(idempotency_key) <> ''
+                    AND idempotency_request_hash ~ '^[0-9a-f]{64}$'
+                    AND idempotency_response_snapshot IS NOT NULL
+                    AND jsonb_typeof(idempotency_response_snapshot) = 'object'
+                );
+                ALTER TABLE modeling_model_spec DROP CONSTRAINT ck_model_spec_dimension_definition_ref;
+                ALTER TABLE modeling_model_spec ADD CONSTRAINT ck_model_spec_dimension_definition_ref CHECK (
+                    contract_version = 2 AND (
+                        (model_type = 'DIMENSION' AND dimension_definition_id IS NOT NULL AND dimension_definition_revision IS NOT NULL)
+                        OR (model_type <> 'DIMENSION' AND dimension_definition_id IS NULL AND dimension_definition_revision IS NULL)
+                    )
+                );
+            ]]></sql>
+        </rollback>
+    </changeSet>
+    <changeSet id="20261016-01b-validate-model-spec-unbound-draft" author="codex" dbms="postgresql">
+        <sql splitStatements="true"><![CDATA[
+            SET LOCAL lock_timeout = '3s';
+            SET LOCAL statement_timeout = '30s';
+            ALTER TABLE modeling_model_spec VALIDATE CONSTRAINT ck_model_spec_v2_identity;
+            ALTER TABLE modeling_model_spec VALIDATE CONSTRAINT ck_model_spec_dimension_definition_ref;
+        ]]></sql>
+        <rollback><sql>SELECT 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

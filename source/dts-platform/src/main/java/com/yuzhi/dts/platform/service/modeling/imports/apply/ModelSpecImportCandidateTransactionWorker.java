@@ -98,12 +98,13 @@ public class ModelSpecImportCandidateTransactionWorker {
                     expected,
                     decoded.updateCommand()
                 )
-                : modelSpecs.update(
+                : modelSpecs.updateImported(
                     command.tenantId(),
                     command.actorId(),
                     candidate.targetModelSpecId(),
                     expected,
-                    decoded.updateCommand()
+                    decoded.updateCommand(),
+                    decoded.createCommand().dimensionDefinitionRef()
                 );
             resultStatus = ResultStatus.UPDATED;
         } else {
@@ -234,6 +235,7 @@ public class ModelSpecImportCandidateTransactionWorker {
             return;
         }
         var reference = decoded.createCommand().dimensionDefinitionRef();
+        if (reference == null && decoded.createCommand().domainId() == null) return;
         if (reference == null || reference.dimensionDefinitionId() == null) {
             throw new IllegalStateException("Portable dimension definition is missing its frozen reference");
         }

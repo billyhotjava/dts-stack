@@ -25,7 +25,7 @@ class DbtArchiveInspectionReportProjectorTest {
     private final DbtArchiveInspectionReportProjector projector = new DbtArchiveInspectionReportProjector();
 
     @Test
-    void reportsTheRealPjmSourcePackageAsStructureOnlyWithActionableBlockers() throws Exception {
+    void reportsTheRealPjmArtifactArchiveAsImportable() throws Exception {
         Path module = Path.of("").toAbsolutePath().normalize();
         Path repository = module.endsWith(Path.of("source", "dts-platform")) ? module.getParent().getParent() : module;
         Path fixture = repository.resolve("worklog/v2.2.3/s10/v4/pjm/pjm-dbt-model.zip");
@@ -37,16 +37,35 @@ class DbtArchiveInspectionReportProjectorTest {
         var compatibility = new DbtCompatibilityEvaluator().evaluate(modelPackage);
         var report = projector.project(modelPackage, compatibility);
 
-        assertThat(report.packageProfile()).isEqualTo(PackageProfile.SOURCE_ONLY);
-        assertThat(report.summary().discovered()).isEqualTo(38);
-        assertThat(report.summary().technicalOnly()).isEqualTo(10);
-        assertThat(report.summary().eligible()).isZero();
+        assertThat(report.packageProfile()).isEqualTo(PackageProfile.ARTIFACT_RICH);
+        assertThat(report.summary().discovered()).isEqualTo(43);
+        assertThat(report.summary().technicalOnly()).isGreaterThanOrEqualTo(10);
+        assertThat(report.summary().eligible()).isEqualTo(43);
         assertThat(report.summary().requiresMapping()).isZero();
-        assertThat(report.summary().blocked()).isEqualTo(38);
+        assertThat(report.summary().blocked()).isZero();
         assertThat(report.candidates()).allSatisfy(candidate ->
-            assertThat(candidate.eligibility()).isEqualTo(CandidateEligibility.BLOCKED)
+            assertThat(candidate.eligibility()).isEqualTo(CandidateEligibility.ELIGIBLE)
         );
-        assertThat(report.diagnostics()).extracting("code").contains("SOURCE_FIELDS_UNVERIFIED");
+        assertThat(report.diagnostics()).noneSatisfy(diagnostic -> assertThat(diagnostic.blocksImport()).isTrue());
+    }
+
+    @Test
+    void technicalConversionFailuresRemainBlocking() {
+        ModelPackage fixture = ModelPackageFixtures.validPackage();
+        PackageModel original = fixture.models().getFirst();
+        PackageModel blocked = new PackageModel(original.dbtUniqueId(), original.name(), original.description(),
+            original.resourcePath(), original.sql(), original.materialization(), original.config(), original.tags(),
+            original.columns(), original.tests(), original.dependencies(), original.semantics(),
+            new ConversionResult(ConversionMode.BLOCKED, List.of("SOURCE_FIELDS_UNVERIFIED")));
+        ModelPackage input = new ModelPackage(fixture.schemaVersion(), fixture.packageId(), fixture.packageChecksum(),
+            fixture.dbt(), fixture.defaults(), fixture.sources(), fixture.technicalNodes(), List.of(blocked), fixture.issues());
+        var report = projector.project(input, new DbtCompatibilityEvaluator().evaluate(input));
+        assertThat(report.summary().blocked()).isEqualTo(1);
+        assertThat(report.diagnostics()).anySatisfy(diagnostic -> {
+            assertThat(diagnostic.code()).isEqualTo("SOURCE_FIELDS_UNVERIFIED");
+            assertThat(diagnostic.blocksImport()).isTrue();
+            assertThat(diagnostic.severity()).isEqualTo(DbtArchiveInspectionContract.DiagnosticSeverity.ERROR);
+        });
     }
 
     @Test

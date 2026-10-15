@@ -81,7 +81,7 @@ public class ModelPackageCanonicalProjector {
             CreateModelSpecCommand command = objectMapper.convertValue(projection, CreateModelSpecCommand.class);
             return ModelSpecContract.validateDraftImportCreate(command)
                 .stream()
-                .map(issue -> new CanonicalIssue(issue.code(), issue.field(), issue.message()))
+                .map(issue -> new CanonicalIssue(issue.code(), issue.field(), issue.message(), issue.severity()))
                 .toList();
         } catch (IllegalArgumentException exception) {
             return List.of(new CanonicalIssue(
@@ -166,7 +166,7 @@ public class ModelPackageCanonicalProjector {
             request.subjectDomainId()
         );
         ModelSpecContract.validateDraftImportCreate(modelCommand)
-            .forEach(issue -> issues.add(new CanonicalIssue(issue.code(), issue.field(), issue.message())));
+            .forEach(issue -> issues.add(new CanonicalIssue(issue.code(), issue.field(), issue.message(), issue.severity())));
 
         SaveImplementationCommand implementationCommand = implementation(request, modelCommand, dependencies, issues);
         String artifactChecksum = implementationCodec.artifactChecksum(
@@ -194,8 +194,9 @@ public class ModelPackageCanonicalProjector {
                 )
             );
         }
-        String modelChecksum = issues.isEmpty() ? modelSpecCodec.contentChecksum(modelCommand) : null;
-        String implementationChecksum = issues.isEmpty()
+        boolean blocked = issues.stream().anyMatch(issue -> issue.severity() == ModelSpecContract.IssueSeverity.ERROR);
+        String modelChecksum = blocked ? null : modelSpecCodec.contentChecksum(modelCommand);
+        String implementationChecksum = !blocked
             ? implementationCodec.contentChecksum(implementationCommand)
             : null;
         return new Projection(
@@ -679,7 +680,11 @@ public class ModelPackageCanonicalProjector {
         ModelType modelType
     ) {}
 
-    public record CanonicalIssue(String code, String field, String message) {}
+    public record CanonicalIssue(String code, String field, String message, ModelSpecContract.IssueSeverity severity) {
+        public CanonicalIssue(String code, String field, String message) {
+            this(code, field, message, ModelSpecContract.IssueSeverity.ERROR);
+        }
+    }
 
     /** Apply-only artifact payload; preview response projections expose its checksum, not SQL text. */
     public record ArtifactProjection(String resourcePath, String effectiveSql, String effectiveSqlChecksum) {}

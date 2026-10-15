@@ -77,11 +77,7 @@ describe("reverse modeling preview readiness", () => {
 				domainMappings: {},
 				semanticOverrides: {},
 			}),
-		).toEqual([
-			"请选择数仓规划",
-			"请映射数据域：PRJ",
-			"dim_risk_level_v2：请确认发布密级",
-		]);
+		).toEqual(["请选择数仓规划", "dim_risk_level_v2：请确认发布密级"]);
 	});
 
 	it.each(["FACT", "APPLICATION"])("lets a %s draft proceed before its business planning is completed", (modelType) => {

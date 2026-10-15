@@ -96,7 +96,7 @@ public class DbtArchiveInspectionReportProjector {
         if (modelPackage.models() != null) {
             for (PackageModel model : modelPackage.models()) {
                 for (String reason : reasons(model)) {
-                    add(diagnostics, keys, fromReason(reason, model.dbtUniqueId(), modelPackage.packageId()));
+                    add(diagnostics, keys, fromReason(reason, model.dbtUniqueId(), modelPackage.packageId(), eligibility(model, reasons(model)) == CandidateEligibility.ELIGIBLE));
                 }
             }
         }
@@ -144,17 +144,17 @@ public class DbtArchiveInspectionReportProjector {
         );
     }
 
-    private static ImportDiagnostic fromReason(String code, String uniqueId, String packageId) {
+    private static ImportDiagnostic fromReason(String code, String uniqueId, String packageId, boolean importable) {
         boolean mapping = mappingReason(code);
         return new ImportDiagnostic(
             code,
-            mapping ? DiagnosticSeverity.WARNING : DiagnosticSeverity.ERROR,
-            DiagnosticAxis.IMPORT_PROJECTION,
-            !mapping,
+            importable ? DiagnosticSeverity.INFO : mapping ? DiagnosticSeverity.WARNING : DiagnosticSeverity.ERROR,
+            "CUSTOM_MATERIALIZATION".equals(code) ? DiagnosticAxis.MATERIALIZATION : DiagnosticAxis.IMPORT_PROJECTION,
+            !importable && !mapping,
             uniqueId,
             List.of(uniqueId),
-            message(code),
-            mapping ? "COMPLETE_MAPPING" : "REUPLOAD",
+            importable && code.startsWith("SQL_") ? "保留原始 SQL 实现：" + code : message(code),
+            importable ? "" : mapping ? "COMPLETE_MAPPING" : "REUPLOAD",
             false,
             correlationId(packageId)
         );
@@ -173,6 +173,8 @@ public class DbtArchiveInspectionReportProjector {
 
     private static String message(String code) {
         return switch (code) {
+            case "ODS_STRUCTURE_SOURCE_FREE" -> "作为来源表结构导入，无需额外映射物理来源";
+            case "CUSTOM_MATERIALIZATION" -> "使用自定义物化，构建前请确认运行环境支持";
             case "SOURCE_FIELDS_UNVERIFIED" -> "模型缺少 enforced 且字段 name/data_type 完整唯一的 schema 契约";
             case "SOURCE_MACRO_DEPENDENCY_UNVERIFIED" -> "模型或其上游包含无法静态证明的宏依赖";
             case "SOURCE_DEPENDENCY_DYNAMIC" -> "模型或其上游包含动态 ref、source 或 Jinja 依赖";

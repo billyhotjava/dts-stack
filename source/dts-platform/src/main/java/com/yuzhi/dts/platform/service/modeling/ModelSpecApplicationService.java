@@ -264,7 +264,7 @@ public class ModelSpecApplicationService {
         CreateModelSpecCommand command
     ) {
         requireServerContext(serverTenantId, actorId);
-        requireDimensionDefinitionRef(command);
+        if (previewedModelSpecId == null || command == null || command.domainId() != null) requireDimensionDefinitionRef(command);
         rejectIssues(
             previewedModelSpecId == null
                 ? ModelSpecContract.validateInteractiveCreate(command)
@@ -287,7 +287,8 @@ public class ModelSpecApplicationService {
         }
 
         requireCanonicalWriteEnabled();
-        requireDataDomain(validateWriteContext(serverTenantId, actorId, command.planId(), command.domainId()));
+        DomainResolution domain = validateWriteContext(serverTenantId, actorId, command.planId(), command.domainId());
+        if (command.domainId() != null) requireDataDomain(domain);
         validateDataMartContext(serverTenantId, command.domainId(), command.dataMartId());
         validateBusinessContext(
             serverTenantId,
@@ -373,6 +374,19 @@ public class ModelSpecApplicationService {
         return updateInternal(serverTenantId, actorId, modelSpecId, expected, command, true);
     }
 
+    /** Completes a deferred imported dimension pin while preserving existing pins. */
+    @Transactional
+    public ModelSpecView updateImported(
+        String serverTenantId,
+        String actorId,
+        UUID modelSpecId,
+        ExpectedVersion expected,
+        UpdateModelSpecCommand command,
+        ModelSpecContract.DimensionDefinitionRef definitionRef
+    ) {
+        return updateInternal(serverTenantId, actorId, modelSpecId, expected, command, false, definitionRef);
+    }
+
     private ModelSpecView updateInternal(
         String serverTenantId,
         String actorId,
@@ -380,6 +394,18 @@ public class ModelSpecApplicationService {
         ExpectedVersion expected,
         UpdateModelSpecCommand command,
         boolean definitionOnly
+    ) {
+        return updateInternal(serverTenantId, actorId, modelSpecId, expected, command, definitionOnly, null);
+    }
+
+    private ModelSpecView updateInternal(
+        String serverTenantId,
+        String actorId,
+        UUID modelSpecId,
+        ExpectedVersion expected,
+        UpdateModelSpecCommand command,
+        boolean definitionOnly,
+        ModelSpecContract.DimensionDefinitionRef importedDefinitionRef
     ) {
         requireServerContext(serverTenantId, actorId);
         requireCanonicalWriteEnabled();
@@ -438,7 +464,7 @@ public class ModelSpecApplicationService {
         }
         if (!Objects.equals(current.domainId(), command.domainId())) {
             requireDomainCorrection(serverTenantId, actorId, current, currentDomain, command.domainId(), definitionOnly);
-        } else {
+        } else if (current.domainId() != null) {
             requireDataDomain(currentDomain);
         }
         if (current.status() != ModelStatus.DRAFT) {
@@ -450,7 +476,13 @@ public class ModelSpecApplicationService {
             );
         }
         command = resolveWarehouseLayerSelection(command);
-        ModelSpecView replacement = codec.toUpdatedView(current, command, current.revision() + 1, clock.instant());
+        boolean completingDefinition = importedDefinitionRef != null && current.dimensionDefinitionRef() == null;
+        if (importedDefinitionRef != null && current.dimensionDefinitionRef() != null &&
+            !current.dimensionDefinitionRef().equals(importedDefinitionRef)) {
+            throw new ModelSpecException("MODEL_SPEC_DIMENSION_DEFINITION_IMMUTABLE",
+                "An existing dimension definition pin cannot be replaced by reimport", ModelSpecException.Kind.UNPROCESSABLE);
+        }
+        ModelSpecView replacement = codec.toUpdatedView(current, command, current.revision() + 1, clock.instant(), importedDefinitionRef);
         requireDimensionDefinitionRef(replacement);
         rejectIssues(definitionOnly ? ModelSpecContract.validateDefinitionView(replacement) : ModelSpecContract.validateEditableView(replacement));
         requireUniqueDimensionVariant(serverTenantId, replacement, current.id());
@@ -470,8 +502,8 @@ public class ModelSpecApplicationService {
             replacement.dimensionDefinitionRef(),
             replacement.dataMartId(),
             replacement.fields(),
-            false,
-            false
+            completingDefinition,
+            completingDefinition
         );
         validateReferences(
             serverTenantId,
@@ -1842,7 +1874,8 @@ public class ModelSpecApplicationService {
     }
 
     private static void requireDimensionDefinitionRef(ModelSpecView view) {
-        if (view.modelType() == ModelType.DIMENSION && view.dimensionDefinitionRef() == null) {
+        if (view.modelType() == ModelType.DIMENSION && view.dimensionDefinitionRef() == null &&
+            !(view.status() == ModelStatus.DRAFT && view.domainId() == null && view.implementationMode() == ImplementationMode.DBT_MANAGED)) {
             throw dimensionDefinitionRequired();
         }
     }
@@ -1972,8 +2005,7 @@ public class ModelSpecApplicationService {
             view.contractVersion() == ModelSpecContract.CONTRACT_VERSION &&
             view.compatibilityMode() == ModelSpecContract.CompatibilityMode.CANONICAL &&
             view.legacyRefs() == null &&
-            view.domainId() != null &&
-            domainReadAccess.canRead(view.domainId())
+            (view.domainId() == null || domainReadAccess.canRead(view.domainId()))
         );
     }
 
@@ -2045,7 +2077,7 @@ public class ModelSpecApplicationService {
         }
         // Both domains are authorized under the same locked plan. Existing revision pins and runtime bindings stay unchanged.
         DomainResolution target = validateWriteContext(tenantId, actorId, current.planId(), targetId);
-        requireDataDomain(target);
+        if (targetId != null) requireDataDomain(target);
     }
 
     private DomainResolution validateWriteContext(String tenantId, String actorId, UUID planId, UUID domainId) {
@@ -2075,6 +2107,7 @@ public class ModelSpecApplicationService {
                 ModelSpecException.Kind.FORBIDDEN
             );
         }
+        if (domainId == null) return null;
         DomainResolution resolution = domainResolution.resolve(domainId);
         if (resolution == null || resolution.status() == null) {
             throw new ModelSpecException(
