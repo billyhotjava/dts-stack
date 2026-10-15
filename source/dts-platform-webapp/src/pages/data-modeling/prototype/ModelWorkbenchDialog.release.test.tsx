@@ -565,7 +565,7 @@ describe("release and materialization dispatch", () => {
 
 		expect(apiMocks.compileLifecycle).not.toHaveBeenCalled();
 		expect(apiMocks.createCandidate).not.toHaveBeenCalled();
-		expect(container.textContent).toContain("当前模型尚未保存可编译的加工配置");
+		expect(container.textContent).toContain("尚未保存可编译的加工配置");
 	});
 
 	it("uses retry for a failed candidate instead of replaying the single-model build intent", async () => {

@@ -682,3 +682,51 @@ it("re-reads summaries while a build is running and stops once it settles", asyn
 		vi.useRealTimers();
 	}
 });
+
+it("opens the clicked model release without changing the batch selection", async () => {
+	const onPublishVersion = vi.fn();
+	const onMaterialize = vi.fn();
+	await act(async () =>
+		root.render(
+			<ModelWorkbenchCatalogList
+				busy={false}
+				canMaintain
+				dimensions={[currentDimension]}
+				domains={[]}
+				failureMessage=""
+				models={[draftModel, publishedModel]}
+				onArchiveModel={vi.fn()}
+				onCloneDimension={vi.fn()}
+				onChooseDimension={vi.fn()}
+				onChooseModel={vi.fn()}
+				onCreate={vi.fn()}
+				onGoToGraphDimension={vi.fn()}
+				onGoToGraphModel={vi.fn()}
+				onImport={vi.fn()}
+				onMaterialize={onMaterialize}
+				onPublishVersion={onPublishVersion}
+				onRefresh={vi.fn()}
+				onRemoveDimension={vi.fn()}
+				onRemoveModel={vi.fn()}
+			/>,
+		),
+	);
+	await act(async () => Promise.resolve());
+	const first = container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]');
+	const second = container.querySelector<HTMLInputElement>('input[aria-label="选择 订单明细表"]');
+	await act(async () => first?.click());
+	await act(async () => second?.click());
+	const row = Array.from(container.querySelectorAll("tbody tr")).find((item) =>
+		item.textContent?.includes(draftModel.name),
+	);
+	const openRelease = Array.from(row?.querySelectorAll("button") || []).find((item) =>
+		item.textContent?.includes("查看发布单"),
+	);
+	expect(openRelease).toBeDefined();
+	await act(async () => openRelease?.click());
+	expect(onPublishVersion).toHaveBeenCalledWith([draftModel]);
+	expect(onMaterialize).not.toHaveBeenCalled();
+	expect(first?.checked).toBe(true);
+	expect(second?.checked).toBe(true);
+	expect(container.textContent).toContain("已选 2 个模型");
+});

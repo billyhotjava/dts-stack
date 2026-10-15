@@ -1,3 +1,5 @@
+import { useId } from "react";
+import "./ModelReleaseScopeSummary.css";
 import type { ReleaseCandidate, ReleaseCandidateEntryEvidence } from "@/api/modelSpecApi";
 
 export function ModelReleaseScopeNotice({
@@ -17,9 +19,10 @@ export function ModelReleaseScopeNotice({
 	disabled: boolean;
 	onConfirm: (confirmed: boolean) => void;
 }) {
+	const confirmationDescriptionId = useId();
 	if (!candidate || candidate.entries.length <= selectedCount) return null;
 	return (
-		<section aria-label="所属发布单操作范围" className="dmx-request-state">
+		<section aria-label="所属发布单操作范围" className="dmx-request-state dmx-release-scope">
 			<p>
 				当前查看 {selectedCount} 个模型，所属发布单包含 {candidate.entries.length}{" "}
 				个模型。重新构建、质量验证、评审和发布操作作用于整个发布单。重新构建后需重新完成质量检查。
@@ -36,16 +39,20 @@ export function ModelReleaseScopeNotice({
 				</ul>
 			</details>
 			{!exactScope ? (
-				<label>
+				<label className="dmx-release-scope__confirm">
 					<input
 						type="checkbox"
+						aria-describedby={confirmationDescriptionId}
 						checked={confirmed}
 						disabled={disabled}
 						onChange={(event) => onConfirm(event.target.checked)}
 					/>
-					<span>我确认按以上全部模型执行重新构建、质量验证、评审和发布操作</span>
+					<span>我已核对本发布单全部 {candidate.entries.length} 个模型的操作范围</span>
 				</label>
 			) : null}
+			<p id={confirmationDescriptionId} className="dmx-release-scope__help">
+				勾选仅确认操作范围，不会立即执行；请再选择发布单允许的操作。列表勾选用于生成新的构建发布单，不会改变已有发布单范围。
+			</p>
 		</section>
 	);
 }

@@ -64,6 +64,9 @@ class ModelPublicationReviewReconcilerTest {
     @Mock
     private ModelSpecPlanWriteAccessPort planAccess;
 
+    @Mock
+    private ModelingExecutionAuthorization executionAuthorization;
+
     private ModelPublicationReviewReconciler reconciler;
 
     @BeforeEach
@@ -75,6 +78,7 @@ class ModelPublicationReviewReconcilerTest {
             dutyDirectory,
             planAccess
         );
+        org.springframework.test.util.ReflectionTestUtils.setField(reconciler, "executionAuthorization", executionAuthorization);
     }
 
     @Test
@@ -198,6 +202,38 @@ class ModelPublicationReviewReconcilerTest {
         assertThat(result.blockerCode())
             .isEqualTo("MODEL_RELEASE_DUTY_DIRECTORY_UNAVAILABLE");
         verify(commands, never()).transition(any(), any(), any(), any());
+    }
+
+    @Test
+    void aRequestedReviewWithMissingActorEvidenceRemainsBlocked() {
+        when(candidates.find(TENANT, CANDIDATE_ID))
+            .thenReturn(Optional.of(candidate(DeliveryStatus.QUALITY_PASSED, 9, null)));
+        var missing = new PendingReviewSubmission(TENANT, CANDIDATE_ID, PLAN_ID, 9, PUBLICATION_EVENT_ID, " ");
+
+        var result = reconciler.reconcile(missing);
+
+        assertThat(result.outcome()).isEqualTo(ReconcileOutcome.BLOCKED);
+        assertThat(result.blockerCode()).isEqualTo("MODEL_RELEASE_PUBLICATION_REQUEST_EVIDENCE_MISSING");
+        verify(executionAuthorization, never()).actor(any(), any(), any());
+        verify(commands, never()).transition(any(), any(), any(), any());
+    }
+
+    @Test
+    void aConcurrentReviewTransitionIsIgnoredAfterTheCandidateHasAdvanced() {
+        when(candidates.find(TENANT, CANDIDATE_ID))
+            .thenReturn(Optional.of(candidate(DeliveryStatus.QUALITY_PASSED, 9, null)),
+                Optional.of(candidate(DeliveryStatus.REVIEW_PENDING, 10, ACTOR)));
+        when(dutyDirectory.hasDuty(ACTOR, DeliveryActorRole.MODEL_MAINTAINER)).thenReturn(true);
+        when(planAccess.canMaintain(TENANT, PLAN_ID, ACTOR)).thenReturn(true);
+        when(commands.transition(eq(TENANT), eq(ACTOR), eq(CANDIDATE_ID), any()))
+            .thenThrow(new ModelReleaseCandidateException(
+                ModelReleaseCandidateContract.VERSION_CONFLICT_ERROR_CODE, "already advanced",
+                ModelReleaseCandidateException.Kind.CONFLICT));
+
+        var result = reconciler.reconcile(work());
+
+        assertThat(result.outcome()).isEqualTo(ReconcileOutcome.IGNORED);
+        assertThat(result.blockerCode()).isNull();
     }
 
     private static PendingReviewSubmission work() {

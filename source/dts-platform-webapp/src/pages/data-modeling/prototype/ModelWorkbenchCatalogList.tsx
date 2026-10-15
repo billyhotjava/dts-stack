@@ -499,7 +499,7 @@ export function ModelWorkbenchCatalogList({
 					},
 					{
 						key: "publish-version",
-						label: "版本发布",
+						label: "查看发布单",
 						hidden: !row.model,
 						disabled: busy || !detailsReady || row.model?.status === "ARCHIVED",
 						onClick: () => onPublishVersion([row.model as ModelSpecView]),
@@ -641,6 +641,7 @@ export function ModelWorkbenchCatalogList({
 					</Button>
 				</div>
 			</div>
+			<p>勾选模型用于生成批量构建发布单；行内“查看发布单”打开该模型所属发布单，整单操作前需核对全部模型范围。</p>
 			<fieldset className="dmx-model-list-filters" aria-label="模型组合筛选">
 				{scopePlanId === undefined ? (
 					<select aria-label="按规划筛选" onChange={(event) => setPlanFilter(event.target.value)} value={planFilter}>

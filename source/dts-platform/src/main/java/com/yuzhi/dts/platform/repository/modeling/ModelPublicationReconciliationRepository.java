@@ -34,7 +34,7 @@ public class ModelPublicationReconciliationRepository {
                    publication.id as publication_event_id,
                    publication.actor_id as requester_actor_id
               from modeling_model_release_candidate candidate
-              left join lateral (
+              join lateral (
                     select command.id, command.actor_id
                       from modeling_model_release_candidate_command command
                      where command.tenant_id = candidate.tenant_id
