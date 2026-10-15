@@ -50,6 +50,7 @@ export const toManagedFile = (file: ManagedFileUploadResult | FileUploadResult):
 		classification: file.classification,
 		classificationSeal: file.classificationSeal,
 		fieldClassifications: file.fieldClassifications,
+		suggestedTableName: file.suggestedTableName,
 	};
 };
 

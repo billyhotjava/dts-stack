@@ -127,7 +127,7 @@ public class CsvParseService {
                 type = "STRING";
             }
             String label = headers.get(col) == null ? "" : headers.get(col).trim();
-            columns.add(new ColumnInfo(SqlFieldNameResolver.resolve(label, col, used), type, confidence));
+            columns.add(new ColumnInfo(SqlFieldNameResolver.resolve(label, col, used), type, confidence, label));
         }
         return columns;
     }

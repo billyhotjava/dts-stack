@@ -88,6 +88,11 @@ const STATUS_LABELS: Readonly<Record<string, string>> = {
 	TIMED_OUT: "已超时",
 	TODO: "待处理",
 	UNKNOWN: "待识别",
+	// 五轴状态 GovernanceReadiness / PublicationState（CatalogAssetSemanticsContract）
+	UNASSIGNED: "未归域",
+	INCOMPLETE: "治理未完成",
+	UNPUBLISHED: "未发布",
+	WITHDRAWN: "已撤回",
 	UNMATCHED: "未匹配",
 	VALIDATING: "校验中",
 	WARNING: "警告",

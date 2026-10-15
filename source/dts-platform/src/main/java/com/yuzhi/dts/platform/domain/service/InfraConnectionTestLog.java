@@ -30,6 +30,28 @@ public class InfraConnectionTestLog extends AbstractAuditingEntity<UUID> impleme
     @Column(name = "elapsed_ms")
     private Integer elapsedMs;
 
+    @Column(name = "engine_version", length = 128)
+    private String engineVersion;
+
+    @Column(name = "driver_version", length = 128)
+    private String driverVersion;
+
+    public String getEngineVersion() {
+        return engineVersion;
+    }
+
+    public void setEngineVersion(String engineVersion) {
+        this.engineVersion = engineVersion;
+    }
+
+    public String getDriverVersion() {
+        return driverVersion;
+    }
+
+    public void setDriverVersion(String driverVersion) {
+        this.driverVersion = driverVersion;
+    }
+
     @Override
     public UUID getId() {
         return id;

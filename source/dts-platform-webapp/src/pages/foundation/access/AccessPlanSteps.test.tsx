@@ -260,6 +260,7 @@ describe("access plan steps", () => {
 					apiMethod: "GET",
 					fileClassification: "INTERNAL",
 					fileAutoId: true,
+					fileTargetTable: "ods.project_1014",
 				}}
 				targetName="平台默认湖"
 				fileUploadResult={{
@@ -276,5 +277,8 @@ describe("access plan steps", () => {
 		expect(html).toContain("保存后立即生效");
 		expect(html).toContain("质量检测为可选项");
 		expect(html).not.toContain("预检通过即自动生效");
+		// S10DC-173: the confirmation summary names the target table
+		expect(html).toContain("目标表");
+		expect(html).toContain("ods.project_1014");
 	});
 });

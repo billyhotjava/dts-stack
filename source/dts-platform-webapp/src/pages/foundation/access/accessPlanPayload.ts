@@ -18,7 +18,7 @@ import { type FileLandingSpec, validateFileTargetColumns } from "./shared/fileTa
 import {
 	applyReaderTypeToConfig,
 	buildApiReaderConfig,
-	buildFileBaseName,
+	buildFileTableBaseName,
 	buildReaderConfig,
 	buildSyncConfigFromValues,
 	buildSyncScheduleSpec,
@@ -239,7 +239,7 @@ const resolveFileTable = (values: AccessPlanFormValues, file: ManagedFileUploadR
 	};
 	const requested = normalizeQualifiedTableName(values.fileTargetTable);
 	if (normalizeText(values.fileTargetTable) && !requested) throw new Error("目标表名格式不合法");
-	const generated = normalizeTableName(`${normalizeText(values.syncPrefix)}${buildFileBaseName(file.originalName)}`);
+	const generated = normalizeTableName(`${normalizeText(values.syncPrefix)}${buildFileTableBaseName(file)}`);
 	return requested || generated || "ods_file_import";
 };
 

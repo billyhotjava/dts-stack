@@ -75,8 +75,53 @@ public class FileUploadService {
         Integer rowCount,
         Integer errorCount,
         List<List<String>> preview,
-        String delimiter
-    ) {}
+        String delimiter,
+        /** S10DC-173: readable default target table derived from the file name, e.g. 项目1014.xlsx -> project_1014. */
+        String suggestedTableName
+    ) {
+        public FileUploadResult(
+            String hostPath,
+            String containerPath,
+            String fileType,
+            List<FileColumn> columns,
+            String originalName,
+            String fileId,
+            String batchCode,
+            String sheetName,
+            Integer sheetIndex,
+            List<SheetMetadata> sheets,
+            String keyVersion,
+            boolean encrypted,
+            String fileHash,
+            Long fileSize,
+            Integer rowCount,
+            Integer errorCount,
+            List<List<String>> preview,
+            String delimiter
+        ) {
+            this(
+                hostPath,
+                containerPath,
+                fileType,
+                columns,
+                originalName,
+                fileId,
+                batchCode,
+                sheetName,
+                sheetIndex,
+                sheets,
+                keyVersion,
+                encrypted,
+                fileHash,
+                fileSize,
+                rowCount,
+                errorCount,
+                preview,
+                delimiter,
+                SqlFieldNameResolver.suggestTableName(originalName)
+            );
+        }
+    }
 
     /** rowCount: data rows below the header that carry values (style-only rows excluded). */
     public record SheetMetadata(Integer index, String name, Integer rowCount) {
@@ -653,7 +698,8 @@ public class FileUploadService {
     private List<FileColumn> toFileColumns(List<com.yuzhi.dts.ingestion.service.dto.ColumnInfo> columns) {
         List<FileColumn> result = new ArrayList<>();
         for (var column : columns) {
-            result.add(new FileColumn(column.name(), lowerType(column.inferredType()), column.name()));
+            String label = column.label() != null && !column.label().isBlank() ? column.label() : column.name();
+            result.add(new FileColumn(column.name(), lowerType(column.inferredType()), label));
         }
         return result;
     }

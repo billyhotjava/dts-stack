@@ -1,6 +1,7 @@
 import { Alert, Button, Descriptions, Space, Tag } from "antd";
 import { useRouter } from "@/routes/hooks";
 import { statusAxisLabel, statusLabel } from "@/utils/customerDisplayLabels";
+import { eligibilityReasonLabel } from "./assetEnumLabels";
 
 export function AssetDeliveryStatusPanel({ dataset }: { dataset: Record<string, any> }) {
 	const router = useRouter();
@@ -42,8 +43,8 @@ export function AssetDeliveryStatusPanel({ dataset }: { dataset: Record<string, 
 				{axisEntries.length ? (
 					<Space size={[4, 4]} wrap>
 						{axisEntries.map(([axis, value]) => (
-							<Tag key={axis}>
-								{statusAxisLabel(axis)}：{statusLabel(value)}
+							<Tag key={axis} title={`${axis}: ${String(value ?? "")}`}>
+								{statusAxisLabel(axis)}：{statusLabel(value, "未登记")}
 							</Tag>
 						))}
 					</Space>
@@ -91,7 +92,7 @@ export function AssetDeliveryEligibilityNotice({ dataset }: { dataset: Record<st
 			type={eligibility === "BLOCKED" ? "error" : "warning"}
 			showIcon
 			message="消费资格说明"
-			description={dataset.eligibilityReasons.join("；")}
+			description={dataset.eligibilityReasons.map(eligibilityReasonLabel).join("；")}
 		/>
 	);
 }

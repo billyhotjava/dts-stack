@@ -11,6 +11,15 @@ export type ConnectionTestResult = {
 	suggestion?: string;
 };
 
+export type DraftConnectionTestPayload = {
+	jdbcUrl: string;
+	username?: string;
+	password?: string;
+	driverClass?: string;
+	driverVersion?: string;
+	dataSourceId?: string;
+};
+
 export type InfraDataSource = {
 	id: string;
 	name: string;
@@ -164,6 +173,9 @@ export default {
 		apiClient.put<DataSourceUpdateImpact>({ url: `/infra/data-sources/${id}/impact`, data: payload }),
 	remove: (id: string) => apiClient.delete<void>({ url: `/infra/data-sources/${id}` }),
 	test: (id: string) => apiClient.post<ConnectionTestResult>({ url: `/infra/data-sources/${id}/test` }),
+	/** 保存前测试未保存的 JDBC 配置；编辑时未重输密码会复用已存密码（仅限地址与用户名未改动） */
+	testDraft: (payload: DraftConnectionTestPayload) =>
+		apiClient.post<ConnectionTestResult>({ url: "/infra/data-sources/test-draft", data: payload }),
 	excelPrepare: (file: File, classification: string) => {
 		const formData = new FormData();
 		formData.append("file", file);

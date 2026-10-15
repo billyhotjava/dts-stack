@@ -12,11 +12,18 @@ import { useRouter } from "@/routes/hooks";
 import { assetTypeLabel, classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
 import { type AssetContractError, describeAssetContractError } from "./assetContractError";
 import { DatasetSchemaContractTab } from "./DatasetSchemaContractTab";
-import { buildAssetGrantUrl, resolveAssetReadiness } from "./assetPortalUx.helpers";
+import {
+	buildAssetGrantUrl,
+	governanceStatusText,
+	resolveAssetReadiness,
+	resolveContractBlockingReasons,
+} from "./assetPortalUx.helpers";
 import { AssetClassificationFactPanel } from "./assets/AssetClassificationFactPanel";
 import { AssetDeliveryEligibilityNotice, AssetDeliveryStatusPanel } from "./assets/AssetDeliveryStatusPanel";
 import { AssetLifecycleWorkbenchDrawer } from "./assets/AssetLifecycleWorkbenchDrawer";
+import { governanceGapLabel } from "./assets/assetEnumLabels";
 import type { AssetRow } from "./assets/assetPageShared";
+import { assetWarehouseLayerLabel } from "./assets/assetWarehouseLayers";
 import { DatasetGovernanceTab, DatasetLineageImpactTab } from "./DatasetDetailSupportTabs";
 import { resolveDatasetDetailId } from "./datasetDetailRoute";
 import { OpenMetadataGovernanceTab } from "./OpenMetadataGovernanceTab";
@@ -220,14 +227,11 @@ export default function DatasetDetailPage() {
 		metadataSource: dataset.metadataSource ?? assetContract?.metadataSource,
 		legacyDatasetId: dataset.__legacyDatasetId ?? assetContract?.legacyDatasetId,
 	});
-	const contractReasons = Array.isArray(assetContract?.missingGovernanceFields)
-		? assetContract.missingGovernanceFields.map((field: unknown) => {
-				if (field === "domainId") return "缺少业务归属数据域";
-				if (field === "classification") return "缺少密级";
-				if (field === "owner" || field === "ownerDept") return "缺少归属部门";
-				return String(field);
-			})
-		: [];
+	const contractReasons = resolveContractBlockingReasons(
+		assetContract,
+		dataset.lifecycleStatus ?? assetContract?.lifecycleStatus,
+	);
+	const rawGovernanceStatus = String(assetContract?.governanceStatus || dataset.governanceStatus || "").trim();
 	const displayedReadiness =
 		assetContract?.consumable === false
 			? {
@@ -312,7 +316,7 @@ export default function DatasetDetailPage() {
 						<Tag color={dataset.metadataSource === "openmetadata" ? "blue" : "default"}>
 							{dataset.metadataSource || "assets-v2"}
 						</Tag>
-						{dataset.warehouseLayer ? <Tag>{dataset.warehouseLayer}</Tag> : null}
+						{dataset.warehouseLayer ? <Tag>{assetWarehouseLayerLabel(dataset.warehouseLayer)}</Tag> : null}
 						<Button
 							disabled={!assetKey}
 							title={assetKey ? "查看密级事实、生命周期时间轴和审批记录" : "资产身份合同尚未就绪"}
@@ -326,9 +330,18 @@ export default function DatasetDetailPage() {
 					<div className="border-b border-slate-100 px-5 py-3 sm:border-r lg:border-b-0">
 						<div className="text-xs text-slate-500">治理状态</div>
 						<div className="mt-1 flex items-center gap-2">
-							<Tag color={displayedReadiness.color}>{displayedReadiness.label}</Tag>
-							<span className="truncate text-xs text-slate-500">
-								{assetContract?.governanceStatus || dataset.governanceStatus || (contractLoading ? "读取中" : "-")}
+							<Tag
+								color={displayedReadiness.color}
+								title={displayedReadiness.reasons.length ? displayedReadiness.reasons.join("；") : undefined}
+							>
+								{displayedReadiness.label}
+							</Tag>
+							<span className="truncate text-xs text-slate-500" title={rawGovernanceStatus || undefined}>
+								{rawGovernanceStatus
+									? `治理：${governanceStatusText(rawGovernanceStatus)}`
+									: contractLoading
+										? "读取中"
+										: "-"}
 							</span>
 						</div>
 					</div>
@@ -506,7 +519,7 @@ function DatasetOverviewTab({
 		<div className="space-y-3 py-2">
 			{dataset.metadataSource === "openmetadata" && <Tag color="blue">OpenMetadata主目录</Tag>}
 			<Descriptions bordered size="small" column={2}>
-				<Descriptions.Item label="仓库分层">{dataset.warehouseLayer ?? "-"}</Descriptions.Item>
+				<Descriptions.Item label="仓库分层">{assetWarehouseLayerLabel(dataset.warehouseLayer)}</Descriptions.Item>
 				<Descriptions.Item label="密级">{classificationLabel(dataset.classification)}</Descriptions.Item>
 				<Descriptions.Item label="负责人">{dataset.owner ?? "-"}</Descriptions.Item>
 				<Descriptions.Item label="所属部门">{dataset.ownerDept ?? "-"}</Descriptions.Item>
@@ -550,7 +563,12 @@ function DatasetOverviewTab({
 				</div>
 			)}
 			{missingFields.length ? (
-				<Alert type="warning" showIcon message="治理字段待补齐" description={missingFields.join("、")} />
+				<Alert
+					type="warning"
+					showIcon
+					message="治理字段待补齐"
+					description={missingFields.map(governanceGapLabel).join("、")}
+				/>
 			) : null}
 			<AssetDeliveryEligibilityNotice dataset={dataset} />
 			{dataset.matchReason ? <Alert type="info" showIcon message="映射说明" description={dataset.matchReason} /> : null}

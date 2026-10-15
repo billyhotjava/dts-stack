@@ -275,6 +275,70 @@ class InfraDataSourceResourceTest {
             );
     }
 
+    @Test
+    void testDraftChecksUnsavedJdbcConfigWithoutPersisting() {
+        authenticate("xiezm", AuthoritiesConstants.OP_ADMIN);
+        when(jdbcConnectionTestService.testConnection(any(JdbcConnectionTestRequest.class)))
+            .thenReturn(HiveConnectionTestResult.success("ok", 4L, "17.6", "42.7.5", List.of()));
+        JdbcConnectionTestRequest request = new JdbcConnectionTestRequest();
+        request.setJdbcUrl("jdbc:postgresql://db:5432/erp");
+        request.setUsername("erp_user");
+        request.setPassword("typed-secret");
+
+        HiveConnectionTestResult result = resource.testDraft(request, null).getData();
+
+        assertThat(result.success()).isTrue();
+        assertThat(result.engineVersion()).isEqualTo("17.6");
+        verify(jdbcConnectionTestService).testConnection(argThat(sent -> "typed-secret".equals(sent.getPassword())));
+        verify(infraManagementService, never()).recordConnectionTest(any(), any(), any(), anyString());
+        verify(infraManagementService, never()).markDataSourceVerified(any());
+        verify(auditService).auditActionStrict(eq("FOUNDATION_DATASOURCE_TEST"), eq(AuditStage.SUCCESS), eq("draft"), any());
+    }
+
+    @Test
+    void testDraftReusesStoredPasswordOnlyForUnchangedEndpoint() {
+        UUID id = UUID.randomUUID();
+        authenticate("xiezm", AuthoritiesConstants.OP_ADMIN);
+        when(infraManagementService.getDataSource(id, "D1"))
+            .thenReturn(new InfraDataSourceDto(id, "erp-db", "postgresql", "jdbc:postgresql://db:5432/erp", "erp_user"));
+        lenient().when(infraManagementService.getDataSourceRuntimeDetail(id)).thenReturn(
+            new InfraDataSourceDetailDto(
+                id,
+                "erp-db",
+                "postgresql",
+                "postgresql",
+                "jdbc:postgresql://db:5432/erp",
+                "erp_user",
+                null,
+                null,
+                Map.of(),
+                Map.of("password", "stored-secret"),
+                List.of(),
+                "ACTIVE",
+                null
+            )
+        );
+        lenient().when(jdbcConnectionTestService.testConnection(any(JdbcConnectionTestRequest.class)))
+            .thenReturn(HiveConnectionTestResult.success("ok", 4L, "17.6", "42.7.5", List.of()));
+
+        JdbcConnectionTestRequest unchanged = new JdbcConnectionTestRequest();
+        unchanged.setDataSourceId(id.toString());
+        unchanged.setJdbcUrl("jdbc:postgresql://db:5432/erp");
+        unchanged.setUsername("erp_user");
+        resource.testDraft(unchanged, "D1");
+        verify(jdbcConnectionTestService).testConnection(argThat(sent -> "stored-secret".equals(sent.getPassword())));
+
+        JdbcConnectionTestRequest moved = new JdbcConnectionTestRequest();
+        moved.setDataSourceId(id.toString());
+        moved.setJdbcUrl("jdbc:postgresql://attacker:5432/erp");
+        moved.setUsername("erp_user");
+        assertThatThrownBy(() -> resource.testDraft(moved, "D1"))
+            .isInstanceOf(ResponseStatusException.class)
+            .extracting(ex -> ((ResponseStatusException) ex).getStatusCode())
+            .isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(jdbcConnectionTestService, never()).testConnection(argThat(sent -> sent.getJdbcUrl().contains("attacker")));
+    }
+
     private void authenticate(String principal, String authority) {
         SecurityContextHolder.getContext()
             .setAuthentication(

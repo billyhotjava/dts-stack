@@ -58,6 +58,13 @@ export function AccessPlanReviewStep({
 				</Descriptions.Item>
 				<Descriptions.Item label="资源">{resource}</Descriptions.Item>
 				<Descriptions.Item label="目标">{targetName || "平台默认数据湖"}</Descriptions.Item>
+				{kind === "file" ? (
+					<Descriptions.Item label="目标表">
+						{values.modelTarget
+							? `${values.modelTarget.schemaName}.${values.modelTarget.tableName}`
+							: values.fileTargetTable || "未填写（将按文件名生成）"}
+					</Descriptions.Item>
+				) : null}
 				<Descriptions.Item label="调度">{scheduleText(values)}</Descriptions.Item>
 				<Descriptions.Item label="同步">
 					{kind === "file" ? "全量导入" : values.syncMode === "incremental" ? "增量同步" : "全量同步"}

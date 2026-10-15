@@ -27,7 +27,10 @@ const mocks = vi.hoisted(() => ({
 	normalizeModelingRequestFailure: vi.fn(),
 	canMaintain: false,
 	architectureCanMaintain: true,
+	confirmDialog: vi.fn(),
 }));
+
+vi.mock("@/utils/confirmDialog", () => ({ confirmDialog: mocks.confirmDialog }));
 
 vi.mock("@/store/userStore", () => ({ useUserInfo: () => ({ id: "user-1" }) }));
 vi.mock("@/pages/data-architecture/useArchitectureDictionaryWriteAccess", () => ({
@@ -359,18 +362,20 @@ describe("PlanningPage", () => {
 
 		await renderPlanning(layerRoute());
 
-		const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+		mocks.confirmDialog.mockResolvedValue(false);
 		const deleteButton = [...container.querySelectorAll("button")].find((button) =>
 			buttonText(button).includes("删除"),
 		) as HTMLButtonElement;
 		expect(deleteButton).toBeDefined();
 		await act(async () => deleteButton.click());
 		expect(mocks.deleteWarehouseLayer).not.toHaveBeenCalled();
-		confirm.mockReturnValue(true);
+		mocks.confirmDialog.mockResolvedValue(true);
 		await act(async () => deleteButton.click());
 		expect(mocks.deleteWarehouseLayer).toHaveBeenCalledWith("FIN_DETAIL");
 		expect(mocks.loadPlanningProjection).toHaveBeenCalledTimes(2);
-		confirm.mockRestore();
+		expect(mocks.confirmDialog).toHaveBeenLastCalledWith(
+			expect.objectContaining({ title: "确认删除自定义分层", danger: true }),
+		);
 	});
 
 	it("keeps rows intact and shows a stable error when an in-use delete is rejected", async () => {
@@ -386,7 +391,7 @@ describe("PlanningPage", () => {
 		});
 
 		await renderPlanning(layerRoute());
-		vi.spyOn(window, "confirm").mockReturnValue(true);
+		mocks.confirmDialog.mockResolvedValue(true);
 		const deleteButton = [...container.querySelectorAll("button")].find((button) =>
 			buttonText(button).includes("删除"),
 		) as HTMLButtonElement;

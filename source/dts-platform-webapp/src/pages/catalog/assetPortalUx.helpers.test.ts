@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { buildAssetGrantUrl, resolveAssetReadiness } from "./assetPortalUx.helpers";
+import {
+	buildAssetGrantUrl,
+	governanceStatusText,
+	resolveAssetReadiness,
+	resolveContractBlockingReasons,
+} from "./assetPortalUx.helpers";
+import { ASSET_WAREHOUSE_LAYER_SELECT_OPTIONS, assetWarehouseLayerLabel } from "./assets/assetWarehouseLayers";
 
 describe("assetPortalUx helpers", () => {
 	it("marks assets without required governance fields as blocked", () => {
@@ -74,5 +80,41 @@ describe("失效生命周期判定", () => {
 			matchStatus: "MATCHED",
 		});
 		expect(readiness.state).toBe("READY");
+	});
+
+	it("translates contract governance gaps instead of showing field keys (S10DC-172)", () => {
+		expect(
+			resolveContractBlockingReasons({ missingGovernanceFields: ["warehouseLayer", "domain", "owner", "ownerDept"] }),
+		).toEqual(["缺少仓库分层", "缺少业务归属数据域", "缺少归属部门或负责人"]);
+		expect(resolveContractBlockingReasons({ missingGovernanceFields: ["somethingNew"] })).toEqual([
+			"未知（SOMETHINGNEW）",
+		]);
+	});
+
+	it("explains why a governed asset is still not referable (S10DC-172)", () => {
+		expect(
+			resolveContractBlockingReasons({
+				missingGovernanceFields: [],
+				consumable: false,
+				governanceStatus: "GOVERNED",
+				lifecycleStatus: "PENDING_GOVERNANCE",
+			}),
+		).toEqual(["生命周期为“待治理”，需在密级与生命周期中激活为“生效”后才可被引用"]);
+		expect(
+			resolveContractBlockingReasons({ missingGovernanceFields: [], consumable: false, governanceStatus: "DISABLED" }),
+		).toEqual(["资产已停用，启用后才可被引用"]);
+		expect(resolveContractBlockingReasons({ missingGovernanceFields: [], consumable: true })).toEqual([]);
+		expect(governanceStatusText("PENDING_DOMAIN")).toBe("待归域");
+		expect(governanceStatusText("GOVERNED")).toBe("已治理");
+	});
+
+	it("maps asset warehouse layers onto the planning layer vocabulary (S10DC-172)", () => {
+		expect(assetWarehouseLayerLabel("dwd")).toBe("明细层 · DWD");
+		expect(assetWarehouseLayerLabel("ODS_RAW")).toBe("贴源层 · ODS_RAW");
+		expect(assetWarehouseLayerLabel("")).toBe("-");
+		const ods = ASSET_WAREHOUSE_LAYER_SELECT_OPTIONS.find((option) => option.value === "ODS");
+		expect(ods?.label).toBe("贴源层 · ODS（数仓规划：ODS_RAW / ODS_STANDARDIZED）");
+		const dim = ASSET_WAREHOUSE_LAYER_SELECT_OPTIONS.find((option) => option.value === "DIM");
+		expect(dim?.label).toContain("数仓规划：DWD");
 	});
 });

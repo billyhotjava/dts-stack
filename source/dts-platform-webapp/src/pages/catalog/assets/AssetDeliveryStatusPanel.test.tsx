@@ -3,7 +3,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AssetDeliveryStatusPanel } from "./AssetDeliveryStatusPanel";
+import { AssetDeliveryEligibilityNotice, AssetDeliveryStatusPanel } from "./AssetDeliveryStatusPanel";
 
 const routerPush = vi.hoisted(() => vi.fn());
 
@@ -43,7 +43,11 @@ describe("asset delivery status panel", () => {
 		["NOT_APPLICABLE", "不适用"],
 		["UNKNOWN", "暂无当前证据"],
 	])("keeps %s analysis preparation independent from healthy physical serving", async (status, label) => {
-		await act(async () => root.render(<AssetDeliveryStatusPanel dataset={{ servingSync: { status }, statusAxes: { serving: "HEALTHY" } }} />));
+		await act(async () =>
+			root.render(
+				<AssetDeliveryStatusPanel dataset={{ servingSync: { status }, statusAxes: { serving: "HEALTHY" } }} />,
+			),
+		);
 		expect(container.textContent).toContain(label);
 		expect(container.textContent).not.toContain("服务同步");
 		if (status !== "SYNCED") expect(container.textContent).not.toContain("分析准备完成");
@@ -72,5 +76,28 @@ describe("asset delivery status panel", () => {
 		await act(async () => modelLink?.click());
 
 		expect(routerPush).toHaveBeenCalledWith("/data-modeling/dimensions/workbench?modelSpecId=model-1");
+	});
+
+	it("shows five-axis values and eligibility reasons in Chinese instead of raw codes (S10DC-172)", async () => {
+		const dataset = {
+			consumptionEligibility: "CONDITIONAL",
+			statusAxes: { governance: "UNASSIGNED", publication: "UNPUBLISHED", lifecycle: "ACTIVE" },
+			eligibilityReasons: ["DOMAIN_UNASSIGNED", "NOT_PUBLISHED", "QUALITY_EVIDENCE_MISSING", "ACCESS_EVIDENCE_MISSING"],
+		};
+		await act(async () =>
+			root.render(
+				<>
+					<AssetDeliveryStatusPanel dataset={dataset} />
+					<AssetDeliveryEligibilityNotice dataset={dataset} />
+				</>,
+			),
+		);
+
+		const text = container.textContent || "";
+		expect(text).toContain("治理状态：未归域");
+		expect(text).toContain("发布状态：未发布");
+		expect(text).not.toContain("未知状态");
+		expect(text).toContain("未归属业务数据域；尚未发布；缺少质量校验结果；缺少访问授权结果");
+		expect(text).not.toMatch(/DOMAIN_UNASSIGNED|NOT_PUBLISHED|EVIDENCE_MISSING/);
 	});
 });

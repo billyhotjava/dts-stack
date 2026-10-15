@@ -704,6 +704,7 @@
                         <testInclude>**/service/infra/DataSourceSelectionServiceTest.java</testInclude>
                         <testInclude>**/service/infra/DefaultDestinationSyncServiceTest.java</testInclude>
                         <testInclude>**/service/infra/InfraManagementServiceTest.java</testInclude>
+                        <testInclude>**/web/rest/infra/InfraDataSourceResourceTest.java</testInclude>
                         <testInclude>**/service/ingestion/IngestionAccessDecisionServiceTest.java</testInclude>
                         <testInclude>**/service/ingestion/IngestionFlowProjectionServiceTest.java</testInclude>
                         <testInclude>**/service/ingestion/IngestionServiceClientTest.java</testInclude>

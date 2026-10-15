@@ -465,6 +465,94 @@ public class InfraDataSourceResource {
         }
     }
 
+    /**
+     * S10DC-173: test a JDBC connection configuration before it is saved (new connection dialog / edit dialog).
+     * Nothing is persisted. When editing without re-entering the password, the stored password is reused only
+     * if the JDBC URL and username are unchanged, so a stored credential can never be sent to another host.
+     */
+    @PostMapping("/test-draft")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ApiResponse<HiveConnectionTestResult> testDraft(
+        @RequestBody JdbcConnectionTestRequest request,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        if (request == null || !StringUtils.hasText(request.getJdbcUrl())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请填写 JDBC 连接信息");
+        }
+        String resourceId = StringUtils.hasText(request.getDataSourceId()) ? request.getDataSourceId().trim() : "draft";
+        String auditOperationId = UUID.randomUUID().toString();
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("mode", "DRAFT");
+        putText(details, "dataSourceId", request.getDataSourceId());
+        putText(details, "activeDept", activeDept);
+        UUID beginAuditReceipt = auditDataSourceAction(
+            "FOUNDATION_DATASOURCE_TEST",
+            AuditStage.BEGIN,
+            resourceId,
+            auditOperationId,
+            "开始测试未保存的数据连接配置",
+            details
+        );
+        try {
+            if (!StringUtils.hasText(request.getPassword()) && StringUtils.hasText(request.getDataSourceId())) {
+                reuseStoredPasswordIfUnchanged(request, activeDept);
+            }
+            HiveConnectionTestResult result = jdbcConnectionTestService.testConnection(request);
+            Map<String, Object> outcome = new LinkedHashMap<>(details);
+            outcome.put("result", result.success() ? "SUCCESS" : "FAILED");
+            outcome.put("elapsedMillis", result.elapsedMillis());
+            putText(outcome, "errorType", result.errorType());
+            auditDataSourceTerminal(
+                "FOUNDATION_DATASOURCE_TEST",
+                result.success() ? AuditStage.SUCCESS : AuditStage.FAIL,
+                resourceId,
+                auditOperationId,
+                beginAuditReceipt,
+                result.success() ? "未保存的数据连接配置测试成功" : "未保存的数据连接配置测试失败",
+                outcome,
+                false
+            );
+            return ApiResponses.ok(result);
+        } catch (AuditFinalizationException ex) {
+            throw ex;
+        } catch (RuntimeException ex) {
+            auditDataSourceAction(
+                "FOUNDATION_DATASOURCE_TEST",
+                AuditStage.FAIL,
+                resourceId,
+                auditOperationId,
+                "未保存的数据连接配置测试异常",
+                withBeginReceipt(failureDetails(details, ex), beginAuditReceipt)
+            );
+            throw ex;
+        }
+    }
+
+    private void reuseStoredPasswordIfUnchanged(JdbcConnectionTestRequest request, String activeDept) {
+        UUID id;
+        try {
+            id = UUID.fromString(request.getDataSourceId().trim());
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "数据源 ID 无效");
+        }
+        InfraDataSourceDto stored = infraManagementService.getDataSource(id, activeDept);
+        boolean sameEndpoint =
+            sameConnectionText(stored.jdbcUrl(), request.getJdbcUrl()) && sameConnectionText(stored.username(), request.getUsername());
+        if (!sameEndpoint) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "连接地址或用户名已修改，请重新输入密码后再测试");
+        }
+        Object password = infraManagementService.getDataSourceRuntimeDetail(id).secrets().get("password");
+        if (password != null) {
+            request.setPassword(password.toString());
+        }
+    }
+
+    private static boolean sameConnectionText(String left, String right) {
+        String a = left == null ? "" : left.trim();
+        String b = right == null ? "" : right.trim();
+        return a.equalsIgnoreCase(b);
+    }
+
     private HiveConnectionTestResult testJdbcConnection(UUID id, InfraDataSourceDto dto) {
         JdbcConnectionTestRequest request = new JdbcConnectionTestRequest();
         request.setJdbcUrl(dto.jdbcUrl());

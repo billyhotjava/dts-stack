@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { confirmDialog } from "@/utils/confirmDialog";
 import { Button } from "./PrototypePrimitives";
 import {
 	createPlanningCatalogDomain,
@@ -90,7 +91,16 @@ export function CatalogDomainForm({
 
 	const remove = async () => {
 		if (!canMaintain) return setError("当前菜单未授权维护操作");
-		if (!editing || !window.confirm(`确认删除${label}“${editing.name}”？`)) return;
+		if (
+			!editing ||
+			!(await confirmDialog({
+				title: `确认删除${label}`,
+				content: `确认删除${label}“${editing.name}”？`,
+				okText: "删除",
+				danger: true,
+			}))
+		)
+			return;
 		setBusy(true);
 		setError("");
 		try {

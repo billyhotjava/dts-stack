@@ -14,6 +14,7 @@ import {
 	message,
 } from "antd";
 import dataSourcesService, { type ConnectionTestResult, type InfraDataSource } from "@/api/services/dataSourcesService";
+import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatTime } from "@/utils/textUtils";
 import ConnectionProfileFormModal from "./ConnectionProfileFormModal";
 import { isAdminManagedSource } from "../dataSources/helpers";
@@ -74,6 +75,8 @@ export default function ConnectionProfileDetailPage() {
 		try {
 			const result = await dataSourcesService.test(source.id);
 			showTestResult(source.name, result || { success: false, message: "未获取到测试结果" });
+			// S10DC-173: 测试结果（版本、耗时、验证时间）已由后端记录，刷新详情以回显
+			void loadDetail();
 		} catch (error: any) {
 			Modal.error({
 				title: `${source.name} 连接测试异常`,
@@ -176,13 +179,16 @@ export default function ConnectionProfileDetailPage() {
 }
 
 function BasicInfoPanel({ source }: { source: InfraDataSource }) {
+	// 心跳只来自心跳监测本身；连接的启用状态（ACTIVE 等）单独展示，不能冒充心跳结果（S10DC-173）
 	const heartbeatTag = (() => {
-		const status = String(source.heartbeatStatus || source.status || "").toUpperCase();
+		const status = String(source.heartbeatStatus || "").toUpperCase();
 		if (status === "HEALTHY" || status === "OK" || status === "ONLINE") return <Tag color="green">健康</Tag>;
 		if (status === "DEGRADED" || status === "WARNING") return <Tag color="gold">降级</Tag>;
 		if (status === "FAILED" || status === "ERROR" || status === "OFFLINE") return <Tag color="red">故障</Tag>;
-		return source.heartbeatStatus || source.status ? <Tag>{source.heartbeatStatus || source.status}</Tag> : <Text type="secondary">—</Text>;
+		if (status) return <Tag title={status}>{statusLabel(status, "其他状态")}</Tag>;
+		return <Text type="secondary">未监测（平台连接以“测试连接”结果为准）</Text>;
 	})();
+	const connectionStatus = String(source.status || "").trim();
 
 	return (
 		<Descriptions column={2} bordered size="middle">
@@ -204,6 +210,15 @@ function BasicInfoPanel({ source }: { source: InfraDataSource }) {
 			<Descriptions.Item label="是否含密钥">{source.hasSecrets ? <Tag color="blue">是</Tag> : <Tag>否</Tag>}</Descriptions.Item>
 			<Descriptions.Item label="引擎版本">{source.engineVersion || "—"}</Descriptions.Item>
 			<Descriptions.Item label="驱动版本">{source.driverVersion || "—"}</Descriptions.Item>
+			<Descriptions.Item label="连接状态">
+				{connectionStatus ? (
+					<Tag title={connectionStatus} color={connectionStatus.toUpperCase() === "ACTIVE" ? "green" : undefined}>
+						{statusLabel(connectionStatus, "其他状态")}
+					</Tag>
+				) : (
+					"—"
+				)}
+			</Descriptions.Item>
 			<Descriptions.Item label="心跳状态">{heartbeatTag}</Descriptions.Item>
 			<Descriptions.Item label="心跳连续失败">{source.heartbeatFailureCount ?? 0}</Descriptions.Item>
 			<Descriptions.Item label="最近测试耗时">

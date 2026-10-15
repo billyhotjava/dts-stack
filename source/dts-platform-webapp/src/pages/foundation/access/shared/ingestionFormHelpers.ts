@@ -173,8 +173,13 @@ export const normalizeTableName = (value?: string) => {
 export const buildFileBaseName = (filename?: string) => {
 	const base = normalizeText(filename || "file").replace(/\.[^.]+$/, "");
 	const safe = normalizeIdentifier(base);
-	return safe || "file";
+	// 表名不沿用字段名的 col_ 前缀：项目1014.xlsx 至少得到 file_1014 而不是 col_1014（S10DC-173）
+	return safe.startsWith("col_") ? `file_${safe.slice(4)}` : safe || "file";
 };
+
+/** 文件接入默认目标表基名：优先使用服务端按词典生成的可读建议名（project_1014），否则退化为文件名 ASCII 部分。 */
+export const buildFileTableBaseName = (file: { originalName?: string; suggestedTableName?: string }) =>
+	normalizeTableName(file.suggestedTableName) || buildFileBaseName(file.originalName);
 
 export const buildApiOdsTableName = (sourceSystem?: string, resourceId?: string) => {
 	const source = normalizeIdentifier(sourceSystem) || "api";

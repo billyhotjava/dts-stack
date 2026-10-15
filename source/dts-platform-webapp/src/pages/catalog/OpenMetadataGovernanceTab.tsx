@@ -11,7 +11,9 @@ import { resolveDirectoryUser, searchUsers, type UserDirectoryEntry } from "@/ap
 import { AssetTagPanel } from "@/components/catalog/tags/AssetTagPanel";
 import type { CatalogDomainOption } from "@/hooks/useCatalogDomainOptions";
 import { useUserInfo } from "@/store/userStore";
+import { LIFECYCLE_STATUS_DICT, resolveEnumLabel } from "./assets/assetEnumLabels";
 import { classificationText } from "./assets/assetPageShared";
+import { ASSET_WAREHOUSE_LAYER_SELECT_OPTIONS } from "./assets/assetWarehouseLayers";
 import {
 	defaultOwnerFields,
 	isServiceOwner,
@@ -408,15 +410,12 @@ export function OpenMetadataGovernanceTab({
 								notFoundContent={directoryLoading ? "正在加载部门..." : "暂无可选部门"}
 							/>
 						</Form.Item>
-						<Form.Item label="仓库分层" name="warehouseLayer">
-							<Select
-								allowClear
-								placeholder="请选择数仓分层"
-								options={["SOURCE", "ODS", "STG", "DWD", "DIM", "DWS", "ADS"].map((value) => ({
-									label: value,
-									value,
-								}))}
-							/>
+						<Form.Item
+							label="仓库分层"
+							name="warehouseLayer"
+							extra="资产分层与数仓规划分层的对应关系见选项括号内说明。"
+						>
+							<Select allowClear placeholder="请选择数仓分层" options={ASSET_WAREHOUSE_LAYER_SELECT_OPTIONS} />
 						</Form.Item>
 					</div>
 					<Form.Item label="权限、脱敏与行过滤引用" name="securityPolicyRefs">
@@ -441,7 +440,7 @@ export function OpenMetadataGovernanceTab({
 				type="info"
 				showIcon
 				message="生命周期变更需要审批"
-				description={`当前状态：${dataset.lifecycleStatus || "未设置"}。归档、临时销毁、恢复和永久销毁需进入统一工作台。`}
+				description={`当前状态：${resolveEnumLabel(LIFECYCLE_STATUS_DICT, dataset.lifecycleStatus, "未设置")}。归档、临时销毁、恢复和永久销毁需进入统一工作台。`}
 				action={<Button onClick={onOpenLifecycle}>打开密级与生命周期</Button>}
 			/>
 			<Collapse

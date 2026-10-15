@@ -34,7 +34,12 @@ import {
 	toAccessPlanFormValues,
 } from "./accessPlanPayload";
 import { validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
-import { buildFileBaseName, isApiDataSource, isJdbcSource, normalizeTableName } from "./shared/ingestionFormHelpers";
+import {
+	buildFileTableBaseName,
+	isApiDataSource,
+	isJdbcSource,
+	normalizeTableName,
+} from "./shared/ingestionFormHelpers";
 import { resolveCreatedTaskId } from "./shared/transformCreateAsyncRun.helpers";
 import { uploadTransformFileWithAdmission } from "./shared/transformCreateFileFlow.helpers";
 
@@ -556,7 +561,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 				setState((previous) => ({ ...previous, uploadingFile: false, fileUploadResult: uploaded }));
 				if (!form.getFieldValue("fileTargetTable")) {
 					const generated = normalizeTableName(
-						`${normalizeText(form.getFieldValue("syncPrefix"))}${buildFileBaseName(uploaded.originalName)}`,
+						`${normalizeText(form.getFieldValue("syncPrefix"))}${buildFileTableBaseName(uploaded)}`,
 					);
 					if (generated) form.setFieldValue("fileTargetTable", generated);
 				}

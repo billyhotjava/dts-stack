@@ -15,6 +15,7 @@ import {
 } from "@/components/table";
 import { useArchitectureDictionaryWriteAccess } from "@/pages/data-architecture/useArchitectureDictionaryWriteAccess";
 import { useUserInfo } from "@/store/userStore";
+import { confirmDialog } from "@/utils/confirmDialog";
 import type { DataModelingRoute } from "../types";
 import { CatalogDomainForm } from "./PlanningCatalogEditors";
 import {
@@ -189,7 +190,15 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 	};
 
 	const deleteProcess = async (process: Sprint64BusinessProcess) => {
-		if (!window.confirm(`确认停用业务过程“${process.name}”？稳定标识和历史引用将继续保留。`)) return;
+		if (
+			!(await confirmDialog({
+				title: "确认停用业务过程",
+				content: `确认停用业务过程“${process.name}”？稳定标识和历史引用将继续保留。`,
+				okText: "停用",
+				danger: true,
+			}))
+		)
+			return;
 		try {
 			await deleteBusinessProcessApi(process.domainId, process.processId);
 			show("业务过程已停用");
@@ -200,7 +209,16 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 	};
 
 	const deleteLayer = async (layer: WarehouseLayerView) => {
-		if (!layer || !window.confirm(`确认删除自定义分层“${layer.name}（${layer.code}）”？`)) return;
+		if (
+			!layer ||
+			!(await confirmDialog({
+				title: "确认删除自定义分层",
+				content: `确认删除自定义分层“${layer.name}（${layer.code}）”？`,
+				okText: "删除",
+				danger: true,
+			}))
+		)
+			return;
 		try {
 			await deleteWarehouseLayer(layer.code);
 			show("数仓分层已删除");

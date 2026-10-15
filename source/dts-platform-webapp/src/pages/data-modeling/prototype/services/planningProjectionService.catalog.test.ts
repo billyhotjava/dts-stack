@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
 	listPlanningCatalogDomains: vi.fn(),
 	listSubjectDomains: vi.fn(),
 	listWarehouseLayers: vi.fn(),
+	resolveDirectoryUser: vi.fn(),
 }));
 
 vi.mock("@/api/dataMartApi", () => ({ listDataMarts: mocks.listDataMarts }));
@@ -23,6 +24,9 @@ vi.mock("@/api/subjectDomainApi", () => ({
 }));
 vi.mock("@/api/warehouseLayerApi", () => ({
 	listWarehouseLayers: mocks.listWarehouseLayers,
+}));
+vi.mock("@/api/services/userDirectoryService", () => ({
+	resolveDirectoryUser: mocks.resolveDirectoryUser,
 }));
 vi.mock("./planningCatalogDomainService", () => ({
 	listPlanningCatalogDomains: mocks.listPlanningCatalogDomains,
@@ -137,7 +141,44 @@ describe("loadPlanningProjection catalog writes", () => {
 			"预算驾驶舱",
 			"财务分析集市",
 			"预算分析主题",
-			"CURRENT",
+			"已确认",
+		]);
+	});
+
+	it("shows data-mart owners by directory name and statuses in Chinese", async () => {
+		const mart = (id: string, ownerId: string, status: string) => ({
+			id,
+			code: id.toUpperCase(),
+			name: `集市${id}`,
+			purpose: "用途",
+			ownerId,
+			businessCategoryIds: ["category-1"],
+			status,
+			revision: 1,
+			checksum: "c",
+			usageCount: 0,
+			createdAt: "2026-08-06T12:00:00Z",
+			updatedAt: "2026-08-06T12:00:00Z",
+		});
+		mocks.listDataMarts.mockResolvedValue([
+			mart("m1", "ee6635f2-2f0d-476b-b8c0-061dd77f7177", "DRAFT"),
+			mart("m2", "ee6635f2-2f0d-476b-b8c0-061dd77f7177", "CURRENT"),
+			mart("m3", "0badf00d-0000-0000-0000-000000000000", "RETIRED"),
+		]);
+		mocks.listPlanningCatalogDomains.mockResolvedValue([
+			{ id: "category-1", code: "FIN", name: "财务", parentId: null },
+		]);
+		mocks.resolveDirectoryUser.mockImplementation(async (id: string) =>
+			id.startsWith("ee66") ? { id, username: "xiezm", displayName: "谢志明" } : undefined,
+		);
+
+		const projection = await loadPlanningProjection("marts");
+
+		expect(mocks.resolveDirectoryUser).toHaveBeenCalledTimes(2);
+		expect(projection.rows.map((row) => row.cells.slice(3))).toEqual([
+			["谢志明（xiezm）", "草稿"],
+			["谢志明（xiezm）", "已确认"],
+			["未识别人员（0badf00d）", "已退役"],
 		]);
 	});
 

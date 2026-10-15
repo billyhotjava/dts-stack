@@ -14,6 +14,7 @@ import {
 import { createWarehouseLayer, type WarehouseLayerView } from "@/api/warehouseLayerApi";
 import type { DataMartStatus, DataMartView } from "@/features/modeling/contracts/dataMartContract";
 import type { SubjectDomainStatus, SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
+import { confirmDialog } from "@/utils/confirmDialog";
 import { Button } from "./PrototypePrimitives";
 import { listPlanningCatalogDomains, type PlanningCatalogDomain } from "./services/planningCatalogDomainService";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
@@ -442,7 +443,14 @@ export function DataMartForm({
 	const confirmPublish = async () => {
 		if (!canMaintain) return setError("当前账号无数据集市确认权限");
 		if (!editing || editing.status !== "DRAFT") return;
-		if (!window.confirm(`确认发布数据集市“${editing.name}”？发布后可纳入建设规划基线。`)) return;
+		if (
+			!(await confirmDialog({
+				title: "确认发布数据集市",
+				content: `确认发布数据集市“${editing.name}”？发布后可纳入建设规划基线。`,
+				okText: "确认发布",
+			}))
+		)
+			return;
 		setBusy(true);
 		setError("");
 		try {
@@ -457,7 +465,16 @@ export function DataMartForm({
 
 	const retire = async () => {
 		if (!canMaintain) return setError("当前账号无数据集市退役权限");
-		if (!editing || !window.confirm(`确认退役数据集市“${editing.name}”？`)) return;
+		if (
+			!editing ||
+			!(await confirmDialog({
+				title: "确认退役数据集市",
+				content: `确认退役数据集市“${editing.name}”？`,
+				okText: "退役",
+				danger: true,
+			}))
+		)
+			return;
 		setBusy(true);
 		setError("");
 		try {
@@ -621,7 +638,14 @@ export function SubjectDomainForm({
 	const confirmPublish = async () => {
 		if (!canMaintain) return setError("当前账号无主题域确认权限");
 		if (!editing || editing.status !== "DRAFT") return;
-		if (!window.confirm(`确认发布主题域“${editing.name}”？`)) return;
+		if (
+			!(await confirmDialog({
+				title: "确认发布主题域",
+				content: `确认发布主题域“${editing.name}”？`,
+				okText: "确认发布",
+			}))
+		)
+			return;
 		setBusy(true);
 		setError("");
 		try {
@@ -636,7 +660,16 @@ export function SubjectDomainForm({
 
 	const retire = async () => {
 		if (!canMaintain) return setError("当前账号无主题域退役权限");
-		if (!editing || !window.confirm(`确认退役主题域“${editing.name}”？`)) return;
+		if (
+			!editing ||
+			!(await confirmDialog({
+				title: "确认退役主题域",
+				content: `确认退役主题域“${editing.name}”？`,
+				okText: "退役",
+				danger: true,
+			}))
+		)
+			return;
 		setBusy(true);
 		setError("");
 		try {

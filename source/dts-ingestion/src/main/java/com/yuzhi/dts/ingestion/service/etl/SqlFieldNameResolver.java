@@ -1,5 +1,6 @@
 package com.yuzhi.dts.ingestion.service.etl;
 
+import java.nio.charset.Charset;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -13,6 +14,12 @@ import org.springframework.util.StringUtils;
 
 /**
  * Resolve spreadsheet headers to SQL-friendly field names.
+ *
+ * <p>Resolution order for Chinese headers (S10DC-173): exact header dictionary, then longest business-term match
+ * (父设备编号 → parent_device_no), then a curated single-character pinyin map, and finally the pinyin initials of
+ * the remaining characters derived from their GB2312 position (no external pinyin library is bundled). Characters
+ * are therefore never silently dropped, so different headers stay distinguishable; collisions still get a numeric
+ * suffix through {@link #ensureUnique}.
  */
 public final class SqlFieldNameResolver {
 
@@ -36,8 +43,43 @@ public final class SqlFieldNameResolver {
     private static final Map<String, String> TERM_TRANSLATIONS = buildTermTranslations();
     private static final List<String> TERM_KEYS = buildTermKeys();
     private static final Map<String, String> CHAR_PINYIN = buildCharPinyin();
+    private static final Charset GB2312 = resolveGb2312();
+    /** First GB2312 code of each pinyin initial in the level-1 Hanzi block (ordered by pinyin). */
+    private static final int[] GB2312_INITIAL_STARTS = {
+        0xB0A1, 0xB0C5, 0xB2C1, 0xB4EE, 0xB6EA, 0xB7A2, 0xB8C1, 0xB9FE, 0xBBF7, 0xBFA6, 0xC0AC, 0xC2E8,
+        0xC4C3, 0xC5B6, 0xC5BE, 0xC6DA, 0xC8BB, 0xC8F6, 0xCBFA, 0xCDDA, 0xCEF4, 0xD1B9, 0xD4D1,
+    };
+    private static final char[] GB2312_INITIALS = "abcdefghjklmnopqrstwxyz".toCharArray();
+    private static final int GB2312_LEVEL1_END = 0xD7F9;
 
     private SqlFieldNameResolver() {}
+
+    /**
+     * Suggest a target table name from an uploaded file name, e.g. {@code 项目1014.xlsx -> project_1014}.
+     * A leading digit gets a {@code file_} prefix (never {@code col_}); empty results fall back to {@code file}.
+     */
+    public static String suggestTableName(String fileName) {
+        String base = stripOuterQuotes(fileName);
+        int slash = Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'));
+        if (slash >= 0) {
+            base = base.substring(slash + 1);
+        }
+        int dot = base.lastIndexOf('.');
+        if (dot > 0) {
+            base = base.substring(0, dot);
+        }
+        String candidate = asciiToSnake(containsChinese(base) ? translateMixed(base) : base);
+        if (!StringUtils.hasText(candidate)) {
+            return "file";
+        }
+        if (Character.isDigit(candidate.charAt(0))) {
+            candidate = "file_" + candidate;
+        }
+        if (RESERVED_KEYWORDS.contains(candidate)) {
+            candidate = candidate + "_tbl";
+        }
+        return truncate(candidate, MAX_IDENTIFIER_LENGTH).replaceAll("_+$", "");
+    }
 
     public static String resolve(String rawHeader, int index, Set<String> used) {
         Set<String> usedNames = used != null ? used : new LinkedHashSet<>();
@@ -112,9 +154,11 @@ public final class SqlFieldNameResolver {
             return;
         }
         int idx = 0;
+        StringBuilder initials = new StringBuilder();
         while (idx < text.length()) {
             String matchedTerm = matchTermAt(text, idx);
             if (matchedTerm != null) {
+                flushInitials(initials, tokens);
                 appendToken(tokens, TERM_TRANSLATIONS.get(matchedTerm));
                 idx += matchedTerm.length();
                 continue;
@@ -122,9 +166,52 @@ public final class SqlFieldNameResolver {
             String one = text.substring(idx, idx + 1);
             String pinyin = CHAR_PINYIN.get(one);
             if (StringUtils.hasText(pinyin)) {
+                flushInitials(initials, tokens);
                 appendToken(tokens, pinyin);
+            } else {
+                char initial = pinyinInitial(text.charAt(idx));
+                if (initial != 0) {
+                    initials.append(initial);
+                }
             }
             idx++;
+        }
+        flushInitials(initials, tokens);
+    }
+
+    private static void flushInitials(StringBuilder initials, List<String> tokens) {
+        if (!initials.isEmpty()) {
+            appendToken(tokens, initials.toString());
+            initials.setLength(0);
+        }
+    }
+
+    /** Pinyin initial of a level-1 GB2312 Hanzi, or 0 when unknown (level-2 Hanzi are not ordered by pinyin). */
+    static char pinyinInitial(char ch) {
+        if (GB2312 == null || !isChineseChar(ch)) {
+            return 0;
+        }
+        byte[] bytes = String.valueOf(ch).getBytes(GB2312);
+        if (bytes.length != 2) {
+            return 0;
+        }
+        int code = ((bytes[0] & 0xFF) << 8) | (bytes[1] & 0xFF);
+        if (code < GB2312_INITIAL_STARTS[0] || code > GB2312_LEVEL1_END) {
+            return 0;
+        }
+        for (int i = GB2312_INITIAL_STARTS.length - 1; i >= 0; i--) {
+            if (code >= GB2312_INITIAL_STARTS[i]) {
+                return GB2312_INITIALS[i];
+            }
+        }
+        return 0;
+    }
+
+    private static Charset resolveGb2312() {
+        try {
+            return Charset.isSupported("GB2312") ? Charset.forName("GB2312") : null;
+        } catch (RuntimeException ex) {
+            return null;
         }
     }
 
@@ -284,6 +371,92 @@ public final class SqlFieldNameResolver {
         map.put("日期", "date");
         map.put("地址", "address");
         map.put("电话", "phone");
+        // S10DC-173: common project / equipment / organisation spreadsheet terms
+        map.put("项目", "project");
+        map.put("设备", "device");
+        map.put("节点", "node");
+        map.put("计划", "plan");
+        map.put("实际", "actual");
+        map.put("完成", "finish");
+        map.put("开始", "start");
+        map.put("结束", "end");
+        map.put("截止", "deadline");
+        map.put("责任", "resp");
+        map.put("单位", "unit");
+        map.put("父", "parent");
+        map.put("子", "child");
+        map.put("上级", "parent");
+        map.put("下级", "child");
+        map.put("负责人", "owner");
+        map.put("联系人", "contact");
+        map.put("姓名", "person_name");
+        map.put("人员", "staff");
+        map.put("用户", "user");
+        map.put("客户", "customer");
+        map.put("供应商", "supplier");
+        map.put("合同", "contract");
+        map.put("订单", "order");
+        map.put("产品", "product");
+        map.put("物料", "material");
+        map.put("型号", "model");
+        map.put("规格", "spec");
+        map.put("单价", "unit_price");
+        map.put("价格", "price");
+        map.put("合计", "total");
+        map.put("总计", "total");
+        map.put("备注", "remark");
+        map.put("说明", "note");
+        map.put("描述", "desc");
+        map.put("标题", "title");
+        map.put("内容", "content");
+        map.put("级别", "level");
+        map.put("等级", "grade");
+        map.put("优先级", "priority");
+        map.put("进度", "progress");
+        map.put("阶段", "stage");
+        map.put("任务", "task");
+        map.put("工单", "work_order");
+        map.put("机构", "org");
+        map.put("组织", "org");
+        map.put("地区", "region");
+        map.put("区域", "area");
+        map.put("城市", "city");
+        map.put("省份", "province");
+        map.put("来源", "source");
+        map.put("目标", "target");
+        map.put("创建", "create");
+        map.put("更新", "update");
+        map.put("修改", "modify");
+        map.put("年份", "year");
+        map.put("月份", "month");
+        map.put("版本", "version");
+        map.put("文件", "file");
+        map.put("附件", "attachment");
+        map.put("邮箱", "email");
+        map.put("手机", "mobile");
+        map.put("身份证", "id_card");
+        map.put("性别", "gender");
+        map.put("年龄", "age");
+        map.put("编码", "code");
+        map.put("标识", "flag");
+        map.put("是否", "is");
+        map.put("有效", "valid");
+        map.put("预算", "budget");
+        map.put("费用", "cost");
+        map.put("成本", "cost");
+        map.put("收入", "income");
+        map.put("支出", "expense");
+        map.put("比例", "ratio");
+        map.put("次数", "count");
+        map.put("天数", "days");
+        map.put("时长", "duration");
+        map.put("周期", "cycle");
+        map.put("位置", "location");
+        map.put("结果", "result");
+        map.put("原因", "reason");
+        map.put("方式", "method");
+        map.put("类别", "category");
+        map.put("分类", "category");
         return Collections.unmodifiableMap(map);
     }
 

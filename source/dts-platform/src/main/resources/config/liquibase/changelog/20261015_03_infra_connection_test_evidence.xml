@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+    <!--
+      S10DC-173: connection detail shows the engine/driver version reported by the most recent successful
+      connection test, so the test log keeps them next to elapsed_ms.
+    -->
+    <changeSet id="20261015-03-infra-conn-log-versions" author="platform">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="infra_connection_test_log"/>
+                <not>
+                    <columnExists tableName="infra_connection_test_log" columnName="engine_version"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="infra_connection_test_log">
+            <column name="engine_version" type="varchar(128)"/>
+            <column name="driver_version" type="varchar(128)"/>
+        </addColumn>
+        <createIndex indexName="idx_infra_conn_log_source_created" tableName="infra_connection_test_log">
+            <column name="data_source_id"/>
+            <column name="created_date"/>
+        </createIndex>
+    </changeSet>
+
+    <!--
+      S10DC-173: the built-in biadmin seed (20260408-01) was inserted without created_date, so the connection
+      detail page showed an empty creation time. Backfill rows that never got an auditing timestamp.
+    -->
+    <changeSet id="20261015-03-infra-data-source-created-date-backfill" author="platform">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="infra_data_source"/>
+        </preConditions>
+        <sql>
+            UPDATE infra_data_source
+               SET created_date = COALESCE(last_modified_date, last_verified_at, CURRENT_TIMESTAMP)
+             WHERE created_date IS NULL
+        </sql>
+    </changeSet>
+</databaseChangeLog>

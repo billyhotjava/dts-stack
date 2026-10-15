@@ -447,11 +447,75 @@ public class InfraManagementService {
         InfraDataSource entity = dataSourceRepository.findById(id).orElse(null);
         if (entity != null) {
             ensureDeptScopeReadable(entity, activeDeptHeader);
-            return toDto(entity);
+            return withLatestConnectionTest(toDto(entity));
         }
         return findAdminDataLakeById(id)
             .map(this::toDto)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据源不存在: " + id));
+    }
+
+    /**
+     * S10DC-173: platform-owned data sources do not keep test evidence on the entity, so the detail view
+     * reads the most recent connection test log (elapsed time / error) and the most recent successful one
+     * (engine / driver version). List views keep the plain DTO to avoid per-row lookups.
+     */
+    private InfraDataSourceDto withLatestConnectionTest(InfraDataSourceDto dto) {
+        if (dto == null || dto.id() == null) {
+            return dto;
+        }
+        try {
+            InfraConnectionTestLog latest = testLogRepository.findFirstByDataSourceIdOrderByCreatedDateDesc(dto.id()).orElse(null);
+            if (latest == null) {
+                return dto;
+            }
+            InfraConnectionTestLog latestSuccess = "SUCCESS".equals(latest.getResult())
+                ? latest
+                : testLogRepository.findFirstByDataSourceIdAndResultOrderByCreatedDateDesc(dto.id(), "SUCCESS").orElse(null);
+            String lastError = "SUCCESS".equals(latest.getResult()) ? null : latest.getMessage();
+            return new InfraDataSourceDto(
+                dto.id(),
+                dto.name(),
+                dto.type(),
+                dto.connectorKey(),
+                dto.connectorName(),
+                dto.connectorCategory(),
+                dto.defaultEngine(),
+                dto.jdbcUrl(),
+                dto.username(),
+                dto.description(),
+                dto.ownerDept(),
+                dto.props(),
+                dto.createdAt(),
+                dto.lastUpdatedAt(),
+                dto.lastVerifiedAt(),
+                dto.status(),
+                dto.hasSecrets(),
+                firstNonBlankText(dto.engineVersion(), latestSuccess != null ? latestSuccess.getEngineVersion() : null),
+                firstNonBlankText(dto.driverVersion(), latestSuccess != null ? latestSuccess.getDriverVersion() : null),
+                dto.lastTestElapsedMillis() != null
+                    ? dto.lastTestElapsedMillis()
+                    : (latest.getElapsedMs() != null ? Long.valueOf(latest.getElapsedMs()) : null),
+                dto.lastHeartbeatAt(),
+                dto.heartbeatStatus(),
+                dto.heartbeatFailureCount(),
+                firstNonBlankText(dto.lastError(), lastError)
+            );
+        } catch (RuntimeException ex) {
+            LOG.debug("Failed to read connection test evidence for data source {}: {}", dto.id(), ex.getMessage());
+            return dto;
+        }
+    }
+
+    private static String truncateText(String value, int maxLength) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        String text = value.trim();
+        return text.length() <= maxLength ? text : text.substring(0, maxLength);
+    }
+
+    private static String firstNonBlankText(String preferred, String fallback) {
+        return StringUtils.hasText(preferred) ? preferred : (StringUtils.hasText(fallback) ? fallback : null);
     }
 
     @Transactional(readOnly = true)
@@ -567,6 +631,8 @@ public class InfraManagementService {
             log.setResult(result.success() ? "SUCCESS" : "FAILED");
             log.setMessage(result.message());
             log.setElapsedMs((int) result.elapsedMillis());
+            log.setEngineVersion(truncateText(result.engineVersion(), 128));
+            log.setDriverVersion(truncateText(result.driverVersion(), 128));
             log.setRequestPayload(objectMapper.writeValueAsString(redactPayload(payload)));
             log.setCreatedBy(username);
             log.setCreatedDate(Instant.now());

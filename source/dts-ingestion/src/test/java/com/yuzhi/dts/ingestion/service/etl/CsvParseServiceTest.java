@@ -19,7 +19,9 @@ class CsvParseServiceTest {
         var result = service.parse(new ByteArrayInputStream(csv.getBytes(StandardCharsets.UTF_8)));
 
         assertThat(result.totalRows()).isEqualTo(2);
-        assertThat(result.columns()).extracting("name").containsExactly("name", "amount", "field_3");
+        assertThat(result.columns()).extracting("name").containsExactly("project_name", "amount", "remark");
+        // S10DC-173: CSV keeps the original header text as label, like Excel does
+        assertThat(result.columns()).extracting("label").containsExactly("项目名称", "金额", "备注");
         assertThat(result.rows().get(0)).containsExactly("一期,二期", "123", "他说\"通过\"");
         assertThat(result.rows().get(1)).containsExactly("跨行项目", "45.67", "第一行\n第二行");
     }

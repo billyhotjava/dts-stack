@@ -392,6 +392,7 @@ export interface FileUploadResult {
 	classification?: ClassificationLevel;
 	classificationSeal?: ClassificationSealReference;
 	fieldClassifications?: Record<string, ClassificationLevel>;
+	suggestedTableName?: string;
 }
 
 export type ManagedFileColumn = {
@@ -439,6 +440,8 @@ export interface ManagedFileUploadResult {
 	classification?: ClassificationLevel;
 	classificationSeal?: ManagedFileClassificationSealReference;
 	fieldClassifications?: Record<string, ClassificationLevel>;
+	/** Readable default target table derived server-side from the file name (S10DC-173), e.g. project_1014. */
+	suggestedTableName?: string;
 }
 
 export interface DefaultDestinationStatus {
@@ -698,6 +701,7 @@ export const normalizeManagedFileUploadResult = (value: unknown): ManagedFileUpl
 		classification: normalizeClassification(optionalString(result.classification), undefined),
 		classificationSeal: normalizeClassificationSeal(result.classificationSeal),
 		fieldClassifications: Object.keys(fieldClassifications).length ? fieldClassifications : undefined,
+		suggestedTableName: optionalString(result.suggestedTableName),
 	};
 };
 

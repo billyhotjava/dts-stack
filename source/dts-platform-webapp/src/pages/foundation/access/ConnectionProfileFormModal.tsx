@@ -22,6 +22,7 @@ import {
 } from "@/api/ingestion";
 import connectorsService, { type InfraConnector } from "@/api/services/connectorsService";
 import dataSourcesService, {
+	type ConnectionTestResult,
 	type DataSourceUpdateImpact,
 	type DataSourceUpsertPayload,
 	type ExcelImportParseResponse,
@@ -139,6 +140,8 @@ export default function ConnectionProfileFormModal({
 	const [apiContractLoading, setApiContractLoading] = useState(false);
 	const [apiTesting, setApiTesting] = useState(false);
 	const [apiTestResult, setApiTestResult] = useState<ApiConnectionTestResultDTO | null>(null);
+	const [draftTesting, setDraftTesting] = useState(false);
+	const [draftTestResult, setDraftTestResult] = useState<ConnectionTestResult | null>(null);
 	const [deptOptions, setDeptOptions] = useState<{ label: string; value: string }[]>([]);
 
 	const [excelModalOpen, setExcelModalOpen] = useState(false);
@@ -231,6 +234,7 @@ export default function ConnectionProfileFormModal({
 		if (!open) return;
 		setExcelParseResult(null);
 		setApiTestResult(null);
+		setDraftTestResult(null);
 		if (!editing) {
 			form.resetFields();
 			if (initialConnectorKey) {
@@ -547,6 +551,39 @@ export default function ConnectionProfileFormModal({
 		}
 	};
 
+	// S10DC-173: 保存前测试 JDBC 连接配置；结果只在弹窗内展示，不落库
+	const handleDraftConnectionTest = async () => {
+		try {
+			const values = await form.validateFields(["jdbcUrl", "username"]);
+			const password = String(form.getFieldValue("password") || "");
+			if (!password && !editing?.id) {
+				message.warning("请输入密码后再测试连接");
+				return;
+			}
+			const selectedDriver = drivers.find((item) => item.id === form.getFieldValue("driverId"));
+			const driverClass = String(form.getFieldValue("driverClass") || selectedDriver?.driverClass || "").trim();
+			const driverVersion = String(
+				form.getFieldValue("driverVersion") || selectedDriver?.fileName || selectedDriver?.version || "",
+			).trim();
+			setDraftTesting(true);
+			setDraftTestResult(null);
+			const result = await dataSourcesService.testDraft({
+				jdbcUrl: String(values.jdbcUrl || "").trim(),
+				username: String(values.username || "").trim() || undefined,
+				password: password || undefined,
+				driverClass: driverClass || undefined,
+				driverVersion: driverVersion || undefined,
+				dataSourceId: editing?.id,
+			});
+			setDraftTestResult(result || { success: false, message: "未获取到测试结果" });
+		} catch (error: any) {
+			if (error?.errorFields) return;
+			setDraftTestResult({ success: false, message: error?.message || "连接测试请求失败" });
+		} finally {
+			setDraftTesting(false);
+		}
+	};
+
 	const handleSave = async () => {
 		if (connectorDriverBlocked) {
 			message.error(selectedConnector?.driver?.message || "连接器驱动未就绪，请联系管理员补充驱动");
@@ -746,6 +783,20 @@ export default function ConnectionProfileFormModal({
 				okText="保存"
 				confirmLoading={saving}
 				okButtonProps={{ disabled: connectorDriverBlocked }}
+				footer={(originNode) => (
+					<>
+						{jdbcRequired ? (
+							<Button
+								onClick={() => void handleDraftConnectionTest()}
+								loading={draftTesting}
+								disabled={connectorDriverBlocked || saving}
+							>
+								测试连接
+							</Button>
+						) : null}
+						{originNode}
+					</>
+				)}
 				destroyOnClose
 			>
 				<Form layout="vertical" form={form} preserve={false}>
@@ -996,6 +1047,27 @@ export default function ConnectionProfileFormModal({
 							>
 								<Input.Password placeholder="******" />
 							</Form.Item>
+							{jdbcRequired && draftTestResult ? (
+								<Alert
+									className="mb-4"
+									showIcon
+									type={draftTestResult.success ? "success" : "error"}
+									message={draftTestResult.success ? "连接测试成功" : "连接测试失败"}
+									description={
+										<div className="text-xs">
+											{draftTestResult.message ? <div>{draftTestResult.message}</div> : null}
+											{[
+												draftTestResult.elapsedMillis != null ? `耗时 ${draftTestResult.elapsedMillis} ms` : null,
+												draftTestResult.engineVersion ? `引擎版本 ${draftTestResult.engineVersion}` : null,
+												draftTestResult.driverVersion ? `驱动版本 ${draftTestResult.driverVersion}` : null,
+											]
+												.filter(Boolean)
+												.join(" · ")}
+											{draftTestResult.suggestion ? <div>建议：{draftTestResult.suggestion}</div> : null}
+										</div>
+									}
+								/>
+							) : null}
 						</>
 					)}
 					{!jdbcRequired && !apiSource && (

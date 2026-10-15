@@ -10,7 +10,9 @@ const mocks = vi.hoisted(() => ({
 	confirm: vi.fn(),
 	retire: vi.fn(),
 	categories: vi.fn(),
+	confirmDialog: vi.fn(),
 }));
+vi.mock("@/utils/confirmDialog", () => ({ confirmDialog: mocks.confirmDialog }));
 vi.mock("@/api/apiClient", () => ({ default: {} }));
 vi.mock("@/api/dataMartApi", () => ({
 	createDataMart: mocks.create,
@@ -102,6 +104,21 @@ afterEach(() => {
 	container.remove();
 });
 describe("data mart lifecycle and code validation", () => {
+	it("publishes a draft only after the system confirm dialog is accepted", async () => {
+		const initial = { ...fixture, status: "DRAFT" as const };
+		const onDone = await render(initial);
+		const publish = [...container.querySelectorAll("button")].find((el) => el.textContent === "确认发布")!;
+		mocks.confirmDialog.mockResolvedValueOnce(false);
+		await act(async () => publish.click());
+		await flush();
+		expect(mocks.confirm).not.toHaveBeenCalled();
+		mocks.confirmDialog.mockResolvedValueOnce(true);
+		await act(async () => publish.click());
+		await flush();
+		expect(mocks.confirmDialog).toHaveBeenLastCalledWith(expect.objectContaining({ title: "确认发布数据集市" }));
+		expect(mocks.confirm).toHaveBeenCalledWith(initial);
+		expect(onDone).toHaveBeenCalledWith("数据集市已确认发布");
+	});
 	it("shows retired data marts as read-only and never sends a save request", async () => {
 		await render({ ...fixture, status: "RETIRED" });
 		expect(container.textContent).toContain("已退役的数据集市仅供查看");

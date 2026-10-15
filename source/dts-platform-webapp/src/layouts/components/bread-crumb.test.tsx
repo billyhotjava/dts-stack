@@ -22,6 +22,11 @@ vi.mock("@/layouts/dashboard/nav", () => ({
 					children: views.map(([view, title]) => ({ path: `/data-architecture?view=${view}`, title })),
 				},
 				{ path: "/workbench", title: "工作台" },
+				{
+					path: "/foundation",
+					title: "数据集成",
+					children: [{ path: "/foundation/connections", title: "连接管理" }],
+				},
 			],
 		},
 	],
@@ -67,4 +72,14 @@ it("follows all planning views, ignores unrelated parameters and preserves ordin
 		await router.navigate("/workbench");
 	});
 	expect(container.querySelector('[aria-current="page"]')?.textContent).toBe("工作台");
+});
+
+it("falls back to the nearest menu ancestor for detail routes outside the menu (S10DC-173)", async () => {
+	const router = createMemoryRouter([{ path: "/foundation/connections/:id", element: <BreadCrumb /> }], {
+		initialEntries: ["/foundation/connections/7f0c9a1e-0000-0000-0000-000000000001"],
+	});
+	await act(async () => root.render(<RouterProvider router={router} />));
+	expect(container.textContent).toContain("数据集成");
+	expect(container.textContent).toContain("连接管理");
+	expect(container.querySelector('[aria-current="page"]')?.textContent).toBe("详情");
 });

@@ -90,7 +90,12 @@ test("dataset detail makes the missing business data domain directly actionable"
 	assert.match(SOURCE, /完善治理信息/);
 	assert.match(SOURCE, /openGovernanceTab/);
 	assert.match(SOURCE, /业务归属数据域/);
-	assert.match(SOURCE, /缺少业务归属数据域/);
+	// S10DC-172: 治理缺口字段键统一由资产枚举字典翻译，详情页不再内联 if 分支
+	assert.match(SOURCE, /resolveContractBlockingReasons/);
+	assert.match(
+		readFileSync(new URL("./assets/assetEnumLabels.ts", import.meta.url), "utf8"),
+		/DOMAIN: "缺少业务归属数据域"/,
+	);
 	assert.match(GOVERNANCE_SOURCE, /label="业务归属数据域"/);
 	assert.match(GOVERNANCE_SOURCE, /name="domainId"/);
 	assert.match(GOVERNANCE_SOURCE, /updateCatalogAssetV2Governance/);

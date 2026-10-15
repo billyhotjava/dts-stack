@@ -1,3 +1,10 @@
+import {
+	GOVERNANCE_STATUS_DICT,
+	governanceGapLabel,
+	LIFECYCLE_STATUS_DICT,
+	resolveEnumLabel,
+} from "./assets/assetEnumLabels";
+
 export type AssetReadinessInput = {
 	classification?: string | null;
 	domain?: string | null;
@@ -85,6 +92,35 @@ export function resolveAssetReadiness(asset: AssetReadinessInput): AssetReadines
 		reasons: [],
 	};
 }
+
+/**
+ * 资产合同不可引用（consumable=false）时给出中文原因（S10DC-172）。
+ * 后端判定 consumable = 已启用 && 生命周期为 ACTIVE && 无治理缺口，
+ * 因此"已治理但不可引用"只可能来自生命周期未生效或资产停用，需要明确说出来。
+ */
+export function resolveContractBlockingReasons(
+	contract:
+		| { missingGovernanceFields?: unknown; consumable?: unknown; lifecycleStatus?: unknown; governanceStatus?: unknown }
+		| null
+		| undefined,
+	fallbackLifecycleStatus?: string | null,
+): string[] {
+	if (!contract) return [];
+	const missing = Array.isArray(contract.missingGovernanceFields) ? contract.missingGovernanceFields : [];
+	const reasons = Array.from(new Set(missing.map(governanceGapLabel)));
+	if (reasons.length || contract.consumable !== false) return reasons;
+	if (normalize(String(contract.governanceStatus ?? "")) === "DISABLED") return ["资产已停用，启用后才可被引用"];
+	const lifecycle = normalize(String(contract.lifecycleStatus ?? fallbackLifecycleStatus ?? ""));
+	if (lifecycle !== "ACTIVE") {
+		const label = resolveEnumLabel(LIFECYCLE_STATUS_DICT, lifecycle, "未设置");
+		return [`生命周期为“${label}”，需在密级与生命周期中激活为“生效”后才可被引用`];
+	}
+	return [];
+}
+
+/** 治理状态编码 → 中文；空值返回 fallback。 */
+export const governanceStatusText = (value?: string | null, fallback = "-") =>
+	resolveEnumLabel(GOVERNANCE_STATUS_DICT, value, fallback);
 
 export function buildAssetGrantUrl(asset: { assetType?: string | null; assetId?: string | null }) {
 	const params = new URLSearchParams();

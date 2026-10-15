@@ -4,6 +4,7 @@ import {
 	listIndicatorsForModelingOverview,
 	listStandardsForModelingOverview,
 } from "@/api/services/modelingOverviewFactService";
+import { resolveDirectoryUser } from "@/api/services/userDirectoryService";
 import type { Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
 import { listBusinessProcessesApi } from "@/api/sprint64GovernanceApi";
 import { listSubjectDomains } from "@/api/subjectDomainApi";
@@ -241,6 +242,43 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 	};
 }
 
+/** 数据集市 / 主题域发布状态（DataMartStatus / SubjectDomainStatus）的中文展示（S10DC-172）。 */
+export const PLANNING_RELEASE_STATUS_LABEL: Record<string, string> = {
+	DRAFT: "草稿",
+	CURRENT: "已确认",
+	RETIRED: "已退役",
+};
+
+const releaseStatusText = (status: unknown) => {
+	const key = String(status ?? "")
+		.trim()
+		.toUpperCase();
+	return PLANNING_RELEASE_STATUS_LABEL[key] || (key ? `未知（${key}）` : "—");
+};
+
+/**
+ * 负责人以人员 ID 保存；台账展示时按人员目录解析为"姓名（账号）"。
+ * 目录不可用或人员已不存在时不阻断台账加载，退化为"未识别人员"并保留 ID 片段便于排查。
+ */
+async function resolveOwnerLabels(ownerIds: string[]): Promise<Map<string, string>> {
+	const unique = Array.from(new Set(ownerIds.map((id) => id.trim()).filter(Boolean)));
+	const entries = await Promise.all(
+		unique.map(async (id): Promise<[string, string]> => {
+			try {
+				const user = await resolveDirectoryUser(id);
+				const name = String(user?.displayName || user?.fullName || "").trim();
+				const username = String(user?.username || "").trim();
+				if (name && username && name !== username) return [id, `${name}（${username}）`];
+				if (name || username) return [id, name || username];
+			} catch {
+				// 目录查询失败按未识别处理
+			}
+			return [id, `未识别人员（${id.slice(0, 8)}）`];
+		}),
+	);
+	return new Map(entries);
+}
+
 const emptyProjection = (readOnlyReason: string | null = null): PlanningProjection => ({
 	headers: [],
 	rows: [],
@@ -330,6 +368,7 @@ export async function loadPlanningProjection(view: string): Promise<PlanningProj
 		const marts = await listDataMarts({ limit: 100 });
 		const categories = (await listPlanningCatalogDomains()).filter((item) => !item.parentId);
 		const categoryNames = new Map(categories.map((item) => [item.id, item.name]));
+		const ownerLabels = await resolveOwnerLabels(marts.map((mart) => String(mart.ownerId || "")));
 		return {
 			...emptyProjection(),
 			headers: ["集市编码", "集市名称", "业务分类", "负责人", "状态"],
@@ -339,8 +378,8 @@ export async function loadPlanningProjection(view: string): Promise<PlanningProj
 					mart.code,
 					mart.name,
 					mart.businessCategoryIds.map((id) => categoryNames.get(id) || id).join("、") || "—",
-					mart.ownerId,
-					mart.status,
+					mart.ownerId ? ownerLabels.get(String(mart.ownerId).trim()) || "—" : "—",
+					releaseStatusText(mart.status),
 				],
 				source: mart,
 			})),
@@ -354,7 +393,13 @@ export async function loadPlanningProjection(view: string): Promise<PlanningProj
 			headers: ["主题域编码", "主题域名称", "数据集市", "用途说明", "状态"],
 			rows: subjects.map((item) => ({
 				id: item.id,
-				cells: [item.code, item.name, martNames.get(item.martId) || item.martId, item.purpose || "—", item.status],
+				cells: [
+					item.code,
+					item.name,
+					martNames.get(item.martId) || item.martId,
+					item.purpose || "—",
+					releaseStatusText(item.status),
+				],
 				source: item,
 			})),
 		};

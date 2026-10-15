@@ -250,6 +250,42 @@ class InfraManagementServiceTest {
     }
 
     @Test
+    void detailShowsLatestConnectionTestEvidence() {
+        authenticateJwt(AuthoritiesConstants.INST_DATA_OWNER, Map.of());
+        InfraDataSource source = dataSource("数仓 (biadmin)", null);
+        when(dataSourceRepository.findById(source.getId())).thenReturn(Optional.of(source));
+        InfraConnectionTestLog failed = new InfraConnectionTestLog();
+        failed.setDataSourceId(source.getId());
+        failed.setResult("FAILED");
+        failed.setMessage("连接超时");
+        failed.setElapsedMs(3000);
+        InfraConnectionTestLog success = new InfraConnectionTestLog();
+        success.setDataSourceId(source.getId());
+        success.setResult("SUCCESS");
+        success.setElapsedMs(4);
+        success.setEngineVersion("17.6");
+        success.setDriverVersion("42.7.5");
+        when(testLogRepository.findFirstByDataSourceIdOrderByCreatedDateDesc(source.getId())).thenReturn(Optional.of(success));
+
+        InfraDataSourceDto ok = service.getDataSource(source.getId(), null);
+
+        assertThat(ok.engineVersion()).isEqualTo("17.6");
+        assertThat(ok.driverVersion()).isEqualTo("42.7.5");
+        assertThat(ok.lastTestElapsedMillis()).isEqualTo(4L);
+        assertThat(ok.lastError()).isNull();
+
+        when(testLogRepository.findFirstByDataSourceIdOrderByCreatedDateDesc(source.getId())).thenReturn(Optional.of(failed));
+        when(testLogRepository.findFirstByDataSourceIdAndResultOrderByCreatedDateDesc(source.getId(), "SUCCESS"))
+            .thenReturn(Optional.of(success));
+
+        InfraDataSourceDto afterFailure = service.getDataSource(source.getId(), null);
+
+        assertThat(afterFailure.engineVersion()).isEqualTo("17.6");
+        assertThat(afterFailure.lastTestElapsedMillis()).isEqualTo(3000L);
+        assertThat(afterFailure.lastError()).isEqualTo("连接超时");
+    }
+
+    @Test
     void createDataSource_deptDataOwnerKeepsOwnerDeptEmptyWhenNoDeptIsSelected() {
         SecurityContextHolder
             .getContext()

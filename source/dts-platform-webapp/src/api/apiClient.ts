@@ -14,6 +14,7 @@ import {
 } from "@/utils/portalSessionStorage";
 import { resolvePortalTokenExpiresAt } from "@/utils/sessionExpiry";
 import { acceptsApiEnvelopeStatus } from "./apiEnvelopeStatus";
+import { stripSpringStatusWrapper } from "./apiErrorMessage";
 
 const axiosInstance = axios.create({
 	baseURL: GLOBAL_CONFIG.apiBaseUrl,
@@ -376,7 +377,7 @@ axiosInstance.interceptors.response.use(
 		if (acceptsApiEnvelopeStatus(status, envelopeConfig._acceptedEnvelopeStatuses)) {
 			return envelopeConfig._returnEnvelope ? res.data : data;
 		}
-		throw new Error(message || t("sys.api.apiRequestFailed"));
+		throw new Error(stripSpringStatusWrapper(message) || t("sys.api.apiRequestFailed"));
 	},
 	async (error: AxiosError<Result>) => {
 		const { response, message } = error || {};
@@ -432,7 +433,11 @@ axiosInstance.interceptors.response.use(
 				? t("sys.api.networkExceptionMsg")
 				: "";
 		const errMsg =
-			(problemDetail ? String(problemDetail) : "") || fieldMsg || httpStatusMsg || message || t("sys.api.errorMessage");
+			(problemDetail ? stripSpringStatusWrapper(problemDetail) : "") ||
+			fieldMsg ||
+			httpStatusMsg ||
+			message ||
+			t("sys.api.errorMessage");
 		// Friendly hints for security codes
 		let hint = "";
 		switch (String(errCode || "")) {
