@@ -231,6 +231,79 @@ class AirflowExecutionSyncServiceTest {
         verify(airflowClient, never()).getDagRunLookup(any(), any());
     }
 
+    @Test
+    void s10dc168_shouldNotReportSuccessWhenAddaxRejectedDirtyRecords() {
+        IngestionTask task = task(30L, "node-plan-import", "dag-dirty");
+        IngestionExecution execution = runningExecution(303L, "manual__dirty", task);
+        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        when(airflowClient.getDagRunLookup("dag-dirty", "manual__dirty"))
+            .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
+        stubAddaxTaskLog("dag-dirty", "manual__dirty", AddaxRunStatisticsTest.DIRTY_RUN_LOG);
+
+        syncService.syncRunningExecutions();
+
+        ArgumentCaptor<IngestionExecution> executionCaptor = ArgumentCaptor.forClass(IngestionExecution.class);
+        verify(executionRepository).save(executionCaptor.capture());
+        IngestionExecution saved = executionCaptor.getValue();
+        assertThat(saved.getStatus()).isEqualTo("failed");
+        assertThat(saved.getRowsRead()).isEqualTo(14L);
+        assertThat(saved.getRowsWritten()).isEqualTo(6L);
+        assertThat(saved.getRowsFailed()).isEqualTo(8L);
+        assertThat(saved.getFailureCategory()).isEqualTo(ExecutionFailureClassifier.CATEGORY_DATA_QUALITY);
+        assertThat(saved.getFailureAdvice()).isEqualTo(ExecutionFailureClassifier.advice(ExecutionFailureClassifier.CATEGORY_DATA_QUALITY));
+        assertThat(saved.getErrorMessage())
+            .contains("脏数据", "读取 14 行", "写入 6 行", "拒绝 8 行")
+            .contains("Failed to convert the column {\"byteSize\":0,\"rawData\":\"\",\"type\":\"STRING\"}to Date type.");
+        assertThat(task.getLastExecutionStatus()).isEqualTo("failed");
+        verify(incrementalSyncService, never()).updateCheckpointOnSuccess(any(), any());
+        verify(auditService).auditAction(eq("INGESTION_TASK_EXECUTE"), eq(AuditStage.FAIL), eq("node-plan-import"), any());
+    }
+
+    @Test
+    void s10dc168_shouldRecordExecutorCountsForCleanSuccess() {
+        IngestionTask task = task(31L, "node-plan-import", "dag-clean");
+        IngestionExecution execution = runningExecution(304L, "manual__clean", task);
+        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        when(airflowClient.getDagRunLookup("dag-clean", "manual__clean"))
+            .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
+        stubAddaxTaskLog("dag-clean", "manual__clean", AddaxRunStatisticsTest.CLEAN_RUN_LOG);
+
+        syncService.syncRunningExecutions();
+
+        assertThat(execution.getStatus()).isEqualTo("success");
+        assertThat(execution.getRowsRead()).isEqualTo(14L);
+        assertThat(execution.getRowsWritten()).isEqualTo(14L);
+        assertThat(execution.getRowsFailed()).isZero();
+        assertThat(execution.getErrorMessage()).isNull();
+        verify(incrementalSyncService).updateCheckpointOnSuccess(any(IngestionTask.class), any(IngestionExecution.class));
+    }
+
+    @Test
+    void s10dc168_shouldKeepCountsUnknownWhenExecutorPrintedNoStatistics() {
+        IngestionTask task = task(32L, "api-task", "dag-api");
+        IngestionExecution execution = runningExecution(305L, "manual__api", task);
+        when(executionRepository.findByStatusWithTask("running")).thenReturn(List.of(execution));
+        when(airflowClient.getDagRunLookup("dag-api", "manual__api"))
+            .thenReturn(AirflowClient.DagRunLookupResult.found(200, Map.of("state", "success")));
+        stubAddaxTaskLog("dag-api", "manual__api", "INFO - API landing finished");
+
+        syncService.syncRunningExecutions();
+
+        assertThat(execution.getStatus()).isEqualTo("success");
+        assertThat(execution.getRowsRead()).isNull();
+        assertThat(execution.getRowsWritten()).isNull();
+        assertThat(execution.getRowsFailed()).isNull();
+    }
+
+    private void stubAddaxTaskLog(String dagId, String runId, String log) {
+        Map<String, Object> taskInstance = new LinkedHashMap<>();
+        taskInstance.put("task_id", "addax_ods_pjm_node_plan_import");
+        taskInstance.put("state", "success");
+        taskInstance.put("try_number", 1);
+        when(airflowClient.listTaskInstances(dagId, runId)).thenReturn(Optional.of(List.of(taskInstance)));
+        when(airflowClient.getTaskLog(dagId, runId, "addax_ods_pjm_node_plan_import", 1)).thenReturn(Optional.of(log));
+    }
+
     private IngestionTask task(Long id, String name, String dagId) {
         IngestionTask task = new IngestionTask();
         task.setId(id);

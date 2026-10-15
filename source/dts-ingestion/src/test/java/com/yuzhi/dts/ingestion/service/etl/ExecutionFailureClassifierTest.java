@@ -17,6 +17,14 @@ class ExecutionFailureClassifierTest {
     }
 
     @Test
+    void s10dc168_shouldClassifyRejectedDirtyRecordsAsDataQualityEvenWhenReasonLooksLikeDml() {
+        String message = new AddaxRunStatistics(14, 8, java.util.List.of("ERROR: null value violates not-null constraint"))
+            .rejectedRecordsMessage();
+
+        assertThat(ExecutionFailureClassifier.classify(message)).isEqualTo(ExecutionFailureClassifier.CATEGORY_DATA_QUALITY);
+    }
+
+    @Test
     void shouldKeepGenericInvalidFormatAsDataQualityError() {
         assertThat(ExecutionFailureClassifier.classify("invalid date format in source row"))
             .isEqualTo(ExecutionFailureClassifier.CATEGORY_DATA_QUALITY);

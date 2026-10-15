@@ -335,6 +335,7 @@ public class AddaxJobService {
         boolean fileAutoId = isFileReaderType(readerType) && resolveFileAutoId(readerConfig);
         if (isFileReaderType(readerType)) {
             ensureFileReaderConfig(readerType, resolvedReader);
+            applyDelimitedFileNullHandling(readerType, resolvedReader, fileColumns);
             stripFileMetadataKeys(resolvedReader);
             applyExcelSheetSelection(readerType, readerConfig, resolvedReader);
         } else {
@@ -1701,6 +1702,57 @@ public class AddaxJobService {
         if (pathObj instanceof String str) {
             config.put("path", List.of(str));
         }
+    }
+
+    /**
+     * S10DC-168: empty cells of delimited files must land as SQL NULL instead of being rejected as
+     * dirty records by non-text target columns (date, numeric, ...).
+     *
+     * <p>Addax txtfilereader maps {@code nullFormat} to NULL null-safely only on its typed column
+     * path ({@code index} + {@code type}); the {@code "*"} path would hit a NullPointerException once
+     * the CSV parser yields NULL for an empty field. The wizard's file columns are therefore projected
+     * to explicit indexes. Values stay STRING so target-type conversion remains with the writer.
+     * Columns without a name are skipped, matching the writer column list built from the same file
+     * columns.
+     */
+    private void applyDelimitedFileNullHandling(
+        String readerType,
+        Map<String, Object> config,
+        List<Map<String, Object>> fileColumns
+    ) {
+        if (config == null || !isDelimitedFileReaderType(readerType)) return;
+        Object columnObj = config.get("column");
+        if (columnObj == null || isWildcardColumn(columnObj)) {
+            if (fileColumns == null || fileColumns.isEmpty()) return;
+            List<Map<String, Object>> typedColumns = new java.util.ArrayList<>();
+            for (int index = 0; index < fileColumns.size(); index++) {
+                if (!StringUtils.hasText(FileSourceColumnNames.resolveName(fileColumns.get(index)))) continue;
+                Map<String, Object> column = new LinkedHashMap<>();
+                column.put("index", index);
+                column.put("type", "string");
+                typedColumns.add(column);
+            }
+            if (typedColumns.isEmpty()) return;
+            config.put("column", typedColumns);
+        } else if (!isTypedIndexColumnList(columnObj)) {
+            return;
+        }
+        config.putIfAbsent("nullFormat", "");
+    }
+
+    private boolean isDelimitedFileReaderType(String readerType) {
+        if (!StringUtils.hasText(readerType)) return false;
+        String lower = readerType.toLowerCase(Locale.ROOT);
+        return "txtfilereader".equals(lower) || "csv".equals(lower) || "txt".equals(lower);
+    }
+
+    private boolean isTypedIndexColumnList(Object columnObj) {
+        if (!(columnObj instanceof List<?> list) || list.isEmpty()) return false;
+        for (Object item : list) {
+            if (!(item instanceof Map<?, ?> column)) return false;
+            if (column.get("type") == null || (column.get("index") == null && column.get("value") == null)) return false;
+        }
+        return true;
     }
 
     private String inferFileReaderTypeFromConfig(Map<String, Object> readerConfig) {

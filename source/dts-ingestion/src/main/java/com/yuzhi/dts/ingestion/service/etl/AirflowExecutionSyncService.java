@@ -297,6 +297,25 @@ public class AirflowExecutionSyncService {
         if (status.equalsIgnoreCase(execution.getStatus())) {
             return;
         }
+        if ("success".equalsIgnoreCase(status) || "failed".equalsIgnoreCase(status)) {
+            AddaxRunStatistics statistics = resolveAddaxStatistics(dagId, dagRunId);
+            if (statistics != null) {
+                execution.setRowsRead(statistics.totalRecords());
+                execution.setRowsWritten(statistics.writtenRecords());
+                execution.setRowsFailed(statistics.errorRecords());
+                // S10DC-168: Addax exits 0 even when rows were rejected as dirty data; never report that as success.
+                if ("success".equalsIgnoreCase(status) && statistics.hasRejectedRecords()) {
+                    status = "failed";
+                    errorMessage = statistics.rejectedRecordsMessage();
+                    LOG.warn(
+                        "[airflow] execution {} rejected {} of {} record(s); marking failed",
+                        execution.getId(),
+                        statistics.errorRecords(),
+                        statistics.totalRecords()
+                    );
+                }
+            }
+        }
         execution.setStatus(status);
         execution.setEndTime(Instant.now());
         IngestionExecutionLineageSnapshot.applyIfMissing(execution, task);
@@ -442,6 +461,44 @@ public class AirflowExecutionSyncService {
             return "Airflow state: " + state;
         }
         return truncate("Airflow state: " + state + "; " + String.join(" | ", details), MAX_FAILURE_MSG_LEN);
+    }
+
+    /**
+     * Reads record statistics from the Addax task logs of a finished DAG run. Returns null when the
+     * run printed no Addax statistics (non-Addax DAGs, missing logs) so callers keep prior values.
+     */
+    private AddaxRunStatistics resolveAddaxStatistics(String dagId, String dagRunId) {
+        if (!StringUtils.hasText(dagId) || !StringUtils.hasText(dagRunId)) {
+            return null;
+        }
+        try {
+            List<Map<String, Object>> instances = airflowClient.listTaskInstances(dagId, dagRunId).orElse(List.of());
+            List<AddaxRunStatistics> parsed = new ArrayList<>();
+            for (Map<String, Object> instance : instances) {
+                if (instance == null) {
+                    continue;
+                }
+                String taskId = toText(firstNonNull(instance.get("task_id"), instance.get("taskId")));
+                if (!StringUtils.hasText(taskId)) {
+                    continue;
+                }
+                for (Integer candidateTry : resolveTryCandidates(resolveTryNumber(instance))) {
+                    String logText = airflowClient.getTaskLog(dagId, dagRunId, taskId, candidateTry).orElse(null);
+                    var statistics = AddaxRunStatistics.parse(logText);
+                    if (statistics.isPresent()) {
+                        parsed.add(statistics.get());
+                        break;
+                    }
+                    if (StringUtils.hasText(logText)) {
+                        break;
+                    }
+                }
+            }
+            return AddaxRunStatistics.combine(parsed).orElse(null);
+        } catch (RuntimeException ex) {
+            LOG.warn("[airflow] failed to read Addax statistics dag={} run={}: {}", dagId, dagRunId, ex.getMessage());
+            return null;
+        }
     }
 
     private boolean shouldFailMissingDagRun(IngestionExecution execution) {

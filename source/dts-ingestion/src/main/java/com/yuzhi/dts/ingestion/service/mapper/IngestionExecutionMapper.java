@@ -41,6 +41,7 @@ public class IngestionExecutionMapper {
         dto.setEndTime(entity.getEndTime());
         dto.setRowsRead(entity.getRowsRead());
         dto.setRowsWritten(entity.getRowsWritten());
+        dto.setRowsFailed(entity.getRowsFailed());
         dto.setErrorMessage(entity.getErrorMessage());
 
         String failureCategory = entity.getFailureCategory();
@@ -97,6 +98,7 @@ public class IngestionExecutionMapper {
         entity.setEndTime(dto.getEndTime());
         entity.setRowsRead(dto.getRowsRead());
         entity.setRowsWritten(dto.getRowsWritten());
+        entity.setRowsFailed(dto.getRowsFailed());
         entity.setErrorMessage(dto.getErrorMessage());
         entity.setFailureCategory(dto.getFailureCategory());
         entity.setFailureAdvice(dto.getFailureAdvice());

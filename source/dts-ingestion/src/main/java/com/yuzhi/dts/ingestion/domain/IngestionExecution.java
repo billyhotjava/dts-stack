@@ -96,6 +96,10 @@ public class IngestionExecution {
     @Column(name = "rows_written")
     private Long rowsWritten;
 
+    /** Records rejected by the executor (Addax dirty records); null when the executor reported none. */
+    @Column(name = "rows_failed")
+    private Long rowsFailed;
+
     @Column(name = "error_message", columnDefinition = "TEXT")
     private String errorMessage;
 
@@ -334,6 +338,14 @@ public class IngestionExecution {
 
     public void setRowsWritten(Long rowsWritten) {
         this.rowsWritten = rowsWritten;
+    }
+
+    public Long getRowsFailed() {
+        return rowsFailed;
+    }
+
+    public void setRowsFailed(Long rowsFailed) {
+        this.rowsFailed = rowsFailed;
     }
 
     public String getErrorMessage() {

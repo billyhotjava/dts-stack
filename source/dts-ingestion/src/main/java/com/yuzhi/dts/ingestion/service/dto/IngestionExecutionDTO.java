@@ -50,6 +50,8 @@ public class IngestionExecutionDTO {
 
     private Long rowsWritten;
 
+    private Long rowsFailed;
+
     private String errorMessage;
 
     private String failureCategory;
@@ -250,6 +252,14 @@ public class IngestionExecutionDTO {
 
     public void setRowsWritten(Long rowsWritten) {
         this.rowsWritten = rowsWritten;
+    }
+
+    public Long getRowsFailed() {
+        return rowsFailed;
+    }
+
+    public void setRowsFailed(Long rowsFailed) {
+        this.rowsFailed = rowsFailed;
     }
 
     public String getErrorMessage() {

@@ -28,8 +28,9 @@ import {
 	ingestionTaskAPI,
 } from "@/api/ingestion";
 import { CompactTable } from "@/components/table";
-import { formatNumber, formatTimestamp } from "@/utils/format";
+import { formatTimestamp } from "@/utils/format";
 import { normalizeText } from "@/utils/textUtils";
+import { formatExecutorCount, rejectedRowsNotice } from "./executionRowStats";
 import { resolveAsyncRunSubmitFeedback } from "./transformCreateAsyncRun.helpers";
 
 type ExecutionProgressView = {
@@ -719,14 +720,30 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 			dataIndex: "rowsRead",
 			key: "rowsRead",
 			width: 120,
-			render: formatNumber,
+			render: (value: number | null) => formatExecutorCount(value),
 		},
 		{
 			title: "写入行数",
 			dataIndex: "rowsWritten",
 			key: "rowsWritten",
 			width: 120,
-			render: (value: number | null) => (value == null ? "执行器未提供" : formatNumber(value)),
+			render: (value: number | null) => formatExecutorCount(value),
+		},
+		{
+			title: "错误行数",
+			dataIndex: "rowsFailed",
+			key: "rowsFailed",
+			width: 120,
+			render: (value: number | null, record: IngestionExecutionDTO) => {
+				const notice = rejectedRowsNotice(record);
+				return notice ? (
+					<Tooltip title={notice}>
+						<Tag color="error">{formatExecutorCount(value)}</Tag>
+					</Tooltip>
+				) : (
+					formatExecutorCount(value)
+				);
+			},
 		},
 		{
 			title: "API资源",

@@ -33,6 +33,7 @@ public final class ExcelHelperSparseCellTest {
         readsWorksheetSelectedByNameOrIndex();
         rejectsMissingWorksheetInsteadOfReadingAnother();
         readerTaskPassesWorksheetSelectionToHelper();
+        emitsNullForBlankDateAndNumberCells();
         System.out.println("ExcelHelperSparseCellTest: all tests passed");
     }
 
@@ -57,9 +58,9 @@ public final class ExcelHelperSparseCellTest {
             Record record = readFirstDataRecord(workbookPath);
             assertEquals(4, record.getColumnNumber(), "fixed-width sparse row");
             assertEquals("value_a", record.getColumn(0).asString(), "column A");
-            assertEquals("", record.getColumn(1).asString(), "missing column B");
+            assertEquals(null, record.getColumn(1).getRawData(), "missing column B");
             assertEquals("value_c", record.getColumn(2).asString(), "column C");
-            assertEquals("", record.getColumn(3).asString(), "missing trailing column D");
+            assertEquals(null, record.getColumn(3).getRawData(), "missing trailing column D");
         } finally {
             Files.deleteIfExists(workbookPath);
         }
@@ -119,13 +120,13 @@ public final class ExcelHelperSparseCellTest {
                 Record firstRecord = requireRecord(helper);
                 assertEquals(3, firstRecord.getColumnNumber(), "headerless sparse row");
                 assertEquals("value_a", firstRecord.getColumn(0).asString(), "headerless column A");
-                assertEquals("", firstRecord.getColumn(1).asString(), "headerless missing column B");
+                assertEquals(null, firstRecord.getColumn(1).getRawData(), "headerless missing column B");
                 assertEquals("value_c", firstRecord.getColumn(2).asString(), "headerless column C");
 
                 Record secondRecord = requireRecord(helper);
                 assertEquals(5, secondRecord.getColumnNumber(), "wider headerless row");
                 assertEquals("next_a", secondRecord.getColumn(0).asString(), "wider column A");
-                assertEquals("", secondRecord.getColumn(3).asString(), "wider missing column D");
+                assertEquals(null, secondRecord.getColumn(3).getRawData(), "wider missing column D");
                 assertEquals("next_e", secondRecord.getColumn(4).asString(), "wider column E");
             } finally {
                 helper.close();
@@ -206,7 +207,7 @@ public final class ExcelHelperSparseCellTest {
             assertEquals(2, records.get(0).getColumnNumber(), "header width despite styled cells");
             assertEquals("设计", records.get(0).getColumn(0).asString(), "first row");
             assertEquals("施工", records.get(1).getColumn(0).asString(), "second row");
-            assertEquals("", records.get(1).getColumn(1).asString(), "second row missing cell");
+            assertEquals(null, records.get(1).getColumn(1).getRawData(), "second row missing cell");
         } finally {
             Files.deleteIfExists(workbookPath);
         }
@@ -274,6 +275,43 @@ public final class ExcelHelperSparseCellTest {
             });
             assertEquals(2, sent.size(), "reader task records from selected worksheet");
             assertEquals("施工", sent.get(1).getColumn(0).asString(), "reader task second record");
+        } finally {
+            Files.deleteIfExists(workbookPath);
+        }
+    }
+
+    /** S10DC-168: empty date/number cells must reach the writer as NULL, never as "". */
+    private static void emitsNullForBlankDateAndNumberCells() throws Exception {
+        Path workbookPath = Files.createTempFile("addax-excelreader-blank-", ".xlsx");
+        try {
+            try (Workbook workbook = new XSSFWorkbook()) {
+                Sheet sheet = workbook.createSheet("data");
+                Row header = sheet.createRow(0);
+                header.createCell(0).setCellValue("seq_no");
+                header.createCell(1).setCellValue("device_name");
+                header.createCell(2).setCellValue("plan_finish_date");
+                header.createCell(3).setCellValue("actual_finish_date");
+                header.createCell(4).setCellValue("amount");
+                Row data = sheet.createRow(1);
+                data.createCell(0).setCellValue(4);
+                data.createCell(1).setCellValue("   ");
+                data.createCell(2).setCellValue("2026-10-08");
+                data.createCell(3).setBlank();
+                // column E (amount) is physically missing
+                try (var output = Files.newOutputStream(workbookPath)) {
+                    workbook.write(output);
+                }
+            }
+
+            Record record = readFirstDataRecord(workbookPath);
+            assertEquals(5, record.getColumnNumber(), "fixed-width blank row");
+            assertEquals(4L, record.getColumn(0).asLong(), "numeric seq_no");
+            assertEquals(null, record.getColumn(1).getRawData(), "whitespace-only text cell");
+            assertEquals("2026-10-08", record.getColumn(2).asString(), "text date cell");
+            assertEquals(null, record.getColumn(3).getRawData(), "style-only blank date cell");
+            assertEquals(null, record.getColumn(3).asDate(), "blank date cell converts to NULL date");
+            assertEquals(null, record.getColumn(4).getRawData(), "missing amount cell");
+            assertEquals(null, record.getColumn(4).asBigDecimal(), "missing amount converts to NULL number");
         } finally {
             Files.deleteIfExists(workbookPath);
         }

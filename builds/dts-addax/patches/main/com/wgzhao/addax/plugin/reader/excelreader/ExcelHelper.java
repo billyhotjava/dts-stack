@@ -59,6 +59,10 @@ import org.apache.poi.ss.usermodel.WorkbookFactory;
  * exist fails the job instead of silently reading another one. Rows that carry no cell value
  * (style-only rows such as {@code <c r="A2" s="2"/>}) are skipped, and style-only cells beyond the
  * header no longer count towards the header-width check.
+ *
+ * <p>S10DC-168: missing, blank and whitespace-only cells are emitted as NULL columns (not empty
+ * strings) so non-text targets such as date or numeric columns load SQL NULL instead of rejecting
+ * the whole row as dirty data. This matches the txtfilereader {@code nullFormat=""} contract.
  */
 public class ExcelHelper
 {
@@ -213,7 +217,7 @@ public class ExcelHelper
         for (int columnIndex = 0; columnIndex < columnCount; columnIndex++) {
             Cell cell = row.getCell(columnIndex, Row.MissingCellPolicy.RETURN_BLANK_AS_NULL);
             if (cell == null) {
-                record.addColumn(new StringColumn(""));
+                record.addColumn(new StringColumn());
             }
             else {
                 appendCell(record, cell);
@@ -241,7 +245,8 @@ public class ExcelHelper
             }
         }
         else if (cellType == CellType.STRING) {
-            record.addColumn(new StringColumn(cell.getStringCellValue().trim()));
+            String value = cell.getStringCellValue().trim();
+            record.addColumn(value.isEmpty() ? new StringColumn() : new StringColumn(value));
         }
         else if (cellType == CellType.BOOLEAN) {
             record.addColumn(new BoolColumn(cell.getBooleanCellValue()));
@@ -249,8 +254,9 @@ public class ExcelHelper
         else if (cellType == CellType.ERROR) {
             record.addColumn(new StringColumn());
         }
-        else if (cellType == CellType.BLANK) {
-            record.addColumn(new StringColumn(""));
+        else {
+            // BLANK (style-only) cells and any unknown cell type carry no value.
+            record.addColumn(new StringColumn());
         }
     }
 }

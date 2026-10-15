@@ -79,6 +79,8 @@ export interface IngestionExecutionDTO {
 	endTime?: string;
 	rowsRead?: number;
 	rowsWritten?: number;
+	/** Records rejected by the executor as dirty data (S10DC-168). */
+	rowsFailed?: number;
 	errorMessage?: string;
 	failureCategory?: string;
 	failureAdvice?: string;

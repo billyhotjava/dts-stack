@@ -14,20 +14,21 @@ import {
 import { PageHeader } from "@/components/page-header";
 import { CompactTable } from "@/components/table";
 import { useParams, useRouter } from "@/routes/hooks";
-import { formatNumber, formatTimestamp } from "@/utils/format";
+import { formatTimestamp } from "@/utils/format";
 import { AccessQualityPanel } from "./AccessGovernancePanels";
 import styles from "./AccessPlanDetailPage.module.css";
 import { type AccessPlanOperation, runAccessPlanOperation } from "./accessPlanOperations";
 import { inferAccessKind } from "./accessPlanPayload";
 import { resolveAccessRevisionView } from "./accessRevisionView";
-import { accessTargetMappings, isModelBoundAccess } from "./accessTargetSummary";
 import {
 	acquireOwnedSingleFlight,
 	ownsSingleFlight,
 	releaseOwnedSingleFlight,
 	resetOwnedSingleFlight,
 } from "./accessSingleFlight";
+import { accessTargetMappings, isModelBoundAccess } from "./accessTargetSummary";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
+import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
 
 const CHANGE_TYPE_LABELS: Record<string, string> = {
 	TASK_CREATE: "新建任务",
@@ -290,10 +291,7 @@ export default function AccessPlanDetailPage() {
 		}
 	}, [activeTab, changesLoaded, loadChanges, task]);
 
-	const tableMappings = useMemo<TableMappingRow[]>(
-		() => accessTargetMappings(task),
-		[task],
-	);
+	const tableMappings = useMemo<TableMappingRow[]>(() => accessTargetMappings(task), [task]);
 
 	const mappingColumns: ColumnsType<TableMappingRow> = [
 		{ title: "源表 / 资源", dataIndex: "source", key: "source" },
@@ -531,26 +529,37 @@ export default function AccessPlanDetailPage() {
 					</div>
 				</div>
 				{latestExecution ? (
-					<div className={styles.runStrip}>
-						<div>
-							<span>状态</span>
-							{executionStatusTag(latestExecution.status)}
+					<>
+						<div className={styles.runStrip}>
+							<div>
+								<span>状态</span>
+								{executionStatusTag(latestExecution.status)}
+							</div>
+							<div>
+								<span>执行编号</span>
+								<strong>{latestExecution.executionId || latestExecution.id}</strong>
+							</div>
+							<div>
+								<span>开始时间</span>
+								<strong>{formatTimestamp(latestExecution.startTime) || "-"}</strong>
+							</div>
+							<div>
+								<span>写入行数</span>
+								<strong title="仅展示执行器回传的写入统计，不以任务成功或源文件行数推算。">
+									{formatExecutorCount(latestExecution.rowsWritten)}
+								</strong>
+							</div>
+							<div>
+								<span>错误行数</span>
+								<strong title="执行器拒绝写入的脏数据行数；大于 0 时本次运行不会标记为成功。">
+									{formatExecutorCount(latestExecution.rowsFailed)}
+								</strong>
+							</div>
 						</div>
-						<div>
-							<span>执行编号</span>
-							<strong>{latestExecution.executionId || latestExecution.id}</strong>
-						</div>
-						<div>
-							<span>开始时间</span>
-							<strong>{formatTimestamp(latestExecution.startTime) || "-"}</strong>
-						</div>
-						<div>
-							<span>写入行数</span>
-							<strong title="仅展示执行器回传的写入统计，不以任务成功或源文件行数推算。">
-								{latestExecution.rowsWritten == null ? "执行器未提供" : formatNumber(latestExecution.rowsWritten)}
-							</strong>
-						</div>
-					</div>
+						{rejectedRowsNotice(latestExecution) ? (
+							<Alert type="error" showIcon message={rejectedRowsNotice(latestExecution)} />
+						) : null}
+					</>
 				) : (
 					<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚无运行记录" />
 				)}

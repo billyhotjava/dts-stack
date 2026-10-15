@@ -807,6 +807,154 @@ class AddaxJobServiceTest {
 
     @Test
     @SuppressWarnings("unchecked")
+    void s10dc168_csvEmptyCellsLoadAsNullThroughTypedReaderColumns() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "_fileId", "file-node-plan",
+            "_fileType", "csv",
+            "_fileColumns", java.util.List.of(
+                Map.of("safeName", "seq_no", "type", "long"),
+                Map.of("safeName", "device_code", "type", "string"),
+                Map.of("safeName", "device_name", "type", "string"),
+                Map.of("safeName", "node_name", "type", "string"),
+                Map.of("safeName", "plan_finish_date", "type", "date"),
+                Map.of("safeName", "actual_finish_date", "type", "date")
+            ),
+            "_originalName", "node-plan-import.csv",
+            "path", java.util.List.of("/opt/airflow/dags/exchange/csv/demo/node-plan-import.csv")
+        );
+
+        Map<String, Object> job = (Map<String, Object>) addaxJobService.createJob(
+            "s10dc168-csv", "txtfilereader", readerConfig, "postgresqlwriter", s10dc168WriterConfig(), null
+        ).jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> readerParams = (Map<String, Object>) ((Map<String, Object>) content.get("reader")).get("parameter");
+        Map<String, Object> writerParams = (Map<String, Object>) ((Map<String, Object>) content.get("writer")).get("parameter");
+
+        // Addax only maps nullFormat null-safely on the typed column path; "*" + nullFormat throws NPE on empty cells.
+        assertThat(readerParams).containsEntry("nullFormat", "");
+        java.util.List<Map<String, Object>> readerColumns = (java.util.List<Map<String, Object>>) readerParams.get("column");
+        assertThat(readerColumns).hasSize(6);
+        for (int index = 0; index < readerColumns.size(); index++) {
+            assertThat(readerColumns.get(index)).containsEntry("index", index).containsEntry("type", "string");
+        }
+        assertThat((java.util.List<String>) writerParams.get("column")).containsExactly(
+            "\"seq_no\"", "\"device_code\"", "\"device_name\"", "\"node_name\"", "\"plan_finish_date\"", "\"actual_finish_date\""
+        );
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void s10dc168_csvReaderIndexesStayAlignedWhenAHeaderIsBlank() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "_fileType", "csv",
+            "_fileColumns", java.util.List.of(
+                Map.of("safeName", "seq_no", "type", "long"),
+                Map.of("type", "string"),
+                Map.of("safeName", "plan_finish_date", "type", "date")
+            ),
+            "path", java.util.List.of("/opt/airflow/dags/exchange/csv/demo/blank-header.csv")
+        );
+
+        Map<String, Object> job = (Map<String, Object>) addaxJobService.createJob(
+            "s10dc168-csv-blank-header", "txtfilereader", readerConfig, "postgresqlwriter", s10dc168WriterConfig(), null
+        ).jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> readerParams = (Map<String, Object>) ((Map<String, Object>) content.get("reader")).get("parameter");
+        Map<String, Object> writerParams = (Map<String, Object>) ((Map<String, Object>) content.get("writer")).get("parameter");
+
+        assertThat((java.util.List<Map<String, Object>>) readerParams.get("column"))
+            .extracting(column -> column.get("index"))
+            .containsExactly(0, 2);
+        assertThat((java.util.List<String>) writerParams.get("column")).containsExactly("\"seq_no\"", "\"plan_finish_date\"");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void s10dc168_csvWithoutFileColumnsKeepsLegacyWildcardWithoutUnsafeNullFormat() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "_fileType", "csv",
+            "path", java.util.List.of("/opt/airflow/dags/exchange/csv/demo/legacy.csv")
+        );
+
+        Map<String, Object> job = (Map<String, Object>) addaxJobService.createJob(
+            "s10dc168-csv-legacy", "txtfilereader", readerConfig, "postgresqlwriter", s10dc168WriterConfig(), null
+        ).jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> readerParams = (Map<String, Object>) ((Map<String, Object>) content.get("reader")).get("parameter");
+
+        assertThat(readerParams.get("column")).isEqualTo(java.util.List.of("*"));
+        assertThat(readerParams).doesNotContainKey("nullFormat");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void s10dc168_csvExplicitTypedColumnsGainNullFormatAndKeepUserNullFormat() throws Exception {
+        Map<String, Object> typedOnly = Map.of(
+            "_fileType", "csv",
+            "column", java.util.List.of(Map.of("index", 0, "type", "string"), Map.of("index", 1, "type", "date")),
+            "path", java.util.List.of("/opt/airflow/dags/exchange/csv/demo/typed.csv")
+        );
+        Map<String, Object> userNullFormat = Map.of(
+            "_fileType", "csv",
+            "nullFormat", "\\N",
+            "_fileColumns", java.util.List.of(Map.of("safeName", "a", "type", "string")),
+            "path", java.util.List.of("/opt/airflow/dags/exchange/csv/demo/custom.csv")
+        );
+
+        Map<String, Object> typedJob = (Map<String, Object>) addaxJobService.createJob(
+            "s10dc168-csv-typed", "txtfilereader", typedOnly, "postgresqlwriter", s10dc168WriterConfig(), null
+        ).jobConfig().get("job");
+        Map<String, Object> customJob = (Map<String, Object>) addaxJobService.createJob(
+            "s10dc168-csv-custom", "txtfilereader", userNullFormat, "postgresqlwriter", s10dc168WriterConfig(), null
+        ).jobConfig().get("job");
+
+        Map<String, Object> typedReader = (Map<String, Object>) ((Map<String, Object>) ((Map<String, Object>) ((java.util.List<?>) typedJob.get("content")).get(0)).get("reader")).get("parameter");
+        Map<String, Object> customReader = (Map<String, Object>) ((Map<String, Object>) ((Map<String, Object>) ((java.util.List<?>) customJob.get("content")).get(0)).get("reader")).get("parameter");
+        assertThat(typedReader).containsEntry("nullFormat", "");
+        assertThat(typedReader.get("column")).isEqualTo(typedOnly.get("column"));
+        assertThat(customReader).containsEntry("nullFormat", "\\N");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void s10dc168_xlsxJobKeepsExcelReaderContractForNullPatchedHelper() throws Exception {
+        Map<String, Object> readerConfig = Map.of(
+            "_fileType", "xlsx",
+            "_fileColumns", java.util.List.of(
+                Map.of("safeName", "seq_no", "type", "long"),
+                Map.of("safeName", "actual_finish_date", "type", "date"),
+                Map.of("safeName", "amount", "type", "double")
+            ),
+            "path", java.util.List.of("/opt/airflow/dags/exchange/excel/demo/node-plan-import.xlsx")
+        );
+
+        Map<String, Object> job = (Map<String, Object>) addaxJobService.createJob(
+            "s10dc168-xlsx", "excelreader", readerConfig, "postgresqlwriter", s10dc168WriterConfig(), null
+        ).jobConfig().get("job");
+        Map<String, Object> content = (Map<String, Object>) ((java.util.List<?>) job.get("content")).get(0);
+        Map<String, Object> reader = (Map<String, Object>) content.get("reader");
+        Map<String, Object> readerParams = (Map<String, Object>) reader.get("parameter");
+        Map<String, Object> writerParams = (Map<String, Object>) ((Map<String, Object>) content.get("writer")).get("parameter");
+
+        // excelreader has no column/nullFormat options; builds/dts-addax ExcelHelper emits NULL for empty cells.
+        assertThat(reader.get("name")).isEqualTo("excelreader");
+        assertThat(readerParams).doesNotContainKeys("nullFormat", "column");
+        assertThat(readerParams).containsEntry("header", true);
+        assertThat((java.util.List<String>) writerParams.get("column"))
+            .containsExactly("\"seq_no\"", "\"actual_finish_date\"", "\"amount\"");
+    }
+
+    private Map<String, Object> s10dc168WriterConfig() {
+        return Map.of(
+            "jdbcUrl", "jdbc:postgresql://127.0.0.1:5432/biadmin",
+            "username", "biadmin",
+            "password", "fixture-only-password",
+            "table", "ods_pjm_node_plan_import"
+        );
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void boundFileKeepsExplicitWriterColumnsWithoutAnyTargetMutationSql() throws Exception {
         var result = addaxJobService.createJob(
             "bound-file-columns", "txtfilereader",

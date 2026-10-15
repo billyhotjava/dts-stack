@@ -27,6 +27,11 @@ public final class ExecutionFailureClassifier {
             return apiRuntimeCategory;
         }
 
+        // Executor rejected rows as dirty data (S10DC-168): the source data must be fixed.
+        if (containsAny(text, "脏数据")) {
+            return CATEGORY_DATA_QUALITY;
+        }
+
         // Governance rules (highest priority — user-actionable)
         if (containsAny(text, "治理队列等待超时", "governance queue wait timeout")) {
             return CATEGORY_GOVERNANCE_QUEUE_TIMEOUT;
