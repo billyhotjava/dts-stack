@@ -331,6 +331,106 @@ class OdsTableMappingSyncServiceTest {
         verify(ingestionLineageWriter, never()).writeIngestionLineage(any(), any(), any());
     }
 
+    @Test
+    void syncFromIngestionPayload_shouldKeepLandingProvenanceForTablesNotHarvestedYet() {
+        UUID lakeId = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        UUID syntheticConnectionId = UUID.nameUUIDFromBytes("ingestion-task:file-task-3".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        prepareLandingSync(syntheticConnectionId, "INTERNAL");
+        when(datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(lakeId, "public", "ods_file_orders"))
+            .thenReturn(Optional.empty());
+        when(datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(syntheticConnectionId, "public", "ods_file_orders"))
+            .thenReturn(Optional.empty());
+        when(datasetRepository.findFirstByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase("public", "ods_file_orders"))
+            .thenReturn(Optional.empty());
+
+        service.syncFromIngestionPayload(landingPayload("file-task-3", lakeId, "xiezm"));
+
+        InfraOdsTableMapping mapping = mappingCaptor.getValue();
+        assertThat(mapping.getLandingClassification()).isEqualTo("INTERNAL");
+        assertThat(mapping.getTargetDataSourceId()).isEqualTo(lakeId);
+        assertThat(mapping.getOwner()).isEqualTo("xiezm");
+        assertThat(mapping.getOwnerDept()).isEqualTo("D-INFO");
+        assertThat(mapping.getLandingFieldClassifications()).isEqualTo("{\"plan_code\":\"SECRET\"}");
+        verify(datasetRepository, never()).save(any());
+    }
+
+    @Test
+    void syncFromIngestionPayload_shouldGiveAlreadyHarvestedLandingTableItsCreatorAndClassification() {
+        UUID lakeId = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        UUID syntheticConnectionId = UUID.nameUUIDFromBytes("ingestion-task:file-task-4".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        prepareLandingSync(syntheticConnectionId, "INTERNAL");
+        CatalogDataset harvested = catalogDataset(lakeId, null);
+        harvested.setOwner("biadmin");
+        when(datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(lakeId, "public", "ods_file_orders"))
+            .thenReturn(Optional.of(harvested));
+        InfraDataSource lake = new InfraDataSource();
+        lake.setId(lakeId);
+        lake.setUsername("biadmin");
+        org.mockito.Mockito.lenient().when(dataSourceRepository.findById(any())).thenReturn(Optional.empty());
+        org.mockito.Mockito.lenient().when(dataSourceRepository.findById(lakeId)).thenReturn(Optional.of(lake));
+        when(datasetRepository.save(datasetCaptor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.syncFromIngestionPayload(landingPayload("file-task-4", lakeId, "xiezm"));
+
+        CatalogDataset saved = datasetCaptor.getValue();
+        assertThat(saved.getClassification()).isEqualTo("INTERNAL");
+        assertThat(saved.getOwner()).isEqualTo("xiezm");
+        assertThat(saved.getOwnerDept()).isEqualTo("D-INFO");
+    }
+
+    @Test
+    void syncFromIngestionPayload_shouldNotUseServiceActorsAsLandingOwner() {
+        UUID lakeId = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        UUID syntheticConnectionId = UUID.nameUUIDFromBytes("ingestion-task:file-task-5".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        prepareLandingSync(syntheticConnectionId, "INTERNAL");
+        when(datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(any(), any(), any()))
+            .thenReturn(Optional.empty());
+        when(datasetRepository.findFirstByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(any(), any())).thenReturn(Optional.empty());
+
+        service.syncFromIngestionPayload(landingPayload("file-task-5", lakeId, "service:dts-ingestion"));
+
+        assertThat(mappingCaptor.getValue().getOwner()).isNull();
+        assertThat(mappingCaptor.getValue().getLandingClassification()).isEqualTo("INTERNAL");
+    }
+
+    private void prepareLandingSync(UUID connectionId, String admittedClassification) {
+        when(classificationAdmissionService.requireValid(any(SealReference.class))).thenAnswer(invocation -> {
+            CatalogClassificationSnapshot snapshot = new CatalogClassificationSnapshot();
+            snapshot.setEffectiveLevel(admittedClassification);
+            return snapshot;
+        });
+        com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory directory =
+            org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory.class);
+        org.mockito.Mockito.lenient()
+            .when(directory.creator("xiezm"))
+            .thenReturn(Optional.of(new com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory.Assignment("xiezm", "D-INFO")));
+        service.setOwnerDirectory(directory);
+        when(mappingRepository.findFirstByConnectionIdAndStreamNameIgnoreCaseAndStreamNamespaceIgnoreCase(connectionId, "uploaded_file", ""))
+            .thenReturn(Optional.empty());
+        when(mappingRepository.findByConnectionIdOrderByCreatedDateDesc(connectionId)).thenReturn(List.of());
+        when(mappingRepository.save(mappingCaptor.capture())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(
+            ingestionLineageWriter.writeAddaxLineage(
+                any(InfraOdsTableMapping.class),
+                any(IngestionLineageWriter.LineageObservation.class)
+            )
+        ).thenReturn(new IngestionLineageWriter.LineageWriteResult(1, 0, 0, 0, 1, "created"));
+        when(dbtSourceService.refreshOdsSources()).thenReturn(DbtSourceService.DbtSourceRefreshResult.success("/tmp/ods_sources.yml", 1));
+    }
+
+    private static Map<String, Object> landingPayload(String taskId, UUID lakeId, String createdBy) {
+        Map<String, Object> task = new java.util.LinkedHashMap<>(castTask(filePayload(taskId, "INTERNAL")));
+        task.put("createdBy", createdBy);
+        task.put("fieldClassifications", Map.of("PLAN_CODE", "SECRET", "other_stream.amount", "CONFIDENTIAL"));
+        task.put("destinationConfig", Map.of("writerType", "postgres", "targetDataSourceId", lakeId.toString()));
+        return Map.of("task", task);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static Map<String, Object> castTask(Map<String, Object> payload) {
+        return (Map<String, Object>) payload.get("task");
+    }
+
     private static UUID apiDatasetId(UUID connectionId, String taskId, String resourceId) {
         return UUID.nameUUIDFromBytes(
             ("api-landing-dataset:" + connectionId + ":api:" + taskId + ":" + resourceId).getBytes(java.nio.charset.StandardCharsets.UTF_8)

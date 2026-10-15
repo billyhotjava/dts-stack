@@ -6,6 +6,8 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema;
 import com.yuzhi.dts.platform.repository.catalog.CatalogColumnSchemaRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogTableSchemaRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.openmetadata.OpenMetadataService;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import java.util.ArrayList;
@@ -27,6 +29,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class CatalogMetadataService {
 
     private static final String LOCAL_FQN_PREFIX = "catalog:";
+    static final String PENDING_CLASSIFICATION_DETAIL =
+        "该表尚未定级：可在元数据管理中完成密级与归属部门设置，定级后可查看字段明细并进入数据资产目录";
 
     private final CatalogDatasetRepository datasetRepository;
     private final CatalogTableSchemaRepository tableRepository;
@@ -52,6 +56,7 @@ public class CatalogMetadataService {
 
         List<CatalogDataset> datasets = datasetRepository.findAll();
         List<CatalogDataset> visible = new ArrayList<>();
+        int pendingClassification = 0;
         for (CatalogDataset dataset : datasets) {
             if (dataset == null) {
                 continue;
@@ -59,16 +64,17 @@ public class CatalogMetadataService {
             if (Boolean.FALSE.equals(dataset.getEnabled())) {
                 continue;
             }
-            if (!accessChecker.canRead(dataset)) {
-                continue;
-            }
-            if (!accessChecker.departmentAllowedExact(dataset, activeDept)) {
-                continue;
-            }
             if (sourceId != null && !Objects.equals(sourceId, dataset.getSourceId())) {
                 continue;
             }
-            visible.add(dataset);
+            if (isConsumerReadable(dataset, activeDept)) {
+                visible.add(dataset);
+            } else if (isPendingClassificationVisible(dataset, activeDept)) {
+                // Harvested but not classified yet: catalog maintainers must still see what was collected
+                // (S10DC-170); column details stay behind the classification gate.
+                visible.add(dataset);
+                pendingClassification++;
+            }
         }
 
         if (visible.isEmpty()) {
@@ -130,10 +136,33 @@ public class CatalogMetadataService {
             total,
             keyword,
             searched,
-            null,
+            pendingClassification > 0
+                ? "其中 " + pendingClassification + " 个资产尚未定级，仅显示表结构概要；完成定级后可查看字段明细并进入数据资产目录"
+                : null,
             OpenMetadataService.SOURCE_CATALOG,
             null
         );
+    }
+
+    private boolean isConsumerReadable(CatalogDataset dataset, String activeDept) {
+        return accessChecker.canRead(dataset) && accessChecker.departmentAllowedExact(dataset, activeDept);
+    }
+
+    /**
+     * Mirrors the governance-intake rule of the asset portal for legacy datasets: catalog maintainers
+     * see unclassified assets of their department; unowned ones only with institute scope.
+     */
+    private boolean isPendingClassificationVisible(CatalogDataset dataset, String activeDept) {
+        if (StringUtils.hasText(dataset.getClassification())) {
+            return false;
+        }
+        if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.CATALOG_MAINTAINERS)) {
+            return false;
+        }
+        if (!StringUtils.hasText(dataset.getOwnerDept())) {
+            return SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES);
+        }
+        return accessChecker.departmentAllowedExact(dataset, activeDept);
     }
 
     public OpenMetadataService.OpenMetadataResult fetchLocalTableDetail(String fqn, String activeDept) {
@@ -173,11 +202,12 @@ public class CatalogMetadataService {
                 "元数据已失效，请重新采集"
             );
         }
-        if (!accessChecker.canRead(dataset) || !accessChecker.departmentAllowedExact(dataset, activeDept)) {
+        boolean consumerReadable = isConsumerReadable(dataset, activeDept);
+        if (!consumerReadable && !isPendingClassificationVisible(dataset, activeDept)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在或无权访问");
         }
 
-        List<CatalogColumnSchema> columns = table != null ? columnRepository.findByTable(table) : List.of();
+        List<CatalogColumnSchema> columns = consumerReadable && table != null ? columnRepository.findByTable(table) : List.of();
         Map<String, Object> entity = new LinkedHashMap<>();
         String tableName = table != null ? table.getName() : defaultIfBlank(dataset.getHiveTable(), dataset.getName());
         entity.put("name", tableName);
@@ -190,7 +220,7 @@ public class CatalogMetadataService {
         entity.put("service", dataset.getType());
         entity.put("tags", dataset.getTags());
         entity.put("columns", buildColumnPayload(columns));
-        return OpenMetadataService.OpenMetadataResult.localFound(fqn, entity, null);
+        return OpenMetadataService.OpenMetadataResult.localFound(fqn, entity, consumerReadable ? null : PENDING_CLASSIFICATION_DETAIL);
     }
 
     public boolean isLocalFqn(String fqn) {

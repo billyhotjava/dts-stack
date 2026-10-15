@@ -761,6 +761,7 @@ export default function MetadataPage() {
 											<Descriptions.Item label="调度策略">{selectedPipeline?.schedule || "-"}</Descriptions.Item>
 											<Descriptions.Item label="最近状态">{statusTag(selectedPipeline?.status)}</Descriptions.Item>
 											<Descriptions.Item label="最近发现表">{selectedPipeline?.tablesFound ?? "-"}</Descriptions.Item>
+											<Descriptions.Item label="最近采集时间">{selectedPipeline?.lastRun || "-"}</Descriptions.Item>
 										</Descriptions>
 										<div>
 											<div className="mb-1 text-xs text-slate-500">同步进度</div>

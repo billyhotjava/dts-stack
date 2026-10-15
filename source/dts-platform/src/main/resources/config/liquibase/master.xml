@@ -288,4 +288,5 @@
     <include file="config/liquibase/changelog/20261009_01_model_definition_inputs.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261010_01_catalog_ownership_override.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261014_01_model_import_reset.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261015_02_ods_mapping_landing_provenance.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

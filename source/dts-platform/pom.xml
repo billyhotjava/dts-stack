@@ -639,6 +639,10 @@
                         <testInclude>**/service/etl/DbtDagServiceTest.java</testInclude>
                         <testInclude>**/service/etl/DbtAssetSyncServiceTest.java</testInclude>
                         <testInclude>**/service/etl/OdsTableMappingSyncServiceTest.java</testInclude>
+                        <testInclude>**/service/etl/IngestionLandingProvenanceResolverTest.java</testInclude>
+                        <testInclude>**/service/catalog/CatalogMetadataServiceDepartmentScopeTest.java</testInclude>
+                        <testInclude>**/service/infra/JdbcCatalogSyncLandingProvenanceIT.java</testInclude>
+                        <testInclude>**/web/rest/CatalogSyncResourceJdbcRunStateTest.java</testInclude>
                         <testInclude>**/service/etl/AirflowDbtExecutionGatewayTest.java</testInclude>
                         <testInclude>**/service/etl/AirflowClientDagPagingTest.java</testInclude>
                         <testInclude>**/service/etl/DbtConfigServiceTest.java</testInclude>

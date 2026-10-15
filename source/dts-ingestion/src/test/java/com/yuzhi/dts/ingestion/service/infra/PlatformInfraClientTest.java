@@ -218,6 +218,35 @@ class PlatformInfraClientTest {
     }
 
     @Test
+    void syncIngestionExecutionLineageCarriesLandingProvenance() {
+        when(schemaSnapshotRepository.findByExecution_IdOrderByCreatedDateDesc(100L)).thenReturn(List.of());
+        PlatformInfraClient client = buildClient(props("env-runtime-secret"));
+        MockRestServiceServer server = bindServer(client);
+        server
+            .expect(requestTo("http://platform.test/api/catalog/lineage/ingestion-executions"))
+            .andExpect(method(POST))
+            .andExpect(content().string(allOf(
+                containsString("\"createdBy\":\"xiezm\""),
+                containsString("\"classificationSeal\":{\"subjectType\":\"ASSET\""),
+                containsString("\"fieldClassifications\":{\"plan_code\":\"DATA_INTERNAL\"}")
+            )))
+            .andRespond(withSuccess("{\"status\":200}", MediaType.APPLICATION_JSON));
+        IngestionTask task = new IngestionTask();
+        task.setId(11L);
+        task.setName("node-plan-file");
+        task.setSourceType("csv");
+        task.setDestinationType("postgreswriter");
+        task.setCreatedBy("xiezm");
+        task.setClassificationSeal(
+            JsonNodeFactory.instance.objectNode().put("subjectType", "ASSET").put("subjectKey", "ingestion-file:abc")
+        );
+        task.setFieldClassifications(JsonNodeFactory.instance.objectNode().put("plan_code", "DATA_INTERNAL"));
+
+        assertThat(client.syncIngestionExecutionLineage(task, apiExecution())).isTrue();
+        server.verify();
+    }
+
+    @Test
     void failedLandingDoesNotCallCatalogOrEmitOpenLineageEvidence() {
         PlatformInfraClient client = buildClient(props("env-runtime-secret"));
         MockRestServiceServer server = bindServer(client);

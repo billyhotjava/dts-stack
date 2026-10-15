@@ -150,10 +150,11 @@ export const getCatalogAssetsOverview = (params: { domainId?: string; domainUnas
 	api.get({ url: "/catalog/assets-v2/overview", params });
 export const getCatalogAssetV2 = (id: string) =>
 	api.get({ url: `/catalog/assets-v2/${id}`, _skipErrorToast: true } as any);
+// 详情页在“字段契约”页签内解释 404/403（S10DC-169），不再额外弹出全局错误提示。
 export const getCatalogAssetV2Contract = (id: string) =>
-	api.get<Record<string, any>>({ url: `/catalog/assets-v2/${id}/contract` });
+	api.get<Record<string, any>>({ url: `/catalog/assets-v2/${id}/contract`, _skipErrorToast: true } as any);
 export const getCatalogAssetV2SchemaContract = (id: string) =>
-	api.get<Record<string, any>>({ url: `/catalog/assets-v2/${id}/schema-contract` });
+	api.get<Record<string, any>>({ url: `/catalog/assets-v2/${id}/schema-contract`, _skipErrorToast: true } as any);
 export const getCatalogAssetsV2GovernanceGaps = (params: CatalogAssetV2Query = {}) =>
 	api.get<Record<string, any>>({ url: "/catalog/assets-v2/governance-gaps", params });
 export const getCatalogAssetsV2LineageFailures = (params: CatalogAssetV2Query = {}) =>

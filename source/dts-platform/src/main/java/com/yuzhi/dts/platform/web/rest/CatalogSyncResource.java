@@ -17,7 +17,6 @@ import com.yuzhi.dts.platform.service.infra.JdbcCatalogSyncService.JdbcSyncResul
 import com.yuzhi.dts.platform.service.infra.JdbcIntegrationCoordinator;
 import com.yuzhi.dts.platform.service.infra.AdminInfraClient;
 import com.yuzhi.dts.platform.service.infra.InceptorIntegrationCoordinator.IntegrationStatus;
-import com.yuzhi.dts.platform.service.infra.JdbcIntegrationCoordinator.JdbcIntegrationStatus;
 import jakarta.validation.Valid;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -27,6 +26,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.scheduling.support.CronExpression;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -44,6 +45,7 @@ import org.springframework.http.HttpStatus;
 @RequestMapping("/api/catalog/sync")
 public class CatalogSyncResource {
 
+    private static final Logger LOG = LoggerFactory.getLogger(CatalogSyncResource.class);
     private static final String CATALOG_MAINTAINER_EXPRESSION =
         "hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).CATALOG_MAINTAINERS)";
 
@@ -275,7 +277,9 @@ public class CatalogSyncResource {
         run.setCatalogDatasetCountBefore(safeDatasetCount());
         try {
             syncRunRepository.save(run);
-        } catch (Exception ignored) {}
+        } catch (Exception ex) {
+            LOG.warn("Failed to record single-source catalog sync start for {}: {}", sourceId, ex.getMessage());
+        }
 
         JdbcSyncResult result;
         try {
@@ -286,6 +290,7 @@ public class CatalogSyncResource {
         }
         run.setFinishedAt(Instant.now());
         run.setCatalogDatasetCountAfter(safeDatasetCount());
+        run.setTablesDiscovered(result != null ? result.tablesDiscovered() : null);
         run.setDatasetsCreated(result != null ? result.datasetsCreated() : null);
         run.setDatasetsUpdated(result != null ? result.datasetsUpdated() : null);
         run.setDatasetsRemoved(result != null ? result.datasetsRemoved() : null);
@@ -296,7 +301,12 @@ public class CatalogSyncResource {
         run.setDetailsJson(writeJson(Map.of("single", true, "result", result)));
         try {
             syncRunRepository.save(run);
-        } catch (Exception ignored) {}
+        } catch (Exception ex) {
+            LOG.warn("Failed to persist single-source catalog sync run for {}: {}", sourceId, ex.getMessage());
+        }
+        // The pipeline card reads the latest per-source state; a manual run must replace the
+        // startup/scheduled snapshot even if persistence failed (S10DC-170).
+        jdbcCoordinator.recordSourceResult(result, run.getReason());
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("id", run.getId() != null ? run.getId().toString() : null);
@@ -380,42 +390,15 @@ public class CatalogSyncResource {
     }
 
     private JdbcSyncResult extractJdbcResult(String detailsJson, UUID sourceId) {
-        if (!StringUtils.hasText(detailsJson) || sourceId == null) {
+        if (sourceId == null) {
             return null;
         }
-        try {
-            Map<String, Object> raw = objectMapper.readValue(detailsJson, new TypeReference<>() {});
-            JdbcSyncResult single = extractSingleJdbcResult(raw, sourceId);
-            if (single != null) {
-                return single;
+        for (JdbcSyncResult result : extractJdbcResults(detailsJson)) {
+            if (result != null && sourceId.equals(result.sourceId())) {
+                return result;
             }
-            Object resultsObj = raw.get("results");
-            List<JdbcSyncResult> results = objectMapper.convertValue(resultsObj, new TypeReference<List<JdbcSyncResult>>() {});
-            if (results != null) {
-                for (JdbcSyncResult result : results) {
-                    if (result != null && sourceId.equals(result.sourceId())) {
-                        return result;
-                    }
-                }
-            }
-        } catch (Exception ignored) {}
+        }
         return null;
-    }
-
-    private JdbcSyncResult extractSingleJdbcResult(Map<String, Object> raw, UUID sourceId) {
-        if (raw == null || sourceId == null) {
-            return null;
-        }
-        Object resultObj = raw.get("result");
-        if (resultObj == null) {
-            return null;
-        }
-        try {
-            JdbcSyncResult result = objectMapper.convertValue(resultObj, JdbcSyncResult.class);
-            return result != null && sourceId.equals(result.sourceId()) ? result : null;
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
     }
 
     private Map<String, Object> buildPrimaryPipeline() {
@@ -447,9 +430,7 @@ public class CatalogSyncResource {
         if (sources == null) {
             sources = List.of();
         }
-        InfraCatalogSyncRun lastRun = latestRun("JDBC");
-        JdbcIntegrationStatus status = jdbcCoordinator.currentStatus();
-        Map<UUID, JdbcSyncResult> resultMap = resolveJdbcResults(status, lastRun);
+        Map<UUID, SourceRunState> stateMap = resolveLatestJdbcStates();
         boolean inProgress = jdbcCoordinator.isSyncInProgress();
         AdminInfraClient.AdminDataLakeConfig adminLake = adminInfraClient.fetchDefaultDataLake().orElse(null);
         String schedule = catalogFeatures != null && catalogFeatures.isAutoSyncEnabled()
@@ -461,7 +442,8 @@ public class CatalogSyncResource {
             }
             Map<String, Object> pipeline = new LinkedHashMap<>();
             UUID sourceId = source.getId();
-            JdbcSyncResult result = sourceId != null ? resultMap.get(sourceId) : null;
+            SourceRunState state = sourceId != null ? stateMap.get(sourceId) : null;
+            JdbcSyncResult result = state != null ? state.result() : null;
             pipeline.put("id", sourceId != null ? sourceId.toString() : null);
             pipeline.put("sourceId", sourceId != null ? sourceId.toString() : null);
             pipeline.put("integration", "JDBC");
@@ -472,12 +454,7 @@ public class CatalogSyncResource {
             pipeline.put("name", sourceName);
             pipeline.put("source", buildJdbcSourceLabel(source));
             pipeline.put("schedule", schedule);
-            pipeline.put("lastRun", resolveTimestamp(status != null ? status.timestamp() : null, lastRun));
-            pipeline.put("status", resolveJdbcStatus(inProgress, result, lastRun));
-            pipeline.put("tablesFound", resolveJdbcTablesFound(result));
-            pipeline.put("autoEnabled", catalogFeatures != null && catalogFeatures.isAutoSyncEnabled());
-            pipeline.put("logLines", buildJdbcLogs(source, result));
-            pipeline.put("error", result != null ? result.error() : (lastRun != null ? lastRun.getError() : null));
+            putJdbcRunState(pipeline, source, state, inProgress);
             pipelines.add(pipeline);
         }
 
@@ -495,19 +472,14 @@ public class CatalogSyncResource {
                 );
             if (!duplicated) {
                 Map<String, Object> pipeline = new LinkedHashMap<>();
-                JdbcSyncResult result = adminId != null ? resultMap.get(adminId) : null;
+                SourceRunState state = adminId != null ? stateMap.get(adminId) : null;
                 pipeline.put("id", adminId != null ? adminId.toString() : null);
                 pipeline.put("sourceId", adminId != null ? adminId.toString() : null);
                 pipeline.put("integration", "JDBC");
                 pipeline.put("name", virtualAdminSource.getName());
                 pipeline.put("source", buildJdbcSourceLabel(virtualAdminSource));
                 pipeline.put("schedule", schedule);
-                pipeline.put("lastRun", resolveTimestamp(status != null ? status.timestamp() : null, lastRun));
-                pipeline.put("status", resolveJdbcStatus(inProgress, result, lastRun));
-                pipeline.put("tablesFound", resolveJdbcTablesFound(result));
-                pipeline.put("autoEnabled", catalogFeatures != null && catalogFeatures.isAutoSyncEnabled());
-                pipeline.put("logLines", buildJdbcLogs(virtualAdminSource, result));
-                pipeline.put("error", result != null ? result.error() : (lastRun != null ? lastRun.getError() : null));
+                putJdbcRunState(pipeline, virtualAdminSource, state, inProgress);
                 pipelines.add(pipeline);
             }
         }
@@ -581,40 +553,88 @@ public class CatalogSyncResource {
         return jdbcUrl.trim();
     }
 
-    private Map<UUID, JdbcSyncResult> resolveJdbcResults(JdbcIntegrationStatus status, InfraCatalogSyncRun lastRun) {
-        Map<UUID, JdbcSyncResult> resultMap = new LinkedHashMap<>();
-        if (status != null && status.results() != null && !status.results().isEmpty()) {
-            for (JdbcSyncResult result : status.results()) {
-                if (result != null && result.sourceId() != null) {
-                    resultMap.put(result.sourceId(), result);
+    /** Per-source run state shown on the pipeline card. */
+    private record SourceRunState(JdbcSyncResult result, Instant timestamp) {}
+
+    private void putJdbcRunState(Map<String, Object> pipeline, InfraDataSource source, SourceRunState state, boolean inProgress) {
+        JdbcSyncResult result = state != null ? state.result() : null;
+        pipeline.put("lastRun", state != null ? state.timestamp() : null);
+        pipeline.put("status", resolveJdbcStatus(inProgress, result));
+        pipeline.put("tablesFound", resolveJdbcTablesFound(result));
+        pipeline.put("autoEnabled", catalogFeatures != null && catalogFeatures.isAutoSyncEnabled());
+        pipeline.put("logLines", buildJdbcLogs(source, result));
+        pipeline.put("error", result != null ? result.error() : null);
+    }
+
+    /**
+     * Resolve the newest known result per JDBC source.
+     *
+     * <p>Persisted runs (manual single-source runs, scheduled and startup batches) are scanned newest
+     * first; the coordinator's in-memory snapshot only wins when it is newer than the persisted run.
+     * Previously the batch snapshot from application start-up always won, so a successful manual run kept
+     * showing "Created 0 / Tables 0" (S10DC-170).</p>
+     */
+    private Map<UUID, SourceRunState> resolveLatestJdbcStates() {
+        Map<UUID, SourceRunState> states = new LinkedHashMap<>();
+        List<InfraCatalogSyncRun> runs = syncRunRepository.findTop100ByIntegrationOrderByStartedAtDesc("JDBC");
+        if (runs != null) {
+            for (InfraCatalogSyncRun run : runs) {
+                if (run == null) {
+                    continue;
                 }
-            }
-            return resultMap;
-        }
-        if (lastRun == null || !StringUtils.hasText(lastRun.getDetailsJson())) {
-            return resultMap;
-        }
-        try {
-            Map<String, Object> raw = objectMapper.readValue(lastRun.getDetailsJson(), new TypeReference<>() {});
-            Object singleObj = raw.get("result");
-            if (singleObj != null) {
-                JdbcSyncResult single = objectMapper.convertValue(singleObj, JdbcSyncResult.class);
-                if (single != null && single.sourceId() != null) {
-                    resultMap.put(single.sourceId(), single);
-                    return resultMap;
-                }
-            }
-            Object resultsObj = raw.get("results");
-            List<JdbcSyncResult> results = objectMapper.convertValue(resultsObj, new TypeReference<List<JdbcSyncResult>>() {});
-            if (results != null) {
-                for (JdbcSyncResult result : results) {
+                Instant timestamp = run.getFinishedAt() != null ? run.getFinishedAt() : run.getStartedAt();
+                for (JdbcSyncResult result : extractJdbcResults(run.getDetailsJson())) {
                     if (result != null && result.sourceId() != null) {
-                        resultMap.put(result.sourceId(), result);
+                        states.putIfAbsent(result.sourceId(), new SourceRunState(result, timestamp));
                     }
                 }
             }
-        } catch (Exception ignored) {}
-        return resultMap;
+        }
+        Map<UUID, JdbcIntegrationCoordinator.SourceResultSnapshot> live = jdbcCoordinator.latestSourceResults();
+        if (live != null) {
+            live.forEach((sourceId, snapshot) -> {
+                if (sourceId == null || snapshot == null || snapshot.result() == null) {
+                    return;
+                }
+                SourceRunState persisted = states.get(sourceId);
+                if (
+                    persisted == null ||
+                    persisted.timestamp() == null ||
+                    (snapshot.timestamp() != null && snapshot.timestamp().isAfter(persisted.timestamp()))
+                ) {
+                    states.put(sourceId, new SourceRunState(snapshot.result(), snapshot.timestamp()));
+                }
+            });
+        }
+        return states;
+    }
+
+    private List<JdbcSyncResult> extractJdbcResults(String detailsJson) {
+        if (!StringUtils.hasText(detailsJson)) {
+            return List.of();
+        }
+        try {
+            Map<String, Object> raw = objectMapper.readValue(detailsJson, new TypeReference<Map<String, Object>>() {});
+            List<JdbcSyncResult> results = new ArrayList<>();
+            Object singleObj = raw.get("result");
+            if (singleObj != null) {
+                JdbcSyncResult single = objectMapper.convertValue(singleObj, JdbcSyncResult.class);
+                if (single != null) {
+                    results.add(single);
+                }
+            }
+            Object resultsObj = raw.get("results");
+            if (resultsObj != null) {
+                List<JdbcSyncResult> batch = objectMapper.convertValue(resultsObj, new TypeReference<List<JdbcSyncResult>>() {});
+                if (batch != null) {
+                    results.addAll(batch);
+                }
+            }
+            return results;
+        } catch (Exception ex) {
+            LOG.debug("Unreadable JDBC catalog sync run details: {}", ex.getMessage());
+            return List.of();
+        }
     }
 
     private InfraCatalogSyncRun latestRun(String integration) {
@@ -672,13 +692,10 @@ public class CatalogSyncResource {
         return "IDLE";
     }
 
-    private String resolveJdbcStatus(boolean inProgress, JdbcSyncResult result, InfraCatalogSyncRun lastRun) {
+    private String resolveJdbcStatus(boolean inProgress, JdbcSyncResult result) {
         if (inProgress) return "RUNNING";
         if (result != null && StringUtils.hasText(result.status())) {
             return result.status().toUpperCase(Locale.ROOT);
-        }
-        if (lastRun != null && StringUtils.hasText(lastRun.getStatus())) {
-            return lastRun.getStatus().toUpperCase(Locale.ROOT);
         }
         return "IDLE";
     }
@@ -697,11 +714,13 @@ public class CatalogSyncResource {
 
     private Integer resolveJdbcTablesFound(JdbcSyncResult result) {
         if (result == null) return null;
-        int total = 0;
-        total += Math.max(result.tablesCreated(), 0);
-        total += Math.max(result.datasetsCreated(), 0);
-        total += Math.max(result.datasetsUpdated(), 0);
-        return total;
+        // tablesDiscovered is what the run actually saw; created+updated is the fallback for
+        // results written before the field was reported consistently.
+        int discovered = Math.max(result.tablesDiscovered(), 0);
+        if (discovered > 0) {
+            return discovered;
+        }
+        return Math.max(result.datasetsCreated(), 0) + Math.max(result.datasetsUpdated(), 0);
     }
 
     private List<String> buildInceptorLogs(IntegrationStatus status) {
@@ -726,6 +745,7 @@ public class CatalogSyncResource {
         List<String> lines = new ArrayList<>();
         String name = source != null && StringUtils.hasText(source.getName()) ? source.getName().trim() : "JDBC";
         lines.add(String.format("Source %s status: %s", name, normalizeText(result.status(), "UNKNOWN")));
+        lines.add(String.format("Discovered %d tables in %d ms", result.tablesDiscovered(), result.elapsedMs()));
         lines.add(String.format("Created %d, Updated %d, Removed %d", result.datasetsCreated(), result.datasetsUpdated(), result.datasetsRemoved()));
         lines.add(String.format("Marked stale %d, Purged %d", result.datasetsMarkedStale(), result.datasetsPurged()));
         lines.add(String.format("Tables %d, Columns %d", result.tablesCreated(), result.columnsImported()));

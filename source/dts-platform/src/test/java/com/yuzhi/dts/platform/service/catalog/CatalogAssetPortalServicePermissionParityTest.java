@@ -343,16 +343,60 @@ class CatalogAssetPortalServicePermissionParityTest {
         extension.setOwnerDept("D01");
         when(assetRepository.findById(asset.getId())).thenReturn(Optional.of(asset));
         when(extensionRepository.findFirstByOmAsset(asset)).thenReturn(Optional.of(extension));
+        when(accessChecker.departmentAllowedExact(any(CatalogDataset.class), eq("D01"))).thenReturn(true);
 
+        // S10DC-169: the maintainer already sees this asset in the intake, so the contract denial is an
+        // explicit "pending classification" 403 instead of a masked 404, but it still does not open the schema.
         assertThatThrownBy(() -> service.getAssetContract(asset.getId(), "D01"))
             .isInstanceOfSatisfying(
                 ResponseStatusException.class,
-                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND)
+                ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+                    assertThat(ex.getReason()).startsWith(CatalogAssetPortalService.CONTRACT_PENDING_CLASSIFICATION);
+                }
             );
         assertThatThrownBy(() -> service.getAssetSchemaContract(asset.getId(), "D01"))
             .isInstanceOfSatisfying(
                 ResponseStatusException.class,
+                ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)
+            );
+        verifyNoInteractions(columnRepository);
+    }
+
+    @Test
+    void contractOfAssetOutsideTheIntakeStaysMaskedAsNotFound() {
+        authenticate(AuthoritiesConstants.DEPT_DATA_OWNER, "D01");
+        OpenMetadataAssetCache asset = new OpenMetadataAssetCache();
+        asset.setId(UUID.fromString("30303030-3030-3030-3030-303030303031"));
+        asset.setFqn("svc.db.public.payroll");
+        asset.setTableName("payroll");
+        CatalogAssetExtension extension = new CatalogAssetExtension();
+        extension.setOmAsset(asset);
+        extension.setEnabled(Boolean.TRUE);
+        extension.setOwnerDept("D02");
+        when(assetRepository.findById(asset.getId())).thenReturn(Optional.of(asset));
+        when(extensionRepository.findFirstByOmAsset(asset)).thenReturn(Optional.of(extension));
+
+        assertThatThrownBy(() -> service.getAssetSchemaContract(asset.getId(), "D01"))
+            .isInstanceOfSatisfying(
+                ResponseStatusException.class,
                 ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND)
+            );
+    }
+
+    @Test
+    void contractOfUnknownAssetIsPlainNotFound() {
+        UUID missing = UUID.fromString("30303030-3030-3030-3030-303030303032");
+        when(assetRepository.findById(missing)).thenReturn(Optional.empty());
+        when(datasetRepository.findById(missing)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.getAssetSchemaContract(missing, "D01"))
+            .isInstanceOfSatisfying(
+                ResponseStatusException.class,
+                ex -> {
+                    assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+                    assertThat(ex.getReason()).isEqualTo("资产不存在");
+                }
             );
     }
 

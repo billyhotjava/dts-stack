@@ -10,17 +10,14 @@ import {
 import { useCatalogDomainOptions } from "@/hooks/useCatalogDomainOptions";
 import { useRouter } from "@/routes/hooks";
 import { assetTypeLabel, classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
+import { type AssetContractError, describeAssetContractError } from "./assetContractError";
+import { DatasetSchemaContractTab } from "./DatasetSchemaContractTab";
 import { buildAssetGrantUrl, resolveAssetReadiness } from "./assetPortalUx.helpers";
 import { AssetClassificationFactPanel } from "./assets/AssetClassificationFactPanel";
 import { AssetDeliveryEligibilityNotice, AssetDeliveryStatusPanel } from "./assets/AssetDeliveryStatusPanel";
 import { AssetLifecycleWorkbenchDrawer } from "./assets/AssetLifecycleWorkbenchDrawer";
 import type { AssetRow } from "./assets/assetPageShared";
-import {
-	DatasetFieldsTab,
-	DatasetGovernanceTab,
-	DatasetLineageImpactTab,
-	MetadataJsonBlock,
-} from "./DatasetDetailSupportTabs";
+import { DatasetGovernanceTab, DatasetLineageImpactTab } from "./DatasetDetailSupportTabs";
 import { resolveDatasetDetailId } from "./datasetDetailRoute";
 import { OpenMetadataGovernanceTab } from "./OpenMetadataGovernanceTab";
 import { CatalogDatasetGovernanceSummaryEditor } from "./CatalogDatasetGovernanceSummaryEditor";
@@ -98,6 +95,7 @@ export default function DatasetDetailPage() {
 	const [assetContract, setAssetContract] = useState<Record<string, any> | null>(null);
 	const [schemaContract, setSchemaContract] = useState<Record<string, any> | null>(null);
 	const [contractLoading, setContractLoading] = useState(false);
+	const [contractError, setContractError] = useState<AssetContractError | null>(null);
 	const [lifecycleWorkbenchOpen, setLifecycleWorkbenchOpen] = useState(false);
 	const datasetRequestSequence = useRef(0);
 	const contractRequestSequence = useRef(0);
@@ -151,6 +149,7 @@ export default function DatasetDetailPage() {
 		const sequence = ++contractRequestSequence.current;
 		setAssetContract(null);
 		setSchemaContract(null);
+		setContractError(null);
 		if (!id || !dataset) {
 			setContractLoading(false);
 			return;
@@ -162,6 +161,13 @@ export default function DatasetDetailPage() {
 				if (sequence !== contractRequestSequence.current) return;
 				setAssetContract(contractResult.status === "fulfilled" ? contractResult.value || null : null);
 				setSchemaContract(schemaResult.status === "fulfilled" ? schemaResult.value || null : null);
+				const failure =
+					contractResult.status === "rejected"
+						? contractResult.reason
+						: schemaResult.status === "rejected"
+							? schemaResult.reason
+							: null;
+				setContractError(failure ? describeAssetContractError(failure) : null);
 			})
 			.finally(() => {
 				if (sequence === contractRequestSequence.current) setContractLoading(false);
@@ -419,6 +425,7 @@ export default function DatasetDetailPage() {
 								assetContract={assetContract}
 								schemaContract={schemaContract}
 								contractLoading={contractLoading}
+								contractError={contractError}
 								datasetId={String(dataset.__legacyDatasetId || id)}
 								columns={Array.isArray(schemaContract?.columns) ? schemaContract?.columns : dataset.__columns}
 							/>
@@ -552,116 +559,6 @@ function DatasetOverviewTab({
 					{dataset.description}
 				</div>
 			)}
-		</div>
-	);
-}
-
-function DatasetSchemaContractTab({
-	dataset,
-	assetContract,
-	schemaContract,
-	contractLoading,
-	datasetId,
-	columns,
-}: {
-	dataset: Record<string, any>;
-	assetContract?: Record<string, any> | null;
-	schemaContract?: Record<string, any> | null;
-	contractLoading?: boolean;
-	datasetId: string;
-	columns?: any[];
-}) {
-	const missingFields = Array.isArray(assetContract?.missingGovernanceFields)
-		? assetContract?.missingGovernanceFields
-		: [];
-	const schemaSource = schemaContract?.schemaSource || dataset.metadataSource || "-";
-	const columnCount =
-		schemaContract?.columnCount ?? dataset.columnCount ?? (Array.isArray(columns) ? columns.length : undefined);
-	return (
-		<div className="space-y-4 py-2">
-			<Alert
-				type={missingFields.length ? "warning" : "info"}
-				showIcon
-				message={missingFields.length ? "字段契约暂不可作为生产引用" : "字段契约是指标、DWS/ADS 和 BI 消费的读取边界"}
-				description={
-					contractLoading
-						? "正在读取资产合同和字段合同..."
-						: missingFields.length
-							? `仍缺少治理字段：${missingFields.join("、")}。发布指标或数据产品前需要先补齐。`
-							: "下游应通过资产合同中的授权资产标识和字段清单引用该资产，避免直接依赖临时元数据 ID。"
-				}
-			/>
-			<Descriptions bordered size="small" column={2}>
-				<Descriptions.Item label="合同状态">
-					{assetContract?.consumable === false ? "不可引用" : assetContract ? "可引用" : "读取中"}
-				</Descriptions.Item>
-				<Descriptions.Item label="字段来源">{schemaSource}</Descriptions.Item>
-				<Descriptions.Item label="字段数量">{columnCount ?? "未同步"}</Descriptions.Item>
-				<Descriptions.Item label="资产键">
-					{assetContract?.assetKey || dataset.__fqn || dataset.id || "-"}
-				</Descriptions.Item>
-				<Descriptions.Item label="授权资产">
-					{assetContract?.grantAssetType && assetContract?.grantAssetId
-						? `${assetContract.grantAssetType}:${assetContract.grantAssetId}`
-						: "-"}
-				</Descriptions.Item>
-				<Descriptions.Item label="物理对象">
-					{dataset.hiveDatabase && dataset.hiveTable
-						? `${dataset.hiveDatabase}.${dataset.hiveTable}`
-						: dataset.__fqn || "-"}
-				</Descriptions.Item>
-			</Descriptions>
-			<DatasetFieldsTab datasetId={datasetId} columns={columns} />
-			<DatasetTechnicalTab dataset={dataset} assetContract={assetContract} schemaContract={schemaContract} />
-		</div>
-	);
-}
-
-function DatasetTechnicalTab({
-	dataset,
-	assetContract,
-	schemaContract,
-}: {
-	dataset: Record<string, any>;
-	assetContract?: Record<string, any> | null;
-	schemaContract?: Record<string, any> | null;
-}) {
-	const metadataRows = [
-		{ key: "assetKey", label: "资产键", value: assetContract?.assetKey },
-		{
-			key: "grantAsset",
-			label: "授权资产",
-			value:
-				assetContract?.grantAssetType && assetContract?.grantAssetId
-					? `${assetContract.grantAssetType}:${assetContract.grantAssetId}`
-					: undefined,
-		},
-		{ key: "sourceRef", label: "来源引用", value: assetContract?.sourceRef },
-		{ key: "service", label: "Service", value: dataset.service },
-		{ key: "database", label: "Database", value: dataset.hiveDatabase },
-		{ key: "schema", label: "Schema", value: dataset.schema },
-		{ key: "table", label: "Table", value: dataset.hiveTable },
-		{ key: "columnCount", label: "字段数", value: schemaContract?.columnCount ?? dataset.columnCount },
-		{ key: "schemaSource", label: "字段来源", value: schemaContract?.schemaSource },
-		{ key: "syncStatus", label: "同步状态", value: dataset.syncStatus },
-		{ key: "syncMessage", label: "同步说明", value: dataset.syncMessage },
-	].filter((item) => item.value !== undefined && item.value !== null && item.value !== "");
-
-	return (
-		<div className="space-y-4 py-2">
-			{metadataRows.length ? (
-				<Descriptions bordered size="small" column={2}>
-					{metadataRows.map((item) => (
-						<Descriptions.Item key={item.key} label={item.label}>
-							{String(item.value)}
-						</Descriptions.Item>
-					))}
-				</Descriptions>
-			) : (
-				<Alert type="info" showIcon message="暂无技术同步摘要" />
-			)}
-			<MetadataJsonBlock title="Profile JSON" value={dataset.__profileJson} />
-			<MetadataJsonBlock title="Raw Metadata JSON" value={dataset.__rawJson} />
 		</div>
 	);
 }

@@ -317,6 +317,15 @@ public class PlatformInfraClient {
         taskPayload.put("destinationType", task.getDestinationType());
         taskPayload.put("destinationConfig", task.getDestinationConfig());
         taskPayload.put("tableMapping", task.getTableMapping());
+        // Landing provenance (S10DC-169): the platform gives the landed table the sealed classification
+        // and the task creator as initial owner when the catalog harvests it.
+        taskPayload.put("createdBy", task.getCreatedBy());
+        if (task.getClassificationSeal() != null && !task.getClassificationSeal().isNull()) {
+            taskPayload.put("classificationSeal", task.getClassificationSeal());
+        }
+        if (task.getFieldClassifications() != null && !task.getFieldClassifications().isNull()) {
+            taskPayload.put("fieldClassifications", task.getFieldClassifications());
+        }
         if (apiTask) {
             taskPayload.put("sourceKind", "API");
             taskPayload.put("taskRevision", task.getLastModifiedDate() == null ? null : task.getLastModifiedDate().toString());

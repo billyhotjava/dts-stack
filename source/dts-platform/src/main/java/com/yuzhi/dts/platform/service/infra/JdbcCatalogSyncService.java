@@ -19,6 +19,8 @@ import com.yuzhi.dts.platform.service.catalog.CatalogAutoLineageService;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetGovernancePolicy;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetKey;
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationService;
+import com.yuzhi.dts.platform.service.etl.IngestionLandingProvenanceResolver;
+import com.yuzhi.dts.platform.service.etl.IngestionLandingProvenanceResolver.IngestionLandingProvenance;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
 import com.yuzhi.dts.platform.service.catalog.CatalogPhysicalDatasetObservationAdapter;
 import com.yuzhi.dts.platform.service.catalog.CatalogPhysicalDatasetObservationAdapter.DatasetObservation;
@@ -103,6 +105,7 @@ public class JdbcCatalogSyncService {
     private final SchemaDriftConsumerReferenceReadPort driftConsumerReferences;
     private final CatalogPhysicalDatasetObservationAdapter assetObservation;
     private final TransactionTemplate sourceTransactions;
+    private IngestionLandingProvenanceResolver landingProvenance;
 
     public JdbcCatalogSyncService(
         InfraDataSourceRepository infraDataSourceRepository,
@@ -139,6 +142,12 @@ public class JdbcCatalogSyncService {
         this.assetObservation = assetObservation;
         this.sourceTransactions = new TransactionTemplate(transactionManager);
         this.sourceTransactions.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+    }
+
+    /** Optional so that narrow unit fixtures keep working; production wiring always provides it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setLandingProvenance(IngestionLandingProvenanceResolver landingProvenance) {
+        this.landingProvenance = landingProvenance;
     }
 
     public List<JdbcSyncResult> synchronizeAllActive() {
@@ -244,11 +253,16 @@ public class JdbcCatalogSyncService {
                 for (TableMeta table : tables) {
                     String tableName = table.tableName();
                     String sourceTableRef = physicalTableName(normalizedSchema, tableName);
-                    String tableDeclaredClassification = resolveDeclaredClassification(
-                        props,
-                        "tableClassifications",
-                        sourceTableRef,
-                        stringProp(props, "classification")
+                    IngestionLandingProvenance landing = resolveLandingProvenance(source, normalizedSchema, tableName);
+                    Map<String, Object> tableProps = withLandingColumnClassifications(props, sourceTableRef, landing);
+                    String tableDeclaredClassification = SecurityLevelCatalog.maxDataCode(
+                        resolveDeclaredClassification(
+                            props,
+                            "tableClassifications",
+                            sourceTableRef,
+                            stringProp(props, "classification")
+                        ),
+                        landing != null ? landing.classification() : null
                     );
                     processedTablesLower.add(tableName.toLowerCase(Locale.ROOT));
 
@@ -268,7 +282,10 @@ public class JdbcCatalogSyncService {
                             SecurityLevelCatalog.maxDataCode(dataset.getClassification(), tableDeclaredClassification)
                         );
                     }
-                    dataset.setOwner(defaultIfBlank(dataset.getOwner(), defaultOwner(source)));
+                    // Ingestion-landed tables belong to the task creator; the connection account is only a placeholder.
+                    if (landing == null || !landing.applyOwnershipTo(dataset, defaultOwner(source))) {
+                        dataset.setOwner(defaultIfBlank(dataset.getOwner(), defaultOwner(source)));
+                    }
                     dataset.setExposedBy(defaultIfBlank(dataset.getExposedBy(), DEFAULT_EXPOSED_BY));
                     dataset.setLifecycleStatus(CatalogAssetGovernancePolicy.normalizeLifecycle(dataset.getLifecycleStatus()));
                     dataset.setHarvestStatus(HARVEST_STATUS_SYNCED);
@@ -327,7 +344,7 @@ public class JdbcCatalogSyncService {
 
                     CatalogClassificationSnapshotResult classificationResult = sealJdbcClassifications(
                         source,
-                        props,
+                        tableProps,
                         savedDataset,
                         tableSchema,
                         sourceTableRef,
@@ -1796,6 +1813,43 @@ public class JdbcCatalogSyncService {
             return null;
         }
         return null;
+    }
+
+    private IngestionLandingProvenance resolveLandingProvenance(InfraDataSource source, String schema, String table) {
+        if (landingProvenance == null || source == null || source.getId() == null) {
+            return null;
+        }
+        return landingProvenance.resolve(source.getId(), schema, table).orElse(null);
+    }
+
+    /**
+     * Feed the sealed field classifications of an ingestion landing into the same declaration path used
+     * for source-declared column classifications, so the asset and column seals carry the landing levels.
+     */
+    private Map<String, Object> withLandingColumnClassifications(
+        Map<String, Object> props,
+        String sourceTableRef,
+        IngestionLandingProvenance landing
+    ) {
+        if (landing == null || landing.fieldClassifications() == null || landing.fieldClassifications().isEmpty()) {
+            return props;
+        }
+        Map<String, Object> merged = new LinkedHashMap<>(props == null ? Map.of() : props);
+        Map<String, Object> columns = new LinkedHashMap<>();
+        if (merged.get("columnClassifications") instanceof Map<?, ?> existing) {
+            existing.forEach((key, value) -> {
+                if (key != null) {
+                    columns.put(key.toString(), value);
+                }
+            });
+        }
+        landing.fieldClassifications().forEach((column, level) -> {
+            String ref = sourceTableRef + "." + column;
+            Object current = columns.get(ref);
+            columns.put(ref, SecurityLevelCatalog.maxDataCode(current == null ? null : current.toString(), level));
+        });
+        merged.put("columnClassifications", columns);
+        return merged;
     }
 
     private String defaultOwner(InfraDataSource source) {

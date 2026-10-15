@@ -581,17 +581,36 @@ public class CatalogAssetPortalService {
             CatalogAssetExtension extension = extensionRepository.findFirstByOmAsset(asset).orElse(null);
             CatalogAssetMapping mapping = mappingRepository.findFirstByFqnIgnoreCase(asset.getFqn()).orElse(null);
             CatalogDataset legacy = resolveContractLegacy(extension, mapping);
-            if (!canRead(extension, legacy, activeDept)) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
-            }
+            requireContractReadable(extension, legacy, activeDept);
             return CatalogAssetContractMapper.fromOpenMetadata(asset, extension, mapping, legacy);
         }
 
         CatalogDataset legacy = datasetRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在"));
-        if (!canRead(null, legacy, activeDept)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
-        }
+        requireContractReadable(null, legacy, activeDept);
         return CatalogAssetContractMapper.fromLegacy(legacy);
+    }
+
+    /** Reason code returned when a governance maintainer opens a contract before the asset is classified. */
+    public static final String CONTRACT_PENDING_CLASSIFICATION = "ASSET_CONTRACT_PENDING_CLASSIFICATION";
+
+    /**
+     * Contracts expose the readable schema, so they keep the consumer gate. The three outcomes are now
+     * distinguishable (S10DC-169): unknown id -> 404 "资产不存在"; an asset the caller already sees in the
+     * governance intake but which is not classified/readable yet -> 403 with
+     * {@link #CONTRACT_PENDING_CLASSIFICATION}; anything else stays masked as 404 so that ids of assets
+     * the caller cannot see are not confirmed.
+     */
+    private void requireContractReadable(CatalogAssetExtension extension, CatalogDataset legacy, String activeDept) {
+        if (canRead(extension, legacy, activeDept)) {
+            return;
+        }
+        if (isCatalogMaintainer() && isVisible(extension, legacy, activeDept, VisibilityScope.GOVERNANCE_INTAKE)) {
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                CONTRACT_PENDING_CLASSIFICATION + ": 资产尚未完成定级，治理视图仅展示资产概要；完成密级与归属部门设置后可查看资产合同和字段契约"
+            );
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
     }
 
     public CatalogAssetSchemaContract getAssetSchemaContract(UUID id, String activeDept) {
@@ -601,9 +620,7 @@ public class CatalogAssetPortalService {
             CatalogAssetExtension extension = extensionRepository.findFirstByOmAsset(asset).orElse(null);
             CatalogAssetMapping mapping = mappingRepository.findFirstByFqnIgnoreCase(asset.getFqn()).orElse(null);
             CatalogDataset legacy = resolveContractLegacy(extension, mapping);
-            if (!canRead(extension, legacy, activeDept)) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
-            }
+            requireContractReadable(extension, legacy, activeDept);
             CatalogAssetContract contract = CatalogAssetContractMapper.fromOpenMetadata(asset, extension, mapping, legacy);
             List<OpenMetadataColumnCache> columns = columnRepository.findByAssetOrderByOrdinalPositionAsc(asset);
             if (!columns.isEmpty() || legacy == null) {
@@ -613,9 +630,7 @@ public class CatalogAssetPortalService {
         }
 
         CatalogDataset legacy = datasetRepository.findById(id).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在"));
-        if (!canRead(null, legacy, activeDept)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
-        }
+        requireContractReadable(null, legacy, activeDept);
         return buildLegacySchemaContract(CatalogAssetContractMapper.fromLegacy(legacy), legacy);
     }
 
@@ -658,7 +673,7 @@ public class CatalogAssetPortalService {
                     );
                 }
             } catch (ResponseStatusException ex) {
-                if (HttpStatus.NOT_FOUND.equals(ex.getStatusCode())) {
+                if (HttpStatus.NOT_FOUND.equals(ex.getStatusCode()) || HttpStatus.FORBIDDEN.equals(ex.getStatusCode())) {
                     skipped++;
                     continue;
                 }

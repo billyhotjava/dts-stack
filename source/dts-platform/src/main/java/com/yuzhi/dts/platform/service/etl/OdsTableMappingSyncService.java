@@ -15,6 +15,8 @@ import com.yuzhi.dts.platform.repository.infra.InfraOdsTableMappingRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationAdmissionService;
+import com.yuzhi.dts.platform.service.catalog.CatalogClassificationService;
+import com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory;
 import com.yuzhi.dts.platform.service.catalog.lineage.IngestionLineageWriter;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService.ColumnSpec;
@@ -34,6 +36,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -56,6 +59,8 @@ public class OdsTableMappingSyncService {
     private final CatalogClassificationAdmissionService classificationAdmissionService;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
+    private CatalogOwnerDirectory ownerDirectory;
+    private CatalogClassificationService classificationService;
 
     public OdsTableMappingSyncService(
         InfraOdsTableMappingRepository mappingRepository,
@@ -83,6 +88,16 @@ public class OdsTableMappingSyncService {
         this.entityManager = entityManager;
     }
 
+    @Autowired(required = false)
+    public void setOwnerDirectory(CatalogOwnerDirectory ownerDirectory) {
+        this.ownerDirectory = ownerDirectory;
+    }
+
+    @Autowired(required = false)
+    public void setClassificationService(CatalogClassificationService classificationService) {
+        this.classificationService = classificationService;
+    }
+
     @Transactional
     public SyncResult syncFromIngestionPayload(Map<String, Object> payload) {
         return syncFromIngestionPayload(payload, IngestionLineageWriter.LineageObservation.declared());
@@ -108,7 +123,8 @@ public class OdsTableMappingSyncService {
         Set<String> incomingSourceKeys = collectSourceKeys(mappings);
         int removed = pruneStaleTaskMappings(connectionId, incomingSourceKeys, taskName, taskId);
         Instant snapshotTime = Instant.now();
-        String sealedFileClassification = resolveSealedFileClassification(task);
+        String sealedFileClassification = resolveSealedFileClassificationOrNull(task);
+        LandingDeclaration landing = resolveLandingDeclaration(task, destinationConfig, sealedFileClassification);
         int updated = 0;
         int lineageCreated = 0;
         int lineageUpdated = 0;
@@ -144,6 +160,7 @@ public class OdsTableMappingSyncService {
             if (!StringUtils.hasText(entity.getDescription()) || isManagedByTask(entity, taskName, taskId)) {
                 entity.setDescription(nextDescription);
             }
+            applyLandingDeclaration(entity, landing, sourceRef);
             InfraOdsTableMapping savedMapping = mappingRepository.save(entity);
             updated++;
             IngestionLineageWriter.LineageObservation mappingObservation = observation.withSchemaFingerprint(
@@ -156,7 +173,7 @@ public class OdsTableMappingSyncService {
             lineageCreated += lineage.created();
             lineageUpdated += lineage.updated();
             lineageSkipped += lineage.skipped();
-            projectSealedFileClassification(connectionId, targetRef, sealedFileClassification);
+            projectLandingDeclaration(connectionId, targetRef, landing);
             if (!columnSpecs.isEmpty()) {
                 syncColumns(entity, targetRef, columnSpecs, connectionId, snapshotTime);
             }
@@ -221,23 +238,213 @@ public class OdsTableMappingSyncService {
         return SecurityLevelCatalog.requireDataLevel(admitted.getEffectiveLevel()).code();
     }
 
-    private void projectSealedFileClassification(UUID connectionId, TableRef targetRef, String sealedClassification) {
-        if (connectionId == null || targetRef == null || !StringUtils.hasText(sealedClassification)) {
+    /**
+     * What an ingestion task declares about the tables it lands (S10DC-169): sealed classification
+     * (file seal or managed source seal), sealed field classifications, the creator as initial owner
+     * and the managed landing data source.
+     */
+    private record LandingDeclaration(
+        String classification,
+        Map<String, String> fieldClassifications,
+        CatalogOwnerDirectory.Assignment owner,
+        UUID targetDataSourceId
+    ) {}
+
+    private LandingDeclaration resolveLandingDeclaration(
+        Map<String, Object> task,
+        Map<String, Object> destinationConfig,
+        String sealedFileClassification
+    ) {
+        String classification = StringUtils.hasText(sealedFileClassification)
+            ? sealedFileClassification
+            : resolveSourceSealClassification(task);
+        Map<String, String> fields = normalizeLandingFieldClassifications(task == null ? null : task.get("fieldClassifications"));
+        CatalogOwnerDirectory.Assignment owner = resolveLandingOwner(normalize(task == null ? null : task.get("createdBy")));
+        UUID target = parseUuid(destinationConfig == null ? null : destinationConfig.get("targetDataSourceId"));
+        return new LandingDeclaration(classification, fields, owner, target);
+    }
+
+    /**
+     * A stale or not yet propagated task seal must not block the ODS mapping and lineage write; the landing
+     * then falls back to the current level of the sealed subject (which can only have been raised).
+     */
+    private String resolveSealedFileClassificationOrNull(Map<String, Object> task) {
+        try {
+            return resolveSealedFileClassification(task);
+        } catch (RuntimeException ex) {
+            LOG.warn("Task classification seal not admitted for landing projection: {}", ex.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Current level of the subject a task seal refers to: file tasks seal {@code ASSET/ingestion-file:<hash>},
+     * database tasks carry the managed source seal {@code ASSET/data-source:<id>}.
+     */
+    private String resolveSourceSealClassification(Map<String, Object> task) {
+        Map<String, Object> seal = readMap(task == null ? null : task.get("classificationSeal"));
+        String subjectType = normalize(seal.get("subjectType"));
+        String subjectKey = normalize(seal.get("subjectKey"));
+        if (
+            classificationService == null ||
+            !"ASSET".equalsIgnoreCase(subjectType) ||
+            !StringUtils.hasText(subjectKey) ||
+            !(subjectKey.startsWith("data-source:") || subjectKey.startsWith("ingestion-file:"))
+        ) {
+            return null;
+        }
+        try {
+            return classificationService
+                .resolve("ASSET", subjectKey)
+                .map(CatalogClassificationSnapshot::getEffectiveLevel)
+                .map(IngestionLandingProvenanceResolver::normalizeLevel)
+                .orElse(null);
+        } catch (RuntimeException ex) {
+            LOG.warn("Source classification seal {} unavailable for landing provenance: {}", subjectKey, ex.getMessage());
+            return null;
+        }
+    }
+
+    private Map<String, String> normalizeLandingFieldClassifications(Object raw) {
+        Map<String, Object> fields = readMap(raw);
+        Map<String, String> normalized = new LinkedHashMap<>();
+        fields.forEach((column, level) -> {
+            String code = IngestionLandingProvenanceResolver.normalizeLevel(level == null ? null : level.toString());
+            if (StringUtils.hasText(column) && code != null) {
+                normalized.put(column.trim(), code);
+            }
+        });
+        return normalized;
+    }
+
+    /**
+     * The task creator becomes the initial business owner, with the department the directory knows for
+     * that person. Service actors and unknown people are never used as owners.
+     */
+    private CatalogOwnerDirectory.Assignment resolveLandingOwner(String createdBy) {
+        if (ownerDirectory == null || !StringUtils.hasText(createdBy) || createdBy.toLowerCase(Locale.ROOT).startsWith("service:")) {
+            return null;
+        }
+        try {
+            return ownerDirectory.creator(createdBy).orElse(null);
+        } catch (RuntimeException ex) {
+            LOG.warn("Landing owner {} could not be confirmed by the directory: {}", createdBy, ex.getMessage());
+            return null;
+        }
+    }
+
+    private void applyLandingDeclaration(InfraOdsTableMapping entity, LandingDeclaration landing, TableRef sourceRef) {
+        if (entity == null || landing == null) {
+            return;
+        }
+        if (landing.targetDataSourceId() != null) {
+            entity.setTargetDataSourceId(landing.targetDataSourceId());
+        }
+        if (StringUtils.hasText(landing.classification())) {
+            entity.setLandingClassification(
+                IngestionLandingProvenanceResolver.maxLevel(entity.getLandingClassification(), landing.classification())
+            );
+        }
+        Map<String, String> fields = fieldClassificationsForStream(landing.fieldClassifications(), sourceRef);
+        if (!fields.isEmpty()) {
+            entity.setLandingFieldClassifications(writeJson(fields));
+        }
+        CatalogOwnerDirectory.Assignment owner = landing.owner();
+        // Only the first registration supplies the creator; later edits by other people never transfer ownership.
+        if (owner != null && StringUtils.hasText(owner.owner()) && !StringUtils.hasText(entity.getOwner())) {
+            entity.setOwner(owner.owner());
+            if (StringUtils.hasText(owner.department())) {
+                entity.setOwnerDept(owner.department());
+            }
+        }
+    }
+
+    /** Keep plain column keys and keys qualified with this stream; strip the stream qualifier. */
+    private Map<String, String> fieldClassificationsForStream(Map<String, String> fields, TableRef sourceRef) {
+        if (fields == null || fields.isEmpty()) {
+            return Map.of();
+        }
+        String streamName = sourceRef == null ? "" : normalize(sourceRef.name()).toLowerCase(Locale.ROOT);
+        String qualifiedStream = sourceRef == null || !StringUtils.hasText(sourceRef.namespace())
+            ? streamName
+            : (normalize(sourceRef.namespace()) + "." + streamName).toLowerCase(Locale.ROOT);
+        Map<String, String> result = new java.util.TreeMap<>();
+        fields.forEach((key, level) -> {
+            String lowered = key.toLowerCase(Locale.ROOT);
+            String column = null;
+            if (!lowered.contains(".")) {
+                column = lowered;
+            } else if (StringUtils.hasText(qualifiedStream) && lowered.startsWith(qualifiedStream + ".")) {
+                column = lowered.substring(qualifiedStream.length() + 1);
+            } else if (StringUtils.hasText(streamName) && lowered.startsWith(streamName + ".")) {
+                column = lowered.substring(streamName.length() + 1);
+            }
+            if (StringUtils.hasText(column) && !column.contains(".")) {
+                result.merge(column, level, IngestionLandingProvenanceResolver::maxLevel);
+            }
+        });
+        return result;
+    }
+
+    private void projectLandingDeclaration(UUID connectionId, TableRef targetRef, LandingDeclaration landing) {
+        if (targetRef == null || landing == null) {
             return;
         }
         String schema = StringUtils.hasText(targetRef.schema()) ? targetRef.schema() : DEFAULT_SCHEMA;
-        CatalogDataset dataset = datasetRepository
-            .findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(connectionId, schema, targetRef.table())
-            .orElseGet(() ->
-                datasetRepository.findFirstByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(schema, targetRef.table()).orElse(null)
-            );
+        CatalogDataset targetDataset = landing.targetDataSourceId() == null
+            ? null
+            : datasetRepository
+                .findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(landing.targetDataSourceId(), schema, targetRef.table())
+                .orElse(null);
+        CatalogDataset dataset = targetDataset;
+        if (dataset == null && connectionId != null) {
+            dataset = datasetRepository
+                .findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(connectionId, schema, targetRef.table())
+                .orElseGet(() ->
+                    datasetRepository.findFirstByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(schema, targetRef.table()).orElse(null)
+                );
+        }
         if (dataset == null) {
+            // Not harvested yet: catalog sync applies the declaration stored on the mapping (S10DC-169).
             return;
         }
-        String effective = SecurityLevelCatalog.maxDataCode(dataset.getClassification(), sealedClassification);
-        if (!java.util.Objects.equals(dataset.getClassification(), effective)) {
-            dataset.setClassification(effective);
+        boolean changed = false;
+        if (StringUtils.hasText(landing.classification())) {
+            String effective = SecurityLevelCatalog.maxDataCode(dataset.getClassification(), landing.classification());
+            if (!java.util.Objects.equals(dataset.getClassification(), effective)) {
+                dataset.setClassification(effective);
+                changed = true;
+            }
+        }
+        // Ownership is only projected onto the asset harvested from the declared landing source.
+        CatalogOwnerDirectory.Assignment owner = landing.owner();
+        if (targetDataset != null && owner != null && StringUtils.hasText(owner.owner())) {
+            IngestionLandingProvenanceResolver.IngestionLandingProvenance provenance =
+                new IngestionLandingProvenanceResolver.IngestionLandingProvenance(
+                    landing.classification(),
+                    Map.of(),
+                    owner.owner(),
+                    owner.department()
+                );
+            changed |= provenance.applyOwnershipTo(dataset, technicalAccount(dataset.getSourceId()));
+        }
+        if (changed) {
             datasetRepository.save(dataset);
+        }
+    }
+
+    private String technicalAccount(UUID sourceId) {
+        if (sourceId == null) {
+            return null;
+        }
+        return dataSourceRepository.findById(sourceId).map(InfraDataSource::getUsername).orElse(null);
+    }
+
+    private String writeJson(Object value) {
+        try {
+            return objectMapper.writeValueAsString(value);
+        } catch (Exception ex) {
+            return null;
         }
     }
 

@@ -57,6 +57,18 @@ public class InfraOdsTableMapping extends AbstractAuditingEntity<UUID> implement
     @Column(name = "description", length = 512)
     private String description;
 
+    /** Effective classification sealed by the ingestion task that lands into this table (S10DC-169). */
+    @Column(name = "landing_classification", length = 32)
+    private String landingClassification;
+
+    /** JSON object {column: DATA_*} with the sealed field classifications for the landed table. */
+    @Column(name = "landing_field_classifications", columnDefinition = "text")
+    private String landingFieldClassifications;
+
+    /** Managed data source the task writes into, used to match catalog-sync results to the landing. */
+    @Column(name = "target_data_source_id", columnDefinition = "uuid")
+    private UUID targetDataSourceId;
+
     @Override
     public UUID getId() {
         return id;
@@ -168,5 +180,29 @@ public class InfraOdsTableMapping extends AbstractAuditingEntity<UUID> implement
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public String getLandingClassification() {
+        return landingClassification;
+    }
+
+    public void setLandingClassification(String landingClassification) {
+        this.landingClassification = landingClassification;
+    }
+
+    public String getLandingFieldClassifications() {
+        return landingFieldClassifications;
+    }
+
+    public void setLandingFieldClassifications(String landingFieldClassifications) {
+        this.landingFieldClassifications = landingFieldClassifications;
+    }
+
+    public UUID getTargetDataSourceId() {
+        return targetDataSourceId;
+    }
+
+    public void setTargetDataSourceId(UUID targetDataSourceId) {
+        this.targetDataSourceId = targetDataSourceId;
     }
 }

@@ -76,6 +76,69 @@ class CatalogMetadataServiceDepartmentScopeTest {
         verify(accessChecker, never()).departmentAllowed(dataset, "10");
     }
 
+    @org.junit.jupiter.api.AfterEach
+    void clearSecurityContext() {
+        org.springframework.security.core.context.SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void harvestedButUnclassifiedTablesAreListedForCatalogMaintainersWithoutColumnDetails() {
+        authenticate(com.yuzhi.dts.platform.security.AuthoritiesConstants.INST_DATA_OWNER);
+        UUID sourceId = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        CatalogDataset dataset = dataset(null);
+        dataset.setSourceId(sourceId);
+        dataset.setHiveDatabase("public");
+        dataset.setHiveTable("ods_pjm_node_plan_import");
+        com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema table = new com.yuzhi.dts.platform.domain.catalog.CatalogTableSchema();
+        table.setId(UUID.fromString("20000000-0000-0000-0000-000000000002"));
+        table.setName("ods_pjm_node_plan_import");
+        table.setDataset(dataset);
+        com.yuzhi.dts.platform.domain.catalog.CatalogColumnSchema column = new com.yuzhi.dts.platform.domain.catalog.CatalogColumnSchema();
+        column.setName("plan_code");
+        column.setTable(table);
+        when(datasetRepository.findAll()).thenReturn(List.of(dataset));
+        when(accessChecker.canRead(dataset)).thenReturn(false);
+        when(tableRepository.findByDatasetIn(List.of(dataset))).thenReturn(List.of(table));
+        when(columnRepository.findByTableIn(List.of(table))).thenReturn(List.of(column));
+
+        OpenMetadataService.OpenMetadataTablePage page = service.listLocalTables(null, 50, "D-INFO", sourceId);
+
+        assertThat(page.items()).hasSize(1);
+        assertThat(page.items().get(0).name()).isEqualTo("ods_pjm_node_plan_import");
+        assertThat(page.items().get(0).columnCount()).isEqualTo(1);
+        assertThat(page.message()).contains("尚未定级");
+
+        when(tableRepository.findById(table.getId())).thenReturn(Optional.of(table));
+        OpenMetadataService.OpenMetadataResult detail = service.fetchLocalTableDetail("catalog:" + table.getId(), "D-INFO");
+
+        assertThat(detail.found()).isTrue();
+        assertThat((List<?>) detail.entity().get("columns")).isEmpty();
+        assertThat(detail.fallbackReason()).isEqualTo(CatalogMetadataService.PENDING_CLASSIFICATION_DETAIL);
+        verify(columnRepository, never()).findByTable(table);
+    }
+
+    @Test
+    void unclassifiedTablesStayHiddenFromConsumers() {
+        authenticate(com.yuzhi.dts.platform.security.AuthoritiesConstants.EMPLOYEE);
+        CatalogDataset dataset = dataset(null);
+        when(datasetRepository.findAll()).thenReturn(List.of(dataset));
+        when(accessChecker.canRead(dataset)).thenReturn(false);
+
+        OpenMetadataService.OpenMetadataTablePage page = service.listLocalTables(null, 50, "D-INFO", null);
+
+        assertThat(page.items()).isEmpty();
+    }
+
+    private static void authenticate(String authority) {
+        org.springframework.security.core.context.SecurityContextHolder.getContext().setAuthentication(
+            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken(
+                "xiezm",
+                "n/a",
+                List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority(authority))
+            )
+        );
+    }
+
     private static CatalogDataset dataset(String ownerDept) {
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(DATASET_ID);

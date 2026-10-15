@@ -8,7 +8,11 @@ import com.yuzhi.dts.platform.repository.infra.InfraCatalogSyncRunRepository;
 import com.yuzhi.dts.platform.service.infra.JdbcCatalogSyncService.JdbcSyncResult;
 import java.time.Instant;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.slf4j.Logger;
@@ -29,6 +33,12 @@ public class JdbcIntegrationCoordinator {
     private final ObjectMapper objectMapper;
     private final AtomicReference<JdbcIntegrationStatus> lastStatus = new AtomicReference<>(JdbcIntegrationStatus.empty());
     private final AtomicBoolean syncing = new AtomicBoolean(false);
+    /**
+     * Latest observed result per source, regardless of whether it came from a batch
+     * (startup/scheduled/API) run or a single-source manual run. The batch-level
+     * {@link #lastStatus} alone goes stale as soon as a manual run finishes (S10DC-170).
+     */
+    private final Map<UUID, SourceResultSnapshot> latestBySource = new ConcurrentHashMap<>();
 
     public JdbcIntegrationCoordinator(
         JdbcCatalogSyncService syncService,
@@ -61,11 +71,14 @@ public class JdbcIntegrationCoordinator {
         run.setCatalogDatasetCountBefore(safeDatasetCount());
         try {
             syncRunRepository.save(run);
-        } catch (Exception ignored) {}
+        } catch (Exception ex) {
+            LOG.warn("Failed to record JDBC catalog sync run start: {}", ex.getMessage());
+        }
         try {
             List<JdbcSyncResult> results = syncService.synchronizeAllActive(run.getId());
             JdbcIntegrationStatus status = new JdbcIntegrationStatus(Instant.now(), reason, results, null);
             lastStatus.set(status);
+            rememberResults(results, status.timestamp(), reason);
             persistRun(run, status);
             return status;
         } catch (Exception ex) {
@@ -98,6 +111,32 @@ public class JdbcIntegrationCoordinator {
         return syncing.get();
     }
 
+    /** Records the outcome of a single-source run that did not go through {@link #synchronize(String)}. */
+    public void recordSourceResult(JdbcSyncResult result, String reason) {
+        if (result == null || result.sourceId() == null) {
+            return;
+        }
+        latestBySource.put(result.sourceId(), new SourceResultSnapshot(result, Instant.now(), reason));
+    }
+
+    /** Latest in-memory result per source; persisted runs remain the source of truth across restarts. */
+    public Map<UUID, SourceResultSnapshot> latestSourceResults() {
+        return Collections.unmodifiableMap(new LinkedHashMap<>(latestBySource));
+    }
+
+    private void rememberResults(List<JdbcSyncResult> results, Instant timestamp, String reason) {
+        if (results == null) {
+            return;
+        }
+        for (JdbcSyncResult result : results) {
+            if (result != null && result.sourceId() != null) {
+                latestBySource.put(result.sourceId(), new SourceResultSnapshot(result, timestamp, reason));
+            }
+        }
+    }
+
+    public record SourceResultSnapshot(JdbcSyncResult result, Instant timestamp, String reason) {}
+
     @EventListener(ApplicationReadyEvent.class)
     public void onApplicationReady() {
         synchronizeAsync("startup-auto");
@@ -125,6 +164,7 @@ public class JdbcIntegrationCoordinator {
             run.setStatus(status != null && status.error() != null ? "FAILED" : "SUCCESS");
             if (status != null) {
                 run.setDetailsJson(objectMapper.writeValueAsString(status));
+                int discovered = 0;
                 int created = 0;
                 int updated = 0;
                 int removed = 0;
@@ -133,6 +173,7 @@ public class JdbcIntegrationCoordinator {
                 if (status.results() != null) {
                     for (JdbcSyncResult r : status.results()) {
                         if (r == null) continue;
+                        discovered += safeInt(r.tablesDiscovered());
                         created += safeInt(r.datasetsCreated());
                         updated += safeInt(r.datasetsUpdated());
                         removed += safeInt(r.datasetsRemoved());
@@ -140,6 +181,7 @@ public class JdbcIntegrationCoordinator {
                         columnsImported += safeInt(r.columnsImported());
                     }
                 }
+                run.setTablesDiscovered(discovered);
                 run.setDatasetsCreated(created);
                 run.setDatasetsUpdated(updated);
                 run.setDatasetsRemoved(removed);
@@ -148,7 +190,7 @@ public class JdbcIntegrationCoordinator {
             }
             syncRunRepository.save(run);
         } catch (Exception ex) {
-            LOG.debug("Failed to persist JDBC sync run: {}", ex.getMessage());
+            LOG.warn("Failed to persist JDBC catalog sync run {}: {}", run.getId(), ex.getMessage());
         }
     }
 

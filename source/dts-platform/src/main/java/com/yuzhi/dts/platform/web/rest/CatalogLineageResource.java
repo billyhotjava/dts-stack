@@ -1189,7 +1189,10 @@ public class CatalogLineageResource {
             batchId,
             observedAt
         );
-        OdsTableMappingSyncService.SyncResult result = odsTableMappingSyncService.syncFromIngestionPayload(payload, observation);
+        OdsTableMappingSyncService.SyncResult result = odsTableMappingSyncService.syncFromIngestionPayload(
+            isIngestionServiceCaller() ? payload : withoutTaskCreator(payload),
+            observation
+        );
         if (isApiTaskPayload(task) && !result.synced()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, result.message());
         }
@@ -1228,14 +1231,33 @@ public class CatalogLineageResource {
             .contains(sourceType.trim().toLowerCase(Locale.ROOT));
     }
 
-    private void requireIngestionServiceCaller() {
+    private boolean isIngestionServiceCaller() {
         org.springframework.security.core.Authentication authentication =
             org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
-        boolean authenticatedService = authentication != null &&
+        return authentication != null &&
             authentication.isAuthenticated() &&
             "service:dts-ingestion".equals(authentication.getName()) &&
             authentication.getAuthorities().stream().anyMatch(authority -> AuthoritiesConstants.SERVICE_INTERNAL.equals(authority.getAuthority()));
-        if (!authenticatedService) {
+    }
+
+    /**
+     * The task creator becomes the landed asset's initial owner (S10DC-169); only dts-ingestion may assert
+     * it on this callback, a maintainer replaying a payload must not choose owners.
+     */
+    private Map<String, Object> withoutTaskCreator(Map<String, Object> payload) {
+        if (payload == null || !(payload.get("task") instanceof Map<?, ?> task) || !task.containsKey("createdBy")) {
+            return payload;
+        }
+        Map<String, Object> sanitizedTask = new java.util.LinkedHashMap<>();
+        task.forEach((key, value) -> sanitizedTask.put(String.valueOf(key), value));
+        sanitizedTask.remove("createdBy");
+        Map<String, Object> sanitized = new java.util.LinkedHashMap<>(payload);
+        sanitized.put("task", sanitizedTask);
+        return sanitized;
+    }
+
+    private void requireIngestionServiceCaller() {
+        if (!isIngestionServiceCaller()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "API landing evidence requires dts-ingestion service authentication");
         }
     }

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+        S10DC-169: keep the ingestion landing provenance (sealed classification, field
+        classifications, landing target) on the ODS mapping so that catalog sync can give
+        the landed table its declared classification, creator and department even when the
+        table is first harvested after the ingestion task ran.
+    -->
+    <changeSet id="20261015-02-ods-mapping-landing-provenance" author="dts">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="infra_ods_table_mapping" columnName="landing_classification"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="infra_ods_table_mapping">
+            <column name="landing_classification" type="varchar(32)"/>
+            <column name="landing_field_classifications" type="text"/>
+            <column name="target_data_source_id" type="uuid"/>
+        </addColumn>
+        <!-- Additive columns are kept when application images are rolled back. -->
+        <rollback>
+            <dropColumn tableName="infra_ods_table_mapping" columnName="target_data_source_id"/>
+            <dropColumn tableName="infra_ods_table_mapping" columnName="landing_field_classifications"/>
+            <dropColumn tableName="infra_ods_table_mapping" columnName="landing_classification"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
