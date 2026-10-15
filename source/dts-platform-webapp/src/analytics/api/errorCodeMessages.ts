@@ -11,6 +11,10 @@ const ERROR_CODE_MESSAGES: Record<string, string> = {
 	EXT_DB_TIMEOUT: "外部数据库连接超时，请检查网络或负载",
 	EXT_DB_CONNECT_FAILED: "外部数据库连接失败",
 	DB_QUERY_FAILED: "数据库查询失败",
+	ANALYSIS_SQL_INVALID: "SQL 无法执行，请检查语法、表名和字段名",
+	ANALYSIS_DATASOURCE_UNAVAILABLE: "数据源暂不可用，请稍后重试或联系管理员检查数据库连接",
+	ANALYSIS_QUERY_LIMIT_EXCEEDED: "同时执行的查询过多，请稍后重试",
+	ANALYSIS_QUERY_TIMEOUT: "查询超时，请缩小查询范围后重试",
 };
 
 export function resolveAnalyticsErrorCodeMessage(code?: string | null): string | undefined {

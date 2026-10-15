@@ -26,6 +26,21 @@ import org.springframework.stereotype.Service;
 @Service
 public class AnalysisQueryGateway {
 
+    private static final java.util.Set<String> QUERY_REJECTED_SQLSTATE_CLASSES =
+        java.util.Set.of("42", "22", "21", "0A", "25", "54");
+    private static final List<String> QUERY_REJECTED_MESSAGE_MARKERS = List.of(
+        "syntax error",
+        "does not exist",
+        "doesn't exist",
+        "unknown column",
+        "unknown table",
+        "unknown identifier",
+        "missing columns",
+        "cannot be resolved",
+        "is ambiguous"
+    );
+    private static final int MAX_SQL_FAILURE_MESSAGE = 300;
+
     private final GovernedAnalysisDatasetContractProvider contractProvider;
     private final AnalyticsDatabaseBindingResolver databaseBindingResolver;
     private final AnalysisSqlCompiler compiler;
@@ -217,7 +232,16 @@ public class AnalysisQueryGateway {
             if (isTimeout(failure)) {
                 throw new AnalysisQueryTimeoutException("query exceeded the 30 second execution budget", failure);
             }
-            throw new AnalysisDependencyException("ANALYSIS_DATASOURCE_UNAVAILABLE", "query datasource is unavailable", failure);
+            if (isQueryRejected(failure)) {
+                // S10DC-179: syntax / unknown column / bad cast etc. are authoring errors and must not
+                // surface as a retryable 503 "dependency unavailable".
+                throw new AnalysisQueryRejectedException(describeSqlFailure(failure), failure);
+            }
+            throw new AnalysisDependencyException(
+                "ANALYSIS_DATASOURCE_UNAVAILABLE",
+                "query datasource is unavailable: " + describeSqlFailure(failure),
+                failure
+            );
         } catch (RuntimeException failure) {
             audit(actor, context, queryId, "FAIL", elapsedMillis(started));
             throw failure;
@@ -272,6 +296,36 @@ public class AnalysisQueryGateway {
         String state = failure.getSQLState();
         String message = failure.getMessage() == null ? "" : failure.getMessage().toLowerCase(java.util.Locale.ROOT);
         return "57014".equals(state) || message.contains("timeout") || message.contains("timed out");
+    }
+
+    /**
+     * SQLSTATE classes that mean "the database understood the request and rejected this statement":
+     * 42 syntax/undefined object/privilege, 22 data exception, 21 cardinality, 0A feature not supported,
+     * 25 invalid transaction state (e.g. read-only), 54 program limit exceeded. Connection (08),
+     * resource (53), operator intervention (57) and internal (XX) errors stay dependency failures.
+     */
+    static boolean isQueryRejected(SQLException failure) {
+        for (SQLException current = failure; current != null; current = current.getNextException()) {
+            String state = current.getSQLState();
+            if (state != null && state.length() >= 2) {
+                String sqlClass = state.substring(0, 2).toUpperCase(java.util.Locale.ROOT);
+                return QUERY_REJECTED_SQLSTATE_CLASSES.contains(sqlClass);
+            }
+        }
+        String message = failure.getMessage() == null ? "" : failure.getMessage().toLowerCase(java.util.Locale.ROOT);
+        for (String marker : QUERY_REJECTED_MESSAGE_MARKERS) {
+            if (message.contains(marker)) return true;
+        }
+        return false;
+    }
+
+    static String describeSqlFailure(SQLException failure) {
+        String message = failure == null ? null : failure.getMessage();
+        if (message == null || message.isBlank()) return "database returned an error";
+        String firstLine = message.strip().lines().findFirst().orElse("").strip();
+        if (firstLine.regionMatches(true, 0, "ERROR:", 0, 6)) firstLine = firstLine.substring(6).strip();
+        if (firstLine.isEmpty()) return "database returned an error";
+        return firstLine.length() > MAX_SQL_FAILURE_MESSAGE ? firstLine.substring(0, MAX_SQL_FAILURE_MESSAGE) + "…" : firstLine;
     }
 
     private void audit(

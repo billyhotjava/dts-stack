@@ -17,6 +17,7 @@ import {
     safeJsonParse,
     safeJsonStringify,
 } from './helpers';
+import { SqlQueryDraftEditor } from './SqlQueryDraftEditor';
 import { StaticDataEditor } from './StaticDataEditor';
 
 export function renderDataSourceConfig(
@@ -433,8 +434,17 @@ export function renderDataSourceConfig(
                             }}
                         />
                     </div>
+                    {!(sqlConfig?.databaseId && sqlConfig.databaseId > 0) ? (
+                        <div className="text-xs text-text-secondary mb-3" role="note" style={{ lineHeight: 1.5 }}>
+                            请先在上方选择数据库，然后编写 SQL 并点击“运行查询”读取样例数据。
+                        </div>
+                    ) : null}
+                    <details className="mb-3">
+                        <summary className="text-xs text-text-secondary cursor-pointer" style={{ marginBottom: 6 }}>
+                            高级：手工指定数据库 ID（离线或数据库列表未同步时使用）
+                        </summary>
                     <div className="property-row flex items-center mb-3">
-                        <label className="property-label w-20 text-xs text-text-secondary">数据库ID(手工)</label>
+                        <label className="property-label w-20 text-xs text-text-secondary">数据库ID</label>
                         <input
                             type="number"
                             className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
@@ -457,28 +467,25 @@ export function renderDataSourceConfig(
                             placeholder="用于离线环境或未同步数据库列表"
                         />
                     </div>
-                    <div className="property-row flex items-center mb-3">
-                        <label className="property-label w-20 text-xs text-text-secondary">SQL</label>
-                        <textarea
-                            className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
-                            rows={6}
-                            value={sqlConfig?.query ?? ''}
-                            onChange={(e) => {
-                                const base = resolveSqlConfig(ds);
-                                setDataSource({
-                                    type: 'sql',
-                                    sourceType: 'sql',
-                                    refreshInterval: dsType === 'sql' ? ds?.refreshInterval : undefined,
-                                    sqlConfig: {
-                                        ...(base ?? { query: '' }),
-                                        databaseId: base?.databaseId,
-                                        query: e.target.value,
-                                    },
-                                });
-                            }}
-                            placeholder="select * from public.table where day = {{day}} limit 200"
-                        />
-                    </div>
+                    </details>
+                    <SqlQueryDraftEditor
+                        key={component.id}
+                        value={sqlConfig?.query ?? ''}
+                        databaseSelected={Boolean(sqlConfig?.databaseId && sqlConfig.databaseId > 0)}
+                        onCommit={(query) => {
+                            const base = resolveSqlConfig(ds);
+                            setDataSource({
+                                type: 'sql',
+                                sourceType: 'sql',
+                                refreshInterval: dsType === 'sql' ? ds?.refreshInterval : undefined,
+                                sqlConfig: {
+                                    ...(base ?? { query: '' }),
+                                    databaseId: base?.databaseId,
+                                    query,
+                                },
+                            });
+                        }}
+                    />
                     <div className="property-row flex items-center mb-3">
                         <label className="property-label w-20 text-xs text-text-secondary">参数提取</label>
                         <button

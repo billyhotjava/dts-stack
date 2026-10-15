@@ -9,6 +9,8 @@ export type ReactEChartsComponent = ComponentType<{
     style?: React.CSSProperties;
     option?: unknown;
     onEvents?: Record<string, (params: Record<string, unknown>) => void>;
+    notMerge?: boolean;
+    lazyUpdate?: boolean;
 }>;
 
 export interface ComponentRendererProps {

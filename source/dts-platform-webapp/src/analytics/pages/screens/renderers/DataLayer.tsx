@@ -145,9 +145,11 @@ export function useComponentData(
 
     // Merge card data into config: card data overrides data fields only, not display fields
     const effectiveConfig = useMemo(() => {
-        // For static sources with inline header+data, construct CardData and map it
+        // For static sources with inline header+data, construct CardData and map it.
+        // Inline static rows must not leak into a SQL/Card/API source that has not returned data yet.
         let resolvedCardData = cardData;
-        if (!resolvedCardData && Array.isArray(config.header) && Array.isArray(config.data)) {
+        const isStaticSource = !dataSourceType || dataSourceType === 'static';
+        if (!resolvedCardData && isStaticSource && Array.isArray(config.header) && Array.isArray(config.data)) {
             const header = config.header as string[];
             const data = config.data as string[][];
             if (header.length > 0) {
@@ -163,11 +165,15 @@ export function useComponentData(
             && (fieldMapping.dimension || (fieldMapping.measures && fieldMapping.measures.length > 0));
         if (useFieldMapping) {
             const mapped = applyFieldMapping(type, fieldMapping, resolvedCardData);
-            return { ...config, ...mapped };
+            // A mapping whose fields are absent from the current result (e.g. left over from the previous
+            // data source) maps nothing; fall back to automatic mapping instead of keeping stale series.
+            if (Object.keys(mapped).length > 0) {
+                return { ...config, ...mapped };
+            }
         }
         const mapped = mapCardDataToConfig(type, resolvedCardData, config);
         return { ...config, ...mapped };
-    }, [config, cardData, type]);
+    }, [config, cardData, dataSourceType, type]);
 
     return {
         cardData,

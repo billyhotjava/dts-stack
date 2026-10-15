@@ -275,12 +275,23 @@ function mapAxisChart(
     const cfgSeries = config?.series as Array<{ field?: string; name?: string }> | undefined;
 
     // Resolve x-axis column index
+    // A single-column result (e.g. `select 1` / `select count(*)`) has no category column: draw that column
+    // as the only series over row ordinals instead of returning an empty series list.
+    if (cols.length === 1) {
+        const onlyCol = cols[0];
+        return {
+            xAxisData: rows.map((_, index) => String(index + 1)),
+            series: [{ name: onlyCol.display_name || onlyCol.name, data: rows.map((row) => toNumber(row[0])) }],
+        };
+    }
+
     const xIdx = xField ? cols.findIndex((c) => c.name === xField) : 0;
     const effectiveXIdx = xIdx >= 0 ? xIdx : 0;
     const xAxisData = rows.map((row) => String(row[effectiveXIdx] ?? ''));
 
-    // If config defines explicit series with field names, use them
-    if (cfgSeries?.length && cfgSeries.some((s) => s.field)) {
+    // If config defines explicit series with field names that exist in the current result, use them.
+    // Field names left over from a previous data source must not produce all-zero series.
+    if (cfgSeries?.length && cfgSeries.some((s) => s.field && cols.some((c) => c.name === s.field))) {
         const series = cfgSeries
             .filter((s) => s.field)
             .map((s) => {

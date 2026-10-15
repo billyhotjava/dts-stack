@@ -19,7 +19,20 @@ const DEFAULT_CARD_TIMEOUT_MS = 30000;
 const DEFAULT_DATASET_TIMEOUT_MS = 30000;
 const DEFAULT_API_TIMEOUT_MS = 20000;
 const cacheStore = new Map<string, { expiresAt: number; data: CardData }>();
-const inflightStore = new Map<string, Promise<CardData>>();
+type InflightEntry = { promise: Promise<CardData>; interest: Set<() => boolean> };
+const inflightStore = new Map<string, InflightEntry>();
+
+/**
+ * Raised (and swallowed) when a queued query is no longer wanted by any component because a newer
+ * request superseded it or the component unmounted. Skipping it keeps the scheduler from replaying a
+ * backlog of outdated requests (e.g. one per SQL keystroke) long after the user stopped typing.
+ */
+export class SupersededQueryError extends Error {
+    constructor() {
+        super('查询已被更新的请求取代');
+        this.name = 'SupersededQueryError';
+    }
+}
 
 // Periodic cache cleanup to prevent memory leaks
 if (typeof window !== 'undefined') {
@@ -316,17 +329,32 @@ function setCached(key: string | null, data: CardData): void {
     cacheStore.set(key, { expiresAt: Date.now() + CACHE_TTL_MS, data });
 }
 
-async function dedupe(key: string | null, fetcher: () => Promise<CardData>): Promise<CardData> {
-    if (!key) return await fetcher();
+export async function dedupe(
+    key: string | null,
+    isWanted: () => boolean,
+    fetcher: (stillWanted: () => boolean) => Promise<CardData>,
+): Promise<CardData> {
+    if (!key) return await fetcher(isWanted);
     const inflight = inflightStore.get(key);
-    if (inflight) return await inflight;
-    const p = fetcher();
-    inflightStore.set(key, p);
-    try {
-        return await p;
-    } finally {
-        inflightStore.delete(key);
+    if (inflight) {
+        inflight.interest.add(isWanted);
+        return await inflight.promise;
     }
+    const interest = new Set<() => boolean>([isWanted]);
+    const stillWanted = () => Array.from(interest).some((wanted) => wanted());
+    const entry: InflightEntry = { promise: fetcher(stillWanted), interest };
+    inflightStore.set(key, entry);
+    try {
+        return await entry.promise;
+    } finally {
+        if (inflightStore.get(key) === entry) inflightStore.delete(key);
+    }
+}
+
+/** SQL source is ready to run only once a database and a non-empty statement are configured. */
+export function isSqlSourceReady(dataSource?: DataSourceConfig): boolean {
+    if (resolveSourceType(dataSource) !== 'sql') return false;
+    return parseDatabaseId(dataSource) !== null && (resolveSqlConfig(dataSource)?.query ?? '').trim().length > 0;
 }
 
 export function useCardDataSource(
@@ -378,6 +406,16 @@ export function useCardDataSource(
         }
 
         if (sourceType === 'sql') {
+            if (!isSqlSourceReady(dataSource)) {
+                // Not configured yet (no database chosen / empty SQL): the property panel shows guidance;
+                // this is not a read failure and must not hit the backend.
+                if (requestSeqRef.current === requestSeq) {
+                    setData(null);
+                    setError(null);
+                    setLoading(false);
+                }
+                return;
+            }
             const sqlConfig = resolveSqlConfig(dataSource);
             const available = new Set(mergeBindingsWithRuntime(
                 sqlConfig?.parameterBindings, paramsKey !== 'null' ? JSON.parse(paramsKey) : undefined,
@@ -405,10 +443,14 @@ export function useCardDataSource(
         setLoading(true);
         setError(null);
 
+        const isCurrent = () => requestSeqRef.current === requestSeq;
         try {
-            const next = await dedupe(cacheKey, async () => (
+            const next = await dedupe(cacheKey, isCurrent, async (stillWanted) => (
                 await scheduleQueryTask(
                     async () => await runWithRetry(async () => {
+                        if (!stillWanted()) {
+                            throw new SupersededQueryError();
+                        }
                         if (sourceType === 'card') {
                             if (!cardId || cardId <= 0) {
                                 throw new Error('Card 数据源未选择有效 Card');
@@ -562,6 +604,9 @@ export function useCardDataSource(
                 setData(next);
             }
         } catch (e) {
+            if (e instanceof SupersededQueryError) {
+                return;
+            }
             if (requestSeqRef.current === requestSeq) {
                 setData(null);
                 setError(resolveDataSourceErrorMessage(e));
@@ -572,6 +617,11 @@ export function useCardDataSource(
             }
         }
     }, [cacheKey, cardId, contextKey, dataSource, databaseId, paramsKey, queryTimeoutMs, sourceType]);
+
+    useEffect(() => () => {
+        // Invalidate this hook's queued/in-flight requests on unmount.
+        requestSeqRef.current += 1;
+    }, []);
 
     // Pause polling when the tab is hidden (e.g. user opened drill page in a new tab).
     // Without this, background tabs keep firing API requests → 401 refresh races →

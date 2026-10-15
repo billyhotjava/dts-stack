@@ -155,6 +155,72 @@ class AnalysisQueryGatewayTest {
         }
     }
 
+    @Test
+    void databaseRejectedSqlIsAnAuthoringErrorNotADependencyOutage() throws Exception {
+        QueryExecutionFacade executionFacade = mock(QueryExecutionFacade.class);
+        QueryCacheService cacheService = mock(QueryCacheService.class);
+        AnalysisQueryGateway gateway = legacyGateway(executionFacade, cacheService);
+        when(cacheService.get(any(Long.class), any(), any(Long.class))).thenReturn(Optional.empty());
+        when(executionFacade.executeWithCompliance(any())).thenThrow(new java.sql.SQLException(
+            "ERROR: column \"node_nam\" does not exist\n  Hint: Perhaps you meant node_name.\n  Position: 8",
+            "42703"
+        ));
+
+        assertThatThrownBy(() -> gateway.executePrepared(actor(), prepared("select node_nam from t"), null, "legacy-dataset", 10, false))
+            .isInstanceOf(AnalysisQueryRejectedException.class)
+            .satisfies(failure -> {
+                AnalysisQueryRejectedException rejected = (AnalysisQueryRejectedException) failure;
+                assertThat(rejected.getErrorCode()).isEqualTo("ANALYSIS_SQL_INVALID");
+                assertThat(rejected.getReason()).isEqualTo("column \"node_nam\" does not exist");
+            });
+    }
+
+    @Test
+    void connectionFailuresStayRetryableDependencyErrorsWithAReadableReason() throws Exception {
+        QueryExecutionFacade executionFacade = mock(QueryExecutionFacade.class);
+        QueryCacheService cacheService = mock(QueryCacheService.class);
+        AnalysisQueryGateway gateway = legacyGateway(executionFacade, cacheService);
+        when(cacheService.get(any(Long.class), any(), any(Long.class))).thenReturn(Optional.empty());
+        when(executionFacade.executeWithCompliance(any())).thenThrow(new java.sql.SQLException("Connection refused", "08001"));
+
+        assertThatThrownBy(() -> gateway.executePrepared(actor(), prepared("select 1"), null, "legacy-dataset", 10, false))
+            .isInstanceOf(AnalysisDependencyException.class)
+            .hasMessageContaining("ANALYSIS_DATASOURCE_UNAVAILABLE")
+            .hasMessageContaining("Connection refused");
+    }
+
+    @Test
+    void classifiesSqlFailuresBySqlStateClassWithMessageFallback() {
+        assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("syntax error at end of input", "42601"))).isTrue();
+        assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("invalid input syntax for type integer", "22P02"))).isTrue();
+        assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("cannot execute in a read-only transaction", "25006"))).isTrue();
+        assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("terminating connection", "57P01"))).isFalse();
+        assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("too many connections", "53300"))).isFalse();
+        assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("Table default.x doesn't exist"))).isTrue();
+        assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("I/O error"))).isFalse();
+    }
+
+    private AnalysisQueryGateway legacyGateway(QueryExecutionFacade executionFacade, QueryCacheService cacheService) {
+        return new AnalysisQueryGateway(
+            mock(GovernedAnalysisDatasetContractProvider.class),
+            mock(AnalyticsDatabaseBindingResolver.class),
+            mock(AnalysisSqlCompiler.class),
+            new AnalysisPolicyPlanner(),
+            executionFacade,
+            cacheService,
+            new AnalysisQueryBudget(3, 20, 100),
+            mock(AnalyticsAuditForwarderService.class),
+            new ObjectMapper()
+        );
+    }
+
+    private QueryExecutionFacade.PreparedQuery prepared(String sql) {
+        return new QueryExecutionFacade.PreparedQuery(
+            11L, "native", sql, List.of(), null,
+            new DatasetQueryService.DatasetConstraints(10, 30, "UTC")
+        );
+    }
+
     private AnalyticsUser actor() {
         AnalyticsUser actor = new AnalyticsUser();
         actor.setId(7L);

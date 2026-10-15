@@ -1,20 +1,17 @@
-import { useEffect, useRef, type CSSProperties } from "react";
-import ReactEChartsCore from "echarts-for-react/lib/core";
-import * as echarts from "echarts/core";
 import {
 	BarChart,
+	EffectScatterChart,
 	FunnelChart,
 	GaugeChart,
 	HeatmapChart,
 	LineChart,
 	LinesChart,
-	EffectScatterChart,
 	MapChart,
 	PieChart,
 	RadarChart,
 	ScatterChart,
-	TreemapChart,
 	SunburstChart,
+	TreemapChart,
 } from "echarts/charts";
 import {
 	DatasetComponent,
@@ -26,7 +23,10 @@ import {
 	TransformComponent,
 	VisualMapComponent,
 } from "echarts/components";
+import * as echarts from "echarts/core";
 import { CanvasRenderer } from "echarts/renderers";
+import ReactEChartsCore from "echarts-for-react/lib/core";
+import { type CSSProperties, useEffect, useRef } from "react";
 
 echarts.use([
 	TitleComponent,
@@ -91,6 +91,13 @@ export interface EChartsRuntimeProps {
 	style?: CSSProperties;
 	option: unknown;
 	onEvents?: Record<string, (params: Record<string, unknown>) => void>;
+	/**
+	 * Replace the whole option instead of merging it into the previous one. Without this, ECharts keeps
+	 * series that disappeared from the new option (S10DC-179: stale static bars/labels after switching
+	 * the data source).
+	 */
+	notMerge?: boolean;
+	lazyUpdate?: boolean;
 }
 
 export default function EChartsRuntime(props: EChartsRuntimeProps) {
@@ -133,6 +140,8 @@ export default function EChartsRuntime(props: EChartsRuntimeProps) {
 				}}
 				echarts={echarts}
 				option={props.option}
+				notMerge={props.notMerge}
+				lazyUpdate={props.lazyUpdate}
 				style={{ width: "100%", height: "100%" }}
 				onEvents={props.onEvents as Record<string, (params: unknown) => void> | undefined}
 			/>

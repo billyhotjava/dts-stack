@@ -9,6 +9,7 @@ import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
 import com.yuzhi.dts.analytics.service.QueryPermissionService;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisDependencyException;
+import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryRejectedException;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryTimeoutException;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisRateLimitException;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisRequestContext;
@@ -183,6 +184,14 @@ public class DatasetResource {
                     e.getMessage(),
                     false,
                     request);
+        } catch (AnalysisQueryRejectedException e) {
+            // The database rejected the SQL (syntax, unknown column ...): an authoring error, not an outage.
+            return buildApiError(
+                    HttpStatus.BAD_REQUEST,
+                    e.getErrorCode(),
+                    e.getReason(),
+                    false,
+                    request);
         } catch (AnalysisRateLimitException e) {
             return buildApiError(
                     HttpStatus.TOO_MANY_REQUESTS,
@@ -201,7 +210,7 @@ public class DatasetResource {
             return buildApiError(
                     HttpStatus.SERVICE_UNAVAILABLE,
                     e.getErrorCode(),
-                    "Query dependency unavailable",
+                    dependencyFailureMessage(e),
                     true,
                     request);
         }
@@ -399,6 +408,15 @@ public class DatasetResource {
         response.put("failed", queries.size() - success);
         response.put("items", items);
         return ResponseEntity.ok(response);
+    }
+
+    private static String dependencyFailureMessage(AnalysisDependencyException e) {
+        String message = e.getMessage();
+        String prefix = e.getErrorCode() + ": ";
+        if (message != null && message.startsWith(prefix)) {
+            message = message.substring(prefix.length());
+        }
+        return message == null || message.isBlank() ? "Query dependency unavailable" : message;
     }
 
     private ResponseEntity<ApiError> buildApiError(
