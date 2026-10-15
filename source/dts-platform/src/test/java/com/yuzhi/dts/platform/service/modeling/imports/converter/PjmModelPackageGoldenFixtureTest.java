@@ -54,7 +54,7 @@ class PjmModelPackageGoldenFixtureTest {
 
     private static Path fixturePath() {
         Path fromRepositoryRoot = Path.of(
-            "worklog/v2.2.3/sprint-70-202607-dbt-model-package-import/fixtures/pjm-budget/dts-model-package.json"
+            "worklog/v2.2.3/archi/sprint-70-202607-dbt-model-package-import/fixtures/pjm-budget/dts-model-package.json"
         );
         if (Files.isRegularFile(fromRepositoryRoot)) {
             return fromRepositoryRoot;

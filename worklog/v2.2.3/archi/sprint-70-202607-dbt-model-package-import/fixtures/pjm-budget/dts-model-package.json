@@ -580,6 +580,7 @@
       },
       "dimensionStrategy" : null,
       "dimensionDefinitionCode" : null,
+      "dimensionDefinition" : null,
       "overrideSource" : "Sprint-70 PJM budget semantic override",
       "technicalOnly" : false
     },
@@ -645,6 +646,7 @@
       },
       "dimensionStrategy" : null,
       "dimensionDefinitionCode" : null,
+      "dimensionDefinition" : null,
       "overrideSource" : "Sprint-70 PJM budget semantic override",
       "technicalOnly" : false
     },
@@ -733,6 +735,7 @@
       },
       "dimensionStrategy" : null,
       "dimensionDefinitionCode" : null,
+      "dimensionDefinition" : null,
       "overrideSource" : "Sprint-70 PJM budget semantic override",
       "technicalOnly" : false
     },
@@ -805,6 +808,7 @@
       },
       "dimensionStrategy" : null,
       "dimensionDefinitionCode" : null,
+      "dimensionDefinition" : null,
       "overrideSource" : "Sprint-70 PJM budget semantic override",
       "technicalOnly" : false
     },
@@ -876,6 +880,7 @@
       },
       "dimensionStrategy" : "STATIC_DBT_SEED_SQL",
       "dimensionDefinitionCode" : "dim_0123456789abcdef0123456789abcdef",
+      "dimensionDefinition" : null,
       "overrideSource" : "Sprint-70 PJM budget semantic override",
       "technicalOnly" : false
     },

@@ -718,7 +718,7 @@ public final class DbtModelPackageConverter {
         Map<String, JsonNode> sources
     ) {
         Set<String> visited = new HashSet<>();
-        Set<String> reachable = new TreeSet<>();
+        Map<String, SourceRef> reachable = new TreeMap<>();
         ArrayDeque<String> pending = new ArrayDeque<>();
         pending.add(startUniqueId);
         while (!pending.isEmpty()) {
@@ -730,15 +730,21 @@ public final class DbtModelPackageConverter {
             if (node == null) {
                 continue;
             }
+            if (!startUniqueId.equals(current) && "model".equals(text(node, "resource_type"))) {
+                SemanticMetadata upstream = semanticFromManifest(node);
+                if (upstream != null && "SOURCE".equalsIgnoreCase(upstream.modelType()) && !upstream.technicalOnly()) {
+                    reachable.put(current, new SourceRef("DBT_MODEL", current, upstream.layer()));
+                }
+            }
             for (String dependency : strings(node.path("depends_on").path("nodes"))) {
                 if (sources.containsKey(dependency)) {
-                    reachable.add(dependency);
+                    reachable.put(dependency, new SourceRef("TABLE", dependency, null));
                 } else if (nodes.containsKey(dependency)) {
                     pending.addLast(dependency);
                 }
             }
         }
-        return reachable.stream().map(sourceId -> new SourceRef("TABLE", sourceId, null)).toList();
+        return List.copyOf(reachable.values());
     }
 
     private static SemanticMetadata withStructuralSourceRefs(SemanticMetadata semantics, List<SourceRef> structuralRefs) {

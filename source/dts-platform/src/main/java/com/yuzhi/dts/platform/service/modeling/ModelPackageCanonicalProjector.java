@@ -161,7 +161,7 @@ public class ModelPackageCanonicalProjector {
             request.dataMartId(),
             null,
             null,
-            null,
+            modelType == ModelType.SOURCE ? "ODS_RAW" : null,
             request.businessProcessId(),
             request.subjectDomainId()
         );
