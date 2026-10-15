@@ -42,7 +42,7 @@
 - **后端回归**：[source-verification.json](source-verification.json) 记录 58 个相关测试通过，覆盖结构包导入/校验、普通包兼容、SCHEMA_ONLY、接入目标解析、已有表结构守卫以及不生成破坏性 SQL 的绑定接入路径。扩大执行 AddaxJobServiceTest 时，既有数据库分表省略字段用例出现 reader=8/writer=2 错误；本次未改动该实现，独立记录，不宣称全模块全绿。
 - **真实 PostgreSQL/dbt**：[runtime-verification.json](runtime-verification.json) 记录原生 PostgreSQL 16.15、dbt 1.10.22 的隔离 schema 实测：17 表创建、364 行写入、自增及默认值、重建行指纹不变、PJM 77/财务 24 下游模型执行、不兼容结构阻断且保留数据。PJM 3 个 warn 来自刻意异常样例，财务无 warn。临时 PostgreSQL 发行包缺少 LLVM，测试关闭可选 JIT，不修改模型 SQL。
 - **业务数值**：独立从 CSV 计算并对照 632 项结果（PJM 539、财务 93），覆盖预算三本账及超支、计划月节点数、设备各任务五类金额逐级汇总和全部合计、140 个标准节点的日期/运行日状态、年度基金收支余额及使用率、全部/重大/非重大项目经费、合同/个人辅助余额和借贷合计。不是全部 93 个 PJM 指标、所有脏数据组合或客户签字口径的穷尽证明。
-- **正式构建/交付包**：ODS ZIP 从干净已提交源码经 ods_package.py build 生成，真实 dbt parse 产生 manifest；状态与源 SHA/包 SHA 以 ods-release.json 为准。平台与 dbt 镜像另走 builds/dts-build.sh；不能把开发环境通过当作交付镜像验证。
+- **正式构建/交付包**：ODS ZIP 从干净已提交源码经 ods_package.py build 生成，真实 dbt parse 产生 manifest；状态与源 SHA/包 SHA 以 ods-release.json 为准。平台与 dbt 镜像已从干净提交 9cd27c39b 经 builds/dts-build.sh 正式构建，产出 linux/amd64 离线兼容运行包。详见 [runtime-release-verification.json](runtime-release-verification.json)：2567 份运行文件、两个镜像归档、宏、声明的模型路径、实际 JAR 及镜像内 dbt 依赖核验通过。构建 DAG 按平台执行绑定动态生成，生成代码与统一工厂在包内；空 DAG 目录为正式入口的预期行为。镜像记录的运行时认证状态仍为 NOT_CERTIFIED，未冒充现场认证；部署和真实页面待验收。
 - **容器部署/真实页面**：本次未部署到 /data/dts-stack，未通过运行中的平台完成 ODS/下游包导入和文件接入，也未逐屏验收 Chrome 95。前一阶段 15 份 JSON 的本地 ScreenSpecValidator 检查不等于当前现场验收；后续来源中的设备大屏更新已同步，页面仍待验收。节点计划离线工具字节未变，其既有 Chromium 95 证据继续仅适用于该工具。
 
 正式部署、规划落库、平台接入和页面验收必须使用同一提交的正式包及镜像；部署确认是下一阶段边界，不能通过复制文件或容器内补丁跳过。

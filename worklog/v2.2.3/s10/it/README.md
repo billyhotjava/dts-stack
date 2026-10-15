@@ -62,3 +62,5 @@ python3 -B worklog/v2.2.3/s10/it/ods_package.py build --dbt /path/to/dbt
 ```
 
 入口使用真实 dbt parse 生成 manifest，不需要连接目标库。包内包含宏、声明、SQL 和 manifest；ods-release.json 记录源提交及包 SHA256。平台和 dbt 镜像另走 builds/dts-build.sh 正式构建入口。
+
+正式运行包核验见 [runtime-release-verification.json](runtime-release-verification.json)：构建提交 9cd27c39b，linux/amd64 离线兼容包，包含平台与 dbt 两个镜像；2567 份运行文件及镜像归档校验通过，ODS 宏与结构包一致，真实镜像 JAR 含新增导入能力。构建 DAG 由平台在派发时生成，统一工厂和生成代码均随包交付，保持环境 DAG 目录为空。容器部署、运行时现场认证及页面验收尚未执行。
