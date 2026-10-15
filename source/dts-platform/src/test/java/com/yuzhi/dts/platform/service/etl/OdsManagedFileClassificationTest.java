@@ -50,7 +50,7 @@ class OdsManagedFileClassificationTest {
     void setUp() {
         service = new OdsTableMappingSyncService(mappings, sources, datasets, tables,
             mock(CatalogColumnSyncService.class), dbt, lineage, mock(AuditService.class), admission,
-            new ObjectMapper(), mock(EntityManager.class));
+            new ObjectMapper(), mock(EntityManager.class), mock(org.springframework.context.ApplicationEventPublisher.class));
         service.setJdbcCatalogSyncService(jdbc);
         targetSource.setId(TARGET);
         targetSource.setType("POSTGRESQL");

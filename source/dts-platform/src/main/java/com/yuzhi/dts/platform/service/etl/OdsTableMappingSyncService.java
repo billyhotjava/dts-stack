@@ -22,6 +22,7 @@ import com.yuzhi.dts.platform.service.catalog.lineage.IngestionLineageWriter;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService.ColumnSpec;
 import com.yuzhi.dts.platform.service.catalog.dto.CatalogClassificationDtos.SealReference;
+import com.yuzhi.dts.platform.service.infra.event.IngestionLandingCompletedEvent;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.nio.charset.StandardCharsets;
@@ -38,6 +39,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -60,6 +62,7 @@ public class OdsTableMappingSyncService {
     private final CatalogClassificationAdmissionService classificationAdmissionService;
     private final ObjectMapper objectMapper;
     private final EntityManager entityManager;
+    private final ApplicationEventPublisher eventPublisher;
     private CatalogOwnerDirectory ownerDirectory;
     private CatalogClassificationService classificationService;
     private JdbcCatalogSyncService jdbcCatalogSyncService;
@@ -75,7 +78,8 @@ public class OdsTableMappingSyncService {
         AuditService auditService,
         CatalogClassificationAdmissionService classificationAdmissionService,
         ObjectMapper objectMapper,
-        EntityManager entityManager
+        EntityManager entityManager,
+        ApplicationEventPublisher eventPublisher
     ) {
         this.mappingRepository = mappingRepository;
         this.dataSourceRepository = dataSourceRepository;
@@ -88,6 +92,7 @@ public class OdsTableMappingSyncService {
         this.classificationAdmissionService = classificationAdmissionService;
         this.objectMapper = objectMapper;
         this.entityManager = entityManager;
+        this.eventPublisher = eventPublisher;
     }
 
     @Autowired(required = false)
@@ -235,6 +240,9 @@ public class OdsTableMappingSyncService {
             )
         );
         String message = refresh.message() + "；ADDAX 血缘 +" + lineageCreated + " / 更新 " + lineageUpdated + " / 跳过 " + lineageSkipped;
+        if ("success".equalsIgnoreCase(observation.executionStatus()) && landing.targetDataSourceId() != null) {
+            eventPublisher.publishEvent(new IngestionLandingCompletedEvent(landing.targetDataSourceId()));
+        }
         return SyncResult.success(updated + removed, message);
     }
 

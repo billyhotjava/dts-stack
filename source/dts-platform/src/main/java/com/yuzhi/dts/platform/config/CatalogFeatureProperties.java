@@ -28,9 +28,9 @@ public class CatalogFeatureProperties {
     private boolean inceptorSyncEnabled = false;
 
     /**
-     * Whether to run scheduled catalog synchronization (multi-source JDBC + primary source).
+     * Whether to collect metadata after successful ingestion and on schedule. Enabled by default.
      */
-    private boolean autoSyncEnabled = false;
+    private volatile boolean autoSyncEnabled = true;
 
     /**
      * Cron expression for scheduled catalog synchronization.

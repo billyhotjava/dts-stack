@@ -40,6 +40,7 @@ ODS 为空，以上数据测试不代表客户实际数据的业务数值验收�
 
 - 页面错误：`MODEL_IMPORT_CANDIDATE_FAILED`
 - 关联号：`d112ddc5-eeac-45cc-ac90-e604bad26737`
+- 导入批次：`af255ffc-040d-48b2-ba5c-d1d710429905`
 - apply attempt：`9dc91c7e-8137-438c-b30f-bb32c30c4cf8`
 - 服务端异常：`Applied ModelSpec does not match the frozen preview pins`
 - 位置：`ModelSpecImportCandidateTransactionWorker.requireExpectedModel:310`

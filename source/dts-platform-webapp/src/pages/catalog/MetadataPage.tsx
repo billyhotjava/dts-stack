@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	Alert,
@@ -77,8 +77,8 @@ type SyncRun = {
 };
 
 type SyncStatusPayload = {
-	primary?: { inProgress?: boolean };
-	jdbc?: { inProgress?: boolean };
+	primary?: { inProgress?: boolean; last?: { timestamp?: string } };
+	jdbc?: { inProgress?: boolean; last?: { timestamp?: string } };
 };
 
 type TableSummary = {
@@ -221,6 +221,7 @@ export default function MetadataPage() {
 	const [driftActionTarget, setDriftActionTarget] = useState<SchemaDriftEvent | null>(null);
 	const [driftActionSubmitting, setDriftActionSubmitting] = useState(false);
 	const [syncStatus, setSyncStatus] = useState<SyncStatusPayload | null>(null);
+	const observedSyncRevision = useRef<string | null>(null);
 	const [diagOpen, setDiagOpen] = useState(false);
 	const [diagLoading, setDiagLoading] = useState(false);
 	const [diagData, setDiagData] = useState<any>(null);
@@ -283,6 +284,18 @@ export default function MetadataPage() {
 		}
 		void loadTableDetail(selectedFqn);
 	}, [selectedFqn]);
+
+	const syncRevision = `${syncStatus?.primary?.last?.timestamp || ""}|${syncStatus?.jdbc?.last?.timestamp || ""}`;
+	useEffect(() => {
+		if (!syncStatus) return;
+		const previous = observedSyncRevision.current;
+		observedSyncRevision.current = syncRevision;
+		if (previous !== null && previous !== syncRevision) {
+			void refreshMetadata();
+		}
+		// Refresh using the current source and search when a completed run changes.
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [syncRevision]);
 
 	const loadPipelines = async () => {
 		setLoadingPipelines(true);
@@ -423,6 +436,16 @@ export default function MetadataPage() {
 			// error toast handled by global interceptor
 			setTableDetail(null);
 		}
+	};
+
+	const refreshMetadata = async () => {
+		const requests = [loadPipelines()];
+		if (selectedPipeline) {
+			requests.push(loadTables(keyword));
+			if (selectedPipeline.integration) requests.push(loadRuns(selectedPipeline.integration));
+			if (selectedFqn) requests.push(loadTableDetail(selectedFqn));
+		}
+		await Promise.all(requests);
 	};
 
 	const handleTrigger = async () => {
@@ -690,7 +713,7 @@ export default function MetadataPage() {
 				extra={
 					<Space>
 						<Button onClick={() => router.push("/catalog/metadata-management")}>返回元数据管理</Button>
-						<Button onClick={() => void loadPipelines()}>刷新任务</Button>
+						<Button onClick={() => void refreshMetadata()}>刷新任务</Button>
 					</Space>
 				}
 			>
@@ -740,7 +763,10 @@ export default function MetadataPage() {
 										</Button>
 									</Space.Compact>
 								</Space>
-								{syncConfig?.message ? <div className="mb-3 text-xs text-slate-500">{syncConfig.message}</div> : null}
+								<div className="mb-3 text-xs text-slate-500">
+									开启后，入湖成功时自动采集结构，并按 Cron 定期刷新。
+									{syncConfig?.message ? <div>{syncConfig.message}</div> : null}
+								</div>
 								{pipelines.length ? (
 									<Form form={form} layout="vertical">
 										<Form.Item label="选择采集任务">
