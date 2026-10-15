@@ -104,9 +104,9 @@ def build():
         evidence = {"sourceCommit": commit, "inputs": INPUTS, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
                     "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql}
         try:
-            run("docker", "run", "--detach", "--name", pg_name, "--network", "none", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE, stdout=subprocess.DEVNULL)
+            run("docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE, stdout=subprocess.DEVNULL)
             for attempt in range(30):
-                ready = subprocess.run(["docker", "exec", pg_name, "pg_isready", "-U", "postgres", "-d", "biadmin"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                ready = subprocess.run(["docker", "exec", pg_name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "biadmin"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 if ready.returncode == 0:
                     break
                 time.sleep(1)
@@ -116,7 +116,7 @@ def build():
                 label = "-".join(args).replace(":", "-").replace("/", "-")
                 log = work / (label + ".log")
                 with log.open("w") as stream:
-                    result = subprocess.run(["docker", "run", "--rm", "--network", "container:" + pg_name, "-e", "DBT_SEND_ANONYMOUS_USAGE_STATS=false", "-v", str(project) + ":/workspace", "-v", str(profiles) + ":/profiles:ro", "-w", "/workspace", "--entrypoint", "dbt", DBT_IMAGE, *args, "--project-dir", "/workspace", "--profiles-dir", "/profiles", "--no-use-colors"], stdout=stream, stderr=subprocess.STDOUT)
+                    result = subprocess.run(["docker", "run", "--rm", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined", "-e", "DBT_SEND_ANONYMOUS_USAGE_STATS=false", "-v", str(project) + ":/workspace", "-v", str(profiles) + ":/profiles:ro", "-w", "/workspace", "--entrypoint", "dbt", DBT_IMAGE, *args, "--project-dir", "/workspace", "--profiles-dir", "/profiles", "--no-use-colors"], stdout=stream, stderr=subprocess.STDOUT)
                 commands.append({"command": "dbt " + " ".join(args), "exitCode": result.returncode})
                 print(log.read_text()[-3500:], flush=True)
                 if args[0] == "build" and (project / "target/run_results.json").exists():
@@ -155,6 +155,9 @@ def build():
             output.with_name(output.name + ".sha256").write_text(sha(output.read_bytes()) + "  " + output.name + "\n")
             output.with_name("pjm-integrated-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
             print(json.dumps({"output": str(output), "sha256": sha(output.read_bytes()), "evidence": evidence}, ensure_ascii=False), flush=True)
+        except Exception:
+            subprocess.run(["docker", "logs", "--tail", "50", pg_name])
+            raise
         finally:
             run("docker", "rm", "--force", pg_name, stdout=subprocess.DEVNULL)
 
