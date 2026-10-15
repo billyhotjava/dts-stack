@@ -6,12 +6,12 @@
     http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
 
     <changeSet id="20261015-01-ingestion-execution-rows-failed" author="claude">
-        <comment>S10DC-168: persist executor-reported rejected (dirty) record counts per execution</comment>
         <preConditions onFail="MARK_RAN">
             <not>
                 <columnExists tableName="ingestion_execution" columnName="rows_failed"/>
             </not>
         </preConditions>
+        <comment>S10DC-168: persist executor-reported rejected (dirty) record counts per execution</comment>
         <addColumn tableName="ingestion_execution">
             <column name="rows_failed" type="bigint"/>
         </addColumn>
