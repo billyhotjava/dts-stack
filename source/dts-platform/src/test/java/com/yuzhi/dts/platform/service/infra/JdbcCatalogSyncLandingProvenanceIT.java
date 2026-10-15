@@ -58,11 +58,20 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 class JdbcCatalogSyncLandingProvenanceIT {
 
     @Container
-    private static final PostgreSQLContainer<?> POSTGRES =
-        new PostgreSQLContainer<>("postgres:18.4")
+    private static final PostgreSQLContainer<?> POSTGRES = postgresFixture();
+
+    private static PostgreSQLContainer<?> postgresFixture() {
+        PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(System.getProperty("dts.test.postgres.image", "postgres:18.4"))
             .withDatabaseName("landing_provenance_it")
             .withUsername("biadmin")
             .withPassword("landing_provenance_test");
+        // Opt in only on a test host whose execution policy otherwise blocks the PostgreSQL fixture.
+        if (Boolean.getBoolean("dts.test.postgres.unrestricted")) {
+            postgres.withCreateContainerCmdModifier(command ->
+                command.getHostConfig().withSecurityOpts(List.of("seccomp=unconfined")));
+        }
+        return postgres;
+    }
 
     @Mock
     private InfraDataSourceRepository sourceRepository;
@@ -218,6 +227,107 @@ class JdbcCatalogSyncLandingProvenanceIT {
         assertThat(dataset.getOwner()).isEqualTo("biadmin");
         assertThat(dataset.getOwnerDept()).isNull();
         assertThat(dataset.getClassification()).isNull();
+    }
+
+    @Test
+    void successfulFileLandingPublishesOnlyItsPhysicalTableAndSealsSecretColumns() throws Exception {
+        InfraDataSource lake = lake();
+        lake.setProps("{\"schemas\":[\"other_schema\"],\"tablePattern\":\"%\",\"catalogCleanupStale\":true}");
+        prepareLandingPersistence(lake, false);
+        String neighbor = tableName.replace('_', 'x');
+        try (Connection connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+             Statement statement = connection.createStatement()) {
+            statement.execute("create table public." + neighbor + " (unrelated integer)");
+            try {
+                var result = service().synchronizeLandingTable(lake, "public", tableName,
+                    new IngestionLandingProvenance("SECRET", Map.of("plan_code", "SECRET"), "xiezm", "D-INFO"), List.of("plan_code", "remark"));
+                assertThat(result.status()).isEqualTo("SUCCESS");
+                assertThat(result.tablesDiscovered()).isEqualTo(1);
+                assertThat(result.datasetsRemoved()).isZero();
+                ArgumentCaptor<CatalogDataset> datasets = ArgumentCaptor.forClass(CatalogDataset.class);
+                org.mockito.Mockito.verify(datasetRepository, org.mockito.Mockito.atLeastOnce()).save(datasets.capture());
+                assertThat(datasets.getAllValues()).allSatisfy(dataset -> {
+                    assertThat(dataset.getSourceId()).isEqualTo(lake.getId());
+                    assertThat(dataset.getHiveTable()).isEqualTo(tableName);
+                    assertThat(dataset.getClassification()).isEqualTo("SECRET");
+                });
+                ArgumentCaptor<CatalogTableSchema> tables = ArgumentCaptor.forClass(CatalogTableSchema.class);
+                org.mockito.Mockito.verify(tableRepository, org.mockito.Mockito.atLeastOnce()).save(tables.capture());
+                assertThat(tables.getAllValues()).allSatisfy(table -> assertThat(table.getClassification()).isEqualTo("SECRET"));
+                ArgumentCaptor<CatalogClassificationService.SealCommand> commands = ArgumentCaptor.forClass(CatalogClassificationService.SealCommand.class);
+                org.mockito.Mockito.verify(classificationService, org.mockito.Mockito.atLeast(3)).sealOrRaise(commands.capture());
+                assertThat(columnLevel(commands.getAllValues(), "plan_code")).isEqualTo("SECRET");
+                assertThat(columnLevel(commands.getAllValues(), "remark")).isEqualTo("SECRET");
+                assertThat(commands.getAllValues()).anySatisfy(command -> {
+                    assertThat(command.subjectType()).isEqualTo("ASSET");
+                    assertThat(command.declaredLevel()).isEqualTo("SECRET");
+                    assertThat(command.subjectKey()).contains("source:" + lake.getId(), "/schema:public/table:" + tableName);
+                });
+                org.mockito.Mockito.verify(datasetRepository, org.mockito.Mockito.never()).findFirstByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(any(), any());
+                org.mockito.Mockito.verify(datasetRepository, org.mockito.Mockito.never()).findBySourceIdAndHiveDatabaseIgnoreCase(any(), any());
+                org.mockito.Mockito.verifyNoInteractions(landingProvenance);
+            } finally {
+                statement.execute("drop table public." + neighbor);
+            }
+        }
+    }
+
+    @Test
+    void existingHigherColumnSealRaisesTheAssetAndIsNeverDowngradedByAFileLanding() {
+        InfraDataSource lake = lake();
+        prepareLandingPersistence(lake, true);
+        var result = service().synchronizeLandingTable(lake, "public", tableName,
+            new IngestionLandingProvenance("SECRET", Map.of(), null, null), List.of("plan_code", "remark"));
+        assertThat(result.status()).isEqualTo("SUCCESS");
+        ArgumentCaptor<CatalogDataset> saved = ArgumentCaptor.forClass(CatalogDataset.class);
+        org.mockito.Mockito.verify(datasetRepository, org.mockito.Mockito.atLeastOnce()).save(saved.capture());
+        assertThat(saved.getAllValues().get(saved.getAllValues().size() - 1).getClassification()).isEqualTo("CONFIDENTIAL");
+        ArgumentCaptor<CatalogClassificationService.SealCommand> commands = ArgumentCaptor.forClass(CatalogClassificationService.SealCommand.class);
+        org.mockito.Mockito.verify(classificationService, org.mockito.Mockito.atLeast(3)).sealOrRaise(commands.capture());
+        assertThat(commands.getAllValues()).anySatisfy(command -> {
+            assertThat(command.subjectType()).isEqualTo("ASSET");
+            assertThat(command.upstreamLevels()).anyMatch("CONFIDENTIAL"::equals);
+        });
+    }
+
+    @Test
+    void missingPhysicalTableOrMismatchedFieldCannotCreateCatalogAssets() {
+        InfraDataSource lake = lake();
+        when(secretService.readSecrets(lake)).thenReturn(Map.of("password", POSTGRES.getPassword()));
+        JdbcCatalogSyncService service = service();
+        var declaration = new IngestionLandingProvenance("SECRET", Map.of(), null, null);
+        assertThat(service.synchronizeLandingTable(lake, "public", "missing_physical_table", declaration, List.of("plan_code")).status()).isEqualTo("FAILED");
+        assertThat(service.synchronizeLandingTable(lake, "public", tableName, declaration, List.of("not_a_real_column")).status()).isEqualTo("FAILED");
+        org.mockito.Mockito.verifyNoInteractions(datasetRepository, tableRepository, columnRepository, classificationService, assetObservation);
+    }
+
+    private void prepareLandingPersistence(InfraDataSource lake, boolean preserveHigherField) {
+        when(secretService.readSecrets(lake)).thenReturn(Map.of("password", POSTGRES.getPassword()));
+        when(datasetRepository.save(any(CatalogDataset.class))).thenAnswer(invocation -> {
+            CatalogDataset dataset = invocation.getArgument(0);
+            if (dataset.getId() == null) dataset.setId(UUID.randomUUID());
+            return dataset;
+        });
+        when(tableRepository.save(any(CatalogTableSchema.class))).thenAnswer(invocation -> {
+            CatalogTableSchema table = invocation.getArgument(0);
+            if (table.getId() == null) table.setId(UUID.randomUUID());
+            return table;
+        });
+        List<CatalogColumnSchema> columns = new ArrayList<>();
+        when(columnRepository.findByTable(any())).thenAnswer(invocation -> List.copyOf(columns));
+        when(columnRepository.save(any(CatalogColumnSchema.class))).thenAnswer(invocation -> {
+            CatalogColumnSchema column = invocation.getArgument(0);
+            if (column.getId() == null) { column.setId(UUID.randomUUID()); columns.add(column); }
+            return column;
+        });
+        when(classificationService.sealOrRaise(any(CatalogClassificationService.SealCommand.class))).thenAnswer(invocation -> {
+            CatalogClassificationService.SealCommand command = invocation.getArgument(0);
+            CatalogClassificationSnapshot result = snapshot(command);
+            if (preserveHigherField && "COLUMN".equals(command.subjectType()) && command.subjectKey().endsWith("/column:plan_code")) {
+                result.setEffectiveLevel("CONFIDENTIAL");
+            }
+            return result;
+        });
     }
 
     private static String columnLevel(List<CatalogClassificationService.SealCommand> commands, String column) {

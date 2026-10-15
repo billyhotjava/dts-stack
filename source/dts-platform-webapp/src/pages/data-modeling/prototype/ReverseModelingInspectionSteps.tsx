@@ -15,7 +15,12 @@ import { createRenameMapping, type RenameMapping } from "./services/modelImportU
 import { candidateEligibility, inspectionSummary, packageProfileLabel } from "./services/reverseModelingInspection";
 
 import { ReverseImportBatchSettings, type ImportBatchControls } from "./ReverseImportBatchSettings";
-import { suggestImportSourceMappings } from "./services/importSourceMapping";
+import {
+	type PreviewReadinessInput,
+	requiredImportSources,
+	resolveImportSourceReadiness,
+	suggestImportSourceMappings,
+} from "./services/importSourceMapping";
 import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
 
 const SECURITY_LEVEL_OPTIONS = [
@@ -61,15 +66,6 @@ export function modelSecurityLevel(override: ModelSpecImportSemanticOverride, fi
 
 const NO_FIELD_CONTRACT_HINT = "dbt 包未提供带类型的字段定义（需 contract.enforced 且各列声明 data_type），无法确认字段发布密级";
 
-type PreviewReadinessInput = {
-	inspection: DbtArchiveInspection | null;
-	planId: string;
-	selected: string[];
-	packageDomains: string[];
-	domainMappings: Record<string, string>;
-	semanticOverrides: Record<string, ModelSpecImportSemanticOverride>;
-};
-
 /** Everything still blocking 生成预览, in the order a user can resolve it; empty means ready. */
 export function previewReadinessIssues({
 	inspection,
@@ -78,6 +74,8 @@ export function previewReadinessIssues({
 	packageDomains,
 	domainMappings,
 	semanticOverrides,
+	sources = [],
+	sourceMappings = {},
 }: PreviewReadinessInput): string[] {
 	if (!inspection) return ["请先完成包检查"];
 	const issues: string[] = [];
@@ -85,6 +83,7 @@ export function previewReadinessIssues({
 	const unmapped = packageDomains.filter((code) => !domainMappings[code]);
 	if (unmapped.length) issues.push(`请映射数据域：${unmapped.join("、")}`);
 	if (!selected.length) issues.push("请至少勾选一个可导入模型");
+	issues.push(...resolveImportSourceReadiness(inspection.package, selected, sources, sourceMappings).issues);
 	const byId = new Map(inspection.package.models.map((model) => [model.dbtUniqueId, model]));
 	for (const uniqueId of selected) {
 		const model = byId.get(uniqueId);
@@ -196,15 +195,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 				.filter((value): value is string => Boolean(value)),
 		),
 	);
-	const packageSources = Array.from(
-		new Map([
-			...inspection.package.sources.map((source) => [source.dbtUniqueId, source.name] as const),
-			...inspection.package.models
-				.flatMap((model) => model.semantics?.sourceRefs || [])
-				.filter((source) => Boolean(source.ref))
-				.map((source) => [String(source.ref), String(source.ref)] as const),
-		]).entries(),
-	);
+	const packageSources = requiredImportSources(inspection.package, selected);
 	const diagnostics =
 		inspection.report?.diagnostics ||
 		inspection.compatibility.issues.map((issue) => ({

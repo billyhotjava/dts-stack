@@ -90,7 +90,7 @@ class CatalogLineageResourceIngestionExecutionTest {
                 "taskRevision", "2026-07-24T07:00:00Z"
             ),
             "execution",
-            Map.of("id", 100L, "executionId", "api-100", "status", "SUCCESS", "targetTables", List.of(Map.of("resourceId", "orders")))
+            Map.of("id", 100L, "executionSequence", 100L, "executionId", "api-100", "status", "SUCCESS", "endTime", "2026-07-24T08:00:00Z", "targetTables", List.of(Map.of("resourceId", "orders")))
         );
 
         assertThatThrownBy(() -> resource.syncIngestionExecutionLineage(invalid))

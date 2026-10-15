@@ -305,6 +305,7 @@ public class PlatformInfraClient {
             return false;
         }
         boolean apiTask = ApiConnectorTypes.isApiSourceType(task.getSourceType());
+        boolean managedFile = task.getSourceConfig() != null && task.getSourceConfig().path("_fileLanding").isObject();
         if (apiTask && (!hasSuccessfulLanding(execution) || !hasCompleteApiLandingEvidence(task, execution))) {
             return false;
         }
@@ -317,6 +318,35 @@ public class PlatformInfraClient {
         taskPayload.put("destinationType", task.getDestinationType());
         taskPayload.put("destinationConfig", task.getDestinationConfig());
         taskPayload.put("tableMapping", task.getTableMapping());
+        if (managedFile) {
+            // Only carry the persisted landing identity/field mapping; never paths, credentials or file content.
+            var safeSource = objectMapper.createObjectNode();
+            var safeLanding = objectMapper.createObjectNode();
+            JsonNode configuredLanding = task.getSourceConfig().path("_fileLanding");
+            for (String key : List.of("targetTable", "referenceDataSourceId")) {
+                if (configuredLanding.hasNonNull(key)) {
+                    safeLanding.set(key, configuredLanding.get(key));
+                }
+            }
+            var columns = objectMapper.createArrayNode();
+            for (JsonNode configuredColumn : configuredLanding.path("columns")) {
+                var column = objectMapper.createObjectNode();
+                for (String key : List.of("name", "label", "sourceName")) {
+                    if (configuredColumn.hasNonNull(key)) {
+                        column.set(key, configuredColumn.get(key));
+                    }
+                }
+                columns.add(column);
+            }
+            safeLanding.set("columns", columns);
+            safeSource.set("_fileLanding", safeLanding);
+            for (String key : List.of("_originalName", "_fileId")) {
+                if (task.getSourceConfig().hasNonNull(key)) {
+                    safeSource.set(key, task.getSourceConfig().get(key));
+                }
+            }
+            taskPayload.put("sourceConfig", safeSource);
+        }
         // Landing provenance (S10DC-169): the platform gives the landed table the sealed classification
         // and the task creator as initial owner when the catalog harvests it.
         taskPayload.put("createdBy", task.getCreatedBy());
@@ -363,6 +393,11 @@ public class PlatformInfraClient {
             ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.POST, new HttpEntity<>(payload, headers), Map.class);
             if (!response.getStatusCode().is2xxSuccessful()) {
                 LOG.warn("Platform ingestion lineage sync returned status={}", response.getStatusCode().value());
+                return false;
+            }
+            if (managedFile && (response.getBody() == null || !(response.getBody().get("data") instanceof Map<?, ?> data)
+                || !Boolean.TRUE.equals(data.get("synced")))) {
+                LOG.warn("Platform managed file catalog publication was not acknowledged for task={}", task.getId());
                 return false;
             }
             return true;

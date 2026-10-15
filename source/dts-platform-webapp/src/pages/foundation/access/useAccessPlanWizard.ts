@@ -109,6 +109,9 @@ const SAFE_ACCESS_PLAN_MESSAGES = new Set([
 	"数据库连接或筛选条件已变更，请重新发现源表",
 	"请先选择 API 连接",
 	"API 连接或资源参数已变更，请重新预览",
+	"请选择有效的数据密级",
+	"数据密级已变更，请按当前密级重新上传",
+	"数据密级封存与当前选择不一致，请重新上传",
 	"请选择有效的文件密级",
 	"文件密级已变更，请按当前密级重新上传",
 	"文件密级封存与当前选择不一致，请重新上传",
@@ -139,10 +142,12 @@ export const safeAccessPlanErrorMessage = (error: unknown, fallback: string) => 
 		/\bCLASSIFICATION_SEAL_STALE\b/.test(message) ||
 		(typeof detail === "string" && /\bCLASSIFICATION_SEAL_STALE\b/.test(detail))
 	) {
-		return "文件密级证据已变化，本次配置尚未生效。请重新进入编辑页核对配置；如更换文件或调整字段密级，请重新上传并确认封存后保存。";
+		return "数据密级记录已变化，本次配置尚未生效。请重新进入编辑页核对配置；如更换文件或调整字段密级，请重新上传并确认封存后保存。";
 	}
 	const knownTaskKindMessage = /^任务类型为(?:数据库|API|离线文件)，请从对应入口编辑$/.test(message);
-	return message && (SAFE_ACCESS_PLAN_MESSAGES.has(message) || knownTaskKindMessage) ? message : fallback;
+	return message && (SAFE_ACCESS_PLAN_MESSAGES.has(message) || knownTaskKindMessage)
+		? message.replace(/文件密级/g, "数据密级")
+		: fallback;
 };
 
 export class AccessPlanAdmissionError extends Error {
@@ -531,7 +536,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 	const uploadFile = useCallback(
 		async (file: File, options?: { sheetIndex?: number }) => {
 			const classification = normalizeClassification(form.getFieldValue("fileClassification"), undefined);
-			if (!classification) throw new Error("请选择有效的文件密级");
+			if (!classification) throw new Error("请选择有效的数据密级");
 			const requestId = ++fileUploadRequestIdRef.current;
 			const previousFile = state.fileUploadResult;
 			setState((previous) => ({ ...previous, uploadingFile: true, fileUploadResult: null }));
@@ -552,10 +557,10 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 					fileUploadRequestIdRef.current !== requestId ||
 					normalizeClassification(form.getFieldValue("fileClassification"), undefined) !== classification
 				) {
-					throw new Error("文件密级已变更，请按当前密级重新上传");
+					throw new Error("数据密级已变更，请按当前密级重新上传");
 				}
 				if (!fileFloorMatchesSelection(uploaded, classification)) {
-					throw new Error("文件密级封存与当前选择不一致，请重新上传");
+					throw new Error("数据密级封存与当前选择不一致，请重新上传");
 				}
 				uploadedFileRef.current = file;
 				setState((previous) => ({ ...previous, uploadingFile: false, fileUploadResult: uploaded }));
@@ -648,7 +653,7 @@ export function useAccessPlanWizard({ kind, editId, form }: UseAccessPlanWizardI
 			const admission = resolveManagedFileAdmissionState(state.fileUploadResult);
 			if (!admission.ready) throw new Error(admission.reason);
 			if (!fileFloorMatchesSelection(state.fileUploadResult, values.fileClassification)) {
-				throw new Error("文件密级封存与当前选择不一致，请重新上传");
+				throw new Error("数据密级封存与当前选择不一致，请重新上传");
 			}
 		}
 		const selectedSource = state.dataSources.find((item) => item.id === values.sourceDataSourceId);

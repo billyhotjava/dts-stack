@@ -335,7 +335,7 @@ export function FileAccessStep({
 							]
 								.filter(Boolean)
 								.join(" · ")}
-							description="字段结构来自平台加密上传后的解析结果；字段密级统一继承文件密级。"
+							description="字段结构来自平台加密上传后的解析结果；字段密级统一继承所选数据密级，已有更高密级保持不变。"
 						/>
 						<FileFieldMappingEditor
 							key={fileUploadResult.fileId}
@@ -354,7 +354,7 @@ export function FileAccessStep({
 		<div className="space-y-5">
 			<div>
 				<Typography.Title level={4}>上传离线文件</Typography.Title>
-				<Typography.Text type="secondary">先声明文件密级，再交由平台完成加密上传、解析和封存。</Typography.Text>
+				<Typography.Text type="secondary">先选择数据密级，再交由平台完成加密上传、解析和密级确认。</Typography.Text>
 			</div>
 			<div className="grid gap-4 md:grid-cols-2">
 				<Form.Item name="name" label="任务名称" rules={[{ required: true, message: "请输入任务名称" }]}>
@@ -362,17 +362,18 @@ export function FileAccessStep({
 				</Form.Item>
 				<Form.Item
 					name="fileClassification"
-					label="文件密级"
+					label="数据密级"
+					extra="本次导入的数据及其表、字段元数据自动继承所选密级；已有更高密级保持不变。"
 					rules={[
-						{ required: true, message: "请选择文件密级" },
+						{ required: true, message: "请选择数据密级" },
 						{
 							validator: async (_rule, value) => {
 								const selectedRank = classificationRank(value);
 								if (userClassificationRank === undefined) {
-									throw new Error("当前用户密级未下发，不能声明文件密级");
+									throw new Error("当前用户密级未下发，不能选择数据密级");
 								}
 								if (selectedRank === undefined || selectedRank > userClassificationRank) {
-									throw new Error("所选文件密级超出当前用户权限");
+									throw new Error("所选数据密级超出当前用户权限");
 								}
 							},
 						},

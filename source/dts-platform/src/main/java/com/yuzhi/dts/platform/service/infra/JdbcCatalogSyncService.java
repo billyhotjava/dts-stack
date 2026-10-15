@@ -179,16 +179,37 @@ public class JdbcCatalogSyncService {
 
     public JdbcSyncResult synchronize(InfraDataSource source, UUID runId, Boolean cleanupStaleOverride) {
         return Objects.requireNonNull(
-            sourceTransactions.execute(status -> synchronizeInTransaction(source, runId, cleanupStaleOverride, status)),
+            sourceTransactions.execute(status -> synchronizeInTransaction(source, runId, cleanupStaleOverride, status, null)),
             "JDBC catalog source transaction must return a result"
         );
     }
+
+    /** Read and publish exactly one physically observed landing table; never cleans unrelated assets. */
+    public JdbcSyncResult synchronizeLandingTable(
+        InfraDataSource source,
+        String schema,
+        String table,
+        IngestionLandingProvenance provenance,
+        List<String> expectedColumns
+    ) {
+        if (source == null || source.getId() == null || !StringUtils.hasText(schema) || !StringUtils.hasText(table)
+            || !schema.matches("[A-Za-z_][A-Za-z0-9_]*") || !table.matches("[A-Za-z_][A-Za-z0-9_]*")
+            || provenance == null || !StringUtils.hasText(provenance.classification()) || expectedColumns == null || expectedColumns.isEmpty()) {
+            return JdbcSyncResult.failed(source == null ? null : source.getId(), "invalid-file-landing-target");
+        }
+        LandingTableScope scope = new LandingTableScope(schema, table, provenance, List.copyOf(expectedColumns));
+        return Objects.requireNonNull(sourceTransactions.execute(status ->
+            synchronizeInTransaction(source, null, Boolean.FALSE, status, scope)));
+    }
+
+    private record LandingTableScope(String schema, String table, IngestionLandingProvenance provenance, List<String> expectedColumns) {}
 
     private JdbcSyncResult synchronizeInTransaction(
         InfraDataSource source,
         UUID runId,
         Boolean cleanupStaleOverride,
-        TransactionStatus transactionStatus
+        TransactionStatus transactionStatus,
+        LandingTableScope landingScope
     ) {
         if (source == null || source.getId() == null) {
             return JdbcSyncResult.failed(null, "invalid-source");
@@ -212,7 +233,7 @@ public class JdbcCatalogSyncService {
             return JdbcSyncResult.failed(source.getId(), "missing-jdbc-url");
         }
 
-        List<String> schemas = resolveSchemas(props, source);
+        List<String> schemas = landingScope == null ? resolveSchemas(props, source) : List.of(landingScope.schema());
 
         boolean cleanupStale = cleanupStaleOverride != null
             ? cleanupStaleOverride.booleanValue()
@@ -248,12 +269,33 @@ public class JdbcCatalogSyncService {
                 String normalizedSchema = normalizeSchema(schema, connection);
 
                 Set<String> processedTablesLower = new LinkedHashSet<>();
-                List<TableMeta> tables = listTables(connection, resolvedCatalog, normalizedSchema, tablePattern);
+                String scopedPattern = tablePattern;
+                if (landingScope != null) {
+                    String escape = connection.getMetaData().getSearchStringEscape();
+                    scopedPattern = StringUtils.hasText(escape) ? landingScope.table().replace("_", escape + "_") : landingScope.table();
+                }
+                List<TableMeta> tables = listTables(connection, resolvedCatalog, normalizedSchema, scopedPattern);
+                if (landingScope != null) {
+                    tables = tables.stream().filter(table -> table.tableName().equalsIgnoreCase(landingScope.table())).toList();
+                    if (tables.size() != 1) {
+                        throw new IllegalStateException("FILE_LANDING_TABLE_NOT_FOUND：成功执行的目标物理表不存在");
+                    }
+                }
                 tablesDiscovered += tables.size();
                 for (TableMeta table : tables) {
                     String tableName = table.tableName();
                     String sourceTableRef = physicalTableName(normalizedSchema, tableName);
-                    IngestionLandingProvenance landing = resolveLandingProvenance(source, normalizedSchema, tableName);
+                    IngestionLandingProvenance landing = landingScope == null
+                        ? resolveLandingProvenance(source, normalizedSchema, tableName) : landingScope.provenance();
+                    List<ColumnMeta> observedLandingColumns = landingScope == null ? null
+                        : listColumns(connection, resolvedCatalog, normalizedSchema, tableName);
+                    if (landingScope != null) {
+                        java.util.Set<String> actual = observedLandingColumns.stream()
+                            .map(column -> column.name().toLowerCase(Locale.ROOT)).collect(java.util.stream.Collectors.toSet());
+                        if (!landingScope.expectedColumns().stream().allMatch(column -> actual.contains(column.toLowerCase(Locale.ROOT)))) {
+                            throw new IllegalStateException("FILE_LANDING_COLUMN_MISMATCH：实际落地字段与文件接入配置不一致");
+                        }
+                    }
                     Map<String, Object> tableProps = withLandingColumnClassifications(props, sourceTableRef, landing);
                     String tableDeclaredClassification = SecurityLevelCatalog.maxDataCode(
                         resolveDeclaredClassification(
@@ -317,7 +359,8 @@ public class JdbcCatalogSyncService {
                     List<CatalogColumnSchema> existingColumns = columnRepository.findByTable(tableSchema);
                     Map<String, SchemaDriftDetector.ColumnSnapshot> beforeSnapshot = schemaDriftDetector.snapshotExisting(existingColumns);
 
-                    List<ColumnMeta> columns = listColumns(connection, resolvedCatalog, normalizedSchema, tableName);
+                    List<ColumnMeta> columns = observedLandingColumns == null
+                        ? listColumns(connection, resolvedCatalog, normalizedSchema, tableName) : observedLandingColumns;
                     columnsImported += columnSyncService.synchronizeSnapshot(
                         tableSchema,
                         columns
@@ -1894,7 +1937,7 @@ public class JdbcCatalogSyncService {
                 datasetKey +
                 "/column:" +
                 column.getName().trim().toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_.:-]+", "_");
-            classificationService.sealOrRaise(
+            var columnSnapshot = classificationService.sealOrRaise(
                 new CatalogClassificationService.SealCommand(
                     "COLUMN",
                     columnKey,
@@ -1920,7 +1963,7 @@ public class JdbcCatalogSyncService {
                     )
                 )
             );
-            columnLevels.add(columnLevel);
+            columnLevels.add(columnSnapshot.getEffectiveLevel());
         }
         if (!StringUtils.hasText(effectiveTableDeclaredLevel) && columnLevels.isEmpty()) {
             return new CatalogClassificationSnapshotResult(null);
