@@ -43,12 +43,38 @@ public class InfraSecretService {
     public void init() {
         String encoded = properties.getEncryptionKey();
         if (!org.springframework.util.StringUtils.hasText(encoded)) {
-            LOG.warn("dts.admin.infra.encryption-key 未配置，数据源密钥将以明文存储");
             this.secretKey = null;
+            if (properties.isAllowPlaintextSecrets()) {
+                LOG.warn(
+                    "dts.admin.infra.encryption-key 未配置且 allow-plaintext-secrets=true，数据源密钥将以明文存储（仅限开发环境）"
+                );
+            } else {
+                LOG.error(
+                    "dts.admin.infra.encryption-key 未配置：数据源密钥写入将被拒绝。请通过 init.sh 生成 DTS_ADMIN_INFRA_ENCRYPTION_KEY 后重新部署"
+                );
+            }
             return;
         }
-        byte[] keyBytes = Base64.getDecoder().decode(encoded);
+        byte[] keyBytes = Base64.getDecoder().decode(encoded.trim());
+        if (keyBytes.length != 16 && keyBytes.length != 24 && keyBytes.length != 32) {
+            throw new IllegalStateException("dts.admin.infra.encryption-key 必须是 Base64 编码的 128/192/256 位 AES 密钥");
+        }
         this.secretKey = new SecretKeySpec(keyBytes, "AES");
+    }
+
+    /** Whether an encryption key is configured, i.e. secrets are persisted encrypted. */
+    public boolean isEncryptionEnabled() {
+        return secretKey != null;
+    }
+
+    /** Whether secrets can be written at all (encrypted, or plaintext explicitly allowed for development). */
+    public boolean canWriteSecrets() {
+        return secretKey != null || properties.isAllowPlaintextSecrets();
+    }
+
+    /** Whether the entity still holds secrets stored without encryption (legacy rows written before a key existed). */
+    public boolean isStoredInPlaintext(InfraDataSource entity) {
+        return entity != null && entity.getSecureProps() != null && PLAINTEXT_KEY_VERSION.equals(entity.getSecureKeyVersion());
     }
 
     public void applySecrets(InfraDataSource entity, Map<String, Object> secrets) {
@@ -57,6 +83,11 @@ public class InfraSecretService {
             entity.setSecureIv(null);
             entity.setSecureKeyVersion(null);
             return;
+        }
+        if (!canWriteSecrets()) {
+            throw new IllegalStateException(
+                "未配置 dts.admin.infra.encryption-key（DTS_ADMIN_INFRA_ENCRYPTION_KEY），拒绝以明文保存数据源密钥"
+            );
         }
         try {
             byte[] plain = objectMapper.writeValueAsString(secrets).getBytes(StandardCharsets.UTF_8);

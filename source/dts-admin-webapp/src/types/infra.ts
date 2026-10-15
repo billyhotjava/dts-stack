@@ -160,6 +160,8 @@ export interface InfraDataSource {
 	destinationConfig?: Record<string, any>;
 	status?: string;
 	hasSecrets?: boolean;
+	/** A connection password is stored server side; the value itself is never returned. */
+	passwordConfigured?: boolean;
 	defaulted?: boolean;
 	createdAt?: string;
 	lastUpdatedAt?: string;

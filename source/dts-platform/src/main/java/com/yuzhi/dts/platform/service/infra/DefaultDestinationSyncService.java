@@ -72,6 +72,8 @@ public class DefaultDestinationSyncService {
         "writertype"
     );
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+    /** dts-admin writer templates reference the lake password; it must never reach Addax literally (S10DC-165). */
+    static final String PASSWORD_PLACEHOLDER = "${password}";
 
     private final AdminInfraClient adminInfraClient;
     private final InfraDataSourceRepository dataSourceRepository;
@@ -474,7 +476,7 @@ public class DefaultDestinationSyncService {
         Map<String, Object> secrets = new LinkedHashMap<>();
         String password = firstNonEmpty(
             normalize(lake == null ? null : lake.getPassword()),
-            normalize(destinationConfig == null ? null : destinationConfig.get("password"))
+            concretePassword(destinationConfig == null ? null : destinationConfig.get("password"))
         );
         putIfHasText(secrets, "password", password);
         return secrets;
@@ -558,7 +560,7 @@ public class DefaultDestinationSyncService {
                 || !lake.isFromAdmin()
                 || !StringUtils.hasText(dataSourceId)
                 || destinationConfig == null
-                || StringUtils.hasText(normalize(destinationConfig.get("password")))
+                || StringUtils.hasText(concretePassword(destinationConfig.get("password")))
         ) {
             return;
         }
@@ -574,6 +576,15 @@ public class DefaultDestinationSyncService {
         } catch (IllegalArgumentException ex) {
             LOG.debug("Managed default lake mirror id is invalid: {}", dataSourceId);
         }
+    }
+
+    /** Password value usable at runtime: blank and the unresolved {@code ${password}} reference do not count. */
+    private String concretePassword(Object value) {
+        String text = normalize(value);
+        if (!StringUtils.hasText(text) || PASSWORD_PLACEHOLDER.equals(text)) {
+            return null;
+        }
+        return text;
     }
 
     private ResponseStatusException defaultLakeUnavailable() {
@@ -720,15 +731,15 @@ public class DefaultDestinationSyncService {
 
         String jdbcUrl = firstNonEmpty(normalize(source.getJdbcUrl()), normalize(destinationConfig.get("jdbcUrl")));
         String username = firstNonEmpty(normalize(source.getUsername()), normalize(destinationConfig.get("username")));
-        String password = firstNonEmpty(normalize(secrets.get("password")), normalize(destinationConfig.get("password")));
+        String password = firstNonEmpty(normalize(secrets.get("password")), concretePassword(destinationConfig.get("password")));
         if (StringUtils.hasText(jdbcUrl)) {
             destinationConfig.putIfAbsent("jdbcUrl", jdbcUrl);
         }
         if (StringUtils.hasText(username)) {
             destinationConfig.putIfAbsent("username", username);
         }
-        if (StringUtils.hasText(password)) {
-            destinationConfig.putIfAbsent("password", password);
+        if (StringUtils.hasText(password) && !StringUtils.hasText(concretePassword(destinationConfig.get("password")))) {
+            destinationConfig.put("password", password);
         }
 
         String destinationName = firstNonEmpty(normalize(props.get("destinationName")), normalize(source.getName()));
@@ -789,8 +800,12 @@ public class DefaultDestinationSyncService {
         if (!StringUtils.hasText(normalize(config.get("username"))) && StringUtils.hasText(lake.getUsername())) {
             config.put("username", lake.getUsername());
         }
-        if (!StringUtils.hasText(normalize(config.get("password"))) && StringUtils.hasText(lake.getPassword())) {
-            config.put("password", lake.getPassword());
+        if (!StringUtils.hasText(concretePassword(config.get("password")))) {
+            if (StringUtils.hasText(lake.getPassword())) {
+                config.put("password", lake.getPassword());
+            } else if (config.containsKey("password")) {
+                config.remove("password");
+            }
         }
         return config;
     }

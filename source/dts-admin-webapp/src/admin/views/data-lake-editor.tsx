@@ -1,5 +1,3 @@
-import { useEffect, useMemo, useState } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
 	Alert,
@@ -14,6 +12,9 @@ import {
 	Switch,
 	Upload,
 } from "antd";
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router";
+import { toast } from "sonner";
 import { adminApi } from "@/admin/api/adminApi";
 import type {
 	HiveAuthMethod,
@@ -25,7 +26,7 @@ import type {
 } from "@/types/infra";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/card";
 import { Text } from "@/ui/typography";
-import { toast } from "sonner";
+import { buildWriterTemplate, PASSWORD_PLACEHOLDER, TABLE_PLACEHOLDER } from "./data-lake-writer-template";
 
 type FormValues = {
 	name?: string;
@@ -99,7 +100,6 @@ const ADDAX_WRITER_OPTIONS = [
 ];
 
 const LAKE_TYPE_SET = new Set(TYPE_OPTIONS.map((item) => item.value));
-const TABLE_PLACEHOLDER = "${table}";
 
 const DRIVER_TYPE_HINTS: Record<string, string[]> = {
 	HIVE: ["hive"],
@@ -109,9 +109,10 @@ const DRIVER_TYPE_HINTS: Record<string, string[]> = {
 	POSTGRESQL: ["postgres", "postgresql", "pgjdbc", "pg"],
 };
 
-
 const normalizeLakeType = (value?: string) => {
-	const upper = String(value || "").trim().toUpperCase();
+	const upper = String(value || "")
+		.trim()
+		.toUpperCase();
 	if (LAKE_TYPE_SET.has(upper)) {
 		return upper;
 	}
@@ -129,12 +130,9 @@ const buildDriverOptions = (drivers: JdbcDriverInfo[], type?: string) => {
 	if (!keywords.length) {
 		return options;
 	}
-	const filtered = options.filter((option) =>
-		keywords.some((keyword) => option.meta.includes(keyword.toLowerCase())),
-	);
+	const filtered = options.filter((option) => keywords.some((keyword) => option.meta.includes(keyword.toLowerCase())));
 	return filtered.length > 0 ? filtered : options;
 };
-
 
 const readFileAsText = (file: File) =>
 	new Promise<string>((resolve, reject) => {
@@ -211,41 +209,6 @@ const parseJsonInput = (raw?: string): Record<string, any> | undefined => {
 	return JSON.parse(raw);
 };
 
-const buildWriterTemplate = (
-	writerType: string | undefined,
-	values: Pick<FormValues, "jdbcUrl" | "username" | "password">,
-): Record<string, any> => {
-	const jdbcUrl = values.jdbcUrl?.trim() || "";
-	const username = values.username?.trim() || "";
-	const password = values.password || "";
-	const normalizedType = String(writerType || "").toLowerCase();
-	const base = {
-		username,
-		password,
-		connection: [
-			{
-				jdbcUrl: [jdbcUrl],
-				table: [TABLE_PLACEHOLDER],
-			},
-		],
-		column: ["*"],
-	};
-	if (normalizedType.includes("hive") || normalizedType.includes("iceberg")) {
-		return {
-			...base,
-			fileType: "text",
-			writeMode: "append",
-			fieldDelimiter: "",
-			nullFormat: "\\N",
-		};
-	}
-	return {
-		...base,
-		writeMode: "insert",
-	};
-};
-
-
 export default function DataLakeEditorView() {
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
@@ -269,10 +232,7 @@ export default function DataLakeEditorView() {
 		queryFn: adminApi.getDataLakeJdbcDrivers,
 	});
 
-	const editingLake = useMemo(
-		() => dataLakes.find((lake) => lake.id && lake.id === id),
-		[dataLakes, id],
-	);
+	const editingLake = useMemo(() => dataLakes.find((lake) => lake.id && lake.id === id), [dataLakes, id]);
 	const isEditing = Boolean(editingLake);
 	const editingType = normalizeLakeType(editingLake?.type);
 
@@ -297,6 +257,8 @@ export default function DataLakeEditorView() {
 	const isKerberosPassword = authMethod === "PASSWORD";
 
 	const writerConfigRequired = Boolean(defaulted);
+	// The stored password is never echoed back; leaving the field blank keeps it (S10DC-164/165).
+	const passwordStored = Boolean(isEditing && editingLake?.passwordConfigured);
 	const hasRawWriterConfig = useMemo(() => {
 		if (!destinationConfigRaw || !destinationConfigRaw.trim()) return false;
 		try {
@@ -308,10 +270,7 @@ export default function DataLakeEditorView() {
 	}, [destinationConfigRaw]);
 	const showWriterConfigAlert = !readOnly && writerConfigRequired && !hasRawWriterConfig;
 
-	const driverOptions = useMemo(
-		() => buildDriverOptions(jdbcDrivers, resolvedType),
-		[jdbcDrivers, resolvedType],
-	);
+	const driverOptions = useMemo(() => buildDriverOptions(jdbcDrivers, resolvedType), [jdbcDrivers, resolvedType]);
 	const hasDriverOptions = driverOptions.length > 0;
 
 	useEffect(() => {
@@ -383,14 +342,7 @@ export default function DataLakeEditorView() {
 			destinationConfigRaw: formatJson(editingLake.destinationConfig ?? (editingLake.props as any)?.destinationConfig),
 		});
 		setInitialized(true);
-	}, [
-		initialized,
-		isEditing,
-		editingLake,
-		editingType,
-		inceptorConfig,
-		form,
-	]);
+	}, [initialized, isEditing, editingLake, editingType, inceptorConfig, form]);
 
 	const buildDataLakePayload = (values: FormValues): UpsertInfraDataSourcePayload => {
 		const props: Record<string, any> = {};
@@ -525,7 +477,10 @@ export default function DataLakeEditorView() {
 
 	const handleFillWriterConfig = () => {
 		const values = form.getFieldsValue();
-		const template = buildWriterTemplate(values.destinationDefinitionId, values);
+		const template = buildWriterTemplate(values.destinationDefinitionId, {
+			jdbcUrl: values.jdbcUrl,
+			username: values.username,
+		});
 		form.setFieldsValue({ destinationConfigRaw: formatJson(template) });
 	};
 
@@ -645,7 +600,9 @@ export default function DataLakeEditorView() {
 							未找到对应的数据湖记录，请返回列表重新选择。
 						</Text>
 						<div className="mt-4">
-							<AntButton type="primary" onClick={() => navigate("/admin/data-lake")}>返回列表</AntButton>
+							<AntButton type="primary" onClick={() => navigate("/admin/data-lake")}>
+								返回列表
+							</AntButton>
 						</div>
 					</CardContent>
 				</Card>
@@ -661,9 +618,7 @@ export default function DataLakeEditorView() {
 						{readOnly ? "数据湖详情" : isEditing ? "编辑数据湖" : "新增数据湖"}
 					</Text>
 					<Text variant="body3" className="text-muted-foreground">
-						{readOnly
-							? "查看数据湖连接与认证配置详情。"
-							: "根据类型填写连接信息，保存后可用于平台入湖配置与测试。"}
+						{readOnly ? "查看数据湖连接与认证配置详情。" : "根据类型填写连接信息，保存后可用于平台入湖配置与测试。"}
 					</Text>
 				</div>
 				<Space>
@@ -689,12 +644,12 @@ export default function DataLakeEditorView() {
 
 			<Card>
 				<CardHeader>
-				<CardTitle>连接配置</CardTitle>
-			</CardHeader>
-			<CardContent className="text-sm">
-				<Form<FormValues>
-					layout="vertical"
-					form={form}
+					<CardTitle>连接配置</CardTitle>
+				</CardHeader>
+				<CardContent className="text-sm">
+					<Form<FormValues>
+						layout="vertical"
+						form={form}
 						requiredMark
 						disabled={readOnly}
 						size="small"
@@ -704,12 +659,7 @@ export default function DataLakeEditorView() {
 							<Form.Item name="name" label="名称" rules={[{ required: true, message: "请填写名称" }]}>
 								<Input placeholder="如：ODS Hive" />
 							</Form.Item>
-							<Form.Item
-								name="type"
-								label="数据湖类型"
-								required
-								rules={[{ required: true, message: "请选择类型" }]}
-							>
+							<Form.Item name="type" label="数据湖类型" required rules={[{ required: true, message: "请选择类型" }]}>
 								<Select options={TYPE_OPTIONS} disabled={isEditing} />
 							</Form.Item>
 							<Form.Item
@@ -733,10 +683,14 @@ export default function DataLakeEditorView() {
 									<Form.Item
 										name="password"
 										label="密码"
-										required
-										rules={[{ required: true, message: "请输入密码" }]}
+										required={!passwordStored}
+										rules={[{ required: !passwordStored, message: "请输入密码" }]}
+										extra={passwordStored ? "已配置密码（不回显），留空则保持不变" : undefined}
 									>
-										<Input.Password placeholder="数据库密码" />
+										<Input.Password
+											placeholder={passwordStored ? "已配置，留空保持不变" : "数据库密码"}
+											autoComplete="new-password"
+										/>
 									</Form.Item>
 								</>
 							)}
@@ -785,7 +739,12 @@ export default function DataLakeEditorView() {
 									<Form.Item name="port" label="端口" required rules={[{ required: true, message: "请填写端口" }]}>
 										<InputNumber min={1} max={65535} className="w-full" />
 									</Form.Item>
-									<Form.Item name="database" label="默认数据库" required rules={[{ required: true, message: "请填写数据库" }]}>
+									<Form.Item
+										name="database"
+										label="默认数据库"
+										required
+										rules={[{ required: true, message: "请填写数据库" }]}
+									>
 										<Input placeholder="default" />
 									</Form.Item>
 								</div>
@@ -826,7 +785,12 @@ export default function DataLakeEditorView() {
 											{() => {
 												const error = form.getFieldError("krb5Conf")[0];
 												return (
-													<Form.Item label="krb5.conf 文件" required={isKerberos} validateStatus={error ? "error" : ""} help={error}>
+													<Form.Item
+														label="krb5.conf 文件"
+														required={isKerberos}
+														validateStatus={error ? "error" : ""}
+														help={error}
+													>
 														<Space direction="vertical" size={4} className="w-full">
 															<Upload
 																disabled={readOnly}
@@ -865,7 +829,12 @@ export default function DataLakeEditorView() {
 												{() => {
 													const error = form.getFieldError("keytabBase64")[0];
 													return (
-														<Form.Item label="Keytab 文件" required={isKeytab} validateStatus={error ? "error" : ""} help={error}>
+														<Form.Item
+															label="Keytab 文件"
+															required={isKeytab}
+															validateStatus={error ? "error" : ""}
+															help={error}
+														>
 															<Space direction="vertical" size={4} className="w-full">
 																<Upload
 																	disabled={readOnly}
@@ -907,10 +876,18 @@ export default function DataLakeEditorView() {
 											</Form.Item>
 										)}
 
-										<Form.Item name="krb5Conf" rules={[{ required: isKerberos, message: "请上传 krb5.conf 文件" }]} hidden>
+										<Form.Item
+											name="krb5Conf"
+											rules={[{ required: isKerberos, message: "请上传 krb5.conf 文件" }]}
+											hidden
+										>
 											<Input />
 										</Form.Item>
-										<Form.Item name="keytabBase64" rules={[{ required: isKeytab, message: "请上传 Keytab 文件" }]} hidden>
+										<Form.Item
+											name="keytabBase64"
+											rules={[{ required: isKeytab, message: "请上传 Keytab 文件" }]}
+											hidden
+										>
 											<Input />
 										</Form.Item>
 										<Form.Item name="keytabFileName" hidden>
@@ -1038,7 +1015,7 @@ export default function DataLakeEditorView() {
 							>
 								<Input.TextArea
 									rows={6}
-									placeholder={`{"connection":[{"jdbcUrl":["jdbc:..."],"table":["${TABLE_PLACEHOLDER}"]}],"username":"user","password":"***","column":["*"]}`}
+									placeholder={`{"connection":[{"jdbcUrl":["jdbc:..."],"table":["${TABLE_PLACEHOLDER}"]}],"username":"user","password":"${PASSWORD_PLACEHOLDER}","column":["*"]}`}
 								/>
 							</Form.Item>
 							<Space>
@@ -1050,7 +1027,8 @@ export default function DataLakeEditorView() {
 								</AntButton>
 							</Space>
 							<Text variant="body3" className="text-muted-foreground">
-								通用模板不需要填写具体表名，可使用 {TABLE_PLACEHOLDER} 占位符，入湖任务会补齐目标表。
+								通用模板不需要填写具体表名，可使用 {TABLE_PLACEHOLDER} 占位符，入湖任务会补齐目标表；口令请使用{" "}
+								{PASSWORD_PLACEHOLDER} 引用，由后端运行时注入，不要在 JSON 中填写明文密码。
 							</Text>
 						</div>
 					</Form>

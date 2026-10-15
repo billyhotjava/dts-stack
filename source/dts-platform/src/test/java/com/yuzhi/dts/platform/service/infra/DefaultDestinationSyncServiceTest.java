@@ -559,6 +559,65 @@ class DefaultDestinationSyncServiceTest {
         }
     }
 
+    @Test
+    void ensureDefaultDestination_resolvesAdminPasswordReferenceInsteadOfPassingPlaceholder() {
+        UUID platformSourceId = UUID.randomUUID();
+        AdminInfraClient.AdminDataLakeConfig adminLake = adminLake(
+            "数仓 (biadmin)",
+            "jdbc:postgresql://dts-pg:5432/biadmin",
+            "postgresqlwriter"
+        );
+        setField(
+            adminLake,
+            "destinationConfig",
+            Map.of("jdbcUrl", "jdbc:postgresql://dts-pg:5432/biadmin", "username", "biadmin", "password", "${password}")
+        );
+        setField(adminLake, "password", "BiPwd#2026");
+        InfraDataSource platformSource = source(
+            platformSourceId,
+            "数仓 (biadmin)",
+            "jdbc:postgresql://dts-pg:5432/biadmin",
+            "POSTGRESQL"
+        );
+        platformSource.setProps("{\"source\":\"admin-default-data-lake\",\"defaultLake\":true}");
+
+        when(adminInfraClient.fetchDefaultDataLake()).thenReturn(Optional.of(adminLake));
+        when(dataSourceRepository.findByStatusIgnoreCase("ACTIVE")).thenReturn(List.of(platformSource));
+
+        DefaultDestinationSyncService.DefaultDestinationSnapshot snapshot = service.ensureDefaultDestination();
+
+        assertThat(snapshot.destinationConfig()).containsEntry("password", "BiPwd#2026");
+    }
+
+    @Test
+    void ensureDefaultDestination_dropsUnresolvedPasswordPlaceholder() {
+        UUID platformSourceId = UUID.randomUUID();
+        AdminInfraClient.AdminDataLakeConfig adminLake = adminLake(
+            "数仓 (biadmin)",
+            "jdbc:postgresql://dts-pg:5432/biadmin",
+            "postgresqlwriter"
+        );
+        setField(
+            adminLake,
+            "destinationConfig",
+            Map.of("jdbcUrl", "jdbc:postgresql://dts-pg:5432/biadmin", "username", "biadmin", "password", "${password}")
+        );
+        InfraDataSource platformSource = source(
+            platformSourceId,
+            "数仓 (biadmin)",
+            "jdbc:postgresql://dts-pg:5432/biadmin",
+            "POSTGRESQL"
+        );
+        platformSource.setProps("{\"source\":\"admin-default-data-lake\",\"defaultLake\":true}");
+
+        when(adminInfraClient.fetchDefaultDataLake()).thenReturn(Optional.of(adminLake));
+        when(dataSourceRepository.findByStatusIgnoreCase("ACTIVE")).thenReturn(List.of(platformSource));
+
+        DefaultDestinationSyncService.DefaultDestinationSnapshot snapshot = service.ensureDefaultDestination();
+
+        assertThat(snapshot.destinationConfig()).doesNotContainValue("${password}");
+    }
+
     private AdminInfraClient.AdminDataLakeConfig adminLake(String name, String jdbcUrl, String writerType) {
         AdminInfraClient.AdminDataLakeConfig lake = new AdminInfraClient.AdminDataLakeConfig();
         setField(lake, "name", name);

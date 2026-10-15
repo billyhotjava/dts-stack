@@ -665,7 +665,8 @@ public class AdminInfraResource {
             return "请填写用户名";
         }
         Object password = payload.getSecrets() == null ? null : payload.getSecrets().get("password");
-        if (!StringUtils.hasText(password == null ? null : password.toString())) {
+        boolean passwordStored = existing != null && existing.isPasswordConfigured();
+        if (!passwordStored && !StringUtils.hasText(password == null ? null : password.toString())) {
             return "请填写密码";
         }
         boolean defaulted = payload.getDefaulted() != null

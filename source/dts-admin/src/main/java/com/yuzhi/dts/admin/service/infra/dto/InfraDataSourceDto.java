@@ -35,6 +35,9 @@ public class InfraDataSourceDto {
 
     private boolean hasSecrets;
 
+    /** Whether a connection password is stored (the value itself is never returned). */
+    private boolean passwordConfigured;
+
     private boolean defaulted;
 
     private String engineVersion;
@@ -159,6 +162,14 @@ public class InfraDataSourceDto {
         this.hasSecrets = hasSecrets;
     }
 
+    public boolean isPasswordConfigured() {
+        return passwordConfigured;
+    }
+
+    public void setPasswordConfigured(boolean passwordConfigured) {
+        this.passwordConfigured = passwordConfigured;
+    }
+
     public boolean isDefaulted() {
         return defaulted;
     }
@@ -238,6 +249,7 @@ public class InfraDataSourceDto {
         dto.setLastVerifiedAt(lastVerifiedAt);
         dto.setStatus(status);
         dto.setHasSecrets(hasSecrets);
+        dto.setPasswordConfigured(passwordConfigured);
         dto.setDefaulted(defaulted);
         dto.setEngineVersion(engineVersion);
         dto.setDriverVersion(driverVersion);

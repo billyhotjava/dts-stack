@@ -229,7 +229,7 @@ public class InfraAdminService {
         entity.setId(UUID.randomUUID());
         ensureUniqueConnectionSignature(payload, null);
         applyPayload(entity, payload);
-        applySecrets(entity, payload.getSecrets());
+        applySecrets(entity, normalizeIncomingSecrets(payload.getSecrets(), Collections.emptyMap()));
         Instant now = Instant.now();
         entity.setStatus(STATUS_ACTIVE);
         entity.setHeartbeatStatus(HEARTBEAT_UNKNOWN);
@@ -258,7 +258,8 @@ public class InfraAdminService {
                 ensureUniqueConnectionSignature(payload, existing);
                 applyPayload(existing, payload);
                 if (payload.getSecretsRaw() != null) {
-                    applySecrets(existing, payload.getSecrets());
+                    Map<String, Object> storedSecrets = secretService.readSecrets(existing);
+                    applySecrets(existing, normalizeIncomingSecrets(payload.getSecrets(), storedSecrets));
                 }
                 existing.setUpdatedAt(Instant.now());
                 dataSourceRepository.save(existing);
@@ -503,12 +504,16 @@ public class InfraAdminService {
         resp.setDefaulted(entity.isDefaulted());
         Map<String, Object> props = entity.getProps();
         Map<String, Object> secrets = secretService.readSecrets(entity);
-        resp.setPassword(asString(secrets.get("password")));
+        Map<String, Object> destinationConfig = parseDestinationConfig(secrets.get("destinationConfig"));
+        String password = resolveStoredPassword(secrets, destinationConfig);
+        // Trusted server-to-server contract (/api/platform/infra): the runtime receives the resolved credential,
+        // while the stored template only carries the ${password} reference.
+        resp.setPassword(password);
         resp.setJdbcProperties(stringMap(props.get("jdbcProperties")));
         resp.setDestinationId(asString(props.get("destinationId")));
         resp.setDestinationName(asString(props.get("destinationName")));
         resp.setDestinationDefinitionId(asString(props.get("destinationDefinitionId")));
-        resp.setDestinationConfig(parseDestinationConfig(secrets.get("destinationConfig")));
+        resp.setDestinationConfig(DataLakeSecretPolicy.resolveForRuntime(destinationConfig, password));
         resp.setStatus(entity.getStatus());
         resp.setHeartbeatStatus(entity.getHeartbeatStatus());
         resp.setHeartbeatFailureCount(entity.getHeartbeatFailureCount());
@@ -548,10 +553,12 @@ public class InfraAdminService {
         }
         entity.setProps(props);
 
-        Map<String, Object> secrets = new HashMap<>(secretService.readSecrets(entity));
+        Map<String, Object> storedSecrets = secretService.readSecrets(entity);
+        Map<String, Object> secrets = new HashMap<>(storedSecrets);
         if (request.getDestinationConfig() != null && !request.getDestinationConfig().isEmpty()) {
             secrets.put("destinationConfig", request.getDestinationConfig());
         }
+        secrets = normalizeIncomingSecrets(secrets, storedSecrets);
         secretService.applySecrets(entity, secrets);
         entity.setHasSecrets(!secrets.isEmpty());
 
@@ -589,7 +596,7 @@ public class InfraAdminService {
         }
         for (InfraDataSource entity : sources) {
             try {
-                ConnectivityResult probe = performConnectivityCheck(entity.getJdbcUrl(), entity.getProps());
+                ConnectivityResult probe = probeHeartbeat(entity);
                 Instant now = Instant.now();
                 if (probe.success()) {
                     entity.setHeartbeatStatus(HEARTBEAT_UP);
@@ -685,7 +692,9 @@ public class InfraAdminService {
 
         String username = StringUtils.hasText(override.getUsername()) ? override.getUsername() : entity.getUsername();
         request.setUsername(username);
-        String password = StringUtils.hasText(override.getPassword()) ? override.getPassword() : asString(secrets.get("password"));
+        String password = StringUtils.hasText(override.getPassword())
+            ? override.getPassword()
+            : resolveStoredPassword(secrets, parseDestinationConfig(secrets.get("destinationConfig")));
         request.setPassword(password);
         String driverClass = StringUtils.hasText(override.getDriverClass())
             ? override.getDriverClass()
@@ -939,7 +948,10 @@ public class InfraAdminService {
         dto.setDescription(entity.getDescription());
         dto.setProps(entity.getProps());
         Map<String, Object> secrets = secretService.readSecrets(entity);
-        dto.setDestinationConfig(parseDestinationConfig(secrets.get("destinationConfig")));
+        Map<String, Object> destinationConfig = parseDestinationConfig(secrets.get("destinationConfig"));
+        // UI/API facing: never echo stored credentials; the template only shows the ${password} reference.
+        dto.setDestinationConfig(DataLakeSecretPolicy.maskForDisplay(destinationConfig));
+        dto.setPasswordConfigured(StringUtils.hasText(resolveStoredPassword(secrets, destinationConfig)));
         dto.setStatus(entity.getStatus());
         dto.setHasSecrets(entity.isHasSecrets() || entity.getSecureProps() != null);
         dto.setDefaulted(entity.isDefaulted());
@@ -1052,6 +1064,86 @@ public class InfraAdminService {
         while (testLogs.size() > MAX_LOGS) {
             testLogs.pollLast();
         }
+    }
+
+    /**
+     * Heartbeat must agree with the "测试连接" result (S10DC-164): JDBC data lakes are probed with the same
+     * credentials/driver/properties as the connection test, so a lake without usable credentials is never UP.
+     * Inceptor (Kerberos) sources keep the lightweight TCP probe; their full test goes through dts-platform.
+     */
+    private ConnectivityResult probeHeartbeat(InfraDataSource entity) {
+        if ("INCEPTOR".equalsIgnoreCase(entity.getType())) {
+            return performConnectivityCheck(entity.getJdbcUrl(), entity.getProps());
+        }
+        HiveConnectionTestResult result = jdbcConnectionTestService.testConnection(
+            buildJdbcTestRequest(entity, new JdbcConnectionTestRequest())
+        );
+        long elapsed = result.getElapsedMillis();
+        String message = StringUtils.hasText(result.getMessage()) ? result.getMessage() : (result.isSuccess() ? "连接成功" : "连接失败");
+        return new ConnectivityResult(result.isSuccess(), elapsed, message, null);
+    }
+
+    /**
+     * Normalize secrets coming from UI/API/platform before persisting: the writer template never stores a clear text
+     * password (it is lifted into {@code password} and replaced by {@code ${password}}), and a blank password keeps
+     * the stored one so the UI does not need to echo credentials back.
+     */
+    Map<String, Object> normalizeIncomingSecrets(Map<String, Object> incoming, Map<String, Object> stored) {
+        Map<String, Object> result = incoming != null ? new HashMap<>(incoming) : new HashMap<>();
+        Map<String, Object> storedSecrets = stored != null ? stored : Collections.emptyMap();
+        Map<String, Object> storedConfig = parseDestinationConfig(storedSecrets.get("destinationConfig"));
+        String extractedPassword = null;
+        if (result.containsKey("destinationConfig")) {
+            Map<String, Object> config = parseDestinationConfig(result.get("destinationConfig"));
+            if (config.isEmpty()) {
+                result.remove("destinationConfig");
+            } else {
+                DataLakeSecretPolicy.StorageNormalization normalized = DataLakeSecretPolicy.normalizeForStorage(config, storedConfig);
+                result.put("destinationConfig", normalized.config());
+                extractedPassword = normalized.extractedPassword();
+            }
+        }
+        String password = asString(result.get("password"));
+        if (!StringUtils.hasText(password) || DataLakeSecretPolicy.containsPasswordPlaceholder(password)) {
+            String fallback = firstText(resolveStoredPassword(storedSecrets, storedConfig), extractedPassword);
+            if (StringUtils.hasText(fallback)) {
+                result.put("password", fallback);
+            } else {
+                result.remove("password");
+            }
+        }
+        return result;
+    }
+
+    /** Stored password; legacy rows may only carry it inside the writer template. */
+    private String resolveStoredPassword(Map<String, Object> secrets, Map<String, Object> destinationConfig) {
+        String password = secrets == null ? null : asString(secrets.get("password"));
+        if (StringUtils.hasText(password)) {
+            return password;
+        }
+        if (destinationConfig == null) {
+            return null;
+        }
+        for (Map.Entry<String, Object> entry : destinationConfig.entrySet()) {
+            if (
+                DataLakeSecretPolicy.isPasswordKey(entry.getKey()) &&
+                entry.getValue() instanceof String text &&
+                StringUtils.hasText(text) &&
+                !DataLakeSecretPolicy.containsPasswordPlaceholder(text)
+            ) {
+                return text;
+            }
+        }
+        return null;
+    }
+
+    private String firstText(String... values) {
+        for (String value : values) {
+            if (StringUtils.hasText(value)) {
+                return value;
+            }
+        }
+        return null;
     }
 
     private ConnectivityResult performConnectivityCheck(String jdbcUrl, Map<String, Object> props) {

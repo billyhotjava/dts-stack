@@ -374,6 +374,15 @@ dts:
     infra:
       encryption-key: ${DTS_ADMIN_INFRA_ENCRYPTION_KEY:}
       key-version: ${DTS_ADMIN_INFRA_KEY_VERSION:v1}
+      # 仅开发调试用：未配置 encryption-key 时是否允许明文保存数据源密钥（默认拒绝写入）
+      allow-plaintext-secrets: ${DTS_ADMIN_INFRA_ALLOW_PLAINTEXT_SECRETS:false}
+      # 全新部署自动创建的默认数据湖（Liquibase seed: 数仓 (biadmin)）凭据与写入器模板注入，见 S10DC-164
+      default-data-lake:
+        bootstrap-enabled: ${DTS_ADMIN_DEFAULT_DATA_LAKE_BOOTSTRAP_ENABLED:true}
+        jdbc-url: jdbc:postgresql://${PG_HOST:dts-pg}:${PG_PORT:5432}/${PG_DB_BIADMIN:biadmin}
+        username: ${PG_USER_BIADMIN:biadmin}
+        password: ${PG_PWD_BIADMIN:}
+        writer-type: ${DTS_ADMIN_DEFAULT_DATA_LAKE_WRITER_TYPE:postgresqlwriter}
     require-approval:
       portal-menu:
         # 强约束字段（可见性/授权）变更是否必须走审批：visibilityRules/allowedRoles/allowedPermissions/maxDataLevel
