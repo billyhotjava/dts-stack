@@ -132,8 +132,9 @@ class ModelSpecImportCandidateTransactionWorkerTest {
         assertThat(result.implementationChecksum()).isEqualTo(implementationChecksum);
     }
 
-    @Test
-    void usesImportedDbtWriterAndArtifactsForDesignerRepresentableExternalSql() {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void usesImportedDbtWriterAndArtifactsForDesignerRepresentableExternalSql(boolean unbound) {
         ModelSpecApplicationService modelSpecs = mock(ModelSpecApplicationService.class);
         ModelLifecycleService lifecycle = mock(ModelLifecycleService.class);
         ModelingDbtArtifactImportService artifactImports = mock(ModelingDbtArtifactImportService.class);
@@ -157,8 +158,8 @@ class ModelSpecImportCandidateTransactionWorkerTest {
         CreateModelSpecCommand create = mock(CreateModelSpecCommand.class);
         UpdateModelSpecCommand update = mock(UpdateModelSpecCommand.class);
         UUID definitionId = UUID.fromString("70000000-0000-0000-0000-000000000070");
-        UUID domainId = UUID.randomUUID();
-        DimensionDefinitionRef definitionRef = new DimensionDefinitionRef(definitionId, 2);
+        UUID domainId = unbound ? null : UUID.randomUUID();
+        DimensionDefinitionRef definitionRef = unbound ? null : new DimensionDefinitionRef(definitionId, 2);
         DimensionDefinitionBlueprint definitionBlueprint = new DimensionDefinitionBlueprint(
             "测试状态维度",
             "测试状态",
@@ -286,7 +287,8 @@ class ModelSpecImportCandidateTransactionWorkerTest {
             .ignoringFields("idempotencyKey")
             .isEqualTo(implementationCommand);
         assertThat(implementationCaptor.getValue().idempotencyKey()).isEqualTo("candidate-key:implementation");
-        verify(dimensionDefinitions).importCurrent(
+        if (unbound) org.mockito.Mockito.verifyNoInteractions(dimensionDefinitions);
+        else verify(dimensionDefinitions).importCurrent(
             eq("tenant"),
             eq("actor"),
             eq(definitionId),
