@@ -2,16 +2,17 @@ import { Alert, Button, Pagination, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-	getPlanExecutionWorkspace,
 	enablePlanExecution,
+	getPlanExecutionWorkspace,
 	type PlanExecutionBinding,
+	type PlanOperationalRunResult,
 	repairPlanExecutionBinding,
 	runPlanExecutionNow,
 } from "@/api/modelSpecApi";
 import { listWarehousePlans, type WarehousePlanHeader } from "@/api/warehousePlanApi";
 import { CompactTable } from "@/components/table";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
-
+import { instanceStatusColor, instanceStatusLabel } from "./opsRunPresentation";
 import { PlanExecutionPublicationPicker } from "./PlanExecutionPublicationPicker";
 
 type ScheduleRow = { plan: WarehousePlanHeader; binding: PlanExecutionBinding };
@@ -32,17 +33,25 @@ const formatTime = (value?: string | null) => {
 	return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString("zh-CN", { hour12: false });
 };
 
-export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: string }) {
-    const [page, setPage] = useState(1);
-    const [total, setTotal] = useState(0);
-    const [visiblePlans, setVisiblePlans] = useState<WarehousePlanHeader[]>([]);
-    const sequence = useRef(0);
-    const [rows, setRows] = useState<ScheduleRow[]>([]);
+export function PlanExecutionSchedulePanel({
+	focusPlanId,
+	onViewRun,
+}: {
+	focusPlanId?: string;
+	onViewRun?: (runId: string, dagId?: string) => void;
+}) {
+	const [page, setPage] = useState(1);
+	const [total, setTotal] = useState(0);
+	const [visiblePlans, setVisiblePlans] = useState<WarehousePlanHeader[]>([]);
+	const sequence = useRef(0);
+	const previousFocus = useRef(focusPlanId);
+	const [rows, setRows] = useState<ScheduleRow[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [failure, setFailure] = useState("");
 	const [partial, setPartial] = useState(0);
 	const [busyBinding, setBusyBinding] = useState("");
 	const [notice, setNotice] = useState("");
+	const [submittedRun, setSubmittedRun] = useState<PlanOperationalRunResult | null>(null);
 
 	const load = useCallback(async () => {
 		const current = ++sequence.current;
@@ -53,22 +62,30 @@ export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: stri
 			const ordered = focusPlanId
 				? [...plans.filter((plan) => plan.id === focusPlanId), ...plans.filter((plan) => plan.id !== focusPlanId)]
 				: plans;
-            const visible = ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
-            const next: ScheduleRow[] = [];
+			const visible = ordered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+			const next: ScheduleRow[] = [];
 			let unreadable = 0;
-			for (const plan of visible) {
-				try {
-					const workspace = await getPlanExecutionWorkspace(plan.id);
-					for (const binding of workspace.bindings) next.push({ plan, binding });
-				} catch {
-					// One plan's execution state failing to load must not hide the others.
-					unreadable++;
+			for (let offset = 0; offset < visible.length; offset += 3) {
+				const batch = await Promise.all(
+					visible.slice(offset, offset + 3).map(async (plan) => {
+						try {
+							const workspace = await getPlanExecutionWorkspace(plan.id);
+							return workspace.bindings.map((binding) => ({ plan, binding }));
+						} catch {
+							return null;
+						}
+					}),
+				);
+				if (current !== sequence.current) return;
+				for (const result of batch) {
+					if (result) next.push(...result);
+					else unreadable++;
 				}
 			}
-            if (current !== sequence.current) return;
-            setTotal(plans.length);
-            setVisiblePlans(visible);
-            setRows(next);
+			if (current !== sequence.current) return;
+			setTotal(plans.length);
+			setVisiblePlans(visible);
+			setRows(next);
 			setPartial(unreadable);
 		} catch (error) {
 			if (current !== sequence.current) return;
@@ -78,18 +95,26 @@ export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: stri
 		}
 	}, [focusPlanId, page]);
 
-	useEffect(() => { setPage(1); }, [focusPlanId]);
+	useEffect(() => {
+		if (previousFocus.current === focusPlanId) return;
+		previousFocus.current = focusPlanId;
+		setPage(1);
+	}, [focusPlanId]);
 	useEffect(() => {
 		void load();
-        return () => { sequence.current++; };
+		return () => {
+			sequence.current++;
+		};
 	}, [load]);
 
 	const runNow = useCallback(
 		async (row: ScheduleRow) => {
 			setBusyBinding(row.binding.id);
 			setNotice("");
+			setSubmittedRun(null);
 			try {
-				await runPlanExecutionNow(row.plan.id, row.binding.id, crypto.randomUUID());
+				const submitted = await runPlanExecutionNow(row.plan.id, row.binding.id, crypto.randomUUID());
+				setSubmittedRun(submitted);
 				setNotice(`「${row.plan.name}」已提交运行，结果会出现在任务实例中。`);
 				await load();
 			} catch (error) {
@@ -103,6 +128,7 @@ export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: stri
 
 	const repair = useCallback(
 		async (row: ScheduleRow) => {
+			setSubmittedRun(null);
 			setBusyBinding(row.binding.id);
 			setNotice("");
 			try {
@@ -118,12 +144,22 @@ export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: stri
 		[load],
 	);
 
-    const enable = useCallback(async (row: ScheduleRow) => {
-        setBusyBinding(row.binding.id);
-        try { await enablePlanExecution(row.plan.id, row.binding.id, row.binding.version); setNotice("运行计划已启用。"); await load(); }
-        catch (error) { setNotice(normalizeModelingRequestFailure(error, "启用失败。").message); }
-        finally { setBusyBinding(""); }
-    }, [load]);
+	const enable = useCallback(
+		async (row: ScheduleRow) => {
+			setSubmittedRun(null);
+			setBusyBinding(row.binding.id);
+			try {
+				await enablePlanExecution(row.plan.id, row.binding.id, row.binding.version);
+				setNotice("运行计划已启用。");
+				await load();
+			} catch (error) {
+				setNotice(normalizeModelingRequestFailure(error, "启用失败。").message);
+			} finally {
+				setBusyBinding("");
+			}
+		},
+		[load],
+	);
 
 	const columns = useMemo<ColumnsType<ScheduleRow>>(
 		() => [
@@ -177,7 +213,7 @@ export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: stri
 					if (!run?.status) return "—";
 					return (
 						<Space direction="vertical" size={0}>
-							<span>{run.status}</span>
+							<Tag color={instanceStatusColor(run.status)}>{instanceStatusLabel(run.status)}</Tag>
 							<Typography.Text type="secondary" style={{ fontSize: 12 }}>
 								{formatTime(run.finishedAt || run.startedAt || run.createdAt)}
 								{run.errorCode ? ` · ${run.errorCode}` : ""}
@@ -190,8 +226,25 @@ export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: stri
 				title: "操作",
 				key: "actions",
 				render: (_, row) => (
-					<Space>
-                        {row.binding.allowedActions.includes("ENABLE") ? <Button size="small" disabled={Boolean(busyBinding)} onClick={() => void enable(row)}>启用运行</Button> : null}
+					<Space wrap>
+						{row.binding.latestOperationalRun.airflowRunId && onViewRun ? (
+							<Button
+								size="small"
+								onClick={() =>
+									onViewRun(
+										row.binding.latestOperationalRun.airflowRunId as string,
+										row.binding.airflowDagId || undefined,
+									)
+								}
+							>
+								查看实例
+							</Button>
+						) : null}
+						{row.binding.allowedActions.includes("ENABLE") ? (
+							<Button size="small" disabled={Boolean(busyBinding)} onClick={() => void enable(row)}>
+								启用运行
+							</Button>
+						) : null}
 						{row.binding.allowedActions.includes("RUN_NOW") ? (
 							<Button
 								disabled={Boolean(busyBinding)}
@@ -216,7 +269,7 @@ export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: stri
 				),
 			},
 		],
-		[busyBinding, repair, runNow, enable],
+		[busyBinding, repair, runNow, enable, onViewRun],
 	);
 
 	return (
@@ -249,16 +302,33 @@ export function PlanExecutionSchedulePanel({ focusPlanId }: { focusPlanId?: stri
 					showIcon
 					type="info"
 					message={notice}
+					action={
+						submittedRun?.airflowRunId && onViewRun ? (
+							<Button onClick={() => onViewRun(submittedRun.airflowRunId, submittedRun.airflowDagId)}>
+								查看本次实例
+							</Button>
+						) : undefined
+					}
 					closable
 					onClose={() => setNotice("")}
 					style={{ marginBottom: 12 }}
 				/>
 			) : null}
-            <PlanExecutionPublicationPicker plans={visiblePlans} onDeployed={load} refreshKey={rows} />
-            <Pagination current={page} pageSize={PAGE_SIZE} total={total} onChange={setPage} showSizeChanger={false} showLessItems responsive style={{ flexWrap: "wrap", rowGap: 8 }} showTotal={(count) => `共 ${count} 个规划`} />
+			<PlanExecutionPublicationPicker plans={visiblePlans} onDeployed={load} refreshKey={rows} />
+			<Pagination
+				current={page}
+				pageSize={PAGE_SIZE}
+				total={total}
+				onChange={setPage}
+				showSizeChanger={false}
+				showLessItems
+				responsive
+				style={{ flexWrap: "wrap", rowGap: 8 }}
+				showTotal={(count) => `共 ${count} 个规划`}
+			/>
 			<CompactTable<ScheduleRow>
 				pagination={false}
-                scroll={{ x: 900 }}
+				scroll={{ x: 900 }}
 				columns={columns}
 				dataSource={rows}
 				loading={loading}

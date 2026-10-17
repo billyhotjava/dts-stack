@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
 import { Alert, Button, Card, DatePicker, Form, Input, Modal, Select, Space, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { PageHeader } from "@/components/page-header";
-import { JourneyContextBar, buildJourneyUrl } from "@/components/journey";
-import opsService, { type OpsBackfill } from "@/api/services/opsService";
+import { toast } from "sonner";
 import { listAirflowJobs } from "@/api/platformApi";
+import opsService, { type OpsBackfill } from "@/api/services/opsService";
+import { buildJourneyUrl, JourneyContextBar } from "@/components/journey";
+import { PageHeader } from "@/components/page-header";
 import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
+import { instanceStatusColor, instanceStatusLabel, isManagedModelDag } from "./opsRunPresentation";
 
 const { RangePicker } = DatePicker;
 
@@ -28,43 +29,59 @@ export default function OpsBackfillPage() {
 	const [jobs, setJobs] = useState<AirflowJob[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [modalOpen, setModalOpen] = useState(false);
+	const [submitting, setSubmitting] = useState(false);
+	const submittingRef = useRef(false);
+	const [failure, setFailure] = useState("");
+	const requestedDagId = searchParams.get("dagId") || "";
+	const managedModel = isManagedModelDag(requestedDagId);
 	const [detailRow, setDetailRow] = useState<OpsBackfill | null>(null);
 	const [form] = Form.useForm();
 
-	const jobOptions = useMemo(() => jobs.map((job) => ({ label: job.name || job.dagId, value: job.dagId })), [jobs]);
+	const jobOptions = useMemo(
+		() =>
+			jobs
+				.filter((job) => !isManagedModelDag(job.dagId))
+				.map((job) => ({ label: job.name || job.dagId, value: job.dagId })),
+		[jobs],
+	);
 
-	const loadBackfills = async () => {
+	const loadBackfills = useCallback(async () => {
 		setLoading(true);
+		setFailure("");
 		try {
 			const list = await opsService.backfills();
 			setRecords(Array.isArray(list) ? (list as OpsBackfill[]) : []);
 		} catch {
-			// handled by global interceptor
+			setFailure("补数记录读取失败，请重新读取。");
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, []);
 
-	const loadJobs = async () => {
+	const loadJobs = useCallback(async () => {
 		try {
 			const list = await listAirflowJobs(200);
 			setJobs(Array.isArray(list) ? (list as AirflowJob[]) : []);
 		} catch {
 			// handled by global interceptor
 		}
-	};
+	}, []);
 
 	useEffect(() => {
 		void loadBackfills();
 		void loadJobs();
-	}, []);
+	}, [loadBackfills, loadJobs]);
 
 	const openModal = () => {
 		form.resetFields();
+		if (requestedDagId && !managedModel) form.setFieldsValue({ dagId: requestedDagId });
 		setModalOpen(true);
 	};
 
 	const saveBackfill = async () => {
+		if (submittingRef.current) return;
+		submittingRef.current = true;
+		setSubmitting(true);
 		try {
 			const values = await form.validateFields();
 			const [from, to] = values.range || [];
@@ -80,6 +97,9 @@ export default function OpsBackfillPage() {
 		} catch (error: any) {
 			if (error?.errorFields) return;
 			// API errors handled by global interceptor
+		} finally {
+			submittingRef.current = false;
+			setSubmitting(false);
 		}
 	};
 
@@ -90,7 +110,11 @@ export default function OpsBackfillPage() {
 			dataIndex: "dateFrom",
 			render: (_, record) => `${record.dateFrom || "-"} ~ ${record.dateTo || "-"}`,
 		},
-		{ title: "状态", dataIndex: "status", render: (v) => <Tag>{v || "-"}</Tag> },
+		{
+			title: "状态",
+			dataIndex: "status",
+			render: (v) => <Tag color={instanceStatusColor(v)}>{instanceStatusLabel(v)}</Tag>,
+		},
 		{
 			title: "触发时间",
 			dataIndex: "triggeredAt",
@@ -117,7 +141,11 @@ export default function OpsBackfillPage() {
 					key: "instance",
 					label: "查看实例",
 					onClick: () =>
-						navigate(journeyRoute(`/ops/instances?runId=${encodeURIComponent(record.externalRunId || record.id)}`)),
+						navigate(
+							journeyRoute(
+								`/ops/instances?runId=${encodeURIComponent(record.externalRunId || record.id)}&dagId=${encodeURIComponent(record.dagId)}`,
+							),
+						),
 				},
 				{
 					key: "log",
@@ -125,7 +153,7 @@ export default function OpsBackfillPage() {
 					onClick: () =>
 						navigate(
 							journeyRoute(
-								`/ops/logs?entryKey=AIRFLOW_DAG&runId=${encodeURIComponent(record.externalRunId || record.id)}`,
+								`/ops/logs?entryKey=AIRFLOW_DAG&runId=${encodeURIComponent(record.externalRunId || record.id)}&dagId=${encodeURIComponent(record.dagId)}`,
 							),
 						),
 				},
@@ -134,7 +162,7 @@ export default function OpsBackfillPage() {
 		),
 	];
 
-	const columns = useMemo(() => appendDetailAction(baseColumns, (row) => setDetailRow(row)), []);
+	const columns = appendDetailAction(baseColumns, (row) => setDetailRow(row));
 
 	return (
 		<div className="space-y-6 px-6 py-6">
@@ -145,7 +173,7 @@ export default function OpsBackfillPage() {
 					<Space wrap>
 						<Button onClick={() => navigate("/ops/instances")}>查看实例</Button>
 						<Button onClick={() => navigate("/ops/logs")}>查看日志</Button>
-						<Button type="primary" onClick={openModal}>
+						<Button type="primary" onClick={openModal} disabled={managedModel}>
 							新建补数
 						</Button>
 					</Space>
@@ -153,17 +181,35 @@ export default function OpsBackfillPage() {
 			/>
 			<Card
 				extra={
-					<Button type="primary" onClick={openModal}>
+					<Button type="primary" onClick={openModal} disabled={managedModel}>
 						新建补数
 					</Button>
 				}
 			>
+				{managedModel ? (
+					<Alert
+						type="warning"
+						showIcon
+						message="模型加工任务请通过调度计划重新运行，当前不支持按历史日期补数。"
+						action={<Button onClick={() => navigate("/ops/instances?tab=schedule")}>前往调度计划</Button>}
+						style={{ marginBottom: 12 }}
+					/>
+				) : null}
+				{failure ? (
+					<Alert
+						type="error"
+						showIcon
+						message={failure}
+						action={<Button onClick={() => void loadBackfills()}>重新读取</Button>}
+						style={{ marginBottom: 12 }}
+					/>
+				) : null}
 				<Alert
 					className="mb-4"
 					type="info"
 					showIcon
 					message="影响说明"
-					description="补数会重新触发所选 DAG 的历史日期范围，请确认下游资产和报表可以接受重复刷新。"
+					description="补数将提交所选任务和日期范围；具体处理范围以任务配置及运行结果为准。请确认下游资产和报表可接受重新加工。"
 				/>
 				<CompactTable<OpsBackfill>
 					rowKey={(record) => record.id}
@@ -183,9 +229,13 @@ export default function OpsBackfillPage() {
 			<Modal
 				open={modalOpen}
 				title="新建补数任务"
-				onCancel={() => setModalOpen(false)}
+				onCancel={() => {
+					if (!submitting) setModalOpen(false);
+				}}
 				onOk={saveBackfill}
 				okText="提交"
+				confirmLoading={submitting}
+				cancelButtonProps={{ disabled: submitting }}
 				destroyOnClose
 			>
 				<Form form={form} layout="vertical">

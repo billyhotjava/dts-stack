@@ -23,6 +23,11 @@ export type OpsInstance = {
 	message?: string;
 	logPath?: string;
 	dagId?: string;
+	ingestionTaskId?: number;
+	executionId?: number;
+	sourceId?: string | null;
+	assetId?: string | null;
+	planId?: string | null;
 };
 
 export type OpsAlert = {
@@ -136,8 +141,14 @@ export default {
 	instances: (params?: { entryKey?: string; status?: string; keyword?: string; limit?: number }) =>
 		apiClient.get<OpsInstance[]>({ url: "/ops/instances", params }),
 	alerts: (params?: { limit?: number }) => apiClient.get<OpsAlert[]>({ url: "/ops/alerts", params }),
-	devCenterMetrics: (params?: { days?: number; entryKey?: string; ownerDept?: string; artifactId?: string; artifactName?: string; planId?: string }) =>
-		apiClient.get<OpsDevCenterMetrics>({ url: "/ops/metrics/dev-center", params }),
+	devCenterMetrics: (params?: {
+		days?: number;
+		entryKey?: string;
+		ownerDept?: string;
+		artifactId?: string;
+		artifactName?: string;
+		planId?: string;
+	}) => apiClient.get<OpsDevCenterMetrics>({ url: "/ops/metrics/dev-center", params }),
 	backfills: () => apiClient.get<OpsBackfill[]>({ url: "/ops/backfills" }),
 	createBackfill: (payload: OpsBackfillRequest) =>
 		apiClient.post<OpsBackfill>({ url: "/ops/backfills", data: payload }),

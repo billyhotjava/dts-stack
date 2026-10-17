@@ -1,0 +1,176 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import type { OpsInstance } from "@/api/services/opsService";
+
+const api = vi.hoisted(() => ({
+	instances: vi.fn(),
+	taskInstances: vi.fn(),
+	openLogPreview: vi.fn(),
+}));
+vi.mock("@/api/services/opsService", () => ({ default: { instances: api.instances } }));
+vi.mock("@/api/platformApi", () => ({ listAirflowTaskInstances: api.taskInstances }));
+vi.mock("@/components/log-preview/LogPreviewContext", () => ({
+	useLogPreview: () => ({ openLogPreview: api.openLogPreview }),
+}));
+vi.mock("@/components/journey", () => ({
+	JourneyContextBar: () => null,
+	JourneyGateEvidenceSummary: () => null,
+	buildJourneyUrl: (route: string) => route,
+}));
+vi.mock("@/components/page-header", () => ({ PageHeader: ({ title }: { title: string }) => <h1>{title}</h1> }));
+vi.mock("./PlanExecutionSchedulePanel", () => ({ PlanExecutionSchedulePanel: () => <div>调度计划内容</div> }));
+vi.mock("antd", async (original) => {
+	const actual = await original<typeof import("antd")>();
+	return {
+		...actual,
+		Select: ({ value, options, onChange, ...props }: any) => (
+			<select aria-label={props["aria-label"]} value={value} onChange={(event) => onChange(event.target.value)}>
+				{options.map((option: any) => (
+					<option key={option.value} value={option.value}>
+						{option.label}
+					</option>
+				))}
+			</select>
+		),
+	};
+});
+
+import OpsInstancesPage from "./OpsInstancesPage";
+
+let root: Root;
+let container: HTMLDivElement;
+const record = (name: string, extra: Partial<OpsInstance> = {}): OpsInstance => ({
+	id: "run-row",
+	entryKey: "AIRFLOW_DAG",
+	artifactName: name,
+	status: "FAILED",
+	dagId: "dts_release_build_postgres_primary",
+	externalRunId: "manual__one",
+	...extra,
+});
+beforeAll(() => {
+	Object.defineProperty(window, "matchMedia", {
+		writable: true,
+		value: (query: string) => ({
+			matches: false,
+			media: query,
+			onchange: null,
+			addListener() {},
+			removeListener() {},
+			addEventListener() {},
+			removeEventListener() {},
+			dispatchEvent: () => false,
+		}),
+	});
+});
+beforeEach(() => {
+	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+	container = document.createElement("div");
+	document.body.append(container);
+	root = createRoot(container);
+	api.instances.mockResolvedValue([record("构建任务")]);
+	api.taskInstances.mockResolvedValue({ task_instances: [] });
+});
+afterEach(() => {
+	act(() => root.unmount());
+	container.remove();
+	vi.resetAllMocks();
+});
+async function mount(path = "/ops/instances") {
+	await act(async () =>
+		root.render(
+			<MemoryRouter initialEntries={[path]}>
+				<OpsInstancesPage />
+			</MemoryRouter>,
+		),
+	);
+}
+const buttons = () => Array.from(container.querySelectorAll("button"));
+const button = (text: string) => buttons().find((item) => item.textContent?.replace(/\s/g, "") === text);
+function deferred<T>() {
+	let resolve!: (value: T) => void;
+	const promise = new Promise<T>((done) => {
+		resolve = done;
+	});
+	return { promise, resolve };
+}
+
+it("changing status queries immediately and does not require a second refresh", async () => {
+	await mount();
+	const select = Array.from(container.querySelectorAll("select")).find((item) =>
+		Array.from(item.options).some((option) => option.value === "SUCCESS"),
+	);
+	expect(select).toBeDefined();
+	await act(async () => {
+		if (select) {
+			select.value = "SUCCESS";
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		}
+	});
+	expect(api.instances).toHaveBeenLastCalledWith(expect.objectContaining({ status: "SUCCESS" }));
+});
+
+it("restores status and exact run focus from the URL", async () => {
+	await mount("/ops/instances?status=FAILED&entryKey=AIRFLOW_DAG&runId=manual__one");
+	expect(api.instances).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			status: "FAILED",
+			entryKey: "AIRFLOW_DAG",
+			keyword: "manual__one",
+		}),
+	);
+});
+
+it("ignores a slow old response after a newer refresh has completed", async () => {
+	const old = deferred<OpsInstance[]>();
+	const latest = deferred<OpsInstance[]>();
+	api.instances.mockReset().mockReturnValueOnce(old.promise).mockReturnValueOnce(latest.promise);
+	await mount();
+	await act(async () => button("刷新")?.click());
+	await act(async () => latest.resolve([record("最新请求")]));
+	expect(container.textContent).toContain("最新请求");
+	await act(async () => old.resolve([record("旧请求")]));
+	expect(container.textContent).toContain("最新请求");
+	expect(container.textContent).not.toContain("旧请求");
+});
+
+it("shows a recoverable page error instead of presenting a failed read as an empty result", async () => {
+	api.instances.mockRejectedValueOnce(new Error("connection unavailable"));
+	await mount();
+	expect(container.textContent).toContain("任务实例读取失败");
+	expect(button("重新读取")).toBeDefined();
+});
+
+it("opens the actual failed step and its observed attempt for a managed model DAG", async () => {
+	api.instances.mockResolvedValue([record("dts_release_build_postgres_primary")]);
+	api.taskInstances.mockResolvedValue({
+		task_instances: [
+			{ task_id: "prepare_runtime", state: "success", try_number: 1 },
+			{ task_id: "dbt_build", state: "failed", try_number: 3 },
+		],
+	});
+	await mount();
+	await act(async () => button("查看日志")?.click());
+	expect(api.taskInstances).toHaveBeenCalledWith("dts_release_build_postgres_primary", "manual__one");
+	expect(api.openLogPreview).toHaveBeenCalledWith(
+		expect.objectContaining({
+			dagId: "dts_release_build_postgres_primary",
+			dagRunId: "manual__one",
+			taskId: "dbt_build",
+			tryNumber: 3,
+		}),
+	);
+});
+
+it("keeps the primary operation area compact and displays business labels", async () => {
+	await mount();
+	const cell = container.querySelector("tbody tr[data-row-key='run-row'] td:last-child");
+	expect(cell).not.toBeNull();
+	expect(cell?.querySelectorAll("button").length).toBeLessThanOrEqual(3);
+	expect(container.textContent).toContain("失败");
+	expect(container.textContent).not.toContain("AIRFLOW_DAG");
+	expect(button("更多")).toBeDefined();
+});

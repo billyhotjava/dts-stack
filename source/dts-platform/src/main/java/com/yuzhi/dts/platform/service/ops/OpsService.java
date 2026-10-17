@@ -32,6 +32,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.core.OAuth2AuthenticatedPrincipal;
 import org.springframework.stereotype.Service;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
@@ -305,7 +307,7 @@ public class OpsService {
     }
 
     public List<Map<String, Object>> listInstances(String entryKey, String status, String keyword, int limit) {
-        List<InfraExternalRunLog> runs = runLogRepository.findTop200ByOrderByStartedAtDesc();
+        List<InfraExternalRunLog> runs = realRuns(runLogRepository.findTop200ByOrderByStartedAtDesc());
         List<Map<String, Object>> results = new ArrayList<>();
         String normalizedEntry = normalize(entryKey);
         String normalizedStatus = normalize(status);
@@ -315,8 +317,15 @@ public class OpsService {
             if (normalizedEntry != null && !normalizedEntry.equalsIgnoreCase(normalize(run.getEntryKey()))) {
                 continue;
             }
-            if (normalizedStatus != null && !normalizedStatus.equalsIgnoreCase(normalize(run.getStatus()))) {
-                continue;
+            if (normalizedStatus != null) {
+                String actual = normalizeStatus(run.getStatus());
+                boolean matchesStatus = switch (normalizedStatus) {
+                    case "success" -> isSuccess(actual);
+                    case "failed" -> isFailed(actual);
+                    case "running" -> isRunning(actual);
+                    default -> normalizedStatus.equalsIgnoreCase(actual);
+                };
+                if (!matchesStatus) continue;
             }
             if (normalizedKeyword != null && !matches(run, normalizedKeyword)) {
                 continue;
@@ -336,7 +345,13 @@ public class OpsService {
             row.put("message", run.getMessage());
             Map<String, Object> metrics = parseMetrics(run.getMetricsJson());
             row.put("logPath", metrics.get("logPath"));
-            row.put("dagId", metrics.get("dagId"));
+            row.put("dagId", StringUtils.hasText(safeText(metrics.get("dagId"))) ? metrics.get("dagId") : metrics.get("airflowDagId"));
+            row.put("ingestionTaskId", metrics.get("taskId"));
+            row.put("executionId", metrics.get("executionDbId"));
+            row.put("sourceId", toUuid(metrics.get("sourceId")));
+            row.put("assetId", toUuid(metrics.get("assetId")));
+            Map<String, Object> conf = toMap(metrics.get("conf"));
+            row.put("planId", toUuid(conf.getOrDefault("planId", metrics.get("planId"))));
             results.add(row);
             if (results.size() >= cap) break;
         }
@@ -370,6 +385,12 @@ public class OpsService {
 
     @Transactional
     public OpsBackfillRequest createBackfill(String user, String dagId, LocalDate dateFrom, LocalDate dateTo, String note) {
+        if (!StringUtils.hasText(dagId) || dateFrom == null || dateTo == null || dateFrom.isAfter(dateTo)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择任务和有效的补数日期范围");
+        }
+        if (dagId.startsWith("dts_release_build_") || dagId.startsWith("dts_plan_")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "模型加工任务请通过调度计划运行，暂不支持按历史日期补数");
+        }
         OpsBackfillRequest request = new OpsBackfillRequest();
         request.setDagId(dagId);
         request.setName(note);

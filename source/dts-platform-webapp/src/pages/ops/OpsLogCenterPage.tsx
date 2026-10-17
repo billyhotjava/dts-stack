@@ -1,30 +1,30 @@
-import { Button, Card, Input, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Input, InputNumber, Select, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
-import { getDbtRunLog } from "@/api/platformApi";
-import opsService, { type ExternalRun } from "@/api/services/opsService";
+import { type AirflowTaskInstance, getDbtRunLog, listAirflowTaskInstances } from "@/api/platformApi";
+import opsService, { type OpsInstance } from "@/api/services/opsService";
+import { useLogPreview } from "@/components/log-preview/LogPreviewContext";
 import { PageHeader } from "@/components/page-header";
 import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
-import { statusLabel } from "@/utils/customerDisplayLabels";
+import {
+	executionStepLabel,
+	formatRunDuration,
+	instanceStatusColor,
+	instanceStatusLabel,
+	instanceTaskName,
+	instanceTypeLabel,
+	selectLogTask,
+} from "./opsRunPresentation";
 
 const { Text } = Typography;
-
-const STATUS_TAG_COLOR: Record<string, string> = {
-	SUCCESS: "green",
-	FAILED: "red",
-	RUNNING: "blue",
-	SUBMITTED: "cyan",
-};
-
 const ENTRY_OPTIONS = [
-	{ label: "全部类型", value: "" },
-	{ label: "Airflow 调度工作流", value: "AIRFLOW_DAG" },
-	{ label: "入湖任务", value: "INGESTION_TASK" },
-	{ label: "dbt 任务", value: "DBT_RUN" },
+	{ label: "全部任务类型", value: "" },
+	{ label: "调度任务", value: "AIRFLOW_DAG" },
+	{ label: "数据接入", value: "INGESTION_TASK" },
+	{ label: "模型加工", value: "DBT_RUN" },
 ];
-
 const STATUS_OPTIONS = [
 	{ label: "全部状态", value: "" },
 	{ label: "运行中", value: "RUNNING" },
@@ -32,236 +32,270 @@ const STATUS_OPTIONS = [
 	{ label: "失败", value: "FAILED" },
 ];
 
-const TASK_OPTIONS = [
-	{ label: "准备执行环境", value: "prepare_runtime" },
-	{ label: "执行模型构建", value: "dbt_build" },
-	{ label: "同步结果与核验物理表", value: "sync_manifest_and_probe" },
-	{ label: "完成构建与资产登记", value: "finalize_run" },
-	{ label: "常规任务执行", value: "dbt_run" },
-];
-
 export default function OpsLogCenterPage() {
-	const [searchParams] = useSearchParams();
-	const [records, setRecords] = useState<ExternalRun[]>([]);
+	const [searchParams, setSearchParams] = useSearchParams();
+	const entryKey = searchParams.get("entryKey") || "";
+	const status = searchParams.get("status") || "";
+	const focusedRunId = searchParams.get("runId") || "";
+	const focusedDagId = searchParams.get("dagId") || "";
+	const urlKeyword = searchParams.get("keyword") || "";
+	const initialTaskId = searchParams.get("taskId") || "";
+	const [keyword, setKeyword] = useState(urlKeyword);
+	const [records, setRecords] = useState<OpsInstance[]>([]);
 	const [loading, setLoading] = useState(false);
-	const [keyword, setKeyword] = useState("");
-	const [entryKey, setEntryKey] = useState(searchParams.get("entryKey") ?? "");
-	const [status, setStatus] = useState(searchParams.get("status") ?? "");
-	const [expandedRunId, setExpandedRunId] = useState<string | null>(searchParams.get("runId"));
+	const [failure, setFailure] = useState("");
+	const [expandedRowId, setExpandedRowId] = useState<string | null>(null);
 	const [logContent, setLogContent] = useState<Record<string, string>>({});
 	const [logLoading, setLogLoading] = useState<Record<string, boolean>>({});
+	const [logTasks, setLogTasks] = useState<Record<string, AirflowTaskInstance[]>>({});
+	const [logTaskId, setLogTaskId] = useState<Record<string, string>>({});
 	const [logTryNumber, setLogTryNumber] = useState<Record<string, number>>({});
-	const [logTaskId, setLogTaskId] = useState<Record<string, string>>(() => {
-		const runId = searchParams.get("runId");
-		const taskId = searchParams.get("taskId");
-		return runId && taskId ? { [runId]: taskId } : {};
-	});
-	const [detailRow, setDetailRow] = useState<ExternalRun | null>(null);
-	const logRef = useRef<HTMLPreElement>(null);
+	const [detailRow, setDetailRow] = useState<OpsInstance | null>(null);
+	const sequence = useRef(0);
+	const logSequence = useRef<Record<string, number>>({});
+	const { openLogPreview } = useLogPreview();
 
-	const loadRecords = async () => {
+	const updateFilters = (patch: Record<string, string>) =>
+		setSearchParams((current) => {
+			const next = new URLSearchParams(current);
+			for (const [key, value] of Object.entries(patch)) {
+				if (value) next.set(key, value);
+				else next.delete(key);
+			}
+			return next;
+		});
+	const loadRecords = useCallback(async () => {
+		const current = ++sequence.current;
 		setLoading(true);
+		setFailure("");
 		try {
-			const list = await opsService.externalRuns({
+			const list = await opsService.instances({
 				entryKey: entryKey || undefined,
 				status: status || undefined,
-				keyword: keyword.trim() || undefined,
-				limit: 100,
+				keyword: focusedRunId || urlKeyword.trim() || undefined,
+				limit: 200,
 			});
-			setRecords(Array.isArray(list) ? list : []);
+			if (current !== sequence.current) return;
+			const next = (Array.isArray(list) ? list : []).filter(
+				(record) =>
+					(!focusedRunId || record.externalRunId === focusedRunId || record.id === focusedRunId) &&
+					(!focusedDagId || record.dagId === focusedDagId),
+			);
+			setRecords(next);
+			if (focusedRunId)
+				setExpandedRowId(
+					next.find((record) => record.entryKey !== "INGESTION_TASK" && record.dagId && record.externalRunId)?.id ||
+						null,
+				);
 		} catch {
-			// handled by interceptor
+			if (current === sequence.current) setFailure("运行记录读取失败，请重新读取。");
 		} finally {
-			setLoading(false);
+			if (current === sequence.current) setLoading(false);
 		}
-	};
-
+	}, [entryKey, status, focusedRunId, focusedDagId, urlKeyword]);
+	useEffect(() => {
+		setKeyword(urlKeyword);
+	}, [urlKeyword]);
 	useEffect(() => {
 		void loadRecords();
-		// eslint-disable-next-line react-hooks/exhaustive-deps
-	}, [entryKey, status]);
+		return () => {
+			sequence.current++;
+		};
+	}, [loadRecords]);
 
 	const loadLog = useCallback(
-		async (record: ExternalRun, selectedTaskId?: string) => {
-			const runId = record.externalRunId ?? record.id;
-			const tryNum = logTryNumber[runId] ?? 1;
-			const taskId =
-				selectedTaskId ??
-				logTaskId[runId] ??
-				(record.dagId?.startsWith("dts_release_build_") ? "dbt_build" : "dbt_run");
-			setLogLoading((prev) => ({ ...prev, [runId]: true }));
+		async (record: OpsInstance, selectedTaskId?: string, selectedAttempt?: number, refreshSteps = false) => {
+			const key = record.id;
+			if (!record.dagId || !record.externalRunId) return;
+			const current = (logSequence.current[key] || 0) + 1;
+			logSequence.current[key] = current;
+			setLogLoading((prev) => ({ ...prev, [key]: true }));
 			try {
-				let logText = "";
-				if (record.entryKey === "AIRFLOW_DAG" || record.entryKey === "DBT_RUN") {
-					const result = await getDbtRunLog(runId, {
-						dagId: record.dagId,
-						taskId,
-						tryNumber: tryNum,
-					});
-					logText = typeof result === "string" ? result : ((result as any)?.log ?? "");
-				} else {
-					logText = "（该类型日志暂不支持直接查看，请前往对应任务详情页）";
+				let tasks = refreshSteps ? undefined : logTasks[key];
+				if (!tasks) {
+					const result = await listAirflowTaskInstances(record.dagId, record.externalRunId);
+					const observedTasks = Array.isArray(result?.task_instances) ? result.task_instances : [];
+					tasks = observedTasks;
+					if (current !== logSequence.current[key]) return;
+					setLogTasks((prev) => ({ ...prev, [key]: observedTasks }));
 				}
-				setLogContent((prev) => ({ ...prev, [runId]: logText }));
-				setTimeout(() => {
-					if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-				}, 50);
-			} catch (e: unknown) {
-				setLogContent((prev) => ({
-					...prev,
-					[runId]: `[错误] ${(e as { message?: string })?.message ?? "日志加载失败"}`,
-				}));
+				const requested = selectedTaskId || logTaskId[key] || (focusedRunId ? initialTaskId : "");
+				const task = requested ? tasks.find((item) => item.task_id === requested) : selectLogTask(tasks);
+				if (!task) throw new Error("未找到本次运行的执行步骤，请刷新步骤后重试。");
+				const tryNumber =
+					selectedAttempt ??
+					(refreshSteps || selectedTaskId ? task.try_number : logTryNumber[key]) ??
+					task.try_number ??
+					1;
+				setLogTaskId((prev) => ({ ...prev, [key]: task.task_id }));
+				setLogTryNumber((prev) => ({ ...prev, [key]: tryNumber }));
+				const result = await getDbtRunLog(record.externalRunId, {
+					dagId: record.dagId,
+					taskId: task.task_id,
+					tryNumber,
+				});
+				if (current !== logSequence.current[key]) return;
+				const content = typeof result === "string" ? result : (result as { log?: string })?.log || "";
+				setLogContent((prev) => ({ ...prev, [key]: content || "此执行步骤暂未产生可读取的日志。" }));
+			} catch (error) {
+				if (current === logSequence.current[key]) {
+					setLogContent((prev) => ({
+						...prev,
+						[key]: `[读取失败] ${(error as Error)?.message || "日志暂不可用，请重试。"}`,
+					}));
+				}
 			} finally {
-				setLogLoading((prev) => ({ ...prev, [runId]: false }));
+				if (current === logSequence.current[key]) setLogLoading((prev) => ({ ...prev, [key]: false }));
 			}
 		},
-		[logTaskId, logTryNumber],
+		[logTasks, logTaskId, logTryNumber, focusedRunId, initialTaskId],
+	);
+	useEffect(() => {
+		if (!expandedRowId || logContent[expandedRowId] !== undefined || logLoading[expandedRowId]) return;
+		const record = records.find((item) => item.id === expandedRowId);
+		if (record) void loadLog(record);
+	}, [expandedRowId, records, loadLog, logContent, logLoading]);
+	useEffect(
+		() => () => {
+			for (const key of Object.keys(logSequence.current)) logSequence.current[key]++;
+		},
+		[],
 	);
 
-	useEffect(() => {
-		if (!expandedRunId || logContent[expandedRunId] !== undefined || logLoading[expandedRunId]) return;
-		const record = records.find((item) => (item.externalRunId ?? item.id) === expandedRunId);
-		if (record) void loadLog(record);
-	}, [expandedRunId, records, loadLog, logContent, logLoading]);
-
-	const baseColumns: ColumnsType<ExternalRun> = [
-		{ title: "任务名称", dataIndex: "artifactName", render: (v) => v || "-" },
-		{
-			title: "类型",
-			dataIndex: "entryKey",
-			width: 140,
-			render: (v) => <Tag>{v || "-"}</Tag>,
-		},
+	const baseColumns: ColumnsType<OpsInstance> = [
+		{ title: "任务名称", dataIndex: "artifactName", width: 260, render: (_, record) => instanceTaskName(record) },
 		{
 			title: "状态",
 			dataIndex: "status",
-			width: 110,
-			render: (v) => <Tag color={STATUS_TAG_COLOR[v] ?? "default"}>{statusLabel(v, "-")}</Tag>,
+			width: 100,
+			render: (value) => <Tag color={instanceStatusColor(value)}>{instanceStatusLabel(value)}</Tag>,
 		},
-		{ title: "DAG ID", dataIndex: "dagId", width: 180, render: (v) => v || "-" },
+		{ title: "任务类型", dataIndex: "entryKey", width: 110, render: instanceTypeLabel },
 		{
 			title: "开始时间",
 			dataIndex: "startedAt",
-			sorter: (a, b) => {
-				const ta = a.startedAt ? new Date(a.startedAt as any).getTime() : 0;
-				const tb = b.startedAt ? new Date(b.startedAt as any).getTime() : 0;
-				return ta - tb;
-			},
 			width: 170,
-			render: (v) => (v ? dayjs(v).format("MM-DD HH:mm:ss") : "-"),
+			render: (value) => (value ? dayjs(value).format("MM-DD HH:mm:ss") : "—"),
 		},
-		{
-			title: "结束时间",
-			dataIndex: "finishedAt",
-			sorter: (a, b) => {
-				const ta = a.finishedAt ? new Date(a.finishedAt as any).getTime() : 0;
-				const tb = b.finishedAt ? new Date(b.finishedAt as any).getTime() : 0;
-				return ta - tb;
-			},
-			width: 170,
-			render: (v) => (v ? dayjs(v).format("MM-DD HH:mm:ss") : "-"),
-		},
-		{
-			title: "耗时",
-			dataIndex: "durationMs",
-			width: 100,
-			render: (v) => (v != null ? `${(v / 1000).toFixed(1)}s` : "-"),
-		},
-		actionColumn<ExternalRun>(
-			(record) => {
-				const runId = record.externalRunId ?? record.id;
-				const isExpanded = expandedRunId === runId;
-				return [
-					{
-						key: "log",
-						label: isExpanded ? "收起日志" : "查看日志",
-						hidden: record.entryKey !== "AIRFLOW_DAG" && record.entryKey !== "DBT_RUN",
-						loading: logLoading[runId],
-						onClick: () => {
-							if (isExpanded) {
-								setExpandedRunId(null);
-								return;
-							}
-							setExpandedRunId(runId);
-							if (!logContent[runId]) void loadLog(record);
-						},
+		{ title: "耗时", dataIndex: "durationMs", width: 120, render: formatRunDuration },
+		{ title: "运行编号", dataIndex: "externalRunId", width: 240 },
+		actionColumn<OpsInstance>(
+			(record) => [
+				{
+					key: "log",
+					label: expandedRowId === record.id ? "收起日志" : "查看日志",
+					disabled: !record.externalRunId,
+					onClick: () => {
+						if (record.entryKey === "INGESTION_TASK" && record.ingestionTaskId && record.executionId) {
+							openLogPreview({
+								entryKey: "INGESTION_TASK",
+								ingestionTaskId: record.ingestionTaskId,
+								executionId: record.executionId,
+								title: instanceTaskName(record),
+							});
+						} else setExpandedRowId((current) => (current === record.id ? null : record.id));
 					},
-				];
-			},
-			{ width: 200 },
+				},
+			],
+			{ width: 200, fixed: "right" },
 		),
 	];
-
 	const columns = appendDetailAction(baseColumns, (row) => setDetailRow(row));
-
 	return (
-		<div className="space-y-6 px-6 py-6">
+		<div className="space-y-6 px-6 py-6" style={{ minWidth: 0 }}>
 			<PageHeader title="日志查看" />
-			<Card
-				extra={
-					<Space wrap>
-						<Input
-							placeholder="搜索任务名称..."
-							value={keyword}
-							onChange={(e) => setKeyword(e.target.value)}
-							onPressEnter={() => void loadRecords()}
-							style={{ width: 200 }}
-						/>
-						<Select value={entryKey} options={ENTRY_OPTIONS} onChange={setEntryKey} style={{ width: 150 }} />
-						<Select value={status} options={STATUS_OPTIONS} onChange={setStatus} style={{ width: 130 }} />
-						<Button onClick={() => void loadRecords()}>刷新</Button>
-					</Space>
-				}
-			>
-				<CompactTable<ExternalRun>
-					rowKey={(r) => r.id}
+			<Card>
+				<Space wrap style={{ marginBottom: 16 }}>
+					<Input.Search
+						placeholder="搜索任务名称或运行编号"
+						aria-label="任务名称或运行编号"
+						value={keyword}
+						onChange={(event) => setKeyword(event.target.value)}
+						onSearch={(value) => updateFilters({ keyword: value.trim(), runId: "", dagId: "" })}
+						allowClear
+						style={{ width: 280, maxWidth: "100%" }}
+					/>
+					<Select
+						aria-label="任务类型"
+						value={entryKey}
+						options={ENTRY_OPTIONS}
+						onChange={(value) => updateFilters({ entryKey: value })}
+						style={{ width: 150 }}
+					/>
+					<Select
+						aria-label="运行状态"
+						value={status}
+						options={STATUS_OPTIONS}
+						onChange={(value) => updateFilters({ status: value })}
+						style={{ width: 130 }}
+					/>
+					<Button onClick={() => void loadRecords()}>刷新</Button>
+					{focusedRunId ? (
+						<Button onClick={() => updateFilters({ runId: "", dagId: "", taskId: "" })}>查看全部运行</Button>
+					) : null}
+				</Space>
+				{failure ? (
+					<Alert
+						type="error"
+						message={failure}
+						action={<Button onClick={() => void loadRecords()}>重新读取</Button>}
+						style={{ marginBottom: 12 }}
+					/>
+				) : null}
+				<CompactTable<OpsInstance>
+					key={`${entryKey}:${status}:${urlKeyword}:${focusedRunId}:${focusedDagId}`}
+					rowKey="id"
 					columns={columns}
 					dataSource={records}
 					loading={loading}
+					scroll={{ x: 1200 }}
+					locale={{ emptyText: failure ? "运行记录尚未读取成功" : "暂无符合条件的运行记录" }}
 					expandable={{
-						expandedRowKeys: expandedRunId
-							? [records.find((r) => (r.externalRunId ?? r.id) === expandedRunId)?.id ?? ""]
-							: [],
+						expandedRowKeys: expandedRowId ? [expandedRowId] : [],
 						showExpandColumn: false,
 						expandedRowRender: (record) => {
-							const runId = record.externalRunId ?? record.id;
-							const content = logContent[runId];
-							const tryNum = logTryNumber[runId] ?? 1;
-							const taskId =
-								logTaskId[runId] ?? (record.dagId?.startsWith("dts_release_build_") ? "dbt_build" : "dbt_run");
+							const key = record.id;
+							const tasks = logTasks[key] || [];
+							const taskId = logTaskId[key];
+							const observed = tasks.find((item) => item.task_id === taskId)?.try_number;
 							return (
 								<div style={{ padding: "8px 0" }}>
 									<Space wrap style={{ marginBottom: 8 }}>
-										<Text type="secondary">执行步骤:</Text>
+										<Text type="secondary">执行步骤</Text>
 										<Select
 											aria-label="执行步骤"
 											value={taskId}
-											options={TASK_OPTIONS}
-											style={{ width: 210 }}
-											disabled={logLoading[runId]}
-											onChange={(value) => {
-												setLogTaskId((prev) => ({ ...prev, [runId]: value }));
-												void loadLog(record, value);
-											}}
+											options={tasks.map((task) => ({
+												label: `${executionStepLabel(task.task_id)} · ${instanceStatusLabel(task.state)}`,
+												value: task.task_id,
+											}))}
+											style={{ width: 260 }}
+											disabled={logLoading[key]}
+											onChange={(value) => void loadLog(record, value)}
 										/>
-										<Text type="secondary">尝试次数:</Text>
-										<Input
-											type="number"
+										<Text type="secondary">执行次数</Text>
+										<InputNumber
+											aria-label="日志执行次数"
 											min={1}
-											max={10}
-											value={tryNum}
-											style={{ width: 70 }}
-											onChange={(e) => {
-												const n = Number(e.target.value);
-												if (n >= 1) setLogTryNumber((prev) => ({ ...prev, [runId]: n }));
+											max={Math.max(observed || 1, 1)}
+											value={logTryNumber[key] || 1}
+											disabled={logLoading[key]}
+											onChange={(value) => {
+												if (value) setLogTryNumber((prev) => ({ ...prev, [key]: value }));
 											}}
 										/>
-										<Button size="small" onClick={() => void loadLog(record)}>
+										<Button
+											size="small"
+											disabled={logLoading[key]}
+											onClick={() => void loadLog(record, undefined, undefined, true)}
+										>
+											刷新步骤
+										</Button>
+										<Button size="small" loading={logLoading[key]} onClick={() => void loadLog(record)}>
 											重新加载
 										</Button>
 									</Space>
 									<pre
-										ref={logRef}
 										style={{
 											background: "#1e1e1e",
 											color: "#d4d4d4",
@@ -271,14 +305,13 @@ export default function OpsLogCenterPage() {
 											padding: 16,
 											borderRadius: 6,
 											maxHeight: 400,
-											overflowY: "auto",
-											overflowX: "auto",
+											overflow: "auto",
 											whiteSpace: "pre-wrap",
-											wordBreak: "break-all",
+											wordBreak: "break-word",
 											margin: 0,
 										}}
 									>
-										{logLoading[runId] ? "加载中..." : (content ?? "点击「查看日志」加载")}
+										{logLoading[key] ? "正在读取日志…" : logContent[key] || "请选择执行步骤查看日志"}
 									</pre>
 								</div>
 							);
@@ -286,11 +319,15 @@ export default function OpsLogCenterPage() {
 					}}
 				/>
 			</Card>
-			<RecordDetailDrawer<ExternalRun>
+			<RecordDetailDrawer<OpsInstance>
 				open={detailRow !== null}
 				onClose={() => setDetailRow(null)}
 				record={detailRow}
-				columns={baseColumns}
+				columns={[
+					...baseColumns,
+					{ title: "调度标识", dataIndex: "dagId" },
+					{ title: "结束时间", dataIndex: "finishedAt" },
+				]}
 				title="运行详情"
 			/>
 		</div>

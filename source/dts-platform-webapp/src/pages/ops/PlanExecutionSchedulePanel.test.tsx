@@ -9,7 +9,9 @@ const api = vi.hoisted(() => ({
 	getPlanExecutionWorkspace: vi.fn(),
 	runPlanExecutionNow: vi.fn(),
 	repairPlanExecutionBinding: vi.fn(),
-    listPlanExecutionPublications: vi.fn(), enablePlanExecution: vi.fn(), deployPlanExecution: vi.fn(),
+	listPlanExecutionPublications: vi.fn(),
+	enablePlanExecution: vi.fn(),
+	deployPlanExecution: vi.fn(),
 }));
 
 vi.mock("@/api/warehousePlanApi", () => ({ listWarehousePlans: api.listWarehousePlans }));
@@ -17,7 +19,9 @@ vi.mock("@/api/modelSpecApi", () => ({
 	getPlanExecutionWorkspace: api.getPlanExecutionWorkspace,
 	runPlanExecutionNow: api.runPlanExecutionNow,
 	repairPlanExecutionBinding: api.repairPlanExecutionBinding,
-    listPlanExecutionPublications: api.listPlanExecutionPublications, enablePlanExecution: api.enablePlanExecution, deployPlanExecution: api.deployPlanExecution,
+	listPlanExecutionPublications: api.listPlanExecutionPublications,
+	enablePlanExecution: api.enablePlanExecution,
+	deployPlanExecution: api.deployPlanExecution,
 }));
 
 import { PlanExecutionSchedulePanel } from "./PlanExecutionSchedulePanel";
@@ -85,8 +89,8 @@ beforeEach(() => {
 					],
 	}));
 	api.listPlanExecutionPublications.mockResolvedValue([]);
-    api.enablePlanExecution.mockResolvedValue({});
-    api.runPlanExecutionNow.mockResolvedValue({});
+	api.enablePlanExecution.mockResolvedValue({});
+	api.runPlanExecutionNow.mockResolvedValue({});
 	api.repairPlanExecutionBinding.mockResolvedValue({});
 });
 
@@ -164,18 +168,45 @@ it("shows a retryable error when plans cannot be listed", async () => {
 });
 
 it("locates a focused plan after the former fifty-plan boundary", async () => {
-    api.listWarehousePlans.mockResolvedValue(Array.from({ length: 61 }, (_, i) => plan(`plan-${i}`, `规划${i}`)));
-    await mount("plan-60");
-    expect(api.getPlanExecutionWorkspace).toHaveBeenCalledWith("plan-60");
-    expect(api.getPlanExecutionWorkspace).toHaveBeenCalledTimes(10);
-    expect(container.textContent).toContain("共 61 个规划");
+	api.listWarehousePlans.mockResolvedValue(Array.from({ length: 61 }, (_, i) => plan(`plan-${i}`, `规划${i}`)));
+	await mount("plan-60");
+	expect(api.getPlanExecutionWorkspace).toHaveBeenCalledWith("plan-60");
+	expect(api.getPlanExecutionWorkspace).toHaveBeenCalledTimes(10);
+	expect(container.textContent).toContain("共 61 个规划");
 });
 
 it("enables a deployed plan without submitting a run", async () => {
-    api.getPlanExecutionWorkspace.mockResolvedValue({ planId: "plan-a", state: "READY", bindings: [binding("paused", ["ENABLE"], { state: "DISABLED" })] });
-    await mount();
-    const button = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "启用运行");
-    await act(async () => button?.click());
-    expect(api.enablePlanExecution).toHaveBeenCalledWith("plan-a", "paused", 4);
-    expect(api.runPlanExecutionNow).not.toHaveBeenCalled();
+	api.getPlanExecutionWorkspace.mockResolvedValue({
+		planId: "plan-a",
+		state: "READY",
+		bindings: [binding("paused", ["ENABLE"], { state: "DISABLED" })],
+	});
+	await mount();
+	const button = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "启用运行");
+	await act(async () => button?.click());
+	expect(api.enablePlanExecution).toHaveBeenCalledWith("plan-a", "paused", 4);
+	expect(api.runPlanExecutionNow).not.toHaveBeenCalled();
+});
+
+it("links the submitted run using the server-returned DAG and run identities", async () => {
+	const onViewRun = vi.fn();
+	api.runPlanExecutionNow.mockResolvedValue({
+		pipelineRunGroupId: "group-one",
+		bindingId: "binding-a",
+		bindingVersion: 4,
+		triggerType: "MANUAL",
+		airflowDagId: "dts_plan_finance",
+		airflowRunId: "manual__finance_one",
+		status: "SUBMITTED",
+		replayed: false,
+	});
+	await act(async () => root.render(<PlanExecutionSchedulePanel onViewRun={onViewRun} />));
+	const finance = rows().find((row) => row.textContent?.includes("财务规划"));
+	await act(async () => buttonIn(finance, "立即运行并核验")?.click());
+	const view = Array.from(container.querySelectorAll("button")).find(
+		(item) => item.textContent?.replace(/\s/g, "") === "查看本次实例",
+	);
+	expect(view).toBeDefined();
+	await act(async () => view?.click());
+	expect(onViewRun).toHaveBeenCalledWith("manual__finance_one", "dts_plan_finance");
 });
