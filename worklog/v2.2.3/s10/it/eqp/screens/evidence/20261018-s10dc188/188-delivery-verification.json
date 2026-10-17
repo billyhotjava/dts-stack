@@ -1,0 +1,52 @@
+{
+  "date": "2026-10-18",
+  "issues": [
+    "S10DC-188",
+    "S10DC-177"
+  ],
+  "sourceCommit": "9b3474bb81c0ad5c855f4555b2436621ded1e630",
+  "imageId": "sha256:ec90e1e10fd27794a331294396afb31a57488553f399274399174659f3e368bc",
+  "sourceTests": {
+    "vitestPassed": 13,
+    "typeScript": "PASS",
+    "biomeNewDiagnostics": 0,
+    "biomeExistingDiagnostics": 4
+  },
+  "formalBuild": {
+    "entrypoint": "bash builds/dts-build.sh --image dts-platform-webapp --legacy --no-save",
+    "contractsPassed": 27,
+    "architecture": "arm64",
+    "upgradePackageProduced": false,
+    "imageArchiveProduced": false
+  },
+  "deployment": {
+    "executed": true,
+    "deploymentCount": 1,
+    "otherContainersUnchanged": 18,
+    "deploymentConfigUnchanged": true
+  },
+  "pageAcceptance": {
+    "browser": "95.0.4638.0",
+    "devices": 20,
+    "hierarchyDepth": 5,
+    "collapsedRoots": 2,
+    "viewports": [
+      1366,
+      390
+    ],
+    "detailsDialogFits390": true,
+    "scriptErrors": [],
+    "savedDraft": {
+      "saveStatus": 200,
+      "http": 200,
+      "id": 17,
+      "name": "设备采购项目跟踪驾驶舱（修订版）",
+      "components": 28,
+      "classification": "SECRET",
+      "publishedVersionNo": null
+    },
+    "url": "https://bi.test.yuzhicloud.com/#/bi/screens/17/preview",
+    "published": false
+  },
+  "reusableJsonSha256": "f830bb6219e508ab4f39919c3d75488226a720190724309dba0bc87ad84f86c4"
+}
