@@ -76,8 +76,13 @@
     "Vite HMR WebSocket 在只读 SSH HTTP 桥接通道中不可用；不据此宣称正式环境网络/控制台无错误"
   ],
   "realSite": {
-    "url": "https://bi.test.yuzhicloud.com/#/auth/login",
-    "status": "等待账号登录；本次变更未部署"
+    "url": "https://bi.test.yuzhicloud.com/#/ops/instances",
+    "status": "PASS: user-provided test account login and read-only old-version baseline; new changes not deployed",
+    "records": 27,
+    "observed": [
+      "ingestion/Airflow duplicate records",
+      "internal entryKey/status labels"
+    ]
   },
   "screenshots": [
     "dts-ops-fixed-actions-1366.png",
@@ -90,13 +95,47 @@
     "dts-ops-schedule.png",
     "dts-ops-focused-run.png",
     "dts-ops-backfill-guard.png",
-    "dts-ops-log-center.png"
+    "dts-ops-log-center.png",
+    "dts-ops-r2-9222-airflow.png",
+    "dts-ops-r2-9222-legacy.png",
+    "dts-ops-r2-9222-ingestion.png",
+    "dts-ops-r2-9223-airflow.png",
+    "dts-ops-r2-9223-legacy.png",
+    "dts-ops-r2-9223-ingestion.png"
   ],
   "verification": {
-    "vitest": 30,
+    "vitest": 39,
     "nodeSourceContract": 6,
     "junit": 10,
-    "biomeFiles": 12,
+    "biomeFiles": 14,
     "typescript": "PASS"
+  },
+  "r2": {
+    "consumer": "actual src/components/log-preview/LogPreviewDrawer.tsx",
+    "chrome154": "PASS",
+    "chromium95": "PASS",
+    "clickBatchesRuntimeExceptions": 0,
+    "airflowLog": {
+      "taskId": "dbt_build",
+      "tryNumber": 3
+    },
+    "legacyDbtLog": {
+      "runId": "legacy-one",
+      "taskId": "dbt_run",
+      "tryNumber": 1,
+      "dagId": null
+    },
+    "ingestionLog": {
+      "taskId": 13,
+      "executionId": 13,
+      "scope": "all"
+    },
+    "ingestionLogCenterFocus": {
+      "entryKey": "INGESTION_TASK",
+      "runId": "manual__ingestion_budget",
+      "dagId": "ingestion_revision_2_execution_13_task_13",
+      "rows": 1
+    },
+    "surface": "Source component fixture. Actual browser mouse clicks; mock APIs. Not deployed acceptance."
   }
 }

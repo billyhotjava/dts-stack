@@ -31,22 +31,23 @@
 
 | 检查 | 结果 |
 |---|---|
-| 新实例组件与辅助函数 | 6 + 5 项通过，覆盖即时筛选、URL 定位、请求竞态、错误反馈、实际执行次数和紧凑操作 |
-| 日志组件 | 5 项通过，覆盖 DAG/run 精确定位、指定步骤、缺失步骤、读取错误、Airflow 重试后刷新次数 |
+| 新实例组件与辅助函数 | 8 + 5 项通过，覆盖即时筛选、URL 定位、请求竞态、错误反馈、实际执行次数和紧凑操作 |
+| 日志组件 | 7 项通过，覆盖 DAG/run 精确定位、指定步骤、缺失步骤、读取错误、Airflow 重试后刷新次数 |
+| 共享日志抽屉 | 5 项通过，覆盖采集 API、历史 dbt、实际 Airflow 步骤、参数缺失与旧响应覆盖 |
 | 调度组件 | 7 项通过，含提交响应中的 DAG/runId 跳转 |
 | 补数组件 | 3 项通过，含托管模型禁用、异步校验前防双击和读取错误 |
 | 既有实例操作规则 | 4 项通过 |
 | 页面和路由 source-contract | 6 项通过 |
 | OpsService 定向 JUnit | 10 项通过（新增 3、既有真实运行口径 5、规划指标 2） |
-| Biome | 12 个涉及的前端文件通过 |
+| Biome | 14 个涉及的前端文件通过 |
 | TypeScript | tsc --noEmit 通过；正式前端构建另行检查 |
 
-前端共 30 项 Vitest 和 6 项 Node source-contract，后端 10 项 JUnit。新增实例与后端核心用例均先观察到旧实现失败，再确认修复通过。日志刷新次数新增回归已通过。jsdom 的 getComputedStyle 伪元素限制不作为浏览器验证结果。
+前端共 39 项 Vitest 和 6 项 Node source-contract，后端 10 项 JUnit。新增实例与后端核心用例均先观察到旧实现失败，再确认修复通过。日志刷新次数新增回归已通过。jsdom 的 getComputedStyle 伪元素限制不作为浏览器验证结果。
 
 主要命令：
 ```sh
 # 远程 webapp，使用仓库工具目录 Node 22
-node node_modules/vitest/vitest.mjs run src/pages/ops/OpsInstancesPage.test.tsx src/pages/ops/OpsLogCenterPage.test.tsx src/pages/ops/OpsBackfillPage.test.tsx src/pages/ops/PlanExecutionSchedulePanel.test.tsx src/pages/ops/opsRunPresentation.test.ts src/pages/ops/opsInstanceActions.test.ts --maxWorkers=1
+node node_modules/vitest/vitest.mjs run src/pages/ops/OpsInstancesPage.test.tsx src/pages/ops/OpsLogCenterPage.test.tsx src/pages/ops/OpsBackfillPage.test.tsx src/pages/ops/PlanExecutionSchedulePanel.test.tsx src/pages/ops/opsRunPresentation.test.ts src/pages/ops/opsInstanceActions.test.ts src/components/log-preview/LogPreviewDrawer.test.tsx --maxWorkers=1
 node --experimental-strip-types --test src/pages/ops/Sprint45OpsEvidence.source-contract.test.ts src/routes/sections/dashboard/opsRoutes.source-contract.test.ts
 node node_modules/typescript/bin/tsc --noEmit
 # 后端：正式 Maven 工具镜像，隔离网络，无生产数据库写入
@@ -62,8 +63,8 @@ mvn -o -B -ntp -pl dts-platform -am -Dtest=OpsServiceInstanceMonitoringTest,OpsS
 - Google Chrome 154.0.8037.97：失败筛选、详情完整运行编号、更多操作、执行步骤展开、dbt_build 第 3 次日志定位。
 - Chromium 95.0.4638.0（实际二进制版本）：失败筛选、模型补数禁用、日志定位；1366×768、900×768 布局检查。900 宽度下 documentWidth=900，状态及三个常用按钮可见。
 - 隔离通道不支持 Vite HMR WebSocket，存在该工具通道的网络错误；页面点击阶段未捕获新的 Runtime exception。不能据此宣称正式环境控制台/网络全部无错误。
-- 正式站点 https://bi.test.yuzhicloud.com 已打开，但尚未获得测试账号登录；目前只有登录页基线。
-- 这里的 Chromium 95 结果为源组件隔离验证，正式 legacy 交付包的登录后验收待部署与账号具备后执行。
+- 正式站点 https://bi.test.yuzhicloud.com 已使用用户提供的测试账号登录，并只读检查 /ops/instances。现网仍为旧版，存在采集/Airflow 重复台账及内部枚举展示；本轮源码尚未部署。凭据不写入仓库、报告或截图。
+- 这里的 Chromium 95 结果为源组件隔离验证，正式 legacy 交付包的登录后验收待用户确认部署后执行。
 
 截图及浏览器参数记录放在本目录 evidence/。调度精确跳转、日志中心和模型补数引导的补充记录以 browser-evidence.json 为准。
 
@@ -76,7 +77,7 @@ DTS_BUILD_EXPECTED_SHA=<已提交 SHA> DTS_BUILD_TIMESTAMP=<时间戳> IMGVERSIO
 
 构建使用远程 /opt/prod/s10/v2.2.3/builds/dist/ 下的干净、同分支源码 checkout，保留根工作区用户改动。提交 SHA、镜像 ID/架构、版本清单、交付包校验和由正式构建产出与单独交付记录保存。部署目录 /data/dts-stack 未修改。
 
-部署/升级前必须依照根 AGENTS.md 获得用户确认。真实页面验收需要测试账号或用户在独立 Chrome 内登录。
+部署/升级前必须依照根 AGENTS.md 获得用户确认。真实 Chrome 已登录，变更版本的真实页面验收待用户确认正式升级后执行。
 
 前期审查发现的 dbt 导入测试保留、最终回调与 Airflow 终态一致性、运行同步幂等、增量去重确定性等运行时风险，不在本轮页面和运维入口修改中宣称解决，应按原审查清单继续闭环。
 
@@ -84,4 +85,12 @@ DTS_BUILD_EXPECTED_SHA=<已提交 SHA> DTS_BUILD_TIMESTAMP=<时间戳> IMGVERSIO
 
 首次以 release-images.conf 启动正式构建时，27 项契约中有 2 项失败，未生成镜像。原因是外层 IMGVERSION_FILE 泄漏到临时仓库，覆盖其测试配置。tests/run-contract-tests.sh 在已有提交 SHA/时间戳隔离处增加 IMGVERSION_FILE 的子进程隔离；正式构建保留原版本清单。GitNexus 对 Bash 文件评级 UNKNOWN，人工确认入口为 builds/dts-build.sh，范围为 27 个契约测试子进程。
 
-修正后带外层自定义版本、提交 SHA 和时间戳运行完整契约，27 项全部通过；日志 /tmp/dts-ops-contract-env-green.log。正式升级包仍通过同一正式入口重新构建，不使用跳过契约标志。交付提交在运维实现 840e63635 基础上仅追加该启动脚本和本报告，运维产品源码无差异。
+修正后带外层自定义版本、提交 SHA 和时间戳运行完整契约，27 项全部通过；日志 /tmp/dts-ops-contract-env-green.log。正式升级包仍通过同一正式入口重新构建，不使用跳过契约标志。预检修正提交 0a86b8c7a 在运维实现 840e63635 基础上仅追加该启动脚本和本报告。其首版交付包已完成验证，但因下述日志消费者补充修正而被 r2 替代，不部署首版。
+
+## 日志消费者补充修正（r2）
+
+复核真实 LogPreviewDrawer 时发现页面传参之外的两个缺口：历史 DBT_RUN 缺少 DAG 时没有保留既有日志入口；共享抽屉尚未实现 INGESTION_TASK。保留历史 dbt API，采集日志改为既有 getExecutionLog(taskId, executionId, {scope: all})；带回真实 DAG/runId，进入日志中心后精确定位本次运行。切换或关闭抽屉时忽略过期异步响应，避免旧日志覆盖新任务。
+
+新增回归在修正前观察到 6 项失败，修正后 39 项 Vitest、6 项页面契约及类型检查通过。执行日志 /tmp/dts-ops-preview-red.log、/tmp/dts-ops-r2-tests.log、/tmp/dts-ops-r2-types.log、/tmp/dts-ops-r2-source-contract.log。修改前重新完成 impact：openInstanceLog / fetchLog 为 LOW；页面及共享抽屉为 UNKNOWN，人工核对共享抽屉由 App.tsx 单点挂载，页面保持既有路由。
+
+最终镜像使用独立标签 2.2.3-ops-20261017-r2。Chrome 的 r2 验证直接挂载实际 LogPreviewDrawer，API 仍使用夹具；覆盖真实渲染的 Airflow 步骤第 3 次、采集任务 13/执行 13 和无 DAG 的历史 dbt 日志，以及抽屉到日志中心的精确运行定位。r1 的参数展示夹具不作为实际抽屉验证依据。正式构建结果以同目录外的 delivery-verification.json 和 release-manifest.json 为准，未获确认前不执行 apply/init。

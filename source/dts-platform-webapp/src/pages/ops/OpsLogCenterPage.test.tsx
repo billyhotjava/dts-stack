@@ -110,3 +110,41 @@ it("refreshes observed steps after Airflow retries instead of keeping the former
 	expect(api.tasks).toHaveBeenCalledTimes(2);
 	expect(api.log).toHaveBeenLastCalledWith("run-one", { dagId: "dts_plan_a", taskId: "finalize_run", tryNumber: 4 });
 });
+
+it("opens older dbt logs through their run identity when no DAG was recorded", async () => {
+	api.instances.mockResolvedValue([
+		{ id: "legacy", entryKey: "DBT_RUN", artifactName: "历史模型加工", externalRunId: "legacy-one", status: "FAILED" },
+	]);
+	await mount("/ops/logs?runId=legacy-one");
+	await act(async () =>
+		[...container.querySelectorAll("button")].find((button) => button.textContent === "查看日志")?.click(),
+	);
+	expect(api.tasks).not.toHaveBeenCalled();
+	expect(api.preview).toHaveBeenCalledWith(expect.objectContaining({ entryKey: "DBT_RUN", dagRunId: "legacy-one" }));
+});
+
+it("retains ingestion run focus in the shared log preview", async () => {
+	api.instances.mockResolvedValue([
+		{
+			id: "ingestion",
+			entryKey: "INGESTION_TASK",
+			artifactName: "预算接入",
+			externalRunId: "ingestion-one",
+			ingestionTaskId: 13,
+			executionId: 42,
+			status: "SUCCESS",
+		},
+	]);
+	await mount("/ops/logs?runId=ingestion-one");
+	await act(async () =>
+		[...container.querySelectorAll("button")].find((button) => button.textContent === "查看日志")?.click(),
+	);
+	expect(api.preview).toHaveBeenCalledWith(
+		expect.objectContaining({
+			entryKey: "INGESTION_TASK",
+			ingestionTaskId: 13,
+			executionId: 42,
+			dagRunId: "ingestion-one",
+		}),
+	);
+});

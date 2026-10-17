@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
 import { Button, Drawer, Space, Spin, Typography } from "antd";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
-import { getDbtRunLog, getAirflowTaskLog } from "@/api/platformApi";
-import { useLogPreview } from "./LogPreviewContext";
+import { ingestionTaskAPI } from "@/api/ingestion";
+import { getAirflowTaskLog, getDbtRunLog } from "@/api/platformApi";
 import type { LogPreviewParams } from "./LogPreviewContext";
+import { useLogPreview } from "./LogPreviewContext";
 
 const { Text } = Typography;
 
@@ -27,6 +28,7 @@ export default function LogPreviewDrawer() {
 
 	useEffect(() => {
 		if (!open || !params) return;
+		let current = true;
 		setLog("");
 		setError(null);
 		setLoading(true);
@@ -34,7 +36,13 @@ export default function LogPreviewDrawer() {
 		const fetchLog = async () => {
 			try {
 				let logText = "";
-				if (params.entryKey === "AIRFLOW_DAG" && params.dagId && params.taskId) {
+				if (params.entryKey === "INGESTION_TASK" && params.ingestionTaskId && params.executionId) {
+					const result = await ingestionTaskAPI.getExecutionLog(params.ingestionTaskId, params.executionId, {
+						scope: "all",
+					});
+					if (result.errorMessage && !result.log) throw new Error(result.errorMessage);
+					logText = result.log || result.message || "";
+				} else if (params.entryKey === "AIRFLOW_DAG" && params.dagId && params.taskId) {
 					// Generic Airflow log (non-dbt or explicit taskId)
 					const result = await getAirflowTaskLog(
 						params.dagId,
@@ -55,22 +63,25 @@ export default function LogPreviewDrawer() {
 					setError("不支持的日志类型或参数不完整");
 					return;
 				}
+				if (!current) return;
 				setLog(logText);
 				setTimeout(() => {
-					if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
+					if (current && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
 				}, 50);
 			} catch (e: unknown) {
-				setError((e as { message?: string })?.message ?? "日志加载失败");
+				if (current) setError((e as { message?: string })?.message ?? "日志加载失败");
 			} finally {
-				setLoading(false);
+				if (current) setLoading(false);
 			}
 		};
 		void fetchLog();
+		return () => {
+			current = false;
+		};
 	}, [open, params]);
 
 	const title =
-		params?.title ??
-		`[${params?.entryKey ?? ""}] ${params?.dagId ?? ""}${params?.taskId ? ` / ${params.taskId}` : ""}`;
+		params?.title ?? `[${params?.entryKey ?? ""}] ${params?.dagId ?? ""}${params?.taskId ? ` / ${params.taskId}` : ""}`;
 
 	return (
 		<Drawer

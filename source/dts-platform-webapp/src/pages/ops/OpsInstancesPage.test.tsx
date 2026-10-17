@@ -174,3 +174,38 @@ it("keeps the primary operation area compact and displays business labels", asyn
 	expect(container.textContent).not.toContain("AIRFLOW_DAG");
 	expect(button("更多")).toBeDefined();
 });
+
+it("keeps the existing dbt log endpoint reachable for older runs without a DAG identity", async () => {
+	api.instances.mockResolvedValue([
+		record("历史模型加工", { entryKey: "DBT_RUN", dagId: undefined, externalRunId: "legacy-one" }),
+	]);
+	await mount();
+	await act(async () => button("查看日志")?.click());
+	expect(api.taskInstances).not.toHaveBeenCalled();
+	expect(api.openLogPreview).toHaveBeenCalledWith(
+		expect.objectContaining({ entryKey: "DBT_RUN", dagRunId: "legacy-one" }),
+	);
+});
+
+it("keeps the ingestion run focus when opening its shared log preview", async () => {
+	api.instances.mockResolvedValue([
+		record("预算接入", {
+			entryKey: "INGESTION_TASK",
+			ingestionTaskId: 13,
+			executionId: 42,
+			dagId: "ingestion_a",
+			externalRunId: "ingestion-one",
+		}),
+	]);
+	await mount();
+	await act(async () => button("查看日志")?.click());
+	expect(api.taskInstances).not.toHaveBeenCalled();
+	expect(api.openLogPreview).toHaveBeenCalledWith(
+		expect.objectContaining({
+			entryKey: "INGESTION_TASK",
+			ingestionTaskId: 13,
+			executionId: 42,
+			dagRunId: "ingestion-one",
+		}),
+	);
+});

@@ -184,10 +184,16 @@ export default function OpsInstancesPage() {
 		if (record.entryKey === "INGESTION_TASK" && record.ingestionTaskId && record.executionId) {
 			openLogPreview({
 				entryKey: "INGESTION_TASK",
+				dagId: record.dagId,
+				dagRunId: record.externalRunId,
 				ingestionTaskId: record.ingestionTaskId,
 				executionId: record.executionId,
 				title: `${instanceTaskName(record)} · 运行日志`,
 			});
+			return;
+		}
+		if (record.entryKey === "DBT_RUN" && !record.dagId && record.externalRunId) {
+			openLogPreview({ entryKey: "DBT_RUN", dagRunId: record.externalRunId, title: instanceTaskName(record) });
 			return;
 		}
 		const tasks = taskInstances[record.id] || (await loadTaskInstances(record));

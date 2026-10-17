@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router";
+import { afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
+import type { LogPreviewParams } from "./LogPreviewContext";
+
+const api = vi.hoisted(() => ({
+	params: null as LogPreviewParams | null,
+	ingestion: vi.fn(),
+	airflow: vi.fn(),
+	dbt: vi.fn(),
+	close: vi.fn(),
+}));
+vi.mock("@/api/ingestion", () => ({ ingestionTaskAPI: { getExecutionLog: api.ingestion } }));
+vi.mock("@/api/platformApi", () => ({ getAirflowTaskLog: api.airflow, getDbtRunLog: api.dbt }));
+vi.mock("./LogPreviewContext", () => ({
+	useLogPreview: () => ({ params: api.params, open: true, closeLogPreview: api.close }),
+}));
+
+import LogPreviewDrawer from "./LogPreviewDrawer";
+
+let root: Root;
+let container: HTMLDivElement;
+beforeAll(() => {
+	Object.defineProperty(window, "matchMedia", {
+		writable: true,
+		value: () => ({
+			matches: false,
+			addListener() {},
+			removeListener() {},
+			addEventListener() {},
+			removeEventListener() {},
+		}),
+	});
+});
+beforeEach(() => {
+	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+	container = document.createElement("div");
+	document.body.append(container);
+	root = createRoot(container);
+	api.ingestion.mockResolvedValue({ log: "接入执行日志" });
+	api.airflow.mockResolvedValue({ log: "调度执行日志" });
+	api.dbt.mockResolvedValue({ log: "历史模型日志" });
+});
+afterEach(() => {
+	act(() => root.unmount());
+	container.remove();
+	vi.resetAllMocks();
+	api.params = null;
+});
+async function render() {
+	await act(async () =>
+		root.render(
+			<MemoryRouter>
+				<LogPreviewDrawer />
+			</MemoryRouter>,
+		),
+	);
+}
+it("reads ingestion logs using the task and execution identities", async () => {
+	api.params = { entryKey: "INGESTION_TASK", ingestionTaskId: 13, executionId: 42 };
+	await render();
+	expect(api.ingestion).toHaveBeenCalledWith(13, 42, { scope: "all" });
+	expect(document.body.textContent).toContain("接入执行日志");
+});
+it("reports an incomplete ingestion identity without querying a different run", async () => {
+	api.params = { entryKey: "INGESTION_TASK", ingestionTaskId: 13 };
+	await render();
+	expect(api.ingestion).not.toHaveBeenCalled();
+	expect(document.body.textContent).toContain("参数不完整");
+});
+it("preserves the existing dbt endpoint for older runs without DAG metadata", async () => {
+	api.params = { entryKey: "DBT_RUN", dagRunId: "legacy-one" };
+	await render();
+	expect(api.dbt).toHaveBeenCalledWith("legacy-one", { dagId: undefined, taskId: "dbt_run", tryNumber: 1 });
+	expect(document.body.textContent).toContain("历史模型日志");
+});
+it("passes the observed Airflow step and attempt to the generic log endpoint", async () => {
+	api.params = { entryKey: "AIRFLOW_DAG", dagId: "dts_plan_a", dagRunId: "run-one", taskId: "dbt_build", tryNumber: 3 };
+	await render();
+	expect(api.airflow).toHaveBeenCalledWith("dts_plan_a", "run-one", "dbt_build", 3);
+	expect(api.dbt).not.toHaveBeenCalled();
+});
+it("ignores a slow previous log after the selected run changes", async () => {
+	let resolveOld!: (value: { log: string }) => void;
+	api.airflow.mockReturnValueOnce(
+		new Promise((resolve) => {
+			resolveOld = resolve;
+		}),
+	);
+	api.params = { entryKey: "AIRFLOW_DAG", dagId: "dag-a", dagRunId: "old-run", taskId: "dbt_build" };
+	await render();
+	api.params = { entryKey: "AIRFLOW_DAG", dagId: "dag-a", dagRunId: "new-run", taskId: "dbt_build" };
+	api.airflow.mockResolvedValue({ log: "新运行日志" });
+	await render();
+	await act(async () => resolveOld({ log: "旧运行日志" }));
+	expect(document.body.textContent).toContain("新运行日志");
+	expect(document.body.textContent).not.toContain("旧运行日志");
+});

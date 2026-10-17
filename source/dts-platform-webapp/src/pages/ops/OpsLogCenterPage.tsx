@@ -189,10 +189,14 @@ export default function OpsLogCenterPage() {
 						if (record.entryKey === "INGESTION_TASK" && record.ingestionTaskId && record.executionId) {
 							openLogPreview({
 								entryKey: "INGESTION_TASK",
+								dagId: record.dagId,
+								dagRunId: record.externalRunId,
 								ingestionTaskId: record.ingestionTaskId,
 								executionId: record.executionId,
 								title: instanceTaskName(record),
 							});
+						} else if (record.entryKey === "DBT_RUN" && !record.dagId && record.externalRunId) {
+							openLogPreview({ entryKey: "DBT_RUN", dagRunId: record.externalRunId, title: instanceTaskName(record) });
 						} else setExpandedRowId((current) => (current === record.id ? null : record.id));
 					},
 				},
