@@ -25,8 +25,8 @@
     {
       "code": "EQP_PROCUREMENT",
       "name": "设备采购跟踪",
-      "dataDomainCode": "Domain_Prj",
-      "domainPackage": "pjm"
+      "dataDomainCode": "EQP",
+      "domainPackage": "eqp"
     },
     {
       "code": "QUALITY_ISSUE",
@@ -67,8 +67,8 @@
     {
       "code": "EQP_PAYMENT",
       "name": "设备采购付款",
-      "dataDomainCode": "FINANCE",
-      "domainPackage": "pjm"
+      "dataDomainCode": "EQP",
+      "domainPackage": "eqp"
     },
     {
       "code": "own-fund-accounting",

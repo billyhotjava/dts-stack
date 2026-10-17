@@ -10,9 +10,20 @@
       "businessCategoryCodes": [
         "S10_PRJ"
       ],
-      "purpose": "项目进度、质量、技术状态、风险、物料、预算与设备采购看板",
+      "purpose": "项目进度、质量、技术状态、风险、物料与预算看板",
       "domainPackages": [
         "pjm"
+      ]
+    },
+    {
+      "code": "EQP_MART",
+      "name": "设备管理集市",
+      "businessCategoryCodes": [
+        "S10_PRJ"
+      ],
+      "purpose": "独立设备任务、节点、付款与逐级汇总分析",
+      "domainPackages": [
+        "eqp"
       ]
     },
     {

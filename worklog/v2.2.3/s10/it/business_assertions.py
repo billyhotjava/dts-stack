@@ -110,75 +110,77 @@ def verify_business(connection, root: Path, package: str, schema: str) -> dict:
                 equal(output[0][field], value, model + " " + field)
             evidence[model] = {field: str(output[0][field]) for field in expected}
     else:
-        budget = read_rows(root, "ods_budget_v2")
-        groups = defaultdict(list)
-        for row in budget:
-            groups[fixture_date(row["snapshot_date"])].append(row)
-        outputs = table("biz_ads_budget_kpi_v2")
-        equal(len(outputs), len(groups), "budget snapshot grain")
-        for output in outputs:
-            rows = groups[output["snapshot_date"]]
-            totals = {field: sum((amount(r[source]) for r in rows), Decimal(0)) for field, source in
-                      [("total_budget", "budget_amount_adjusted"), ("total_prepaid", "prepaid_amount"),
-                       ("total_book_cost", "book_cost_amount"), ("total_payable", "payable_amount")]}
-            executed = totals["total_prepaid"] + totals["total_book_cost"] + totals["total_payable"]
-            overrun = [max(Decimal(0), amount(r["prepaid_amount"]) + amount(r["book_cost_amount"]) + amount(r["payable_amount"]) - amount(r["budget_amount_adjusted"])) for r in rows]
-            totals.update(item_cnt=len(rows), total_executed=executed, total_remaining=totals["total_budget"] - executed,
-                          overrun_amount=sum(overrun), overrun_item_cnt=sum(v > 0 for v in overrun))
-            for field, value in totals.items():
-                equal(output[field], value, "budget " + field)
-            evidence["budget"] = {field: str(value) for field, value in totals.items()}
+        if package != "eqp":
+            budget = read_rows(root, "ods_budget_v2")
+            groups = defaultdict(list)
+            for row in budget:
+                groups[fixture_date(row["snapshot_date"])].append(row)
+            outputs = table("biz_ads_budget_kpi_v2")
+            equal(len(outputs), len(groups), "budget snapshot grain")
+            for output in outputs:
+                rows = groups[output["snapshot_date"]]
+                totals = {field: sum((amount(r[source]) for r in rows), Decimal(0)) for field, source in
+                          [("total_budget", "budget_amount_adjusted"), ("total_prepaid", "prepaid_amount"),
+                           ("total_book_cost", "book_cost_amount"), ("total_payable", "payable_amount")]}
+                executed = totals["total_prepaid"] + totals["total_book_cost"] + totals["total_payable"]
+                overrun = [max(Decimal(0), amount(r["prepaid_amount"]) + amount(r["book_cost_amount"]) + amount(r["payable_amount"]) - amount(r["budget_amount_adjusted"])) for r in rows]
+                totals.update(item_cnt=len(rows), total_executed=executed, total_remaining=totals["total_budget"] - executed,
+                              overrun_amount=sum(overrun), overrun_item_cnt=sum(v > 0 for v in overrun))
+                for field, value in totals.items():
+                    equal(output[field], value, "budget " + field)
+                evidence["budget"] = {field: str(value) for field, value in totals.items()}
 
-        progress = read_rows(root, "ods_project_subject_domain_v2")
-        monthly = Counter(fixture_date(r["plan_date"]).strftime("%Y-%m") for r in progress)
-        observed = {r["plan_month"]: r["total_cnt"] for r in table("biz_ads_progress_kpi_v2") if r["total_cnt"]}
-        equal(observed, dict(monthly), "monthly planned node count")
-        evidence["plannedNodesByMonth"] = dict(monthly)
+            progress = read_rows(root, "ods_project_subject_domain_v2")
+            monthly = Counter(fixture_date(r["plan_date"]).strftime("%Y-%m") for r in progress)
+            observed = {r["plan_month"]: r["total_cnt"] for r in table("biz_ads_progress_kpi_v2") if r["total_cnt"]}
+            equal(observed, dict(monthly), "monthly planned node count")
+            evidence["plannedNodesByMonth"] = dict(monthly)
 
-        tasks = {r["device_no"]: r for r in read_rows(root, "ods_eqp_project_info")}
-        children = {key: [r["device_no"] for r in tasks.values() if r["parent_device_no"] == key] for key in tasks}
-        money_fields = ["approved_amount", "contract_amount", "paid_amount", "unpaid_amount", "deduction_amount"]
+        if package != "pjm-separated":
+            tasks = {r["device_no"]: r for r in read_rows(root, "ods_eqp_project_info")}
+            children = {key: [r["device_no"] for r in tasks.values() if r["parent_device_no"] == key] for key in tasks}
+            money_fields = ["approved_amount", "contract_amount", "paid_amount", "unpaid_amount", "deduction_amount"]
 
-        def rolled(key, field):
-            values = [rolled(child, field) for child in children[key]]
-            supplied = [v for v in values if v is not None]
-            if supplied:
-                return sum(supplied)
-            row = tasks[key]
-            if row[field]:
-                return amount(row[field])
-            # eqp-screen-metric-rules.md §3: derive unpaid before rolling up, without deducting penalties.
-            if field == "unpaid_amount" and row["contract_amount"]:
-                return amount(row["contract_amount"]) - amount(row["paid_amount"])
-            return None
+            def rolled(key, field):
+                values = [rolled(child, field) for child in children[key]]
+                supplied = [v for v in values if v is not None]
+                if supplied:
+                    return sum(supplied)
+                row = tasks[key]
+                if row[field]:
+                    return amount(row[field])
+                # eqp-screen-metric-rules.md §3: derive unpaid before rolling up, without deducting penalties.
+                if field == "unpaid_amount" and row["contract_amount"]:
+                    return amount(row["contract_amount"]) - amount(row["paid_amount"])
+                return None
 
-        outputs = table("biz_dws_eqp_task_rollup")
-        equal(len(outputs), len(tasks), "equipment task grain")
-        for row in outputs:
+            outputs = table("biz_dws_eqp_task_rollup")
+            equal(len(outputs), len(tasks), "equipment task grain")
+            for row in outputs:
+                for field in money_fields:
+                    equal(row[field], rolled(row["task_no"], field), "equipment " + row["task_no"] + " " + field)
+            kpi = next(r for r in table("biz_ads_eqp_kpi") if r["scope_code"] == "ALL")
+            equal(kpi["task_cnt"], sum(not v for v in children.values()), "equipment leaves counted once")
             for field in money_fields:
-                equal(row[field], rolled(row["task_no"], field), "equipment " + row["task_no"] + " " + field)
-        kpi = next(r for r in table("biz_ads_eqp_kpi") if r["scope_code"] == "ALL")
-        equal(kpi["task_cnt"], sum(not v for v in children.values()), "equipment leaves counted once")
-        for field in money_fields:
-            expected = sum((rolled(key, field) or Decimal(0) for key, row in tasks.items() if not row["parent_device_no"]), Decimal(0))
-            equal(kpi[field], expected, "equipment ALL " + field)
-        evidence["equipmentAmounts"] = {field: str(kpi[field]) for field in money_fields}
+                expected = sum((rolled(key, field) or Decimal(0) for key, row in tasks.items() if not row["parent_device_no"]), Decimal(0))
+                equal(kpi[field], expected, "equipment ALL " + field)
+            evidence["equipmentAmounts"] = {field: str(kpi[field]) for field in money_fields}
 
-        imported = {(r["device_no"], r["node_name"]): r for r in read_rows(root, "ods_eqp_node_plan_import")}
-        nodes = table("biz_dwd_eqp_milestone")
-        equal(len(nodes), len(tasks) * 7, "seven standard nodes per equipment task")
-        with connection.cursor() as cursor:
-            cursor.execute("select current_date")
-            as_of = cursor.fetchone()[0]
-        for row in nodes:
-            source = imported.get((row["task_no"], row["milestone_label"]), {})
-            planned, actual = fixture_date(source.get("plan_finish_date", "")), fixture_date(source.get("actual_finish_date", ""))
-            equal(row["plan_finish_date"], planned, "node planned date")
-            equal(row["actual_finish_date"], actual, "node actual date")
-            status = ("DATA_ERROR" if actual else "NOT_REQUIRED") if not planned else (
-                ("DONE_ON_TIME" if actual <= planned else "DONE_LATE") if actual else
-                "OVERDUE" if planned < as_of else "DUE_SOON" if planned <= as_of + timedelta(days=30) else "PENDING")
-            equal(row["status_code"], status, "node " + row["task_no"] + "/" + row["milestone_label"])
-        evidence["equipmentNodes"] = {"asOfDate": str(as_of), "standardNodes": len(nodes), "statuses": dict(Counter(r["status_code"] for r in nodes))}
+            imported = {(r["device_no"], r["node_name"]): r for r in read_rows(root, "ods_eqp_node_plan_import")}
+            nodes = table("biz_dwd_eqp_milestone")
+            equal(len(nodes), len(tasks) * 7, "seven standard nodes per equipment task")
+            with connection.cursor() as cursor:
+                cursor.execute("select current_date")
+                as_of = cursor.fetchone()[0]
+            for row in nodes:
+                source = imported.get((row["task_no"], row["milestone_label"]), {})
+                planned, actual = fixture_date(source.get("plan_finish_date", "")), fixture_date(source.get("actual_finish_date", ""))
+                equal(row["plan_finish_date"], planned, "node planned date")
+                equal(row["actual_finish_date"], actual, "node actual date")
+                status = ("DATA_ERROR" if actual else "NOT_REQUIRED") if not planned else (
+                    ("DONE_ON_TIME" if actual <= planned else "DONE_LATE") if actual else
+                    "OVERDUE" if planned < as_of else "DUE_SOON" if planned <= as_of + timedelta(days=30) else "PENDING")
+                equal(row["status_code"], status, "node " + row["task_no"] + "/" + row["milestone_label"])
+            evidence["equipmentNodes"] = {"asOfDate": str(as_of), "standardNodes": len(nodes), "statuses": dict(Counter(r["status_code"] for r in nodes))}
     return {"status": "PASS", "assertions": assertions, "evidence": evidence,
             "coverage": "Selected CSV-based monetary totals, grains and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules"}

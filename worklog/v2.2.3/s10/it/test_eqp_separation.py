@@ -47,7 +47,7 @@ class EquipmentSeparationTest(unittest.TestCase):
             for path in (project / "models").rglob("*.sql"):
                 relative = path.relative_to(project).as_posix()
                 if relative.startswith(("models/dwd/", "models/dws/", "models/ads/")):
-                    self.assertEqual(path.read_bytes(), original.read(relative))
+                    self.assertEqual(path.read_bytes(), original.read(relative).replace(b"\'project-management-v3\'", b"\'equipment-v1\'"))
 
     def test_no_domain_or_target_bindings_are_embedded_in_either_project(self):
         forbidden = {"domainCode", "domainId", "dataDomainCode", "dataDomainId", "dataMartId", "dataMartCode",

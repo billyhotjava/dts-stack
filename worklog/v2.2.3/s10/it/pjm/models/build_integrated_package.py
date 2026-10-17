@@ -1,4 +1,4 @@
-"""Build a PJM import candidate from committed business/ODS ZIPs using existing images."""
+"""Build independent PJM and EQP integrated projects from immutable source ZIPs."""
 from __future__ import annotations
 
 import hashlib
@@ -19,7 +19,10 @@ INPUTS = {
 DBT_IMAGE = "sha256:75f1a4cd1f4da3a4b7d706afd417ac700998213be29be48d1e6a5d5447b8ef75"
 PG_IMAGE = "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608"
 SOURCE_CALL = re.compile(r"\{\{\s*source\(\s*(['\"])([^'\"]+)\1\s*,\s*(['\"])([^'\"]+)\3\s*\)\s*\}\}")
-OUTPUT_NAME = "pjm-dbt-model-20261015-integrated.zip"
+PROJECTS = {"pjm": "pm_analytics_v3", "eqp": "eqp_analytics_v1"}
+MODEL_COUNTS = {"pjm": (73, 53, 10), "eqp": (17, 14, 3)}
+BINDING_KEYS = {"domainCode", "domainId", "dataDomainCode", "dataDomainId", "dataMartCode", "dataMartId",
+                "businessProcessCode", "businessProcessId", "subjectDomainCode", "subjectDomainId"}
 
 
 def run(*args: str, **kwargs):
@@ -30,20 +33,151 @@ def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def rewrite_refs(value, source_map):
+def rewrite_refs(value, source_map, project_name="pm_analytics_v3"):
+    """Rebind internal dbt references and omit optional runtime ownership hints."""
     if isinstance(value, list):
-        return [rewrite_refs(item, source_map) for item in value]
+        return [rewrite_refs(item, source_map, project_name) for item in value]
     if isinstance(value, dict):
-        result = {key: rewrite_refs(item, source_map) for key, item in value.items()}
+        result = {key: rewrite_refs(item, source_map, project_name) for key, item in value.items() if key not in BINDING_KEYS}
         ref = value.get("ref")
         if ref in source_map:
-            result.update(kind="DBT_MODEL", ref="model.pm_analytics_v3." + source_map[ref])
+            result.update(kind="DBT_MODEL", ref="model." + project_name + "." + source_map[ref])
         return result
+    if isinstance(value, str) and value.startswith("model.pm_analytics_v3."):
+        return "model." + project_name + "." + value[len("model.pm_analytics_v3."):]
     return value
 
 
-def build():
+def prepare_project(base: Path, project: Path, scope: str):
+    """Split the verified manifest graph; never include an inferred cross-domain dependency."""
+    project_name = PROJECTS[scope]
+    with zipfile.ZipFile(base / "pjm-dbt-model-20261014.zip") as business, zipfile.ZipFile(base / "ods/pjm-ods-model.zip") as ods:
+        original = json.loads(business.read("target/manifest.json"))
+        original_models = {key: node for key, node in original["nodes"].items() if node["resource_type"] == "model"}
+        selected = {key: node for key, node in original_models.items() if ("eqp" in node["name"]) == (scope == "eqp")}
+        for key, node in selected.items():
+            for dependency in node["depends_on"]["nodes"]:
+                if dependency in original_models and dependency not in selected:
+                    raise ValueError("cross-domain dependency: " + key + " -> " + dependency)
+        source_map = {key: value["identifier"] for key, value in original["sources"].items()}
+        lookup = {(value["source_name"], value["name"]): value["identifier"] for value in original["sources"].values()}
+        if len(source_map) != 13:
+            raise ValueError("Expected 13 original external ODS sources")
+        selected_paths = {node["original_file_path"] for node in selected.values()}
+        selected_names = {node["name"] for node in selected.values()}
+        changed_sql = []
+        for name in business.namelist():
+            if name.endswith("/") or not (name.startswith(("models/", "macros/", "tests/", "docs/")) or name == "dbt_project.yml"):
+                continue
+            if name.startswith("models/") and name.endswith(".sql") and name not in selected_paths:
+                continue
+            if name.startswith("tests/") and ("eqp" in Path(name).name) != (scope == "eqp") and not name.startswith("tests/generic/"):
+                continue
+            if name == "macros/eqp_parse_date.sql" and scope != "eqp":
+                continue
+            data = business.read(name)
+            if name.endswith((".yml", ".yaml")):
+                document = yaml.safe_load(data)
+                if isinstance(document, dict) and "sources" in document:
+                    document.pop("sources")
+                    if set(document) <= {"version"}:
+                        continue
+                if isinstance(document, dict) and isinstance(document.get("models"), list):
+                    document["models"] = [model for model in document["models"] if model["name"] in selected_names]
+                    if not document["models"]:
+                        continue
+                document = rewrite_refs(document, source_map, project_name)
+                if name == "dbt_project.yml":
+                    document["name"] = project_name
+                    settings = document["models"].pop("pm_analytics_v3")
+                    if scope == "eqp": settings["stg"]["+tags"] = ["equipment-v1", "stg", "eqp"]
+                    document["models"][project_name] = settings
+                data = yaml.safe_dump(document, allow_unicode=True, sort_keys=False).encode()
+            elif name.endswith(".sql"):
+                text = data.decode()
+                replaced = SOURCE_CALL.sub(lambda match: "{{ ref('" + lookup[(match[2], match[4])] + "') }}", text)
+                if scope == "eqp": replaced = replaced.replace("'project-management-v3'", "'equipment-v1'")
+                if text != replaced: changed_sql.append(name)
+                data = replaced.encode()
+            elif name == "docs/metric-registry.json":
+                registry = json.loads(data)
+                registry["metrics"] = {key: value for key, value in registry["metrics"].items() if ("eqp" in str(value.get("dbtField", ""))) == (scope == "eqp")}
+                registry["freezeNote"] = "按独立设备/项目管理业务边界分包；指标编码、定义和计算口径保持原基线。"
+                data = (json.dumps(registry, ensure_ascii=False, indent=2) + "\n").encode()
+            elif name == "docs/metric-handbook.md":
+                # The scoped registry is authoritative; avoid shipping the other business's handbook.
+                continue
+            dest = project / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(data)
+        for name in ods.namelist():
+            if name.startswith("models/") and name.endswith(".sql"):
+                if ("eqp" in Path(name).stem) != (scope == "eqp"): continue
+                dest = project / "models/ods" / Path(name).name
+                data = ods.read(name)
+            elif name.startswith("models/") and name.endswith(".yml"):
+                document = yaml.safe_load(ods.read(name))
+                document["models"] = [model for model in document["models"] if ("eqp" in model["name"]) == (scope == "eqp")]
+                data = yaml.safe_dump(rewrite_refs(document, source_map, project_name), allow_unicode=True, sort_keys=False).encode()
+                dest = project / "models/ods" / Path(name).name
+            elif name == "ods-tables.json":
+                document = json.loads(ods.read(name)); document["domainPackage"] = scope
+                document["tables"] = [table for table in document["tables"] if ("eqp" in table["name"]) == (scope == "eqp")]
+                for table in document["tables"]: table["domainPackage"] = scope
+                data = (json.dumps(rewrite_refs(document, source_map, project_name), ensure_ascii=False, indent=2) + "\n").encode()
+                dest = project / name
+            elif name == "macros/dts_schema_only.sql":
+                dest = project / name; data = ods.read(name)
+            else:
+                continue
+            dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(data)
+        contract = rewrite_refs(yaml.safe_load(business.read("package-contract.yml")), source_map, project_name)
+    return original, contract, changed_sql
+
+
+def fixture_qa(pg_name, project, work, scope, verify=False):
+    root = Path(__file__).resolve().parents[2]
+    program = """import csv,json,sys
+from pathlib import Path
+import psycopg2
+from psycopg2 import sql
+connection=psycopg2.connect(host='127.0.0.1',user='postgres',password='isolated_package_qa',dbname='biadmin')
+connection.autocommit=True
+"""
+    fixture_dir = "pjm/testdata/eqp" if scope == "eqp" else "pjm/testdata/project-management"
+    if not verify:
+        program += """results={}
+for path in sorted(Path('/fixtures/""" + fixture_dir + """').glob('ods_*.csv')):
+    with path.open(encoding='utf-8-sig',newline='') as stream:
+        reader=csv.DictReader(stream); fields=reader.fieldnames; rows=[[r[f] or None for f in fields] for r in reader]
+    with connection.cursor() as cursor:
+        cursor.executemany(sql.SQL('insert into public.{} ({}) values ({})').format(sql.Identifier(path.stem),sql.SQL(',').join(map(sql.Identifier,fields)),sql.SQL(',').join(sql.Placeholder() for f in fields)),rows)
+        cursor.execute(sql.SQL("select count(*),md5(string_agg(row_to_json(t)::text,',' order by id)) from public.{} t").format(sql.Identifier(path.stem)))
+        actual,fingerprint=cursor.fetchone();assert actual==len(rows),path.stem
+    results[path.stem]={'rows':actual,'fingerprint':fingerprint}
+Path('/qa/fixture-load.json').write_text(json.dumps(results,indent=2))
+"""
+    else:
+        program += """sys.path.insert(0,'/fixtures')
+from business_assertions import verify_business
+expected=json.loads(Path('/qa/fixture-load.json').read_text())
+for name,value in expected.items():
+    with connection.cursor() as cursor:
+        cursor.execute(sql.SQL("select md5(string_agg(row_to_json(t)::text,',' order by id)) from public.{} t").format(sql.Identifier(name)))
+        assert cursor.fetchone()[0]==value['fingerprint'],'ODS rebuild changed rows: '+name
+result=verify_business(connection,Path('/fixtures'),""" + repr("eqp" if scope == "eqp" else "pjm-separated") + """,'public')
+result['odsRowsPreserved']=True
+Path('/qa/business-checks.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+"""
+    program += "connection.close()\n"
+    run("docker", "run", "--rm", "--interactive", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined",
+        "-v", str(root) + ":/fixtures:ro", "-v", str(work) + ":/qa", "--entrypoint", "python", DBT_IMAGE, "-", input=program, text=True)
+
+
+def build(scope="pjm", output_dir=None):
     base = Path(__file__).resolve().parent
+    expected_models, expected_canonical, expected_ods = MODEL_COUNTS[scope]
+    project_name = PROJECTS[scope]
     repo = next(path for path in base.parents if (path / ".git").exists())
     if repo != Path("/opt/prod/s10/v2.2.3") and Path("/opt/prod/s10/v2.2.3") not in repo.parents:
         raise RuntimeError("Build inside the authorized development directory")
@@ -59,49 +193,13 @@ def build():
         work = Path(tmp)
         project = work / "project"
         project.mkdir()
-        with zipfile.ZipFile(base / "pjm-dbt-model-20261014.zip") as business, zipfile.ZipFile(base / "ods/pjm-ods-model.zip") as ods:
-            original = json.loads(business.read("target/manifest.json"))
-            source_map = {key: value["identifier"] for key, value in original["sources"].items()}
-            lookup = {(value["source_name"], value["name"]): value["identifier"] for value in original["sources"].values()}
-            if len(source_map) != 13:
-                raise RuntimeError("Expected 13 external ODS sources")
-            changed_sql = []
-            for name in business.namelist():
-                if name.endswith("/") or not (name.startswith(("models/", "macros/", "tests/", "docs/")) or name == "dbt_project.yml"):
-                    continue
-                data = business.read(name)
-                if name.endswith((".yml", ".yaml")):
-                    document = yaml.safe_load(data)
-                    if isinstance(document, dict) and "sources" in document:
-                        document.pop("sources")
-                        if set(document) <= {"version"}:
-                            continue
-                    data = yaml.safe_dump(rewrite_refs(document, source_map), allow_unicode=True, sort_keys=False).encode()
-                elif name.endswith(".sql"):
-                    text = data.decode()
-                    replaced = SOURCE_CALL.sub(lambda match: "{{ ref('" + lookup[(match[2], match[4])] + "') }}", text)
-                    if text != replaced:
-                        changed_sql.append(name)
-                    data = replaced.encode()
-                dest = project / name
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(data)
-            for name in ods.namelist():
-                if name.startswith("models/") and not name.endswith("/"):
-                    dest = project / "models/ods" / Path(name).name
-                elif name == "macros/dts_schema_only.sql" or name == "ods-tables.json":
-                    dest = project / name
-                else:
-                    continue
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(ods.read(name))
-            contract = yaml.safe_load(business.read("package-contract.yml"))
+        original, contract, changed_sql = prepare_project(base, project, scope)
         profiles = work / "profiles"
         profiles.mkdir()
         (profiles / "profiles.yml").write_text("dts:\n  target: qa\n  outputs:\n    qa:\n      type: postgres\n      host: 127.0.0.1\n      port: 5432\n      user: postgres\n      password: isolated_package_qa\n      dbname: biadmin\n      schema: public\n      threads: 4\n")
-        pg_name = "s10-pjm-package-qa-" + str(time.time_ns())
+        pg_name = "s10-" + scope + "-package-qa-" + str(time.time_ns())
         commands = []
-        evidence = {"sourceCommit": commit, "inputs": INPUTS, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
+        evidence = {"sourceCommit": commit, "domainPackage": scope, "projectName": project_name, "inputs": INPUTS, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
                     "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql}
         try:
             run("docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE, stdout=subprocess.DEVNULL)
@@ -112,7 +210,7 @@ def build():
                 time.sleep(1)
             else:
                 raise RuntimeError("Isolated QA database not ready")
-            for args in [("parse", "--no-partial-parse"), ("build",), ("run", "--select", "path:models/ods"), ("docs", "generate")]:
+            for args in [("parse", "--no-partial-parse"), ("build",), ("build",), ("run", "--select", "path:models/ods"), ("docs", "generate")]:
                 label = "-".join(args).replace(":", "-").replace("/", "-")
                 log = work / (label + ".log")
                 with log.open("w") as stream:
@@ -124,26 +222,36 @@ def build():
                     evidence["buildResults"] = {status: sum(item["status"] == status for item in results) for status in sorted({item["status"] for item in results})}
                 if result.returncode:
                     raise RuntimeError("QA command failed: " + " ".join(args))
+                if args == ("build",) and not (work / "fixture-load.json").exists():
+                    fixture_qa(pg_name, project, work, scope)
+            fixture_qa(pg_name, project, work, scope, verify=True)
+            evidence["businessChecks"] = json.loads((work / "business-checks.json").read_text())
+            evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
             manifest = json.loads((project / "target/manifest.json").read_text())
             catalog = json.loads((project / "target/catalog.json").read_text())
             models = {key: node for key, node in manifest["nodes"].items() if node["resource_type"] == "model"}
             canonical = {key: node for key, node in models.items() if node.get("meta", {}).get("dts", {}).get("modelType") and not node.get("meta", {}).get("dts", {}).get("technicalOnly", False)}
             assert manifest["metadata"]["dbt_version"] == "1.10.22"
-            assert len(models) == 90 and len(canonical) == 67 and not manifest["sources"]
+            assert len(models) == expected_models and len(canonical) == expected_canonical and not manifest["sources"]
             assert set(models) == set(catalog["nodes"]) and not catalog["sources"]
-            assert set(key for key, node in original["nodes"].items() if node["resource_type"] == "model") <= set(models)
+            assert {node["name"] for node in models.values()} == {node["name"] for node in original["nodes"].values() if node["resource_type"] == "model" and ("eqp" in node["name"]) == (scope == "eqp")} | {table["name"] for table in json.loads((project / "ods-tables.json").read_text())["tables"]}
+            assert all(key.startswith("model." + project_name + ".") for key in models)
+            assert all(not (BINDING_KEYS & set(node.get("meta", {}).get("dts", {}))) for node in models.values())
             assert all(not node["config"].get("schema") and not node["config"].get("database") for node in models.values())
             assert all(dep in models for node in models.values() for dep in node["depends_on"]["nodes"])
             assert not any(SOURCE_CALL.search(path.read_text()) for path in project.rglob("*.sql") if "target" not in path.parts)
-            evidence.update(models=90, canonicalModels=67, technicalModels=23, externalSources=0, catalogModels=len(catalog["nodes"]), commands=commands)
-            contract["package"].update(name="pjm-dbt-model-integrated", sourceCommit=commit, purpose="EXISTING_IMAGE_IMPORT_TEST", inputPackages=INPUTS)
-            contract["inventory"].update(sources=0, sourceColumns=0, models=90, modelColumns=sum(len(node["columns"]) for node in models.values()), dbtTests=sum(node["resource_type"] == "test" for node in manifest["nodes"].values()), odsModels=13)
-            contract["reverseModeling"].update(modelSpecs=67, domainCodePolicy="BUSINESS_HINT_NO_TARGET_RECORD_IDS", planningBindingPolicy="OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY")
+            evidence.update(models=expected_models, canonicalModels=expected_canonical, technicalModels=expected_models - expected_canonical, externalSources=0, catalogModels=len(catalog["nodes"]), commands=commands)
+            contract["package"].update(name=scope + "-dbt-model-integrated", sourceCommit=commit, purpose="DOMAIN_SEPARATED_INTEGRATED_IMPORT", inputPackages=INPUTS)
+            contract["inventory"].update(sources=0, sourceColumns=0, models=expected_models, modelColumns=sum(len(node["columns"]) for node in models.values()), dbtTests=sum(node["resource_type"] == "test" for node in manifest["nodes"].values()), odsModels=expected_ods)
+            contract["reverseModeling"].update(modelSpecs=expected_canonical, domainCodePolicy="OMITTED_OPTIONAL_RUNTIME_BINDING", planningBindingPolicy="OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY")
             contract["reverseModeling"].pop("requiresTargetPlanningMapping", None)
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
-            (project / "README.md").write_text("# PJM 一体化导入测试包\n\n包含 13 张 SOURCE/ODS 结构模型、54 个业务模型和 23 个技术节点；无外部 source() 依赖。原有业务模型名称、业务计算和指标定义保留，ODS 通过包内 ref() 关联。ODS 构建只创建空表或核验复用兼容表，不删除数据、不灌测试数据。\n\n数据域代码仅保留业务分类建议，未携带任何现场规划记录 ID；目标数据库和 schema 由运行 profile 决定。manifest/catalog 是隔离 PostgreSQL（biadmin/public）运行的构建快照，不是客户目标规划或运行状态声明。导入时仍须由操作者按当前平台能力确认规划映射和发布密级。当前镜像无法仅靠 ZIP 保证无规划导入；这项限制交由程序变更处理，不伪造规划或发布状态。\n\n仅为现有镜像的导入测试候选。请通过“逆向建模”上传此 ZIP，确认整包发布密级“秘密”，检查包内模型依赖并生成预览；应用只生成/更新草稿，不会发布、建表、灌数或替换镜像。新旧 SOURCE 模型的 unique_id 不同，已有 ODS 模型冲突须在界面确认，不应静默覆盖。\n\n离线验证包括真实 dbt parse、空 ODS 数据下的 build/tests、ODS 重复构建复用以及 docs catalog，详见 package-build-evidence.json；这不等于真实客户数据的业务数值验收，也不等于平台运行时认证。\n")
-            output = base / OUTPUT_NAME
+            title = "独立设备领域 EQP" if scope == "eqp" else "项目管理 PJM"
+            (project / "README.md").write_text(f"# {title} 一体化模型包\n\n包含 {expected_models} 个 SQL 节点、{expected_canonical} 个可导入模型和 {expected_ods} 张 SOURCE/ODS 结构表。dbt 项目为 `{project_name}`；没有外部 source() 或跨业务包 ref()，可独立导入和构建。\n\n设备属于独立业务领域，设备编号和任务层级不关联项目管理主数据；三张 ods_eqp_* 表名及业务字段不变。dbt 模型不写数据域、数据集市、过程、主题等目标归属；按目标环境可选配置，发布密级由操作者显式确认。\n\n所有设备/项目 SQL 的计算口径和稳定指标编码沿用已核验基线，来源声明仅转换为本包 ODS ref()。ODS 首次构建创建空表，后续构建只核验兼容结构并保留已接入的数据。测试数据用于隔离 PostgreSQL 验证，不会自动写入客户环境。\n\n详见 package-contract.yml、package-build-evidence.json 及 docs/metric-registry.json。历史合包只能用于来源追溯；线上已有 EQP 模型归属迁移需要另行预览，不能直接删除旧模型或复用两个项目去覆盖同名物理表。\n")
+            output_dir = Path(output_dir) if output_dir else repo / "builds/offline/model-packages/eqp-separation-20261017"
+            output_dir.mkdir(parents=True, exist_ok=True)
+            output = output_dir / (scope + "-dbt-model-20261017-integrated.zip")
             with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
                 for path in sorted(project.rglob("*")):
                     if not path.is_file():
@@ -153,7 +261,7 @@ def build():
                         continue
                     archive.write(path, str(rel))
             output.with_name(output.name + ".sha256").write_text(sha(output.read_bytes()) + "  " + output.name + "\n")
-            output.with_name("pjm-integrated-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
+            output.with_name(scope + "-integrated-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
             print(json.dumps({"output": str(output), "sha256": sha(output.read_bytes()), "evidence": evidence}, ensure_ascii=False), flush=True)
         except Exception:
             subprocess.run(["docker", "logs", "--tail", "50", pg_name])
@@ -163,4 +271,10 @@ def build():
 
 
 if __name__ == "__main__":
-    build()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--domain", choices=["all", "pjm", "eqp"], default="all")
+    parser.add_argument("--output-dir", type=Path)
+    args = parser.parse_args()
+    for scope in (["pjm", "eqp"] if args.domain == "all" else [args.domain]):
+        build(scope, args.output_dir)

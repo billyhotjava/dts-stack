@@ -40,11 +40,6 @@
       "dataMartCode": "PJM_MART"
     },
     {
-      "code": "PJM_EQP",
-      "name": "设备采购主题",
-      "dataMartCode": "PJM_MART"
-    },
-    {
       "code": "PJM_OVERVIEW",
       "name": "项目综合总览主题",
       "dataMartCode": "PJM_MART"
@@ -68,6 +63,16 @@
       "code": "FIN_PERSONAL_BALANCE",
       "name": "个人辅助余额主题",
       "dataMartCode": "FINANCE_MART"
+    },
+    {
+      "code": "EQP_TRACKING",
+      "name": "设备跟踪主题",
+      "dataMartCode": "EQP_MART"
+    },
+    {
+      "code": "EQP_PAYMENT",
+      "name": "设备付款主题",
+      "dataMartCode": "EQP_MART"
     }
   ]
 }

@@ -1,7 +1,5 @@
-# 项目管理与设备采购
+# 项目管理业务包
 
-[models](models/README.md) 统一包含 77 个既有下游模型及 13 个 ODS 结构模型；设备采购的 14 个下游节点属于同一 PJM 工程，不重复导入为另一个项目。
+当前模型交付为 63 个项目管理下游节点与 10 张 ODS，一体化后 73 节点、53 个可导入模型。设备 EQP 已独立，见 [eqp](../eqp/README.md)。模型入口见 [models](models/README.md)，规划映射见 [planning](planning/asset-map.json)。
 
-[testdata](testdata/README.md) 包含项目管理 155 行及设备采购 151 行。客户项目1014.xlsx、原始信息表.xlsx、节点计划离线转换工具均在 testdata/eqp/。
-
-[screens](screens/README.md) 区分 13 个主线、2 个候选及 HTML 原型。[planning/asset-map.json](planning/asset-map.json) 记录模型、输入及屏幕对应的数仓规划位置。
+测试数据与大屏的历史来源目录保留，其中 `testdata/eqp` 和 `screens/current/eqp` 仅作设备来源追溯，不再表示项目管理归属。新规划分别计入 PJM/EQP，业务计算与样例数据不改写。

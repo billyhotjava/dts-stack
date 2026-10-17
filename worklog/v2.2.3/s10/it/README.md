@@ -1,15 +1,16 @@
 # S10 按业务组织的集成测试资产
 
-以业务包为一级目录，每个业务包内统一放置模型、测试数据、大屏和规划映射。设备采购属于项目管理；预算与设备付款沿用 FINANCE 数据域，财务目录与其共享同一个 FINANCE 定义。
+以业务包组织模型交付。EQP 是与项目管理并列的独立设备领域，设备任务、节点和付款都归属 EQP；项目预算与财务包继续引用 FINANCE。新一体化包不在 dbt 模型中写入数据域、数据集市、业务过程或主题域，以下规划清单仅是包外映射建议。
 
 ```text
 it/
 ├── planning/               数仓规划五类全局清单
 ├── pjm/
-│   ├── models/             77 个下游模型；ods/ 为 13 个 ODS 结构模型
+│   ├── models/             历史合包来源快照；新 PJM 包为 63 个下游 + 10 个 ODS
 │   ├── testdata/           project-management/ 155 行；eqp/ 151 行
 │   ├── screens/            current/ 13 主线；candidates/ 2 候选；prototypes/ 原型
 │   └── planning/           资产到数据域、分层、过程、集市、主题的映射
+├── eqp/                   独立设备包：14 个下游 + 3 个 ODS，含设备规划映射
 ├── finance/
 │   ├── models/             24 个下游模型；ods/ 为 4 个 ODS 结构模型
 │   ├── testdata/           4 组 CSV/Excel，58 行
@@ -24,19 +25,20 @@ it/
 
 | 业务包 | 入口 | 下游模型 / ODS 结构 | 测试行 | 大屏 JSON |
 |---|---|---:|---:|---:|
-| 项目管理（含设备采购） | [pjm](pjm/README.md) | 77 / 13 | 306 | 13 主线 + 2 候选 |
+| 项目管理 | [pjm](pjm/README.md) | 63 / 10 | 155 | 12 主线 + 2 候选 |
+| 独立设备 | [eqp](eqp/README.md) | 14 / 3 | 151 | 1 个设备大屏 |
 | 财务 | [finance](finance/README.md) | 24 / 4 | 58 | 0 |
 | 专利样例 | [patent](patent/README.md) | 1 / 0 | SQL 静态值 | 0 |
 
-合计 102 个既有 dbt 节点、17 个新增 SOURCE/ODS 结构节点，共 119 个 SQL 模型；其中包括技术节点，不能把这个数当成业务模型数。PJM 指标注册表仍为 93 项，本次没有改变业务 SQL 和指标口径。
+合计 102 个既有 dbt 节点、17 个新增 SOURCE/ODS 结构节点，共 119 个 SQL 模型；其中包括技术节点，不能把这个数当成业务模型数。93 个既有指标按业务分为 PJM 77 项和 EQP 16 项，指标编码及计算口径不变。设备指标历史编码 pjm_eqp_* 仅作兼容标识，不表示仍隶属于项目管理。
 
 ## 使用顺序
 
-1. 按 [planning/README.md](planning/README.md) 对照平台五个规划功能，建立规划上下文。清单是测试基线，未写入平台数据库，不能直接当作平台 API 请求。
-2. 先导入本业务的 ODS 结构 ZIP，配置目标数仓/schema 并构建空表。结构包无外部 source，不要求提前手工建 ODS。
-3. 刷新目标数仓采集信息。在文件接入中选择“已有模型表”，选择相应 SOURCE/ODS 模型并映射业务列，再写入测试数据。id、导入时间及追溯列由表结构和接入任务处理。
-4. 将对应的既有下游 ZIP 导入，确认其 13/4 个 source 绑定到刚建立的 ODS；按规划映射完成导入和构建。两个阶段使用不同 ZIP，避免首次导入时形成“下游来源尚未建表”的依赖。
-5. PJM 大屏绑定实际数据库 ID，再导入 current/ JSON，配置实际导航并验收筛选、金额、节点状态和 Chrome 95 页面表现。
+1. 以独立的一体化包导入：`pjm-dbt-model-20261017-integrated.zip`（73 节点、53 个可导入模型）和 `eqp-dbt-model-20261017-integrated.zip`（17 节点、14 个可导入模型），两包各含自己的 ODS，无外部 source()，互不依赖。
+2. 操作者显式确认发布密级并生成预览。规划绑定在程序允许的草稿阶段是可选项；包外 planning/ 仅给出建议编码，不携带现场 ID。
+3. 需要实际建表和接入时，在运行环境为 PJM/EQP 分别选定目标 schema，先构建本包 ODS，再使用对应文件接入。导入不会自动建表或灌数。
+4. 设备测试文件和大屏的物理历史目录暂保留，以保持来源校验及客户工具链接；它们在新规划映射中归属 EQP。原始 v3/v4/202610 及历史 ZIP 不改写，禁止将历史合包作为新交付入口。
+5. 线上已有 `model.pm_analytics_v3.*eqp*` 属于旧归属；新 EQP 项目是 `eqp_analytics_v1`。现有模型、维度发布状态及同名物理表需单独预览迁移，不自动删除旧节点或在相同 schema 并存构建。
 
 ODS 包只创建空表。重复构建核验结构并保留数据；不兼容表会阻断，不自动改列或删除数据。业务字段按原始文本落地，日期、金额、布尔转换继续由 STG 完成。接入复用既有模型表时只追加，不把“全量同步”解释为清空目标表；同一文件重复接入可能产生重复业务记录，应在接入批次安排中明确处理。
 
@@ -64,3 +66,15 @@ python3 -B worklog/v2.2.3/s10/it/ods_package.py build --dbt /path/to/dbt
 入口使用真实 dbt parse 生成 manifest，不需要连接目标库。包内包含宏、声明、SQL 和 manifest；ods-release.json 记录源提交及包 SHA256。平台和 dbt 镜像另走 builds/dts-build.sh 正式构建入口。
 
 正式运行包核验见 [runtime-release-verification.json](runtime-release-verification.json)：构建提交 9cd27c39b，linux/amd64 离线兼容包，包含平台与 dbt 两个镜像；2567 份运行文件及镜像归档校验通过，ODS 宏与结构包一致，真实镜像 JAR 含新增导入能力。构建 DAG 由平台在派发时生成，统一工厂和生成代码均随包交付，保持环境 DAG 目录为空。容器部署、运行时现场认证及页面验收尚未执行。
+
+
+## 独立模型包正式构建
+
+沿用既有模型包构建入口，从固定开发目录、v2.2.3 分支、干净且已提交的源码构建：
+
+```sh
+python3 -B worklog/v2.2.3/s10/it/pjm/models/build_integrated_package.py \
+  --domain all --output-dir builds/offline/model-packages/eqp-separation-20261017
+```
+
+入口复用已核验的 ARM64 dbt/PostgreSQL 镜像，在隔离数据库执行真实 parse、空表构建、测试数据接入后的完整 build/tests、ODS 重复构建及 docs/catalog；对账设备金额逐级汇总、叶子任务计数、七个标准节点及日期状态。交付 ZIP 和 SHA256、源提交、镜像 ID、模型数量及对账结果在输出目录记录。它不部署或修改运行中的平台。

@@ -40,6 +40,11 @@
       "code": "PATENT",
       "name": "专利域",
       "businessCategoryCode": "S10_PRJ"
+    },
+    {
+      "code": "EQP",
+      "name": "设备领域",
+      "businessCategoryCode": "S10_PRJ"
     }
   ],
   "domainPackages": [
@@ -52,6 +57,13 @@
         "PRODUCT_TECH",
         "MATERIAL_SUPPLY",
         "FINANCE"
+      ]
+    },
+    {
+      "code": "eqp",
+      "name": "设备管理",
+      "dataDomainCodes": [
+        "EQP"
       ]
     },
     {
@@ -69,5 +81,5 @@
       ]
     }
   ],
-  "note": "PJM 是业务工程目录，包内有多个数据域。FINANCE 在全局仅定义一次，由项目预算/设备付款与财务工程共同引用；不修改原包的域编码。"
+  "note": "EQP 是与项目管理并列的独立设备领域，设备付款属于设备业务；FINANCE 仅由项目预算与财务工程引用。历史合包保留为来源快照，新交付包不嵌入规划归属。"
 }
