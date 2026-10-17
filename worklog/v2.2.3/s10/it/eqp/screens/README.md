@@ -4,4 +4,4 @@
 
 使用独立 EQP 模型生成的设备表；13 处数据库配置仍为 `{{DATABASE_ID}}`，导入时选择目标环境的数据源。层级模式、无节点父级、筛选祖先保留和节点明细依赖应用构建提交 `c01b0c4aa` 的前端能力。完整规则、截图和分阶段状态见 [大屏说明](../../pjm/screens/README.md)。
 
-该目录是便于按 EQP 业务查找的交付副本，不是第二套大屏实现。修改主线来源后通过正式交付同步，并核对 `../../delivery-manifest.json` 的哈希；不手改两份 JSON。当前容器发布和真实平台页面验收尚未执行。
+该目录是便于按 EQP 业务查找的交付副本，不是第二套大屏实现。修改主线来源后通过正式交付同步，并核对 `../../delivery-manifest.json` 的哈希；不手改两份 JSON。前端现已从 `287e2833b` 正式构建并直接部署，Chromium 95 真实页面验收通过，见 [部署验收记录](../../pjm/screens/evidence/eqp-gantt-deployed-20261017/deployment-verification.json)。

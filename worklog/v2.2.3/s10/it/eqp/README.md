@@ -17,6 +17,6 @@
 - 无节点计划的父级设备仍显示；按一级设备、责任单位或健康状态筛选时保留命中设备的祖先。
 - 点击设备查看标准节点计划和实际进度，展示设备信息、责任单位/责任人及后墙时间。
 
-设备模式通过 `hierarchyMode: equipment` 启用，复用原甘特时间轴和明细。当前模板需与应用构建提交 `c01b0c4aa` 的新前端配套。模板中的 13 处数据库绑定仍为 `{{DATABASE_ID}}`，使用时选择实际设备数据源；模板不携带现场数据库或大屏 ID。
+设备模式通过 `hierarchyMode: equipment` 启用，复用原甘特时间轴和明细。当前模板需具备设备模式支持的前端；首次修复为 `c01b0c4aa`，当前已部署构建为 `287e2833b`。模板中的 13 处数据库绑定仍为 `{{DATABASE_ID}}`，使用时选择实际设备数据源；模板不携带现场数据库或大屏 ID。
 
-详细规则与截图见 [大屏说明](../pjm/screens/README.md#2026-10-17-设备层级甘特)，正式包身份、校验和、现场待办及分阶段验证状态见 [验证记录](../pjm/screens/evidence/eqp-gantt-tree-20261017/release-verification.json)。源码、隔离 SQL 和 Chromium 95 检查通过；本次容器发布及真实平台页面验收尚未执行。
+详细规则与截图见 [大屏说明](../pjm/screens/README.md#2026-10-17-设备层级甘特)，正式包身份、校验和、现场待办及分阶段验证状态见 [验证记录](../pjm/screens/evidence/eqp-gantt-tree-20261017/release-verification.json)。源码、隔离 SQL 检查通过；前端已完成直接部署，真实数仓的 20 台设备及五级层级、节点明细在 Chromium 95 桌面和窄屏下验收通过，见 [部署验收记录](../pjm/screens/evidence/eqp-gantt-deployed-20261017/deployment-verification.json)。

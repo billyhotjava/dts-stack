@@ -2,7 +2,7 @@
   "recordDate": "2026-10-17",
   "purpose": "current PJM/EQP IT model packages, exact source snapshots and equipment screen delivery",
   "modelBuildSourceCommit": "b0a7f6ebce1efcaf3a870a3c8ea8bb721f45e5ab",
-  "applicationBuildSourceCommit": "c01b0c4aa4aa8c7447e63362e8454ad8205e658e",
+  "applicationBuildSourceCommit": "287e2833b74a669101452fda8b582170236f87bd",
   "modelPackages": {
     "pjm": {
       "package": "pjm/models/pjm-dbt-model-20261017-integrated.zip",
@@ -742,5 +742,13 @@
       "sha256": "82d558e9052d648b9f315ad01b315b15137f79a7135cd85c4fbdaa0d2d5319c0",
       "origin": "delivery-checksum"
     }
-  ]
+  ],
+  "deployedFrontend": {
+    "sourceCommit": "287e2833b74a669101452fda8b582170236f87bd",
+    "imageId": "sha256:7ee21521a5e90447ee5ca98e4e34b1fed440fcabc464bb14f810227d04ae9338",
+    "architecture": "linux/arm64",
+    "upgradePackageProduced": false,
+    "deploymentVerification": "pjm/screens/evidence/eqp-gantt-deployed-20261017/deployment-verification.json",
+    "realPageAcceptance": "PASS"
+  }
 }
