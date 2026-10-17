@@ -1,0 +1,134 @@
+{
+  "sourceCommit": "b0a7f6ebce1efcaf3a870a3c8ea8bb721f45e5ab",
+  "domainPackage": "pjm",
+  "projectName": "pm_analytics_v3",
+  "inputs": {
+    "pjm-dbt-model-20261014.zip": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
+    "ods/pjm-ods-model.zip": "e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f"
+  },
+  "dbtImageId": "sha256:75f1a4cd1f4da3a4b7d706afd417ac700998213be29be48d1e6a5d5447b8ef75",
+  "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+  "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection",
+  "changedBusinessSql": [
+    "models/stg/stg_pm__tech_state_v2.sql",
+    "models/stg/stg_pm__material_info_v2.sql",
+    "models/stg/stg_pm__risk_info_v2.sql",
+    "models/stg/stg_pm__progress_measure_v2.sql",
+    "models/stg/stg_pm__risk_measure_v2.sql",
+    "models/stg/stg_pm__quality_issue_v2.sql",
+    "models/stg/stg_pm__quality_measure_v2.sql",
+    "models/stg/stg_pm__project_subject_domain_v2.sql",
+    "models/stg/stg_pm__budget_v2.sql",
+    "models/stg/stg_pm__tech_state_measure_v2.sql"
+  ],
+  "buildResults": {
+    "pass": 155,
+    "success": 74
+  },
+  "businessChecks": {
+    "status": "PASS",
+    "assertions": 11,
+    "evidence": {
+      "budget": {
+        "total_budget": "5870.00",
+        "total_prepaid": "1163.12",
+        "total_book_cost": "2033.78",
+        "total_payable": "838.72",
+        "item_cnt": "25",
+        "total_executed": "4035.62",
+        "total_remaining": "1834.38",
+        "overrun_amount": "108.72",
+        "overrun_item_cnt": "4"
+      },
+      "plannedNodesByMonth": {
+        "2026-02": 1,
+        "2026-03": 2,
+        "2026-05": 3,
+        "2026-07": 4,
+        "2026-08": 5,
+        "2026-04": 2,
+        "2026-06": 3,
+        "2026-09": 5,
+        "2026-10": 5,
+        "2026-11": 5,
+        "2026-12": 4,
+        "2027-01": 3,
+        "2027-02": 3,
+        "2027-03": 2,
+        "2027-04": 2,
+        "2027-05": 1
+      }
+    },
+    "coverage": "Selected CSV-based monetary totals, grains and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
+    "odsRowsPreserved": true
+  },
+  "fixtures": {
+    "ods_budget_v2": {
+      "rows": 25,
+      "fingerprint": "dd93ebbbbe0ebfbfb76521f27f271527"
+    },
+    "ods_material_info_v2": {
+      "rows": 10,
+      "fingerprint": "8fc1c618d2b6301d634252fd784eea03"
+    },
+    "ods_progress_measure_v2": {
+      "rows": 10,
+      "fingerprint": "06ded7792925650a44eba9b51b2d97cb"
+    },
+    "ods_project_subject_domain_v2": {
+      "rows": 50,
+      "fingerprint": "dfdaaa2edc1c570a1e8feb8e25566c33"
+    },
+    "ods_quality_issue_v2": {
+      "rows": 10,
+      "fingerprint": "b80c91e99ddfec76852bebf789c9ceef"
+    },
+    "ods_quality_measure_v2": {
+      "rows": 10,
+      "fingerprint": "c4088db119a1833206860d3164e7b007"
+    },
+    "ods_risk_info_v2": {
+      "rows": 10,
+      "fingerprint": "16d8acd56afa32ec7e27ce80c6e12d92"
+    },
+    "ods_risk_measure_v2": {
+      "rows": 10,
+      "fingerprint": "92d5adf30ebf4da2f8a817581c6c2d9c"
+    },
+    "ods_tech_state_measure_v2": {
+      "rows": 10,
+      "fingerprint": "ae398d3565a44504d95074b85df26d12"
+    },
+    "ods_tech_state_v2": {
+      "rows": 10,
+      "fingerprint": "f08bdf0dd8e4d96b64aa814275f7818e"
+    }
+  },
+  "models": 73,
+  "canonicalModels": 53,
+  "technicalModels": 20,
+  "externalSources": 0,
+  "catalogModels": 73,
+  "commands": [
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ]
+}

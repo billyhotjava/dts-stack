@@ -1,0 +1,30 @@
+name: eqp_analytics_v1
+version: 2.3.0
+config-version: 2
+profile: dts
+model-paths:
+- models
+macro-paths:
+- macros
+clean-targets:
+- target
+- dbt_packages
+models:
+  eqp_analytics_v1:
+    +persist_docs:
+      relation: true
+      columns: true
+    stg:
+      +materialized: view
+      +tags:
+      - equipment-v1
+      - stg
+      - eqp
+    dwd:
+      +materialized: table
+    dws:
+      +materialized: table
+    ads:
+      +materialized: table
+on-run-start:
+- '{{ ensure_date_helpers() }}'

@@ -1,5 +1,13 @@
 # PJM 模型
 
+## 当前文件入口
+
+- [正式模型 ZIP](pjm-dbt-model-20261017-integrated.zip) / [SHA256](pjm-dbt-model-20261017-integrated.zip.sha256)。
+- [当前源码](current/)：从上述 ZIP 按原字节展开，含模型 SQL/YAML、宏、测试及包声明；构建元数据在 ZIP 的 target/ 内。
+- [正式构建证据](pjm-integrated-build-evidence-20261017.json)：源提交 `b0a7f6ebce1efcaf3a870a3c8ea8bb721f45e5ab`，真实 dbt parse/build/docs 及隔离数据库结果。
+
+`current/` 是已构建交付物的源码快照，供查阅与比对。后续修复仍进入既有构建入口及其来源，提交后重新正式构建并同步 ZIP、快照和 `../../delivery-manifest.json`；不手工改快照或原 ZIP。当前交付不包含现场模型迁移或大屏发布。
+
 当前交付入口为 **pjm-dbt-model-20261017-integrated.zip**：73 个 SQL 节点，其中 53 个可导入模型、10 张 SOURCE/ODS、20 个技术节点。PJM 不再包含设备任务、节点和付款链路；设备模型通过 [独立 EQP 包](../../eqp/models/README.md) 交付。
 
 新包 dbt 项目继续使用 `pm_analytics_v3`，保留非设备模型的 unique_id、字段、计算和指标编码。包内不设置数据域、集市、业务过程或主题归属；规划建议见 [planning](../planning/asset-map.json)。原 93 项指标中，77 项留在 PJM，16 项设备指标随 EQP 包交付。

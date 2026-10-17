@@ -1,0 +1,103 @@
+{% macro dts_schema_physical_type(value) %}
+  {% set normalized = value | lower | replace('character varying', 'varchar') | replace('timestamp without time zone', 'timestamp') | replace('timestamp with time zone', 'timestamptz') | replace('decimal', 'numeric') | replace(' ', '') %}
+  {% if not modules.re.fullmatch('(text|varchar(?:\\([1-9][0-9]*\\))?|bigint|integer|smallint|boolean|date|timestamp|timestamptz|numeric(?:\\([1-9][0-9]*(?:,[0-9]+)?\\))?|real|doubleprecision|uuid|jsonb)', normalized) %}
+    {{ exceptions.raise_compiler_error('MODEL_SCHEMA_TYPE_INVALID: ' ~ value) }}
+  {% endif %}
+  {{ return('double precision' if normalized == 'doubleprecision' else normalized) }}
+{% endmacro %}
+
+{% materialization dts_schema_only, adapter='postgres' %}
+  {% set target_relation = this.incorporate(type='table') %}
+  {% set existing = adapter.get_relation(database=this.database, schema=this.schema, identifier=this.identifier) %}
+  {% set reuse_existing = config.get('dts_reuse_existing', false) %}
+  {% if existing is not none and not reuse_existing %}
+    {{ exceptions.raise_compiler_error('MODEL_SCHEMA_TARGET_ALREADY_EXISTS: ' ~ target_relation) }}
+  {% endif %}
+  {% set columns = config.require('dts_columns') %}
+  {% set primary_keys = config.get('dts_primary_keys', []) %}
+  {% if columns | length == 0 %}
+    {{ exceptions.raise_compiler_error('MODEL_SCHEMA_FIELDS_REQUIRED') }}
+  {% endif %}
+  {% set names = [] %}
+  {% for column in columns %}
+    {% if not modules.re.fullmatch('[a-z_][a-z0-9_]{0,62}', column['name']) or column['name'] in names %}
+      {{ exceptions.raise_compiler_error('MODEL_SCHEMA_COLUMN_INVALID') }}
+    {% endif %}
+    {% do names.append(column['name']) %}
+    {% set physical_type = dts_schema_physical_type(column['data_type']) %}
+    {% if column.get('identity', false) and (physical_type not in ['smallint', 'integer', 'bigint'] or column['nullable'] or column['name'] not in primary_keys) %}
+      {{ exceptions.raise_compiler_error('MODEL_SCHEMA_IDENTITY_INVALID') }}
+    {% endif %}
+    {% if column.get('default') is not none and (column.get('default') not in ['CURRENT_TIMESTAMP', 'EXCEL_SOURCE'] or column.get('identity', false)) %}
+      {{ exceptions.raise_compiler_error('MODEL_SCHEMA_DEFAULT_INVALID') }}
+    {% endif %}
+    {% if column.get('default') == 'CURRENT_TIMESTAMP' and physical_type not in ['timestamp', 'timestamptz'] %}
+      {{ exceptions.raise_compiler_error('MODEL_SCHEMA_DEFAULT_TYPE_INVALID') }}
+    {% endif %}
+    {% if column.get('default') == 'EXCEL_SOURCE' and physical_type != 'text' and not physical_type.startswith('varchar') %}
+      {{ exceptions.raise_compiler_error('MODEL_SCHEMA_DEFAULT_TYPE_INVALID') }}
+    {% endif %}
+  {% endfor %}
+  {% if primary_keys | unique | list | length != primary_keys | length %}
+    {{ exceptions.raise_compiler_error('MODEL_SCHEMA_KEYS_INVALID') }}
+  {% endif %}
+  {% for key in primary_keys %}
+    {% if key not in names %}{{ exceptions.raise_compiler_error('MODEL_SCHEMA_KEYS_INVALID') }}{% endif %}
+  {% endfor %}
+  {% if existing is not none %}
+    {% if not existing.is_table %}{{ exceptions.raise_compiler_error('MODEL_SCHEMA_TARGET_NOT_TABLE') }}{% endif %}
+    {% set relation_literal = existing | string | replace("'", "''") %}
+    {% set structure_sql %}
+      select a.attname, pg_catalog.format_type(a.atttypid,a.atttypmod), a.attnotnull,
+             a.attidentity <> '' or coalesce(pg_get_expr(d.adbin,d.adrelid),'') like 'nextval(%%',
+             coalesce(pg_get_expr(d.adbin,d.adrelid),'')
+        from pg_catalog.pg_attribute a
+        left join pg_catalog.pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum
+       where a.attrelid='{{ relation_literal }}'::regclass and a.attnum>0 and not a.attisdropped
+       order by a.attnum
+    {% endset %}
+    {% set actual_rows = run_query(structure_sql) %}
+    {% set actual = {} %}
+    {% for row in actual_rows.rows %}{% do actual.update({row[0]: row}) %}{% endfor %}
+    {% if actual | length != columns | length %}{{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: column count') }}{% endif %}
+    {% for column in columns %}
+      {% set row = actual.get(column['name']) %}
+      {% if row is none or dts_schema_physical_type(row[1]) != dts_schema_physical_type(column['data_type']) or row[2] == column['nullable'] %}
+        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: ' ~ column['name']) }}
+      {% endif %}
+      {% if column.get('identity', false) and not row[3] %}
+        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_IDENTITY_MISMATCH: ' ~ column['name']) }}
+      {% endif %}
+      {% if column.get('default') == 'CURRENT_TIMESTAMP' and not modules.re.search('now\\(|CURRENT_TIMESTAMP', row[4], modules.re.IGNORECASE) %}
+        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_DEFAULT_MISMATCH: ' ~ column['name']) }}
+      {% endif %}
+      {% if column.get('default') == 'EXCEL_SOURCE' and "'excel'" not in row[4] %}
+        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_DEFAULT_MISMATCH: ' ~ column['name']) }}
+      {% endif %}
+    {% endfor %}
+    {% set keys_sql %}
+      select a.attname from pg_catalog.pg_index i
+      join pg_catalog.pg_attribute a on a.attrelid=i.indrelid and a.attnum=any(i.indkey)
+      where i.indrelid='{{ relation_literal }}'::regclass and i.indisprimary
+    {% endset %}
+    {% set actual_keys = run_query(keys_sql).columns[0].values() | list %}
+    {% if actual_keys | sort != primary_keys | sort %}{{ exceptions.raise_compiler_error('MODEL_SCHEMA_KEYS_MISMATCH') }}{% endif %}
+    {% do log('Reused verified ODS structure ' ~ existing, info=true) %}
+    {% call statement('main', auto_begin=False) %}
+      select 1 as verified_ods_structure
+    {% endcall %}
+    {{ return({'relations': [existing]}) }}
+  {% endif %}
+  {% call statement('main') %}
+    create table {{ target_relation }} (
+      {% for column in columns %}
+        {{ adapter.quote(column['name']) }} {{ dts_schema_physical_type(column['data_type']) }}{% if column.get('identity', false) %} generated by default as identity{% endif %}{% if column.get('default') == 'CURRENT_TIMESTAMP' %} default now(){% elif column.get('default') == 'EXCEL_SOURCE' %} default 'excel'{% endif %}{% if not column['nullable'] %} not null{% endif %}{% if not loop.last or primary_keys | length > 0 %},{% endif %}
+      {% endfor %}
+      {% if primary_keys | length > 0 %}
+        primary key ({% for key in primary_keys %}{{ adapter.quote(key) }}{% if not loop.last %}, {% endif %}{% endfor %})
+      {% endif %}
+    )
+  {% endcall %}
+  {% do adapter.commit() %}
+  {{ return({'relations': [target_relation]}) }}
+{% endmaterialization %}

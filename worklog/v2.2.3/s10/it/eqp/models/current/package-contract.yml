@@ -1,0 +1,87 @@
+version: 1
+package:
+  name: eqp-dbt-model-integrated
+  dbtProject: pm_analytics_v3
+  dbtProjectVersion: 2.3.0
+  deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
+  rootEntry: dbt_project.yml
+  sourceCommit: b0a7f6ebce1efcaf3a870a3c8ea8bb721f45e5ab
+  purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
+  inputPackages:
+    pjm-dbt-model-20261014.zip: 0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7
+    ods/pjm-ods-model.zip: e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f
+inventory:
+  sources: 0
+  sourceColumns: 0
+  models: 17
+  modelColumns: 409
+  dbtTests: 47
+  technicalNodes:
+    stg: 13
+    dwdAliases: 10
+    total: 23
+  businessModels:
+    dimensions: 10
+    facts: 13
+    summaries: 14
+    applications: 17
+    total: 54
+  odsModels: 3
+requiredEntries:
+- dbt_project.yml
+- models/
+- macros/
+- tests/
+- target/manifest.json
+- target/catalog.json
+- package-contract.yml
+- docs/metric-handbook.md
+- docs/metric-registry.json
+forbiddenEntries:
+- profiles.yml
+- .env
+- logs/
+- dbt_packages/
+- target/index.html
+- target/run_results.json
+- target/partial_parse.msgpack
+reverseModeling:
+  modelSpecs: 14
+  technicalNodes: 23
+  targetPlanningMappings:
+  - dataDomain
+  - businessProcess
+  - dimensionDefinition
+  - dataMart
+  - subjectDomain
+  targetGovernanceMappings:
+  - fieldClassification
+  governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
+  doesNotExecuteSqlDuringInspection: true
+  semanticRules:
+    applicationConsumptionScenarioRequired: true
+    factAndSummaryConsumptionScenarioRequired: false
+    factSourceLayerRequired: true
+    staticDimensionSourcePolicy: DBT_SQL_GENERATION_WITH_PINNED_DIMENSION_DEFINITION
+  domainCodePolicy: OMITTED_OPTIONAL_RUNTIME_BINDING
+  planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
+indicators:
+  catalogEntry: docs/metric-handbook.md
+  registryEntry: docs/metric-registry.json
+  stableCodes: 93
+  creatableDefinitions: 92
+  contextualChartHelpers: 1
+  creationMode: MANUAL_AFTER_MODEL_ONLINE
+  autoCreatedByReverseModeling: false
+acceptance:
+- manual and reverse-modeling paths resolve to the same dbt unique_id and dependency
+  graph
+- every business model has a pinned implementation revision before release
+- every fact maps to a confirmed target business process and every application maps
+  to a current data mart and subject domain
+- every selected model has explicit field classification or sealed upstream evidence
+  before publication
+- build and test evidence belong to the same model and implementation checksums
+- ONLINE requires a verified, existing physical relation
+- assets are projected only after the corresponding model or relation is actually
+  available

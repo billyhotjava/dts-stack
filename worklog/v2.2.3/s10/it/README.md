@@ -2,6 +2,17 @@
 
 以业务包组织模型交付。EQP 是与项目管理并列的独立设备领域，设备任务、节点和付款都归属 EQP；项目预算与财务包继续引用 FINANCE。新一体化包不在 dbt 模型中写入数据域、数据集市、业务过程或主题域，以下规划清单仅是包外映射建议。
 
+## 当前可直接使用的交付文件
+
+| 业务 | 当前模型 ZIP | 当前模型源码 | 当前大屏 |
+|---|---|---|---|
+| 项目管理 PJM | [pjm-dbt-model-20261017-integrated.zip](pjm/models/pjm-dbt-model-20261017-integrated.zip) | [pjm/models/current/](pjm/models/current/) | [项目管理大屏](pjm/screens/current/project-management/) |
+| 独立设备 EQP | [eqp-dbt-model-20261017-integrated.zip](eqp/models/eqp-dbt-model-20261017-integrated.zip) | [eqp/models/current/](eqp/models/current/) | [gpmc-eqp-tracking-20261017.json](eqp/screens/gpmc-eqp-tracking-20261017.json) |
+
+两个 ZIP、各自的 `.sha256` 和带日期的正式构建证据均已放在对应 `models/` 目录。`current/` 是从正式 ZIP 按原字节展开的当前源码，供查看和比对；`target/manifest.json` 与 `target/catalog.json` 保留在 ZIP 内。统一文件清单及哈希见 [delivery-manifest.json](delivery-manifest.json)。设备屏在 `eqp/screens/` 提供直接入口，历史兼容路径继续保留相同内容。
+
+模型包沿用已通过隔离 dbt/PostgreSQL 正式构建的源提交 `b0a7f6ebc`；层级甘特前端正式包的源提交为 `c01b0c4aa`。本次只是把这两次已核验的产物补入 IT 交付目录，没有重新编造构建身份。旧日期 ZIP 和 `pjm/models/dbt_model/` 仍作为历史来源与回归输入，不作为当前导入入口。
+
 ## 2026-10-17 设备层级甘特修复状态
 
 设备大屏主线 JSON 已更新为按父设备编号展开的层级甘特，保留客户序号、无节点父级设备及筛选命中的祖先，可点击设备查看节点明细。业务归属仍为独立 EQP，文件暂沿用历史路径。入口见 [EQP](eqp/README.md) 和 [设备屏验证记录](pjm/screens/evidence/eqp-gantt-tree-20261017/release-verification.json)。
@@ -19,11 +30,11 @@
 it/
 ├── planning/               数仓规划五类全局清单
 ├── pjm/
-│   ├── models/             历史合包来源快照；新 PJM 包为 63 个下游 + 10 个 ODS
+│   ├── models/             current/ + 20261017 ZIP；PJM 63 个下游 + 10 个 ODS；旧来源另保留
 │   ├── testdata/           project-management/ 155 行；eqp/ 151 行
 │   ├── screens/            current/ 13 主线；candidates/ 2 候选；prototypes/ 原型
 │   └── planning/           资产到数据域、分层、过程、集市、主题的映射
-├── eqp/                   独立设备包：14 个下游 + 3 个 ODS，含设备规划映射
+├── eqp/                   models/current/ + ZIP；screens/ 当前设备屏；14 个下游 + 3 个 ODS
 ├── finance/
 │   ├── models/             24 个下游模型；ods/ 为 4 个 ODS 结构模型
 │   ├── testdata/           4 组 CSV/Excel，58 行
@@ -50,7 +61,7 @@ it/
 1. 以独立的一体化包导入：`pjm-dbt-model-20261017-integrated.zip`（73 节点、53 个可导入模型）和 `eqp-dbt-model-20261017-integrated.zip`（17 节点、14 个可导入模型），两包各含自己的 ODS，无外部 source()，互不依赖。
 2. 操作者显式确认发布密级并生成预览。规划绑定在程序允许的草稿阶段是可选项；包外 planning/ 仅给出建议编码，不携带现场 ID。
 3. 需要实际建表和接入时，在运行环境为 PJM/EQP 分别选定目标 schema，先构建本包 ODS，再使用对应文件接入。导入不会自动建表或灌数。
-4. 设备测试文件和大屏的物理历史目录暂保留，以保持来源校验及客户工具链接；它们在新规划映射中归属 EQP。原始 v3/v4/202610 及历史 ZIP 不改写，禁止将历史合包作为新交付入口。
+4. 设备测试文件和大屏的物理历史目录暂保留，以保持来源校验及客户工具链接；当前设备屏交付副本位于 eqp/screens/，在新规划映射中归属 EQP。原始 v3/v4/202610 及历史 ZIP 不改写，禁止将历史合包作为新交付入口。
 5. 线上已有 `model.pm_analytics_v3.*eqp*` 属于旧归属；新 EQP 项目是 `eqp_analytics_v1`。现有模型、维度发布状态及同名物理表需单独预览迁移，不自动删除旧节点或在相同 schema 并存构建。
 
 ODS 包只创建空表。重复构建核验结构并保留数据；不兼容表会阻断，不自动改列或删除数据。业务字段按原始文本落地，日期、金额、布尔转换继续由 STG 完成。接入复用既有模型表时只追加，不把“全量同步”解释为清空目标表；同一文件重复接入可能产生重复业务记录，应在接入批次安排中明确处理。

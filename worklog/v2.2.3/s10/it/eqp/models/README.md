@@ -1,5 +1,13 @@
 # EQP 设备一体化模型包
 
+## 当前文件入口
+
+- [正式模型 ZIP](eqp-dbt-model-20261017-integrated.zip) / [SHA256](eqp-dbt-model-20261017-integrated.zip.sha256)。
+- [当前源码](current/)：从上述 ZIP 按原字节展开，含模型 SQL/YAML、宏、测试及包声明；构建元数据在 ZIP 的 target/ 内。
+- [正式构建证据](eqp-integrated-build-evidence-20261017.json)：源提交 `b0a7f6ebce1efcaf3a870a3c8ea8bb721f45e5ab`，真实 dbt parse/build/docs 及隔离数据库结果。
+
+`current/` 是已构建交付物的源码快照，供查阅与比对。后续修复仍进入既有构建入口及其来源，提交后重新正式构建并同步 ZIP、快照和 `../../delivery-manifest.json`；不手工改快照或原 ZIP。当前交付不包含现场模型迁移或大屏发布。
+
 正式交付：`eqp-dbt-model-20261017-integrated.zip`，独立 dbt 项目 `eqp_analytics_v1`，17 个 SQL 节点、14 个可导入模型。
 
 | 分层 | 数量 | 内容 |

@@ -4,11 +4,13 @@
 
 - [模型及交付说明](models/README.md)
 - [独立规划映射](planning/asset-map.json)：建议数据域 EQP、集市 EQP_MART、主题 EQP_TRACKING / EQP_PAYMENT；均为包外建议，不强制写入 dbt。
-- 测试数据仍在 [历史设备数据目录](../pjm/testdata/eqp/)，大屏仍在 [历史设备大屏](../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json)，以保留来源校验和已有工具链接。它们的业务归属已独立为 EQP。
+- [当前设备模型 ZIP](models/eqp-dbt-model-20261017-integrated.zip) / [当前模型源码](models/current/)。
+- [当前设备大屏](screens/gpmc-eqp-tracking-20261017.json) / [大屏交付说明](screens/README.md)。
+- 测试数据仍在 [历史设备数据目录](../pjm/testdata/eqp/)，[历史兼容大屏路径](../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json) 保留同一内容，以保持来源校验和已有工具链接。业务归属已独立为 EQP。
 
 ## 当前设备大屏
 
-[设备采购大屏 JSON](../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json) 已同步 2026-10-17 层级甘特修复：
+[设备采购大屏 JSON](screens/gpmc-eqp-tracking-20261017.json) 已同步 2026-10-17 层级甘特修复：
 
 - 按 `parent_device_no → device_no` 建树，以设备编号区分同名设备，支持多级展开/收起与全部展开/收起。
 - 保留“一、（一）、1、4.1、4.1.1”等客户序号；优先采用原表有效行号，缺失时按序号自然排序。

@@ -24,7 +24,9 @@
       "filter ancestors retained",
       "equipment node detail dialog",
       "shared timeline and default project-mode compatibility"
-    ]
+    ],
+    "deliveryFile": "eqp/screens/gpmc-eqp-tracking-20261017.json",
+    "deliverySha256": "3fb78c9448bc9346ea35d4c2e14daf5745956b1288c08e1b9719aff65007af75"
   },
   "sourceAndTests": {
     "status": "PASS",

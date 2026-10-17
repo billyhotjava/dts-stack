@@ -1,0 +1,7 @@
+# EQP 当前设备大屏交付
+
+导入文件：[gpmc-eqp-tracking-20261017.json](gpmc-eqp-tracking-20261017.json)，[SHA256](gpmc-eqp-tracking-20261017.json.sha256)。内容与历史兼容路径 `../../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json` 逐字节一致，已包含设备层级甘特修复。
+
+使用独立 EQP 模型生成的设备表；13 处数据库配置仍为 `{{DATABASE_ID}}`，导入时选择目标环境的数据源。层级模式、无节点父级、筛选祖先保留和节点明细依赖应用构建提交 `c01b0c4aa` 的前端能力。完整规则、截图和分阶段状态见 [大屏说明](../../pjm/screens/README.md)。
+
+该目录是便于按 EQP 业务查找的交付副本，不是第二套大屏实现。修改主线来源后通过正式交付同步，并核对 `../../delivery-manifest.json` 的哈希；不手改两份 JSON。当前容器发布和真实平台页面验收尚未执行。

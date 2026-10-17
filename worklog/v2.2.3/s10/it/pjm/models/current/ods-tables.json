@@ -1,0 +1,2536 @@
+{
+  "version": 1,
+  "domainPackage": "pjm",
+  "tables": [
+    {
+      "name": "ods_budget_v2",
+      "displayName": "项目预算快照",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "budget_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subtopic",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "research_lab",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "budget_amount_adjusted",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "prepaid_amount",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "book_cost_amount",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "payable_amount",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "snapshot_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "budget_no",
+        "subtopic",
+        "research_lab",
+        "budget_amount_adjusted",
+        "prepaid_amount",
+        "book_cost_amount",
+        "payable_amount",
+        "snapshot_date"
+      ],
+      "fixtureRows": 25,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_material_info_v2",
+      "displayName": "重要物料信息",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subsystem",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "pbs_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "pbs_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "self_or_outsource",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "supplier_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "is_long_cycle",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "contract_negotiation_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "contract_negotiation_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "contract_delivery_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "contract_delivery_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "actual_delivery_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "actual_delivery_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_inspect_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_inspect_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "complete_inspect_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "complete_inspect_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "install_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "install_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept_owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "control_dept_owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "weekly_progress",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "affects_major_node",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_level",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_content",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "delay_impact",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "remark",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "subsystem",
+        "pbs_no",
+        "pbs_name",
+        "self_or_outsource",
+        "supplier_name",
+        "is_long_cycle",
+        "contract_negotiation_date",
+        "contract_negotiation_week",
+        "contract_delivery_date",
+        "contract_delivery_week",
+        "actual_delivery_date",
+        "actual_delivery_week",
+        "plan_inspect_date",
+        "plan_inspect_week",
+        "complete_inspect_date",
+        "complete_inspect_week",
+        "install_date",
+        "install_week",
+        "dept_owner",
+        "control_dept_owner",
+        "weekly_progress",
+        "affects_major_node",
+        "risk_level",
+        "risk_content",
+        "delay_impact",
+        "last_update_time",
+        "last_update_week",
+        "remark"
+      ],
+      "fixtureRows": 10,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_progress_measure_v2",
+      "displayName": "项目进度跟进措施",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subsystem",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "node_task",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "completion_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "measure_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "measure_title",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_person",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "main_recipient",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "cc_recipient",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_closure_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_closure_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_deliverable_type",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_deliverable",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_content",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "remark",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "filled_by",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "subsystem",
+        "node_task",
+        "plan_date",
+        "plan_week",
+        "completion_status",
+        "measure_category",
+        "measure_title",
+        "follow_up_person",
+        "main_recipient",
+        "cc_recipient",
+        "follow_up_date",
+        "follow_up_week",
+        "closure_status",
+        "final_closure_date",
+        "final_closure_week",
+        "closure_deliverable_type",
+        "closure_deliverable",
+        "risk_content",
+        "last_update_time",
+        "last_update_week",
+        "remark",
+        "filled_by"
+      ],
+      "fixtureRows": 10,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_project_subject_domain_v2",
+      "displayName": "项目进度信息",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subsystem",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "node_task",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_start_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "deliverable",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "node_type",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept_leader",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "completion_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "collab_dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "supervisor_dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "delay_expected_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "incomplete_reason",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_level",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_content",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "delay_impact",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "actual_start_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "actual_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "actual_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "institute_leader",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "source",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "original_plan_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "delay_days_changed",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "delay_days_unchanged",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "delay_applied",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "project_manager",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "filled_by",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "highlight",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "subsystem",
+        "node_task",
+        "plan_start_date",
+        "plan_date",
+        "plan_week",
+        "deliverable",
+        "node_type",
+        "owner",
+        "dept",
+        "dept_leader",
+        "completion_status",
+        "collab_dept",
+        "supervisor_dept",
+        "delay_expected_date",
+        "incomplete_reason",
+        "risk_level",
+        "risk_content",
+        "delay_impact",
+        "actual_start_date",
+        "actual_date",
+        "actual_week",
+        "institute_leader",
+        "source",
+        "original_plan_date",
+        "delay_days_changed",
+        "delay_days_unchanged",
+        "delay_applied",
+        "project_manager",
+        "last_update_time",
+        "last_update_week",
+        "filled_by",
+        "highlight"
+      ],
+      "fixtureRows": 50,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_quality_issue_v2",
+      "displayName": "质量问题信息",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subsystem",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "team_leader",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept_leader",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_summary",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "zero_plan",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "zero_plan_synced",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "new_plan_count",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "current_progress",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "zero_complete_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "zero_complete_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "project_manager",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "filled_by",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "subsystem",
+        "issue_name",
+        "dept",
+        "team_leader",
+        "dept_leader",
+        "issue_date",
+        "issue_week",
+        "issue_summary",
+        "issue_category",
+        "zero_plan",
+        "zero_plan_synced",
+        "new_plan_count",
+        "status",
+        "current_progress",
+        "zero_complete_date",
+        "zero_complete_week",
+        "last_update_time",
+        "last_update_week",
+        "project_manager",
+        "filled_by"
+      ],
+      "fixtureRows": 10,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_quality_measure_v2",
+      "displayName": "质量跟进措施",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subsystem",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "team_leader",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept_leader",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_summary",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "issue_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "zero_plan",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "zero_plan_synced",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "new_plan_count",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "current_progress",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "project_manager",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "measure_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "measure_title",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_person",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "main_recipient",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "cc_recipient",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_closure_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_closure_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_deliverable_type",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_deliverable",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_content",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "remark",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "filled_by",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "subsystem",
+        "issue_name",
+        "dept",
+        "team_leader",
+        "dept_leader",
+        "issue_date",
+        "issue_week",
+        "issue_summary",
+        "issue_category",
+        "zero_plan",
+        "zero_plan_synced",
+        "new_plan_count",
+        "status",
+        "current_progress",
+        "project_manager",
+        "measure_category",
+        "measure_title",
+        "follow_up_person",
+        "main_recipient",
+        "cc_recipient",
+        "follow_up_date",
+        "follow_up_week",
+        "closure_status",
+        "final_closure_date",
+        "final_closure_week",
+        "closure_deliverable_type",
+        "closure_deliverable",
+        "risk_content",
+        "last_update_time",
+        "last_update_week",
+        "remark",
+        "filled_by"
+      ],
+      "fixtureRows": 10,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_risk_info_v2",
+      "displayName": "项目风险信息",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subsystem",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "belonging_unit",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_description",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_submit_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_submit_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_phase",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_level",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "impact_scope",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "response_measure",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_release_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_release_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "monthly_control_plan",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "weekly_release_plan",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "release_plan_synced",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "new_plan_count",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "progress_stat_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "progress_stat_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "progress_situation",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "response_owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "control_owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_release_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_release_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "remark",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "filled_by",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "risk_name",
+        "subsystem",
+        "belonging_unit",
+        "risk_description",
+        "risk_submit_time",
+        "risk_submit_week",
+        "risk_phase",
+        "risk_category",
+        "risk_level",
+        "impact_scope",
+        "response_measure",
+        "final_release_time",
+        "final_release_week",
+        "monthly_control_plan",
+        "weekly_release_plan",
+        "release_plan_synced",
+        "new_plan_count",
+        "progress_stat_time",
+        "progress_stat_week",
+        "progress_situation",
+        "response_owner",
+        "control_owner",
+        "dept",
+        "risk_status",
+        "risk_release_date",
+        "risk_release_week",
+        "remark",
+        "last_update_time",
+        "last_update_week",
+        "filled_by"
+      ],
+      "fixtureRows": 10,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_risk_measure_v2",
+      "displayName": "风险跟进措施",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "subsystem",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "belonging_unit",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_description",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_submit_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_submit_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_phase",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_level",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "impact_scope",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "response_measure",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_release_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "monthly_control_plan",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "weekly_release_plan",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "release_plan_synced",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "new_plan_count",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "progress_stat_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "progress_stat_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "progress_situation",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "response_owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "control_owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "project_manager",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "measure_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "measure_title",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_person",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "main_recipient",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "cc_recipient",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_closure_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_closure_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_deliverable_type",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_deliverable",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_content",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "remark",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "filled_by",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "risk_name",
+        "subsystem",
+        "belonging_unit",
+        "risk_description",
+        "risk_submit_time",
+        "risk_submit_week",
+        "risk_phase",
+        "risk_category",
+        "risk_level",
+        "impact_scope",
+        "response_measure",
+        "final_release_time",
+        "monthly_control_plan",
+        "weekly_release_plan",
+        "release_plan_synced",
+        "new_plan_count",
+        "progress_stat_time",
+        "progress_stat_week",
+        "progress_situation",
+        "response_owner",
+        "control_owner",
+        "dept",
+        "risk_status",
+        "project_manager",
+        "measure_category",
+        "measure_title",
+        "follow_up_person",
+        "main_recipient",
+        "cc_recipient",
+        "follow_up_date",
+        "follow_up_week",
+        "closure_status",
+        "final_closure_date",
+        "final_closure_week",
+        "closure_deliverable_type",
+        "closure_deliverable",
+        "risk_content",
+        "last_update_time",
+        "last_update_week",
+        "remark",
+        "filled_by"
+      ],
+      "fixtureRows": 10,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_tech_state_measure_v2",
+      "displayName": "技术状态跟进措施",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "tech_state_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_item",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept_leader",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_submit_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_submit_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "completion_signature",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "signature_closure_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "signature_closure_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_reason",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_file_closure_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_file_closure_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_reform_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_reform_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_synced",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "new_plan_count",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "affected_files",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "affected_objects",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "file_signature_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "reform_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "project_manager",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "measure_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "measure_title",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_person",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "main_recipient",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "cc_recipient",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "follow_up_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_closure_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "final_closure_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_deliverable_type",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "closure_deliverable",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "risk_content",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "remark",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "filled_by",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "tech_state_name",
+        "change_item",
+        "owner",
+        "dept",
+        "dept_leader",
+        "change_submit_time",
+        "change_submit_week",
+        "completion_signature",
+        "signature_closure_date",
+        "signature_closure_week",
+        "change_reason",
+        "change_category",
+        "plan_file_closure_date",
+        "plan_file_closure_week",
+        "plan_reform_date",
+        "plan_reform_week",
+        "plan_synced",
+        "new_plan_count",
+        "affected_files",
+        "affected_objects",
+        "file_signature_status",
+        "reform_status",
+        "project_manager",
+        "measure_category",
+        "measure_title",
+        "follow_up_person",
+        "main_recipient",
+        "cc_recipient",
+        "follow_up_date",
+        "follow_up_week",
+        "closure_status",
+        "final_closure_date",
+        "final_closure_week",
+        "closure_deliverable_type",
+        "closure_deliverable",
+        "risk_content",
+        "last_update_time",
+        "last_update_week",
+        "remark",
+        "filled_by"
+      ],
+      "fixtureRows": 10,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_tech_state_v2",
+      "displayName": "技术状态信息",
+      "domainPackage": "pjm",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "tech_state_name",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_item",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "owner",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "dept_leader",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_submit_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_submit_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "completion_signature",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "signature_closure_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "signature_closure_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_reason",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "change_category",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_file_closure_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_file_closure_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_reform_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_reform_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "plan_synced",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "new_plan_count",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "review_situation",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "affected_files",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "affected_objects",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "file_signature_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "file_signature_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "file_signature_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "reform_status",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "reform_date",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "reform_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "project_manager",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_time",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "last_update_week",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "filled_by",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "remark",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "text",
+          "nullable": true,
+          "default": "EXCEL_SOURCE"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "text",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "project_no",
+        "tech_state_name",
+        "change_item",
+        "owner",
+        "dept",
+        "dept_leader",
+        "change_submit_time",
+        "change_submit_week",
+        "completion_signature",
+        "signature_closure_date",
+        "signature_closure_week",
+        "change_reason",
+        "change_category",
+        "plan_file_closure_date",
+        "plan_file_closure_week",
+        "plan_reform_date",
+        "plan_reform_week",
+        "plan_synced",
+        "new_plan_count",
+        "review_situation",
+        "affected_files",
+        "affected_objects",
+        "file_signature_status",
+        "file_signature_date",
+        "file_signature_week",
+        "reform_status",
+        "reform_date",
+        "reform_week",
+        "project_manager",
+        "last_update_time",
+        "last_update_week",
+        "filled_by",
+        "remark"
+      ],
+      "fixtureRows": 10,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    }
+  ]
+}
