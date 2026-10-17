@@ -323,7 +323,7 @@ describe("release and materialization dispatch", () => {
 		const status = { ...deliveryStatusFor(current), wizard: [{ key: "delivery", primaryAction: { code: "SUBMIT_REVIEW", enabled: true } }] } as ModelDeliveryStatus;
 		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} step="delivery" deliveryStatus={status} onClose={vi.fn()} />));
 		await flush();
-		expect(container.textContent).toContain("QUALITY_PASSED");
+		expect(container.textContent).toContain("质量校验通过");
 		expect(container.textContent).toContain("所属发布单包含 2 个模型");
 		expect(container.textContent).not.toContain("不包含所选模型");
 		expect(button("提交发布评审")).toBeUndefined();
@@ -864,7 +864,7 @@ describe("release and materialization dispatch", () => {
 		await flush();
 
 		expect(apiMocks.getMaterializationStatuses).toHaveBeenCalledWith(model.planId, [model.id]);
-		expect(container.textContent).toContain("STALE · v8");
+		expect(container.textContent).toContain("已过期 · v8");
 		expect(container.textContent).toContain("public.dim_budget_date");
 		expect(container.textContent).not.toContain("public.other_model");
 	});
@@ -1209,7 +1209,7 @@ describe("release and materialization dispatch", () => {
         expect(apiMocks.getExecutionWorkspace).not.toHaveBeenCalled();
         expect(container.textContent).not.toContain("资产登记结果");
         expect(container.textContent).not.toContain("分析准备");
-        expect(container.textContent).toContain("BUILT");
+        expect(container.textContent).toContain("构建完成");
     });
 
 	it("starts the strict single-model publication intent at the quality boundary", async () => {

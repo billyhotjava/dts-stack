@@ -33,6 +33,7 @@ import {
 } from "@/api/modelSpecApi";
 import { CompactTable } from "@/components/table";
 import type { CanonicalModelSpecView, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { statusLabel } from "@/utils/customerDisplayLabels";
 import { IN_FLIGHT_REFRESH_MS, isCandidateInFlight, ModelBuildProgressNotice } from "./ModelBuildProgressNotice";
 import { type MaterializationBuildAction, ModelMaterializationActions } from "./ModelMaterializationActions";
 import { ModelBuildPlanPreview } from "./ModelBuildPlanPreview";
@@ -40,7 +41,7 @@ import { ModelReleaseWorkflowPanel } from "./ModelReleaseWorkflowPanel";
 import { ModelReleaseScopeNotice, ModelReleaseScopeSummary } from "./ModelReleaseScopeSummary";
 import { materializationScopeEntries, resolveMaterializationBuildAction, resolveReleaseCandidateScope } from "./modelReleaseCandidateScope";
 import { Button, Modal, RequestState } from "./PrototypePrimitives";
-import { RELEASE_ACTION_LABELS, type ReleaseWorkflowAction } from "./releaseActions";
+import { RELEASE_ACTION_LABELS, RELEASE_BLOCKER_LABELS, type ReleaseWorkflowAction } from "./releaseActions";
 import { compileSelectedModels } from "./services/compileSelectedModels";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { useModelMaterializationColumns } from "./useModelMaterializationColumns";
@@ -210,9 +211,9 @@ export function ModelPublishDialog({
 		? (workspace?.entryEvidence || []).filter((entry) => selectedIds.has(entry.modelSpecId))
 		: materializations.map((item) => item.evidence);
 	const selectedCandidateSummary = candidateContainsSelection
-		? `${candidate?.status} · v${candidate?.version}`
+		? `${statusLabel(candidate?.status)} · v${candidate?.version}`
 		: materializations.length === 1
-			? `${materializations[0].candidateStatus} · v${materializations[0].candidateVersion}`
+			? `${statusLabel(materializations[0].candidateStatus)} · v${materializations[0].candidateVersion}`
 			: materializations.length > 1
 				? `${materializations.length} 个模型有历史构建`
 				: "所选模型尚无";
@@ -645,9 +646,9 @@ export function ModelPublishDialog({
 			) : null}
 			<ModelReleaseScopeSummary
 				status={busy === "load" ? "正在读取发布单状态…" : failure ? "发布单状态读取失败" :
-					scopedCandidate?.status || (candidate ? "当前发布单不包含所选模型的当前版本" : "当前模型暂无发布单")}
+					(scopedCandidate?.status ? statusLabel(scopedCandidate.status) : candidate ? "当前发布单不包含所选模型的当前版本" : "当前模型暂无发布单")}
 				actions={releaseActions.map((action) => RELEASE_ACTION_LABELS[action])}
-				blocker={candidateContainsSelection ? workspace?.primaryBlocker?.message || workspace?.governanceQuality?.message : null}
+				blocker={candidateContainsSelection ? RELEASE_BLOCKER_LABELS[workspace?.primaryBlocker?.code || ""] || workspace?.primaryBlocker?.message || workspace?.governanceQuality?.message : null}
 			/>
 			<div className="dmx-dialog-actions">
 				<Button
@@ -678,7 +679,7 @@ export function ModelPublishDialog({
 	);
 	const occupiedNotice = blockingWorkspace?.candidate ? (
 		<div role="alert" className="dmx-request-state">
-			<p>所选模型范围被发布单 {blockingWorkspace.candidate.id} 占用（{blockingWorkspace.candidate.status}）。涉及模型：{blockingWorkspace.candidate.entries.map((entry) => blockingWorkspace.entryEvidence?.find((evidence) => evidence.modelSpecId === entry.modelSpecId)?.modelName || entry.modelSpecId).join("、")}。</p>
+			<p>所选模型范围被发布单 {blockingWorkspace.candidate.id} 占用（{statusLabel(blockingWorkspace.candidate.status)}）。涉及模型：{blockingWorkspace.candidate.entries.map((entry) => blockingWorkspace.entryEvidence?.find((evidence) => evidence.modelSpecId === entry.modelSpecId)?.modelName || entry.modelSpecId).join("、")}。</p>
 			<p>关闭会结束该发布单的后续发布流程，保留已有构建结果。确认不再继续该发布单后，再关闭并重新开始构建。</p>
 			{!blockingWorkspace.allowedActions.includes("CANCEL_CANDIDATE") ? (
 				<p>该发布单当前不能关闭，请先在原模型中处理正在进行的构建或发布流程。</p>
