@@ -1,4 +1,5 @@
 """Independent equipment delivery and planning boundary regressions."""
+import ast
 import importlib.util
 import json
 import re
@@ -64,6 +65,24 @@ class EquipmentSeparationTest(unittest.TestCase):
             for path in (project / "models").glob("*.yml"):
                 for model in yaml.safe_load(path.read_text()).get("models", []):
                     if scope == "eqp": self.assertNotIn("model.pm_analytics_v3.", json.dumps(model))
+
+    def test_ods_inline_config_omits_bindings_and_preserves_structure(self):
+        def config(text):
+            call = ast.parse(text.partition("\n")[0][3:-3].strip(), mode="eval").body
+            return {item.arg: ast.literal_eval(item.value) for item in call.keywords}
+        with zipfile.ZipFile(BASE / "ods/pjm-ods-model.zip") as original:
+            for scope in ("pjm", "eqp"):
+                project = self.prepare(scope)
+                for path in (project / "models/ods").glob("*.sql"):
+                    with self.subTest(scope=scope, model=path.stem):
+                        before = original.read("models/" + path.name).decode()
+                        after = path.read_text()
+                        old, current = config(before), config(after)
+                        self.assertEqual(after.partition("\n")[2], before.partition("\n")[2])
+                        self.assertEqual({k: v for k, v in current.items() if k not in {"meta", "tags"}},
+                                         {k: v for k, v in old.items() if k not in {"meta", "tags"}})
+                        self.assertEqual(current["meta"], builder.rewrite_refs(old["meta"], {}))
+                        self.assertEqual(current["tags"], ["ODS", scope])
 
     def test_metric_codes_partition_without_loss_or_overlap(self):
         with zipfile.ZipFile(BASE / "pjm-dbt-model-20261014.zip") as original:
