@@ -1,0 +1,84 @@
+{
+  "browser": "95.0.4638.0",
+  "surface": "isolated actual components and isolated database SQL results; not deployed page acceptance",
+  "viewports": [
+    {
+      "width": 1366,
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 1366,
+      "ids": [
+        "EQP-01",
+        "EQP-01-01",
+        "EQP-01-01-001",
+        "EQP-01-01-002",
+        "EQP-01-01-003",
+        "EQP-01-01-004",
+        "EQP-01-01-004-01",
+        "EQP-01-01-004-01-01",
+        "EQP-01-01-004-02",
+        "EQP-01-02",
+        "EQP-01-02-001",
+        "EQP-01-02-002",
+        "EQP-02",
+        "EQP-02-01",
+        "EQP-02-01-001",
+        "EQP-02-01-002",
+        "EQP-02-01-003",
+        "EQP-02-02",
+        "EQP-02-02-001",
+        "EQP-02-02-002"
+      ],
+      "modal": {
+        "left": 40,
+        "right": 1326,
+        "width": 1286,
+        "sidebarWidth": 320,
+        "ganttWidth": 966,
+        "documentWidth": 1366
+      },
+      "collapseAndDetails": "PASS",
+      "errors": [],
+      "failed": []
+    },
+    {
+      "width": 390,
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 390,
+      "ids": [
+        "EQP-01",
+        "EQP-01-01",
+        "EQP-01-01-001",
+        "EQP-01-01-002",
+        "EQP-01-01-003",
+        "EQP-01-01-004",
+        "EQP-01-01-004-01",
+        "EQP-01-01-004-01-01",
+        "EQP-01-01-004-02",
+        "EQP-01-02",
+        "EQP-01-02-001",
+        "EQP-01-02-002",
+        "EQP-02",
+        "EQP-02-01",
+        "EQP-02-01-001",
+        "EQP-02-01-002",
+        "EQP-02-01-003",
+        "EQP-02-02",
+        "EQP-02-02-001",
+        "EQP-02-02-002"
+      ],
+      "modal": {
+        "left": 8,
+        "right": 382,
+        "width": 374,
+        "sidebarWidth": 374,
+        "ganttWidth": 374,
+        "documentWidth": 390
+      },
+      "collapseAndDetails": "PASS",
+      "errors": [],
+      "failed": []
+    }
+  ]
+}

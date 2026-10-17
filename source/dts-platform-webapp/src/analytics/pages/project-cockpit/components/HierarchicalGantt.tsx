@@ -1,0 +1,427 @@
+// @ts-nocheck — shared with the existing project gantt presentation.
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { MajorProject } from "../../screens/types";
+import {
+	flattenEquipmentProjects,
+	type EquipmentGanttProject,
+	type EquipmentGanttRow,
+} from "../utils/equipmentGanttAdapter";
+import { resolveGanttSideTextStyle } from "./projectGanttBoard.helpers";
+import {
+	LEFT_GRID_WIDTH_HIER,
+	HEADER_HEIGHT,
+	HIER_ROW_HEIGHT,
+	TONE_BG,
+	toDateValue,
+	minMax,
+	useGanttTimeScale,
+	GanttZoomToolbar,
+	GanttTimelineHeader,
+	GanttTrackGrid,
+	formatDateShort,
+	EmptyShell,
+	type ZoomLevel,
+	type TimeScale,
+} from "./GanttTimeline";
+export function HierarchicalGantt({
+	equipment,
+	majorProjects,
+	onProjectClick,
+	maxHeight,
+	dark,
+	sideTextColor,
+	defaultZoom,
+}: {
+	equipment?: boolean;
+	majorProjects: MajorProject[];
+	onProjectClick?: (project: MajorProject) => void;
+	maxHeight?: number;
+	dark?: boolean;
+	sideTextColor?: string;
+	defaultZoom?: ZoomLevel;
+}) {
+	const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+	const equipmentRows = useMemo(
+		() => (equipment ? flattenEquipmentProjects(majorProjects as EquipmentGanttProject[], collapsed) : []),
+		[equipment, majorProjects, collapsed],
+	);
+	const toggle = (id: string) =>
+		setCollapsed((previous) => {
+			const next = new Set(previous);
+			if (next.has(id)) next.delete(id);
+			else next.add(id);
+			return next;
+		});
+	const viewportRef = useRef<HTMLDivElement>(null);
+	const [viewportWidth, setViewportWidth] = useState(1200);
+	useEffect(() => {
+		const element = viewportRef.current;
+		if (!equipment || !element) return;
+		const update = () => setViewportWidth(element.clientWidth || 1200);
+		update();
+		if (typeof ResizeObserver !== "undefined") {
+			const observer = new ResizeObserver(update);
+			observer.observe(element);
+			return () => observer.disconnect();
+		}
+		window.addEventListener("resize", update);
+		return () => window.removeEventListener("resize", update);
+	}, [equipment]);
+	const compact = equipment && viewportWidth < 700;
+	const leftWidth = equipment
+		? compact
+			? Math.min(280, Math.max(180, Math.floor(viewportWidth * 0.65)))
+			: 660
+		: LEFT_GRID_WIDTH_HIER;
+	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor);
+
+	const projectDates = useMemo(
+		() =>
+			majorProjects
+				.flatMap((p) =>
+					p.subprojects.flatMap((sp) =>
+						sp.tasks.flatMap((t) => [
+							toDateValue(t.planStartDate ?? t.planDate),
+							toDateValue(t.planEndDate),
+							toDateValue(t.actualStartDate),
+							toDateValue(t.actualDate),
+						]),
+					),
+				)
+				.filter((value): value is number => value != null),
+		[majorProjects],
+	);
+
+	const allDates = useMemo(() => {
+		if (!equipment) return projectDates;
+		const ranges = majorProjects
+			.flatMap((p) => [toDateValue(p.equipmentPlanStart), toDateValue(p.equipmentPlanEnd)])
+			.filter((v) => v != null);
+		return projectDates.length || ranges.length ? [...projectDates, ...ranges] : [Date.now()];
+	}, [equipment, majorProjects, projectDates]);
+
+	const { zoom, setZoom, scale } = useGanttTimeScale(allDates, defaultZoom);
+
+	if (majorProjects.length === 0) {
+		return <EmptyShell dark={dark} message={equipment ? "当前筛选范围暂无设备。" : "当前筛选范围暂无重大项目。"} />;
+	}
+	if (!scale) {
+		return <EmptyShell dark={dark} message="缺少计划日期，无法渲染甘特视图。" />;
+	}
+
+	const headerBg = dark ? "rgba(15,23,36,0.95)" : "#f8fafc";
+	const rowBg = dark ? "rgba(15,23,36,0.6)" : "#ffffff";
+	const rowHoverBg = dark ? "rgba(59,130,246,0.1)" : "rgba(37,99,235,0.05)";
+	const lineColor = dark ? "rgba(148,163,184,0.16)" : "rgba(148,163,184,0.22)";
+
+	const meta = compact
+		? `${majorProjects.length} 台设备`
+		: `${majorProjects.length} ${equipment ? "台设备" : "个重大项目"} · ${formatDateShort(scale.start)} ~ ${formatDateShort(scale.end)}`;
+
+	return (
+		<div
+			ref={viewportRef}
+			className="flex flex-col"
+			role={equipment ? "treegrid" : undefined}
+			aria-label={equipment ? "设备采购层级甘特图" : undefined}
+		>
+			<GanttZoomToolbar zoom={zoom} setZoom={setZoom} dark={dark} meta={meta} />
+			{equipment ? (
+				<div className="flex gap-3 pb-2 text-xs" style={{ gap: 12, paddingBottom: 8 }}>
+					<button
+						type="button"
+						style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4 }}
+						onClick={() => setCollapsed(new Set())}
+					>
+						全部展开
+					</button>
+					<button
+						type="button"
+						style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4 }}
+						onClick={() => setCollapsed(new Set(majorProjects.map((p) => p.equipmentId)))}
+					>
+						全部收起
+					</button>
+				</div>
+			) : null}
+			<div
+				className="rounded-xl overflow-auto border"
+				style={{
+					maxHeight: equipment ? Math.max(120, (maxHeight ?? 520) - 64) : (maxHeight ?? 520),
+					borderColor: lineColor,
+					background: dark ? "rgba(15,23,36,0.4)" : "#fff",
+				}}
+			>
+				<div style={{ minWidth: "100%", width: leftWidth + scale.totalPx }}>
+					{/* Sticky header */}
+					<div
+						className="flex sticky top-0 z-20"
+						style={{
+							top: equipment ? 0 : undefined,
+							background: headerBg,
+							borderBottom: `1px solid ${lineColor}`,
+							height: HEADER_HEIGHT,
+						}}
+					>
+						<HierGridHeader
+							compact={compact}
+							leftWidth={leftWidth}
+							equipment={equipment}
+							dark={dark}
+							headerBg={headerBg}
+							lineColor={lineColor}
+						/>
+						<GanttTimelineHeader scale={scale} dark={dark} />
+					</div>
+
+					{(equipment ? equipmentRows : majorProjects.map((project) => ({ project }))).map((row) => (
+						<HierGanttRow
+							key={equipment ? row.project.equipmentId : row.project.name}
+							project={row.project}
+							treeRow={equipment ? row : undefined}
+							compact={compact}
+							leftWidth={leftWidth}
+							onToggle={toggle}
+							scale={scale}
+							dark={dark}
+							rowBg={rowBg}
+							rowHoverBg={rowHoverBg}
+							lineColor={lineColor}
+							sideTextStyle={sideTextStyle}
+							onProjectClick={onProjectClick}
+						/>
+					))}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+function HierGridHeader({
+	compact,
+	leftWidth,
+	equipment,
+	dark,
+	headerBg,
+	lineColor,
+}: {
+	compact?: boolean;
+	leftWidth: number;
+	equipment?: boolean;
+	dark?: boolean;
+	headerBg: string;
+	lineColor: string;
+}) {
+	const text = dark ? "text-white/70" : "text-[#475569]";
+	return (
+		<div
+			className={`sticky left-0 z-30 flex-shrink-0 grid gap-3 items-center px-4 text-xs font-semibold ${text}`}
+			style={{
+				width: leftWidth,
+				left: 0,
+				gap: 12,
+				padding: "0 16px",
+				height: HEADER_HEIGHT,
+				gridTemplateColumns: equipment
+					? compact
+						? "minmax(0, 1fr) 44px"
+						: "minmax(0, 1fr) 132px 56px 88px"
+					: "1.5fr 1fr 0.7fr 0.8fr",
+				background: headerBg,
+				borderRight: `1px solid ${lineColor}`,
+			}}
+		>
+			<span>{equipment ? "设备层级 / 序号" : "重大项目"}</span>
+			{!compact ? <span>{equipment ? "责任单位 / 责任人" : "责任科室 / 经理"}</span> : null}
+			<span className="text-right">完成率</span>
+			{!compact ? <span className="text-right">{equipment ? "后墙时间" : "交付日期"}</span> : null}
+		</div>
+	);
+}
+
+function HierGanttRow({
+	compact,
+	leftWidth,
+	treeRow,
+	onToggle,
+	project,
+	scale,
+	dark,
+	rowBg,
+	rowHoverBg,
+	lineColor,
+	sideTextStyle,
+	onProjectClick,
+}: {
+	compact?: boolean;
+	leftWidth: number;
+	treeRow?: EquipmentGanttRow;
+	onToggle?: (id: string) => void;
+	project: MajorProject;
+	scale: TimeScale;
+	dark?: boolean;
+	rowBg: string;
+	rowHoverBg: string;
+	lineColor: string;
+	sideTextStyle?: { color: string };
+	onProjectClick?: (project: MajorProject) => void;
+}) {
+	const allTasks = project.subprojects.flatMap((sp) => sp.tasks);
+	const dates = (
+		treeRow
+			? [toDateValue(project.equipmentPlanStart), toDateValue(project.equipmentPlanEnd)]
+			: allTasks.map((t) => toDateValue(t.planDate))
+	).filter((v): v is number => v != null);
+
+	const interactive = typeof onProjectClick === "function";
+	const triggerClick = () => {
+		onProjectClick?.(project);
+	};
+	const [hovered, setHovered] = useState(false);
+	const effectiveBg = hovered && interactive ? rowHoverBg : rowBg;
+
+	const tone = (project.kpi?.highRiskCount ?? 0) > 0 ? "high" : (project.kpi?.delayDays ?? 0) > 0 ? "warn" : "normal";
+
+	// Compute bar position only if we have data
+	let leftPx = 0;
+	let widthPx = 0;
+	let hasBar = false;
+	if (dates.length > 0) {
+		const { min: projectStart, max: projectEnd } = minMax(dates);
+		leftPx = scale.toPx(projectStart);
+		widthPx = scale.widthPx(projectStart, projectEnd);
+		hasBar = true;
+	}
+
+	const todayPx = scale.toPx(Date.now());
+	const showToday = todayPx >= 0 && todayPx <= scale.totalPx;
+
+	return (
+		<div
+			className="flex"
+			style={{
+				height: HIER_ROW_HEIGHT,
+				borderBottom: `1px solid ${lineColor}`,
+				cursor: interactive ? "pointer" : undefined,
+			}}
+			data-equipment-id={treeRow?.project.equipmentId}
+			aria-level={treeRow ? treeRow.depth + 1 : undefined}
+			role={treeRow ? "row" : interactive ? "button" : undefined}
+			tabIndex={interactive ? 0 : undefined}
+			onClick={interactive ? triggerClick : undefined}
+			onMouseEnter={() => setHovered(true)}
+			onMouseLeave={() => setHovered(false)}
+			onKeyDown={
+				interactive
+					? (event) => {
+							if (event.target !== event.currentTarget) return;
+							if (event.key === "Enter" || event.key === " ") {
+								event.preventDefault();
+								triggerClick();
+							}
+						}
+					: undefined
+			}
+		>
+			{/* Sticky left grid cell */}
+			<div
+				className="sticky left-0 z-10 flex-shrink-0 grid gap-3 items-center px-4"
+				style={{
+					width: leftWidth,
+					left: 0,
+					gap: 12,
+					padding: "0 16px",
+					gridTemplateColumns: treeRow
+						? compact
+							? "minmax(0, 1fr) 44px"
+							: "minmax(0, 1fr) 132px 56px 88px"
+						: "1.5fr 1fr 0.7fr 0.8fr",
+					background: treeRow && dark ? "#14233b" : effectiveBg,
+					borderRight: `1px solid ${lineColor}`,
+				}}
+			>
+				<div className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}>
+					<div
+						className="flex items-center min-w-0"
+						style={treeRow ? { paddingLeft: treeRow.depth * (compact ? 10 : 16) } : undefined}
+					>
+						{treeRow ? (
+							treeRow.hasChildren ? (
+								<button
+									type="button"
+									className="w-5 flex-shrink-0"
+									style={{ width: 20, flexShrink: 0 }}
+									aria-label={`${treeRow.expanded ? "收起" : "展开"}${project.name}`}
+									aria-expanded={treeRow.expanded}
+									onClick={(event) => {
+										event.stopPropagation();
+										onToggle?.(project.equipmentId);
+									}}
+								>
+									{treeRow.expanded ? "▾" : "▸"}
+								</button>
+							) : (
+								<span className="w-5 flex-shrink-0" style={{ width: 20, flexShrink: 0 }} />
+							)
+						) : null}
+						{treeRow ? <span className="mr-1.5 flex-shrink-0">{project.seqNo}</span> : null}
+						<strong
+							className={`truncate text-[14px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`}
+							title={project.name}
+						>
+							{project.name}
+						</strong>
+					</div>
+					<span className="truncate">
+						{treeRow
+							? `${project.equipmentId} · ${allTasks.length} 节点`
+							: `${project.subprojects.length} 子项目 · ${allTasks.length} 任务`}
+					</span>
+				</div>
+				<span hidden={compact} className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}>
+					{project.responsibleDept ?? ""}
+					{project.manager ? ` · ${project.manager}` : ""}
+				</span>
+				<span className="text-right text-[18px] font-bold" style={sideTextStyle}>
+					{treeRow && project.kpi?.completionRate == null ? "—" : `${project.kpi?.completionRate ?? 0}%`}
+				</span>
+				<span hidden={compact} className="text-right text-xs" style={sideTextStyle}>
+					{project.plannedDeliveryDate ?? "--"}
+				</span>
+			</div>
+
+			{/* Right side: timeline track */}
+			<div className="relative flex-shrink-0" style={{ width: scale.totalPx, background: effectiveBg }}>
+				<GanttTrackGrid scale={scale} dark={dark} />
+				{hasBar ? (
+					<div
+						className="absolute inline-flex items-center justify-center px-3 rounded-full text-white text-xs whitespace-nowrap overflow-hidden shadow-[0_6px_14px_rgba(15,23,42,0.12)] z-[2]"
+						style={{
+							left: leftPx,
+							width: widthPx,
+							top: HIER_ROW_HEIGHT / 2 - 14,
+							height: 28,
+							background: TONE_BG[tone],
+						}}
+					>
+						{widthPx > 120
+							? treeRow
+								? `${allTasks.length} 节点`
+								: `${project.subprojects.length} 子项目 · ${allTasks.length} 任务`
+							: widthPx > 48
+								? `${allTasks.length} ${treeRow ? "节点" : "任务"}`
+								: ""}
+					</div>
+				) : treeRow ? (
+					<span className="absolute left-4 top-5 text-xs opacity-60">暂无节点计划</span>
+				) : null}
+				{showToday ? (
+					<div
+						className="absolute top-0 bottom-0 w-0.5 bg-red-500/60 pointer-events-none z-[4]"
+						style={{ left: todayPx }}
+					/>
+				) : null}
+			</div>
+		</div>
+	);
+}

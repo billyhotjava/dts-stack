@@ -36,6 +36,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 return (
                     <BoardHierarchicalGanttWithModal
                         cardData={cardData ?? null}
+                        hierarchyMode={c.hierarchyMode === "equipment" ? "equipment" : undefined}
                         maxHeight={height}
                         sideTextColor={typeof c.sideTextColor === 'string' ? c.sideTextColor : undefined}
                         dark={isLightColor(t.textPrimary)}

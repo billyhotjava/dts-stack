@@ -650,7 +650,7 @@
     {
       "id": "eqp-panel-gantt",
       "type": "shape",
-      "name": "设备采购甘特（每台设备一行，点击查看节点明细）",
+      "name": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
       "x": 36,
       "y": 284,
       "width": 1240,
@@ -669,7 +669,7 @@
     {
       "id": "eqp-panel-gantt-title",
       "type": "title",
-      "name": "设备采购甘特（每台设备一行，点击查看节点明细）",
+      "name": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
       "x": 56,
       "y": 304,
       "width": 1200,
@@ -678,7 +678,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "设备采购甘特（每台设备一行，点击查看节点明细）",
+        "text": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
         "fontSize": 20,
         "fontWeight": "700",
         "color": "#ffffff",
@@ -710,13 +710,14 @@
         "detailHideEmptyInfo": true,
         "backgroundColor": "transparent",
         "titleColor": "#ffffff",
-        "tasks": []
+        "tasks": [],
+        "hierarchyMode": "equipment"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN min(m.task_no) OVER (PARTITION BY m.task_name) <> max(m.task_no) OVER (PARTITION BY m.task_name) THEN concat(m.task_name, '（', m.parent_task_name, '）') ELSE m.task_name END AS \"重大项目\", m.stage_label AS \"子项目\", m.milestone_label AS \"任务\", m.stage_label AS \"类型\", to_char(m.plan_start_date, 'YYYY-MM-DD') AS \"计划开始日期\", to_char(m.plan_finish_date, 'YYYY-MM-DD') AS \"计划完成日期\", to_char(m.actual_start_date, 'YYYY-MM-DD') AS \"实际开始日期\", to_char(m.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成日期\", m.is_completed AS \"是否完成\", m.is_overdue_completed AS \"是否超期完成\", m.is_overdue_open AS \"是否未完成\", m.delay_days AS \"延期天数\", CASE m.status_code WHEN 'OVERDUE' THEN '高' WHEN 'DUE_SOON' THEN '中' ELSE '低' END AS \"风险等级\", m.status_label AS \"完成情况\", m.resp_unit AS \"责任科室\", m.resp_person AS \"责任人\" FROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no = m.task_no WHERE m.is_required [[AND m.root_task_no = {{rootDeviceNo}}]] [[AND m.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]] ORDER BY m.display_order, m.milestone_seq",
+          "query": "WITH RECURSIVE selected AS (SELECT b.task_no FROM public.biz_ads_eqp_tracking_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]), scope AS (SELECT task_no FROM selected UNION SELECT b.parent_task_no FROM public.biz_ads_eqp_tracking_board b JOIN scope s ON s.task_no = b.task_no WHERE b.parent_task_no IS NOT NULL) SELECT b.task_no AS device_no, b.parent_task_no AS parent_device_no, b.seq_no, b.task_name AS device_name, b.display_order, b.resp_unit, b.resp_person, to_char(b.capability_deadline, 'YYYY-MM-DD') AS capability_deadline, b.milestone_progress_rate, m.stage_label, m.milestone_label, to_char(m.plan_start_date, 'YYYY-MM-DD') AS plan_start_date, to_char(m.plan_finish_date, 'YYYY-MM-DD') AS plan_finish_date, to_char(m.actual_start_date, 'YYYY-MM-DD') AS actual_start_date, to_char(m.actual_finish_date, 'YYYY-MM-DD') AS actual_finish_date, m.is_completed, m.is_overdue_completed, m.is_overdue_open, m.delay_days, CASE m.status_code WHEN 'OVERDUE' THEN '高' WHEN 'DUE_SOON' THEN '中' ELSE '低' END AS risk_level, m.status_label FROM public.biz_ads_eqp_tracking_board b LEFT JOIN public.biz_dwd_eqp_milestone m ON m.task_no = b.task_no AND m.is_required WHERE b.task_no IN (SELECT task_no FROM scope) ORDER BY b.display_order, m.milestone_seq",
           "queryTimeoutSeconds": 30,
           "maxRows": 5000,
           "parameterBindings": [

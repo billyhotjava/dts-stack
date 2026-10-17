@@ -213,6 +213,7 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '看板',             value: 'board' },
             { label: '详细看板',         value: 'board-hierarchical' },
         ], defaultValue: '' },
+        { key: 'hierarchyMode', label: '层级方式', type: 'select', group: 'chart', options: [{ label: '项目汇总', value: '' }, { label: '设备父子层级', value: 'equipment' }], defaultValue: '' },
         { key: 'detailColumns', label: '明细列',     type: 'select', group: 'chart', options: [
             { label: '默认（计划 / 实际）',               value: '' },
             { label: '计划开始 / 计划完成 / 实际完成',    value: 'planRange' },

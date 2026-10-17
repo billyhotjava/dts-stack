@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import type { CardData, MajorProject, MajorProjectRisk } from "../../screens/types";
+import { buildEquipmentGanttProjects } from "../utils/equipmentGanttAdapter";
 import { aggregateMajorProjects, type FlatProjectNodeRow } from "../utils/majorProjectAggregator";
 import { ProjectGanttBoard, type ProjectGanttTask } from "./ProjectGanttBoard";
 import { type GanttFlatColumnMode, type GanttLegendKey, resolveGanttLegend } from "./projectGanttBoard.helpers";
@@ -12,6 +13,7 @@ import "./ProjectDetailGanttModal.css";
  * detailHideEmptyInfo). Omitted values keep the PJM cockpit layout that existing screens rely on.
  */
 export interface GanttDetailOptions {
+	entity?: "equipment";
 	columns?: GanttFlatColumnMode;
 	legend?: GanttLegendKey[];
 	hideEmptyInfo?: boolean;
@@ -33,6 +35,7 @@ interface Props {
  */
 export function BoardHierarchicalGanttWithModal({
 	cardData,
+	hierarchyMode,
 	maxHeight,
 	dark,
 	sideTextColor,
@@ -40,6 +43,7 @@ export function BoardHierarchicalGanttWithModal({
 	detail,
 }: {
 	cardData: CardData | null | undefined;
+	hierarchyMode?: "equipment";
 	maxHeight?: number;
 	dark?: boolean;
 	sideTextColor?: string;
@@ -50,9 +54,10 @@ export function BoardHierarchicalGanttWithModal({
 
 	const majorProjects = useMemo(() => {
 		if (!cardData?.rows?.length || !cardData.cols?.length) return [];
+		if (hierarchyMode === "equipment") return buildEquipmentGanttProjects(cardData);
 		const flatRows = buildFlatRowsFromCardData(cardData);
 		return aggregateMajorProjects(flatRows);
-	}, [cardData]);
+	}, [cardData, hierarchyMode]);
 
 	// Stable identity so child useEffect deps don't churn on each parent re-render
 	const handleClose = useCallback(() => setActiveProject(null), []);
@@ -61,6 +66,7 @@ export function BoardHierarchicalGanttWithModal({
 		<>
 			<ProjectGanttBoard
 				renderMode="hierarchical"
+				hierarchyMode={hierarchyMode}
 				majorProjects={majorProjects}
 				maxHeight={maxHeight}
 				dark={dark}
@@ -71,7 +77,7 @@ export function BoardHierarchicalGanttWithModal({
 			<ProjectDetailGanttModal
 				project={activeProject}
 				onClose={handleClose}
-				detail={detail}
+				detail={{ ...detail, entity: hierarchyMode }}
 			/>
 		</>
 	);
@@ -137,33 +143,35 @@ function buildFlatRowsFromCardData(cardData: CardData): FlatProjectNodeRow[] {
 		return Number.isFinite(n) ? n : null;
 	};
 
-	return cardData.rows.map((row): FlatProjectNodeRow => ({
-		重大项目: pickStr(row, indices.重大项目),
-		子项目: pickStr(row, indices.子项目),
-		任务: pickStr(row, indices.任务),
-		类型: pickStr(row, indices.类型),
-		计划开始日期: pickStr(row, indices.计划开始日期),
-		计划完成日期: pickStr(row, indices.计划完成日期),
-		实际开始日期: pickStr(row, indices.实际开始日期),
-		实际完成日期: pickStr(row, indices.实际完成日期),
-		基线开始日期: pickStr(row, indices.基线开始日期),
-		基线结束日期: pickStr(row, indices.基线结束日期),
-		计划日期: pickStr(row, indices.计划日期),
-		实际日期: pickStr(row, indices.实际日期),
-		基线日期: pickStr(row, indices.基线日期),
-		是否完成: pickBool(row, indices.是否完成),
-		是否超期完成: pickBool(row, indices.是否超期完成),
-		是否未完成: pickBool(row, indices.是否未完成),
-		延期天数: pickNum(row, indices.延期天数),
-		风险等级: pickStr(row, indices.风险等级),
-		完成情况: pickStr(row, indices.完成情况),
-		责任科室: pickStr(row, indices.责任科室),
-		责任人: pickStr(row, indices.责任人),
-		项目经理: pickStr(row, indices.项目经理),
-		所领导: pickStr(row, indices.所领导),
-		风险内容: pickStr(row, indices.风险内容),
-		延期影响: pickStr(row, indices.延期影响),
-	}));
+	return cardData.rows.map(
+		(row): FlatProjectNodeRow => ({
+			重大项目: pickStr(row, indices.重大项目),
+			子项目: pickStr(row, indices.子项目),
+			任务: pickStr(row, indices.任务),
+			类型: pickStr(row, indices.类型),
+			计划开始日期: pickStr(row, indices.计划开始日期),
+			计划完成日期: pickStr(row, indices.计划完成日期),
+			实际开始日期: pickStr(row, indices.实际开始日期),
+			实际完成日期: pickStr(row, indices.实际完成日期),
+			基线开始日期: pickStr(row, indices.基线开始日期),
+			基线结束日期: pickStr(row, indices.基线结束日期),
+			计划日期: pickStr(row, indices.计划日期),
+			实际日期: pickStr(row, indices.实际日期),
+			基线日期: pickStr(row, indices.基线日期),
+			是否完成: pickBool(row, indices.是否完成),
+			是否超期完成: pickBool(row, indices.是否超期完成),
+			是否未完成: pickBool(row, indices.是否未完成),
+			延期天数: pickNum(row, indices.延期天数),
+			风险等级: pickStr(row, indices.风险等级),
+			完成情况: pickStr(row, indices.完成情况),
+			责任科室: pickStr(row, indices.责任科室),
+			责任人: pickStr(row, indices.责任人),
+			项目经理: pickStr(row, indices.项目经理),
+			所领导: pickStr(row, indices.所领导),
+			风险内容: pickStr(row, indices.风险内容),
+			延期影响: pickStr(row, indices.延期影响),
+		}),
+	);
 }
 
 export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
@@ -206,9 +214,7 @@ export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 
 	const allTasks: ProjectGanttTask[] = useMemo(() => {
 		if (!project) return [];
-		return project.subprojects.flatMap((sp) =>
-			sp.tasks.map((t) => ({ ...t, subprojectName: sp.name }))
-		);
+		return project.subprojects.flatMap((sp) => sp.tasks.map((t) => ({ ...t, subprojectName: sp.name })));
 	}, [project]);
 
 	const visibleTasks: ProjectGanttTask[] = useMemo(() => {
@@ -235,10 +241,19 @@ export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 
 	return ReactDOM.createPortal(
 		<div className="pgm-modal-overlay" onClick={onClose}>
-			<div className="pgm-modal-window" onClick={(e) => e.stopPropagation()}>
+			<div
+				className="pgm-modal-window"
+				data-equipment={detail?.entity === "equipment" ? "true" : undefined}
+				onClick={(e) => e.stopPropagation()}
+			>
 				<ModalHeader project={project} onClose={onClose} />
 				<div className="pgm-modal-body">
-					<ModalSidebar project={project} onRiskClick={handleRiskClick} hideEmpty={detail?.hideEmptyInfo === true} />
+					<ModalSidebar
+						equipment={detail?.entity === "equipment"}
+						project={project}
+						onRiskClick={handleRiskClick}
+						hideEmpty={detail?.hideEmptyInfo === true}
+					/>
 					<ModalGanttArea
 						project={project}
 						visibleTasks={visibleTasks}
@@ -251,7 +266,7 @@ export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 				<ModalFooter legend={resolveGanttLegend(detail?.legend)} />
 			</div>
 		</div>,
-		document.body
+		document.body,
 	);
 }
 
@@ -277,23 +292,33 @@ function ModalHeader({ project, onClose }: { project: MajorProject; onClose: () 
 	);
 }
 
-function ModalSidebar({ project, onRiskClick, hideEmpty }: { project: MajorProject; onRiskClick: (taskRef: string | undefined) => void; hideEmpty?: boolean }) {
-	const milestoneRatePct = project.kpi?.milestoneRate != null
-		? Math.round(project.kpi.milestoneRate * 100)
-		: undefined;
+function ModalSidebar({
+	equipment,
+	project,
+	onRiskClick,
+	hideEmpty,
+}: {
+	equipment?: boolean;
+	project: MajorProject;
+	onRiskClick: (taskRef: string | undefined) => void;
+	hideEmpty?: boolean;
+}) {
+	const milestoneRatePct = project.kpi?.milestoneRate != null ? Math.round(project.kpi.milestoneRate * 100) : undefined;
 	return (
 		<aside className="w-80 flex-shrink-0 border-r border-slate-200 overflow-y-auto p-5 flex flex-col gap-5">
 			{/* 项目元信息 */}
 			<section>
-				<h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">项目信息</h3>
+				<h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">
+					{equipment ? "设备信息" : "项目信息"}
+				</h3>
 				<dl className="grid grid-cols-[80px_1fr] gap-y-1.5 text-xs">
 					{(
 						[
-							["责任部门", project.responsibleDept],
-							["项目经理", project.manager],
+							[equipment ? "责任单位" : "责任部门", project.responsibleDept],
+							[equipment ? "责任人" : "项目经理", project.manager],
 							["所领导", project.instituteLeader],
 							["启动", project.startDate],
-							["计划交付", project.plannedDeliveryDate],
+							[equipment ? "后墙时间" : "计划交付", project.plannedDeliveryDate],
 							["阶段", project.stage],
 						] as Array<[string, string | undefined]>
 					)
@@ -310,11 +335,7 @@ function ModalSidebar({ project, onRiskClick, hideEmpty }: { project: MajorProje
 				<div className="grid grid-cols-2 gap-2">
 					<KpiMini label="完成率" value={project.kpi?.completionRate ?? 0} suffix="%" />
 					{!hideEmpty || milestoneRatePct != null ? (
-						<KpiMini
-							label="里程碑"
-							value={milestoneRatePct ?? "--"}
-							suffix={milestoneRatePct != null ? "%" : ""}
-						/>
+						<KpiMini label="里程碑" value={milestoneRatePct ?? "--"} suffix={milestoneRatePct != null ? "%" : ""} />
 					) : null}
 					{!hideEmpty || project.kpi?.highRiskCount != null ? (
 						<KpiMini label="高风险" value={project.kpi?.highRiskCount ?? 0} suffix="项" />
@@ -401,10 +422,9 @@ function ModalGanttArea({
 						key={name}
 						type="button"
 						onClick={() => onSubChange(name)}
-						className={`px-2.5 py-1 rounded-full text-xs ${activeSub === name
-								? "bg-blue-600 text-white"
-								: "bg-slate-100 text-slate-600 hover:bg-slate-200"
-							}`}
+						className={`px-2.5 py-1 rounded-full text-xs ${
+							activeSub === name ? "bg-blue-600 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+						}`}
 					>
 						{name}
 					</button>

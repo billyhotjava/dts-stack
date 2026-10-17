@@ -18,8 +18,9 @@
 	max-height: calc(100vh - 80px);
 	background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
 	border-radius: 20px;
-	box-shadow: 0 32px 80px rgba(2, 6, 23, 0.5),
-	            0 0 0 1px rgba(148, 163, 184, 0.18);
+	box-shadow:
+		0 32px 80px rgba(2, 6, 23, 0.5),
+		0 0 0 1px rgba(148, 163, 184, 0.18);
 	overflow: hidden;
 	display: flex;
 	flex-direction: column;
@@ -33,11 +34,70 @@
 }
 
 @keyframes pgm-fade-in {
-	from { opacity: 0; }
-	to   { opacity: 1; }
+	from {
+		opacity: 0;
+	}
+	to {
+		opacity: 1;
+	}
 }
 
 @keyframes pgm-scale-in {
-	from { opacity: 0; transform: scale(0.96); }
-	to   { opacity: 1; transform: scale(1); }
+	from {
+		opacity: 0;
+		transform: scale(0.96);
+	}
+	to {
+		opacity: 1;
+		transform: scale(1);
+	}
+}
+
+.pgm-modal-window[data-equipment] > div:first-child {
+	min-height: 56px;
+	padding: 0 20px;
+}
+.pgm-modal-window[data-equipment] aside {
+	width: 320px;
+	flex-shrink: 0;
+	padding: 20px;
+	gap: 20px;
+}
+.pgm-modal-window[data-equipment] .pgm-modal-body > div > div:first-child {
+	padding: 8px 16px;
+	gap: 6px;
+}
+.pgm-modal-window[data-equipment] .pgm-modal-body > div > div:last-child {
+	padding: 12px 16px;
+}
+.pgm-modal-window[data-equipment] > div:last-child {
+	min-height: 44px;
+	gap: 20px;
+}
+@media (max-width: 700px) {
+	.pgm-modal-window[data-equipment] {
+		max-width: calc(100vw - 16px);
+		max-height: calc(100vh - 16px);
+	}
+	.pgm-modal-window[data-equipment] .pgm-modal-body {
+		flex-direction: column;
+	}
+	.pgm-modal-window[data-equipment] aside {
+		width: 100%;
+		max-height: 160px;
+		border-right: 0;
+		border-bottom: 1px solid #e2e8f0;
+	}
+	.pgm-modal-window[data-equipment] .pgm-modal-body > div {
+		min-height: 200px;
+	}
+	.pgm-modal-window[data-equipment] h2 {
+		max-width: 65vw;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.pgm-modal-window[data-equipment] h2 + span {
+		display: none;
+	}
 }

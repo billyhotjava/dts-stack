@@ -1,0 +1,115 @@
+// @vitest-environment jsdom
+import React, { act } from "react";
+import { createRoot } from "react-dom/client";
+import { renderToStaticMarkup } from "react-dom/server";
+import { afterEach, expect, it, vi } from "vitest";
+import { ProjectGanttBoard } from "./ProjectGanttBoard";
+import { BoardHierarchicalGanttWithModal } from "./ProjectDetailGanttModal";
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+afterEach(() => {
+	vi.restoreAllMocks();
+	document.body.innerHTML = "";
+});
+const project = (name: string, count = 2, risk = 0, delay = 0) => ({
+	name,
+	manager: "项目负责人",
+	responsibleDept: "研发部",
+	plannedDeliveryDate: "2026-12-31",
+	kpi: { completionRate: 50, highRiskCount: risk, delayDays: delay },
+	subprojects: [
+		{
+			name: "原子项目",
+			tasks: Array.from({ length: count }, (_, i) => ({ name: "项目任务", planDate: i ? "2026-12-31" : "2026-01-01" })),
+		},
+	],
+});
+
+it.each([true, false])("keeps original project overview and empty states (dark=%s)", (dark) => {
+	const html = renderToStaticMarkup(
+		<ProjectGanttBoard
+			renderMode="hierarchical"
+			dark={dark}
+			majorProjects={[project("原项目A", 2, 1), project("原项目B", 1, 0, 5), project("原项目C", 1)]}
+		/>,
+	);
+	expect(html).toContain("重大项目");
+	expect(html).toContain("原项目A");
+	expect(html).toContain("子项目");
+	expect(html).not.toContain("data-equipment-id");
+	expect(renderToStaticMarkup(<ProjectGanttBoard renderMode="hierarchical" majorProjects={[]} />)).toContain(
+		"暂无重大项目",
+	);
+	expect(
+		renderToStaticMarkup(
+			<ProjectGanttBoard renderMode="hierarchical" majorProjects={[{ name: "没有日期的项目", subprojects: [] }]} />,
+		),
+	).toContain("缺少计划日期");
+});
+
+it("keeps medium project ranges and original row keyboard/click behavior", async () => {
+	const p = project("项目交互");
+	p.subprojects[0].tasks[1].planDate = "2026-01-16";
+	const click = vi.fn();
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	try {
+		await act(async () =>
+			root.render(
+				<ProjectGanttBoard renderMode="hierarchical" majorProjects={[p]} onProjectClick={click} defaultZoom="month" />,
+			),
+		);
+		const row = host.querySelector<HTMLElement>('[role="button"]')!;
+		await act(async () => {
+			row.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+			row.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+			row.click();
+			row.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+		});
+		expect(click).toHaveBeenCalledTimes(2);
+	} finally {
+		await act(async () => root.unmount());
+	}
+});
+
+it("supports expand all, collapse all, time zoom and equipment keyboard details", async () => {
+	const cardData = {
+		cols: [
+			"device_no",
+			"parent_device_no",
+			"device_name",
+			"milestone_label",
+			"plan_start_date",
+			"plan_finish_date",
+		].map((name) => ({ name })),
+		rows: [
+			["R", null, "设备总类", "采购", "2026-01-01", "2026-12-31"],
+			["L", "R", "设备子件", "采购", "2026-01-01", "2026-02-01"],
+		],
+	} as never;
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	const button = (text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === text)!;
+	try {
+		await act(async () =>
+			root.render(<BoardHierarchicalGanttWithModal hierarchyMode="equipment" cardData={cardData} />),
+		);
+		await act(async () => button("全部收起").click());
+		expect(host.querySelector('[data-equipment-id="L"]')).toBeNull();
+		await act(async () => button("全部展开").click());
+		expect(host.querySelector('[data-equipment-id="L"]')).not.toBeNull();
+		for (const zoom of ["日", "周", "月", "季度"]) await act(async () => button(zoom).click());
+		const leaf = host.querySelector<HTMLElement>('[data-equipment-id="L"]')!;
+		await act(async () => {
+			leaf.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+			leaf.dispatchEvent(new MouseEvent("mouseout", { bubbles: true }));
+			leaf.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+		});
+		expect(document.querySelector(".pgm-modal-window")?.textContent).toContain("设备子件");
+		await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+		expect(document.querySelector(".pgm-modal-window")).toBeNull();
+	} finally {
+		await act(async () => root.unmount());
+	}
+});
