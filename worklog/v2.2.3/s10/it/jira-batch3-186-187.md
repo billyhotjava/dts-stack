@@ -52,3 +52,17 @@ Jira 查询：`project = S10DC AND status in (1,4) ORDER BY created DESC`。
 本轮不构建/更新交付镜像，不部署、不重启、不运行 init，不修改部署目录，不改业务大屏和模型，不变更 Jira 状态。
 真实页面尚未验收本轮代码；Chrome 95 独立组件验证也不等同于已部署产品验收。
 186 的降密诉求仍需要与现行密级规则确认，保留开放。
+
+## Chrome 95 追加回归：说明弹层窄屏溢出
+
+真实组件验证发现既有说明弹层宽 540px，390px 视口打开后页面被撑到 739px。
+浏览器用例增加弹层边界与文档宽度检查后 RED，保留 overflow-red.json / overflow-red.log。
+共享 MetricNoteBadge 影响分析为 HIGH：4 个直接调用（NumberCardBasic、StatCardBasic、renderTable、ComponentRenderer.content），上游 5 个符号，1 组入口关联流；已告知用户。
+仅修改该函数两个分支的弹层宽度和横向溢出调整，不修改说明内容、阈值计算和访问权限。
+
+GREEN：Chromium 95.0.4638.0，在 1366×768 与 390×844 验证真实 SchemaConfigRenderer / NumberCardBasic / MetricNoteBadge。
+实际编辑多行说明、来源、评价方向和 0 阈值，保存载荷重新归一化后保留内容及原元信息；
+说明浮层展示更新后的内容，字段说明分支仍显示枚举含义。
+390px 视口两类弹层均为 366px 且完整处于视口内，文档宽度保持 390px；控制台/页面错误及资源失败均为 0。
+独立组件预览不连接业务 API，不等于真实业务页面验收。
+本批首个提交 59486b681 已从干净工作区完成完整前端编译；追加提交仍须再跑完整入口，结果以本批 release-records/source-build-final.json 为准。

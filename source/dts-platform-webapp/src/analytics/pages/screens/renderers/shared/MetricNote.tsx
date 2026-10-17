@@ -192,7 +192,8 @@ export function MetricNoteBadge({
 				placement="topRight"
 				mouseEnterDelay={0.25}
 				color={POPOVER_BG}
-				overlayStyle={{ maxWidth: 540 }}
+				align={{ overflow: { adjustX: true, adjustY: true, shiftX: true } }}
+				overlayStyle={{ width: "min(540px, calc(100vw - 24px))" }}
 				overlayInnerStyle={{ background: POPOVER_BG, color: "#0f172a", boxShadow: POPOVER_BOX_SHADOW, padding: 14, borderRadius: 8 }}
 			>
 				<span
@@ -277,7 +278,8 @@ export function MetricNoteBadge({
 			placement="topRight"
 			mouseEnterDelay={0.25}
 			color={POPOVER_BG}
-			overlayStyle={{ maxWidth: 540 }}
+			align={{ overflow: { adjustX: true, adjustY: true, shiftX: true } }}
+			overlayStyle={{ width: "min(540px, calc(100vw - 24px))" }}
 			overlayInnerStyle={{ background: POPOVER_BG, color: "#0f172a", boxShadow: POPOVER_BOX_SHADOW, padding: 14, borderRadius: 8 }}
 		>
 			<span
