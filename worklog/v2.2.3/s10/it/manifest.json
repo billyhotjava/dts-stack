@@ -1638,8 +1638,8 @@
     {
       "path": "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json",
       "origin": "202610/screen-instances/gpmc-eqp-tracking-1014.json",
-      "originSha256": "3fb78c9448bc9346ea35d4c2e14daf5745956b1288c08e1b9719aff65007af75",
-      "sha256": "3fb78c9448bc9346ea35d4c2e14daf5745956b1288c08e1b9719aff65007af75",
+      "originSha256": "f830bb6219e508ab4f39919c3d75488226a720190724309dba0bc87ad84f86c4",
+      "sha256": "f830bb6219e508ab4f39919c3d75488226a720190724309dba0bc87ad84f86c4",
       "transform": "copy",
       "status": "pending-environment-acceptance"
     },

@@ -109,9 +109,9 @@ export function HierarchicalGantt({
 		return <EmptyShell dark={dark} message="缺少计划日期，无法渲染甘特视图。" />;
 	}
 
-	const headerBg = dark ? "rgba(15,23,36,0.95)" : "#f8fafc";
-	const rowBg = dark ? "rgba(15,23,36,0.6)" : "#ffffff";
-	const rowHoverBg = dark ? "rgba(59,130,246,0.1)" : "rgba(37,99,235,0.05)";
+	const headerBg = dark ? (equipment ? "#1c4e85" : "rgba(15,23,36,0.95)") : "#f8fafc";
+	const rowBg = dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.6)") : "#ffffff";
+	const rowHoverBg = dark ? (equipment ? "#347bb7" : "rgba(59,130,246,0.1)") : "rgba(37,99,235,0.05)";
 	const lineColor = dark ? "rgba(148,163,184,0.16)" : "rgba(148,163,184,0.22)";
 
 	const meta = compact
@@ -149,7 +149,7 @@ export function HierarchicalGantt({
 				style={{
 					maxHeight: equipment ? Math.max(120, (maxHeight ?? 520) - 64) : (maxHeight ?? 520),
 					borderColor: lineColor,
-					background: dark ? "rgba(15,23,36,0.4)" : "#fff",
+					background: dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.4)") : "#fff",
 				}}
 			>
 				<div style={{ minWidth: "100%", width: leftWidth + scale.totalPx }}>
@@ -336,7 +336,7 @@ function HierGanttRow({
 							? "minmax(0, 1fr) 44px"
 							: "minmax(0, 1fr) 132px 56px 88px"
 						: "1.5fr 1fr 0.7fr 0.8fr",
-					background: treeRow && dark ? "#14233b" : effectiveBg,
+					background: treeRow && dark ? rowBg : effectiveBg,
 					borderRight: `1px solid ${lineColor}`,
 				}}
 			>
