@@ -1,6 +1,7 @@
 """Build independent PJM and EQP integrated projects from immutable source ZIPs."""
 from __future__ import annotations
 
+import ast
 import hashlib
 import json
 import re
@@ -114,7 +115,18 @@ def prepare_project(base: Path, project: Path, scope: str):
             if name.startswith("models/") and name.endswith(".sql"):
                 if ("eqp" in Path(name).stem) != (scope == "eqp"): continue
                 dest = project / "models/ods" / Path(name).name
-                data = ods.read(name)
+                # The immutable ODS generator also writes meta into a literal inline config.
+                # Read its literal values safely; preserve the SQL body and structural options.
+                header, newline, body = ods.read(name).decode().partition("\n")
+                if not (header.startswith("{{ config(") and header.endswith(") }}")):
+                    raise ValueError("Unexpected ODS config: " + name)
+                call = ast.parse(header[3:-3].strip(), mode="eval").body
+                if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name)
+                        and call.func.id == "config" and not call.args and all(item.arg for item in call.keywords)):
+                    raise ValueError("Expected literal ODS config: " + name)
+                config = rewrite_refs({item.arg: ast.literal_eval(item.value) for item in call.keywords}, source_map, project_name)
+                config["tags"] = [scope if tag == "pjm" else tag for tag in config["tags"] if not tag.startswith("domain:")]
+                data = ("{{ config(" + ", ".join(key + "=" + repr(value) for key, value in config.items()) + ") }}" + newline + body).encode()
             elif name.startswith("models/") and name.endswith(".yml"):
                 document = yaml.safe_load(ods.read(name))
                 document["models"] = [model for model in document["models"] if ("eqp" in model["name"]) == (scope == "eqp")]
