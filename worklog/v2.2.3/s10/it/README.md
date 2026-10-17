@@ -2,6 +2,19 @@
 
 以业务包组织模型交付。EQP 是与项目管理并列的独立设备领域，设备任务、节点和付款都归属 EQP；项目预算与财务包继续引用 FINANCE。新一体化包不在 dbt 模型中写入数据域、数据集市、业务过程或主题域，以下规划清单仅是包外映射建议。
 
+## 2026-10-17 设备层级甘特修复状态
+
+设备大屏主线 JSON 已更新为按父设备编号展开的层级甘特，保留客户序号、无节点父级设备及筛选命中的祖先，可点击设备查看节点明细。业务归属仍为独立 EQP，文件暂沿用历史路径。入口见 [EQP](eqp/README.md) 和 [设备屏验证记录](pjm/screens/evidence/eqp-gantt-tree-20261017/release-verification.json)。
+
+| 阶段 | 当前结果 |
+|---|---|
+| 源码与测试 | 34 项组件/时间轴/兼容测试、5 项既有甘特辅助测试、21 项资产回归通过；隔离数据库 528 项设备业务断言通过 |
+| 正式构建与交付 | 应用构建提交 `c01b0c4aa4aa8c7447e63362e8454ad8205e658e`，ARM64 前端镜像及正式包已生成，包与镜像归档校验通过 |
+| 容器部署 | 尚未执行本次发布 |
+| 真实平台页面验收 | 尚未执行；Chromium 95 检查覆盖实际源码组件与隔离数据库结果，不替代部署后的验收 |
+
+主线 JSON 的 13 处 `{{DATABASE_ID}}` 保留为跨环境模板参数，导入或更新现有屏时必须选定实际设备数据源。本次现场只读核对发现现有设备屏仍未绑定，候选数据源及待处理方案见屏验证记录；该现场 ID 不写回通用模板。
+
 ```text
 it/
 ├── planning/               数仓规划五类全局清单
@@ -65,7 +78,7 @@ python3 -B worklog/v2.2.3/s10/it/ods_package.py build --dbt /path/to/dbt
 
 入口使用真实 dbt parse 生成 manifest，不需要连接目标库。包内包含宏、声明、SQL 和 manifest；ods-release.json 记录源提交及包 SHA256。平台和 dbt 镜像另走 builds/dts-build.sh 正式构建入口。
 
-正式运行包核验见 [runtime-release-verification.json](runtime-release-verification.json)：构建提交 9cd27c39b，linux/amd64 离线兼容包，包含平台与 dbt 两个镜像；2567 份运行文件及镜像归档校验通过，ODS 宏与结构包一致，真实镜像 JAR 含新增导入能力。构建 DAG 由平台在派发时生成，统一工厂和生成代码均随包交付，保持环境 DAG 目录为空。容器部署、运行时现场认证及页面验收尚未执行。
+2026-10-15 ODS 平台/dbt 历史交付核验见 [runtime-release-verification.json](runtime-release-verification.json)：构建提交 9cd27c39b，linux/amd64 离线兼容包，包含平台与 dbt 两个镜像；2567 份运行文件及镜像归档校验通过，ODS 宏与结构包一致，真实镜像 JAR 含新增导入能力。构建 DAG 由平台在派发时生成，统一工厂和生成代码均随包交付，保持环境 DAG 目录为空。容器部署、运行时现场认证及页面验收尚未执行。
 
 
 ## 独立模型包正式构建

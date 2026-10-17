@@ -5,3 +5,16 @@
 - [模型及交付说明](models/README.md)
 - [独立规划映射](planning/asset-map.json)：建议数据域 EQP、集市 EQP_MART、主题 EQP_TRACKING / EQP_PAYMENT；均为包外建议，不强制写入 dbt。
 - 测试数据仍在 [历史设备数据目录](../pjm/testdata/eqp/)，大屏仍在 [历史设备大屏](../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json)，以保留来源校验和已有工具链接。它们的业务归属已独立为 EQP。
+
+## 当前设备大屏
+
+[设备采购大屏 JSON](../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json) 已同步 2026-10-17 层级甘特修复：
+
+- 按 `parent_device_no → device_no` 建树，以设备编号区分同名设备，支持多级展开/收起与全部展开/收起。
+- 保留“一、（一）、1、4.1、4.1.1”等客户序号；优先采用原表有效行号，缺失时按序号自然排序。
+- 无节点计划的父级设备仍显示；按一级设备、责任单位或健康状态筛选时保留命中设备的祖先。
+- 点击设备查看标准节点计划和实际进度，展示设备信息、责任单位/责任人及后墙时间。
+
+设备模式通过 `hierarchyMode: equipment` 启用，复用原甘特时间轴和明细。当前模板需与应用构建提交 `c01b0c4aa` 的新前端配套。模板中的 13 处数据库绑定仍为 `{{DATABASE_ID}}`，使用时选择实际设备数据源；模板不携带现场数据库或大屏 ID。
+
+详细规则与截图见 [大屏说明](../pjm/screens/README.md#2026-10-17-设备层级甘特)，正式包身份、校验和、现场待办及分阶段验证状态见 [验证记录](../pjm/screens/evidence/eqp-gantt-tree-20261017/release-verification.json)。源码、隔离 SQL 和 Chromium 95 检查通过；本次容器发布及真实平台页面验收尚未执行。

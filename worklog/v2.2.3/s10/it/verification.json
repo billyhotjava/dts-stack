@@ -166,15 +166,20 @@
   "sqlQueryCount": 187,
   "warehousePlanning": {
     "menus": 5,
-    "dataDomains": 6,
+    "dataDomains": 7,
     "businessProcesses": 16,
-    "dataMarts": 2,
-    "subjectDomains": 13,
+    "dataMarts": 3,
+    "subjectDomains": 14,
     "packages": {
       "pjm": {
-        "models": 77,
-        "odsTables": 13,
-        "screens": 15
+        "models": 63,
+        "odsTables": 10,
+        "screens": 14
+      },
+      "eqp": {
+        "models": 14,
+        "odsTables": 3,
+        "screens": 1
       },
       "finance": {
         "models": 24,

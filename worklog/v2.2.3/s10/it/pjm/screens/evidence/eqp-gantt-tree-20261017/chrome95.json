@@ -80,5 +80,8 @@
       "errors": [],
       "failed": []
     }
-  ]
+  ],
+  "sourceCommit": "c01b0c4aa4aa8c7447e63362e8454ad8205e658e",
+  "productionGlobalCssSha256": "04d5c0d69528e0b27805acf043536fe016cfb96a957194b960ec5c7410d273a2",
+  "productionGlobalCssSource": "extracted read-only from official saved frontend image"
 }
