@@ -65,7 +65,7 @@ test("ScreenHeader saveScreen patches classification before PUT when changed", a
 	// 必须调用 updateScreenClassification PATCH 端点
 	assert.match(source, /analyticsApi\.updateScreenClassification\(\s*id\s*,\s*nextClassification/);
 	// 403 / 400 必须有友好的错误引导，不能让 owner-only / reason 缺失把用户卡住没提示
-	assert.match(source, /密级修改失败：仅大屏 owner/);
+	assert.match(source, /throw new Error\(getScreenClassificationErrorMessage\(err\)\)/);
 });
 
 test("ScreenHeader exposes save failure retry and local recovery status", async () => {

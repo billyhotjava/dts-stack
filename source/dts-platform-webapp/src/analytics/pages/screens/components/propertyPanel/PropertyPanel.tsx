@@ -204,7 +204,7 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
                         >
                             {!config.classification
                                 ? '未设置密级时本大屏对所有登录用户可见。请尽快补登，保存时也会按此密级管控可见范围。'
-                                : '密级决定哪些人员可访问本大屏，可随时调整。'}
+                                : '大屏有效密级取人工设置与展示数据中的最高密级，按现行规则不能降低；修改须由大屏所有者操作。'}
                         </div>
                         {isCustom && (
                             <>

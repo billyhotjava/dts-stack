@@ -34,6 +34,7 @@ import {
     type ScreenHeaderPermissions,
 } from './ScreenHeaderMenus';
 import { ScreenHeaderNotices } from './ScreenHeaderNotices';
+import { getScreenClassificationErrorMessage } from './screenClassificationError';
 import { ScreenHeaderPanels } from './ScreenHeaderPanels';
 import { useScreenExportActions } from './useScreenExportActions';
 import {
@@ -592,15 +593,7 @@ export function ScreenHeader({
                         await analyticsApi.updateScreenClassification(id, nextClassification);
                     } catch (err) {
                         if (err instanceof HttpError) {
-                            if (err.status === 403) {
-                                throw new Error('密级修改失败：仅大屏 owner 可设置密级，请联系 owner 协助补登。');
-                            }
-                            if (err.status === 400) {
-                                throw new Error(`密级修改失败：${err.bodyText || '请检查输入'}`);
-                            }
-                            if (err.status === 409) {
-                                throw new Error(`密级修改失败：${err.bodyText || '有效密级不能降低'}`);
-                            }
+                            throw new Error(getScreenClassificationErrorMessage(err));
                         }
                         throw err;
                     }

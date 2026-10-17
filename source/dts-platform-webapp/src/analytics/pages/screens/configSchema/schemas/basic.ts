@@ -35,8 +35,31 @@ const titleSchema: ComponentConfigSchema = {
 
 const numberCardSchema: ComponentConfigSchema = {
     type: 'number-card',
-    groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.typography, STANDARD_GROUPS.appearance],
+    groups: [
+        STANDARD_GROUPS.content,
+        { key: 'metric-note', label: '指标说明', defaultOpen: false },
+        STANDARD_GROUPS.typography,
+        STANDARD_GROUPS.appearance,
+    ],
     fields: [
+        { key: 'metricNote.displayName', label: '指标名称', type: 'text', group: 'metric-note' },
+        { key: 'metricNote.unit', label: '单位', type: 'text', group: 'metric-note' },
+        { key: 'metricNote.definition', label: '定义', type: 'textarea', group: 'metric-note' },
+        { key: 'metricNote.formula', label: '计算公式', type: 'textarea', group: 'metric-note' },
+        { key: 'metricNote.scope', label: '统计范围', type: 'textarea', group: 'metric-note' },
+        { key: 'metricNote.sourceTable', label: '数据来源', type: 'textarea', group: 'metric-note',
+            placeholder: '填写业务可读的数据来源说明' },
+        { key: 'metricNote.direction', label: '评价方向', type: 'select', group: 'metric-note', options: [
+            { label: '越高越好', value: 'UP' },
+            { label: '越低越好', value: 'DOWN' },
+            { label: '参考值', value: 'NEUTRAL' },
+        ] },
+        { key: 'metricNote.thresholds.rule', label: '阈值规则', type: 'select', group: 'metric-note', options: [
+            { label: '大于等于阈值时关注', value: '>' },
+            { label: '小于等于阈值时关注', value: '<' },
+        ] },
+        { key: 'metricNote.thresholds.warning', label: '关注阈值', type: 'number', group: 'metric-note' },
+        { key: 'metricNote.thresholds.critical', label: '预警阈值', type: 'number', group: 'metric-note' },
         { key: 'title',           label: '标题',       type: 'text',   group: 'content' },
         { key: 'value',           label: '数值',       type: 'number', group: 'content' },
         { key: 'prefix',          label: '前缀',       type: 'text',   group: 'content' },
