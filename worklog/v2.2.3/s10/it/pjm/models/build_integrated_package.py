@@ -177,7 +177,7 @@ for name,value in expected.items():
     with connection.cursor() as cursor:
         cursor.execute(sql.SQL("select md5(string_agg(row_to_json(t)::text,',' order by id)) from public.{} t").format(sql.Identifier(name)))
         assert cursor.fetchone()[0]==value['fingerprint'],'ODS rebuild changed rows: '+name
-result=verify_business(connection,Path('/fixtures'),""" + repr("eqp" if scope == "eqp" else "pjm-separated") + """,'public')
+result=verify_business(connection,Path('/fixtures/""" + fixture_dir + """'),""" + repr("eqp" if scope == "eqp" else "pjm-separated") + """,'public')
 result['odsRowsPreserved']=True
 Path('/qa/business-checks.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
 """
