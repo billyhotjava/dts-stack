@@ -42,8 +42,8 @@ log_dir="$(mktemp -d)"
 trap 'rm -rf "${log_dir}"' EXIT
 failed=()
 for test in "${TESTS[@]}"; do
-  # Scratch-repository tests must not inherit the outer release's commit or timestamp.
-  if env -u DTS_BUILD_EXPECTED_SHA -u DTS_BUILD_TIMESTAMP bash "${REPO_ROOT}/tests/${test}" >"${log_dir}/${test}.log" 2>&1; then
+  # Scratch-repository tests must not inherit the outer release's identity or image config.
+  if env -u DTS_BUILD_EXPECTED_SHA -u DTS_BUILD_TIMESTAMP -u IMGVERSION_FILE bash "${REPO_ROOT}/tests/${test}" >"${log_dir}/${test}.log" 2>&1; then
     echo "[contract] PASS ${test}"
   else
     echo "[contract] FAIL ${test}" >&2

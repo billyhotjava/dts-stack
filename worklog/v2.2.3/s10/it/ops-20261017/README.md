@@ -79,3 +79,9 @@ DTS_BUILD_EXPECTED_SHA=<已提交 SHA> DTS_BUILD_TIMESTAMP=<时间戳> IMGVERSIO
 部署/升级前必须依照根 AGENTS.md 获得用户确认。真实页面验收需要测试账号或用户在独立 Chrome 内登录。
 
 前期审查发现的 dbt 导入测试保留、最终回调与 Airflow 终态一致性、运行同步幂等、增量去重确定性等运行时风险，不在本轮页面和运维入口修改中宣称解决，应按原审查清单继续闭环。
+
+## 正式构建预检修正
+
+首次以 release-images.conf 启动正式构建时，27 项契约中有 2 项失败，未生成镜像。原因是外层 IMGVERSION_FILE 泄漏到临时仓库，覆盖其测试配置。tests/run-contract-tests.sh 在已有提交 SHA/时间戳隔离处增加 IMGVERSION_FILE 的子进程隔离；正式构建保留原版本清单。GitNexus 对 Bash 文件评级 UNKNOWN，人工确认入口为 builds/dts-build.sh，范围为 27 个契约测试子进程。
+
+修正后带外层自定义版本、提交 SHA 和时间戳运行完整契约，27 项全部通过；日志 /tmp/dts-ops-contract-env-green.log。正式升级包仍通过同一正式入口重新构建，不使用跳过契约标志。交付提交在运维实现 840e63635 基础上仅追加该启动脚本和本报告，运维产品源码无差异。
