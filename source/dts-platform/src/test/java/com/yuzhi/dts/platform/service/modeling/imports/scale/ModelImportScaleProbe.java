@@ -39,7 +39,7 @@ class ModelImportScaleProbe {
         for (ModelImportLimits.Limit limit : ModelImportLimits.Limit.values()) caps.put(limit.key(), limit.hardCap());
         ModelImportLimits limits = ModelImportLimits.fromConfigured(caps);
         DbtModelArchiveInspectService service = new DbtModelArchiveInspectService(MAPPER, new SafeZipExtractor(limits), limits);
-        System.out.println("SCALE| archive | zipBytes | models | technical | columns | inspectMs | heapPeakMiB | packageJsonBytes | result");
+        System.out.println("SCALE| archive | zipBytes | models | technical | columns | inspectMs | heapPeakMiB | packageJsonBytes | browserJsonBytes | result");
         for (String archive : Arrays.stream(archives.split(",")).map(String::trim).filter(value -> !value.isEmpty()).toList()) {
             Path path = Path.of(archive);
             byte[] bytes = Files.readAllBytes(path);
@@ -60,8 +60,13 @@ class ModelImportScaleProbe {
             int technical = modelPackage == null || modelPackage.technicalNodes() == null ? 0 : modelPackage.technicalNodes().size();
             int columns = modelPackage == null ? 0 : modelPackage.models().stream().mapToInt(model -> model.columns() == null ? 0 : model.columns().size()).sum();
             long jsonBytes = modelPackage == null ? 0 : MAPPER.writeValueAsBytes(modelPackage).length;
+            long browserBytes = modelPackage == null
+                ? 0
+                : MAPPER.writeValueAsBytes(
+                    com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageDisplayProjection.withoutSqlText(modelPackage)
+                ).length;
             System.out.printf(
-                "SCALE| %s | %d | %d | %d | %d | %d | %d | %d | %s%n",
+                "SCALE| %s | %d | %d | %d | %d | %d | %d | %d | %d | %s%n",
                 path.getFileName(),
                 bytes.length,
                 models,
@@ -70,6 +75,7 @@ class ModelImportScaleProbe {
                 elapsedMs,
                 peakMiB,
                 jsonBytes,
+                browserBytes,
                 result
             );
         }

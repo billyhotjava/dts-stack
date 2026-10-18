@@ -88,7 +88,18 @@ class ModelSpecImportResourceStagingTest {
         var inspected = resource().inspectArchive(archive).getData();
 
         assertThat(inspected.stagedPackageId()).isEqualTo(stagedPackageId);
-        assertThat(inspected.modelPackage()).isEqualTo(modelPackage);
+        assertThat(inspected.modelPackage().packageChecksum()).isEqualTo(modelPackage.packageChecksum());
+        assertThat(inspected.modelPackage().models()).allSatisfy(model -> {
+            if (model.sql() != null) {
+                assertThat(model.sql().rawSql()).isNull();
+                assertThat(model.sql().compiledSql()).isNull();
+                assertThat(model.sql().effectiveSql()).isNull();
+            }
+            assertThat(model.config()).isEmpty();
+        });
+        assertThat(inspected.modelPackage().models()).extracting("dbtUniqueId").containsExactlyElementsOf(
+            modelPackage.models().stream().map(model -> model.dbtUniqueId()).toList()
+        );
     }
 
     @Test
@@ -106,6 +117,8 @@ class ModelSpecImportResourceStagingTest {
 
         assertThat(inspected.stagedPackageId()).isNull();
         assertThat(inspected.inspectionProof()).isEqualTo("proof");
+        // Without a staged copy the browser must echo the full package, so it is returned unchanged.
+        assertThat(inspected.modelPackage()).isEqualTo(modelPackage);
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportAppl
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyContract.RetryRequest;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyService;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageDisplayProjection;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectService;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectService.ArchiveInspectionException;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArchiveInspectionContract.InspectArchiveResponse;
@@ -236,8 +237,9 @@ public class ModelSpecImportResource {
             }
             var issuedProof = requireInspectionProofCodec().issue(modelPackage);
             UUID stagedPackageId = stagePackage(modelPackage, issuedProof.proofExpiresAt());
+            // A staged package is authoritative server-side; the browser only renders it (S106 F4-T04).
             response = new InspectArchiveResponse(
-                modelPackage,
+                stagedPackageId == null ? modelPackage : ModelPackageDisplayProjection.withoutSqlText(modelPackage),
                 compatibility,
                 report,
                 issuedProof.inspectionProof(),
