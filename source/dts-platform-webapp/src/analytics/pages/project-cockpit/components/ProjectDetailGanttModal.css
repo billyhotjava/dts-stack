@@ -101,3 +101,26 @@
 		display: none;
 	}
 }
+
+@media (max-width: 700px) {
+	.pgm-modal-window[data-equipment] [data-equipment-detail-grid] {
+		position: static;
+	}
+}
+
+.pgm-modal-window[data-equipment] [data-equipment-detail-grid] {
+	padding: 0 16px;
+	column-gap: 12px;
+	box-sizing: border-box;
+}
+.pgm-modal-window[data-equipment] .pgm-modal-body > div > div:last-child > div > div:first-child {
+	flex-wrap: wrap;
+	gap: 8px 12px;
+}
+@media (max-width: 700px) {
+	.pgm-modal-window[data-equipment] .pgm-modal-body > div > div:last-child > div > div:first-child > span {
+		flex-basis: 100%;
+		white-space: normal;
+		overflow: visible;
+	}
+}

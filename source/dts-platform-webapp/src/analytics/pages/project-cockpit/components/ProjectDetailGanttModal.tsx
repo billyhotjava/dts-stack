@@ -4,6 +4,7 @@ import ReactDOM from "react-dom";
 import type { CardData, MajorProject, MajorProjectRisk } from "../../screens/types";
 import { buildEquipmentGanttProjects } from "../utils/equipmentGanttAdapter";
 import { aggregateMajorProjects, type FlatProjectNodeRow } from "../utils/majorProjectAggregator";
+import { EquipmentDateLegend } from "./EquipmentGanttDates";
 import { ProjectGanttBoard, type ProjectGanttTask } from "./ProjectGanttBoard";
 import { type GanttFlatColumnMode, type GanttLegendKey, resolveGanttLegend } from "./projectGanttBoard.helpers";
 import "./ProjectDetailGanttModal.css";
@@ -255,6 +256,7 @@ export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 						hideEmpty={detail?.hideEmptyInfo === true}
 					/>
 					<ModalGanttArea
+						equipment={detail?.entity === "equipment"}
 						project={project}
 						visibleTasks={visibleTasks}
 						activeSub={activeSub}
@@ -263,7 +265,11 @@ export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 						columns={detail?.columns}
 					/>
 				</div>
-				<ModalFooter legend={resolveGanttLegend(detail?.legend)} />
+				{detail?.entity === "equipment" ? (
+					<EquipmentDateLegend />
+				) : (
+					<ModalFooter legend={resolveGanttLegend(detail?.legend)} />
+				)}
 			</div>
 		</div>,
 		document.body,
@@ -317,7 +323,7 @@ function ModalSidebar({
 							[equipment ? "责任单位" : "责任部门", project.responsibleDept],
 							[equipment ? "责任人" : "项目经理", project.manager],
 							["所领导", project.instituteLeader],
-							["启动", project.startDate],
+							[equipment ? "计划开始" : "启动", project.startDate],
 							[equipment ? "后墙时间" : "计划交付", project.plannedDeliveryDate],
 							["阶段", project.stage],
 						] as Array<[string, string | undefined]>
@@ -398,6 +404,7 @@ function KpiMini({ label, value, suffix }: { label: string; value: number | stri
 }
 
 function ModalGanttArea({
+	equipment,
 	project,
 	visibleTasks,
 	activeSub,
@@ -405,6 +412,7 @@ function ModalGanttArea({
 	highlightedTaskName,
 	columns,
 }: {
+	equipment?: boolean;
 	project: MajorProject;
 	visibleTasks: ProjectGanttTask[];
 	activeSub: string;
@@ -433,6 +441,7 @@ function ModalGanttArea({
 			{/* Gantt 主体 */}
 			<div className="flex-1 overflow-y-auto px-5 py-3 min-h-0">
 				<ProjectGanttBoard
+					hierarchyMode={equipment ? "equipment" : undefined}
 					tasks={visibleTasks}
 					renderMode="flat"
 					highlightedTaskName={highlightedTaskName}

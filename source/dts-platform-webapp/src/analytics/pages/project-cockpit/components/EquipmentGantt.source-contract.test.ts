@@ -61,3 +61,17 @@ it("delivers the independent progress and node risk fields required by the equip
 		expect(query).toContain(field);
 	expect(query).toContain("m.task_no = b.task_no");
 });
+
+it("supplies the customer's completion dates and the existing derived planned start without an independent baseline", () => {
+	const screen = JSON.parse(
+		readFileSync(
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261018.json"),
+			"utf8",
+		),
+	);
+	const query = screen.components.find((component: { id: string }) => component.id === "eqp-gantt").dataSource.sqlConfig
+		.query;
+	for (const field of ["m.plan_start_date", "m.plan_finish_date", "m.actual_finish_date"])
+		expect(query).toContain(field);
+	expect(query).not.toMatch(/baseline_/);
+});

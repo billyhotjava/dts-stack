@@ -1,29 +1,37 @@
 // @ts-nocheck — migrated from analytics-webapp, pending unused-import cleanup
-import { useCallback, useMemo, useRef, useState, memo } from "react";
-import { HierarchicalGantt } from "./HierarchicalGantt";
+import { memo, useCallback, useMemo, useRef, useState } from "react";
+import type { MajorProject } from "../../screens/types";
 import {
-	HEADER_HEIGHT,
+	EQUIPMENT_DETAIL_GRID,
+	EquipmentDateCells,
+	EquipmentDateHeaders,
+	EquipmentDateNote,
+	EquipmentDateTrack,
+} from "./EquipmentGanttDates";
+import { equipmentDateValue } from "./equipmentGanttDates.helpers";
+import type { TimeScale, ZoomLevel } from "./GanttTimeline";
+import {
+	EmptyShell,
 	FLAT_ROW_HEIGHT,
-	MIN_BAR_PX,
-	TONE_BG,
-	toDateValue,
-	minMax,
-	useGanttTimeScale,
-	GanttZoomToolbar,
+	formatDateShort,
 	GanttTimelineHeader,
 	GanttTrackGrid,
-	formatDateShort,
-	EmptyShell,
+	GanttZoomToolbar,
+	HEADER_HEIGHT,
+	MIN_BAR_PX,
+	minMax,
+	TONE_BG,
+	toDateValue,
+	useGanttTimeScale,
 } from "./GanttTimeline";
-import type { ZoomLevel, TimeScale } from "./GanttTimeline";
-import type { MajorProject } from "../../screens/types";
+import { HierarchicalGantt } from "./HierarchicalGantt";
+import type { GanttFlatColumnLayout, GanttFlatColumnMode } from "./projectGanttBoard.helpers";
 import {
 	getGanttOwnerLabelPlacement,
 	resolveGanttBaselineRange,
 	resolveGanttFlatColumns,
 	resolveGanttSideTextStyle,
 } from "./projectGanttBoard.helpers";
-import type { GanttFlatColumnLayout, GanttFlatColumnMode } from "./projectGanttBoard.helpers";
 
 export type ProjectGanttTask = {
 	id?: string;
@@ -116,6 +124,7 @@ export function ProjectGanttBoard(props: Props) {
 	}
 	return (
 		<FlatGantt
+			equipment={props.hierarchyMode === "equipment"}
 			tasks={props.tasks ?? []}
 			maxHeight={props.maxHeight}
 			onTaskClick={props.onTaskClick}
@@ -133,6 +142,7 @@ export function ProjectGanttBoard(props: Props) {
 // ──────────────────────────────────────────────────────────────────────────
 
 function FlatGantt({
+	equipment,
 	tasks,
 	maxHeight,
 	onTaskClick,
@@ -142,6 +152,7 @@ function FlatGantt({
 	defaultZoom,
 	columns,
 }: {
+	equipment?: boolean;
 	columns: GanttFlatColumnLayout;
 	tasks: ProjectGanttTask[];
 	maxHeight?: number;
@@ -151,6 +162,7 @@ function FlatGantt({
 	highlightedTaskName?: string;
 	defaultZoom?: ZoomLevel;
 }) {
+	const gridWidth = equipment ? EQUIPMENT_DETAIL_GRID.width : columns.width;
 	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor);
 	const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
@@ -158,6 +170,12 @@ function FlatGantt({
 		() =>
 			tasks
 				.flatMap((task) => {
+					if (equipment)
+						return [
+							equipmentDateValue(task.planStartDate ?? task.planDate),
+							equipmentDateValue(task.planEndDate),
+							equipmentDateValue(task.actualDate),
+						];
 					const baseline = resolveGanttBaselineRange(task);
 					return [
 						toDateValue(task.planStartDate ?? task.planDate),
@@ -169,7 +187,7 @@ function FlatGantt({
 					];
 				})
 				.filter((value): value is number => value != null),
-		[tasks],
+		[tasks, equipment],
 	);
 
 	const { zoom, setZoom, scale } = useGanttTimeScale(allDates, defaultZoom);
@@ -203,21 +221,29 @@ function FlatGantt({
 	return (
 		<div className="flex flex-col">
 			<GanttZoomToolbar zoom={zoom} setZoom={setZoom} dark={dark} meta={meta} />
+			{equipment ? <EquipmentDateNote /> : null}
 			<div
 				className="rounded-xl overflow-auto border"
+				data-equipment-detail-scroll={equipment ? "" : undefined}
 				style={{
 					maxHeight: maxHeight ?? 520,
 					borderColor: lineColor,
 					background: dark ? "rgba(15,23,36,0.4)" : "#fff",
 				}}
 			>
-				<div style={{ minWidth: "100%", width: columns.width + scale.totalPx }}>
+				<div style={{ minWidth: "100%", width: gridWidth + scale.totalPx }}>
 					{/* Sticky header row */}
 					<div
 						className="flex sticky top-0 z-20"
 						style={{ background: headerBg, borderBottom: `1px solid ${lineColor}`, height: HEADER_HEIGHT }}
 					>
-						<FlatGridHeader dark={dark} headerBg={headerBg} lineColor={lineColor} columns={columns} />
+						<FlatGridHeader
+							equipment={equipment}
+							dark={dark}
+							headerBg={headerBg}
+							lineColor={lineColor}
+							columns={columns}
+						/>
 						<GanttTimelineHeader scale={scale} dark={dark} />
 					</div>
 
@@ -248,6 +274,7 @@ function FlatGantt({
 										{!collapsed &&
 											group.tasks.map((task) => (
 												<FlatGanttRow
+													equipment={equipment}
 													key={task.id ?? task.name}
 													task={task}
 													scale={scale}
@@ -266,6 +293,7 @@ function FlatGantt({
 							})
 						: tasks.map((task) => (
 								<FlatGanttRow
+									equipment={equipment}
 									key={task.id ?? task.name}
 									task={task}
 									scale={scale}
@@ -286,11 +314,13 @@ function FlatGantt({
 }
 
 function FlatGridHeader({
+	equipment,
 	dark,
 	headerBg,
 	lineColor,
 	columns,
 }: {
+	equipment?: boolean;
 	columns: GanttFlatColumnLayout;
 	dark?: boolean;
 	headerBg: string;
@@ -299,25 +329,38 @@ function FlatGridHeader({
 	const text = dark ? "text-white/70" : "text-[#475569]";
 	return (
 		<div
+			data-equipment-detail-grid={equipment ? "" : undefined}
 			className={`sticky left-0 z-30 flex-shrink-0 grid gap-3 items-center px-4 text-xs font-semibold ${text}`}
 			style={{
-				width: columns.width,
+				width: equipment ? EQUIPMENT_DETAIL_GRID.width : columns.width,
 				height: HEADER_HEIGHT,
-				gridTemplateColumns: columns.template,
+				gridTemplateColumns: equipment ? EQUIPMENT_DETAIL_GRID.template : columns.template,
 				background: headerBg,
+				fontSize: equipment ? 14 : undefined,
 				borderRight: `1px solid ${lineColor}`,
 			}}
 		>
-			{columns.columns.map((column) => (
-				<span key={column.key} className={column.key === "delay" ? "text-right" : undefined}>
-					{column.label}
-				</span>
-			))}
+			{equipment ? (
+				<>
+					<span>任务</span>
+					<span>责任人</span>
+					<EquipmentDateHeaders />
+				</>
+			) : (
+				<>
+					{columns.columns.map((column) => (
+						<span key={column.key} className={column.key === "delay" ? "text-right" : undefined}>
+							{column.label}
+						</span>
+					))}
+				</>
+			)}
 		</div>
 	);
 }
 
 const FlatGanttRow = memo(function FlatGanttRow({
+	equipment,
 	task,
 	scale,
 	dark,
@@ -329,6 +372,7 @@ const FlatGanttRow = memo(function FlatGanttRow({
 	onTaskClick,
 	columns,
 }: {
+	equipment?: boolean;
 	columns: GanttFlatColumnLayout;
 	task: ProjectGanttTask;
 	scale: TimeScale;
@@ -403,6 +447,7 @@ const FlatGanttRow = memo(function FlatGanttRow({
 	return (
 		<div
 			className="flex"
+			data-equipment-task={equipment ? task.name : undefined}
 			style={{
 				height: FLAT_ROW_HEIGHT,
 				borderBottom: `1px solid ${lineColor}`,
@@ -426,16 +471,21 @@ const FlatGanttRow = memo(function FlatGanttRow({
 		>
 			{/* Sticky left grid cell */}
 			<div
+				data-equipment-detail-grid={equipment ? "" : undefined}
 				className="sticky left-0 z-10 flex-shrink-0 grid gap-3 items-center px-4"
 				style={{
-					width: columns.width,
-					gridTemplateColumns: columns.template,
+					width: equipment ? EQUIPMENT_DETAIL_GRID.width : columns.width,
+					gridTemplateColumns: equipment ? EQUIPMENT_DETAIL_GRID.template : columns.template,
 					background: effectiveBg,
 					borderRight: `1px solid ${lineColor}`,
 				}}
 			>
 				<div className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}>
-					<strong className={`truncate text-[13px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`} title={task.name}>
+					<strong
+						className={`truncate text-[13px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`}
+						title={task.name}
+						style={equipment ? { fontSize: 16 } : undefined}
+					>
 						{task.name}
 					</strong>
 					{task.subprojectName ? (
@@ -444,102 +494,121 @@ const FlatGanttRow = memo(function FlatGanttRow({
 						</span>
 					) : null}
 				</div>
-				<span className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`} title={owner || undefined}>
+				<span
+					className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
+					style={equipment ? { fontSize: 14 } : undefined}
+					title={owner || undefined}
+				>
 					{owner || "--"}
 				</span>
-				{columns.columns.some((column) => column.key === "planStart") ? (
-					<span className="text-xs truncate" style={sideTextStyle} title="计划开始日期">
-						{task.planStartDate || "--"}
-					</span>
-				) : null}
-				<span className="text-xs truncate" style={sideTextStyle} title="计划完成日期">
-					{task.planEndDate || task.planDate || "--"}
-				</span>
-				<span className="text-xs truncate" style={sideTextStyle} title="实际完成日期">
-					{task.actualDate || (task.actualStartDate ? "进行中" : "未开始")}
-				</span>
-				<span
-					className="text-xs text-right"
-					style={deviationLabel ? { color: deviationColor, fontWeight: 600 } : sideTextStyle}
-				>
-					{deviationLabel ?? "--"}
-				</span>
+				{equipment ? (
+					<EquipmentDateCells task={task} />
+				) : (
+					<>
+						{columns.columns.some((column) => column.key === "planStart") ? (
+							<span className="text-xs truncate" style={sideTextStyle} title="计划开始日期">
+								{task.planStartDate || "--"}
+							</span>
+						) : null}
+						<span className="text-xs truncate" style={sideTextStyle} title="计划完成日期">
+							{task.planEndDate || task.planDate || "--"}
+						</span>
+						<span className="text-xs truncate" style={sideTextStyle} title="实际完成日期">
+							{task.actualDate || (task.actualStartDate ? "进行中" : "未开始")}
+						</span>
+						<span
+							className="text-xs text-right"
+							style={deviationLabel ? { color: deviationColor, fontWeight: 600 } : sideTextStyle}
+						>
+							{deviationLabel ?? "--"}
+						</span>
+					</>
+				)}
 			</div>
 
 			{/* Right side: timeline track */}
 			<div className="relative flex-shrink-0" style={{ width: scale.totalPx, background: effectiveBg }}>
 				<GanttTrackGrid scale={scale} dark={dark} />
-				{/* Plan bar (gray backdrop, 计划开始→计划完成) */}
-				{!isMilestone && planEnd >= planStart && (
-					<div
-						className="absolute rounded-full"
-						style={{
-							left: planLeftPx,
-							width: Math.max(2, planWidthPx),
-							top: FLAT_ROW_HEIGHT / 2 - 12,
-							height: 24,
-							background: dark ? "rgba(148,163,184,0.30)" : "#e5e7eb",
-							border: dark ? "1px dashed rgba(148,163,184,0.6)" : "1px dashed #94a3b8",
-							zIndex: 1,
-						}}
-						title={`计划: ${task.planStartDate ?? task.planDate ?? ""} → ${task.planEndDate ?? ""}`}
-					/>
-				)}
-				{isMilestone ? (
-					<div
-						className="absolute z-[2]"
-						style={{
-							left: actLeftPx,
-							top: "50%",
-							width: 16,
-							height: 16,
-							transform: "translate(-50%, -50%) rotate(45deg)",
-							background: TONE_BG[tone],
-							boxShadow: isHighlighted
-								? "0 0 0 3px rgba(239,68,68,0.5), 0 4px 8px rgba(15,23,42,0.18)"
-								: "0 4px 8px rgba(15,23,42,0.18)",
-							border: dark ? "1px solid rgba(255,255,255,0.6)" : "1px solid rgba(15,23,42,0.3)",
-						}}
-						title={`里程碑: ${task.name}`}
-					/>
+				{equipment ? (
+					<EquipmentDateTrack task={task} scale={scale} highlighted={isHighlighted} />
 				) : (
 					<>
-						{/* Actual bar */}
-						<div
-							className="absolute inline-flex items-center justify-center px-2.5 rounded-full text-white text-xs whitespace-nowrap overflow-hidden shadow-[0_6px_14px_rgba(15,23,42,0.12)] z-[2]"
-							style={{
-								...barStyle,
-								top: FLAT_ROW_HEIGHT / 2 - 12,
-								height: 24,
-							}}
-							title={owner || undefined}
-						>
-							{owner && ownerPlacement === "inside" && actWidthPx > 40 ? (
-								<span className="text-xs font-bold tracking-wide text-white/[0.98] [text-shadow:0_1px_2px_rgba(15,23,42,0.28)]">
-									{owner}
-								</span>
-							) : null}
-						</div>
-						{/* Owner outside label */}
-						{owner && ownerPlacement !== "inside" ? (
-							<span
-								className={`absolute z-[3] max-w-24 px-2 py-0.5 border rounded-full whitespace-nowrap overflow-hidden text-ellipsis text-xs font-bold tracking-wide pointer-events-none ${dark ? `shadow-[0_8px_18px_rgba(0,0,0,0.35)] ${OWNER_TONE_DARK[tone]}` : `shadow-[0_8px_18px_rgba(15,23,42,0.14)] bg-white/[0.98] ${OWNER_TONE_LIGHT[tone]}`}`}
+						{/* Plan bar (gray backdrop, 计划开始→计划完成) */}
+						{!isMilestone && planEnd >= planStart && (
+							<div
+								className="absolute rounded-full"
 								style={{
-									top: FLAT_ROW_HEIGHT / 2,
-									left: ownerPlacement === "outside-left" ? actLeftPx : actLeftPx + actWidthPx,
-									transform:
-										ownerPlacement === "outside-left" ? "translate(calc(-100% - 6px), -50%)" : "translate(6px, -50%)",
+									left: planLeftPx,
+									width: Math.max(2, planWidthPx),
+									top: FLAT_ROW_HEIGHT / 2 - 12,
+									height: 24,
+									background: dark ? "rgba(148,163,184,0.30)" : "#e5e7eb",
+									border: dark ? "1px dashed rgba(148,163,184,0.6)" : "1px dashed #94a3b8",
+									zIndex: 1,
 								}}
-								title={owner}
-							>
-								{owner}
-							</span>
-						) : null}
+								title={`计划: ${task.planStartDate ?? task.planDate ?? ""} → ${task.planEndDate ?? ""}`}
+							/>
+						)}
+						{isMilestone ? (
+							<div
+								className="absolute z-[2]"
+								style={{
+									left: actLeftPx,
+									top: "50%",
+									width: 16,
+									height: 16,
+									transform: "translate(-50%, -50%) rotate(45deg)",
+									background: TONE_BG[tone],
+									boxShadow: isHighlighted
+										? "0 0 0 3px rgba(239,68,68,0.5), 0 4px 8px rgba(15,23,42,0.18)"
+										: "0 4px 8px rgba(15,23,42,0.18)",
+									border: dark ? "1px solid rgba(255,255,255,0.6)" : "1px solid rgba(15,23,42,0.3)",
+								}}
+								title={`里程碑: ${task.name}`}
+							/>
+						) : (
+							<>
+								{/* Actual bar */}
+								<div
+									className="absolute inline-flex items-center justify-center px-2.5 rounded-full text-white text-xs whitespace-nowrap overflow-hidden shadow-[0_6px_14px_rgba(15,23,42,0.12)] z-[2]"
+									style={{
+										...barStyle,
+										top: FLAT_ROW_HEIGHT / 2 - 12,
+										height: 24,
+									}}
+									title={owner || undefined}
+								>
+									{owner && ownerPlacement === "inside" && actWidthPx > 40 ? (
+										<span className="text-xs font-bold tracking-wide text-white/[0.98] [text-shadow:0_1px_2px_rgba(15,23,42,0.28)]">
+											{owner}
+										</span>
+									) : null}
+								</div>
+								{/* Owner outside label */}
+								{owner && ownerPlacement !== "inside" ? (
+									<span
+										className={`absolute z-[3] max-w-24 px-2 py-0.5 border rounded-full whitespace-nowrap overflow-hidden text-ellipsis text-xs font-bold tracking-wide pointer-events-none ${dark ? `shadow-[0_8px_18px_rgba(0,0,0,0.35)] ${OWNER_TONE_DARK[tone]}` : `shadow-[0_8px_18px_rgba(15,23,42,0.14)] bg-white/[0.98] ${OWNER_TONE_LIGHT[tone]}`}`}
+										style={{
+											top: FLAT_ROW_HEIGHT / 2,
+											left: ownerPlacement === "outside-left" ? actLeftPx : actLeftPx + actWidthPx,
+											transform:
+												ownerPlacement === "outside-left"
+													? "translate(calc(-100% - 6px), -50%)"
+													: "translate(6px, -50%)",
+										}}
+										title={owner}
+									>
+										{owner}
+									</span>
+								) : null}
+							</>
+						)}
 					</>
 				)}
 				{showToday ? (
 					<div
 						className="absolute top-0 bottom-0 w-0.5 bg-red-500/60 pointer-events-none z-[4]"
+						data-equipment-date={equipment ? "today" : undefined}
 						style={{ left: todayPx }}
 					/>
 				) : null}
