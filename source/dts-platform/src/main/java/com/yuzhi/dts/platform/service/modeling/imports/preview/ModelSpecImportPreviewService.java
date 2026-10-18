@@ -22,6 +22,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.DimensionDefini
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.StandardBinding;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecSnapshotCodec;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPayloadCodec;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPayloadCodec.SanitizedPayload;
@@ -159,12 +160,21 @@ public class ModelSpecImportPreviewService {
     private final ModelPackageCanonicalProjector canonicalProjector;
     private final DimensionDefinitionImportResolver dimensionDefinitionResolver;
     private final ModelSpecImportApplyPayloadCodec applyPayloadCodec;
-    private final ModelPackageValidator packageValidator;
+    private ModelPackageValidator packageValidator;
     private final ModelSpecImportThreeWayReconciler threeWayReconciler;
     private final ModelSpecSnapshotCodec modelSpecSnapshotCodec;
 
     @Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetSourceFence executionTargetFence;
+
+    /** Server-staged packages may exceed the 16 MiB browser default up to the configured package-bytes limit. */
+    @Autowired(required = false)
+    void setImportLimits(ModelImportLimits limits) {
+        this.packageValidator = new ModelPackageValidator(
+            objectMapper,
+            limits.get(ModelImportLimits.Limit.PACKAGE_BYTES)
+        );
+    }
     private final ModelSpecImportSemanticOverrideResolver semanticOverrideResolver =
         new ModelSpecImportSemanticOverrideResolver();
     private final String serverTenantId;

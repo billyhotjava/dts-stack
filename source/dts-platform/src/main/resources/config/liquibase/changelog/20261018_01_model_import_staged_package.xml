@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <!--
+  S106 F4-T01: an inspected dbt package is staged server-side so preview requests carry only its id
+  instead of echoing the whole package back from the browser. Rows are owned by the inspecting actor,
+  expire with the inspection proof and are deleted by the import payload cleanup.
+ -->
+ <changeSet id="20261018-01-model-import-staged-package" author="dts">
+  <sql splitStatements="true">
+   CREATE TABLE IF NOT EXISTS modeling_model_spec_import_staged_package (
+       id uuid PRIMARY KEY,
+       tenant_id varchar(128) NOT NULL,
+       actor_id varchar(128) NOT NULL,
+       package_checksum varchar(64) NOT NULL,
+       package_json jsonb NOT NULL,
+       package_bytes bigint NOT NULL,
+       created_at timestamp with time zone NOT NULL,
+       expires_at timestamp with time zone NOT NULL,
+       CONSTRAINT ck_model_import_staged_package_payload CHECK (
+           btrim(tenant_id) &lt;&gt; '' AND btrim(actor_id) &lt;&gt; ''
+           AND package_checksum ~ '^[0-9a-f]{64}$' AND package_bytes &gt; 0
+           AND jsonb_typeof(package_json) = 'object' AND expires_at &gt; created_at
+       )
+   );
+   CREATE INDEX IF NOT EXISTS idx_model_import_staged_package_actor
+       ON modeling_model_spec_import_staged_package (tenant_id, actor_id, created_at);
+   CREATE INDEX IF NOT EXISTS idx_model_import_staged_package_expiry
+       ON modeling_model_spec_import_staged_package (expires_at);
+  </sql>
+  <rollback>
+   DROP TABLE IF EXISTS modeling_model_spec_import_staged_package;
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

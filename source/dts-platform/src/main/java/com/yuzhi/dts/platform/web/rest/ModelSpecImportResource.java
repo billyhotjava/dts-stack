@@ -5,6 +5,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportAppl
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyContract.ModelSpecImportApplyException;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyContract.RetryRequest;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyService;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectService;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectService.ArchiveInspectionException;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArchiveInspectionContract.InspectArchiveResponse;
@@ -13,6 +14,8 @@ import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArchiveInspe
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtCompatibilityEvaluator;
 import com.yuzhi.dts.platform.service.modeling.imports.proof.ModelSpecImportInspectionProofCodec;
 import com.yuzhi.dts.platform.service.modeling.imports.proof.ModelSpecImportInspectionProofCodec.InspectionProofException;
+import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPackageStaging;
+import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Kind;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.ModelSpecImportPreviewException;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewRequest;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewResponse;
@@ -23,7 +26,11 @@ import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecI
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftCorrelation;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanApplicationService.WarehousePlanException;
 import jakarta.servlet.http.HttpServletRequest;
+import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -44,6 +51,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/modeling/model-spec-imports")
 public class ModelSpecImportResource {
 
+    private static final Logger LOG = LoggerFactory.getLogger(ModelSpecImportResource.class);
     private static final String MODELING_MAINTAINER_EXPRESSION =
         "hasAnyAuthority(T(com.yuzhi.dts.platform.security.AuthoritiesConstants).CATALOG_MAINTAINERS)";
 
@@ -57,6 +65,7 @@ public class ModelSpecImportResource {
     private final DbtCompatibilityEvaluator compatibilityEvaluator;
     private final DbtArchiveInspectionReportProjector inspectionReportProjector = new DbtArchiveInspectionReportProjector();
     private final ModelSpecImportForwardUndoService forwardUndoService;
+    private ModelSpecImportPackageStaging packageStaging;
 
     public ModelSpecImportResource(
         ModelSpecImportPreviewService service,
@@ -134,6 +143,12 @@ public class ModelSpecImportResource {
         this.forwardUndoService = forwardUndoService;
     }
 
+    /** Optional so narrow test constructions keep working; inspect then simply does not stage. */
+    @Autowired(required = false)
+    void setPackageStaging(ModelSpecImportPackageStaging packageStaging) {
+        this.packageStaging = packageStaging;
+    }
+
     @PostMapping("/dbt/preview")
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ApiResponse<PreviewResponse> preview(HttpServletRequest request) {
@@ -141,7 +156,7 @@ public class ModelSpecImportResource {
         String packageChecksum = null;
         PreviewResponse response;
         try (ModelSpecImportPreviewAdmissionGate.Admission admission = admissionGate.enter()) {
-            PreviewRequest parsed = requestParser.parse(request);
+            PreviewRequest parsed = resolveStagedPackage(requestParser.parse(request));
             packageChecksum = packageChecksum(parsed);
             requireInspectionProofCodec().verify(parsed == null ? null : parsed.inspectionProof(), parsed == null ? null : parsed.modelPackage());
             admission.admitPlan(parsed == null || parsed.context() == null ? null : parsed.context().planId());
@@ -158,6 +173,38 @@ public class ModelSpecImportResource {
             throw exception;
         }
         return ApiResponses.ok(response);
+    }
+
+    /** Staging is an optimisation: when it fails the browser falls back to sending the package inline. */
+    private UUID stagePackage(ModelPackage modelPackage, Instant expiresAt) {
+        if (packageStaging == null) {
+            return null;
+        }
+        try {
+            return packageStaging.stage(modelPackage, expiresAt);
+        } catch (RuntimeException exception) {
+            LOG.warn("Model import package staging failed; preview falls back to the inline package: {}", exception.getClass().getSimpleName());
+            return null;
+        }
+    }
+
+    /** A preview that references a staged package must not also carry one; the server copy is authoritative. */
+    private PreviewRequest resolveStagedPackage(PreviewRequest parsed) {
+        if (parsed == null || parsed.stagedPackageId() == null) {
+            return parsed;
+        }
+        if (parsed.modelPackage() != null && !parsed.modelPackage().isNull()) {
+            throw new ModelSpecImportPreviewException(
+                "MODEL_IMPORT_REQUEST_INVALID",
+                "Preview request must reference a staged package or carry a package, not both",
+                Kind.BAD_REQUEST,
+                Map.of()
+            );
+        }
+        if (packageStaging == null) {
+            throw new IllegalStateException("Model import package staging is not configured");
+        }
+        return parsed.withStagedPackage(packageStaging.load(parsed.stagedPackageId()));
     }
 
     @PostMapping(value = "/dbt/archive/inspect", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -180,12 +227,14 @@ public class ModelSpecImportResource {
                 );
             }
             var issuedProof = requireInspectionProofCodec().issue(modelPackage);
+            UUID stagedPackageId = stagePackage(modelPackage, issuedProof.proofExpiresAt());
             response = new InspectArchiveResponse(
                 modelPackage,
                 compatibility,
                 report,
                 issuedProof.inspectionProof(),
-                issuedProof.proofExpiresAt()
+                issuedProof.proofExpiresAt(),
+                stagedPackageId
             );
         } catch (RuntimeException exception) {
             audit.rejected(

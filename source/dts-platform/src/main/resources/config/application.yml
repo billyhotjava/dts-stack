@@ -278,6 +278,8 @@ dts:
         preview-plan-bytes: ${DTS_MODEL_IMPORT_PREVIEW_PLAN_BYTES:134217728}
         preview-tenant-runs: ${DTS_MODEL_IMPORT_PREVIEW_TENANT_RUNS:200}
         preview-tenant-bytes: ${DTS_MODEL_IMPORT_PREVIEW_TENANT_BYTES:536870912}
+        package-bytes: ${DTS_MODEL_IMPORT_PACKAGE_BYTES:16777216}
+        staged-packages-per-actor: ${DTS_MODEL_IMPORT_STAGED_PACKAGES_PER_ACTOR:5}
     materialization:
       enabled: ${DTS_MODEL_MATERIALIZATION_ENABLED:true}
       execution-target-key: ${DTS_MODEL_EXECUTION_TARGET_KEY:postgres-primary}

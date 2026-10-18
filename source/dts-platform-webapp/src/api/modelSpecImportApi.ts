@@ -107,6 +107,8 @@ export type DbtArchiveInspection = {
 	report?: DbtInspectionReport;
 	inspectionProof: string;
 	proofExpiresAt: string;
+	/** Server-staged copy of the inspected package; previews reference it instead of re-sending the package. */
+	stagedPackageId?: string | null;
 };
 
 export type ModelSpecImportIssue = {
@@ -153,8 +155,13 @@ export type ModelSpecImportPreview = {
 	items: ModelSpecImportPreviewItem[];
 };
 
-export type ModelSpecImportPreviewRequest = {
-	package: ModelPackageJson;
+/** Exactly one of the staged reference (preferred) or the inline package is sent. */
+export type ModelSpecImportPackageReference = { stagedPackageId: string; package?: never } | { package: ModelPackageJson; stagedPackageId?: never };
+
+export const previewPackageReference = (inspection: DbtArchiveInspection): ModelSpecImportPackageReference =>
+	inspection.stagedPackageId ? { stagedPackageId: inspection.stagedPackageId } : { package: inspection.package };
+
+export type ModelSpecImportPreviewRequest = ModelSpecImportPackageReference & {
 	inspectionProof: string;
 	context: {
 		planId: string;

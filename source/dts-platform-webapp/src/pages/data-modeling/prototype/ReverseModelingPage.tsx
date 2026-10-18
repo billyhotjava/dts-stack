@@ -14,6 +14,7 @@ import {
 	type ModelSpecImportRevisionPins,
 	type ModelSpecImportSemanticOverride,
 	previewModelSpecImport,
+	previewPackageReference,
 	retryModelSpecImport,
 } from "@/api/modelSpecImportApi";
 import {
@@ -272,7 +273,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		setFailure(null);
 		try {
 			const next = await previewModelSpecImport({
-				package: inspection.package,
+				...previewPackageReference(inspection),
 				inspectionProof: inspection.inspectionProof,
 				context: { planId, domainMappings, sourceMappings: resolvedSourceMappings },
 				selectedUniqueIds: selected,

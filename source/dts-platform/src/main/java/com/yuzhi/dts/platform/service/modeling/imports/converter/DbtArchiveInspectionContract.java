@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 /** Public inspect response and the independent three-axis dbt compatibility projection. */
 public final class DbtArchiveInspectionContract {
@@ -121,15 +122,26 @@ public final class DbtArchiveInspectionContract {
         DbtCompatibilityView compatibility,
         InspectionReport report,
         String inspectionProof,
-        Instant proofExpiresAt
+        Instant proofExpiresAt,
+        UUID stagedPackageId
     ) {
+        public InspectArchiveResponse(
+            ModelPackage modelPackage,
+            DbtCompatibilityView compatibility,
+            InspectionReport report,
+            String inspectionProof,
+            Instant proofExpiresAt
+        ) {
+            this(modelPackage, compatibility, report, inspectionProof, proofExpiresAt, null);
+        }
+
         public InspectArchiveResponse(
             ModelPackage modelPackage,
             DbtCompatibilityView compatibility,
             String inspectionProof,
             Instant proofExpiresAt
         ) {
-            this(modelPackage, compatibility, null, inspectionProof, proofExpiresAt);
+            this(modelPackage, compatibility, null, inspectionProof, proofExpiresAt, null);
         }
     }
 }

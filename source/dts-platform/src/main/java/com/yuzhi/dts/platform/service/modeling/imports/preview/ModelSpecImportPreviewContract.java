@@ -49,12 +49,30 @@ public final class ModelSpecImportPreviewContract {
         PreviewContext context,
         List<String> selectedUniqueIds,
         List<SemanticOverride> semanticOverrides,
-        List<RenameMapping> renameMappings
+        List<RenameMapping> renameMappings,
+        UUID stagedPackageId
     ) {
         public PreviewRequest {
             selectedUniqueIds = selectedUniqueIds == null ? List.of() : List.copyOf(selectedUniqueIds);
             semanticOverrides = semanticOverrides == null ? List.of() : List.copyOf(semanticOverrides);
             renameMappings = renameMappings == null ? List.of() : List.copyOf(renameMappings);
+        }
+
+        /** Requests that echo the inspected package from the browser (before S106 F4-T01 staging). */
+        public PreviewRequest(
+            JsonNode modelPackage,
+            String inspectionProof,
+            PreviewContext context,
+            List<String> selectedUniqueIds,
+            List<SemanticOverride> semanticOverrides,
+            List<RenameMapping> renameMappings
+        ) {
+            this(modelPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings, null);
+        }
+
+        /** The same request with the server-staged package resolved in place of its id. */
+        public PreviewRequest withStagedPackage(JsonNode stagedPackage) {
+            return new PreviewRequest(stagedPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings, stagedPackageId);
         }
 
         /** Compatibility constructor for requests created before explicit rename decisions. */

@@ -1,6 +1,6 @@
 # F4-T01：服务端包暂存与 runId 贯穿
 
-**状态**：DRAFT；**类型**：开发；**优先级**：P0；**估算**：M
+**状态**：IN_PROGRESS（预览按暂存 id 读取已完成；应用、Excel、差异查询待各自 Task 接入）；**类型**：开发；**优先级**：P0；**估算**：M
 **负责人**：建模后端 + 前端，人员待定
 **依赖**：F0-T01；**消费方**：T02、F2-T03、F5
 
@@ -22,4 +22,15 @@
 
 ## 实际结果
 
-NOT_RUN。
+2026-10-18 切片 2（分支 `feat/s106-package-staging`）：
+
+- 选型：暂存在数据库表 `modeling_model_spec_import_staged_package`（变更集 `20261018_01_model_import_staged_package`，前向建表，可回滚删表），按租户 + 检查人隔离，过期时间等于 inspection proof（30 分钟）；每人保留最近 `staged-packages-per-actor`（默认 5）个，过期行由现有 `ModelSpecImportPreviewPayloadCleanup` 定时删除。
+- inspect 返回 `stagedPackageId`；预览请求可只带 `stagedPackageId`（不得同时带 `package`），服务端读出可信包后**仍按 inspection proof 校验**，未新增信任路径。旧的回传整包请求保持兼容（限额不变）。
+- 暂存引用请求的解析限额：`selectedUniqueIds`、`semanticOverrides`、`domainMappings`/`sourceMappings` 上限 5,000；流式预算 40 万 token（16MiB 请求体上限不变）。其他数组仍受 500 的上限。
+- 新增配置 `package-bytes`（转换后模型包上限，默认 16MiB，硬上限 256MiB），inspect 与预览服务共用。
+- 前端：`previewPackageReference` 有暂存 id 时只发送 id。
+- 降级：inspect 时暂存失败（如变更集未执行）不影响检查，只记 WARN、不返回 `stagedPackageId`，前端自动回退为回传整包。
+- **仍未解决**：应用一次最多 200 个（F4-T03）；预览仍为同步请求（F4-T02）；inspect 响应仍把整包返回浏览器用于页面展示（F4-T04 前端大列表时改为分页）。
+- 源码/测试：后端 310 项中 309 项通过；`ModelSpecImportStagedPackageRepositoryIT` 因本机 Testcontainers 1.20.6 无法连接 Docker 29（最低 API 1.40）未能执行，改为在一次性 PostgreSQL 18.4 容器中直接执行变更集 DDL 与仓库 SQL：建表、按人隔离、裁剪、过期删除与 3 类非法行约束均符合预期。前端 `tsc --noEmit` 通过；逆向建模相关 vitest 52 项中 50 项通过，失败 2 项（`prototypeReplacement.source-contract.test.ts`）在基线代码上同样失败，与本改动无关。
+- 流程说明：本切片的 GitNexus 影响分析在改动后补做（应在改动前）；符号级无 HIGH/CRITICAL（`ModelPackageValidator` MEDIUM，其余 LOW 或经文本检索确认）。`detect-changes` 评为 **HIGH**（12 条流程），全部是 `ReverseModelingPage` 组件流程：组件内只改了预览请求体一行，但工具把整页流程计为受影响；真实页面预览路径须在部署后验收。补测：降级 1 项、资源/解析/暂存相关测试 39 项全部通过。
+- 正式构建/交付包、容器部署、真实页面：NOT_RUN。

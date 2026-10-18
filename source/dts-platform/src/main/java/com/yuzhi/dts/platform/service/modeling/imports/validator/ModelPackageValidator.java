@@ -136,9 +136,16 @@ public final class ModelPackageValidator {
     private static final Set<String> ISSUE_SEVERITIES = Set.of("INFO", "WARNING", "ERROR");
 
     private final ObjectMapper strictObjectMapper;
+    private final long maxPackageBytes;
 
     public ModelPackageValidator(ObjectMapper objectMapper) {
+        this(objectMapper, MAX_PACKAGE_BYTES);
+    }
+
+    /** {@code maxPackageBytes} comes from {@code dts.modeling.import.limits.package-bytes} for server-staged packages. */
+    public ModelPackageValidator(ObjectMapper objectMapper, long maxPackageBytes) {
         this.strictObjectMapper = objectMapper.copy().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true);
+        this.maxPackageBytes = maxPackageBytes;
     }
 
     public ModelPackage parseAndValidate(byte[] json) {
@@ -159,12 +166,12 @@ public final class ModelPackageValidator {
         if (json == null || json.length == 0) {
             return List.of(issue("MODEL_PACKAGE_SCHEMA_INVALID", "$", "模型包为空", "提供 dts-model-package.json"));
         }
-        if (json.length > MAX_PACKAGE_BYTES) {
+        if (json.length > maxPackageBytes) {
             return List.of(
                 issue(
                     "MODEL_PACKAGE_TOO_LARGE",
                     "$",
-                    "模型包超过 " + MAX_PACKAGE_BYTES + " bytes",
+                    "模型包超过 " + maxPackageBytes + " bytes（配置项 dts.modeling.import.limits.package-bytes）",
                     "减少包内节点或 SQL 体积后重新生成"
                 )
             );

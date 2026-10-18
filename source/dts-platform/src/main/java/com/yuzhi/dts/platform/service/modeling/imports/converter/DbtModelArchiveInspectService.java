@@ -48,7 +48,7 @@ public class DbtModelArchiveInspectService {
         this.objectMapper = objectMapper;
         this.zipExtractor = zipExtractor;
         this.limits = limits;
-        this.packageValidator = new ModelPackageValidator(objectMapper);
+        this.packageValidator = new ModelPackageValidator(objectMapper, limits.get(Limit.PACKAGE_BYTES));
         this.sourceProjectAdapter = new DbtSourceProjectModelPackageAdapter(limits);
         this.legacyAdapter = new LegacyTsvModelPackageAdapter();
     }
@@ -375,10 +375,10 @@ public class DbtModelArchiveInspectService {
         }
         try {
             int convertedBytes = objectMapper.writeValueAsBytes(modelPackage).length;
-            if (convertedBytes > ModelPackageValidator.MAX_PACKAGE_BYTES) {
+            if (convertedBytes > limits.get(Limit.PACKAGE_BYTES)) {
                 throw new ArchiveInspectionException(
                     "MODEL_IMPORT_ARCHIVE_TOO_LARGE",
-                    "转换后的模型包为 " + convertedBytes + " bytes，超过允许大小 " + ModelPackageValidator.MAX_PACKAGE_BYTES + " bytes"
+                    "转换后的模型包为 " + convertedBytes + " bytes，超过允许大小；" + limits.exceeded(Limit.PACKAGE_BYTES, convertedBytes)
                 );
             }
         } catch (ArchiveInspectionException exception) {

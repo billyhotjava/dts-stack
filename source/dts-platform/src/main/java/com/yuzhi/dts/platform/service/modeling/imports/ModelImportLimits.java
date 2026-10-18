@@ -41,7 +41,9 @@ public final class ModelImportLimits {
         PREVIEW_PLAN_RUNS("preview-plan-runs", 50, 500),
         PREVIEW_PLAN_BYTES("preview-plan-bytes", 128 * MIB, 2048 * MIB),
         PREVIEW_TENANT_RUNS("preview-tenant-runs", 200, 2_000),
-        PREVIEW_TENANT_BYTES("preview-tenant-bytes", 512 * MIB, 8192 * MIB);
+        PREVIEW_TENANT_BYTES("preview-tenant-bytes", 512 * MIB, 8192 * MIB),
+        PACKAGE_BYTES("package-bytes", 16 * MIB, 256 * MIB),
+        STAGED_PACKAGES_PER_ACTOR("staged-packages-per-actor", 5, 50);
 
         private final String key;
         private final long defaultValue;
