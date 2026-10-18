@@ -1,0 +1,45 @@
+package com.yuzhi.dts.platform.service.modeling;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+class ModelFieldPhysicalTypeContractNativePostgresTest {
+
+    @ParameterizedTest
+    @CsvSource({
+        "character varying,varchar",
+        "character varying(500),varchar(500)",
+        "CHARACTER VARYING(200),varchar(200)",
+        "' character   varying ( 64 ) ',varchar(64)",
+        "character varying(128),varchar(128)"
+    })
+    void acceptsNativeVarcharAliasWithoutChangingPhysicalMapping(String nativeType, String logicalType) {
+        var canonical = ModelFieldPhysicalTypeContract.requireSupported(logicalType);
+        assertThat(ModelFieldPhysicalTypeContract.requireSupported(nativeType)).isEqualTo(canonical);
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(logicalType, nativeType)).isTrue();
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(nativeType, logicalType)).isTrue();
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch("integer", nativeType)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "character varying(0)",
+        "character varying(10485761)",
+        "character varying(999999999999999999999)",
+        "character varying(-1)",
+        "character varying(500",
+        "character varying(500)[]",
+        "character varyingx(500)",
+        "character varying(500); drop table records"
+    })
+    void rejectsMalformedNativeVarcharAliases(String type) {
+        assertThatThrownBy(() -> ModelFieldPhysicalTypeContract.requireSupported(type))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThat(ModelFieldPhysicalTypeContract.postgresTypesMatch(type, "varchar(500)")).isFalse();
+    }
+}
+

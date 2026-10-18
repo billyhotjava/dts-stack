@@ -45,7 +45,9 @@ final class ModelFieldPhysicalTypeContract {
     ) {}
 
     static TypeDescriptor requireSupported(String value) {
-        String logical = normalize(value);
+        // PostgreSQL catalogs report varchar columns as character varying.
+        String logical = normalize(value)
+            .replaceFirst("^character\\s+varying\\s*(?=\\(|$)", "varchar");
         String simple = SIMPLE_TYPES.get(logical);
         if (simple != null) {
             return new TypeDescriptor(logical, simple);

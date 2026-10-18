@@ -1,0 +1,107 @@
+{
+  "phase": "SOURCE_TESTS_PASS",
+  "baseSourceCommit": "a5ed8c8087d11d8bfde8e8031ea5f045e9b15338",
+  "userCorrelationId": "918de90e-f27f-4e4d-a9fb-8548ed97a00b",
+  "rootCause": "PostgreSQL character varying catalog spelling was rejected by the existing varchar type contract",
+  "risk": "HIGH",
+  "directCallers": 5,
+  "impactedSymbols": 26,
+  "tests": 75,
+  "suites": [
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.PlanOperationalRunArtifactServiceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelPackageConverterTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelFieldPhysicalTypeContractNativePostgresTest",
+      "tests": "13",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelSchemaOnlySupportTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.PostgresPhysicalRelationInspectorTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.ModelArchiveDeliveredPackagesTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelIngestionTargetServiceTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectServiceTest",
+      "tests": "14",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelingDbtCompilerTest",
+      "tests": "21",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "newRegressionTests": 16,
+  "redErrors": 8,
+  "redPageFailures": 3,
+  "packages": {
+    "eqp": {
+      "file": "worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261018-integrated.zip",
+      "sha256": "4304154eb470c39c4144984f2cabbc20d8bed4810f0993de31107ee3ee71e12c",
+      "modified": false
+    },
+    "pjm": {
+      "file": "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261018-integrated.zip",
+      "sha256": "fb0f148e529db9b394f188d287cf9f74098350230ebec5e0b5e33b5e352334e1",
+      "modified": false
+    },
+    "finance": {
+      "file": "worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-20261018-integrated.zip",
+      "sha256": "5ddbbbb5618fa5c7add57b026b6fe3ed38b4c5e0ff02819ca4ee72ce341cdc31",
+      "modified": false
+    }
+  },
+  "lineCoverage": {
+    "covered": 62,
+    "missed": 2
+  },
+  "branchCoverage": {
+    "covered": 20,
+    "missed": 6
+  },
+  "formalBuild": "PENDING",
+  "containerDeployment": "NOT_EXECUTED",
+  "realArchiveUploadAcceptance": "PENDING",
+  "deploymentDatabaseModified": false
+}
