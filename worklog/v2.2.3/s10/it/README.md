@@ -6,12 +6,13 @@
 
 | 业务 | 当前模型 ZIP | 当前模型源码 | 当前大屏 |
 |---|---|---|---|
-| 项目管理 PJM | [pjm-dbt-model-20261017-integrated.zip](pjm/models/pjm-dbt-model-20261017-integrated.zip) | [pjm/models/current/](pjm/models/current/) | [项目管理大屏](pjm/screens/current/project-management/) |
-| 独立设备 EQP | [eqp-dbt-model-20261017-integrated.zip](eqp/models/eqp-dbt-model-20261017-integrated.zip) | [eqp/models/current/](eqp/models/current/) | [gpmc-eqp-tracking-20261018.json](eqp/screens/gpmc-eqp-tracking-20261018.json) |
+| 项目管理 PJM | [pjm-dbt-model-20261018-integrated.zip](pjm/models/pjm-dbt-model-20261018-integrated.zip) | [pjm/models/current/](pjm/models/current/) | [项目管理大屏](pjm/screens/current/project-management/) |
+| 独立设备 EQP | [eqp-dbt-model-20261018-integrated.zip](eqp/models/eqp-dbt-model-20261018-integrated.zip) | [eqp/models/current/](eqp/models/current/) | [gpmc-eqp-tracking-20261018.json](eqp/screens/gpmc-eqp-tracking-20261018.json) |
+| 财务 Finance | [finance-dbt-model-20261018-integrated.zip](finance/models/finance-dbt-model-20261018-integrated.zip) | [finance/models/current/](finance/models/current/) | 暂无 |
 
-两个 ZIP、各自的 `.sha256` 和带日期的正式构建证据均已放在对应 `models/` 目录。`current/` 是从正式 ZIP 按原字节展开的当前源码，供查看和比对；`target/manifest.json` 与 `target/catalog.json` 保留在 ZIP 内。统一文件清单及哈希见 [delivery-manifest.json](delivery-manifest.json)。设备屏在 `eqp/screens/` 提供直接入口，历史兼容路径继续保留相同内容。
+三个 ZIP、各自的 `.sha256` 和带日期的正式构建证据均已放在对应 `models/` 目录。`current/` 是从正式 ZIP 按原字节展开的当前源码，供查看和比对；`target/manifest.json` 与 `target/catalog.json` 保留在 ZIP 内。统一文件清单及哈希见 [delivery-manifest.json](delivery-manifest.json)。设备屏在 `eqp/screens/` 提供直接入口，历史兼容路径继续保留相同内容。
 
-模型包沿用已通过隔离 dbt/PostgreSQL 正式构建的源提交 `b0a7f6ebc`；设备层级甘特首次修复为 `c01b0c4aa`，现已从 `287e2833b` 重新正式构建前端镜像并直接部署。此次按用户要求不制作升级包，构建身份及实际页面证据见下方部署验收记录。旧日期 ZIP 和 `pjm/models/dbt_model/` 仍作为历史来源与回归输入，不作为当前导入入口。
+本次三个模型包来自已提交的修复源码 `2fc320dbd`，真实文件接入 DDL 先建表、样例接入、dbt 构建及重复构建均通过，详细状态见 [本次交付](ods-alignment-20261018/README.md) 和 [空库手测](ods-alignment-20261018/MANUAL-TEST.md)。历史设备页面验收记录如下，不能替代本次修复的空库验收；设备层级甘特首次修复为 `c01b0c4aa`，现已从 `287e2833b` 重新正式构建前端镜像并直接部署。此次按用户要求不制作升级包，构建身份及实际页面证据见下方部署验收记录。旧日期 ZIP 和 `pjm/models/dbt_model/` 仍作为历史来源与回归输入，不作为当前导入入口。
 
 ## 2026-10-17 设备层级甘特修复状态
 
@@ -30,7 +31,7 @@
 it/
 ├── planning/               数仓规划五类全局清单
 ├── pjm/
-│   ├── models/             current/ + 20261017 ZIP；PJM 63 个下游 + 10 个 ODS；旧来源另保留
+│   ├── models/             current/ + 20261018 ZIP；PJM 63 个下游 + 10 个 ODS；旧来源另保留
 │   ├── testdata/           project-management/ 155 行；eqp/ 151 行
 │   ├── screens/            current/ 13 主线；candidates/ 2 候选；prototypes/ 原型
 │   └── planning/           资产到数据域、分层、过程、集市、主题的映射
@@ -58,9 +59,9 @@ it/
 
 ## 使用顺序
 
-1. 以独立的一体化包导入：`pjm-dbt-model-20261017-integrated.zip`（73 节点、53 个可导入模型）和 `eqp-dbt-model-20261017-integrated.zip`（17 节点、14 个可导入模型），两包各含自己的 ODS，无外部 source()，互不依赖。
+1. 以独立的一体化包导入：`pjm-dbt-model-20261018-integrated.zip`（73 节点、53 个可导入模型）和 `eqp-dbt-model-20261018-integrated.zip`（17 节点、14 个可导入模型），两包各含自己的 ODS，无外部 source()，互不依赖。财务使用 `finance-dbt-model-20261018-integrated.zip`（28 节点、24 个可导入模型），专利无文件接入 ODS，原包不变。
 2. 操作者显式确认发布密级并生成预览。规划绑定在程序允许的草稿阶段是可选项；包外 planning/ 仅给出建议编码，不携带现场 ID。
-3. 需要实际建表和接入时，在运行环境为 PJM/EQP 分别选定目标 schema，先构建本包 ODS，再使用对应文件接入。导入不会自动建表或灌数。
+3. 本次空库回归需先部署修复程序，在目标 schema 通过页面接入对应样例并启用自动 ID，再导入新 ZIP 和构建，以验证程序生成的表结构与模型一致。也支持先构建本包 ODS，再以“已有模型表”接入；导入 ZIP 本身不会自动建表或灌数。
 4. 设备测试文件和大屏的物理历史目录暂保留，以保持来源校验及客户工具链接；当前设备屏交付副本位于 eqp/screens/，在新规划映射中归属 EQP。原始 v3/v4/202610 及历史 ZIP 不改写，禁止将历史合包作为新交付入口。
 5. 线上已有 `model.pm_analytics_v3.*eqp*` 属于旧归属；新 EQP 项目是 `eqp_analytics_v1`。现有模型、维度发布状态及同名物理表需单独预览迁移，不自动删除旧节点或在相同 schema 并存构建。
 
@@ -98,7 +99,7 @@ python3 -B worklog/v2.2.3/s10/it/ods_package.py build --dbt /path/to/dbt
 
 ```sh
 python3 -B worklog/v2.2.3/s10/it/pjm/models/build_integrated_package.py \
-  --domain all --output-dir builds/offline/model-packages/eqp-separation-20261017
+  --domain all --output-dir builds/offline/model-packages/file-ods-alignment-20261018
 ```
 
-入口复用已核验的 ARM64 dbt/PostgreSQL 镜像，在隔离数据库执行真实 parse、空表构建、测试数据接入后的完整 build/tests、ODS 重复构建及 docs/catalog；对账设备金额逐级汇总、叶子任务计数、七个标准节点及日期状态。交付 ZIP 和 SHA256、源提交、镜像 ID、模型数量及对账结果在输出目录记录。它不部署或修改运行中的平台。
+执行前须通过仓库 Maven 入口运行 `FileOdsContractTest`，从固定源码导出实际 JDBC/Addax SQL。入口复用已核验的 ARM64 dbt/PostgreSQL 镜像，在隔离数据库先执行这些 SQL 并接入样例，再执行真实 parse、完整 build/tests、重复 build、ODS 重复构建及 docs/catalog；对账设备金额逐级汇总、叶子任务计数、七个标准节点及日期状态。交付 ZIP 和 SHA256、源提交、镜像 ID、模型数量及对账结果在输出目录记录。它不部署或修改运行中的平台。

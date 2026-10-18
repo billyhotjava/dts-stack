@@ -78,9 +78,23 @@ class EquipmentSeparationTest(unittest.TestCase):
                         before = original.read("models/" + path.name).decode()
                         after = path.read_text()
                         old, current = config(before), config(after)
-                        self.assertEqual(after.partition("\n")[2], before.partition("\n")[2])
-                        self.assertEqual({k: v for k, v in current.items() if k not in {"meta", "tags"}},
-                                         {k: v for k, v in old.items() if k not in {"meta", "tags"}})
+                        cast_pattern = r"cast\(null as (.+?)\) as ([a-z0-9_]+)"
+                        self.assertEqual(re.sub(cast_pattern, r"cast(null as TYPE) as \2", after.partition("\n")[2]),
+                                         re.sub(cast_pattern, r"cast(null as TYPE) as \2", before.partition("\n")[2]))
+                        self.assertEqual({k: v for k, v in current.items() if k not in {"meta", "tags", "dts_columns"}},
+                                         {k: v for k, v in old.items() if k not in {"meta", "tags", "dts_columns"}})
+                        contract = json.loads((project / "file-ods-contract.json").read_text())
+                        technical = {c["name"]: c["data_type"] for c in contract["technicalColumns"]}
+                        self.assertEqual(len(current["dts_columns"]), len(old["dts_columns"]))
+                        for previous, column in zip(old["dts_columns"], current["dts_columns"]):
+                            expected = {k: v for k, v in previous.items() if k != "data_type"}
+                            if previous["name"] == "_dts_source_system":
+                                expected.pop("default", None)
+                            self.assertEqual({k: v for k, v in column.items() if k != "data_type"}, expected)
+                            self.assertEqual(column["data_type"], "bigint" if column["name"] == "id"
+                                             else technical.get(column["name"], "varchar(500)"))
+                        self.assertEqual({name: dtype for dtype, name in re.findall(cast_pattern, after.partition("\n")[2])},
+                                         {c["name"]: c["data_type"] for c in current["dts_columns"]})
                         self.assertEqual(current["meta"], builder.rewrite_refs(old["meta"], {}))
                         self.assertEqual(current["tags"], ["ODS", scope])
 

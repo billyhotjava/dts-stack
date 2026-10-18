@@ -18,3 +18,5 @@
 隔离验收以程序实际生成的 DDL 先建表并写入 CSV 样例，再运行 dbt parse、build、重复 build、ODS 结构核验及业务对账，确认已接入的行未被模型构建改写。当前源码回归见 source-regression.json；正式构建和现场空库 Chrome 验收将分别记录，不能相互替代。
 
 正式交付就绪后，现场步骤为：确认备份和环境重建范围 → 初始化正式镜像 → 页面接入 Excel（启用自动 ID）→ 导入各自的新 ZIP → 构建 → 导入并绑定大屏。再验证重复导入的正常跳过、归档后的恢复重新导入及重复构建。数据库清空与 init 需在交付就绪后单独确认。
+
+当前正式模型交付已完成：EQP/PJM/Finance 三个 20261018 ZIP、SHA256、源码快照和构建证据已同步，源提交 `2fc320dbd92ac69a9485a0f76f14c89b77e82f7c`。三包的实际建表、接入后构建、重复构建、docs/catalog 和业务对账均通过，原始 364 行保留。EQP 有 3 项既有异常样例警告，详见 [空库手测](MANUAL-TEST.md)。[model-delivery-verification.json](model-delivery-verification.json) 记录此阶段；三个程序镜像已从同一提交正式构建并核验归档，见 [镜像证据](application-build-verification.json)；当前未部署，未清空数据库，现场空库页面验收待执行。

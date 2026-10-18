@@ -1,0 +1,248 @@
+{
+  "sourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
+  "businessStringType": "varchar(500)",
+  "technicalColumns": [
+    {
+      "name": "_dts_source_system",
+      "data_type": "varchar(200)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_table",
+      "data_type": "varchar(300)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_import_time",
+      "data_type": "timestamp",
+      "nullable": true
+    },
+    {
+      "name": "_dts_batch_id",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_execution_id",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_task_id",
+      "data_type": "varchar(64)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_file",
+      "data_type": "varchar(500)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_sheet",
+      "data_type": "varchar(200)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_file_hash",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_row_number",
+      "data_type": "integer",
+      "nullable": true
+    }
+  ],
+  "landingSql": {
+    "ods_finance_aux_balance": {
+      "preSql": [
+        "create table \"public\".\"ods_finance_aux_balance\" (\"id\" bigserial primary key, \"subject_code\" varchar(500), \"subject_name\" varchar(500), \"dept_name\" varchar(500), \"contract_name\" varchar(500), \"balance\" varchar(500), \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
+        "CREATE TABLE IF NOT EXISTS \"ods_finance_aux_balance\" (\"id\" bigserial primary key, \"subject_code\" varchar(500), \"subject_name\" varchar(500), \"dept_name\" varchar(500), \"contract_name\" varchar(500), \"balance\" varchar(500), \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_finance_aux_balance.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_finance_aux_balance.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_finance_aux_balance.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_finance_aux_balance.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_finance_aux_balance.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_finance_aux_balance.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_finance_aux_balance.xlsx', \"_dts_row_number\" INTEGER)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"id\" bigserial",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"subject_code\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"subject_name\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"dept_name\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"contract_name\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"balance\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_source_system\" SET DEFAULT 'ods_finance_aux_balance.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_source_table\" SET DEFAULT 'ods_finance_aux_balance.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_import_time\" SET DEFAULT timezone('Asia/Shanghai', now())",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_batch_id\" SET DEFAULT 'ods_finance_aux_balance.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_execution_id\" SET DEFAULT 'package-fixture'",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_task_id\" SET DEFAULT 'ods_finance_aux_balance.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_source_file\" SET DEFAULT 'ods_finance_aux_balance.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_source_sheet\" SET DEFAULT 'ods_finance_aux_balance.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_finance_aux_balance.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
+      ],
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_finance_aux_balance\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_finance_aux_balance\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
+      ]
+    },
+    "ods_finance_aux_balance_personal": {
+      "preSql": [
+        "create table \"public\".\"ods_finance_aux_balance_personal\" (\"id\" bigserial primary key, \"subject_code\" varchar(500), \"subject_name\" varchar(500), \"employee_dept\" varchar(500), \"employee_name\" varchar(500), \"balance\" varchar(500), \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
+        "CREATE TABLE IF NOT EXISTS \"ods_finance_aux_balance_personal\" (\"id\" bigserial primary key, \"subject_code\" varchar(500), \"subject_name\" varchar(500), \"employee_dept\" varchar(500), \"employee_name\" varchar(500), \"balance\" varchar(500), \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_finance_aux_balance_personal.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_finance_aux_balance_personal.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_finance_aux_balance_personal.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_finance_aux_balance_personal.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_finance_aux_balance_personal.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_finance_aux_balance_personal.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_finance_aux_balance_personal.xlsx', \"_dts_row_number\" INTEGER)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"id\" bigserial",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"subject_code\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"subject_name\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"employee_dept\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"employee_name\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"balance\" varchar(500)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_source_system\" SET DEFAULT 'ods_finance_aux_balance_personal.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_source_table\" SET DEFAULT 'ods_finance_aux_balance_personal.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_import_time\" SET DEFAULT timezone('Asia/Shanghai', now())",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_batch_id\" SET DEFAULT 'ods_finance_aux_balance_personal.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_execution_id\" SET DEFAULT 'package-fixture'",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_task_id\" SET DEFAULT 'ods_finance_aux_balance_personal.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_source_file\" SET DEFAULT 'ods_finance_aux_balance_personal.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_source_sheet\" SET DEFAULT 'ods_finance_aux_balance_personal.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_finance_aux_balance_personal.xlsx'",
+        "ALTER TABLE \"ods_finance_aux_balance_personal\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
+      ],
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_finance_aux_balance_personal\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_finance_aux_balance_personal\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
+      ]
+    },
+    "ods_finance_own_fund": {
+      "preSql": [
+        "create table \"public\".\"ods_finance_own_fund\" (\"id\" bigserial primary key, \"year_num\" varchar(500), \"fund_source\" varchar(500), \"fund_category\" varchar(500), \"amount\" varchar(500), \"note\" varchar(500), \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
+        "CREATE TABLE IF NOT EXISTS \"ods_finance_own_fund\" (\"id\" bigserial primary key, \"year_num\" varchar(500), \"fund_source\" varchar(500), \"fund_category\" varchar(500), \"amount\" varchar(500), \"note\" varchar(500), \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_finance_own_fund.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_finance_own_fund.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_finance_own_fund.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_finance_own_fund.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_finance_own_fund.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_finance_own_fund.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_finance_own_fund.xlsx', \"_dts_row_number\" INTEGER)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"id\" bigserial",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"year_num\" varchar(500)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"fund_source\" varchar(500)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"fund_category\" varchar(500)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"amount\" varchar(500)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"note\" varchar(500)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_source_system\" SET DEFAULT 'ods_finance_own_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_source_table\" SET DEFAULT 'ods_finance_own_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_import_time\" SET DEFAULT timezone('Asia/Shanghai', now())",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_batch_id\" SET DEFAULT 'ods_finance_own_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_execution_id\" SET DEFAULT 'package-fixture'",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_task_id\" SET DEFAULT 'ods_finance_own_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_source_file\" SET DEFAULT 'ods_finance_own_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_source_sheet\" SET DEFAULT 'ods_finance_own_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_own_fund\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_finance_own_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_own_fund\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
+      ],
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_finance_own_fund\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_finance_own_fund\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
+      ]
+    },
+    "ods_finance_project_fund": {
+      "preSql": [
+        "create table \"public\".\"ods_finance_project_fund\" (\"id\" bigserial primary key, \"row_no\" varchar(500), \"project_id\" varchar(500), \"cycle\" varchar(500), \"total_fund\" varchar(500), \"is_major_project\" varchar(500), \"research_dept\" varchar(500), \"project_status\" varchar(500), \"direct_ctrl\" varchar(500), \"reserve_indirect\" varchar(500), \"direct_spent\" varchar(500), \"direct_rate\" varchar(500), \"indirect_spent\" varchar(500), \"received_fund\" varchar(500), \"receivable_fund\" varchar(500), \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
+        "CREATE TABLE IF NOT EXISTS \"ods_finance_project_fund\" (\"id\" bigserial primary key, \"row_no\" varchar(500), \"project_id\" varchar(500), \"cycle\" varchar(500), \"total_fund\" varchar(500), \"is_major_project\" varchar(500), \"research_dept\" varchar(500), \"project_status\" varchar(500), \"direct_ctrl\" varchar(500), \"reserve_indirect\" varchar(500), \"direct_spent\" varchar(500), \"direct_rate\" varchar(500), \"indirect_spent\" varchar(500), \"received_fund\" varchar(500), \"receivable_fund\" varchar(500), \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_finance_project_fund.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_finance_project_fund.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_finance_project_fund.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_finance_project_fund.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_finance_project_fund.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_finance_project_fund.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_finance_project_fund.xlsx', \"_dts_row_number\" INTEGER)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"id\" bigserial",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"row_no\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"project_id\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"cycle\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"total_fund\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"is_major_project\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"research_dept\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"project_status\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"direct_ctrl\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"reserve_indirect\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"direct_spent\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"direct_rate\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"indirect_spent\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"received_fund\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"receivable_fund\" varchar(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_source_system\" SET DEFAULT 'ods_finance_project_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_source_table\" SET DEFAULT 'ods_finance_project_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_import_time\" SET DEFAULT timezone('Asia/Shanghai', now())",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_batch_id\" SET DEFAULT 'ods_finance_project_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_execution_id\" SET DEFAULT 'package-fixture'",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_task_id\" SET DEFAULT 'ods_finance_project_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_source_file\" SET DEFAULT 'ods_finance_project_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_source_sheet\" SET DEFAULT 'ods_finance_project_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_project_fund\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_finance_project_fund.xlsx'",
+        "ALTER TABLE \"ods_finance_project_fund\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
+      ],
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_finance_project_fund\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_finance_project_fund\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
+      ]
+    }
+  },
+  "sourceHashes": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fe1321a333887598dfe162f3370abc82a55e43addfe69a68a0ed430eaa249f11",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "91755721eec30e02570d4e39d39d252d494cb17d238f2ff5005a76c74f0b7a6a"
+  }
+}

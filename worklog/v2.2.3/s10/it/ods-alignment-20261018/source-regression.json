@@ -61,8 +61,17 @@
     "backend": 3,
     "packageTables": 17
   },
-  "formalBuild": "PENDING",
+  "formalBuild": "MODEL_PACKAGES_AND_APPLICATION_IMAGES_PASS",
   "containerDeployment": "NOT_EXECUTED",
   "cleanEnvironmentBrowserAcceptance": "PENDING_USER_REBUILD",
-  "deploymentDatabaseModified": false
+  "deploymentDatabaseModified": false,
+  "formalBuildSourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
+  "modelDeliveryEvidence": "model-delivery-verification.json",
+  "assetUnitTests": {
+    "tests": 23,
+    "failures": 0,
+    "errors": 0,
+    "result": "PASS"
+  },
+  "applicationBuildEvidence": "application-build-verification.json"
 }

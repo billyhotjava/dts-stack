@@ -22,58 +22,57 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "budget_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "subtopic",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "research_lab",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "budget_amount_adjusted",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "prepaid_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "book_cost_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "payable_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "snapshot_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -84,32 +83,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -152,158 +151,157 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "subsystem",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "pbs_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "pbs_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "self_or_outsource",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "supplier_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "is_long_cycle",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "contract_negotiation_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "contract_negotiation_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "contract_delivery_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "contract_delivery_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "actual_delivery_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "actual_delivery_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_inspect_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_inspect_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "complete_inspect_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "complete_inspect_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "install_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "install_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept_owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "control_dept_owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "weekly_progress",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "affects_major_node",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_level",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_content",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "delay_impact",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "remark",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -314,32 +312,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -402,128 +400,127 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "subsystem",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "node_task",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "completion_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "measure_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "measure_title",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_person",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "main_recipient",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "cc_recipient",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_closure_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_closure_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_deliverable_type",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_deliverable",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_content",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "remark",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "filled_by",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -534,32 +531,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -616,178 +613,177 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "subsystem",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "node_task",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_start_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "deliverable",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "node_type",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept_leader",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "completion_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "collab_dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "supervisor_dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "delay_expected_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "incomplete_reason",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_level",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_content",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "delay_impact",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "actual_start_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "actual_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "actual_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "institute_leader",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "source",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "original_plan_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "delay_days_changed",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "delay_days_unchanged",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "delay_applied",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "project_manager",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "filled_by",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "highlight",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -798,32 +794,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -890,118 +886,117 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "subsystem",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "team_leader",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept_leader",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_summary",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "zero_plan",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "zero_plan_synced",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "new_plan_count",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "current_progress",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "zero_complete_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "zero_complete_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "project_manager",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "filled_by",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -1012,32 +1007,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -1092,178 +1087,177 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "subsystem",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "team_leader",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept_leader",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_summary",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "issue_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "zero_plan",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "zero_plan_synced",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "new_plan_count",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "current_progress",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "project_manager",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "measure_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "measure_title",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_person",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "main_recipient",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "cc_recipient",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_closure_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_closure_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_deliverable_type",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_deliverable",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_content",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "remark",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "filled_by",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -1274,32 +1268,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -1366,168 +1360,167 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "subsystem",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "belonging_unit",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_description",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_submit_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_submit_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_phase",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_level",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "impact_scope",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "response_measure",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_release_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_release_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "monthly_control_plan",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "weekly_release_plan",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "release_plan_synced",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "new_plan_count",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "progress_stat_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "progress_stat_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "progress_situation",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "response_owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "control_owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_release_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_release_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "remark",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "filled_by",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -1538,32 +1531,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -1628,223 +1621,222 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "subsystem",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "belonging_unit",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_description",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_submit_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_submit_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_phase",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_level",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "impact_scope",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "response_measure",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_release_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "monthly_control_plan",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "weekly_release_plan",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "release_plan_synced",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "new_plan_count",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "progress_stat_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "progress_stat_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "progress_situation",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "response_owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "control_owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "project_manager",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "measure_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "measure_title",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_person",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "main_recipient",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "cc_recipient",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_closure_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_closure_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_deliverable_type",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_deliverable",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_content",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "remark",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "filled_by",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -1855,32 +1847,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -1956,218 +1948,217 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "tech_state_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_item",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept_leader",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_submit_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_submit_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "completion_signature",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "signature_closure_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "signature_closure_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_reason",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_file_closure_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_file_closure_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_reform_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_reform_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_synced",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "new_plan_count",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "affected_files",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "affected_objects",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "file_signature_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "reform_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "project_manager",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "measure_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "measure_title",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_person",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "main_recipient",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "cc_recipient",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "follow_up_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_closure_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "final_closure_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_deliverable_type",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "closure_deliverable",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "risk_content",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "remark",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "filled_by",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -2178,32 +2169,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -2278,178 +2269,177 @@
         },
         {
           "name": "project_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "tech_state_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_item",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "owner",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "dept_leader",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_submit_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_submit_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "completion_signature",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "signature_closure_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "signature_closure_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_reason",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "change_category",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_file_closure_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_file_closure_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_reform_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_reform_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_synced",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "new_plan_count",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "review_situation",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "affected_files",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "affected_objects",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "file_signature_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "file_signature_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "file_signature_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "reform_status",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "reform_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "reform_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "project_manager",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_time",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "last_update_week",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "filled_by",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "remark",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -2460,32 +2450,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -2532,5 +2522,15 @@
       "fixtureRows": 10,
       "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
     }
-  ]
+  ],
+  "fileLandingContract": {
+    "sourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
+    "generatedBy": "FileOdsContractTest",
+    "sourceHashes": {
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fe1321a333887598dfe162f3370abc82a55e43addfe69a68a0ed430eaa249f11",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "91755721eec30e02570d4e39d39d252d494cb17d238f2ff5005a76c74f0b7a6a"
+    },
+    "dynamicSourceDefaults": true
+  }
 }

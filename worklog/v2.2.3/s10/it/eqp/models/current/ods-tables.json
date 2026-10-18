@@ -22,43 +22,42 @@
         },
         {
           "name": "seq_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "device_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "device_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "node_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_finish_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "actual_finish_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -69,32 +68,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -134,53 +133,52 @@
         },
         {
           "name": "seq_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "device_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "device_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "payment_node_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "payment_condition",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "payment_ratio",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "plan_payment_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "actual_payment_date",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -191,32 +189,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -258,73 +256,72 @@
         },
         {
           "name": "seq_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "parent_device_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "device_no",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "device_name",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "resp_unit",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "resp_person",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "capability_deadline",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "approved_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "contract_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "paid_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "unpaid_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "deduction_amount",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_system",
-          "data_type": "text",
-          "nullable": true,
-          "default": "EXCEL_SOURCE"
+          "data_type": "varchar(200)",
+          "nullable": true
         },
         {
           "name": "_dts_source_table",
-          "data_type": "text",
+          "data_type": "varchar(300)",
           "nullable": true
         },
         {
@@ -335,32 +332,32 @@
         },
         {
           "name": "_dts_batch_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_execution_id",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
           "name": "_dts_task_id",
-          "data_type": "text",
+          "data_type": "varchar(64)",
           "nullable": true
         },
         {
           "name": "_dts_source_file",
-          "data_type": "text",
+          "data_type": "varchar(500)",
           "nullable": true
         },
         {
           "name": "_dts_source_sheet",
-          "data_type": "text",
+          "data_type": "varchar(200)",
           "nullable": true
         },
         {
           "name": "_dts_file_hash",
-          "data_type": "text",
+          "data_type": "varchar(128)",
           "nullable": true
         },
         {
@@ -386,5 +383,15 @@
       "fixtureRows": 20,
       "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
     }
-  ]
+  ],
+  "fileLandingContract": {
+    "sourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
+    "generatedBy": "FileOdsContractTest",
+    "sourceHashes": {
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fe1321a333887598dfe162f3370abc82a55e43addfe69a68a0ed430eaa249f11",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "91755721eec30e02570d4e39d39d252d494cb17d238f2ff5005a76c74f0b7a6a"
+    },
+    "dynamicSourceDefaults": true
+  }
 }

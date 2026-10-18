@@ -1,0 +1,24 @@
+version: 1
+package:
+  name: finance-dbt-model-integrated
+  dbtProject: finance_analytics
+  sourceCommit: 2fc320dbd92ac69a9485a0f76f14c89b77e82f7c
+  deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
+  purpose: EXISTING_IMAGE_IMPORT_TEST
+inventory:
+  models: 28
+  modelSpecs: 24
+  technicalModels: 4
+  sources: 0
+  modelTypes:
+    SOURCE: 4
+    DIMENSION: 8
+    FACT: 4
+    SUMMARY: 4
+    APPLICATION: 4
+  dbtTests: 83
+reverseModeling:
+  domainCodePolicy: BUSINESS_HINT_NO_TARGET_RECORD_IDS
+  planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
+  governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
+  doesNotExecuteSqlDuringInspection: true

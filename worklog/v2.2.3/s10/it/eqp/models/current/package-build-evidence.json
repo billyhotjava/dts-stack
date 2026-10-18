@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "b0a7f6ebce1efcaf3a870a3c8ea8bb721f45e5ab",
+  "sourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
   "domainPackage": "eqp",
   "projectName": "eqp_analytics_v1",
   "inputs": {
@@ -25,6 +25,7 @@
     "models/dws/biz_dws_eqp_payment_monthly.sql",
     "models/dws/biz_dws_eqp_milestone_progress.sql"
   ],
+  "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
   "buildResults": {
     "pass": 44,
     "success": 18,
@@ -42,7 +43,7 @@
         "deduction_amount": "15.5"
       },
       "equipmentNodes": {
-        "asOfDate": "2026-10-17",
+        "asOfDate": "2026-10-18",
         "standardNodes": 140,
         "statuses": {
           "NOT_REQUIRED": 57,
@@ -61,15 +62,15 @@
   "fixtures": {
     "ods_eqp_node_plan_import": {
       "rows": 83,
-      "fingerprint": "c3e1df1e0dc33ce10a1b93f4dec32252"
+      "fingerprint": "5796674c6c6250de7bc6a0a8e7b6e21e"
     },
     "ods_eqp_payment_plan": {
       "rows": 48,
-      "fingerprint": "41c1753824f6ca1f0d7a32f7711365d4"
+      "fingerprint": "725b7eefa9ea35ec04c251108caf3cda"
     },
     "ods_eqp_project_info": {
       "rows": 20,
-      "fingerprint": "622f643d3df4e879c3ebd083ed9a75bf"
+      "fingerprint": "1148e4860a47ca0aa697258014fe669b"
     }
   },
   "models": 17,

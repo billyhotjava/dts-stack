@@ -38,49 +38,49 @@ models:
     - unique
   - name: seq_no
     description: seq_no
-    data_type: text
+    data_type: varchar(500)
   - name: device_no
     description: device_no
-    data_type: text
+    data_type: varchar(500)
   - name: device_name
     description: device_name
-    data_type: text
+    data_type: varchar(500)
   - name: node_name
     description: node_name
-    data_type: text
+    data_type: varchar(500)
   - name: plan_finish_date
     description: plan_finish_date
-    data_type: text
+    data_type: varchar(500)
   - name: actual_finish_date
     description: actual_finish_date
-    data_type: text
+    data_type: varchar(500)
   - name: _dts_source_system
     description: _dts_source_system
-    data_type: text
+    data_type: varchar(200)
   - name: _dts_source_table
     description: _dts_source_table
-    data_type: text
+    data_type: varchar(300)
   - name: _dts_import_time
     description: _dts_import_time
     data_type: timestamp
   - name: _dts_batch_id
     description: _dts_batch_id
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_execution_id
     description: _dts_execution_id
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_task_id
     description: _dts_task_id
-    data_type: text
+    data_type: varchar(64)
   - name: _dts_source_file
     description: _dts_source_file
-    data_type: text
+    data_type: varchar(500)
   - name: _dts_source_sheet
     description: _dts_source_sheet
-    data_type: text
+    data_type: varchar(200)
   - name: _dts_file_hash
     description: _dts_file_hash
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_row_number
     description: _dts_row_number
     data_type: integer
@@ -124,55 +124,55 @@ models:
     - unique
   - name: seq_no
     description: seq_no
-    data_type: text
+    data_type: varchar(500)
   - name: device_no
     description: device_no
-    data_type: text
+    data_type: varchar(500)
   - name: device_name
     description: device_name
-    data_type: text
+    data_type: varchar(500)
   - name: payment_node_name
     description: payment_node_name
-    data_type: text
+    data_type: varchar(500)
   - name: payment_condition
     description: payment_condition
-    data_type: text
+    data_type: varchar(500)
   - name: payment_ratio
     description: payment_ratio
-    data_type: text
+    data_type: varchar(500)
   - name: plan_payment_date
     description: plan_payment_date
-    data_type: text
+    data_type: varchar(500)
   - name: actual_payment_date
     description: actual_payment_date
-    data_type: text
+    data_type: varchar(500)
   - name: _dts_source_system
     description: _dts_source_system
-    data_type: text
+    data_type: varchar(200)
   - name: _dts_source_table
     description: _dts_source_table
-    data_type: text
+    data_type: varchar(300)
   - name: _dts_import_time
     description: _dts_import_time
     data_type: timestamp
   - name: _dts_batch_id
     description: _dts_batch_id
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_execution_id
     description: _dts_execution_id
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_task_id
     description: _dts_task_id
-    data_type: text
+    data_type: varchar(64)
   - name: _dts_source_file
     description: _dts_source_file
-    data_type: text
+    data_type: varchar(500)
   - name: _dts_source_sheet
     description: _dts_source_sheet
-    data_type: text
+    data_type: varchar(200)
   - name: _dts_file_hash
     description: _dts_file_hash
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_row_number
     description: _dts_row_number
     data_type: integer
@@ -220,67 +220,67 @@ models:
     - unique
   - name: seq_no
     description: seq_no
-    data_type: text
+    data_type: varchar(500)
   - name: parent_device_no
     description: parent_device_no
-    data_type: text
+    data_type: varchar(500)
   - name: device_no
     description: device_no
-    data_type: text
+    data_type: varchar(500)
   - name: device_name
     description: device_name
-    data_type: text
+    data_type: varchar(500)
   - name: resp_unit
     description: resp_unit
-    data_type: text
+    data_type: varchar(500)
   - name: resp_person
     description: resp_person
-    data_type: text
+    data_type: varchar(500)
   - name: capability_deadline
     description: capability_deadline
-    data_type: text
+    data_type: varchar(500)
   - name: approved_amount
     description: approved_amount
-    data_type: text
+    data_type: varchar(500)
   - name: contract_amount
     description: contract_amount
-    data_type: text
+    data_type: varchar(500)
   - name: paid_amount
     description: paid_amount
-    data_type: text
+    data_type: varchar(500)
   - name: unpaid_amount
     description: unpaid_amount
-    data_type: text
+    data_type: varchar(500)
   - name: deduction_amount
     description: deduction_amount
-    data_type: text
+    data_type: varchar(500)
   - name: _dts_source_system
     description: _dts_source_system
-    data_type: text
+    data_type: varchar(200)
   - name: _dts_source_table
     description: _dts_source_table
-    data_type: text
+    data_type: varchar(300)
   - name: _dts_import_time
     description: _dts_import_time
     data_type: timestamp
   - name: _dts_batch_id
     description: _dts_batch_id
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_execution_id
     description: _dts_execution_id
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_task_id
     description: _dts_task_id
-    data_type: text
+    data_type: varchar(64)
   - name: _dts_source_file
     description: _dts_source_file
-    data_type: text
+    data_type: varchar(500)
   - name: _dts_source_sheet
     description: _dts_source_sheet
-    data_type: text
+    data_type: varchar(200)
   - name: _dts_file_hash
     description: _dts_file_hash
-    data_type: text
+    data_type: varchar(128)
   - name: _dts_row_number
     description: _dts_row_number
     data_type: integer

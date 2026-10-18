@@ -1,0 +1,494 @@
+{
+  "version": 1,
+  "domainPackage": "finance",
+  "tables": [
+    {
+      "name": "ods_finance_aux_balance",
+      "displayName": "合同辅助余额",
+      "domainPackage": "finance",
+      "dataDomainCode": "FINANCE",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "subject_code",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "subject_name",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "dept_name",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "contract_name",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "balance",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "subject_code",
+        "subject_name",
+        "dept_name",
+        "contract_name",
+        "balance"
+      ],
+      "fixtureRows": 17,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_finance_aux_balance_personal",
+      "displayName": "个人辅助余额",
+      "domainPackage": "finance",
+      "dataDomainCode": "FINANCE",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "subject_code",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "subject_name",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "employee_dept",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "employee_name",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "balance",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "subject_code",
+        "subject_name",
+        "employee_dept",
+        "employee_name",
+        "balance"
+      ],
+      "fixtureRows": 15,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_finance_own_fund",
+      "displayName": "年度基金信息",
+      "domainPackage": "finance",
+      "dataDomainCode": "FINANCE",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "year_num",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "fund_source",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "fund_category",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "amount",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "note",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "year_num",
+        "fund_source",
+        "fund_category",
+        "amount",
+        "note"
+      ],
+      "fixtureRows": 18,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_finance_project_fund",
+      "displayName": "项目经费信息",
+      "domainPackage": "finance",
+      "dataDomainCode": "FINANCE",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "row_no",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "project_id",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "cycle",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "total_fund",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "is_major_project",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "research_dept",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "project_status",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "direct_ctrl",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "reserve_indirect",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "direct_spent",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "direct_rate",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "indirect_spent",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "received_fund",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "receivable_fund",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "row_no",
+        "project_id",
+        "cycle",
+        "total_fund",
+        "is_major_project",
+        "research_dept",
+        "project_status",
+        "direct_ctrl",
+        "reserve_indirect",
+        "direct_spent",
+        "direct_rate",
+        "indirect_spent",
+        "received_fund",
+        "receivable_fund"
+      ],
+      "fixtureRows": 8,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    }
+  ],
+  "fileLandingContract": {
+    "sourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
+    "generatedBy": "FileOdsContractTest",
+    "sourceHashes": {
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fe1321a333887598dfe162f3370abc82a55e43addfe69a68a0ed430eaa249f11",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
+      "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "91755721eec30e02570d4e39d39d252d494cb17d238f2ff5005a76c74f0b7a6a"
+    },
+    "dynamicSourceDefaults": true
+  }
+}

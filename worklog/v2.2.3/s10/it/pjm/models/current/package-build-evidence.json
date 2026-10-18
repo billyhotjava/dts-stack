@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "b0a7f6ebce1efcaf3a870a3c8ea8bb721f45e5ab",
+  "sourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
   "domainPackage": "pjm",
   "projectName": "pm_analytics_v3",
   "inputs": {
@@ -21,6 +21,7 @@
     "models/stg/stg_pm__budget_v2.sql",
     "models/stg/stg_pm__tech_state_measure_v2.sql"
   ],
+  "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
   "buildResults": {
     "pass": 155,
     "success": 74
@@ -65,43 +66,43 @@
   "fixtures": {
     "ods_budget_v2": {
       "rows": 25,
-      "fingerprint": "dd93ebbbbe0ebfbfb76521f27f271527"
+      "fingerprint": "5a398fbeec0b6bb5dbad30d6daf016ab"
     },
     "ods_material_info_v2": {
       "rows": 10,
-      "fingerprint": "8fc1c618d2b6301d634252fd784eea03"
+      "fingerprint": "a688d4ddab3c0ca04a439ba6b2021c44"
     },
     "ods_progress_measure_v2": {
       "rows": 10,
-      "fingerprint": "06ded7792925650a44eba9b51b2d97cb"
+      "fingerprint": "7c2fbf52a6568ba0660420410517dbe6"
     },
     "ods_project_subject_domain_v2": {
       "rows": 50,
-      "fingerprint": "dfdaaa2edc1c570a1e8feb8e25566c33"
+      "fingerprint": "f4c71bedd123dc221b6bac6244e65308"
     },
     "ods_quality_issue_v2": {
       "rows": 10,
-      "fingerprint": "b80c91e99ddfec76852bebf789c9ceef"
+      "fingerprint": "c47f3efbd6f779b65988913f34090c6c"
     },
     "ods_quality_measure_v2": {
       "rows": 10,
-      "fingerprint": "c4088db119a1833206860d3164e7b007"
+      "fingerprint": "09d88bc7bc359b152a3c71ca5dd87dad"
     },
     "ods_risk_info_v2": {
       "rows": 10,
-      "fingerprint": "16d8acd56afa32ec7e27ce80c6e12d92"
+      "fingerprint": "ea4ca85139e3a911ae9636f312b3cb2e"
     },
     "ods_risk_measure_v2": {
       "rows": 10,
-      "fingerprint": "92d5adf30ebf4da2f8a817581c6c2d9c"
+      "fingerprint": "f114f81796772f89727beb5f74e4402b"
     },
     "ods_tech_state_measure_v2": {
       "rows": 10,
-      "fingerprint": "ae398d3565a44504d95074b85df26d12"
+      "fingerprint": "6b5536abc7e187c5a91133ab033c423b"
     },
     "ods_tech_state_v2": {
       "rows": 10,
-      "fingerprint": "f08bdf0dd8e4d96b64aa814275f7818e"
+      "fingerprint": "b76ace2c9889af0831aceeea126d001e"
     }
   },
   "models": 73,
