@@ -275,6 +275,9 @@ public class ModelSpecImportApplyPreflightService {
             if (current == null && renamedFrom != null) {
                 current = previewRepository.findOwnership(tenantId, projectKey, renamedFrom).orElse(null);
             }
+            if (current != null && !Objects.equals(current.maintainedBy(), ModelImportMaintenanceExpectation.expected(candidate))) {
+                throw stale("Model maintenance changed after preview");
+            }
             if (current != null && "ARCHIVED".equals(current.currentModelStatus())) {
                 throw conflict("MODEL_IMPORT_MODEL_ARCHIVED", "模型已删除或归档，请重置导入记录后重新预览。");
             }

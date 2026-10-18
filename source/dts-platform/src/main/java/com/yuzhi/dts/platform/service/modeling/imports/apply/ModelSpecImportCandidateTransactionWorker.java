@@ -72,6 +72,9 @@ public class ModelSpecImportCandidateTransactionWorker {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public CandidateResult execute(Execution command) {
         Candidate candidate = command.candidate();
+        if (maintenance != null && "UPDATE".equals(candidate.action())) {
+            maintenance.requireImportMaintenance(command.tenantId(), candidate.targetModelSpecId(), ModelImportMaintenanceExpectation.expected(candidate));
+        }
         DecodedCandidate decoded = commandCodec.decode(
             candidate,
             command.applyPayloadJson(),

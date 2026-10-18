@@ -192,7 +192,7 @@ public class ModelSpecImportPreviewJobService {
     }
 
     /** Only this process can keep its in-memory queued actions alive; a restart still lets them expire. */
-    @Scheduled(fixedDelay = 30_000)
+    @Scheduled(fixedDelay = 30_000, scheduler = com.yuzhi.dts.platform.config.ModelImportLeaseConfiguration.SCHEDULER)
     public void renewQueuedLeases() {
         for (UUID jobId : queuedJobs) {
             int changed = jdbcTemplate.update(

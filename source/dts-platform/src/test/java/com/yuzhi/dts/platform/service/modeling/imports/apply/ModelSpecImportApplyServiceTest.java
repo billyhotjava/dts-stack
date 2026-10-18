@@ -711,4 +711,18 @@ class ModelSpecImportApplyServiceTest {
         assertThat(failure.recoveryAction()).isEqualTo("REFRESH_PREVIEW");
     }
 
+    @Test
+    void aTransientHeartbeatFailureDoesNotDropAQueuedApply() {
+        Runnable background = enqueueBackground(List.of(technicalCandidate("model.pjm.fact", "model.pjm.stg_fact")));
+        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenReturn(result("model.pjm.fact", ResultStatus.CREATED));
+        org.mockito.Mockito.doThrow(new org.springframework.dao.DataAccessResourceFailureException("temporary test outage"))
+            .doNothing().when(applyRepository).renewLease(org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.eq(RUN_ID),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("owner-token"));
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "renewActiveLeases");
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "renewActiveLeases");
+        verify(applyRepository, org.mockito.Mockito.times(2)).renewLease(org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.eq(RUN_ID),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("owner-token"));
+        background.run();
+    }
+
 }

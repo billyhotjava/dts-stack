@@ -376,6 +376,17 @@ export const submitModelSpecImportPreviewJob = (data: ModelSpecImportPreviewRequ
 		quietRequest({ url: `${MODEL_SPEC_IMPORT_RESOURCE}/dbt/preview-jobs`, data, _skipErrorToast: true }),
 	);
 
+/** Reuse a server-held, authorized preview context; clients cannot override its package or mappings. */
+export type ModelSpecImportRepreviewRequest = {
+	repreviewRunId: string;
+	fieldResolutions?: ModelSpecImportPreviewRequest["fieldResolutions"];
+};
+
+export const submitModelSpecImportRepreviewJob = (data: ModelSpecImportRepreviewRequest) =>
+	api.post<ModelSpecImportPreviewJob>(
+		quietRequest({ url: `${MODEL_SPEC_IMPORT_RESOURCE}/dbt/preview-jobs`, data, _skipErrorToast: true }),
+	);
+
 export const getModelSpecImportPreviewJob = (jobId: string) =>
 	api.get<ModelSpecImportPreviewJob>(
 		quietRequest({ url: `${MODEL_SPEC_IMPORT_RESOURCE}/dbt/preview-jobs/${encodeURIComponent(jobId)}`, _skipErrorToast: true }),

@@ -2083,4 +2083,18 @@ class ModelSpecImportPreviewServiceTest {
         });
     }
 
+    @Test
+    void persistsTheCompletePreviewSettingsWithoutDuplicatingItsPackage() throws Exception {
+        stubCurrentContext("source-v1");
+        var original = request(packageForPreview());
+        service.preview(original);
+        var captured = org.mockito.ArgumentCaptor.forClass(ModelSpecImportPreviewRepository.PersistedRun.class);
+        org.mockito.Mockito.verify(repository).save(captured.capture(), org.mockito.ArgumentMatchers.anyList());
+        var settings = objectMapper.readTree(captured.getValue().requestJson()).path("repreviewRequest");
+        assertThat(settings.path("context")).isEqualTo(objectMapper.valueToTree(original.context()));
+        assertThat(settings.path("semanticOverrides")).isEqualTo(objectMapper.valueToTree(original.semanticOverrides()));
+        assertThat(settings.path("selectedUniqueIds")).isEqualTo(objectMapper.valueToTree(original.selectedUniqueIds()));
+        assertThat(settings.hasNonNull("package")).isFalse();
+    }
+
 }

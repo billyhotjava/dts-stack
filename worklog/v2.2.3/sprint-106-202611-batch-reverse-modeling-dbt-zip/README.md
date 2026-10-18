@@ -207,6 +207,8 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 
 ### 11.5 已知问题与基线失败
 
+- 2026-10-19 接手后的 9 项 review 缺陷已完成代码修复与自动化验证：维护方转换竞争、同规划并发登记、应用/预览队列租约、来源缺列误判、CSV 歧义/解析错误、轮询重试和恢复后重新预览。详见 [修复记录](it/review-fixes-20261019.md)。历史运行缺少完整恢复配置时须重新选择原 ZIP；F7 仍为 NOT_RUN。
+
 - 基线即失败、与本 sprint 无关：`DbtImplementationDraftServiceSecurityTest`（5 项）；`WarehousePlanResourceTest` 等部分 `*ResourceTest`（Web 切片缺 `DbtImplementationDraftRejectionAudit`）；`ModelBuildIntentResourceTest`（权限表达式）；`ModelAuthoringMigrationServiceTest.springSelectsTheProductionConstructor`；前端 `AdvancedDbtWorkspace.test.tsx`（2 项）、`prototypeReplacement.source-contract`（2 项）、`services/` 下 `indicatorDefinitionBindingService`、`modelWorkbenchBusinessProcess`、`planningContextPolicyService` 三个测试文件。
 - 本 sprint 新增但未在数据库上验证的查询：`ModelSpecImportPreviewRepository.findDownstreamModels`、`findCurrentModelSql`（照搬既有查询条件）。
 - `ModelSourceInventoryDialog` 只读第一页（200 条）来源后整体保存，规划来源超过 200 个时保存会被服务端拒绝（不会误删）；批量登记不受影响，未修改。

@@ -263,6 +263,13 @@ public class ModelSpecImportResource {
 
     /** A preview that references a staged package must not also carry one; the server copy is authoritative. */
     private PreviewRequest resolveStagedPackage(PreviewRequest parsed) {
+        if (parsed != null && parsed.repreviewRunId() != null) {
+            if (parsed.modelPackage() != null || parsed.stagedPackageId() != null || parsed.context() != null
+                || !parsed.selectedUniqueIds().isEmpty() || !parsed.semanticOverrides().isEmpty() || !parsed.renameMappings().isEmpty()) {
+                throw new ModelSpecImportPreviewException("MODEL_IMPORT_REQUEST_INVALID", "重新预览只能提交运行 ID 和字段选择", Kind.BAD_REQUEST, Map.of());
+            }
+            return service.repreviewRequest(parsed.repreviewRunId(), parsed.fieldResolutions());
+        }
         if (parsed == null || parsed.stagedPackageId() == null) {
             return parsed;
         }

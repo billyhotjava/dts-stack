@@ -104,7 +104,7 @@ public class ModelSpecImportPreviewRequestParser {
         try {
             StreamingBudget budget = enforceStreamingBudget(body);
             JsonNode root = mapper.readTree(body);
-            budget.requireWithin(isStaged(root));
+            budget.requireWithin(isStaged(root) || hasRepreviewReference(root));
             enforceLimits(root);
             return mapper.treeToValue(root, PreviewRequest.class);
         } catch (RequestLimitException exception) {
@@ -212,6 +212,30 @@ public class ModelSpecImportPreviewRequestParser {
 
     private static boolean isStaged(JsonNode root) {
         return root != null && root.isObject() && root.has("stagedPackageId") && !root.get("stagedPackageId").isNull();
+    }
+
+    private static boolean hasRepreviewReference(JsonNode root) {
+        return root != null && root.isObject() && root.hasNonNull("repreviewRunId");
+    }
+
+    private void validateRepreviewRoot(JsonNode root) {
+        JsonNode id = root.path("repreviewRunId");
+        if (!id.isTextual()) throw invalid("repreviewRunId must be a UUID");
+        try { UUID.fromString(id.asText()); }
+        catch (IllegalArgumentException invalidId) { throw invalid("repreviewRunId must be a UUID"); }
+        var names = root.fieldNames();
+        while (names.hasNext()) {
+            String name = names.next();
+            if (!"repreviewRunId".equals(name) && !"fieldResolutions".equals(name)) {
+                throw invalid("A restored preview accepts only its run reference and field choices");
+            }
+        }
+        JsonNode choices = root.path("fieldResolutions");
+        if (choices.isMissingNode() || choices.isNull()) return;
+        if (!choices.isArray() || choices.size() > MAX_STAGED_SELECTED_UNIQUE_IDS) {
+            throw invalid("fieldResolutions exceeds the allowed limit");
+        }
+        for (JsonNode choice : choices) validateTree(choice, 3);
     }
 
     /** Staged requests: no inline package, a UUID id, and only the selection lists may exceed the array cap. */
@@ -343,6 +367,10 @@ public class ModelSpecImportPreviewRequestParser {
     private void enforceLimits(JsonNode root) {
         if (root == null || !root.isObject()) {
             throw invalid("Preview request must be a JSON object");
+        }
+        if (hasRepreviewReference(root)) {
+            validateRepreviewRoot(root);
+            return;
         }
         boolean staged = isStaged(root);
         if (staged) {

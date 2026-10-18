@@ -189,6 +189,8 @@ public class ModelSpecImportPreviewService {
         new ModelSpecImportSemanticOverrideResolver();
     private final String serverTenantId;
     private final Clock clock;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.proof.ModelSpecImportInspectionProofCodec inspectionProofCodec;
 
     @Autowired
     public ModelSpecImportPreviewService(
@@ -280,6 +282,36 @@ public class ModelSpecImportPreviewService {
         this.clock = clock;
     }
 
+    /** Restore only server-held inputs, then issue a current actor-bound inspection proof after plan authorization. */
+    public PreviewRequest repreviewRequest(UUID runId, List<FieldResolution> choices) {
+        var run = repository.findRun(serverTenantId, runId).orElseThrow(ModelSpecImportPreviewService::notFound);
+        PlanSnapshot plan = repository.findPlan(serverTenantId, run.planId()).orElseThrow(ModelSpecImportPreviewService::notFound);
+        authorizationGuard.requirePlanMaintenance(plan.header(), actorProvider.currentActor());
+        var saved = repository.findRepreviewInput(serverTenantId, runId).orElseThrow(() ->
+            new ModelSpecImportPreviewException("MODEL_IMPORT_PREVIEW_EXPIRED", "原预览已过期，请重新选择导入包", ModelSpecImportPreviewContract.Kind.UNPROCESSABLE, null));
+        if (saved.settings() == null || !saved.settings().isObject()) {
+            throw new ModelSpecImportPreviewException("MODEL_IMPORT_REPREVIEW_CONTEXT_UNAVAILABLE",
+                "该历史预览没有保存完整配置，请重新选择原导入包生成预览", ModelSpecImportPreviewContract.Kind.UNPROCESSABLE, null);
+        }
+        if (inspectionProofCodec == null) throw new IllegalStateException("Model import inspection proof codec is not configured");
+        try {
+            PreviewRequest original = objectMapper.treeToValue(saved.settings(), PreviewRequest.class);
+            if (original.context() == null || !run.planId().equals(original.context().planId())) {
+                throw new IllegalStateException("Stored preview context does not match its plan");
+            }
+            ModelPackage modelPackage = packageValidator.parseAndValidate(objectMapper.writeValueAsBytes(saved.modelPackage()));
+            var proof = inspectionProofCodec.issue(modelPackage);
+            fieldResolutions(choices == null ? List.of() : choices);
+            Map<List<String>, FieldResolution> merged = new LinkedHashMap<>();
+            original.fieldResolutions().forEach(choice -> merged.put(List.of(choice.dbtUniqueId(), choice.path()), choice));
+            if (choices != null) choices.forEach(choice -> merged.put(List.of(choice.dbtUniqueId(), choice.path()), choice));
+            return new PreviewRequest(saved.modelPackage(), proof.inspectionProof(), original.context(), original.selectedUniqueIds(),
+                original.semanticOverrides(), original.renameMappings(), null, List.copyOf(merged.values()));
+        } catch (JsonProcessingException invalid) {
+            throw new IllegalStateException("Stored preview inputs cannot be restored", invalid);
+        }
+    }
+
     public PreviewResponse preview(PreviewRequest request) {
         ValidatedInput validated = validateRequest(request);
         WarehousePlanActor actor = actorProvider.currentActor();
@@ -293,7 +325,7 @@ public class ModelSpecImportPreviewService {
 
         ResolvedContext context = resolveContext(input, plan, actor);
         PreviewBuild preview = buildPreview(input, plan, actor, context);
-        persist(input, plan, actor, preview);
+        persist(input, plan, actor, preview, request);
         rememberKeyMappings(input, request, actor);
         return new PreviewResponse(
             preview.runId(),
@@ -1188,6 +1220,7 @@ public class ModelSpecImportPreviewService {
         // Apply turns these into binding-pinned dbt source definitions for the model's technical closure.
         dependencyProjection.set("sourceNodeBindings", objectMapper.valueToTree(sourceNodeBindings));
         ObjectNode evidence = evidenceProjection(canonical, orderedIssues);
+        if (current != null) evidence.put("expectedMaintainedBy", current.maintainedBy());
         // S106 F5-T02: the package's governance values become the next merge base once this candidate is applied.
         evidence.set("incomingBusiness", ModelSpecImportThreeWayReconciler.businessSnapshot(objectMapper, incomingModelSpec));
         if (reconciliation != null) {
@@ -1924,7 +1957,8 @@ public class ModelSpecImportPreviewService {
         ValidatedInput input,
         PlanSnapshot plan,
         WarehousePlanActor actor,
-        PreviewBuild preview
+        PreviewBuild preview,
+        PreviewRequest request
     ) {
         if (actor == null || isBlank(actor.ownerId())) {
             throw new ModelSpecImportPreviewException(
@@ -1949,6 +1983,10 @@ public class ModelSpecImportPreviewService {
                     .toList()
             )
         );
+
+        PreviewRequest replaySettings = new PreviewRequest(null, null, request.context(), request.selectedUniqueIds(),
+            request.semanticOverrides(), request.renameMappings(), null, request.fieldResolutions());
+        normalizedRequest.set("repreviewRequest", objectMapper.valueToTree(replaySettings));
 
         PersistedRun run = new PersistedRun(
             preview.runId(),

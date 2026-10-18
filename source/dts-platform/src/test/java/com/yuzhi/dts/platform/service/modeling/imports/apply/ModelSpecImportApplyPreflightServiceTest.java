@@ -566,4 +566,41 @@ class ModelSpecImportApplyPreflightServiceTest {
                 e -> assertThat(e.code()).isEqualTo("MODEL_IMPORT_PREVIEW_STALE"));
     }
 
+    @Test
+    void aFreshPlatformPreviewStillRequiresAndHonorsExplicitConflictAcceptance() throws Exception {
+        String id = "model.pjm.fact";
+        var candidateJson = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+            candidate(id, FACT_ID, "CONFLICT", 1, "model-before", 1, "impl-before", "[]"));
+        candidateJson.put("evidenceJson", "{\"expectedMaintainedBy\":\"PLATFORM\"}");
+        Candidate frozen = objectMapper.treeToValue(candidateJson, Candidate.class);
+        var currentJson = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+            ownership(FACT_ID, 1, "model-before", 1, "impl-before"));
+        currentJson.put("maintainedBy", "PLATFORM");
+        when(repository.findOwnership(TENANT, PROJECT, id))
+            .thenReturn(Optional.of(objectMapper.treeToValue(currentJson, ModelOwnershipSnapshot.class)));
+        var saved = stored(baseContext(), List.of(frozen));
+        assertThatThrownBy(() -> preflight.prepare(TENANT, saved, "preview-hash", List.of(id), null, NOW))
+            .isInstanceOf(ModelSpecImportApplyException.class);
+        var prepared = preflight.prepare(TENANT, saved, "preview-hash", List.of(id), null, Map.of(), Map.of(),
+            Map.of(id, com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.ConflictResolution.ACCEPT_INCOMING), NOW);
+        assertThat(prepared.candidates().getFirst().action()).isEqualTo("UPDATE");
+    }
+
+    @Test
+    void diagnosticCodesCannotAuthorizeAnUnfrozenMaintenanceOverride() throws Exception {
+        var candidateJson = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+            candidate("model.pjm.fact", FACT_ID, "UPDATE", 1, "model-before", 1, "impl-before", "[]"));
+        candidateJson.put("evidenceJson", "{\"issues\":[{\"code\":\"MODEL_IMPORT_PLATFORM_MAINTAINED\"}]}");
+        Candidate frozen = objectMapper.treeToValue(candidateJson, Candidate.class);
+        var currentJson = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+            ownership(FACT_ID, 1, "model-before", 1, "impl-before"));
+        currentJson.put("maintainedBy", "PLATFORM");
+        when(repository.findOwnership(TENANT, PROJECT, "model.pjm.fact"))
+            .thenReturn(Optional.of(objectMapper.treeToValue(currentJson, ModelOwnershipSnapshot.class)));
+        assertThatThrownBy(() -> preflight.prepare(TENANT, stored(baseContext(), List.of(frozen)),
+            "preview-hash", List.of("model.pjm.fact"), null, NOW))
+            .isInstanceOfSatisfying(ModelSpecImportApplyException.class,
+                error -> assertThat(error.code()).isEqualTo("MODEL_IMPORT_PREVIEW_STALE"));
+    }
+
 }

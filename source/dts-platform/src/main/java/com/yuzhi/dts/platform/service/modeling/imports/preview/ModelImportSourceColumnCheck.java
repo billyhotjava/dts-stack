@@ -136,6 +136,7 @@ final class ModelImportSourceColumnCheck {
     private static final class ReadFinder extends TablesNamesFinder<Void> {
         private final Deque<Map<String, String>> scopes = new ArrayDeque<>();
         private final List<ReadColumn> columns = new ArrayList<>();
+        private Set<String> outputAliases = Set.of();
 
         @Override
         public <S> Void visit(PlainSelect select, S context) {
@@ -143,9 +144,26 @@ final class ModelImportSourceColumnCheck {
             relation(relations, select.getFromItem());
             if (select.getJoins() != null) select.getJoins().forEach(join -> relation(relations, join.getRightItem()));
             scopes.push(relations);
+            Set<String> parentAliases = outputAliases;
+            outputAliases = Set.of();
             try {
-                return super.visit(select, context);
+                Void result = super.visit(select, context);
+                Set<String> projected = new TreeSet<>();
+                if (select.getSelectItems() != null) select.getSelectItems().forEach(item -> {
+                    if (item.getAlias() != null) projected.add(identifier(item.getAlias().getName()));
+                    else if (item.getExpression() instanceof net.sf.jsqlparser.schema.Column column) projected.add(identifier(column.getColumnName()));
+                });
+                outputAliases = projected;
+                // TablesNamesFinder omits these tails. They read input columns or refer to projected aliases.
+                if (select.getGroupBy() != null && select.getGroupBy().getGroupByExpressionList() != null) {
+                    select.getGroupBy().getGroupByExpressionList().forEach(value -> {
+                        if (value instanceof net.sf.jsqlparser.expression.Expression expression) expression.accept(this, context);
+                    });
+                }
+                if (select.getOrderByElements() != null) select.getOrderByElements().forEach(order -> order.getExpression().accept(this, context));
+                return result;
             } finally {
+                outputAliases = parentAliases;
                 scopes.pop();
             }
         }
@@ -153,6 +171,7 @@ final class ModelImportSourceColumnCheck {
         @Override
         public <S> Void visit(net.sf.jsqlparser.schema.Column column, S context) {
             String qualifier = column.getTable() == null ? "" : identifier(column.getTable().getFullyQualifiedName());
+            if (qualifier.isEmpty() && outputAliases.contains(identifier(column.getColumnName()))) return null;
             String relation = "";
             if (!qualifier.isEmpty()) {
                 for (Map<String, String> scope : scopes) {

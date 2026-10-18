@@ -26,7 +26,9 @@ vi.mock("@/api/modelSpecImportApi", () => ({
 }));
 vi.mock("@/api/services/modelingImportContextService", () => ({
 	listModelingImportContexts: vi.fn().mockResolvedValue([{ id: "plan", name: "测试规划" }]),
-	loadModelingImportContext: vi.fn().mockResolvedValue({ domains: [], sources: [], businessProcesses: [], dataMarts: [], subjectDomains: [] }),
+	loadModelingImportContext: vi
+		.fn()
+		.mockResolvedValue({ domains: [], sources: [], businessProcesses: [], dataMarts: [], subjectDomains: [] }),
 }));
 vi.mock("./useDataModelingMenuGrant", () => ({ useDataModelingMenuGrant: () => true }));
 vi.mock("./ReverseModelingInspectionSteps", () => ({
@@ -37,24 +39,50 @@ vi.mock("./ReverseModelingInspectionSteps", () => ({
 	modelSecurityLevel: () => "",
 }));
 vi.mock("@/components/table", () => ({
-	CompactTable: ({ columns, dataSource }: {
+	CompactTable: ({
+		columns,
+		dataSource,
+	}: {
 		columns: Array<{ key: string; render?: (value: unknown, row: unknown, index: number) => ReactNode }>;
 		dataSource: Array<{ key: string }>;
-	}) => <div>{dataSource.map((row, index) => <div key={row.key}>{columns.map((column) =>
-		<span key={column.key}>{column.render?.(undefined, row, index)}</span>)}</div>)}</div>,
+	}) => (
+		<div>
+			{dataSource.map((row, index) => (
+				<div key={row.key}>
+					{columns.map((column) => (
+						<span key={column.key}>{column.render?.(undefined, row, index)}</span>
+					))}
+				</div>
+			))}
+		</div>
+	),
 }));
 
 const preview = (runId = "restored", resolution = "KEEP_CURRENT") => ({
-	runId, planId: "plan", previewHash: "hash", status: "PREVIEWED", expiresAt: "2099-01-01T00:00:00Z",
+	runId,
+	planId: "plan",
+	previewHash: "hash",
+	status: "PREVIEWED",
+	expiresAt: "2099-01-01T00:00:00Z",
 	summary: { total: 1, ready: 1, blocked: 0, create: 0, update: 1, skip: 0, conflict: 0 },
-	items: [{
-		dbtUniqueId: "model.pm.fact_budget", action: "UPDATE", conversionMode: "DBT_BACKED", issues: [],
-		proposedModelSpec: { name: "fact_budget", modelType: "FACT", layer: "DWD", fields: [] },
-		changeSummary: {
-			attributes: [], fieldsAdded: [], fieldsRemoved: [], fieldTypesChanged: [], fieldsOtherwiseChanged: [], implementationChanged: false,
-			governanceConflicts: [{ path: "businessName", current: "平台名称", incoming: "包内名称", resolution }],
+	items: [
+		{
+			dbtUniqueId: "model.pm.fact_budget",
+			action: "UPDATE",
+			conversionMode: "DBT_BACKED",
+			issues: [],
+			proposedModelSpec: { name: "fact_budget", modelType: "FACT", layer: "DWD", fields: [] },
+			changeSummary: {
+				attributes: [],
+				fieldsAdded: [],
+				fieldsRemoved: [],
+				fieldTypesChanged: [],
+				fieldsOtherwiseChanged: [],
+				implementationChanged: false,
+				governanceConflicts: [{ path: "businessName", current: "平台名称", incoming: "包内名称", resolution }],
+			},
 		},
-	}],
+	],
 });
 let host: HTMLDivElement;
 let root: Root;
@@ -67,20 +95,35 @@ const button = (label: string) => {
 beforeEach(async () => {
 	vi.clearAllMocks();
 	Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-	window.matchMedia = vi.fn().mockImplementation((query: string) => ({ matches: false, media: query, onchange: null,
-		addListener: vi.fn(), removeListener: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn(), dispatchEvent: vi.fn() }));
-	api.getRun.mockImplementation(async (id: string) => id === "restored" ? preview() : preview(id, "ACCEPT_INCOMING"));
+	window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+		matches: false,
+		media: query,
+		onchange: null,
+		addListener: vi.fn(),
+		removeListener: vi.fn(),
+		addEventListener: vi.fn(),
+		removeEventListener: vi.fn(),
+		dispatchEvent: vi.fn(),
+	}));
+	api.getRun.mockImplementation(async (id: string) => (id === "restored" ? preview() : preview(id, "ACCEPT_INCOMING")));
 	api.submit.mockResolvedValue({ jobId: "job", status: "SUCCEEDED", runId: "repreviewed", done: 1, total: 1 });
 	api.getJob.mockResolvedValue({ jobId: "job", status: "SUCCEEDED", runId: "repreviewed", done: 1, total: 1 });
-	host = document.createElement("div"); document.body.append(host); root = createRoot(host);
+	host = document.createElement("div");
+	document.body.append(host);
+	root = createRoot(host);
 	await act(async () => {
-		root.render(<MemoryRouter initialEntries={["/reverse?importRunId=restored"]}>
-			<ReverseModelingPage route={{ workspace: "dimensions", view: "reverse", title: "逆向建模", description: "" }} />
-		</MemoryRouter>);
+		root.render(
+			<MemoryRouter initialEntries={["/reverse?importRunId=restored"]}>
+				<ReverseModelingPage route={{ workspace: "dimensions", view: "reverse", title: "逆向建模", description: "" }} />
+			</MemoryRouter>,
+		);
 	});
 });
 
-afterEach(async () => { await act(async () => root.unmount()); host.remove(); });
+afterEach(async () => {
+	await act(async () => root.unmount());
+	host.remove();
+});
 
 async function changeChoice() {
 	const select = host.querySelector<HTMLSelectElement>('select[aria-label="model.pm.fact_budget 业务名称"]');
@@ -104,9 +147,10 @@ describe("restored preview field decisions (S106 R09)", () => {
 		await changeChoice();
 		await act(async () => button("按所选重新预览").click());
 		expect(api.submit).toHaveBeenCalledTimes(1);
-		expect(api.submit).toHaveBeenCalledWith({ repreviewRunId: "restored", fieldResolutions: [
-			{ dbtUniqueId: "model.pm.fact_budget", path: "businessName", resolution: "ACCEPT_INCOMING" },
-		] });
+		expect(api.submit).toHaveBeenCalledWith({
+			repreviewRunId: "restored",
+			fieldResolutions: [{ dbtUniqueId: "model.pm.fact_budget", path: "businessName", resolution: "ACCEPT_INCOMING" }],
+		});
 		expect(button("生成模型").disabled).toBe(false);
 	});
 });

@@ -4,8 +4,10 @@ import {
 	type ModelSpecImportPreview,
 	type ModelSpecImportPreviewJob,
 	type ModelSpecImportPreviewRequest,
+	type ModelSpecImportRepreviewRequest,
 	previewModelSpecImport,
 	submitModelSpecImportPreviewJob,
+	submitModelSpecImportRepreviewJob,
 } from "@/api/modelSpecImportApi";
 
 export const PREVIEW_JOB_POLL_INTERVAL_MS = 2_000;
@@ -52,14 +54,17 @@ export async function followPreviewJob(jobId: string, hooks: Hooks = {}): Promis
  * the job id is reported first so the caller can keep it in the URL and resume it.
  */
 export async function runPreviewJob(
-	request: ModelSpecImportPreviewRequest,
+	request: ModelSpecImportPreviewRequest | ModelSpecImportRepreviewRequest,
 	hooks: Hooks = {},
 ): Promise<ModelSpecImportPreview> {
 	let job: ModelSpecImportPreviewJob;
 	try {
-		job = await submitModelSpecImportPreviewJob(request);
+		job =
+			"repreviewRunId" in request
+				? await submitModelSpecImportRepreviewJob(request)
+				: await submitModelSpecImportPreviewJob(request);
 	} catch (error) {
-		if (jobsUnavailable(error)) return previewModelSpecImport(request);
+		if (!("repreviewRunId" in request) && jobsUnavailable(error)) return previewModelSpecImport(request);
 		throw error;
 	}
 	hooks.onJob?.(job);

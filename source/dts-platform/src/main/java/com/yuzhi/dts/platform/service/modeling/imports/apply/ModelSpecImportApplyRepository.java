@@ -70,6 +70,8 @@ public class ModelSpecImportApplyRepository {
     @Transactional
     public BeginResult begin(BeginCommand command) {
         Objects.requireNonNull(command, "command is required");
+        // Serialize the plan's admission check and registration in this same transaction.
+        lock("model-spec-import-apply:plan:" + command.tenantId() + ":" + command.planId());
         lock("model-spec-import-apply:idempotency:" + command.tenantId() + ":" + command.idempotencyKey());
         lock("model-spec-import-apply:run:" + command.tenantId() + ":" + command.runId());
         recoverExpiredRunningLocked(command.tenantId(), command.runId(), command.actorId());
@@ -83,6 +85,9 @@ public class ModelSpecImportApplyRepository {
             );
         }
 
+        if (otherApplyRunningInPlan(command.tenantId(), command.planId(), command.runId())) {
+            throw conflict("MODEL_IMPORT_APPLY_PLAN_BUSY", "该数仓规划有另一批导入正在应用，请等待其完成后再应用", command.planId());
+        }
         Optional<Attempt> running = findRunning(command.tenantId(), command.runId());
         requireNoCompetingRunning(running.orElse(null));
         requireRetrySource(command);

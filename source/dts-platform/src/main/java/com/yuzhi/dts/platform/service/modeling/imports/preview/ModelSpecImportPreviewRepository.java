@@ -947,6 +947,22 @@ public class ModelSpecImportPreviewRepository {
         }
     }
 
+    public record StoredRepreviewInput(com.fasterxml.jackson.databind.JsonNode modelPackage, com.fasterxml.jackson.databind.JsonNode settings) {}
+
+    @Transactional(readOnly = true)
+    public Optional<StoredRepreviewInput> findRepreviewInput(String tenantId, UUID runId) {
+        return jdbcTemplate.query(
+            """
+            select package_json::text as package_json,
+                   (request_json -> 'repreviewRequest')::text as repreview_request_json
+              from modeling_model_spec_import_run
+             where tenant_id = ? and id = ? and payload_redacted_at is null and expires_at > CURRENT_TIMESTAMP
+            """,
+            (row, number) -> new StoredRepreviewInput(readTree(row.getString("package_json")), readTree(row.getString("repreview_request_json"))),
+            tenantId, runId
+        ).stream().findFirst();
+    }
+
     public record PlanSnapshot(
         UUID id,
         String tenantId,

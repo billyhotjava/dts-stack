@@ -48,9 +48,9 @@ describe("reverse-modeling responsive layout contract", () => {
 describe("reverse-modeling apply state contract", () => {
 	it("guards both the apply handler and button with the server PREVIEWED state", () => {
 		const page = readFileSync(new URL("./ReverseModelingPage.tsx", import.meta.url), "utf8");
-		expect(page).toContain('if (!canMaintain || busy || !selected.length || preview?.status !== "PREVIEWED") return;');
+		expect(page).toContain('if (!canMaintain || busy || fieldChoicesDirty || !selected.length || preview?.status !== "PREVIEWED") return;');
 		expect(page).toContain(
-			'disabled={!canMaintain || preview?.status !== "PREVIEWED" || !selected.length || Boolean(busy)}',
+			'disabled={!canMaintain || preview?.status !== "PREVIEWED" || !selected.length || fieldChoicesDirty || Boolean(busy)}',
 		);
 		expect(page).toContain("返回上一步重新生成预览");
 	});
@@ -62,7 +62,7 @@ describe("reverse-modeling source readiness contract", () => {
 		const page = readFileSync(new URL("./ReverseModelingPage.tsx", import.meta.url), "utf8");
 		expect(page).toContain("sources: planContext.sources");
 		expect(page).toContain("sourceMappings: resolvedSourceMappings");
-		expect(page).toContain("if (!canMaintain || busy || !inspection || previewIssues.length) return;");
+		expect(page).toContain("if (!canMaintain || busy || (!fromRun && (!inspection || previewIssues.length))) return;");
 		// S106 F2-T01: the preview sends confirmed key mappings alongside the resolved source bindings.
 		expect(page).toContain("domainMappings: requestDomainMappings,");
 		expect(page).toContain("keyMappings: previewKeyMappings(keyMappings),");

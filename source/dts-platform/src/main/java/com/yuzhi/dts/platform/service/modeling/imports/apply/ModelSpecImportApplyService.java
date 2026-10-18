@@ -80,6 +80,7 @@ public class ModelSpecImportApplyService {
     @Autowired(required = false)
     @Qualifier(ModelImportExecutorConfiguration.APPLY_EXECUTOR)
     private Executor applyExecutor;
+    private final java.util.concurrent.ConcurrentMap<UUID, BeginResult> activeLeases = new java.util.concurrent.ConcurrentHashMap<>();
 
     public ModelSpecImportApplyService(
         ModelSpecImportPreviewRepository previewRepository,
@@ -312,17 +313,6 @@ public class ModelSpecImportApplyService {
             retrySource == null ? null : retrySource.id(),
             conflictResolutions
         );
-        // One import apply per plan at a time: two batches changing the same plan's identities concurrently
-        // would only fail late. Checked before begin, whose per-run locking is unchanged; identity uniqueness
-        // in the database remains the final guard.
-        if (applyRepository.otherApplyRunningInPlan(tenantId, prepared.stored().planId(), prepared.stored().runId())) {
-            throw new ModelSpecImportApplyException(
-                "MODEL_IMPORT_APPLY_PLAN_BUSY",
-                "该数仓规划有另一批导入正在应用，请等待其完成后再应用",
-                Kind.CONFLICT,
-                prepared.stored().planId()
-            );
-        }
         BeginResult begin = applyRepository.begin(
             new BeginCommand(
                 UUID.randomUUID(),
@@ -345,19 +335,41 @@ public class ModelSpecImportApplyService {
         if (applyExecutor != null) {
             // S106 F4-T02: the attempt is registered and leased; candidates run in the background and the
             // caller polls the attempt. A lost worker is recovered by lease expiry as retryable failures.
-            applyExecutor.execute(() -> {
-                try {
-                    runCandidates(prepared, actorId, idempotencyKey, retrySource, replayKeys, allocation, conflictResolutions, begin);
-                } catch (RuntimeException failure) {
-                    LOG.error(
-                        "Background model import apply stopped; the attempt is recovered when its lease expires: {}",
-                        failure.getClass().getSimpleName()
-                    );
-                }
-            });
+            activeLeases.put(begin.attempt().id(), begin);
+            try {
+                applyExecutor.execute(() -> {
+                    try {
+                        runCandidates(prepared, actorId, idempotencyKey, retrySource, replayKeys, allocation, conflictResolutions, begin);
+                    } catch (RuntimeException failure) {
+                        LOG.error("Background model import apply stopped; the attempt is recovered when its lease expires: {}",
+                            failure.getClass().getSimpleName());
+                    } finally {
+                        activeLeases.remove(begin.attempt().id(), begin);
+                    }
+                });
+            } catch (RuntimeException rejected) {
+                activeLeases.remove(begin.attempt().id(), begin);
+                throw rejected;
+            }
             return response(BeginDisposition.STARTED, begin.attempt());
         }
         return runCandidates(prepared, actorId, idempotencyKey, retrySource, replayKeys, allocation, conflictResolutions, begin);
+    }
+
+    /** Keep leases alive while accepted actions are queued as well as while their workers run. */
+    @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 30_000,
+        scheduler = com.yuzhi.dts.platform.config.ModelImportLeaseConfiguration.SCHEDULER)
+    public void renewActiveLeases() {
+        for (BeginResult owner : activeLeases.values()) {
+            Attempt attempt = owner.attempt();
+            try {
+                applyRepository.renewLease(tenantId, attempt.runId(), attempt.id(), owner.ownerToken());
+            } catch (ModelSpecImportApplyException lost) {
+                activeLeases.remove(attempt.id(), owner);
+            } catch (RuntimeException unavailable) {
+                LOG.warn("Could not renew model import apply lease {}; will retry: {}", attempt.id(), unavailable.getClass().getSimpleName());
+            }
+        }
     }
 
     private ApplyResponse runCandidates(
@@ -1012,6 +1024,10 @@ public class ModelSpecImportApplyService {
     }
 
     static SanitizedFailure sanitizeCandidateFailure(RuntimeException failure) {
+        if (failure instanceof ModelSpecException modelFailure && "MODEL_IMPORT_PREVIEW_STALE".equals(modelFailure.code())) {
+            return new SanitizedFailure(modelFailure.code(), "VALIDATION", false,
+                "模型维护方已变化，请重新预览并确认后再应用", "REFRESH_PREVIEW", true);
+        }
         if (failure instanceof ModelSpecException modelFailure && modelFailure.kind() == ModelSpecException.Kind.UNPROCESSABLE) {
             String message = switch (modelFailure.code()) {
                 case "MODEL_SPEC_DATA_MART_REFERENCE_INVALID" -> "所选数据集市不可用，请重新选择后生成预览";

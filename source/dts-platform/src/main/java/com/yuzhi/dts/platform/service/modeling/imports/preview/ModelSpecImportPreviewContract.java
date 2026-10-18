@@ -56,13 +56,24 @@ public final class ModelSpecImportPreviewContract {
         List<RenameMapping> renameMappings,
         UUID stagedPackageId,
         /** Choices for governance fields that both the platform and the package changed (S106 F5-T02). */
-        List<FieldResolution> fieldResolutions
+        List<FieldResolution> fieldResolutions,
+        /** Repreview an authorized, unexpired server-held run; only field choices may accompany this reference. */
+        @JsonInclude(JsonInclude.Include.NON_NULL) UUID repreviewRunId
     ) {
         public PreviewRequest {
             selectedUniqueIds = selectedUniqueIds == null ? List.of() : List.copyOf(selectedUniqueIds);
             semanticOverrides = semanticOverrides == null ? List.of() : List.copyOf(semanticOverrides);
             renameMappings = renameMappings == null ? List.of() : List.copyOf(renameMappings);
             fieldResolutions = fieldResolutions == null ? List.of() : List.copyOf(fieldResolutions);
+        }
+
+        public PreviewRequest(
+            JsonNode modelPackage, String inspectionProof, PreviewContext context,
+            List<String> selectedUniqueIds, List<SemanticOverride> semanticOverrides,
+            List<RenameMapping> renameMappings, UUID stagedPackageId, List<FieldResolution> fieldResolutions
+        ) {
+            this(modelPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings,
+                stagedPackageId, fieldResolutions, null);
         }
 
         public PreviewRequest(

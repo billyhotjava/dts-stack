@@ -114,6 +114,18 @@ public class ModelImplementationMaintenanceService {
         auditService.auditAction(RESTORE_ACTION, AuditStage.SUCCESS, modelSpecId.toString(), payload);
     }
 
+    /** Lock the active implementation before import writes so a concurrent transfer cannot be overwritten. */
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)
+    public void requireImportMaintenance(String tenantId, UUID modelSpecId, String expected) {
+        List<String> values = jdbcTemplate.queryForList(
+            "select maintained_by from modeling_model_implementation where tenant_id = ? and model_spec_id = ? and import_reset_id is null for update",
+            String.class, tenantId, modelSpecId
+        );
+        if (values.size() != 1 || !java.util.Objects.equals(expected, values.getFirst())) {
+            throw new ModelSpecException("MODEL_IMPORT_PREVIEW_STALE", "模型维护方已变化，请重新预览并确认后再应用", ModelSpecException.Kind.CONFLICT);
+        }
+    }
+
     /** Called inside the import candidate transaction after its implementation is saved. */
     public void markOfflineMaintained(String tenantId, UUID modelSpecId) {
         jdbcTemplate.update(
