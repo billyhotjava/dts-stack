@@ -1,0 +1,16 @@
+{
+  "ods_eqp_project_info": 20,
+  "dim_eqp_milestone": 7,
+  "biz_dwd_eqp_milestone": 140,
+  "biz_dws_eqp_payment_monthly": 45,
+  "dim_eqp_milestone_status": 7,
+  "ods_eqp_payment_plan": 48,
+  "biz_dwd_eqp_payment": 48,
+  "biz_ads_eqp_tracking_board": 20,
+  "ods_eqp_node_plan_import": 83,
+  "biz_ads_eqp_kpi": 3,
+  "biz_dws_eqp_task_rollup": 20,
+  "biz_dws_eqp_device_monthly": 82,
+  "biz_dwd_eqp_device": 20,
+  "biz_dws_eqp_milestone_progress": 47
+}

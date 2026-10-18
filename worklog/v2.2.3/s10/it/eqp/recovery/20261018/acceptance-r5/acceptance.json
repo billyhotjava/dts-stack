@@ -1,0 +1,135 @@
+{
+  "result": "PASS",
+  "sourceCommit": "c646ac9f813ed184b4d7c4666e531d5420ad021b",
+  "schemaScriptCommit": "a12ed2899b127dee22f45930cca740177d249c66",
+  "version": "2.2.3-eqp-import-20261018-r5",
+  "browser": "Chrome 95.0.4638.0",
+  "url": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/reverse?importRunId=b851854f-8d2d-438b-b64e-4d8877f7da7e",
+  "modelPackage": "eqp-dbt-model-20261017-integrated.zip",
+  "modelPackageSha256": "d21230bd8c7773ae411ba18c4c3fcbcf85eda2a30c65237f0ff4aa0dd69e9edf",
+  "packageChanged": false,
+  "importRunId": "b851854f-8d2d-438b-b64e-4d8877f7da7e",
+  "importAttemptId": "cc9d8e2f-c132-40b1-bc6e-9f0b86e8c4e5",
+  "import": {
+    "selected": 14,
+    "pending": 0,
+    "succeeded": 14,
+    "created": 14,
+    "updated": 0,
+    "skipped": 0,
+    "failed": 0,
+    "blocked": 0
+  },
+  "build": {
+    "candidateId": "0181b54f-2479-4cab-ac5e-3ab04957a38d",
+    "status": "BUILT",
+    "version": 5,
+    "modelCount": 14,
+    "built": 14,
+    "verified": 14,
+    "attempt": 2,
+    "airflowRunId": "dts_rc_0181b54f24794cabac5e3ab04957a38d_a2",
+    "environment": "dev"
+  },
+  "physicalData": {
+    "result": "PASS",
+    "rows": 151,
+    "allRowFingerprintsPreserved": true,
+    "columnsVerified": 59,
+    "primaryKeysVerified": 3,
+    "sourceDefaultsVerified": 3,
+    "tables": [
+      {
+        "table": "ods_eqp_node_plan_import",
+        "data": {
+          "rows": 83,
+          "nullIds": 0,
+          "fingerprint": "5661fe96d093ce33d551c24125ee9417",
+          "duplicateIds": 0
+        }
+      },
+      {
+        "table": "ods_eqp_payment_plan",
+        "data": {
+          "rows": 48,
+          "nullIds": 0,
+          "fingerprint": "077e056362c9149cb94dbe68235f2977",
+          "duplicateIds": 0
+        }
+      },
+      {
+        "table": "ods_eqp_project_info",
+        "data": {
+          "rows": 20,
+          "nullIds": 0,
+          "fingerprint": "24f855024651fb559dafc9b5325c5b6f",
+          "duplicateIds": 0
+        }
+      }
+    ]
+  },
+  "relationCounts": {
+    "ods_eqp_project_info": 20,
+    "dim_eqp_milestone": 7,
+    "biz_dwd_eqp_milestone": 140,
+    "biz_dws_eqp_payment_monthly": 45,
+    "dim_eqp_milestone_status": 7,
+    "ods_eqp_payment_plan": 48,
+    "biz_dwd_eqp_payment": 48,
+    "biz_ads_eqp_tracking_board": 20,
+    "ods_eqp_node_plan_import": 83,
+    "biz_ads_eqp_kpi": 3,
+    "biz_dws_eqp_task_rollup": 20,
+    "biz_dws_eqp_device_monthly": 82,
+    "biz_dwd_eqp_device": 20,
+    "biz_dws_eqp_milestone_progress": 47
+  },
+  "desktopViewport": {
+    "width": 1366,
+    "height": 768,
+    "documentWidth": 1366
+  },
+  "narrowViewport": {
+    "width": 390,
+    "height": 844,
+    "settledDocumentWidth": 390,
+    "tableHorizontalScroll": "PASS"
+  },
+  "pageErrors": [],
+  "expectedNonFatalResponse": {
+    "status": 404,
+    "method": "GET",
+    "endpoint": "old blocked import /apply",
+    "reason": "No apply attempt existed; recovery flow remains available"
+  },
+  "sourceTests": {
+    "backend": 470,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "frontend": {
+      "tests": 75,
+      "result": "REUSED_UNCHANGED_SOURCE"
+    },
+    "apiSourceContracts": {
+      "tests": 5,
+      "result": "REUSED_UNCHANGED_SOURCE"
+    },
+    "officialBuildContracts": 27
+  },
+  "containerDeployment": "PASS",
+  "images": [
+    {
+      "tag": "dts-platform:2.2.3-eqp-import-20261018-r5",
+      "imageId": "sha256:afd017dfdadfd5f5f4ae6a460d6935b0c8bf195e7f7d1427ddf406f46b38b9db",
+      "archiveSha256": "ded697da9c05a7639733b21f78428cddec43b7d913527b09f83b642ab6be4261"
+    },
+    {
+      "tag": "dts-platform-webapp:2.2.3-eqp-import-20261018-r5",
+      "imageId": "sha256:547ff3848b358f364227d5da91e9a03383d35ab0dcbbc5d6b95134a1c4c0be33",
+      "archiveSha256": "f056cc20b64e65e74424a25d2e403b4e1921415441c0e38b51303fed9e9b6681"
+    }
+  ],
+  "databaseBackup": "/data/dts-stack/logs/eqp-import-r5-20261018175623/schema-alignment/biadmin-eqp-before.dump",
+  "modelPublication": "NOT_REQUESTED"
+}

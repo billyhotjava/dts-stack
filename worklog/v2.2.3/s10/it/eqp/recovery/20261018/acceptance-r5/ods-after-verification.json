@@ -1,0 +1,37 @@
+{
+  "result": "PASS",
+  "rows": 151,
+  "allRowFingerprintsPreserved": true,
+  "columnsVerified": 59,
+  "primaryKeysVerified": 3,
+  "sourceDefaultsVerified": 3,
+  "tables": [
+    {
+      "table": "ods_eqp_node_plan_import",
+      "data": {
+        "rows": 83,
+        "nullIds": 0,
+        "fingerprint": "5661fe96d093ce33d551c24125ee9417",
+        "duplicateIds": 0
+      }
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "data": {
+        "rows": 48,
+        "nullIds": 0,
+        "fingerprint": "077e056362c9149cb94dbe68235f2977",
+        "duplicateIds": 0
+      }
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "data": {
+        "rows": 20,
+        "nullIds": 0,
+        "fingerprint": "24f855024651fb559dafc9b5325c5b6f",
+        "duplicateIds": 0
+      }
+    }
+  ]
+}

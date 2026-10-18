@@ -1,0 +1,350 @@
+{
+  "errors": [],
+  "requests": [
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/2abae694-aca5-46fd-97ea-11bd2ac2cc3f",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/2abae694-aca5-46fd-97ea-11bd2ac2cc3f/apply",
+      "status": 404,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/resets/preview",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/ff0ee02f-0274-4e05-9b1c-60ef5f3799f5",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/resets/preview",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/ff0ee02f-0274-4e05-9b1c-60ef5f3799f5",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/ff0ee02f-0274-4e05-9b1c-60ef5f3799f5/cancel",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/resets/preview",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/resets",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/dbt/archive/inspect",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/key-mappings",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/key-mappings",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/dbt/preview",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/dbt/apply",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/b851854f-8d2d-438b-b64e-4d8877f7da7e/apply",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/b851854f-8d2d-438b-b64e-4d8877f7da7e",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/b851854f-8d2d-438b-b64e-4d8877f7da7e/apply",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/b851854f-8d2d-438b-b64e-4d8877f7da7e/retry",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/b851854f-8d2d-438b-b64e-4d8877f7da7e/apply",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/38447e04-f700-3add-bc04-f9d70546a475/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/39928b0f-ef38-3a89-97a7-b358fbe2dea5/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/04b0dd40-32c0-32cd-a4e9-49f097e87bb4/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/1c8b3aeb-38e2-35da-919c-56f9cbc696c9/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/614618dc-0787-36b5-b0fe-d0e6f0fc1634/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/39928b0f-ef38-3a89-97a7-b358fbe2dea5/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/04b0dd40-32c0-32cd-a4e9-49f097e87bb4/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/38447e04-f700-3add-bc04-f9d70546a475/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/1c8b3aeb-38e2-35da-919c-56f9cbc696c9/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/614618dc-0787-36b5-b0fe-d0e6f0fc1634/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/8868f881-1cc2-35c3-8028-96ff4acde142/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/1f6459ca-9200-3498-ae83-8905641bf903/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/4058238b-cc12-3d1f-93b5-b4bd6a7de7f7/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/d6fec429-e2b0-3b11-bb71-cdffe7076ce6/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/33438028-5962-303e-946d-e63fca8b4be5/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/8868f881-1cc2-35c3-8028-96ff4acde142/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/4058238b-cc12-3d1f-93b5-b4bd6a7de7f7/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/1f6459ca-9200-3498-ae83-8905641bf903/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/d6fec429-e2b0-3b11-bb71-cdffe7076ce6/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/33438028-5962-303e-946d-e63fca8b4be5/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/6ec0ce7d-4fb1-335a-bdfc-2e1829756454/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/53699109-9ad7-3181-ab08-0d9927247bfa/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/667c762e-0110-37f6-8e7e-df32834c03f6/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/6322e131-0ffe-3ce5-8ebc-6299b5189c94/lifecycle",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/53699109-9ad7-3181-ab08-0d9927247bfa/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/667c762e-0110-37f6-8e7e-df32834c03f6/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/6ec0ce7d-4fb1-335a-bdfc-2e1829756454/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/6322e131-0ffe-3ce5-8ebc-6299b5189c94/lifecycle/compile",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates",
+      "status": 201,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/0181b54f-2479-4cab-ac5e-3ab04957a38d/lock",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/0181b54f-2479-4cab-ac5e-3ab04957a38d/retry",
+      "status": 200,
+      "method": "POST"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/materializations",
+      "status": 200,
+      "method": "GET"
+    },
+    {
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/plans/3be0735f-d01a-4ec4-a343-7eab3b19fa95/release-candidates/build-workspace",
+      "status": 200,
+      "method": "GET"
+    }
+  ]
+}
