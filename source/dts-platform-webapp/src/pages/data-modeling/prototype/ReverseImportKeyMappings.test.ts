@@ -11,6 +11,7 @@ import {
 const model = (id: string, modelType: string, domainCode: string, keys: Record<string, string> = {}) => ({
 	dbtUniqueId: id,
 	name: id,
+	columns: [{ name: "id" }, { name: "amount" }],
 	semantics: { modelType, domainCode, groupKeys: keys },
 });
 
@@ -84,5 +85,21 @@ describe("package group key mapping (S106 F2-T01)", () => {
 
 		expect(retained).toEqual({ DOMAIN: { FINANCE: "d-fin" }, BUSINESS_PROCESS: { BUDGET: "bp-1" } });
 		expect(previewKeyMappings(retained)).toEqual({ BUSINESS_PROCESS: { BUDGET: "bp-1" } });
+	});
+
+	it("applies a domain key's release level to inheriting models only (S106 F2-T05)", () => {
+		const effective = {
+			"model.p.fact_budget": { modelUniqueId: "model.p.fact_budget", modelType: "FACT" },
+			"model.p.fact_cost": { modelUniqueId: "model.p.fact_cost", modelType: "FACT" },
+			"model.p.app_board": { modelUniqueId: "model.p.app_board", modelType: "APPLICATION" },
+		};
+		const result = applyKeyMappings(inspection, effective, {}, ["model.p.fact_cost"], { FINANCE: "SECRET" });
+
+		expect(result["model.p.fact_budget"].standardBindings?.map((binding) => [binding.fieldName, binding.securityLevel])).toEqual([
+			["id", "SECRET"],
+			["amount", "SECRET"],
+		]);
+		expect(result["model.p.fact_cost"].standardBindings).toBeUndefined();
+		expect(result["model.p.app_board"].standardBindings).toBeUndefined();
 	});
 });

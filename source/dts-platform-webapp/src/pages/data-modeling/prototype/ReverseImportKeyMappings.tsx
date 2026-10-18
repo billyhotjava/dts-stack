@@ -1,5 +1,6 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
 
 /**
  * S106 F2-T01 (Q2 = A): package-local grouping keys are mapped to target objects by explicit operator choice,
@@ -9,6 +10,15 @@ import type { ModelingImportContext } from "@/api/services/modelingImportContext
 export type ImportKeyType = "DOMAIN" | "BUSINESS_PROCESS" | "DATA_MART" | "SUBJECT_DOMAIN";
 export type ImportKeyMappings = Partial<Record<ImportKeyType, Record<string, string>>>;
 export type PackageGroupKey = { type: ImportKeyType; key: string; models: number };
+/** Release classification per package domain key (S106 F2-T05): confirmed once per key, not per field. */
+export type DomainSecurityLevels = Record<string, string>;
+
+export const SECURITY_LEVEL_OPTIONS: Array<[string, string]> = [
+	["PUBLIC", "公开"],
+	["INTERNAL", "内部"],
+	["SECRET", "秘密"],
+	["CONFIDENTIAL", "机密"],
+];
 
 export const KEY_TYPE_LABELS: Record<ImportKeyType, string> = {
 	DOMAIN: "数据域",
@@ -72,6 +82,7 @@ export function applyKeyMappings(
 	effective: Record<string, ModelSpecImportSemanticOverride>,
 	keyMappings: ImportKeyMappings,
 	custom: string[],
+	domainLevels: DomainSecurityLevels = {},
 ): Record<string, ModelSpecImportSemanticOverride> {
 	const result = { ...effective };
 	for (const model of inspection?.package.models || []) {
@@ -82,12 +93,22 @@ export function applyKeyMappings(
 		const process = keyMappings.BUSINESS_PROCESS?.[modelKey(model, "BUSINESS_PROCESS")];
 		const mart = keyMappings.DATA_MART?.[modelKey(model, "DATA_MART")];
 		const subject = keyMappings.SUBJECT_DOMAIN?.[modelKey(model, "SUBJECT_DOMAIN")];
-		result[id] = {
+		const keyed = {
 			...current,
 			businessProcessId: type === "FACT" && process ? process : current.businessProcessId,
 			dataMartId: type === "APPLICATION" && mart ? mart : current.dataMartId,
 			subjectDomainId: type === "APPLICATION" && subject ? subject : current.subjectDomainId,
 		};
+		// The release gate takes the maximum of sealed upstream and explicit field levels, so a key level can
+		// only raise a model's output classification; it never lowers what upstream evidence requires.
+		const level = domainLevels[modelKey(model, "DOMAIN")];
+		result[id] = level
+			? applyModelSecurityLevel(
+					keyed,
+					(model.columns || []).map((column) => column.name),
+					level,
+				)
+			: keyed;
 	}
 	return result;
 }
@@ -129,11 +150,15 @@ export function ReverseImportKeyMappings({
 	context,
 	mappings,
 	onChange,
+	domainLevels = {},
+	onDomainLevelChange,
 }: {
 	keys: PackageGroupKey[];
 	context: KeyContext;
 	mappings: ImportKeyMappings;
 	onChange: (type: ImportKeyType, key: string, target: string) => void;
+	domainLevels?: DomainSecurityLevels;
+	onDomainLevelChange?: (key: string, level: string) => void;
 }) {
 	if (!keys.length) return null;
 	const unmapped = keys.filter((item) => !mappings[item.type]?.[item.key]).length;
@@ -162,6 +187,20 @@ export function ReverseImportKeyMappings({
 								</option>
 							))}
 						</select>
+						{item.type === "DOMAIN" && onDomainLevelChange ? (
+							<select
+								aria-label={`数据域键 ${item.key} 发布密级`}
+								value={domainLevels[item.key] || ""}
+								onChange={(event) => onDomainLevelChange(item.key, event.target.value)}
+							>
+								<option value="">沿用整包发布密级</option>
+								{SECURITY_LEVEL_OPTIONS.map(([value, label]) => (
+									<option key={value} value={value}>
+										{label}
+									</option>
+								))}
+							</select>
+						) : null}
 					</label>
 				))}
 			</div>
