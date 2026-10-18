@@ -69,6 +69,26 @@ class ModelSpecImportStagedPreviewRequestParserTest {
         assertInvalid(json);
     }
 
+    @Test
+    void applyAcceptsAWholeStagedSelectionInOneAttempt() {
+        String json =
+            "{\"runId\":\"" + UUID.randomUUID() + "\",\"previewHash\":\"" + "a".repeat(64) +
+            "\",\"idempotencyKey\":\"k-1\",\"selectedUniqueIds\":[" + ids(LARGE) + "],\"conflictResolutions\":{}}";
+        byte[] body = json.getBytes(StandardCharsets.UTF_8);
+
+        var parsed = parser.parseApply(new ByteArrayInputStream(body), body.length);
+
+        assertThat(parsed.selectedUniqueIds()).hasSize(LARGE);
+        assertThatThrownBy(() -> {
+            String tooMany =
+                "{\"runId\":\"" + UUID.randomUUID() + "\",\"previewHash\":\"" + "a".repeat(64) +
+                "\",\"idempotencyKey\":\"k-1\",\"selectedUniqueIds\":[" + ids(ModelSpecImportPreviewRequestParser.MAX_APPLY_SELECTED_UNIQUE_IDS + 1) + "]}";
+            byte[] tooManyBody = tooMany.getBytes(StandardCharsets.UTF_8);
+            parser.parseApply(new ByteArrayInputStream(tooManyBody), tooManyBody.length);
+        })
+            .isInstanceOf(ModelSpecImportPreviewRequestParser.RequestLimitException.class);
+    }
+
     private static String stagedRequest(UUID stagedPackageId, int selected, int overrides, int sources) {
         String overrideJson = IntStream
             .range(0, overrides)

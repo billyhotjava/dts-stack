@@ -8,6 +8,7 @@ import {
 	getModelSpecImportApplyResult,
 	getModelSpecImportPreviewRun,
 	inspectDbtModelArchive,
+	isApplyOutcomeUnknown,
 	type ModelSpecImportApplyResult,
 	type ModelSpecImportConflictResolution,
 	type ModelSpecImportPreview,
@@ -300,14 +301,22 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		if (!canMaintain || busy || !selected.length || preview?.status !== "PREVIEWED") return;
 		setBusy("apply");
 		setFailure(null);
+		const request = {
+			runId: preview.runId,
+			previewHash: preview.previewHash,
+			selectedUniqueIds: selected,
+			idempotencyKey: crypto.randomUUID(),
+			conflictResolutions,
+		};
 		try {
-			const next = await applyModelSpecImport({
-				runId: preview.runId,
-				previewHash: preview.previewHash,
-				selectedUniqueIds: selected,
-				idempotencyKey: crypto.randomUUID(),
-				conflictResolutions,
-			});
+			let next: ModelSpecImportApplyResult;
+			try {
+				next = await applyModelSpecImport(request);
+			} catch (error) {
+				if (!isApplyOutcomeUnknown(error)) throw error;
+				// Same idempotency key: the server returns the running or finished attempt instead of applying twice.
+				next = await applyModelSpecImport(request);
+			}
 			setResult(next);
 			setUndoStarted(false);
 			setStep(3);

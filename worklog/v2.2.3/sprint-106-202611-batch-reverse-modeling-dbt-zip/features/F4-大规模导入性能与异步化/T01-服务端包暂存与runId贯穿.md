@@ -31,6 +31,6 @@
 - 前端：`previewPackageReference` 有暂存 id 时只发送 id。
 - 降级：inspect 时暂存失败（如变更集未执行）不影响检查，只记 WARN、不返回 `stagedPackageId`，前端自动回退为回传整包。
 - **仍未解决**：应用一次最多 200 个（F4-T03）；预览仍为同步请求（F4-T02）；inspect 响应仍把整包返回浏览器用于页面展示（F4-T04 前端大列表时改为分页）。
-- 源码/测试：后端 310 项中 309 项通过；`ModelSpecImportStagedPackageRepositoryIT` 因本机 Testcontainers 1.20.6 无法连接 Docker 29（最低 API 1.40）未能执行，改为在一次性 PostgreSQL 18.4 容器中直接执行变更集 DDL 与仓库 SQL：建表、按人隔离、裁剪、过期删除与 3 类非法行约束均符合预期。前端 `tsc --noEmit` 通过；逆向建模相关 vitest 52 项中 50 项通过，失败 2 项（`prototypeReplacement.source-contract.test.ts`）在基线代码上同样失败，与本改动无关。
+- 源码/测试：后端 310 项中 309 项通过；`ModelSpecImportStagedPackageRepositoryIT` 因本机 Testcontainers 1.20.6 无法连接 Docker 29（最低 API 1.40）未能执行，改为在一次性 PostgreSQL 18.4 容器中直接执行变更集 DDL 与仓库 SQL：建表、按人隔离、裁剪、过期删除与 3 类非法行约束均符合预期。前端 `tsc --noEmit` 通过；逆向建模相关 vitest：`prototypeReplacement.source-contract.test.ts` 2 项在基线代码上同样失败、与本改动无关。**更正（切片 3 时发现）**：本切片新增的 `modelSpecImportApi.staging.test.ts` 当时因缺少 jsdom 环境未能加载（文件级失败，被误计为基线问题），切片 3 补 `@vitest-environment jsdom` 后通过。
 - 流程说明：本切片的 GitNexus 影响分析在改动后补做（应在改动前）；符号级无 HIGH/CRITICAL（`ModelPackageValidator` MEDIUM，其余 LOW 或经文本检索确认）。`detect-changes` 评为 **HIGH**（12 条流程），全部是 `ReverseModelingPage` 组件流程：组件内只改了预览请求体一行，但工具把整页流程计为受影响；真实页面预览路径须在部署后验收。补测：降级 1 项、资源/解析/暂存相关测试 39 项全部通过。
 - 正式构建/交付包、容器部署、真实页面：NOT_RUN。

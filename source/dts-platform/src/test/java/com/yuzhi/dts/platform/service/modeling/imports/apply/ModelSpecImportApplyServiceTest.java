@@ -326,10 +326,21 @@ class ModelSpecImportApplyServiceTest {
             new ApplyRequest(
                 RUN_ID,
                 PREVIEW_HASH,
-                java.util.stream.IntStream.rangeClosed(0, 200).mapToObj(index -> "model.pjm.n" + index).toList(),
+                java.util.stream.IntStream
+                    .rangeClosed(0, ModelSpecImportApplyContract.MAX_SELECTED_UNIQUE_IDS)
+                    .mapToObj(index -> "model.pjm.n" + index)
+                    .toList(),
                 "key"
             )
         ).isInstanceOf(IllegalArgumentException.class);
+        assertThat(
+            new ApplyRequest(
+                RUN_ID,
+                PREVIEW_HASH,
+                java.util.stream.IntStream.range(0, 1_000).mapToObj(index -> "model.pjm.n" + index).toList(),
+                "key"
+            ).selectedUniqueIds()
+        ).hasSize(1_000);
         assertThatThrownBy(() ->
             new ApplyRequest(RUN_ID, PREVIEW_HASH, List.of("x".repeat(513)), "key")
         ).isInstanceOf(IllegalArgumentException.class);

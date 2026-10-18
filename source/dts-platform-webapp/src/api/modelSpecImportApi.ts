@@ -303,6 +303,18 @@ export const getModelSpecImportPreviewRun = (runId: string) =>
 		}),
 	);
 
+/**
+ * A large apply can outlive the HTTP request (proxy or client timeout) while the server keeps applying.
+ * Such failures are worth replaying with the same idempotency key, which returns the RUNNING attempt.
+ */
+export const isApplyOutcomeUnknown = (error: unknown): boolean => {
+	const failure = error as { code?: string; response?: { status?: number } } | null;
+	if (!failure || typeof failure !== "object") return false;
+	if (failure.code === "ECONNABORTED" || failure.code === "ETIMEDOUT" || failure.code === "ERR_NETWORK") return true;
+	const status = failure.response?.status;
+	return status === 502 || status === 503 || status === 504;
+};
+
 export const getModelSpecImportApplyResult = (runId: string) =>
 	api.get<ModelSpecImportApplyResult>(
 		quietRequest({

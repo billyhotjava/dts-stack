@@ -53,7 +53,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ModelSpecImportApplyService {
 
-    static final int MAX_SELECTED_UNIQUE_IDS = 200;
+    static final int MAX_SELECTED_UNIQUE_IDS = ModelSpecImportApplyContract.MAX_SELECTED_UNIQUE_IDS;
     static final int MAX_UNIQUE_ID_LENGTH = 512;
     static final int MAX_IDEMPOTENCY_KEY_LENGTH = 256;
 
@@ -812,7 +812,7 @@ public class ModelSpecImportApplyService {
             throw badRequest("MODEL_IMPORT_SELECTION_REQUIRED", "selectedUniqueIds must contain at least one candidate");
         }
         if (request.selectedUniqueIds().size() > MAX_SELECTED_UNIQUE_IDS) {
-            throw badRequest("MODEL_IMPORT_REQUEST_INVALID", "selectedUniqueIds cannot contain more than 200 candidates");
+            throw badRequest("MODEL_IMPORT_REQUEST_INVALID", "selectedUniqueIds cannot contain more than " + MAX_SELECTED_UNIQUE_IDS + " candidates");
         }
         if (request.selectedUniqueIds().stream().anyMatch(uniqueId -> uniqueId.length() > MAX_UNIQUE_ID_LENGTH)) {
             throw badRequest("MODEL_IMPORT_REQUEST_INVALID", "selectedUniqueIds item cannot exceed 512 characters");

@@ -27,8 +27,10 @@ import org.springframework.stereotype.Component;
 public class ModelSpecImportPreviewRequestParser {
 
     public static final int MAX_REQUEST_BYTES = 16 * 1024 * 1024;
-    public static final int MAX_APPLY_REQUEST_BYTES = 64 * 1024;
-    public static final int MAX_APPLY_SELECTED_UNIQUE_IDS = 200;
+    /** Apply and retry bodies carry only ids; 5,000 selected ids of up to 512 characters fit in 4 MiB. */
+    public static final int MAX_APPLY_REQUEST_BYTES = 4 * 1024 * 1024;
+    public static final int MAX_APPLY_SELECTED_UNIQUE_IDS =
+        com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyContract.MAX_SELECTED_UNIQUE_IDS;
     public static final int MAX_APPLY_UNIQUE_ID_LENGTH = 512;
     public static final int MAX_APPLY_IDEMPOTENCY_KEY_LENGTH = 256;
     public static final int MAX_JSON_DEPTH = 64;
@@ -313,7 +315,7 @@ public class ModelSpecImportPreviewRequestParser {
             selected.isEmpty() ||
             selected.size() > MAX_APPLY_SELECTED_UNIQUE_IDS
         ) {
-            throw invalid("selectedUniqueIds must contain between 1 and 200 candidates");
+            throw invalid("selectedUniqueIds must contain between 1 and " + MAX_APPLY_SELECTED_UNIQUE_IDS + " candidates");
         }
         selected.forEach(value ->
             requireBoundedText(value, "selectedUniqueIds item", MAX_APPLY_UNIQUE_ID_LENGTH)
@@ -514,7 +516,7 @@ public class ModelSpecImportPreviewRequestParser {
         return new RequestLimitException(
             HttpStatus.PAYLOAD_TOO_LARGE,
             "MODEL_IMPORT_REQUEST_TOO_LARGE",
-            requestName + " request exceeds 64 KiB"
+            requestName + " request exceeds 4 MiB"
         );
     }
 
