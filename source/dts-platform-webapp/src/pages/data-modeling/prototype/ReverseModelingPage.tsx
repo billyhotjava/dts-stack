@@ -64,6 +64,8 @@ const EMPTY_PLAN_CONTEXT: PlanContext = {
 	subjectDomains: [],
 };
 
+const APPLY_POLL_INTERVAL_MS = 2_000;
+
 export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const canMaintain = useDataModelingMenuGrant();
 	const navigate = useNavigate();
@@ -210,6 +212,24 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			active = false;
 		};
 	}, [planId, projectKey, planContext]);
+	const previewRunId = preview?.runId || "";
+	const applyRunning = step === 3 && result?.status === "RUNNING";
+	useEffect(() => {
+		// S106 F4-T02: apply runs in the background; follow the attempt until it reaches a terminal state.
+		if (!applyRunning || !previewRunId) return;
+		let active = true;
+		const timer = window.setTimeout(() => {
+			getModelSpecImportApplyResult(previewRunId)
+				.then((next) => {
+					if (active) setResult(next);
+				})
+				.catch(() => undefined);
+		}, APPLY_POLL_INTERVAL_MS);
+		return () => {
+			active = false;
+			window.clearTimeout(timer);
+		};
+	}, [applyRunning, previewRunId, result]);
 	const resolvedSourceMappings = useMemo(
 		() =>
 			inspection
@@ -815,7 +835,11 @@ function CompleteStep({
 			<span>
 				<Check size={28} />
 			</span>
-			<h3>{result.status === "RUNNING" ? "导入正在执行" : `导入结果：${result.status}`}</h3>
+			<h3>
+				{result.status === "RUNNING"
+					? `导入正在执行（已处理 ${Math.max(0, summary.selected - summary.pending)} / ${summary.selected}）`
+					: `导入结果：${result.status}`}
+			</h3>
 			<div className="dmx-summary-line">
 				<Status tone="success">成功 {summary.succeeded}</Status>
 				<Status tone="info">新建 {summary.created}</Status>

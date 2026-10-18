@@ -259,6 +259,10 @@ dts:
       # Keep first deployment safe; enable after Addax and Airflow endpoints are reachable.
       enabled: ${DTS_MODELING_RUNTIME_ENABLED:false}
     import:
+      # S106 F4-T02: apply candidates on background workers; the page polls the attempt for progress.
+      async-apply: ${DTS_MODEL_IMPORT_ASYNC_APPLY:true}
+      apply-workers: ${DTS_MODEL_IMPORT_APPLY_WORKERS:2}
+      apply-queue-capacity: ${DTS_MODEL_IMPORT_APPLY_QUEUE_CAPACITY:20}
       # dbt ZIP import limits (S106 F4-T04). Defaults equal ModelImportLimits; values outside
       # 1..hard cap are ignored with a warning. Raising them needs more heap and temp disk.
       limits:

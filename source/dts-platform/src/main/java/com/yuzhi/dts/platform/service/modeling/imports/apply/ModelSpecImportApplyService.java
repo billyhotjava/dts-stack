@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.apply;
 
+import com.yuzhi.dts.platform.config.ModelImportExecutorConfiguration;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -43,8 +44,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.UUID;
+import java.util.concurrent.Executor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -69,6 +72,10 @@ public class ModelSpecImportApplyService {
     private final ObjectMapper objectMapper;
     private final ModelSpecImportReconciliationAudit reconciliationAudit;
     private final String tenantId;
+
+    @Autowired(required = false)
+    @Qualifier(ModelImportExecutorConfiguration.APPLY_EXECUTOR)
+    private Executor applyExecutor;
 
     public ModelSpecImportApplyService(
         ModelSpecImportPreviewRepository previewRepository,
@@ -305,6 +312,34 @@ public class ModelSpecImportApplyService {
         if (begin.disposition() != BeginDisposition.STARTED) {
             return response(begin.disposition(), begin.attempt());
         }
+        if (applyExecutor != null) {
+            // S106 F4-T02: the attempt is registered and leased; candidates run in the background and the
+            // caller polls the attempt. A lost worker is recovered by lease expiry as retryable failures.
+            applyExecutor.execute(() -> {
+                try {
+                    runCandidates(prepared, actorId, idempotencyKey, retrySource, replayKeys, allocation, conflictResolutions, begin);
+                } catch (RuntimeException failure) {
+                    LOG.error(
+                        "Background model import apply stopped; the attempt is recovered when its lease expires: {}",
+                        failure.getClass().getSimpleName()
+                    );
+                }
+            });
+            return response(BeginDisposition.STARTED, begin.attempt());
+        }
+        return runCandidates(prepared, actorId, idempotencyKey, retrySource, replayKeys, allocation, conflictResolutions, begin);
+    }
+
+    private ApplyResponse runCandidates(
+        PreparedApply prepared,
+        String actorId,
+        String idempotencyKey,
+        Attempt retrySource,
+        Map<String, String> replayKeys,
+        TechnicalAllocation allocation,
+        Map<String, ConflictResolution> conflictResolutions,
+        BeginResult begin
+    ) {
         String ownerToken = begin.ownerToken();
         String diagnosticStage = diagnosticStage(retrySource);
 
