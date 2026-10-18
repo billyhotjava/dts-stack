@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dts.local/schemas/modeling/dts-project-v1.schema.json",
+  "title": "DTS dts_project.yml（目录与命名约定）v1",
+  "description": "放在 dbt 项目根目录。规则按顺序匹配，每个字段取第一条命中的规则；只填写 meta.dts 未声明的字段。匹配条件之间为 AND，只支持路径 glob、名称前缀和 tag。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "rules"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "rules": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "match",
+          "set"
+        ],
+        "properties": {
+          "match": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "path": {
+                "type": "string",
+                "maxLength": 256,
+                "description": "模型文件路径 glob，如 models/dwd/finance/**"
+              },
+              "namePrefix": {
+                "type": "string",
+                "maxLength": 256
+              },
+              "tag": {
+                "type": "string",
+                "maxLength": 256
+              }
+            }
+          },
+          "set": {
+            "type": "object",
+            "additionalProperties": false,
+            "minProperties": 1,
+            "properties": {
+              "layer": {
+                "$ref": "dts-meta-v1.schema.json#/properties/layer"
+              },
+              "modelType": {
+                "$ref": "dts-meta-v1.schema.json#/properties/modelType"
+              },
+              "domainCode": {
+                "$ref": "dts-meta-v1.schema.json#/properties/domainCode"
+              },
+              "businessProcessKey": {
+                "$ref": "dts-meta-v1.schema.json#/properties/businessProcessKey"
+              },
+              "dataMartKey": {
+                "$ref": "dts-meta-v1.schema.json#/properties/dataMartKey"
+              },
+              "subjectDomainKey": {
+                "$ref": "dts-meta-v1.schema.json#/properties/subjectDomainKey"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
