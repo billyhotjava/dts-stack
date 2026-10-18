@@ -13,7 +13,7 @@
 
 HTML 原型使用固定 2026-10-14 数据，筛选项可能只是展示；vendor 缺失时还会访问 CDN。历史 Chrome 154 截图不能当作 Chrome 95 验收。其他历史页面仍按各自状态验收；设备层级甘特的隔离组件检查及后续真实部署页面证据见下文。
 
-当前 EQP 设备屏可直接从 [eqp/screens/gpmc-eqp-tracking-20261017.json](../../eqp/screens/gpmc-eqp-tracking-20261017.json) 获取；它与本目录历史兼容路径的主线设备屏逐字节一致，文件哈希见 [交付清单](../../delivery-manifest.json)。
+当前 EQP 设备屏可直接从 [eqp/screens/gpmc-eqp-tracking-20261018.json](../../eqp/screens/gpmc-eqp-tracking-20261018.json) 获取；它与本目录历史兼容路径的主线设备屏逐字节一致，文件哈希见 [交付清单](../../delivery-manifest.json)。
 
 ## 2026-10-17 设备层级甘特
 

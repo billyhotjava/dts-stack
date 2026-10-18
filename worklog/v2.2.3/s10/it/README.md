@@ -7,7 +7,7 @@
 | 业务 | 当前模型 ZIP | 当前模型源码 | 当前大屏 |
 |---|---|---|---|
 | 项目管理 PJM | [pjm-dbt-model-20261017-integrated.zip](pjm/models/pjm-dbt-model-20261017-integrated.zip) | [pjm/models/current/](pjm/models/current/) | [项目管理大屏](pjm/screens/current/project-management/) |
-| 独立设备 EQP | [eqp-dbt-model-20261017-integrated.zip](eqp/models/eqp-dbt-model-20261017-integrated.zip) | [eqp/models/current/](eqp/models/current/) | [gpmc-eqp-tracking-20261017.json](eqp/screens/gpmc-eqp-tracking-20261017.json) |
+| 独立设备 EQP | [eqp-dbt-model-20261017-integrated.zip](eqp/models/eqp-dbt-model-20261017-integrated.zip) | [eqp/models/current/](eqp/models/current/) | [gpmc-eqp-tracking-20261018.json](eqp/screens/gpmc-eqp-tracking-20261018.json) |
 
 两个 ZIP、各自的 `.sha256` 和带日期的正式构建证据均已放在对应 `models/` 目录。`current/` 是从正式 ZIP 按原字节展开的当前源码，供查看和比对；`target/manifest.json` 与 `target/catalog.json` 保留在 ZIP 内。统一文件清单及哈希见 [delivery-manifest.json](delivery-manifest.json)。设备屏在 `eqp/screens/` 提供直接入口，历史兼容路径继续保留相同内容。
 
