@@ -10,6 +10,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.function.Supplier;
@@ -21,6 +23,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.scheduling.annotation.Scheduled;
 
 /**
  * Runs a model import preview as a background job (S106 F4-T02), so a large package does not depend on one HTTP
@@ -67,6 +70,7 @@ public class ModelSpecImportPreviewJobService {
     private final WarehousePlanActorProvider actorProvider;
     private final Clock clock;
     private final String tenantId;
+    private final Set<UUID> queuedJobs = ConcurrentHashMap.newKeySet();
 
     public ModelSpecImportPreviewJobService(
         JdbcTemplate jdbcTemplate,
@@ -122,9 +126,11 @@ public class ModelSpecImportPreviewJobService {
             Timestamp.from(now),
             Timestamp.from(now)
         );
+        queuedJobs.add(jobId);
         try {
             workers.execute(() -> run(jobId, actorId, preview));
         } catch (RejectedExecutionException saturated) {
+            queuedJobs.remove(jobId);
             finish(jobId, Status.FAILED, null, "MODEL_IMPORT_PREVIEW_BUSY", "后台预览已满，请稍后重试");
             throw new ModelSpecImportPreviewException(
                 "MODEL_IMPORT_PREVIEW_BUSY",
@@ -185,17 +191,33 @@ public class ModelSpecImportPreviewJobService {
         return get(jobId);
     }
 
+    /** Only this process can keep its in-memory queued actions alive; a restart still lets them expire. */
+    @Scheduled(fixedDelay = 30_000)
+    public void renewQueuedLeases() {
+        for (UUID jobId : queuedJobs) {
+            int changed = jdbcTemplate.update(
+                "update modeling_model_spec_import_preview_job set lease_expires_at = ? where id = ? and tenant_id = ? and status = 'QUEUED'",
+                Timestamp.from(clock.instant().plus(LEASE)), jobId, tenantId
+            );
+            if (changed == 0) queuedJobs.remove(jobId);
+        }
+    }
+
     private void run(UUID jobId, String actorId, Supplier<PreviewResponse> preview) {
+        int claimed;
+        try {
+            claimed = jdbcTemplate.update(
+                "update modeling_model_spec_import_preview_job set status = 'RUNNING', lease_expires_at = ?, last_modified_date = ? where id = ? and tenant_id = ? and status = 'QUEUED'",
+                Timestamp.from(clock.instant().plus(LEASE)), Timestamp.from(clock.instant()), jobId, tenantId
+            );
+        } finally {
+            queuedJobs.remove(jobId);
+        }
+        if (claimed != 1) return;
         if (cancelRequested(jobId)) {
             finish(jobId, Status.CANCELLED, null, null, null);
             return;
         }
-        jdbcTemplate.update(
-            "update modeling_model_spec_import_preview_job set status = 'RUNNING', lease_expires_at = ?, last_modified_date = ? where id = ?",
-            Timestamp.from(clock.instant().plus(LEASE)),
-            Timestamp.from(clock.instant()),
-            jobId
-        );
         ProgressWriter progress = new ProgressWriter(jobId);
         try (ModelingIdentityService.Scope ignored = identities.openCurrentUser(actorId)) {
             PreviewResponse[] response = new PreviewResponse[1];
@@ -249,7 +271,17 @@ public class ModelSpecImportPreviewJobService {
         if ((job.status() != Status.QUEUED && job.status() != Status.RUNNING) || leaseOf(job.jobId()).isAfter(clock.instant())) {
             return job;
         }
-        finish(job.jobId(), Status.FAILED, null, "MODEL_IMPORT_PREVIEW_INTERRUPTED", "预览在服务重启或中断后未完成，请重新预览");
+        // Recheck expiry in the write itself: a heartbeat may have renewed after the preceding read.
+        Instant now = clock.instant();
+        jdbcTemplate.update(
+            """
+            update modeling_model_spec_import_preview_job
+               set status = 'FAILED', error_code = 'MODEL_IMPORT_PREVIEW_INTERRUPTED',
+                   error_message = '预览在服务重启或中断后未完成，请重新预览', last_modified_date = ?
+             where id = ? and tenant_id = ? and status in ('QUEUED', 'RUNNING') and lease_expires_at <= ?
+            """,
+            Timestamp.from(now), job.jobId(), tenantId, Timestamp.from(now)
+        );
         return find(job.jobId()).orElse(job);
     }
 

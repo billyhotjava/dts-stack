@@ -69,6 +69,16 @@ export function exportImportSheet(
 	return `﻿${Papa.unparse({ fields: [...SHEET_COLUMNS], data: rows })}`;
 }
 
+function codeCandidates(entries: [string, string][]): Map<string, Set<string>> {
+	const result = new Map<string, Set<string>>();
+	for (const [code, id] of entries) {
+		const targets = result.get(code) || new Set<string>();
+		targets.add(id);
+		result.set(code, targets);
+	}
+	return result;
+}
+
 export type SheetImportResult =
 	| { ok: true; changes: Record<string, ModelSpecImportSemanticOverride>; changedCells: number }
 	| { ok: false; errors: string[] };
@@ -80,6 +90,15 @@ export function importImportSheet(
 	context: SheetContext,
 ): SheetImportResult {
 	const parsed = Papa.parse<Record<string, string>>(text.replace(/^﻿/, ""), { header: true, skipEmptyLines: true });
+	if (parsed.errors.length) {
+		return {
+			ok: false,
+			errors: parsed.errors.map(
+				(error) =>
+					`${error.row === undefined ? "CSV" : `第 ${error.row + 2} 行`}：列数或引号格式不正确，请检查后重新导入`,
+			),
+		};
+	}
 	const errors: string[] = [];
 	const headers = parsed.meta.fields || [];
 	const missing = SHEET_COLUMNS.filter((column) => !headers.includes(column));
@@ -87,9 +106,9 @@ export function importImportSheet(
 	if (parsed.data.length > MAX_ROWS) return { ok: false, errors: [`超过 ${MAX_ROWS} 行`] };
 
 	const models = new Set(inspection.package.models.map((model) => model.dbtUniqueId));
-	const processByCode = new Map(context.businessProcesses.map((item) => [item.processId, item.id]));
-	const martByCode = new Map(context.dataMarts.map((item) => [item.code, item.id]));
-	const subjectByCode = new Map(context.subjectDomains.map((item) => [item.code, item.id]));
+	const processByCode = codeCandidates(context.businessProcesses.map((item) => [item.processId, item.id]));
+	const martByCode = codeCandidates(context.dataMarts.map((item) => [item.code, item.id]));
+	const subjectByCode = codeCandidates(context.subjectDomains.map((item) => [item.code, item.id]));
 	const originalRows = new Map(
 		Papa.parse<Record<string, string>>(exportImportSheet(inspection, effective, context).replace(/^﻿/, ""), {
 			header: true,
@@ -137,12 +156,19 @@ export function importImportSheet(
 			next.businessName = value("business_name");
 			rowChanged++;
 		}
-		const resolveCode = (column: SheetColumn, lookup: Map<string, string>, label: string) => {
+		const resolveCode = (column: SheetColumn, lookup: Map<string, Set<string>>, label: string) => {
 			const code = value(column);
 			if (!code) return undefined;
-			const target = lookup.get(code);
-			if (!target) errors.push(`第 ${line} 行：${label}编码 ${code} 在当前规划中不存在`);
-			return target;
+			const targets = lookup.get(code);
+			if (!targets?.size) {
+				errors.push(`第 ${line} 行：${label}编码 ${code} 在当前规划中不存在`);
+				return undefined;
+			}
+			if (targets.size !== 1) {
+				errors.push(`第 ${line} 行：${label}编码 ${code} 对应多个对象，请在页面明确选择`);
+				return undefined;
+			}
+			return targets.values().next().value;
 		};
 		if (changed("business_process_code")) {
 			next.businessProcessId = resolveCode("business_process_code", processByCode, "业务过程");

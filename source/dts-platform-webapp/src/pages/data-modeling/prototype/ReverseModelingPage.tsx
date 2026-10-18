@@ -73,6 +73,7 @@ import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ReverseImportOfflineKit } from "./ReverseImportOfflineKit";
 import { ReverseImportSqlComparison } from "./ReverseImportSqlComparison";
 import { exportApplyResultsCsv } from "./services/importResultExport";
+import { followApplyResult } from "./services/importApplyPolling";
 import {
 	followPreviewJob,
 	isActivePreviewJob,
@@ -98,8 +99,6 @@ const EMPTY_PLAN_CONTEXT: PlanContext = {
 	dataMarts: [],
 	subjectDomains: [],
 };
-
-const APPLY_POLL_INTERVAL_MS = 2_000;
 
 export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const canMaintain = useDataModelingMenuGrant();
@@ -261,21 +260,20 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const previewRunId = preview?.runId || "";
 	const applyRunning = step === 3 && result?.status === "RUNNING";
 	useEffect(() => {
-		// S106 F4-T02: apply runs in the background; follow the attempt until it reaches a terminal state.
 		if (!applyRunning || !previewRunId) return;
 		let active = true;
-		const timer = window.setTimeout(() => {
-			getModelSpecImportApplyResult(previewRunId)
-				.then((next) => {
-					if (active) setResult(next);
-				})
-				.catch(() => undefined);
-		}, APPLY_POLL_INTERVAL_MS);
+		void followApplyResult(previewRunId, {
+			isStopped: () => !active,
+			onResult: (next) => {
+				setFailure(null);
+				setResult(next);
+			},
+			onError: (error) => setFailure(normalizeModelingRequestFailure(error, "读取导入进度失败，请检查网络或权限。")),
+		});
 		return () => {
 			active = false;
-			window.clearTimeout(timer);
 		};
-	}, [applyRunning, previewRunId, result]);
+	}, [applyRunning, previewRunId]);
 	const [importBuildModels, setImportBuildModels] = useState<ModelSpecView[]>([]);
 	// S106 F6-T01: build an import batch through the existing batch build dialog (dependency closure,
 	// materialization plan, build attempts and quality/release flow stay with their current owners).

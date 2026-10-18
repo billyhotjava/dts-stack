@@ -12,7 +12,10 @@ describe("apply polling recovery (S106 R08)", () => {
 	beforeEach(() => vi.resetAllMocks());
 
 	it("retries a transient failure and follows progress through a terminal result", async () => {
-		api.get.mockRejectedValueOnce(new Error("network unavailable")).mockResolvedValueOnce(running).mockResolvedValueOnce(success);
+		api.get
+			.mockRejectedValueOnce(new Error("network unavailable"))
+			.mockResolvedValueOnce(running)
+			.mockResolvedValueOnce(success);
 		const onResult = vi.fn();
 		const onError = vi.fn();
 		const sleep = vi.fn().mockResolvedValue(undefined);
@@ -37,14 +40,19 @@ describe("apply polling recovery (S106 R08)", () => {
 		await followApplyResult("run", {
 			onResult: vi.fn(),
 			isStopped: () => stopped,
-			sleep: async () => { stopped = true; },
+			sleep: async () => {
+				stopped = true;
+			},
 		});
 		expect(api.get).not.toHaveBeenCalled();
 	});
 
 	it("ignores a result that arrives after the page is unmounted", async () => {
 		let stopped = false;
-		api.get.mockImplementation(async () => { stopped = true; return success; });
+		api.get.mockImplementation(async () => {
+			stopped = true;
+			return success;
+		});
 		const onResult = vi.fn();
 		await followApplyResult("run", { onResult, isStopped: () => stopped, sleep: async () => {} });
 		expect(onResult).not.toHaveBeenCalled();

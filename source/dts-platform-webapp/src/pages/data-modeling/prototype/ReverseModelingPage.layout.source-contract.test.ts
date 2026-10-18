@@ -70,3 +70,12 @@ describe("reverse-modeling source readiness contract", () => {
 		expect(inspectionSource).toContain("requiredImportSources(inspection.package, selected)");
 	});
 });
+
+// S106 R08: the wizard delegates polling to the recovery loop instead of a one-shot timer.
+describe("reverse-modeling progress recovery contract", () => {
+	it("uses the recoverable polling loop and stops it when the page leaves the running attempt", () => {
+		const page = readFileSync(new URL("./ReverseModelingPage.tsx", import.meta.url), "utf8");
+		expect(page).toContain("followApplyResult(previewRunId,");
+		expect(page).toContain("isStopped: () => !active");
+	});
+});

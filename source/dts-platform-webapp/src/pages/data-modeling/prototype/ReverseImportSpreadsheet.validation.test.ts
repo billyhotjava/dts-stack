@@ -5,7 +5,9 @@ import { exportImportSheet, importImportSheet } from "./ReverseImportSpreadsheet
 
 const id = "model.pm.fact_budget";
 const inspection = {
-	package: { models: [{ dbtUniqueId: id, name: "fact_budget", columns: [], semantics: { modelType: "FACT", layer: "DWD" } }] },
+	package: {
+		models: [{ dbtUniqueId: id, name: "fact_budget", columns: [], semantics: { modelType: "FACT", layer: "DWD" } }],
+	},
 } as unknown as DbtArchiveInspection;
 const effective = { [id]: { modelUniqueId: id, businessName: "预算事实" } };
 const context = {
