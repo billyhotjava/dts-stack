@@ -33,6 +33,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageCont
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.PackageModel;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SourceNode;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SourceRef;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SqlArtifact;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.TechnicalNode;
 import com.yuzhi.dts.platform.service.modeling.imports.dimension.DimensionDefinitionImportResolver;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Action;
@@ -575,7 +576,24 @@ public class ModelSpecImportPreviewService {
                     .thenComparing(binding -> binding.bindingId().toString())
             )
             .toList();
-        return new ResolvedContext(domains, sources);
+        // S106 F3-T03: platform columns of every bound catalog table, read once per preview.
+        List<UUID> catalogTables = sources
+            .stream()
+            .filter(binding -> "CATALOG_TABLE".equals(binding.sourceType()))
+            .map(binding -> uuidOrNull(binding.sourceId()))
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+        return new ResolvedContext(domains, sources, repository.findCatalogTableColumns(catalogTables));
+    }
+
+    private static UUID uuidOrNull(String value) {
+        if (value == null || value.isBlank()) return null;
+        try {
+            return UUID.fromString(value.trim());
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private ResolvedDomain resolveDomain(DomainBindingSnapshot binding) {
@@ -773,6 +791,7 @@ public class ModelSpecImportPreviewService {
             sourceNodeBindings
         );
         addExecutionTargetIssues(plan, model, bindings, issues);
+        addSourceColumnIssues(input, context, graph, model, bindings, sourceNodeBindings, issues);
 
         Set<String> selected = new HashSet<>(input.selectedUniqueIds());
         List<String> unselectedDependencies = graph
@@ -1414,6 +1433,74 @@ public class ModelSpecImportPreviewService {
             );
         }
         return match;
+    }
+
+    /**
+     * S106 F3-T03: a source column the package declares and the model's SQL (or its staging path) uses, but the bound
+     * platform table no longer has, blocks the model now instead of failing its build later.
+     */
+    private void addSourceColumnIssues(
+        ValidatedInput input,
+        ResolvedContext context,
+        PackageGraph graph,
+        PackageModel model,
+        List<ResolvedBinding> bindings,
+        Map<String, UUID> sourceNodeBindings,
+        List<PreviewIssue> issues
+    ) {
+        Map<UUID, ResolvedBinding> byId = new HashMap<>();
+        bindings.forEach(binding -> byId.put(binding.bindingId(), binding));
+        Map<String, UUID> sourceTables = new TreeMap<>();
+        sourceNodeBindings.forEach((sourceNodeId, bindingId) -> {
+            ResolvedBinding binding = byId.get(bindingId);
+            UUID table = binding != null && "CATALOG_TABLE".equals(binding.sourceType()) ? uuidOrNull(binding.sourceId()) : null;
+            if (table != null) sourceTables.put(sourceNodeId, table);
+        });
+        if (sourceTables.isEmpty()) return;
+        List<String> sql = new ArrayList<>();
+        addSql(sql, model.sql());
+        for (String technical : graph.technicalPathNodes(model.dbtUniqueId())) {
+            TechnicalNode node = graph.technicalNode(technical);
+            if (node != null) addSql(sql, node.sql());
+        }
+        Set<String> upstreamColumns = new HashSet<>();
+        for (String upstream : graph.canonicalDependencies(model.dbtUniqueId(), input.models().keySet())) {
+            PackageModel dependency = input.models().get(upstream);
+            if (dependency != null) safe(dependency.columns()).forEach(column -> upstreamColumns.add(column.name().trim().toLowerCase(java.util.Locale.ROOT)));
+        }
+        for (ModelImportSourceColumnCheck.Finding finding : ModelImportSourceColumnCheck.check(
+            sourceTables,
+            graph.sources(),
+            context.catalogColumns(),
+            sql,
+            upstreamColumns
+        )) {
+            String columns = String.join("、", finding.columns());
+            PreviewIssue issue = finding.blocking()
+                ? issue(
+                    finding.code(),
+                    "$.package.sources[" + finding.sourceNodeId() + "].columns",
+                    model.dbtUniqueId(),
+                    "来源 " + finding.sourceName() + " 在平台上已不存在字段 " + columns + "，本模型的 SQL 使用了它们，构建会失败",
+                    "在离线工程中按平台当前结构更新来源字段与模型 SQL（可重新导出开发包），或在平台恢复这些字段后重新预览"
+                )
+                : new PreviewIssue(
+                    finding.code(),
+                    Severity.WARNING,
+                    "$.package.sources[" + finding.sourceNodeId() + "].columns",
+                    model.dbtUniqueId(),
+                    "来源 " + finding.sourceName() + " 的字段类型与平台不一致：" + columns,
+                    "核对类型转换是否仍然正确；必要时重新导出开发包"
+                );
+            issues.add(issue);
+        }
+    }
+
+    private static void addSql(List<String> sql, SqlArtifact artifact) {
+        if (artifact == null) return;
+        for (String text : new String[] { artifact.compiledSql(), artifact.effectiveSql(), artifact.rawSql() }) {
+            if (text != null && !text.isBlank()) sql.add(text);
+        }
     }
 
     private List<ResolvedBinding> resolveSourcesForModel(
@@ -2281,7 +2368,11 @@ public class ModelSpecImportPreviewService {
         private static final ModelBusinessContext EMPTY = new ModelBusinessContext(null, null, null);
     }
 
-    private record ResolvedContext(List<ResolvedDomain> domains, List<ResolvedBinding> sources) {}
+    private record ResolvedContext(
+        List<ResolvedDomain> domains,
+        List<ResolvedBinding> sources,
+        Map<UUID, List<ModelImportSourceColumnCheck.PlatformColumn>> catalogColumns
+    ) {}
 
     private record ResolvedDomain(
         UUID domainId,
@@ -2410,6 +2501,10 @@ public class ModelSpecImportPreviewService {
                 Map.copyOf(sources),
                 Map.copyOf(dependencies)
             );
+        }
+
+        TechnicalNode technicalNode(String id) {
+            return technicalNodes.get(id);
         }
 
         Map<String, SourceNode> sources() {

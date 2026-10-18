@@ -167,6 +167,29 @@ public class ModelSpecImportPreviewRepository {
         );
     }
 
+    /** S106 F3-T03: harvested columns of the given catalog tables (catalog_table_schema ids), in catalog order. */
+    public Map<UUID, List<ModelImportSourceColumnCheck.PlatformColumn>> findCatalogTableColumns(java.util.Collection<UUID> tableIds) {
+        if (tableIds == null || tableIds.isEmpty()) return Map.of();
+        Map<UUID, List<ModelImportSourceColumnCheck.PlatformColumn>> result = new java.util.HashMap<>();
+        jdbcTemplate.query(
+            """
+            select c.table_id, c.name, c.data_type
+              from catalog_column_schema c
+             where c.table_id = any(?::uuid[])
+             order by c.table_id, c.id
+            """,
+            (org.springframework.jdbc.core.RowCallbackHandler) row -> {
+                String name = row.getString("name");
+                if (name == null || name.isBlank()) return;
+                result
+                    .computeIfAbsent(row.getObject("table_id", UUID.class), ignored -> new java.util.ArrayList<>())
+                    .add(new ModelImportSourceColumnCheck.PlatformColumn(name, row.getString("data_type")));
+            },
+            (Object) tableIds.stream().map(UUID::toString).toArray(String[]::new)
+        );
+        return Map.copyOf(result);
+    }
+
     /** Data source of each TABLE binding of the plan, where the catalog or the locator knows it. */
     public Map<UUID, UUID> findSourceBindingDataSources(String tenantId, UUID planId) {
         Map<UUID, UUID> result = new java.util.HashMap<>();
