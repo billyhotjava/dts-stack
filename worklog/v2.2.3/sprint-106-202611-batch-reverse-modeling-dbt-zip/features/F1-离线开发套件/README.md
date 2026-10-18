@@ -1,6 +1,6 @@
 # F1：离线开发套件
 
-**优先级**：P0；**状态**：DRAFT；**阶段**：N1
+**优先级**：P0；**状态**：IN_PROGRESS；**阶段**：N1
 **修订**：2026-10-13（第 1 版）；**源码基线**：`b0b3435b1`；**负责人/容量**：待安排
 
 ## 1. 目标
@@ -29,15 +29,17 @@
 
 | ID | 产出 | 类型 / 角色 | 依赖 | 估算 | 状态 |
 |---|---|---|---|---|---|
-| [T01](T01-离线开发包导出.md) | 开发包导出接口与页面入口 | 开发 / 前后端 | F0-T02 | M | DRAFT |
-| [T02](T02-meta.dts规范与JSON-Schema.md) | `meta.dts` 规范文档、JSON Schema | 设计 + 开发 | F2-T01 字段清单 | S | DRAFT |
-| [T03](T03-离线校验工具与规则同源.md) | 离线校验命令行工具 | 开发 / 后端 | F0-T02 | L | DRAFT |
-
+| [T01](T01-离线开发包导出.md) | 开发包导出接口与页面入口 | 开发 / 前后端 | F0-T02 | M | DONE（代码） |
+| [T02](T02-meta.dts规范与JSON-Schema.md) | `meta.dts` 规范文档、JSON Schema | 设计 + 开发 | F2-T01 字段清单 | S | IN_PROGRESS |
+| [T03](T03-离线校验工具与规则同源.md) | 离线校验命令行工具 | 开发 / 后端 | F0-T02 | L | IN_PROGRESS |
 ## 5. 完成标准
 
 - [ ] 按开发包模板新建的工程，零修改即可导入（空工程 + 1 个示例模型）。
 - [ ] 离线校验与平台导入使用同一份规则代码，无复制粘贴。
 
-## 6. 当前状态
+## 6. 当前状态（2026-10-19）
 
-NOT_RUN。
+- T01：`GET /api/modeling/model-spec-imports/offline-kit?planId=` 导出开发包（来源 YAML、空表 DDL、工程模板、`dts_project.yml`、Schema、`kit-manifest.json`），页面入口在逆向建模页；导入时按来源逐个核对开发包是否过期（`POST .../offline-kit/freshness`）。首版取来源的缺陷已修正（`48d455f6a`）。
+- T02：规范 `docs/user-guide/dbt-offline-package.md`，Schema `dts-meta-v1`、`dts-project-v1`、`dts-retire-v1`、`dts-model-package-v1`，一致性测试 `DtsMetaSchemaConsistencyTest`。
+- T03：`ModelPackageOfflineCheck` 直接调用平台规则（含构建前读表核验），平台镜像内命令 `dts-model-check`。
+- 剩余：dbt `schema.yml` 内嵌补全、`--pack` 与清单核对、按根因合并输出；独立分发待用户决定。

@@ -1,6 +1,6 @@
 # F2-T03：预览结果 Excel 往返
 
-**状态**：IN_PROGRESS（模型设置 CSV 往返已完成；键映射与字段密级工作表未做）；**类型**：开发；**优先级**：P1；**估算**：M
+**状态**：IN_PROGRESS（模型设置 CSV 往返完成；键映射与字段密级工作表、预览版本防并发未做）；键映射与字段密级工作表未做）；**类型**：开发；**优先级**：P1；**估算**：M
 **负责人**：建模后端 + 前端，人员待定
 **依赖**：T01；F4-T01（服务端暂存，Excel 回填针对 runId）；**消费方**：实施人员
 
@@ -31,3 +31,11 @@
 - **未做**：按键映射与字段密级的独立工作表；runId/预览版本防并发（当前在浏览器内对当前向导状态生效，无服务端写入）。
 - 源码/测试：前端 `tsc` 通过，逆向建模 vitest 59 项通过（新增 4 项：BOM 与公式转义、未改动不产生覆盖、只应用改动单元格并解析编码、整份拒绝并逐行报错）。
 - 正式构建/交付包、容器部署、真实页面：NOT_RUN。
+
+## 交接：剩余工作（2026-10-19）
+
+- **现状入口**：`ReverseImportSpreadsheet.ts`（导出、解析、转义函数 `protect`/`unprotect`）、`ReverseImportSheetPanel.tsx`。同模式的来源映射表见 `services/importSourceMappingCsv.ts`。格式为带 BOM 的 CSV（不引入 xlsx，原因见切片记录）。
+- **剩余 1：键映射表**。列：`key_type`、`package_key`、`affected_models`、`target_code`；上传后按目标编码解析为对象 id，未知编码逐行报错、全有或全无；写入向导的键映射状态（与 `ReverseImportKeyMappings.tsx` 同一份状态），仍需操作人在页面确认，不跳过“显式确认”。
+- **剩余 2：字段密级表**（与 F2-T05 合并）：列 `unique_id`、`field`、`upstream_level`、`confirmed_level`；不允许低于上游。
+- **剩余 3：防并发**：CSV 首行或文件名带预览运行 id；上传时运行 id 与当前预览不一致即拒绝（纯前端即可）。
+- **验收**：1,000 行改 100 行上传恰好 100 个变化；非法行逐行报告且不部分写入（参考 `ReverseImportSpreadsheet.test.ts`）。

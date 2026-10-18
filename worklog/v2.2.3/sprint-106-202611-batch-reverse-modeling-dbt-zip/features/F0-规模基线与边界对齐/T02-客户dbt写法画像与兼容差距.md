@@ -1,6 +1,6 @@
 # F0-T02：客户 dbt 写法画像与兼容差距
 
-**状态**：IN_PROGRESS（样例画像已完成，平台侧核实待做）；**类型**：设计；**优先级**：P0；**估算**：S
+**状态**：IN_PROGRESS（PJM 样例画像完成；平台侧逐项核实与差距清单未做）；**类型**：设计；**优先级**：P0；**估算**：S
 **负责人**：建模实施 + 后端，人员待定
 **依赖**：现场模拟样例 `worklog/v2.2.3/s10/v4/pjm/pjm-dbt-model.zip`（用户确认基本满足客户要求）；**消费方**：F1-T01 模板、F1-T03 校验规则
 
@@ -27,3 +27,10 @@
 2026-10-13 测试环境实测：导入成功，但 DWD/DWS/ADS 构建全部被 `MODELING_SOURCE_READ_SET_UNVERIFIABLE` 拦截（宏与函数白名单），根因、离线复现与修复方案见画像 §7。修复合入并重新构建部署后，需在测试环境重跑 PJM 全部 43 个业务模型的构建与发布。
 
 待完成：平台侧核实 dbt 测试是否导入和执行、`package-contract.yml` 清单是否被校验、`models.tsv` 与 manifest 并存时的取舍；同目录 `pjm-dbt-model.zip.sha256` 已过期，需重新生成。
+
+## 交接：剩余工作（2026-10-19）
+
+- **剩余**：对照平台规则逐项标注“支持 / 规范禁止 / 需开发”，输出带受影响模型数的差距清单，并把结论写入 F1-T03 与开发包模板。
+- **已知线索**：读表核验（`ModelingSqlReadSetGuard` + `ModelingSafeMacroLibrary`）拒绝调用含正则与日期转换的自定义宏的 STG，例如 PJM 20261015 包的 `stg_eqp__node_plan`（宏 `eqp_parse_date`：`coalesce`、`public.dts_try_to_date`、`case when ~ regex`、`regexp_replace`、`::int`、`to_date`、`concat`），见 F1-T03 切片 21。需要判断这些函数是否应进入建模函数白名单，或在规范中禁止并给出替代写法。
+- **做法**：用镜像内 `dts-model-check --format json - < 包.zip` 或测试探针 `ModelPackageOfflineCheckProbe`（`-Dcheck.archives=…`）对样例包跑出问题清单，按错误码和模型统计。
+- **验收**：差距清单每项有受影响模型数和处置结论；白名单若调整，需单独评审（安全相关）。

@@ -2,7 +2,7 @@
 
 **版本**：v2.2.3
 **规划日期**：2026-10-13
-**状态**：IN_PROGRESS（Q1–Q5 已于 2026-10-18 决策，Q1–Q4 为推荐方案 A，Q5 按 F0 实测修订；F4 已开始实施）
+**状态**：IN_PROGRESS（2026-10-19：代码已覆盖 F1–F5 主体与 F6-T01，均已推送到 `origin/v2.2.3`，截至 `689543569`；正式构建、部署与页面验收均未执行。剩余工作与交接说明见 §11）
 **现场样例**：`worklog/v2.2.3/s10/v4/pjm/pjm-dbt-model.zip`（按现场需求模拟，用户确认基本满足客户要求），画像见 [PJM 样例画像](assets/PJM样例画像-20261013.md)
 **类型**：Feature Enhancement（在现有 ZIP 导入链路上做规模化和离线开发闭环，不新建导入通道）
 **源码基线**：`b0b3435b1`（分支 `local/v2.2.3`）
@@ -59,18 +59,18 @@
 
 ## 5. Feature 总览
 
-| Feature | 优先级 | Task 数 | 关键依赖 | 状态 |
+| Feature | 优先级 | Task 数 | 关键依赖 | 状态（2026-10-19） |
 |---|---|---|---|---|
-| [F0-规模基线与边界对齐](features/F0-规模基线与边界对齐/README.md) | P0 | 3 | S104 F12 | IN_PROGRESS（T02） |
-| [F1-离线开发套件](features/F1-离线开发套件/README.md) | P0 | 3 | F0-T03 | DRAFT |
-| [F2-包内语义驱动的批量配置](features/F2-包内语义驱动的批量配置/README.md) | P0 | 5 | F1-T02；S104 F12-T02 | DRAFT |
-| [F3-来源批量映射与登记](features/F3-来源批量映射与登记/README.md) | P0 | 3 | F1-T01 | DRAFT |
-| [F4-大规模导入性能与异步化](features/F4-大规模导入性能与异步化/README.md) | P0 | 4 | F0-T01；S104 F12-T06 | DRAFT |
-| [F5-增量重导与差异审核](features/F5-增量重导与差异审核/README.md) | P1 | 3 | S104 F12-T08；F4 | DRAFT |
-| [F6-导入后批量构建与发布](features/F6-导入后批量构建与发布/README.md) | P1 | 3 | F4；S105 F3、F12-T03 | DRAFT |
-| [F7-集中验收与交付](features/F7-集中验收与交付/README.md) | P0 | 3 | 各 Feature | DRAFT |
+| [F0-规模基线与边界对齐](features/F0-规模基线与边界对齐/README.md) | P0 | 3 | S104 F12 | IN_PROGRESS：T01 检查环节基线完成；T02、T03 文档待补 |
+| [F1-离线开发套件](features/F1-离线开发套件/README.md) | P0 | 3 | F0-T03 | IN_PROGRESS：开发包、规范、规则同源检查已完成；`--pack`、独立分发、schema.yml 内嵌补全未做 |
+| [F2-包内语义驱动的批量配置](features/F2-包内语义驱动的批量配置/README.md) | P0 | 5 | F1-T02；S104 F12-T02 | IN_PROGRESS：按键映射、目录规则、CSV 往返、维护边界、按域确认密级已完成；来源标注与批量操作、键映射/密级工作表、逐字段密级未做 |
+| [F3-来源批量映射与登记](features/F3-来源批量映射与登记/README.md) | P0 | 3 | F1-T01 | 基本完成：T01、T02 DONE；T03 主体完成 |
+| [F4-大规模导入性能与异步化](features/F4-大规模导入性能与异步化/README.md) | P0 | 4 | F0-T01；S104 F12-T06 | 基本完成：T02、T03 DONE；T01 主体完成；T04 流式解析未做 |
+| [F5-增量重导与差异审核](features/F5-增量重导与差异审核/README.md) | P1 | 3 | S104 F12-T08；F4 | DONE（代码），待 F7 实测 |
+| [F6-导入后批量构建与发布](features/F6-导入后批量构建与发布/README.md) | P1 | 3 | F4；S105 F3、F12-T03 | T01 部分完成；T02、T03 依赖 S105 F3/F12-T03（均为 DRAFT），未开工 |
+| [F7-集中验收与交付](features/F7-集中验收与交付/README.md) | P0 | 3 | 各 Feature | NOT_RUN：需正式构建与用户确认部署 |
 
-合计 8 个 Feature、27 个 Task。统计：READY=0，IN_PROGRESS=1（F0-T02，样例画像已完成），DRAFT=26。
+合计 8 个 Feature、27 个 Task。逐 Task 状态见 §11.1。
 
 ## 6. 里程碑
 
@@ -108,7 +108,7 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 
 ## 9. 交付与验证约束
 
-与 S105 §9 相同：开发与构建在 `/opt/prod/s10/v2.2.3`（分支 `v2.2.3`），部署只经 `/data/dts-stack` 正式交付配置且需用户确认；改符号前执行 `gitnexus_impact`，提交前 `gitnexus_detect_changes`；新增测试登记到 `testIncludes`；四类验收结果分别报告，未执行标 NOT_RUN。
+与 S105 §9 相同：开发与构建在 `/opt/prod/s10/v2.2.3`（分支 `v2.2.3`），部署只经 `/data/dts-stack` 正式交付配置且需用户确认；改符号前执行 `gitnexus_impact`，提交前 `gitnexus_detect_changes`；新增测试无需登记（S105 F8-T05 起 `testIncludes` 已编译全部测试，只有 `src/test/test-compile-exemptions.txt` 中的豁免项除外）；四类验收结果分别报告，未执行标 NOT_RUN。
 
 ## 10. 风险
 
@@ -119,3 +119,122 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 | 放宽限额带来内存和磁盘压力 | 服务不稳定 | 限额配置化并保留上限；流式解析；暂存区配额与过期清理（F4） |
 | 客户线下 dbt 写法多样（宏、Jinja、包依赖） | 大量模型被阻断 | F1 模板与规范先行；F0-T02 用客户样例统计不兼容写法；问题按根因合并输出 |
 | 批量构建压垮调度 | 构建排队、失败 | F6 按依赖分层、限并发，复用现有派发，不新建调度器 |
+
+## 11. 实现现状与交接（2026-10-19）
+
+本节是后续编码的入口：先读 §11.1–§11.5，再按 §11.6 的顺序取任务；每个 Task 文档末尾的“交接：剩余工作”给出具体做法。各 Task 的“实际结果”按切片记录了每次提交的设计、测试和偏差，是事实依据。
+
+### 11.1 逐 Task 状态
+
+“DONE（代码）”指代码与自动化测试完成、已推送；四类验收中的正式构建、容器部署、真实页面均为 NOT_RUN，统一在 F7 执行。
+
+| Task | 状态 | 一句话说明 |
+|---|---|---|
+| F0-T01 合成大包与规模实测 | IN_PROGRESS | 检查环节四档基线完成（`assets/规模基线-20261018.md`）；预览、应用、宽表档需数据库环境，并入 F7-T01 |
+| F0-T02 客户写法画像 | IN_PROGRESS | PJM 画像完成；平台侧逐项核实未做；已发现 `eqp_parse_date` 类宏被读表核验拒绝（见 F1-T03 切片 21） |
+| F0-T03 与 S104 F12、S105 F4 的边界 | DRAFT | 本 sprint 实际自建了预览作业、改名身份迁移等，需要按实际实现回写边界表，并请相关负责人确认 |
+| F1-T01 离线开发包导出 | DONE（代码） | 导出、页面入口、过期核对；首版取来源的缺陷已在 `48d455f6a` 修正；DoD 中的 `dbt parse`、`dbt build` 需真实环境验证 |
+| F1-T02 meta.dts 规范与 Schema | IN_PROGRESS | 规范、三份 Schema、一致性测试完成；dbt `schema.yml` 内嵌补全、`schemaVersion` 未做 |
+| F1-T03 离线校验工具 | IN_PROGRESS | 规则同源检查与镜像内 `dts-model-check` 完成；`--pack`、清单计数核对、按根因合并输出、独立分发未做 |
+| F2-T01 包内分组键与映射表 | IN_PROGRESS | 四类键（数据域、业务过程、集市、主题域）按键确认与记忆完成；维度定义映射、`displayName`、`classificationFloor`、`valueSource` 未做 |
+| F2-T02 目录与命名约定 | IN_PROGRESS | 规则引擎完成；预览中逐模型显示命中规则未做 |
+| F2-T03 表格往返 | IN_PROGRESS | 模型设置 CSV 往返完成；键映射、字段密级工作表未做 |
+| F2-T04 来源展示与维护边界 | IN_PROGRESS | 维护方、编辑拦截、转为平台维护、服务端补拦截完成；来源标注、按来源筛选与批量操作未做 |
+| F2-T05 字段密级批量确认 | IN_PROGRESS | 按数据域键确认发布密级完成（门禁前提已更正）；逐字段上游值展示、按分层分组确认未做 |
+| F3-T01 来源命名约定与自动匹配 | DONE（代码） | asset_key 精确匹配、命名空间加表名约定匹配、根因合并、映射表 CSV |
+| F3-T02 批量登记确认来源 | DONE（代码） | 服务端批量登记接口与页面四组计数 |
+| F3-T03 来源字段结构核对 | DONE（代码） | 预览中缺列阻断、类型警告、技术字段表跳过；开发包导出日期提示未做（价值低） |
+| F4-T01 服务端包暂存 | DONE（代码） | 预览按暂存包 id；应用与 SQL 对比读运行内保存的计划与载荷；DoD“请求体 <10KB”未满足，见该 Task 交接 |
+| F4-T02 异步化与恢复 | DONE（代码） | 预览后台作业、应用后台执行、取消、恢复、同规划单应用；检查仍同步（实测 7.7 秒） |
+| F4-T03 按拓扑分片应用 | DONE（代码） | 现有逐候选事务即满足；新增取消与结果导出 |
+| F4-T04 限额、流式解析、大列表 | IN_PROGRESS | 限额配置化、Q5 默认值、分页筛选完成；manifest 流式解析未做 |
+| F5-T01 重导差异 | DONE（代码） | 模型与字段级摘要、本包未包含、SQL 对比、下游影响；按域/分层筛选未做 |
+| F5-T02 选择性接受与冲突 | DONE（代码） | 治理字段逐字段三方合并、平台维护模型覆盖确认与审计 |
+| F5-T03 改名与下线 | DONE（代码） | `dts_retire.yml` 下线；改名身份迁移（含 `previousKeys`） |
+| F6-T01 按批次批量构建 | IN_PROGRESS | 结果页一键进入现有批量构建；构建尝试记录导入运行 id 待 S105 F3 |
+| F6-T02 批次发布与审核 | DRAFT | 依赖 S105 F3、F12-T03（均 DRAFT），需用户决定是否先在现有结构上实现 |
+| F6-T03 批次看板 | DRAFT | 同上，并依赖 F6-T01 的运行 id |
+| F7-T01/T02/T03 验收 | NOT_RUN | 需正式构建，部署需用户确认 |
+
+### 11.2 代码地图
+
+后端（`source/dts-platform/src/main/java/com/yuzhi/dts/platform/`）：
+
+| 能力 | 主要类 | 接口 |
+|---|---|---|
+| 限额 | `service/modeling/imports/ModelImportLimits`、`ModelImportLimitsProperties`；`config/application.yml` 中 `dts.modeling.import.limits.*` | — |
+| 包暂存 | `imports/preview/ModelSpecImportStagedPackageRepository`、`ModelSpecImportPackageStaging` | 检查响应带 `stagedPackageId`，预览请求只带 id |
+| 检查与转换 | `imports/converter/DbtModelArchiveInspectService`、`DbtModelPackageConverter`（`meta.dts`）、`PackageConventionRules`（`dts_project.yml`）、`PackageRetirementReader`（`dts_retire.yml`） | `POST /api/modeling/model-spec-imports/dbt/archive/inspect` |
+| 预览 | `imports/preview/ModelSpecImportPreviewService`（`evaluateItem` 为逐模型核心）、`ModelImportSourceColumnCheck`、`ModelSpecImportChangeSummary`；重置与下线 `imports/reset/ModelSpecImportResetService` | `POST .../dbt/preview`（同步）、`POST/GET .../dbt/preview-jobs[/{jobId}[/cancel]]`（后台作业）、`GET .../{runId}/sql` |
+| 预览作业 | `imports/preview/ModelSpecImportPreviewJobService`、`ModelSpecImportPreviewProgress`；`config/ModelImportPreviewExecutorConfiguration` | 同上 |
+| 对账 | `imports/reconciliation/ModelSpecImportThreeWayReconciler`（治理字段三方合并）、`ModelSpecImportReconciliationContract` | — |
+| 应用 | `imports/apply/ModelSpecImportApplyService`（`runCandidates` 逐候选）、`ModelSpecImportCandidateTransactionWorker`、`ModelSpecImportApplyPreflightService`、`ModelImportIdentityReassociation`（改名）；`config/ModelImportExecutorConfiguration` | `POST .../dbt/apply`、`GET .../{runId}/apply`、`POST .../{runId}/apply/cancel`、`POST .../{runId}/retry` |
+| 按键映射 | `imports/preview/ModelSpecImportKeyMappingRepository`、`ModelSpecImportKeyMappingService` | `GET .../key-mappings` |
+| 来源 | `imports/sources/ModelImportSourceCandidateService`；`modeling/warehouse/WarehousePlanSourceBatchRegistrationService` | `POST .../source-candidates`；`POST /api/modeling/warehouse-plans/{id}/baseline/sources/batch-register` |
+| 离线开发包 | `imports/kit/ModelImportOfflineKitService` | `GET .../offline-kit`、`POST .../offline-kit/freshness` |
+| 离线检查 | `imports/check/ModelPackageOfflineCheck`（含 `main`）；镜像命令 `builds/dts-platform/dts-model-check` | — |
+| 维护边界 | `modeling/ModelImplementationMaintenanceService`；拦截点 `ModelLifecycleResource`、`DbtImplementationDraftResource`、`ModelAuthoringDraftService.commit`、`ModelSpecResource` | `POST /api/modeling/model-specs/{id}/implementation/maintenance/transfer-to-platform`（`ModelLifecycleResource`） |
+| 读表核验 | `modeling/ModelingSqlReadSetGuard`（建模专用 15 秒解析预算） | — |
+
+前端（`source/dts-platform-webapp/src/`）：页面 `pages/data-modeling/prototype/ReverseModelingPage.tsx`（向导、预览表、结果页）与 `ReverseModelingInspectionSteps.tsx`（确认步骤）；新增组件均为 `ReverseImport*.tsx`；纯逻辑在 `prototype/services/`（`importSourceMapping*`、`importPreviewJob`、`importResultExport`、`sqlLineDiff`）和 `ReverseImportSpreadsheet.ts`、`ReverseImportChangeSummary.ts`；接口在 `api/modelSpecImportApi.ts`、`api/warehousePlanApi.ts`。
+
+数据库（Liquibase，前向）：`20261018_01`（暂存包）、`_02`（键映射）、`_03`（运行项变更摘要）、`_04`（实现维护方）、`_05`（预览作业表、应用尝试取消标记）。
+
+其他：用户文档 `docs/user-guide/dbt-offline-package.md`；Schema `resources/modeling/dts-meta-v1|dts-project-v1|dts-retire-v1|dts-model-package-v1.schema.json`；合成包生成器 `tools/model-import/synthesize_dbt_package.py`；规模探针 `ModelImportScaleProbe`、离线检查探针 `ModelPackageOfflineCheckProbe`（测试目录，需显式 `-Dtest=` 运行）。
+
+### 11.3 与原设计的偏差（ADR 修订，待评审确认）
+
+| 原决策 | 实际 | 原因 |
+|---|---|---|
+| B4 各步骤只传 runId | 预览只传暂存包 id 与选择；应用、SQL 对比读预览运行内冻结的计划与载荷 | 应用本来就以预览冻结的计划为准；选择列表随规模增长，2,000 个模型约 80KB，未达到“<10KB” |
+| B5 检查、预览、应用接入 S104 F12-T06 持久运行 | F12-T06 未实现。预览用独立的后台作业表（只存状态与进度），应用沿用应用尝试的租约；检查仍同步 | 预览结果本身已持久化为预览运行，作业只跟踪执行；检查在 2,000 个模型时 7.7 秒（本机） |
+| B5 应用按 200 一片 | 逐候选事务、按拓扑顺序、可续跑，不另分片 | 粒度更细，既有能力已满足失败隔离与续跑 |
+| S104 F12 改名迁移有效键 | 已在本 sprint 实现（F5-T03），按实现表当前行迁移 | 原来改名一律阻断；未引入 F12 设计中的独立身份注册表 |
+| Q2 按键确认 | 去掉了原有按编码/名称自动匹配数据域的逻辑 | Q2 = A |
+| F2-T03 Excel | 改为带 BOM 的 CSV | 前端 `xlsx` 0.18.5 有已知漏洞，项目已有 `papaparse` |
+| F1-T03 可执行 JAR 随开发包分发 | 平台镜像内命令 `dts-model-check`，复用平台 jar；独立分发未做 | 不改构建流水线；独立分发需用户决定 |
+| — | 读表核验对建模 SQL 的解析超时由 2 秒放宽到 15 秒（只限建模路径） | 用户确认；大型 STG SQL 本机 0.6 秒，余量不足 |
+
+### 11.4 开发与验证约定（本 sprint 实践）
+
+- **分支与推送**：在 worktree `/opt/prod/s10/s10-stack/.claude/worktrees/s106-import-limits` 每个切片建分支，提交后 `git fetch` → `git rebase origin/v2.2.3` → `git push origin HEAD:v2.2.3`，再在主检出 `git merge --ff-only origin/v2.2.3`。提交信息沿用英文、`feat(model-import): … (S106 Fx-Tyy)` 格式。
+- **GitNexus**：改符号前 `npx --no-install gitnexus impact <符号> -f <文件> --direction upstream --repo s10-stack`（不带 `-f` 时常因重名返回 ambiguous）；提交前 `npx --no-install gitnexus detect-changes --scope all --repo s10-stack`。命令会改写仓库根的 `AGENTS.md`、`CLAUDE.md`，执行后用 `git checkout -- AGENTS.md CLAUDE.md` 还原。改 `ReverseModelingPage.tsx` 或预览服务时，detect-changes 常因行号归属报 HIGH/CRITICAL，需逐项核实后在提交说明和报告中写明。
+- **后端测试**：在 `source/` 下 `mvn -o -B -pl dts-platform -Dtest=… -Dsurefire.failIfNoSpecifiedTests=false -Dspotless.skip=true -Dmodernizer.skip=true test`。本机 Testcontainers 1.20.6 与 Docker 29 不兼容，`*IT` 无法运行。需要真实 SQL 的测试写成 `*DbTest`，用 `@EnabledIfSystemProperty(named = "jobs.db.url")` 默认跳过；验证时起一次性容器：`docker run -d --rm --name s106-x -p 127.0.0.1:<端口>:5432 -e POSTGRES_PASSWORD=x postgres:18.4`，加 `-Djobs.db.url=jdbc:postgresql://127.0.0.1:<端口>/postgres -Djobs.db.user=postgres -Djobs.db.password=x`，用完 `docker stop`（结束前用 `docker ps --filter name=s106-` 确认没有遗留）。表结构尽量直接取自 changeset（参考 `ModelSpecImportPreviewJobServiceDbTest`）。
+- **前端测试**：在 `source/dts-platform-webapp` 下 `npx tsc --noEmit -p .`、`npx vitest run src/pages/data-modeling/prototype/Reverse* src/pages/data-modeling/prototype/services/import* src/api/modelSpecImportApi.staging.test.ts`、`npx biome check <文件>`。渲染组件的测试需 `// @vitest-environment jsdom`，并按现有测试补 `window.matchMedia`；项目没有 `@testing-library`，用 `createRoot` + `act`。
+- **前端约束**：向导步骤模块（`ReverseModelingInspectionSteps.tsx` 及其引入的组件）只能从 `api/*` 引入类型；需要调用接口的新组件在 `useEffect` 里 `import("@/api/...")` 按需加载，否则非 jsdom 测试会因 `localStorage` 无法加载（参见 `ReverseImportKitFreshness.tsx`）。
+- **兼容模式**：给记录类型加字段时提供兼容构造函数；包内 JSON 的新字段用 `@JsonInclude(NON_NULL/NON_EMPTY)`，保证旧包校验和不变；包与 Schema 的字段由 `DtsMetaSchemaConsistencyTest` 双向约束，改 `SemanticMetadata`、`SourceNode` 等必须同步 `resources/modeling/*.schema.json`。Web 切片测试不加载服务 Bean，资源和过滤器中的新依赖用 `@Autowired(required = false)` 或 `ObjectProvider`。
+- **库中取值**：凡按数据库字符串过滤的代码，测试数据必须取自写入端的真实取值（例如来源类型存的是 `CATALOG_TABLE`，`locator.assetId` 是目录表 id）；F1-T01 首版因此在真实环境导出空包。
+
+### 11.5 已知问题与基线失败
+
+- 基线即失败、与本 sprint 无关：`DbtImplementationDraftServiceSecurityTest`（5 项）；`WarehousePlanResourceTest` 等部分 `*ResourceTest`（Web 切片缺 `DbtImplementationDraftRejectionAudit`）；`ModelBuildIntentResourceTest`（权限表达式）；`ModelAuthoringMigrationServiceTest.springSelectsTheProductionConstructor`；前端 `AdvancedDbtWorkspace.test.tsx`（2 项）、`prototypeReplacement.source-contract`（2 项）、`services/` 下 `indicatorDefinitionBindingService`、`modelWorkbenchBusinessProcess`、`planningContextPolicyService` 三个测试文件。
+- 本 sprint 新增但未在数据库上验证的查询：`ModelSpecImportPreviewRepository.findDownstreamModels`、`findCurrentModelSql`（照搬既有查询条件）。
+- `ModelSourceInventoryDialog` 只读第一页（200 条）来源后整体保存，规划来源超过 200 个时保存会被服务端拒绝（不会误删）；批量登记不受影响，未修改。
+- 预览后台作业的请求只在内存中，服务重启后作业判为中断，需要重新预览。
+- 平台构建的读表核验会拒绝调用含正则、日期转换的自定义宏的 STG（如 PJM 早期包的 `stg_eqp__node_plan`），是否放宽白名单待 F0-T02 判断。
+
+### 11.6 剩余工作（建议顺序）
+
+| 顺序 | 工作 | 所属 | 前置 / 备注 |
+|---|---|---|---|
+| 1 | 正式构建、部署与页面验收，回归本 sprint 全部切片 | F7-T03 | 用户构建；部署需用户确认；changeset `20261018_01–05` 首次在真实库执行 |
+| 2 | 规模压测（预览、应用、作业、取消、重启） | F7-T01（含 F0-T01 剩余） | 依赖 1 |
+| 3 | 来源标注、按来源筛选、批量设置/恢复继承 | F2-T04 | 无外部依赖 |
+| 4 | 键映射与字段密级工作表 | F2-T03、F2-T05 | 无外部依赖 |
+| 5 | 维度定义键映射、`displayName`、`classificationFloor`、`valueSource` | F2-T01 | 改 `SemanticMetadata` 需同步 Schema |
+| 6 | 预览显示命中规则编号 | F2-T02 | 小 |
+| 7 | `--pack`、清单计数核对、按根因合并输出 | F1-T03 | 独立分发需用户决定 |
+| 8 | dbt `schema.yml` 内嵌补全 Schema | F1-T02 | 小 |
+| 9 | manifest 流式解析 | F4-T04 | 以 F7-T01 内存数据决定是否必要 |
+| 10 | 写法画像平台侧核实、宏白名单结论 | F0-T02 | 结论可能影响 `ModelingSafeMacroLibrary` |
+| 11 | 边界表按实际实现回写并确认 | F0-T03 | 需 S104/S105 负责人 |
+| 12 | 构建尝试记录导入运行 id、批次发布与审核、批次看板 | F6-T01/T02/T03 | 依赖 S105 F3、F12-T03 或用户决定 |
+| 13 | 端到端走查 | F7-T02 | 依赖 1 及主要功能 |
+
+### 11.7 待用户或外部决定
+
+1. 离线检查工具是否需要独立分发给线下开发人员（需改 `builds/dts-build.sh` 与交付清单）。
+2. F6-T02、F6-T03 是等待 S105 F3、F12-T03，还是在现有发布单结构上先实现。
+3. 读表核验是否放宽 PJM 类日期解析宏（F0-T02 给出依据后决定）。
+4. ADR 修订（§11.3）是否确认。
+

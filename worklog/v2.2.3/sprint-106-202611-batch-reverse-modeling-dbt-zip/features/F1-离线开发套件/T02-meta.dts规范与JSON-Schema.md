@@ -1,6 +1,6 @@
 # F1-T02：`meta.dts` 规范与 JSON Schema
 
-**状态**：IN_PROGRESS（规范与 Schema 已完成；dbt schema.yml 内嵌补全未做）；**类型**：设计 + 开发；**优先级**：P0；**估算**：S
+**状态**：IN_PROGRESS（规范、Schema、一致性测试完成；dbt schema.yml 内嵌补全与 schemaVersion 未做）；dbt schema.yml 内嵌补全未做）；**类型**：设计 + 开发；**优先级**：P0；**估算**：S
 **负责人**：建模后端 + 实施，人员待定
 **依赖**：F2-T01（新增字段清单）；**消费方**：T01、T03、线下开发人员
 
@@ -29,3 +29,9 @@
 - **防漂移**：`DtsMetaSchemaConsistencyTest` 用覆盖全部 Schema 键的样例调用 `semanticFrom`，断言样例键集合等于 Schema 键集合、且 `SemanticMetadata` 每个字段都被读到；同时核对约定规则可设置字段与 `PackageConventionRules.SET_KEYS`、下线声明字段与读取器一致。2 项通过。
 - **未做**：`schemaVersion` 字段与旧版本兼容策略（当前仅 v1）；dbt `schema.yml` 内嵌 `meta.dts` 的 IDE 补全（需与 dbt 官方 Schema 组合，随 F1-T01 开发包一起提供）。
 - 正式构建/交付包、容器部署、真实页面：NOT_RUN。
+
+## 交接：剩余工作（2026-10-19）
+
+- **剩余 1：dbt `schema.yml` 内嵌补全**。新增 `resources/modeling/dts-dbt-schema-v1.schema.json`：只描述 dbt `schema.yml` 中与本平台相关的路径（`models[].meta.dts`、`models[].config.meta.dts`、`models[].columns[].meta.dts`、`sources[].tables[].meta.dts`），其中 `meta.dts` 以 `$ref` 引用 `dts-meta-v1.schema.json`，其他 dbt 键 `additionalProperties: true`，避免与 dbt 官方 Schema 冲突。加入开发包 `schemas/`（`ModelImportOfflineKitService.SCHEMAS`），在用户文档 §8 说明 VS Code 模式行写法，并在 `DtsMetaSchemaConsistencyTest` 中验证 `$ref` 可解析。
+- **剩余 2：`schemaVersion`**。`dts_project.yml`、`dts_retire.yml` 已有 `version: 1`；`meta.dts` 没有版本键。建议不加到每个模型的 `meta.dts`，而是在开发包 `kit-manifest.json` 与 `dts_project.yml` 中声明规范版本，平台读到更高版本时给 WARNING。
+- **验收**：VS Code（YAML 插件）中在 `schema.yml` 的 `meta.dts` 下可补全；一致性测试通过。
