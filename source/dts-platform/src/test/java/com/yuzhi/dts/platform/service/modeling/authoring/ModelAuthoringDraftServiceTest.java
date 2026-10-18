@@ -81,6 +81,24 @@ class ModelAuthoringDraftServiceTest {
     );
 
     @Test
+    void commitOfAnOfflineMaintainedModelIsRejectedBeforeTheDraftIsTouched() {
+        var maintenance = mock(com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService.class);
+        var offline = new com.yuzhi.dts.platform.service.modeling.ModelSpecException(
+            "MODEL_OFFLINE_MAINTAINED",
+            "offline",
+            com.yuzhi.dts.platform.service.modeling.ModelSpecException.Kind.CONFLICT
+        );
+        org.mockito.Mockito.doThrow(offline).when(maintenance).requirePlatformMaintained(TENANT, MODEL_ID);
+        service.setMaintenance(maintenance);
+        var request = new ModelAuthoringContract.CommitAuthoringDraftRequest(
+            new com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.CommitDraftRequest("etag", CHECKSUM, "key")
+        );
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.commit(TENANT, ACTOR, MODEL_ID, DRAFT_ID, request)).isSameAs(offline);
+        org.mockito.Mockito.verifyNoInteractions(drafts);
+    }
+
+    @Test
     void explicitlyForksPublishedBeforeCreatingOneSourceNeutralDraft() {
         ModelSpecView published = model(ModelStatus.PUBLISHED, 1, CHECKSUM, ImplementationMode.DESIGNER_GENERATED);
         ModelSpecView forked = model(ModelStatus.DRAFT, 2, "b".repeat(64), ImplementationMode.DESIGNER_GENERATED);

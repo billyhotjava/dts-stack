@@ -99,6 +99,43 @@ class ModelSpecResourceTest {
     @MockBean
     private com.yuzhi.dts.platform.service.audit.AuditService auditService;
 
+    @MockBean
+    private com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService maintenance;
+
+    @Test
+    void offlineMaintainedModelsKeepTheirFieldNamesButStayEditableOtherwise() throws Exception {
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("alice", null));
+        when(maintenance.maintainedBy("server-tenant", MODEL_ID)).thenReturn("OFFLINE_DBT");
+        when(service.get("server-tenant", MODEL_ID)).thenReturn(view());
+        when(service.update(eq("server-tenant"), eq("alice"), eq(MODEL_ID), any(), any())).thenReturn(view());
+        String sameFields = updateJson().replace(
+            "\"implementationMode\"",
+            "\"fields\":[{\"name\":\"customer_id\",\"displayName\":\"客户编号\",\"dataType\":\"varchar\",\"nullable\":false,\"role\":\"KEY\"}],\"implementationMode\""
+        );
+
+        mockMvc
+            .perform(put("/api/modeling/model-specs/{id}", MODEL_ID).header("If-Match", ETAG).contentType(MediaType.APPLICATION_JSON).content(sameFields))
+            .andExpect(status().isOk());
+
+        mockMvc
+            .perform(
+                put("/api/modeling/model-specs/{id}", MODEL_ID)
+                    .header("If-Match", ETAG)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(sameFields.replace("\"customer_id\",\"displayName\"", "\"customer_no\",\"displayName\""))
+            )
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("MODEL_OFFLINE_FIELDS_MAINTAINED"));
+
+        mockMvc
+            .perform(put("/api/modeling/model-specs/{id}/definition", MODEL_ID).header("If-Match", ETAG).contentType(MediaType.APPLICATION_JSON).content(updateJson()))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("MODEL_OFFLINE_FIELDS_MAINTAINED"));
+
+        verify(service, org.mockito.Mockito.times(1)).update(eq("server-tenant"), eq("alice"), eq(MODEL_ID), any(), any());
+        verify(service, never()).updateDefinition(any(), any(), any(), any(), any());
+    }
+
     @Test
     void creationContextIsAReadOnlyServerTenantLookupWithAnExplicitEmptyState() throws Exception {
         when(contexts.context("server-tenant", null)).thenReturn(

@@ -7,12 +7,15 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService.CreateResult;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService.ExpectedVersion;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService.StandardElementBindingPatch;
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.FieldIssue;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.Layer;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelField;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.UpdateModelSpecCommand;
 import com.yuzhi.dts.platform.service.modeling.DimensionModelCreateRequestDecoder;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecCreateRequestDecoder;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
@@ -48,6 +51,9 @@ import org.springframework.web.bind.annotation.RestController;
 public class ModelSpecResource {
     @org.springframework.beans.factory.annotation.Autowired
     private com.yuzhi.dts.platform.service.modeling.ModelDefinitionInputsService definitionInputs;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ModelImplementationMaintenanceService maintenance;
 
 
     private static final String MODELING_MAINTAINER_EXPRESSION =
@@ -183,6 +189,7 @@ public class ModelSpecResource {
         ModelSpecUpdateRequestDecoder.DecodeResult decoded = updateDecoder.decodeDefinition(body);
         if (!decoded.valid()) throw invalidRequest(decoded.issues());
         if (definitionInputs != null) definitionInputs.requireModernClient(serverTenantId, id);
+        requireOfflineFieldNamesKept(id, decoded.command());
         ModelSpecView view = service.updateDefinition(serverTenantId, actorId(), id, parseExpected(ifMatch), decoded.command());
         return ResponseEntity.ok().eTag(ModelSpecApplicationService.etag(view)).body(ApiResponses.ok(view));
     }
@@ -250,6 +257,21 @@ public class ModelSpecResource {
         return ResponseEntity.ok().eTag(ModelSpecApplicationService.etag(view)).body(ApiResponses.ok(view));
     }
 
+    /**
+     * S106 F2-T04: guarded here, at the user's HTTP entry, rather than in the application service, whose update is
+     * shared by imports and internal synchronisation that legitimately change an offline model's fields.
+     */
+    private void requireOfflineFieldNamesKept(UUID id, UpdateModelSpecCommand command) {
+        if (maintenance == null || command == null) return;
+        if (!ModelImplementationMaintenanceService.OFFLINE_DBT.equals(maintenance.maintainedBy(serverTenantId, id))) return;
+        ModelImplementationMaintenanceService.requireSameFieldNames(
+            id,
+            java.util.Objects.requireNonNullElse(service.get(serverTenantId, id).fields(), List.<ModelField>of()).stream().map(ModelField::name).toList(),
+            // A PUT replaces the definition: omitted fields mean no fields, not "keep".
+            java.util.Objects.requireNonNullElse(command.fields(), List.<ModelField>of()).stream().map(ModelField::name).toList()
+        );
+    }
+
     public record StandardElementBindingsRequest(List<StandardElementBindingPatch> bindings) {}
 
     @PutMapping("/{id}")
@@ -269,6 +291,7 @@ public class ModelSpecResource {
         }
         ModelSpecUpdateRequestDecoder.DecodeResult decoded = updateDecoder.decode(body);
         if (!decoded.valid()) throw invalidRequest(decoded.issues());
+        requireOfflineFieldNamesKept(id, decoded.command());
         ModelSpecView view = service.update(serverTenantId, actorId(), id, expected, decoded.command());
         return ResponseEntity.ok().eTag(ModelSpecApplicationService.etag(view)).body(ApiResponses.ok(view));
     }
