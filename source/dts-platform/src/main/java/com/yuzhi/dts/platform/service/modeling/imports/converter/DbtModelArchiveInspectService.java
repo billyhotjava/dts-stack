@@ -8,6 +8,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChec
 import com.yuzhi.dts.platform.service.modeling.imports.classifier.ModelConversionClassifier;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.Defaults;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SemanticMetadata;
 import com.yuzhi.dts.platform.service.modeling.imports.validator.ModelPackageValidator;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -57,7 +58,10 @@ public class DbtModelArchiveInspectService {
         try (SafeZipExtractor.ExtractedArchive extracted = zipExtractor.extract(archive)) {
             Optional<ProjectArtifacts> locatedProject = locateProject(extracted.root());
             if (locatedProject.isEmpty()) {
-                Optional<ModelPackage> sourceProjectPackage = sourceProjectAdapter.convertIfPresent(extracted.root());
+                Optional<ModelPackage> sourceProjectPackage = sourceProjectAdapter.convertIfPresent(
+                    extracted.root(),
+                    PackageConventionRules.read(extracted.root())
+                );
                 if (sourceProjectPackage.isPresent()) {
                     ModelPackage converted = withDeclaredRetirements(sourceProjectPackage.orElseThrow(), extracted.root());
                     validateConvertedPackage(converted);
@@ -90,7 +94,7 @@ public class DbtModelArchiveInspectService {
                     manifest,
                     catalog,
                     artifacts.projectRoot(),
-                    Map.of(),
+                    conventionOverrides(manifest, PackageConventionRules.read(extracted.root())),
                     Set.of(),
                     new Defaults(null, null)
                 )
@@ -445,6 +449,34 @@ public class DbtModelArchiveInspectService {
         } catch (IOException exception) {
             throw new ArchiveInspectionException("MODEL_IMPORT_ARCHIVE_INSPECTION_FAILED", "无法生成 dbt 模型包标识");
         }
+    }
+
+    /** S106 F2-T02: dts_project.yml conventions fill semantics that a model's meta.dts leaves empty. */
+    private static Map<String, SemanticMetadata> conventionOverrides(
+        JsonNode manifest,
+        PackageConventionRules rules
+    ) {
+        if (rules.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, SemanticMetadata> overrides = new HashMap<>();
+        var fields = manifest.path("nodes").fields();
+        while (fields.hasNext()) {
+            var entry = fields.next();
+            JsonNode node = entry.getValue();
+            if (!"model".equalsIgnoreCase(node.path("resource_type").asText())) {
+                continue;
+            }
+            List<String> tags = new ArrayList<>();
+            node.path("tags").forEach(tag -> tags.add(tag.asText()));
+            node.path("config").path("tags").forEach(tag -> tags.add(tag.asText()));
+            var current = DbtModelPackageConverter.semanticFromManifest(node);
+            var merged = rules.apply(current, node.path("original_file_path").asText(null), node.path("name").asText(null), tags);
+            if (merged != current) {
+                overrides.put(entry.getKey(), merged);
+            }
+        }
+        return Map.copyOf(overrides);
     }
 
     /** S106 F5-T03: explicit dts_retire.yml declarations travel with the package and its checksum. */

@@ -115,6 +115,11 @@ final class DbtSourceProjectModelPackageAdapter {
     }
 
     Optional<ModelPackage> convertIfPresent(Path archiveRoot) {
+        return convertIfPresent(archiveRoot, PackageConventionRules.NONE);
+    }
+
+    /** {@code rules} fill semantics that model files leave empty (S106 F2-T02) before classification. */
+    Optional<ModelPackage> convertIfPresent(Path archiveRoot, PackageConventionRules rules) {
         Path root = normalizedDirectory(archiveRoot);
         Optional<Path> locatedProject = locateProjectRoot(root);
         if (locatedProject.isEmpty()) {
@@ -204,7 +209,7 @@ final class DbtSourceProjectModelPackageAdapter {
                 .map(sourceId -> new SourceRef("TABLE", sourceId, null))
                 .toList();
             boolean technical = isExplicitTechnical(seed);
-            SemanticMetadata semantics = new SemanticMetadata(
+            SemanticMetadata semantics = rules.apply(new SemanticMetadata(
                 null,
                 seed.layer(),
                 null,
@@ -218,7 +223,7 @@ final class DbtSourceProjectModelPackageAdapter {
                 null,
                 seed.evidenceSource(),
                 technical
-            );
+            ), seed.resourcePath(), seed.name(), seed.tags());
             SqlArtifact sql = sql(seed.sql());
             ConversionResult conversion = classifier.classify(
                 new ClassificationInput("model", seed.materialization(), seed.sql(), semantics, technical)

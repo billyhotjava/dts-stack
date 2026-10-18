@@ -708,7 +708,7 @@ public final class DbtModelPackageConverter {
         return semantics != null && "DIMENSION".equals(semantics.modelType()) && !semantics.technicalOnly();
     }
 
-    private static SemanticMetadata semanticFromManifest(JsonNode node) {
+    static SemanticMetadata semanticFromManifest(JsonNode node) {
         JsonNode meta = node.path("meta");
         JsonNode dts = meta.path("dts");
         if (!dts.isObject()) {
