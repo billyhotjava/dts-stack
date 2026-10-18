@@ -92,15 +92,21 @@ retire:
 
 ## 6. 规模与限额
 
-默认限额沿用历史值，管理员可在硬上限内调整（配置项 `dts.modeling.import.limits.*`，环境变量 `DTS_MODEL_IMPORT_*`），超限时报错会给出配置项、当前值与实际值：
+默认限额按单包约 2,000 个 dbt 模型（含测试）设定，管理员可在硬上限内调整（配置项 `dts.modeling.import.limits.*`，环境变量 `DTS_MODEL_IMPORT_*`），超限时报错会给出配置项、当前值与实际值：
 
 | 配置项 | 默认值 | 硬上限 | 说明 |
 |---|---|---|---|
-| `archive-bytes` | 32 MiB | 256 MiB | ZIP 大小 |
-| `archive-entries` | 2,000 | 20,000 | ZIP 文件数 |
-| `graph-nodes` | 500 | 20,000 | manifest 节点数（**含测试与来源**，约为模型数的 3 倍） |
-| `columns` | 20,000 | 200,000 | 字段总数 |
-| `package-bytes` | 16 MiB | 256 MiB | 转换后模型包大小 |
+| `archive-bytes` | 64 MiB | 256 MiB | ZIP 大小 |
+| `archive-entries` | 10,000 | 20,000 | ZIP 文件数 |
+| `manifest-bytes` | 128 MiB | 256 MiB | 解压后 manifest.json 大小（2,000 个模型约 62 MiB） |
+| `graph-nodes` | 8,000 | 20,000 | manifest 节点数（**含测试与来源**，约为模型数的 3 倍） |
+| `graph-edges` | 40,000 | 200,000 | 依赖边数 |
+| `columns` | 150,000 | 200,000 | manifest 与 catalog 中全部节点的字段数（含技术节点） |
+| `schema-files` | 2,000 | 4,000 | 工程内 schema yml 文件数 |
+| `package-bytes` | 64 MiB | 256 MiB | 转换后模型包大小（约 36 KB/业务模型） |
+| `preview-plan-bytes` | 512 MiB | 2 GiB | 单个规划内有效预览的存储总量，也是单次预览上限 |
+
+**资源要求**：检查一个 2,000 个 dbt 模型的包，后端堆内存峰值约 0.9 GiB（单请求），后端容器按可用内存的 75% 设置堆，部署主机应保证后端可用堆 ≥ 4 GiB。预览按规划和租户配额保存在数据库中，到期后清理。
 
 完整列表见 `application.yml` 中 `dts.modeling.import.limits`。上传检查后的模型包暂存在服务端，单次预览与应用最多 5,000 个模型；应用在后台执行，页面显示进度。
 

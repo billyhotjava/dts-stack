@@ -22,8 +22,8 @@ class ModelImportLimitsArchiveTest {
     private static final int MODELS = 600;
 
     @Test
-    void defaultGraphLimitRejectsASourceProjectAboveFiveHundredModelsByName() throws Exception {
-        DbtModelArchiveInspectService service = service(ModelImportLimits.defaults());
+    void configuredGraphLimitRejectsALargerSourceProjectByName() throws Exception {
+        DbtModelArchiveInspectService service = service(ModelImportLimits.fromConfigured(Map.of("graph-nodes", 500L)));
 
         assertThatThrownBy(() -> service.inspect(sourceProject(MODELS)))
             .isInstanceOfSatisfying(ArchiveInspectionException.class, failure ->

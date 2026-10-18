@@ -10,7 +10,8 @@ import org.slf4j.LoggerFactory;
 /**
  * Server-side size limits of the dbt archive import chain (S106 F4-T04).
  *
- * <p>Each limit has a default (the historical constant) and a hard cap. Configured values above the
+ * <p>Each limit has a default and a hard cap. Defaults admit a single package of about 2,000 dbt models
+ * (S106 Q5, measured with {@code ModelImportScaleProbe -Dscale.limits=defaults}). Configured values above the
  * hard cap, below one, or under unknown keys do not take effect: the default is kept and a warning
  * is logged, so a misconfiguration can neither exhaust resources nor stop the platform from starting.
  *
@@ -26,24 +27,24 @@ public final class ModelImportLimits {
     private static final ModelImportLimits DEFAULTS = new ModelImportLimits(new EnumMap<>(Limit.class));
 
     public enum Limit {
-        ARCHIVE_BYTES("archive-bytes", 32 * MIB, 256 * MIB),
-        ARCHIVE_ENTRIES("archive-entries", 2_000, 20_000),
-        ARCHIVE_ENTRY_BYTES("archive-entry-bytes", 32 * MIB, 256 * MIB),
-        ARCHIVE_EXPANDED_BYTES("archive-expanded-bytes", 64 * MIB, 1024 * MIB),
-        MANIFEST_BYTES("manifest-bytes", 16 * MIB, 256 * MIB),
-        CATALOG_BYTES("catalog-bytes", 16 * MIB, 256 * MIB),
+        ARCHIVE_BYTES("archive-bytes", 64 * MIB, 256 * MIB),
+        ARCHIVE_ENTRIES("archive-entries", 10_000, 20_000),
+        ARCHIVE_ENTRY_BYTES("archive-entry-bytes", 128 * MIB, 256 * MIB),
+        ARCHIVE_EXPANDED_BYTES("archive-expanded-bytes", 512 * MIB, 1024 * MIB),
+        MANIFEST_BYTES("manifest-bytes", 128 * MIB, 256 * MIB),
+        CATALOG_BYTES("catalog-bytes", 64 * MIB, 256 * MIB),
         // dbt tests are about two thirds of manifest nodes and are not imported; 2,000 models need ~6,500.
-        GRAPH_NODES("graph-nodes", 500, 20_000),
-        GRAPH_EDGES("graph-edges", 10_000, 200_000),
-        COLUMNS("columns", 20_000, 200_000),
-        TOTAL_MODEL_SQL_BYTES("total-model-sql-bytes", 16 * MIB, 256 * MIB),
-        SCHEMA_FILES("schema-files", 128, 4_000),
-        SCHEMA_BYTES("schema-bytes", 4 * MIB, 128 * MIB),
+        GRAPH_NODES("graph-nodes", 8_000, 20_000),
+        GRAPH_EDGES("graph-edges", 40_000, 200_000),
+        COLUMNS("columns", 150_000, 200_000),
+        TOTAL_MODEL_SQL_BYTES("total-model-sql-bytes", 64 * MIB, 256 * MIB),
+        SCHEMA_FILES("schema-files", 2_000, 4_000),
+        SCHEMA_BYTES("schema-bytes", 32 * MIB, 128 * MIB),
         PREVIEW_PLAN_RUNS("preview-plan-runs", 50, 500),
-        PREVIEW_PLAN_BYTES("preview-plan-bytes", 128 * MIB, 2048 * MIB),
+        PREVIEW_PLAN_BYTES("preview-plan-bytes", 512 * MIB, 2048 * MIB),
         PREVIEW_TENANT_RUNS("preview-tenant-runs", 200, 2_000),
-        PREVIEW_TENANT_BYTES("preview-tenant-bytes", 512 * MIB, 8192 * MIB),
-        PACKAGE_BYTES("package-bytes", 16 * MIB, 256 * MIB),
+        PREVIEW_TENANT_BYTES("preview-tenant-bytes", 2048 * MIB, 8192 * MIB),
+        PACKAGE_BYTES("package-bytes", 64 * MIB, 256 * MIB),
         STAGED_PACKAGES_PER_ACTOR("staged-packages-per-actor", 5, 50);
 
         private final String key;

@@ -26,7 +26,8 @@ import org.springframework.mock.web.MockMultipartFile;
  * </pre>
  *
  * Packages come from tools/model-import/synthesize_dbt_package.py. Limits are raised to their hard caps so
- * the probe measures cost, and any remaining limit failure is reported with its configured name.
+ * the probe measures cost, and any remaining limit failure is reported with its configured name;
+ * {@code -Dscale.limits=defaults} runs with the shipped defaults instead.
  */
 class ModelImportScaleProbe {
 
@@ -35,8 +36,10 @@ class ModelImportScaleProbe {
     @Test
     void measuresInspectionAcrossSynthesizedPackages() throws Exception {
         String archives = System.getProperty("scale.archives", "");
+        // -Dscale.limits=defaults checks that the shipped defaults admit the package instead of measuring cost.
+        boolean defaults = "defaults".equals(System.getProperty("scale.limits"));
         Map<String, Long> caps = new LinkedHashMap<>();
-        for (ModelImportLimits.Limit limit : ModelImportLimits.Limit.values()) caps.put(limit.key(), limit.hardCap());
+        if (!defaults) for (ModelImportLimits.Limit limit : ModelImportLimits.Limit.values()) caps.put(limit.key(), limit.hardCap());
         ModelImportLimits limits = ModelImportLimits.fromConfigured(caps);
         DbtModelArchiveInspectService service = new DbtModelArchiveInspectService(MAPPER, new SafeZipExtractor(limits), limits);
         System.out.println("SCALE| archive | zipBytes | models | technical | columns | inspectMs | heapPeakMiB | packageJsonBytes | browserJsonBytes | result");

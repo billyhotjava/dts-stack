@@ -26,7 +26,7 @@ class ModelSpecImportPreviewRepositorySecurityTest {
         ModelSpecImportPreviewRepository repository = new ModelSpecImportPreviewRepository(jdbc, new ObjectMapper());
 
         assertThatThrownBy(() ->
-            repository.requirePreviewCapacity("tenant-a", UUID.randomUUID(), 129L * 1024L * 1024L)
+            repository.requirePreviewCapacity("tenant-a", UUID.randomUUID(), 513L * 1024L * 1024L)
         )
             .isInstanceOf(ModelSpecImportPreviewContract.ModelSpecImportPreviewException.class)
             .extracting("code")

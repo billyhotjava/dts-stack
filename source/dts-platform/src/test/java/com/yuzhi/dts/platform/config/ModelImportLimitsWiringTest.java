@@ -47,7 +47,7 @@ class ModelImportLimitsWiringTest {
             .withPropertyValues("dts.modeling.import.limits.graph-nodes=999999")
             .run(context -> {
                 assertThat(context).hasNotFailed();
-                assertThat(context.getBean(ModelImportLimits.class).count(Limit.GRAPH_NODES)).isEqualTo(500);
+                assertThat(context.getBean(ModelImportLimits.class).count(Limit.GRAPH_NODES)).isEqualTo(8_000);
             });
     }
 

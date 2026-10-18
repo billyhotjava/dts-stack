@@ -15,13 +15,15 @@ import org.yaml.snakeyaml.Yaml;
 class ModelImportLimitsTest {
 
     @Test
-    void defaultsKeepTheHistoricalConstants() {
+    void defaultsAdmitAboutTwoThousandDbtModels() {
         ModelImportLimits limits = ModelImportLimits.defaults();
 
-        assertThat(limits.get(Limit.ARCHIVE_BYTES)).isEqualTo(32L * 1024 * 1024);
-        assertThat(limits.count(Limit.ARCHIVE_ENTRIES)).isEqualTo(2_000);
-        assertThat(limits.count(Limit.GRAPH_NODES)).isEqualTo(500);
-        assertThat(limits.count(Limit.COLUMNS)).isEqualTo(20_000);
+        // S106 Q5: sized from ModelImportScaleProbe on 2,016 dbt models (6,347 graph nodes, 62 MiB manifest).
+        assertThat(limits.get(Limit.ARCHIVE_BYTES)).isEqualTo(64L * 1024 * 1024);
+        assertThat(limits.count(Limit.ARCHIVE_ENTRIES)).isEqualTo(10_000);
+        assertThat(limits.count(Limit.GRAPH_NODES)).isEqualTo(8_000);
+        assertThat(limits.count(Limit.COLUMNS)).isEqualTo(150_000);
+        assertThat(limits.get(Limit.PACKAGE_BYTES)).isEqualTo(64L * 1024 * 1024);
         assertThat(limits.count(Limit.PREVIEW_PLAN_RUNS)).isEqualTo(50);
         for (Limit limit : Limit.values()) {
             assertThat(limit.defaultValue()).as(limit.key()).isPositive().isLessThanOrEqualTo(limit.hardCap());
@@ -34,7 +36,7 @@ class ModelImportLimitsTest {
 
         assertThat(limits.count(Limit.GRAPH_NODES)).isEqualTo(3_000);
         assertThat(limits.count(Limit.COLUMNS)).isEqualTo(100_000);
-        assertThat(limits.count(Limit.GRAPH_EDGES)).isEqualTo(10_000);
+        assertThat(limits.count(Limit.GRAPH_EDGES)).isEqualTo(40_000);
     }
 
     @Test
@@ -47,9 +49,9 @@ class ModelImportLimitsTest {
 
         ModelImportLimits limits = ModelImportLimits.fromConfigured(configured);
 
-        assertThat(limits.count(Limit.GRAPH_NODES)).isEqualTo(500);
+        assertThat(limits.count(Limit.GRAPH_NODES)).isEqualTo(8_000);
         assertThat(limits.get(Limit.ARCHIVE_BYTES)).isEqualTo(Limit.ARCHIVE_BYTES.defaultValue());
-        assertThat(limits.count(Limit.COLUMNS)).isEqualTo(20_000);
+        assertThat(limits.count(Limit.COLUMNS)).isEqualTo(150_000);
     }
 
     @Test
