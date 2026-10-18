@@ -1,0 +1,7 @@
+{
+  "rows": 151,
+  "scope": "TEMP_TABLES_ONLY",
+  "result": "PASS",
+  "exactFinalScripts": true,
+  "forwardAndRollback": true
+}

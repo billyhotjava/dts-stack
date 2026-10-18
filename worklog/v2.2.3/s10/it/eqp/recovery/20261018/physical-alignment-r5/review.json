@@ -1,0 +1,841 @@
+{
+  "database": "biadmin",
+  "schema": "public",
+  "tables": [
+    {
+      "table": "ods_eqp_node_plan_import",
+      "columns": [
+        {
+          "name": "seq_no",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "device_no",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "device_name",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "node_name",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "plan_finish_date",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "actual_finish_date",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_system",
+          "type": "character varying(200)",
+          "default": "'ods_eqp_node_plan_import.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_table",
+          "type": "character varying(300)",
+          "default": "'ods_eqp_node_plan_import.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_import_time",
+          "type": "timestamp without time zone",
+          "default": "timezone('Asia/Shanghai'::text, now())",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_batch_id",
+          "type": "character varying(128)",
+          "default": "'batch-task-2-0c10dfc3c8a54fb1baa836423634f275'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_execution_id",
+          "type": "character varying(128)",
+          "default": "'2'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_task_id",
+          "type": "character varying(64)",
+          "default": "'2'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_file",
+          "type": "character varying(500)",
+          "default": "'ods_eqp_node_plan_import.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_sheet",
+          "type": "character varying(200)",
+          "default": "'项目节点计划-导入'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_file_hash",
+          "type": "character varying(128)",
+          "default": "'1feea84785bfb7fd6ddb1baa4b6ae4ecf803cc06e29fe7cb7e39312f31678334'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_row_number",
+          "type": "integer",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "id",
+          "type": "bigint",
+          "default": "nextval('ods_eqp_node_plan_import_id_seq'::regclass)",
+          "notNull": true,
+          "identity": ""
+        }
+      ],
+      "primaryKeys": [],
+      "data": {
+        "rows": 83,
+        "nullIds": 0,
+        "fingerprint": "5661fe96d093ce33d551c24125ee9417",
+        "duplicateIds": 0
+      }
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "columns": [
+        {
+          "name": "seq_no",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "device_no",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "device_name",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "payment_node_name",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "payment_condition",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "payment_ratio",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "plan_payment_date",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "actual_payment_date",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_system",
+          "type": "character varying(200)",
+          "default": "'ods_eqp_payment_plan.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_table",
+          "type": "character varying(300)",
+          "default": "'ods_eqp_payment_plan.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_import_time",
+          "type": "timestamp without time zone",
+          "default": "timezone('Asia/Shanghai'::text, now())",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_batch_id",
+          "type": "character varying(128)",
+          "default": "'batch-task-3-44313de298e9453db01da9813b8c53cf'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_execution_id",
+          "type": "character varying(128)",
+          "default": "'3'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_task_id",
+          "type": "character varying(64)",
+          "default": "'3'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_file",
+          "type": "character varying(500)",
+          "default": "'ods_eqp_payment_plan.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_sheet",
+          "type": "character varying(200)",
+          "default": "'项目付款计划'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_file_hash",
+          "type": "character varying(128)",
+          "default": "'0d438eec77021e9b8cecf09fc06fa5481d5b0844a0d9c91bf5a7fc5abeccdbd0'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_row_number",
+          "type": "integer",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "id",
+          "type": "bigint",
+          "default": "nextval('ods_eqp_payment_plan_id_seq'::regclass)",
+          "notNull": true,
+          "identity": ""
+        }
+      ],
+      "primaryKeys": [],
+      "data": {
+        "rows": 48,
+        "nullIds": 0,
+        "fingerprint": "077e056362c9149cb94dbe68235f2977",
+        "duplicateIds": 0
+      }
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "columns": [
+        {
+          "name": "seq_no",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "parent_device_no",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "device_no",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "device_name",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "resp_unit",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "resp_person",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "capability_deadline",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "approved_amount",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "contract_amount",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "paid_amount",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "unpaid_amount",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "deduction_amount",
+          "type": "character varying(500)",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_system",
+          "type": "character varying(200)",
+          "default": "'ods_eqp_project_info.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_table",
+          "type": "character varying(300)",
+          "default": "'ods_eqp_project_info.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_import_time",
+          "type": "timestamp without time zone",
+          "default": "timezone('Asia/Shanghai'::text, now())",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_batch_id",
+          "type": "character varying(128)",
+          "default": "'batch-task-1-695e67f4a3b7455ba9e51060f137e72e'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_execution_id",
+          "type": "character varying(128)",
+          "default": "'1'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_task_id",
+          "type": "character varying(64)",
+          "default": "'1'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_file",
+          "type": "character varying(500)",
+          "default": "'ods_eqp_project_info.xlsx'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_source_sheet",
+          "type": "character varying(200)",
+          "default": "'项目基本信息'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_file_hash",
+          "type": "character varying(128)",
+          "default": "'fca7f399ed37f5a2242b2008dcd78d5348d7432460008cf2b1060aafc471347f'::character varying",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "_dts_row_number",
+          "type": "integer",
+          "default": "",
+          "notNull": false,
+          "identity": ""
+        },
+        {
+          "name": "id",
+          "type": "bigint",
+          "default": "nextval('ods_eqp_project_info_id_seq'::regclass)",
+          "notNull": true,
+          "identity": ""
+        }
+      ],
+      "primaryKeys": [],
+      "data": {
+        "rows": 20,
+        "nullIds": 0,
+        "fingerprint": "24f855024651fb559dafc9b5325c5b6f",
+        "duplicateIds": 0
+      }
+    }
+  ],
+  "changes": [
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "seq_no",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "device_no",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "device_name",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "node_name",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "plan_finish_date",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "actual_finish_date",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_source_system",
+      "from": "character varying(200)",
+      "to": "text",
+      "limit": 200
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_source_table",
+      "from": "character varying(300)",
+      "to": "text",
+      "limit": 300
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_batch_id",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_execution_id",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_task_id",
+      "from": "character varying(64)",
+      "to": "text",
+      "limit": 64
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_source_file",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_source_sheet",
+      "from": "character varying(200)",
+      "to": "text",
+      "limit": 200
+    },
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_file_hash",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "seq_no",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "device_no",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "device_name",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "payment_node_name",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "payment_condition",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "payment_ratio",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "plan_payment_date",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "actual_payment_date",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_source_system",
+      "from": "character varying(200)",
+      "to": "text",
+      "limit": 200
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_source_table",
+      "from": "character varying(300)",
+      "to": "text",
+      "limit": 300
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_batch_id",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_execution_id",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_task_id",
+      "from": "character varying(64)",
+      "to": "text",
+      "limit": 64
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_source_file",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_source_sheet",
+      "from": "character varying(200)",
+      "to": "text",
+      "limit": 200
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_file_hash",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "seq_no",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "parent_device_no",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "device_no",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "device_name",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "resp_unit",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "resp_person",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "capability_deadline",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "approved_amount",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "contract_amount",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "paid_amount",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "unpaid_amount",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "deduction_amount",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_source_system",
+      "from": "character varying(200)",
+      "to": "text",
+      "limit": 200
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_source_table",
+      "from": "character varying(300)",
+      "to": "text",
+      "limit": 300
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_batch_id",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_execution_id",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_task_id",
+      "from": "character varying(64)",
+      "to": "text",
+      "limit": 64
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_source_file",
+      "from": "character varying(500)",
+      "to": "text",
+      "limit": 500
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_source_sheet",
+      "from": "character varying(200)",
+      "to": "text",
+      "limit": 200
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_file_hash",
+      "from": "character varying(128)",
+      "to": "text",
+      "limit": 128
+    }
+  ],
+  "defaults": [
+    {
+      "table": "ods_eqp_node_plan_import",
+      "column": "_dts_source_system",
+      "from": "'ods_eqp_node_plan_import.xlsx'::character varying",
+      "to": "'excel'"
+    },
+    {
+      "table": "ods_eqp_payment_plan",
+      "column": "_dts_source_system",
+      "from": "'ods_eqp_payment_plan.xlsx'::character varying",
+      "to": "'excel'"
+    },
+    {
+      "table": "ods_eqp_project_info",
+      "column": "_dts_source_system",
+      "from": "'ods_eqp_project_info.xlsx'::character varying",
+      "to": "'excel'"
+    }
+  ],
+  "addPrimaryKeys": {
+    "ods_eqp_node_plan_import": [
+      "id"
+    ],
+    "ods_eqp_payment_plan": [
+      "id"
+    ],
+    "ods_eqp_project_info": [
+      "id"
+    ]
+  },
+  "rows": 151,
+  "modelPackageSha256": "d21230bd8c7773ae411ba18c4c3fcbcf85eda2a30c65237f0ff4aa0dd69e9edf",
+  "productionApplied": false
+}
