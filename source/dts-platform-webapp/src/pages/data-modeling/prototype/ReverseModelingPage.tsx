@@ -71,6 +71,7 @@ import {
 } from "./ReverseImportChangeSummary";
 import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ReverseImportOfflineKit } from "./ReverseImportOfflineKit";
+import { ReverseImportSqlComparison } from "./ReverseImportSqlComparison";
 import { exportApplyResultsCsv } from "./services/importResultExport";
 import {
 	followPreviewJob,
@@ -1015,6 +1016,7 @@ function PreviewItemsTable({
 	onFieldResolution: (id: string, path: string, value: ModelSpecImportFieldResolution) => void;
 }) {
 	const [changedOnly, setChangedOnly] = useState(false);
+	const [sqlItem, setSqlItem] = useState("");
 	const rows = useMemo(
 		() =>
 			preview.items
@@ -1066,6 +1068,9 @@ function PreviewItemsTable({
 					return (
 						<>
 							{lines.length ? <pre className="dmx-table-issues">{lines.join("\n")}</pre> : null}
+							{item.changeSummary?.implementationChanged ? (
+								<Button onClick={() => setSqlItem(item.dbtUniqueId)}>SQL 对比</Button>
+							) : null}
 							{conflicts.map((conflict) => (
 								<label className="dmx-governance-conflict" key={conflict.path}>
 									<span>
@@ -1140,6 +1145,9 @@ function PreviewItemsTable({
 			</label>
 			{list.filter}
 			<CompactTable columns={columns} dataSource={list.rows} pagination={list.pagination} rowKey="key" />
+			{sqlItem ? (
+				<ReverseImportSqlComparison dbtUniqueId={sqlItem} onClose={() => setSqlItem("")} runId={preview.runId} />
+			) : null}
 		</>
 	);
 }

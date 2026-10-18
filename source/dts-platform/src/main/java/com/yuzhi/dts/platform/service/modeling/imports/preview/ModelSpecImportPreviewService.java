@@ -341,6 +341,37 @@ public class ModelSpecImportPreviewService {
         }
     }
 
+    /** Current and incoming SQL of one item, for a side-by-side comparison loaded on demand (S106 F5-T01). */
+    public record SqlComparison(String dbtUniqueId, String currentSql, String incomingSql, boolean incomingAvailable) {}
+
+    public SqlComparison sqlComparison(UUID runId, String dbtUniqueId) {
+        get(runId);
+        ModelSpecImportPreviewRepository.StoredApplyPlan stored = repository
+            .findApplyPlan(serverTenantId, runId)
+            .orElseThrow(ModelSpecImportPreviewService::notFound);
+        Candidate candidate = stored.applyPlan() == null
+            ? null
+            : stored.applyPlan().candidates().stream().filter(item -> item.dbtUniqueId().equals(dbtUniqueId)).findFirst().orElse(null);
+        if (candidate == null) throw notFound();
+        String current = candidate.targetModelSpecId() == null || candidate.expectedModelRevision() <= 0
+            ? null
+            : repository.findCurrentModelSql(serverTenantId, candidate.targetModelSpecId()).orElse(null);
+        String incoming = null;
+        if (stored.applyPayloadJson() != null) {
+            try {
+                JsonNode payload = objectMapper.readTree(stored.applyPayloadJson());
+                for (String collection : List.of("models", "technicalNodes")) {
+                    for (JsonNode node : payload.path(collection)) {
+                        if (dbtUniqueId.equals(node.path("dbtUniqueId").asText(null))) incoming = node.path("sql").path("effectiveSql").asText(null);
+                    }
+                }
+            } catch (JsonProcessingException unreadable) {
+                incoming = null;
+            }
+        }
+        return new SqlComparison(dbtUniqueId, current, incoming, stored.applyPayloadJson() != null);
+    }
+
     public PreviewRunResponse get(UUID runId) {
         if (runId == null) {
             throw notFound();
@@ -1194,7 +1225,7 @@ public class ModelSpecImportPreviewService {
             canonical.modelSpecCommand().modelType(),
             objectMapper.valueToTree(canonical.artifact()),
             evidence,
-            withGovernanceConflicts(
+            withDownstream(withGovernanceConflicts(
                 current == null || currentModelSpec == null
                     ? null
                     : ModelSpecImportChangeSummary.summarize(
@@ -1204,8 +1235,37 @@ public class ModelSpecImportPreviewService {
                         !Objects.equals(current.currentImplementationChecksum(), canonical.implementationChecksum())
                     ),
                 reconciliation == null ? List.of() : reconciliation.fieldConflicts()
-            )
+            ), current, plan)
         );
+    }
+
+    /**
+     * S106 F5-T01: when a re-import removes fields or changes their types, the models depending on this one are listed:
+     * by name within the plan (published ones marked), as a count elsewhere so other plans' models are not disclosed.
+     */
+    private ObjectNode withDownstream(ObjectNode summary, ModelOwnershipSnapshot current, PlanSnapshot plan) {
+        if (summary == null || current == null) return summary;
+        boolean breaking = summary.path("fieldsRemoved").size() > 0 || summary.path("fieldTypesChanged").size() > 0;
+        if (!breaking) return summary;
+        List<ModelSpecImportPreviewRepository.DownstreamModel> downstream = repository.findDownstreamModels(serverTenantId, current.modelSpecId());
+        if (downstream.isEmpty()) return summary;
+        ObjectNode impact = summary.putObject("downstream");
+        ArrayNode inPlan = impact.putArray("models");
+        int elsewhere = 0;
+        for (ModelSpecImportPreviewRepository.DownstreamModel model : downstream) {
+            if (!plan.id().equals(model.planId())) {
+                elsewhere++;
+                continue;
+            }
+            if (inPlan.size() >= 50) continue;
+            ObjectNode entry = inPlan.addObject();
+            entry.put("modelSpecId", model.modelSpecId().toString());
+            entry.put("name", model.name());
+            entry.put("status", model.status());
+        }
+        impact.put("total", downstream.size());
+        impact.put("otherPlans", elsewhere);
+        return summary;
     }
 
     /** Governance fields both sides changed travel with the persisted change summary, so a restored preview shows them. */

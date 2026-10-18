@@ -158,7 +158,30 @@ export type ModelSpecImportChangeSummary = {
 	implementationChanged: boolean;
 	/** S106 F5-T02: governance values both the platform and the package changed since the last accepted import. */
 	governanceConflicts?: ModelSpecImportGovernanceConflict[];
+	/** S106 F5-T01: dependants of a model whose fields were removed or retyped (names only within the plan). */
+	downstream?: {
+		models: Array<{ modelSpecId: string; name: string; status: string }>;
+		total: number;
+		otherPlans: number;
+	};
 };
+
+export type ModelSpecImportSqlComparison = {
+	dbtUniqueId: string;
+	currentSql?: string | null;
+	incomingSql?: string | null;
+	incomingAvailable: boolean;
+};
+
+/** S106 F5-T01: current and incoming SQL of one preview item, loaded when its comparison is opened. */
+export const getModelSpecImportPreviewSql = (runId: string, dbtUniqueId: string) =>
+	api.get<ModelSpecImportSqlComparison>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/${encodeURIComponent(runId)}/sql`,
+			params: { dbtUniqueId },
+			_skipErrorToast: true,
+		}),
+	);
 
 export type ModelSpecImportFieldResolution = "KEEP_CURRENT" | "ACCEPT_INCOMING";
 

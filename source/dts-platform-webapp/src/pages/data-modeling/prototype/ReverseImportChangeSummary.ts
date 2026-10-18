@@ -43,6 +43,17 @@ export function changeSummaryLines(summary: ModelSpecImportChangeSummary | null 
 	if (summary.fieldsOtherwiseChanged?.length)
 		lines.push(`字段说明或角色变化：${summary.fieldsOtherwiseChanged.join("、")}`);
 	if (summary.implementationChanged) lines.push("加工逻辑（SQL、宏或配置）已变化");
+	if (summary.downstream?.total) {
+		const published = summary.downstream.models
+			.filter((model) => model.status === "PUBLISHED")
+			.map((model) => model.name);
+		const names = summary.downstream.models.map((model) => model.name);
+		lines.push(
+			`下游可能受影响：${summary.downstream.total} 个模型依赖本模型${names.length ? `（${names.slice(0, 10).join("、")}${names.length > 10 ? " 等" : ""}）` : ""}` +
+				(published.length ? `，其中已发布 ${published.length} 个` : "") +
+				(summary.downstream.otherPlans ? `，另有 ${summary.downstream.otherPlans} 个在其他规划` : ""),
+		);
+	}
 	return lines;
 }
 

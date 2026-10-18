@@ -167,6 +167,70 @@ public class ModelSpecImportPreviewRepository {
         );
     }
 
+    /** A model that depends on another through its current definition (S106 F5-T01 downstream impact). */
+    public record DownstreamModel(UUID modelSpecId, UUID planId, String name, String status) {}
+
+    public List<DownstreamModel> findDownstreamModels(String tenantId, UUID modelSpecId) {
+        return jdbcTemplate.query(
+            """
+            select candidate.id, candidate.plan_id, candidate.name, candidate.status
+              from modeling_model_spec candidate
+             where candidate.tenant_id = ?
+               and candidate.id <> ?
+               and candidate.contract_version = 2
+               and candidate.status <> 'ARCHIVED'
+               and exists (
+                   select 1
+                     from jsonb_array_elements(coalesce(candidate.depends_on, '[]'::jsonb)) dependency
+                    where dependency ->> 'modelSpecId' = ?
+               )
+             order by candidate.name, candidate.id
+             limit 201
+            """,
+            (row, index) ->
+                new DownstreamModel(
+                    row.getObject("id", UUID.class),
+                    row.getObject("plan_id", UUID.class),
+                    row.getString("name"),
+                    row.getString("status")
+                ),
+            tenantId,
+            modelSpecId,
+            modelSpecId.toString()
+        );
+    }
+
+    /** The SQL artifact of a model's current revision and implementation, as findOwnership reads its checksum. */
+    public Optional<String> findCurrentModelSql(String tenantId, UUID modelSpecId) {
+        return jdbcTemplate
+            .query(
+                """
+                select a.content
+                  from modeling_model_implementation i
+                  join modeling_model_spec s on s.tenant_id = i.tenant_id and s.id = i.model_spec_id
+                  join modeling_dbt_artifact a
+                    on a.model_spec_id = i.model_spec_id
+                   and a.revision = s.revision
+                   and a.model_checksum = s.current_checksum
+                   and a.implementation_revision = i.implementation_revision
+                   and a.ownership = i.ownership
+                   and a.project_key = i.project_key
+                   and a.dbt_unique_id = i.dbt_unique_id
+                   and a.node_kind = 'MODEL'
+                   and a.artifact_type = 'SQL'
+                   and a.status in ('COMPILED', 'IMPORTED')
+                 where i.tenant_id = ? and i.model_spec_id = ? and i.import_reset_id is null
+                 order by a.last_modified_date desc nulls last, a.id desc
+                 limit 1
+                """,
+                (row, index) -> row.getString("content"),
+                tenantId,
+                modelSpecId
+            )
+            .stream()
+            .findFirst();
+    }
+
     /** S106 F3-T03: harvested columns of the given catalog tables (catalog_table_schema ids), in catalog order. */
     public Map<UUID, List<ModelImportSourceColumnCheck.PlatformColumn>> findCatalogTableColumns(java.util.Collection<UUID> tableIds) {
         if (tableIds == null || tableIds.isEmpty()) return Map.of();

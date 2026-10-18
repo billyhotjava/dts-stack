@@ -445,6 +445,16 @@ public class ModelSpecImportResource {
         return ApiResponses.ok(response);
     }
 
+    /** S106 F5-T01: current and incoming SQL of one preview item, loaded when the operator opens the comparison. */
+    @GetMapping("/{runId}/sql")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewService.SqlComparison> previewItemSql(
+        @PathVariable UUID runId,
+        @RequestParam String dbtUniqueId
+    ) {
+        return ApiResponses.ok(service.sqlComparison(runId, dbtUniqueId));
+    }
+
     @PostMapping("/{runId}/apply/cancel")
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ApiResponse<ApplyResponse> cancelApply(@PathVariable UUID runId) {

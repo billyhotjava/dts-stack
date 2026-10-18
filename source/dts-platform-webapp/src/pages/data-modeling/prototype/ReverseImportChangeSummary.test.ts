@@ -103,3 +103,27 @@ describe("governance field conflicts (S106 F5-T02)", () => {
 		).toBe(true);
 	});
 });
+
+describe("downstream impact line (S106 F5-T01)", () => {
+	it("names dependants in the plan, counts published ones and others elsewhere", () => {
+		const lines = changeSummaryLines({
+			attributes: [],
+			fieldsAdded: [],
+			fieldsRemoved: ["amount"],
+			fieldTypesChanged: [],
+			fieldsOtherwiseChanged: [],
+			implementationChanged: false,
+			downstream: {
+				models: [
+					{ modelSpecId: "m1", name: "dws_budget", status: "PUBLISHED" },
+					{ modelSpecId: "m2", name: "ads_board", status: "DRAFT" },
+				],
+				total: 3,
+				otherPlans: 1,
+			},
+		});
+		expect(lines).toContain(
+			"下游可能受影响：3 个模型依赖本模型（dws_budget、ads_board），其中已发布 1 个，另有 1 个在其他规划",
+		);
+	});
+});

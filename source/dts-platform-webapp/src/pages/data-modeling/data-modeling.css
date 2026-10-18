@@ -2594,3 +2594,18 @@
 	width: 100%;
 	min-width: 0;
 }
+
+/* S106 F5-T01: re-import SQL comparison */
+.dmx-sql-diff {
+	max-width: none;
+	max-height: 60vh;
+	overflow: auto;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 12px;
+}
+.dmx-sql-diff__removed {
+	color: var(--dmx-danger);
+}
+.dmx-sql-diff__added {
+	color: var(--dmx-success);
+}

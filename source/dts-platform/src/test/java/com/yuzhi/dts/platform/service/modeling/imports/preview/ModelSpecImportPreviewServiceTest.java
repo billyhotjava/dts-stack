@@ -717,9 +717,23 @@ class ModelSpecImportPreviewServiceTest {
                 )
             );
 
+        UUID otherPlan = UUID.randomUUID();
+        when(repository.findDownstreamModels(TENANT, modelSpecId)).thenReturn(List.of(
+            new ModelSpecImportPreviewRepository.DownstreamModel(UUID.randomUUID(), PLAN_ID, "dws_budget_summary", "PUBLISHED"),
+            new ModelSpecImportPreviewRepository.DownstreamModel(UUID.randomUUID(), otherPlan, "secret_elsewhere", "DRAFT")
+        ));
         var response = service.preview(request(modelPackage));
 
         assertThat(response.items()).singleElement().extracting("action").isEqualTo(Action.UPDATE);
+        // S106 F5-T01: a field type change lists dependants by name in this plan, and only counts the others.
+        var downstream = response.items().getFirst().changeSummary().path("downstream");
+        assertThat(downstream.path("total").asInt()).isEqualTo(2);
+        assertThat(downstream.path("otherPlans").asInt()).isEqualTo(1);
+        assertThat(downstream.path("models")).singleElement().satisfies(model -> {
+            assertThat(model.path("name").asText()).isEqualTo("dws_budget_summary");
+            assertThat(model.path("status").asText()).isEqualTo("PUBLISHED");
+        });
+        assertThat(downstream.toString()).doesNotContain("secret_elsewhere");
         ArgumentCaptor<PersistedRun> runs = ArgumentCaptor.forClass(PersistedRun.class);
         verify(repository, times(2)).save(runs.capture(), any());
         ApplyPlan applyPlan = readValue(runs.getAllValues().getLast().applyPlanJson(), ApplyPlan.class);
@@ -727,6 +741,23 @@ class ModelSpecImportPreviewServiceTest {
             assertThat(candidate.targetRevision()).isEqualTo(2);
             assertThat(candidate.targetImplementationRevision()).isEqualTo(1);
         });
+
+        PersistedRun persisted = runs.getAllValues().getLast();
+        when(repository.findRun(TENANT, response.runId())).thenReturn(Optional.of(new StoredRun(
+            response.runId(), PLAN_ID, response.previewHash(), response.applyPayloadChecksum(), persisted.status(), persisted.expiresAt(),
+            response.summary(), response.items()
+        )));
+        when(repository.findApplyPlan(TENANT, response.runId())).thenReturn(Optional.of(new ModelSpecImportPreviewRepository.StoredApplyPlan(
+            response.runId(), PLAN_ID, response.previewHash(), persisted.status(), persisted.expiresAt(), null, persisted.applyPayloadChecksum(),
+            persisted.applyPlanChecksum(), persisted.requestJson(), persisted.contextSnapshotJson(), persisted.applyPayloadJson(), applyPlan
+        )));
+        when(repository.findCurrentModelSql(TENANT, modelSpecId)).thenReturn(Optional.of("select budget_id from old_source"));
+
+        var comparison = service.sqlComparison(response.runId(), "model.pjm.budget");
+
+        assertThat(comparison.currentSql()).isEqualTo("select budget_id from old_source");
+        assertThat(comparison.incomingSql()).contains("select budget_id from source_budget");
+        assertThat(comparison.incomingAvailable()).isTrue();
     }
 
     @Test
