@@ -351,12 +351,14 @@ export const getModelSpecImportKeyMappings = (planId: string, projectKey: string
 
 /** S106 F1-T01: offline development kit of a plan (confirmed ODS sources in landed structure, templates, schemas). */
 export const downloadModelImportOfflineKit = (planId: string) =>
-	api.get<Blob>({
-		url: `${MODEL_SPEC_IMPORT_RESOURCE}/offline-kit`,
-		params: { planId },
-		responseType: "blob",
-		_skipErrorToast: true,
-	} as any);
+	api.get<Blob>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/offline-kit`,
+			params: { planId },
+			responseType: "blob" as const,
+			_skipErrorToast: true,
+		}),
+	);
 
 /** S106 F5-T03: retire selected imported models through the import reset (same blockers, order and audit). */
 export type ModelSpecImportRetirementPreview = {
