@@ -28,9 +28,11 @@
 | [run-ops.sh](run-ops.sh) | CLI 入口，可用 DTS_OPS_PYTHON 指定已有解释器 |
 | [dts_upgrade_ops.py](dts_upgrade_ops.py) | 盘点、镜像备份/加载核验/恢复、PG 副本复制、运行核验 |
 | [preflight.sql](preflight.sql) | 在各实际业务数据库执行的只读迁移预检 |
+| [screen-inventory.sql](screen-inventory.sql) | 只读导出大屏定义指纹、发布版本与授权清单，用 compare-screens 对账 |
 | [CHECKLIST.md](CHECKLIST.md) | 现场勾选清单 |
 | [ACCEPTANCE.md](ACCEPTANCE.md) | 版本、恢复点、执行结果和大屏验收记录模板 |
 | [test_dts_upgrade_ops.py](test_dts_upgrade_ops.py) | 隔离工具回归；Docker 为模拟器，文件复制使用真实临时目录 |
+| [test_upgrade_sql.py](test_upgrade_sql.py) | 需显式指定授权测试 PG 容器；只创建会话临时表，验证 SQL 的旧库分支 |
 
 所有示例中的发布批次、账号、容器名、项目名、镜像引用需按现场填写。不要把示例占位符当作现场值。以下 Bash 变量供后续命令复用：
 
@@ -59,7 +61,7 @@ DTS_PG_IMAGE='实际原PG镜像完整引用'
   --compose-file docker-compose.legacy.yml
 ~~~
 
-实际使用多个 Compose 文件时重复 --compose-file，必须与原部署一致。工具从配置、在役/停止容器和部分已知 dbt/Addax 运行时变量发现依赖；还须人工核对原任务运行时镜像，缺项使用 --runtime-image 完整引用重复补充。输出目录必须是新目录且在原部署目录之外。
+实际使用多个 Compose 文件时重复 --compose-file，必须与原部署一致。当前工具按 target 内 .env 和调用进程环境渲染，不提供 --env-file 参数；原部署若使用其他 env-file，须先准备并核实等效环境，不能省略后直接使用盘点结果。工具从配置、在役/停止容器和部分已知 dbt/Addax 运行时变量发现依赖；还须人工核对原任务运行时镜像，缺项使用 --runtime-image 完整引用重复补充。输出目录必须是新目录且在原部署目录之外。
 
 baseline.json 记录项目、服务、实际 ID、挂载及 PGDATA。private-config 中的 .env、渲染配置等含凭据，仅现场受控保存，不上传聊天/公开报告。读取实际项目名：
 
@@ -74,7 +76,7 @@ DTS_OLD_PROJECT="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]
 "$DTS_OPS/run-ops.sh" verify-images --backup "$DTS_BACKUP/images"
 ~~~
 
-工具按实际 ID 创建唯一 dts-rollback/06patch 标签，保存归档、映射和校验和；原 v1.0.0 指向不改变。验证归档只含专用备份标签，避免加载旧归档时意外改生产标签。没有导出所有本地无关镜像，也没有删除镜像或卷。
+工具按实际 ID 创建唯一 dts-rollback/06patch 标签，保存归档、映射和校验和；原 v1.0.0 指向不改变。专用标签只用于备份归档，不是正式交付镜像，也不作为 Compose 应用引用；正式名称仍以原版本 imgversion.conf 为准。验证归档只含专用备份标签，避免加载旧归档时意外改生产标签。没有导出所有本地无关镜像，也没有删除镜像或卷。
 
 将 images 子目录另保留一份。在获准的隔离 Docker 环境实际加载核对；该命令只加载专用备份标签，不恢复原 v1.0.0，也不启动服务：
 
@@ -91,7 +93,7 @@ SHA 校验、归档 manifest/config ID 校验、实际 Docker load、完整应�
 - 保存查看/编辑权限、播放账号、分享/嵌入地址、图片/字体/附件、关键截图及同数据截点的指标。
 - 备份 .env、证书、认证与加密密钥。模型可重建，原始业务数据及大屏依赖口径需要保留。
 - 在实际平台/分析/接入等库分别执行 preflight.sql。文件包含只读事务、表列存在性判断和超时；缺表只报告，已知需处理的旧建模数据、旧接入 dbt 选择器或未设密大屏会返回错误。报错时保留完整输出，先在副本上制定迁移/归档/补齐方案，不自动清表或跳过 Liquibase。
-- 只读预检不等于完成全部迁移校验；最终以客户副本上升级与回退演练为准。
+- 只读预检覆盖已知旧表、ModelSpec 主表及历史版本的旧字段、旧资产目录引用，以及接入 dbt 选择器的索引/约束/视图依赖。它不覆盖每一项 Liquibase 结构前提或未知外键/视图，仍须以客户副本上实际升级与回退演练为准。
 
 下面示例的数据库与账号必须现场填写，不把密码放命令行；使用现场已有认证方式：
 
@@ -102,10 +104,29 @@ docker-compose -p "$DTS_OLD_PROJECT" -f docker-compose.legacy.yml exec -T dts-pg
   < "$DTS_OPS/preflight.sql"
 ~~~
 
+
+大屏机器清单需在第 5 节冻结业务后、停库前保存。提前预检使用其他文件名，冻结基线与 PG 恢复点共同保留。
+
 **五、维护窗口：冻结、停服和数据库副本**
 
 1. 暂停编辑/发布、MDM 同步、接入、数据加工和调度，排空在途工作；记录各 DAG 启停状态，处置队列中未执行命令。仅停 scheduler 不等于队列已清空。
 2. 确认正式配置中的自动同步/出站任务也已暂停。现有升级器会启动整套 Compose，该暂停状态必须先在副本演练。
+
+冻结完成后，在停库前生成最终大屏基线。提前预检时使用其他文件名，不能拿未冻结的初步清单替代最终基线。以下操作只读数据库；输出目录已由 inventory 创建：
+
+~~~bash
+(
+  umask 077
+  set -o noclobber
+  cd "$DTS_OLD"
+  docker-compose -p "$DTS_OLD_PROJECT" -f docker-compose.legacy.yml exec -T dts-pg \
+    psql -X -q -A -t -v ON_ERROR_STOP=1 -U '实际运维账号' -d '实际分析数据库' \
+    < "$DTS_OPS/screen-inventory.sql" > "$DTS_BACKUP/screens-before.json"
+)
+~~~
+
+清单包含大屏 ID/名称、定义指纹、全部版本的发布状态和授权条目；包含 v2_spec_json 的内容指纹，不导出原始组件 SQL。MD5 只用于内容相等对比；交付包和备份完整性仍使用 SHA256。它不能替代 PG 备份、应用导出、数据源/查询资产清单或实际查询验收。SQL 缺少必需的大屏表时会失败，不将缺表当作零条记录。
+
 3. 在用户已确认的维护窗口，使用原实际 Compose 参数停止旧栈。无 -v、无 --rmi；没有镜像清理步骤：
 
 ~~~bash
@@ -115,7 +136,7 @@ docker-compose -p "$DTS_OLD_PROJECT" -f docker-compose.legacy.yml down
 
 实际 override/env-file 必须带齐。另核对未受 Compose 管理的 dbt/Addax 容器和其他写入进程。工具不会代为终止这些任务。
 
-4. 按实际挂载正常停库后复制 PG。工具要求目标为空/不存在、PG 镜像 ID 与原一致，没有 postmaster.pid、没有运行容器使用相关挂载。外部 WAL、表空间或其他符号链接会拒绝，需另外制定完整备份方案；不删除 pid 文件绕过。
+4. 按实际挂载正常停库后复制 PG。工具要求目标为空/不存在、PG 镜像 ID 与原一致，没有 postmaster.pid、没有运行容器使用相关挂载。外部 WAL、表空间、PGDATA 下的独立子挂载或其他符号链接会拒绝，需另外制定完整备份方案；不删除 pid 文件绕过。
 
 ~~~bash
 "$DTS_OPS/run-ops.sh" copy-pg \
@@ -184,10 +205,31 @@ bash "$DTS_RELEASE/dts-stack/bin/dts-upgrade-lite" apply \
   --target "$DTS_NEW" --project "$DTS_NEW_PROJECT" \
   --previous "$DTS_BACKUP" --pg-receipt "$DTS_BACKUP/pg-copy.json" \
   --one-shot dts-airflow-init --one-shot dts-openmetadata-init \
+  --one-shot dts-openmetadata-ingestion \
   --output "$DTS_BACKUP/new-runtime.json"
 ~~~
 
-一次性服务按实际配置填写。脚本检查 Image ID、健康状态、工作目录、PG 副本挂载和另一版本目录引用；共享旧可写命名卷默认失败。确有经确认的复用方案时，用 --allow-shared-volume 指定实际卷名，并在验收记录注明该卷的回退方式。
+一次性服务按实际配置填写。脚本检查 Image ID、健康状态、工作目录、PG 副本挂载及准确 PGDATA 相对路径和另一版本目录引用；共享旧可写命名卷默认失败。确有经确认的复用方案时，用 --allow-shared-volume 指定实际卷名，并在验收记录注明该卷的回退方式。
+
+
+新版迁移结束、编辑与调度仍暂停时，在新项目导出清单并与冻结基线对账：
+
+~~~bash
+(
+  umask 077
+  set -o noclobber
+  cd "$DTS_NEW"
+  docker-compose -p "$DTS_NEW_PROJECT" -f docker-compose.legacy.yml exec -T dts-pg \
+    psql -X -q -A -t -v ON_ERROR_STOP=1 -U '实际运维账号' -d '实际分析数据库' \
+    < "$DTS_OPS/screen-inventory.sql" > "$DTS_BACKUP/screens-after.json"
+)
+"$DTS_OPS/run-ops.sh" compare-screens \
+  --before "$DTS_BACKUP/screens-before.json" \
+  --after "$DTS_BACKUP/screens-after.json" \
+  --output "$DTS_BACKUP/screen-compare.json"
+~~~
+
+缺失、新增或变化都会返回非零并列出各分组 ID。获准的初始化内容或迁移变化也需要复核记录，不能直接视为丢失或静默放行。内容指纹变化后，可用已保留的应用导出/副本定位具体组件；工具不修改任何大屏。即使对账一致，真实接口与页面仍标为 NOT_RUN。
 
 容器通过后，真实接口和页面仍是 NOT_RUN。通过 node2 原入口，用真实普通用户与播放账号完成：
 
@@ -221,6 +263,7 @@ bash "$DTS_RELEASE/dts-stack/bin/dts-upgrade-lite" apply \
   --snapshot "$DTS_BACKUP" \
   --target "$DTS_OLD" --project "$DTS_OLD_PROJECT" \
   --one-shot dts-airflow-init --one-shot dts-openmetadata-init \
+  --one-shot dts-openmetadata-ingestion \
   --output "$DTS_BACKUP/rollback-runtime.json"
 ~~~
 

@@ -2,37 +2,47 @@
 
 验证日期：2026-10-18。工作目录：远程鲲鹏服务器 /opt/prod/s10/v2.2.3，分支 v2.2.3。
 
-本次提交保存 06patch → v2.2.3 的现场手册、检查清单和辅助工具。工具回归通过；客户数据库迁移、真实 Docker 镜像恢复、正式交付及大屏验收尚未执行。
+本目录保存 06patch → v2.2.3 的现场手册、检查清单和辅助工具。工具测试和当前测试环境的只读核验通过；客户旧库的实际迁移、旧镜像恢复、正式交付和大屏页面验收尚未执行。
 
 | 阶段 | 状态 | 证据与限制 |
 |---|---|---|
-| 工具回归 | PASS | Python 3.7.4，24 个 unittest 用例通过 |
-| Shell 入口 | PASS | bash -n run-ops.sh；verify-runtime --help 包含手册使用的 PG 回执参数 |
-| 镜像归档/恢复逻辑 | PASS（模拟） | FakeDocker 验证实际 Image ID、独立备份标签、校验和、归档内容与恢复前置条件；未对真实 Docker 执行 save/load/tag |
-| PG 文件复制 | PASS（临时文件） | 使用真实 GNU cp -a 和临时目录，验证副本独立、权限和 SHA256；不是客户 PostgreSQL 恢复演练 |
-| preflight.sql 实库执行 | NOT_RUN | 文件为只读事务预检；需在客户实际各业务数据库验证 |
+| 工具回归 | PASS | Python 3.7.4，31 个 unittest 用例通过 |
+| SQL 集成回归 | PASS | PostgreSQL 17.6，11 个测试方法通过；只创建会话 TEMP 表，测试脚本仅将 public 限定替换为 pg_temp，不改业务表 |
+| 镜像归档/恢复逻辑 | PASS（模拟） | FakeDocker 验证实际 Image ID、备份专用标签、校验和与恢复条件；未对真实 Docker 执行 save/load/tag |
+| PG 文件复制 | PASS（临时文件） | 真实 GNU cp -a 验证副本独立、权限与 SHA256；不是客户 PG 冷备恢复演练 |
+| 当前测试栈盘点 | PASS（只读） | 实际 Compose 渲染、17 个镜像引用、PG 挂载；无盘点警告 |
+| 当前测试栈运行比对 | PASS（只读） | 与先前盘点比较实际镜像、运行状态和 PG 路径；不等于正式包镜像一致性 |
+| 当前测试库 preflight.sql | PASS（只读） | dts_platform、dts_analytics 在 PG 17.6 上执行并 ROLLBACK；不是客户 06patch 库 |
+| 当前测试库大屏清单 | PASS（只读冒烟） | 两次独立导出及 compare-screens 一致；只有 2 个大屏、0 个版本、0 个授权，未覆盖客户真实发布/授权数据 |
 | 正式构建与交付包 | NOT_RUN | 本次未构建应用、镜像或正式离线包 |
-| 客户容器部署与升级 | NOT_RUN | 未执行客户停服、init、apply、rollback 或数据库复制 |
-| 真实接口与大屏页面 | NOT_RUN | 需用客户数据库、实际账号及 Chrome 95 单独验收 |
+| 客户迁移、切换及回退 | NOT_RUN | 未执行客户停服、init、apply、rollback 或 PG 复制 |
+| 真实接口与大屏页面 | NOT_RUN | 需客户数据库、实际账号及 Chrome 95 单独验收 |
 
-## 已执行命令
+## 已执行测试命令
 
-以下命令在上述远程开发目录运行：
+以下命令在上述远程开发目录运行。SQL 测试容器是当前授权测试环境的 PG；不要将其替换为未经确认的客户生产实例。
 
 ~~~bash
 python3 -B worklog/v2.2.3/upgrade/test_dts_upgrade_ops.py
+DTS_UPGRADE_PG_TEST_CONTAINER=dts-stack_dts-pg_1 \
+  python3 -B worklog/v2.2.3/upgrade/test_upgrade_sql.py
 bash -n worklog/v2.2.3/upgrade/run-ops.sh
 worklog/v2.2.3/upgrade/run-ops.sh verify-runtime --help
+worklog/v2.2.3/upgrade/run-ops.sh compare-screens --help
 ~~~
 
-24 个用例覆盖：同名 v1.0.0 标签已被覆盖时仍以原容器 Image ID 盘点、动态依赖漏项、混合版本拒绝、镜像归档内容及校验和篡改拒绝、加载备份不覆盖现有正式标签、运行中项目/任务和其他 Docker daemon 阻止恢复、摘要引用不伪造标签、在线数据/残留 pid/非空目标/不同 PG 镜像/外部 WAL 链接拒绝复制、复制期间源变化不发布副本、实际 PG 副本挂载核验、旧可写命名卷需明确允许、容器通过仍保留接口和页面 NOT_RUN。
+新增回归先在修复前运行，31 个用例中出现 2 个失败、5 个错误：证实 PG 子挂载及同一根目录下其他 PGDATA 未被拦截，以及新回执字段和大屏对账能力尚不存在。修复后 31 个用例全部通过。
 
-## 影响分析
+SQL 回归覆盖缺表、干净 v2、v1 和 v2 的旧字段残留、历史版本 spec_json、旧台账与目录引用、非旧资产类型、接入选择器内容及索引/约束/视图依赖、未设密大屏、旧大屏字段兼容、缺少必需大屏表时报错，以及新增可空字段不改变原内容指纹。真实当前库再次执行增强预检后通过。
 
-提交前对 verify_runtime、parser、UpgradeOpsTests 执行 GitNexus upstream 分析。verify_runtime 和测试类返回 UNKNOWN，未解析到调用边，不能据此断言无影响。parser 返回 CRITICAL，1 个直接调用者、75 条流程、20 个模块；详细调用边仅指向本工具的 main 和脚本文件，源码引用检查未发现现有业务代码依赖本工具。CRITICAL 结果已提示用户，大范围流程统计无法由这些调用边佐证。
+全部运行证据位于开发目录的 ignored 路径 builds/offline/upgrade-tooling-20261018。盘点配置和资产清单受限保存，不进入 Git，也不是正式交付包。
 
-本次功能改动限于 upgrade 工具：补充 PG 复制回执、镜像/版本/实际挂载比对及其测试；不修改现有业务服务、正式 Compose 或部署目录。
+## 影响与范围
+
+编辑前已刷新 GitNexus 并执行 upstream 分析。pg_mapping 有 2 个工具调用者；parser 有 1 个调用者 main；风险 LOW，未识别业务流程影响。copy_pg、verify_runtime 通过动态 CLI 分发，结果 UNKNOWN；新增函数/测试类尚无索引记录。已补查源码引用，现有业务代码没有依赖本工具。索引的全文检索不可用，不能仅以未命中推断无影响。
+
+本次改动限于 upgrade：补查已知迁移阻塞、拒绝遗漏的 PGDATA 子挂载、核验准确 PGDATA 路径、增加大屏定义/发布/授权清单与差异报告，并更新测试及手册。未修改现有业务服务、正式 Compose 或部署目录。
 
 ## 现场使用前补齐
 
-按 CHECKLIST.md 完成真实镜像备份与恢复演练、客户数据库副本迁移、原大屏资产对账及页面验收，并将结果填入 ACCEPTANCE.md。不得将上述工具测试视为客户升级成功。
+按 CHECKLIST.md 完成真实镜像备份与恢复演练、客户数据库副本迁移、冻结基线与新版大屏资产对账及页面验收，将结果填入 ACCEPTANCE.md。大屏清单对账只比较定义和记录；数据源、查询结果、附件资源、播放链接、普通用户权限与浏览器交互仍需逐项验证。

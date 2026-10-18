@@ -233,6 +233,11 @@ def pg_mapping(containers, service):
                            container.get("Config", {}).get("Env", []) or [] if "=" in line)
         pgdata = environment.get("PGDATA")
         require(bool(pgdata) and pgdata.startswith("/"), "PGDATA 未明确声明")
+        pgdata = os.path.normpath(pgdata)
+        for mount in container.get("Mounts", []):
+            nested = os.path.normpath(mount["Destination"])
+            require(not nested.startswith(pgdata.rstrip("/") + "/"),
+                    "PGDATA 内存在独立子挂载，需完整备份方案: " + nested)
         mounts = sorted(container.get("Mounts", []),
                         key=lambda value: len(value["Destination"]), reverse=True)
         for mount in mounts:
@@ -546,6 +551,7 @@ def copy_pg(args, docker):
     write_json(receipt, {
         "schema": SCHEMA, "created_at": now(), "source": str(source),
         "destination": str(destination), "pg_image_id": pg["image_id"], "pg_version": pg["version"],
+        "relative_pgdata": pg["relative_pgdata"],
         "verification": "all_sha256" if args.verify_sha256 else "metadata_and_pg_control",
         "files": sum(not row[0] for row in before.values()),
         "source_pg_control_sha256": control_hash, "database_started": False})
@@ -568,9 +574,15 @@ def verify_runtime(args, docker):
         receipt = read_json(absolute(receipt_path))
         if previous and previous.get("pg"):
             if (receipt["source"] != previous["pg"]["mount_root"]
-                    or receipt["pg_image_id"] != previous["pg"]["image_id"]):
+                    or receipt["pg_image_id"] != previous["pg"]["image_id"]
+                    or receipt["pg_version"] != previous["pg"]["version"]
+                    or receipt.get("relative_pgdata", previous["pg"]["relative_pgdata"])
+                    != previous["pg"]["relative_pgdata"]):
                 failures.append("PG 复制回执不属于原恢复点")
-        expected_pg = {"mount_root": receipt["destination"],
+        relative_pgdata = receipt.get("relative_pgdata")
+        if relative_pgdata is None and previous and previous.get("pg"):
+            relative_pgdata = previous["pg"]["relative_pgdata"]
+        expected_pg = {"mount_root": receipt["destination"], "relative_pgdata": relative_pgdata,
                        "image_id": receipt["pg_image_id"], "version": receipt["pg_version"]}
     elif previous and previous.get("pg"):
         failures.append("新副本核验必须提供 --pg-receipt")
@@ -580,9 +592,9 @@ def verify_runtime(args, docker):
             actual_pg = pg_mapping(raw_containers, getattr(args, "pg_service", "dts-pg"))
             if not expected_pg or not actual_pg:
                 failures.append("缺少 PG 实际或预期挂载")
-            elif any(actual_pg[key] != expected_pg[key]
-                     for key in ["mount_root", "image_id", "version"]):
-                failures.append("PG 挂载/镜像/版本与恢复点不一致")
+            elif any(actual_pg[key] != expected_pg.get(key)
+                     for key in ["mount_root", "relative_pgdata", "image_id", "version"]):
+                failures.append("PG 挂载/PGDATA/镜像/版本与恢复点不一致")
         except OpsError as error:
             failures.append("PG 挂载检查失败: " + str(error))
     for service, reference in snapshot["services"].items():
@@ -621,6 +633,54 @@ def verify_runtime(args, docker):
     write_json(absolute(args.output, exists=False), report)
     require(not failures, "运行核验未通过，详见受限报告: " + args.output)
     print("容器镜像/状态/挂载核验通过；真实接口与页面仍需单独验收")
+
+
+
+def compare_screens(args, docker):
+    """Compare restricted SQL inventories; this does not query or migrate the application."""
+    before_path, after_path = absolute(args.before), absolute(args.after)
+    require(before_path != after_path, "升级前后必须使用独立清单文件")
+    before, after = read_json(before_path), read_json(after_path)
+    require(before.get("kind") == after.get("kind") == "dts-screen-inventory",
+            "必须使用 screen-inventory.sql 生成的大屏清单")
+    fields = {
+        "screens": {"id", "name", "creator_id", "archived", "content_md5"},
+        "versions": {"id", "screen_id", "version_no", "status", "current_published", "content_md5"},
+        "access": {"id", "screen_id", "grantee_type", "grantee_id", "permission", "level_override"}}
+    differences = {}
+    counts = {}
+    for section, required in fields.items():
+        indexed = []
+        for snapshot in [before, after]:
+            rows = snapshot.get(section)
+            require(isinstance(rows, list), "清单缺少完整分组: " + section)
+            lookup = {}
+            for row in rows:
+                require(isinstance(row, dict) and required <= set(row),
+                        "大屏清单字段不完整: " + section)
+                identity = str(row["id"])
+                require(re.fullmatch(r"[0-9]+", identity) is not None and identity not in lookup,
+                        "大屏清单 ID 非法或重复: " + section)
+                if "content_md5" in required:
+                    require(isinstance(row["content_md5"], str) and
+                            re.fullmatch(r"[0-9a-f]{32}", row["content_md5"]) is not None,
+                            "大屏内容指纹缺失或无效")
+                lookup[identity] = row
+            indexed.append(lookup)
+        old, new = indexed
+        counts[section] = {"before": len(old), "after": len(new)}
+        differences[section] = {
+            "missing": sorted(set(old) - set(new)),
+            "added": sorted(set(new) - set(old)),
+            "changed": sorted(key for key in set(old) & set(new) if old[key] != new[key])}
+    passed = not any(values for group in differences.values() for values in group.values())
+    write_json(absolute(args.output, exists=False), {
+        "schema": SCHEMA, "created_at": now(), "before": str(before_path), "after": str(after_path),
+        "before_sha256": digest(before_path), "after_sha256": digest(after_path),
+        "counts": counts, "differences": differences, "asset_compare_pass": passed,
+        "real_api_acceptance": "NOT_RUN", "browser_acceptance": "NOT_RUN"})
+    require(passed, "大屏定义/发布/授权存在差异，需人工复核，详见: " + args.output)
+    print("大屏清单对账一致；真实查询、资源与页面仍需验收")
 
 
 def parser():
@@ -670,6 +730,11 @@ def parser():
     item.add_argument("--allow-shared-volume", action="append", default=[])
     item.add_argument("--output", required=True)
     item.set_defaults(action=verify_runtime)
+    item = commands.add_parser("compare-screens", help="只读对账升级前后的大屏定义/发布/授权清单")
+    item.add_argument("--before", required=True)
+    item.add_argument("--after", required=True)
+    item.add_argument("--output", required=True)
+    item.set_defaults(action=compare_screens)
     return result
 
 

@@ -461,5 +461,91 @@ class UpgradeOpsTests(unittest.TestCase):
         self.assertTrue(ops.read_json(args.output)["runtime_pass"])
 
 
+    def test_pg_mapping_rejects_separately_mounted_wal(self):
+        self.docker.records[1]["Mounts"].append({
+            "Type": "bind", "Name": None, "Source": str(self.root / "external-wal"),
+            "Destination": "/var/lib/postgresql/data/pgdata/pg_wal", "RW": True})
+        with self.assertRaises(ops.OpsError):
+            self.capture()
+
+    def test_runtime_rejects_other_pgdata_under_same_mount(self):
+        self.capture()
+        alternative = self.pgroot / "another-cluster"
+        shutil.copytree(str(self.pgdata), str(alternative))
+        self.docker.records[1]["Config"]["Env"][0] = "PGDATA=/var/lib/postgresql/data/another-cluster"
+        args = self.runtime_args()
+        with self.assertRaises(ops.OpsError):
+            ops.verify_runtime(args, self.docker)
+        self.assertTrue(any("PGDATA" in value for value in ops.read_json(args.output)["failures"]))
+
+    def test_copy_receipt_records_exact_pgdata_relative_path(self):
+        self.capture()
+        self.stop()
+        args = self.copy_args()
+        ops.copy_pg(args, self.docker)
+        self.assertEqual(ops.read_json(args.receipt)["relative_pgdata"], "pgdata")
+
+    def screen_inventory_pair(self):
+        document = {"schema": 1, "kind": "dts-screen-inventory", "database": "fixture",
+            "screens": [{"id": 1, "name": "screen", "creator_id": 7, "archived": False,
+                         "content_md5": "a" * 32}],
+            "versions": [{"id": 2, "screen_id": 1, "version_no": 1, "status": "PUBLISHED",
+                          "current_published": True, "content_md5": "b" * 32}],
+            "access": [{"id": 3, "screen_id": 1, "grantee_type": "USER", "grantee_id": "7",
+                        "permission": "OWNER", "level_override": False}]}
+        before, after = self.root / "before.json", self.root / "after.json"
+        ops.write_json(before, document)
+        ops.write_json(after, document)
+        args = argparse.Namespace(before=str(before), after=str(after), output=str(self.root / "diff.json"))
+        return document, args
+
+    def test_screen_compare_preserves_not_run_for_real_data_and_browser(self):
+        _, args = self.screen_inventory_pair()
+        ops.compare_screens(args, self.docker)
+        report = ops.read_json(args.output)
+        self.assertTrue(report["asset_compare_pass"])
+        self.assertEqual(report["browser_acceptance"], "NOT_RUN")
+        self.assertEqual(report["real_api_acceptance"], "NOT_RUN")
+        self.assertFalse(self.docker.calls)
+
+    def test_screen_compare_reports_content_publish_and_permission_differences(self):
+        document, args = self.screen_inventory_pair()
+        document["screens"][0]["content_md5"] = "c" * 32
+        document["versions"][0]["current_published"] = False
+        document["access"] = []
+        Path(args.after).write_text(json.dumps(document))
+        with self.assertRaises(ops.OpsError):
+            ops.compare_screens(args, self.docker)
+        differences = ops.read_json(args.output)["differences"]
+        self.assertEqual(differences["screens"]["changed"], ["1"])
+        self.assertEqual(differences["versions"]["changed"], ["2"])
+        self.assertEqual(differences["access"]["missing"], ["3"])
+
+    def test_screen_compare_rejects_partial_or_duplicate_inventory(self):
+        document, args = self.screen_inventory_pair()
+        document["versions"] = [{}]
+        Path(args.after).write_text(json.dumps(document))
+        with self.assertRaises(ops.OpsError):
+            ops.compare_screens(args, self.docker)
+        self.assertFalse(Path(args.output).exists())
+        document["versions"] = []
+        document["screens"].append(document["screens"][0])
+        Path(args.after).write_text(json.dumps(document))
+        with self.assertRaises(ops.OpsError):
+            ops.compare_screens(args, self.docker)
+        self.assertFalse(Path(args.output).exists())
+
+    def test_screen_compare_flags_new_rows_and_forbids_same_input_file(self):
+        document, args = self.screen_inventory_pair()
+        document["screens"].append(dict(document["screens"][0], id=99))
+        Path(args.after).write_text(json.dumps(document))
+        with self.assertRaises(ops.OpsError):
+            ops.compare_screens(args, self.docker)
+        self.assertEqual(ops.read_json(args.output)["differences"]["screens"]["added"], ["99"])
+        args.after = args.before
+        with self.assertRaises(ops.OpsError):
+            ops.compare_screens(args, self.docker)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

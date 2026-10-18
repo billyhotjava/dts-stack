@@ -27,6 +27,7 @@
 | 冷备复制与校验级别 | NOT_RUN | |
 | 应用数据库迁移 | NOT_RUN | |
 | 新实际容器镜像与挂载 | NOT_RUN | |
+| 大屏机器清单/定义/发布版本/授权对账 | NOT_RUN | |
 | 全量大屏/查询/权限 | NOT_RUN | |
 | 实际 Chrome 95 与关键交互 | NOT_RUN | |
 | dbt/Airflow/状态/大屏数据更新 | NOT_RUN | |
