@@ -15,6 +15,7 @@ import {
 	type ModelSpecImportRevisionPins,
 	type ModelSpecImportSemanticOverride,
 	previewModelSpecImport,
+	getModelSpecImportKeyMappings,
 	previewPackageReference,
 	retryModelSpecImport,
 } from "@/api/modelSpecImportApi";
@@ -41,6 +42,15 @@ import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { issueText } from "./ReverseModelingIssueText";
 import { resolveImportSourceReadiness } from "./services/importSourceMapping";
 import { initialImportOverrides, useImportBatchSettings } from "./ReverseImportBatchSettings";
+import {
+	applyKeyMappings,
+	effectiveDomainMappings,
+	type ImportKeyMappings,
+	packageGroupKeys,
+	previewKeyMappings,
+	ReverseImportKeyMappings,
+	retainAvailableKeyMappings,
+} from "./ReverseImportKeyMappings";
 
 const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
 
@@ -74,6 +84,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const [selected, setSelected] = useState<string[]>([]);
 	const [requestedSelection, setRequestedSelection] = useState<string[]>([]);
 	const [domainMappings, setDomainMappings] = useState<Record<string, string>>({});
+	const [keyMappings, setKeyMappings] = useState<ImportKeyMappings>({});
 	const [sourceMappings, setSourceMappings] = useState<Record<string, string>>({});
 	const [renameMappings, setRenameMappings] = useState<RenameMapping[]>([]);
 	const [semanticOverrides, setSemanticOverrides] = useState<Record<string, ModelSpecImportSemanticOverride>>({});
@@ -176,6 +187,29 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			),
 		[inspection],
 	);
+	const groupKeys = useMemo(() => packageGroupKeys(inspection), [inspection]);
+	const keyedOverrides = useMemo(
+		() => applyKeyMappings(inspection, batch.effective, keyMappings, batch.custom),
+		[inspection, batch.effective, keyMappings, batch.custom],
+	);
+	const requestDomainMappings = useMemo(
+		() => effectiveDomainMappings(packageDomains, domainMappings, keyMappings),
+		[packageDomains, domainMappings, keyMappings],
+	);
+	const projectKey = inspection?.package.dbt?.projectName || "";
+	useEffect(() => {
+		// Offer only mappings confirmed in earlier imports of this dbt project into this plan (no inference).
+		if (!planId || !projectKey) return;
+		let active = true;
+		getModelSpecImportKeyMappings(planId, projectKey)
+			.then((saved) => {
+				if (active) setKeyMappings(retainAvailableKeyMappings(saved || {}, planContext));
+			})
+			.catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [planId, projectKey, planContext]);
 	const resolvedSourceMappings = useMemo(
 		() =>
 			inspection
@@ -188,8 +222,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		planId,
 		selected,
 		packageDomains,
-		domainMappings,
-		semanticOverrides: batch.effective,
+		domainMappings: requestDomainMappings,
+		semanticOverrides: keyedOverrides,
 		sources: planContext.sources,
 		sourceMappings: resolvedSourceMappings,
 	});
@@ -230,6 +264,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		setSelected([]);
 		setRequestedSelection([]);
 		setDomainMappings({});
+		setKeyMappings({});
 		setSourceMappings({});
 		setRenameMappings([]);
 		setSemanticOverrides({});
@@ -259,6 +294,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			setSemanticOverrides(initialImportOverrides(next));
 			batch.reset();
 			setDomainMappings({});
+			setKeyMappings({});
 			setSourceMappings({});
 			setStep(1);
 		} catch (error) {
@@ -276,9 +312,14 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			const next = await previewModelSpecImport({
 				...previewPackageReference(inspection),
 				inspectionProof: inspection.inspectionProof,
-				context: { planId, domainMappings, sourceMappings: resolvedSourceMappings },
+				context: {
+					planId,
+					domainMappings: requestDomainMappings,
+					sourceMappings: resolvedSourceMappings,
+					keyMappings: previewKeyMappings(keyMappings),
+				},
 				selectedUniqueIds: selected,
-				semanticOverrides: Object.values(batch.effective).filter((item) => selected.includes(item.modelUniqueId)),
+				semanticOverrides: Object.values(keyedOverrides).filter((item) => selected.includes(item.modelUniqueId)),
 				renameMappings: renameMappingRequests(renameMappings),
 			});
 			setRequestedSelection(selected);
@@ -445,6 +486,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 									setPlanId(id);
 									setSourceMappings({});
 									setDomainMappings({});
+									setKeyMappings({});
 									batch.reset();
 									setSemanticOverrides((current) =>
 										Object.fromEntries(
@@ -477,7 +519,20 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								}
 								selected={selected}
 								renameMappings={renameMappings}
-								semanticOverrides={batch.effective}
+								semanticOverrides={keyedOverrides}
+								keyMappingPanel={
+									<ReverseImportKeyMappings
+										keys={groupKeys}
+										context={planContext}
+										mappings={keyMappings}
+										onChange={(type, key, target) =>
+											setKeyMappings((current) => ({
+												...current,
+												[type]: { ...(current[type] || {}), [key]: target },
+											}))
+										}
+									/>
+								}
 								batchControls={{
 									defaults: batch.defaults,
 									custom: batch.custom,

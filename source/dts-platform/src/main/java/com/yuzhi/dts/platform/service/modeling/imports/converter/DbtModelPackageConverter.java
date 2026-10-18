@@ -18,6 +18,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageCont
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ImportIssue;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.PackageModel;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.PackageGroupKeys;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SemanticMetadata;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SourceNode;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SourceRef;
@@ -663,7 +664,12 @@ public final class DbtModelPackageConverter {
             text(dts, "dimensionDefinitionCode", "dimension_definition_code"),
             dimensionDefinition(field(dts, "dimensionDefinition", "dimension_definition")),
             firstNonBlank(text(dts, "overrideSource", "override_source"), overrideSource),
-            booleanValue(dts, "technicalOnly", "technical_only")
+            booleanValue(dts, "technicalOnly", "technical_only"),
+            PackageGroupKeys.of(
+                text(dts, "businessProcessKey", "business_process_key"),
+                text(dts, "dataMartKey", "data_mart_key"),
+                text(dts, "subjectDomainKey", "subject_domain_key")
+            )
         );
     }
 
@@ -774,7 +780,8 @@ public final class DbtModelPackageConverter {
             semantics.dimensionDefinitionCode(),
             semantics.dimensionDefinition(),
             semantics.overrideSource(),
-            semantics.technicalOnly()
+            semantics.technicalOnly(),
+            semantics.groupKeys()
         );
     }
 

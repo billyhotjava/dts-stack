@@ -63,7 +63,9 @@ describe("reverse-modeling source readiness contract", () => {
 		expect(page).toContain("sources: planContext.sources");
 		expect(page).toContain("sourceMappings: resolvedSourceMappings");
 		expect(page).toContain("if (!canMaintain || busy || !inspection || previewIssues.length) return;");
-		expect(page).toContain("context: { planId, domainMappings, sourceMappings: resolvedSourceMappings }");
+		// S106 F2-T01: the preview sends confirmed key mappings alongside the resolved source bindings.
+		expect(page).toContain("domainMappings: requestDomainMappings,");
+		expect(page).toContain("keyMappings: previewKeyMappings(keyMappings),");
 		expect(page).toContain("disabled={!canMaintain || previewIssues.length > 0 || Boolean(busy)}");
 		expect(inspectionSource).toContain("requiredImportSources(inspection.package, selected)");
 	});

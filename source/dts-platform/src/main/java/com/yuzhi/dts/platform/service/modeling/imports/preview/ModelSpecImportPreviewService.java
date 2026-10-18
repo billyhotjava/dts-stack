@@ -98,6 +98,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -110,6 +112,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ModelSpecImportPreviewService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ModelSpecImportPreviewService.class);
 
     private static final Duration PREVIEW_TTL = Duration.ofHours(2);
     private static final Set<LifecycleStatus> IMPORTABLE_LIFECYCLES = Set.of(
@@ -166,6 +170,9 @@ public class ModelSpecImportPreviewService {
 
     @Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetSourceFence executionTargetFence;
+
+    @Autowired(required = false)
+    private ModelSpecImportKeyMappingService keyMappings;
 
     /** Server-staged packages may exceed the 16 MiB browser default up to the configured package-bytes limit. */
     @Autowired(required = false)
@@ -283,6 +290,7 @@ public class ModelSpecImportPreviewService {
         ResolvedContext context = resolveContext(input, plan, actor);
         PreviewBuild preview = buildPreview(input, plan, actor, context);
         persist(input, plan, actor, preview);
+        rememberKeyMappings(input, request, actor);
         return new PreviewResponse(
             preview.runId(),
             preview.previewHash(),
@@ -292,6 +300,24 @@ public class ModelSpecImportPreviewService {
             preview.summary(),
             preview.items()
         );
+    }
+
+    /** Remembering confirmed key mappings is a convenience for re-import; it never fails the preview. */
+    private void rememberKeyMappings(ValidatedInput input, PreviewRequest request, WarehousePlanActor actor) {
+        if (keyMappings == null) {
+            return;
+        }
+        try {
+            keyMappings.remember(
+                input.planId(),
+                input.modelPackage(),
+                input.domainMappings(),
+                request.context() == null ? null : request.context().keyMappings(),
+                actor == null ? null : actor.ownerId()
+            );
+        } catch (RuntimeException exception) {
+            LOG.warn("Model import key mappings could not be remembered: {}", exception.getClass().getSimpleName());
+        }
     }
 
     public PreviewRunResponse get(UUID runId) {
@@ -1240,8 +1266,24 @@ public class ModelSpecImportPreviewService {
         String packageDomain = model.semantics() == null ? null : trim(model.semantics().domainCode());
         String mappingKey = packageDomain == null ? model.dbtUniqueId() : packageDomain;
         String selectedDomain = trim(input.domainMappings().get(mappingKey));
-        if (packageDomain == null && selectedDomain == null) return null;
-        String hint = selectedDomain == null ? packageDomain : selectedDomain;
+        if (selectedDomain == null) {
+            // S106 Q2: a package domain key is never matched to a target domain by code or name; the
+            // operator confirms each key explicitly. Until then the model imports as an unbound draft.
+            if (packageDomain != null) {
+                issues.add(
+                    new PreviewIssue(
+                        "MODEL_IMPORT_DOMAIN_KEY_UNMAPPED",
+                        Severity.WARNING,
+                        "$.context.domainMappings." + mappingKey,
+                        model.dbtUniqueId(),
+                        "包内数据域键 " + packageDomain + " 尚未确认映射，模型将作为未绑定数据域的草稿导入",
+                        "在导入向导的按键映射中为该键选择目标数据域"
+                    )
+                );
+            }
+            return null;
+        }
+        String hint = selectedDomain;
         List<ResolvedDomain> matches = domains
             .stream()
             .filter(domain ->
@@ -1251,7 +1293,6 @@ public class ModelSpecImportPreviewService {
             )
             .toList();
         if (matches.size() != 1) {
-            if (selectedDomain == null) return null;
             issues.add(
                 issue(
                     "MODEL_IMPORT_CONVERSION_BLOCKED",
@@ -1267,7 +1308,6 @@ public class ModelSpecImportPreviewService {
         }
         ResolvedDomain match = matches.getFirst();
         if (!"CONFIRMED".equals(match.confirmationStatus()) || !"AVAILABLE".equals(match.resolutionStatus())) {
-            if (selectedDomain == null) return null;
             issues.add(
                 issue(
                     "MODEL_IMPORT_CONVERSION_BLOCKED",

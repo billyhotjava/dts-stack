@@ -34,6 +34,12 @@ export type ModelPackageJson = {
 			modelType?: string | null;
 			layer?: string | null;
 			domainCode?: string | null;
+			/** Package-local grouping keys (S106 F2-T01); mapped to target objects explicitly per key. */
+			groupKeys?: {
+				businessProcessKey?: string | null;
+				dataMartKey?: string | null;
+				subjectDomainKey?: string | null;
+			} | null;
 			grain?: { statement?: string | null; keys?: string[] } | null;
 			sourceRefs?: Array<{ kind?: string | null; ref?: string | null; layer?: string | null }>;
 			fieldRoles?: Record<string, string>;
@@ -167,6 +173,7 @@ export type ModelSpecImportPreviewRequest = ModelSpecImportPackageReference & {
 		planId: string;
 		domainMappings: Record<string, string>;
 		sourceMappings: Record<string, string>;
+		keyMappings?: Record<string, Record<string, string>>;
 	};
 	selectedUniqueIds: string[];
 	semanticOverrides: ModelSpecImportSemanticOverride[];
@@ -314,6 +321,16 @@ export const isApplyOutcomeUnknown = (error: unknown): boolean => {
 	const status = failure.response?.status;
 	return status === 502 || status === 503 || status === 504;
 };
+
+/** Key mappings confirmed for this plan and dbt project in earlier imports (S106 F2-T01). */
+export const getModelSpecImportKeyMappings = (planId: string, projectKey: string) =>
+	api.get<Partial<Record<"DOMAIN" | "BUSINESS_PROCESS" | "DATA_MART" | "SUBJECT_DOMAIN", Record<string, string>>>>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/key-mappings`,
+			params: { planId, projectKey },
+			_skipErrorToast: true,
+		}),
+	);
 
 export const getModelSpecImportApplyResult = (runId: string) =>
 	api.get<ModelSpecImportApplyResult>(

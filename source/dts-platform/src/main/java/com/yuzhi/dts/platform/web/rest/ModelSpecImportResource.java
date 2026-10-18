@@ -14,6 +14,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArchiveInspe
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtCompatibilityEvaluator;
 import com.yuzhi.dts.platform.service.modeling.imports.proof.ModelSpecImportInspectionProofCodec;
 import com.yuzhi.dts.platform.service.modeling.imports.proof.ModelSpecImportInspectionProofCodec.InspectionProofException;
+import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportKeyMappingService;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPackageStaging;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Kind;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.ModelSpecImportPreviewException;
@@ -41,6 +42,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
@@ -66,6 +68,7 @@ public class ModelSpecImportResource {
     private final DbtArchiveInspectionReportProjector inspectionReportProjector = new DbtArchiveInspectionReportProjector();
     private final ModelSpecImportForwardUndoService forwardUndoService;
     private ModelSpecImportPackageStaging packageStaging;
+    private ModelSpecImportKeyMappingService keyMappingService;
 
     public ModelSpecImportResource(
         ModelSpecImportPreviewService service,
@@ -141,6 +144,11 @@ public class ModelSpecImportResource {
         this.inspectionProofCodec = inspectionProofCodec;
         this.compatibilityEvaluator = compatibilityEvaluator;
         this.forwardUndoService = forwardUndoService;
+    }
+
+    @Autowired(required = false)
+    void setKeyMappingService(ModelSpecImportKeyMappingService keyMappingService) {
+        this.keyMappingService = keyMappingService;
     }
 
     /** Optional so narrow test constructions keep working; inspect then simply does not stage. */
@@ -249,6 +257,19 @@ public class ModelSpecImportResource {
         }
         audit.inspectSuccess(response, archive == null ? 0 : archive.getSize(), requestCorrelationId);
         return ApiResponses.ok(response);
+    }
+
+    /** Key mappings the operator confirmed for this plan and dbt project in earlier imports (S106 F2-T01). */
+    @GetMapping("/key-mappings")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<Map<String, Map<String, String>>> keyMappings(
+        @RequestParam UUID planId,
+        @RequestParam String projectKey
+    ) {
+        if (keyMappingService == null) {
+            return ApiResponses.ok(Map.of());
+        }
+        return ApiResponses.ok(keyMappingService.find(planId, projectKey));
     }
 
     @GetMapping("/{runId}")

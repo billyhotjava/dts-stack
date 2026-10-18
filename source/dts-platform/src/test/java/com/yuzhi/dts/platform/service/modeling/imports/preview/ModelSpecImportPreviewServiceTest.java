@@ -36,6 +36,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPr
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewContext;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewRequest;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewSummary;
+import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Severity;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.RunStatus;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.SemanticOverride;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewRepository.DomainBindingSnapshot;
@@ -160,6 +161,27 @@ class ModelSpecImportPreviewServiceTest {
             assertThat(response.summary().blocked()).isZero();
             assertThat(response.items().getFirst().proposedModelSpec().path("domainId").isNull()).isTrue();
         }
+    }
+
+    @Test
+    void neverMapsAPackageDomainKeyByMatchingCodeOrNameWithoutExplicitConfirmation() {
+        stubCurrentContext("source-v1");
+        var modelPackage = packageForPreview();
+        var original = request(modelPackage);
+        String code = modelPackage.models().getFirst().semantics().domainCode();
+
+        var response = service.preview(new PreviewRequest(original.modelPackage(), original.inspectionProof(),
+            new PreviewContext(PLAN_ID, Map.of(), Map.of()),
+            original.selectedUniqueIds(), original.semanticOverrides(), original.renameMappings()));
+
+        assertThat(code).isEqualTo("PROJECT_MANAGEMENT");
+        assertThat(response.summary().blocked()).isZero();
+        assertThat(response.items().getFirst().proposedModelSpec().path("domainId").isNull()).isTrue();
+        assertThat(response.items().getFirst().issues()).allSatisfy(issue -> assertThat(issue.severity()).isEqualTo(Severity.WARNING));
+        assertThat(response.items().getFirst().issues())
+            .filteredOn(issue -> "MODEL_IMPORT_DOMAIN_KEY_UNMAPPED".equals(issue.code()))
+            .singleElement()
+            .satisfies(issue -> assertThat(issue.message()).contains(code));
     }
 
     @ParameterizedTest
@@ -1307,11 +1329,22 @@ class ModelSpecImportPreviewServiceTest {
         return new PreviewRequest(
             objectMapper.valueToTree(modelPackage),
             null,
-            new PreviewContext(PLAN_ID, Map.of(), sourceMappings),
+            new PreviewContext(PLAN_ID, confirmedDomainKeys(modelPackage), sourceMappings),
             List.of(),
             stableBusinessContexts(modelPackage),
             List.of()
         );
+    }
+
+    /** S106 Q2: package domain keys map to the target only by explicit operator confirmation. */
+    private static Map<String, String> confirmedDomainKeys(ModelPackage modelPackage) {
+        Map<String, String> confirmed = new java.util.TreeMap<>();
+        modelPackage.models().forEach(model -> {
+            if (model.semantics() != null && model.semantics().domainCode() != null) {
+                confirmed.put(model.semantics().domainCode().trim(), DOMAIN_ID.toString());
+            }
+        });
+        return confirmed;
     }
 
     private static List<SemanticOverride> stableBusinessContexts(ModelPackage modelPackage) {

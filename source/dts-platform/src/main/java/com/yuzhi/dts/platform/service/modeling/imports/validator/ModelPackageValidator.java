@@ -90,6 +90,7 @@ public final class ModelPackageValidator {
         "effectiveSource"
     );
     private static final Set<String> CONVERSION_FIELDS = Set.of("mode", "reasonCodes");
+    private static final Set<String> GROUP_KEY_FIELDS = Set.of("businessProcessKey", "dataMartKey", "subjectDomainKey");
     private static final Set<String> SEMANTIC_FIELDS = Set.of(
         "modelType",
         "layer",
@@ -106,6 +107,9 @@ public final class ModelPackageValidator {
         "overrideSource",
         "technicalOnly"
     );
+    private static final Set<String> ALLOWED_SEMANTIC_FIELDS = java.util.stream.Stream
+        .concat(SEMANTIC_FIELDS.stream(), java.util.stream.Stream.of("groupKeys"))
+        .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Set<String> DIMENSION_DEFINITION_FIELDS = Set.of(
         "name",
         "abbreviation",
@@ -327,9 +331,10 @@ public final class ModelPackageValidator {
         if (node == null || node.isNull()) {
             return;
         }
-        if (!requireObject(node, path, SEMANTIC_FIELDS, SEMANTIC_FIELDS, issues)) {
+        if (!requireObject(node, path, SEMANTIC_FIELDS, ALLOWED_SEMANTIC_FIELDS, issues)) {
             return;
         }
+        validateGroupKeys(node.get("groupKeys"), path + ".groupKeys", issues);
         requireText(node, "modelType", path + ".modelType", true, issues);
         requireText(node, "layer", path + ".layer", true, issues);
         validateGrain(node.get("grain"), path + ".grain", issues);
@@ -344,6 +349,19 @@ public final class ModelPackageValidator {
         validateDimensionDefinition(node.get("dimensionDefinition"), path + ".dimensionDefinition", issues);
         requireText(node, "overrideSource", path + ".overrideSource", true, issues);
         requireBoolean(node, "technicalOnly", path + ".technicalOnly", issues);
+    }
+
+    /** Optional package-local grouping keys (S106 F2-T01); absent on packages produced before them. */
+    private static void validateGroupKeys(JsonNode node, String path, List<ValidationIssue> issues) {
+        if (node == null || node.isNull()) {
+            return;
+        }
+        if (!requireObject(node, path, Set.of(), GROUP_KEY_FIELDS, issues)) {
+            return;
+        }
+        for (String field : GROUP_KEY_FIELDS) {
+            requireText(node, field, path + "." + field, true, issues);
+        }
     }
 
     private static void validateGrain(JsonNode node, String path, List<ValidationIssue> issues) {

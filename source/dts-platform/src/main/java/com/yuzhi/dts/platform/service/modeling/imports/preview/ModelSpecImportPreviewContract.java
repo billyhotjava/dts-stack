@@ -96,8 +96,14 @@ public final class ModelSpecImportPreviewContract {
     public record PreviewContext(
         UUID planId,
         Map<String, String> domainMappings,
-        Map<String, String> sourceMappings
-    ) {}
+        Map<String, String> sourceMappings,
+        /** Explicit package-key selections by type (BUSINESS_PROCESS, DATA_MART, SUBJECT_DOMAIN), S106 F2-T01. */
+        Map<String, Map<String, String>> keyMappings
+    ) {
+        public PreviewContext(UUID planId, Map<String, String> domainMappings, Map<String, String> sourceMappings) {
+            this(planId, domainMappings, sourceMappings, null);
+        }
+    }
 
     /** Target-environment business metadata; technical dbt facts are deliberately absent. */
     @JsonIgnoreProperties(ignoreUnknown = false)
