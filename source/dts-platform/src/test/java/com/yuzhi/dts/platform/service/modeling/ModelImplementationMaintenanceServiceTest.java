@@ -40,6 +40,19 @@ class ModelImplementationMaintenanceServiceTest {
     }
 
     @Test
+    void offlineFieldNamesMayBeReorderedButNotAddedRemovedOrRenamed() {
+        ModelImplementationMaintenanceService.requireSameFieldNames(MODEL, List.of("a", "b"), List.of("b", "a"));
+
+        assertThatThrownBy(() -> ModelImplementationMaintenanceService.requireSameFieldNames(MODEL, List.of("a", "b"), List.of("a", "c")))
+            .isInstanceOfSatisfying(ModelSpecException.class, error -> {
+                assertThat(error.code()).isEqualTo("MODEL_OFFLINE_FIELDS_MAINTAINED");
+                assertThat(error.kind()).isEqualTo(ModelSpecException.Kind.CONFLICT);
+                assertThat(error.details()).asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP).containsEntry("addedFields", java.util.Set.of("c")).containsEntry("removedFields", java.util.Set.of("b"));
+            })
+            .hasMessageContaining("重新导入");
+    }
+
+    @Test
     void allowsPlatformMaintainedModelsAndModelsWithoutImplementation() {
         when(jdbc.queryForList(anyString(), eq(String.class), eq("t"), eq(MODEL))).thenReturn(List.of("PLATFORM"), List.of());
 

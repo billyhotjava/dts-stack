@@ -319,6 +319,8 @@ public class ModelAuthoringDraftService {
         if (request == null || request.implementation() == null) {
             throw error("MODEL_AUTHORING_COMMIT_INVALID", "A validated authoring commit is required", ModelAuthoringException.Kind.BAD_REQUEST);
         }
+        // S106 F2-T04: the context withholds COMMIT from offline-maintained models; the server enforces the same.
+        if (maintenance != null) maintenance.requirePlatformMaintained(tenantId, modelSpecId);
         DraftView open = drafts
             .findOpenAuthoring(tenantId, actorId, modelSpecId)
             .filter(candidate -> candidate.draftId().equals(draftId))

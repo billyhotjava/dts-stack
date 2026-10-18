@@ -1,8 +1,8 @@
 {
   "result": "PASS",
-  "testedBaseCommit": "cf502348b6973c17efd91236b1f2bcfb883525a1",
+  "testedBaseCommit": "c63be560f0ef4aa1d98e7b4edc8104313b99dfc1",
   "backend": {
-    "tests": 446,
+    "tests": 470,
     "suites": [
       {
         "name": "com.yuzhi.dts.platform.service.modeling.imports.validator.ModelPackageValidatorTest",
@@ -14,6 +14,13 @@
       {
         "name": "com.yuzhi.dts.platform.service.modeling.imports.check.ModelPackageOfflineCheckTest",
         "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.web.rest.ModelSpecResourceTest",
+        "tests": "16",
         "failures": "0",
         "errors": "0",
         "skipped": "0"
@@ -132,7 +139,7 @@
       },
       {
         "name": "com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceServiceTest",
-        "tests": "4",
+        "tests": "5",
         "failures": "0",
         "errors": "0",
         "skipped": "0"
@@ -147,6 +154,13 @@
       {
         "name": "com.yuzhi.dts.platform.service.modeling.imports.reset.ModelSpecImportResetOrderTest",
         "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.authoring.ModelAuthoringDraftServiceTest",
+        "tests": "7",
         "failures": "0",
         "errors": "0",
         "skipped": "0"
@@ -280,10 +294,25 @@
     "identityService": "REAL_IMPLEMENTATION"
   },
   "testedRecoverySourcesSha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationMaintenanceService.java": "08328acd0f0672b9eaaa640be4a7a55350f0d22d86b7cf6978e3674bde2d3862",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringDraftService.java": "8abc13eb4d3b8eb21660373dde6528452fce1fce6652577adb24c3263b54e928",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/ModelImportLimits.java": "3950a7ebfc7c4321ad5a5422a6a72852a6ac6966cf6848762a2bbb22c8a061b6",
     "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/apply/ModelSpecImportApplyService.java": "30e811b44c9d931f42a3e51791b4e3957a1ba7d8811f8498da483233b59ee1ac",
-    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/apply/ModelSpecImportApplyServiceTest.java": "85212caa2c658e5bca9142dc3a32b6b4bbdda6cf5ac1e5893d574a3142c67ef5"
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java": "1e5522074b9d371b62290ec323f45ff8a5477bf804f7e1dc80213ee28faf0413",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/config/ModelImportLimitsWiringTest.java": "4e3947e3224ad9c7bf61fae5b2c65bf504e1a495633f888feb205c3e0424615d",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelImplementationMaintenanceServiceTest.java": "5f3d797b0a8da7d518d5936233f549b6a7a61e4be22fcbfb11bcf498ec13cd89",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/authoring/ModelAuthoringDraftServiceTest.java": "026d28157502e1f8ea116ef1dabf01985a811fd124f8579c6a55854f2b3c20bf",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/ModelImportLimitsTest.java": "b887e9b9b6b215149ab0eddff2d603c8592d0254320459347d22fdb3d1ac32b1",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/apply/ModelSpecImportApplyServiceTest.java": "85212caa2c658e5bca9142dc3a32b6b4bbdda6cf5ac1e5893d574a3142c67ef5",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/converter/ModelImportLimitsArchiveTest.java": "f24e4909e45eb23e66f0dd96f0870df640fc8b172582f62e143950ddc91503cc",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewRepositorySecurityTest.java": "8c79a706f35112856991d3484c6cb0a2a89a1fdab2098c8fcd4d28e8438349a0",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/scale/ModelImportScaleProbe.java": "ee35027f2263a272993cb7310c8b53274c5547e7f68e88b25a3cc1cc944844ea",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/rest/ModelSpecResourceTest.java": "fc1642328a5f90f2c5a4be9ff77b97d116dcf2001ca1cd17494f90e595bbcd73"
   },
   "deployment": "PENDING",
   "realBrowserImportBuild": "PENDING",
-  "integratedParallelCommit": "cf502348b6973c17efd91236b1f2bcfb883525a1"
+  "integratedParallelCommits": [
+    "cf502348b6973c17efd91236b1f2bcfb883525a1",
+    "4b9f0460e"
+  ]
 }

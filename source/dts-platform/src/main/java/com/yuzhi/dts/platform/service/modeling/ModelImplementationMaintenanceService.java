@@ -2,10 +2,15 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +71,30 @@ public class ModelImplementationMaintenanceService {
                 Map.of("modelSpecId", modelSpecId, "maintainedBy", OFFLINE_DBT)
             );
         }
+    }
+
+    /**
+     * An offline-maintained model's field names come from its dbt SQL, so adding, removing or renaming a field is a
+     * logic change; display names, descriptions, security and other governance attributes of fields stay editable.
+     */
+    public static void requireSameFieldNames(UUID modelSpecId, Collection<String> current, Collection<String> next) {
+        Set<String> before = fieldNames(current);
+        Set<String> after = fieldNames(next);
+        if (before.equals(after)) return;
+        Set<String> added = new TreeSet<>(after);
+        added.removeAll(before);
+        Set<String> removed = new TreeSet<>(before);
+        removed.removeAll(after);
+        throw new ModelSpecException(
+            "MODEL_OFFLINE_FIELDS_MAINTAINED",
+            "该模型由离线 dbt 工程维护，字段的增删与改名请在工程中修改后重新导入；字段的业务名称、说明与密级可在平台内修改。",
+            ModelSpecException.Kind.CONFLICT,
+            Map.of("modelSpecId", modelSpecId, "maintainedBy", OFFLINE_DBT, "addedFields", added, "removedFields", removed)
+        );
+    }
+
+    private static Set<String> fieldNames(Collection<String> names) {
+        return names == null ? Set.of() : names.stream().filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
     }
 
     /** Called inside the import candidate transaction after its implementation is saved. */
