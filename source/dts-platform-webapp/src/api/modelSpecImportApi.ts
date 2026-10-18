@@ -363,6 +363,35 @@ export const downloadModelImportOfflineKit = (planId: string) =>
 		}),
 	);
 
+export type ImportSourceCandidateStatus = "CONFIRMED" | "MATCHED" | "AMBIGUOUS" | "NOT_FOUND";
+
+export type ImportSourceCandidate = { tableId: string; namespace?: string | null; tableName?: string | null; displayName?: string | null };
+
+export type ImportSourceCandidates = {
+	sources: Array<{
+		dbtUniqueId: string;
+		status: ImportSourceCandidateStatus;
+		bindingId?: string | null;
+		candidates: ImportSourceCandidate[];
+	}>;
+	notFound: Array<{ sourceName: string; sources: number; tables: string[] }>;
+	counts: Partial<Record<ImportSourceCandidateStatus, number>>;
+};
+
+/** S106 F3-T01/T02: platform catalog tables matching the dbt sources an import needs. */
+export const resolveImportSourceCandidates = (
+	planId: string,
+	sources: Array<{ dbtUniqueId: string; sourceName: string; tableName: string; assetKey?: string | null }>,
+) =>
+	api.post<ImportSourceCandidates>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/source-candidates`,
+			params: { planId },
+			data: sources,
+			_skipErrorToast: true,
+		}),
+	);
+
 export type OfflineKitFreshnessFinding = {
 	severity: "WARNING" | "INFO";
 	code: string;

@@ -283,6 +283,22 @@ public class ModelSpecImportResource {
             .body(kit.content());
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.sources.ModelImportSourceCandidateService sourceCandidates;
+
+    /** Catalog tables matching the dbt sources an import needs, grouped by confirmation state (S106 F3-T01/T02). */
+    @PostMapping("/source-candidates")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<com.yuzhi.dts.platform.service.modeling.imports.sources.ModelImportSourceCandidateService.Resolution> sourceCandidates(
+        @RequestParam UUID planId,
+        @RequestBody java.util.List<com.yuzhi.dts.platform.service.modeling.imports.sources.ModelImportSourceCandidateService.SourceQuery> sources
+    ) {
+        if (sourceCandidates == null) {
+            throw new IllegalStateException("Source candidate resolution is not configured");
+        }
+        return ApiResponses.ok(sourceCandidates.resolve(planId, sources));
+    }
+
     /** Compares a package's offline-kit sources with the plan's current confirmed sources (advisory, S106). */
     @PostMapping("/offline-kit/freshness")
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)

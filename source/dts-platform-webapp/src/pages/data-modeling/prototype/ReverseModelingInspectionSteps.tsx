@@ -22,6 +22,7 @@ import {
 	suggestImportSourceMappings,
 } from "./services/importSourceMapping";
 import { kitSourcesToCheck, ReverseImportKitFreshness } from "./ReverseImportKitFreshness";
+import { ReverseImportSourceCandidates } from "./ReverseImportSourceCandidates";
 import { ReverseImportSourceMappingSheet } from "./ReverseImportSourceMappingSheet";
 import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
 import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
@@ -371,6 +372,12 @@ export function ConfirmStep(props: ConfirmStepProps) {
 			{onSourcesChanged ? (
 				<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
 			) : null}
+			<ReverseImportSourceCandidates
+				onSourceMapping={onSourceMapping}
+				onSourcesChanged={onSourcesChanged}
+				planId={planId}
+				relations={packageSources}
+			/>
 			{sources.length && packageSources.length ? (
 				<Button
 					onClick={() => {

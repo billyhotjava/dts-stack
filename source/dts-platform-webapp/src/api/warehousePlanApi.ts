@@ -385,6 +385,30 @@ export const saveWarehousePlanSources = (
 		}),
 	);
 
+export type WarehousePlanSourceBatchRegistration = {
+	requested: number;
+	registered: number;
+	alreadyConfirmed: number;
+	failed: number;
+	items: Array<{
+		tableId: string;
+		status: "REGISTERED" | "ALREADY_CONFIRMED" | "FAILED";
+		bindingId?: string | null;
+		code?: string | null;
+		message?: string | null;
+	}>;
+	bindings: WarehousePlanSourceBindingView[];
+};
+
+/** S106 F3-T02: register and confirm many catalog tables at once, with the same checks as saving the inventory. */
+export const batchRegisterWarehousePlanSources = (planId: string, tableIds: string[]) =>
+	api.post<WarehousePlanSourceBatchRegistration>({
+		url: `${WAREHOUSE_PLAN_RESOURCE}/${planId}/baseline/sources/batch-register`,
+		data: { tableIds },
+		timeout: 300_000,
+		_skipErrorToast: true,
+	} as any);
+
 export const getWarehousePlanPolicy = (planId: string) =>
 	api.get<VersionedWarehousePlanValue<WarehousePlanPolicyView>>(
 		withModelingRequestTimeout({

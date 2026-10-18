@@ -14,7 +14,7 @@ const MAX_ROWS = 20_000;
 type SourceRelation = readonly [string, string, string?];
 
 /** dbt source ids are source.<project>.<source_name>.<table_name>; other relations keep their name as table. */
-function sourceParts([id, name]: SourceRelation): { sourceName: string; tableName: string } {
+export function sourceParts([id, name]: SourceRelation): { sourceName: string; tableName: string } {
 	const parts = id.split(".");
 	return parts.length >= 4 && parts[0] === "source"
 		? { sourceName: parts[2], tableName: parts.slice(3).join(".") }

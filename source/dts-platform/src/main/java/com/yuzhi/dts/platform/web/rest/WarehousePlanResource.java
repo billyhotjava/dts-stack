@@ -321,6 +321,27 @@ public class WarehousePlanResource {
         return sourceInventoryResponse(result);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanSourceBatchRegistrationService batchRegistration;
+
+    public record SourceBatchRegistrationRequest(List<UUID> tableIds) {}
+
+    /** Registers and confirms many catalog tables at once through the same checks as saveSources (S106 F3-T02). */
+    @PostMapping("/{id}/baseline/sources/batch-register")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanSourceBatchRegistrationService.BatchResult> batchRegisterSources(
+        @PathVariable UUID id,
+        @RequestBody SourceBatchRegistrationRequest request
+    ) {
+        if (batchRegistration == null) {
+            throw new IllegalStateException("Source batch registration is not configured");
+        }
+        WarehousePlanActor actor = requirePlanMaintenance(id);
+        return ApiResponses.ok(
+            batchRegistration.register(serverTenantId, id, request == null ? List.of() : request.tableIds(), sourceAccessContext(actor))
+        );
+    }
+
     @PutMapping("/{id}/baseline/source-mappings")
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<List<SourceBusinessMapping>>> saveSourceMappings(
