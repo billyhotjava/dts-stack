@@ -43,3 +43,14 @@ export function changeSummaryLines(summary: ModelSpecImportChangeSummary | null 
 
 /** Items worth reviewing on re-import: everything except unchanged (SKIP) models. */
 export const isReviewableAction = (action: string) => action !== "SKIP";
+
+/** S106 F6-T01: models this import created or updated, handed to the existing batch build dialog. */
+export function importedModelIdsForBuild(items: Array<{ status: string; modelSpecId?: string | null }>): string[] {
+	return Array.from(
+		new Set(
+			items
+				.filter((item) => (item.status === "CREATED" || item.status === "UPDATED") && item.modelSpecId)
+				.map((item) => item.modelSpecId as string),
+		),
+	);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changeSummaryLines, isReviewableAction } from "./ReverseImportChangeSummary";
+import { changeSummaryLines, importedModelIdsForBuild, isReviewableAction } from "./ReverseImportChangeSummary";
 
 describe("re-import change summary (S106 F5-T01)", () => {
 	it("describes attribute, field and implementation changes in Chinese", () => {
@@ -26,5 +26,18 @@ describe("re-import change summary (S106 F5-T01)", () => {
 		expect(changeSummaryLines(null)).toEqual([]);
 		expect(isReviewableAction("SKIP")).toBe(false);
 		expect(["CREATE", "UPDATE", "CONFLICT", "BLOCKED"].every(isReviewableAction)).toBe(true);
+	});
+
+	it("hands only created or updated models to the batch build (S106 F6-T01)", () => {
+		expect(
+			importedModelIdsForBuild([
+				{ status: "CREATED", modelSpecId: "m1" },
+				{ status: "UPDATED", modelSpecId: "m2" },
+				{ status: "UPDATED", modelSpecId: "m2" },
+				{ status: "SKIPPED", modelSpecId: "m3" },
+				{ status: "FAILED", modelSpecId: null },
+				{ status: "CREATED", modelSpecId: null },
+			]),
+		).toEqual(["m1", "m2"]);
 	});
 });

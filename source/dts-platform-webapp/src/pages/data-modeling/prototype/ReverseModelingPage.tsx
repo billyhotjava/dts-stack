@@ -19,6 +19,8 @@ import {
 	previewPackageReference,
 	retryModelSpecImport,
 } from "@/api/modelSpecImportApi";
+import { listModelSpecs } from "@/api/modelSpecApi";
+import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import {
 	listModelingImportContexts,
 	loadModelingImportContext,
@@ -52,7 +54,8 @@ import {
 	ReverseImportKeyMappings,
 	retainAvailableKeyMappings,
 } from "./ReverseImportKeyMappings";
-import { changeSummaryLines, isReviewableAction } from "./ReverseImportChangeSummary";
+import { changeSummaryLines, importedModelIdsForBuild, isReviewableAction } from "./ReverseImportChangeSummary";
+import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ReverseImportRetirements } from "./ReverseImportRetirements";
 
 import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
@@ -239,6 +242,25 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			window.clearTimeout(timer);
 		};
 	}, [applyRunning, previewRunId, result]);
+	const [importBuildModels, setImportBuildModels] = useState<ModelSpecView[]>([]);
+	// S106 F6-T01: build an import batch through the existing batch build dialog (dependency closure,
+	// materialization plan, build attempts and quality/release flow stay with their current owners).
+	const openImportBuild = async (modelSpecIds: string[]) => {
+		const targetPlanId = preview?.planId || planId;
+		if (!targetPlanId || !modelSpecIds.length) return;
+		setFailure(null);
+		try {
+			const wanted = new Set(modelSpecIds);
+			const models = (await listModelSpecs({ planId: targetPlanId })).filter((model) => wanted.has(model.id));
+			if (!models.length) {
+				setFailure(normalizeModelingRequestFailure(new Error("missing"), "未找到本次导入的模型，请刷新后重试。"));
+				return;
+			}
+			setImportBuildModels(models);
+		} catch (error) {
+			setFailure(normalizeModelingRequestFailure(error, "读取本次导入的模型失败。"));
+		}
+	};
 	const resolvedSourceMappings = useMemo(
 		() =>
 			inspection
@@ -608,6 +630,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							/>
 						) : step === 3 && result ? (
 							<CompleteStep
+								onBuildImported={canMaintain ? (ids) => void openImportBuild(ids) : undefined}
 								onOpenWorkbench={() => navigate(dataModelingPath("dimensions", "workbench"))}
 								onOpenAdvanced={(modelSpecId) =>
 									navigate(
@@ -732,6 +755,14 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 					</footer>
 				</section>
 			)}
+			{importBuildModels.length ? (
+				<ModelPublishDialog
+					canMaintain={canMaintain}
+					mode="build"
+					models={importBuildModels}
+					onClose={() => setImportBuildModels([])}
+				/>
+			) : null}
 		</main>
 	);
 }
@@ -906,11 +937,13 @@ function CompleteStep({
 	result,
 	onOpenAdvanced,
 	onOpenWorkbench,
+	onBuildImported,
 }: {
 	preview: ModelSpecImportPreview | null;
 	result: ModelSpecImportApplyResult;
 	onOpenAdvanced: (modelSpecId: string) => void;
 	onOpenWorkbench: () => void;
+	onBuildImported?: (modelSpecIds: string[]) => void;
 }) {
 	const summary = result.overallRun?.summary || result.summary;
 	const items = result.overallRun?.items || result.items;
@@ -934,6 +967,11 @@ function CompleteStep({
 			<Button disabled={!presentation.canOpenWorkbench} onClick={onOpenWorkbench}>
 				打开模型工作台
 			</Button>
+			{onBuildImported && result.status !== "RUNNING" && importedModelIdsForBuild(items).length ? (
+				<Button onClick={() => onBuildImported(importedModelIdsForBuild(items))} primary>
+					构建本次导入的 {importedModelIdsForBuild(items).length} 个模型
+				</Button>
+			) : null}
 		</div>
 	);
 }
