@@ -165,7 +165,12 @@ public class ModelSpecImportCandidateTransactionWorker {
             requireExpectedImplementation(candidate, implementation);
             if (maintenance != null) {
                 // S106 Q1: models applied from an offline dbt package are maintained offline from now on.
+                boolean restoring = candidate.expectedModelRevision() > 0 &&
+                    ModelImplementationMaintenanceService.PLATFORM.equals(maintenance.maintainedBy(command.tenantId(), model.id()));
                 maintenance.markOfflineMaintained(command.tenantId(), model.id());
+                if (restoring) {
+                    maintenance.auditRestoredOffline(command.tenantId(), command.actorId(), model.id(), candidate.dbtUniqueId(), command.runId());
+                }
             }
             implementationRevision = implementation.implementationRevision();
             implementationChecksum = implementation.implementationChecksum();
@@ -212,7 +217,8 @@ public class ModelSpecImportCandidateTransactionWorker {
                 implementationRevision,
                 implementationChecksum,
                 model.revision(),
-                model.checksum()
+                model.checksum(),
+                acceptedBusiness(candidate.evidenceJson())
             );
         CandidateResult result = new CandidateResult(
             UUID.randomUUID(),
@@ -242,6 +248,19 @@ public class ModelSpecImportCandidateTransactionWorker {
             command.ownerToken(),
             result
         );
+    }
+
+    private static final com.fasterxml.jackson.databind.ObjectMapper EVIDENCE_READER = new com.fasterxml.jackson.databind.ObjectMapper();
+
+    /** S106 F5-T02: the package's governance values recorded by preview; absent on plans frozen before it. */
+    private static com.fasterxml.jackson.databind.JsonNode acceptedBusiness(String evidenceJson) {
+        if (evidenceJson == null || evidenceJson.isBlank()) return null;
+        try {
+            com.fasterxml.jackson.databind.JsonNode value = EVIDENCE_READER.readTree(evidenceJson).get("incomingBusiness");
+            return value != null && value.isObject() ? value : null;
+        } catch (com.fasterxml.jackson.core.JsonProcessingException ignored) {
+            return null;
+        }
     }
 
     private void importPortableDimensionDefinition(Execution execution, DecodedCandidate decoded) {

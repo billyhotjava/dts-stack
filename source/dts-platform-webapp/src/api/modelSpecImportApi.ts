@@ -156,6 +156,17 @@ export type ModelSpecImportChangeSummary = {
 	fieldTypesChanged: Array<{ name: string; from?: string | null; to?: string | null }>;
 	fieldsOtherwiseChanged: string[];
 	implementationChanged: boolean;
+	/** S106 F5-T02: governance values both the platform and the package changed since the last accepted import. */
+	governanceConflicts?: ModelSpecImportGovernanceConflict[];
+};
+
+export type ModelSpecImportFieldResolution = "KEEP_CURRENT" | "ACCEPT_INCOMING";
+
+export type ModelSpecImportGovernanceConflict = {
+	path: string;
+	current?: unknown;
+	incoming?: unknown;
+	resolution: ModelSpecImportFieldResolution;
 };
 
 export type ModelSpecImportPreviewItem = {
@@ -196,6 +207,7 @@ export type ModelSpecImportPreviewRequest = ModelSpecImportPackageReference & {
 	selectedUniqueIds: string[];
 	semanticOverrides: ModelSpecImportSemanticOverride[];
 	renameMappings: Array<{ oldUniqueId: string; newUniqueId: string }>;
+	fieldResolutions?: Array<{ dbtUniqueId: string; path: string; resolution: ModelSpecImportFieldResolution }>;
 };
 
 export type ModelSpecImportSemanticOverride = {

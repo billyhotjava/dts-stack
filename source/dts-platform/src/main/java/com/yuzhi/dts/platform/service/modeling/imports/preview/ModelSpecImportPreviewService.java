@@ -42,6 +42,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPr
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewIssue;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewItem;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewRequest;
+import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.FieldResolution;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewResponse;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewRunResponse;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewSummary;
@@ -60,6 +61,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPr
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewRepository.SourceBindingSnapshot;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.DriftAction;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.DriftDecision;
+import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.FieldConflict;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.DriftInput;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.MappingPin;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.RenameMapping;
@@ -462,8 +464,25 @@ public class ModelSpecImportPreviewService {
             Map.copyOf(standardBindings),
             Map.copyOf(businessContexts),
             renameSourcesByTarget,
-            Set.copyOf(semanticOverrides.keySet())
+            Set.copyOf(semanticOverrides.keySet()),
+            fieldResolutions(request.fieldResolutions())
         );
+    }
+
+    /** S106 F5-T02: per model, the governance field paths the operator resolved, KEEP_CURRENT or ACCEPT_INCOMING. */
+    private static Map<String, Map<String, String>> fieldResolutions(List<FieldResolution> requested) {
+        Map<String, Map<String, String>> result = new LinkedHashMap<>();
+        for (FieldResolution resolution : safe(requested)) {
+            if (resolution == null || resolution.dbtUniqueId() == null || resolution.path() == null) continue;
+            String choice = trim(resolution.resolution());
+            if (!ModelSpecImportThreeWayReconciler.ACCEPT_INCOMING.equals(choice) && !ModelSpecImportThreeWayReconciler.KEEP_CURRENT.equals(choice)) {
+                throw badRequest("MODEL_IMPORT_FIELD_RESOLUTION_INVALID", "A field resolution must be KEEP_CURRENT or ACCEPT_INCOMING", null);
+            }
+            result.computeIfAbsent(resolution.dbtUniqueId(), ignored -> new LinkedHashMap<>()).put(resolution.path(), choice);
+        }
+        Map<String, Map<String, String>> immutable = new LinkedHashMap<>();
+        result.forEach((id, choices) -> immutable.put(id, Map.copyOf(choices)));
+        return Map.copyOf(immutable);
     }
 
     private Map<String, String> validateRenameMappings(
@@ -872,7 +891,8 @@ public class ModelSpecImportPreviewService {
                         new MappingPin(current.currentRevision(), current.currentChecksum()),
                         currentModelSpec,
                         proposedModelSpec,
-                        input.semanticOverrideIds().contains(model.dbtUniqueId())
+                        input.semanticOverrideIds().contains(model.dbtUniqueId()),
+                        input.fieldResolutions().getOrDefault(model.dbtUniqueId(), Map.of())
                     )
                 );
                 proposedModelSpec = reconciliation.proposedModelSpec();
@@ -1057,6 +1077,8 @@ public class ModelSpecImportPreviewService {
         // Apply turns these into binding-pinned dbt source definitions for the model's technical closure.
         dependencyProjection.set("sourceNodeBindings", objectMapper.valueToTree(sourceNodeBindings));
         ObjectNode evidence = evidenceProjection(canonical, orderedIssues);
+        // S106 F5-T02: the package's governance values become the next merge base once this candidate is applied.
+        evidence.set("incomingBusiness", ModelSpecImportThreeWayReconciler.businessSnapshot(objectMapper, incomingModelSpec));
         if (reconciliation != null) {
             evidence.put("reconciliationAction", reconciliation.action().name());
             evidence.put("reconciliationReason", reconciliation.reasonCode());
@@ -1095,15 +1117,33 @@ public class ModelSpecImportPreviewService {
             canonical.modelSpecCommand().modelType(),
             objectMapper.valueToTree(canonical.artifact()),
             evidence,
-            current == null || currentModelSpec == null
-                ? null
-                : ModelSpecImportChangeSummary.summarize(
-                    objectMapper,
-                    currentModelSpec,
-                    proposedModelSpec,
-                    !Objects.equals(current.currentImplementationChecksum(), canonical.implementationChecksum())
-                )
+            withGovernanceConflicts(
+                current == null || currentModelSpec == null
+                    ? null
+                    : ModelSpecImportChangeSummary.summarize(
+                        objectMapper,
+                        currentModelSpec,
+                        proposedModelSpec,
+                        !Objects.equals(current.currentImplementationChecksum(), canonical.implementationChecksum())
+                    ),
+                reconciliation == null ? List.of() : reconciliation.fieldConflicts()
+            )
         );
+    }
+
+    /** Governance fields both sides changed travel with the persisted change summary, so a restored preview shows them. */
+    private ObjectNode withGovernanceConflicts(ObjectNode summary, List<FieldConflict> conflicts) {
+        if (conflicts.isEmpty()) return summary;
+        ObjectNode result = summary == null ? objectMapper.createObjectNode() : summary;
+        ArrayNode entries = result.putArray("governanceConflicts");
+        for (FieldConflict conflict : conflicts) {
+            ObjectNode entry = entries.addObject();
+            entry.put("path", conflict.path());
+            entry.set("current", conflict.current());
+            entry.set("incoming", conflict.incoming());
+            entry.put("resolution", conflict.resolution());
+        }
+        return result;
     }
 
     private DimensionDefinitionRef resolveDimensionDefinition(
@@ -2231,7 +2271,8 @@ public class ModelSpecImportPreviewService {
         Map<String, List<StandardBinding>> standardBindings,
         Map<String, ModelBusinessContext> businessContexts,
         Map<String, String> renameSourcesByTarget,
-        Set<String> semanticOverrideIds
+        Set<String> semanticOverrideIds,
+        Map<String, Map<String, String>> fieldResolutions
     ) {}
 
     private record ModelBusinessContext(UUID businessProcessId, UUID dataMartId, UUID subjectDomainId) {

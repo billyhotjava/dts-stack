@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.reconciliation;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -39,8 +40,36 @@ public final class ModelSpecImportReconciliationContract {
         int acceptedImplementationRevision,
         String acceptedImplementationChecksum,
         int mappedModelSpecRevision,
-        String mappedModelSpecEtag
+        String mappedModelSpecEtag,
+        /**
+         * The package's own governance values when this checkpoint was accepted (S106 F5-T02), the base of the
+         * field-level three-way merge. Null on checkpoints written before it; those keep the platform values.
+         */
+        @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode acceptedBusiness
     ) {
+        public MergeCheckpoint(
+            String tenantId,
+            String projectKey,
+            String dbtUniqueId,
+            String acceptedExternalChecksum,
+            int acceptedImplementationRevision,
+            String acceptedImplementationChecksum,
+            int mappedModelSpecRevision,
+            String mappedModelSpecEtag
+        ) {
+            this(
+                tenantId,
+                projectKey,
+                dbtUniqueId,
+                acceptedExternalChecksum,
+                acceptedImplementationRevision,
+                acceptedImplementationChecksum,
+                mappedModelSpecRevision,
+                mappedModelSpecEtag,
+                null
+            );
+        }
+
         public MergeCheckpoint {
             tenantId = requiredText(tenantId, "tenantId", 128);
             projectKey = requiredText(projectKey, "projectKey", 256);
@@ -83,9 +112,24 @@ public final class ModelSpecImportReconciliationContract {
         MappingPin currentMapping,
         JsonNode currentModelSpec,
         JsonNode incomingModelSpec,
-        boolean mappingRevalidated
+        boolean mappingRevalidated,
+        /** Per governance field path, KEEP_CURRENT or ACCEPT_INCOMING chosen for a field-level conflict. */
+        Map<String, String> fieldResolutions
     ) {
+        public DriftInput(
+            MergeCheckpoint base,
+            TechnicalPin currentTechnical,
+            String incomingExternalChecksum,
+            MappingPin currentMapping,
+            JsonNode currentModelSpec,
+            JsonNode incomingModelSpec,
+            boolean mappingRevalidated
+        ) {
+            this(base, currentTechnical, incomingExternalChecksum, currentMapping, currentModelSpec, incomingModelSpec, mappingRevalidated, Map.of());
+        }
+
         public DriftInput {
+            fieldResolutions = fieldResolutions == null ? Map.of() : Map.copyOf(fieldResolutions);
             Objects.requireNonNull(currentTechnical, "currentTechnical is required");
             incomingExternalChecksum = checksum(incomingExternalChecksum, "incomingExternalChecksum");
             Objects.requireNonNull(currentMapping, "currentMapping is required");
@@ -115,13 +159,25 @@ public final class ModelSpecImportReconciliationContract {
         DriftAction action,
         String reasonCode,
         boolean mappingRevalidationRequired,
-        JsonNode proposedModelSpec
+        JsonNode proposedModelSpec,
+        List<FieldConflict> fieldConflicts
     ) {
+        public DriftDecision(DriftAction action, String reasonCode, boolean mappingRevalidationRequired, JsonNode proposedModelSpec) {
+            this(action, reasonCode, mappingRevalidationRequired, proposedModelSpec, List.of());
+        }
+
         public DriftDecision {
+            fieldConflicts = fieldConflicts == null ? List.of() : List.copyOf(fieldConflicts);
             Objects.requireNonNull(action, "action is required");
             reasonCode = requiredText(reasonCode, "reasonCode", 128);
         }
     }
+
+    /**
+     * A governance field changed both on the platform and in the package since the accepted checkpoint, to different
+     * values (S106 F5-T02). The platform value is kept unless ACCEPT_INCOMING was chosen for this path.
+     */
+    public record FieldConflict(String path, JsonNode base, JsonNode current, JsonNode incoming, String resolution) {}
 
     public record RenameMapping(String oldUniqueId, String newUniqueId) {
         public RenameMapping {

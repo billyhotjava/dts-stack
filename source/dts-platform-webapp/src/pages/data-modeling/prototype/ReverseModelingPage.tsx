@@ -11,6 +11,7 @@ import {
 	isApplyOutcomeUnknown,
 	type ModelSpecImportApplyResult,
 	type ModelSpecImportConflictResolution,
+	type ModelSpecImportFieldResolution,
 	type ModelSpecImportPreview,
 	type ModelSpecImportRevisionPins,
 	type ModelSpecImportSemanticOverride,
@@ -54,7 +55,17 @@ import {
 	ReverseImportKeyMappings,
 	retainAvailableKeyMappings,
 } from "./ReverseImportKeyMappings";
-import { changeSummaryLines, importedModelIdsForBuild, isReviewableAction } from "./ReverseImportChangeSummary";
+import {
+	type FieldResolutions,
+	changeSummaryLines,
+	fieldResolutionRequests,
+	fieldResolutionsChanged,
+	fieldResolutionsFromPreview,
+	governanceConflictLabel,
+	governanceValue,
+	importedModelIdsForBuild,
+	isReviewableAction,
+} from "./ReverseImportChangeSummary";
 import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ReverseImportOfflineKit } from "./ReverseImportOfflineKit";
 import { ReverseImportSheetPanel } from "./ReverseImportSheetPanel";
@@ -105,6 +116,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const [semanticOverrides, setSemanticOverrides] = useState<Record<string, ModelSpecImportSemanticOverride>>({});
 	const batch = useImportBatchSettings(inspection, semanticOverrides);
 	const [conflictResolutions, setConflictResolutions] = useState<Record<string, ModelSpecImportConflictResolution>>({});
+	const [fieldResolutions, setFieldResolutions] = useState<FieldResolutions>({});
 	const [loading, setLoading] = useState(true);
 	const [busy, setBusy] = useState<"inspect" | "preview" | "apply" | "refresh" | "retry" | "undo" | "recovery" | "">(
 		"",
@@ -152,6 +164,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 				setSelected(restoredPreview.items.filter((item) => item.action !== "BLOCKED").map((item) => item.dbtUniqueId));
 				setRequestedSelection(restoredPreview.items.map((item) => item.dbtUniqueId));
 				setConflictResolutions(defaultImportConflictResolutions(restoredPreview));
+				setFieldResolutions(fieldResolutionsFromPreview(restoredPreview));
 				setStep(2);
 				try {
 					const restoredResult = await getModelSpecImportApplyResult(restoredRunId);
@@ -325,6 +338,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		setSemanticOverrides({});
 		batch.reset();
 		setConflictResolutions({});
+		setFieldResolutions({});
 		setFailure(null);
 		setBusy("");
 		setUndoStarted(false);
@@ -377,6 +391,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 				selectedUniqueIds: selected,
 				semanticOverrides: Object.values(keyedOverrides).filter((item) => selected.includes(item.modelUniqueId)),
 				renameMappings: renameMappingRequests(renameMappings),
+				fieldResolutions: fieldResolutionRequests(fieldResolutions),
 			});
 			setRequestedSelection(selected);
 			setSelected(next.items.filter((item) => item.action !== "BLOCKED").map((item) => item.dbtUniqueId));
@@ -386,6 +401,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			params.set("importRunId", next.runId);
 			setSearchParams(params, { replace: true });
 			setConflictResolutions(defaultImportConflictResolutions(next));
+			setFieldResolutions(fieldResolutionsFromPreview(next));
 			setStep(2);
 		} catch (error) {
 			setFailure(normalizeModelingRequestFailure(error, "导入预览生成失败。"));
@@ -638,6 +654,12 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							<GenerateStep
 								conflictResolutions={conflictResolutions}
 								onConflictResolution={(id, value) => setConflictResolutions((current) => ({ ...current, [id]: value }))}
+								fieldResolutions={fieldResolutions}
+								onFieldResolution={(id, path, value) =>
+									setFieldResolutions((current) => ({ ...current, [id]: { ...(current[id] || {}), [path]: value } }))
+								}
+								onRepreview={canMaintain ? () => void createPreview() : undefined}
+								repreviewing={busy === "preview"}
 								preview={preview}
 								requestedSelection={requestedSelection}
 								selected={selected}
@@ -788,6 +810,10 @@ function GenerateStep({
 	preview,
 	conflictResolutions,
 	onConflictResolution,
+	fieldResolutions,
+	onFieldResolution,
+	onRepreview,
+	repreviewing,
 	requestedSelection,
 	selected,
 	planId,
@@ -797,6 +823,10 @@ function GenerateStep({
 	preview: ModelSpecImportPreview;
 	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
 	onConflictResolution: (id: string, value: ModelSpecImportConflictResolution) => void;
+	fieldResolutions: FieldResolutions;
+	onFieldResolution: (id: string, path: string, value: ModelSpecImportFieldResolution) => void;
+	onRepreview?: () => void;
+	repreviewing: boolean;
 	requestedSelection: string[];
 	selected: string[];
 	planId: string;
@@ -837,9 +867,21 @@ function GenerateStep({
 				planId={planId}
 				projectKey={projectKey}
 			/>
+			{fieldResolutionsChanged(preview, fieldResolutions) ? (
+				<p role="alert">
+					治理字段的选择已修改，重新预览后生效。{" "}
+					{onRepreview ? (
+						<Button disabled={repreviewing} onClick={onRepreview}>
+							{repreviewing ? "预览中…" : "按所选重新预览"}
+						</Button>
+					) : null}
+				</p>
+			) : null}
 			<PreviewItemsTable
 				conflictResolutions={conflictResolutions}
 				onConflictResolution={onConflictResolution}
+				fieldResolutions={fieldResolutions}
+				onFieldResolution={onFieldResolution}
 				preview={preview}
 				requestedSelection={requestedSelection}
 				selected={selected}
@@ -854,12 +896,16 @@ function PreviewItemsTable({
 	requestedSelection,
 	conflictResolutions,
 	onConflictResolution,
+	fieldResolutions,
+	onFieldResolution,
 }: {
 	preview: ModelSpecImportPreview;
 	selected: string[];
 	requestedSelection: string[];
 	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
 	onConflictResolution: (id: string, value: ModelSpecImportConflictResolution) => void;
+	fieldResolutions: FieldResolutions;
+	onFieldResolution: (id: string, path: string, value: ModelSpecImportFieldResolution) => void;
 }) {
 	const [changedOnly, setChangedOnly] = useState(false);
 	const rows = useMemo(
@@ -908,7 +954,31 @@ function PreviewItemsTable({
 				key: "changes",
 				render: (_, { item }) => {
 					const lines = changeSummaryLines(item.changeSummary);
-					return lines.length ? <pre className="dmx-table-issues">{lines.join("\n")}</pre> : "—";
+					const conflicts = item.changeSummary?.governanceConflicts || [];
+					if (!lines.length && !conflicts.length) return "—";
+					return (
+						<>
+							{lines.length ? <pre className="dmx-table-issues">{lines.join("\n")}</pre> : null}
+							{conflicts.map((conflict) => (
+								<label className="dmx-governance-conflict" key={conflict.path}>
+									<span>
+										{governanceConflictLabel(conflict.path)}：平台 {governanceValue(conflict.current)}，包{" "}
+										{governanceValue(conflict.incoming)}
+									</span>
+									<select
+										aria-label={`${item.dbtUniqueId} ${governanceConflictLabel(conflict.path)}`}
+										onChange={(event) =>
+											onFieldResolution(item.dbtUniqueId, conflict.path, event.target.value as ModelSpecImportFieldResolution)
+										}
+										value={fieldResolutions[item.dbtUniqueId]?.[conflict.path] || conflict.resolution}
+									>
+										<option value="KEEP_CURRENT">保留平台值</option>
+										<option value="ACCEPT_INCOMING">采用包值</option>
+									</select>
+								</label>
+							))}
+						</>
+					);
 				},
 			},
 			{
@@ -917,9 +987,20 @@ function PreviewItemsTable({
 				render: (_, { item }) =>
 					item.action === "CONFLICT" ? (
 						<select
-							onChange={(event) =>
-								onConflictResolution(item.dbtUniqueId, event.target.value as ModelSpecImportConflictResolution)
-							}
+							onChange={(event) => {
+								const value = event.target.value as ModelSpecImportConflictResolution;
+								// S106 F5-T02: overwriting a platform-maintained model and returning it offline is confirmed and audited.
+								if (
+									value === "ACCEPT_INCOMING" &&
+									item.issues.some((issue) => issue.code === "MODEL_IMPORT_PLATFORM_MAINTAINED") &&
+									!window.confirm(
+										"该模型已转为平台维护。采用导入版本会以包内容覆盖平台修改，并恢复为离线维护；该操作会记录审计。是否继续？",
+									)
+								) {
+									return;
+								}
+								onConflictResolution(item.dbtUniqueId, value);
+							}}
 							value={conflictResolutions[item.dbtUniqueId] || "KEEP_CURRENT"}
 						>
 							<option value="KEEP_CURRENT">保留当前</option>
@@ -936,7 +1017,7 @@ function PreviewItemsTable({
 				render: (_, { item }) => <pre className="dmx-table-issues">{issueText(item.issues)}</pre>,
 			},
 		],
-		[conflictResolutions, onConflictResolution, requestedSelection, selected],
+		[conflictResolutions, fieldResolutions, onConflictResolution, onFieldResolution, requestedSelection, selected],
 	);
 	const list = useImportListPaging(rows, ({ item }) => [
 		item.dbtUniqueId,

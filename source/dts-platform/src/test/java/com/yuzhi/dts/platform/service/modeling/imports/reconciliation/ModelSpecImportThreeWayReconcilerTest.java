@@ -214,6 +214,78 @@ class ModelSpecImportThreeWayReconcilerTest {
         assertThat(proposed.path("grain").path("statement").asText()).isEqualTo("客户确认粒度");
     }
 
+    @Test
+    void mergesGovernanceFieldByFieldAgainstTheAcceptedPackageValues() throws Exception {
+        JsonNode base = MAPPER.readTree(
+            """
+            {"description":"包内定义 v1","layer":"DWD","businessName":"预算事实",
+             "fields":[{"name":"amount","displayName":"金额","securityLevel":"INTERNAL"},{"name":"owner","displayName":"负责人"}]}
+            """
+        );
+        JsonNode current = MAPPER.readTree(
+            """
+            {"description":"平台修订的定义","layer":"DWD","businessName":"预算事实（平台）",
+             "fields":[{"name":"amount","displayName":"金额（元）","securityLevel":"INTERNAL"},{"name":"owner","displayName":"负责人"}]}
+            """
+        );
+        JsonNode incoming = MAPPER.readTree(
+            """
+            {"description":"包内定义 v1","layer":"DWS","businessName":"预算事实（包）",
+             "fields":[{"name":"amount","displayName":"金额（万元）","securityLevel":"SECRET"},{"name":"owner","displayName":"负责人"}]}
+            """
+        );
+        MergeCheckpoint checkpoint = withAcceptedBusiness(ModelSpecImportThreeWayReconciler.businessSnapshot(MAPPER, base));
+
+        var decision = reconciler.evaluate(
+            new DriftInput(checkpoint, new TechnicalPin(9, BASE_IMPLEMENTATION), INCOMING, new MappingPin(7, MODEL_ETAG), current, incoming, false)
+        );
+
+        // Only the platform changed the description; only the package changed the layer and the field's security level.
+        assertThat(decision.proposedModelSpec().path("description").asText()).isEqualTo("平台修订的定义");
+        assertThat(decision.proposedModelSpec().path("layer").asText()).isEqualTo("DWS");
+        assertThat(decision.proposedModelSpec().path("fields").get(0).path("securityLevel").asText()).isEqualTo("SECRET");
+        // Both changed the business name and the field display name: conflicts that keep the platform value by default.
+        assertThat(decision.proposedModelSpec().path("businessName").asText()).isEqualTo("预算事实（平台）");
+        assertThat(decision.proposedModelSpec().path("fields").get(0).path("displayName").asText()).isEqualTo("金额（元）");
+        assertThat(decision.fieldConflicts())
+            .extracting(conflict -> conflict.path(), conflict -> conflict.resolution())
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple("businessName", "KEEP_CURRENT"),
+                org.assertj.core.groups.Tuple.tuple("fields.amount.displayName", "KEEP_CURRENT")
+            );
+
+        var accepted = reconciler.evaluate(
+            new DriftInput(
+                checkpoint, new TechnicalPin(9, BASE_IMPLEMENTATION), INCOMING, new MappingPin(7, MODEL_ETAG), current, incoming, false,
+                java.util.Map.of("fields.amount.displayName", "ACCEPT_INCOMING")
+            )
+        );
+        assertThat(accepted.proposedModelSpec().path("fields").get(0).path("displayName").asText()).isEqualTo("金额（万元）");
+        assertThat(accepted.proposedModelSpec().path("businessName").asText()).isEqualTo("预算事实（平台）");
+        assertThat(accepted.fieldConflicts()).extracting(conflict -> conflict.resolution()).containsExactly("KEEP_CURRENT", "ACCEPT_INCOMING");
+    }
+
+    @Test
+    void checkpointsWithoutAcceptedValuesKeepThePlatformGovernanceAsBefore() throws Exception {
+        JsonNode current = MAPPER.readTree("{\"layer\":\"DWD\",\"fields\":[]}");
+        JsonNode incoming = MAPPER.readTree("{\"layer\":\"DWS\",\"fields\":[]}");
+
+        var decision = reconciler.evaluate(
+            new DriftInput(checkpoint(), new TechnicalPin(9, BASE_IMPLEMENTATION), INCOMING, new MappingPin(7, MODEL_ETAG), current, incoming, false)
+        );
+
+        assertThat(decision.proposedModelSpec().path("layer").asText()).isEqualTo("DWD");
+        assertThat(decision.fieldConflicts()).isEmpty();
+    }
+
+    private static MergeCheckpoint withAcceptedBusiness(JsonNode acceptedBusiness) {
+        MergeCheckpoint base = checkpoint();
+        return new MergeCheckpoint(
+            base.tenantId(), base.projectKey(), base.dbtUniqueId(), base.acceptedExternalChecksum(), base.acceptedImplementationRevision(),
+            base.acceptedImplementationChecksum(), base.mappedModelSpecRevision(), base.mappedModelSpecEtag(), acceptedBusiness
+        );
+    }
+
     private static DriftInput input(
         MergeCheckpoint checkpoint,
         String incoming,

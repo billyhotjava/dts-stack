@@ -29,6 +29,7 @@ public class ModelImplementationMaintenanceService {
     public static final String PLATFORM = "PLATFORM";
     public static final String OFFLINE_DBT = "OFFLINE_DBT";
     public static final String TRANSFER_ACTION = "MODELING_MODEL_MAINTENANCE_TRANSFER";
+    public static final String RESTORE_ACTION = "MODELING_MODEL_MAINTENANCE_RESTORE";
     private static final int MAX_REASON_LENGTH = 500;
 
     private final JdbcTemplate jdbcTemplate;
@@ -95,6 +96,22 @@ public class ModelImplementationMaintenanceService {
 
     private static Set<String> fieldNames(Collection<String> names) {
         return names == null ? Set.of() : names.stream().filter(Objects::nonNull).collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    /**
+     * S106 F5-T02: a re-import whose conflict the operator resolved with ACCEPT_INCOMING overwrote a model that had been
+     * transferred to platform maintenance and returned it to offline maintenance; that reversal is audited.
+     */
+    public void auditRestoredOffline(String tenantId, String actorId, UUID modelSpecId, String dbtUniqueId, UUID runId) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("actor", actorId);
+        payload.put("tenantId", tenantId);
+        payload.put("modelSpecId", modelSpecId);
+        payload.put("dbtUniqueId", dbtUniqueId);
+        payload.put("importRunId", runId);
+        payload.put("from", PLATFORM);
+        payload.put("to", OFFLINE_DBT);
+        auditService.auditAction(RESTORE_ACTION, AuditStage.SUCCESS, modelSpecId.toString(), payload);
     }
 
     /** Called inside the import candidate transaction after its implementation is saved. */

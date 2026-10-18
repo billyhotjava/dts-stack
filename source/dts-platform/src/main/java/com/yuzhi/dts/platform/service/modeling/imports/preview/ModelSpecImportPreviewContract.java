@@ -44,6 +44,9 @@ public final class ModelSpecImportPreviewContract {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = false)
+    /** KEEP_CURRENT or ACCEPT_INCOMING for one governance field path of one model (S106 F5-T02). */
+    public record FieldResolution(String dbtUniqueId, String path, String resolution) {}
+
     public record PreviewRequest(
         @JsonProperty("package") JsonNode modelPackage,
         String inspectionProof,
@@ -51,12 +54,27 @@ public final class ModelSpecImportPreviewContract {
         List<String> selectedUniqueIds,
         List<SemanticOverride> semanticOverrides,
         List<RenameMapping> renameMappings,
-        UUID stagedPackageId
+        UUID stagedPackageId,
+        /** Choices for governance fields that both the platform and the package changed (S106 F5-T02). */
+        List<FieldResolution> fieldResolutions
     ) {
         public PreviewRequest {
             selectedUniqueIds = selectedUniqueIds == null ? List.of() : List.copyOf(selectedUniqueIds);
             semanticOverrides = semanticOverrides == null ? List.of() : List.copyOf(semanticOverrides);
             renameMappings = renameMappings == null ? List.of() : List.copyOf(renameMappings);
+            fieldResolutions = fieldResolutions == null ? List.of() : List.copyOf(fieldResolutions);
+        }
+
+        public PreviewRequest(
+            JsonNode modelPackage,
+            String inspectionProof,
+            PreviewContext context,
+            List<String> selectedUniqueIds,
+            List<SemanticOverride> semanticOverrides,
+            List<RenameMapping> renameMappings,
+            UUID stagedPackageId
+        ) {
+            this(modelPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings, stagedPackageId, List.of());
         }
 
         /** Requests that echo the inspected package from the browser (before S106 F4-T01 staging). */
@@ -73,7 +91,7 @@ public final class ModelSpecImportPreviewContract {
 
         /** The same request with the server-staged package resolved in place of its id. */
         public PreviewRequest withStagedPackage(JsonNode stagedPackage) {
-            return new PreviewRequest(stagedPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings, stagedPackageId);
+            return new PreviewRequest(stagedPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings, stagedPackageId, fieldResolutions);
         }
 
         /** Compatibility constructor for requests created before explicit rename decisions. */

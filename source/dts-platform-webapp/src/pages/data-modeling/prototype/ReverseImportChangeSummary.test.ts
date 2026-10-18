@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { changeSummaryLines, importedModelIdsForBuild, isReviewableAction } from "./ReverseImportChangeSummary";
+import type { ModelSpecImportPreview } from "@/api/modelSpecImportApi";
+import {
+	changeSummaryLines,
+	fieldResolutionRequests,
+	fieldResolutionsChanged,
+	fieldResolutionsFromPreview,
+	governanceConflictLabel,
+	governanceValue,
+	importedModelIdsForBuild,
+	isReviewableAction,
+} from "./ReverseImportChangeSummary";
 
 describe("re-import change summary (S106 F5-T01)", () => {
 	it("describes attribute, field and implementation changes in Chinese", () => {
@@ -39,5 +49,57 @@ describe("re-import change summary (S106 F5-T01)", () => {
 				{ status: "CREATED", modelSpecId: null },
 			]),
 		).toEqual(["m1", "m2"]);
+	});
+});
+
+describe("governance field conflicts (S106 F5-T02)", () => {
+	const preview = {
+		items: [
+			{
+				dbtUniqueId: "model.pm.fact_budget",
+				changeSummary: {
+					attributes: [],
+					fieldsAdded: [],
+					fieldsRemoved: [],
+					fieldTypesChanged: [],
+					fieldsOtherwiseChanged: [],
+					implementationChanged: false,
+					governanceConflicts: [
+						{ path: "businessName", current: "平台", incoming: "包", resolution: "KEEP_CURRENT" as const },
+						{
+							path: "fields.amount.displayName",
+							current: "金额",
+							incoming: "金额（万元）",
+							resolution: "ACCEPT_INCOMING" as const,
+						},
+					],
+				},
+			},
+		],
+	} as unknown as ModelSpecImportPreview;
+
+	it("labels paths and restores the choices a preview was computed with", () => {
+		expect(governanceConflictLabel("fields.amount.displayName")).toBe("字段 amount 的显示名");
+		expect(governanceConflictLabel("businessName")).toBe("业务名称");
+		expect(governanceValue(null)).toBe("（空）");
+		const restored = fieldResolutionsFromPreview(preview);
+		expect(restored).toEqual({
+			"model.pm.fact_budget": { businessName: "KEEP_CURRENT", "fields.amount.displayName": "ACCEPT_INCOMING" },
+		});
+		expect(fieldResolutionRequests(restored)).toEqual([
+			{ dbtUniqueId: "model.pm.fact_budget", path: "businessName", resolution: "KEEP_CURRENT" },
+			{ dbtUniqueId: "model.pm.fact_budget", path: "fields.amount.displayName", resolution: "ACCEPT_INCOMING" },
+		]);
+	});
+
+	it("asks for a new preview only when a choice differs from the computed one", () => {
+		const restored = fieldResolutionsFromPreview(preview);
+		expect(fieldResolutionsChanged(preview, restored)).toBe(false);
+		expect(
+			fieldResolutionsChanged(preview, {
+				...restored,
+				"model.pm.fact_budget": { ...restored["model.pm.fact_budget"], businessName: "ACCEPT_INCOMING" },
+			}),
+		).toBe(true);
 	});
 });

@@ -236,7 +236,9 @@ public class ModelSpecImportPreviewRequestParser {
         while (fields.hasNext()) {
             var field = fields.next();
             JsonNode value = field.getValue();
-            boolean selectionList = "selectedUniqueIds".equals(field.getKey()) || "semanticOverrides".equals(field.getKey());
+            boolean selectionList = "selectedUniqueIds".equals(field.getKey()) ||
+                "semanticOverrides".equals(field.getKey()) ||
+                "fieldResolutions".equals(field.getKey());
             if (selectionList && value.isArray()) {
                 if (value.size() > MAX_STAGED_SELECTED_UNIQUE_IDS) {
                     throw invalid(field.getKey() + " exceeds the allowed limit");

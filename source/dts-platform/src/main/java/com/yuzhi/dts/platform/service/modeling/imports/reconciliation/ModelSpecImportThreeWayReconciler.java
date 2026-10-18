@@ -7,7 +7,9 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.DriftAction;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.DriftDecision;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.DriftInput;
+import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.FieldConflict;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.RenameMapping;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -56,6 +58,30 @@ public class ModelSpecImportThreeWayReconciler {
         "redundancySourceRef"
     );
 
+    /**
+     * Governance attributes merged field by field against the accepted package values (S106 F5-T02). Structural
+     * references (plan, domain, model type, implementation, dimension pins) stay with the platform as before.
+     */
+    static final List<String> MERGED_BUSINESS_FIELDS = List.of(
+        "name",
+        "businessName",
+        "description",
+        "businessDefinition",
+        "layer",
+        "businessActivityRef",
+        "consumptionScenario",
+        "grain",
+        "factShape",
+        "timeSemantics",
+        "generationStrategy",
+        "dataMartId",
+        "businessProcessId",
+        "subjectDomainId"
+    );
+    static final List<String> MERGED_FIELD_ATTRIBUTES = List.of("displayName", "role", "securityLevel", "dimensionAttributeCode");
+    public static final String KEEP_CURRENT = "KEEP_CURRENT";
+    public static final String ACCEPT_INCOMING = "ACCEPT_INCOMING";
+
     private final ObjectMapper objectMapper;
 
     public ModelSpecImportThreeWayReconciler(ObjectMapper objectMapper) {
@@ -68,11 +94,15 @@ public class ModelSpecImportThreeWayReconciler {
         if (input.base() == null) {
             return new DriftDecision(DriftAction.CONFLICT, "BASE_CHECKPOINT_MISSING", false, proposed);
         }
+        List<FieldConflict> conflicts = new ArrayList<>();
+        if (input.base().acceptedBusiness() != null && proposed instanceof ObjectNode merged) {
+            mergeBusiness(input.base().acceptedBusiness(), input.currentModelSpec(), input.incomingModelSpec(), merged, input.fieldResolutions(), conflicts);
+        }
         boolean mappingChanged =
             input.currentMapping().modelSpecRevision() != input.base().mappedModelSpecRevision() ||
             !Objects.equals(input.currentMapping().modelSpecEtag(), input.base().mappedModelSpecEtag());
         if (mappingChanged && !input.mappingRevalidated()) {
-            return new DriftDecision(DriftAction.BLOCKED_REMAP, "MAPPING_STALE", true, proposed);
+            return new DriftDecision(DriftAction.BLOCKED_REMAP, "MAPPING_STALE", true, proposed, conflicts);
         }
 
         boolean externalChanged = !Objects.equals(
@@ -84,18 +114,18 @@ public class ModelSpecImportThreeWayReconciler {
             input.base().acceptedImplementationChecksum()
         );
         if (!externalChanged && !internalChanged) {
-            return new DriftDecision(DriftAction.SKIP, "NO_CHANGE", mappingChanged, proposed);
+            return new DriftDecision(DriftAction.SKIP, "NO_CHANGE", mappingChanged, proposed, conflicts);
         }
         if (!externalChanged) {
-            return new DriftDecision(DriftAction.SKIP, "CURRENT_ONLY_CHANGED", mappingChanged, proposed);
+            return new DriftDecision(DriftAction.SKIP, "CURRENT_ONLY_CHANGED", mappingChanged, proposed, conflicts);
         }
         if (!internalChanged) {
-            return new DriftDecision(DriftAction.UPDATE, "INCOMING_ONLY_CHANGED", mappingChanged, proposed);
+            return new DriftDecision(DriftAction.UPDATE, "INCOMING_ONLY_CHANGED", mappingChanged, proposed, conflicts);
         }
         if (Objects.equals(input.currentTechnical().implementationChecksum(), input.incomingExternalChecksum())) {
-            return new DriftDecision(DriftAction.SKIP, "CONVERGED_CHANGE", mappingChanged, proposed);
+            return new DriftDecision(DriftAction.SKIP, "CONVERGED_CHANGE", mappingChanged, proposed, conflicts);
         }
-        return new DriftDecision(DriftAction.CONFLICT, "BOTH_CHANGED_DIVERGED", mappingChanged, proposed);
+        return new DriftDecision(DriftAction.CONFLICT, "BOTH_CHANGED_DIVERGED", mappingChanged, proposed, conflicts);
     }
 
     /** Renames are accepted only as an explicit one-to-one identity decision. */
@@ -113,6 +143,111 @@ public class ModelSpecImportThreeWayReconciler {
             }
         }
         return Map.copyOf(result);
+    }
+
+    /** The governance values a package carries, recorded with the accepted checkpoint as the next merge base. */
+    public static ObjectNode businessSnapshot(ObjectMapper objectMapper, JsonNode modelSpec) {
+        ObjectNode snapshot = objectMapper.createObjectNode();
+        if (modelSpec == null || !modelSpec.isObject()) return snapshot;
+        for (String field : MERGED_BUSINESS_FIELDS) {
+            JsonNode value = modelSpec.get(field);
+            if (value != null && !value.isNull()) snapshot.set(field, value.deepCopy());
+        }
+        ObjectNode fields = snapshot.putObject("fields");
+        modelSpec.path("fields").forEach(field -> {
+            String name = field.path("name").asText(null);
+            if (name == null || name.isBlank() || fields.has(name.trim())) return;
+            ObjectNode attributes = fields.putObject(name.trim());
+            for (String attribute : MERGED_FIELD_ATTRIBUTES) {
+                JsonNode value = field.get(attribute);
+                if (value != null && !value.isNull()) attributes.set(attribute, value.deepCopy());
+            }
+        });
+        return snapshot;
+    }
+
+    /**
+     * Three-way merge of governance values: a value only the package changed is taken from the package, a value only
+     * the platform changed is kept, and a value both changed differently is a conflict that keeps the platform value
+     * unless ACCEPT_INCOMING was chosen for its path.
+     */
+    private void mergeBusiness(
+        JsonNode base,
+        JsonNode current,
+        JsonNode incoming,
+        ObjectNode merged,
+        Map<String, String> resolutions,
+        List<FieldConflict> conflicts
+    ) {
+        if (current == null || incoming == null) return;
+        for (String field : MERGED_BUSINESS_FIELDS) {
+            // Already realigned to the package (its referenced fields changed): nothing left to merge or report.
+            if (same(merged.get(field), incoming.get(field))) continue;
+            JsonNode chosen = decide(field, base.get(field), current.get(field), incoming.get(field), resolutions, conflicts);
+            if (chosen == null) continue;
+            if (chosen.isMissingNode()) merged.remove(field);
+            else merged.set(field, chosen.deepCopy());
+        }
+        Map<String, JsonNode> currentFields = fieldsByName(current);
+        Map<String, JsonNode> incomingFields = fieldsByName(incoming);
+        JsonNode baseFields = base.path("fields");
+        merged.path("fields").forEach(field -> {
+            if (!(field instanceof ObjectNode target)) return;
+            String name = field.path("name").asText("").trim();
+            JsonNode currentField = currentFields.get(name);
+            JsonNode incomingField = incomingFields.get(name);
+            JsonNode baseField = baseFields.get(name);
+            if (currentField == null || incomingField == null || baseField == null) return;
+            for (String attribute : MERGED_FIELD_ATTRIBUTES) {
+                JsonNode chosen = decide(
+                    "fields." + name + "." + attribute,
+                    baseField.get(attribute),
+                    currentField.get(attribute),
+                    incomingField.get(attribute),
+                    resolutions,
+                    conflicts
+                );
+                if (chosen == null) continue;
+                if (chosen.isMissingNode()) target.remove(attribute);
+                else target.set(attribute, chosen.deepCopy());
+            }
+        });
+    }
+
+    /** Null keeps what preserveBusinessSemantics chose (the platform value); otherwise the incoming value (missing = absent). */
+    private static JsonNode decide(
+        String path,
+        JsonNode base,
+        JsonNode current,
+        JsonNode incoming,
+        Map<String, String> resolutions,
+        List<FieldConflict> conflicts
+    ) {
+        if (same(current, incoming) || same(incoming, base)) return null;
+        JsonNode incomingValue = incoming == null || incoming.isNull() ? com.fasterxml.jackson.databind.node.MissingNode.getInstance() : incoming;
+        if (same(current, base)) return incomingValue;
+        String resolution = ACCEPT_INCOMING.equals(resolutions.get(path)) ? ACCEPT_INCOMING : KEEP_CURRENT;
+        conflicts.add(new FieldConflict(path, copy(base), copy(current), copy(incoming), resolution));
+        return ACCEPT_INCOMING.equals(resolution) ? incomingValue : null;
+    }
+
+    private static boolean same(JsonNode left, JsonNode right) {
+        boolean leftEmpty = left == null || left.isNull() || left.isMissingNode();
+        boolean rightEmpty = right == null || right.isNull() || right.isMissingNode();
+        return leftEmpty || rightEmpty ? leftEmpty && rightEmpty : left.equals(right);
+    }
+
+    private static JsonNode copy(JsonNode value) {
+        return value == null || value.isMissingNode() ? null : value.deepCopy();
+    }
+
+    private static Map<String, JsonNode> fieldsByName(JsonNode spec) {
+        Map<String, JsonNode> result = new LinkedHashMap<>();
+        spec.path("fields").forEach(field -> {
+            String name = field.path("name").asText(null);
+            if (name != null && !name.isBlank()) result.putIfAbsent(name.trim(), field);
+        });
+        return result;
     }
 
     private JsonNode preserveBusinessSemantics(JsonNode current, JsonNode incoming) {
