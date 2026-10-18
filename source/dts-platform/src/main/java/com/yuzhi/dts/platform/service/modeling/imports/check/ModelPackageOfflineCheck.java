@@ -76,10 +76,13 @@ public final class ModelPackageOfflineCheck {
     private ModelPackageOfflineCheck() {}
 
     public static Report check(Path input) throws IOException {
+        return check(input, ModelImportLimits.defaults());
+    }
+
+    public static Report check(Path input, ModelImportLimits limits) throws IOException {
         byte[] zip = Files.isDirectory(input, LinkOption.NOFOLLOW_LINKS) ? zipDirectory(input) : Files.readAllBytes(input);
         List<Finding> findings = new ArrayList<>();
         ObjectMapper mapper = new ObjectMapper();
-        ModelImportLimits limits = ModelImportLimits.defaults();
         ModelPackage modelPackage;
         try {
             modelPackage = new DbtModelArchiveInspectService(mapper, new SafeZipExtractor(limits), limits).inspect(
@@ -208,17 +211,19 @@ public final class ModelPackageOfflineCheck {
 
     public static void main(String[] args) throws IOException {
         String format = "text";
-        Path input = null;
+        String argument = null;
         for (int index = 0; index < args.length; index++) {
             if ("--format".equals(args[index]) && index + 1 < args.length) format = args[++index];
-            else input = Path.of(args[index]);
+            else argument = args[index];
         }
+        ModelImportLimits limits = limitsFrom(System.getenv());
+        Path input = "-".equals(argument) ? stdinArchive(System.in, limits) : argument == null ? null : Path.of(argument);
         if (input == null || !Files.exists(input) || !(format.equals("text") || format.equals("json"))) {
-            System.err.println("用法：ModelPackageOfflineCheck [--format text|json] <dbt 项目 ZIP 或目录>");
+            System.err.println("用法：dts-model-check [--format text|json] <dbt 项目 ZIP、目录，或 - 表示从标准输入读取 ZIP>");
             System.exit(2);
             return;
         }
-        Report report = check(input);
+        Report report = check(input, limits);
         if (format.equals("json")) {
             System.out.println(new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).writeValueAsString(report));
         } else {
@@ -228,6 +233,46 @@ public final class ModelPackageOfflineCheck {
             );
         }
         System.exit(report.errors() > 0 ? 1 : 0);
+    }
+
+    /**
+     * The deployed platform's limits, so a check inside its container agrees with its import: the same
+     * {@code DTS_MODEL_IMPORT_*} variables that configure {@code dts.modeling.import.limits.*}.
+     */
+    static ModelImportLimits limitsFrom(Map<String, String> environment) {
+        Map<String, Long> configured = new TreeMap<>();
+        for (ModelImportLimits.Limit limit : ModelImportLimits.Limit.values()) {
+            String value = environment.get("DTS_MODEL_IMPORT_" + limit.key().toUpperCase(Locale.ROOT).replace('-', '_'));
+            if (value == null || value.isBlank()) continue;
+            try {
+                configured.put(limit.key(), Long.parseLong(value.trim()));
+            } catch (NumberFormatException ignored) {
+                // the platform ignores it the same way and keeps the default
+            }
+        }
+        return ModelImportLimits.fromConfigured(configured);
+    }
+
+    /** {@code -}: the ZIP arrives on standard input, e.g. piped into the platform container; capped like an upload. */
+    static Path stdinArchive(InputStream in, ModelImportLimits limits) throws IOException {
+        long max = limits.get(ModelImportLimits.Limit.ARCHIVE_BYTES);
+        Path directory = Files.createTempDirectory("dts-model-check");
+        Path archive = directory.resolve("stdin.zip");
+        directory.toFile().deleteOnExit();
+        archive.toFile().deleteOnExit();
+        try (InputStream bounded = in; var out = Files.newOutputStream(archive)) {
+            byte[] buffer = new byte[64 * 1024];
+            long total = 0;
+            for (int read; (read = bounded.read(buffer)) > 0; ) {
+                total += read;
+                if (total > max) {
+                    System.err.println("标准输入的 ZIP " + ModelImportLimits.Limit.ARCHIVE_BYTES.key() + " 超过 " + max + " 字节");
+                    System.exit(2);
+                }
+                out.write(buffer, 0, read);
+            }
+        }
+        return archive;
     }
 
     /** Minimal in-memory upload so the platform's archive path runs unchanged. */

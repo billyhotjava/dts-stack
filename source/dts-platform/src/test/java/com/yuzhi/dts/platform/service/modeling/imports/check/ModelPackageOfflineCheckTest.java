@@ -59,4 +59,21 @@ class ModelPackageOfflineCheckTest {
         Path path = Path.of(relative);
         return Files.isRegularFile(path) ? path : Path.of("../..").resolve(relative);
     }
+
+    @Test
+    void containerChecksFollowTheDeployedImportLimitsAndReadPipedArchives() throws Exception {
+        var limits = ModelPackageOfflineCheck.limitsFrom(java.util.Map.of(
+            "DTS_MODEL_IMPORT_GRAPH_NODES", "900",
+            "DTS_MODEL_IMPORT_COLUMNS", "not-a-number",
+            "DTS_MODEL_IMPORT_ASYNC_APPLY", "true"
+        ));
+        assertThat(limits.count(com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit.GRAPH_NODES)).isEqualTo(900);
+        assertThat(limits.count(com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit.COLUMNS))
+            .isEqualTo((int) com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit.COLUMNS.defaultValue());
+
+        byte[] zip = {'P', 'K', 3, 4, 1, 2, 3};
+        Path piped = ModelPackageOfflineCheck.stdinArchive(new java.io.ByteArrayInputStream(zip), limits);
+        assertThat(Files.readAllBytes(piped)).isEqualTo(zip);
+        assertThat(piped.getFileName()).hasToString("stdin.zip");
+    }
 }

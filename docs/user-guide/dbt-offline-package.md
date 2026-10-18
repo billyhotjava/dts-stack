@@ -112,7 +112,16 @@ retire:
 
 ## 7. 离线校验
 
-平台提供与导入、构建前核验同一套规则的离线检查（`ModelPackageOfflineCheck`）：解压安全与限额、模型包转换与校验、导入可投影性，以及构建前读表核验（模型 SQL 及其所用宏只允许 ref/source/config、平台安全宏与建模函数白名单）。打包前对 ZIP 或工程目录运行，按“级别 错误码 模型 说明”输出问题，有错误时退出码为 1。依赖平台状态的检查（来源是否已确认、身份冲突、权限）只在平台导入时执行。独立分发方式随正式交付提供。
+平台提供与导入、构建前核验同一套规则的离线检查（`ModelPackageOfflineCheck`）：解压安全与限额、模型包转换与校验、导入可投影性，以及构建前读表核验（模型 SQL 及其所用宏只允许 ref/source/config、平台安全宏与建模函数白名单）。打包前对 ZIP 或工程目录运行，按“级别 错误码 模型 说明”输出问题，有错误时退出码为 1。依赖平台状态的检查（来源是否已确认、身份冲突、权限）只在平台导入时执行。
+
+平台镜像内置命令 `dts-model-check`，使用当前部署版本的规则和 `DTS_MODEL_IMPORT_*` 限额配置，不访问数据库：
+
+```bash
+docker compose exec -T dts-platform dts-model-check - < project.zip
+docker compose exec -T dts-platform dts-model-check --format json - < project.zip
+```
+
+`-` 表示从标准输入读取 ZIP，无需把文件复制进容器。退出码：0 无错误，1 有错误，2 用法或输入错误。检查进程默认最大堆 2 GiB，可用环境变量 `DTS_MODEL_CHECK_HEAP` 调整。
 
 ## 8. IDE 中使用 Schema
 

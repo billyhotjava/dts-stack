@@ -142,5 +142,7 @@ RUN set -eux; \
 WORKDIR /app
 COPY --from=build /workspace/dist/app.jar /app/app.jar
 RUN chmod 0644 /app/app.jar
+COPY builds/dts-platform/dts-model-check /usr/local/bin/dts-model-check
+RUN chmod 0755 /usr/local/bin/dts-model-check
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
