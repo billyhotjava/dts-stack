@@ -22,3 +22,22 @@ it("ships the device key hierarchy and keeps ancestor/no-plan rows in the author
 	expect(gantt.dataSource.sqlConfig.query).toContain("WITH RECURSIVE");
 	expect(gantt.dataSource.sqlConfig.query).toContain("ORDER BY b.display_order, m.milestone_seq");
 });
+
+it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () => {
+	const source = readFileSync(
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/202610/screen-instances/gpmc-eqp-tracking-1014.json"),
+		"utf8",
+	);
+	const delivered = readFileSync(
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261018.json"),
+		"utf8",
+	);
+	expect(delivered).toBe(source);
+	const screen = JSON.parse(delivered);
+	const gantt = screen.components.find((component: { id: string }) => component.id === "eqp-gantt");
+	expect(screen.schemaVersion).toBe(2);
+	expect(gantt.config.hierarchyMode).toBe("equipment");
+	expect(gantt.config.detailColumns).toBe("planRange");
+	expect(gantt.dataSource.sqlConfig.query).toContain("AS parent_device_no");
+	expect(gantt.dataSource.sqlConfig.query).toContain("WITH RECURSIVE");
+});

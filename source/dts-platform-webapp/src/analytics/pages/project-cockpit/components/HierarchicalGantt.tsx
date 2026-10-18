@@ -71,7 +71,7 @@ export function HierarchicalGantt({
 	const leftWidth = equipment
 		? compact
 			? Math.min(280, Math.max(180, Math.floor(viewportWidth * 0.65)))
-			: 660
+			: 720
 		: LEFT_GRID_WIDTH_HIER;
 	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor);
 
@@ -125,19 +125,19 @@ export function HierarchicalGantt({
 			role={equipment ? "treegrid" : undefined}
 			aria-label={equipment ? "设备采购层级甘特图" : undefined}
 		>
-			<GanttZoomToolbar zoom={zoom} setZoom={setZoom} dark={dark} meta={meta} />
+			<GanttZoomToolbar zoom={zoom} setZoom={setZoom} dark={dark} meta={meta} largeText={equipment} />
 			{equipment ? (
-				<div className="flex gap-3 pb-2 text-xs" style={{ gap: 12, paddingBottom: 8 }}>
+				<div className="flex gap-3 pb-2 text-xs" style={{ gap: 12, paddingBottom: 8, fontSize: 14 }}>
 					<button
 						type="button"
-						style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4 }}
+						style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4, fontSize: 14 }}
 						onClick={() => setCollapsed(new Set())}
 					>
 						全部展开
 					</button>
 					<button
 						type="button"
-						style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4 }}
+						style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4, fontSize: 14 }}
 						onClick={() => setCollapsed(new Set(majorProjects.map((p) => p.equipmentId)))}
 					>
 						全部收起
@@ -147,7 +147,7 @@ export function HierarchicalGantt({
 			<div
 				className="rounded-xl overflow-auto border"
 				style={{
-					maxHeight: equipment ? Math.max(120, (maxHeight ?? 520) - 64) : (maxHeight ?? 520),
+					maxHeight: equipment ? Math.max(120, (maxHeight ?? 520) - 80) : (maxHeight ?? 520),
 					borderColor: lineColor,
 					background: dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.4)") : "#fff",
 				}}
@@ -171,7 +171,7 @@ export function HierarchicalGantt({
 							headerBg={headerBg}
 							lineColor={lineColor}
 						/>
-						<GanttTimelineHeader scale={scale} dark={dark} />
+						<GanttTimelineHeader scale={scale} dark={dark} largeText={equipment} />
 					</div>
 
 					{(equipment ? equipmentRows : majorProjects.map((project) => ({ project }))).map((row) => (
@@ -222,10 +222,11 @@ function HierGridHeader({
 				gap: 12,
 				padding: "0 16px",
 				height: HEADER_HEIGHT,
+				fontSize: equipment ? (compact ? 14 : 16) : undefined,
 				gridTemplateColumns: equipment
 					? compact
-						? "minmax(0, 1fr) 44px"
-						: "minmax(0, 1fr) 132px 56px 88px"
+						? "minmax(0, 1fr) 60px"
+						: "minmax(0, 1fr) 156px 84px 104px"
 					: "1.5fr 1fr 0.7fr 0.8fr",
 				background: headerBg,
 				borderRight: `1px solid ${lineColor}`,
@@ -300,7 +301,7 @@ function HierGanttRow({
 		<div
 			className="flex"
 			style={{
-				height: HIER_ROW_HEIGHT,
+				height: treeRow ? 72 : HIER_ROW_HEIGHT,
 				borderBottom: `1px solid ${lineColor}`,
 				cursor: interactive ? "pointer" : undefined,
 			}}
@@ -333,14 +334,17 @@ function HierGanttRow({
 					padding: "0 16px",
 					gridTemplateColumns: treeRow
 						? compact
-							? "minmax(0, 1fr) 44px"
-							: "minmax(0, 1fr) 132px 56px 88px"
+							? "minmax(0, 1fr) 60px"
+							: "minmax(0, 1fr) 156px 84px 104px"
 						: "1.5fr 1fr 0.7fr 0.8fr",
 					background: treeRow && dark ? rowBg : effectiveBg,
 					borderRight: `1px solid ${lineColor}`,
 				}}
 			>
-				<div className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}>
+				<div
+					className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
+					style={{ fontSize: treeRow ? 14 : undefined }}
+				>
 					<div
 						className="flex items-center min-w-0"
 						style={treeRow ? { paddingLeft: treeRow.depth * (compact ? 10 : 16) } : undefined}
@@ -350,7 +354,7 @@ function HierGanttRow({
 								<button
 									type="button"
 									className="w-5 flex-shrink-0"
-									style={{ width: 20, flexShrink: 0 }}
+									style={{ width: 24, flexShrink: 0, fontSize: 18 }}
 									aria-label={`${treeRow.expanded ? "收起" : "展开"}${project.name}`}
 									aria-expanded={treeRow.expanded}
 									onClick={(event) => {
@@ -361,12 +365,13 @@ function HierGanttRow({
 									{treeRow.expanded ? "▾" : "▸"}
 								</button>
 							) : (
-								<span className="w-5 flex-shrink-0" style={{ width: 20, flexShrink: 0 }} />
+								<span className="w-5 flex-shrink-0" style={{ width: 24, flexShrink: 0, fontSize: 18 }} />
 							)
 						) : null}
 						{treeRow ? <span className="mr-1.5 flex-shrink-0">{project.seqNo}</span> : null}
 						<strong
 							className={`truncate text-[14px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`}
+							style={{ fontSize: treeRow ? (compact ? 16 : 18) : undefined }}
 							title={project.name}
 						>
 							{project.name}
@@ -378,14 +383,25 @@ function HierGanttRow({
 							: `${project.subprojects.length} 子项目 · ${allTasks.length} 任务`}
 					</span>
 				</div>
-				<span hidden={compact} className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}>
+				<span
+					hidden={compact}
+					className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
+					style={{ fontSize: treeRow ? 16 : undefined }}
+				>
 					{project.responsibleDept ?? ""}
 					{project.manager ? ` · ${project.manager}` : ""}
 				</span>
-				<span className="text-right text-[18px] font-bold" style={sideTextStyle}>
+				<span
+					className="text-right text-[18px] font-bold"
+					style={treeRow ? { ...sideTextStyle, fontSize: compact ? 18 : 20 } : sideTextStyle}
+				>
 					{treeRow && project.kpi?.completionRate == null ? "—" : `${project.kpi?.completionRate ?? 0}%`}
 				</span>
-				<span hidden={compact} className="text-right text-xs" style={sideTextStyle}>
+				<span
+					hidden={compact}
+					className="text-right text-xs"
+					style={treeRow ? { ...sideTextStyle, fontSize: 16 } : sideTextStyle}
+				>
 					{project.plannedDeliveryDate ?? "--"}
 				</span>
 			</div>
@@ -399,7 +415,8 @@ function HierGanttRow({
 						style={{
 							left: leftPx,
 							width: widthPx,
-							top: HIER_ROW_HEIGHT / 2 - 14,
+							top: (treeRow ? 72 : HIER_ROW_HEIGHT) / 2 - 14,
+							fontSize: treeRow ? 14 : undefined,
 							height: 28,
 							background: TONE_BG[tone],
 						}}
@@ -413,7 +430,9 @@ function HierGanttRow({
 								: ""}
 					</div>
 				) : treeRow ? (
-					<span className="absolute left-4 top-5 text-xs opacity-60">暂无节点计划</span>
+					<span className="absolute left-4 top-5 text-xs opacity-60" style={{ fontSize: 14 }}>
+						暂无节点计划
+					</span>
 				) : null}
 				{showToday ? (
 					<div

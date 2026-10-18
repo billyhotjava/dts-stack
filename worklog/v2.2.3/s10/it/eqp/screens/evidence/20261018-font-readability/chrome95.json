@@ -1,0 +1,538 @@
+{
+  "browser": "95.0.4638.0",
+  "identity": {
+    "sourceRepository": "/opt/prod/s10/v2.2.3",
+    "branch": "v2.2.3",
+    "baseline": "1bfd1222a80a89c62a80c1235b41a3f39620997f",
+    "architecture": "arm64",
+    "schemaVersion": 2,
+    "hierarchyMode": "equipment",
+    "productionCss": "/opt/prod/s10/v2.2.3/source/dts-platform-webapp/dist/assets/index-DVAk4srF.css",
+    "scope": "remote v2.2.3 source component preview; existing production CSS and prior SQL-result fixture; not live-site acceptance"
+  },
+  "scope": "Component regression using remote ARM64 source, current IT screen configuration, previous SQL fixture and existing production CSS. No deployment or authenticated live-page acceptance.",
+  "results": [
+    {
+      "width": 1366,
+      "variant": "before",
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 1366,
+      "boardHeight": 700,
+      "fonts": {
+        "name": "14px",
+        "owner": "12px",
+        "progress": "18px",
+        "date": "12px",
+        "tick": "11px"
+      },
+      "fit": [
+        {
+          "id": "EQP-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-002",
+          "progress": true,
+          "date": true
+        }
+      ],
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "width": 1366,
+      "variant": "after",
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 1366,
+      "boardHeight": 689.3125,
+      "fonts": {
+        "name": "18px",
+        "owner": "16px",
+        "progress": "20px",
+        "date": "16px",
+        "tick": "14px"
+      },
+      "fit": [
+        {
+          "id": "EQP-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-002",
+          "progress": true,
+          "date": true
+        }
+      ],
+      "zooms": [
+        {
+          "zoom": "日",
+          "tickCount": 579,
+          "overlap": false
+        },
+        {
+          "zoom": "周",
+          "tickCount": 84,
+          "overlap": false
+        },
+        {
+          "zoom": "月",
+          "tickCount": 19,
+          "overlap": false
+        },
+        {
+          "zoom": "季度",
+          "tickCount": 7,
+          "overlap": false
+        }
+      ],
+      "interactions": "PASS: branch collapse, expand all, collapse all to 2 roots, five-level details, four zoom levels",
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "width": 390,
+      "variant": "before",
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 390,
+      "boardHeight": 700,
+      "fonts": {
+        "name": "14px",
+        "owner": "12px",
+        "progress": "18px",
+        "date": "12px",
+        "tick": "11px"
+      },
+      "fit": [
+        {
+          "id": "EQP-01",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-001",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-002",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01-01",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-02",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-001",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-002",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-02",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-001",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-002",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-001",
+          "progress": false,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-002",
+          "progress": false,
+          "date": true
+        }
+      ],
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "width": 390,
+      "variant": "after",
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 390,
+      "boardHeight": 689.3125,
+      "fonts": {
+        "name": "16px",
+        "owner": "16px",
+        "progress": "18px",
+        "date": "16px",
+        "tick": "14px"
+      },
+      "fit": [
+        {
+          "id": "EQP-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-002",
+          "progress": true,
+          "date": true
+        }
+      ],
+      "zooms": [
+        {
+          "zoom": "日",
+          "tickCount": 579,
+          "overlap": false
+        },
+        {
+          "zoom": "周",
+          "tickCount": 84,
+          "overlap": false
+        },
+        {
+          "zoom": "月",
+          "tickCount": 19,
+          "overlap": false
+        },
+        {
+          "zoom": "季度",
+          "tickCount": 7,
+          "overlap": false
+        }
+      ],
+      "interactions": "PASS: branch collapse, expand all, collapse all to 2 roots, five-level details, four zoom levels",
+      "errors": [],
+      "failedRequests": []
+    }
+  ]
+}
