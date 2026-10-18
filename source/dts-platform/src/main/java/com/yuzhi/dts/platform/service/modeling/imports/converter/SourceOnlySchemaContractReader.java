@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling.imports.converter;
 
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.Column;
 import java.io.IOException;
@@ -26,12 +28,8 @@ import org.yaml.snakeyaml.constructor.SafeConstructor;
 final class SourceOnlySchemaContractReader {
 
     private static final long MAX_YAML_FILE_BYTES = 1024L * 1024;
-    private static final long MAX_TOTAL_SCHEMA_BYTES = 4L * 1024 * 1024;
-    private static final int MAX_SCHEMA_FILES = 128;
     private static final int MAX_SCHEMA_DOCUMENTS = 256;
-    private static final int MAX_MODELS = 500;
     private static final int MAX_COLUMNS_PER_MODEL = 2_000;
-    private static final int MAX_TOTAL_COLUMNS = 20_000;
     private static final int MAX_SCAN_DEPTH = 16;
     private static final int MAX_CONFIG_RULES = 1_000;
     private static final int MAX_TAGS = 64;
@@ -43,9 +41,16 @@ final class SourceOnlySchemaContractReader {
     private SourceOnlySchemaContractReader() {}
 
     static SchemaCatalog read(Path projectRoot, List<String> modelPaths) {
+        return read(projectRoot, modelPaths, ModelImportLimits.defaults());
+    }
+
+    static SchemaCatalog read(Path projectRoot, List<String> modelPaths, ModelImportLimits limits) {
+        long maxTotalSchemaBytes = limits.get(Limit.SCHEMA_BYTES);
+        int maxModels = limits.count(Limit.GRAPH_NODES);
+        int maxTotalColumns = limits.count(Limit.COLUMNS);
         LoaderOptions loaderOptions = loaderOptions();
         ProjectConfiguration projectConfiguration = readProjectConfiguration(projectRoot, modelPaths, loaderOptions);
-        TreeMap<String, Path> schemaFiles = locateSchemaFiles(projectRoot, modelPaths);
+        TreeMap<String, Path> schemaFiles = locateSchemaFiles(projectRoot, modelPaths, limits);
         TreeMap<String, ModelContract> contracts = new TreeMap<>();
         StringBuilder fingerprint = new StringBuilder(projectConfiguration.fingerprint()).append('\n');
         long totalBytes = 0;
@@ -54,8 +59,8 @@ final class SourceOnlySchemaContractReader {
         for (Map.Entry<String, Path> entry : schemaFiles.entrySet()) {
             byte[] bytes = readBounded(entry.getValue(), "dbt schema YAML");
             totalBytes += bytes.length;
-            if (totalBytes > MAX_TOTAL_SCHEMA_BYTES) {
-                throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema YAML 总量超过 4 MiB");
+            if (totalBytes > maxTotalSchemaBytes) {
+                throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema YAML 总量" + limits.exceeded(Limit.SCHEMA_BYTES));
             }
             fingerprint
                 .append(entry.getKey())
@@ -79,13 +84,13 @@ final class SourceOnlySchemaContractReader {
                     List<?> models = requireList(modelValue, "schema YAML models");
                     for (Object rawModel : models) {
                         String modelName = modelName(rawModel);
-                        if (contracts.size() >= MAX_MODELS && !contracts.containsKey(modelName)) {
-                            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema model 数量超过安全上限");
+                        if (contracts.size() >= maxModels && !contracts.containsKey(modelName)) {
+                            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema model 数量" + limits.exceeded(Limit.GRAPH_NODES));
                         }
                         ModelContract parsed = parseModel(rawModel);
                         totalColumns += parsed.columns().size();
-                        if (totalColumns > MAX_TOTAL_COLUMNS) {
-                            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema column 数量超过安全上限");
+                        if (totalColumns > maxTotalColumns) {
+                            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema column 数量" + limits.exceeded(Limit.COLUMNS));
                         }
                         ModelContract previous = contracts.putIfAbsent(parsed.modelName(), parsed);
                         if (previous != null) {
@@ -391,7 +396,7 @@ final class SourceOnlySchemaContractReader {
         return List.copyOf(result);
     }
 
-    private static TreeMap<String, Path> locateSchemaFiles(Path projectRoot, List<String> modelPaths) {
+    private static TreeMap<String, Path> locateSchemaFiles(Path projectRoot, List<String> modelPaths, ModelImportLimits limits) {
         TreeMap<String, Path> files = new TreeMap<>();
         for (String configuredPath : modelPaths) {
             Path modelsRoot = projectRoot.resolve(configuredPath).normalize();
@@ -417,8 +422,8 @@ final class SourceOnlySchemaContractReader {
                     exception
                 );
             }
-            if (files.size() > MAX_SCHEMA_FILES) {
-                throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema YAML 文件数量超过安全上限");
+            if (files.size() > limits.get(Limit.SCHEMA_FILES)) {
+                throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema YAML 文件数量" + limits.exceeded(Limit.SCHEMA_FILES, files.size()));
             }
         }
         return files;

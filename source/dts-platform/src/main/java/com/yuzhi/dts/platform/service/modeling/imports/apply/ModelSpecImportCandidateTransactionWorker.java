@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.apply;
 
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.ImplementationView;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.SaveImplementationCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleService;
@@ -10,6 +11,7 @@ import com.yuzhi.dts.platform.service.modeling.DimensionDefinitionContract.Creat
 import com.yuzhi.dts.platform.service.modeling.DimensionDefinitionContract.ReuseScope;
 import com.yuzhi.dts.platform.service.modeling.DimensionDefinitionContract.ScopeType;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService.ExpectedVersion;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelStatus;
@@ -28,6 +30,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +45,13 @@ public class ModelSpecImportCandidateTransactionWorker {
     private final ModelSpecImportApplyCommandCodec commandCodec;
     private final ModelSpecImportApplyRepository applyRepository;
     private final DimensionDefinitionApplicationService dimensionDefinitions;
+
+    private ModelImplementationMaintenanceService maintenance;
+
+    @Autowired(required = false)
+    void setMaintenance(ModelImplementationMaintenanceService maintenance) {
+        this.maintenance = maintenance;
+    }
 
     public ModelSpecImportCandidateTransactionWorker(
         ModelSpecApplicationService modelSpecs,
@@ -153,6 +163,10 @@ public class ModelSpecImportCandidateTransactionWorker {
                 );
             }
             requireExpectedImplementation(candidate, implementation);
+            if (maintenance != null) {
+                // S106 Q1: models applied from an offline dbt package are maintained offline from now on.
+                maintenance.markOfflineMaintained(command.tenantId(), model.id());
+            }
             implementationRevision = implementation.implementationRevision();
             implementationChecksum = implementation.implementationChecksum();
             if (importedDbt) {
@@ -299,6 +313,13 @@ public class ModelSpecImportCandidateTransactionWorker {
     }
 
     private static void requireExpectedModel(Candidate candidate, ModelSpecView model) {
+        if (model.status() == ModelStatus.ARCHIVED) {
+            throw new ModelSpecException(
+                "MODEL_IMPORT_MODEL_ARCHIVED",
+                "模型已删除，请先检查并重置该包的导入关联，再重新导入。",
+                ModelSpecException.Kind.CONFLICT
+            );
+        }
         boolean retainCurrent = "SKIP".equals(candidate.action()) || "CANCEL".equals(candidate.action());
         boolean statusMismatch = retainCurrent
             ? !Objects.equals(model.status().name(), candidate.expectedModelStatus())

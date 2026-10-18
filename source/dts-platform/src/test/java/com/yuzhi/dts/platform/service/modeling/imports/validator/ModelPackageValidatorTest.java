@@ -244,4 +244,20 @@ class ModelPackageValidatorTest {
             .extracting(ModelPackageValidator.ValidationIssue::code)
             .contains(code);
     }
+
+    @Test
+    void acceptsOptionalPackageGroupKeysAndRejectsUnknownKeyFields() {
+        ObjectNode withKeys = packageJson();
+        ((ObjectNode) withKeys.at("/models/0/semantics")).putObject("groupKeys").put("businessProcessKey", "BUDGET").put("dataMartKey", "PM");
+
+        assertThat(validator.validateBytes(withKeys.toString().getBytes()))
+            .filteredOn(issue -> issue.code().equals("MODEL_PACKAGE_SCHEMA_INVALID"))
+            .isEmpty();
+
+        ObjectNode unknownKey = packageJson();
+        ((ObjectNode) unknownKey.at("/models/0/semantics")).putObject("groupKeys").put("martCode", "PM");
+
+        assertThat(validator.validateBytes(unknownKey.toString().getBytes()))
+            .anyMatch(issue -> issue.fieldPath().contains("groupKeys"));
+    }
 }

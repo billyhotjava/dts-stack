@@ -128,7 +128,8 @@ final class ModelSpecImportSemanticOverrideResolver {
             current == null ? null : current.dimensionDefinitionCode(),
             current == null ? null : current.dimensionDefinition(),
             "preview.semanticOverrides",
-            current != null && current.technicalOnly()
+            current != null && current.technicalOnly(),
+            current == null ? null : current.groupKeys()
         );
         PackageModel projected = new PackageModel(
             source.dbtUniqueId(),

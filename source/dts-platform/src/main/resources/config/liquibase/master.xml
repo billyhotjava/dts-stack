@@ -291,4 +291,8 @@
     <include file="config/liquibase/changelog/20261015_02_ods_mapping_landing_provenance.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261015_03_infra_connection_test_evidence.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261016_01_model_spec_unbound_draft.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261018_01_model_import_staged_package.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261018_02_model_import_key_mapping.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261018_03_model_import_change_summary.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261018_04_model_implementation_maintained_by.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

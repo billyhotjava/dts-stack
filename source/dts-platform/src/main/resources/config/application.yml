@@ -258,6 +258,32 @@ dts:
     runtime:
       # Keep first deployment safe; enable after Addax and Airflow endpoints are reachable.
       enabled: ${DTS_MODELING_RUNTIME_ENABLED:false}
+    import:
+      # S106 F4-T02: apply candidates on background workers; the page polls the attempt for progress.
+      async-apply: ${DTS_MODEL_IMPORT_ASYNC_APPLY:true}
+      apply-workers: ${DTS_MODEL_IMPORT_APPLY_WORKERS:2}
+      apply-queue-capacity: ${DTS_MODEL_IMPORT_APPLY_QUEUE_CAPACITY:20}
+      # dbt ZIP import limits (S106 F4-T04). Defaults equal ModelImportLimits; values outside
+      # 1..hard cap are ignored with a warning. Raising them needs more heap and temp disk.
+      limits:
+        archive-bytes: ${DTS_MODEL_IMPORT_ARCHIVE_BYTES:33554432}
+        archive-entries: ${DTS_MODEL_IMPORT_ARCHIVE_ENTRIES:2000}
+        archive-entry-bytes: ${DTS_MODEL_IMPORT_ARCHIVE_ENTRY_BYTES:33554432}
+        archive-expanded-bytes: ${DTS_MODEL_IMPORT_ARCHIVE_EXPANDED_BYTES:67108864}
+        manifest-bytes: ${DTS_MODEL_IMPORT_MANIFEST_BYTES:16777216}
+        catalog-bytes: ${DTS_MODEL_IMPORT_CATALOG_BYTES:16777216}
+        graph-nodes: ${DTS_MODEL_IMPORT_GRAPH_NODES:500}
+        graph-edges: ${DTS_MODEL_IMPORT_GRAPH_EDGES:10000}
+        columns: ${DTS_MODEL_IMPORT_COLUMNS:20000}
+        total-model-sql-bytes: ${DTS_MODEL_IMPORT_TOTAL_MODEL_SQL_BYTES:16777216}
+        schema-files: ${DTS_MODEL_IMPORT_SCHEMA_FILES:128}
+        schema-bytes: ${DTS_MODEL_IMPORT_SCHEMA_BYTES:4194304}
+        preview-plan-runs: ${DTS_MODEL_IMPORT_PREVIEW_PLAN_RUNS:50}
+        preview-plan-bytes: ${DTS_MODEL_IMPORT_PREVIEW_PLAN_BYTES:134217728}
+        preview-tenant-runs: ${DTS_MODEL_IMPORT_PREVIEW_TENANT_RUNS:200}
+        preview-tenant-bytes: ${DTS_MODEL_IMPORT_PREVIEW_TENANT_BYTES:536870912}
+        package-bytes: ${DTS_MODEL_IMPORT_PACKAGE_BYTES:16777216}
+        staged-packages-per-actor: ${DTS_MODEL_IMPORT_STAGED_PACKAGES_PER_ACTOR:5}
     materialization:
       enabled: ${DTS_MODEL_MATERIALIZATION_ENABLED:true}
       execution-target-key: ${DTS_MODEL_EXECUTION_TARGET_KEY:postgres-primary}

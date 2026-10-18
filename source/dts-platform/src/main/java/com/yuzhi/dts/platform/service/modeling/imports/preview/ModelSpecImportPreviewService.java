@@ -22,6 +22,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.DimensionDefini
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.StandardBinding;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecSnapshotCodec;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPayloadCodec;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPayloadCodec.SanitizedPayload;
@@ -97,6 +98,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -109,6 +112,8 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ModelSpecImportPreviewService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ModelSpecImportPreviewService.class);
 
     private static final Duration PREVIEW_TTL = Duration.ofHours(2);
     private static final Set<LifecycleStatus> IMPORTABLE_LIFECYCLES = Set.of(
@@ -159,12 +164,24 @@ public class ModelSpecImportPreviewService {
     private final ModelPackageCanonicalProjector canonicalProjector;
     private final DimensionDefinitionImportResolver dimensionDefinitionResolver;
     private final ModelSpecImportApplyPayloadCodec applyPayloadCodec;
-    private final ModelPackageValidator packageValidator;
+    private ModelPackageValidator packageValidator;
     private final ModelSpecImportThreeWayReconciler threeWayReconciler;
     private final ModelSpecSnapshotCodec modelSpecSnapshotCodec;
 
     @Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetSourceFence executionTargetFence;
+
+    @Autowired(required = false)
+    private ModelSpecImportKeyMappingService keyMappings;
+
+    /** Server-staged packages may exceed the 16 MiB browser default up to the configured package-bytes limit. */
+    @Autowired(required = false)
+    void setImportLimits(ModelImportLimits limits) {
+        this.packageValidator = new ModelPackageValidator(
+            objectMapper,
+            limits.get(ModelImportLimits.Limit.PACKAGE_BYTES)
+        );
+    }
     private final ModelSpecImportSemanticOverrideResolver semanticOverrideResolver =
         new ModelSpecImportSemanticOverrideResolver();
     private final String serverTenantId;
@@ -273,6 +290,7 @@ public class ModelSpecImportPreviewService {
         ResolvedContext context = resolveContext(input, plan, actor);
         PreviewBuild preview = buildPreview(input, plan, actor, context);
         persist(input, plan, actor, preview);
+        rememberKeyMappings(input, request, actor);
         return new PreviewResponse(
             preview.runId(),
             preview.previewHash(),
@@ -282,6 +300,41 @@ public class ModelSpecImportPreviewService {
             preview.summary(),
             preview.items()
         );
+    }
+
+    /** Models this project imported into the plan earlier that the package no longer carries (Q4 = A: report only). */
+    private List<String> notIncluded(PlanSnapshot plan, ModelPackage modelPackage) {
+        String projectKey = modelPackage.dbt() == null ? null : modelPackage.dbt().projectName();
+        if (projectKey == null || projectKey.isBlank()) {
+            return List.of();
+        }
+        Set<String> packaged = new HashSet<>();
+        safe(modelPackage.models()).forEach(model -> packaged.add(model.dbtUniqueId()));
+        safe(modelPackage.technicalNodes()).forEach(node -> packaged.add(node.dbtUniqueId()));
+        return repository
+            .findActiveImportedModelIds(serverTenantId, plan.id(), projectKey)
+            .stream()
+            .filter(id -> !packaged.contains(id))
+            .sorted()
+            .toList();
+    }
+
+    /** Remembering confirmed key mappings is a convenience for re-import; it never fails the preview. */
+    private void rememberKeyMappings(ValidatedInput input, PreviewRequest request, WarehousePlanActor actor) {
+        if (keyMappings == null) {
+            return;
+        }
+        try {
+            keyMappings.remember(
+                input.planId(),
+                input.modelPackage(),
+                input.domainMappings(),
+                request.context() == null ? null : request.context().keyMappings(),
+                actor == null ? null : actor.ownerId()
+            );
+        } catch (RuntimeException exception) {
+            LOG.warn("Model import key mappings could not be remembered: {}", exception.getClass().getSimpleName());
+        }
     }
 
     public PreviewRunResponse get(UUID runId) {
@@ -586,7 +639,7 @@ public class ModelSpecImportPreviewService {
             pending.add(item);
             projectedDependencies.put(uniqueId, item);
         }
-        PreviewSummary summary = summarize(pending);
+        PreviewSummary summary = summarize(pending).withNotIncluded(notIncluded(plan, input.modelPackage()));
         RunStatus status = summary.ready() > 0 ? RunStatus.PREVIEWED : RunStatus.BLOCKED;
         Instant createdAt = clock.instant();
         Instant expiresAt = createdAt.plus(PREVIEW_TTL);
@@ -622,7 +675,8 @@ public class ModelSpecImportPreviewService {
                     item.conversionMode(),
                     item.proposedModelSpec(),
                     item.proposedImplementation(),
-                    item.issues()
+                    item.issues(),
+                    item.changeSummary()
                 )
             )
             .toList();
@@ -932,11 +986,26 @@ public class ModelSpecImportPreviewService {
             );
         }
 
+        // S106 Q1: a model the operator transferred to platform maintenance is never overwritten by
+        // re-import; it surfaces as a conflict (KEEP_CURRENT by default, ACCEPT_INCOMING restores offline).
+        boolean platformMaintainedConflict = current != null && current.platformMaintained();
+        if (platformMaintainedConflict) {
+            issues.add(
+                issue(
+                    "MODEL_IMPORT_PLATFORM_MAINTAINED",
+                    "$.package.models[" + model.dbtUniqueId() + "]",
+                    model.dbtUniqueId(),
+                    "该模型已转为平台维护，重导不会自动覆盖",
+                    "选择“保留当前”跳过；选择“采用导入版本”将以包内容覆盖并恢复为离线维护"
+                )
+            );
+        }
         List<PreviewIssue> orderedIssues = issues.stream().distinct().sorted(ISSUE_ORDER).toList();
         Action action;
         if (renameBlocked || archivedModel) {
             action = BLOCKED;
         } else if (
+            platformMaintainedConflict ||
             ownershipConflict ||
             dimensionBoundaryConflict ||
             modelStatusConflict ||
@@ -1019,7 +1088,15 @@ public class ModelSpecImportPreviewService {
             current == null ? null : current.currentImplementationChecksum(),
             canonical.modelSpecCommand().modelType(),
             objectMapper.valueToTree(canonical.artifact()),
-            evidence
+            evidence,
+            current == null || currentModelSpec == null
+                ? null
+                : ModelSpecImportChangeSummary.summarize(
+                    objectMapper,
+                    currentModelSpec,
+                    proposedModelSpec,
+                    !Objects.equals(current.currentImplementationChecksum(), canonical.implementationChecksum())
+                )
         );
     }
 
@@ -1236,8 +1313,24 @@ public class ModelSpecImportPreviewService {
         String packageDomain = model.semantics() == null ? null : trim(model.semantics().domainCode());
         String mappingKey = packageDomain == null ? model.dbtUniqueId() : packageDomain;
         String selectedDomain = trim(input.domainMappings().get(mappingKey));
-        if (packageDomain == null && selectedDomain == null) return null;
-        String hint = selectedDomain == null ? packageDomain : selectedDomain;
+        if (selectedDomain == null) {
+            // S106 Q2: a package domain key is never matched to a target domain by code or name; the
+            // operator confirms each key explicitly. Until then the model imports as an unbound draft.
+            if (packageDomain != null) {
+                issues.add(
+                    new PreviewIssue(
+                        "MODEL_IMPORT_DOMAIN_KEY_UNMAPPED",
+                        Severity.WARNING,
+                        "$.context.domainMappings." + mappingKey,
+                        model.dbtUniqueId(),
+                        "包内数据域键 " + packageDomain + " 尚未确认映射，模型将作为未绑定数据域的草稿导入",
+                        "在导入向导的按键映射中为该键选择目标数据域"
+                    )
+                );
+            }
+            return null;
+        }
+        String hint = selectedDomain;
         List<ResolvedDomain> matches = domains
             .stream()
             .filter(domain ->
@@ -1247,7 +1340,6 @@ public class ModelSpecImportPreviewService {
             )
             .toList();
         if (matches.size() != 1) {
-            if (selectedDomain == null) return null;
             issues.add(
                 issue(
                     "MODEL_IMPORT_CONVERSION_BLOCKED",
@@ -1263,7 +1355,6 @@ public class ModelSpecImportPreviewService {
         }
         ResolvedDomain match = matches.getFirst();
         if (!"CONFIRMED".equals(match.confirmationStatus()) || !"AVAILABLE".equals(match.resolutionStatus())) {
-            if (selectedDomain == null) return null;
             issues.add(
                 issue(
                     "MODEL_IMPORT_CONVERSION_BLOCKED",
@@ -1648,7 +1739,8 @@ public class ModelSpecImportPreviewService {
                     json(item.proposedImplementation()),
                     json(item.dependencySnapshot()),
                     json(item.sourceSnapshot()),
-                    json(item.issues())
+                    json(item.issues()),
+                    item.changeSummary() == null ? null : json(item.changeSummary())
                 )
             );
         }
@@ -2202,7 +2294,8 @@ public class ModelSpecImportPreviewService {
         String expectedImplementationChecksum,
         ModelType modelType,
         JsonNode artifact,
-        JsonNode evidence
+        JsonNode evidence,
+        JsonNode changeSummary
     ) {}
 
     private record PreviewBuild(

@@ -90,6 +90,7 @@ public final class ModelPackageValidator {
         "effectiveSource"
     );
     private static final Set<String> CONVERSION_FIELDS = Set.of("mode", "reasonCodes");
+    private static final Set<String> GROUP_KEY_FIELDS = Set.of("businessProcessKey", "dataMartKey", "subjectDomainKey");
     private static final Set<String> SEMANTIC_FIELDS = Set.of(
         "modelType",
         "layer",
@@ -106,6 +107,9 @@ public final class ModelPackageValidator {
         "overrideSource",
         "technicalOnly"
     );
+    private static final Set<String> ALLOWED_SEMANTIC_FIELDS = java.util.stream.Stream
+        .concat(SEMANTIC_FIELDS.stream(), java.util.stream.Stream.of("groupKeys"))
+        .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Set<String> DIMENSION_DEFINITION_FIELDS = Set.of(
         "name",
         "abbreviation",
@@ -136,9 +140,16 @@ public final class ModelPackageValidator {
     private static final Set<String> ISSUE_SEVERITIES = Set.of("INFO", "WARNING", "ERROR");
 
     private final ObjectMapper strictObjectMapper;
+    private final long maxPackageBytes;
 
     public ModelPackageValidator(ObjectMapper objectMapper) {
+        this(objectMapper, MAX_PACKAGE_BYTES);
+    }
+
+    /** {@code maxPackageBytes} comes from {@code dts.modeling.import.limits.package-bytes} for server-staged packages. */
+    public ModelPackageValidator(ObjectMapper objectMapper, long maxPackageBytes) {
         this.strictObjectMapper = objectMapper.copy().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, true);
+        this.maxPackageBytes = maxPackageBytes;
     }
 
     public ModelPackage parseAndValidate(byte[] json) {
@@ -159,12 +170,12 @@ public final class ModelPackageValidator {
         if (json == null || json.length == 0) {
             return List.of(issue("MODEL_PACKAGE_SCHEMA_INVALID", "$", "模型包为空", "提供 dts-model-package.json"));
         }
-        if (json.length > MAX_PACKAGE_BYTES) {
+        if (json.length > maxPackageBytes) {
             return List.of(
                 issue(
                     "MODEL_PACKAGE_TOO_LARGE",
                     "$",
-                    "模型包超过 " + MAX_PACKAGE_BYTES + " bytes",
+                    "模型包超过 " + maxPackageBytes + " bytes（配置项 dts.modeling.import.limits.package-bytes）",
                     "减少包内节点或 SQL 体积后重新生成"
                 )
             );
@@ -320,9 +331,10 @@ public final class ModelPackageValidator {
         if (node == null || node.isNull()) {
             return;
         }
-        if (!requireObject(node, path, SEMANTIC_FIELDS, SEMANTIC_FIELDS, issues)) {
+        if (!requireObject(node, path, SEMANTIC_FIELDS, ALLOWED_SEMANTIC_FIELDS, issues)) {
             return;
         }
+        validateGroupKeys(node.get("groupKeys"), path + ".groupKeys", issues);
         requireText(node, "modelType", path + ".modelType", true, issues);
         requireText(node, "layer", path + ".layer", true, issues);
         validateGrain(node.get("grain"), path + ".grain", issues);
@@ -337,6 +349,19 @@ public final class ModelPackageValidator {
         validateDimensionDefinition(node.get("dimensionDefinition"), path + ".dimensionDefinition", issues);
         requireText(node, "overrideSource", path + ".overrideSource", true, issues);
         requireBoolean(node, "technicalOnly", path + ".technicalOnly", issues);
+    }
+
+    /** Optional package-local grouping keys (S106 F2-T01); absent on packages produced before them. */
+    private static void validateGroupKeys(JsonNode node, String path, List<ValidationIssue> issues) {
+        if (node == null || node.isNull()) {
+            return;
+        }
+        if (!requireObject(node, path, Set.of(), GROUP_KEY_FIELDS, issues)) {
+            return;
+        }
+        for (String field : GROUP_KEY_FIELDS) {
+            requireText(node, field, path + "." + field, true, issues);
+        }
     }
 
     private static void validateGrain(JsonNode node, String path, List<ValidationIssue> issues) {

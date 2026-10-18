@@ -34,6 +34,12 @@ export type ModelPackageJson = {
 			modelType?: string | null;
 			layer?: string | null;
 			domainCode?: string | null;
+			/** Package-local grouping keys (S106 F2-T01); mapped to target objects explicitly per key. */
+			groupKeys?: {
+				businessProcessKey?: string | null;
+				dataMartKey?: string | null;
+				subjectDomainKey?: string | null;
+			} | null;
 			grain?: { statement?: string | null; keys?: string[] } | null;
 			sourceRefs?: Array<{ kind?: string | null; ref?: string | null; layer?: string | null }>;
 			fieldRoles?: Record<string, string>;
@@ -107,6 +113,8 @@ export type DbtArchiveInspection = {
 	report?: DbtInspectionReport;
 	inspectionProof: string;
 	proofExpiresAt: string;
+	/** Server-staged copy of the inspected package; previews reference it instead of re-sending the package. */
+	stagedPackageId?: string | null;
 };
 
 export type ModelSpecImportIssue = {
@@ -131,6 +139,18 @@ export type ModelSpecImportPreviewSummary = {
 	update: number;
 	skip: number;
 	conflict: number;
+	/** Models this dbt project imported into the plan earlier that the package no longer contains (S106 F5-T01). */
+	notIncluded?: string[];
+};
+
+/** Attribute and field changes of a re-imported model against its current revision; never contains SQL. */
+export type ModelSpecImportChangeSummary = {
+	attributes: string[];
+	fieldsAdded: string[];
+	fieldsRemoved: string[];
+	fieldTypesChanged: Array<{ name: string; from?: string | null; to?: string | null }>;
+	fieldsOtherwiseChanged: string[];
+	implementationChanged: boolean;
 };
 
 export type ModelSpecImportPreviewItem = {
@@ -140,6 +160,7 @@ export type ModelSpecImportPreviewItem = {
 	proposedModelSpec?: Record<string, unknown> | null;
 	proposedImplementation?: Record<string, unknown> | null;
 	issues: ModelSpecImportIssue[];
+	changeSummary?: ModelSpecImportChangeSummary | null;
 };
 
 export type ModelSpecImportPreview = {
@@ -153,13 +174,19 @@ export type ModelSpecImportPreview = {
 	items: ModelSpecImportPreviewItem[];
 };
 
-export type ModelSpecImportPreviewRequest = {
-	package: ModelPackageJson;
+/** Exactly one of the staged reference (preferred) or the inline package is sent. */
+export type ModelSpecImportPackageReference = { stagedPackageId: string; package?: never } | { package: ModelPackageJson; stagedPackageId?: never };
+
+export const previewPackageReference = (inspection: DbtArchiveInspection): ModelSpecImportPackageReference =>
+	inspection.stagedPackageId ? { stagedPackageId: inspection.stagedPackageId } : { package: inspection.package };
+
+export type ModelSpecImportPreviewRequest = ModelSpecImportPackageReference & {
 	inspectionProof: string;
 	context: {
 		planId: string;
 		domainMappings: Record<string, string>;
 		sourceMappings: Record<string, string>;
+		keyMappings?: Record<string, Record<string, string>>;
 	};
 	selectedUniqueIds: string[];
 	semanticOverrides: ModelSpecImportSemanticOverride[];
@@ -292,6 +319,28 @@ export const getModelSpecImportPreviewRun = (runId: string) =>
 	api.get<ModelSpecImportPreview>(
 		quietRequest({
 			url: `${MODEL_SPEC_IMPORT_RESOURCE}/${encodeURIComponent(runId)}`,
+			_skipErrorToast: true,
+		}),
+	);
+
+/**
+ * A large apply can outlive the HTTP request (proxy or client timeout) while the server keeps applying.
+ * Such failures are worth replaying with the same idempotency key, which returns the RUNNING attempt.
+ */
+export const isApplyOutcomeUnknown = (error: unknown): boolean => {
+	const failure = error as { code?: string; response?: { status?: number } } | null;
+	if (!failure || typeof failure !== "object") return false;
+	if (failure.code === "ECONNABORTED" || failure.code === "ETIMEDOUT" || failure.code === "ERR_NETWORK") return true;
+	const status = failure.response?.status;
+	return status === 502 || status === 503 || status === 504;
+};
+
+/** Key mappings confirmed for this plan and dbt project in earlier imports (S106 F2-T01). */
+export const getModelSpecImportKeyMappings = (planId: string, projectKey: string) =>
+	api.get<Partial<Record<"DOMAIN" | "BUSINESS_PROCESS" | "DATA_MART" | "SUBJECT_DOMAIN", Record<string, string>>>>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/key-mappings`,
+			params: { planId, projectKey },
 			_skipErrorToast: true,
 		}),
 	);

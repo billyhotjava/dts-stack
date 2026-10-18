@@ -8,12 +8,15 @@ import {
 	getModelSpecImportApplyResult,
 	getModelSpecImportPreviewRun,
 	inspectDbtModelArchive,
+	isApplyOutcomeUnknown,
 	type ModelSpecImportApplyResult,
 	type ModelSpecImportConflictResolution,
 	type ModelSpecImportPreview,
 	type ModelSpecImportRevisionPins,
 	type ModelSpecImportSemanticOverride,
 	previewModelSpecImport,
+	getModelSpecImportKeyMappings,
+	previewPackageReference,
 	retryModelSpecImport,
 } from "@/api/modelSpecImportApi";
 import {
@@ -39,6 +42,16 @@ import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { issueText } from "./ReverseModelingIssueText";
 import { resolveImportSourceReadiness } from "./services/importSourceMapping";
 import { initialImportOverrides, useImportBatchSettings } from "./ReverseImportBatchSettings";
+import {
+	applyKeyMappings,
+	effectiveDomainMappings,
+	type ImportKeyMappings,
+	packageGroupKeys,
+	previewKeyMappings,
+	ReverseImportKeyMappings,
+	retainAvailableKeyMappings,
+} from "./ReverseImportKeyMappings";
+import { changeSummaryLines, isReviewableAction } from "./ReverseImportChangeSummary";
 
 import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
 import { canUndoImportItem, importResultPresentation } from "./services/importResultPresentation";
@@ -54,6 +67,8 @@ const EMPTY_PLAN_CONTEXT: PlanContext = {
 	dataMarts: [],
 	subjectDomains: [],
 };
+
+const APPLY_POLL_INTERVAL_MS = 2_000;
 
 export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const canMaintain = useDataModelingMenuGrant();
@@ -75,6 +90,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const [selected, setSelected] = useState<string[]>([]);
 	const [requestedSelection, setRequestedSelection] = useState<string[]>([]);
 	const [domainMappings, setDomainMappings] = useState<Record<string, string>>({});
+	const [keyMappings, setKeyMappings] = useState<ImportKeyMappings>({});
 	const [sourceMappings, setSourceMappings] = useState<Record<string, string>>({});
 	const [renameMappings, setRenameMappings] = useState<RenameMapping[]>([]);
 	const [semanticOverrides, setSemanticOverrides] = useState<Record<string, ModelSpecImportSemanticOverride>>({});
@@ -179,6 +195,47 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			),
 		[inspection],
 	);
+	const groupKeys = useMemo(() => packageGroupKeys(inspection), [inspection]);
+	const keyedOverrides = useMemo(
+		() => applyKeyMappings(inspection, batch.effective, keyMappings, batch.custom),
+		[inspection, batch.effective, keyMappings, batch.custom],
+	);
+	const requestDomainMappings = useMemo(
+		() => effectiveDomainMappings(packageDomains, domainMappings, keyMappings),
+		[packageDomains, domainMappings, keyMappings],
+	);
+	const projectKey = inspection?.package.dbt?.projectName || "";
+	useEffect(() => {
+		// Offer only mappings confirmed in earlier imports of this dbt project into this plan (no inference).
+		if (!planId || !projectKey) return;
+		let active = true;
+		getModelSpecImportKeyMappings(planId, projectKey)
+			.then((saved) => {
+				if (active) setKeyMappings(retainAvailableKeyMappings(saved || {}, planContext));
+			})
+			.catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [planId, projectKey, planContext]);
+	const previewRunId = preview?.runId || "";
+	const applyRunning = step === 3 && result?.status === "RUNNING";
+	useEffect(() => {
+		// S106 F4-T02: apply runs in the background; follow the attempt until it reaches a terminal state.
+		if (!applyRunning || !previewRunId) return;
+		let active = true;
+		const timer = window.setTimeout(() => {
+			getModelSpecImportApplyResult(previewRunId)
+				.then((next) => {
+					if (active) setResult(next);
+				})
+				.catch(() => undefined);
+		}, APPLY_POLL_INTERVAL_MS);
+		return () => {
+			active = false;
+			window.clearTimeout(timer);
+		};
+	}, [applyRunning, previewRunId, result]);
 	const resolvedSourceMappings = useMemo(
 		() =>
 			inspection
@@ -191,8 +248,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		planId,
 		selected,
 		packageDomains,
-		domainMappings,
-		semanticOverrides: batch.effective,
+		domainMappings: requestDomainMappings,
+		semanticOverrides: keyedOverrides,
 		sources: planContext.sources,
 		sourceMappings: resolvedSourceMappings,
 	});
@@ -233,6 +290,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		setSelected([]);
 		setRequestedSelection([]);
 		setDomainMappings({});
+		setKeyMappings({});
 		setSourceMappings({});
 		setRenameMappings([]);
 		setSemanticOverrides({});
@@ -262,6 +320,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			setSemanticOverrides(initialImportOverrides(next));
 			batch.reset();
 			setDomainMappings({});
+			setKeyMappings({});
 			setSourceMappings({});
 			setStep(1);
 		} catch (error) {
@@ -277,11 +336,16 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		setFailure(null);
 		try {
 			const next = await previewModelSpecImport({
-				package: inspection.package,
+				...previewPackageReference(inspection),
 				inspectionProof: inspection.inspectionProof,
-				context: { planId, domainMappings, sourceMappings: resolvedSourceMappings },
+				context: {
+					planId,
+					domainMappings: requestDomainMappings,
+					sourceMappings: resolvedSourceMappings,
+					keyMappings: previewKeyMappings(keyMappings),
+				},
 				selectedUniqueIds: selected,
-				semanticOverrides: Object.values(batch.effective).filter((item) => selected.includes(item.modelUniqueId)),
+				semanticOverrides: Object.values(keyedOverrides).filter((item) => selected.includes(item.modelUniqueId)),
 				renameMappings: renameMappingRequests(renameMappings),
 			});
 			setRequestedSelection(selected);
@@ -304,14 +368,22 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		if (!canMaintain || busy || !selected.length || preview?.status !== "PREVIEWED") return;
 		setBusy("apply");
 		setFailure(null);
+		const request = {
+			runId: preview.runId,
+			previewHash: preview.previewHash,
+			selectedUniqueIds: selected,
+			idempotencyKey: crypto.randomUUID(),
+			conflictResolutions,
+		};
 		try {
-			const next = await applyModelSpecImport({
-				runId: preview.runId,
-				previewHash: preview.previewHash,
-				selectedUniqueIds: selected,
-				idempotencyKey: crypto.randomUUID(),
-				conflictResolutions,
-			});
+			let next: ModelSpecImportApplyResult;
+			try {
+				next = await applyModelSpecImport(request);
+			} catch (error) {
+				if (!isApplyOutcomeUnknown(error)) throw error;
+				// Same idempotency key: the server returns the running or finished attempt instead of applying twice.
+				next = await applyModelSpecImport(request);
+			}
 			setResult(next);
 			setUndoStarted(false);
 			setStep(3);
@@ -440,6 +512,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 									setPlanId(id);
 									setSourceMappings({});
 									setDomainMappings({});
+									setKeyMappings({});
 									batch.reset();
 									setSemanticOverrides((current) =>
 										Object.fromEntries(
@@ -472,7 +545,20 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								}
 								selected={selected}
 								renameMappings={renameMappings}
-								semanticOverrides={batch.effective}
+								semanticOverrides={keyedOverrides}
+								keyMappingPanel={
+									<ReverseImportKeyMappings
+										keys={groupKeys}
+										context={planContext}
+										mappings={keyMappings}
+										onChange={(type, key, target) =>
+											setKeyMappings((current) => ({
+												...current,
+												[type]: { ...(current[type] || {}), [key]: target },
+											}))
+										}
+									/>
+								}
 								batchControls={{
 									defaults: batch.defaults,
 									custom: batch.custom,
@@ -670,6 +756,16 @@ function GenerateStep({
 				<Status tone={preview.summary.conflict ? "warning" : "neutral"}>冲突 {preview.summary.conflict}</Status>
 				<Status tone={preview.summary.blocked ? "danger" : "neutral"}>阻断 {preview.summary.blocked}</Status>
 			</div>
+			{preview.summary.notIncluded?.length ? (
+				<section className="dmx-import-batch-settings" aria-label="本包未包含的模型">
+					<h4>本包未包含（{preview.summary.notIncluded.length} 个）</h4>
+					<p>
+						这些模型此前由同一 dbt 项目导入到当前规划，本次包中没有。它们不会被修改或下线；如需下线，请在包内用 dts_retire.yml
+						显式声明。
+					</p>
+					<pre className="dmx-table-issues">{preview.summary.notIncluded.join("\n")}</pre>
+				</section>
+			) : null}
 			<PreviewItemsTable
 				conflictResolutions={conflictResolutions}
 				onConflictResolution={onConflictResolution}
@@ -694,7 +790,14 @@ function PreviewItemsTable({
 	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
 	onConflictResolution: (id: string, value: ModelSpecImportConflictResolution) => void;
 }) {
-	const rows = useMemo(() => preview.items.map((item) => ({ key: item.dbtUniqueId, item })), [preview.items]);
+	const [changedOnly, setChangedOnly] = useState(false);
+	const rows = useMemo(
+		() =>
+			preview.items
+				.filter((item) => !changedOnly || isReviewableAction(item.action))
+				.map((item) => ({ key: item.dbtUniqueId, item })),
+		[preview.items, changedOnly],
+	);
 	const columns = useMemo<CompactColumns<(typeof rows)[number]>>(
 		() => [
 			{ title: "对象", key: "object", render: (_, { item }) => item.dbtUniqueId },
@@ -730,6 +833,14 @@ function PreviewItemsTable({
 			},
 			{ title: "转换模式", key: "conversionMode", render: (_, { item }) => item.conversionMode },
 			{
+				title: "变化",
+				key: "changes",
+				render: (_, { item }) => {
+					const lines = changeSummaryLines(item.changeSummary);
+					return lines.length ? <pre className="dmx-table-issues">{lines.join("\n")}</pre> : "—";
+				},
+			},
+			{
 				title: "冲突处理",
 				key: "conflict",
 				render: (_, { item }) =>
@@ -756,7 +867,15 @@ function PreviewItemsTable({
 		],
 		[conflictResolutions, onConflictResolution, requestedSelection, selected],
 	);
-	return <CompactTable columns={columns} dataSource={rows} pagination={false} rowKey="key" />;
+	return (
+		<>
+			<label>
+				<input checked={changedOnly} onChange={(event) => setChangedOnly(event.target.checked)} type="checkbox" />{" "}
+				只看有变化的模型（隐藏未变化的 SKIP）
+			</label>
+			<CompactTable columns={columns} dataSource={rows} pagination={false} rowKey="key" />
+		</>
+	);
 }
 
 function CompleteStep({

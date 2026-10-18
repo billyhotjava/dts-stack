@@ -36,6 +36,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPr
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewContext;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewRequest;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.PreviewSummary;
+import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Severity;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.RunStatus;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.SemanticOverride;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewRepository.DomainBindingSnapshot;
@@ -160,6 +161,41 @@ class ModelSpecImportPreviewServiceTest {
             assertThat(response.summary().blocked()).isZero();
             assertThat(response.items().getFirst().proposedModelSpec().path("domainId").isNull()).isTrue();
         }
+    }
+
+    @Test
+    void reportsPreviouslyImportedModelsThePackageNoLongerContainsWithoutTouchingThem() {
+        stubCurrentContext("source-v1");
+        var modelPackage = packageForPreview();
+        String projectKey = modelPackage.dbt().projectName();
+        String kept = modelPackage.models().getFirst().dbtUniqueId();
+        when(repository.findActiveImportedModelIds(TENANT, PLAN_ID, projectKey)).thenReturn(List.of("model.pjm.zz_retired", kept, "model.pjm.aa_old"));
+
+        var response = service.preview(request(modelPackage));
+
+        assertThat(response.summary().notIncluded()).containsExactly("model.pjm.aa_old", "model.pjm.zz_retired");
+        assertThat(response.items()).extracting(item -> item.dbtUniqueId()).doesNotContain("model.pjm.aa_old", "model.pjm.zz_retired");
+    }
+
+    @Test
+    void neverMapsAPackageDomainKeyByMatchingCodeOrNameWithoutExplicitConfirmation() {
+        stubCurrentContext("source-v1");
+        var modelPackage = packageForPreview();
+        var original = request(modelPackage);
+        String code = modelPackage.models().getFirst().semantics().domainCode();
+
+        var response = service.preview(new PreviewRequest(original.modelPackage(), original.inspectionProof(),
+            new PreviewContext(PLAN_ID, Map.of(), Map.of()),
+            original.selectedUniqueIds(), original.semanticOverrides(), original.renameMappings()));
+
+        assertThat(code).isEqualTo("PROJECT_MANAGEMENT");
+        assertThat(response.summary().blocked()).isZero();
+        assertThat(response.items().getFirst().proposedModelSpec().path("domainId").isNull()).isTrue();
+        assertThat(response.items().getFirst().issues()).allSatisfy(issue -> assertThat(issue.severity()).isEqualTo(Severity.WARNING));
+        assertThat(response.items().getFirst().issues())
+            .filteredOn(issue -> "MODEL_IMPORT_DOMAIN_KEY_UNMAPPED".equals(issue.code()))
+            .singleElement()
+            .satisfies(issue -> assertThat(issue.message()).contains(code));
     }
 
     @ParameterizedTest
@@ -543,6 +579,37 @@ class ModelSpecImportPreviewServiceTest {
         var response = service.preview(request(modelPackage));
 
         assertThat(response.items()).singleElement().extracting("action").isEqualTo(Action.SKIP);
+    }
+
+    @Test
+    void reportsAPlatformMaintainedModelAsConflictEvenWhenThePackageIsUnchanged() {
+        stubCurrentContext("source-v1");
+        ModelPackage modelPackage = dbtBackedPackage("select budget_id from source_budget");
+
+        service.preview(request(modelPackage));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PersistedItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(repository).save(any(PersistedRun.class), itemsCaptor.capture());
+        PersistedItem created = itemsCaptor.getValue().getFirst();
+        var implementation = readTree(created.proposedImplementationJson());
+        ModelOwnershipSnapshot offline = existingOwnership(created, implementation);
+        ModelOwnershipSnapshot platform = new ModelOwnershipSnapshot(
+            offline.implementationId(), offline.modelSpecId(), offline.planId(), offline.implementationModelRevision(),
+            offline.implementationModelChecksum(), offline.implementationRevision(), offline.currentImplementationChecksum(),
+            offline.ownership(), offline.projectKey(), offline.dbtUniqueId(), offline.currentRevision(), offline.currentChecksum(),
+            offline.currentModelType(), offline.currentModelStatus(), offline.currentDimensionDefinitionId(),
+            offline.currentDimensionDefinitionRevision(), offline.effectiveSqlChecksum(), "PLATFORM"
+        );
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget")).thenReturn(Optional.of(platform));
+        stubReconciliationBase(created, implementation);
+
+        var response = service.preview(request(modelPackage));
+
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.CONFLICT);
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_PLATFORM_MAINTAINED");
+        });
     }
 
     @Test
@@ -1307,11 +1374,22 @@ class ModelSpecImportPreviewServiceTest {
         return new PreviewRequest(
             objectMapper.valueToTree(modelPackage),
             null,
-            new PreviewContext(PLAN_ID, Map.of(), sourceMappings),
+            new PreviewContext(PLAN_ID, confirmedDomainKeys(modelPackage), sourceMappings),
             List.of(),
             stableBusinessContexts(modelPackage),
             List.of()
         );
+    }
+
+    /** S106 Q2: package domain keys map to the target only by explicit operator confirmation. */
+    private static Map<String, String> confirmedDomainKeys(ModelPackage modelPackage) {
+        Map<String, String> confirmed = new java.util.TreeMap<>();
+        modelPackage.models().forEach(model -> {
+            if (model.semantics() != null && model.semantics().domainCode() != null) {
+                confirmed.put(model.semantics().domainCode().trim(), DOMAIN_ID.toString());
+            }
+        });
+        return confirmed;
     }
 
     private static List<SemanticOverride> stableBusinessContexts(ModelPackage modelPackage) {

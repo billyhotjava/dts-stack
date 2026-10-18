@@ -18,6 +18,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -26,8 +27,10 @@ import org.springframework.stereotype.Component;
 public class ModelSpecImportPreviewRequestParser {
 
     public static final int MAX_REQUEST_BYTES = 16 * 1024 * 1024;
-    public static final int MAX_APPLY_REQUEST_BYTES = 64 * 1024;
-    public static final int MAX_APPLY_SELECTED_UNIQUE_IDS = 200;
+    /** Apply and retry bodies carry only ids; 5,000 selected ids of up to 512 characters fit in 4 MiB. */
+    public static final int MAX_APPLY_REQUEST_BYTES = 4 * 1024 * 1024;
+    public static final int MAX_APPLY_SELECTED_UNIQUE_IDS =
+        com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyContract.MAX_SELECTED_UNIQUE_IDS;
     public static final int MAX_APPLY_UNIQUE_ID_LENGTH = 512;
     public static final int MAX_APPLY_IDEMPOTENCY_KEY_LENGTH = 256;
     public static final int MAX_JSON_DEPTH = 64;
@@ -52,6 +55,15 @@ public class ModelSpecImportPreviewRequestParser {
     public static final int MAX_TAGS_PER_NODE = 100;
     public static final int MAX_TESTS_PER_COLUMN = 50;
     public static final int MAX_CONFIG_ENTRIES = 200;
+    /**
+     * Requests that reference a server-staged package (S106 F4-T01) carry no package, only the selection
+     * and per-model overrides, so those two lists may cover a whole large package. The streaming budget
+     * scales accordingly; the 16 MiB body limit still applies.
+     */
+    public static final int MAX_STAGED_SELECTED_UNIQUE_IDS = 5_000;
+    public static final int MAX_STAGED_JSON_TOKENS = 400_000;
+    public static final int MAX_STAGED_JSON_FIELDS = 160_000;
+    public static final int MAX_STAGED_JSON_COLLECTION_ITEMS = 200_000;
 
     private final ObjectMapper mapper;
 
@@ -90,8 +102,9 @@ public class ModelSpecImportPreviewRequestParser {
         }
         byte[] body = readBounded(input, MAX_REQUEST_BYTES, previewTooLarge());
         try {
-            enforceStreamingBudget(body);
+            StreamingBudget budget = enforceStreamingBudget(body);
             JsonNode root = mapper.readTree(body);
+            budget.requireWithin(isStaged(root));
             enforceLimits(root);
             return mapper.treeToValue(root, PreviewRequest.class);
         } catch (RequestLimitException exception) {
@@ -138,7 +151,7 @@ public class ModelSpecImportPreviewRequestParser {
         }
     }
 
-    private void enforceStreamingBudget(byte[] body) throws IOException {
+    private StreamingBudget enforceStreamingBudget(byte[] body) throws IOException {
         int tokens = 0;
         int fields = 0;
         int collectionItems = 0;
@@ -146,7 +159,7 @@ public class ModelSpecImportPreviewRequestParser {
         try (JsonParser parser = mapper.getFactory().createParser(body)) {
             JsonToken token;
             while ((token = parser.nextToken()) != null) {
-                if (++tokens > MAX_JSON_TOKENS) {
+                if (++tokens > MAX_STAGED_JSON_TOKENS) {
                     throw invalid("JSON token count exceeds the allowed limit");
                 }
                 if (token == JsonToken.END_ARRAY || token == JsonToken.END_OBJECT) {
@@ -156,12 +169,12 @@ public class ModelSpecImportPreviewRequestParser {
                     continue;
                 }
                 if (!containers.isEmpty() && containers.peek() == JsonToken.START_ARRAY) {
-                    if (++collectionItems > MAX_JSON_COLLECTION_ITEMS) {
+                    if (++collectionItems > MAX_STAGED_JSON_COLLECTION_ITEMS) {
                         throw invalid("aggregate JSON collection items exceed the allowed limit");
                     }
                 }
                 if (token == JsonToken.FIELD_NAME) {
-                    if (++fields > MAX_JSON_FIELDS) {
+                    if (++fields > MAX_STAGED_JSON_FIELDS) {
                         throw invalid("JSON field count exceeds the allowed limit");
                     }
                     String fieldName = parser.currentName();
@@ -175,6 +188,87 @@ public class ModelSpecImportPreviewRequestParser {
                 if (token == JsonToken.START_ARRAY || token == JsonToken.START_OBJECT) {
                     containers.push(token);
                 }
+            }
+        }
+        return new StreamingBudget(tokens, fields, collectionItems);
+    }
+
+    private record StreamingBudget(int tokens, int fields, int collectionItems) {
+        void requireWithin(boolean staged) {
+            if (staged) {
+                return;
+            }
+            if (tokens > MAX_JSON_TOKENS) {
+                throw invalid("JSON token count exceeds the allowed limit");
+            }
+            if (collectionItems > MAX_JSON_COLLECTION_ITEMS) {
+                throw invalid("aggregate JSON collection items exceed the allowed limit");
+            }
+            if (fields > MAX_JSON_FIELDS) {
+                throw invalid("JSON field count exceeds the allowed limit");
+            }
+        }
+    }
+
+    private static boolean isStaged(JsonNode root) {
+        return root != null && root.isObject() && root.has("stagedPackageId") && !root.get("stagedPackageId").isNull();
+    }
+
+    /** Staged requests: no inline package, a UUID id, and only the selection lists may exceed the array cap. */
+    private void validateStagedRoot(JsonNode root) {
+        JsonNode stagedPackageId = root.get("stagedPackageId");
+        if (!stagedPackageId.isTextual()) {
+            throw invalid("stagedPackageId must be a UUID");
+        }
+        try {
+            UUID.fromString(stagedPackageId.asText());
+        } catch (IllegalArgumentException exception) {
+            throw invalid("stagedPackageId must be a UUID");
+        }
+        JsonNode inlinePackage = root.path("package");
+        if (!inlinePackage.isMissingNode() && !inlinePackage.isNull()) {
+            throw invalid("A preview request must reference a staged package or carry a package, not both");
+        }
+        if (root.size() > MAX_OBJECT_FIELDS) {
+            throw invalid("JSON object field count exceeds the allowed limit");
+        }
+        var fields = root.fields();
+        while (fields.hasNext()) {
+            var field = fields.next();
+            JsonNode value = field.getValue();
+            boolean selectionList = "selectedUniqueIds".equals(field.getKey()) || "semanticOverrides".equals(field.getKey());
+            if (selectionList && value.isArray()) {
+                if (value.size() > MAX_STAGED_SELECTED_UNIQUE_IDS) {
+                    throw invalid(field.getKey() + " exceeds the allowed limit");
+                }
+                for (JsonNode item : value) {
+                    validateTree(item, 3);
+                }
+            } else if ("context".equals(field.getKey()) && value.isObject()) {
+                validateStagedContext(value);
+            } else {
+                validateTree(value, 2);
+            }
+        }
+    }
+
+    /** A large package may reference more sources than the inline-package mapping cap. */
+    private void validateStagedContext(JsonNode context) {
+        if (context.size() > MAX_OBJECT_FIELDS) {
+            throw invalid("JSON object field count exceeds the allowed limit");
+        }
+        var fields = context.fields();
+        while (fields.hasNext()) {
+            var field = fields.next();
+            JsonNode value = field.getValue();
+            boolean mapping = "domainMappings".equals(field.getKey()) || "sourceMappings".equals(field.getKey());
+            if (mapping && value.isObject()) {
+                if (value.size() > MAX_STAGED_SELECTED_UNIQUE_IDS) {
+                    throw invalid(field.getKey() + " exceeds the allowed limit");
+                }
+                value.elements().forEachRemaining(item -> validateTree(item, 4));
+            } else {
+                validateTree(value, 3);
             }
         }
     }
@@ -221,7 +315,7 @@ public class ModelSpecImportPreviewRequestParser {
             selected.isEmpty() ||
             selected.size() > MAX_APPLY_SELECTED_UNIQUE_IDS
         ) {
-            throw invalid("selectedUniqueIds must contain between 1 and 200 candidates");
+            throw invalid("selectedUniqueIds must contain between 1 and " + MAX_APPLY_SELECTED_UNIQUE_IDS + " candidates");
         }
         selected.forEach(value ->
             requireBoundedText(value, "selectedUniqueIds item", MAX_APPLY_UNIQUE_ID_LENGTH)
@@ -248,15 +342,22 @@ public class ModelSpecImportPreviewRequestParser {
         if (root == null || !root.isObject()) {
             throw invalid("Preview request must be a JSON object");
         }
-        validateTree(root, 1);
+        boolean staged = isStaged(root);
+        if (staged) {
+            validateStagedRoot(root);
+        } else {
+            validateTree(root, 1);
+        }
         JsonNode selected = root.path("selectedUniqueIds");
-        if (!selected.isMissingNode() && (!selected.isArray() || selected.size() > MAX_SELECTED_UNIQUE_IDS)) {
+        int maxSelected = staged ? MAX_STAGED_SELECTED_UNIQUE_IDS : MAX_SELECTED_UNIQUE_IDS;
+        if (!selected.isMissingNode() && (!selected.isArray() || selected.size() > maxSelected)) {
             throw invalid("selectedUniqueIds exceeds the allowed limit");
         }
         JsonNode context = root.path("context");
         if (context.isObject()) {
-            validateMap(context.path("domainMappings"), "domainMappings", MAX_MAPPING_ENTRIES);
-            validateMap(context.path("sourceMappings"), "sourceMappings", MAX_MAPPING_ENTRIES);
+            int maxMappings = staged ? MAX_STAGED_SELECTED_UNIQUE_IDS : MAX_MAPPING_ENTRIES;
+            validateMap(context.path("domainMappings"), "domainMappings", maxMappings);
+            validateMap(context.path("sourceMappings"), "sourceMappings", maxMappings);
         }
         JsonNode modelPackage = root.path("package");
         if (modelPackage.isObject()) {
@@ -415,7 +516,7 @@ public class ModelSpecImportPreviewRequestParser {
         return new RequestLimitException(
             HttpStatus.PAYLOAD_TOO_LARGE,
             "MODEL_IMPORT_REQUEST_TOO_LARGE",
-            requestName + " request exceeds 64 KiB"
+            requestName + " request exceeds 4 MiB"
         );
     }
 

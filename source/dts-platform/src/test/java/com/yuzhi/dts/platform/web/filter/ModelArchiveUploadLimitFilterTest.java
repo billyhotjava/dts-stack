@@ -7,22 +7,27 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 class ModelArchiveUploadLimitFilterTest {
 
-    private final ModelArchiveUploadLimitFilter filter = new ModelArchiveUploadLimitFilter(new ObjectMapper());
+    private static final long DEFAULT_MAX_REQUEST_BYTES =
+        ModelImportLimits.Limit.ARCHIVE_BYTES.defaultValue() + ModelArchiveUploadLimitFilter.MULTIPART_OVERHEAD_BYTES;
+
+    private final ModelArchiveUploadLimitFilter filter = new ModelArchiveUploadLimitFilter(new ObjectMapper(), ModelImportLimits.defaults());
 
     @Test
     void rejectsOversizedRequestsBeforeTheMultipartChain() throws Exception {
         HttpServletRequest request = mock(HttpServletRequest.class);
         when(request.getMethod()).thenReturn("POST");
         when(request.getServletPath()).thenReturn(ModelArchiveUploadLimitFilter.ARCHIVE_INSPECT_PATH);
-        when(request.getContentLengthLong()).thenReturn(ModelArchiveUploadLimitFilter.MAX_REQUEST_BYTES + 1);
+        when(request.getContentLengthLong()).thenReturn(DEFAULT_MAX_REQUEST_BYTES + 1);
         MockHttpServletResponse response = new MockHttpServletResponse();
         FilterChain chain = mock(FilterChain.class);
 
@@ -56,6 +61,35 @@ class ModelArchiveUploadLimitFilterTest {
         filter.doFilter(request, response, chain);
 
         verify(chain).doFilter(request, response);
+    }
+
+    @Test
+    void enforcesTheConfiguredArchiveLimitAndNamesIt() throws Exception {
+        ModelArchiveUploadLimitFilter raised = new ModelArchiveUploadLimitFilter(
+            new ObjectMapper(),
+            ModelImportLimits.fromConfigured(Map.of("archive-bytes", 128L * 1024 * 1024))
+        );
+        HttpServletRequest accepted = mock(HttpServletRequest.class);
+        when(accepted.getMethod()).thenReturn("POST");
+        when(accepted.getServletPath()).thenReturn(ModelArchiveUploadLimitFilter.ARCHIVE_INSPECT_PATH);
+        when(accepted.getContentLengthLong()).thenReturn(DEFAULT_MAX_REQUEST_BYTES + 1);
+        FilterChain chain = mock(FilterChain.class);
+        MockHttpServletResponse acceptedResponse = new MockHttpServletResponse();
+
+        raised.doFilter(accepted, acceptedResponse, chain);
+
+        verify(chain).doFilter(accepted, acceptedResponse);
+
+        HttpServletRequest rejected = mock(HttpServletRequest.class);
+        when(rejected.getMethod()).thenReturn("POST");
+        when(rejected.getServletPath()).thenReturn(ModelArchiveUploadLimitFilter.ARCHIVE_INSPECT_PATH);
+        when(rejected.getContentLengthLong()).thenReturn(129L * 1024 * 1024 + 1);
+        MockHttpServletResponse rejectedResponse = new MockHttpServletResponse();
+
+        raised.doFilter(rejected, rejectedResponse, mock(FilterChain.class));
+
+        assertThat(rejectedResponse.getStatus()).isEqualTo(413);
+        assertThat(rejectedResponse.getContentAsString()).contains("dts.modeling.import.limits.archive-bytes");
     }
 
     private static MockHttpServletRequest archiveRequest() {

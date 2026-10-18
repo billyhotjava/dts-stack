@@ -126,6 +126,8 @@ export function StrategyStep({ archive, onArchive }: { archive: File | null; onA
 
 type ConfirmStepProps = {
 	batchControls?: ImportBatchControls;
+	/** Per-key target mapping of package-local grouping keys (S106 F2-T01), shown after the batch defaults. */
+	keyMappingPanel?: ReactNode;
 	onSourcesChanged?: (sources: ModelingImportSourceBinding[], planId: string) => void;
 	inspection: DbtArchiveInspection;
 	plans: ModelingImportContextHeader[];
@@ -155,6 +157,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 	const {
 		inspection,
 		batchControls,
+		keyMappingPanel,
 		onSourcesChanged,
 		plans,
 		planId,
@@ -323,6 +326,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					context={{ domains, businessProcesses, dataMarts, subjectDomains }}
 				/>
 			) : null}
+			{keyMappingPanel}
 			<div className="dmx-mapping-grid">
 				<label className="dmx-reverse-plan">
 					<span>数仓规划</span>

@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling.imports.converter;
 
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.classifier.ModelConversionClassifier;
 import com.yuzhi.dts.platform.service.modeling.imports.classifier.ModelConversionClassifier.ClassificationInput;
@@ -55,12 +57,8 @@ final class DbtSourceProjectModelPackageAdapter {
 
     private static final long MAX_PROJECT_FILE_BYTES = 1024L * 1024;
     private static final long MAX_SQL_BYTES = 2L * 1024 * 1024;
-    private static final long MAX_TOTAL_SQL_BYTES = 16L * 1024 * 1024;
     private static final long MAX_TOTAL_MACRO_BYTES = 4L * 1024 * 1024;
-    private static final int MAX_GRAPH_NODES = 500;
-    private static final int MAX_GRAPH_EDGES = 10_000;
     private static final int MAX_GRAPH_DEPTH = 128;
-    private static final int MAX_GRAPH_TRAVERSAL_STEPS = MAX_GRAPH_NODES * MAX_GRAPH_NODES;
     private static final int MAX_PROJECT_PATHS = 16;
     private static final int MAX_MACRO_DECLARATIONS = 256;
     private static final int MAX_SCAN_DEPTH = 16;
@@ -100,6 +98,21 @@ final class DbtSourceProjectModelPackageAdapter {
 
     private final LegacyTsvModelPackageAdapter legacyAdapter = new LegacyTsvModelPackageAdapter();
     private final ModelConversionClassifier classifier = new ModelConversionClassifier();
+    private final ModelImportLimits limits;
+    private final int maxGraphNodes;
+    private final int maxGraphEdges;
+    private final int maxGraphTraversalSteps;
+
+    DbtSourceProjectModelPackageAdapter() {
+        this(ModelImportLimits.defaults());
+    }
+
+    DbtSourceProjectModelPackageAdapter(ModelImportLimits limits) {
+        this.limits = limits;
+        this.maxGraphNodes = limits.count(Limit.GRAPH_NODES);
+        this.maxGraphEdges = limits.count(Limit.GRAPH_EDGES);
+        this.maxGraphTraversalSteps = Math.multiplyExact(maxGraphNodes, maxGraphNodes);
+    }
 
     Optional<ModelPackage> convertIfPresent(Path archiveRoot) {
         Path root = normalizedDirectory(archiveRoot);
@@ -114,7 +127,7 @@ final class DbtSourceProjectModelPackageAdapter {
         if (seeds.isEmpty()) {
             throw error("SOURCE_PROJECT_EMPTY", "dbt 项目的 models 目录中没有可读取的 SQL 模型");
         }
-        SchemaCatalog schemaCatalog = SourceOnlySchemaContractReader.read(projectRoot, project.modelPaths());
+        SchemaCatalog schemaCatalog = SourceOnlySchemaContractReader.read(projectRoot, project.modelPaths(), limits);
         seeds = applyTrustedConfigurations(seeds, schemaCatalog);
 
         Map<String, ModelSeed> byUniqueId = new TreeMap<>();
@@ -151,7 +164,7 @@ final class DbtSourceProjectModelPackageAdapter {
         MacroInventory macros = readMacros(projectRoot, project, uniqueIdByName, byUniqueId.keySet(), sources);
         staticCallCount = boundedAdd(staticCallCount, macros.staticCallCount(), "dbt 静态调用数量超过安全上限");
         validateGraphBudget(byUniqueId.keySet(), sources.keySet(), dependencies, macros.nodes(), staticCallCount);
-        TraversalBudget reachabilityBudget = new TraversalBudget(MAX_GRAPH_TRAVERSAL_STEPS);
+        TraversalBudget reachabilityBudget = new TraversalBudget(maxGraphTraversalSteps);
 
         Map<String, Set<String>> directBlocks = directBlockReasons(
             byUniqueId,
@@ -492,7 +505,7 @@ final class DbtSourceProjectModelPackageAdapter {
         }
     }
 
-    private static List<ModelSeed> scanModels(Path projectRoot, List<String> modelPaths) {
+    private List<ModelSeed> scanModels(Path projectRoot, List<String> modelPaths) {
         TreeMap<String, Path> sqlFiles = new TreeMap<>();
         for (String configuredPath : modelPaths) {
             Path modelsRoot = resolveProjectPath(projectRoot, configuredPath, "model-paths");
@@ -509,17 +522,18 @@ final class DbtSourceProjectModelPackageAdapter {
                 throw new SourceProjectException("SOURCE_PROJECT_READ_FAILED", "无法扫描 dbt model-paths", exception);
             }
         }
-        if (sqlFiles.size() > MAX_GRAPH_NODES) {
-            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt 项目模型数量超过 " + MAX_GRAPH_NODES);
+        if (sqlFiles.size() > maxGraphNodes) {
+            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt 项目模型数量" + limits.exceeded(Limit.GRAPH_NODES, sqlFiles.size()));
         }
+        long maxTotalSqlBytes = limits.get(Limit.TOTAL_MODEL_SQL_BYTES);
         long totalBytes = 0;
         List<ModelSeed> result = new ArrayList<>();
         for (Map.Entry<String, Path> entry : sqlFiles.entrySet()) {
             Path sqlFile = entry.getValue();
             byte[] bytes = readBounded(sqlFile, MAX_SQL_BYTES, "SOURCE_PROJECT_SQL_TOO_LARGE");
             totalBytes += bytes.length;
-            if (totalBytes > MAX_TOTAL_SQL_BYTES) {
-                throw error("SOURCE_PROJECT_TOO_LARGE", "dbt 模型 SQL 总量超过 16 MiB");
+            if (totalBytes > maxTotalSqlBytes) {
+                throw error("SOURCE_PROJECT_TOO_LARGE", "dbt 模型 SQL 总量" + limits.exceeded(Limit.TOTAL_MODEL_SQL_BYTES));
             }
             String sql = decodeUtf8(bytes, "SOURCE_PROJECT_SQL_INVALID", "dbt 模型 SQL 必须使用 UTF-8 编码");
             if (sql.isBlank()) {
@@ -546,7 +560,7 @@ final class DbtSourceProjectModelPackageAdapter {
         return List.copyOf(result);
     }
 
-    private static MacroInventory readMacros(
+    private MacroInventory readMacros(
         Path projectRoot,
         ProjectMetadata project,
         Map<String, String> uniqueIdByName,
@@ -718,7 +732,7 @@ final class DbtSourceProjectModelPackageAdapter {
         return result;
     }
 
-    private static void validateGraphBudget(
+    private void validateGraphBudget(
         Set<String> modelIds,
         Set<String> sourceIds,
         Map<String, List<String>> modelDependencies,
@@ -726,18 +740,18 @@ final class DbtSourceProjectModelPackageAdapter {
         int staticCallCount
     ) {
         int nodeCount = modelIds.size() + sourceIds.size() + macros.size();
-        if (nodeCount > MAX_GRAPH_NODES) {
-            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt 静态图节点数量超过 " + MAX_GRAPH_NODES);
+        if (nodeCount > maxGraphNodes) {
+            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt 静态图节点数量（含宏）" + limits.exceeded(Limit.GRAPH_NODES, nodeCount));
         }
         int edgeCount = modelDependencies.values().stream().mapToInt(List::size).sum();
         edgeCount += macros.stream().mapToInt(node -> node.dependencies().size()).sum();
-        if (edgeCount > MAX_GRAPH_EDGES || staticCallCount > MAX_GRAPH_EDGES) {
-            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt 静态图依赖数量超过 " + MAX_GRAPH_EDGES);
+        if (edgeCount > maxGraphEdges || staticCallCount > maxGraphEdges) {
+            throw error("SOURCE_PROJECT_TOO_LARGE", "dbt 静态图依赖数量" + limits.exceeded(Limit.GRAPH_EDGES, Math.max(edgeCount, staticCallCount)));
         }
 
         TreeMap<String, List<String>> graph = new TreeMap<>(modelDependencies);
         macros.forEach(node -> graph.put(node.dbtUniqueId(), node.dependencies()));
-        TraversalBudget budget = new TraversalBudget(MAX_GRAPH_TRAVERSAL_STEPS);
+        TraversalBudget budget = new TraversalBudget(maxGraphTraversalSteps);
         for (String start : graph.keySet()) {
             ArrayList<NodeDepth> pending = new ArrayList<>();
             Map<String, Integer> deepestVisit = new HashMap<>();
@@ -858,7 +872,7 @@ final class DbtSourceProjectModelPackageAdapter {
         return result;
     }
 
-    private static Map<String, Set<String>> propagateBlockReasons(
+    private Map<String, Set<String>> propagateBlockReasons(
         Set<String> modelIds,
         Map<String, List<String>> dependencies,
         Map<String, Set<String>> directBlocks
@@ -873,7 +887,7 @@ final class DbtSourceProjectModelPackageAdapter {
                 }
             }
         }
-        TraversalBudget budget = new TraversalBudget(MAX_GRAPH_TRAVERSAL_STEPS);
+        TraversalBudget budget = new TraversalBudget(maxGraphTraversalSteps);
         for (Map.Entry<String, Set<String>> root : directBlocks.entrySet()) {
             ArrayList<String> pending = new ArrayList<>();
             Set<String> visited = new HashSet<>();
@@ -1347,9 +1361,9 @@ final class DbtSourceProjectModelPackageAdapter {
         return List.copyOf(result);
     }
 
-    private static int boundedAdd(int current, int increment, String message) {
-        if (increment < 0 || current > MAX_GRAPH_EDGES - increment) {
-            throw error("SOURCE_PROJECT_TOO_LARGE", message);
+    private int boundedAdd(int current, int increment, String message) {
+        if (increment < 0 || current > maxGraphEdges - increment) {
+            throw error("SOURCE_PROJECT_TOO_LARGE", message + "（" + limits.exceeded(Limit.GRAPH_EDGES) + "）");
         }
         return current + increment;
     }

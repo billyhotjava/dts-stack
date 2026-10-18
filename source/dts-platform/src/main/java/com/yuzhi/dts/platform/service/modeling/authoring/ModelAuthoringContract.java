@@ -107,10 +107,24 @@ public final class ModelAuthoringContract {
         AuthoringProjection projection,
         DraftView openDraft,
         List<AuthoringAction> allowedActions,
-        boolean publishedForkRequired
+        boolean publishedForkRequired,
+        /** PLATFORM or OFFLINE_DBT (S106 Q1): offline-maintained models change processing logic only by re-import. */
+        String maintainedBy
     ) {
         public AuthoringContextView {
             allowedActions = List.copyOf(allowedActions == null ? List.of() : allowedActions);
+        }
+
+        public AuthoringContextView(
+            ModelSpecView model,
+            ImplementationView implementation,
+            AuthoringProvenance provenance,
+            AuthoringProjection projection,
+            DraftView openDraft,
+            List<AuthoringAction> allowedActions,
+            boolean publishedForkRequired
+        ) {
+            this(model, implementation, provenance, projection, openDraft, allowedActions, publishedForkRequired, "PLATFORM");
         }
     }
 

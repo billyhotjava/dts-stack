@@ -10,15 +10,25 @@ import org.springframework.stereotype.Component;
 public class ModelSpecImportPreviewPayloadCleanup {
 
     private final ModelSpecImportPreviewRepository repository;
+    private final ModelSpecImportPackageStaging staging;
     private final Clock clock;
 
     @Autowired
-    public ModelSpecImportPreviewPayloadCleanup(ModelSpecImportPreviewRepository repository) {
-        this(repository, Clock.systemUTC());
+    public ModelSpecImportPreviewPayloadCleanup(ModelSpecImportPreviewRepository repository, ModelSpecImportPackageStaging staging) {
+        this(repository, staging, Clock.systemUTC());
     }
 
     ModelSpecImportPreviewPayloadCleanup(ModelSpecImportPreviewRepository repository, Clock clock) {
+        this(repository, null, clock);
+    }
+
+    ModelSpecImportPreviewPayloadCleanup(
+        ModelSpecImportPreviewRepository repository,
+        ModelSpecImportPackageStaging staging,
+        Clock clock
+    ) {
         this.repository = repository;
+        this.staging = staging;
         this.clock = clock;
     }
 
@@ -28,5 +38,8 @@ public class ModelSpecImportPreviewPayloadCleanup {
     )
     public void redactExpiredPayloads() {
         repository.redactExpiredPayloads(clock.instant());
+        if (staging != null) {
+            staging.deleteExpired();
+        }
     }
 }

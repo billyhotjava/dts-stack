@@ -409,4 +409,26 @@ class DbtModelPackageConverterTest {
             )
         ));
     }
+
+    @Test
+    void readsPackageLocalGroupKeysInBothSpellingsAndOmitsThemWhenAbsent() throws Exception {
+        var camel = DbtModelPackageConverter.semanticFrom(
+            objectMapper.readTree("{\"domainCode\":\"FINANCE\",\"businessProcessKey\":\"BUDGET\",\"dataMartKey\":\"PM_MART\",\"subjectDomainKey\":\"COST\"}"),
+            "manifest.meta.dts"
+        );
+        var snake = DbtModelPackageConverter.semanticFrom(
+            objectMapper.readTree("{\"business_process_key\":\"BUDGET\"}"),
+            "manifest.meta.dts"
+        );
+        var none = DbtModelPackageConverter.semanticFrom(objectMapper.readTree("{\"domainCode\":\"FINANCE\"}"), "manifest.meta.dts");
+
+        assertThat(camel.groupKeys().businessProcessKey()).isEqualTo("BUDGET");
+        assertThat(camel.groupKeys().dataMartKey()).isEqualTo("PM_MART");
+        assertThat(camel.groupKeys().subjectDomainKey()).isEqualTo("COST");
+        assertThat(snake.groupKeys().businessProcessKey()).isEqualTo("BUDGET");
+        assertThat(snake.groupKeys().dataMartKey()).isNull();
+        assertThat(none.groupKeys()).isNull();
+        // Packages without keys serialize exactly as before, so their checksums do not change.
+        assertThat(objectMapper.valueToTree(none).has("groupKeys")).isFalse();
+    }
 }

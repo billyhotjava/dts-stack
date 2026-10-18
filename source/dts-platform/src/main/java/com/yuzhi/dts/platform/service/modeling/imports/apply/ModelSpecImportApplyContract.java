@@ -14,7 +14,11 @@ import java.util.UUID;
 /** Stable command, persistence, and response projections for model-package apply attempts. */
 public final class ModelSpecImportApplyContract {
 
-    public static final int MAX_SELECTED_UNIQUE_IDS = 200;
+    /**
+     * Candidates are applied one transaction each in topological order, so one attempt can cover a whole
+     * staged package (S106 F4-T03); the cap matches the staged preview selection limit.
+     */
+    public static final int MAX_SELECTED_UNIQUE_IDS = 5_000;
     public static final int MAX_UNIQUE_ID_LENGTH = 512;
     public static final int MAX_IDEMPOTENCY_KEY_LENGTH = 256;
 
@@ -73,7 +77,7 @@ public final class ModelSpecImportApplyContract {
             Objects.requireNonNull(runId, "runId is required");
             previewHash = requestPreviewHash(previewHash);
             if (selectedUniqueIds != null && selectedUniqueIds.size() > MAX_SELECTED_UNIQUE_IDS) {
-                throw new IllegalArgumentException("selectedUniqueIds cannot contain more than 200 candidates");
+                throw new IllegalArgumentException("selectedUniqueIds cannot contain more than " + MAX_SELECTED_UNIQUE_IDS + " candidates");
             }
             selectedUniqueIds = immutableStrings(selectedUniqueIds);
             if (selectedUniqueIds.stream().anyMatch(value -> value.length() > MAX_UNIQUE_ID_LENGTH)) {
@@ -602,7 +606,7 @@ public final class ModelSpecImportApplyContract {
     ) {
         if (values == null) return Map.of();
         if (values.size() > MAX_SELECTED_UNIQUE_IDS) {
-            throw new IllegalArgumentException("conflictResolutions cannot contain more than 200 candidates");
+            throw new IllegalArgumentException("conflictResolutions cannot contain more than " + MAX_SELECTED_UNIQUE_IDS + " candidates");
         }
         LinkedHashMap<String, ConflictResolution> result = new LinkedHashMap<>();
         values.forEach((key, value) -> {

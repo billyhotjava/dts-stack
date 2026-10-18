@@ -71,3 +71,14 @@ export const transitionDbtOwnership = (
 		headers: { "If-Match": params.modelEtag, "If-Match-Implementation": params.implementationEtag },
 		_skipErrorToast: true,
 	} as any);
+
+/** S106 Q1: OFFLINE_DBT models change processing logic only by re-importing their dbt package. */
+export type ImplementationMaintainer = "PLATFORM" | "OFFLINE_DBT";
+
+/** One-way and audited; a later re-import of this model surfaces as a conflict instead of overwriting it. */
+export const transferImplementationToPlatform = (modelSpecId: string, reason: string) =>
+	api.post<{ maintainedBy: ImplementationMaintainer }>({
+		url: `${implementationPath(modelSpecId)}/maintenance/transfer-to-platform`,
+		data: { reason },
+		_skipErrorToast: true,
+	} as any);

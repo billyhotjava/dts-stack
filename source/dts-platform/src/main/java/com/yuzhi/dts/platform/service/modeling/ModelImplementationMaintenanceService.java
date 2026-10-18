@@ -1,0 +1,122 @@
+package com.yuzhi.dts.platform.service.modeling;
+
+import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.service.audit.AuditService;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Who maintains a model's processing logic (S106 F2-T04, sprint-106 Q1 = A).
+ *
+ * <p>{@code OFFLINE_DBT} models were imported from an offline dbt package: their SQL, field definitions and
+ * dependencies change only by re-importing the package, while governance fields stay editable in the
+ * platform. An operator may transfer such a model to {@code PLATFORM} maintenance; the transfer is one-way
+ * here and audited, and a later re-import of that model surfaces as a conflict instead of overwriting it.
+ */
+@Service
+public class ModelImplementationMaintenanceService {
+
+    public static final String PLATFORM = "PLATFORM";
+    public static final String OFFLINE_DBT = "OFFLINE_DBT";
+    public static final String TRANSFER_ACTION = "MODELING_MODEL_MAINTENANCE_TRANSFER";
+    private static final int MAX_REASON_LENGTH = 500;
+
+    private final JdbcTemplate jdbcTemplate;
+    private final AuditService auditService;
+    private final ModelSpecPlanWriteAccessPort writeAccess;
+
+    public ModelImplementationMaintenanceService(
+        JdbcTemplate jdbcTemplate,
+        AuditService auditService,
+        ModelSpecPlanWriteAccessPort writeAccess
+    ) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.auditService = auditService;
+        this.writeAccess = writeAccess;
+    }
+
+    /** {@code PLATFORM} when the model has no implementation yet. */
+    @Transactional(readOnly = true)
+    public String maintainedBy(String tenantId, UUID modelSpecId) {
+        List<String> values = jdbcTemplate.queryForList(
+            """
+            select maintained_by from modeling_model_implementation
+             where tenant_id = ? and model_spec_id = ? and import_reset_id is null
+            """,
+            String.class,
+            tenantId,
+            modelSpecId
+        );
+        return values.contains(OFFLINE_DBT) ? OFFLINE_DBT : PLATFORM;
+    }
+
+    /** Guards user-initiated changes of processing logic; imports do not pass through here. */
+    @Transactional(readOnly = true)
+    public void requirePlatformMaintained(String tenantId, UUID modelSpecId) {
+        if (OFFLINE_DBT.equals(maintainedBy(tenantId, modelSpecId))) {
+            throw new ModelSpecException(
+                "MODEL_OFFLINE_MAINTAINED",
+                "该模型由离线 dbt 工程维护，加工逻辑请在工程中修改后重新导入；如需在平台内维护，请先执行“转为平台维护”。",
+                ModelSpecException.Kind.CONFLICT,
+                Map.of("modelSpecId", modelSpecId, "maintainedBy", OFFLINE_DBT)
+            );
+        }
+    }
+
+    /** Called inside the import candidate transaction after its implementation is saved. */
+    public void markOfflineMaintained(String tenantId, UUID modelSpecId) {
+        jdbcTemplate.update(
+            """
+            update modeling_model_implementation set maintained_by = 'OFFLINE_DBT'
+             where tenant_id = ? and model_spec_id = ? and import_reset_id is null and maintained_by <> 'OFFLINE_DBT'
+            """,
+            tenantId,
+            modelSpecId
+        );
+    }
+
+    @Transactional
+    public String transferToPlatform(String tenantId, String actorId, UUID modelSpecId, String reason) {
+        if (actorId == null || actorId.isBlank()) {
+            throw new ModelSpecException("MODEL_SPEC_ACTOR_REQUIRED", "Authenticated actor is required", ModelSpecException.Kind.FORBIDDEN);
+        }
+        writeAccess.requireEdit(tenantId, modelSpecId, actorId);
+        String trimmedReason = reason == null ? "" : reason.trim();
+        if (trimmedReason.isEmpty() || trimmedReason.length() > MAX_REASON_LENGTH) {
+            throw new ModelSpecException(
+                "MODEL_MAINTENANCE_TRANSFER_REASON_REQUIRED",
+                "请填写转为平台维护的原因（不超过 500 字）",
+                ModelSpecException.Kind.BAD_REQUEST
+            );
+        }
+        int updated = jdbcTemplate.update(
+            """
+            update modeling_model_implementation set maintained_by = 'PLATFORM'
+             where tenant_id = ? and model_spec_id = ? and import_reset_id is null and maintained_by = 'OFFLINE_DBT'
+            """,
+            tenantId,
+            modelSpecId
+        );
+        if (updated == 0) {
+            throw new ModelSpecException(
+                "MODEL_MAINTENANCE_TRANSFER_NOT_APPLICABLE",
+                "该模型不是离线托管模型，无需转换",
+                ModelSpecException.Kind.CONFLICT,
+                Map.of("modelSpecId", modelSpecId)
+            );
+        }
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("actor", actorId);
+        payload.put("tenantId", tenantId);
+        payload.put("from", OFFLINE_DBT);
+        payload.put("to", PLATFORM);
+        payload.put("reason", trimmedReason);
+        auditService.auditAction(TRANSFER_ACTION, AuditStage.SUCCESS, modelSpecId.toString(), payload);
+        return PLATFORM;
+    }
+}

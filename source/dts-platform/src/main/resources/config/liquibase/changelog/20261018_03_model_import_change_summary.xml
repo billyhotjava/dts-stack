@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <!--
+  S106 F5-T01: each re-import preview item keeps a summary of attribute and field changes against the
+  current model revision (names only, never SQL text). Nullable; redacted with the other item payloads.
+ -->
+ <changeSet id="20261018-03-model-import-change-summary" author="dts">
+  <sql splitStatements="true">
+   ALTER TABLE modeling_model_spec_import_run_item ADD COLUMN IF NOT EXISTS change_summary_json jsonb;
+  </sql>
+  <rollback>
+   ALTER TABLE modeling_model_spec_import_run_item DROP COLUMN IF EXISTS change_summary_json;
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <!--
+  S106 F2-T01: package-local grouping keys (domain, business process, data mart, subject domain) are mapped
+  to target objects by explicit operator confirmation. Confirmed mappings are kept per plan and dbt project
+  so a re-import only asks for keys that are new.
+ -->
+ <changeSet id="20261018-02-model-import-key-mapping" author="dts">
+  <sql splitStatements="true">
+   CREATE TABLE IF NOT EXISTS modeling_model_import_key_mapping (
+       tenant_id varchar(128) NOT NULL,
+       plan_id uuid NOT NULL,
+       project_key varchar(128) NOT NULL,
+       key_type varchar(32) NOT NULL,
+       package_key varchar(128) NOT NULL,
+       target_id uuid NOT NULL,
+       confirmed_by varchar(128) NOT NULL,
+       confirmed_at timestamp with time zone NOT NULL,
+       CONSTRAINT pk_model_import_key_mapping PRIMARY KEY (tenant_id, plan_id, project_key, key_type, package_key),
+       CONSTRAINT ck_model_import_key_mapping_type CHECK (
+           key_type IN ('DOMAIN', 'BUSINESS_PROCESS', 'DATA_MART', 'SUBJECT_DOMAIN')
+           AND btrim(project_key) &lt;&gt; '' AND btrim(package_key) &lt;&gt; '' AND btrim(confirmed_by) &lt;&gt; ''
+       )
+   );
+  </sql>
+  <rollback>
+   DROP TABLE IF EXISTS modeling_model_import_key_mapping;
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.preview;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -49,12 +50,30 @@ public final class ModelSpecImportPreviewContract {
         PreviewContext context,
         List<String> selectedUniqueIds,
         List<SemanticOverride> semanticOverrides,
-        List<RenameMapping> renameMappings
+        List<RenameMapping> renameMappings,
+        UUID stagedPackageId
     ) {
         public PreviewRequest {
             selectedUniqueIds = selectedUniqueIds == null ? List.of() : List.copyOf(selectedUniqueIds);
             semanticOverrides = semanticOverrides == null ? List.of() : List.copyOf(semanticOverrides);
             renameMappings = renameMappings == null ? List.of() : List.copyOf(renameMappings);
+        }
+
+        /** Requests that echo the inspected package from the browser (before S106 F4-T01 staging). */
+        public PreviewRequest(
+            JsonNode modelPackage,
+            String inspectionProof,
+            PreviewContext context,
+            List<String> selectedUniqueIds,
+            List<SemanticOverride> semanticOverrides,
+            List<RenameMapping> renameMappings
+        ) {
+            this(modelPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings, null);
+        }
+
+        /** The same request with the server-staged package resolved in place of its id. */
+        public PreviewRequest withStagedPackage(JsonNode stagedPackage) {
+            return new PreviewRequest(stagedPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings, stagedPackageId);
         }
 
         /** Compatibility constructor for requests created before explicit rename decisions. */
@@ -78,8 +97,14 @@ public final class ModelSpecImportPreviewContract {
     public record PreviewContext(
         UUID planId,
         Map<String, String> domainMappings,
-        Map<String, String> sourceMappings
-    ) {}
+        Map<String, String> sourceMappings,
+        /** Explicit package-key selections by type (BUSINESS_PROCESS, DATA_MART, SUBJECT_DOMAIN), S106 F2-T01. */
+        Map<String, Map<String, String>> keyMappings
+    ) {
+        public PreviewContext(UUID planId, Map<String, String> domainMappings, Map<String, String> sourceMappings) {
+            this(planId, domainMappings, sourceMappings, null);
+        }
+    }
 
     /** Target-environment business metadata; technical dbt facts are deliberately absent. */
     @JsonIgnoreProperties(ignoreUnknown = false)
@@ -160,8 +185,25 @@ public final class ModelSpecImportPreviewContract {
         int create,
         int update,
         int skip,
-        int conflict
-    ) {}
+        int conflict,
+        /**
+         * Models this dbt project previously imported into the plan that the package no longer contains
+         * (S106 F5-T01, Q4 = A): reported only, never retired implicitly.
+         */
+        List<String> notIncluded
+    ) {
+        public PreviewSummary {
+            notIncluded = notIncluded == null ? List.of() : List.copyOf(notIncluded);
+        }
+
+        public PreviewSummary(int total, int ready, int blocked, int create, int update, int skip, int conflict) {
+            this(total, ready, blocked, create, update, skip, conflict, List.of());
+        }
+
+        public PreviewSummary withNotIncluded(List<String> values) {
+            return new PreviewSummary(total, ready, blocked, create, update, skip, conflict, values);
+        }
+    }
 
     public record PreviewItem(
         String dbtUniqueId,
@@ -169,8 +211,21 @@ public final class ModelSpecImportPreviewContract {
         ConversionMode conversionMode,
         JsonNode proposedModelSpec,
         JsonNode proposedImplementation,
-        List<PreviewIssue> issues
-    ) {}
+        List<PreviewIssue> issues,
+        /** Attribute and field changes against the current revision for re-imported models (S106 F5-T01). */
+        @JsonInclude(JsonInclude.Include.NON_NULL) JsonNode changeSummary
+    ) {
+        public PreviewItem(
+            String dbtUniqueId,
+            Action action,
+            ConversionMode conversionMode,
+            JsonNode proposedModelSpec,
+            JsonNode proposedImplementation,
+            List<PreviewIssue> issues
+        ) {
+            this(dbtUniqueId, action, conversionMode, proposedModelSpec, proposedImplementation, issues, null);
+        }
+    }
 
     public record PreviewResponse(
         UUID runId,

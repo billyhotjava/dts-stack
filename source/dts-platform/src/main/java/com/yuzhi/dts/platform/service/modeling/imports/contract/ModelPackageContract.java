@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.contract;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -101,6 +102,18 @@ public final class ModelPackageContract {
         }
     }
 
+    /**
+     * Package-local grouping keys (S106 F2-T01). Like {@code domainCode} they are codes inside the package,
+     * not target-environment ids: the operator maps each key to a target object explicitly at import time.
+     */
+    public record PackageGroupKeys(String businessProcessKey, String dataMartKey, String subjectDomainKey) {
+        public static PackageGroupKeys of(String businessProcessKey, String dataMartKey, String subjectDomainKey) {
+            return businessProcessKey == null && dataMartKey == null && subjectDomainKey == null
+                ? null
+                : new PackageGroupKeys(businessProcessKey, dataMartKey, subjectDomainKey);
+        }
+    }
+
     public record SemanticMetadata(
         String modelType,
         String layer,
@@ -115,8 +128,45 @@ public final class ModelPackageContract {
         String dimensionDefinitionCode,
         DimensionDefinitionBlueprint dimensionDefinition,
         String overrideSource,
-        boolean technicalOnly
+        boolean technicalOnly,
+        @JsonInclude(JsonInclude.Include.NON_NULL) PackageGroupKeys groupKeys
     ) {
+        /** Compatibility constructor for packages produced before package-local group keys (S106 F2-T01). */
+        public SemanticMetadata(
+            String modelType,
+            String layer,
+            Grain grain,
+            String factShape,
+            TimeSemantics timeSemantics,
+            String domainCode,
+            List<SourceRef> sourceRefs,
+            List<String> consumptionScenarios,
+            Map<String, String> fieldRoles,
+            String dimensionStrategy,
+            String dimensionDefinitionCode,
+            DimensionDefinitionBlueprint dimensionDefinition,
+            String overrideSource,
+            boolean technicalOnly
+        ) {
+            this(
+                modelType,
+                layer,
+                grain,
+                factShape,
+                timeSemantics,
+                domainCode,
+                sourceRefs,
+                consumptionScenarios,
+                fieldRoles,
+                dimensionStrategy,
+                dimensionDefinitionCode,
+                dimensionDefinition,
+                overrideSource,
+                technicalOnly,
+                null
+            );
+        }
+
         /** Compatibility constructor for packages produced before embedded dimension definitions. */
         public SemanticMetadata(
             String modelType,

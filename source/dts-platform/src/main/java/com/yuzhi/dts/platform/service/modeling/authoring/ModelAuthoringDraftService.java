@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling.authoring;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.ImplementationView;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.TimelineView;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleService;
@@ -36,6 +37,7 @@ import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftCo
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.ValidateDraftRequest;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftService;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
+import com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationContract.AuthoringAction;
 import com.yuzhi.dts.platform.service.modeling.representation.ModelRepresentationContract.AuthoringDraftState;
 import com.yuzhi.dts.platform.service.modeling.representation.ModelVisualizationCapabilityEvaluator;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +53,13 @@ import org.springframework.transaction.annotation.Transactional;
 /** One public command boundary for visual and code authoring over the same canonical draft. */
 @Service
 public class ModelAuthoringDraftService {
+
+    private ModelImplementationMaintenanceService maintenance;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setMaintenance(ModelImplementationMaintenanceService maintenance) {
+        this.maintenance = maintenance;
+    }
     @org.springframework.beans.factory.annotation.Autowired
     private com.yuzhi.dts.platform.service.modeling.ModelDefinitionInputsService definitionInputs;
 
@@ -119,14 +128,18 @@ public class ModelAuthoringDraftService {
                 projection.coverage()
             )
             .allowedActions();
+        String maintainedBy = maintenance == null
+            ? ModelImplementationMaintenanceService.PLATFORM
+            : maintenance.maintainedBy(tenantId, modelSpecId);
         return new AuthoringContextView(
             model,
             implementation,
             provenance(model, open.orElse(null)),
             projection,
             open.orElse(null),
-            allowed,
-            model.status() == ModelStatus.PUBLISHED
+            withoutLogicEditing(allowed, maintainedBy),
+            model.status() == ModelStatus.PUBLISHED,
+            maintainedBy
         );
     }
 
@@ -321,6 +334,22 @@ public class ModelAuthoringDraftService {
         }
         var receipt = drafts.commit(tenantId, actorId, modelSpecId, draftId, request.implementation());
         return new CommitAuthoringDraftView(receipt, open.authoringOrigin());
+    }
+
+    /**
+     * S106 Q1: provenance still never limits editing (see the capability evaluator); maintenance is a separate,
+     * operator-assigned policy. Offline-maintained models keep business editing but not processing-logic actions.
+     */
+    static List<AuthoringAction> withoutLogicEditing(List<AuthoringAction> allowed, String maintainedBy) {
+        if (!ModelImplementationMaintenanceService.OFFLINE_DBT.equals(maintainedBy)) {
+            return allowed;
+        }
+        return allowed
+            .stream()
+            .filter(action ->
+                action != AuthoringAction.EDIT_IMPLEMENTATION && action != AuthoringAction.VALIDATE && action != AuthoringAction.COMMIT
+            )
+            .toList();
     }
 
     private AuthoringDraftView authoringView(ModelSpecView model, DraftView draft, boolean technicalAuthorized) {

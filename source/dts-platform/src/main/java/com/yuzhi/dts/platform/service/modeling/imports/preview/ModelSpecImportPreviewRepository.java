@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPayloadCodec;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPlanContract.ApplyPlan;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.MergeCheckpoint;
@@ -26,6 +28,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,11 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class ModelSpecImportPreviewRepository {
 
-    private static final int MAX_ACTIVE_TENANT_RUNS = 200;
-    private static final int MAX_ACTIVE_PLAN_RUNS = 50;
-    private static final long MAX_ACTIVE_TENANT_BYTES = 512L * 1024L * 1024L;
-    private static final long MAX_ACTIVE_PLAN_BYTES = 128L * 1024L * 1024L;
-
     private static final Set<String> SENSITIVE_PACKAGE_FIELDS = Set.of(
         "rawSql",
         "rawSqlChecksum",
@@ -55,11 +53,18 @@ public class ModelSpecImportPreviewRepository {
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
     private final ModelSpecImportApplyPayloadCodec applyPayloadCodec;
+    private final ModelImportLimits limits;
 
     public ModelSpecImportPreviewRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+        this(jdbcTemplate, objectMapper, ModelImportLimits.defaults());
+    }
+
+    @Autowired
+    public ModelSpecImportPreviewRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper, ModelImportLimits limits) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
         this.applyPayloadCodec = new ModelSpecImportApplyPayloadCodec(objectMapper);
+        this.limits = limits;
     }
 
     public Optional<PlanSnapshot> findPlan(String tenantId, UUID planId) {
@@ -215,7 +220,7 @@ public class ModelSpecImportPreviewRepository {
             """
             select i.id as implementation_id, i.model_spec_id, i.plan_id,
                    i.model_revision, i.model_checksum, i.implementation_revision, i.current_implementation_checksum,
-                   i.ownership, i.project_key, i.dbt_unique_id,
+                   i.ownership, i.project_key, i.dbt_unique_id, i.maintained_by,
                    s.revision as current_revision, s.current_checksum, s.model_type, s.status as model_status,
                    s.dimension_definition_id, s.dimension_definition_revision,
                    sql_artifact.content_checksum as effective_sql_checksum
@@ -259,7 +264,8 @@ public class ModelSpecImportPreviewRepository {
                     row.getString("model_status"),
                     row.getObject("dimension_definition_id", UUID.class),
                     (Integer) row.getObject("dimension_definition_revision"),
-                    row.getString("effective_sql_checksum")
+                    row.getString("effective_sql_checksum"),
+                    row.getString("maintained_by")
                 ),
             tenantId,
             projectKey,
@@ -399,10 +405,10 @@ public class ModelSpecImportPreviewRepository {
                     id, run_id, seq, dbt_unique_id, node_type, canonical, action, conversion_mode,
                     package_checksum, model_spec_checksum, current_model_spec_id, current_revision,
                     proposed_model_spec_json, proposed_implementation_json, dependency_json,
-                    source_snapshot_json, issues_json, created_date, last_modified_date
+                    source_snapshot_json, issues_json, change_summary_json, created_date, last_modified_date
                 ) values (
                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), cast(? as jsonb),
-                    cast(? as jsonb), cast(? as jsonb), cast(? as jsonb), ?, ?
+                    cast(? as jsonb), cast(? as jsonb), cast(? as jsonb), cast(? as jsonb), ?, ?
                 )
                 """,
                 item.id(),
@@ -422,6 +428,7 @@ public class ModelSpecImportPreviewRepository {
                 item.dependencyJson(),
                 item.sourceSnapshotJson(),
                 item.issuesJson(),
+                item.changeSummaryJson(),
                 Timestamp.from(run.createdAt()),
                 Timestamp.from(run.createdAt())
             );
@@ -449,8 +456,9 @@ public class ModelSpecImportPreviewRepository {
         if (tenantId == null || planId == null || incomingBytes < 0L) {
             throw new IllegalArgumentException("Preview capacity scope is required");
         }
-        if (incomingBytes > MAX_ACTIVE_PLAN_BYTES) {
-            throw previewQuotaExceeded("singlePreviewBytes", incomingBytes, MAX_ACTIVE_PLAN_BYTES);
+        long maxPlanBytes = limits.get(Limit.PREVIEW_PLAN_BYTES);
+        if (incomingBytes > maxPlanBytes) {
+            throw previewQuotaExceeded("singlePreviewBytes", incomingBytes, maxPlanBytes);
         }
         StorageUsage tenantUsage = storageUsage(
             """
@@ -486,8 +494,8 @@ public class ModelSpecImportPreviewRepository {
             "tenant",
             tenantUsage,
             incomingBytes,
-            MAX_ACTIVE_TENANT_RUNS,
-            MAX_ACTIVE_TENANT_BYTES
+            limits.count(Limit.PREVIEW_TENANT_RUNS),
+            limits.get(Limit.PREVIEW_TENANT_BYTES)
         );
         StorageUsage planUsage = storageUsage(
             """
@@ -521,7 +529,7 @@ public class ModelSpecImportPreviewRepository {
             tenantId,
             planId
         );
-        requireWithinQuota("plan", planUsage, incomingBytes, MAX_ACTIVE_PLAN_RUNS, MAX_ACTIVE_PLAN_BYTES);
+        requireWithinQuota("plan", planUsage, incomingBytes, limits.count(Limit.PREVIEW_PLAN_RUNS), maxPlanBytes);
     }
 
     private StorageUsage storageUsage(String sql, Object... arguments) {
@@ -571,7 +579,8 @@ public class ModelSpecImportPreviewRepository {
                 utf8Bytes(item.proposedImplementationJson()) +
                 utf8Bytes(item.dependencyJson()) +
                 utf8Bytes(item.sourceSnapshotJson()) +
-                utf8Bytes(item.issuesJson());
+                utf8Bytes(item.issuesJson()) +
+                utf8Bytes(item.changeSummaryJson());
         }
         return total;
     }
@@ -582,6 +591,25 @@ public class ModelSpecImportPreviewRepository {
 
     /** Redacts expired payloads while retaining the run head and aggregate audit summary. */
     @Transactional
+    /** dbt models this project currently has imported into the plan (excludes reset and archived models). */
+    public List<String> findActiveImportedModelIds(String tenantId, UUID planId, String projectKey) {
+        return jdbcTemplate.queryForList(
+            """
+            select i.dbt_unique_id
+              from modeling_model_implementation i
+              join modeling_model_spec s
+                on s.tenant_id = i.tenant_id and s.id = i.model_spec_id
+             where i.tenant_id = ? and i.plan_id = ? and i.project_key = ?
+               and i.import_reset_id is null and s.import_reset_id is null
+               and s.status <> 'ARCHIVED'
+            """,
+            String.class,
+            tenantId,
+            planId,
+            projectKey
+        );
+    }
+
     public int redactExpiredPayloads(Instant now) {
         if (now == null) {
             return 0;
@@ -595,6 +623,7 @@ public class ModelSpecImportPreviewRepository {
                    dependency_json = cast('{}' as jsonb),
                    source_snapshot_json = cast('[]' as jsonb),
                    issues_json = cast('[]' as jsonb),
+                   change_summary_json = null,
                    last_modified_date = ?
              where exists (
                    select 1
@@ -703,7 +732,8 @@ public class ModelSpecImportPreviewRepository {
             select dbt_unique_id, action, conversion_mode,
                    proposed_model_spec_json::text as proposed_model_spec_json,
                    proposed_implementation_json::text as proposed_implementation_json,
-                   issues_json::text as issues_json
+                   issues_json::text as issues_json,
+                   change_summary_json::text as change_summary_json
               from modeling_model_spec_import_run_item
              where run_id = ?
              order by seq, dbt_unique_id
@@ -715,7 +745,8 @@ public class ModelSpecImportPreviewRepository {
                     ConversionMode.valueOf(row.getString("conversion_mode")),
                     readTree(row.getString("proposed_model_spec_json")),
                     readTree(row.getString("proposed_implementation_json")),
-                    readIssues(row.getString("issues_json"))
+                    readIssues(row.getString("issues_json")),
+                    readTree(row.getString("change_summary_json"))
                 ),
             runId
         );
@@ -891,8 +922,55 @@ public class ModelSpecImportPreviewRepository {
         String currentModelStatus,
         UUID currentDimensionDefinitionId,
         Integer currentDimensionDefinitionRevision,
-        String effectiveSqlChecksum
-    ) {}
+        String effectiveSqlChecksum,
+        /** PLATFORM or OFFLINE_DBT (S106 Q1); a platform-maintained model is never silently overwritten. */
+        String maintainedBy
+    ) {
+        public ModelOwnershipSnapshot(
+            UUID implementationId,
+            UUID modelSpecId,
+            UUID planId,
+            int implementationModelRevision,
+            String implementationModelChecksum,
+            int implementationRevision,
+            String currentImplementationChecksum,
+            String ownership,
+            String projectKey,
+            String dbtUniqueId,
+            int currentRevision,
+            String currentChecksum,
+            String currentModelType,
+            String currentModelStatus,
+            UUID currentDimensionDefinitionId,
+            Integer currentDimensionDefinitionRevision,
+            String effectiveSqlChecksum
+        ) {
+            this(
+                implementationId,
+                modelSpecId,
+                planId,
+                implementationModelRevision,
+                implementationModelChecksum,
+                implementationRevision,
+                currentImplementationChecksum,
+                ownership,
+                projectKey,
+                dbtUniqueId,
+                currentRevision,
+                currentChecksum,
+                currentModelType,
+                currentModelStatus,
+                currentDimensionDefinitionId,
+                currentDimensionDefinitionRevision,
+                effectiveSqlChecksum,
+                "OFFLINE_DBT"
+            );
+        }
+
+        public boolean platformMaintained() {
+            return "PLATFORM".equals(maintainedBy);
+        }
+    }
 
     public record PersistedRun(
         UUID id,
@@ -931,8 +1009,48 @@ public class ModelSpecImportPreviewRepository {
         String proposedImplementationJson,
         String dependencyJson,
         String sourceSnapshotJson,
-        String issuesJson
-    ) {}
+        String issuesJson,
+        String changeSummaryJson
+    ) {
+        public PersistedItem(
+            UUID id,
+            int seq,
+            String dbtUniqueId,
+            String nodeType,
+            boolean canonical,
+            Action action,
+            ConversionMode conversionMode,
+            String packageChecksum,
+            String modelSpecChecksum,
+            UUID currentModelSpecId,
+            Integer currentRevision,
+            String proposedModelSpecJson,
+            String proposedImplementationJson,
+            String dependencyJson,
+            String sourceSnapshotJson,
+            String issuesJson
+        ) {
+            this(
+                id,
+                seq,
+                dbtUniqueId,
+                nodeType,
+                canonical,
+                action,
+                conversionMode,
+                packageChecksum,
+                modelSpecChecksum,
+                currentModelSpecId,
+                currentRevision,
+                proposedModelSpecJson,
+                proposedImplementationJson,
+                dependencyJson,
+                sourceSnapshotJson,
+                issuesJson,
+                null
+            );
+        }
+    }
 
     private record StoredRunHead(
         UUID id,

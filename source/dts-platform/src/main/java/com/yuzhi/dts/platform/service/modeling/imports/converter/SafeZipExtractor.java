@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling.imports.converter;
 
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -14,18 +16,14 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 @Component
 public final class SafeZipExtractor {
 
-    public static final long MAX_ARCHIVE_BYTES = 32L * 1024 * 1024;
-
     private static final Logger LOG = LoggerFactory.getLogger(SafeZipExtractor.class);
-    private static final int MAX_ENTRIES = 2_000;
-    private static final long MAX_ENTRY_BYTES = 32L * 1024 * 1024;
-    private static final long MAX_TOTAL_BYTES = 64L * 1024 * 1024;
     private static final long MIN_EXPANDED_BYTES = 4L * 1024 * 1024;
     private static final long MAX_COMPRESSION_RATIO = 40L;
     private static final Set<String> SENSITIVE_FILE_NAMES = Set.of(
@@ -55,13 +53,24 @@ public final class SafeZipExtractor {
     );
 
     private final CleanupPass cleanupPass;
+    private final ModelImportLimits limits;
 
     public SafeZipExtractor() {
-        this(SafeZipExtractor::deleteRecursivelyOnce);
+        this(ModelImportLimits.defaults());
+    }
+
+    @Autowired
+    public SafeZipExtractor(ModelImportLimits limits) {
+        this(SafeZipExtractor::deleteRecursivelyOnce, limits);
     }
 
     SafeZipExtractor(CleanupPass cleanupPass) {
+        this(cleanupPass, ModelImportLimits.defaults());
+    }
+
+    SafeZipExtractor(CleanupPass cleanupPass, ModelImportLimits limits) {
         this.cleanupPass = cleanupPass;
+        this.limits = limits;
     }
 
     public ExtractedArchive extract(MultipartFile archive) {
@@ -85,12 +94,12 @@ public final class SafeZipExtractor {
         }
     }
 
-    private static void validateUpload(MultipartFile archive) {
+    private void validateUpload(MultipartFile archive) {
         if (archive == null || archive.isEmpty() || archive.getSize() <= 0) {
             throw new ArchiveException("EMPTY", "Archive must not be empty");
         }
-        if (archive.getSize() > MAX_ARCHIVE_BYTES) {
-            throw new ArchiveException("TOO_LARGE", "Archive exceeds the maximum allowed size");
+        if (archive.getSize() > limits.get(Limit.ARCHIVE_BYTES)) {
+            throw new ArchiveException("TOO_LARGE", limits.exceeded(Limit.ARCHIVE_BYTES, archive.getSize()));
         }
         String filename = archive.getOriginalFilename();
         if (filename == null || !filename.toLowerCase(Locale.ROOT).endsWith(".zip")) {
@@ -107,7 +116,9 @@ public final class SafeZipExtractor {
         }
     }
 
-    private static void extractEntries(MultipartFile archive, Path root, long maxExpandedBytes) throws IOException {
+    private void extractEntries(MultipartFile archive, Path root, long maxExpandedBytes) throws IOException {
+        int maxEntries = limits.count(Limit.ARCHIVE_ENTRIES);
+        long maxEntryBytes = limits.get(Limit.ARCHIVE_ENTRY_BYTES);
         int entryCount = 0;
         long totalBytes = 0;
         Set<Path> extractedPaths = new HashSet<>();
@@ -115,8 +126,8 @@ public final class SafeZipExtractor {
         try (ZipInputStream input = new ZipInputStream(archive.getInputStream())) {
             ZipEntry entry;
             while ((entry = input.getNextEntry()) != null) {
-                if (++entryCount > MAX_ENTRIES) {
-                    throw new ArchiveException("TOO_LARGE", "Archive contains too many entries");
+                if (++entryCount > maxEntries) {
+                    throw new ArchiveException("TOO_LARGE", limits.exceeded(Limit.ARCHIVE_ENTRIES));
                 }
 
                 Path target = safeTarget(root, entry.getName());
@@ -144,8 +155,11 @@ public final class SafeZipExtractor {
                         while ((read = input.read(buffer)) != -1) {
                             entryBytes += read;
                             totalBytes += read;
-                            if (entryBytes > MAX_ENTRY_BYTES || totalBytes > maxExpandedBytes) {
-                                throw new ArchiveException("TOO_LARGE", "Archive uncompressed content exceeds the allowed size");
+                            if (entryBytes > maxEntryBytes) {
+                                throw new ArchiveException("TOO_LARGE", limits.exceeded(Limit.ARCHIVE_ENTRY_BYTES));
+                            }
+                            if (totalBytes > maxExpandedBytes) {
+                                throw new ArchiveException("TOO_LARGE", expandedLimitMessage(maxExpandedBytes));
                             }
                             output.write(buffer, 0, read);
                         }
@@ -156,9 +170,20 @@ public final class SafeZipExtractor {
         }
     }
 
-    private static long maxExpandedBytes(long archiveBytes) {
+    public long maxArchiveBytes() {
+        return limits.get(Limit.ARCHIVE_BYTES);
+    }
+
+    private long maxExpandedBytes(long archiveBytes) {
         long ratioLimit = Math.max(MIN_EXPANDED_BYTES, archiveBytes * MAX_COMPRESSION_RATIO);
-        return Math.min(MAX_TOTAL_BYTES, ratioLimit);
+        return Math.min(limits.get(Limit.ARCHIVE_EXPANDED_BYTES), ratioLimit);
+    }
+
+    private String expandedLimitMessage(long maxExpandedBytes) {
+        if (maxExpandedBytes < limits.get(Limit.ARCHIVE_EXPANDED_BYTES)) {
+            return "ZIP 解压后大小超过压缩比上限 " + MAX_COMPRESSION_RATIO + " 倍（" + maxExpandedBytes + " bytes）";
+        }
+        return limits.exceeded(Limit.ARCHIVE_EXPANDED_BYTES);
     }
 
     private static Path safeTarget(Path root, String name) {

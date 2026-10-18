@@ -53,11 +53,12 @@ class ModelSpecImportApplyServiceTest {
     private final ModelSpecImportApplyPayloadCodec payloadCodec = mock(ModelSpecImportApplyPayloadCodec.class);
     private final WarehousePlanActorProvider actorProvider = mock(WarehousePlanActorProvider.class);
     private final WarehousePlanAuthorizationGuard authorizationGuard = mock(WarehousePlanAuthorizationGuard.class);
+    private final ModelSpecImportCandidateTransactionWorker candidateWorker = mock(ModelSpecImportCandidateTransactionWorker.class);
     private final ModelSpecImportApplyService service = new ModelSpecImportApplyService(
         previewRepository,
         applyRepository,
         preflight,
-        mock(ModelSpecImportCandidateTransactionWorker.class),
+        candidateWorker,
         actorProvider,
         authorizationGuard,
         payloadCodec,
@@ -308,6 +309,56 @@ class ModelSpecImportApplyServiceTest {
     }
 
     @Test
+    void runsCandidatesInTheBackgroundAfterRegisteringTheAttempt() {
+        List<String> canonical = List.of("model.pjm.fact");
+        Candidate candidate = technicalCandidate("model.pjm.fact", "model.pjm.stg_fact");
+        StoredApplyPlan stored = stored(canonical, List.of(candidate));
+        when(previewRepository.findRun(TENANT, RUN_ID)).thenReturn(Optional.of(run(freshExpiry())));
+        when(previewRepository.findApplyPlan(TENANT, RUN_ID)).thenReturn(Optional.of(stored));
+        when(applyRepository.findByIdempotencyKey(TENANT, "async-key")).thenReturn(Optional.empty());
+        when(
+            preflight.prepare(
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyList(),
+                org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyMap(),
+                org.mockito.ArgumentMatchers.anyMap(),
+                org.mockito.ArgumentMatchers.anyMap(),
+                org.mockito.ArgumentMatchers.any()
+            )
+        ).thenReturn(new ModelSpecImportApplyPreflightService.PreparedApply(plan(), stored, canonical, canonical, List.of(candidate), Map.of()));
+        Attempt running = attempt(AttemptStatus.RUNNING, canonical);
+        when(applyRepository.begin(org.mockito.ArgumentMatchers.any())).thenReturn(
+            new ModelSpecImportApplyContract.BeginResult(BeginDisposition.STARTED, running, "owner-token")
+        );
+        java.util.List<Runnable> queued = new java.util.ArrayList<>();
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "applyExecutor", (java.util.concurrent.Executor) queued::add);
+
+        var response = service.apply(new ApplyRequest(RUN_ID, PREVIEW_HASH, canonical, "async-key"));
+
+        assertThat(response.disposition()).isEqualTo(BeginDisposition.STARTED);
+        assertThat(response.status()).isEqualTo(AttemptStatus.RUNNING);
+        assertThat(queued).hasSize(1);
+        verify(candidateWorker, never()).execute(org.mockito.ArgumentMatchers.any());
+
+        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenReturn(result("model.pjm.fact", ResultStatus.CREATED));
+        queued.getFirst().run();
+
+        verify(candidateWorker).execute(org.mockito.ArgumentMatchers.any());
+        verify(applyRepository).finalizeAttempt(
+            org.mockito.ArgumentMatchers.eq(TENANT),
+            org.mockito.ArgumentMatchers.eq(RUN_ID),
+            org.mockito.ArgumentMatchers.eq(running.id()),
+            org.mockito.ArgumentMatchers.eq("owner-token"),
+            org.mockito.ArgumentMatchers.eq("actor"),
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyMap()
+        );
+    }
+
+    @Test
     void retryDiagnosticsUseRetryStage() {
         assertThat(ModelSpecImportApplyService.diagnosticStage(null)).isEqualTo("APPLY");
         assertThat(
@@ -326,10 +377,21 @@ class ModelSpecImportApplyServiceTest {
             new ApplyRequest(
                 RUN_ID,
                 PREVIEW_HASH,
-                java.util.stream.IntStream.rangeClosed(0, 200).mapToObj(index -> "model.pjm.n" + index).toList(),
+                java.util.stream.IntStream
+                    .rangeClosed(0, ModelSpecImportApplyContract.MAX_SELECTED_UNIQUE_IDS)
+                    .mapToObj(index -> "model.pjm.n" + index)
+                    .toList(),
                 "key"
             )
         ).isInstanceOf(IllegalArgumentException.class);
+        assertThat(
+            new ApplyRequest(
+                RUN_ID,
+                PREVIEW_HASH,
+                java.util.stream.IntStream.range(0, 1_000).mapToObj(index -> "model.pjm.n" + index).toList(),
+                "key"
+            ).selectedUniqueIds()
+        ).hasSize(1_000);
         assertThatThrownBy(() ->
             new ApplyRequest(RUN_ID, PREVIEW_HASH, List.of("x".repeat(513)), "key")
         ).isInstanceOf(IllegalArgumentException.class);
