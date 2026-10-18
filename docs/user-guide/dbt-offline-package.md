@@ -94,7 +94,7 @@ retire:
 |---|---|---|---|
 | `archive-bytes` | 32 MiB | 256 MiB | ZIP 大小 |
 | `archive-entries` | 2,000 | 20,000 | ZIP 文件数 |
-| `graph-nodes` | 500 | 5,000 | manifest 节点数（**含测试与来源**） |
+| `graph-nodes` | 500 | 20,000 | manifest 节点数（**含测试与来源**，约为模型数的 3 倍） |
 | `columns` | 20,000 | 200,000 | 字段总数 |
 | `package-bytes` | 16 MiB | 256 MiB | 转换后模型包大小 |
 

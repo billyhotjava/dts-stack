@@ -32,7 +32,8 @@ public final class ModelImportLimits {
         ARCHIVE_EXPANDED_BYTES("archive-expanded-bytes", 64 * MIB, 1024 * MIB),
         MANIFEST_BYTES("manifest-bytes", 16 * MIB, 256 * MIB),
         CATALOG_BYTES("catalog-bytes", 16 * MIB, 256 * MIB),
-        GRAPH_NODES("graph-nodes", 500, 5_000),
+        // dbt tests are about two thirds of manifest nodes and are not imported; 2,000 models need ~6,500.
+        GRAPH_NODES("graph-nodes", 500, 20_000),
         GRAPH_EDGES("graph-edges", 10_000, 200_000),
         COLUMNS("columns", 20_000, 200_000),
         TOTAL_MODEL_SQL_BYTES("total-model-sql-bytes", 16 * MIB, 256 * MIB),

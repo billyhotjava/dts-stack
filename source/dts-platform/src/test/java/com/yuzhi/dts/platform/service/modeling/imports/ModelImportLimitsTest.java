@@ -59,7 +59,7 @@ class ModelImportLimitsTest {
         assertThat(limits.exceeded(Limit.GRAPH_NODES, 812))
             .contains("dts.modeling.import.limits.graph-nodes = 800")
             .contains("实际 812")
-            .contains("硬上限 5000");
+            .contains("硬上限 20000");
         assertThat(limits.exceeded(Limit.GRAPH_NODES)).doesNotContain("实际");
     }
 
