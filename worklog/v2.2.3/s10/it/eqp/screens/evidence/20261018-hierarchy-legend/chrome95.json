@@ -1,0 +1,761 @@
+{
+  "browser": "95.0.4638.0",
+  "identity": {
+    "branch": "v2.2.3",
+    "sourceRepository": "/opt/prod/s10/v2.2.3",
+    "baseline": "30ed2561e9b4df8d3a2e56804e6690d51b5a27bf",
+    "architecture": "arm64",
+    "schemaVersion": 2,
+    "recordedQueryRows": 89,
+    "productionCss": "/opt/prod/s10/v2.2.3/source/dts-platform-webapp/dist/assets/index-DVAk4srF.css",
+    "scope": "Actual branch component, existing production CSS and recorded real SQL query results; not an authenticated live-page test"
+  },
+  "scope": "Component regression using remote ARM64 source, current IT screen configuration, previous SQL fixture and existing production CSS. No deployment or authenticated live-page acceptance.",
+  "results": [
+    {
+      "width": 1366,
+      "variant": "before",
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 1366,
+      "boardHeight": 689.3125,
+      "fonts": {
+        "name": "18px",
+        "owner": "16px",
+        "progress": "20px",
+        "date": "16px",
+        "tick": "14px"
+      },
+      "fit": [
+        {
+          "id": "EQP-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-002",
+          "progress": true,
+          "date": true
+        }
+      ],
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "width": 1366,
+      "variant": "after",
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 1366,
+      "boardHeight": 696,
+      "fonts": {
+        "name": "18px",
+        "owner": "16px",
+        "progress": "20px",
+        "date": "16px",
+        "tick": "14px"
+      },
+      "fit": [
+        {
+          "id": "EQP-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-002",
+          "progress": true,
+          "date": true
+        }
+      ],
+      "legendAndColors": {
+        "legend": "条形颜色：正常关注逾期 / 高风险今日（竖线）",
+        "legendBounds": {
+          "left": 784.328125,
+          "right": 1224,
+          "top": 57.65625,
+          "bottom": 78.65625
+        },
+        "tones": [
+          {
+            "id": "EQP-01",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01-001",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-01-01-002",
+            "tone": "normal",
+            "color": "linear-gradient(90deg, rgb(47, 140, 255), rgb(28, 116, 255))"
+          },
+          {
+            "id": "EQP-01-01-003",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-01-01-004",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01-004-01",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01-004-01-01",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01-004-02",
+            "tone": "normal",
+            "color": "linear-gradient(90deg, rgb(47, 140, 255), rgb(28, 116, 255))"
+          },
+          {
+            "id": "EQP-01-02",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-02-001",
+            "tone": "normal",
+            "color": "linear-gradient(90deg, rgb(47, 140, 255), rgb(28, 116, 255))"
+          },
+          {
+            "id": "EQP-01-02-002",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-02",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-01",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-01-001",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-01-002",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-01-003",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-02",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-02-001",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-02-002",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          }
+        ]
+      },
+      "zooms": [
+        {
+          "zoom": "日",
+          "tickCount": 579,
+          "overlap": false
+        },
+        {
+          "zoom": "周",
+          "tickCount": 84,
+          "overlap": false
+        },
+        {
+          "zoom": "月",
+          "tickCount": 19,
+          "overlap": false
+        },
+        {
+          "zoom": "季度",
+          "tickCount": 7,
+          "overlap": false
+        }
+      ],
+      "interactions": "PASS: branch collapse, expand all, collapse all to 2 roots, five-level details, four zoom levels",
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "width": 390,
+      "variant": "before",
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 390,
+      "boardHeight": 689.3125,
+      "fonts": {
+        "name": "16px",
+        "owner": "16px",
+        "progress": "18px",
+        "date": "16px",
+        "tick": "14px"
+      },
+      "fit": [
+        {
+          "id": "EQP-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-002",
+          "progress": true,
+          "date": true
+        }
+      ],
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "width": 390,
+      "variant": "after",
+      "count": 20,
+      "depth": 5,
+      "documentWidth": 390,
+      "boardHeight": 696,
+      "fonts": {
+        "name": "16px",
+        "owner": "16px",
+        "progress": "18px",
+        "date": "16px",
+        "tick": "14px"
+      },
+      "fit": [
+        {
+          "id": "EQP-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-01-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-01-004-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-01-02-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-002",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-01-003",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-001",
+          "progress": true,
+          "date": true
+        },
+        {
+          "id": "EQP-02-02-002",
+          "progress": true,
+          "date": true
+        }
+      ],
+      "legendAndColors": {
+        "legend": "条形颜色：正常关注逾期 / 高风险今日（竖线）",
+        "legendBounds": {
+          "left": 16,
+          "right": 374,
+          "top": 91.65625,
+          "bottom": 139.65625
+        },
+        "tones": [
+          {
+            "id": "EQP-01",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01-001",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-01-01-002",
+            "tone": "normal",
+            "color": "linear-gradient(90deg, rgb(47, 140, 255), rgb(28, 116, 255))"
+          },
+          {
+            "id": "EQP-01-01-003",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-01-01-004",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01-004-01",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01-004-01-01",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-01-004-02",
+            "tone": "normal",
+            "color": "linear-gradient(90deg, rgb(47, 140, 255), rgb(28, 116, 255))"
+          },
+          {
+            "id": "EQP-01-02",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-01-02-001",
+            "tone": "normal",
+            "color": "linear-gradient(90deg, rgb(47, 140, 255), rgb(28, 116, 255))"
+          },
+          {
+            "id": "EQP-01-02-002",
+            "tone": "high",
+            "color": "linear-gradient(90deg, rgb(255, 91, 47), rgb(217, 63, 29))"
+          },
+          {
+            "id": "EQP-02",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-01",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-01-001",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-01-002",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-01-003",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-02",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-02-001",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          },
+          {
+            "id": "EQP-02-02-002",
+            "tone": "warn",
+            "color": "linear-gradient(90deg, rgb(255, 203, 61), rgb(255, 122, 33))"
+          }
+        ]
+      },
+      "zooms": [
+        {
+          "zoom": "日",
+          "tickCount": 579,
+          "overlap": false
+        },
+        {
+          "zoom": "周",
+          "tickCount": 84,
+          "overlap": false
+        },
+        {
+          "zoom": "月",
+          "tickCount": 19,
+          "overlap": false
+        },
+        {
+          "zoom": "季度",
+          "tickCount": 7,
+          "overlap": false
+        }
+      ],
+      "interactions": "PASS: branch collapse, expand all, collapse all to 2 roots, five-level details, four zoom levels",
+      "errors": [],
+      "failedRequests": []
+    }
+  ],
+  "status": "PASS"
+}

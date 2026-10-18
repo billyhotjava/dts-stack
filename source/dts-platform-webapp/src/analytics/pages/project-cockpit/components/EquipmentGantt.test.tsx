@@ -131,3 +131,32 @@ describe("equipment hierarchy gantt", () => {
 		}
 	});
 });
+
+it("shows an explicit risk legend and colors rows from their nodes rather than completion percentage", () => {
+	const source = data([
+		row("NORMAL", null, "1", "正常设备", 1),
+		row("WARN", null, "2", "临期设备", 2),
+		row("HIGH", null, "3", "逾期设备", 3),
+	]);
+	source.cols.push(
+		...["milestone_progress_rate", "risk_level", "is_overdue_open"].map((name) => ({ name, base_type: "type/Text" })),
+	);
+	source.rows[0].push(99, "低", false);
+	source.rows[1].push(50, "中", false);
+	source.rows[2].push(90, "高", true);
+	document.body.innerHTML = renderToStaticMarkup(tree(source));
+	const legend = document.querySelector('[aria-label="甘特条颜色说明"]');
+	expect(legend?.textContent).toContain("正常");
+	expect(legend?.textContent).toContain("关注");
+	expect(legend?.textContent).toContain("逾期 / 高风险");
+	expect(legend?.textContent).toContain("今日（竖线）");
+	for (const [id, tone] of [
+		["NORMAL", "normal"],
+		["WARN", "warn"],
+		["HIGH", "high"],
+	]) {
+		expect(
+			document.querySelector(`[data-equipment-id="${id}"] [data-gantt-tone]`)?.getAttribute("data-gantt-tone"),
+		).toBe(tone);
+	}
+});

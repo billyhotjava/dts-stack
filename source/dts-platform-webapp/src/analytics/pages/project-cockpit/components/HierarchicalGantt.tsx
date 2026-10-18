@@ -1,5 +1,6 @@
 // @ts-nocheck — shared with the existing project gantt presentation.
 import { useEffect, useMemo, useRef, useState } from "react";
+import { GanttRiskLegend } from "./GanttRiskLegend";
 import type { MajorProject } from "../../screens/types";
 import {
 	flattenEquipmentProjects,
@@ -122,32 +123,49 @@ export function HierarchicalGantt({
 		<div
 			ref={viewportRef}
 			className="flex flex-col"
+			style={equipment ? { height: maxHeight ?? 520, minHeight: 0 } : undefined}
 			role={equipment ? "treegrid" : undefined}
 			aria-label={equipment ? "设备采购层级甘特图" : undefined}
 		>
 			<GanttZoomToolbar zoom={zoom} setZoom={setZoom} dark={dark} meta={meta} largeText={equipment} />
 			{equipment ? (
-				<div className="flex gap-3 pb-2 text-xs" style={{ gap: 12, paddingBottom: 8, fontSize: 14 }}>
-					<button
-						type="button"
-						style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4, fontSize: 14 }}
-						onClick={() => setCollapsed(new Set())}
-					>
-						全部展开
-					</button>
-					<button
-						type="button"
-						style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4, fontSize: 14 }}
-						onClick={() => setCollapsed(new Set(majorProjects.map((p) => p.equipmentId)))}
-					>
-						全部收起
-					</button>
+				<div
+					style={{
+						display: "flex",
+						flexWrap: "wrap",
+						alignItems: "center",
+						justifyContent: "space-between",
+						gap: "8px 16px",
+						paddingBottom: 8,
+						fontSize: 14,
+						flexShrink: 0,
+					}}
+				>
+					<div style={{ display: "flex", gap: 12 }}>
+						<button
+							type="button"
+							style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4, fontSize: 14 }}
+							onClick={() => setCollapsed(new Set())}
+						>
+							全部展开
+						</button>
+						<button
+							type="button"
+							style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4, fontSize: 14 }}
+							onClick={() => setCollapsed(new Set(majorProjects.map((p) => p.equipmentId)))}
+						>
+							全部收起
+						</button>
+					</div>
+					<GanttRiskLegend dark={dark} />
 				</div>
 			) : null}
 			<div
 				className="rounded-xl overflow-auto border"
 				style={{
-					maxHeight: equipment ? Math.max(120, (maxHeight ?? 520) - 80) : (maxHeight ?? 520),
+					maxHeight: equipment ? undefined : (maxHeight ?? 520),
+					flex: equipment ? "1 1 0" : undefined,
+					minHeight: equipment ? 120 : undefined,
 					borderColor: lineColor,
 					background: dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.4)") : "#fff",
 				}}
@@ -281,7 +299,13 @@ function HierGanttRow({
 	const [hovered, setHovered] = useState(false);
 	const effectiveBg = hovered && interactive ? rowHoverBg : rowBg;
 
-	const tone = (project.kpi?.highRiskCount ?? 0) > 0 ? "high" : (project.kpi?.delayDays ?? 0) > 0 ? "warn" : "normal";
+	const tone = treeRow
+		? project.equipmentTone
+		: (project.kpi?.highRiskCount ?? 0) > 0
+			? "high"
+			: (project.kpi?.delayDays ?? 0) > 0
+				? "warn"
+				: "normal";
 
 	// Compute bar position only if we have data
 	let leftPx = 0;
@@ -411,6 +435,7 @@ function HierGanttRow({
 				<GanttTrackGrid scale={scale} dark={dark} />
 				{hasBar ? (
 					<div
+						data-gantt-tone={treeRow ? tone : undefined}
 						className="absolute inline-flex items-center justify-center px-3 rounded-full text-white text-xs whitespace-nowrap overflow-hidden shadow-[0_6px_14px_rgba(15,23,42,0.12)] z-[2]"
 						style={{
 							left: leftPx,
@@ -419,6 +444,7 @@ function HierGanttRow({
 							fontSize: treeRow ? 14 : undefined,
 							height: 28,
 							background: TONE_BG[tone],
+							borderRadius: treeRow ? 14 : undefined,
 						}}
 					>
 						{widthPx > 120

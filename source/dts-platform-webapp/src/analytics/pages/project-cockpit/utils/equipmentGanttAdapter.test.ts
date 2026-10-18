@@ -42,3 +42,65 @@ it("keeps unknown sequence labels deterministic and interprets textual booleans 
 	expect(result[0].kpi?.completionRate).toBe(100);
 	expect(result[2].kpi?.completionRate).toBe(0);
 });
+
+it("preserves node risk statistics when the device supplies its completion rate", () => {
+	const input = {
+		cols: [
+			"device_no",
+			"milestone_label",
+			"milestone_progress_rate",
+			"is_completed",
+			"is_overdue_open",
+			"risk_level",
+			"delay_days",
+		].map((name) => ({ name })),
+		rows: [["L", "合同签署", 42.9, false, true, "高", 18]],
+	} as never;
+	const [device] = buildEquipmentGanttProjects(input);
+	expect(device.kpi?.completionRate).toBe(42.9);
+	expect(device.kpi?.highRiskCount).toBe(1);
+	expect(device.kpi?.delayDays).toBe(18);
+	expect(device.equipmentTone).toBe("high");
+});
+
+it("rolls the highest descendant risk up without copying or duplicating procurement nodes", () => {
+	const input = {
+		cols: [
+			"device_no",
+			"parent_device_no",
+			"milestone_label",
+			"is_completed",
+			"is_overdue_open",
+			"risk_level",
+			"delay_days",
+		].map((name) => ({ name })),
+		rows: [
+			["ROOT", null, null, null, null, null, null],
+			["WARN", "ROOT", "临期节点", false, false, "中", 0],
+			["HIGH", "WARN", "逾期节点", false, true, "低", 8],
+			["NORMAL", null, "按期完成节点", true, false, "高", 0],
+			["DONE-LATE", null, "延期完成节点", true, false, "低", 5],
+		],
+	} as never;
+	const devices = new Map(buildEquipmentGanttProjects(input).map((p) => [p.equipmentId, p]));
+	expect(devices.get("ROOT")?.equipmentTone).toBe("high");
+	expect(devices.get("WARN")?.equipmentTone).toBe("high");
+	expect(devices.get("HIGH")?.equipmentTone).toBe("high");
+	expect(devices.get("NORMAL")?.equipmentTone).toBe("normal");
+	expect(devices.get("DONE-LATE")?.equipmentTone).toBe("warn");
+	expect(devices.get("ROOT")?.subprojects).toHaveLength(0);
+	expect(devices.get("WARN")?.subprojects.flatMap((s) => s.tasks)).toHaveLength(1);
+});
+
+it("shows due-soon and explicitly late-completed nodes as attention even without delay days", () => {
+	const input = {
+		cols: ["device_no", "milestone_label", "is_completed", "risk_level", "is_overdue_completed"].map((name) => ({
+			name,
+		})),
+		rows: [
+			["DUE", "临期节点", false, "中", false],
+			["DONE", "已逾期完成", true, "低", true],
+		],
+	} as never;
+	expect(buildEquipmentGanttProjects(input).map((p) => p.equipmentTone)).toEqual(["warn", "warn"]);
+});

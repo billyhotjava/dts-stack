@@ -8,6 +8,7 @@ export type EquipmentGanttProject = MajorProject & {
 	displayOrder: number;
 	equipmentPlanStart?: string;
 	equipmentPlanEnd?: string;
+	equipmentTone: "normal" | "warn" | "high";
 };
 export type EquipmentGanttRow = {
 	project: EquipmentGanttProject;
@@ -57,6 +58,7 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 	const bool = (value: unknown) => [true, 1, "true", "t", "1", "yes"].includes(value as never);
 	const number = (value: unknown) =>
 		value == null || value === "" || !Number.isFinite(Number(value)) ? undefined : Number(value);
+	const priority = { normal: 0, warn: 1, high: 2 };
 	const grouped = new Map<string, { model: EquipmentGanttProject; nodes: FlatProjectNodeRow[] }>();
 	for (const row of cardData.rows ?? []) {
 		const id = str(pick(row, "device_no", "task_no", "设备编号"));
@@ -68,6 +70,7 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 				model: {
 					name: str(pick(row, "device_name", "task_name", "设备名称")) || id,
 					equipmentId: id,
+					equipmentTone: "normal",
 					parentEquipmentId: str(pick(row, "parent_device_no", "parent_task_no", "父设备编号")),
 					seqNo: str(pick(row, "seq_no", "序号")),
 					displayOrder: number(pick(row, "display_order")) ?? Number.MAX_SAFE_INTEGER,
@@ -81,8 +84,18 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 			};
 			grouped.set(id, group);
 		}
+		const completed = bool(pick(row, "is_completed", "是否完成"));
+		const risk = str(pick(row, "risk_level", "风险等级"));
+		const delay = number(pick(row, "delay_days", "延期天数")) ?? 0;
+		const tone =
+			!completed && (bool(pick(row, "is_overdue_open", "是否未完成")) || risk === "高")
+				? "high"
+				: (!completed && risk === "中") || delay > 0 || bool(pick(row, "is_overdue_completed", "是否超期完成"))
+					? "warn"
+					: "normal";
 		const node = str(pick(row, "milestone_label", "任务"));
 		if (!node) continue; // LEFT JOIN placeholders keep equipment visible without inventing milestones.
+		if (priority[tone] > priority[group.model.equipmentTone]) group.model.equipmentTone = tone;
 		group.nodes.push({
 			重大项目: id,
 			子项目: str(pick(row, "stage_label", "子项目")) || "采购节点",
@@ -105,7 +118,13 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 	const projects = [...grouped.values()]
 		.map(({ model, nodes }) => {
 			const aggregate = aggregateMajorProjects(nodes)[0];
-			return { ...aggregate, ...model, kpi: model.kpi ?? aggregate?.kpi, subprojects: aggregate?.subprojects ?? [] };
+			return {
+				...aggregate,
+				...model,
+				kpi: aggregate?.kpi || model.kpi ? { ...aggregate?.kpi, ...model.kpi } : undefined,
+				plannedDeliveryDate: model.plannedDeliveryDate ?? aggregate?.plannedDeliveryDate,
+				subprojects: aggregate?.subprojects ?? [],
+			};
 		})
 		.sort((a, b) => {
 			if (a.displayOrder !== b.displayOrder) return a.displayOrder - b.displayOrder;
@@ -148,6 +167,7 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 	for (const p of [...ordered].reverse()) {
 		const parent = byId.get(p.parentEquipmentId);
 		if (!parent) continue;
+		if (priority[p.equipmentTone] > priority[parent.equipmentTone]) parent.equipmentTone = p.equipmentTone;
 		if (p.equipmentPlanStart && (!parent.equipmentPlanStart || p.equipmentPlanStart < parent.equipmentPlanStart))
 			parent.equipmentPlanStart = p.equipmentPlanStart;
 		if (p.equipmentPlanEnd && (!parent.equipmentPlanEnd || p.equipmentPlanEnd > parent.equipmentPlanEnd))

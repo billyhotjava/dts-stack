@@ -41,3 +41,23 @@ it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () =>
 	expect(gantt.dataSource.sqlConfig.query).toContain("AS parent_device_no");
 	expect(gantt.dataSource.sqlConfig.query).toContain("WITH RECURSIVE");
 });
+
+it("delivers the independent progress and node risk fields required by the equipment colors", () => {
+	const screen = JSON.parse(
+		readFileSync(
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261018.json"),
+			"utf8",
+		),
+	);
+	const query = screen.components.find((c: { id: string }) => c.id === "eqp-gantt").dataSource.sqlConfig.query;
+	for (const field of [
+		"b.milestone_progress_rate",
+		"m.is_completed",
+		"m.is_overdue_completed",
+		"m.is_overdue_open",
+		"m.delay_days",
+		"AS risk_level",
+	])
+		expect(query).toContain(field);
+	expect(query).toContain("m.task_no = b.task_no");
+});

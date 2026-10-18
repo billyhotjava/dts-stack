@@ -113,3 +113,38 @@ it("supports expand all, collapse all, time zoom and equipment keyboard details"
 		await act(async () => root.unmount());
 	}
 });
+
+it("keeps the existing flat task board and its task-detail callback", async () => {
+	const click = vi.fn();
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	try {
+		await act(async () =>
+			root.render(
+				<ProjectGanttBoard
+					tasks={[
+						{
+							name: "原任务",
+							planDate: "2026-01-01",
+							planEndDate: "2026-12-31",
+							actualStartDate: "2026-01-01",
+							actualDate: "2026-06-01",
+						},
+					]}
+					onTaskClick={click}
+				/>,
+			),
+		);
+		expect(host.textContent).toContain("原任务");
+		expect(host.textContent).toContain("实际");
+		expect(host.querySelector("[data-equipment-id]")).toBeNull();
+		expect(host.querySelector('[aria-label="甘特条颜色说明"]')).toBeNull();
+		const task = host.querySelector<HTMLElement>('[role="button"][tabindex="0"]');
+		expect(task).not.toBeNull();
+		await act(async () => task!.click());
+		expect(click).toHaveBeenCalledTimes(1);
+	} finally {
+		await act(async () => root.unmount());
+	}
+});
