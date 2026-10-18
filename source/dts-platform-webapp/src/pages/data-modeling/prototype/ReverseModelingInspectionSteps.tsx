@@ -21,6 +21,7 @@ import {
 	resolveImportSourceReadiness,
 	suggestImportSourceMappings,
 } from "./services/importSourceMapping";
+import { kitSourcesToCheck, ReverseImportKitFreshness } from "./ReverseImportKitFreshness";
 import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
 import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
 import { useImportListPaging } from "./ReverseImportLargeList";
@@ -401,6 +402,13 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					</label>
 				))}
 			</div>
+			<ReverseImportKitFreshness
+				planId={planId}
+				sources={kitSourcesToCheck(
+					inspection.package,
+					packageSources.map(([sourceId]) => sourceId),
+				)}
+			/>
 			<section className="dmx-rename-mappings">
 				<header>
 					<div>

@@ -19,6 +19,7 @@ export type ModelPackageJson = {
 		resourcePath?: string | null;
 		/** Platform asset id from the offline kit's sources.yml; matched exactly (S106 F3-T01). */
 		assetKey?: string | null;
+		columns?: Array<{ name: string }> | null;
 	}>;
 	technicalNodes?: Array<{ dbtUniqueId: string; name: string; resourceType?: string | null }>;
 	models: Array<{
@@ -358,6 +359,30 @@ export const downloadModelImportOfflineKit = (planId: string) =>
 			url: `${MODEL_SPEC_IMPORT_RESOURCE}/offline-kit`,
 			params: { planId },
 			responseType: "blob" as const,
+			_skipErrorToast: true,
+		}),
+	);
+
+export type OfflineKitFreshnessFinding = {
+	severity: "WARNING" | "INFO";
+	code: string;
+	source: string;
+	columns: string[];
+	message: string;
+};
+
+export type OfflineKitFreshness = { checkedSources: number; findings: OfflineKitFreshnessFinding[] };
+
+/** S106: compares the package's offline-kit sources with the plan's current confirmed sources (advisory only). */
+export const checkOfflineKitFreshness = (
+	planId: string,
+	sources: Array<{ assetKey: string; name: string; columns: string[] }>,
+) =>
+	api.post<OfflineKitFreshness>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/offline-kit/freshness`,
+			params: { planId },
+			data: sources,
 			_skipErrorToast: true,
 		}),
 	);

@@ -283,6 +283,19 @@ public class ModelSpecImportResource {
             .body(kit.content());
     }
 
+    /** Compares a package's offline-kit sources with the plan's current confirmed sources (advisory, S106). */
+    @PostMapping("/offline-kit/freshness")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<ModelImportOfflineKitService.Freshness> offlineKitFreshness(
+        @RequestParam UUID planId,
+        @RequestBody java.util.List<ModelImportOfflineKitService.KitSourceRef> sources
+    ) {
+        if (offlineKits == null) {
+            throw new IllegalStateException("Offline kit export is not configured");
+        }
+        return ApiResponses.ok(offlineKits.freshness(planId, sources));
+    }
+
     /** Key mappings the operator confirmed for this plan and dbt project in earlier imports (S106 F2-T01). */
     @GetMapping("/key-mappings")
     @PreAuthorize("isAuthenticated()")

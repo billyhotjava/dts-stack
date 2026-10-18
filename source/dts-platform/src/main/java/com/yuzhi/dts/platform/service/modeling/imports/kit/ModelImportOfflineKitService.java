@@ -29,7 +29,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -116,14 +118,19 @@ public class ModelImportOfflineKitService {
 
     record KitColumn(String name, String dataType, String description, boolean technical) {}
 
+    /** A source of an imported package that came from an offline kit, with the columns the package declares. */
+    public record KitSourceRef(String assetKey, String name, List<String> columns) {}
+
+    public record FreshnessFinding(String severity, String code, String source, List<String> columns, String message) {}
+
+    public record Freshness(int checkedSources, List<FreshnessFinding> findings) {}
+
+    static final int MAX_FRESHNESS_SOURCES = 2_000;
+    static final int MAX_FRESHNESS_COLUMNS = 5_000;
+
     @Transactional(readOnly = true)
     public Kit export(UUID planId) {
-        var actor = actorProvider.currentActor();
-        String actorId = actor == null ? null : actor.ownerId();
-        if (planId == null || actorId == null || actorId.isBlank() || !planAccess.canMaintain(tenantId, planId, actorId)) {
-            // Same answer as a missing plan, so the endpoint does not reveal other departments' plans.
-            throw new ModelSpecException("MODEL_OFFLINE_KIT_PLAN_NOT_FOUND", "Warehouse plan not found", ModelSpecException.Kind.NOT_FOUND);
-        }
+        String actorId = requireMaintainer(planId);
         List<KitTable> kitTables = confirmedTables(planId);
         byte[] content = zip(planId, kitTables);
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -133,6 +140,69 @@ public class ModelImportOfflineKitService {
         payload.put("sources", kitTables.size());
         auditService.auditAction(EXPORT_ACTION, AuditStage.SUCCESS, planId.toString(), payload);
         return new Kit("dts-offline-kit-" + planId + ".zip", content, kitTables.size());
+    }
+
+    /**
+     * S106: compares the sources a package took from an offline kit with the plan's current confirmed sources, so an
+     * operator learns before building that a kit went stale. Column names only (order and comments do not matter);
+     * only advisory, the import itself still matches sources explicitly.
+     */
+    @Transactional(readOnly = true)
+    public Freshness freshness(UUID planId, List<KitSourceRef> sources) {
+        requireMaintainer(planId);
+        List<KitSourceRef> refs = sources == null ? List.of() : sources;
+        if (refs.size() > MAX_FRESHNESS_SOURCES || refs.stream().anyMatch(ref -> ref != null && ref.columns() != null && ref.columns().size() > MAX_FRESHNESS_COLUMNS)) {
+            throw new ModelSpecException("MODEL_OFFLINE_KIT_FRESHNESS_TOO_LARGE", "Too many sources or columns to compare", ModelSpecException.Kind.BAD_REQUEST);
+        }
+        Map<UUID, KitTable> current = new LinkedHashMap<>();
+        for (KitTable table : confirmedTables(planId)) {
+            if (table.assetId() != null) current.putIfAbsent(table.assetId(), table);
+        }
+        List<FreshnessFinding> findings = new ArrayList<>();
+        int checked = 0;
+        for (KitSourceRef ref : refs) {
+            UUID assetId = ref == null ? null : uuid(ref.assetKey());
+            if (assetId == null) continue;
+            checked++;
+            String label = ref.name() == null || ref.name().isBlank() ? ref.assetKey() : ref.name();
+            KitTable table = current.get(assetId);
+            if (table == null) {
+                findings.add(new FreshnessFinding("WARNING", "MODEL_OFFLINE_KIT_SOURCE_NOT_CONFIRMED", label, List.of(),
+                    "来源 " + label + " 在当前规划中不是已确认来源（可能已撤销确认、已移除，或开发包来自其他规划）；请先确认来源，或重新导出开发包"));
+                continue;
+            }
+            // Columns not harvested yet: nothing to compare against, and reporting them all as removed would mislead.
+            if (table.columns().isEmpty() || ref.columns() == null) continue;
+            Set<String> platform = new TreeSet<>();
+            Set<String> platformBusiness = new TreeSet<>();
+            for (KitColumn column : table.columns()) {
+                platform.add(column.name().toLowerCase(Locale.ROOT));
+                if (!column.technical()) platformBusiness.add(column.name().toLowerCase(Locale.ROOT));
+            }
+            Set<String> declared = new TreeSet<>();
+            ref.columns().stream().filter(name -> name != null && !name.isBlank()).forEach(name -> declared.add(name.trim().toLowerCase(Locale.ROOT)));
+            List<String> removed = declared.stream().filter(name -> !platform.contains(name)).toList();
+            List<String> added = platformBusiness.stream().filter(name -> !declared.contains(name)).toList();
+            if (!removed.isEmpty()) {
+                findings.add(new FreshnessFinding("WARNING", "MODEL_OFFLINE_KIT_COLUMNS_REMOVED", label, removed,
+                    "来源 " + label + " 的字段 " + String.join("、", removed) + " 在平台上已不存在（可能已删除或改名），引用它们的模型构建会失败；请重新导出开发包并调整模型"));
+            }
+            if (!added.isEmpty()) {
+                findings.add(new FreshnessFinding("INFO", "MODEL_OFFLINE_KIT_COLUMNS_ADDED", label, added,
+                    "来源 " + label + " 在平台上有包中未声明的字段 " + String.join("、", added) + "；如需使用请重新导出开发包"));
+            }
+        }
+        return new Freshness(checked, List.copyOf(findings));
+    }
+
+    private String requireMaintainer(UUID planId) {
+        var actor = actorProvider.currentActor();
+        String actorId = actor == null ? null : actor.ownerId();
+        if (planId == null || actorId == null || actorId.isBlank() || !planAccess.canMaintain(tenantId, planId, actorId)) {
+            // Same answer as a missing plan, so the endpoint does not reveal other departments' plans.
+            throw new ModelSpecException("MODEL_OFFLINE_KIT_PLAN_NOT_FOUND", "Warehouse plan not found", ModelSpecException.Kind.NOT_FOUND);
+        }
+        return actorId;
     }
 
     /** Confirmed TABLE sources of the plan with the columns the catalog harvested from the landed table. */

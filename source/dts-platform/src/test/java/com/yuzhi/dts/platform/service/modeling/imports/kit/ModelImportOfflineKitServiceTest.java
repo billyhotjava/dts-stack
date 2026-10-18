@@ -104,6 +104,58 @@ class ModelImportOfflineKitServiceTest {
         verify(audit, never()).auditAction(any(), any(), any(), any());
     }
 
+    @Test
+    void reportsKitSourcesThatAreNoLongerConfirmedOrWhoseColumnsChanged() {
+        when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "dept"));
+        when(access.canMaintain("t", PLAN, "alice")).thenReturn(true);
+        when(previews.findSourceBindings("t", PLAN)).thenReturn(List.of(
+            binding("TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}")
+        ));
+        CatalogDataset dataset = new CatalogDataset();
+        dataset.setId(ASSET);
+        CatalogTableSchema table = new CatalogTableSchema();
+        when(datasets.findById(ASSET)).thenReturn(Optional.of(dataset));
+        when(tables.findFirstByDatasetAndNameIgnoreCase(dataset, "ods_budget")).thenReturn(Optional.of(table));
+        when(columns.findByTable(table)).thenReturn(List.of(
+            column("id", "bigint", null),
+            column("amount_cny", "numeric", null),
+            column("_dts_import_time", "timestamp", null)
+        ));
+        UUID gone = UUID.randomUUID();
+
+        var freshness = service.freshness(PLAN, List.of(
+            new ModelImportOfflineKitService.KitSourceRef(ASSET.toString(), "public.ods_budget", List.of("ID", "amount", "_dts_import_time")),
+            new ModelImportOfflineKitService.KitSourceRef(gone.toString(), "public.ods_gone", List.of("id")),
+            new ModelImportOfflineKitService.KitSourceRef(null, "public.hand_written", List.of("x"))
+        ));
+
+        assertThat(freshness.checkedSources()).isEqualTo(2);
+        assertThat(freshness.findings())
+            .extracting(ModelImportOfflineKitService.FreshnessFinding::code, ModelImportOfflineKitService.FreshnessFinding::source, ModelImportOfflineKitService.FreshnessFinding::columns)
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple("MODEL_OFFLINE_KIT_COLUMNS_REMOVED", "public.ods_budget", List.of("amount")),
+                org.assertj.core.groups.Tuple.tuple("MODEL_OFFLINE_KIT_COLUMNS_ADDED", "public.ods_budget", List.of("amount_cny")),
+                org.assertj.core.groups.Tuple.tuple("MODEL_OFFLINE_KIT_SOURCE_NOT_CONFIRMED", "public.ods_gone", List.of())
+            );
+        verify(audit, never()).auditAction(any(), any(), any(), any());
+    }
+
+    @Test
+    void freshnessSkipsColumnComparisonWhenThePlatformHasNotHarvestedColumnsAndHidesOtherPlans() {
+        when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "dept"));
+        when(access.canMaintain("t", PLAN, "alice")).thenReturn(true);
+        when(previews.findSourceBindings("t", PLAN)).thenReturn(List.of(
+            binding("TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}")
+        ));
+        when(datasets.findById(ASSET)).thenReturn(Optional.empty());
+
+        assertThat(service.freshness(PLAN, List.of(new ModelImportOfflineKitService.KitSourceRef(ASSET.toString(), "b", List.of("id")))).findings()).isEmpty();
+
+        when(access.canMaintain("t", PLAN, "alice")).thenReturn(false);
+        assertThatThrownBy(() -> service.freshness(PLAN, List.of()))
+            .isInstanceOfSatisfying(ModelSpecException.class, error -> assertThat(error.kind()).isEqualTo(ModelSpecException.Kind.NOT_FOUND));
+    }
+
     private static SourceBindingSnapshot binding(String type, String status, String locator) {
         return new SourceBindingSnapshot(UUID.randomUUID(), type, "s", "v1", locator, status, "AVAILABLE", null);
     }
