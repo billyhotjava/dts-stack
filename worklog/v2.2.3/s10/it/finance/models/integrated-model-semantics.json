@@ -158,7 +158,7 @@
         "基金来源维度：以稳定 ASCII code 承载年初、预计增加和预计使用口径。"
       ],
       "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
-      "dimensionDefinitionCode": "FIN_FUND_SOURCE",
+      "dimensionDefinitionCode": "dim_b0ef7b44ef331d56f1eb5a68b1c4e2f6",
       "dimensionDefinition": {
         "name": "基金来源维度：以稳定 ASCII code 承载年初、预计增加和预计使用口径。",
         "abbreviation": "dim_fund_source",
@@ -249,7 +249,7 @@
         "基金类别维度：以稳定 ASCII code 承载事业、职工福利和安全生产基金口径。"
       ],
       "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
-      "dimensionDefinitionCode": "FIN_FUND_CATEGORY",
+      "dimensionDefinitionCode": "dim_3e98582b995877832f8eb8d9b883661a",
       "dimensionDefinition": {
         "name": "基金类别维度：以稳定 ASCII code 承载事业、职工福利和安全生产基金口径。",
         "abbreviation": "dim_fund_category",
@@ -342,7 +342,7 @@
         "项目状态维度：以稳定 ASCII code 承载项目执行和收款状态。"
       ],
       "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
-      "dimensionDefinitionCode": "FIN_PROJECT_STATUS",
+      "dimensionDefinitionCode": "dim_f6e92f5e21d234d7a38152d7338723b5",
       "dimensionDefinition": {
         "name": "项目状态维度：以稳定 ASCII code 承载项目执行和收款状态。",
         "abbreviation": "dim_project_status",
@@ -444,7 +444,7 @@
         "合同辅助核算费用类别维度。"
       ],
       "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
-      "dimensionDefinitionCode": "FIN_EXPENSE_CATEGORY",
+      "dimensionDefinitionCode": "dim_2fee9f2fd2fa190297e29669100378ef",
       "dimensionDefinition": {
         "name": "合同辅助核算费用类别维度。",
         "abbreviation": "dim_expense_category",
@@ -510,7 +510,7 @@
         "个人辅助核算借贷方向维度。"
       ],
       "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
-      "dimensionDefinitionCode": "FIN_BALANCE_DIRECTION",
+      "dimensionDefinitionCode": "dim_3d067db3109a147799b631a892542f12",
       "dimensionDefinition": {
         "name": "个人辅助核算借贷方向维度。",
         "abbreviation": "dim_balance_direction",
@@ -570,7 +570,7 @@
         "个人辅助核算科目类别维度。"
       ],
       "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
-      "dimensionDefinitionCode": "FIN_PERSONAL_SUBJECT_CATEGORY",
+      "dimensionDefinitionCode": "dim_ee4f35c281b9794e9054264adb115188",
       "dimensionDefinition": {
         "name": "个人辅助核算科目类别维度。",
         "abbreviation": "dim_personal_subject_category",
@@ -634,7 +634,7 @@
         "会计科目编号前缀到费用类别稳定编码的映射。"
       ],
       "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
-      "dimensionDefinitionCode": "FIN_EXPENSE_CODE_PREFIX",
+      "dimensionDefinitionCode": "dim_4c4988401802e1da49915b6604a31bad",
       "dimensionDefinition": {
         "name": "会计科目编号前缀到费用类别稳定编码的映射。",
         "abbreviation": "dim_expense_code_prefix",
@@ -677,7 +677,7 @@
         "会计科目编号前缀到个人科目类别稳定编码的映射。"
       ],
       "dimensionStrategy": "STATIC_DBT_SQL_TYPE_1",
-      "dimensionDefinitionCode": "FIN_PERSONAL_SUBJECT_CODE_PREFIX",
+      "dimensionDefinitionCode": "dim_5960893ea823644c96d7a2de515afb24",
       "dimensionDefinition": {
         "name": "会计科目编号前缀到个人科目类别稳定编码的映射。",
         "abbreviation": "dim_personal_subject_code_prefix",
@@ -1003,5 +1003,6 @@
         "个人辅助余额部门汇总。"
       ]
     }
-  }
+  },
+  "dimensionDefinitionCodePolicy": "dim_ + MD5(stable dbt unique_id); logical definition code, no target record IDs"
 }
