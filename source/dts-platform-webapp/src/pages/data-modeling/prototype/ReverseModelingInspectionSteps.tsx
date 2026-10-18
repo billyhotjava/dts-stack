@@ -22,6 +22,7 @@ import {
 	suggestImportSourceMappings,
 } from "./services/importSourceMapping";
 import { kitSourcesToCheck, ReverseImportKitFreshness } from "./ReverseImportKitFreshness";
+import { ReverseImportSourceMappingSheet } from "./ReverseImportSourceMappingSheet";
 import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
 import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
 import { useImportListPaging } from "./ReverseImportLargeList";
@@ -380,6 +381,15 @@ export function ConfirmStep(props: ConfirmStepProps) {
 				>
 					按同名源表匹配
 				</Button>
+			) : null}
+			{sources.length ? (
+				<ReverseImportSourceMappingSheet
+					fileName={inspection.package.dbt?.projectName || "dbt"}
+					mappings={sourceMappings}
+					onApply={(applied) => Object.entries(applied).forEach(([id, binding]) => onSourceMapping(id, binding))}
+					relations={packageSources}
+					sources={sources}
+				/>
 			) : null}
 			{!sources.length && packageSources.length ? (
 				<p role="alert">当前建模环境没有已确认且结构一致的来源，请先登记并确认来源。</p>

@@ -32,8 +32,8 @@ const LAYERS = new Set(["ODS", "STG", "DWD", "DWS", "ADS"]);
 const SECURITY_LEVELS = new Set(["PUBLIC", "INTERNAL", "SECRET", "CONFIDENTIAL"]);
 const MAX_ROWS = 10_000;
 
-const protect = (value: string) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
-const unprotect = (value: string | undefined) => {
+export const protect = (value: string) => (/^[=+\-@\t\r]/.test(value) ? `'${value}` : value);
+export const unprotect = (value: string | undefined) => {
 	const text = (value || "").trim();
 	return text.startsWith("'") && /^'[=+\-@]/.test(text) ? text.slice(1) : text;
 };

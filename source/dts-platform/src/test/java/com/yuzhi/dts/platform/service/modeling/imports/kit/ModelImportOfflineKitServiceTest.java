@@ -141,7 +141,7 @@ class ModelImportOfflineKitServiceTest {
     }
 
     @Test
-    void freshnessSkipsColumnComparisonWhenThePlatformHasNotHarvestedColumnsAndHidesOtherPlans() {
+    void freshnessDoesNotReportUncheckableColumnsAsRemovedAndHidesOtherPlans() {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "dept"));
         when(access.canMaintain("t", PLAN, "alice")).thenReturn(true);
         when(previews.findSourceBindings("t", PLAN)).thenReturn(List.of(
@@ -150,6 +150,16 @@ class ModelImportOfflineKitServiceTest {
         when(datasets.findById(ASSET)).thenReturn(Optional.empty());
 
         assertThat(service.freshness(PLAN, List.of(new ModelImportOfflineKitService.KitSourceRef(ASSET.toString(), "b", List.of("id")))).findings()).isEmpty();
+
+        CatalogDataset dataset = new CatalogDataset();
+        dataset.setId(ASSET);
+        CatalogTableSchema table = new CatalogTableSchema();
+        when(datasets.findById(ASSET)).thenReturn(Optional.of(dataset));
+        when(tables.findFirstByDatasetAndNameIgnoreCase(dataset, "ods_budget")).thenReturn(Optional.of(table));
+        when(columns.findByTable(table)).thenReturn(List.of(column("_dts_raw_record", "jsonb", null), column("_dts_import_time", "timestamp", null)));
+        assertThat(service.freshness(PLAN, List.of(new ModelImportOfflineKitService.KitSourceRef(ASSET.toString(), "b", List.of("id", "amount")))).findings())
+            .extracting(ModelImportOfflineKitService.FreshnessFinding::code, ModelImportOfflineKitService.FreshnessFinding::severity)
+            .containsExactly(org.assertj.core.groups.Tuple.tuple("MODEL_OFFLINE_KIT_COLUMNS_UNVERIFIABLE", "INFO"));
 
         when(access.canMaintain("t", PLAN, "alice")).thenReturn(false);
         assertThatThrownBy(() -> service.freshness(PLAN, List.of()))

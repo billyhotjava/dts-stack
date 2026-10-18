@@ -173,6 +173,13 @@ public class ModelImportOfflineKitService {
             }
             // Columns not harvested yet: nothing to compare against, and reporting them all as removed would mislead.
             if (table.columns().isEmpty() || ref.columns() == null) continue;
+            // API-landed ODS tables hold only technical columns (e.g. _dts_raw_record); business columns written
+            // offline cannot be checked against them (S106 F3-T03), so say so instead of reporting them as removed.
+            if (table.columns().stream().allMatch(KitColumn::technical)) {
+                findings.add(new FreshnessFinding("INFO", "MODEL_OFFLINE_KIT_COLUMNS_UNVERIFIABLE", label, List.of(),
+                    "来源 " + label + " 在平台上只有技术字段（接口接入落地），包中声明的字段无法核对，以构建结果为准"));
+                continue;
+            }
             Set<String> platform = new TreeSet<>();
             Set<String> platformBusiness = new TreeSet<>();
             for (KitColumn column : table.columns()) {

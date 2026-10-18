@@ -15,7 +15,7 @@ export type PreviewReadinessInput = {
 	sourceMappings?: Record<string, string>;
 };
 
-function isCurrentImportSource(source: WarehousePlanSourceBindingView): boolean {
+export function isCurrentImportSource(source: WarehousePlanSourceBindingView): boolean {
 	return (
 		source.confirmationStatus === "CONFIRMED" &&
 		source.resolutionStatus === "AVAILABLE" &&
