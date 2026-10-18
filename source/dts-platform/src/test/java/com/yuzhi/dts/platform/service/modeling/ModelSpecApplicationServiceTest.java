@@ -1902,6 +1902,27 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
+    void importResetRetiresArchivedModelsWithoutReopeningEditing() {
+        ModelSpecView draft = codec.toCreatedView(MODEL_ID, command("reset-archived", "customer_detail"), NOW);
+        ModelSpecView archived = codec.toLifecycleView(draft, ModelStatus.ARCHIVED, draft.revision(), NOW);
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(archived, null, null)));
+        when(compatibilityReader.read(any())).thenReturn(archived);
+        UUID resetId = UUID.randomUUID();
+        when(repository.markImportReset(TENANT, MODEL_ID, resetId)).thenReturn(1);
+        org.mockito.Mockito.lenient().doThrow(new ModelSpecException("MODEL_EDIT_GRANT_REQUIRED", "archived is not editable", ModelSpecException.Kind.FORBIDDEN))
+            .when(planWriteAccess).requireEdit(TENANT, MODEL_ID, ACTOR);
+
+        var result = service.retireForImportReset(TENANT, ACTOR, MODEL_ID,
+            new ExpectedVersion(MODEL_ID, archived.revision(), archived.checksum()), resetId);
+
+        assertThat(result).isEqualTo(archived);
+        verify(planWriteAccess).requireRetirement(TENANT, List.of(MODEL_ID), ACTOR);
+        verify(repository).markImportReset(TENANT, MODEL_ID, resetId);
+        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
+        verify(repository, never()).deleteDraft(anyString(), any(), anyInt(), anyString());
+    }
+
+    @Test
     void archivesAnActiveModelWithoutDeletingItsLedger() {
         ModelSpecView draft = codec.toCreatedView(MODEL_ID, command("archive-model", "customer_detail"), NOW);
         ModelSpecView current = codec.toLifecycleView(draft, ModelStatus.PUBLISHED, draft.revision(), NOW);

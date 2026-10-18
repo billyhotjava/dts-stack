@@ -96,6 +96,24 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
         }
     }
 
+    /** Canceling old candidates and releasing import ownership do not reopen a model for editing. */
+    @Override
+    @Transactional
+    public void requireRetirement(String tenant, Collection<UUID> ids, String actor) {
+        if (ids == null || ids.isEmpty() || ids.size() > 200 || ids.stream().anyMatch(Objects::isNull)) {
+            throw new ModelSpecException("MODEL_OPERATION_SCOPE_INVALID", "模型操作范围无效", ModelSpecException.Kind.BAD_REQUEST);
+        }
+        List<Row> targets = visibleRows(tenant, ids, true);
+        if (targets.size() != new HashSet<>(ids).size()) throw missing();
+        if (!ModelingIdentity.matchesActor(actor) || targets.stream().anyMatch(row ->
+            Set.of("ARCHIVED", "PUBLISHED").contains(row.planStatus()) ||
+                ("APPLICATION".equals(row.type()) && !manager(row) &&
+                    !(row.department().equals(ModelingIdentity.current().deptCode()) && row.granted())))) {
+            audit.denied(actor, "MODELING_OPERATION_SCOPE_DENIED", null, "MODEL_OPERATION_SCOPE_DENIED");
+            throw new ModelSpecException("MODEL_OPERATION_SCOPE_DENIED", "没有操作全部目标模型的权限", ModelSpecException.Kind.FORBIDDEN);
+        }
+    }
+
     @Override
     @Transactional
     public void initializeOwner(String tenant, UUID id, String actor) {

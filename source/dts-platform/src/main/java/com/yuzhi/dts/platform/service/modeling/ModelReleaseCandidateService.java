@@ -807,7 +807,11 @@ public class ModelReleaseCandidateService {
         if (com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional().isPresent() ||
             Set.of(DeliveryStatus.BUILDING, DeliveryStatus.REVIEW_PENDING, DeliveryStatus.PUBLISHING, DeliveryStatus.CANCELLED, DeliveryStatus.ROLLED_BACK).contains(command.targetStatus())) {
             CandidateView authorized = repository.find(tenant, candidateId).orElseThrow(() -> notFound(candidateId));
-            modelAccess.requireOperation(tenant, authorized.entries().stream().map(EntryView::modelSpecId).toList(), actor);
+            if (command.targetStatus() == DeliveryStatus.CANCELLED) {
+                modelAccess.requireRetirement(tenant, authorized.entries().stream().map(EntryView::modelSpecId).toList(), actor);
+            } else {
+                modelAccess.requireOperation(tenant, authorized.entries().stream().map(EntryView::modelSpecId).toList(), actor);
+            }
         }
         String requestHash = hash(command);
         CommandResult replay = replayCommand(
@@ -1144,8 +1148,13 @@ public class ModelReleaseCandidateService {
                 .without(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .readValue(existing.responseSnapshot());
             CandidateView candidate = original.candidate();
-            if (com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional().isPresent())
-                modelAccess.requireOperation(tenantId, candidate.entries().stream().map(EntryView::modelSpecId).toList(), actorId);
+            if (com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional().isPresent()) {
+                if (existing.toStatus() == DeliveryStatus.CANCELLED) {
+                    modelAccess.requireRetirement(tenantId, candidate.entries().stream().map(EntryView::modelSpecId).toList(), actorId);
+                } else {
+                    modelAccess.requireOperation(tenantId, candidate.entries().stream().map(EntryView::modelSpecId).toList(), actorId);
+                }
+            }
             if (
                 !existing.tenantId().equals(candidate.tenantId()) ||
                 !existing.candidateId().equals(candidate.id()) ||

@@ -1469,7 +1469,7 @@ public class ModelSpecApplicationService {
         }
         StoredModelSpec stored = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
         ModelSpecView current = compatibilityReader.read(stored);
-        planWriteAccess.requireEdit(serverTenantId, modelSpecId, actorId);
+        planWriteAccess.requireRetirement(serverTenantId, List.of(modelSpecId), actorId);
         validateWriteContext(serverTenantId, actorId, current.planId(), current.domainId());
         requireExpected(current, expected);
         if (repository.hasActiveModelReferences(serverTenantId, modelSpecId)) {
