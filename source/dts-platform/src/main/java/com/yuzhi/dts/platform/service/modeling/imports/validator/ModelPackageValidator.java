@@ -50,6 +50,7 @@ public final class ModelPackageValidator {
     private static final Set<String> DBT_FIELDS = Set.of("projectName", "projectVersion", "manifestVersion", "adapterType");
     private static final Set<String> DEFAULT_FIELDS = Set.of("planRef", "domainRef");
     private static final Set<String> SOURCE_FIELDS = Set.of("dbtUniqueId", "name", "resourcePath", "columns");
+    private static final Set<String> ALLOWED_SOURCE_FIELDS = Set.of("dbtUniqueId", "name", "resourcePath", "columns", "assetKey");
     private static final Set<String> TECHNICAL_FIELDS = Set.of(
         "dbtUniqueId",
         "name",
@@ -253,9 +254,10 @@ public final class ModelPackageValidator {
     }
 
     private static void validateSource(JsonNode node, String path, List<ValidationIssue> issues) {
-        if (!requireObject(node, path, SOURCE_FIELDS, SOURCE_FIELDS, issues)) {
+        if (!requireObject(node, path, SOURCE_FIELDS, ALLOWED_SOURCE_FIELDS, issues)) {
             return;
         }
+        requireText(node, "assetKey", path + ".assetKey", true, issues);
         requireText(node, "dbtUniqueId", path + ".dbtUniqueId", false, issues);
         requireText(node, "name", path + ".name", false, issues);
         requireText(node, "resourcePath", path + ".resourcePath", false, issues);

@@ -16,6 +16,10 @@
 
 `dts_project.yml`、`dts_retire.yml` 每个 ZIP 至多一份，放在项目根目录（ZIP 内最多 4 层目录内查找）。
 
+### 来源与离线开发包
+
+从平台下载的离线开发包（逆向建模首页“下载离线开发包”）中，`models/sources/dts_sources.yml` 的每张来源表带有 `meta.dts.asset_key`（平台资产标识）。导入时带此标识的来源只按该资产精确对应规划内已确认的来源，同名多库也不会混淆；资产不在规划内时会提示确认来源或重新导出开发包。请勿手工修改该文件。
+
 ## 2. 模型级 `meta.dts`
 
 键名使用 camelCase；括号内为等价的 snake_case 别名。

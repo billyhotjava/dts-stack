@@ -24,7 +24,21 @@
     "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
     "technicalNodes": { "type": "array", "items": { "$ref": "#/$defs/technicalNode" } },
     "models": { "type": "array", "items": { "$ref": "#/$defs/model" } },
-    "issues": { "type": "array", "items": { "$ref": "#/$defs/issue" } }
+    "issues": { "type": "array", "items": { "$ref": "#/$defs/issue" } },
+    "retirements": {
+      "description": "dts_retire.yml explicit retirements (S106 F5-T03); omitted when none",
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dbtUniqueId"],
+        "properties": {
+          "dbtUniqueId": { "type": "string", "pattern": "^model\\.", "maxLength": 512 },
+          "reason": { "type": ["string", "null"], "maxLength": 500 }
+        }
+      }
+    }
   },
   "$defs": {
     "nullableString": { "type": ["string", "null"] },
@@ -104,7 +118,8 @@
         "dbtUniqueId": { "type": "string", "minLength": 1 },
         "name": { "type": "string", "minLength": 1 },
         "resourcePath": { "type": "string", "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\]+$" },
-        "columns": { "type": "array", "items": { "$ref": "#/$defs/column" } }
+        "columns": { "type": "array", "items": { "$ref": "#/$defs/column" } },
+        "assetKey": { "type": ["string", "null"], "format": "uuid", "description": "Platform asset id from the offline kit (S106 F3-T01)" }
       }
     },
     "technicalNode": {
@@ -187,7 +202,18 @@
           ]
         },
         "overrideSource": { "$ref": "#/$defs/nullableString" },
-        "technicalOnly": { "type": "boolean" }
+        "technicalOnly": { "type": "boolean" },
+        "dimensionDefinition": { "oneOf": [{ "type": "null" }, { "$ref": "dts-meta-v1.schema.json#/properties/dimensionDefinition" }] },
+        "groupKeys": {
+          "description": "Package-local grouping keys (S106 F2-T01), confirmed key by key at import",
+          "type": ["object", "null"],
+          "additionalProperties": false,
+          "properties": {
+            "businessProcessKey": { "type": ["string", "null"] },
+            "dataMartKey": { "type": ["string", "null"] },
+            "subjectDomainKey": { "type": ["string", "null"] }
+          }
+        }
       },
       "allOf": [
         {

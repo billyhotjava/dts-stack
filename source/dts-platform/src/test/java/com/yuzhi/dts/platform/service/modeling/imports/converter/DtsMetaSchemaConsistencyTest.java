@@ -4,7 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.PackageModel;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SemanticMetadata;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SourceNode;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.TechnicalNode;
 import java.io.InputStream;
 import java.lang.reflect.RecordComponent;
 import java.util.Collection;
@@ -75,6 +79,27 @@ class DtsMetaSchemaConsistencyTest {
 
         JsonNode retire = schema("dts-retire-v1.schema.json").path("properties").path("retire").path("items").path("properties");
         assertThat(names(retire)).containsExactlyInAnyOrder("unique_id", "model", "reason");
+    }
+
+    @Test
+    void publishedPackageSchemaDescribesEveryFieldOfThePackageContract() throws Exception {
+        JsonNode schema = schema("dts-model-package-v1.schema.json");
+        JsonNode defs = schema.path("$defs");
+        assertThat(names(schema.path("properties"))).isEqualTo(components(ModelPackage.class));
+        assertThat(names(defs.path("source").path("properties"))).isEqualTo(components(SourceNode.class));
+        assertThat(names(defs.path("model").path("properties"))).isEqualTo(components(PackageModel.class));
+        assertThat(names(defs.path("technicalNode").path("properties"))).isEqualTo(components(TechnicalNode.class));
+        assertThat(names(defs.path("semantics").path("properties"))).isEqualTo(components(SemanticMetadata.class));
+    }
+
+    private static Set<String> components(Class<? extends Record> type) {
+        Set<String> names = new TreeSet<>();
+        for (RecordComponent component : type.getRecordComponents()) {
+            var property = component.getAccessor().getAnnotation(com.fasterxml.jackson.annotation.JsonProperty.class);
+            var field = component.getAnnotation(com.fasterxml.jackson.annotation.JsonProperty.class);
+            names.add(field != null && !field.value().isEmpty() ? field.value() : property != null && !property.value().isEmpty() ? property.value() : component.getName());
+        }
+        return names;
     }
 
     private static JsonNode schema(String name) throws Exception {

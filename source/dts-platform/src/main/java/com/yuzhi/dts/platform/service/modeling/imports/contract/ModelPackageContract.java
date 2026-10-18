@@ -71,7 +71,18 @@ public final class ModelPackageContract {
 
     public record Defaults(String planRef, String domainRef) {}
 
-    public record SourceNode(String dbtUniqueId, String name, String resourcePath, List<Column> columns) {}
+    public record SourceNode(
+        String dbtUniqueId,
+        String name,
+        String resourcePath,
+        List<Column> columns,
+        /** Platform asset id from an offline kit's sources.yml (meta.dts.asset_key, S106 F3-T01); exact match key. */
+        @JsonInclude(JsonInclude.Include.NON_NULL) String assetKey
+    ) {
+        public SourceNode(String dbtUniqueId, String name, String resourcePath, List<Column> columns) {
+            this(dbtUniqueId, name, resourcePath, columns, null);
+        }
+    }
 
     public record TechnicalNode(
         String dbtUniqueId,

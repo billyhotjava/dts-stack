@@ -373,6 +373,32 @@ class DbtModelArchiveInspectServiceTest {
             .isEqualTo("MODEL_IMPORT_ARCHIVE_MANIFEST_MISSING");
     }
 
+    @Test
+    void carriesTheOfflineKitAssetKeyOfASourceAndIgnoresMalformedKeys() throws Exception {
+        String asset = "6f1d2c1e-8a8b-4d5e-9c3f-0a1b2c3d4e5f";
+        String manifest = manifest()
+            .replace("\"depends_on\": {\"nodes\": [], \"macros\": []}", "\"depends_on\": {\"nodes\": [\"source.pjm.ods.budget\", \"source.pjm.ods.risk\"], \"macros\": []}")
+            .replace(
+                "\"sources\": {}",
+                """
+                "sources": {
+                  "source.pjm.ods.budget": {"unique_id": "source.pjm.ods.budget", "name": "budget", "resource_type": "source",
+                    "original_file_path": "models/sources/dts_sources.yml", "meta": {"dts": {"asset_key": "%s"}}, "columns": {}},
+                  "source.pjm.ods.risk": {"unique_id": "source.pjm.ods.risk", "name": "risk", "resource_type": "source",
+                    "original_file_path": "models/sources/dts_sources.yml", "meta": {"dts": {"asset_key": "not-a-uuid"}}, "columns": {}}
+                }""".formatted(asset)
+            );
+
+        var result = service.inspect(archive(Map.of("manifest.json", manifest)));
+
+        assertThat(result.sources())
+            .extracting(source -> source.dbtUniqueId(), source -> source.assetKey())
+            .containsExactlyInAnyOrder(
+                org.assertj.core.groups.Tuple.tuple("source.pjm.ods.budget", asset),
+                org.assertj.core.groups.Tuple.tuple("source.pjm.ods.risk", null)
+            );
+    }
+
     private static MockMultipartFile archive(Map<String, String> entries) throws Exception {
         Map<String, byte[]> encoded = new java.util.LinkedHashMap<>();
         entries.forEach((name, value) -> encoded.put(name, value.getBytes(StandardCharsets.UTF_8)));

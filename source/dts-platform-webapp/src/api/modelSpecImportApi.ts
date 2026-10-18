@@ -17,6 +17,8 @@ export type ModelPackageJson = {
 		dbtUniqueId: string;
 		name: string;
 		resourcePath?: string | null;
+		/** Platform asset id from the offline kit's sources.yml; matched exactly (S106 F3-T01). */
+		assetKey?: string | null;
 	}>;
 	technicalNodes?: Array<{ dbtUniqueId: string; name: string; resourceType?: string | null }>;
 	models: Array<{

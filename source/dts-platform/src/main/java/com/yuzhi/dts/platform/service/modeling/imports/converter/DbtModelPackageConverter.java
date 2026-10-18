@@ -139,7 +139,8 @@ public final class DbtModelPackageConverter {
                     uniqueId,
                     firstNonBlank(text(source, "name"), suffix(uniqueId)),
                     text(source, "original_file_path"),
-                    columns(uniqueId, source, request.catalog(), null, testsByNode, issues, true)
+                    columns(uniqueId, source, request.catalog(), null, testsByNode, issues, true),
+                    sourceAssetKey(source)
                 )
             );
         }
@@ -706,6 +707,22 @@ public final class DbtModelPackageConverter {
 
     private static boolean requiresDimensionDefinition(SemanticMetadata semantics) {
         return semantics != null && "DIMENSION".equals(semantics.modelType()) && !semantics.technicalOnly();
+    }
+
+    /** meta.dts.asset_key written by the platform's offline kit; only well-formed UUIDs are kept. */
+    private static String sourceAssetKey(JsonNode source) {
+        String value = firstNonBlank(
+            text(source.path("meta").path("dts"), "asset_key", "assetKey"),
+            text(source.path("config").path("meta").path("dts"), "asset_key", "assetKey")
+        );
+        if (value == null) {
+            return null;
+        }
+        try {
+            return java.util.UUID.fromString(value.trim()).toString();
+        } catch (IllegalArgumentException invalid) {
+            return null;
+        }
     }
 
     static SemanticMetadata semanticFromManifest(JsonNode node) {
