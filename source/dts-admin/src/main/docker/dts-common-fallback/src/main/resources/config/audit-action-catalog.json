@@ -1510,6 +1510,14 @@
               "supportsFlow": false
             },
             {
+              "code": "MODELING_OFFLINE_KIT_EXPORT",
+              "display": "导出离线开发包",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
               "code": "MODELING_MODEL_SPEC_RECLASSIFY",
               "display": "调整模型分类",
               "phases": [

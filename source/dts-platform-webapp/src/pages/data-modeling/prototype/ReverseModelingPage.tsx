@@ -56,6 +56,7 @@ import {
 } from "./ReverseImportKeyMappings";
 import { changeSummaryLines, importedModelIdsForBuild, isReviewableAction } from "./ReverseImportChangeSummary";
 import { ModelPublishDialog } from "./ModelPublishDialog";
+import { ReverseImportOfflineKit } from "./ReverseImportOfflineKit";
 import { ReverseImportRetirements } from "./ReverseImportRetirements";
 
 import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
@@ -529,7 +530,10 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							</p>
 						) : null}
 						{step === 0 ? (
-							<StrategyStep archive={archive} onArchive={setArchive} />
+							<>
+								<StrategyStep archive={archive} onArchive={setArchive} />
+								<ReverseImportOfflineKit canMaintain={canMaintain} initialPlanId={planId} plans={plans} />
+							</>
 						) : step === 1 && inspection ? (
 							<ConfirmStep
 								domainMappings={domainMappings}

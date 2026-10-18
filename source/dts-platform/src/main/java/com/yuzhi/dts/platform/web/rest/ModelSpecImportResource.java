@@ -15,6 +15,7 @@ import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArchiveInspe
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtCompatibilityEvaluator;
 import com.yuzhi.dts.platform.service.modeling.imports.proof.ModelSpecImportInspectionProofCodec;
 import com.yuzhi.dts.platform.service.modeling.imports.proof.ModelSpecImportInspectionProofCodec.InspectionProofException;
+import com.yuzhi.dts.platform.service.modeling.imports.kit.ModelImportOfflineKitService;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportKeyMappingService;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPackageStaging;
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Kind;
@@ -70,6 +71,7 @@ public class ModelSpecImportResource {
     private final ModelSpecImportForwardUndoService forwardUndoService;
     private ModelSpecImportPackageStaging packageStaging;
     private ModelSpecImportKeyMappingService keyMappingService;
+    private ModelImportOfflineKitService offlineKits;
 
     public ModelSpecImportResource(
         ModelSpecImportPreviewService service,
@@ -259,6 +261,26 @@ public class ModelSpecImportResource {
         }
         audit.inspectSuccess(response, archive == null ? 0 : archive.getSize(), requestCorrelationId);
         return ApiResponses.ok(response);
+    }
+
+    @Autowired(required = false)
+    void setOfflineKits(ModelImportOfflineKitService offlineKits) {
+        this.offlineKits = offlineKits;
+    }
+
+    /** Offline development kit of a plan: confirmed ODS sources in landed structure, templates, schemas (S106 F1-T01). */
+    @GetMapping("/offline-kit")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ResponseEntity<byte[]> offlineKit(@RequestParam UUID planId) {
+        if (offlineKits == null) {
+            throw new IllegalStateException("Offline kit export is not configured");
+        }
+        var kit = offlineKits.export(planId);
+        return ResponseEntity
+            .ok()
+            .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + kit.fileName() + "\"")
+            .contentType(MediaType.parseMediaType("application/zip"))
+            .body(kit.content());
     }
 
     /** Key mappings the operator confirmed for this plan and dbt project in earlier imports (S106 F2-T01). */
