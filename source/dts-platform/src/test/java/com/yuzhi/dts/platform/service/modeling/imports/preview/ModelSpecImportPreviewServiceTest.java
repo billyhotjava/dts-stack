@@ -669,8 +669,8 @@ class ModelSpecImportPreviewServiceTest {
         var response = service.preview(request(dbtBackedPackage("select budget_id, amount from source_budget")));
 
         assertThat(response.items()).singleElement().satisfies(item -> {
-            assertThat(item.action()).isEqualTo(Action.CONFLICT);
-            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_MODEL_STATUS_READONLY");
+            assertThat(item.action()).isEqualTo(Action.BLOCKED);
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_MODEL_ARCHIVED");
         });
     }
 
@@ -1913,4 +1913,25 @@ class ModelSpecImportPreviewServiceTest {
             throw new AssertionError(exception);
         }
     }
+
+    @Test
+    void blocksUnchangedArchivedModelsInsteadOfReportingSuccessfulSkip() {
+        stubCurrentContext("source-v1");
+        ModelPackage original = dbtBackedPackage("select budget_id from source_budget");
+        service.preview(request(original));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PersistedItem>> captor = ArgumentCaptor.forClass(List.class);
+        verify(repository).save(any(PersistedRun.class), captor.capture());
+        PersistedItem created = captor.getValue().getFirst();
+        var implementation = readTree(created.proposedImplementationJson());
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget"))
+            .thenReturn(Optional.of(existingOwnership(created, implementation, "ARCHIVED")));
+        stubReconciliationBase(created, implementation);
+        var response = service.preview(request(original));
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.BLOCKED);
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_MODEL_ARCHIVED");
+        });
+    }
+
 }

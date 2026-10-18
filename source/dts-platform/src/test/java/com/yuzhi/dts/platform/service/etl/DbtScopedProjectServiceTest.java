@@ -510,4 +510,27 @@ class DbtScopedProjectServiceTest {
             throw new IllegalStateException(failure);
         }
     }
+
+    @Test
+    void retainsPlatformOdsMacroWithoutOverlayingDbtRuntimeFragments() throws Exception {
+        Path repo = Path.of("").toAbsolutePath();
+        while (repo != null && !Files.isRegularFile(repo.resolve("services/dts-dbt/macros/dts_schema_only.sql"))) repo = repo.getParent();
+        assertThat(repo).isNotNull();
+        String macro = Files.readString(repo.resolve("services/dts-dbt/macros/dts_schema_only.sql"));
+        Files.writeString(workspace.resolve("macros/dts_schema_only.sql"), macro);
+        var base = candidateEntry();
+        List<DbtScopedProjectService.CandidateArtifact> artifacts = new java.util.ArrayList<>(base.artifacts());
+        artifacts.add(artifact("macros/dts_schema_only.sql", macro));
+        try (var zip = new java.util.zip.ZipFile(repo.resolve("worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261017-integrated.zip").toFile())) {
+            var entry = zip.stream().filter(e -> e.getName().endsWith("target/manifest.json")).findFirst().orElseThrow();
+            var manifest = new com.fasterxml.jackson.databind.ObjectMapper().readTree(zip.getInputStream(entry));
+            for (String name : List.of("run_query", "statement"))
+                artifacts.add(artifact("macros/etc/statement.sql", manifest.path("macros").path("macro.dbt." + name).path("macro_sql").asText()));
+        }
+        Path project = Path.of(service.prepareCandidate(List.of(withArtifacts(base, artifacts))).projectDir());
+        assertThat(Files.readString(project.resolve("macros/dts_schema_only.sql"))).isEqualTo(macro);
+        assertThat(project.resolve("macros/etc/statement.sql")).doesNotExist();
+        Files.writeString(workspace.resolve("macros/dts_schema_only.sql"), macro + "\n-- unexpected runtime drift");
+        assertFailureCode(() -> service.prepareCandidate(List.of(withArtifacts(base, artifacts))), "MATERIALIZATION_NODE_CONFLICT");
+    }
 }

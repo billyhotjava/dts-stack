@@ -326,3 +326,37 @@ export const forwardUndoModelSpecImport = (data: {
 			_skipErrorToast: true,
 		}),
 	);
+
+export type ModelSpecImportResetPreview = {
+	planId: string;
+	projectKey: string;
+	scopeChecksum: string;
+	items: Array<{ modelSpecId: string; name: string; dbtUniqueId: string; status: string; revision: number }>;
+	blockers: Array<{
+		code: string;
+		modelSpecId: string;
+		modelName: string;
+		detail: string;
+		candidateId?: string | null;
+	}>;
+};
+export const previewModelSpecImportReset = (planId: string, projectKey: string) =>
+	api.post<ModelSpecImportResetPreview>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/resets/preview`,
+			data: { planId, projectKey },
+			_skipErrorToast: true,
+		}),
+	);
+export const resetModelSpecImport = (
+	data: { planId: string; projectKey: string; scopeChecksum: string; reason: string },
+	idempotencyKey: string,
+) =>
+	api.post<{ resetId: string; modelCount: number; replayed: boolean }>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/resets`,
+			data,
+			headers: { "Idempotency-Key": idempotencyKey },
+			_skipErrorToast: true,
+		}),
+	);

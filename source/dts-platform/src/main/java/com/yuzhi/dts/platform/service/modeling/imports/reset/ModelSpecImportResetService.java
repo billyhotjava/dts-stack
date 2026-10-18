@@ -38,7 +38,11 @@ public class ModelSpecImportResetService {
 
     public record ResetRequest(UUID planId, String projectKey, String scopeChecksum, String reason) {}
 
-    public record Blocker(String code, UUID modelSpecId, String modelName, String detail) {}
+    public record Blocker(String code, UUID modelSpecId, String modelName, String detail, UUID candidateId) {
+        public Blocker(String code, UUID modelSpecId, String modelName, String detail) {
+            this(code, modelSpecId, modelName, detail, null);
+        }
+    }
 
     public record ResetItem(UUID modelSpecId, String name, String dbtUniqueId, String status, int revision) {}
 
@@ -179,7 +183,8 @@ public class ModelSpecImportResetService {
                         names.get(modelSpecId),
                         "PUBLISHED".equals(status)
                             ? "Roll back release candidate " + result.getObject("id", UUID.class) + " first"
-                            : "Cancel release candidate " + result.getObject("id", UUID.class) + " (" + status + ") first"
+                            : "Cancel release candidate " + result.getObject("id", UUID.class) + " (" + status + ") first",
+                        result.getObject("id", UUID.class)
                     ));
                 },
                 tenantId,

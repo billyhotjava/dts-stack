@@ -264,6 +264,21 @@ public class DbtScopedProjectService {
                         "Candidate artifact checksum does not match content: " + normalizedPath
                     );
                 }
+                // Manifest fragments of installed dbt macros share paths; none may override the runtime.
+                if (com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros.contains(normalizedPath, artifact.content())) {
+                    if (com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros.SCHEMA_PATH.equals(normalizedPath)) {
+                        try {
+                            Path runtimeMacro = workspaceDir.resolve(normalizedPath);
+                            if (!Files.isRegularFile(runtimeMacro) || !com.yuzhi.dts.platform.service.modeling.RuntimeProvidedDbtMacros
+                                .contains(normalizedPath, Files.readString(runtimeMacro, StandardCharsets.UTF_8))) {
+                                throw macroConflict("The pinned platform schema-only macro is unavailable in the runtime workspace");
+                            }
+                        } catch (IOException failure) {
+                            throw macroConflict("Unable to verify the platform schema-only macro");
+                        }
+                    }
+                    continue;
+                }
                 CandidateArtifact normalized = new CandidateArtifact(
                     normalizedPath,
                     artifact.contentChecksum(),

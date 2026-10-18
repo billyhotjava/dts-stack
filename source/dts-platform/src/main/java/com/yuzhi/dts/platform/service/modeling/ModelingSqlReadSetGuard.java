@@ -42,7 +42,7 @@ public final class ModelingSqlReadSetGuard {
     }
     /** Parses inert literals only; macro calls, operators and hook configuration cannot enter SQL. */
     private static final class ConfigLiterals {
-        private static final Set<String> KEYS = Set.of("materialized", "alias", "schema", "database", "tags", "meta", "unique_key", "dts_columns", "dts_primary_keys");
+        private static final Set<String> KEYS = Set.of("materialized", "alias", "schema", "database", "tags", "meta", "unique_key", "dts_columns", "dts_primary_keys", "dts_ods_landing", "dts_reuse_existing");
         private final String input;
         private int offset;
         ConfigLiterals(String input) { this.input = input; }
@@ -51,7 +51,11 @@ public final class ModelingSqlReadSetGuard {
             while (offset < input.length()) {
                 String key = word();
                 if (!KEYS.contains(key)) throw denied();
-                expect('='); value(0); whitespace();
+                expect('=');
+                if (Set.of("dts_ods_landing", "dts_reuse_existing").contains(key)) {
+                    if (!Set.of("true", "false").contains(word().toLowerCase(Locale.ROOT))) throw denied();
+                } else value(0);
+                whitespace();
                 if (offset == input.length()) return;
                 expect(','); whitespace();
             }
@@ -107,7 +111,8 @@ public final class ModelingSqlReadSetGuard {
         java.util.List<ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition> sources) {
         var references = sources.stream().map(source -> source.schemaName() + "." + source.tableName()).toList();
         var sqlArtifacts = entries.stream().flatMap(entry -> entry.artifacts().stream())
-            .filter(artifact -> artifact.path().toLowerCase(Locale.ROOT).endsWith(".sql")).toList();
+            .filter(artifact -> artifact.path().toLowerCase(Locale.ROOT).endsWith(".sql"))
+            .filter(artifact -> !RuntimeProvidedDbtMacros.contains(artifact.path(), artifact.content())).toList();
         // Several models may carry the same macro file; identical copies count once, diverging copies are ambiguous.
         Map<String, String> macroFiles = new LinkedHashMap<>();
         for (var artifact : sqlArtifacts) {

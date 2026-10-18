@@ -1391,3 +1391,6 @@ export const deployPlanExecution = (planId: string, publication: PlanExecutionPu
 export const enablePlanExecution = (planId: string, bindingId: string, version: number) => api.post<void>({
     url: `${planExecutionBindingResource(planId)}/${encodeURIComponent(bindingId)}/enable`, data: { version }, _skipErrorToast: true,
 } as any);
+
+export const getReleaseCandidate = (planId: string, candidateId: string) =>
+	api.get<ReleaseCandidate>({ url: releaseCandidateItemUrl(planId, candidateId), _skipErrorToast: true } as any);

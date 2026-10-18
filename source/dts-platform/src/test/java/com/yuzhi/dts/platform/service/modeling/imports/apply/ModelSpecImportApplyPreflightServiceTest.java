@@ -518,4 +518,21 @@ class ModelSpecImportApplyPreflightServiceTest {
         }
         """.formatted(PLAN_ID);
     }
+
+    @Test
+    void rejectsPreviouslyFrozenSkipForAnArchivedModel() throws Exception {
+        var candidateJson = objectMapper.valueToTree(candidate("model.pjm.fact", FACT_ID, "SKIP", 1,
+            "model-before", 1, "implementation-before", "[]"));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) candidateJson).put("expectedModelStatus", "ARCHIVED");
+        Candidate frozen = objectMapper.treeToValue(candidateJson, Candidate.class);
+        var ownershipJson = objectMapper.valueToTree(ownership(FACT_ID, 1, "model-before", 1, "implementation-before"));
+        ((com.fasterxml.jackson.databind.node.ObjectNode) ownershipJson).put("currentModelStatus", "ARCHIVED");
+        when(repository.findOwnership(TENANT, PROJECT, "model.pjm.fact"))
+            .thenReturn(Optional.of(objectMapper.treeToValue(ownershipJson, ModelOwnershipSnapshot.class)));
+        assertThatThrownBy(() -> preflight.prepare(TENANT, stored(baseContext(), List.of(frozen)),
+            "preview-hash", List.of("model.pjm.fact"), null, NOW))
+            .isInstanceOfSatisfying(ModelSpecImportApplyException.class,
+                e -> assertThat(e.code()).isEqualTo("MODEL_IMPORT_MODEL_ARCHIVED"));
+    }
+
 }

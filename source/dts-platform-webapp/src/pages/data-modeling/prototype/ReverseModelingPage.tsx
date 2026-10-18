@@ -40,6 +40,9 @@ import { issueText } from "./ReverseModelingIssueText";
 import { resolveImportSourceReadiness } from "./services/importSourceMapping";
 import { initialImportOverrides, useImportBatchSettings } from "./ReverseImportBatchSettings";
 
+import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
+import { canUndoImportItem, importResultPresentation } from "./services/importResultPresentation";
+
 const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
 
 type Failure = { kind: "permission" | "request"; message: string };
@@ -78,7 +81,9 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const batch = useImportBatchSettings(inspection, semanticOverrides);
 	const [conflictResolutions, setConflictResolutions] = useState<Record<string, ModelSpecImportConflictResolution>>({});
 	const [loading, setLoading] = useState(true);
-	const [busy, setBusy] = useState<"inspect" | "preview" | "apply" | "refresh" | "retry" | "undo" | "">("");
+	const [busy, setBusy] = useState<"inspect" | "preview" | "apply" | "refresh" | "retry" | "undo" | "recovery" | "">(
+		"",
+	);
 	const [failure, setFailure] = useState<Failure | null>(null);
 	const [undoStarted, setUndoStarted] = useState(false);
 
@@ -197,7 +202,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		),
 	);
 	const undoTargets = (result?.overallRun?.items || result?.items || []).filter((item) =>
-		["CREATED", "UPDATED", "SKIPPED"].includes(item.status),
+		canUndoImportItem(item.status),
 	);
 	const undoPins = undoTargets.reduce<Record<string, ModelSpecImportRevisionPins>>((pins, item) => {
 		if (
@@ -529,6 +534,28 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							</ul>
 						</section>
 					) : null}
+					{preview &&
+					canMaintain &&
+					(preview.items.some((item) => item.issues.some((issue) => issue.code === "MODEL_IMPORT_MODEL_ARCHIVED")) ||
+						(result?.summary.skipped || 0) > 0) ? (
+						<ReverseImportRecoveryPanel
+							key={`${preview.runId}:${preview.planId || planId}`}
+							planId={preview.planId || planId}
+							projectKey={inspection?.package.dbt.projectName || preview.items[0]?.dbtUniqueId.split(".")[1] || ""}
+							disabled={Boolean(busy)}
+							onBusy={(value) => setBusy(value ? "recovery" : "")}
+							onReset={() => {
+								setPreview(null);
+								setResult(null);
+								setSelected(requestedSelection);
+								setStep(inspection ? 1 : 0);
+								const params = new URLSearchParams(searchParams);
+								params.delete("importRunId");
+								restoredRunRef.current = "";
+								setSearchParams(params, { replace: true });
+							}}
+						/>
+					) : null}
 					<footer className="dmx-wizard-actions">
 						<Button disabled={Boolean(busy)} onClick={reset}>
 							取消
@@ -745,12 +772,14 @@ function CompleteStep({
 }) {
 	const summary = result.overallRun?.summary || result.summary;
 	const items = result.overallRun?.items || result.items;
+	const presentation = importResultPresentation(result);
 	return (
 		<div className="dmx-complete-result">
 			<span>
 				<Check size={28} />
 			</span>
-			<h3>{result.status === "RUNNING" ? "导入正在执行" : `导入结果：${result.status}`}</h3>
+			<h3>{presentation.title}</h3>
+			{presentation.description ? <p>{presentation.description}</p> : null}
 			<div className="dmx-summary-line">
 				<Status tone="success">成功 {summary.succeeded}</Status>
 				<Status tone="info">新建 {summary.created}</Status>
@@ -760,7 +789,7 @@ function CompleteStep({
 				<Status tone={summary.blocked ? "danger" : "neutral"}>阻断 {summary.blocked}</Status>
 			</div>
 			{items.length ? <CompleteItemsTable items={items} onOpenAdvanced={onOpenAdvanced} preview={preview} /> : null}
-			<Button disabled={!summary.succeeded} onClick={onOpenWorkbench}>
+			<Button disabled={!presentation.canOpenWorkbench} onClick={onOpenWorkbench}>
 				打开模型工作台
 			</Button>
 		</div>
