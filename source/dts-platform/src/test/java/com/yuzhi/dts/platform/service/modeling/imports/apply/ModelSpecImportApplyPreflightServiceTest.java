@@ -535,4 +535,35 @@ class ModelSpecImportApplyPreflightServiceTest {
                 e -> assertThat(e.code()).isEqualTo("MODEL_IMPORT_MODEL_ARCHIVED"));
     }
 
+    @Test
+    void maintenanceTransferInvalidatesAnOtherwiseUnchangedPreview() throws Exception {
+        Candidate original = candidate("model.pjm.fact", FACT_ID, "UPDATE", 1, "model-before", 1, "impl-before", "[]");
+        var frozenJson = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(original);
+        frozenJson.put("evidenceJson", "{\"expectedMaintainedBy\":\"OFFLINE_DBT\"}");
+        Candidate frozen = objectMapper.treeToValue(frozenJson, Candidate.class);
+        var currentJson = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+            ownership(FACT_ID, 1, "model-before", 1, "impl-before"));
+        currentJson.put("maintainedBy", "PLATFORM");
+        when(repository.findOwnership(TENANT, PROJECT, "model.pjm.fact"))
+            .thenReturn(Optional.of(objectMapper.treeToValue(currentJson, ModelOwnershipSnapshot.class)));
+        assertThatThrownBy(() -> preflight.prepare(TENANT, stored(baseContext(), List.of(frozen)),
+            "preview-hash", List.of("model.pjm.fact"), null, NOW))
+            .isInstanceOfSatisfying(ModelSpecImportApplyException.class,
+                e -> assertThat(e.code()).isEqualTo("MODEL_IMPORT_PREVIEW_STALE"));
+    }
+
+    @Test
+    void legacyOfflinePreviewAlsoRequiresRepreviewAfterMaintenanceTransfer() throws Exception {
+        Candidate frozen = candidate("model.pjm.fact", FACT_ID, "UPDATE", 1, "model-before", 1, "impl-before", "[]");
+        var currentJson = (com.fasterxml.jackson.databind.node.ObjectNode) objectMapper.valueToTree(
+            ownership(FACT_ID, 1, "model-before", 1, "impl-before"));
+        currentJson.put("maintainedBy", "PLATFORM");
+        when(repository.findOwnership(TENANT, PROJECT, "model.pjm.fact"))
+            .thenReturn(Optional.of(objectMapper.treeToValue(currentJson, ModelOwnershipSnapshot.class)));
+        assertThatThrownBy(() -> preflight.prepare(TENANT, stored(baseContext(), List.of(frozen)),
+            "preview-hash", List.of("model.pjm.fact"), null, NOW))
+            .isInstanceOfSatisfying(ModelSpecImportApplyException.class,
+                e -> assertThat(e.code()).isEqualTo("MODEL_IMPORT_PREVIEW_STALE"));
+    }
+
 }

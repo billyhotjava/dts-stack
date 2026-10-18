@@ -688,4 +688,27 @@ class ModelSpecImportApplyServiceTest {
             5
         );
     }
+    @Test
+    void queuedApplyIsKeptLeasedAndStopsRenewingWhenTheWorkerFinishes() {
+        Runnable background = enqueueBackground(List.of(technicalCandidate("model.pjm.fact", "model.pjm.stg_fact")));
+        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenReturn(result("model.pjm.fact", ResultStatus.CREATED));
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "renewActiveLeases");
+        verify(applyRepository).renewLease(org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.eq(RUN_ID),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("owner-token"));
+        background.run();
+        org.mockito.Mockito.clearInvocations(applyRepository);
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "renewActiveLeases");
+        verify(applyRepository, never()).renewLease(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+    }
+
+    @Test
+    void maintenanceDriftIsReportedAsRepreviewRequiredRatherThanPersistenceRetry() {
+        var failure = ModelSpecImportApplyService.sanitizeCandidateFailure(new com.yuzhi.dts.platform.service.modeling.ModelSpecException(
+            "MODEL_IMPORT_PREVIEW_STALE", "维护方已变化", com.yuzhi.dts.platform.service.modeling.ModelSpecException.Kind.CONFLICT));
+        assertThat(failure.code()).isEqualTo("MODEL_IMPORT_PREVIEW_STALE");
+        assertThat(failure.retryable()).isFalse();
+        assertThat(failure.recoveryAction()).isEqualTo("REFRESH_PREVIEW");
+    }
+
 }
