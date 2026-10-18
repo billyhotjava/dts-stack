@@ -10,6 +10,7 @@ import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Con
 import type { DbtEditorFocusLocation } from "./DbtCodeEditor";
 import { dbtDraftStatusLabel } from "./dbtCodeEditorContract";
 import { ModelWizardEditorActions } from "./ModelWizardEditorActions";
+import { OfflineMaintenanceNotice } from "./OfflineMaintenanceNotice";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 
 const LazyDbtCodeEditor = lazy(() => import("./DbtCodeEditor").then((module) => ({ default: module.DbtCodeEditor })));
@@ -152,6 +153,7 @@ export function AdvancedDbtWorkspace({
 				</Status>
 			</header>
 
+			<OfflineMaintenanceNotice canMaintain={canMaintain} maintainedBy={context?.maintainedBy} modelSpecId={model.id} />
 			{failure ? (
 				<div className="dmx-inline-error" role="alert">
 					{failure}

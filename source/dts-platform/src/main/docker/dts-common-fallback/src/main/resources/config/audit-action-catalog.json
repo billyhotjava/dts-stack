@@ -1502,6 +1502,14 @@
               "supportsFlow": false
             },
             {
+              "code": "MODELING_MODEL_MAINTENANCE_TRANSFER",
+              "display": "离线托管模型转为平台维护",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
               "code": "MODELING_MODEL_SPEC_RECLASSIFY",
               "display": "调整模型分类",
               "phases": [

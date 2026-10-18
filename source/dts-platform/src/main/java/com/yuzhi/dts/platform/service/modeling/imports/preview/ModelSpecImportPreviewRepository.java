@@ -220,7 +220,7 @@ public class ModelSpecImportPreviewRepository {
             """
             select i.id as implementation_id, i.model_spec_id, i.plan_id,
                    i.model_revision, i.model_checksum, i.implementation_revision, i.current_implementation_checksum,
-                   i.ownership, i.project_key, i.dbt_unique_id,
+                   i.ownership, i.project_key, i.dbt_unique_id, i.maintained_by,
                    s.revision as current_revision, s.current_checksum, s.model_type, s.status as model_status,
                    s.dimension_definition_id, s.dimension_definition_revision,
                    sql_artifact.content_checksum as effective_sql_checksum
@@ -264,7 +264,8 @@ public class ModelSpecImportPreviewRepository {
                     row.getString("model_status"),
                     row.getObject("dimension_definition_id", UUID.class),
                     (Integer) row.getObject("dimension_definition_revision"),
-                    row.getString("effective_sql_checksum")
+                    row.getString("effective_sql_checksum"),
+                    row.getString("maintained_by")
                 ),
             tenantId,
             projectKey,
@@ -921,8 +922,55 @@ public class ModelSpecImportPreviewRepository {
         String currentModelStatus,
         UUID currentDimensionDefinitionId,
         Integer currentDimensionDefinitionRevision,
-        String effectiveSqlChecksum
-    ) {}
+        String effectiveSqlChecksum,
+        /** PLATFORM or OFFLINE_DBT (S106 Q1); a platform-maintained model is never silently overwritten. */
+        String maintainedBy
+    ) {
+        public ModelOwnershipSnapshot(
+            UUID implementationId,
+            UUID modelSpecId,
+            UUID planId,
+            int implementationModelRevision,
+            String implementationModelChecksum,
+            int implementationRevision,
+            String currentImplementationChecksum,
+            String ownership,
+            String projectKey,
+            String dbtUniqueId,
+            int currentRevision,
+            String currentChecksum,
+            String currentModelType,
+            String currentModelStatus,
+            UUID currentDimensionDefinitionId,
+            Integer currentDimensionDefinitionRevision,
+            String effectiveSqlChecksum
+        ) {
+            this(
+                implementationId,
+                modelSpecId,
+                planId,
+                implementationModelRevision,
+                implementationModelChecksum,
+                implementationRevision,
+                currentImplementationChecksum,
+                ownership,
+                projectKey,
+                dbtUniqueId,
+                currentRevision,
+                currentChecksum,
+                currentModelType,
+                currentModelStatus,
+                currentDimensionDefinitionId,
+                currentDimensionDefinitionRevision,
+                effectiveSqlChecksum,
+                "OFFLINE_DBT"
+            );
+        }
+
+        public boolean platformMaintained() {
+            return "PLATFORM".equals(maintainedBy);
+        }
+    }
 
     public record PersistedRun(
         UUID id,

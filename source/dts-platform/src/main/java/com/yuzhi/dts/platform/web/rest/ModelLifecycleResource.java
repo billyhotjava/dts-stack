@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.web.rest;
 
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.FieldMapping;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.GeneratedInput;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.ClaimImplementationCommand;
@@ -27,6 +28,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -59,6 +61,36 @@ public class ModelLifecycleResource {
     private final ModelImplementationOwnershipTransitionService ownershipTransitions;
     private final WarehousePlanActorProvider actorProvider;
     private final String tenantId;
+    private ModelImplementationMaintenanceService maintenance;
+
+    /** S106 Q1: offline-maintained models change their processing logic only by re-import. */
+    @Autowired(required = false)
+    void setMaintenance(ModelImplementationMaintenanceService maintenance) {
+        this.maintenance = maintenance;
+    }
+
+    private void requirePlatformMaintained(UUID id) {
+        if (maintenance != null) {
+            maintenance.requirePlatformMaintained(tenantId, id);
+        }
+    }
+
+    @GetMapping("/{id}/implementation/maintenance")
+    @PreAuthorize("isAuthenticated()")
+    public ApiResponse<Map<String, String>> maintenance(@PathVariable UUID id) {
+        return ApiResponses.ok(
+            Map.of("maintainedBy", maintenance == null ? ModelImplementationMaintenanceService.PLATFORM : maintenance.maintainedBy(tenantId, id))
+        );
+    }
+
+    @PostMapping("/{id}/implementation/maintenance/transfer-to-platform")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<Map<String, String>> transferToPlatform(@PathVariable UUID id, @RequestBody Map<String, Object> request) {
+        if (maintenance == null) {
+            throw new IllegalStateException("Model maintenance service is not configured");
+        }
+        return ApiResponses.ok(Map.of("maintainedBy", maintenance.transferToPlatform(tenantId, actorId(), id, stringValue(request, "reason"))));
+    }
 
     public ModelLifecycleResource(
         ModelLifecycleService service,
@@ -104,6 +136,7 @@ public class ModelLifecycleResource {
         @RequestHeader(value = "If-Match-Implementation", required = false) String implementationIfMatch,
         @RequestBody Map<String, Object> request
     ) {
+        requirePlatformMaintained(id);
         requireFields(request, java.util.Set.of("targetOwnership", "previewChecksum", "idempotencyKey"));
         requireTarget(stringValue(request, "targetOwnership"));
         String previewChecksum = stringValue(request, "previewChecksum"); String idempotencyKey = stringValue(request, "idempotencyKey");
@@ -121,6 +154,7 @@ public class ModelLifecycleResource {
         @RequestHeader(value = "If-Match-Implementation", required = false) String implementationIfMatch,
         @RequestBody ClaimImplementationCommand command
     ) {
+        requirePlatformMaintained(id);
         return ApiResponses.ok(service.claim(tenantId, actorId(), id, expected(id, ifMatch), expectedImplementation(id, implementationIfMatch), command));
     }
 
@@ -132,6 +166,7 @@ public class ModelLifecycleResource {
         @RequestHeader(value = "If-Match-Implementation", required = false) String implementationIfMatch,
         @RequestBody ImplementationWriteRequest request
     ) {
+        requirePlatformMaintained(id);
         SaveImplementationCommand command = decode(request);
         return ApiResponses.ok(
             service.saveImplementation(
@@ -159,6 +194,7 @@ public class ModelLifecycleResource {
         @RequestHeader(value = "If-Match-Implementation", required = false) String implementationIfMatch,
         @RequestBody ImplementationWriteRequest request
     ) {
+        requirePlatformMaintained(id);
         SaveImplementationCommand command = decode(request);
         return ApiResponses.ok(
             service.convertToDesignerGenerated(

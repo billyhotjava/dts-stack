@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
-import com.yuzhi.dts.platform.service.modeling.imports.converter.SafeZipExtractor;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
@@ -21,7 +20,7 @@ class ModelArchiveUploadLimitFilterTest {
     private static final long DEFAULT_MAX_REQUEST_BYTES =
         ModelImportLimits.Limit.ARCHIVE_BYTES.defaultValue() + ModelArchiveUploadLimitFilter.MULTIPART_OVERHEAD_BYTES;
 
-    private final ModelArchiveUploadLimitFilter filter = new ModelArchiveUploadLimitFilter(new ObjectMapper(), new SafeZipExtractor());
+    private final ModelArchiveUploadLimitFilter filter = new ModelArchiveUploadLimitFilter(new ObjectMapper(), ModelImportLimits.defaults());
 
     @Test
     void rejectsOversizedRequestsBeforeTheMultipartChain() throws Exception {
@@ -68,7 +67,7 @@ class ModelArchiveUploadLimitFilterTest {
     void enforcesTheConfiguredArchiveLimitAndNamesIt() throws Exception {
         ModelArchiveUploadLimitFilter raised = new ModelArchiveUploadLimitFilter(
             new ObjectMapper(),
-            new SafeZipExtractor(ModelImportLimits.fromConfigured(Map.of("archive-bytes", 128L * 1024 * 1024)))
+            ModelImportLimits.fromConfigured(Map.of("archive-bytes", 128L * 1024 * 1024))
         );
         HttpServletRequest accepted = mock(HttpServletRequest.class);
         when(accepted.getMethod()).thenReturn("POST");

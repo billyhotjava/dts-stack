@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <!--
+  S106 F2-T04 (Q1 = A): who maintains a model's processing logic. OFFLINE_DBT models come from an offline dbt
+  package; their SQL changes only by re-import until an operator transfers them to PLATFORM (one-way, audited).
+  Existing rows default to PLATFORM; implementations an import apply created or updated are backfilled to
+  OFFLINE_DBT from the recorded apply results.
+ -->
+ <changeSet id="20261018-04-model-implementation-maintained-by" author="dts">
+  <sql splitStatements="true">
+   ALTER TABLE modeling_model_implementation ADD COLUMN IF NOT EXISTS maintained_by varchar(16) NOT NULL DEFAULT 'PLATFORM';
+   ALTER TABLE modeling_model_implementation DROP CONSTRAINT IF EXISTS ck_model_implementation_maintained_by;
+   ALTER TABLE modeling_model_implementation ADD CONSTRAINT ck_model_implementation_maintained_by
+       CHECK (maintained_by IN ('PLATFORM', 'OFFLINE_DBT'));
+   UPDATE modeling_model_implementation i
+      SET maintained_by = 'OFFLINE_DBT'
+    WHERE i.import_reset_id IS NULL
+      AND EXISTS (
+          SELECT 1
+            FROM modeling_model_spec_import_apply_result r
+           WHERE r.model_spec_id = i.model_spec_id
+             AND r.status IN ('CREATED', 'UPDATED')
+      );
+  </sql>
+  <rollback>
+   ALTER TABLE modeling_model_implementation DROP CONSTRAINT IF EXISTS ck_model_implementation_maintained_by;
+   ALTER TABLE modeling_model_implementation DROP COLUMN IF EXISTS maintained_by;
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

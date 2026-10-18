@@ -50,4 +50,12 @@ class ModelImportLimitsWiringTest {
                 assertThat(context.getBean(ModelImportLimits.class).count(Limit.GRAPH_NODES)).isEqualTo(500);
             });
     }
+
+    @Test
+    void uploadFilterStartsInWebSlicesThatHaveNoImportLimitsBean() {
+        new ApplicationContextRunner()
+            .withBean(ObjectMapper.class)
+            .withBean(ModelArchiveUploadLimitFilter.class)
+            .run(context -> assertThat(context).hasNotFailed().hasSingleBean(ModelArchiveUploadLimitFilter.class));
+    }
 }

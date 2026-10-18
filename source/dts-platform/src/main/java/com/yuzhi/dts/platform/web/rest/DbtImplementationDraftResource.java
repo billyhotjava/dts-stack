@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.web.rest;
 
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.CommitDraftRequest;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftContract.CommitView;
@@ -19,6 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -56,11 +58,26 @@ public class DbtImplementationDraftResource {
         this.tenantId = tenantId;
     }
 
+    private ModelImplementationMaintenanceService maintenance;
+
+    /** S106 Q1: offline-maintained models change their SQL only by re-importing the dbt package. */
+    @Autowired(required = false)
+    void setMaintenance(ModelImplementationMaintenanceService maintenance) {
+        this.maintenance = maintenance;
+    }
+
+    private void requirePlatformMaintained(UUID modelSpecId) {
+        if (maintenance != null) {
+            maintenance.requirePlatformMaintained(tenantId, modelSpecId);
+        }
+    }
+
     @PostMapping
     public ResponseEntity<ApiResponse<DraftView>> create(
         @PathVariable UUID modelSpecId,
         @Valid @RequestBody CreateDraftRequest request
     ) {
+        requirePlatformMaintained(modelSpecId);
         DraftView created = service.create(tenantId, actorId(), modelSpecId, request);
         return ResponseEntity.status(HttpStatus.CREATED).eTag(created.etag()).body(ApiResponses.ok(created));
     }
@@ -91,6 +108,7 @@ public class DbtImplementationDraftResource {
         @PathVariable UUID draftId,
         @Valid @RequestBody CommitDraftRequest request
     ) {
+        requirePlatformMaintained(modelSpecId);
         CommitView committed = service.commit(tenantId, actorId(), modelSpecId, draftId, request);
         return ResponseEntity.ok().eTag(committed.etag()).body(ApiResponses.ok(committed));
     }

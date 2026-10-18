@@ -980,11 +980,26 @@ public class ModelSpecImportPreviewService {
             );
         }
 
+        // S106 Q1: a model the operator transferred to platform maintenance is never overwritten by
+        // re-import; it surfaces as a conflict (KEEP_CURRENT by default, ACCEPT_INCOMING restores offline).
+        boolean platformMaintainedConflict = current != null && current.platformMaintained();
+        if (platformMaintainedConflict) {
+            issues.add(
+                issue(
+                    "MODEL_IMPORT_PLATFORM_MAINTAINED",
+                    "$.package.models[" + model.dbtUniqueId() + "]",
+                    model.dbtUniqueId(),
+                    "该模型已转为平台维护，重导不会自动覆盖",
+                    "选择“保留当前”跳过；选择“采用导入版本”将以包内容覆盖并恢复为离线维护"
+                )
+            );
+        }
         List<PreviewIssue> orderedIssues = issues.stream().distinct().sorted(ISSUE_ORDER).toList();
         Action action;
         if (renameBlocked) {
             action = BLOCKED;
         } else if (
+            platformMaintainedConflict ||
             ownershipConflict ||
             dimensionBoundaryConflict ||
             modelStatusConflict ||

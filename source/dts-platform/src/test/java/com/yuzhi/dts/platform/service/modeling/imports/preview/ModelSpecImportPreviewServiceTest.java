@@ -582,6 +582,37 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
+    void reportsAPlatformMaintainedModelAsConflictEvenWhenThePackageIsUnchanged() {
+        stubCurrentContext("source-v1");
+        ModelPackage modelPackage = dbtBackedPackage("select budget_id from source_budget");
+
+        service.preview(request(modelPackage));
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PersistedItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(repository).save(any(PersistedRun.class), itemsCaptor.capture());
+        PersistedItem created = itemsCaptor.getValue().getFirst();
+        var implementation = readTree(created.proposedImplementationJson());
+        ModelOwnershipSnapshot offline = existingOwnership(created, implementation);
+        ModelOwnershipSnapshot platform = new ModelOwnershipSnapshot(
+            offline.implementationId(), offline.modelSpecId(), offline.planId(), offline.implementationModelRevision(),
+            offline.implementationModelChecksum(), offline.implementationRevision(), offline.currentImplementationChecksum(),
+            offline.ownership(), offline.projectKey(), offline.dbtUniqueId(), offline.currentRevision(), offline.currentChecksum(),
+            offline.currentModelType(), offline.currentModelStatus(), offline.currentDimensionDefinitionId(),
+            offline.currentDimensionDefinitionRevision(), offline.effectiveSqlChecksum(), "PLATFORM"
+        );
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget")).thenReturn(Optional.of(platform));
+        stubReconciliationBase(created, implementation);
+
+        var response = service.preview(request(modelPackage));
+
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.CONFLICT);
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_PLATFORM_MAINTAINED");
+        });
+    }
+
+    @Test
     void updatesWhenCanonicalProjectionChangesEvenIfTechnicalReconciliationSkips() throws Exception {
         stubCurrentContext("source-v1");
         ModelPackage modelPackage = dbtBackedPackage("select budget_id from source_budget");

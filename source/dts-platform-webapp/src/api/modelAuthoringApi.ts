@@ -56,6 +56,8 @@ export type ModelAuthoringContext = {
 	openDraft?: DbtImplementationDraft | null;
 	allowedActions: ModelAuthoringAction[];
 	publishedForkRequired: boolean;
+	/** S106 Q1: OFFLINE_DBT models change processing logic only by re-importing their dbt package. */
+	maintainedBy?: "PLATFORM" | "OFFLINE_DBT";
 };
 
 export type ModelAuthoringDraft = {

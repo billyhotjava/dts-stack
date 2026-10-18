@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.apply;
 
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.ImplementationView;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.SaveImplementationCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleService;
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +44,13 @@ public class ModelSpecImportCandidateTransactionWorker {
     private final ModelSpecImportApplyCommandCodec commandCodec;
     private final ModelSpecImportApplyRepository applyRepository;
     private final DimensionDefinitionApplicationService dimensionDefinitions;
+
+    private ModelImplementationMaintenanceService maintenance;
+
+    @Autowired(required = false)
+    void setMaintenance(ModelImplementationMaintenanceService maintenance) {
+        this.maintenance = maintenance;
+    }
 
     public ModelSpecImportCandidateTransactionWorker(
         ModelSpecApplicationService modelSpecs,
@@ -153,6 +162,10 @@ public class ModelSpecImportCandidateTransactionWorker {
                 );
             }
             requireExpectedImplementation(candidate, implementation);
+            if (maintenance != null) {
+                // S106 Q1: models applied from an offline dbt package are maintained offline from now on.
+                maintenance.markOfflineMaintained(command.tenantId(), model.id());
+            }
             implementationRevision = implementation.implementationRevision();
             implementationChecksum = implementation.implementationChecksum();
             if (importedDbt) {
