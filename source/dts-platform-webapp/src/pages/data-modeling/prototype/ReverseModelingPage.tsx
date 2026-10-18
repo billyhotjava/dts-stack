@@ -51,6 +51,7 @@ import {
 	ReverseImportKeyMappings,
 	retainAvailableKeyMappings,
 } from "./ReverseImportKeyMappings";
+import { changeSummaryLines, isReviewableAction } from "./ReverseImportChangeSummary";
 
 const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
 
@@ -728,6 +729,16 @@ function GenerateStep({
 				<Status tone={preview.summary.conflict ? "warning" : "neutral"}>冲突 {preview.summary.conflict}</Status>
 				<Status tone={preview.summary.blocked ? "danger" : "neutral"}>阻断 {preview.summary.blocked}</Status>
 			</div>
+			{preview.summary.notIncluded?.length ? (
+				<section className="dmx-import-batch-settings" aria-label="本包未包含的模型">
+					<h4>本包未包含（{preview.summary.notIncluded.length} 个）</h4>
+					<p>
+						这些模型此前由同一 dbt 项目导入到当前规划，本次包中没有。它们不会被修改或下线；如需下线，请在包内用 dts_retire.yml
+						显式声明。
+					</p>
+					<pre className="dmx-table-issues">{preview.summary.notIncluded.join("\n")}</pre>
+				</section>
+			) : null}
 			<PreviewItemsTable
 				conflictResolutions={conflictResolutions}
 				onConflictResolution={onConflictResolution}
@@ -752,7 +763,14 @@ function PreviewItemsTable({
 	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
 	onConflictResolution: (id: string, value: ModelSpecImportConflictResolution) => void;
 }) {
-	const rows = useMemo(() => preview.items.map((item) => ({ key: item.dbtUniqueId, item })), [preview.items]);
+	const [changedOnly, setChangedOnly] = useState(false);
+	const rows = useMemo(
+		() =>
+			preview.items
+				.filter((item) => !changedOnly || isReviewableAction(item.action))
+				.map((item) => ({ key: item.dbtUniqueId, item })),
+		[preview.items, changedOnly],
+	);
 	const columns = useMemo<CompactColumns<(typeof rows)[number]>>(
 		() => [
 			{ title: "对象", key: "object", render: (_, { item }) => item.dbtUniqueId },
@@ -788,6 +806,14 @@ function PreviewItemsTable({
 			},
 			{ title: "转换模式", key: "conversionMode", render: (_, { item }) => item.conversionMode },
 			{
+				title: "变化",
+				key: "changes",
+				render: (_, { item }) => {
+					const lines = changeSummaryLines(item.changeSummary);
+					return lines.length ? <pre className="dmx-table-issues">{lines.join("\n")}</pre> : "—";
+				},
+			},
+			{
 				title: "冲突处理",
 				key: "conflict",
 				render: (_, { item }) =>
@@ -814,7 +840,15 @@ function PreviewItemsTable({
 		],
 		[conflictResolutions, onConflictResolution, requestedSelection, selected],
 	);
-	return <CompactTable columns={columns} dataSource={rows} pagination={false} rowKey="key" />;
+	return (
+		<>
+			<label>
+				<input checked={changedOnly} onChange={(event) => setChangedOnly(event.target.checked)} type="checkbox" />{" "}
+				只看有变化的模型（隐藏未变化的 SKIP）
+			</label>
+			<CompactTable columns={columns} dataSource={rows} pagination={false} rowKey="key" />
+		</>
+	);
 }
 
 function CompleteStep({

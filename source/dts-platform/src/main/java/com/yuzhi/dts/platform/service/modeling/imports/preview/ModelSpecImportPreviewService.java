@@ -302,6 +302,23 @@ public class ModelSpecImportPreviewService {
         );
     }
 
+    /** Models this project imported into the plan earlier that the package no longer carries (Q4 = A: report only). */
+    private List<String> notIncluded(PlanSnapshot plan, ModelPackage modelPackage) {
+        String projectKey = modelPackage.dbt() == null ? null : modelPackage.dbt().projectName();
+        if (projectKey == null || projectKey.isBlank()) {
+            return List.of();
+        }
+        Set<String> packaged = new HashSet<>();
+        safe(modelPackage.models()).forEach(model -> packaged.add(model.dbtUniqueId()));
+        safe(modelPackage.technicalNodes()).forEach(node -> packaged.add(node.dbtUniqueId()));
+        return repository
+            .findActiveImportedModelIds(serverTenantId, plan.id(), projectKey)
+            .stream()
+            .filter(id -> !packaged.contains(id))
+            .sorted()
+            .toList();
+    }
+
     /** Remembering confirmed key mappings is a convenience for re-import; it never fails the preview. */
     private void rememberKeyMappings(ValidatedInput input, PreviewRequest request, WarehousePlanActor actor) {
         if (keyMappings == null) {
@@ -622,7 +639,7 @@ public class ModelSpecImportPreviewService {
             pending.add(item);
             projectedDependencies.put(uniqueId, item);
         }
-        PreviewSummary summary = summarize(pending);
+        PreviewSummary summary = summarize(pending).withNotIncluded(notIncluded(plan, input.modelPackage()));
         RunStatus status = summary.ready() > 0 ? RunStatus.PREVIEWED : RunStatus.BLOCKED;
         Instant createdAt = clock.instant();
         Instant expiresAt = createdAt.plus(PREVIEW_TTL);
@@ -658,7 +675,8 @@ public class ModelSpecImportPreviewService {
                     item.conversionMode(),
                     item.proposedModelSpec(),
                     item.proposedImplementation(),
-                    item.issues()
+                    item.issues(),
+                    item.changeSummary()
                 )
             )
             .toList();
@@ -1049,7 +1067,15 @@ public class ModelSpecImportPreviewService {
             current == null ? null : current.currentImplementationChecksum(),
             canonical.modelSpecCommand().modelType(),
             objectMapper.valueToTree(canonical.artifact()),
-            evidence
+            evidence,
+            current == null || currentModelSpec == null
+                ? null
+                : ModelSpecImportChangeSummary.summarize(
+                    objectMapper,
+                    currentModelSpec,
+                    proposedModelSpec,
+                    !Objects.equals(current.currentImplementationChecksum(), canonical.implementationChecksum())
+                )
         );
     }
 
@@ -1692,7 +1718,8 @@ public class ModelSpecImportPreviewService {
                     json(item.proposedImplementation()),
                     json(item.dependencySnapshot()),
                     json(item.sourceSnapshot()),
-                    json(item.issues())
+                    json(item.issues()),
+                    item.changeSummary() == null ? null : json(item.changeSummary())
                 )
             );
         }
@@ -2246,7 +2273,8 @@ public class ModelSpecImportPreviewService {
         String expectedImplementationChecksum,
         ModelType modelType,
         JsonNode artifact,
-        JsonNode evidence
+        JsonNode evidence,
+        JsonNode changeSummary
     ) {}
 
     private record PreviewBuild(

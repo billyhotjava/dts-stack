@@ -164,6 +164,20 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
+    void reportsPreviouslyImportedModelsThePackageNoLongerContainsWithoutTouchingThem() {
+        stubCurrentContext("source-v1");
+        var modelPackage = packageForPreview();
+        String projectKey = modelPackage.dbt().projectName();
+        String kept = modelPackage.models().getFirst().dbtUniqueId();
+        when(repository.findActiveImportedModelIds(TENANT, PLAN_ID, projectKey)).thenReturn(List.of("model.pjm.zz_retired", kept, "model.pjm.aa_old"));
+
+        var response = service.preview(request(modelPackage));
+
+        assertThat(response.summary().notIncluded()).containsExactly("model.pjm.aa_old", "model.pjm.zz_retired");
+        assertThat(response.items()).extracting(item -> item.dbtUniqueId()).doesNotContain("model.pjm.aa_old", "model.pjm.zz_retired");
+    }
+
+    @Test
     void neverMapsAPackageDomainKeyByMatchingCodeOrNameWithoutExplicitConfirmation() {
         stubCurrentContext("source-v1");
         var modelPackage = packageForPreview();

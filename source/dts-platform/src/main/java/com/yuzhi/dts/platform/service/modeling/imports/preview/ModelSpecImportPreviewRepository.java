@@ -404,10 +404,10 @@ public class ModelSpecImportPreviewRepository {
                     id, run_id, seq, dbt_unique_id, node_type, canonical, action, conversion_mode,
                     package_checksum, model_spec_checksum, current_model_spec_id, current_revision,
                     proposed_model_spec_json, proposed_implementation_json, dependency_json,
-                    source_snapshot_json, issues_json, created_date, last_modified_date
+                    source_snapshot_json, issues_json, change_summary_json, created_date, last_modified_date
                 ) values (
                     ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), cast(? as jsonb),
-                    cast(? as jsonb), cast(? as jsonb), cast(? as jsonb), ?, ?
+                    cast(? as jsonb), cast(? as jsonb), cast(? as jsonb), cast(? as jsonb), ?, ?
                 )
                 """,
                 item.id(),
@@ -427,6 +427,7 @@ public class ModelSpecImportPreviewRepository {
                 item.dependencyJson(),
                 item.sourceSnapshotJson(),
                 item.issuesJson(),
+                item.changeSummaryJson(),
                 Timestamp.from(run.createdAt()),
                 Timestamp.from(run.createdAt())
             );
@@ -577,7 +578,8 @@ public class ModelSpecImportPreviewRepository {
                 utf8Bytes(item.proposedImplementationJson()) +
                 utf8Bytes(item.dependencyJson()) +
                 utf8Bytes(item.sourceSnapshotJson()) +
-                utf8Bytes(item.issuesJson());
+                utf8Bytes(item.issuesJson()) +
+                utf8Bytes(item.changeSummaryJson());
         }
         return total;
     }
@@ -588,6 +590,25 @@ public class ModelSpecImportPreviewRepository {
 
     /** Redacts expired payloads while retaining the run head and aggregate audit summary. */
     @Transactional
+    /** dbt models this project currently has imported into the plan (excludes reset and archived models). */
+    public List<String> findActiveImportedModelIds(String tenantId, UUID planId, String projectKey) {
+        return jdbcTemplate.queryForList(
+            """
+            select i.dbt_unique_id
+              from modeling_model_implementation i
+              join modeling_model_spec s
+                on s.tenant_id = i.tenant_id and s.id = i.model_spec_id
+             where i.tenant_id = ? and i.plan_id = ? and i.project_key = ?
+               and i.import_reset_id is null and s.import_reset_id is null
+               and s.status <> 'ARCHIVED'
+            """,
+            String.class,
+            tenantId,
+            planId,
+            projectKey
+        );
+    }
+
     public int redactExpiredPayloads(Instant now) {
         if (now == null) {
             return 0;
@@ -601,6 +622,7 @@ public class ModelSpecImportPreviewRepository {
                    dependency_json = cast('{}' as jsonb),
                    source_snapshot_json = cast('[]' as jsonb),
                    issues_json = cast('[]' as jsonb),
+                   change_summary_json = null,
                    last_modified_date = ?
              where exists (
                    select 1
@@ -709,7 +731,8 @@ public class ModelSpecImportPreviewRepository {
             select dbt_unique_id, action, conversion_mode,
                    proposed_model_spec_json::text as proposed_model_spec_json,
                    proposed_implementation_json::text as proposed_implementation_json,
-                   issues_json::text as issues_json
+                   issues_json::text as issues_json,
+                   change_summary_json::text as change_summary_json
               from modeling_model_spec_import_run_item
              where run_id = ?
              order by seq, dbt_unique_id
@@ -721,7 +744,8 @@ public class ModelSpecImportPreviewRepository {
                     ConversionMode.valueOf(row.getString("conversion_mode")),
                     readTree(row.getString("proposed_model_spec_json")),
                     readTree(row.getString("proposed_implementation_json")),
-                    readIssues(row.getString("issues_json"))
+                    readIssues(row.getString("issues_json")),
+                    readTree(row.getString("change_summary_json"))
                 ),
             runId
         );
@@ -937,8 +961,48 @@ public class ModelSpecImportPreviewRepository {
         String proposedImplementationJson,
         String dependencyJson,
         String sourceSnapshotJson,
-        String issuesJson
-    ) {}
+        String issuesJson,
+        String changeSummaryJson
+    ) {
+        public PersistedItem(
+            UUID id,
+            int seq,
+            String dbtUniqueId,
+            String nodeType,
+            boolean canonical,
+            Action action,
+            ConversionMode conversionMode,
+            String packageChecksum,
+            String modelSpecChecksum,
+            UUID currentModelSpecId,
+            Integer currentRevision,
+            String proposedModelSpecJson,
+            String proposedImplementationJson,
+            String dependencyJson,
+            String sourceSnapshotJson,
+            String issuesJson
+        ) {
+            this(
+                id,
+                seq,
+                dbtUniqueId,
+                nodeType,
+                canonical,
+                action,
+                conversionMode,
+                packageChecksum,
+                modelSpecChecksum,
+                currentModelSpecId,
+                currentRevision,
+                proposedModelSpecJson,
+                proposedImplementationJson,
+                dependencyJson,
+                sourceSnapshotJson,
+                issuesJson,
+                null
+            );
+        }
+    }
 
     private record StoredRunHead(
         UUID id,

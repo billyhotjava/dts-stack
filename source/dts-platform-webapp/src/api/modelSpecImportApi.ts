@@ -139,6 +139,18 @@ export type ModelSpecImportPreviewSummary = {
 	update: number;
 	skip: number;
 	conflict: number;
+	/** Models this dbt project imported into the plan earlier that the package no longer contains (S106 F5-T01). */
+	notIncluded?: string[];
+};
+
+/** Attribute and field changes of a re-imported model against its current revision; never contains SQL. */
+export type ModelSpecImportChangeSummary = {
+	attributes: string[];
+	fieldsAdded: string[];
+	fieldsRemoved: string[];
+	fieldTypesChanged: Array<{ name: string; from?: string | null; to?: string | null }>;
+	fieldsOtherwiseChanged: string[];
+	implementationChanged: boolean;
 };
 
 export type ModelSpecImportPreviewItem = {
@@ -148,6 +160,7 @@ export type ModelSpecImportPreviewItem = {
 	proposedModelSpec?: Record<string, unknown> | null;
 	proposedImplementation?: Record<string, unknown> | null;
 	issues: ModelSpecImportIssue[];
+	changeSummary?: ModelSpecImportChangeSummary | null;
 };
 
 export type ModelSpecImportPreview = {
