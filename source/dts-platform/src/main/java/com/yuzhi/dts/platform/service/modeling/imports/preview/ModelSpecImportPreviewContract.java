@@ -190,18 +190,24 @@ public final class ModelSpecImportPreviewContract {
          * Models this dbt project previously imported into the plan that the package no longer contains
          * (S106 F5-T01, Q4 = A): reported only, never retired implicitly.
          */
-        List<String> notIncluded
+        List<String> notIncluded,
+        /**
+         * Previously imported models the package declares in dts_retire.yml (S106 F5-T03). They are retired
+         * only by a separate, confirmed retirement, never by apply.
+         */
+        List<String> retireDeclared
     ) {
         public PreviewSummary {
             notIncluded = notIncluded == null ? List.of() : List.copyOf(notIncluded);
+            retireDeclared = retireDeclared == null ? List.of() : List.copyOf(retireDeclared);
         }
 
         public PreviewSummary(int total, int ready, int blocked, int create, int update, int skip, int conflict) {
-            this(total, ready, blocked, create, update, skip, conflict, List.of());
+            this(total, ready, blocked, create, update, skip, conflict, List.of(), List.of());
         }
 
-        public PreviewSummary withNotIncluded(List<String> values) {
-            return new PreviewSummary(total, ready, blocked, create, update, skip, conflict, values);
+        public PreviewSummary withPackageAbsences(List<String> notIncludedValues, List<String> retireDeclaredValues) {
+            return new PreviewSummary(total, ready, blocked, create, update, skip, conflict, notIncludedValues, retireDeclaredValues);
         }
     }
 

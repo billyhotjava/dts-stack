@@ -52,6 +52,7 @@ import {
 	retainAvailableKeyMappings,
 } from "./ReverseImportKeyMappings";
 import { changeSummaryLines, isReviewableAction } from "./ReverseImportChangeSummary";
+import { ReverseImportRetirements } from "./ReverseImportRetirements";
 
 const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
 
@@ -589,6 +590,9 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								preview={preview}
 								requestedSelection={requestedSelection}
 								selected={selected}
+								planId={planId}
+								projectKey={projectKey}
+								canMaintain={canMaintain}
 							/>
 						) : step === 3 && result ? (
 							<CompleteStep
@@ -704,12 +708,18 @@ function GenerateStep({
 	onConflictResolution,
 	requestedSelection,
 	selected,
+	planId,
+	projectKey,
+	canMaintain,
 }: {
 	preview: ModelSpecImportPreview;
 	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
 	onConflictResolution: (id: string, value: ModelSpecImportConflictResolution) => void;
 	requestedSelection: string[];
 	selected: string[];
+	planId: string;
+	projectKey: string;
+	canMaintain: boolean;
 }) {
 	return (
 		<>
@@ -739,6 +749,12 @@ function GenerateStep({
 					<pre className="dmx-table-issues">{preview.summary.notIncluded.join("\n")}</pre>
 				</section>
 			) : null}
+			<ReverseImportRetirements
+				canMaintain={canMaintain}
+				declared={preview.summary.retireDeclared || []}
+				planId={planId}
+				projectKey={projectKey}
+			/>
 			<PreviewItemsTable
 				conflictResolutions={conflictResolutions}
 				onConflictResolution={onConflictResolution}

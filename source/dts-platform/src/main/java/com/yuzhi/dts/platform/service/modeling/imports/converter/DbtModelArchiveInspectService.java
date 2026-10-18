@@ -59,18 +59,21 @@ public class DbtModelArchiveInspectService {
             if (locatedProject.isEmpty()) {
                 Optional<ModelPackage> sourceProjectPackage = sourceProjectAdapter.convertIfPresent(extracted.root());
                 if (sourceProjectPackage.isPresent()) {
-                    ModelPackage converted = sourceProjectPackage.orElseThrow();
+                    ModelPackage converted = withDeclaredRetirements(sourceProjectPackage.orElseThrow(), extracted.root());
                     validateConvertedPackage(converted);
                     return converted;
                 }
-                ModelPackage legacyPackage = legacyAdapter
-                    .convertIfPresent(extracted.root())
-                    .orElseThrow(() ->
-                        new ArchiveInspectionException(
-                            "MODEL_IMPORT_ARCHIVE_MANIFEST_MISSING",
-                            "未找到 dbt manifest.json 或 models.tsv，请重新生成 dbt 导入包"
-                        )
-                    );
+                ModelPackage legacyPackage = withDeclaredRetirements(
+                    legacyAdapter
+                        .convertIfPresent(extracted.root())
+                        .orElseThrow(() ->
+                            new ArchiveInspectionException(
+                                "MODEL_IMPORT_ARCHIVE_MANIFEST_MISSING",
+                                "未找到 dbt manifest.json 或 models.tsv，请重新生成 dbt 导入包"
+                            )
+                        ),
+                    extracted.root()
+                );
                 validateConvertedPackage(legacyPackage);
                 return legacyPackage;
             }
@@ -92,6 +95,7 @@ public class DbtModelArchiveInspectService {
                     new Defaults(null, null)
                 )
             );
+            modelPackage = withDeclaredRetirements(modelPackage, extracted.root());
             validateConvertedPackage(modelPackage);
             return modelPackage;
         } catch (SafeZipExtractor.ArchiveException exception) {
@@ -441,6 +445,12 @@ public class DbtModelArchiveInspectService {
         } catch (IOException exception) {
             throw new ArchiveInspectionException("MODEL_IMPORT_ARCHIVE_INSPECTION_FAILED", "无法生成 dbt 模型包标识");
         }
+    }
+
+    /** S106 F5-T03: explicit dts_retire.yml declarations travel with the package and its checksum. */
+    private static ModelPackage withDeclaredRetirements(ModelPackage modelPackage, java.nio.file.Path archiveRoot) {
+        var retirements = PackageRetirementReader.read(archiveRoot);
+        return retirements.isEmpty() ? modelPackage : ModelPackageChecksum.withChecksum(modelPackage.withRetirements(retirements));
     }
 
     private static String safeZipMessage(String code) {

@@ -141,6 +141,8 @@ export type ModelSpecImportPreviewSummary = {
 	conflict: number;
 	/** Models this dbt project imported into the plan earlier that the package no longer contains (S106 F5-T01). */
 	notIncluded?: string[];
+	/** Previously imported models the package declares in dts_retire.yml; retired only by a separate confirmation. */
+	retireDeclared?: string[];
 };
 
 /** Attribute and field changes of a re-imported model against its current revision; never contains SQL. */
@@ -274,6 +276,8 @@ export type ModelSpecImportRevisionPins = {
 type QuietAxiosRequestConfig = {
 	url: string;
 	data?: unknown;
+	params?: Record<string, unknown>;
+	headers?: Record<string, string>;
 	_skipErrorToast: true;
 };
 
@@ -341,6 +345,37 @@ export const getModelSpecImportKeyMappings = (planId: string, projectKey: string
 		quietRequest({
 			url: `${MODEL_SPEC_IMPORT_RESOURCE}/key-mappings`,
 			params: { planId, projectKey },
+			_skipErrorToast: true,
+		}),
+	);
+
+/** S106 F5-T03: retire selected imported models through the import reset (same blockers, order and audit). */
+export type ModelSpecImportRetirementPreview = {
+	planId: string;
+	projectKey: string;
+	scopeChecksum: string;
+	items: Array<{ modelSpecId: string; name: string; dbtUniqueId: string; status: string; revision: number }>;
+	blockers: Array<{ code: string; modelSpecId?: string | null; modelName?: string | null; detail?: string | null }>;
+};
+
+export const previewModelSpecImportRetirement = (data: { planId: string; projectKey: string; dbtUniqueIds: string[] }) =>
+	api.post<ModelSpecImportRetirementPreview>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/resets/preview`,
+			data,
+			_skipErrorToast: true,
+		}),
+	);
+
+export const retireModelSpecImportModels = (
+	data: { planId: string; projectKey: string; dbtUniqueIds: string[]; scopeChecksum: string; reason: string },
+	idempotencyKey: string,
+) =>
+	api.post<{ resetId: string; modelCount: number; replayed: boolean }>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/resets`,
+			data,
+			headers: { "Idempotency-Key": idempotencyKey },
 			_skipErrorToast: true,
 		}),
 	);

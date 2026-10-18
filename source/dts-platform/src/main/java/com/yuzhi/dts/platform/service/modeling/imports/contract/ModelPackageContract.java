@@ -37,8 +37,35 @@ public final class ModelPackageContract {
         List<SourceNode> sources,
         List<TechnicalNode> technicalNodes,
         List<PackageModel> models,
-        List<ImportIssue> issues
-    ) {}
+        List<ImportIssue> issues,
+        /** Explicit retirements declared in the package's dts_retire.yml (S106 F5-T03); omitted when none. */
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<PackageRetirement> retirements
+    ) {
+        public ModelPackage {
+            retirements = retirements == null ? List.of() : List.copyOf(retirements);
+        }
+
+        public ModelPackage(
+            String schemaVersion,
+            String packageId,
+            String packageChecksum,
+            DbtMetadata dbt,
+            Defaults defaults,
+            List<SourceNode> sources,
+            List<TechnicalNode> technicalNodes,
+            List<PackageModel> models,
+            List<ImportIssue> issues
+        ) {
+            this(schemaVersion, packageId, packageChecksum, dbt, defaults, sources, technicalNodes, models, issues, List.of());
+        }
+
+        public ModelPackage withRetirements(List<PackageRetirement> values) {
+            return new ModelPackage(schemaVersion, packageId, packageChecksum, dbt, defaults, sources, technicalNodes, models, issues, values);
+        }
+    }
+
+    /** A model the package author retires explicitly; never inferred from absence (sprint-106 Q4). */
+    public record PackageRetirement(String dbtUniqueId, String reason) {}
 
     public record DbtMetadata(String projectName, String projectVersion, String manifestVersion, String adapterType) {}
 

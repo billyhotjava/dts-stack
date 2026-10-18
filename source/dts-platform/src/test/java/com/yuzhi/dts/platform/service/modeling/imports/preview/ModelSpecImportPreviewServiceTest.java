@@ -174,6 +174,15 @@ class ModelSpecImportPreviewServiceTest {
         var response = service.preview(request(modelPackage));
 
         assertThat(response.summary().notIncluded()).containsExactly("model.pjm.aa_old", "model.pjm.zz_retired");
+        assertThat(response.summary().retireDeclared()).isEmpty();
+
+        var declared = modelPackage.withRetirements(
+            List.of(new com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.PackageRetirement("model.pjm.zz_retired", "合并"))
+        );
+        var withDeclaration = service.preview(request(com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum.withChecksum(declared)));
+
+        assertThat(withDeclaration.summary().notIncluded()).containsExactly("model.pjm.aa_old");
+        assertThat(withDeclaration.summary().retireDeclared()).containsExactly("model.pjm.zz_retired");
         assertThat(response.items()).extracting(item -> item.dbtUniqueId()).doesNotContain("model.pjm.aa_old", "model.pjm.zz_retired");
     }
 

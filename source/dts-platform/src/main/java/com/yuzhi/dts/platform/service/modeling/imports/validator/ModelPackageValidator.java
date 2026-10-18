@@ -42,6 +42,11 @@ public final class ModelPackageValidator {
         "models",
         "issues"
     );
+    /** Optional root fields; absent on packages produced before them. */
+    private static final Set<String> ALLOWED_ROOT_FIELDS = java.util.stream.Stream
+        .concat(ROOT_FIELDS.stream(), java.util.stream.Stream.of("retirements"))
+        .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    private static final Set<String> RETIREMENT_FIELDS = Set.of("dbtUniqueId", "reason");
     private static final Set<String> DBT_FIELDS = Set.of("projectName", "projectVersion", "manifestVersion", "adapterType");
     private static final Set<String> DEFAULT_FIELDS = Set.of("planRef", "domainRef");
     private static final Set<String> SOURCE_FIELDS = Set.of("dbtUniqueId", "name", "resourcePath", "columns");
@@ -211,7 +216,7 @@ public final class ModelPackageValidator {
 
     private static List<ValidationIssue> validateSchemaTree(JsonNode root) {
         List<ValidationIssue> issues = new BoundedIssueList();
-        if (!requireObject(root, "$", ROOT_FIELDS, ROOT_FIELDS, issues)) {
+        if (!requireObject(root, "$", ROOT_FIELDS, ALLOWED_ROOT_FIELDS, issues)) {
             return List.copyOf(issues);
         }
         requireText(root, "schemaVersion", "$.schemaVersion", false, issues);
@@ -223,6 +228,9 @@ public final class ModelPackageValidator {
         validateObjectArray(root.get("technicalNodes"), "$.technicalNodes", ModelPackageValidator::validateTechnicalNode, issues);
         validateObjectArray(root.get("models"), "$.models", ModelPackageValidator::validateModel, issues);
         validateObjectArray(root.get("issues"), "$.issues", ModelPackageValidator::validateIssue, issues);
+        if (root.has("retirements")) {
+            validateObjectArray(root.get("retirements"), "$.retirements", ModelPackageValidator::validateRetirement, issues);
+        }
         return List.copyOf(issues);
     }
 
@@ -426,6 +434,14 @@ public final class ModelPackageValidator {
         if (!node.has("order") || !node.path("order").isIntegralNumber() || node.path("order").asInt() < 1) {
             issues.add(schemaIssue(path + ".order", "必须是正整数"));
         }
+    }
+
+    private static void validateRetirement(JsonNode node, String path, List<ValidationIssue> issues) {
+        if (!requireObject(node, path, Set.of("dbtUniqueId"), RETIREMENT_FIELDS, issues)) {
+            return;
+        }
+        requireText(node, "dbtUniqueId", path + ".dbtUniqueId", false, issues);
+        requireText(node, "reason", path + ".reason", true, issues);
     }
 
     private static void validateIssue(JsonNode node, String path, List<ValidationIssue> issues) {
