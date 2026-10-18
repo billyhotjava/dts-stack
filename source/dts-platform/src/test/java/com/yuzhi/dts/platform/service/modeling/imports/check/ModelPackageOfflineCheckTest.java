@@ -1,0 +1,62 @@
+package com.yuzhi.dts.platform.service.modeling.imports.check;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/** S106 F1-T03: the offline check runs the platform's own import and pre-build rules. */
+class ModelPackageOfflineCheckTest {
+
+    @TempDir
+    Path workspace;
+
+    @Test
+    void theFixedPjmPackagePassesTheSameRulesTheTrialPlatformAccepted() throws Exception {
+        var report = ModelPackageOfflineCheck.check(archive("worklog/v2.2.3/s10/v4/pjm/pjm-dbt-model.zip"));
+
+        assertThat(report.models()).isEqualTo(43);
+        assertThat(report.findings()).filteredOn(finding -> "MODELING_SOURCE_READ_SET_UNVERIFIABLE".equals(finding.code())).isEmpty();
+        assertThat(report.errors()).as(report.findings().toString()).isZero();
+    }
+
+    @Test
+    void reportsAModelWhoseMacroCannotBeVerifiedBeforeBuild() throws Exception {
+        Path project = workspace.resolve("demo");
+        Files.createDirectories(project.resolve("models"));
+        Files.createDirectories(project.resolve("macros"));
+        Files.writeString(project.resolve("dbt_project.yml"), "name: demo\nmodel-paths: [models]\nmacro-paths: [macros]\n");
+        Files.writeString(project.resolve("macros/clean.sql"), "{% macro clean(col) %}{% if col %}trim({{ col }}){% endif %}{% endmacro %}\n");
+        Files.writeString(project.resolve("models/stg_orders.sql"), "select {{ clean('o.name') }} as name from {{ source('ods', 'orders') }} o\n");
+        Files.writeString(project.resolve("models/orders.sql"), "select id from {{ ref('stg_orders') }}\n");
+        Files.writeString(project.resolve("profiles.yml"), "secret: x\n");
+
+        var report = ModelPackageOfflineCheck.check(project);
+
+        assertThat(report.findings())
+            .filteredOn(finding -> "MODELING_SOURCE_READ_SET_UNVERIFIABLE".equals(finding.code()))
+            .extracting(ModelPackageOfflineCheck.Finding::model)
+            .containsExactly("model.demo.stg_orders");
+        assertThat(report.errors()).isPositive();
+    }
+
+    @Test
+    void anUnreadableArchiveIsOneErrorWithThePlatformCode() throws Exception {
+        Path bad = workspace.resolve("bad.zip");
+        Files.writeString(bad, "not a zip");
+
+        var report = ModelPackageOfflineCheck.check(bad);
+
+        assertThat(report.findings()).singleElement().satisfies(finding -> {
+            assertThat(finding.severity()).isEqualTo("ERROR");
+            assertThat(finding.code()).startsWith("MODEL_IMPORT_ARCHIVE_");
+        });
+    }
+
+    private static Path archive(String relative) {
+        Path path = Path.of(relative);
+        return Files.isRegularFile(path) ? path : Path.of("../..").resolve(relative);
+    }
+}

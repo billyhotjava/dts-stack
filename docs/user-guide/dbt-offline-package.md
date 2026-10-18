@@ -104,7 +104,11 @@ retire:
 
 完整列表见 `application.yml` 中 `dts.modeling.import.limits`。上传检查后的模型包暂存在服务端，单次预览与应用最多 5,000 个模型；应用在后台执行，页面显示进度。
 
-## 7. IDE 中使用 Schema
+## 7. 离线校验
+
+平台提供与导入、构建前核验同一套规则的离线检查（`ModelPackageOfflineCheck`）：解压安全与限额、模型包转换与校验、导入可投影性，以及构建前读表核验（模型 SQL 及其所用宏只允许 ref/source/config、平台安全宏与建模函数白名单）。打包前对 ZIP 或工程目录运行，按“级别 错误码 模型 说明”输出问题，有错误时退出码为 1。依赖平台状态的检查（来源是否已确认、身份冲突、权限）只在平台导入时执行。独立分发方式随正式交付提供。
+
+## 8. IDE 中使用 Schema
 
 - `dts_project.yml`、`dts_retire.yml`：在文件首行加 `# yaml-language-server: $schema=<schema 路径>`，VS Code 的 YAML 插件即可补全与校验。
 - 模型的 `meta.dts` 写在 dbt 的 `schema.yml` 中，嵌套在 dbt 自己的结构里；`dts-meta-v1.schema.json` 可用于离线校验工具或自定义合并 Schema，直接对 dbt `schema.yml` 文件生效需要与 dbt 的 Schema 组合，当前未随平台提供。
