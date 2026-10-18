@@ -44,6 +44,7 @@ import { resolveImportSourceReadiness } from "./services/importSourceMapping";
 import { initialImportOverrides, useImportBatchSettings } from "./ReverseImportBatchSettings";
 import {
 	applyKeyMappings,
+	type DomainSecurityLevels,
 	effectiveDomainMappings,
 	type ImportKeyMappings,
 	packageGroupKeys,
@@ -52,6 +53,7 @@ import {
 	retainAvailableKeyMappings,
 } from "./ReverseImportKeyMappings";
 import { changeSummaryLines, isReviewableAction } from "./ReverseImportChangeSummary";
+import { ReverseImportRetirements } from "./ReverseImportRetirements";
 
 import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
 import { canUndoImportItem, importResultPresentation } from "./services/importResultPresentation";
@@ -91,6 +93,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const [requestedSelection, setRequestedSelection] = useState<string[]>([]);
 	const [domainMappings, setDomainMappings] = useState<Record<string, string>>({});
 	const [keyMappings, setKeyMappings] = useState<ImportKeyMappings>({});
+	const [domainLevels, setDomainLevels] = useState<DomainSecurityLevels>({});
 	const [sourceMappings, setSourceMappings] = useState<Record<string, string>>({});
 	const [renameMappings, setRenameMappings] = useState<RenameMapping[]>([]);
 	const [semanticOverrides, setSemanticOverrides] = useState<Record<string, ModelSpecImportSemanticOverride>>({});
@@ -197,8 +200,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	);
 	const groupKeys = useMemo(() => packageGroupKeys(inspection), [inspection]);
 	const keyedOverrides = useMemo(
-		() => applyKeyMappings(inspection, batch.effective, keyMappings, batch.custom),
-		[inspection, batch.effective, keyMappings, batch.custom],
+		() => applyKeyMappings(inspection, batch.effective, keyMappings, batch.custom, domainLevels),
+		[inspection, batch.effective, keyMappings, batch.custom, domainLevels],
 	);
 	const requestDomainMappings = useMemo(
 		() => effectiveDomainMappings(packageDomains, domainMappings, keyMappings),
@@ -291,6 +294,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		setRequestedSelection([]);
 		setDomainMappings({});
 		setKeyMappings({});
+		setDomainLevels({});
 		setSourceMappings({});
 		setRenameMappings([]);
 		setSemanticOverrides({});
@@ -321,6 +325,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			batch.reset();
 			setDomainMappings({});
 			setKeyMappings({});
+		setDomainLevels({});
 			setSourceMappings({});
 			setStep(1);
 		} catch (error) {
@@ -513,6 +518,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 									setSourceMappings({});
 									setDomainMappings({});
 									setKeyMappings({});
+		setDomainLevels({});
 									batch.reset();
 									setSemanticOverrides((current) =>
 										Object.fromEntries(
@@ -551,6 +557,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 										keys={groupKeys}
 										context={planContext}
 										mappings={keyMappings}
+										domainLevels={domainLevels}
+										onDomainLevelChange={(key, level) => setDomainLevels((current) => ({ ...current, [key]: level }))}
 										onChange={(type, key, target) =>
 											setKeyMappings((current) => ({
 												...current,
@@ -594,6 +602,9 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								preview={preview}
 								requestedSelection={requestedSelection}
 								selected={selected}
+								planId={planId}
+								projectKey={projectKey}
+								canMaintain={canMaintain}
 							/>
 						) : step === 3 && result ? (
 							<CompleteStep
@@ -731,12 +742,18 @@ function GenerateStep({
 	onConflictResolution,
 	requestedSelection,
 	selected,
+	planId,
+	projectKey,
+	canMaintain,
 }: {
 	preview: ModelSpecImportPreview;
 	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
 	onConflictResolution: (id: string, value: ModelSpecImportConflictResolution) => void;
 	requestedSelection: string[];
 	selected: string[];
+	planId: string;
+	projectKey: string;
+	canMaintain: boolean;
 }) {
 	return (
 		<>
@@ -766,6 +783,12 @@ function GenerateStep({
 					<pre className="dmx-table-issues">{preview.summary.notIncluded.join("\n")}</pre>
 				</section>
 			) : null}
+			<ReverseImportRetirements
+				canMaintain={canMaintain}
+				declared={preview.summary.retireDeclared || []}
+				planId={planId}
+				projectKey={projectKey}
+			/>
 			<PreviewItemsTable
 				conflictResolutions={conflictResolutions}
 				onConflictResolution={onConflictResolution}

@@ -639,7 +639,13 @@ public class ModelSpecImportPreviewService {
             pending.add(item);
             projectedDependencies.put(uniqueId, item);
         }
-        PreviewSummary summary = summarize(pending).withNotIncluded(notIncluded(plan, input.modelPackage()));
+        List<String> absent = notIncluded(plan, input.modelPackage());
+        Set<String> declared = new HashSet<>();
+        safe(input.modelPackage().retirements()).forEach(retirement -> declared.add(retirement.dbtUniqueId()));
+        PreviewSummary summary = summarize(pending).withPackageAbsences(
+            absent.stream().filter(id -> !declared.contains(id)).toList(),
+            absent.stream().filter(declared::contains).toList()
+        );
         RunStatus status = summary.ready() > 0 ? RunStatus.PREVIEWED : RunStatus.BLOCKED;
         Instant createdAt = clock.instant();
         Instant expiresAt = createdAt.plus(PREVIEW_TTL);

@@ -34,9 +34,22 @@ public class ModelSpecImportResetService {
     /** Candidate states that no longer hold the model. PUBLISHED still does and must be rolled back first. */
     private static final Set<String> RELEASED_CANDIDATE_STATES = Set.of("CANCELLED", "STALE", "REJECTED", "ROLLED_BACK");
 
-    public record ResetScopeRequest(UUID planId, String projectKey) {}
+    /**
+     * {@code dbtUniqueIds} narrows the scope to selected models (S106 F5-T03: retiring models a package declares
+     * in dts_retire.yml); null or empty keeps the whole-project reset. Models outside the subset that still
+     * reference a selected model block the retirement like any other external reference.
+     */
+    public record ResetScopeRequest(UUID planId, String projectKey, List<String> dbtUniqueIds) {
+        public ResetScopeRequest(UUID planId, String projectKey) {
+            this(planId, projectKey, null);
+        }
+    }
 
-    public record ResetRequest(UUID planId, String projectKey, String scopeChecksum, String reason) {}
+    public record ResetRequest(UUID planId, String projectKey, String scopeChecksum, String reason, List<String> dbtUniqueIds) {
+        public ResetRequest(UUID planId, String projectKey, String scopeChecksum, String reason) {
+            this(planId, projectKey, scopeChecksum, reason, null);
+        }
+    }
 
     public record Blocker(String code, UUID modelSpecId, String modelName, String detail, UUID candidateId) {
         public Blocker(String code, UUID modelSpecId, String modelName, String detail) {
@@ -90,7 +103,7 @@ public class ModelSpecImportResetService {
     public ResetPreview preview(String tenantId, String actorId, ResetScopeRequest request) {
         requireScope(request == null ? null : request.planId(), request == null ? null : request.projectKey());
         requireMaintainer(tenantId, actorId, request.planId());
-        return previewScope(tenantId, request.planId(), request.projectKey().trim());
+        return previewScope(tenantId, request.planId(), request.projectKey().trim(), subset(request.dbtUniqueIds()));
     }
 
     @Transactional
@@ -115,7 +128,8 @@ public class ModelSpecImportResetService {
             }
             return new ResetResult((UUID) row.get("id"), request.planId(), projectKey, ((Number) row.get("model_count")).intValue(), true);
         }
-        ResetPreview preview = previewScope(tenantId, request.planId(), projectKey);
+        List<String> subset = subset(request.dbtUniqueIds());
+        ResetPreview preview = previewScope(tenantId, request.planId(), projectKey, subset);
         if (preview.items().isEmpty()) {
             throw failure("MODEL_IMPORT_RESET_EMPTY", "No active imported model belongs to this dbt project in the plan", ModelSpecException.Kind.CONFLICT, Map.of());
         }
@@ -127,7 +141,7 @@ public class ModelSpecImportResetService {
         }
         UUID resetId = UUID.randomUUID();
         Map<UUID, ScopeRow> scope = new LinkedHashMap<>();
-        loadScope(tenantId, request.planId(), projectKey).forEach(row -> scope.put(row.modelSpecId(), row));
+        loadScope(tenantId, request.planId(), projectKey, subset).forEach(row -> scope.put(row.modelSpecId(), row));
         for (ScopeRow row : downstreamFirst(scope)) {
             modelSpecs.retireForImportReset(tenantId, actorId, row.modelSpecId(), new ExpectedVersion(row.modelSpecId(), row.revision(), row.checksum()), resetId);
         }
@@ -156,8 +170,8 @@ public class ModelSpecImportResetService {
         return new ResetResult(resetId, request.planId(), projectKey, preview.items().size(), false);
     }
 
-    private ResetPreview previewScope(String tenantId, UUID planId, String projectKey) {
-        List<ScopeRow> rows = loadScope(tenantId, planId, projectKey);
+    private ResetPreview previewScope(String tenantId, UUID planId, String projectKey, List<String> subset) {
+        List<ScopeRow> rows = loadScope(tenantId, planId, projectKey, subset);
         Set<UUID> ids = new HashSet<>();
         rows.forEach(row -> ids.add(row.modelSpecId()));
         Map<UUID, String> names = new LinkedHashMap<>();
@@ -236,8 +250,8 @@ public class ModelSpecImportResetService {
         return new ResetPreview(planId, projectKey, ModelPackageChecksum.sha256Text(scopeIdentity.toString()), items, List.copyOf(blockers));
     }
 
-    private List<ScopeRow> loadScope(String tenantId, UUID planId, String projectKey) {
-        return jdbcTemplate.query(
+    private List<ScopeRow> loadScope(String tenantId, UUID planId, String projectKey, List<String> subset) {
+        List<ScopeRow> rows = jdbcTemplate.query(
             """
             select s.id, s.name, i.dbt_unique_id, s.status, s.revision, s.current_checksum,
                    coalesce((
@@ -266,6 +280,24 @@ public class ModelSpecImportResetService {
             planId,
             projectKey
         );
+        if (subset == null) {
+            return rows;
+        }
+        Set<String> selected = Set.copyOf(subset);
+        return rows.stream().filter(row -> selected.contains(row.dbtUniqueId())).toList();
+    }
+
+    private static final int MAX_SUBSET = 5_000;
+
+    /** Null keeps the whole-project scope; a provided list must name at least one dbt model. */
+    private static List<String> subset(List<String> dbtUniqueIds) {
+        if (dbtUniqueIds == null || dbtUniqueIds.isEmpty()) {
+            return null;
+        }
+        if (dbtUniqueIds.size() > MAX_SUBSET || dbtUniqueIds.stream().anyMatch(id -> !StringUtils.hasText(id) || id.length() > 512)) {
+            throw failure("MODEL_IMPORT_RESET_REQUEST_INVALID", "dbtUniqueIds must list up to 5000 dbt model ids", ModelSpecException.Kind.BAD_REQUEST, Map.of());
+        }
+        return dbtUniqueIds.stream().map(String::trim).distinct().sorted().toList();
     }
 
     private Set<UUID> references(String json) {

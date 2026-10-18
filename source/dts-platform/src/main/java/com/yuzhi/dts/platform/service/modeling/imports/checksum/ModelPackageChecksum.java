@@ -33,7 +33,8 @@ public final class ModelPackageChecksum {
             modelPackage.sources(),
             modelPackage.technicalNodes(),
             modelPackage.models(),
-            modelPackage.issues()
+            modelPackage.issues(),
+            modelPackage.retirements()
         );
         return new ModelPackage(
             withoutChecksum.schemaVersion(),
@@ -44,7 +45,8 @@ public final class ModelPackageChecksum {
             withoutChecksum.sources(),
             withoutChecksum.technicalNodes(),
             withoutChecksum.models(),
-            withoutChecksum.issues()
+            withoutChecksum.issues(),
+            withoutChecksum.retirements()
         );
     }
 
