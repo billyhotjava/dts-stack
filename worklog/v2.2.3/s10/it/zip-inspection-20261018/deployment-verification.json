@@ -1,0 +1,811 @@
+{
+  "result": "PASS",
+  "sourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895",
+  "selectedServices": [
+    "dts-platform"
+  ],
+  "images": {
+    "dts-platform": {
+      "name": "dts-platform",
+      "tag": "dts-platform:2.2.3-eqp-import-20261018-r5",
+      "imageId": "sha256:219a64198d1a1715e67b5aae6209e320269bf0dce049f4f9938fa0b1ac862e5e",
+      "sourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895",
+      "architecture": "arm64",
+      "buildTimestamp": "20261018194414",
+      "archive": "builds/legacy-dist/dts-platform_2.2.3-eqp-import-20261018-r5-20261018194414.tar",
+      "archiveSha256": "3addb74d8dc1aa2d4cbfd31f693b083a7f0abff68a26e1232a94d0605e4eafb7",
+      "jarSha256": "768c49b32b6d9b2733dd5883aecabb05faca8c5b62041fbd3f4f8ad9ab9521ca",
+      "imageJarMatchesFormalBuild": true,
+      "nativeVarcharAliasFixPresent": true,
+      "rollbackArchive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform_2.2.3-eqp-import-20261018-r5-20261018190720.tar",
+      "rollbackArchiveSha256": "adbaaca3c3fe6989b616a3159e1f290ba5acb5538c8d981e612b32f92833e339",
+      "previousImageId": "sha256:27f55b07c361f5c1dec470b61045074aae5517e08eece5344ec1eecb59ce82e3"
+    }
+  },
+  "after": {
+    "dts-platform": {
+      "containerId": "3f670fe98bae96d0491c247e7a8f5184c93feb10256016473aa5e9ef245b5065",
+      "name": "dts-stack_dts-platform_1",
+      "imageId": "sha256:219a64198d1a1715e67b5aae6209e320269bf0dce049f4f9938fa0b1ac862e5e",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895",
+      "buildTimestamp": "20261018194414",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/drivers",
+          "Destination": "/opt/dts/drivers",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/prepare-dbt-runtime-profile-root.sh",
+          "Destination": "/opt/dts/bin/prepare-dbt-runtime-profile-root.sh",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/certs/truststore.p12",
+          "Destination": "/etc/dts/truststore.p12",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/upload",
+          "Destination": "/opt/dts/upload",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/dts-platform",
+          "Destination": "/logs/dts-platform",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-dbt",
+          "Destination": "/opt/dts/dbt",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-dbt/profiles",
+          "Destination": "/opt/dts/dbt-profiles",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/dev/shm/dts-dbt-runtime",
+          "Destination": "/run/dts-dbt-runtime",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/dags",
+          "Destination": "/opt/airflow/dags",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/dts-platform-entrypoint.sh",
+          "Destination": "/opt/dts/bin/dts-platform-entrypoint.sh",
+          "RW": false
+        }
+      ]
+    },
+    "dts-ingestion": {
+      "containerId": "befaac339108313b57da0b14596350964bdf10de3d881ffad186c929f8378c34",
+      "name": "dts-stack_dts-ingestion_1",
+      "imageId": "sha256:e3b9d606c4f3ade6b26fb7f871e916918be0fd5346fbb951e02de696ce9bef0f",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
+      "buildTimestamp": "20261018190720",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/dags",
+          "Destination": "/opt/airflow/dags",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/drivers",
+          "Destination": "/data/dts-stack/services/dts-platform/drivers",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/dts-ingestion",
+          "Destination": "/logs/dts-ingestion",
+          "RW": true
+        }
+      ]
+    },
+    "dts-platform-webapp": {
+      "containerId": "5c80ce0a27e1b6143200411030e0bd88a1bba0e95cdff50267c43294e1f4d9d5",
+      "name": "dts-stack_dts-platform-webapp_1",
+      "imageId": "sha256:92194a84cfd16d6fe8f706a1600dc0da1faf28e2d93ecc2fcfa3f67d743d54c4",
+      "status": "running",
+      "health": null,
+      "sourceCommit": "45f1600b1c79398512cc16d816c406c743b849da",
+      "buildTimestamp": "20261018191047",
+      "mounts": []
+    },
+    "dts-admin": {
+      "containerId": "3c8cfb50f3806b5e6aa3756157a91865bda5f6294ed76310055b0b881f2fbd02",
+      "name": "dts-stack_dts-admin_1",
+      "imageId": "sha256:00e814b81d7161fa544d71d9d662131f32776b0775de52158b67975d11ad677e",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": "b0a7f6ebce1efcaf3a870a3c8ea8bb721f45e5ab",
+      "buildTimestamp": "20261017171009",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/certs/truststore.p12",
+          "Destination": "/etc/dts/truststore.p12",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/dts-admin",
+          "Destination": "/logs/dts-admin",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/drivers",
+          "Destination": "/opt/dts/drivers",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/data",
+          "Destination": "/data",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-admin/vendor",
+          "Destination": "/opt/dts/vendor",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/config",
+          "Destination": "/opt/dts/config",
+          "RW": false
+        }
+      ]
+    },
+    "dts-openmetadata-ingestion": {
+      "containerId": "de3cd23134220b3ad2e4c2d2529e2fc4c6d1dd51afa95cdadd14990035af7ddb",
+      "name": "dts-openmetadata-ingestion",
+      "imageId": "sha256:b2b04c93f914d98aa6cf6921178c52648abc0772fa07efec8d28a0ed1c75c4de",
+      "status": "exited",
+      "health": null,
+      "sourceCommit": "944a8e9eac16016caa0d81fb61bf86f9ba9f5e09",
+      "buildTimestamp": null,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-dbt",
+          "Destination": "/opt/dbt",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/etc/localtime",
+          "Destination": "/etc/localtime",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-openmetadata/ingestion",
+          "Destination": "/opt/openmetadata/ingestion",
+          "RW": false
+        }
+      ]
+    },
+    "dts-kafka-ui": {
+      "containerId": "761f74884feb44c31102097e8a3e3d1d7f141ecbdd010b6c573131bd5758866c",
+      "name": "dts-kafka-ui",
+      "imageId": "sha256:70d79d1d10e01f6c22a57c33b660dcc847704de9baad101fa4006af2ed1fd985",
+      "status": "running",
+      "health": null,
+      "sourceCommit": null,
+      "buildTimestamp": null,
+      "mounts": []
+    },
+    "dts-analytics": {
+      "containerId": "ef5fd98f886cdf1c32a03598c863ba423782fe05c5cb86e169deae01683f7582",
+      "name": "dts-stack_dts-analytics_1",
+      "imageId": "sha256:113f72f8fc030ea4578f094f1a1d7271d7718bc2d321c73b6a8d418466e848a0",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": "84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84",
+      "buildTimestamp": "20261015162430",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/dts-analytics",
+          "Destination": "/logs/dts-analytics",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/drivers",
+          "Destination": "/opt/dts/jdbc",
+          "RW": false
+        }
+      ]
+    },
+    "dts-admin-webapp": {
+      "containerId": "7a04d9d1ff517d0726ac03b48c1fae6796b4051d88f7ceda7357ee1321dce63c",
+      "name": "dts-stack_dts-admin-webapp_1",
+      "imageId": "sha256:36004bc20490a5aba87b05ded87cd74331d6ef21d357d2bc6ce248f1b0bac8f1",
+      "status": "running",
+      "health": null,
+      "sourceCommit": "84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84",
+      "buildTimestamp": "20261015162430",
+      "mounts": []
+    },
+    "dts-kafka": {
+      "containerId": "45ca31cd59beb9b5fac1870dc7a910bb2ec10713b61525150e6d14e9c0a8d3b8",
+      "name": "dts-kafka",
+      "imageId": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": null,
+      "buildTimestamp": null,
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "dts-stack_dts-kafka-data",
+          "Source": "/var/lib/docker/volumes/dts-stack_dts-kafka-data/_data",
+          "Destination": "/var/lib/kafka/data",
+          "RW": true
+        },
+        {
+          "Type": "volume",
+          "Name": "d8cabb30519bfc330b827f90769f947deee69a225f1b61f47555d47f2ad08110",
+          "Source": "/var/lib/docker/volumes/d8cabb30519bfc330b827f90769f947deee69a225f1b61f47555d47f2ad08110/_data",
+          "Destination": "/etc/kafka/secrets",
+          "RW": true
+        },
+        {
+          "Type": "volume",
+          "Name": "a2074101c83d3e02aa60612c9b8c01a94dc54e601b244422afd63f1bff4dbf7f",
+          "Source": "/var/lib/docker/volumes/a2074101c83d3e02aa60612c9b8c01a94dc54e601b244422afd63f1bff4dbf7f/_data",
+          "Destination": "/mnt/shared/config",
+          "RW": true
+        }
+      ]
+    },
+    "dts-proxy": {
+      "containerId": "af1e2e50b8192d0c7b43e5c8bfa65c345e1a953494ab7e985389c270cc8adc02",
+      "name": "dts-proxy",
+      "imageId": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": null,
+      "buildTimestamp": null,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-proxy/dynamic",
+          "Destination": "/etc/traefik/dynamic",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/var/run/docker.sock",
+          "Destination": "/var/run/docker.sock",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/traefik",
+          "Destination": "/var/log/traefik",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/certs",
+          "Destination": "/etc/traefik/certs",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/certs",
+          "Destination": "/certs",
+          "RW": false
+        }
+      ]
+    },
+    "dts-openmetadata": {
+      "containerId": "bf2f920054a1811b39ffa2accdb9c3d4e7cc108993ba4dd6b2096e4771ce7071",
+      "name": "dts-openmetadata",
+      "imageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "status": "running",
+      "health": null,
+      "sourceCommit": null,
+      "buildTimestamp": null,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/openmetadata",
+          "Destination": "/opt/openmetadata/logs",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/etc/localtime",
+          "Destination": "/etc/localtime",
+          "RW": false
+        }
+      ]
+    },
+    "dts-openmetadata-init": {
+      "containerId": "d2ad52738e4ff103990294a278a7540b8cf087ff3e10207249320fad9d610592",
+      "name": "dts-openmetadata-init",
+      "imageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "status": "exited",
+      "health": null,
+      "sourceCommit": null,
+      "buildTimestamp": null,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/openmetadata",
+          "Destination": "/opt/openmetadata/logs",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/etc/localtime",
+          "Destination": "/etc/localtime",
+          "RW": false
+        }
+      ]
+    },
+    "dts-elasticsearch": {
+      "containerId": "320aff15da2e740e2dba985a5becde5258bd1dc555b922cd52f4865d7d8de19b",
+      "name": "dts-elasticsearch",
+      "imageId": "sha256:1bb9b52029dd72d09cfd9955a8d44c531dc4947c65e4a91427ed1053dc6e83d8",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": "da06c53fd49b7e676ccf8a32d6655c5155c16d81",
+      "buildTimestamp": null,
+      "mounts": [
+        {
+          "Type": "volume",
+          "Name": "dts-stack_elasticsearch-data",
+          "Source": "/var/lib/docker/volumes/dts-stack_elasticsearch-data/_data",
+          "Destination": "/usr/share/elasticsearch/data",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/elasticsearch",
+          "Destination": "/usr/share/elasticsearch/logs",
+          "RW": true
+        }
+      ]
+    },
+    "dts-airflow-webserver": {
+      "containerId": "8b52872feaf314303ca8962ad561c1e7a0470595a4808a2ce639aab153a1f3fc",
+      "name": "dts-airflow-webserver",
+      "imageId": "sha256:7b547bd0215efd639f1aac2716f26aef86c215d4e9e9e7af35949c084ee81726",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": "84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84",
+      "buildTimestamp": "20261015162430",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/airflow",
+          "Destination": "/opt/airflow/logs",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/plugins",
+          "Destination": "/opt/airflow/plugins",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/config",
+          "Destination": "/opt/airflow/config",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/extra",
+          "Destination": "/opt/airflow/extra",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/var/run/docker.sock",
+          "Destination": "/var/run/docker.sock",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/dags",
+          "Destination": "/opt/airflow/dags",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/drivers",
+          "Destination": "/data/dts-stack/services/dts-platform/drivers",
+          "RW": false
+        }
+      ]
+    },
+    "dts-airflow-scheduler": {
+      "containerId": "6d0f2f601b97627d3fc7885cc005ab0a2342f1ba7464c1a1e5578af406db0551",
+      "name": "dts-airflow-scheduler",
+      "imageId": "sha256:7b547bd0215efd639f1aac2716f26aef86c215d4e9e9e7af35949c084ee81726",
+      "status": "running",
+      "health": null,
+      "sourceCommit": "84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84",
+      "buildTimestamp": "20261015162430",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/config",
+          "Destination": "/opt/airflow/config",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/extra",
+          "Destination": "/opt/airflow/extra",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/var/run/docker.sock",
+          "Destination": "/var/run/docker.sock",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/dags",
+          "Destination": "/opt/airflow/dags",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/drivers",
+          "Destination": "/data/dts-stack/services/dts-platform/drivers",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/airflow",
+          "Destination": "/opt/airflow/logs",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/plugins",
+          "Destination": "/opt/airflow/plugins",
+          "RW": true
+        }
+      ]
+    },
+    "dts-airflow-triggerer": {
+      "containerId": "194d67871e386f82a9e7b299ebe269ca37efd6d07f0a0443263e3b5f7bd048ad",
+      "name": "dts-airflow-triggerer",
+      "imageId": "sha256:7b547bd0215efd639f1aac2716f26aef86c215d4e9e9e7af35949c084ee81726",
+      "status": "running",
+      "health": null,
+      "sourceCommit": "84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84",
+      "buildTimestamp": "20261015162430",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/var/run/docker.sock",
+          "Destination": "/var/run/docker.sock",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/dags",
+          "Destination": "/opt/airflow/dags",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/drivers",
+          "Destination": "/data/dts-stack/services/dts-platform/drivers",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/airflow",
+          "Destination": "/opt/airflow/logs",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/plugins",
+          "Destination": "/opt/airflow/plugins",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/config",
+          "Destination": "/opt/airflow/config",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/extra",
+          "Destination": "/opt/airflow/extra",
+          "RW": false
+        }
+      ]
+    },
+    "dts-airflow-init": {
+      "containerId": "678af75f51d2ab010b8141149c755be4f8c5463016a463fbdd00dad5365a8b3f",
+      "name": "dts-airflow-init",
+      "imageId": "sha256:7b547bd0215efd639f1aac2716f26aef86c215d4e9e9e7af35949c084ee81726",
+      "status": "exited",
+      "health": null,
+      "sourceCommit": "84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84",
+      "buildTimestamp": "20261015162430",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/dags",
+          "Destination": "/opt/airflow/dags",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-platform/drivers",
+          "Destination": "/data/dts-stack/services/dts-platform/drivers",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/airflow",
+          "Destination": "/opt/airflow/logs",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/plugins",
+          "Destination": "/opt/airflow/plugins",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/config",
+          "Destination": "/opt/airflow/config",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-airflow/extra",
+          "Destination": "/opt/airflow/extra",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/var/run/docker.sock",
+          "Destination": "/var/run/docker.sock",
+          "RW": true
+        }
+      ]
+    },
+    "dts-dbt": {
+      "containerId": "52eb1235d1354d8facdca984ff6a1b772e150de20c18fe9c19164a242c1ff9ee",
+      "name": "dts-dbt",
+      "imageId": "sha256:75f1a4cd1f4da3a4b7d706afd417ac700998213be29be48d1e6a5d5447b8ef75",
+      "status": "running",
+      "health": null,
+      "sourceCommit": "84cb163c6e1b0e3e376bef3fd9a1f67b68bd2d84",
+      "buildTimestamp": "20261015162430",
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-dbt",
+          "Destination": "/opt/dbt",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-dbt/profiles",
+          "Destination": "/root/.dbt",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/dev/shm/dts-dbt-runtime",
+          "Destination": "/run/dts-dbt-runtime",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/dbt",
+          "Destination": "/opt/dbt-logs",
+          "RW": true
+        }
+      ]
+    },
+    "dts-keycloak": {
+      "containerId": "78e2dcc5ebe175331323260c38d020d2e8b6dd16358e2cbd09302b0a851f3c4a",
+      "name": "dts-keycloak",
+      "imageId": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": "a382a071fcf6b0cbcef898b29fe6296bec4643f0",
+      "buildTimestamp": null,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/keycloak",
+          "Destination": "/opt/keycloak/data/log",
+          "RW": true
+        }
+      ]
+    },
+    "dts-pg": {
+      "containerId": "9c8a8a457e176964ad5b8358af81219242efe1f5685fb8abd69edff39abf3efd",
+      "name": "dts-stack_dts-pg_1",
+      "imageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "status": "running",
+      "health": "healthy",
+      "sourceCommit": null,
+      "buildTimestamp": null,
+      "mounts": [
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/logs/postgresql",
+          "Destination": "/var/lib/postgresql/data/log",
+          "RW": true
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-pg/init",
+          "Destination": "/docker-entrypoint-initdb.d",
+          "RW": false
+        },
+        {
+          "Type": "bind",
+          "Name": null,
+          "Source": "/data/dts-stack/services/dts-pg/data",
+          "Destination": "/var/lib/postgresql/data",
+          "RW": true
+        }
+      ]
+    }
+  },
+  "otherContainersPreserved": 19,
+  "frontendPreserved": true,
+  "deploymentFilesUnchanged": true,
+  "persistentMountsUnchanged": true,
+  "eqpOdsAfter": {},
+  "databaseReset": false,
+  "initExecuted": false,
+  "databaseBackup": {
+    "path": "/data/dts-stack/logs/native-zip-inspection-deploy-20261018194558/backup/dts_platform.dump",
+    "sha256": "8ebc0e5ccd83009f75dc46dd9b3bd5718beed7e4b0516fd8f2537a277a522cd4",
+    "bytes": 2317538,
+    "archiveReadable": true
+  },
+  "browserAcceptance": "PASS_CHROME95_UNCHANGED_EQP_PJM_FINANCE_ARCHIVE_UPLOAD",
+  "scope": "Container deployment and readiness; fresh database import/build remains separate",
+  "browserVersion": "95.0.4638.0",
+  "archiveInspectionResults": [
+    {
+      "domain": "eqp",
+      "result": "PASS",
+      "httpStatus": 200,
+      "models": 14,
+      "projection": "IMPORTABLE",
+      "sha256": "4304154eb470c39c4144984f2cabbc20d8bed4810f0993de31107ee3ee71e12c",
+      "nativeVarcharColumns": 50
+    },
+    {
+      "domain": "pjm",
+      "result": "PASS",
+      "httpStatus": 200,
+      "models": 53,
+      "projection": "IMPORTABLE",
+      "sha256": "fb0f148e529db9b394f188d287cf9f74098350230ebec5e0b5e33b5e352334e1",
+      "nativeVarcharColumns": 375
+    },
+    {
+      "domain": "finance",
+      "result": "PASS",
+      "httpStatus": 200,
+      "models": 24,
+      "projection": "IMPORTABLE",
+      "sha256": "5ddbbbb5618fa5c7add57b026b6fe3ed38b4c5e0ff02819ca4ee72ce341cdc31",
+      "nativeVarcharColumns": 61
+    }
+  ],
+  "browserEvidence": "browser-verification.json",
+  "applyAndBuildExecuted": false,
+  "manualDatabaseEdits": false,
+  "businessDataVerification": "Business tables were not altered or queried; application metadata backup is retained. ZIP inspection stages metadata but does not apply models or execute SQL."
+}

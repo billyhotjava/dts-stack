@@ -1021,6 +1021,46 @@
       "file": "finance/models/current/package-contract.yml",
       "sha256": "26181127b27f7dedf85d6e14a88948935b9856f1fa883165f7f105dd4f9447e3",
       "origin": "finance/models/finance-dbt-model-20261018-integrated.zip#package-contract.yml"
+    },
+    {
+      "file": "zip-inspection-20261018/README.md",
+      "sha256": "2f9359cb7b6ea285b02d486422f3caeca9d7da73d077fb129e9e51a2686be3c9",
+      "origin": "zip-inspection-20261018"
+    },
+    {
+      "file": "zip-inspection-20261018/browser-verification.json",
+      "sha256": "5b46ff667e895035b39966b83b5f9f640c501e98e0e41968171511d520b45307",
+      "origin": "zip-inspection-20261018"
+    },
+    {
+      "file": "zip-inspection-20261018/deployment-verification.json",
+      "sha256": "b62805ee63e7bc46d8f7ebee50096c063c068f179c52c4ca0fd33328cedd5338",
+      "origin": "zip-inspection-20261018"
+    },
+    {
+      "file": "zip-inspection-20261018/eqp-inspection-pass.png",
+      "sha256": "e758a76d31850dee0909723977d883968e2bc4c620e07c1b81cccd4177eb17ad",
+      "origin": "zip-inspection-20261018"
+    },
+    {
+      "file": "zip-inspection-20261018/finance-inspection-pass.png",
+      "sha256": "b54433b93aa88415de0ec18163e49ac8a7eff01c488149d1f9623aeabeceae7f",
+      "origin": "zip-inspection-20261018"
+    },
+    {
+      "file": "zip-inspection-20261018/formal-build-verification.json",
+      "sha256": "8a3be1ec35f9dec19677142c32aebbb9d2de75caf728c7d869f759272dc7c010",
+      "origin": "zip-inspection-20261018"
+    },
+    {
+      "file": "zip-inspection-20261018/pjm-inspection-pass.png",
+      "sha256": "d2fe33a87dac10377f0fa88bc8b8cd145a8b1209edbb803cc82bc4d9d733a272",
+      "origin": "zip-inspection-20261018"
+    },
+    {
+      "file": "zip-inspection-20261018/source-verification.json",
+      "sha256": "57a742023f63fcb8267cbf38d745baae9bf319c65b98d84209da16e5f7b6c431",
+      "origin": "zip-inspection-20261018"
     }
   ],
   "deployedFrontend": {
@@ -1107,5 +1147,29 @@
       "localTagMatchesArchive": false,
       "localTagImageIdAtVerification": "sha256:92194a84cfd16d6fe8f706a1600dc0da1faf28e2d93ecc2fcfa3f67d743d54c4"
     }
-  ]
+  ],
+  "requiredPlatformSourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895",
+  "latestComponentBuilds": {
+    "dts-platform": {
+      "name": "dts-platform",
+      "tag": "dts-platform:2.2.3-eqp-import-20261018-r5",
+      "imageId": "sha256:219a64198d1a1715e67b5aae6209e320269bf0dce049f4f9938fa0b1ac862e5e",
+      "sourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895",
+      "architecture": "arm64",
+      "buildTimestamp": "20261018194414",
+      "archive": "builds/legacy-dist/dts-platform_2.2.3-eqp-import-20261018-r5-20261018194414.tar",
+      "archiveSha256": "3addb74d8dc1aa2d4cbfd31f693b083a7f0abff68a26e1232a94d0605e4eafb7",
+      "jarSha256": "768c49b32b6d9b2733dd5883aecabb05faca8c5b62041fbd3f4f8ad9ab9521ca",
+      "imageJarMatchesFormalBuild": true,
+      "nativeVarcharAliasFixPresent": true
+    }
+  },
+  "platformArchiveInspectionFix": {
+    "sourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895",
+    "buildEvidence": "zip-inspection-20261018/formal-build-verification.json",
+    "deploymentEvidence": "zip-inspection-20261018/deployment-verification.json",
+    "browserEvidence": "zip-inspection-20261018/browser-verification.json",
+    "zipRebuildRequired": false,
+    "status": "DEPLOYED_AND_REAL_ARCHIVE_UPLOAD_VERIFIED"
+  }
 }

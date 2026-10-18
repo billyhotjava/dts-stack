@@ -100,8 +100,9 @@
     "covered": 20,
     "missed": 6
   },
-  "formalBuild": "PENDING",
-  "containerDeployment": "NOT_EXECUTED",
-  "realArchiveUploadAcceptance": "PENDING",
-  "deploymentDatabaseModified": false
+  "formalBuild": "PASS",
+  "containerDeployment": "PASS_SELECTED_PLATFORM_ONLY",
+  "realArchiveUploadAcceptance": "PASS_CHROME95_ALL_THREE",
+  "deploymentDatabaseModified": false,
+  "fixedSourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895"
 }

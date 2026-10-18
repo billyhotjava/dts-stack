@@ -1,0 +1,29 @@
+{
+  "result": "PASS",
+  "sourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895",
+  "buildTimestamp": "20261018194414",
+  "buildCommand": "builds/dts-build.sh --image dts-platform --legacy",
+  "sourceCheckout": "/opt/prod/s10/v2.2.3/builds/offline/native-zip-inspection-20261018/source",
+  "sourceCheckoutClean": true,
+  "versionSource": "Committed root imgversion.conf; unchanged tags",
+  "contractTestsPassed": 27,
+  "images": [
+    {
+      "name": "dts-platform",
+      "tag": "dts-platform:2.2.3-eqp-import-20261018-r5",
+      "imageId": "sha256:219a64198d1a1715e67b5aae6209e320269bf0dce049f4f9938fa0b1ac862e5e",
+      "sourceCommit": "ba34dc7f80419a7178a7c48b017d3f3db1e1e895",
+      "architecture": "arm64",
+      "buildTimestamp": "20261018194414",
+      "archive": "builds/legacy-dist/dts-platform_2.2.3-eqp-import-20261018-r5-20261018194414.tar",
+      "archiveSha256": "3addb74d8dc1aa2d4cbfd31f693b083a7f0abff68a26e1232a94d0605e4eafb7",
+      "jarSha256": "768c49b32b6d9b2733dd5883aecabb05faca8c5b62041fbd3f4f8ad9ab9521ca",
+      "imageJarMatchesFormalBuild": true,
+      "nativeVarcharAliasFixPresent": true
+    }
+  ],
+  "buildManifest": "builds/legacy-dist/build-manifest-20261018194414.conf",
+  "buildManifestSha256": "218c02d6afac5805aa7552068733789412fdbce630585cef67f3ed869547f42d",
+  "containerDeployment": "PASS_SELECTED_PLATFORM_ONLY",
+  "realArchiveUploadAcceptance": "PASS_CHROME95_ALL_THREE"
+}
