@@ -1,9 +1,9 @@
 {
   "baseCommit": "194a13ef9",
-  "integratedRemoteCommit": "1e8776601b81d12581a38afc3714bbf723d0282f",
+  "integratedRemoteCommit": "2df33059531c532b00b7a35531404663c3c32384",
   "backend": {
     "totals": {
-      "tests": 209,
+      "tests": 211,
       "failures": 0,
       "errors": 0,
       "skipped": 0
@@ -179,6 +179,13 @@
       },
       {
         "name": "ModelSpecImportResetSubsetTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "DtsMetaSchemaConsistencyTest",
         "tests": 2,
         "failures": 0,
         "errors": 0,

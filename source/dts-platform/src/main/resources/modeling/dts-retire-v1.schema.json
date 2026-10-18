@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dts.local/schemas/modeling/dts-retire-v1.schema.json",
+  "title": "DTS dts_retire.yml（显式下线声明）v1",
+  "description": "放在 dbt 项目根目录。只有在此声明的模型才会在预览中进入下线列表；下线需操作人单独预览并确认。包中缺少的模型若未声明，只提示“本包未包含”，不会被下线。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "retire"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "retire": {
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "unique_id": {
+            "type": "string",
+            "pattern": "^model\\.",
+            "maxLength": 512
+          },
+          "model": {
+            "type": "string",
+            "pattern": "^model\\.",
+            "maxLength": 512
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "oneOf": [
+          {
+            "required": [
+              "unique_id"
+            ]
+          },
+          {
+            "required": [
+              "model"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

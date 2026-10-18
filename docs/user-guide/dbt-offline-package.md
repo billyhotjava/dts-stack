@@ -1,0 +1,106 @@
+# 离线 dbt 工程导入规范（v1）
+
+**适用版本**：v2.2.3（Sprint-106 起）<br>
+**机器可读规范**：`source/dts-platform/src/main/resources/modeling/` 下的 `dts-meta-v1.schema.json`、`dts-project-v1.schema.json`、`dts-retire-v1.schema.json`。三份 Schema 由测试 `DtsMetaSchemaConsistencyTest` 与导入代码逐键核对，二者不一致时构建失败。
+
+本文面向线下编写 dbt 模型、再以 ZIP 导入平台的实施人员。平台只读取工程中的声明，**不执行 SQL 或宏**。
+
+## 1. 工程中可放置的平台文件
+
+| 文件 | 位置 | 作用 | 必需 |
+|---|---|---|---|
+| `meta.dts` | 每个模型的 `meta.dts` 或 `config.meta.dts` | 模型语义：类型、分层、粒度、包内分组键等 | 否（可由 `dts_project.yml` 批量给出） |
+| 列级 `meta.dts` | 模型列的 `meta.dts` | 维度属性编码 | 否 |
+| `dts_project.yml` | dbt 项目根目录 | 按目录、名称前缀、tag 批量声明语义 | 否 |
+| `dts_retire.yml` | dbt 项目根目录 | 显式声明要下线的模型 | 否 |
+
+`dts_project.yml`、`dts_retire.yml` 每个 ZIP 至多一份，放在项目根目录（ZIP 内最多 4 层目录内查找）。
+
+## 2. 模型级 `meta.dts`
+
+键名使用 camelCase；括号内为等价的 snake_case 别名。
+
+| 键 | 取值 | 说明 |
+|---|---|---|
+| `modelType`（`model_type`） | SOURCE / FACT / DIMENSION / SUMMARY / APPLICATION | 模型类型 |
+| `layer`（`target_layer`） | ODS / STG / DWD / DWS / ADS | 分层 |
+| `grain` | `{statement, keys[]}` | 粒度说明与粒度键 |
+| `factShape`（`fact_shape`） | TRANSACTION / PERIODIC_SNAPSHOT / ACCUMULATING_SNAPSHOT | 事实形态 |
+| `timeSemantics`（`time_semantics`） | `{type: EVENT_TIME / SNAPSHOT_DATE / PERIOD / MILESTONE_DATES, fields[]}` | 时间语义 |
+| `domainCode`（`domain_code`） | 文本 | **包内**数据域键 |
+| `businessProcessKey`（`business_process_key`） | 文本 | **包内**业务过程键（事实模型） |
+| `dataMartKey`（`data_mart_key`） | 文本 | **包内**数据集市键（应用模型） |
+| `subjectDomainKey`（`subject_domain_key`） | 文本 | **包内**主题域键（应用模型） |
+| `sourceRefs`（`source_refs`） | `[{kind: TABLE / DBT_MODEL / DATASET, ref, layer}]` | 来源引用 |
+| `consumptionScenarios`（`consumption_scenarios`） | 文本数组 | 消费场景 |
+| `fieldRoles`（`field_roles`） | `{字段名: KEY / BUSINESS_KEY / ATTRIBUTE / DIMENSION / TIME / DATE / TIMESTAMP / MEASURE / METRIC}` | 字段角色 |
+| `dimensionStrategy`（`dimension_strategy`） | 文本，平台识别 TYPE1 / TYPE2 | 维度缓慢变化策略 |
+| `dimensionDefinitionCode`（`dimension_definition_code`） | 文本 | 维度定义编码 |
+| `dimensionDefinition`（`dimension_definition`） | `{name, abbreviation, definition, attributes[]}` | 内嵌维度定义 |
+| `technicalOnly`（`technical_only`） | true / false | 技术节点（如 STG、维度别名），不作为业务模型导入 |
+| `overrideSource`（`override_source`） | 文本 | 语义来源说明，一般无需填写 |
+
+列级 `meta.dts` 只有 `dimensionAttributeCode`（`dimension_attribute_code`）。
+
+### 包内键不是平台编码
+
+`domainCode`、`businessProcessKey`、`dataMartKey`、`subjectDomainKey` 只在本包内分组。导入时向导列出包内出现的每个键及其模型数，由操作人逐键选择目标对象；**同名对象也不会被自动选中**。未确认的数据域键，其模型作为未绑定数据域的草稿导入。已确认的映射按“规划 + dbt 项目”保存，重导时只需确认新出现的键。
+
+取值优先级：向导中对单个模型的设置 > 按键映射 > 整包统一设置。发布密级同理：单个模型 > 数据域键的发布密级 > 整包发布密级。
+
+## 3. `dts_project.yml`：目录与命名约定
+
+```yaml
+# yaml-language-server: $schema=dts-project-v1.schema.json
+version: 1
+rules:
+  - match: { path: "models/dwd/finance/**" }
+    set: { layer: DWD, domainCode: FINANCE }
+  - match: { namePrefix: "biz_dwd_" }
+    set: { modelType: FACT }
+  - match: { tag: "mart_pm" }
+    set: { dataMartKey: PM, subjectDomainKey: COST }
+```
+
+- 匹配条件：`path`（模型文件路径 glob）、`namePrefix`（模型名前缀）、`tag`（dbt tag），同一规则内为“且”。不支持正则或表达式。
+- 可设置：`layer`、`modelType`、`domainCode`、`businessProcessKey`、`dataMartKey`、`subjectDomainKey`。
+- 每个字段取**第一条**命中的规则；**只填写 `meta.dts` 未声明的字段**，模型自身的声明始终优先。
+- 命中的规则编号记录在模型语义的 `overrideSource` 中（如 `dts_project.yml#rules[1, 2]`）。
+- 上限：200 条规则，单个值 256 字符，文件 128 KiB。
+
+## 4. `dts_retire.yml`：显式下线
+
+```yaml
+# yaml-language-server: $schema=dts-retire-v1.schema.json
+version: 1
+retire:
+  - unique_id: model.pm.biz_dwd_budget_old
+    reason: 已合并到 biz_dwd_budget_v2
+```
+
+- 只接受 dbt 模型标识（`model.项目.模型名`），也可写作 `model:`。
+- 重导时，包中缺少但**未声明**的模型只提示“本包未包含”，不做任何改动。
+- 已声明的模型在预览中单独列出，需操作人“预览下线”→ 填写原因 →“确认下线”，不随导入执行。仍被其他模型引用、处于未结束或已发布的发布单、或存在执行绑定的模型会被阻断并列出原因。下线的模型归档，历史版本保留。
+
+## 5. 导入后的维护边界
+
+从离线工程导入的模型标记为“离线 dbt 维护”：加工逻辑（SQL、字段定义、依赖）请在工程中修改后重新导入，平台内只修改业务与治理信息。确需在平台内维护时，在模型代码视图执行“转为平台维护”（单向、需填写原因并记录审计）；之后再导入该模型会显示为冲突，默认保留平台版本，选择“采用导入版本”则以包覆盖并恢复为离线维护。
+
+## 6. 规模与限额
+
+默认限额沿用历史值，管理员可在硬上限内调整（配置项 `dts.modeling.import.limits.*`，环境变量 `DTS_MODEL_IMPORT_*`），超限时报错会给出配置项、当前值与实际值：
+
+| 配置项 | 默认值 | 硬上限 | 说明 |
+|---|---|---|---|
+| `archive-bytes` | 32 MiB | 256 MiB | ZIP 大小 |
+| `archive-entries` | 2,000 | 20,000 | ZIP 文件数 |
+| `graph-nodes` | 500 | 5,000 | manifest 节点数（**含测试与来源**） |
+| `columns` | 20,000 | 200,000 | 字段总数 |
+| `package-bytes` | 16 MiB | 256 MiB | 转换后模型包大小 |
+
+完整列表见 `application.yml` 中 `dts.modeling.import.limits`。上传检查后的模型包暂存在服务端，单次预览与应用最多 5,000 个模型；应用在后台执行，页面显示进度。
+
+## 7. IDE 中使用 Schema
+
+- `dts_project.yml`、`dts_retire.yml`：在文件首行加 `# yaml-language-server: $schema=<schema 路径>`，VS Code 的 YAML 插件即可补全与校验。
+- 模型的 `meta.dts` 写在 dbt 的 `schema.yml` 中，嵌套在 dbt 自己的结构里；`dts-meta-v1.schema.json` 可用于离线校验工具或自定义合并 Schema，直接对 dbt `schema.yml` 文件生效需要与 dbt 的 Schema 组合，当前未随平台提供。

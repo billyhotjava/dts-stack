@@ -1,6 +1,6 @@
 # F1-T02：`meta.dts` 规范与 JSON Schema
 
-**状态**：DRAFT；**类型**：设计 + 开发；**优先级**：P0；**估算**：S
+**状态**：IN_PROGRESS（规范与 Schema 已完成；dbt schema.yml 内嵌补全未做）；**类型**：设计 + 开发；**优先级**：P0；**估算**：S
 **负责人**：建模后端 + 实施，人员待定
 **依赖**：F2-T01（新增字段清单）；**消费方**：T01、T03、线下开发人员
 
@@ -22,4 +22,10 @@
 
 ## 实际结果
 
-NOT_RUN。
+2026-10-18 切片 11（分支 `feat/s106-meta-spec`）：
+
+- 规范文档：[`docs/user-guide/dbt-offline-package.md`](../../../../../../docs/user-guide/dbt-offline-package.md)（中文，覆盖 `meta.dts` 全部键与别名、列级键、包内键与逐键确认、`dts_project.yml`、`dts_retire.yml`、维护边界、限额）。未加入用户手册发布索引（避免影响 Word/PDF 出版流程），待评审后再定。
+- Schema：`src/main/resources/modeling/dts-meta-v1.schema.json`（模型级 + `$defs.columnMeta`）、`dts-project-v1.schema.json`、`dts-retire-v1.schema.json`，`$id` 沿用现有 `https://dts.local/schemas/modeling/` 前缀。
+- **防漂移**：`DtsMetaSchemaConsistencyTest` 用覆盖全部 Schema 键的样例调用 `semanticFrom`，断言样例键集合等于 Schema 键集合、且 `SemanticMetadata` 每个字段都被读到；同时核对约定规则可设置字段与 `PackageConventionRules.SET_KEYS`、下线声明字段与读取器一致。2 项通过。
+- **未做**：`schemaVersion` 字段与旧版本兼容策略（当前仅 v1）；dbt `schema.yml` 内嵌 `meta.dts` 的 IDE 补全（需与 dbt 官方 Schema 组合，随 F1-T01 开发包一起提供）。
+- 正式构建/交付包、容器部署、真实页面：NOT_RUN。

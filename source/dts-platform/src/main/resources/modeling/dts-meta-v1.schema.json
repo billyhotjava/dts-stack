@@ -1,0 +1,268 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://dts.local/schemas/modeling/dts-meta-v1.schema.json",
+  "title": "DTS meta.dts（dbt 模型级）v1",
+  "description": "写在 dbt 模型的 meta.dts 或 config.meta.dts 中。键名支持 camelCase，括号中的 snake_case 为等价别名。包内键（domainCode、groupKeys 各键）只在本包内有效，导入时由操作人逐键确认目标对象，平台不按名称推断。",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "modelType": {
+      "type": "string",
+      "enum": [
+        "SOURCE",
+        "FACT",
+        "DIMENSION",
+        "SUMMARY",
+        "APPLICATION"
+      ],
+      "description": "模型类型（model_type）"
+    },
+    "layer": {
+      "type": "string",
+      "enum": [
+        "ODS",
+        "STG",
+        "DWD",
+        "DWS",
+        "ADS"
+      ],
+      "description": "分层（target_layer）"
+    },
+    "grain": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "keys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      },
+      "description": "粒度声明"
+    },
+    "factShape": {
+      "type": "string",
+      "enum": [
+        "TRANSACTION",
+        "PERIODIC_SNAPSHOT",
+        "ACCUMULATING_SNAPSHOT"
+      ],
+      "description": "事实形态（fact_shape）"
+    },
+    "timeSemantics": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "EVENT_TIME",
+            "SNAPSHOT_DATE",
+            "PERIOD",
+            "MILESTONE_DATES"
+          ]
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        }
+      },
+      "description": "时间语义（time_semantics）"
+    },
+    "domainCode": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "包内数据域键（domain_code），导入时逐键映射到目标数据域"
+    },
+    "businessProcessKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "包内业务过程键（business_process_key），用于事实模型"
+    },
+    "dataMartKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "包内数据集市键（data_mart_key），用于应用模型"
+    },
+    "subjectDomainKey": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "包内主题域键（subject_domain_key），用于应用模型"
+    },
+    "sourceRefs": {
+      "type": "array",
+      "description": "来源引用（source_refs）",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "TABLE",
+              "DBT_MODEL",
+              "DATASET"
+            ]
+          },
+          "ref": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "layer": {
+            "type": "string",
+            "enum": [
+              "ODS",
+              "STG",
+              "DWD",
+              "DWS",
+              "ADS"
+            ]
+          }
+        }
+      }
+    },
+    "consumptionScenarios": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
+      "description": "消费场景（consumption_scenarios）"
+    },
+    "fieldRoles": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "enum": [
+          "KEY",
+          "BUSINESS_KEY",
+          "ATTRIBUTE",
+          "DIMENSION",
+          "TIME",
+          "DATE",
+          "TIMESTAMP",
+          "MEASURE",
+          "METRIC"
+        ]
+      },
+      "description": "字段名 → 字段角色（field_roles）"
+    },
+    "dimensionStrategy": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "维度缓慢变化策略（dimension_strategy），平台识别 TYPE1 / TYPE2"
+    },
+    "dimensionDefinitionCode": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "维度定义编码（dimension_definition_code）"
+    },
+    "dimensionDefinition": {
+      "type": "object",
+      "description": "内嵌维度定义（dimension_definition）",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "abbreviation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "definition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "attributes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "code": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "definition": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "primaryKey": {
+                "type": "boolean"
+              },
+              "standardRef": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "standardVersion": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 512
+              },
+              "order": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "overrideSource": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512,
+      "description": "语义来源说明（override_source），一般无需填写"
+    },
+    "technicalOnly": {
+      "type": "boolean",
+      "description": "技术节点（technical_only），如 STG 或维度别名，不作为业务模型导入"
+    }
+  },
+  "$defs": {
+    "columnMeta": {
+      "title": "DTS meta.dts（dbt 列级）v1",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dimensionAttributeCode": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "description": "维度属性编码（dimension_attribute_code）"
+        }
+      }
+    }
+  }
+}
