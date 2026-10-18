@@ -57,6 +57,7 @@ import {
 import { changeSummaryLines, importedModelIdsForBuild, isReviewableAction } from "./ReverseImportChangeSummary";
 import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ReverseImportOfflineKit } from "./ReverseImportOfflineKit";
+import { ReverseImportSheetPanel } from "./ReverseImportSheetPanel";
 import { ReverseImportRetirements } from "./ReverseImportRetirements";
 
 import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
@@ -579,6 +580,16 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								renameMappings={renameMappings}
 								semanticOverrides={keyedOverrides}
 								keyMappingPanel={
+									<>
+									<ReverseImportSheetPanel
+										context={planContext}
+										effective={keyedOverrides}
+										inspection={inspection}
+										onApply={(changes) => {
+											for (const id of Object.keys(changes)) batch.customize(id);
+											setSemanticOverrides((current) => ({ ...current, ...changes }));
+										}}
+									/>
 									<ReverseImportKeyMappings
 										keys={groupKeys}
 										context={planContext}
@@ -592,6 +603,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 											}))
 										}
 									/>
+									</>
 								}
 								batchControls={{
 									defaults: batch.defaults,
