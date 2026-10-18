@@ -670,7 +670,8 @@ public final class DbtModelPackageConverter {
                 text(dts, "businessProcessKey", "business_process_key"),
                 text(dts, "dataMartKey", "data_mart_key"),
                 text(dts, "subjectDomainKey", "subject_domain_key")
-            )
+            ),
+            strings(field(dts, "previousKeys", "previous_keys"))
         );
     }
 
@@ -798,7 +799,8 @@ public final class DbtModelPackageConverter {
             semantics.dimensionDefinition(),
             semantics.overrideSource(),
             semantics.technicalOnly(),
-            semantics.groupKeys()
+            semantics.groupKeys(),
+            semantics.previousKeys()
         );
     }
 

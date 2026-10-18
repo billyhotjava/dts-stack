@@ -46,7 +46,8 @@ class DtsMetaSchemaConsistencyTest {
             "attributes": [{"code": "BT_CODE", "name": "编码", "definition": "编码", "primaryKey": true,
               "standardRef": "STD-1", "standardVersion": "1", "order": 1}]},
           "overrideSource": "manifest.meta.dts",
-          "technicalOnly": true
+          "technicalOnly": true,
+          "previousKeys": ["model.finance.fact_budget_v1"]
         }
         """;
 
@@ -68,6 +69,7 @@ class DtsMetaSchemaConsistencyTest {
         assertThat(semantics.groupKeys().businessProcessKey()).isEqualTo("BUDGET");
         assertThat(semantics.groupKeys().dataMartKey()).isEqualTo("PM");
         assertThat(semantics.groupKeys().subjectDomainKey()).isEqualTo("COST");
+        assertThat(semantics.previousKeys()).containsExactly("model.finance.fact_budget_v1");
         assertThat(names(schema.path("$defs").path("columnMeta").path("properties"))).containsExactly("dimensionAttributeCode");
     }
 

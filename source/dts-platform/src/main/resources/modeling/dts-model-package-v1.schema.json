@@ -203,6 +203,7 @@
         },
         "overrideSource": { "$ref": "#/$defs/nullableString" },
         "technicalOnly": { "type": "boolean" },
+        "previousKeys": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 512 } },
         "dimensionDefinition": { "oneOf": [{ "type": "null" }, { "$ref": "dts-meta-v1.schema.json#/properties/dimensionDefinition" }] },
         "groupKeys": {
           "description": "Package-local grouping keys (S106 F2-T01), confirmed key by key at import",

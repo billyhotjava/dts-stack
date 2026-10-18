@@ -414,14 +414,15 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
-    void acceptsAnExplicitBijectiveRenameButBlocksUntilCanonicalOwnershipReassociationExists() {
+    void anExplicitBijectiveRenameMapsOntoTheFormerModelAndRecordsTheIdentityMove() {
         stubCurrentContext("source-v1");
         String oldUniqueId = "model.pjm.budget_legacy";
+        UUID formerModel = UUID.randomUUID();
         when(repository.findOwnership(TENANT, "pjm", oldUniqueId)).thenReturn(
             Optional.of(
                 new ModelOwnershipSnapshot(
                     UUID.randomUUID(),
-                    UUID.randomUUID(),
+                    formerModel,
                     PLAN_ID,
                     3,
                     "a".repeat(64),
@@ -451,22 +452,52 @@ class ModelSpecImportPreviewServiceTest {
 
         var response = service.preview(request);
 
-        assertThat(response.summary().blocked()).isEqualTo(1);
+        // S106 F5-T03: the rename is no longer blocked; the item maps onto the model the former id owns.
         assertThat(response.items()).singleElement().satisfies(item -> {
-            assertThat(item.action()).isEqualTo(Action.BLOCKED);
-            assertThat(item.issues())
-                .extracting("code")
-                .contains("MODEL_IMPORT_RENAME_REQUIRES_CANONICAL_REASSOCIATION");
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_RENAMED")
+                .doesNotContain("MODEL_IMPORT_RENAME_REQUIRES_CANONICAL_REASSOCIATION");
         });
         ArgumentCaptor<PersistedRun> runCaptor = ArgumentCaptor.forClass(PersistedRun.class);
         verify(repository).save(runCaptor.capture(), any());
         assertThat(runCaptor.getValue().requestJson()).contains("renameMappings", oldUniqueId);
         ApplyPlan applyPlan = readValue(runCaptor.getValue().applyPlanJson(), ApplyPlan.class);
         assertThat(applyPlan.candidates()).singleElement().satisfies(candidate -> {
-            assertThat(candidate.action()).isEqualTo("BLOCKED");
-            assertThat(candidate.evidenceJson())
-                .contains("BLOCKED_REMAP", "MODEL_IMPORT_RENAME_REQUIRES_CANONICAL_REASSOCIATION");
+            assertThat(candidate.targetModelSpecId()).isEqualTo(formerModel);
+            assertThat(candidate.evidenceJson()).contains("\"renameSourceUniqueId\":\"" + oldUniqueId + "\"").doesNotContain("BLOCKED_REMAP");
         });
+    }
+
+    @Test
+    void renamesDeclaredInThePackageApplyOnlyWhenTheFormerIdIsOwnedInThePlan() {
+        stubCurrentContext("source-v1");
+        String formerId = "model.pjm.budget_legacy";
+        com.fasterxml.jackson.databind.node.ObjectNode declared = objectMapper.valueToTree(packageForPreview());
+        ((com.fasterxml.jackson.databind.node.ObjectNode) declared.path("models").get(0).path("semantics"))
+            .putArray("previousKeys").add(formerId).add("model.pjm.never_imported");
+        org.mockito.Mockito.lenient().when(repository.findOwnership(TENANT, "pjm", formerId)).thenReturn(Optional.empty());
+        org.mockito.Mockito.lenient().when(repository.findOwnership(TENANT, "pjm", "model.pjm.never_imported")).thenReturn(Optional.empty());
+        PreviewRequest request = new PreviewRequest(
+            objectMapper.valueToTree(ModelPackageChecksum.withChecksum(objectMapper.convertValue(declared, ModelPackage.class))),
+            null,
+            new PreviewContext(PLAN_ID, Map.of(), Map.of()),
+            List.of("model.pjm.budget"),
+            List.of(),
+            List.of()
+        );
+
+        assertThat(service.preview(request).items()).singleElement().satisfies(item ->
+            assertThat(item.issues()).extracting("code").doesNotContain("MODEL_IMPORT_RENAMED")
+        );
+
+        UUID formerModel = UUID.randomUUID();
+        when(repository.findOwnership(TENANT, "pjm", formerId)).thenReturn(Optional.of(
+            new ModelOwnershipSnapshot(UUID.randomUUID(), formerModel, PLAN_ID, 3, "a".repeat(64), 4, "b".repeat(64), "DBT_MANAGED", "pjm",
+                formerId, 3, "a".repeat(64), "FACT", "DRAFT", null, null, "c".repeat(64))
+        ));
+
+        assertThat(service.preview(request).items()).singleElement().satisfies(item ->
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_RENAMED")
+        );
     }
 
     @Test

@@ -281,14 +281,15 @@ public class ModelSpecImportPreviewService {
     }
 
     public PreviewResponse preview(PreviewRequest request) {
-        ValidatedInput input = validateRequest(request);
+        ValidatedInput validated = validateRequest(request);
         WarehousePlanActor actor = actorProvider.currentActor();
         PlanSnapshot plan = repository
-            .findPlan(serverTenantId, input.planId())
+            .findPlan(serverTenantId, validated.planId())
             .orElseThrow(ModelSpecImportPreviewService::notFound);
         authorizationGuard.requirePlanMaintenance(plan.header(), actor);
         requireImportable(plan);
-        requireRenameOwnership(input, plan);
+        requireRenameOwnership(validated, plan);
+        ValidatedInput input = withDeclaredRenames(validated, plan);
 
         ResolvedContext context = resolveContext(input, plan, actor);
         PreviewBuild preview = buildPreview(input, plan, actor, context);
@@ -541,6 +542,57 @@ public class ModelSpecImportPreviewService {
         }
     }
 
+    /**
+     * S106 F5-T03: renames a package declares (meta.dts.previousKeys) join the operator's explicit mappings only when
+     * unambiguous: exactly one former id is owned in this plan by the same dbt project, the new id is selected and not
+     * owned yet, and no explicit mapping covers either side. Anything else imports as a new model, as before.
+     */
+    private ValidatedInput withDeclaredRenames(ValidatedInput input, PlanSnapshot plan) {
+        String projectKey = input.modelPackage().dbt() == null ? null : input.modelPackage().dbt().projectName();
+        if (projectKey == null || projectKey.isBlank()) return input;
+        Map<String, String> merged = new TreeMap<>(input.renameSourcesByTarget());
+        Set<String> usedSources = new HashSet<>(merged.values());
+        boolean added = false;
+        for (String target : input.selectedUniqueIds()) {
+            PackageModel model = input.models().get(target);
+            if (merged.containsKey(target) || model == null || model.semantics() == null || model.semantics().previousKeys().isEmpty()) continue;
+            List<String> owned = model
+                .semantics()
+                .previousKeys()
+                .stream()
+                .map(String::trim)
+                .distinct()
+                .filter(old ->
+                    !old.equals(target) &&
+                    !input.models().containsKey(old) &&
+                    !usedSources.contains(old) &&
+                    Objects.equals(dbtPackageIdentity(old), dbtPackageIdentity(target))
+                )
+                .filter(old ->
+                    repository.findOwnership(serverTenantId, projectKey, old).filter(owner -> plan.id().equals(owner.planId())).isPresent()
+                )
+                .toList();
+            if (owned.size() != 1 || repository.findOwnership(serverTenantId, projectKey, target).isPresent()) continue;
+            merged.put(target, owned.getFirst());
+            usedSources.add(owned.getFirst());
+            added = true;
+        }
+        if (!added) return input;
+        return new ValidatedInput(
+            input.modelPackage(),
+            input.planId(),
+            input.selectedUniqueIds(),
+            input.domainMappings(),
+            input.sourceMappings(),
+            input.models(),
+            input.standardBindings(),
+            input.businessContexts(),
+            Map.copyOf(merged),
+            input.semanticOverrideIds(),
+            input.fieldResolutions()
+        );
+    }
+
     private static String dbtPackageIdentity(String uniqueId) {
         if (uniqueId == null) return null;
         int first = uniqueId.indexOf('.');
@@ -753,16 +805,18 @@ public class ModelSpecImportPreviewService {
         Map<String, PendingItem> projectedDependencies
     ) {
         List<PreviewIssue> issues = new ArrayList<>();
+        // S106 F5-T03: a rename keeps the model; its identity moves from the former id to this one at apply.
         String renameSourceUniqueId = input.renameSourcesByTarget().get(model.dbtUniqueId());
-        boolean renameBlocked = renameSourceUniqueId != null;
-        if (renameBlocked) {
+        boolean renamed = renameSourceUniqueId != null;
+        if (renamed) {
             issues.add(
-                issue(
-                    "MODEL_IMPORT_RENAME_REQUIRES_CANONICAL_REASSOCIATION",
+                new PreviewIssue(
+                    "MODEL_IMPORT_RENAMED",
+                    Severity.WARNING,
                     "$.renameMappings",
                     model.dbtUniqueId(),
-                    "The explicit rename is valid but canonical dbt ownership reassociation is not available",
-                    "Keep the current model and retry after canonical ownership reassociation is enabled"
+                    "将把 " + renameSourceUniqueId + " 的模型身份迁移到 " + model.dbtUniqueId() + "，模型及其历史保持不变",
+                    "确认这是同一个模型改名；如不是，请移除该改名声明（previousKeys）或映射"
                 )
             );
         }
@@ -875,8 +929,9 @@ public class ModelSpecImportPreviewService {
 
         String projectKey = input.modelPackage().dbt() == null ? null : input.modelPackage().dbt().projectName();
         String expectedOwnerIdentity = "dbt:" + projectKey + ":" + model.dbtUniqueId();
+        String ownedUniqueId = renamed ? renameSourceUniqueId : model.dbtUniqueId();
         ModelOwnershipSnapshot current = repository
-            .findOwnership(serverTenantId, projectKey, model.dbtUniqueId())
+            .findOwnership(serverTenantId, projectKey, ownedUniqueId)
             .orElse(null);
         DriftDecision reconciliation = null;
         JsonNode currentModelSpec = null;
@@ -904,7 +959,7 @@ public class ModelSpecImportPreviewService {
                                 current.modelSpecId(),
                                 current.implementationId(),
                                 projectKey,
-                                model.dbtUniqueId()
+                                ownedUniqueId
                             )
                             .orElse(null),
                         new TechnicalPin(current.implementationRevision(), current.currentImplementationChecksum()),
@@ -1049,7 +1104,7 @@ public class ModelSpecImportPreviewService {
         }
         List<PreviewIssue> orderedIssues = issues.stream().distinct().sorted(ISSUE_ORDER).toList();
         Action action;
-        if (renameBlocked || archivedModel) {
+        if (archivedModel || (renamed && current == null)) {
             action = BLOCKED;
         } else if (
             platformMaintainedConflict ||
@@ -1087,6 +1142,10 @@ public class ModelSpecImportPreviewService {
         } else {
             action = Action.UPDATE;
         }
+        // The identity move happens only when the candidate is applied, so an unchanged renamed model still updates.
+        if (renamed && action == Action.SKIP) {
+            action = Action.UPDATE;
+        }
         if (action == BLOCKED || action == CONFLICT) {
             conversionMode = ConversionMode.BLOCKED;
         }
@@ -1105,10 +1164,7 @@ public class ModelSpecImportPreviewService {
             evidence.put("reconciliationReason", reconciliation.reasonCode());
             evidence.put("mappingRevalidationRequired", reconciliation.mappingRevalidationRequired());
         }
-        if (renameBlocked) {
-            evidence.put("reconciliationAction", DriftAction.BLOCKED_REMAP.name());
-            evidence.put("reconciliationReason", "MODEL_IMPORT_RENAME_REQUIRES_CANONICAL_REASSOCIATION");
-            evidence.put("mappingRevalidationRequired", true);
+        if (renamed) {
             evidence.put("renameSourceUniqueId", renameSourceUniqueId);
             evidence.put("renameTargetUniqueId", model.dbtUniqueId());
         }

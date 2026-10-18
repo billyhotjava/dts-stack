@@ -248,6 +248,12 @@
     "technicalOnly": {
       "type": "boolean",
       "description": "技术节点（technical_only），如 STG 或维度别名，不作为业务模型导入"
+    },
+    "previousKeys": {
+      "type": "array",
+      "maxItems": 20,
+      "items": { "type": "string", "minLength": 1, "maxLength": 512 },
+      "description": "改名前的 dbt unique_id（previous_keys）。仅当恰好一个旧 id 在本规划中已导入、且新 id 未被占用时，导入按改名迁移身份；否则按新模型处理"
     }
   },
   "$defs": {

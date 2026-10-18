@@ -184,7 +184,8 @@ final class PackageConventionRules {
                 filled.getOrDefault("businessProcessKey", keys == null ? null : keys.businessProcessKey()),
                 filled.getOrDefault("dataMartKey", keys == null ? null : keys.dataMartKey()),
                 filled.getOrDefault("subjectDomainKey", keys == null ? null : keys.subjectDomainKey())
-            )
+            ),
+            current == null ? List.of() : current.previousKeys()
         );
     }
 

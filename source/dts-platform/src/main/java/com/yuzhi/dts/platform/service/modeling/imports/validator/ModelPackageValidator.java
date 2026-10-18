@@ -114,7 +114,7 @@ public final class ModelPackageValidator {
         "technicalOnly"
     );
     private static final Set<String> ALLOWED_SEMANTIC_FIELDS = java.util.stream.Stream
-        .concat(SEMANTIC_FIELDS.stream(), java.util.stream.Stream.of("groupKeys"))
+        .concat(SEMANTIC_FIELDS.stream(), java.util.stream.Stream.of("groupKeys", "previousKeys"))
         .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Set<String> DIMENSION_DEFINITION_FIELDS = Set.of(
         "name",
@@ -345,6 +345,7 @@ public final class ModelPackageValidator {
             return;
         }
         validateGroupKeys(node.get("groupKeys"), path + ".groupKeys", issues);
+        validatePreviousKeys(node.get("previousKeys"), path + ".previousKeys", issues);
         requireText(node, "modelType", path + ".modelType", true, issues);
         requireText(node, "layer", path + ".layer", true, issues);
         validateGrain(node.get("grain"), path + ".grain", issues);
@@ -362,6 +363,23 @@ public final class ModelPackageValidator {
     }
 
     /** Optional package-local grouping keys (S106 F2-T01); absent on packages produced before them. */
+    /** S106 F5-T03: at most 20 former unique ids per model, each a non-blank string. */
+    private static void validatePreviousKeys(JsonNode node, String path, List<ValidationIssue> issues) {
+        if (node == null || node.isNull()) {
+            return;
+        }
+        if (!node.isArray() || node.size() > 20) {
+            issues.add(schemaIssue(path, "必须是不超过 20 个旧 unique_id 的数组"));
+            return;
+        }
+        for (int index = 0; index < node.size(); index++) {
+            JsonNode value = node.get(index);
+            if (!value.isTextual() || value.asText().isBlank() || value.asText().length() > 512) {
+                issues.add(schemaIssue(path + "[" + index + "]", "必须是非空的 dbt unique_id"));
+            }
+        }
+    }
+
     private static void validateGroupKeys(JsonNode node, String path, List<ValidationIssue> issues) {
         if (node == null || node.isNull()) {
             return;

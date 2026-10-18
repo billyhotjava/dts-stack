@@ -167,8 +167,37 @@ public final class ModelPackageContract {
         DimensionDefinitionBlueprint dimensionDefinition,
         String overrideSource,
         boolean technicalOnly,
-        @JsonInclude(JsonInclude.Include.NON_NULL) PackageGroupKeys groupKeys
+        @JsonInclude(JsonInclude.Include.NON_NULL) PackageGroupKeys groupKeys,
+        /** Former dbt unique ids of this model (meta.dts.previousKeys, S106 F5-T03); a declared rename. */
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> previousKeys
     ) {
+        public SemanticMetadata {
+            previousKeys = previousKeys == null ? List.of() : List.copyOf(previousKeys);
+        }
+
+        public SemanticMetadata(
+            String modelType,
+            String layer,
+            Grain grain,
+            String factShape,
+            TimeSemantics timeSemantics,
+            String domainCode,
+            List<SourceRef> sourceRefs,
+            List<String> consumptionScenarios,
+            Map<String, String> fieldRoles,
+            String dimensionStrategy,
+            String dimensionDefinitionCode,
+            DimensionDefinitionBlueprint dimensionDefinition,
+            String overrideSource,
+            boolean technicalOnly,
+            PackageGroupKeys groupKeys
+        ) {
+            this(
+                modelType, layer, grain, factShape, timeSemantics, domainCode, sourceRefs, consumptionScenarios, fieldRoles,
+                dimensionStrategy, dimensionDefinitionCode, dimensionDefinition, overrideSource, technicalOnly, groupKeys, List.of()
+            );
+        }
+
         /** Compatibility constructor for packages produced before package-local group keys (S106 F2-T01). */
         public SemanticMetadata(
             String modelType,

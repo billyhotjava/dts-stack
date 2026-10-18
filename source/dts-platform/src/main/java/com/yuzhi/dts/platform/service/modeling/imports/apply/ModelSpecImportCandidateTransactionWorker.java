@@ -131,6 +131,12 @@ public class ModelSpecImportCandidateTransactionWorker {
         );
         boolean importedDbt = implementationCommand.ownership() == ImplementationMode.DBT_MANAGED;
         if (!"SKIP".equals(candidate.action()) && !"CANCEL".equals(candidate.action())) {
+            // S106 F5-T03: a declared or explicit rename moves the effective identity before saving under the new id.
+            String renamedFrom = ModelImportIdentityReassociation.renamedFrom(candidate.evidenceJson());
+            if (renamedFrom != null && "UPDATE".equals(candidate.action())) {
+                if (identities == null) throw new IllegalStateException("Model import identity reassociation is not configured");
+                identities.reassociate(command.tenantId(), command.actorId(), decoded.projectKey(), renamedFrom, candidate.dbtUniqueId(), model.id(), command.runId());
+            }
             ExpectedVersion modelVersion = new ExpectedVersion(model.id(), model.revision(), model.checksum());
             ExpectedImplementationVersion expectedImplementation = new ExpectedImplementationVersion(
                 model.id(),
@@ -248,6 +254,13 @@ public class ModelSpecImportCandidateTransactionWorker {
             command.ownerToken(),
             result
         );
+    }
+
+    private ModelImportIdentityReassociation identities;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setIdentities(ModelImportIdentityReassociation identities) {
+        this.identities = identities;
     }
 
     private static final com.fasterxml.jackson.databind.ObjectMapper EVIDENCE_READER = new com.fasterxml.jackson.databind.ObjectMapper();

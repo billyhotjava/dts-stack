@@ -42,9 +42,14 @@
 | `dimensionDefinitionCode`（`dimension_definition_code`） | 文本 | 维度定义编码 |
 | `dimensionDefinition`（`dimension_definition`） | `{name, abbreviation, definition, attributes[]}` | 内嵌维度定义 |
 | `technicalOnly`（`technical_only`） | true / false | 技术节点（如 STG、维度别名），不作为业务模型导入 |
+| `previousKeys`（`previous_keys`） | 文本数组，最多 20 个 | 改名前的 dbt unique_id，见下方“模型改名” |
 | `overrideSource`（`override_source`） | 文本 | 语义来源说明，一般无需填写 |
 
 列级 `meta.dts` 只有 `dimensionAttributeCode`（`dimension_attribute_code`）。
+
+### 模型改名
+
+dbt 模型改名（unique_id 变化）时，在新模型的 `meta.dts.previousKeys` 中列出旧 unique_id。导入时，若恰好一个旧 id 在本规划中已由同一 dbt 项目导入、且新 id 尚未被占用，预览显示“将把旧 id 的模型身份迁移到新 id”（`MODEL_IMPORT_RENAMED`），应用时迁移身份并记录审计：模型、版本历史、发布与构建记录都保留，只是此后以新 id 识别。条件不满足时按新模型导入，旧模型显示在“本包未包含”中。导入向导中也可以手工填写改名映射，手工映射优先。
 
 ### 包内键不是平台编码
 
