@@ -4,6 +4,8 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPayloadCodec;
 import com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPlanContract.ApplyPlan;
 import com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.MergeCheckpoint;
@@ -26,6 +28,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,11 +42,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class ModelSpecImportPreviewRepository {
 
-    private static final int MAX_ACTIVE_TENANT_RUNS = 200;
-    private static final int MAX_ACTIVE_PLAN_RUNS = 50;
-    private static final long MAX_ACTIVE_TENANT_BYTES = 512L * 1024L * 1024L;
-    private static final long MAX_ACTIVE_PLAN_BYTES = 128L * 1024L * 1024L;
-
     private static final Set<String> SENSITIVE_PACKAGE_FIELDS = Set.of(
         "rawSql",
         "rawSqlChecksum",
@@ -55,11 +53,18 @@ public class ModelSpecImportPreviewRepository {
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
     private final ModelSpecImportApplyPayloadCodec applyPayloadCodec;
+    private final ModelImportLimits limits;
 
     public ModelSpecImportPreviewRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+        this(jdbcTemplate, objectMapper, ModelImportLimits.defaults());
+    }
+
+    @Autowired
+    public ModelSpecImportPreviewRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper, ModelImportLimits limits) {
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
         this.applyPayloadCodec = new ModelSpecImportApplyPayloadCodec(objectMapper);
+        this.limits = limits;
     }
 
     public Optional<PlanSnapshot> findPlan(String tenantId, UUID planId) {
@@ -449,8 +454,9 @@ public class ModelSpecImportPreviewRepository {
         if (tenantId == null || planId == null || incomingBytes < 0L) {
             throw new IllegalArgumentException("Preview capacity scope is required");
         }
-        if (incomingBytes > MAX_ACTIVE_PLAN_BYTES) {
-            throw previewQuotaExceeded("singlePreviewBytes", incomingBytes, MAX_ACTIVE_PLAN_BYTES);
+        long maxPlanBytes = limits.get(Limit.PREVIEW_PLAN_BYTES);
+        if (incomingBytes > maxPlanBytes) {
+            throw previewQuotaExceeded("singlePreviewBytes", incomingBytes, maxPlanBytes);
         }
         StorageUsage tenantUsage = storageUsage(
             """
@@ -486,8 +492,8 @@ public class ModelSpecImportPreviewRepository {
             "tenant",
             tenantUsage,
             incomingBytes,
-            MAX_ACTIVE_TENANT_RUNS,
-            MAX_ACTIVE_TENANT_BYTES
+            limits.count(Limit.PREVIEW_TENANT_RUNS),
+            limits.get(Limit.PREVIEW_TENANT_BYTES)
         );
         StorageUsage planUsage = storageUsage(
             """
@@ -521,7 +527,7 @@ public class ModelSpecImportPreviewRepository {
             tenantId,
             planId
         );
-        requireWithinQuota("plan", planUsage, incomingBytes, MAX_ACTIVE_PLAN_RUNS, MAX_ACTIVE_PLAN_BYTES);
+        requireWithinQuota("plan", planUsage, incomingBytes, limits.count(Limit.PREVIEW_PLAN_RUNS), maxPlanBytes);
     }
 
     private StorageUsage storageUsage(String sql, Object... arguments) {

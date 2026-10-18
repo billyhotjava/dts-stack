@@ -41,8 +41,10 @@ server {
 
     # Proxy API to backend (keeps the /api prefix)
     # Use a variable proxy_pass so Nginx re-resolves Docker service DNS after backend containers are recreated.
+    # Admit up to the hard cap of dts.modeling.import.limits.archive-bytes (256 MiB) plus multipart
+    # overhead; the backend filter rejects anything above the configured limit with a JSON error.
     location = /api/modeling/model-spec-imports/dbt/archive/inspect {
-        client_max_body_size 33m;
+        client_max_body_size 257m;
         set $platform_upstream ${UPSTREAM};
         proxy_http_version 1.1;
         proxy_set_header Host $host;

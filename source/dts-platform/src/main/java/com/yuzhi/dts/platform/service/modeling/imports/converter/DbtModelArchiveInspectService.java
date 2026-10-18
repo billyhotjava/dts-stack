@@ -2,6 +2,8 @@ package com.yuzhi.dts.platform.service.modeling.imports.converter;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
+import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.classifier.ModelConversionClassifier;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.Defaults;
@@ -18,6 +20,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -25,27 +28,28 @@ import org.springframework.web.multipart.MultipartFile;
 @Service
 public class DbtModelArchiveInspectService {
 
-    static final long MAX_MANIFEST_BYTES = 16L * 1024 * 1024;
-    static final long MAX_CATALOG_BYTES = 16L * 1024 * 1024;
-    static final int MAX_GRAPH_NODES = 500;
     static final int MAX_MACRO_NODES = 2_000;
-    static final int MAX_GRAPH_EDGES = 10_000;
     static final int MAX_GRAPH_DEPTH = 128;
-    static final int MAX_COLUMNS = 20_000;
     static final long MAX_MODEL_SQL_BYTES = 2L * 1024 * 1024;
-    static final long MAX_TOTAL_MODEL_SQL_BYTES = 16L * 1024 * 1024;
 
     private final ObjectMapper objectMapper;
     private final SafeZipExtractor zipExtractor;
     private final ModelPackageValidator packageValidator;
     private final DbtSourceProjectModelPackageAdapter sourceProjectAdapter;
     private final LegacyTsvModelPackageAdapter legacyAdapter;
+    private final ModelImportLimits limits;
 
     public DbtModelArchiveInspectService(ObjectMapper objectMapper, SafeZipExtractor zipExtractor) {
+        this(objectMapper, zipExtractor, ModelImportLimits.defaults());
+    }
+
+    @Autowired
+    public DbtModelArchiveInspectService(ObjectMapper objectMapper, SafeZipExtractor zipExtractor, ModelImportLimits limits) {
         this.objectMapper = objectMapper;
         this.zipExtractor = zipExtractor;
+        this.limits = limits;
         this.packageValidator = new ModelPackageValidator(objectMapper);
-        this.sourceProjectAdapter = new DbtSourceProjectModelPackageAdapter();
+        this.sourceProjectAdapter = new DbtSourceProjectModelPackageAdapter(limits);
         this.legacyAdapter = new LegacyTsvModelPackageAdapter();
     }
 
@@ -71,10 +75,10 @@ public class DbtModelArchiveInspectService {
                 return legacyPackage;
             }
             ProjectArtifacts artifacts = locatedProject.orElseThrow();
-            JsonNode manifest = readJson(artifacts.manifest(), MAX_MANIFEST_BYTES, "MODEL_IMPORT_ARCHIVE_MANIFEST_MISSING");
+            JsonNode manifest = readJson(artifacts.manifest(), Limit.MANIFEST_BYTES, "MODEL_IMPORT_ARCHIVE_MANIFEST_MISSING");
             JsonNode catalog = artifacts.catalog() == null
                 ? null
-                : readJson(artifacts.catalog(), MAX_CATALOG_BYTES, "MODEL_IMPORT_ARCHIVE_INSPECTION_FAILED");
+                : readJson(artifacts.catalog(), Limit.CATALOG_BYTES, "MODEL_IMPORT_ARCHIVE_INSPECTION_FAILED");
             validateArtifactComplexity(manifest, catalog, artifacts.projectRoot());
             requireModelSql(manifest, artifacts.projectRoot());
             ModelPackage modelPackage = new DbtModelPackageConverter(objectMapper, new ModelConversionClassifier()).convert(
@@ -91,7 +95,7 @@ public class DbtModelArchiveInspectService {
             validateConvertedPackage(modelPackage);
             return modelPackage;
         } catch (SafeZipExtractor.ArchiveException exception) {
-            throw new ArchiveInspectionException("MODEL_IMPORT_ARCHIVE_" + exception.code(), safeZipMessage(exception.code()));
+            throw new ArchiveInspectionException("MODEL_IMPORT_ARCHIVE_" + exception.code(), safeZipMessage(exception));
         } catch (LegacyTsvModelPackageAdapter.LegacyArchiveException exception) {
             throw legacyError(exception);
         } catch (DbtSourceProjectModelPackageAdapter.SourceProjectException exception) {
@@ -143,13 +147,17 @@ public class DbtModelArchiveInspectService {
             : Files.isRegularFile(projectRoot.resolve("catalog.json")) ? projectRoot.resolve("catalog.json") : null;
     }
 
-    private JsonNode readJson(Path path, long maxBytes, String missingCode) {
+    private JsonNode readJson(Path path, Limit sizeLimit, String missingCode) {
         try {
             if (!Files.isRegularFile(path)) {
                 throw new ArchiveInspectionException(missingCode, "dbt 产物文件缺失");
             }
-            if (Files.size(path) > maxBytes) {
-                throw new ArchiveInspectionException("MODEL_IMPORT_ARCHIVE_TOO_LARGE", "dbt 产物文件超过允许大小");
+            long size = Files.size(path);
+            if (size > limits.get(sizeLimit)) {
+                throw new ArchiveInspectionException(
+                    "MODEL_IMPORT_ARCHIVE_TOO_LARGE",
+                    "dbt 产物 " + path.getFileName() + " " + limits.exceeded(sizeLimit, size)
+                );
             }
             JsonNode value = objectMapper.readTree(path.toFile());
             if (value == null || !value.isObject()) {
@@ -188,13 +196,17 @@ public class DbtModelArchiveInspectService {
         }
     }
 
-    private static void validateArtifactComplexity(JsonNode manifest, JsonNode catalog, Path projectRoot) {
+    private void validateArtifactComplexity(JsonNode manifest, JsonNode catalog, Path projectRoot) {
+        int maxGraphNodes = limits.count(Limit.GRAPH_NODES);
+        int maxGraphEdges = limits.count(Limit.GRAPH_EDGES);
+        int maxColumns = limits.count(Limit.COLUMNS);
+        long maxTotalSqlBytes = limits.get(Limit.TOTAL_MODEL_SQL_BYTES);
         JsonNode nodes = manifest.path("nodes");
         JsonNode sources = manifest.path("sources");
         JsonNode macros = manifest.path("macros");
         int graphNodes = objectSize(nodes) + objectSize(sources);
-        if (graphNodes > MAX_GRAPH_NODES) {
-            throw tooComplex("dbt 节点数量超过安全检查上限");
+        if (graphNodes > maxGraphNodes) {
+            throw tooComplex("dbt manifest 节点数量（含测试、来源）" + limits.exceeded(Limit.GRAPH_NODES, graphNodes));
         }
         if (objectSize(macros) > MAX_MACRO_NODES) {
             throw tooComplex("dbt 宏数量超过安全检查上限");
@@ -214,15 +226,15 @@ public class DbtModelArchiveInspectService {
                 JsonNode node = entry.getValue();
                 List<String> dependencies = dependencyIds(node);
                 edges += dependencies.size();
-                if (edges > MAX_GRAPH_EDGES) {
-                    throw tooComplex("dbt 依赖数量超过安全检查上限");
+                if (edges > maxGraphEdges) {
+                    throw tooComplex("dbt 依赖数量" + limits.exceeded(Limit.GRAPH_EDGES));
                 }
                 if (collection == nodes || collection == sources) {
                     businessGraph.put(entry.getKey(), nodeDependencyIds(node));
                 }
                 columns += objectSize(node.path("columns"));
-                if (columns > MAX_COLUMNS) {
-                    throw tooComplex("dbt 字段数量超过安全检查上限");
+                if (columns > maxColumns) {
+                    throw tooComplex("dbt 字段数量" + limits.exceeded(Limit.COLUMNS));
                 }
                 if ("model".equalsIgnoreCase(node.path("resource_type").asText())) {
                     long sqlBytes = modelSqlBytes(node, projectRoot);
@@ -230,20 +242,20 @@ public class DbtModelArchiveInspectService {
                         throw tooComplex("单个 dbt 模型 SQL 超过安全检查上限");
                     }
                     totalSqlBytes += sqlBytes;
-                    if (totalSqlBytes > MAX_TOTAL_MODEL_SQL_BYTES) {
-                        throw tooComplex("dbt 模型 SQL 总量超过安全检查上限");
+                    if (totalSqlBytes > maxTotalSqlBytes) {
+                        throw tooComplex("dbt 模型 SQL 总量" + limits.exceeded(Limit.TOTAL_MODEL_SQL_BYTES));
                     }
                 }
             }
         }
         if (catalog != null) {
             int catalogNodes = objectSize(catalog.path("nodes")) + objectSize(catalog.path("sources"));
-            if (catalogNodes > MAX_GRAPH_NODES) {
-                throw tooComplex("dbt catalog 节点数量超过安全检查上限");
+            if (catalogNodes > maxGraphNodes) {
+                throw tooComplex("dbt catalog 节点数量" + limits.exceeded(Limit.GRAPH_NODES, catalogNodes));
             }
-            columns += countColumns(catalog.path("nodes")) + countColumns(catalog.path("sources"));
-            if (columns > MAX_COLUMNS) {
-                throw tooComplex("dbt manifest/catalog 字段数量超过安全检查上限");
+            columns += countColumns(catalog.path("nodes"), maxColumns) + countColumns(catalog.path("sources"), maxColumns);
+            if (columns > maxColumns) {
+                throw tooComplex("dbt manifest/catalog 字段数量" + limits.exceeded(Limit.COLUMNS));
             }
         }
         requireBoundedDepth(businessGraph);
@@ -253,7 +265,7 @@ public class DbtModelArchiveInspectService {
         return value != null && value.isObject() ? value.size() : 0;
     }
 
-    private static int countColumns(JsonNode collection) {
+    private static int countColumns(JsonNode collection, int maxColumns) {
         if (collection == null || !collection.isObject()) {
             return 0;
         }
@@ -261,7 +273,7 @@ public class DbtModelArchiveInspectService {
         var fields = collection.fields();
         while (fields.hasNext()) {
             columns += objectSize(fields.next().getValue().path("columns"));
-            if (columns > MAX_COLUMNS) {
+            if (columns > maxColumns) {
                 return columns;
             }
         }
@@ -396,7 +408,11 @@ public class DbtModelArchiveInspectService {
     ) {
         String code = exception.code();
         if (code != null && code.contains("TOO_LARGE")) {
-            return new ArchiveInspectionException("MODEL_IMPORT_ARCHIVE_TOO_LARGE", "dbt 源项目超过允许大小");
+            String detail = exception.getMessage();
+            return new ArchiveInspectionException(
+                "MODEL_IMPORT_ARCHIVE_TOO_LARGE",
+                detail != null && detail.contains(ModelImportLimits.PROPERTY_PREFIX) ? "dbt 源项目" + detail : "dbt 源项目超过允许大小"
+            );
         }
         if ("SOURCE_PROJECT_EMPTY".equals(code) || "SOURCE_PROJECT_SQL_MISSING".equals(code)) {
             return new ArchiveInspectionException("MODEL_IMPORT_ARCHIVE_SQL_MISSING", "dbt 源项目缺少可读取的模型 SQL");
@@ -429,6 +445,14 @@ public class DbtModelArchiveInspectService {
 
     private static String safeZipMessage(String code) {
         return "TOO_LARGE".equals(code) ? "dbt ZIP 超过允许大小" : "dbt ZIP 不符合安全导入要求";
+    }
+
+    private static String safeZipMessage(SafeZipExtractor.ArchiveException exception) {
+        String detail = exception.getMessage();
+        if ("TOO_LARGE".equals(exception.code()) && detail != null && detail.contains(ModelImportLimits.PROPERTY_PREFIX)) {
+            return "dbt ZIP " + detail;
+        }
+        return safeZipMessage(exception.code());
     }
 
     private record ProjectArtifacts(Path projectRoot, Path manifest, Path catalog) {}
