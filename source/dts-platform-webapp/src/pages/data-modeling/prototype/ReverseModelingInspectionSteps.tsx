@@ -23,6 +23,7 @@ import {
 } from "./services/importSourceMapping";
 import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
 import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
+import { useImportListPaging } from "./ReverseImportLargeList";
 
 const SECURITY_LEVEL_OPTIONS = [
 	{ value: "PUBLIC", label: "公开" },
@@ -490,6 +491,14 @@ function ImportSemanticsTable({
 			})),
 		[inspection.package.models],
 	);
+	const list = useImportListPaging(rows, ({ model }) => [
+		model.dbtUniqueId,
+		model.name,
+		semanticOverrides[model.dbtUniqueId]?.businessName,
+		semanticOverrides[model.dbtUniqueId]?.layer || model.semantics?.layer,
+		semanticOverrides[model.dbtUniqueId]?.modelType || model.semantics?.modelType,
+		selected.includes(model.dbtUniqueId) ? "已选择" : "未选择",
+	]);
 	const columns = useMemo<CompactColumns<(typeof rows)[number]>>(
 		() => [
 			{
@@ -808,11 +817,12 @@ function ImportSemanticsTable({
 				<span>已选择 {selected.length} 个模型</span>
 			</div>
 			<p>发布密级由当前操作者显式确认；选择后应用到该模型全部字段，系统不会从测试数据或包名推断。</p>
+			{list.filter}
 			<CompactTable
 				className="dmx-import-semantics"
 				columns={columns}
-				dataSource={rows}
-				pagination={false}
+				dataSource={list.rows}
+				pagination={list.pagination}
 				rowKey="key"
 				autoEllipsis={false}
 				scroll={{ x: 1886, y: "min(480px, 55vh)" }}

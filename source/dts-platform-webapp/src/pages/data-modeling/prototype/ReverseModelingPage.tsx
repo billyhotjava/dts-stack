@@ -62,6 +62,7 @@ import { ReverseImportRetirements } from "./ReverseImportRetirements";
 
 import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
 import { canUndoImportItem, importResultPresentation } from "./services/importResultPresentation";
+import { useImportListPaging } from "./ReverseImportLargeList";
 
 const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
 
@@ -937,13 +938,20 @@ function PreviewItemsTable({
 		],
 		[conflictResolutions, onConflictResolution, requestedSelection, selected],
 	);
+	const list = useImportListPaging(rows, ({ item }) => [
+		item.dbtUniqueId,
+		item.action,
+		item.conversionMode,
+		...(item.issues || []).map((issue) => issue.code),
+	]);
 	return (
 		<>
 			<label>
 				<input checked={changedOnly} onChange={(event) => setChangedOnly(event.target.checked)} type="checkbox" />{" "}
 				只看有变化的模型（隐藏未变化的 SKIP）
 			</label>
-			<CompactTable columns={columns} dataSource={rows} pagination={false} rowKey="key" />
+			{list.filter}
+			<CompactTable columns={columns} dataSource={list.rows} pagination={list.pagination} rowKey="key" />
 		</>
 	);
 }
@@ -1043,9 +1051,16 @@ function CompleteItemsTable({
 		],
 		[onOpenAdvanced, preview],
 	);
+	const list = useImportListPaging(rows, ({ item }) => [
+		item.dbtUniqueId,
+		item.status,
+		item.modelSpecId,
+		...(item.issues || []).map((issue) => issue.code),
+	]);
 	return (
 		<div className="dmx-table-scroll">
-			<CompactTable columns={columns} dataSource={rows} pagination={false} rowKey="key" />
+			{list.filter}
+			<CompactTable columns={columns} dataSource={list.rows} pagination={list.pagination} rowKey="key" />
 		</div>
 	);
 }
