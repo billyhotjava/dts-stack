@@ -1,0 +1,68 @@
+{
+  "phase": "SOURCE_TESTS_PASS",
+  "backendSuites": [
+    {
+      "name": "FileOdsContractTest",
+      "tests": 5,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "TargetTableProvisionerColumnResolutionTest",
+      "tests": 16,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "AddaxJobServiceTest",
+      "tests": 51,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "AirflowDagServiceTest",
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "ModelTargetGuardTest",
+      "tests": 3,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    {
+      "name": "IngestionSchemaSnapshotServiceTest",
+      "tests": 2,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  ],
+  "backendTests": 91,
+  "packageSchemaChecks": {
+    "cases": 2,
+    "odsTables": 17,
+    "affectedPackages": [
+      "eqp",
+      "pjm",
+      "finance"
+    ],
+    "unaffectedPackages": [
+      "patent"
+    ]
+  },
+  "redProof": {
+    "backend": 3,
+    "packageTables": 17
+  },
+  "formalBuild": "PENDING",
+  "containerDeployment": "NOT_EXECUTED",
+  "cleanEnvironmentBrowserAcceptance": "PENDING_USER_REBUILD",
+  "deploymentDatabaseModified": false
+}

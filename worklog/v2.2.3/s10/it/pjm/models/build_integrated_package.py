@@ -12,6 +12,10 @@ import zipfile
 from pathlib import Path
 
 import yaml
+import sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from file_ods_contract import normalize_ods_project, require_contract
 
 INPUTS = {
     "pjm-dbt-model-20261014.zip": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
@@ -144,6 +148,7 @@ def prepare_project(base: Path, project: Path, scope: str):
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(data)
         contract = rewrite_refs(yaml.safe_load(business.read("package-contract.yml")), source_map, project_name)
+    normalize_ods_project(project)
     return original, contract, changed_sql
 
 
@@ -163,7 +168,12 @@ for path in sorted(Path('/fixtures/""" + fixture_dir + """').glob('ods_*.csv')):
     with path.open(encoding='utf-8-sig',newline='') as stream:
         reader=csv.DictReader(stream); fields=reader.fieldnames; rows=[[r[f] or None for f in fields] for r in reader]
     with connection.cursor() as cursor:
+        contract=json.loads(Path('/qa/project/file-ods-contract.json').read_text())
+        for statement in contract['landingSql'][path.stem]['preSql']:
+            cursor.execute(statement)
         cursor.executemany(sql.SQL('insert into public.{} ({}) values ({})').format(sql.Identifier(path.stem),sql.SQL(',').join(map(sql.Identifier,fields)),sql.SQL(',').join(sql.Placeholder() for f in fields)),rows)
+        for statement in contract['landingSql'][path.stem]['postSql']:
+            cursor.execute(statement)
         cursor.execute(sql.SQL("select count(*),md5(string_agg(row_to_json(t)::text,',' order by id)) from public.{} t").format(sql.Identifier(path.stem)))
         actual,fingerprint=cursor.fetchone();assert actual==len(rows),path.stem
     results[path.stem]={'rows':actual,'fingerprint':fingerprint}
@@ -198,6 +208,7 @@ def build(scope="pjm", output_dir=None):
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True).strip():
         raise RuntimeError("Build inputs must be committed and worktree clean")
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    require_contract(commit)
     for name, expected in INPUTS.items():
         if sha((base / name).read_bytes()) != expected:
             raise RuntimeError("Base ZIP checksum changed: " + name)
@@ -212,7 +223,7 @@ def build(scope="pjm", output_dir=None):
         pg_name = "s10-" + scope + "-package-qa-" + str(time.time_ns())
         commands = []
         evidence = {"sourceCommit": commit, "domainPackage": scope, "projectName": project_name, "inputs": INPUTS, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
-                    "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql}
+                    "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT"}
         try:
             run("docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE, stdout=subprocess.DEVNULL)
             for attempt in range(30):
@@ -222,6 +233,7 @@ def build(scope="pjm", output_dir=None):
                 time.sleep(1)
             else:
                 raise RuntimeError("Isolated QA database not ready")
+            fixture_qa(pg_name, project, work, scope)
             for args in [("parse", "--no-partial-parse"), ("build",), ("build",), ("run", "--select", "path:models/ods"), ("docs", "generate")]:
                 label = "-".join(args).replace(":", "-").replace("/", "-")
                 log = work / (label + ".log")
@@ -234,8 +246,6 @@ def build(scope="pjm", output_dir=None):
                     evidence["buildResults"] = {status: sum(item["status"] == status for item in results) for status in sorted({item["status"] for item in results})}
                 if result.returncode:
                     raise RuntimeError("QA command failed: " + " ".join(args))
-                if args == ("build",) and not (work / "fixture-load.json").exists():
-                    fixture_qa(pg_name, project, work, scope)
             fixture_qa(pg_name, project, work, scope, verify=True)
             evidence["businessChecks"] = json.loads((work / "business-checks.json").read_text())
             evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
@@ -260,10 +270,10 @@ def build(scope="pjm", output_dir=None):
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
             title = "独立设备领域 EQP" if scope == "eqp" else "项目管理 PJM"
-            (project / "README.md").write_text(f"# {title} 一体化模型包\n\n包含 {expected_models} 个 SQL 节点、{expected_canonical} 个可导入模型和 {expected_ods} 张 SOURCE/ODS 结构表。dbt 项目为 `{project_name}`；没有外部 source() 或跨业务包 ref()，可独立导入和构建。\n\n设备属于独立业务领域，设备编号和任务层级不关联项目管理主数据；三张 ods_eqp_* 表名及业务字段不变。dbt 模型不写数据域、数据集市、过程、主题等目标归属；按目标环境可选配置，发布密级由操作者显式确认。\n\n所有设备/项目 SQL 的计算口径和稳定指标编码沿用已核验基线，来源声明仅转换为本包 ODS ref()。ODS 首次构建创建空表，后续构建只核验兼容结构并保留已接入的数据。测试数据用于隔离 PostgreSQL 验证，不会自动写入客户环境。\n\n详见 package-contract.yml、package-build-evidence.json 及 docs/metric-registry.json。历史合包只能用于来源追溯；线上已有 EQP 模型归属迁移需要另行预览，不能直接删除旧模型或复用两个项目去覆盖同名物理表。\n")
-            output_dir = Path(output_dir) if output_dir else repo / "builds/offline/model-packages/eqp-separation-20261017"
+            (project / "README.md").write_text(f"# {title} 一体化模型包\n\n包含 {expected_models} 个 SQL 节点、{expected_canonical} 个可导入模型和 {expected_ods} 张 SOURCE/ODS 结构表。dbt 项目为 `{project_name}`；没有外部 source() 或跨业务包 ref()，可独立导入和构建。\n\n设备属于独立业务领域，设备编号和任务层级不关联项目管理主数据；三张 ods_eqp_* 表名及业务字段不变。dbt 模型不写数据域、数据集市、过程、主题等目标归属；按目标环境可选配置，发布密级由操作者显式确认。\n\n业务 SQL 计算口径和稳定指标编码沿用已核验基线。ODS 字段与平台文件接入生成的结构一致；启用自动 ID，来源文件、批次及执行信息由接入任务写入。推荐先通过页面接入 Excel，再导入本包并构建。包内 file-ods-contract.json 记录真实程序 DDL 与校验来源。ODS 首次构建创建空表，后续构建只核验兼容结构并保留已接入的数据。测试数据用于隔离 PostgreSQL 验证，不会自动写入客户环境。\n\n详见 package-contract.yml、package-build-evidence.json 及 docs/metric-registry.json。历史合包只能用于来源追溯；线上已有 EQP 模型归属迁移需要另行预览，不能直接删除旧模型或复用两个项目去覆盖同名物理表。\n")
+            output_dir = Path(output_dir) if output_dir else repo / "builds/offline/model-packages/file-ods-alignment-20261018"
             output_dir.mkdir(parents=True, exist_ok=True)
-            output = output_dir / (scope + "-dbt-model-20261017-integrated.zip")
+            output = output_dir / (scope + "-dbt-model-20261018-integrated.zip")
             with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
                 for path in sorted(project.rglob("*")):
                     if not path.is_file():

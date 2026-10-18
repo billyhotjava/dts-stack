@@ -12,6 +12,9 @@ import zipfile
 from pathlib import Path
 
 import yaml
+import sys
+sys.dont_write_bytecode = True
+from file_ods_contract import normalize_ods_project, require_contract
 
 ROOT = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("pjm_package", ROOT / "pjm/models/build_integrated_package.py")
@@ -82,6 +85,7 @@ def extract(domain, project):
                     assert model["name"].startswith("stg_")
                     model.setdefault("config", {})["meta"] = {"dts": {"technicalOnly": True, "domainCode": "FINANCE", "layer": "STG"}}
             path.write_text(yaml.safe_dump(payload, allow_unicode=True, sort_keys=False))
+    if domain == "finance": normalize_ods_project(project)
     return original_sql, lookup
 
 
@@ -132,10 +136,15 @@ for path in sorted(Path('/fixtures').glob('ods_*.csv')):
         reader=csv.DictReader(stream); fields=reader.fieldnames; rows=[[r[f] or None for f in fields] for r in reader]
     name=path.stem
     with connection.cursor() as cursor:
+        contract=json.loads(Path('/qa/project/file-ods-contract.json').read_text())
+        for statement in contract['landingSql'][name]['preSql']:
+            cursor.execute(statement)
         cursor.executemany(sql.SQL('insert into public.{} ({}) values ({})').format(sql.Identifier(name),sql.SQL(',').join(map(sql.Identifier,fields)),sql.SQL(',').join(sql.Placeholder() for f in fields)),rows)
+        for statement in contract['landingSql'][name]['postSql']:
+            cursor.execute(statement)
         cursor.execute(sql.SQL("select count(*),count(distinct id),count(_dts_import_time),min(_dts_source_system),md5(string_agg(row_to_json(t)::text,',' order by id)) from public.{} t").format(sql.Identifier(name)))
         actual,ids,timestamps,source,fingerprint=cursor.fetchone()
-        assert actual==ids==timestamps==len(rows) and source=='excel',name
+        assert actual==ids==timestamps==len(rows) and source==name+'.xlsx',name
         results[name]={'rows':actual,'fingerprint':fingerprint}
 assert sum(t['rows'] for t in results.values())==58
 Path('/qa/fixture-load.json').write_text(json.dumps(results,indent=2))
@@ -168,6 +177,7 @@ connection.close()
 
 def validate_and_package(domain, repo, source_commit, output_dir):
     base = ROOT / domain / "models"
+    if domain == "finance": require_contract(source_commit)
     inputs = {name: sha((base / name).read_bytes()) for name in INPUTS[domain]}
     assert inputs == INPUTS[domain], "Committed input ZIP checksum drift"
     with tempfile.TemporaryDirectory(prefix=domain + "-package-", dir=repo / "builds/offline") as tmp:
@@ -209,9 +219,11 @@ def validate_and_package(domain, repo, source_commit, output_dir):
             execute("parse", "--no-partial-parse")
             if domain == "finance":
                 add_internal_semantic_refs(project)
-            execute("build", "--no-partial-parse")
             if domain == "finance":
                 qa_python(pg_name, work, LOAD_FIXTURES)
+                evidence["odsLandingValidation"] = "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT"
+            execute("build", "--no-partial-parse")
+            if domain == "finance":
                 execute("build", "--no-partial-parse")
                 execute("run", "--select", "path:models/ods")
                 qa_python(pg_name, work, CHECK_BUSINESS)
@@ -254,8 +266,8 @@ def validate_and_package(domain, repo, source_commit, output_dir):
                 "reverseModeling": {"domainCodePolicy": "BUSINESS_HINT_NO_TARGET_RECORD_IDS", "planningBindingPolicy": "OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY", "governanceMappingPolicy": "EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE", "doesNotExecuteSqlDuringInspection": True}}
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n")
-            (project / "README.md").write_text("# " + domain + " 导入测试包（2026-10-15）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；只改来源关系和明确的导入语义，不修改业务 SQL 计算。财务包的 ODS 随包创建空结构或核验复用，测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
-            output = base / (domain + "-dbt-model-20261015-integrated.zip")
+            (project / "README.md").write_text("# " + domain + " 导入测试包（2026-10-18）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；只改来源关系和明确的导入语义，不修改业务 SQL 计算。财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
+            output = output_dir / (domain + "-dbt-model-20261018-integrated.zip")
             with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
                 for path in sorted(project.rglob("*")):
                     if not path.is_file():

@@ -743,8 +743,8 @@ class AddaxJobServiceTest {
 
         assertThat(readerParams).doesNotContainKey("_fileId");
         assertThat(createSql).contains("\"_dts_source_file\" VARCHAR(500) DEFAULT '项目计划.xlsx'");
-        assertThat(createSql).contains("\"_dts_source_sheet\" VARCHAR(500) DEFAULT '计划表'");
-        assertThat(createSql).contains("\"_dts_file_hash\" VARCHAR(500) DEFAULT 'sha256-demo'");
+        assertThat(createSql).contains("\"_dts_source_sheet\" VARCHAR(200) DEFAULT '计划表'");
+        assertThat(createSql).contains("\"_dts_file_hash\" VARCHAR(128) DEFAULT 'sha256-demo'");
         assertThat(createSql).contains("\"_dts_row_number\" INTEGER");
         assertThat(postSql).anyMatch(sql -> sql.contains("row_number() OVER (ORDER BY ctid) + 1"));
         assertThat(postSql).noneMatch(sql -> sql.contains("WHERE TRUE"));
@@ -783,7 +783,7 @@ class AddaxJobServiceTest {
         assertThat(readerParams).doesNotContainKeys("_sheetName", "_sheetIndex", "_fileId");
         Map<String, Object> writerParams = (Map<String, Object>) ((Map<String, Object>) content.get("writer")).get("parameter");
         assertThat((java.util.List<String>) writerParams.get("preSql"))
-            .anyMatch(sql -> sql.contains("\"_dts_source_sheet\" VARCHAR(500) DEFAULT '项目节点计划-导入'"));
+            .anyMatch(sql -> sql.contains("\"_dts_source_sheet\" VARCHAR(200) DEFAULT '项目节点计划-导入'"));
 
         AddaxJobService.AddaxJobResult legacy = addaxJobService.createJob(
             "file-sheet-legacy",
@@ -1210,7 +1210,7 @@ class AddaxJobServiceTest {
         assertThat(createSql).contains("\"newcolumn\" varchar(500)");
         assertThat(createSql).contains("\"newcolumn_2\" varchar(500)");
         assertThat(createSql).contains("\"_dts_source_system_2\" varchar(500)");
-        assertThat(createSql).contains("\"_dts_source_system\" VARCHAR(500) DEFAULT");
+        assertThat(createSql).contains("\"_dts_source_system\" VARCHAR(200) DEFAULT");
     }
 
     @Test
@@ -1294,9 +1294,11 @@ class AddaxJobServiceTest {
             "username", "writer", "password", "fixture-writer"
         );
         when(jdbcMetadataService.getTableColumns(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("orders")))
-            .thenReturn(databaseColumns("id", "amount"));
+            .thenReturn(databaseColumns("id", "amount").stream()
+                .filter(c -> !DtsOdsTechnicalColumns.isTechnicalColumn(c.name())).toList());
         when(jdbcMetadataService.getTableColumns(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("customers")))
-            .thenReturn(databaseColumns("id", "name"));
+            .thenReturn(databaseColumns("id", "name").stream()
+                .filter(c -> !DtsOdsTechnicalColumns.isTechnicalColumn(c.name())).toList());
         when(jdbcMetadataService.getTableColumns(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("ods_orders")))
             .thenReturn(databaseColumns("id", "amount", "_dts_execution_id"));
         when(jdbcMetadataService.getTableColumns(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("ods_customers")))

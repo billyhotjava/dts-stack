@@ -96,6 +96,19 @@ final class DtsOdsTechnicalColumns {
         );
     }
 
+    static String technicalSqlType(String name) {
+        if (name == null) return null;
+        List<JdbcMetadataService.ColumnMeta> columns = new ArrayList<>(commonJdbcColumns());
+        columns.addAll(fileJdbcColumns());
+        for (JdbcMetadataService.ColumnMeta column : columns) {
+            if (column.name().equalsIgnoreCase(name)) {
+                return column.columnSize() == null ? column.typeName() :
+                    "VARCHAR(" + column.columnSize() + ")";
+            }
+        }
+        return null;
+    }
+
     private static JdbcMetadataService.ColumnMeta varchar(String name, int size) {
         return new JdbcMetadataService.ColumnMeta(name, Types.VARCHAR, "VARCHAR", size, null);
     }

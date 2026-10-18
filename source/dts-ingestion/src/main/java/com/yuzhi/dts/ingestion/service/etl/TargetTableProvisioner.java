@@ -93,6 +93,8 @@ public class TargetTableProvisioner {
             LOG.warn("Target jdbcUrl missing, skip auto-create tables for task={}", task.getId());
             return;
         }
+        boolean fileAutoId = isFileSource(task, readerConfig) && isPostgres(targetInfo.jdbcUrl())
+            && Boolean.parseBoolean(String.valueOf(readerConfig.get("_autoId")).trim());
         FileLandingPolicy fileLandingPolicy = resolveFileLandingPolicy(readerConfig, writerConfig, targetInfo.jdbcUrl());
         if (fileLandingPolicy != null && mappings.size() != 1) {
             throw new IllegalStateException("文件落地策略仅允许配置一个目标表");
@@ -130,6 +132,7 @@ public class TargetTableProvisioner {
                 if (isPostgres(targetInfo.jdbcUrl())) {
                     columns = lowercaseColumnNames(columns);
                 }
+                if (fileAutoId) columns = reserveFileIdentityColumn(columns);
                 columns = DtsOdsTechnicalColumns.businessColumns(columns);
                 Map<String, String> columnComments = resolveFileColumnComments(readerConfig, columns);
                 columns = appendDtsTechnicalColumns(columns, task, readerConfig);
@@ -156,13 +159,13 @@ public class TargetTableProvisioner {
                         ensureColumns(connection, plan.target(), plan.odsColumns());
                         LOG.info("Reconciled table {} for task {} without destructive DDL", plan.target().qualifiedName(), task.getId());
                     } else if (fileLandingPolicy == null) {
-                        createTable(connection, plan.target(), plan.odsColumns());
+                        createTable(connection, plan.target(), plan.odsColumns(), true, fileAutoId);
                         LOG.info("Auto-created table {} for task {}", plan.target().qualifiedName(), task.getId());
                     } else if ("create_new".equals(fileLandingPolicy.landingMode())) {
                         if (exists) {
                             dropTable(connection, plan.target());
                         }
-                        createTable(connection, plan.target(), plan.odsColumns(), false);
+                        createTable(connection, plan.target(), plan.odsColumns(), false, fileAutoId);
                         applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
                         LOG.info(
                             "{} managed file landing table {} for task {}",
@@ -177,7 +180,7 @@ public class TargetTableProvisioner {
                             );
                         }
                         dropTable(connection, plan.target());
-                        createTable(connection, plan.target(), plan.odsColumns(), false);
+                        createTable(connection, plan.target(), plan.odsColumns(), false, fileAutoId);
                         applyColumnComments(connection, plan.target(), plan.columnComments(), targetInfo.jdbcUrl());
                         LOG.info("Recreated managed file landing table {} for task {}", plan.target().qualifiedName(), task.getId());
                     }
@@ -1175,12 +1178,23 @@ public class TargetTableProvisioner {
         List<JdbcMetadataService.ColumnMeta> columns,
         boolean ifNotExists
     ) throws Exception {
+        createTable(connection, tableId, columns, ifNotExists, false);
+    }
+
+    private void createTable(
+        Connection connection, TableId tableId, List<JdbcMetadataService.ColumnMeta> columns,
+        boolean ifNotExists, boolean fileAutoId
+    ) throws Exception {
         StringBuilder ddl = new StringBuilder();
         ddl.append("create table ");
         if (ifNotExists) {
             ddl.append("if not exists ");
         }
         ddl.append(tableId.qualifiedName()).append(" (");
+        if (fileAutoId) {
+            ddl.append("\"id\" bigserial primary key");
+            if (!columns.isEmpty()) ddl.append(", ");
+        }
         for (int i = 0; i < columns.size(); i++) {
             JdbcMetadataService.ColumnMeta col = columns.get(i);
             ddl.append(quoteIdentifier(col.name())).append(" ").append(mapType(col));
@@ -1192,6 +1206,18 @@ public class TargetTableProvisioner {
         try (Statement statement = connection.createStatement()) {
             statement.execute(ddl.toString());
         }
+    }
+
+    private List<JdbcMetadataService.ColumnMeta> reserveFileIdentityColumn(
+        List<JdbcMetadataService.ColumnMeta> columns
+    ) {
+        java.util.Set<String> usedNames = FileSourceColumnNames.reservedTechnicalNames();
+        usedNames.add("id");
+        List<JdbcMetadataService.ColumnMeta> resolved = new ArrayList<>();
+        for (JdbcMetadataService.ColumnMeta column : columns) {
+            resolved.add(column.withName(FileSourceColumnNames.uniqueColumnName(column.name(), usedNames)));
+        }
+        return resolved;
     }
 
     private void applyColumnComments(

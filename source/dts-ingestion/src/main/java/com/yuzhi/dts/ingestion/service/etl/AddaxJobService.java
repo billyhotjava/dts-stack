@@ -2614,6 +2614,9 @@ public class AddaxJobService {
     }
 
     private String mapExtraColumnType(String type, Map<?, ?> colMap) {
+        String name = normalizeText(colMap == null ? null : colMap.get("name"));
+        String technicalType = DtsOdsTechnicalColumns.technicalSqlType(name);
+        if (technicalType != null) return technicalType;
         if (!StringUtils.hasText(type)) return "TEXT";
         return switch (type.toLowerCase(Locale.ROOT)) {
             case "integer", "int" -> "INTEGER";
