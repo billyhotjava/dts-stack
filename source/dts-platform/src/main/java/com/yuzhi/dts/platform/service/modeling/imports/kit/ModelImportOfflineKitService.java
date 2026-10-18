@@ -216,28 +216,38 @@ public class ModelImportOfflineKitService {
     List<KitTable> confirmedTables(UUID planId) {
         Map<String, KitTable> result = new TreeMap<>();
         for (SourceBindingSnapshot binding : previewRepository.findSourceBindings(tenantId, planId)) {
-            if (!"TABLE".equals(binding.sourceType()) || !"CONFIRMED".equals(binding.confirmationStatus())) {
+            boolean catalogTable = "CATALOG_TABLE".equals(binding.sourceType());
+            if (!(catalogTable || "CONNECTION_TABLE".equals(binding.sourceType())) || !"CONFIRMED".equals(binding.confirmationStatus())) {
                 continue;
             }
             JsonNode locator = locator(binding.locatorJson());
-            UUID assetId = uuid(locator.path("assetId").asText(null));
-            Optional<CatalogDataset> dataset = assetId == null ? Optional.empty() : datasets.findById(assetId);
+            // A CATALOG_TABLE locator names the catalog table (catalog_table_schema.id), as the source resolver reads it.
+            UUID assetId = catalogTable ? uuid(firstText(locator.path("assetId").asText(null), binding.sourceId(), null)) : null;
+            Optional<CatalogTableSchema> catalogEntry = assetId == null ? Optional.empty() : tables.findById(assetId);
+            Optional<CatalogDataset> dataset = catalogEntry.map(CatalogTableSchema::getDataset);
+            if (catalogEntry.isEmpty() && assetId != null) {
+                // Older locators carried the dataset id; keep reading them.
+                dataset = datasets.findById(assetId);
+            }
             String namespace = firstText(locator.path("namespace").asText(null), dataset.map(CatalogDataset::getHiveDatabase).orElse(null), "ods");
-            String name = firstText(locator.path("objectName").asText(null), dataset.map(CatalogDataset::getHiveTable).orElse(null), null);
+            String name = firstText(
+                locator.path("objectName").asText(null),
+                firstText(catalogEntry.map(CatalogTableSchema::getName).orElse(null), dataset.map(CatalogDataset::getHiveTable).orElse(null), null),
+                null
+            );
             if (name == null) {
                 continue;
             }
-            List<KitColumn> kitColumns = dataset.flatMap(value -> table(value, name)).map(this::kitColumns).orElse(List.of());
+            Optional<CatalogTableSchema> columnTable = catalogEntry.isPresent() ? catalogEntry : dataset.flatMap(value -> table(value, name));
+            List<KitColumn> kitColumns = columnTable.map(this::kitColumns).orElse(List.of());
+            String classification = firstText(
+                catalogEntry.map(CatalogTableSchema::getClassification).orElse(null),
+                dataset.map(CatalogDataset::getClassification).orElse(null),
+                null
+            );
             result.putIfAbsent(
                 namespace.toLowerCase(Locale.ROOT) + "." + name.toLowerCase(Locale.ROOT),
-                new KitTable(
-                    namespace,
-                    name,
-                    dataset.map(CatalogDataset::getDescription).orElse(null),
-                    assetId,
-                    dataset.map(CatalogDataset::getClassification).orElse(null),
-                    kitColumns
-                )
+                new KitTable(namespace, name, dataset.map(CatalogDataset::getDescription).orElse(null), assetId, classification, kitColumns)
             );
         }
         return List.copyOf(result.values());

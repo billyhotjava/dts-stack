@@ -60,16 +60,17 @@ class ModelImportOfflineKitServiceTest {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "dept"));
         when(access.canMaintain("t", PLAN, "alice")).thenReturn(true);
         when(previews.findSourceBindings("t", PLAN)).thenReturn(List.of(
-            binding("TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}"),
-            binding("TABLE", "DRAFT", "{\"namespace\":\"public\",\"objectName\":\"ods_draft\"}"),
-            binding("DBT_MODEL", "CONFIRMED", "{\"uniqueId\":\"model.x.y\"}")
+            binding("CATALOG_TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}"),
+            binding("CATALOG_TABLE", "DRAFT", "{\"namespace\":\"public\",\"objectName\":\"ods_draft\"}"),
+            binding("DBT_MODEL", "CONFIRMED", "{\"uniqueId\":\"model.x.y\"}"),
+            binding("CONNECTION_TABLE", "CONFIRMED", "{\"connectionId\":\"" + UUID.randomUUID() + "\",\"namespace\":\"public\",\"objectName\":\"ods_direct\"}")
         ));
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(ASSET);
         dataset.setClassification("INTERNAL");
         CatalogTableSchema table = new CatalogTableSchema();
-        when(datasets.findById(ASSET)).thenReturn(Optional.of(dataset));
-        when(tables.findFirstByDatasetAndNameIgnoreCase(dataset, "ods_budget")).thenReturn(Optional.of(table));
+        table.setDataset(dataset);
+        when(tables.findById(ASSET)).thenReturn(Optional.of(table));
         when(columns.findByTable(table)).thenReturn(List.of(
             column("id", "bigint", "主键"),
             column("snapshot_date", "varchar", null),
@@ -80,17 +81,38 @@ class ModelImportOfflineKitServiceTest {
         var kit = service.export(PLAN);
         Map<String, String> files = unzip(kit.content());
 
-        assertThat(kit.sources()).isEqualTo(1);
+        // Stored source types are the enum names; the catalog table is found by its own id (catalog_table_schema.id).
+        assertThat(kit.sources()).isEqualTo(2);
         assertThat(files).containsKeys("dbt_project.yml", "dts_project.yml", "models/sources/dts_sources.yml", "ods_ddl/create_ods_tables.sql",
             "kit-manifest.json", "schemas/dts-meta-v1.schema.json", "schemas/dts-project-v1.schema.json", "schemas/dts-retire-v1.schema.json");
         Map<String, Object> sources = new Yaml().load(files.get("models/sources/dts_sources.yml"));
         assertThat(sources.toString()).contains("name=public", "name=ods_budget", "asset_key=" + ASSET, "classification=INTERNAL", "data_type=bigint", "dts_technical=true");
         assertThat(sources.toString()).doesNotContain("ods_draft", "model.x.y");
+        assertThat(sources.toString()).contains("name=ods_direct");
         String ddl = files.get("ods_ddl/create_ods_tables.sql");
         assertThat(ddl).contains("CREATE TABLE IF NOT EXISTS \"public\".\"ods_budget\"", "\"id\" bigint", "\"snapshot_date\" varchar", "\"evil\" text")
             .doesNotContain("drop table");
-        assertThat(files.get("kit-manifest.json")).contains("\"planId\" : \"" + PLAN + "\"", "\"sourceCount\" : 1");
+        assertThat(files.get("kit-manifest.json")).contains("\"planId\" : \"" + PLAN + "\"", "\"sourceCount\" : 2");
         verify(audit).auditAction(eq(ModelImportOfflineKitService.EXPORT_ACTION), eq(AuditStage.SUCCESS), eq(PLAN.toString()), any());
+    }
+
+    @Test
+    void stillReadsLocatorsThatCarriedTheDatasetId() throws Exception {
+        when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "dept"));
+        when(access.canMaintain("t", PLAN, "alice")).thenReturn(true);
+        when(previews.findSourceBindings("t", PLAN)).thenReturn(List.of(
+            binding("CATALOG_TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}")
+        ));
+        CatalogDataset dataset = new CatalogDataset();
+        dataset.setId(ASSET);
+        CatalogTableSchema table = new CatalogTableSchema();
+        when(datasets.findById(ASSET)).thenReturn(Optional.of(dataset));
+        when(tables.findFirstByDatasetAndNameIgnoreCase(dataset, "ods_budget")).thenReturn(Optional.of(table));
+        when(columns.findByTable(table)).thenReturn(List.of(column("id", "bigint", null)));
+
+        Map<String, String> files = unzip(service.export(PLAN).content());
+
+        assertThat(files.get("models/sources/dts_sources.yml")).contains("name: id");
     }
 
     @Test
@@ -109,13 +131,13 @@ class ModelImportOfflineKitServiceTest {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "dept"));
         when(access.canMaintain("t", PLAN, "alice")).thenReturn(true);
         when(previews.findSourceBindings("t", PLAN)).thenReturn(List.of(
-            binding("TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}")
+            binding("CATALOG_TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}")
         ));
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(ASSET);
         CatalogTableSchema table = new CatalogTableSchema();
-        when(datasets.findById(ASSET)).thenReturn(Optional.of(dataset));
-        when(tables.findFirstByDatasetAndNameIgnoreCase(dataset, "ods_budget")).thenReturn(Optional.of(table));
+        table.setDataset(dataset);
+        when(tables.findById(ASSET)).thenReturn(Optional.of(table));
         when(columns.findByTable(table)).thenReturn(List.of(
             column("id", "bigint", null),
             column("amount_cny", "numeric", null),
@@ -145,7 +167,7 @@ class ModelImportOfflineKitServiceTest {
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "dept"));
         when(access.canMaintain("t", PLAN, "alice")).thenReturn(true);
         when(previews.findSourceBindings("t", PLAN)).thenReturn(List.of(
-            binding("TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}")
+            binding("CATALOG_TABLE", "CONFIRMED", "{\"assetId\":\"" + ASSET + "\",\"namespace\":\"public\",\"objectName\":\"ods_budget\"}")
         ));
         when(datasets.findById(ASSET)).thenReturn(Optional.empty());
 
@@ -154,8 +176,8 @@ class ModelImportOfflineKitServiceTest {
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(ASSET);
         CatalogTableSchema table = new CatalogTableSchema();
-        when(datasets.findById(ASSET)).thenReturn(Optional.of(dataset));
-        when(tables.findFirstByDatasetAndNameIgnoreCase(dataset, "ods_budget")).thenReturn(Optional.of(table));
+        table.setDataset(dataset);
+        when(tables.findById(ASSET)).thenReturn(Optional.of(table));
         when(columns.findByTable(table)).thenReturn(List.of(column("_dts_raw_record", "jsonb", null), column("_dts_import_time", "timestamp", null)));
         assertThat(service.freshness(PLAN, List.of(new ModelImportOfflineKitService.KitSourceRef(ASSET.toString(), "b", List.of("id", "amount")))).findings())
             .extracting(ModelImportOfflineKitService.FreshnessFinding::code, ModelImportOfflineKitService.FreshnessFinding::severity)
