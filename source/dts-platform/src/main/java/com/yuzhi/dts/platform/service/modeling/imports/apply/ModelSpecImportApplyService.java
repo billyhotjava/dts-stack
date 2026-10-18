@@ -263,6 +263,21 @@ public class ModelSpecImportApplyService {
         );
     }
 
+    /** S106 F4-T03: the initiator cancels a running apply; candidates not yet started are recorded as cancelled. */
+    public ApplyResponse cancel(UUID runId) {
+        WarehousePlanActor actor = requireActor();
+        authorizeRun(runId, actor, false, false);
+        if (!applyRepository.requestCancel(tenantId, runId, actor.ownerId())) {
+            throw new ModelSpecImportApplyException(
+                "MODEL_IMPORT_APPLY_NOT_CANCELLABLE",
+                "只有发起人可以取消正在执行的应用",
+                Kind.CONFLICT,
+                runId
+            );
+        }
+        return latest(runId);
+    }
+
     public ApplyResponse latest(UUID runId) {
         WarehousePlanActor actor = requireActor();
         authorizeRun(runId, actor, false, false);
@@ -297,6 +312,17 @@ public class ModelSpecImportApplyService {
             retrySource == null ? null : retrySource.id(),
             conflictResolutions
         );
+        // One import apply per plan at a time: two batches changing the same plan's identities concurrently
+        // would only fail late. Checked before begin, whose per-run locking is unchanged; identity uniqueness
+        // in the database remains the final guard.
+        if (applyRepository.otherApplyRunningInPlan(tenantId, prepared.stored().planId(), prepared.stored().runId())) {
+            throw new ModelSpecImportApplyException(
+                "MODEL_IMPORT_APPLY_PLAN_BUSY",
+                "该数仓规划有另一批导入正在应用，请等待其完成后再应用",
+                Kind.CONFLICT,
+                prepared.stored().planId()
+            );
+        }
         BeginResult begin = applyRepository.begin(
             new BeginCommand(
                 UUID.randomUUID(),
@@ -349,7 +375,10 @@ public class ModelSpecImportApplyService {
 
         Map<String, ResultStatus> outcomes = new HashMap<>();
         int sequence = 0;
+        boolean cancelled = false;
         for (Candidate candidate : prepared.candidates()) {
+            // S106 F4-T03: once cancelled, candidates not yet started are recorded as cancelled; retry continues them.
+            cancelled = cancelled || applyRepository.cancelRequested(tenantId, begin.attempt().id());
             applyRepository.renewLease(
                 tenantId,
                 prepared.stored().runId(),
@@ -368,7 +397,19 @@ public class ModelSpecImportApplyService {
                 outcomes
             );
             CandidateResult result;
-            if (failedDependencyUniqueId != null) {
+            if (cancelled) {
+                result = blocked(
+                    prepared.stored().runId(),
+                    begin.attempt().id(),
+                    ownerToken,
+                    sequence,
+                    candidate,
+                    candidateKey,
+                    candidateHash,
+                    null,
+                    diagnosticStage
+                );
+            } else if (failedDependencyUniqueId != null) {
                 result = blocked(
                     prepared.stored().runId(),
                     begin.attempt().id(),
@@ -462,19 +503,34 @@ public class ModelSpecImportApplyService {
             null,
             0,
             List.of(
-                new ApplyIssue(
-                    "MODEL_IMPORT_DEPENDENCY_FAILED",
-                    Severity.ERROR,
-                    diagnosticStage,
-                    "DEPENDENCY",
-                    false,
-                    "$.dependencies",
-                    candidate.dbtUniqueId(),
-                    dependencyUniqueId,
-                    "An upstream candidate failed in this apply attempt",
-                    "RETRY",
-                    UUID.randomUUID().toString()
-                )
+                dependencyUniqueId == null
+                    ? new ApplyIssue(
+                        "MODEL_IMPORT_APPLY_CANCELLED",
+                        Severity.ERROR,
+                        diagnosticStage,
+                        // Same category as an interrupted apply: the operation stopped, the candidate is retryable.
+                        "PERSISTENCE",
+                        false,
+                        "$",
+                        candidate.dbtUniqueId(),
+                        null,
+                        "The apply was cancelled before this candidate started",
+                        "RETRY",
+                        UUID.randomUUID().toString()
+                    )
+                    : new ApplyIssue(
+                        "MODEL_IMPORT_DEPENDENCY_FAILED",
+                        Severity.ERROR,
+                        diagnosticStage,
+                        "DEPENDENCY",
+                        false,
+                        "$.dependencies",
+                        candidate.dbtUniqueId(),
+                        dependencyUniqueId,
+                        "An upstream candidate failed in this apply attempt",
+                        "RETRY",
+                        UUID.randomUUID().toString()
+                    )
             ),
             Instant.now()
         );

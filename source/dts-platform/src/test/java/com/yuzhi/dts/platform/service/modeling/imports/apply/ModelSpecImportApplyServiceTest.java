@@ -383,6 +383,27 @@ class ModelSpecImportApplyServiceTest {
     }
 
     @Test
+    void cancellationStopsCandidatesThatHaveNotStartedAndKeepsFinishedOnes() throws Exception {
+        var background = enqueueBackground(List.of(
+            technicalCandidate("model.pjm.one", "model.pjm.stg_one"),
+            technicalCandidate("model.pjm.two", "model.pjm.stg_two")));
+        when(applyRepository.cancelRequested(org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.any()))
+            .thenReturn(false, true);
+        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenReturn(result("model.pjm.one", ResultStatus.CREATED));
+        try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            pool.submit(background).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        verify(candidateWorker, org.mockito.Mockito.times(1)).execute(org.mockito.ArgumentMatchers.any());
+        verify(applyRepository).recordBlocked(
+            org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.eq(RUN_ID), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyString(),
+            org.mockito.ArgumentMatchers.argThat(item ->
+                item.dbtUniqueId().equals("model.pjm.two") &&
+                item.status() == ResultStatus.BLOCKED &&
+                item.issues().getFirst().code().equals("MODEL_IMPORT_APPLY_CANCELLED")));
+    }
+
+    @Test
     void candidateFailureClearsIdentityBeforeThePoolRunsAnotherTask() throws Exception {
         var background = enqueueBackground(List.of(technicalCandidate("model.pjm.fact", "model.pjm.stg_fact")));
         when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {

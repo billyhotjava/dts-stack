@@ -334,6 +334,49 @@ export const applyModelSpecImport = (data: {
 		}),
 	);
 
+export type ModelSpecImportPreviewJob = {
+	jobId: string;
+	planId: string;
+	status: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED" | "CANCELLED";
+	runId?: string | null;
+	done: number;
+	total: number;
+	errorCode?: string | null;
+	errorMessage?: string | null;
+	createdAt: string;
+	updatedAt: string;
+};
+
+/** S106 F4-T02: the same preview as previewModelSpecImport, run as a background job. */
+export const submitModelSpecImportPreviewJob = (data: ModelSpecImportPreviewRequest) =>
+	api.post<ModelSpecImportPreviewJob>(
+		quietRequest({ url: `${MODEL_SPEC_IMPORT_RESOURCE}/dbt/preview-jobs`, data, _skipErrorToast: true }),
+	);
+
+export const getModelSpecImportPreviewJob = (jobId: string) =>
+	api.get<ModelSpecImportPreviewJob>(
+		quietRequest({ url: `${MODEL_SPEC_IMPORT_RESOURCE}/dbt/preview-jobs/${encodeURIComponent(jobId)}`, _skipErrorToast: true }),
+	);
+
+export const listMyModelSpecImportPreviewJobs = () =>
+	api.get<ModelSpecImportPreviewJob[]>(
+		quietRequest({ url: `${MODEL_SPEC_IMPORT_RESOURCE}/dbt/preview-jobs`, _skipErrorToast: true }),
+	);
+
+export const cancelModelSpecImportPreviewJob = (jobId: string) =>
+	api.post<ModelSpecImportPreviewJob>(
+		quietRequest({
+			url: `${MODEL_SPEC_IMPORT_RESOURCE}/dbt/preview-jobs/${encodeURIComponent(jobId)}/cancel`,
+			_skipErrorToast: true,
+		}),
+	);
+
+/** S106 F4-T03: stop a running apply; candidates already applied are kept and the rest can be retried. */
+export const cancelModelSpecImportApply = (runId: string) =>
+	api.post<ModelSpecImportApplyResult>(
+		quietRequest({ url: `${MODEL_SPEC_IMPORT_RESOURCE}/${encodeURIComponent(runId)}/apply/cancel`, _skipErrorToast: true }),
+	);
+
 export const getModelSpecImportPreviewRun = (runId: string) =>
 	api.get<ModelSpecImportPreview>(
 		quietRequest({

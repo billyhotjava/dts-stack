@@ -642,6 +642,7 @@ public class ModelSpecImportPreviewService {
 
         List<PendingItem> pending = new ArrayList<>();
         Map<String, PendingItem> projectedDependencies = new HashMap<>();
+        ModelSpecImportPreviewProgress.report(0, order.size());
         for (String uniqueId : order) {
             PackageModel model = input.models().get(uniqueId);
             PendingItem item = evaluateItem(
@@ -657,6 +658,7 @@ public class ModelSpecImportPreviewService {
             );
             pending.add(item);
             projectedDependencies.put(uniqueId, item);
+            ModelSpecImportPreviewProgress.report(pending.size(), order.size());
         }
         List<String> absent = notIncluded(plan, input.modelPackage());
         Set<String> declared = new HashSet<>();

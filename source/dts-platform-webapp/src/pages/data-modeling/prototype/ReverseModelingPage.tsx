@@ -13,9 +13,12 @@ import {
 	type ModelSpecImportConflictResolution,
 	type ModelSpecImportFieldResolution,
 	type ModelSpecImportPreview,
+	type ModelSpecImportPreviewJob,
 	type ModelSpecImportRevisionPins,
 	type ModelSpecImportSemanticOverride,
-	previewModelSpecImport,
+	cancelModelSpecImportApply,
+	cancelModelSpecImportPreviewJob,
+	listMyModelSpecImportPreviewJobs,
 	getModelSpecImportKeyMappings,
 	previewPackageReference,
 	retryModelSpecImport,
@@ -68,6 +71,14 @@ import {
 } from "./ReverseImportChangeSummary";
 import { ModelPublishDialog } from "./ModelPublishDialog";
 import { ReverseImportOfflineKit } from "./ReverseImportOfflineKit";
+import { exportApplyResultsCsv } from "./services/importResultExport";
+import {
+	followPreviewJob,
+	isActivePreviewJob,
+	PreviewJobCancelled,
+	previewJobProgressText,
+	runPreviewJob,
+} from "./services/importPreviewJob";
 import { ReverseImportSheetPanel } from "./ReverseImportSheetPanel";
 import { ReverseImportRetirements } from "./ReverseImportRetirements";
 
@@ -94,6 +105,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const restoredRunId = searchParams.get("importRunId") || "";
+	const followedJobId = searchParams.get("importPreviewJobId") || "";
 	const advancedIntent = searchParams.get("intent") === "advanced";
 	const requestEpoch = useRef(0);
 	const restoredRunRef = useRef("");
@@ -123,6 +135,11 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	);
 	const [failure, setFailure] = useState<Failure | null>(null);
 	const [undoStarted, setUndoStarted] = useState(false);
+	// S106 F4-T02: a preview running as a background job, followed until it ends (also after a page reload).
+	const [previewJob, setPreviewJob] = useState<ModelSpecImportPreviewJob | null>(null);
+	const [activePreviewJobs, setActivePreviewJobs] = useState<ModelSpecImportPreviewJob[]>([]);
+	const previewStopped = useRef(false);
+	const followedJobRef = useRef("");
 
 	const loadPlans = useCallback(async () => {
 		const epoch = ++requestEpoch.current;
@@ -379,7 +396,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		setBusy("preview");
 		setFailure(null);
 		try {
-			const next = await previewModelSpecImport({
+			previewStopped.current = false;
+			const next = await runPreviewJob({
 				...previewPackageReference(inspection),
 				inspectionProof: inspection.inspectionProof,
 				context: {
@@ -392,6 +410,17 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 				semanticOverrides: Object.values(keyedOverrides).filter((item) => selected.includes(item.modelUniqueId)),
 				renameMappings: renameMappingRequests(renameMappings),
 				fieldResolutions: fieldResolutionRequests(fieldResolutions),
+			}, {
+				onJob: (job) => {
+					setPreviewJob(job);
+					followedJobRef.current = job.jobId;
+					if (searchParams.get("importPreviewJobId") !== job.jobId) {
+						const params = new URLSearchParams(searchParams);
+						params.set("importPreviewJobId", job.jobId);
+						setSearchParams(params, { replace: true });
+					}
+				},
+				isStopped: () => previewStopped.current,
 			});
 			setRequestedSelection(selected);
 			setSelected(next.items.filter((item) => item.action !== "BLOCKED").map((item) => item.dbtUniqueId));
@@ -399,16 +428,64 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			restoredRunRef.current = next.runId;
 			const params = new URLSearchParams(searchParams);
 			params.set("importRunId", next.runId);
+			params.delete("importPreviewJobId");
 			setSearchParams(params, { replace: true });
 			setConflictResolutions(defaultImportConflictResolutions(next));
 			setFieldResolutions(fieldResolutionsFromPreview(next));
 			setStep(2);
 		} catch (error) {
-			setFailure(normalizeModelingRequestFailure(error, "导入预览生成失败。"));
+			if (!(error instanceof PreviewJobCancelled)) setFailure(normalizeModelingRequestFailure(error, "导入预览生成失败。"));
 		} finally {
+			setPreviewJob(null);
 			setBusy("");
 		}
 	};
+
+	const cancelPreviewJob = async () => {
+		previewStopped.current = true;
+		if (previewJob) await cancelModelSpecImportPreviewJob(previewJob.jobId).catch(() => undefined);
+	};
+
+	// A reloaded page resumes the job named in the URL; on success the existing run restore takes over.
+	useEffect(() => {
+		if (!followedJobId || restoredRunId || followedJobRef.current === followedJobId) return;
+		followedJobRef.current = followedJobId;
+		previewStopped.current = false;
+		setStarted(true);
+		setBusy("preview");
+		setFailure(null);
+		followPreviewJob(followedJobId, { onJob: setPreviewJob, isStopped: () => previewStopped.current })
+			.then((next) => {
+				const params = new URLSearchParams(window.location.search);
+				params.set("importRunId", next.runId);
+				params.delete("importPreviewJobId");
+				setSearchParams(params, { replace: true });
+			})
+			.catch((error) => {
+				if (!(error instanceof PreviewJobCancelled)) setFailure(normalizeModelingRequestFailure(error, "导入预览生成失败。"));
+				const params = new URLSearchParams(window.location.search);
+				params.delete("importPreviewJobId");
+				setSearchParams(params, { replace: true });
+			})
+			.finally(() => {
+				setPreviewJob(null);
+				setBusy("");
+			});
+	}, [followedJobId, restoredRunId, setSearchParams]);
+
+	// Offer to return to previews still running in the background (another tab, or before a reload).
+	useEffect(() => {
+		if (restoredRunId || followedJobId) return;
+		let active = true;
+		listMyModelSpecImportPreviewJobs()
+			.then((jobs) => {
+				if (active) setActivePreviewJobs(jobs.filter(isActivePreviewJob));
+			})
+			.catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [restoredRunId, followedJobId]);
 
 	const applyPreview = async () => {
 		if (!canMaintain || busy || !selected.length || preview?.status !== "PREVIEWED") return;
@@ -542,6 +619,28 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								title="当前操作未完成"
 							/>
 						) : null}
+						{busy === "preview" ? (
+							<output>
+								{previewJobProgressText(previewJob)}{" "}
+								{previewJob ? <Button onClick={() => void cancelPreviewJob()}>取消预览</Button> : null}
+								{previewJob ? <span>（可离开页面，稍后回到本页继续查看）</span> : null}
+							</output>
+						) : null}
+						{!busy && step < 2 && activePreviewJobs.length ? (
+							<output>
+								有 {activePreviewJobs.length} 个导入预览正在后台生成。{" "}
+								<Button
+									onClick={() => {
+										const params = new URLSearchParams(searchParams);
+										params.set("importPreviewJobId", activePreviewJobs[0].jobId);
+										setSearchParams(params, { replace: true });
+										setActivePreviewJobs([]);
+									}}
+								>
+									继续查看
+								</Button>
+							</output>
+						) : null}
 						{step === 2 && preview && preview.status !== "PREVIEWED" ? (
 							<p role="alert">
 								当前预览不可执行。请根据下方原因处理冲突或阻断项，返回上一步重新生成预览；预览过期时也需重新生成。
@@ -669,6 +768,14 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							/>
 						) : step === 3 && result ? (
 							<CompleteStep
+								onCancelApply={
+									canMaintain && preview
+										? () =>
+												void cancelModelSpecImportApply(preview.runId)
+													.then(setResult)
+													.catch((error) => setFailure(normalizeModelingRequestFailure(error, "取消应用失败。")))
+										: undefined
+								}
 								onBuildImported={canMaintain ? (ids) => void openImportBuild(ids) : undefined}
 								onOpenWorkbench={() => navigate(dataModelingPath("dimensions", "workbench"))}
 								onOpenAdvanced={(modelSpecId) =>
@@ -1043,12 +1150,14 @@ function CompleteStep({
 	onOpenAdvanced,
 	onOpenWorkbench,
 	onBuildImported,
+	onCancelApply,
 }: {
 	preview: ModelSpecImportPreview | null;
 	result: ModelSpecImportApplyResult;
 	onOpenAdvanced: (modelSpecId: string) => void;
 	onOpenWorkbench: () => void;
 	onBuildImported?: (modelSpecIds: string[]) => void;
+	onCancelApply?: () => void;
 }) {
 	const summary = result.overallRun?.summary || result.summary;
 	const items = result.overallRun?.items || result.items;
@@ -1068,7 +1177,29 @@ function CompleteStep({
 				<Status tone={summary.failed ? "danger" : "neutral"}>失败 {summary.failed}</Status>
 				<Status tone={summary.blocked ? "danger" : "neutral"}>阻断 {summary.blocked}</Status>
 			</div>
+			{onCancelApply && result.status === "RUNNING" ? (
+				<p>
+					<Button onClick={onCancelApply}>取消应用</Button> 已开始的模型会完成，尚未开始的模型标为已取消，之后可重试继续。
+				</p>
+			) : null}
 			{items.length ? <CompleteItemsTable items={items} onOpenAdvanced={onOpenAdvanced} preview={preview} /> : null}
+			{items.length && result.status !== "RUNNING" ? (
+				<Button
+					onClick={() => {
+						const blob = new Blob([exportApplyResultsCsv(items)], { type: "text/csv;charset=utf-8" });
+						const url = URL.createObjectURL(blob);
+						const link = document.createElement("a");
+						link.href = url;
+						link.download = `import-result-${preview?.runId || "run"}.csv`;
+						document.body.appendChild(link);
+						link.click();
+						link.remove();
+						URL.revokeObjectURL(url);
+					}}
+				>
+					导出结果 CSV
+				</Button>
+			) : null}
 			<Button disabled={!presentation.canOpenWorkbench} onClick={onOpenWorkbench}>
 				打开模型工作台
 			</Button>

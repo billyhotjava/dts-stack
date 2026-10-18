@@ -194,6 +194,35 @@ public class ModelSpecImportApplyRepository {
     }
 
     @Transactional
+    /** S106 F4-T03: the initiator stops a running attempt; candidates already applied are kept. */
+    public boolean requestCancel(String tenantId, UUID runId, String actorId) {
+        return jdbcTemplate.update(
+            """
+            update modeling_model_spec_import_apply_attempt
+               set cancel_requested = true, last_modified_date = CURRENT_TIMESTAMP
+             where tenant_id = ? and run_id = ? and status = 'RUNNING' and created_by = ?
+            """,
+            tenantId,
+            runId,
+            actorId
+        ) > 0;
+    }
+
+    public boolean cancelRequested(String tenantId, UUID attemptId) {
+        return Boolean.TRUE.equals(
+            jdbcTemplate
+                .query(
+                    "select cancel_requested from modeling_model_spec_import_apply_attempt where tenant_id = ? and id = ?",
+                    (row, index) -> row.getBoolean("cancel_requested"),
+                    tenantId,
+                    attemptId
+                )
+                .stream()
+                .findFirst()
+                .orElse(false)
+        );
+    }
+
     public void renewLease(String tenantId, UUID runId, UUID attemptId, String ownerToken) {
         int changed = jdbcTemplate.update(
             """
@@ -420,6 +449,24 @@ public class ModelSpecImportApplyRepository {
     }
 
     @Transactional(readOnly = true)
+    /** S106 F4-T02: whether another preview run of the same plan has a live running apply attempt. */
+    public boolean otherApplyRunningInPlan(String tenantId, UUID planId, UUID runId) {
+        Boolean running = jdbcTemplate.queryForObject(
+            """
+            select exists (
+                select 1 from modeling_model_spec_import_apply_attempt
+                 where tenant_id = ? and plan_id = ? and run_id <> ?
+                   and status = 'RUNNING' and lease_expires_at > CURRENT_TIMESTAMP
+            )
+            """,
+            Boolean.class,
+            tenantId,
+            planId,
+            runId
+        );
+        return Boolean.TRUE.equals(running);
+    }
+
     public Optional<Attempt> findRunning(String tenantId, UUID runId) {
         return findHead(
             """

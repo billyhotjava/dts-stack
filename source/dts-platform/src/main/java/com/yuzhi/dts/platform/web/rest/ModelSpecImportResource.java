@@ -186,6 +186,68 @@ public class ModelSpecImportResource {
         return ApiResponses.ok(response);
     }
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewJobService previewJobs;
+
+    /**
+     * S106 F4-T02: the same preview as {@code /dbt/preview}, run as a background job. The request thread parses,
+     * resolves the staged package and verifies the inspection proof; admission, the preview and rejection audits run
+     * on the worker under the initiator's identity.
+     */
+    @PostMapping("/dbt/preview-jobs")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewJobService.Job> submitPreviewJob(
+        HttpServletRequest request
+    ) {
+        String requestCorrelationId = DbtImplementationDraftCorrelation.currentOrCreate();
+        PreviewRequest parsed = resolveStagedPackage(requestParser.parse(request));
+        String packageChecksum = packageChecksum(parsed);
+        requireInspectionProofCodec().verify(parsed == null ? null : parsed.inspectionProof(), parsed == null ? null : parsed.modelPackage());
+        UUID planId = parsed == null || parsed.context() == null ? null : parsed.context().planId();
+        if (previewJobs == null) {
+            throw new IllegalStateException("Model import preview jobs are not configured");
+        }
+        return ApiResponses.ok(
+            previewJobs.submit(planId, () -> {
+                try (ModelSpecImportPreviewAdmissionGate.Admission admission = admissionGate.enter()) {
+                    admission.admitPlan(planId);
+                    return service.preview(parsed);
+                } catch (RuntimeException exception) {
+                    audit.rejected(
+                        ModelSpecImportPreviewAudit.PREVIEW_ACTION,
+                        errorCode(exception, "MODEL_IMPORT_PREVIEW_FAILED"),
+                        "preview",
+                        requestCorrelationId,
+                        null,
+                        packageChecksum
+                    );
+                    throw exception;
+                }
+            })
+        );
+    }
+
+    @GetMapping("/dbt/preview-jobs/{jobId}")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewJobService.Job> previewJob(@PathVariable UUID jobId) {
+        if (previewJobs == null) throw new IllegalStateException("Model import preview jobs are not configured");
+        return ApiResponses.ok(previewJobs.get(jobId));
+    }
+
+    @GetMapping("/dbt/preview-jobs")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<java.util.List<com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewJobService.Job>> myPreviewJobs() {
+        if (previewJobs == null) return ApiResponses.ok(java.util.List.of());
+        return ApiResponses.ok(previewJobs.mine());
+    }
+
+    @PostMapping("/dbt/preview-jobs/{jobId}/cancel")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewJobService.Job> cancelPreviewJob(@PathVariable UUID jobId) {
+        if (previewJobs == null) throw new IllegalStateException("Model import preview jobs are not configured");
+        return ApiResponses.ok(previewJobs.cancel(jobId));
+    }
+
     /** Staging is an optimisation: when it fails the browser falls back to sending the package inline. */
     private UUID stagePackage(ModelPackage modelPackage, Instant expiresAt) {
         if (packageStaging == null) {
@@ -381,6 +443,12 @@ public class ModelSpecImportResource {
             throw exception;
         }
         return ApiResponses.ok(response);
+    }
+
+    @PostMapping("/{runId}/apply/cancel")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<ApplyResponse> cancelApply(@PathVariable UUID runId) {
+        return ApiResponses.ok(applyService.cancel(runId));
     }
 
     @GetMapping("/{runId}/apply")

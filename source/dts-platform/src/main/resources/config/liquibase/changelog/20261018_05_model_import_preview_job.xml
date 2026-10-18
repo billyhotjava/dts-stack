@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <!--
+  S106 F4-T02: a large preview runs as a background job so it does not depend on one HTTP request. The job row
+  holds only status, progress and the resulting preview run id; the request itself stays in memory, so a job
+  interrupted by a restart is reported as failed and the operator previews again. A cancel flag on the apply
+  attempt stops candidates that have not started (F4-T03); finished candidates are kept and can be retried.
+ -->
+ <changeSet id="20261018-05-model-import-preview-job" author="dts">
+  <sql splitStatements="true">
+   CREATE TABLE IF NOT EXISTS modeling_model_spec_import_preview_job (
+       id uuid PRIMARY KEY,
+       tenant_id varchar(128) NOT NULL,
+       plan_id uuid NOT NULL,
+       actor_id varchar(128) NOT NULL,
+       status varchar(16) NOT NULL,
+       run_id uuid,
+       done_count integer NOT NULL DEFAULT 0,
+       total_count integer NOT NULL DEFAULT 0,
+       error_code varchar(128),
+       error_message varchar(1000),
+       cancel_requested boolean NOT NULL DEFAULT false,
+       lease_expires_at timestamp with time zone NOT NULL,
+       created_date timestamp with time zone NOT NULL,
+       last_modified_date timestamp with time zone NOT NULL,
+       CONSTRAINT ck_model_import_preview_job_status CHECK (
+           status IN ('QUEUED', 'RUNNING', 'SUCCEEDED', 'FAILED', 'CANCELLED')
+           AND btrim(tenant_id) &lt;&gt; '' AND btrim(actor_id) &lt;&gt; ''
+           AND done_count &gt;= 0 AND total_count &gt;= 0
+       )
+   );
+   CREATE INDEX IF NOT EXISTS idx_model_import_preview_job_actor
+       ON modeling_model_spec_import_preview_job (tenant_id, actor_id, created_date);
+   ALTER TABLE modeling_model_spec_import_apply_attempt ADD COLUMN IF NOT EXISTS cancel_requested boolean NOT NULL DEFAULT false;
+  </sql>
+  <rollback>
+   ALTER TABLE modeling_model_spec_import_apply_attempt DROP COLUMN IF EXISTS cancel_requested;
+   DROP TABLE IF EXISTS modeling_model_spec_import_preview_job;
+  </rollback>
+ </changeSet>
+</databaseChangeLog>
