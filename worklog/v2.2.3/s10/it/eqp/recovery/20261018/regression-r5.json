@@ -1,0 +1,289 @@
+{
+  "result": "PASS",
+  "testedBaseCommit": "cf502348b6973c17efd91236b1f2bcfb883525a1",
+  "backend": {
+    "tests": 446,
+    "suites": [
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.validator.ModelPackageValidatorTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.check.ModelPackageOfflineCheckTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelPackageConverterTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationServiceTest",
+        "tests": "92",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.reset.ModelSpecImportResetSubsetTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportKeyMappingServiceTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.PlanOperationalRunServiceTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPackageStagingTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelMaterializationDispatchServiceTest",
+        "tests": "33",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.PackageConventionRulesTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelSpecPlanWriteAccessAdapterTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateApplicationServiceTest",
+        "tests": "48",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyPreflightServiceTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.DtsMetaSchemaConsistencyTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.etl.DbtScopedProjectServiceTest",
+        "tests": "14",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.web.rest.ModelSpecImportStagedPreviewRequestParserTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportChangeSummaryTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportApplyServiceTest",
+        "tests": "16",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelImplementationMaintenanceServiceTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ArchivedModelImportRecoveryAccessTest",
+        "tests": "10",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.reset.ModelSpecImportResetOrderTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.apply.ModelSpecImportCandidateTransactionWorkerTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.web.filter.ModelArchiveUploadLimitFilterTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectServiceTest",
+        "tests": "14",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.config.ModelImportLimitsWiringTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewServiceTest",
+        "tests": "44",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimitsTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+        "tests": "37",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelingSqlReadSetGuardTest",
+        "tests": "11",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.kit.ModelImportOfflineKitServiceTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.ModelImportLimitsArchiveTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.converter.PackageRetirementReaderTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.web.rest.ModelSpecImportResourceStagingTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewRepositorySecurityTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.security.modeling.ModelingIdentityServiceTest",
+        "tests": "20",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelingIntegratedOdsBuildTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0"
+      }
+    ],
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "frontend": {
+    "tests": 75,
+    "result": "REUSED_UNCHANGED_SOURCE",
+    "validatedCommit": "5c482387e8024005edc2bb6f933bc430dcebf567"
+  },
+  "apiSourceContracts": {
+    "tests": 5,
+    "result": "REUSED_UNCHANGED_SOURCE"
+  },
+  "typescript": "REUSED_UNCHANGED_SOURCE",
+  "redReproduction": {
+    "tests": 1,
+    "failures": 1,
+    "expectedActor": "actor",
+    "observedActor": null,
+    "executor": "REAL_SINGLE_THREAD_EXECUTOR",
+    "identityService": "REAL_IMPLEMENTATION"
+  },
+  "testedRecoverySourcesSha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/apply/ModelSpecImportApplyService.java": "30e811b44c9d931f42a3e51791b4e3957a1ba7d8811f8498da483233b59ee1ac",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/apply/ModelSpecImportApplyServiceTest.java": "85212caa2c658e5bca9142dc3a32b6b4bbdda6cf5ac1e5893d574a3142c67ef5"
+  },
+  "deployment": "PENDING",
+  "realBrowserImportBuild": "PENDING",
+  "integratedParallelCommit": "cf502348b6973c17efd91236b1f2bcfb883525a1"
+}

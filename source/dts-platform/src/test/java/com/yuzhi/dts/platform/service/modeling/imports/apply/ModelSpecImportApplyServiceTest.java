@@ -47,6 +47,11 @@ class ModelSpecImportApplyServiceTest {
     private static final UUID RUN_ID = UUID.fromString("20000000-0000-0000-0000-000000000001");
     private static final UUID PLAN_ID = UUID.fromString("20000000-0000-0000-0000-000000000002");
 
+    private final com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway directory =
+        mock(com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.class);
+    private final com.yuzhi.dts.platform.security.modeling.ModelingIdentityService identities =
+        new com.yuzhi.dts.platform.security.modeling.ModelingIdentityService(directory);
+
     private final ModelSpecImportPreviewRepository previewRepository = mock(ModelSpecImportPreviewRepository.class);
     private final ModelSpecImportApplyRepository applyRepository = mock(ModelSpecImportApplyRepository.class);
     private final ModelSpecImportApplyPreflightService preflight = mock(ModelSpecImportApplyPreflightService.class);
@@ -68,6 +73,8 @@ class ModelSpecImportApplyServiceTest {
 
     @BeforeEach
     void setUp() {
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "identities", identities);
+        when(directory.currentModelingUser("actor")).thenReturn(modelingUser("before", true));
         when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("actor", "dept"));
         when(previewRepository.findPlan(TENANT, PLAN_ID)).thenReturn(Optional.of(plan()));
         when(payloadCodec.checksum(org.mockito.ArgumentMatchers.any())).thenReturn("request-hash");
@@ -309,10 +316,95 @@ class ModelSpecImportApplyServiceTest {
     }
 
     @Test
-    void runsCandidatesInTheBackgroundAfterRegisteringTheAttempt() {
-        List<String> canonical = List.of("model.pjm.fact");
-        Candidate candidate = technicalCandidate("model.pjm.fact", "model.pjm.stg_fact");
-        StoredApplyPlan stored = stored(canonical, List.of(candidate));
+    void runsCandidatesInTheBackgroundAfterRegisteringTheAttempt() throws Exception {
+        var observedActor = new java.util.concurrent.atomic.AtomicReference<String>();
+        var observedLogin = new java.util.concurrent.atomic.AtomicReference<String>();
+        var background = enqueueBackground(List.of(technicalCandidate("model.pjm.fact", "model.pjm.stg_fact")));
+        when(directory.currentModelingUser("actor")).thenReturn(modelingUser("after", true));
+        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
+            observedActor.set(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id());
+            observedLogin.set(org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication().getName());
+            return result("model.pjm.fact", ResultStatus.CREATED);
+        });
+
+        try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            pool.submit(background).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(observedActor.get()).isEqualTo("actor");
+            assertThat(observedLogin.get()).isEqualTo("after");
+            assertThat(pool.submit(() ->
+                com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional().isEmpty() &&
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication() == null
+            ).get(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        }
+        verify(candidateWorker).execute(org.mockito.ArgumentMatchers.any());
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"DISABLED", "ROLE_REVOKED"})
+    void rechecksAccountAndRoleAfterTheAttemptWasQueued(String change) throws Exception {
+        var background = enqueueBackground(List.of(technicalCandidate("model.pjm.fact", "model.pjm.stg_fact")));
+        var changed = "DISABLED".equals(change) ? modelingUser("changed", false) :
+            new com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser(
+                "actor", "changed", "Changed", "dept", "Department",
+                List.of(com.yuzhi.dts.platform.security.AuthoritiesConstants.EMPLOYEE), true, "GENERAL");
+        when(directory.currentModelingUser("actor")).thenReturn(changed);
+        try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            pool.submit(background).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(pool.submit(() ->
+                com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional().isEmpty() &&
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication() == null
+            ).get(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        }
+        verify(candidateWorker, never()).execute(org.mockito.ArgumentMatchers.any());
+        verify(applyRepository).recordFailure(
+            org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.eq(RUN_ID), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyString(),
+            org.mockito.ArgumentMatchers.argThat(item -> item.status() == ResultStatus.FAILED));
+    }
+
+    @Test
+    void rechecksRevocationBetweenIndependentCandidates() throws Exception {
+        var background = enqueueBackground(List.of(
+            technicalCandidate("model.pjm.one", "model.pjm.stg_one"),
+            technicalCandidate("model.pjm.two", "model.pjm.stg_two")));
+        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
+            assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id()).isEqualTo("actor");
+            when(directory.currentModelingUser("actor")).thenReturn(modelingUser("disabled", false));
+            return result("model.pjm.one", ResultStatus.CREATED);
+        });
+        try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            pool.submit(background).get(10, java.util.concurrent.TimeUnit.SECONDS);
+        }
+        verify(candidateWorker, org.mockito.Mockito.times(1)).execute(org.mockito.ArgumentMatchers.any());
+        verify(applyRepository).recordFailure(
+            org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.eq(RUN_ID), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyString(),
+            org.mockito.ArgumentMatchers.argThat(item -> item.dbtUniqueId().equals("model.pjm.two") && item.status() == ResultStatus.FAILED));
+    }
+
+    @Test
+    void candidateFailureClearsIdentityBeforeThePoolRunsAnotherTask() throws Exception {
+        var background = enqueueBackground(List.of(technicalCandidate("model.pjm.fact", "model.pjm.stg_fact")));
+        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
+            assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id()).isEqualTo("actor");
+            throw new IllegalStateException("candidate failed");
+        });
+        try (var pool = java.util.concurrent.Executors.newSingleThreadExecutor()) {
+            pool.submit(background).get(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertThat(pool.submit(() ->
+                com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional().isEmpty() &&
+                    org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication() == null
+            ).get(10, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+        }
+        verify(applyRepository).recordFailure(
+            org.mockito.ArgumentMatchers.eq(TENANT), org.mockito.ArgumentMatchers.eq(RUN_ID), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyString(),
+            org.mockito.ArgumentMatchers.argThat(item -> item.status() == ResultStatus.FAILED));
+    }
+
+    private Runnable enqueueBackground(List<Candidate> candidates) {
+        List<String> canonical = candidates.stream().map(Candidate::dbtUniqueId).toList();
+        StoredApplyPlan stored = stored(canonical, candidates);
         when(previewRepository.findRun(TENANT, RUN_ID)).thenReturn(Optional.of(run(freshExpiry())));
         when(previewRepository.findApplyPlan(TENANT, RUN_ID)).thenReturn(Optional.of(stored));
         when(applyRepository.findByIdempotencyKey(TENANT, "async-key")).thenReturn(Optional.empty());
@@ -328,34 +420,37 @@ class ModelSpecImportApplyServiceTest {
                 org.mockito.ArgumentMatchers.anyMap(),
                 org.mockito.ArgumentMatchers.any()
             )
-        ).thenReturn(new ModelSpecImportApplyPreflightService.PreparedApply(plan(), stored, canonical, canonical, List.of(candidate), Map.of()));
+        ).thenReturn(new ModelSpecImportApplyPreflightService.PreparedApply(plan(), stored, canonical, canonical, candidates, Map.of()));
         Attempt running = attempt(AttemptStatus.RUNNING, canonical);
         when(applyRepository.begin(org.mockito.ArgumentMatchers.any())).thenReturn(
             new ModelSpecImportApplyContract.BeginResult(BeginDisposition.STARTED, running, "owner-token")
         );
+        when(applyRepository.recordFailure(
+            org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any()
+        )).thenAnswer(call -> call.getArgument(4));
+        when(applyRepository.finalizeAttempt(
+            org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.anyMap()
+        )).thenReturn(attempt(AttemptStatus.SUCCESS, canonical));
         java.util.List<Runnable> queued = new java.util.ArrayList<>();
         org.springframework.test.util.ReflectionTestUtils.setField(service, "applyExecutor", (java.util.concurrent.Executor) queued::add);
-
-        var response = service.apply(new ApplyRequest(RUN_ID, PREVIEW_HASH, canonical, "async-key"));
-
-        assertThat(response.disposition()).isEqualTo(BeginDisposition.STARTED);
+        var response = identities.asCurrentUser("actor", () ->
+            service.apply(new ApplyRequest(RUN_ID, PREVIEW_HASH, canonical, "async-key")));
         assertThat(response.status()).isEqualTo(AttemptStatus.RUNNING);
         assertThat(queued).hasSize(1);
         verify(candidateWorker, never()).execute(org.mockito.ArgumentMatchers.any());
+        assertThat(com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional()).isEmpty();
+        return queued.getFirst();
+    }
 
-        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenReturn(result("model.pjm.fact", ResultStatus.CREATED));
-        queued.getFirst().run();
-
-        verify(candidateWorker).execute(org.mockito.ArgumentMatchers.any());
-        verify(applyRepository).finalizeAttempt(
-            org.mockito.ArgumentMatchers.eq(TENANT),
-            org.mockito.ArgumentMatchers.eq(RUN_ID),
-            org.mockito.ArgumentMatchers.eq(running.id()),
-            org.mockito.ArgumentMatchers.eq("owner-token"),
-            org.mockito.ArgumentMatchers.eq("actor"),
-            org.mockito.ArgumentMatchers.any(),
-            org.mockito.ArgumentMatchers.anyMap()
-        );
+    private static com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser modelingUser(
+        String login, boolean enabled
+    ) {
+        return new com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser(
+            "actor", login, login, "dept", "Department",
+            List.of(com.yuzhi.dts.platform.security.AuthoritiesConstants.DEPT_DATA_OWNER), enabled, "GENERAL");
     }
 
     @Test

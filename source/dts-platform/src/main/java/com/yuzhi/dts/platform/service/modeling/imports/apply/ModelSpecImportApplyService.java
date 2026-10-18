@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling.imports.apply;
 
 import com.yuzhi.dts.platform.config.ModelImportExecutorConfiguration;
+import com.yuzhi.dts.platform.security.modeling.ModelingIdentityService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -72,6 +73,9 @@ public class ModelSpecImportApplyService {
     private final ObjectMapper objectMapper;
     private final ModelSpecImportReconciliationAudit reconciliationAudit;
     private final String tenantId;
+
+    @Autowired
+    private ModelingIdentityService identities;
 
     @Autowired(required = false)
     @Qualifier(ModelImportExecutorConfiguration.APPLY_EXECUTOR)
@@ -377,7 +381,9 @@ public class ModelSpecImportApplyService {
                     diagnosticStage
                 );
             } else {
-                try {
+                // Resolve current directory facts for the sealed initiator on this worker thread.
+                // Each candidate rechecks revocation; closing the scope clears pooled-thread authority.
+                try (ModelingIdentityService.Scope ignored = identities.openCurrentUser(actorId)) {
                     result = candidateWorker.execute(
                         new ModelSpecImportCandidateTransactionWorker.Execution(
                             tenantId,
