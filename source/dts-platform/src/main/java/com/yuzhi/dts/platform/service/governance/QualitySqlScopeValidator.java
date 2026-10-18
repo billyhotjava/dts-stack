@@ -159,8 +159,18 @@ public final class QualitySqlScopeValidator {
 
     /** Physical read set for modeling SQL. Unsupported syntax is rejected, never partially accepted. */
     public static Set<String> modelingReadTables(String sql) {
+        return modelingReadTables(sql, PARSE_TIMEOUT_MILLIS);
+    }
+
+    /**
+     * As {@link #modelingReadTables(String)} with a caller-chosen parse timeout. A timeout still rejects;
+     * callers raise it only where large, trusted-format SQL is expected (S106: pre-build read-set guard).
+     */
+    public static Set<String> modelingReadTables(String sql, int parseTimeoutMillis) {
         try {
-            Statements statements = CCJSqlParserUtil.parseStatements(sql, parser -> configureParser(parser, IdentifierDialect.HIVE));
+            Statements statements = CCJSqlParserUtil.parseStatements(sql, parser ->
+                configureParser(parser, IdentifierDialect.HIVE, parseTimeoutMillis)
+            );
             if (statements.size() != 1 || !(statements.get(0) instanceof Select)) throw new IllegalArgumentException();
             SecurityTablesFinder finder = new SecurityTablesFinder(IdentifierDialect.HIVE, false);
             Set<String> tables = finder.getTables(statements.get(0));
@@ -172,8 +182,12 @@ public final class QualitySqlScopeValidator {
     }
 
     private static void configureParser(CCJSqlParser parser, IdentifierDialect identifierDialect) {
+        configureParser(parser, identifierDialect, PARSE_TIMEOUT_MILLIS);
+    }
+
+    private static void configureParser(CCJSqlParser parser, IdentifierDialect identifierDialect, int timeoutMillis) {
         parser
-            .withTimeOut(PARSE_TIMEOUT_MILLIS)
+            .withTimeOut(timeoutMillis)
             .withAllowComplexParsing(true)
             .withBackslashEscapeCharacter(identifierDialect == IdentifierDialect.HIVE);
     }

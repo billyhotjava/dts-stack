@@ -7,6 +7,11 @@ import java.util.regex.Pattern;
 /** Complements dbt dependency reconciliation with the complete physical SQL read set. */
 public final class ModelingSqlReadSetGuard {
     private ModelingSqlReadSetGuard() {}
+    /**
+     * Imported dbt staging SQL routinely reaches 50-90k characters and parses in 0.4-1 s, so the shared 2 s parse
+     * timeout rejected it intermittently under load (S106). A timeout here still denies; only the budget differs.
+     */
+    static final int PARSE_TIMEOUT_MILLIS = 15_000;
     private static final Pattern STATIC_REFERENCE = Pattern.compile("\\{\\{\\s*(?:ref|source)\\s*\\(\\s*(['\"])[A-Za-z_][A-Za-z0-9_]*\\1(?:\\s*,\\s*(['\"])[A-Za-z_][A-Za-z0-9_]*\\2)?\\s*\\)\\s*}}", Pattern.CASE_INSENSITIVE);
     public static void requireDeclared(String sql, Collection<String> physicalReferences) {
         requireDeclared(sql, physicalReferences, ModelingSafeMacroLibrary.EMPTY);
@@ -27,7 +32,7 @@ public final class ModelingSqlReadSetGuard {
         // Dynamic Jinja is handled by the existing dbt compiler; it cannot establish an authorization read set.
         if (resolved.indexOf("{{") >= 0 || resolved.indexOf("{#") >= 0 || resolved.indexOf("{%") >= 0) throw denied();
         try {
-            if (QualitySqlScopeValidator.modelingReadTables(resolved.toString()).stream().map(ModelingSqlReadSetGuard::normalize).anyMatch(table -> !allowed.contains(table))) throw denied();
+            if (QualitySqlScopeValidator.modelingReadTables(resolved.toString(), PARSE_TIMEOUT_MILLIS).stream().map(ModelingSqlReadSetGuard::normalize).anyMatch(table -> !allowed.contains(table))) throw denied();
         } catch (IllegalArgumentException failure) { throw denied(); }
     }
     private static String stripConfig(String sql) {

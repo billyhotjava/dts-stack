@@ -83,4 +83,22 @@ class ModelingSqlReadSetGuardTest {
         for (String sql : List.of("select public.dts_try_to_date(o.d, 'x') from ods.orders o", "select public.pg_read_file(o.d) from ods.orders o", "select other.dts_try_to_date(o.d) from ods.orders o", "select public.dts_try_to_date((select max(d) from secret.payroll)) from ods.orders o"))
             assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared(sql, List.of("ods.orders"))).isInstanceOf(ModelSpecException.class);
     }
+
+    @Test
+    void largeStagingSqlGetsTheModelingParseBudgetWhileATimeoutStillDenies() {
+        // Shape of an imported staging model: one wide projection of CASE expressions over a single declared source.
+        StringBuilder sql = new StringBuilder("select ");
+        for (int column = 0; column < 600; column++) {
+            if (column > 0) sql.append(",\n");
+            sql.append("case when nullif(trim(c").append(column).append("), '') ~ '^[0-9]{8}$' then to_date(c")
+                .append(column).append(", 'YYYYMMDD') else null end as d").append(column);
+        }
+        sql.append("\nfrom ods.wide_source");
+
+        assertThat(com.yuzhi.dts.platform.service.governance.QualitySqlScopeValidator.modelingReadTables(sql.toString(), ModelingSqlReadSetGuard.PARSE_TIMEOUT_MILLIS))
+            .containsExactly("ods.wide_source");
+        assertThatThrownBy(() -> com.yuzhi.dts.platform.service.governance.QualitySqlScopeValidator.modelingReadTables(sql.toString(), 1))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThat(ModelingSqlReadSetGuard.PARSE_TIMEOUT_MILLIS).isGreaterThan(2_000);
+    }
 }
