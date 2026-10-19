@@ -29,6 +29,8 @@ final class ModelPackageKitComparison {
         return kit;
     }
 
+    private static final int MAX_FINDINGS = 200;
+
     static List<Finding> check(ModelPackage modelPackage, JsonNode kit) {
         if (kit == null) return List.of();
         List<Finding> findings = new ArrayList<>();
@@ -51,11 +53,6 @@ final class ModelPackageKitComparison {
             putUnique(byName, source.path("namespace").asText() + "." + source.path("name").asText(), source);
         }
         for (var source : modelPackage.sources()) {
-            if (findings.size() >= 199) {
-                findings.add(new Finding("ERROR", "MODEL_IMPORT_KIT_FINDINGS_TRUNCATED", null,
-                    "来源快照问题超过展示上限，请先修复已列问题再重新核对"));
-                break;
-            }
             String[] parts = source.dbtUniqueId().split("\\.", 4);
             String name = parts.length == 4 ? parts[2] + "." + parts[3] : source.name();
             JsonNode declared = source.assetKey() == null ? byName.get(name) : byAsset.get(source.assetKey());
@@ -78,7 +75,15 @@ final class ModelPackageKitComparison {
             if (!changed.isEmpty()) findings.add(new Finding("WARNING", "MODEL_IMPORT_KIT_COLUMN_TYPE_CHANGED", source.dbtUniqueId(),
                 "字段类型与开发包快照不同：" + limited(changed) + "；请以平台当前来源结构为准"));
         }
-        return List.copyOf(findings);
+        if (findings.size() <= MAX_FINDINGS) return List.copyOf(findings);
+        // Every source is examined; only the listing is cut. The notice keeps the worst hidden severity so that
+        // dropped warnings never fail the check and a dropped error still does.
+        List<Finding> hidden = findings.subList(MAX_FINDINGS - 1, findings.size());
+        String severity = hidden.stream().anyMatch(finding -> "ERROR".equals(finding.severity())) ? "ERROR" : "WARNING";
+        List<Finding> shown = new ArrayList<>(findings.subList(0, MAX_FINDINGS - 1));
+        shown.add(new Finding(severity, "MODEL_IMPORT_KIT_FINDINGS_TRUNCATED", null,
+            "来源快照问题超过展示上限，另有 " + hidden.size() + " 项未列出；请先修复已列问题再重新核对"));
+        return List.copyOf(shown);
     }
 
     private static void putUnique(Map<String, JsonNode> values, String key, JsonNode value) {

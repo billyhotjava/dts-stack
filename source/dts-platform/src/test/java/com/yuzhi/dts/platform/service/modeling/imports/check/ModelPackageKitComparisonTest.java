@@ -27,11 +27,21 @@ class ModelPackageKitComparisonTest {
             mapper.readTree("{\"sources\":[{\"assetKey\":\"asset-1\"},{\"assetKey\":\"asset-1\"}]}"));
         assertThat(findings).extracting(ModelPackageOfflineCheck.Finding::code).contains("MODEL_IMPORT_KIT_SOURCE_UNRESOLVED");
     }
-    @Test void truncationCannotHideAnUnexaminedBlockingSource() throws Exception {
+    @Test void truncatingOnlyWarningsDoesNotFailTheCheck() throws Exception {
         var sources = new ArrayList<SourceNode>();
         for (int i = 0; i < 205; i++) sources.add(source("source.demo.ods.t" + i, "asset-" + i, "integer"));
         var findings = ModelPackageKitComparison.check(pack(sources), mapper.readTree("{\"sources\":[]}"));
         assertThat(findings).hasSizeLessThanOrEqualTo(200);
+        assertThat(findings).noneMatch(f -> f.severity().equals("ERROR"));
+        assertThat(findings).anySatisfy(f -> { assertThat(f.code()).isEqualTo("MODEL_IMPORT_KIT_FINDINGS_TRUNCATED"); assertThat(f.severity()).isEqualTo("WARNING"); });
+    }
+    @Test void truncationCannotHideABlockingSourceBeyondTheLimit() throws Exception {
+        var sources = new ArrayList<SourceNode>();
+        for (int i = 0; i < 205; i++) sources.add(source("source.demo.ods.t" + i, "asset-" + i, "integer"));
+        var findings = ModelPackageKitComparison.check(pack(sources), mapper.readTree("""
+            {"sources":[{"assetKey":"asset-204","namespace":"ods","name":"t204","columns":[{"name":"other","dataType":"integer"}]}]}"""));
+        assertThat(findings).hasSizeLessThanOrEqualTo(200);
+        assertThat(findings).noneMatch(f -> f.code().equals("MODEL_IMPORT_KIT_COLUMN_MISSING"));
         assertThat(findings).anySatisfy(f -> { assertThat(f.code()).isEqualTo("MODEL_IMPORT_KIT_FINDINGS_TRUNCATED"); assertThat(f.severity()).isEqualTo("ERROR"); });
     }
     @Test void legacyKitExplicitlyReportsThatItCannotCompareTheSnapshot() throws Exception {
