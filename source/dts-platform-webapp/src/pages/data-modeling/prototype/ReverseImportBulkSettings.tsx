@@ -1,4 +1,6 @@
 import { useId, useState } from "react";
+import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import { importModelDomainId } from "./ReverseImportDomain";
 import type { ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
 import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
@@ -24,6 +26,7 @@ export function ReverseImportBulkSettings({
 	dataMarts,
 	subjectDomains,
 	domainMappings,
+    domains = [],
 }: {
 	filter: ImportSourceFilter;
 	onFilter: (value: ImportSourceFilter) => void;
@@ -34,6 +37,7 @@ export function ReverseImportBulkSettings({
 	dataMarts: DataMartView[];
 	subjectDomains: SubjectDomainView[];
 	domainMappings: Record<string, string>;
+    domains?: ModelingImportContext["domains"];
 }) {
 	const valueInputId = useId();
 	const [value, setValue] = useState("");
@@ -50,10 +54,14 @@ export function ReverseImportBulkSettings({
 				const before = effective[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
 				const next = { ...before };
 				const type = before.modelType || model.semantics?.modelType;
-				if (field === "businessProcessId") {
+				if (field === "domainId") {
+                    if (!domains.some((domain) => domain.domainId === value)) throw new Error("请选择当前可见数据域，整批未修改。");
+                    next.domainId = value;
+                    next.businessProcessId = undefined;
+                } else if (field === "businessProcessId") {
 					const process = businessProcesses.find((item) => item.id === value);
 					if (type !== "FACT") throw new Error("业务过程仅适用于明细表，请先缩小模型范围。");
-					if (!process || process.domainId !== domainMappings[model.semantics?.domainCode?.trim() || model.dbtUniqueId])
+					if (!process || process.domainId !== importModelDomainId(model, before, domainMappings))
 						throw new Error("筛选模型与所选业务过程的数据域不一致，整批未修改。");
 					next.businessProcessId = value;
 				} else if (field === "dataMartId") {
@@ -107,7 +115,7 @@ export function ReverseImportBulkSettings({
 		}
 	};
 	const options: Array<[string, string]> | null =
-		field === "modelType"
+		field === "domainId" ? domains.map((item) => [item.domainId, item.name || item.code || item.domainId]) : field === "modelType"
 			? [
 					["SOURCE", "来源表"],
 					["DIMENSION", "维度表"],

@@ -2,6 +2,7 @@ import Papa from "papaparse";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ImportClassificationFloors } from "./ReverseImportFieldLevelPlan";
 import { FIELD_LEVEL_ROWS_LIMIT, planFieldLevelRows } from "./ReverseImportFieldLevelPlan";
+import { packageClassificationFloor } from "./ReverseImportPackageMetadata";
 
 export type { ImportClassificationFloors } from "./ReverseImportFieldLevelPlan";
 
@@ -13,7 +14,7 @@ import {
 } from "./ReverseImportWorksheetIdentity";
 
 type Overrides = Record<string, ModelSpecImportSemanticOverride>;
-const COLUMNS = ["unique_id", "field", "upstream_level", "confirmed_level"];
+const COLUMNS = ["unique_id", "field", "upstream_level", "package_floor", "confirmed_level"];
 export function exportFieldLevelSheet(
 	inspection: DbtArchiveInspection,
 	effective: Overrides,
@@ -25,6 +26,7 @@ export function exportFieldLevelSheet(
 			model.dbtUniqueId,
 			column.name,
 			floors[model.dbtUniqueId] || "",
+			packageClassificationFloor(model),
 			effective[model.dbtUniqueId]?.standardBindings?.find((binding) => binding.fieldName === column.name)
 				?.securityLevel || "",
 		]),

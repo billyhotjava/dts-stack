@@ -296,4 +296,8 @@
     <include file="config/liquibase/changelog/20261018_03_model_import_change_summary.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261018_04_model_implementation_maintained_by.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261018_05_model_import_preview_job.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261019_01_model_import_dimension_key.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261019_02_model_import_configuration.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261019_03_model_import_delivery_group.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261019_04_model_import_durable_job_inputs.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

@@ -97,15 +97,30 @@ class ModelSpecImportInspectionProofCodecTest {
             .hasMessageContaining("runtime spec signing key");
     }
 
+    @Test
+    void defaultRetentionIsSevenDaysAndOldShorterProofsKeepTheirOwnExpiry() {
+        var modelPackage = ModelPackageFixtures.validPackage();
+        var oldProof = codec("tenant-a", "actor-a", NOW).issue(modelPackage);
+        var current = codec("tenant-a", "actor-a", NOW.plus(Duration.ofMinutes(29)));
+        org.springframework.test.util.ReflectionTestUtils.setField(current, "retention",
+            new com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy());
+        assertThat(current.issue(modelPackage).proofExpiresAt()).isEqualTo(NOW.plus(Duration.ofMinutes(29)).plus(Duration.ofDays(7)));
+        assertThatCode(() -> current.verify(oldProof.inspectionProof(), OBJECT_MAPPER.valueToTree(modelPackage))).doesNotThrowAnyException();
+        var expired = codec("tenant-a", "actor-a", NOW.plus(Duration.ofMinutes(31)));
+        org.springframework.test.util.ReflectionTestUtils.setField(expired, "retention",
+            new com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy());
+        assertThatThrownBy(() -> expired.verify(oldProof.inspectionProof(), OBJECT_MAPPER.valueToTree(modelPackage)))
+            .isInstanceOfSatisfying(InspectionProofException.class, failure ->
+                assertThat(failure.code()).isEqualTo("DBT_IMPORT_INSPECTION_PROOF_EXPIRED"));
+    }
+
     private static ModelSpecImportInspectionProofCodec codec(String tenantId, String actorId, Instant now) {
         var properties = new ModelMaterializationProperties();
         properties.setRuntimeSpecSigningKey("inspection-proof-shared-platform-key-" + "x".repeat(32));
-        return new ModelSpecImportInspectionProofCodec(
-            properties,
-            actorProvider(actorId),
-            tenantId,
-            Clock.fixed(now, ZoneOffset.UTC)
-        );
+        var codec = new ModelSpecImportInspectionProofCodec(properties, actorProvider(actorId), tenantId, Clock.fixed(now, ZoneOffset.UTC));
+        org.springframework.test.util.ReflectionTestUtils.setField(codec, "retention",
+            new com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy("PT30M"));
+        return codec;
     }
 
     private static WarehousePlanActorProvider actorProvider(String actorId) {

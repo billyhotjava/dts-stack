@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.converter;
 
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SemanticMetadata;
 import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
 import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
@@ -87,7 +88,7 @@ final class SourceOnlySchemaContractReader {
                         if (contracts.size() >= maxModels && !contracts.containsKey(modelName)) {
                             throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema model 数量" + limits.exceeded(Limit.GRAPH_NODES));
                         }
-                        ModelContract parsed = parseModel(rawModel);
+                        ModelContract parsed = parseModel(rawModel).withSemantics(DbtSemanticMetadataReader.fromModel(rawModel, entry.getKey()));
                         totalColumns += parsed.columns().size();
                         if (totalColumns > maxTotalColumns) {
                             throw error("SOURCE_PROJECT_TOO_LARGE", "dbt schema column 数量" + limits.exceeded(Limit.COLUMNS));
@@ -105,7 +106,7 @@ final class SourceOnlySchemaContractReader {
                         }
                     }
                 }
-            } catch (DbtSourceProjectModelPackageAdapter.SourceProjectException exception) {
+            } catch (DbtSourceProjectModelPackageAdapter.SourceProjectException | DbtModelArchiveInspectService.ArchiveInspectionException exception) {
                 throw exception;
             } catch (RuntimeException exception) {
                 throw new DbtSourceProjectModelPackageAdapter.SourceProjectException(
@@ -606,12 +607,21 @@ final class SourceOnlySchemaContractReader {
         boolean verified,
         List<Column> columns,
         String invalidReason,
-        ModelConfiguration configuration
+        ModelConfiguration configuration,
+        SemanticMetadata semantics
     ) {
 
         ModelContract {
             columns = columns == null ? List.of() : List.copyOf(columns);
             configuration = configuration == null ? ModelConfiguration.emptyConfiguration() : configuration;
+        }
+
+        ModelContract(String name, boolean verified, List<Column> columns, String reason, ModelConfiguration configuration) {
+            this(name, verified, columns, reason, configuration, null);
+        }
+
+        ModelContract withSemantics(SemanticMetadata value) {
+            return new ModelContract(modelName, verified, columns, invalidReason, configuration, value);
         }
 
         static ModelContract unverified(String name, String reason, ModelConfiguration configuration) {

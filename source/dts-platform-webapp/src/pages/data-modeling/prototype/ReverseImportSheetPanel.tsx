@@ -14,7 +14,7 @@ export function ReverseImportSheetPanel({
 }: {
 	inspection: DbtArchiveInspection;
 	effective: Record<string, ModelSpecImportSemanticOverride>;
-	context: Pick<ModelingImportContext, "businessProcesses" | "dataMarts" | "subjectDomains">;
+	context: Pick<ModelingImportContext, "businessProcesses" | "dataMarts" | "subjectDomains"> & Partial<Pick<ModelingImportContext, "domains">>;
 	onApply: (changes: Record<string, ModelSpecImportSemanticOverride>) => void;
 	identity: ImportWorksheetIdentity;
 	disabled?: boolean;

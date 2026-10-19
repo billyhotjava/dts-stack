@@ -10,7 +10,7 @@ import java.util.UUID;
 /** Immutable API and candidate-fence contract for dependency-aware materialization planning. */
 public final class ModelMaterializationPlanContract {
 
-    public static final int MAX_REQUESTED_MODELS = 64;
+    public static final int MAX_REQUESTED_MODELS = 500;
 
     private ModelMaterializationPlanContract() {}
 
@@ -53,7 +53,7 @@ public final class ModelMaterializationPlanContract {
                     .sorted()
                     .toList();
             if (requestedModelSpecIds.isEmpty() || requestedModelSpecIds.size() > MAX_REQUESTED_MODELS) {
-                throw new IllegalArgumentException("requestedModelSpecIds must contain between 1 and 64 models");
+                throw new IllegalArgumentException("requestedModelSpecIds must contain between 1 and 500 models");
             }
         }
     }

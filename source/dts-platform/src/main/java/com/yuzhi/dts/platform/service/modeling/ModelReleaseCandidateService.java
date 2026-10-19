@@ -75,6 +75,8 @@ public class ModelReleaseCandidateService {
     private final Clock clock;
     private final Supplier<UUID> idGenerator;
     private final ModelClassificationPublishGate classificationGate;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope importBatchScope;
     private final ModelReleaseCandidateRetryDriftGate retryDriftGate;
     private final AuditService auditService;
 
@@ -850,9 +852,11 @@ public class ModelReleaseCandidateService {
             );
         }
 
+        if (importBatchScope != null && command.targetStatus() == DeliveryStatus.PUBLISHING) importBatchScope.requireReviewed(current);
+        CandidateView admission = importBatchScope == null ? current : importBatchScope.selected(current);
         List<DriftReasonView> driftReasons = cancellation || explicitRematerialization || availabilityStale
             ? List.of()
-            : scopeDriftEntries(tenant, current.planId(), current.entries(), true);
+            : scopeDriftEntries(tenant, admission.planId(), admission.entries(), true);
         if (
             !availabilityStale &&
             driftReasons.isEmpty() &&
@@ -861,7 +865,7 @@ public class ModelReleaseCandidateService {
                 command.targetStatus()
             )
         ) {
-            List<DriftReasonView> snapshotDrift = retryDriftGate.detect(current);
+            List<DriftReasonView> snapshotDrift = retryDriftGate.detect(admission);
             driftReasons = snapshotDrift == null
                 ? List.of()
                 : List.copyOf(snapshotDrift);
@@ -891,7 +895,7 @@ public class ModelReleaseCandidateService {
             throw invalidTransition(current, target);
         }
         if (target == DeliveryStatus.PUBLISHING && classificationGate != null) {
-            requireClassificationAdmission(tenant, current, command.idempotencyKey());
+            requireClassificationAdmission(tenant, admission, command.idempotencyKey());
         }
 
         Instant now = clock.instant();
@@ -1010,38 +1014,7 @@ public class ModelReleaseCandidateService {
     }
 
     private void requireClassificationAdmission(String tenantId, CandidateView candidate, String triggerRef) {
-        List<Map<String, Object>> blocked = candidate
-            .entries()
-            .stream()
-            .map(entry ->
-                classificationGate.admitAndSeal(
-                    tenantId,
-                    entry.modelSpecId(),
-                    entry.revision(),
-                    entry.checksum(),
-                    triggerRef
-                )
-            )
-            .filter(decision -> !decision.ready())
-            .map(decision ->
-                Map.<String, Object>of(
-                    "modelSpecId",
-                    decision.modelSpecId(),
-                    "revision",
-                    decision.revision(),
-                    "blockers",
-                    decision.blockers()
-                )
-            )
-            .toList();
-        if (!blocked.isEmpty()) {
-            throw new ModelReleaseCandidateException(
-                "MODEL_RELEASE_CLASSIFICATION_BLOCKED",
-                "Release candidate classification evidence is incomplete",
-                Kind.UNPROCESSABLE,
-                Map.of("candidateId", candidate.id(), "models", blocked)
-            );
-        }
+        ModelCandidateClassificationAdmission.require(classificationGate, tenantId, candidate, triggerRef);
     }
 
     @Transactional(readOnly = true)

@@ -118,7 +118,8 @@ public class ModelSpecImportPreviewService {
 
     private static final Logger LOG = LoggerFactory.getLogger(ModelSpecImportPreviewService.class);
 
-    private static final Duration PREVIEW_TTL = Duration.ofHours(2);
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy retention = new com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy();
     private static final Set<LifecycleStatus> IMPORTABLE_LIFECYCLES = Set.of(
         LifecycleStatus.DRAFT,
         LifecycleStatus.BASELINE_READY,
@@ -176,6 +177,9 @@ public class ModelSpecImportPreviewService {
 
     @Autowired(required = false)
     private ModelSpecImportKeyMappingService keyMappings;
+
+    @Autowired(required = false)
+    private ModelImportDownstreamAssets downstreamAssets;
 
     /** Server-staged packages may exceed the 16 MiB browser default up to the configured package-bytes limit. */
     @Autowired(required = false)
@@ -475,17 +479,13 @@ public class ModelSpecImportPreviewService {
         inspectedModels.forEach((uniqueId, inspected) -> {
             ResolvedSemanticOverride resolved = semanticOverrideResolver.resolve(
                 inspected,
-                semanticOverrides.get(uniqueId)
+                ModelImportDimensionSelection.apply(inspected, semanticOverrides.get(uniqueId), request.context())
             );
             models.put(uniqueId, resolved.model());
             standardBindings.put(uniqueId, resolved.standardBindings());
             businessContexts.put(
                 uniqueId,
-                new ModelBusinessContext(
-                    resolved.businessProcessId(),
-                    resolved.dataMartId(),
-                    resolved.subjectDomainId()
-                )
+                new ModelBusinessContext(resolved.businessProcessId(), resolved.dataMartId(), resolved.subjectDomainId(), resolved.domainId())
             );
         });
         TreeSet<String> selected = new TreeSet<>();
@@ -764,6 +764,7 @@ public class ModelSpecImportPreviewService {
         ResolvedContext context
     ) {
         PackageGraph graph = PackageGraph.from(input.modelPackage());
+        var assetLookup = downstreamAssets == null ? null : downstreamAssets.lookup(actor.ownerDepartmentId());
         Set<String> cycleNodes = graph.cycleNodes();
         Map<String, TreeSet<String>> canonicalDependencies = new TreeMap<>();
         Map<String, TreeSet<String>> reachableSources = new TreeMap<>();
@@ -787,7 +788,8 @@ public class ModelSpecImportPreviewService {
                 model,
                 canonicalDependencies.getOrDefault(uniqueId, new TreeSet<>()),
                 reachableSources.getOrDefault(uniqueId, new TreeSet<>()),
-                projectedDependencies
+                projectedDependencies,
+                assetLookup
             );
             pending.add(item);
             projectedDependencies.put(uniqueId, item);
@@ -802,7 +804,7 @@ public class ModelSpecImportPreviewService {
         );
         RunStatus status = summary.ready() > 0 ? RunStatus.PREVIEWED : RunStatus.BLOCKED;
         Instant createdAt = clock.instant();
-        Instant expiresAt = createdAt.plus(PREVIEW_TTL);
+        Instant expiresAt = createdAt.plus(retention.ttl());
         UUID runId = UUID.randomUUID();
         JsonNode contextSnapshot = contextSnapshot(plan, actor, context, pending);
         SanitizedPayload applyPayload = applyPayloadCodec.sanitize(input.modelPackage());
@@ -865,7 +867,8 @@ public class ModelSpecImportPreviewService {
         PackageModel model,
         TreeSet<String> dependencies,
         TreeSet<String> sourceNodeIds,
-        Map<String, PendingItem> projectedDependencies
+        Map<String, PendingItem> projectedDependencies,
+        ModelImportDownstreamAssets.Lookup assetLookup
     ) {
         List<PreviewIssue> issues = new ArrayList<>();
         // S106 F5-T03: a rename keeps the model; its identity moves from the former id to this one at apply.
@@ -963,7 +966,13 @@ public class ModelSpecImportPreviewService {
         }
 
         ArrayNode sourceProjection = sourceProjection(bindings);
-        DimensionDefinitionRef dimensionDefinitionRef = resolveDimensionDefinition(plan, model, domain, issues);
+        String projectKey = input.modelPackage().dbt() == null ? null : input.modelPackage().dbt().projectName();
+        String expectedOwnerIdentity = "dbt:" + projectKey + ":" + model.dbtUniqueId();
+        String ownedUniqueId = renamed ? renameSourceUniqueId : model.dbtUniqueId();
+        ModelOwnershipSnapshot current = repository
+            .findOwnership(serverTenantId, projectKey, ownedUniqueId)
+            .orElse(null);
+        DimensionDefinitionRef dimensionDefinitionRef = resolveDimensionDefinition(plan, model, domain, current, issues);
         // Count once: the generation keys both the target model id and the create idempotency key.
         int retiredGenerations = retiredGenerations(serverTenantId, input.modelPackage(), model);
         Projection canonical = canonicalProjector.project(
@@ -985,17 +994,10 @@ public class ModelSpecImportPreviewService {
             )
         );
         addCanonicalIssues(model, canonical.issues(), issues);
-        JsonNode proposedModelSpec = canonical.modelSpecProjection();
+        JsonNode proposedModelSpec = ModelImportClassificationFloor.incomingProjection(model, canonical.modelSpecProjection());
         JsonNode incomingModelSpec = proposedModelSpec;
         JsonNode proposedImplementation = canonical.implementationProjection();
         String modelSpecChecksum = canonical.modelSpecChecksum();
-
-        String projectKey = input.modelPackage().dbt() == null ? null : input.modelPackage().dbt().projectName();
-        String expectedOwnerIdentity = "dbt:" + projectKey + ":" + model.dbtUniqueId();
-        String ownedUniqueId = renamed ? renameSourceUniqueId : model.dbtUniqueId();
-        ModelOwnershipSnapshot current = repository
-            .findOwnership(serverTenantId, projectKey, ownedUniqueId)
-            .orElse(null);
         DriftDecision reconciliation = null;
         JsonNode currentModelSpec = null;
         if (current != null && canonical.implementationChecksum() != null) {
@@ -1059,6 +1061,7 @@ public class ModelSpecImportPreviewService {
             }
         }
         proposedModelSpec = restoreDraftDimensionPins(current, proposedModelSpec, incomingModelSpec);
+        issues.addAll(ModelImportClassificationFloor.projectionIssues(model, proposedModelSpec));
         if (current != null) {
             addCanonicalIssues(model, canonicalProjector.validateModelSpecProjection(proposedModelSpec), issues);
         }
@@ -1268,7 +1271,7 @@ public class ModelSpecImportPreviewService {
                         !Objects.equals(current.currentImplementationChecksum(), canonical.implementationChecksum())
                     ),
                 reconciliation == null ? List.of() : reconciliation.fieldConflicts()
-            ), current, plan)
+            ), current, plan, assetLookup)
         );
     }
 
@@ -1276,29 +1279,9 @@ public class ModelSpecImportPreviewService {
      * S106 F5-T01: when a re-import removes fields or changes their types, the models depending on this one are listed:
      * by name within the plan (published ones marked), as a count elsewhere so other plans' models are not disclosed.
      */
-    private ObjectNode withDownstream(ObjectNode summary, ModelOwnershipSnapshot current, PlanSnapshot plan) {
-        if (summary == null || current == null) return summary;
-        boolean breaking = summary.path("fieldsRemoved").size() > 0 || summary.path("fieldTypesChanged").size() > 0;
-        if (!breaking) return summary;
-        List<ModelSpecImportPreviewRepository.DownstreamModel> downstream = repository.findDownstreamModels(serverTenantId, current.modelSpecId());
-        if (downstream.isEmpty()) return summary;
-        ObjectNode impact = summary.putObject("downstream");
-        ArrayNode inPlan = impact.putArray("models");
-        int elsewhere = 0;
-        for (ModelSpecImportPreviewRepository.DownstreamModel model : downstream) {
-            if (!plan.id().equals(model.planId())) {
-                elsewhere++;
-                continue;
-            }
-            if (inPlan.size() >= 50) continue;
-            ObjectNode entry = inPlan.addObject();
-            entry.put("modelSpecId", model.modelSpecId().toString());
-            entry.put("name", model.name());
-            entry.put("status", model.status());
-        }
-        impact.put("total", downstream.size());
-        impact.put("otherPlans", elsewhere);
-        return summary;
+    private ObjectNode withDownstream(ObjectNode summary, ModelOwnershipSnapshot current, PlanSnapshot plan,
+        ModelImportDownstreamAssets.Lookup assets) {
+        return ModelImportDownstreamSummary.append(summary, current, plan, repository, serverTenantId, assets);
     }
 
     /** Governance fields both sides changed travel with the persisted change summary, so a restored preview shows them. */
@@ -1320,6 +1303,7 @@ public class ModelSpecImportPreviewService {
         PlanSnapshot plan,
         PackageModel model,
         ResolvedDomain domain,
+        ModelOwnershipSnapshot owner,
         List<PreviewIssue> issues
     ) {
         if (model.semantics() == null || !"DIMENSION".equalsIgnoreCase(trim(model.semantics().modelType()))) {
@@ -1331,20 +1315,20 @@ public class ModelSpecImportPreviewService {
         if (domain == null) return null;
         if (systemCode == null) {
             issues.add(
-                issue(
-                    "MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
-                    "$.package.models[" + model.dbtUniqueId() + "].semantics.dimensionDefinitionCode",
-                    model.dbtUniqueId(),
+                issue("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
+                    "$.package.models[" + model.dbtUniqueId() + "].semantics.dimensionDefinitionCode", model.dbtUniqueId(),
                     "DIMENSION models require a visible CURRENT dimension definition code",
-                    "Provide dimensionDefinitionCode and make the definition CURRENT in the mapped domain"
-                )
+                    "Provide dimensionDefinitionCode and make the definition CURRENT in the mapped domain")
             );
             return null;
         }
         var current = dimensionDefinitionResolver.resolveCurrent(serverTenantId, plan.id(), domain.domainId(), systemCode);
         if (current.isPresent()) {
             var definition = current.orElseThrow();
-            return new DimensionDefinitionRef(definition.id(), definition.revision());
+            return new DimensionDefinitionRef(definition.id(),
+                owner != null && Objects.equals(owner.currentDimensionDefinitionId(), definition.id())
+                    && owner.currentDimensionDefinitionRevision() != null
+                    ? owner.currentDimensionDefinitionRevision() : definition.revision());
         }
         if (model.semantics().dimensionDefinition() != null) {
             return ModelPackageContract
@@ -1528,7 +1512,8 @@ public class ModelSpecImportPreviewService {
     ) {
         String packageDomain = model.semantics() == null ? null : trim(model.semantics().domainCode());
         String mappingKey = packageDomain == null ? model.dbtUniqueId() : packageDomain;
-        String selectedDomain = trim(input.domainMappings().get(mappingKey));
+        UUID itemDomain = input.businessContexts().getOrDefault(model.dbtUniqueId(), ModelBusinessContext.EMPTY).domainId();
+        String selectedDomain = itemDomain == null ? trim(input.domainMappings().get(mappingKey)) : itemDomain.toString();
         if (selectedDomain == null) {
             // S106 Q2: a package domain key is never matched to a target domain by code or name; the
             // operator confirms each key explicitly. Until then the model imports as an unbound draft.
@@ -2518,8 +2503,8 @@ public class ModelSpecImportPreviewService {
         Map<String, Map<String, String>> fieldResolutions
     ) {}
 
-    private record ModelBusinessContext(UUID businessProcessId, UUID dataMartId, UUID subjectDomainId) {
-        private static final ModelBusinessContext EMPTY = new ModelBusinessContext(null, null, null);
+    private record ModelBusinessContext(UUID businessProcessId, UUID dataMartId, UUID subjectDomainId, UUID domainId) {
+        private static final ModelBusinessContext EMPTY = new ModelBusinessContext(null, null, null, null);
     }
 
     private record ResolvedContext(

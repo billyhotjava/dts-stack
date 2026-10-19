@@ -1,3 +1,4 @@
+import { batchDomainModelIds, clearImportDomainProcesses } from "./ReverseImportDomainDefaults";
 import { GenerateStep } from "./ReverseImportGenerateStep";
 import { CompleteStep } from "./ReverseImportCompleteStep";
 import { Check, RotateCcw } from "lucide-react";
@@ -9,7 +10,6 @@ import {
 	forwardUndoModelSpecImport,
 	getModelSpecImportApplyResult,
 	getModelSpecImportPreviewRun,
-	inspectDbtModelArchive,
 	isApplyOutcomeUnknown,
 	type ModelSpecImportApplyResult,
 	type ModelSpecImportConflictResolution,
@@ -24,8 +24,6 @@ import {
 	previewPackageReference,
 	retryModelSpecImport,
 } from "@/api/modelSpecImportApi";
-import { listModelSpecs } from "@/api/modelSpecApi";
-import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import {
 	listModelingImportContexts,
 	loadModelingImportContext,
@@ -63,7 +61,10 @@ import {
 	fieldResolutionsChanged,
 	fieldResolutionsFromPreview,
 } from "./ReverseImportChangeSummary";
-import { ModelPublishDialog } from "./ModelPublishDialog";
+import { useReverseImportInspection } from "./useReverseImportInspection";
+import { ReverseImportInspectionProgress } from "./ReverseImportInspectionProgress";
+import { ReverseImportDeliveryDialog } from "./ReverseImportDeliveryDialog";
+import { ReverseImportDeliveryHistory } from "./ReverseImportDeliveryHistory";
 import { ReverseImportOfflineKit } from "./ReverseImportOfflineKit";
 import { followApplyResult } from "./services/importApplyPolling";
 import {
@@ -220,8 +221,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	);
 	const groupKeys = useMemo(() => packageGroupKeys(inspection), [inspection]);
 	const keyedOverrides = useMemo(
-		() => applyKeyMappings(inspection, batch.effective, keyMappings, batch.custom, domainLevels, batch.customFields),
-		[inspection, batch.effective, keyMappings, batch.custom, domainLevels, batch.customFields],
+		() => applyKeyMappings(inspection, batch.effective, keyMappings, batch.custom, domainLevels, batch.customFields, planContext),
+		[inspection, batch.effective, keyMappings, batch.custom, domainLevels, batch.customFields, planContext],
 	);
 	const requestDomainMappings = useMemo(
 		() => effectiveDomainMappings(packageDomains, domainMappings, keyMappings),
@@ -258,25 +259,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 			active = false;
 		};
 	}, [applyRunning, previewRunId]);
-	const [importBuildModels, setImportBuildModels] = useState<ModelSpecView[]>([]);
-	// S106 F6-T01: build an import batch through the existing batch build dialog (dependency closure,
-	// materialization plan, build attempts and quality/release flow stay with their current owners).
-	const openImportBuild = async (modelSpecIds: string[]) => {
-		const targetPlanId = preview?.planId || planId;
-		if (!targetPlanId || !modelSpecIds.length) return;
-		setFailure(null);
-		try {
-			const wanted = new Set(modelSpecIds);
-			const models = (await listModelSpecs({ planId: targetPlanId })).filter((model) => wanted.has(model.id));
-			if (!models.length) {
-				setFailure(normalizeModelingRequestFailure(new Error("missing"), "未找到本次导入的模型，请刷新后重试。"));
-				return;
-			}
-			setImportBuildModels(models);
-		} catch (error) {
-			setFailure(normalizeModelingRequestFailure(error, "读取本次导入的模型失败。"));
-		}
-	};
+	const [deliveryRunId, setDeliveryRunId] = useState("");
 	const resolvedSourceMappings = useMemo(
 		() =>
 			inspection
@@ -345,34 +328,24 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		restoredRunRef.current = "";
 		const next = new URLSearchParams(searchParams);
 		next.delete("importRunId");
+        next.delete("importInspectionJobId");
 		setSearchParams(next, { replace: true });
 	};
 
-	const inspectArchive = async () => {
-		if (!archive) return;
-		setBusy("inspect");
-		setFailure(null);
-		try {
-			const next = await inspectDbtModelArchive(archive);
-			setInspection(next);
-			setSelected(
-				next.package.models
-					.filter((model) => isInspectionCandidateSelectable(next, model.dbtUniqueId))
-					.map((model) => model.dbtUniqueId),
-			);
-			setSemanticOverrides(initialImportOverrides(next));
-			batch.reset();
-			setDomainMappings({});
-			setKeyMappings({});
-		setDomainLevels({});
-			setSourceMappings({});
-			setStep(1);
-		} catch (error) {
-			setFailure(normalizeModelingRequestFailure(error, "dbt ZIP 检查失败。"));
-		} finally {
-			setBusy("");
-		}
-	};
+	const inspectionJobs = useReverseImportInspection({
+        planId,
+        onBegin: (targetPlanId) => { setStarted(true); setPlanId(targetPlanId); setFailure(null); setStep(0); },
+        onBusy: (active) => setBusy(active ? "inspect" : ""),
+        onError: (error) => setFailure(normalizeModelingRequestFailure(error, "dbt ZIP 检查失败。")),
+        onComplete: (next) => {
+            setFailure(null); setInspection(next);
+            setSelected(next.package.models.filter((model) => isInspectionCandidateSelectable(next, model.dbtUniqueId)).map((model) => model.dbtUniqueId));
+            setSemanticOverrides(initialImportOverrides(next)); batch.reset();
+            setDomainMappings({}); setKeyMappings({}); setDomainLevels({}); setSourceMappings({});
+            setPreview(null); setResult(null); setStep(1);
+        },
+    });
+    const inspectArchive = () => { if (archive && canMaintain && planId) void inspectionJobs.start(archive); };
 
 	const createPreview = async () => {
 		const fromRun = Boolean(preview) && (step === 2 || !inspection);
@@ -654,12 +627,12 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 										Object.fromEntries(
 											Object.entries(current).map(([key, value]) => [
 												key,
-												{ ...value, businessProcessId: undefined, dataMartId: undefined, subjectDomainId: undefined },
+												{ ...value, domainId: undefined, dimensionDefinitionId: undefined, businessProcessId: undefined, dataMartId: undefined, subjectDomainId: undefined },
 											]),
 										),
 									);
 								}}
-								onDomainMapping={(code, value) => setDomainMappings((current) => ({ ...current, [code]: value }))}
+								onDomainMapping={(code, value) => { setDomainMappings((current) => ({ ...current, [code]: value })); setKeyMappings((current) => ({ ...current, DOMAIN: { ...current.DOMAIN, [code]: value } })); }}
 								onRenameMappings={setRenameMappings}
 								onSelected={setSelected}
 								onSemanticOverride={(id, value) => {
@@ -723,21 +696,15 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 									},
 									onInheritMany: batch.inheritMany,
 									onInherit: batch.inherit,
-									onChange: (next) => {
-										if (next.domainId !== batch.defaults.domainId) {
-											batch.inheritMany(Object.keys(semanticOverrides), ["businessProcessId"]);
-											setDomainMappings(Object.fromEntries(packageDomains.map((code) => [code, next.domainId])));
-											setSemanticOverrides((current) =>
-												Object.fromEntries(
-													Object.entries(current).map(([id, value]) => [
-														id,
-														{ ...value, businessProcessId: undefined },
-													]),
-												),
-											);
-										}
-										batch.setDefaults(next);
-									},
+                                    onChange: (next) => {
+                                        if (next.domainId !== batch.defaults.domainId) {
+                                            const ids = batchDomainModelIds(inspection, batch.customFields);
+                                            batch.inheritMany(ids, ["businessProcessId"]);
+                                            setDomainMappings((current) => ({ ...current, ...Object.fromEntries(ids.map((id) => [id, next.domainId])) }));
+                                            setSemanticOverrides((current) => clearImportDomainProcesses(current, ids));
+                                        }
+                                        batch.setDefaults(next);
+                                    },
 								}}
 								onSourcesChanged={(sources, sourcePlanId) => {
 									if (sourcePlanId === planId) setPlanContext((current) => ({ ...current, sources }));
@@ -776,7 +743,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 													.catch((error) => setFailure(normalizeModelingRequestFailure(error, "取消应用失败。")))
 										: undefined
 								}
-								onBuildImported={canMaintain ? (ids) => void openImportBuild(ids) : undefined}
+								onBuildImported={canMaintain ? () => setDeliveryRunId(result.runId) : undefined}
 								onOpenWorkbench={() => navigate(dataModelingPath("dimensions", "workbench"))}
 								onOpenAdvanced={(modelSpecId) =>
 									navigate(
@@ -839,7 +806,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 						) : null}
 						{step === 0 ? (
 							<Button
-								disabled={!canMaintain || !archive || Boolean(busy)}
+								disabled={!canMaintain || !archive || !planId || Boolean(busy)}
 								primary
 								onClick={() => void inspectArchive()}
 							>
@@ -901,14 +868,12 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 					</footer>
 				</section>
 			)}
-			{importBuildModels.length ? (
-				<ModelPublishDialog
-					canMaintain={canMaintain}
-					mode="build"
-					models={importBuildModels}
-					onClose={() => setImportBuildModels([])}
-				/>
-			) : null}
+            <ReverseImportInspectionProgress job={inspectionJobs.job} activeJobId={inspectionJobs.jobId} available={inspectionJobs.available}
+                onResume={inspectionJobs.resume} onCancel={() => void inspectionJobs.cancel()} />
+			<ReverseImportDeliveryHistory planId={planId} onOpen={setDeliveryRunId} />
+            {deliveryRunId ? <ReverseImportDeliveryDialog runId={deliveryRunId} canMaintain={canMaintain}
+                domains={planContext.domains} onClose={() => setDeliveryRunId("")} /> : null}
+
 		</main>
 	);
 }

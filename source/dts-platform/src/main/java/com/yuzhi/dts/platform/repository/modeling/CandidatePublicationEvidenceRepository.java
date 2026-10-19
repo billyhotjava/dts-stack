@@ -25,6 +25,8 @@ public class CandidatePublicationEvidenceRepository {
 
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope importBatchScope;
 
     public CandidatePublicationEvidenceRepository(
         JdbcTemplate jdbcTemplate,
@@ -37,6 +39,7 @@ public class CandidatePublicationEvidenceRepository {
     @Transactional
     public List<PublicationEntryEvidence> requireCurrent(CandidateView candidate, boolean lockRows) {
         if (candidate == null) throw new IllegalArgumentException("candidate is required");
+        if (importBatchScope != null) candidate = importBatchScope.selected(candidate);
         List<PublicationEntryEvidence> evidence = jdbcTemplate.query(
             """
             select e.id as entry_id, e.model_spec_id, e.revision as model_revision,
@@ -146,6 +149,7 @@ public class CandidatePublicationEvidenceRepository {
             .stream()
             .map(entry -> entry.modelSpecId())
             .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
+        evidence = evidence.stream().filter(item -> expectedModels.contains(item.modelSpecId())).toList();
         Set<UUID> observedModels = evidence
             .stream()
             .map(PublicationEntryEvidence::modelSpecId)

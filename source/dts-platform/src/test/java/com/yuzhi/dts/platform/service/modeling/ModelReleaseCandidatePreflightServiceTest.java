@@ -115,18 +115,15 @@ class ModelReleaseCandidatePreflightServiceTest {
     }
 
     @Test
-    void rejectsMoreThanOneHundredRootModelsBeforeLoadingAnyGraph() {
+    void rejectsMoreThanFiveHundredRootModelsBeforeLoadingAnyGraph() {
         List<ScopeEntryCommand> roots = java.util.stream.IntStream
-            .range(0, 101)
+            .range(0, 501)
             .mapToObj(index -> new ScopeEntryCommand(new UUID(0L, index + 1L), index, "selected"))
             .toList();
 
         assertThatThrownBy(() -> service.preview(TENANT, command(roots)))
-            .isInstanceOf(ModelReleaseCandidateException.class)
-            .satisfies(error ->
-                assertThat(((ModelReleaseCandidateException) error).code())
-                    .isEqualTo("MODEL_RELEASE_BATCH_ROOT_LIMIT_EXCEEDED")
-            );
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("maximum of 500");
     }
 
     private static CreateCandidateCommand command(List<ScopeEntryCommand> entries) {

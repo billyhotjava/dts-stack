@@ -225,9 +225,9 @@ class ModelSpecImportPreviewServiceTest {
             .disable(com.fasterxml.jackson.databind.SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
         com.fasterxml.jackson.databind.JsonNode initial = responseMapper.valueToTree(response);
         assertThat(initial.path("status").asText()).isEqualTo(expectedStatus.name());
-        assertThat(initial.path("expiresAt").asText()).isEqualTo(NOW.plusSeconds(7200).toString());
+        assertThat(initial.path("expiresAt").asText()).isEqualTo(NOW.plus(java.time.Duration.ofDays(7)).toString());
         assertThat(persisted.status()).isEqualTo(expectedStatus);
-        assertThat(persisted.expiresAt()).isEqualTo(NOW.plusSeconds(7200));
+        assertThat(persisted.expiresAt()).isEqualTo(NOW.plus(java.time.Duration.ofDays(7)));
 
         when(repository.findRun(TENANT, response.runId())).thenReturn(
             Optional.of(
@@ -325,7 +325,7 @@ class ModelSpecImportPreviewServiceTest {
         assertThat(runCaptor.getValue().tenantId()).isEqualTo(TENANT);
         assertThat(runCaptor.getValue().planId()).isEqualTo(PLAN_ID);
         assertThat(runCaptor.getValue().status()).isEqualTo(RunStatus.PREVIEWED);
-        assertThat(runCaptor.getValue().expiresAt()).isEqualTo(NOW.plusSeconds(7200));
+        assertThat(runCaptor.getValue().expiresAt()).isEqualTo(NOW.plus(java.time.Duration.ofDays(7)));
         assertThat(runCaptor.getValue().requestJson()).contains("\"selectedUniqueIds\"");
         assertThat(runCaptor.getValue().contextSnapshotJson()).contains("\"confirmedVersion\":\"source-v1\"");
         assertThat(runCaptor.getValue().contextSnapshotJson()).contains("\"lastValidatedAt\":\"" + NOW + "\"");

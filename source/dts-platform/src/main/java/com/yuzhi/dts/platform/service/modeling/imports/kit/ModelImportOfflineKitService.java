@@ -291,6 +291,10 @@ public class ModelImportOfflineKitService {
             }
             ObjectNode manifest = objectMapper.createObjectNode();
             manifest.put("kitVersion", KIT_VERSION);
+            manifest.put("platformVersion", com.yuzhi.dts.platform.service.modeling.imports.contract.ModelImportToolIdentity.version());
+            manifest.put("platformCommit", com.yuzhi.dts.platform.service.modeling.imports.contract.ModelImportToolIdentity.commit());
+            manifest.set("sources", ModelImportKitSnapshot.sources(objectMapper, kitTables));
+
             manifest.put("schemaVersion", com.yuzhi.dts.platform.service.modeling.imports.contract.DtsMetaSpecification.CURRENT_VERSION);
             manifest.put("planId", planId.toString());
             manifest.put("exportedAt", clock.instant().toString());

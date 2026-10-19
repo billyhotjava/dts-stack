@@ -188,7 +188,7 @@ public class ModelMaterializationBuildRepository
             candidateArtifactChecksum,
             now
         );
-        return new QueuedBuildGroup(
+        return com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBuildCorrelation.attach(jdbcTemplate, candidate, new QueuedBuildGroup(
             candidate.id(),
             candidate.version(),
             groupId,
@@ -198,7 +198,7 @@ public class ModelMaterializationBuildRepository
             dagRunId,
             candidateArtifactChecksum,
             List.copyOf(runs)
-        );
+        ));
     }
 
     private void releaseTerminalClaims(
@@ -324,7 +324,7 @@ public class ModelMaterializationBuildRepository
             )
             .toList();
         insertRetryDispatch(candidate, previous, groupId, dagRunId, attempt, aggregate, now);
-        return new QueuedBuildGroup(
+        return com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBuildCorrelation.attach(jdbcTemplate, candidate, new QueuedBuildGroup(
             candidate.id(),
             candidate.version(),
             groupId,
@@ -334,7 +334,7 @@ public class ModelMaterializationBuildRepository
             dagRunId,
             aggregate,
             runs
-        );
+        ));
     }
 
     private QueuedBuildGroup createSubsequentQueuedBuild(
@@ -403,7 +403,7 @@ public class ModelMaterializationBuildRepository
             previous.artifactBundleChecksum(),
             now
         );
-        return new QueuedBuildGroup(
+        return com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBuildCorrelation.attach(jdbcTemplate, candidate, new QueuedBuildGroup(
             candidate.id(),
             candidate.version(),
             groupId,
@@ -413,7 +413,7 @@ public class ModelMaterializationBuildRepository
             dagRunId,
             previous.artifactBundleChecksum(),
             runs
-        );
+        ));
     }
 
     @Override

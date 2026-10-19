@@ -36,7 +36,11 @@ import org.yaml.snakeyaml.Yaml;
 final class ModelPackageOfflinePacker {
     private ModelPackageOfflinePacker() {}
 
-    static PackResult pack(Path project,Path output,ModelImportLimits limits) throws IOException {
+    static PackResult pack(Path project, Path output, ModelImportLimits limits) throws IOException {
+        return pack(project, output, limits, null);
+    }
+
+    static PackResult pack(Path project,Path output,ModelImportLimits limits,JsonNode kit) throws IOException {
         Path root=project.toAbsolutePath().normalize(),destination=output.toAbsolutePath().normalize();
         if(Files.exists(destination,LinkOption.NOFOLLOW_LINKS)) throw new FileAlreadyExistsException(destination.toString());
         if(destination.startsWith(root)) throw new IOException("输出 ZIP 必须位于工程目录之外");
@@ -46,7 +50,7 @@ final class ModelPackageOfflinePacker {
         ModelPackageDirectorySnapshot.Snapshot snapshot=ModelPackageDirectorySnapshot.capture(root,limits);
         if(!snapshot.entries().contains("dbt_project.yml")) return failed(project,output,"MODEL_IMPORT_PACK_PROJECT_REQUIRED","打包策略排除了 dbt_project.yml");
         if(!snapshot.entries().contains("target/manifest.json")) return failed(project,output,"MODEL_IMPORT_PACK_MANIFEST_REQUIRED","缺少 target/manifest.json，请先生成 dbt 离线产物");
-        var evaluated=ModelPackageOfflineCheck.evaluate(snapshot.zip(),project,limits);
+        var evaluated=ModelPackageOfflineCheck.withKit(ModelPackageOfflineCheck.evaluate(snapshot.zip(),project,limits),project,kit);
         if(evaluated.report().errors()>0) return new PackResult(evaluated.report(),output.toString(),null,0);
         ModelPackage modelPackage=evaluated.modelPackage();
         JsonNode manifest=new ObjectMapper().readTree(entry(snapshot.zip(),"target/manifest.json",limits.get(Limit.MANIFEST_BYTES)));
@@ -63,7 +67,7 @@ final class ModelPackageOfflinePacker {
             contract.put("requiredEntries",List.of("dbt_project.yml","target/manifest.json","package-contract.yml"));
             contract.put("forbiddenEntries",List.of("profiles.yml",".env","logs/","target/run_results.json"));
         }
-        contract.put("checkedBy",new TreeMap<>(Map.of("name","dts-model-check","rules",ModelPackageOfflineCheck.RULES)));
+        contract.put("checkedBy",new TreeMap<>(com.yuzhi.dts.platform.service.modeling.imports.contract.ModelImportToolIdentity.checkedBy()));
         DumperOptions options=new DumperOptions();options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);options.setAllowUnicode(true);
         byte[] contractBytes=new Yaml(options).dump(contract).getBytes(StandardCharsets.UTF_8);
         if(contractBytes.length>PackageContractInventory.MAX_BYTES) throw new IOException("生成清单超过 128 KiB");
@@ -72,12 +76,15 @@ final class ModelPackageOfflinePacker {
         try(SafeZipExtractor.ExtractedArchive extracted=new SafeZipExtractor(limits).extract(
             new ModelPackageOfflineCheck.BytesMultipartFile("packed.zip",archive))) {
             PackageContractInventory.validatePackedSource(extracted.root(),manifest,modelPackage,limits);
+            modelPackage = new DbtModelArchiveInspectService(new ObjectMapper(), new SafeZipExtractor(limits), limits)
+                .inspect(new ModelPackageOfflineCheck.BytesMultipartFile("packed.zip", archive));
         } catch(DbtModelArchiveInspectService.ArchiveInspectionException failure) {
             return new PackResult(ModelPackageOfflineCheck.failure(project,failure),output.toString(),null,0);
         } catch(SafeZipExtractor.ArchiveException failure) {
             return failed(project,output,"MODEL_IMPORT_ARCHIVE_"+failure.code(),failure.getMessage());
         }
-        List<Finding> findings=new ArrayList<>(evaluated.report().findings());
+        List<Finding> findings=new ArrayList<>(evaluated.report().findings().stream()
+            .filter(finding -> !"MODEL_IMPORT_CHECKER_VERSION_MISMATCH".equals(finding.code())).toList());
         if(!snapshot.entries().contains("target/catalog.json")) findings.add(new Finding(
             "WARNING","MODEL_IMPORT_PACK_CATALOG_MISSING",null,"缺少 target/catalog.json；平台将按 manifest 中的字段定义检查"));
         Report report=ModelPackageOfflineCheck.report(project,modelPackage,findings);

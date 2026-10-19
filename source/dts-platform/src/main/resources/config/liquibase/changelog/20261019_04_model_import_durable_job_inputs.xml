@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+ <changeSet id="20261019-04-model-import-durable-job-inputs" author="codex">
+  <addColumn tableName="modeling_model_spec_import_preview_job">
+   <column name="job_kind" type="varchar(16)" defaultValue="PREVIEW"><constraints nullable="false"/></column>
+   <column name="input_json" type="jsonb"/><column name="input_archive" type="bytea"/>
+   <column name="result_json" type="jsonb"/><column name="worker_token" type="uuid"/>
+   <column name="expires_at" type="timestamp with time zone" defaultValueComputed="CURRENT_TIMESTAMP + INTERVAL '7 days'"><constraints nullable="false"/></column>
+  </addColumn>
+  <sql>ALTER TABLE modeling_model_spec_import_preview_job ADD CONSTRAINT ck_model_import_job_input_bounds
+   CHECK (job_kind IN ('PREVIEW', 'INSPECT')
+    AND coalesce(octet_length(input_json::text), 0) + coalesce(octet_length(input_archive), 0) &lt;= 83886080
+    AND coalesce(octet_length(result_json::text), 0) &lt;= 83886080);</sql>
+  <createIndex tableName="modeling_model_spec_import_preview_job" indexName="idx_model_import_job_recovery">
+   <column name="tenant_id"/><column name="status"/><column name="lease_expires_at"/>
+  </createIndex>
+  <rollback>
+   <dropIndex tableName="modeling_model_spec_import_preview_job" indexName="idx_model_import_job_recovery"/>
+   <sql>ALTER TABLE modeling_model_spec_import_preview_job DROP CONSTRAINT ck_model_import_job_input_bounds;</sql>
+   <dropColumn tableName="modeling_model_spec_import_preview_job" columnName="job_kind"/>
+   <dropColumn tableName="modeling_model_spec_import_preview_job" columnName="input_json"/>
+   <dropColumn tableName="modeling_model_spec_import_preview_job" columnName="input_archive"/>
+   <dropColumn tableName="modeling_model_spec_import_preview_job" columnName="result_json"/>
+   <dropColumn tableName="modeling_model_spec_import_preview_job" columnName="worker_token"/>
+   <dropColumn tableName="modeling_model_spec_import_preview_job" columnName="expires_at"/>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

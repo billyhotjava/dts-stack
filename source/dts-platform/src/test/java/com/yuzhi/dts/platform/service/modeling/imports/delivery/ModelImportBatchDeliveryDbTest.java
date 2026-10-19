@@ -1,0 +1,159 @@
+package com.yuzhi.dts.platform.service.modeling.imports.delivery;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.repository.modeling.*;
+import com.yuzhi.dts.platform.service.modeling.*;
+import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.*;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.*;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.*;
+import com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchDeliveryService.*;
+import com.yuzhi.dts.platform.service.modeling.imports.support.ImportDbFixture;
+import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
+import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.WarehousePlanActor;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.*;
+import java.util.concurrent.atomic.AtomicReference;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
+
+@EnabledIfSystemProperty(named = "jobs.db.url", matches = ".+")
+class ModelImportBatchDeliveryDbTest {
+    private static final String TENANT = "t", CHECKSUM = "b".repeat(64);
+    private final UUID run = UUID.randomUUID(), plan = UUID.randomUUID(), attempt = UUID.randomUUID(), candidateId = UUID.randomUUID();
+    private final Instant now = Instant.now();
+    private ImportDbFixture database;
+    private ModelImportBatchDeliveryService service;
+    private ModelImportBatchPublicationScope scope;
+    private ModelReleaseCandidateApplicationService commands;
+    private final Set<UUID> hidden = new HashSet<>();
+    private final Map<UUID, ModelSpecView> views = new HashMap<>();
+    private final AtomicReference<CandidateView> candidate = new AtomicReference<>();
+    private final ObjectMapper mapper = new ObjectMapper().findAndRegisterModules();
+
+    @BeforeEach void setUp() throws Exception {
+        database = new ImportDbFixture();
+        for (String sql : List.of(
+            "create table modeling_model_release_candidate (id uuid primary key, tenant_id text, plan_id uuid, environment text, status text, version integer, created_date timestamptz)",
+            "create table modeling_pipeline_run (id uuid primary key, tenant_id text, model_spec_id uuid, model_revision integer, plan_id uuid, release_candidate_id uuid, pipeline_run_group_id uuid, run_purpose text, environment text, status text, message text, created_date timestamptz)",
+            "create table modeling_model_release_candidate_entry (id uuid primary key, tenant_id text, candidate_id uuid, model_spec_id uuid, revision integer, checksum text, sort_order integer)",
+            "create table modeling_model_spec_import_run (id uuid primary key, tenant_id text, plan_id uuid, status text, created_date timestamptz)",
+            "create table modeling_model_spec_import_apply_attempt (id uuid primary key, tenant_id text, run_id uuid)",
+            "create table modeling_model_spec_import_apply_result (id uuid primary key, attempt_id uuid, run_id uuid, seq integer, dbt_unique_id text, status text, applied_action text, model_spec_id uuid, model_revision integer, created_date timestamptz)",
+            "create table modeling_model_spec (id uuid primary key, tenant_id text, plan_id uuid, domain_id uuid, revision integer, current_checksum text)",
+            "create table modeling_model_spec_revision (tenant_id text, model_spec_id uuid, revision integer, contract_version integer, snapshot_json jsonb)",
+            "create table modeling_model_lifecycle_event (id uuid primary key, tenant_id text, model_spec_id uuid, model_revision integer, event_type text, status text, details_json jsonb, created_date timestamptz)"
+        )) database.jdbc.execute(sql);
+        database.migrate("20261019_03_model_import_delivery_group.xml");
+        database.jdbc.update("insert into modeling_model_spec_import_run values (?, ?, ?, 'APPLIED', ?)", run, TENANT, plan, Timestamp.from(now));
+        database.jdbc.update("insert into modeling_model_spec_import_apply_attempt values (?, ?, ?)", attempt, TENANT, run);
+        var actors = mock(WarehousePlanActorProvider.class); when(actors.currentActor()).thenReturn(new WarehousePlanActor("bob", "dept"));
+        var plans = mock(ModelSpecPlanWriteAccessPort.class);
+        when(plans.canReadPlan(TENANT, plan)).thenReturn(true); when(plans.canMaintain(TENANT, plan, "bob")).thenReturn(true);
+        var access = mock(ModelSpecAccessService.class);
+        when(access.capabilities(eq(TENANT), anyCollection())).thenAnswer(invocation -> {
+            Collection<UUID> ids = invocation.getArgument(1);
+            Map<UUID, ModelSpecAccessService.Capabilities> result = new HashMap<>();
+            for (UUID id : ids) if (!hidden.contains(id)) result.put(id, new ModelSpecAccessService.Capabilities("bob", "Bob", true, true, "dept"));
+            return result;
+        });
+        var modelRepository = mock(ModelSpecRepository.class);
+        var codec = mock(ModelSpecSnapshotCodec.class);
+        when(modelRepository.findCurrent(eq(TENANT), any())).thenAnswer(invocation -> {
+            UUID id = invocation.getArgument(1);
+            var stored = mock(ModelSpecRepository.StoredModelSpec.class); when(stored.currentSnapshot()).thenReturn(id.toString()); return Optional.of(stored);
+        });
+        when(codec.readView(anyString())).thenAnswer(invocation -> views.get(UUID.fromString(invocation.getArgument(0))));
+        scope = new ModelImportBatchPublicationScope(database.jdbc, mapper, modelRepository, codec);
+        commands = mock(ModelReleaseCandidateApplicationService.class);
+        when(commands.get(eq(TENANT), eq("bob"), eq(plan), eq(candidateId))).thenAnswer(invocation -> candidate.get());
+        when(commands.allowedActionsForRead(anyString(), anyString(), any(), any())).thenReturn(List.of(DeliveryAction.APPROVE));
+        var quality = mock(CandidateGovernanceQualityEvidenceService.class);
+        when(quality.evaluate(any())).thenReturn(new GovernanceQualitySummaryView(false, EvidenceState.PASSED, null, null, 3600, List.of()));
+        var duties = mock(ReleaseDutyResolver.class); when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_REVIEWER));
+        service = new ModelImportBatchDeliveryService(database.jdbc, mapper, commands, mock(ModelReleaseCandidateRepository.class), scope, plans, access, actors, duties, quality, TENANT);
+    }
+    @AfterEach void tearDown() { if (database != null) database.close(); }
+    private static UUID modelId(int index) { return new UUID(1, index + 1); }
+
+    private void seed(int count) throws Exception {
+        for (int i = 0; i < count; i++) {
+            UUID id = modelId(i);
+            database.jdbc.update("insert into modeling_model_spec values (?, ?, ?, ?, 1, ?)", id, TENANT, plan, new UUID(2, 1), CHECKSUM);
+            database.jdbc.update("insert into modeling_model_spec_revision values (?, ?, 1, 2, cast(? as jsonb))", TENANT, id,
+                mapper.writeValueAsString(Map.of("name", "模型 " + i, "layer", "DWD", "fields", List.of(Map.of("name", "id", "securityLevel", "INTERNAL")))));
+            database.jdbc.update("insert into modeling_model_spec_import_apply_result values (?, ?, ?, ?, ?, 'CREATED', 'CREATE', ?, 1, ?)",
+                UUID.randomUUID(), attempt, run, i, "model.demo.m" + i, id, Timestamp.from(now));
+            var view = mock(ModelSpecView.class);
+            when(view.revision()).thenReturn(1); when(view.checksum()).thenReturn(CHECKSUM);
+            when(view.dependsOn()).thenReturn(List.of()); when(view.dimensionRefs()).thenReturn(List.of()); views.put(id, view);
+        }
+    }
+    private CandidateView pending(int count) {
+        List<EntryView> entries = new ArrayList<>();
+        database.jdbc.update("insert into modeling_model_release_candidate (id, tenant_id, plan_id, environment, status, version, created_date, import_run_id) values (?, ?, ?, 'dev', 'REVIEW_PENDING', 7, ?, ?)",
+            candidateId, TENANT, plan, Timestamp.from(now), run);
+        for (int i = 0; i < count; i++) {
+            UUID entryId = UUID.randomUUID();
+            entries.add(new EntryView(entryId, TENANT, candidateId, plan, modelId(i), 1, CHECKSUM, UUID.randomUUID(), ImplementationMode.DBT_MANAGED, DeliveryStatus.REVIEW_PENDING, i, "MATERIALIZATION_ROOT"));
+            database.jdbc.update("insert into modeling_model_release_candidate_entry values (?, ?, ?, ?, 1, ?, ?)", entryId, TENANT, candidateId, modelId(i), CHECKSUM, i);
+        }
+        CandidateView result = new CandidateView(candidateId, TENANT, plan, "dev", DeliveryStatus.REVIEW_PENDING, 7, "create-key",
+            "a".repeat(64), new DeliveryAuditView("alice", now.minusSeconds(10), "alice", now.minusSeconds(5), null, null, null, null),
+            "alice", now, entries);
+        candidate.set(result); return result;
+    }
+
+    @Test void readsFiveHundredRealRowsWithCurrentBuildAndPublicationFacts() throws Exception {
+        seed(500);
+        database.jdbc.update("insert into modeling_pipeline_run (id, tenant_id, model_spec_id, model_revision, plan_id, pipeline_run_group_id, run_purpose, environment, status, created_date, import_run_id) values (?, ?, ?, 1, ?, ?, 'RELEASE_BUILD', 'dev', 'BUILT', ?, ?)",
+            UUID.randomUUID(), TENANT, modelId(0), plan, UUID.randomUUID(), Timestamp.from(now), run);
+        database.jdbc.update("insert into modeling_model_lifecycle_event values (?, ?, ?, 1, 'RELEASE', 'PUBLISHED', '{\"environment\":\"dev\"}', ?)",
+            UUID.randomUUID(), TENANT, modelId(0), Timestamp.from(now));
+        long started = System.nanoTime();
+        var result = service.get(run, "dev");
+        assertThat(result.rows()).hasSize(500);
+        assertThat(result.rows().getFirst().buildStatus()).isEqualTo("BUILT");
+        assertThat(result.rows().getFirst().publishedRevision()).isEqualTo(1);
+        assertThat((System.nanoTime() - started) / 1_000_000).isLessThan(3000);
+    }
+    @Test void doesNotDuplicateHeadsWhenLegacyAndCanonicalRevisionsCoexist() throws Exception {
+        seed(1);
+        database.jdbc.update("insert into modeling_model_spec_revision values (?, ?, 1, 1, '{\"name\":\"legacy\"}')", TENANT, modelId(0));
+        assertThat(service.get(run, "dev").rows()).hasSize(1);
+    }
+    @Test void filtersHiddenModelsAndRejectsForeignRunsOrUnrelatedBuildRoots() throws Exception {
+        seed(2); hidden.add(modelId(0));
+        assertThat(service.get(run, "dev").rows()).extracting(BatchRow::modelSpecId).containsExactly(modelId(1));
+        assertThatThrownBy(() -> service.get(UUID.randomUUID(), "dev")).hasMessageContaining("不存在");
+        assertThatThrownBy(() -> service.start(run, new StartRequest(List.of(UUID.randomUUID()), "dev", "a".repeat(64), null, "key", "构建"))).hasMessageContaining("必须来自");
+    }
+    @Test void freezes295Of300ForApprovalWithoutChangingTheOriginalBuildScope() throws Exception {
+        seed(300); var original = pending(300);
+        Set<UUID> excluded = new HashSet<>(); for (int i = 0; i < 5; i++) excluded.add(modelId(i));
+        when(commands.approve(eq(TENANT), eq("bob"), eq(plan), eq(candidateId), eq(7), eq("approve-key"), eq("确认"))).thenAnswer(invocation -> {
+            assertThat(scope.selected(original).entries()).hasSize(295);
+            return new CommandResult(original, false, List.of());
+        });
+        service.action(run, candidateId, "APPROVE", new ActionRequest(7, "approve-key", "确认", excluded));
+        assertThat(original.entries()).hasSize(300); assertThat(scope.excluded(original)).containsExactlyInAnyOrderElementsOf(excluded);
+        verify(commands).approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认");
+        assertThatThrownBy(() -> scope.requireReviewed(original)).hasMessageContaining("独立审核");
+    }
+    @Test void removesAChangedModelFromThisApproval() throws Exception {
+        seed(3); var original = pending(3);
+        database.jdbc.update("update modeling_model_spec set revision = 2 where id = ?", modelId(0));
+        when(commands.approve(anyString(), anyString(), any(), any(), anyInt(), anyString(), anyString())).thenReturn(new CommandResult(original, false, List.of()));
+        service.action(run, candidateId, "APPROVE", new ActionRequest(7, "approve-key", "确认", Set.of()));
+        assertThat(scope.excluded(original)).containsExactly(modelId(0));
+    }
+    @Test void theForwardGroupingMigrationRollsBackWithoutRemovingOriginalRows() throws Exception {
+        seed(1);
+        database.rollback("20261019_03_model_import_delivery_group.xml", 1);
+        assertThat(database.jdbc.queryForObject("select count(*) from modeling_model_spec", Integer.class)).isEqualTo(1);
+        assertThat(database.jdbc.queryForObject("select count(*) from information_schema.columns where table_schema = ? and table_name = 'modeling_pipeline_run' and column_name = 'import_run_id'", Integer.class, database.schema)).isZero();
+    }
+}

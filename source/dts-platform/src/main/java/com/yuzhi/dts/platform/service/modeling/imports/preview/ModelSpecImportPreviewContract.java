@@ -58,8 +58,18 @@ public final class ModelSpecImportPreviewContract {
         /** Choices for governance fields that both the platform and the package changed (S106 F5-T02). */
         List<FieldResolution> fieldResolutions,
         /** Repreview an authorized, unexpired server-held run; only field choices may accompany this reference. */
-        @JsonInclude(JsonInclude.Include.NON_NULL) UUID repreviewRunId
+        @JsonInclude(JsonInclude.Include.NON_NULL) UUID repreviewRunId,
+        @JsonInclude(JsonInclude.Include.NON_NULL) ConfigurationReference configuration
     ) {
+        public PreviewRequest(
+            JsonNode modelPackage, String inspectionProof, PreviewContext context,
+            List<String> selectedUniqueIds, List<SemanticOverride> semanticOverrides,
+            List<RenameMapping> renameMappings, UUID stagedPackageId,
+            List<FieldResolution> fieldResolutions, UUID repreviewRunId
+        ) {
+            this(modelPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings,
+                stagedPackageId, fieldResolutions, repreviewRunId, null);
+        }
         public PreviewRequest {
             selectedUniqueIds = selectedUniqueIds == null ? List.of() : List.copyOf(selectedUniqueIds);
             semanticOverrides = semanticOverrides == null ? List.of() : List.copyOf(semanticOverrides);
@@ -102,7 +112,8 @@ public final class ModelSpecImportPreviewContract {
 
         /** The same request with the server-staged package resolved in place of its id. */
         public PreviewRequest withStagedPackage(JsonNode stagedPackage) {
-            return new PreviewRequest(stagedPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings, stagedPackageId, fieldResolutions);
+            return new PreviewRequest(stagedPackage, inspectionProof, context, selectedUniqueIds, semanticOverrides, renameMappings,
+                stagedPackageId, fieldResolutions, repreviewRunId, configuration);
         }
 
         /** Compatibility constructor for requests created before explicit rename decisions. */
@@ -121,6 +132,9 @@ public final class ModelSpecImportPreviewContract {
             this(modelPackage, null, context, selectedUniqueIds, List.of(), List.of());
         }
     }
+
+    @JsonIgnoreProperties(ignoreUnknown = false)
+    public record ConfigurationReference(UUID stagedPackageId, String hash) {}
 
     @JsonIgnoreProperties(ignoreUnknown = false)
     public record PreviewContext(
@@ -150,8 +164,20 @@ public final class ModelSpecImportPreviewContract {
         List<String> consumptionScenarios,
         UUID businessProcessId,
         UUID dataMartId,
-        UUID subjectDomainId
+        UUID subjectDomainId,
+        UUID domainId,
+        UUID dimensionDefinitionId
     ) {
+        public SemanticOverride(
+            String modelUniqueId, String modelType, String layer, String businessName, String businessDefinition,
+            SemanticGrainOverride grain, Map<String, String> fieldRoles, List<String> businessKeys,
+            List<SemanticStandardBindingOverride> standardBindings, List<String> consumptionScenarios,
+            UUID businessProcessId, UUID dataMartId, UUID subjectDomainId
+        ) {
+            this(modelUniqueId, modelType, layer, businessName, businessDefinition, grain, fieldRoles, businessKeys,
+                standardBindings, consumptionScenarios, businessProcessId, dataMartId, subjectDomainId, null, null);
+        }
+
         /** Compatibility constructor for requests created before stable business-context overrides. */
         public SemanticOverride(
             String modelUniqueId,

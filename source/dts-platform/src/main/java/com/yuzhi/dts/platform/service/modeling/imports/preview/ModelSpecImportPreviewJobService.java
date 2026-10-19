@@ -31,8 +31,8 @@ import org.springframework.scheduling.annotation.Scheduled;
  *
  * <p>The request thread validates and stages; the job runs the very same preview action on a worker under the
  * initiator's modeling identity, reporting progress per model and stopping between models when cancelled. Only
- * status, progress and the resulting run id are stored. A job whose worker stopped (restart) is found by its
- * expired lease and reported as interrupted; the operator previews again. Jobs are visible only to their actor.
+ * status and progress use the existing job row. Durable requests resume after lease expiry under a freshly
+ * resolved initiator identity; older in-memory jobs retain their interrupted result. Jobs remain actor-scoped.
  */
 @Service
 public class ModelSpecImportPreviewJobService {
@@ -71,6 +71,13 @@ public class ModelSpecImportPreviewJobService {
     private final Clock clock;
     private final String tenantId;
     private final Set<UUID> queuedJobs = ConcurrentHashMap.newKeySet();
+    private final java.util.Map<UUID, UUID> durableWorkers = new ConcurrentHashMap<>();
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ModelImportDurableJobPayloads durableInputs;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ModelImportBackgroundTaskPort durableTasks;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
     public ModelSpecImportPreviewJobService(
         JdbcTemplate jdbcTemplate,
@@ -142,10 +149,78 @@ public class ModelSpecImportPreviewJobService {
         return find(jobId).orElseThrow();
     }
 
+    public Job submitPersistedPreview(UUID planId, ModelSpecImportPreviewContract.PreviewRequest request, String correlationId) {
+        var input = objectMapper.createObjectNode();
+        input.set("request", objectMapper.valueToTree(request));
+        input.put("correlationId", correlationId);
+        return submitDurable(planId, ModelImportBackgroundTaskPort.TaskKind.PREVIEW, input, null);
+    }
+
+    public Job submitInspection(UUID planId, byte[] archive) {
+        return submitDurable(planId, ModelImportBackgroundTaskPort.TaskKind.INSPECT, objectMapper.createObjectNode(), archive);
+    }
+
+    private Job submitDurable(UUID planId, ModelImportBackgroundTaskPort.TaskKind kind, com.fasterxml.jackson.databind.JsonNode input, byte[] archive) {
+        if (durableInputs == null || durableTasks == null || executor.getIfAvailable() == null) {
+            throw new IllegalStateException("Restartable import workers are not configured");
+        }
+        UUID id = durableInputs.create(tenantId, actorProvider.currentActor().ownerId(), planId, kind, input, archive, clock.instant());
+        scheduleDurable(id);
+        return find(id).orElseThrow();
+    }
+
+    private void scheduleDurable(UUID jobId) {
+        AsyncTaskExecutor workers = executor.getIfAvailable();
+        if (workers == null) return;
+        try { workers.execute(() -> runDurable(jobId)); }
+        catch (RejectedExecutionException saturated) {
+            LOG.info("event=model_import_job_queued jobId={} reason=executor_saturated", jobId);
+        }
+    }
+
+    private void runDurable(UUID jobId) {
+        UUID token = UUID.randomUUID();
+        if (!durableInputs.claim(tenantId, jobId, token, clock.instant())) return;
+        durableWorkers.put(jobId, token);
+        try {
+            var input = durableInputs.input(tenantId, jobId);
+            if (cancelRequested(jobId)) throw new ModelSpecImportPreviewProgress.CancelledException();
+            var progress = new ModelImportDurableJobProgress(durableInputs, tenantId, jobId, token, clock);
+            try (ModelingIdentityService.Scope ignored = identities.openCurrentUser(input.actorId())) {
+                ModelImportBackgroundTaskPort.Result[] result = new ModelImportBackgroundTaskPort.Result[1];
+                ModelSpecImportPreviewProgress.run(progress, () -> {
+                    if (input.kind() == ModelImportBackgroundTaskPort.TaskKind.INSPECT) progress.progress(0, 1);
+                    result[0] = durableTasks.execute(input.kind(), input.planId(), input.request(), input.archive());
+                    if (input.kind() == ModelImportBackgroundTaskPort.TaskKind.INSPECT) progress.progress(1, 1);
+                });
+                durableInputs.finish(tenantId, jobId, token, "SUCCEEDED", result[0], null, null, clock.instant());
+            }
+        } catch (ModelSpecImportPreviewProgress.CancelledException cancelled) {
+            durableInputs.finish(tenantId, jobId, token, "CANCELLED", null, null, null, clock.instant());
+        } catch (RuntimeException failure) {
+            String code = errorCode(failure);
+            String message = failure instanceof ModelSpecImportPreviewException ? failure.getMessage() : "后台检查或预览未完成，请查看问题说明后重试";
+            LOG.warn("event=model_import_job_failed jobId={} code={} failureType={}", jobId, code, failure.getClass().getSimpleName());
+            durableInputs.finish(tenantId, jobId, token, "FAILED", null, code, message, clock.instant());
+        } finally { durableWorkers.remove(jobId, token); }
+    }
+
+    public com.fasterxml.jackson.databind.JsonNode inspectionResult(UUID jobId) {
+        get(jobId);
+        return durableInputs.inspectionResult(tenantId, actorProvider.currentActor().ownerId(), jobId);
+    }
+
+    public List<Job> inspections() {
+        String actor = actorProvider.currentActor().ownerId();
+        return durableInputs.inspections(tenantId, actor, clock.instant()).stream().map(this::find).flatMap(Optional::stream)
+            .filter(found -> durableInputs.canRead(tenantId, actor, found.planId())).map(this::interruptedIfAbandoned).toList();
+    }
+
     public Job get(UUID jobId) {
         String actorId = actorProvider.currentActor().ownerId();
         Job job = find(jobId)
             .filter(found -> actorId.equals(actorOf(jobId)))
+            .filter(found -> durableInputs == null || durableInputs.canRead(tenantId, actorId, found.planId()))
             .orElseThrow(() ->
                 new ModelSpecImportPreviewException(
                     "MODEL_IMPORT_PREVIEW_JOB_NOT_FOUND",
@@ -164,19 +239,20 @@ public class ModelSpecImportPreviewJobService {
             .query(
                 """
                 select id from modeling_model_spec_import_preview_job
-                 where tenant_id = ? and actor_id = ? and created_date > ?
+                 where tenant_id = ? and actor_id = ? and job_kind = 'PREVIEW' and expires_at > ?
                  order by created_date desc
                  limit ?
                 """,
                 (row, index) -> row.getObject("id", UUID.class),
                 tenantId,
                 actorId,
-                Timestamp.from(clock.instant().minus(Duration.ofDays(1))),
+                Timestamp.from(clock.instant()),
                 MAX_LISTED_JOBS
             )
             .stream()
             .map(this::find)
             .flatMap(Optional::stream)
+            .filter(found -> durableInputs == null || durableInputs.canRead(tenantId, actorId, found.planId()))
             .map(this::interruptedIfAbandoned)
             .toList();
     }
@@ -200,6 +276,13 @@ public class ModelSpecImportPreviewJobService {
                 Timestamp.from(clock.instant().plus(LEASE)), jobId, tenantId
             );
             if (changed == 0) queuedJobs.remove(jobId);
+        }
+        if (durableInputs != null) {
+            durableWorkers.forEach((id, token) -> durableInputs.heartbeat(tenantId, id, token, clock.instant()));
+            for (UUID id : durableInputs.abandoned(tenantId, clock.instant())) {
+                if (durableInputs.reserveAbandoned(tenantId, id, clock.instant())) scheduleDurable(id);
+            }
+            durableInputs.redactExpired(tenantId, clock.instant());
         }
     }
 
@@ -270,6 +353,10 @@ public class ModelSpecImportPreviewJobService {
     private Job interruptedIfAbandoned(Job job) {
         if ((job.status() != Status.QUEUED && job.status() != Status.RUNNING) || leaseOf(job.jobId()).isAfter(clock.instant())) {
             return job;
+        }
+        if (durableInputs != null && durableInputs.durable(tenantId, job.jobId())) {
+            if (durableInputs.reserveAbandoned(tenantId, job.jobId(), clock.instant())) scheduleDurable(job.jobId());
+            return find(job.jobId()).orElse(job);
         }
         // Recheck expiry in the write itself: a heartbeat may have renewed after the preceding read.
         Instant now = clock.instant();

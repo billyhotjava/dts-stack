@@ -209,21 +209,11 @@ final class DbtSourceProjectModelPackageAdapter {
                 .map(sourceId -> new SourceRef("TABLE", sourceId, null))
                 .toList();
             boolean technical = isExplicitTechnical(seed);
-            SemanticMetadata semantics = rules.apply(new SemanticMetadata(
-                null,
-                seed.layer(),
-                null,
-                null,
-                null,
-                explicitDomainTag(seed.tags()),
-                sourceRefs,
-                List.of(),
-                Map.of(),
-                null,
-                null,
-                seed.evidenceSource(),
-                technical
+            SemanticMetadata semantics = rules.apply(DbtSemanticMetadataReader.sourceSemantics(
+                schemaContract == null ? null : schemaContract.semantics(), seed.layer(), explicitDomainTag(seed.tags()),
+                sourceRefs, seed.evidenceSource(), technical
             ), seed.resourcePath(), seed.name(), seed.tags());
+            technical = technical || semantics.technicalOnly() || "STG".equalsIgnoreCase(semantics.modelType());
             SqlArtifact sql = sql(seed.sql());
             ConversionResult conversion = classifier.classify(
                 new ClassificationInput("model", seed.materialization(), seed.sql(), semantics, technical)

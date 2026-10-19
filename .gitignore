@@ -101,3 +101,7 @@ docs/intergration/graphify-out/
 # Sprint-78 F3: PostgreSQL backup artifacts
 backups/postgres/
 logs/backup/
+
+# Generated offline checker distribution from the formal platform build.
+/builds/dts-platform/dts-dbt-check.zip
+/builds/dts-platform/dts-dbt-check.zip.sha256

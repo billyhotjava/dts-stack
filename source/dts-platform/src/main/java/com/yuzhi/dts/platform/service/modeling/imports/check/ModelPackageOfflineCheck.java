@@ -83,6 +83,9 @@ public final class ModelPackageOfflineCheck {
         int warnings,
         List<Finding> findings
     ) {
+        @JsonProperty("toolVersion") public String toolVersion() { return com.yuzhi.dts.platform.service.modeling.imports.contract.ModelImportToolIdentity.version(); }
+        @JsonProperty("toolCommit") public String toolCommit() { return com.yuzhi.dts.platform.service.modeling.imports.contract.ModelImportToolIdentity.commit(); }
+
         @JsonProperty("rootCauses")
         public List<ModelPackageCheckPresentation.RootCause> rootCauses() {
             return ModelPackageCheckPresentation.group(findings);
@@ -96,6 +99,10 @@ public final class ModelPackageOfflineCheck {
     }
 
     public static Report check(Path input, ModelImportLimits limits) throws IOException {
+        return check(input, limits, null);
+    }
+
+    public static Report check(Path input, ModelImportLimits limits, com.fasterxml.jackson.databind.JsonNode kit) throws IOException {
         try {
             byte[] zip;
             if (Files.isDirectory(input, LinkOption.NOFOLLOW_LINKS)) {
@@ -105,18 +112,29 @@ public final class ModelPackageOfflineCheck {
                     zip = stream.readNBytes(Math.toIntExact(limits.get(ModelImportLimits.Limit.ARCHIVE_BYTES) + 1));
                 }
             }
-            return evaluate(zip, input, limits).report();
+            return withKit(evaluate(zip, input, limits), input, kit).report();
         } catch (ArchiveInspectionException rejected) {
             return failure(input, rejected);
         }
     }
 
     public static PackResult pack(Path project, Path output, ModelImportLimits limits) throws IOException {
+        return pack(project, output, limits, null);
+    }
+
+    public static PackResult pack(Path project, Path output, ModelImportLimits limits, com.fasterxml.jackson.databind.JsonNode kit) throws IOException {
         try {
-            return ModelPackageOfflinePacker.pack(project, output, limits);
+            return ModelPackageOfflinePacker.pack(project, output, limits, kit);
         } catch (ArchiveInspectionException rejected) {
             return new PackResult(failure(project, rejected), output.toString(), null, 0);
         }
+    }
+
+    static Evaluation withKit(Evaluation evaluated, Path input, com.fasterxml.jackson.databind.JsonNode kit) {
+        if (kit == null || evaluated.modelPackage() == null) return evaluated;
+        List<Finding> findings = new ArrayList<>(evaluated.report().findings());
+        findings.addAll(ModelPackageKitComparison.check(evaluated.modelPackage(), kit));
+        return new Evaluation(evaluated.modelPackage(), report(input, evaluated.modelPackage(), findings));
     }
 
     static Evaluation evaluate(byte[] zip, Path input, ModelImportLimits limits) {
@@ -257,6 +275,9 @@ public final class ModelPackageOfflineCheck {
     }
 
     public static void main(String[] args) {
+        if (System.getProperty("logback.configurationFile") == null) {
+            System.setProperty("logback.configurationFile", "modeling/offline-check-logback.xml");
+        }
         System.exit(run(args, System.getenv(), System.in, System.out, System.err));
     }
 

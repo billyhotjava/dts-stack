@@ -46,6 +46,8 @@ RUN set -eux; \
 
 WORKDIR /app
 COPY builds/dts-platform/dts-platform.jar /app/app.jar
+COPY builds/dts-platform/dts-dbt-check.zip /app/offline/dts-dbt-check.zip
+COPY builds/dts-platform/dts-dbt-check.zip.sha256 /app/offline/dts-dbt-check.zip.sha256
 RUN chmod 0644 /app/app.jar
 COPY builds/dts-platform/dts-model-check /usr/local/bin/dts-model-check
 RUN chmod 0755 /usr/local/bin/dts-model-check

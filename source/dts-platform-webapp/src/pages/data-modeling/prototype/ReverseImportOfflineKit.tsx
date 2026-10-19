@@ -1,3 +1,4 @@
+import { ReverseImportCheckerDownload } from "./ReverseImportCheckerDownload";
 import { useState } from "react";
 import { downloadModelImportOfflineKit } from "@/api/modelSpecImportApi";
 import type { ModelingImportContextHeader } from "@/api/services/modelingImportContextService";
@@ -64,6 +65,7 @@ export function ReverseImportOfflineKit({
 			<Button disabled={busy || !selected} onClick={() => void download()}>
 				{busy ? "下载中…" : "下载离线开发包"}
 			</Button>
+            <ReverseImportCheckerDownload planId={selected} />
 			{message ? <p role="status">{message}</p> : null}
 		</section>
 	);

@@ -1,5 +1,6 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import { classificationRank, normalizeClassification } from "@/utils/classification";
+import { packageClassificationFloor } from "./ReverseImportPackageMetadata";
 
 type Overrides = Record<string, ModelSpecImportSemanticOverride>;
 export type ImportClassificationFloors = Record<string, string>;
@@ -22,6 +23,7 @@ export function planFieldLevelRows(
 			(model.columns || []).map((column) => `${model.dbtUniqueId}\0${column.name}`),
 		),
 	);
+	const models = new Map(inspection.package.models.map((model) => [model.dbtUniqueId, model]));
 	const seen = new Set<string>(),
 		errors: string[] = [],
 		changes: Overrides = {};
@@ -46,6 +48,12 @@ export function planFieldLevelRows(
 			error("upstream_level 为只读列，请重新导出");
 			return;
 		}
+		const model = models.get(row.unique_id);
+		const packageFloor = model ? packageClassificationFloor(model) : "";
+		if ((row.package_floor || "") !== packageFloor) {
+			error("package_floor 为只读列，请重新导出");
+			return;
+		}
 		const before = effective[row.unique_id] || { modelUniqueId: row.unique_id };
 		const old = before.standardBindings?.find((binding) => binding.fieldName === row.field);
 		const level = row.confirmed_level ? normalizeClassification(row.confirmed_level, undefined) : undefined;
@@ -55,10 +63,11 @@ export function planFieldLevelRows(
 		}
 		const floor = Math.max(
 			classificationRank(floors[row.unique_id]) ?? -1,
+			classificationRank(packageFloor) ?? -1,
 			classificationRank(old?.securityLevel) ?? -1,
 		);
-		if ((level || old?.securityLevel) && (classificationRank(level) ?? -1) < floor) {
-			error("确认密级不能低于上游封存密级或已有确认密级");
+		if ((level || old?.securityLevel || packageFloor) && (classificationRank(level) ?? -1) < floor) {
+			error("确认密级不能低于包内声明下限、上游封存密级或已有确认密级");
 			return;
 		}
 		const changed = (level || "") !== (old?.securityLevel || "");
@@ -95,6 +104,7 @@ export function planFieldLevelConfirmation(
 				unique_id: model.dbtUniqueId,
 				field: column.name,
 				upstream_level: floors[model.dbtUniqueId] || "",
+				package_floor: packageClassificationFloor(model),
 				confirmed_level: level,
 			});
 		}

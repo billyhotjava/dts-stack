@@ -171,11 +171,26 @@ public final class ModelPackageContract {
         /** Former dbt unique ids of this model (meta.dts.previousKeys, S106 F5-T03); a declared rename. */
         @JsonInclude(JsonInclude.Include.NON_EMPTY) List<String> previousKeys,
         /** Informational per-field provenance derived during inspection; never an authorization input. */
-        @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, String> valueSource
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, String> valueSource,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String displayName,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String classificationFloor
     ) {
         public SemanticMetadata {
             previousKeys = previousKeys == null ? List.of() : List.copyOf(previousKeys);
             valueSource = valueSource == null ? Map.of() : Map.copyOf(valueSource);
+        }
+
+        /** Compatibility constructor: optional package defaults do not change legacy JSON/checksums. */
+        public SemanticMetadata(
+            String modelType, String layer, Grain grain, String factShape, TimeSemantics timeSemantics,
+            String domainCode, List<SourceRef> sourceRefs, List<String> consumptionScenarios,
+            Map<String, String> fieldRoles, String dimensionStrategy, String dimensionDefinitionCode,
+            DimensionDefinitionBlueprint dimensionDefinition, String overrideSource, boolean technicalOnly,
+            PackageGroupKeys groupKeys, List<String> previousKeys, Map<String, String> valueSource
+        ) {
+            this(modelType, layer, grain, factShape, timeSemantics, domainCode, sourceRefs, consumptionScenarios,
+                fieldRoles, dimensionStrategy, dimensionDefinitionCode, dimensionDefinition, overrideSource,
+                technicalOnly, groupKeys, previousKeys, valueSource, null, null);
         }
 
         /** Preserve the serialized shape of packages produced before per-field provenance. */

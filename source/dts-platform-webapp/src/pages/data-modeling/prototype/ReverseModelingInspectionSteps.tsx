@@ -463,6 +463,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 			<ImportSemanticsTable
 				batchControls={batchControls}
 				inspection={inspection}
+                    domains={domains}
 				onSelected={onSelected}
 				onSemanticOverride={onSemanticOverride}
 				selected={selected}

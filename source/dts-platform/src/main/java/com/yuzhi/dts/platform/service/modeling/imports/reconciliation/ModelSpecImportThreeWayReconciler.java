@@ -63,6 +63,7 @@ public class ModelSpecImportThreeWayReconciler {
      * references (plan, domain, model type, implementation, dimension pins) stay with the platform as before.
      */
     static final List<String> MERGED_BUSINESS_FIELDS = List.of(
+        "domainId",
         "name",
         "businessName",
         "description",

@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import { importModelDomainId } from "./ReverseImportDomain";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
 import { type CompactColumns, CompactTable } from "@/components/table";
@@ -52,6 +54,7 @@ export function ImportSemanticsTable({
 	businessProcesses,
 	dataMarts,
 	domainMappings,
+    domains = [],
 	subjectDomains,
 }: {
 	batchControls?: ImportBatchControls;
@@ -63,6 +66,7 @@ export function ImportSemanticsTable({
 	businessProcesses: Sprint64BusinessProcess[];
 	dataMarts: DataMartView[];
 	domainMappings: Record<string, string>;
+    domains?: ModelingImportContext["domains"];
 	subjectDomains: SubjectDomainView[];
 }) {
 	const [sourceFilter, setSourceFilter] = useState<ImportSourceFilter>({ field: "businessName", source: "" });
@@ -174,6 +178,21 @@ export function ImportSemanticsTable({
 					);
 				},
 			},
+            {
+                title: "数据域", key: "domainId", width: 230,
+                render: (_, { model }) => {
+                    const settings = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
+                    return <div className="dmx-import-value-field">
+                        <select aria-label={model.dbtUniqueId + " 数据域"} value={importModelDomainId(model, settings, domainMappings)}
+                            onChange={(event) => onSemanticOverride(model.dbtUniqueId,
+                                { ...settings, domainId: event.target.value || undefined, businessProcessId: undefined })}>
+                            <option value="">恢复继承 / 暂不绑定</option>
+                            {domains.map((domain) => <option key={domain.domainId} value={domain.domainId}>{domain.name || domain.code}</option>)}
+                        </select>
+                        <ImportFieldSource model={model} field="domainId" controls={batchControls} />
+                    </div>;
+                },
+            },
 			{
 				title: "模型类型",
 				width: 130,
@@ -321,7 +340,7 @@ export function ImportSemanticsTable({
 						onSemanticOverride(model.dbtUniqueId, { ...override, ...next, modelUniqueId: model.dbtUniqueId });
 					const modelType = override.modelType || model.semantics?.modelType || "";
 					if (modelType === "FACT") {
-						const targetDomainId = domainMappings[model.semantics?.domainCode?.trim() || model.dbtUniqueId] || "";
+						const targetDomainId = importModelDomainId(model, override, domainMappings);
 						const options = businessProcesses.filter((process) => process.domainId === targetDomainId);
 						return (
 							<label className="dmx-import-planning-field">
@@ -418,6 +437,7 @@ export function ImportSemanticsTable({
 			businessProcesses,
 			dataMarts,
 			domainMappings,
+            domains,
 			inspection,
 			onSelected,
 			onSemanticOverride,
@@ -459,6 +479,7 @@ export function ImportSemanticsTable({
 				dataMarts={dataMarts}
 				subjectDomains={subjectDomains}
 				domainMappings={domainMappings}
+                domains={domains}
 			/>
 			{list.filter}
 			<CompactTable

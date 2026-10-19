@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="20261019-02-model-import-configuration" author="dts">
+  <comment>One bounded operator-confirmed configuration per existing staged package. Expiry and actor isolation are inherited.</comment>
+  <sql>
+   ALTER TABLE modeling_model_spec_import_staged_package
+    ADD COLUMN configuration_json jsonb,
+    ADD COLUMN configuration_hash varchar(64),
+    ADD COLUMN configuration_bytes bigint,
+    ADD COLUMN configuration_confirmed_at timestamp with time zone;
+   ALTER TABLE modeling_model_spec_import_staged_package ADD CONSTRAINT ck_model_import_configuration CHECK (
+    (configuration_json IS NULL AND configuration_hash IS NULL AND configuration_bytes IS NULL AND configuration_confirmed_at IS NULL)
+    OR (configuration_json IS NOT NULL AND configuration_hash IS NOT NULL AND configuration_bytes IS NOT NULL
+     AND jsonb_typeof(configuration_json) = 'object' AND configuration_hash ~ '^[0-9a-f]{64}$'
+     AND configuration_bytes BETWEEN 1 AND 16777216 AND configuration_confirmed_at IS NOT NULL)
+   ) NOT VALID;
+   ALTER TABLE modeling_model_spec_import_staged_package VALIDATE CONSTRAINT ck_model_import_configuration;
+  </sql>
+  <rollback>
+   <sql>
+    ALTER TABLE modeling_model_spec_import_staged_package DROP CONSTRAINT ck_model_import_configuration;
+    ALTER TABLE modeling_model_spec_import_staged_package DROP COLUMN configuration_json, DROP COLUMN configuration_hash,
+     DROP COLUMN configuration_bytes, DROP COLUMN configuration_confirmed_at;
+   </sql>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

@@ -52,7 +52,8 @@ final class PackageConventionRules {
         "domainCode",
         "businessProcessKey",
         "dataMartKey",
-        "subjectDomainKey"
+        "subjectDomainKey",
+        "classificationFloor"
     );
 
     record Rule(int index, PathMatcher path, String namePrefix, String tag, Map<String, String> values) {
@@ -150,6 +151,11 @@ final class PackageConventionRules {
                     throw invalid(at + "不支持设置字段 " + key + "（只支持 " + String.join("、", SET_KEYS) + "）");
                 }
                 String text = text(value.getValue(), at + " 的 " + key);
+                if ("classificationFloor".equals(key) && (text == null || !(value.getValue() instanceof String)
+                    || com.yuzhi.dts.common.security.SecurityLevelCatalog.DataSecurityLevel.parse(text) == null)) {
+                    throw invalid(at + " 的 classificationFloor 不是有效的数据密级");
+                }
+                if ("classificationFloor".equals(key)) text = com.yuzhi.dts.common.security.SecurityLevelCatalog.requireDataLevel(text).code();
                 if (text != null) {
                     values.put(key, key.equals("layer") || key.equals("modelType") ? text.toUpperCase(Locale.ROOT) : text);
                 }
@@ -216,13 +222,16 @@ final class PackageConventionRules {
                 filled.getOrDefault("subjectDomainKey", keys == null ? null : keys.subjectDomainKey())
             ),
             current == null ? List.of() : current.previousKeys(),
-            sources
+            sources,
+            current == null ? null : current.displayName(),
+            filled.getOrDefault("classificationFloor", current == null ? null : current.classificationFloor())
         );
     }
 
     private static boolean present(SemanticMetadata current, String key) {
         if (current == null) return false;
         String value = switch (key) {
+            case "classificationFloor" -> current.classificationFloor();
             case "layer" -> current.layer();
             case "modelType" -> current.modelType();
             case "domainCode" -> current.domainCode();

@@ -114,7 +114,7 @@ public final class ModelPackageValidator {
         "technicalOnly"
     );
     private static final Set<String> ALLOWED_SEMANTIC_FIELDS = java.util.stream.Stream
-        .concat(SEMANTIC_FIELDS.stream(), java.util.stream.Stream.of("groupKeys", "previousKeys", "valueSource"))
+        .concat(SEMANTIC_FIELDS.stream(), java.util.stream.Stream.of("groupKeys", "previousKeys", "valueSource", "displayName", "classificationFloor"))
         .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Set<String> DIMENSION_DEFINITION_FIELDS = Set.of(
         "name",
@@ -344,6 +344,7 @@ public final class ModelPackageValidator {
         if (!requireObject(node, path, SEMANTIC_FIELDS, ALLOWED_SEMANTIC_FIELDS, issues)) {
             return;
         }
+        ModelPackageSemanticDefaultsValidator.validate(node, path, issues);
         validateGroupKeys(node.get("groupKeys"), path + ".groupKeys", issues);
         validatePreviousKeys(node.get("previousKeys"), path + ".previousKeys", issues);
         requireText(node, "modelType", path + ".modelType", true, issues);
@@ -361,7 +362,6 @@ public final class ModelPackageValidator {
         requireText(node, "overrideSource", path + ".overrideSource", true, issues);
         requireBoolean(node, "technicalOnly", path + ".technicalOnly", issues);
     }
-
     /** Optional package-local grouping keys (S106 F2-T01); absent on packages produced before them. */
     /** S106 F5-T03: at most 20 former unique ids per model, each a non-blank string. */
     private static void validatePreviousKeys(JsonNode node, String path, List<ValidationIssue> issues) {

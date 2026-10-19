@@ -271,6 +271,25 @@
         "maxLength": 512
       },
       "description": "改名前的 dbt unique_id（previous_keys）。仅当恰好一个旧 id 在本规划中已导入、且新 id 未被占用时，导入按改名迁移身份；否则按新模型处理"
+    },
+    "displayName": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "minLength": 1,
+      "maxLength": 256,
+      "description": "业务展示名称；不改变 dbt 技术标识或物理名称"
+    },
+    "classificationFloor": {
+      "enum": [
+        "PUBLIC",
+        "INTERNAL",
+        "SECRET",
+        "CONFIDENTIAL",
+        null
+      ],
+      "description": "包内字段密级下限；最终字段密级仍须满足平台及上游约束"
     }
   },
   "$defs": {
@@ -365,6 +384,12 @@
     },
     "^previous_keys$": {
       "$ref": "#/properties/previousKeys"
+    },
+    "^display_name$": {
+      "$ref": "#/properties/displayName"
+    },
+    "^classification_floor$": {
+      "$ref": "#/properties/classificationFloor"
     }
   }
 }

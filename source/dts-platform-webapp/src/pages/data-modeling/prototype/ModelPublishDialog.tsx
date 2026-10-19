@@ -46,7 +46,7 @@ import { compileSelectedModels } from "./services/compileSelectedModels";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { useModelMaterializationColumns } from "./useModelMaterializationColumns";
 
-const MAX_MATERIALIZATION_MODELS = 64;
+const MAX_MATERIALIZATION_MODELS = 500;
 
 const RELEASE_WORKFLOW_ACTIONS: ReleaseWorkflowAction[] = [
 	"RUN_QUALITY",

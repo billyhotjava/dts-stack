@@ -22,7 +22,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ModelSpecImportInspectionProofCodec {
 
-    public static final Duration PROOF_TTL = Duration.ofMinutes(30);
+    public static final Duration PROOF_TTL = com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy.DEFAULT_TTL;
 
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final String PROOF_VERSION = "v1";
@@ -34,6 +34,9 @@ public class ModelSpecImportInspectionProofCodec {
     private final WarehousePlanActorProvider actorProvider;
     private final String tenantId;
     private final Clock clock;
+
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy retention = new com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy();
 
     @Autowired
     public ModelSpecImportInspectionProofCodec(
@@ -60,7 +63,7 @@ public class ModelSpecImportInspectionProofCodec {
         Objects.requireNonNull(modelPackage, "modelPackage is required");
         String actorId = currentActorId();
         Instant issuedAt = clock.instant();
-        Instant expiresAt = issuedAt.plus(PROOF_TTL);
+        Instant expiresAt = issuedAt.plus(retention.ttl());
         Claims claims = new Claims(
             PROOF_VERSION,
             CANONICALIZATION_VERSION,
@@ -105,7 +108,7 @@ public class ModelSpecImportInspectionProofCodec {
             !constantTimeEquals(tenantId, claims.tenantId()) ||
             !constantTimeEquals(currentActorId(), claims.actorId()) ||
             !constantTimeEquals(expectedChecksum, claims.packageChecksum()) ||
-            claims.expiresAtEpochSecond() - claims.issuedAtEpochSecond() != PROOF_TTL.toSeconds()
+            !com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy.validProofWindow(claims.issuedAtEpochSecond(), claims.expiresAtEpochSecond())
         ) {
             throw invalid();
         }

@@ -29,6 +29,8 @@ class DtsMetaSchemaConsistencyTest {
     private static final String FULL_META = """
         {
           "modelType": "FACT",
+          "displayName": "预算事实",
+          "classificationFloor": "SECRET",
           "layer": "DWD",
           "grain": {"statement": "一行一笔预算", "keys": ["budget_id"]},
           "factShape": "TRANSACTION",

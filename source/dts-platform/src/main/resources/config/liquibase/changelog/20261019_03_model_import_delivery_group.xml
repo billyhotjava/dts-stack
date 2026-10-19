@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+ <changeSet id="20261019-03-model-import-delivery-group" author="codex">
+  <addColumn tableName="modeling_model_release_candidate">
+   <column name="import_run_id" type="uuid"/>
+   <column name="review_excluded_model_ids" type="jsonb" defaultValueComputed="'[]'::jsonb"><constraints nullable="false"/></column>
+   <column name="review_selection_hash" type="varchar(64)"/>
+  </addColumn>
+  <addColumn tableName="modeling_pipeline_run"><column name="import_run_id" type="uuid"/></addColumn>
+  <createIndex tableName="modeling_model_release_candidate" indexName="idx_model_candidate_import_run">
+   <column name="tenant_id"/><column name="import_run_id"/><column name="created_date"/>
+  </createIndex>
+  <createIndex tableName="modeling_pipeline_run" indexName="idx_model_build_import_run">
+   <column name="tenant_id"/><column name="import_run_id"/><column name="model_spec_id"/><column name="created_date"/>
+  </createIndex>
+  <sql>ALTER TABLE modeling_model_release_candidate ADD CONSTRAINT ck_model_candidate_review_selection
+   CHECK (jsonb_typeof(review_excluded_model_ids) = 'array' AND jsonb_array_length(review_excluded_model_ids) &lt;= 500
+    AND (review_selection_hash IS NULL OR review_selection_hash ~ '^[0-9a-f]{64}$'));</sql>
+  <rollback>
+   <dropIndex tableName="modeling_pipeline_run" indexName="idx_model_build_import_run"/>
+   <dropIndex tableName="modeling_model_release_candidate" indexName="idx_model_candidate_import_run"/>
+   <sql>ALTER TABLE modeling_model_release_candidate DROP CONSTRAINT ck_model_candidate_review_selection;</sql>
+   <dropColumn tableName="modeling_pipeline_run" columnName="import_run_id"/>
+   <dropColumn tableName="modeling_model_release_candidate" columnName="review_selection_hash"/>
+   <dropColumn tableName="modeling_model_release_candidate" columnName="review_excluded_model_ids"/>
+   <dropColumn tableName="modeling_model_release_candidate" columnName="import_run_id"/>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

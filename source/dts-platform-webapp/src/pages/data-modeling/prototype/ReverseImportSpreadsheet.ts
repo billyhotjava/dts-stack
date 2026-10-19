@@ -18,6 +18,7 @@ export const SHEET_COLUMNS = [
 	"model_type",
 	"layer",
 	"business_name",
+    "domain_code",
 	"business_process_code",
 	"data_mart_code",
 	"subject_domain_code",
@@ -26,7 +27,7 @@ export const SHEET_COLUMNS = [
 
 type SheetColumn = (typeof SHEET_COLUMNS)[number];
 type SheetRow = Record<SheetColumn, string>;
-type SheetContext = Pick<ModelingImportContext, "businessProcesses" | "dataMarts" | "subjectDomains">;
+type SheetContext = Pick<ModelingImportContext, "businessProcesses" | "dataMarts" | "subjectDomains"> & Partial<Pick<ModelingImportContext, "domains">>;
 
 const MODEL_TYPES = new Set(["SOURCE", "FACT", "DIMENSION", "SUMMARY", "APPLICATION"]);
 const LAYERS = new Set(["ODS", "STG", "DWD", "DWS", "ADS"]);
@@ -50,6 +51,7 @@ export function exportImportSheet(
 	context: SheetContext,
  identity?: ImportWorksheetIdentity,
 ): string {
+    const domainCode = new Map((context.domains || []).map((item) => [item.domainId, item.code || item.domainId]));
 	const processCode = new Map(context.businessProcesses.map((item) => [item.id, item.processId]));
 	const martCode = new Map(context.dataMarts.map((item) => [item.id, item.code]));
 	const subjectCode = new Map(context.subjectDomains.map((item) => [item.id, item.code]));
@@ -61,6 +63,7 @@ export function exportImportSheet(
 			model_type: current.modelType || model.semantics?.modelType || "",
 			layer: current.layer || model.semantics?.layer || "",
 			business_name: current.businessName || "",
+            domain_code: (current.domainId && domainCode.get(current.domainId)) || "",
 			business_process_code: (current.businessProcessId && processCode.get(current.businessProcessId)) || "",
 			data_mart_code: (current.dataMartId && martCode.get(current.dataMartId)) || "",
 			subject_domain_code: (current.subjectDomainId && subjectCode.get(current.subjectDomainId)) || "",
@@ -115,6 +118,7 @@ export function importImportSheet(
 	if (parsed.data.length > MAX_ROWS) return { ok: false, errors: [`超过 ${MAX_ROWS} 行`] };
 
 	const models = new Set(inspection.package.models.map((model) => model.dbtUniqueId));
+    const domainByCode = codeCandidates((context.domains || []).map((item) => [item.code || item.domainId, item.domainId]));
 	const processByCode = codeCandidates(context.businessProcesses.map((item) => [item.processId, item.id]));
 	const martByCode = codeCandidates(context.dataMarts.map((item) => [item.code, item.id]));
 	const subjectByCode = codeCandidates(context.subjectDomains.map((item) => [item.code, item.id]));
@@ -148,6 +152,14 @@ export function importImportSheet(
 		const changed = (column: SheetColumn) => value(column) !== unprotect(original[column]);
 		const next: ModelSpecImportSemanticOverride = { ...(effective[id] || { modelUniqueId: id }) };
 		let rowChanged = 0;
+        if (changed("domain_code")) {
+            const code = value("domain_code"), candidates = domainByCode.get(code);
+            if (code && candidates?.size !== 1) errors.push("第 " + line + " 行：数据域编码不存在或不唯一");
+            else next.domainId = code ? [...(candidates || [])][0] : undefined;
+            next.businessProcessId = undefined;
+            rowChanged++;
+        }
+
 		if (changed("model_type")) {
 			const type = value("model_type").toUpperCase();
 			if (!MODEL_TYPES.has(type)) errors.push(`第 ${line} 行：model_type ${value("model_type")} 无效`);
@@ -198,6 +210,10 @@ export function importImportSheet(
 			override = applyModelSecurityLevel(next, columnNames(inspection, id), level);
 			rowChanged++;
 		}
+        if (next.businessProcessId && next.domainId && context.domains &&
+            context.businessProcesses.find((item) => item.id === next.businessProcessId)?.domainId !== next.domainId) {
+            errors.push("第 " + line + " 行：业务过程与数据域归属不一致");
+        }
 		if (rowChanged) {
 			changes[id] = override;
 			changedCells += rowChanged;

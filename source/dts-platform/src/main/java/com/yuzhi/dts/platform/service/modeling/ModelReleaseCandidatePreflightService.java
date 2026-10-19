@@ -27,7 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 /**
  * Server-owned dependency closure and admission preview for batch release candidates.
  *
- * <p>The browser submits at most 100 roots. This service expands their immutable revision DAG,
+ * <p>The browser submits a bounded set of at most 500 roots. This service expands their immutable revision DAG,
  * reports every blocker and emits the exact candidate scope that the existing command boundary
  * persists. No root or dependency is silently removed.
  */
@@ -53,7 +53,7 @@ public class ModelReleaseCandidatePreflightService {
         if (roots.size() > ModelReleaseCandidateContract.MAX_ROOT_ENTRIES) {
             throw invalid(
                 "MODEL_RELEASE_BATCH_ROOT_LIMIT_EXCEEDED",
-                "Batch materialization accepts at most 100 selected root models"
+                "Batch materialization accepts at most " + ModelReleaseCandidateContract.MAX_ROOT_ENTRIES + " selected root models"
             );
         }
         if (roots.isEmpty()) {

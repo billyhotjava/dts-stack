@@ -215,6 +215,8 @@
             ]
           }
         },
+        "displayName": { "type": ["string", "null"], "minLength": 1, "maxLength": 256 },
+        "classificationFloor": { "enum": ["PUBLIC", "INTERNAL", "SECRET", "CONFIDENTIAL", null] },
         "previousKeys": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 512 } },
         "dimensionDefinition": { "oneOf": [{ "type": "null" }, { "$ref": "dts-meta-v1.schema.json#/properties/dimensionDefinition" }] },
         "groupKeys": {

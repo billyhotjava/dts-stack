@@ -5,6 +5,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.StandardBinding;
 import com.yuzhi.dts.platform.service.modeling.imports.classifier.ModelConversionClassifier;
 import com.yuzhi.dts.platform.service.modeling.imports.classifier.ModelConversionClassifier.ClassificationInput;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.Column;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ConversionMode;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ConversionResult;
@@ -55,7 +56,11 @@ final class ModelSpecImportSemanticOverrideResolver {
 
     ResolvedSemanticOverride resolve(PackageModel source, SemanticOverride override) {
         if (override == null) {
-            return new ResolvedSemanticOverride(source, List.of(), null, null, null);
+            SemanticMetadata declared = source == null ? null : source.semantics();
+            if (declared == null || (text(declared.displayName()) == null && text(declared.classificationFloor()) == null)) {
+                return new ResolvedSemanticOverride(source, List.of(), null, null, null);
+            }
+            override = new SemanticOverride(source.dbtUniqueId(), null, null, null, null, null, null, null, null, null);
         }
         if (source == null || !source.dbtUniqueId().equals(text(override.modelUniqueId()))) {
             throw invalid("semantic override does not match the inspected model");
@@ -114,6 +119,9 @@ final class ModelSpecImportSemanticOverrideResolver {
         List<String> scenarios = override.consumptionScenarios() == null
             ? current == null ? List.of() : safe(current.consumptionScenarios())
             : immutableText(override.consumptionScenarios());
+        if (override.dimensionDefinitionId() != null && !"DIMENSION".equals(modelType)) {
+            throw invalid("dimensionDefinitionId 仅适用于维度模型");
+        }
         SemanticMetadata semantics = new SemanticMetadata(
             modelType,
             layer,
@@ -125,22 +133,35 @@ final class ModelSpecImportSemanticOverrideResolver {
             scenarios,
             Map.copyOf(roles),
             current == null ? null : current.dimensionStrategy(),
-            current == null ? null : current.dimensionDefinitionCode(),
-            current == null ? null : current.dimensionDefinition(),
+            override.dimensionDefinitionId() == null ? current == null ? null : current.dimensionDefinitionCode()
+                : ModelPackageContract.dimensionDefinitionCode(override.dimensionDefinitionId()),
+            current != null && (override.dimensionDefinitionId() == null || java.util.Objects.equals(
+                override.dimensionDefinitionId(), ModelPackageContract.dimensionDefinitionId(current.dimensionDefinitionCode()).orElse(null)))
+                ? current.dimensionDefinition() : null,
             "preview.semanticOverrides",
             current != null && current.technicalOnly(),
             current == null ? null : current.groupKeys(),
             current == null ? List.of() : current.previousKeys(),
-            current == null ? Map.of() : current.valueSource()
+            current == null ? Map.of() : current.valueSource(),
+            current == null ? null : current.displayName(),
+            current == null ? null : current.classificationFloor()
         );
+        String businessName = override.businessName() == null
+            ? current == null || text(current.displayName()) == null ? source.name() : current.displayName()
+            : requiredText(override.businessName(), "businessName");
+        Map<String, Object> config = new LinkedHashMap<>(source.config() == null ? Map.of() : source.config());
+        if (!java.util.Objects.equals(source.name(), businessName)
+            && (!(config.get("alias") instanceof String alias) || alias.isBlank())) {
+            config.put("alias", source.name());
+        }
         PackageModel projected = new PackageModel(
             source.dbtUniqueId(),
-            override.businessName() == null ? source.name() : requiredText(override.businessName(), "businessName"),
+            businessName,
             override.businessDefinition() == null ? source.description() : requiredText(override.businessDefinition(), "businessDefinition"),
             source.resourcePath(),
             source.sql(),
             source.materialization(),
-            source.config(),
+            Map.copyOf(config),
             source.tags(),
             projectedColumns,
             source.tests(),
@@ -150,10 +171,11 @@ final class ModelSpecImportSemanticOverrideResolver {
         );
         return new ResolvedSemanticOverride(
             projected,
-            standardBindings(columns, override.standardBindings()),
+            ModelImportClassificationFloor.completeBindings(projected, standardBindings(columns, override.standardBindings())),
             override.businessProcessId(),
             override.dataMartId(),
-            override.subjectDomainId()
+            override.subjectDomainId(),
+            override.domainId()
         );
     }
 
@@ -278,8 +300,12 @@ final class ModelSpecImportSemanticOverrideResolver {
         List<StandardBinding> standardBindings,
         UUID businessProcessId,
         UUID dataMartId,
-        UUID subjectDomainId
+        UUID subjectDomainId,
+        UUID domainId
     ) {
+        ResolvedSemanticOverride(PackageModel model, List<StandardBinding> bindings, UUID process, UUID mart, UUID subject) {
+            this(model, bindings, process, mart, subject, null);
+        }
         ResolvedSemanticOverride {
             standardBindings = standardBindings == null ? List.of() : List.copyOf(standardBindings);
         }

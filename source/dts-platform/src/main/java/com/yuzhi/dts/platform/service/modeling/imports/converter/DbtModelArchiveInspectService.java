@@ -68,7 +68,7 @@ public class DbtModelArchiveInspectService {
                 );
                 if (sourceProjectPackage.isPresent()) {
                     ModelPackage converted = withDeclaredRetirements(sourceProjectPackage.orElseThrow(), extracted.root());
-                    converted = withSpecificationWarnings(converted, conventions);
+                    converted = withSpecificationWarnings(converted, conventions, extracted.root());
                     validateConvertedPackage(converted);
                     return converted;
                 }
@@ -83,7 +83,7 @@ public class DbtModelArchiveInspectService {
                         ),
                     extracted.root()
                 );
-                legacyPackage = withSpecificationWarnings(legacyPackage, conventions);
+                legacyPackage = withSpecificationWarnings(legacyPackage, conventions, extracted.root());
                 validateConvertedPackage(legacyPackage);
                 return legacyPackage;
             }
@@ -107,7 +107,7 @@ public class DbtModelArchiveInspectService {
             );
             PackageContractInventory.validate(artifacts.projectRoot(), manifest, modelPackage, limits);
             modelPackage = withDeclaredRetirements(modelPackage, extracted.root());
-            modelPackage = withSpecificationWarnings(modelPackage, conventions);
+            modelPackage = withSpecificationWarnings(modelPackage, conventions, artifacts.projectRoot());
             validateConvertedPackage(modelPackage);
             return modelPackage;
         } catch (SafeZipExtractor.ArchiveException exception) {
@@ -126,15 +126,8 @@ public class DbtModelArchiveInspectService {
         }
     }
 
-    private ModelPackage withSpecificationWarnings(ModelPackage modelPackage, PackageConventionRules conventions) {
-        if (conventions.warnings().isEmpty()) return modelPackage;
-        List<ImportIssue> issues = new ArrayList<>(modelPackage.issues() == null ? List.of() : modelPackage.issues());
-        issues.addAll(conventions.warnings());
-        return ModelPackageChecksum.withChecksum(new ModelPackage(
-            modelPackage.schemaVersion(), modelPackage.packageId(), null, modelPackage.dbt(), modelPackage.defaults(),
-            modelPackage.sources(), modelPackage.technicalNodes(), modelPackage.models(), ModelPackageContract.boundedIssues(issues),
-            modelPackage.retirements()
-        ));
+    private ModelPackage withSpecificationWarnings(ModelPackage modelPackage, PackageConventionRules conventions, Path root) {
+        return ModelPackageInspectionWarnings.append(modelPackage, conventions, root);
     }
 
     private Optional<ProjectArtifacts> locateProject(Path archiveRoot) {
@@ -186,7 +179,7 @@ public class DbtModelArchiveInspectService {
                     "dbt 产物 " + path.getFileName() + " " + limits.exceeded(sizeLimit, size)
                 );
             }
-            JsonNode value = objectMapper.readTree(path.toFile());
+            JsonNode value = SelectiveDbtArtifactReader.read(path, objectMapper, limits, sizeLimit, MAX_MACRO_NODES);
             if (value == null || !value.isObject()) {
                 throw new ArchiveInspectionException("MODEL_IMPORT_ARCHIVE_INSPECTION_FAILED", "dbt 产物 JSON 格式无效");
             }

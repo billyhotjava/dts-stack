@@ -12,8 +12,6 @@ import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPr
 import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewJobService.Status;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.WarehousePlanActor;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -21,12 +19,13 @@ import java.time.ZoneOffset;
 import java.util.UUID;
 import java.util.concurrent.RejectedExecutionException;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.AfterEach;
+import com.yuzhi.dts.platform.service.modeling.imports.support.ImportDbFixture;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.core.task.AsyncTaskExecutor;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.scheduling.concurrent.ConcurrentTaskExecutor;
 
 /**
@@ -39,23 +38,20 @@ class ModelSpecImportPreviewJobServiceDbTest {
 
     private static final UUID PLAN = UUID.randomUUID();
 
+    private ImportDbFixture database;
     private JdbcTemplate jdbc;
     private final WarehousePlanActorProvider actors = mock(WarehousePlanActorProvider.class);
     private final ModelingIdentityService identities = mock(ModelingIdentityService.class);
     private Instant now = Instant.parse("2026-10-18T10:00:00Z");
 
+    @AfterEach
+    void tearDown() { if (database != null) database.close(); }
+
     @BeforeEach
     void schema() throws Exception {
-        DriverManagerDataSource dataSource = new DriverManagerDataSource(
-            System.getProperty("jobs.db.url"), System.getProperty("jobs.db.user", "postgres"), System.getProperty("jobs.db.password", "")
-        );
-        jdbc = new JdbcTemplate(dataSource);
-        jdbc.execute("DROP TABLE IF EXISTS modeling_model_spec_import_preview_job");
-        jdbc.execute("CREATE TABLE IF NOT EXISTS modeling_model_spec_import_apply_attempt (id uuid PRIMARY KEY)");
-        String xml = Files.readString(Path.of("src/main/resources/config/liquibase/changelog/20261018_05_model_import_preview_job.xml"));
-        String sql = xml.substring(xml.indexOf("<sql splitStatements=\"true\">") + 28, xml.indexOf("</sql>"))
-            .replace("&lt;", "<").replace("&gt;", ">");
-        for (String statement : sql.split(";")) if (!statement.isBlank()) jdbc.execute(statement);
+        database = new ImportDbFixture();
+        database.jobs();
+        jdbc = database.jdbc;
         when(actors.currentActor()).thenReturn(new WarehousePlanActor("alice", "dept"));
         when(identities.openCurrentUser(anyString())).thenReturn(() -> {});
     }

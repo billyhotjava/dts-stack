@@ -70,7 +70,9 @@ export function ReverseImportFieldConfirmation({
 					))}
 				</select>
 			</label>
-			<p>作用于当前范围全部已勾选模型的字段；不能低于已知上游封存密级或已有确认值。确认后这些字段固定为单项设置。</p>
+			<p>
+				作用于当前范围全部已勾选模型的字段；不能低于包内声明下限、已知上游封存密级或已有确认值。确认后这些字段固定为单项设置。
+			</p>
 			<Button disabled={disabled || !level || !inspection.package.models.length} onClick={prepare}>
 				预览批量确认
 			</Button>

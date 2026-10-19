@@ -65,6 +65,14 @@
               },
               "subjectDomainKey": {
                 "$ref": "dts-meta-v1.schema.json#/properties/subjectDomainKey"
+              },
+              "classificationFloor": {
+                "enum": [
+                  "PUBLIC",
+                  "INTERNAL",
+                  "SECRET",
+                  "CONFIDENTIAL"
+                ]
               }
             }
           }

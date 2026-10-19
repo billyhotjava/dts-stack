@@ -34,3 +34,7 @@
 - **已知线索**：读表核验（`ModelingSqlReadSetGuard` + `ModelingSafeMacroLibrary`）拒绝调用含正则与日期转换的自定义宏的 STG，例如 PJM 20261015 包的 `stg_eqp__node_plan`（宏 `eqp_parse_date`：`coalesce`、`public.dts_try_to_date`、`case when ~ regex`、`regexp_replace`、`::int`、`to_date`、`concat`），见 F1-T03 切片 21。需要判断这些函数是否应进入建模函数白名单，或在规范中禁止并给出替代写法。
 - **做法**：用镜像内 `dts-model-check --format json - < 包.zip` 或测试探针 `ModelPackageOfflineCheckProbe`（`-Dcheck.archives=…`）对样例包跑出问题清单，按错误码和模型统计。
 - **验收**：差距清单每项有受影响模型数和处置结论；白名单若调整，需单独评审（安全相关）。
+
+## 2026-10-19 续写（待统一验证）
+
+兼容处置与安全白名单边界见 assets/dbt兼容处置-20261019.md。完整受影响数量待统一检查；不伪造客户规则确认。

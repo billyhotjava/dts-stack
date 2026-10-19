@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="20261019-01-model-import-dimension-key" author="dts">
+  <comment>Extend operator mapping preferences with dimension catalog definitions; existing keys and identities stay unchanged.</comment>
+  <sql>
+   ALTER TABLE modeling_model_import_key_mapping DROP CONSTRAINT ck_model_import_key_mapping_type;
+   ALTER TABLE modeling_model_import_key_mapping ADD CONSTRAINT ck_model_import_key_mapping_type CHECK (
+    key_type IN ('DOMAIN', 'BUSINESS_PROCESS', 'DATA_MART', 'SUBJECT_DOMAIN', 'DIMENSION_DEFINITION')
+    AND btrim(project_key) &lt;&gt; '' AND btrim(package_key) &lt;&gt; '' AND btrim(confirmed_by) &lt;&gt; ''
+   ) NOT VALID;
+   ALTER TABLE modeling_model_import_key_mapping VALIDATE CONSTRAINT ck_model_import_key_mapping_type;
+  </sql>
+  <rollback>
+   <sql>
+    DELETE FROM modeling_model_import_key_mapping WHERE key_type = 'DIMENSION_DEFINITION';
+    ALTER TABLE modeling_model_import_key_mapping DROP CONSTRAINT ck_model_import_key_mapping_type;
+    ALTER TABLE modeling_model_import_key_mapping ADD CONSTRAINT ck_model_import_key_mapping_type CHECK (
+     key_type IN ('DOMAIN', 'BUSINESS_PROCESS', 'DATA_MART', 'SUBJECT_DOMAIN')
+     AND btrim(project_key) &lt;&gt; '' AND btrim(package_key) &lt;&gt; '' AND btrim(confirmed_by) &lt;&gt; ''
+    );
+   </sql>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

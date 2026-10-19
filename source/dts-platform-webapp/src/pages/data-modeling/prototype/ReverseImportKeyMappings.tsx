@@ -1,6 +1,7 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
 import { mergeImportFieldSecurity } from "./ReverseImportFieldSecurity";
+import { atLeastPackageFloor } from "./ReverseImportPackageMetadata";
 import type { ImportCustomFields } from "./ReverseImportValueSources";
 import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
 
@@ -9,9 +10,12 @@ import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
  * once per key. Nothing is pre-selected by matching codes or names; only mappings confirmed in an earlier
  * import of the same dbt project into the same plan are offered again.
  */
-export type ImportKeyType = "DOMAIN" | "BUSINESS_PROCESS" | "DATA_MART" | "SUBJECT_DOMAIN";
+export type ImportKeyType = "DOMAIN" | "BUSINESS_PROCESS" | "DATA_MART" | "SUBJECT_DOMAIN" | "DIMENSION_DEFINITION";
 export type ImportKeyMappings = Partial<Record<ImportKeyType, Record<string, string>>>;
-export type PackageGroupKey = { type: ImportKeyType; key: string; models: number };
+export type PackageGroupKey = {
+    type: ImportKeyType; key: string; models: number;
+    portableDefinitionId?: string; portableDefinitionName?: string;
+};
 /** Release classification per package domain key (S106 F2-T05): confirmed once per key, not per field. */
 export type DomainSecurityLevels = Record<string, string>;
 
@@ -24,17 +28,19 @@ export const SECURITY_LEVEL_OPTIONS: Array<[string, string]> = [
 
 export const KEY_TYPE_LABELS: Record<ImportKeyType, string> = {
 	DOMAIN: "数据域",
+    DIMENSION_DEFINITION: "维度定义",
 	BUSINESS_PROCESS: "业务过程",
 	DATA_MART: "数据集市",
 	SUBJECT_DOMAIN: "主题域",
 };
-const KEY_TYPES: ImportKeyType[] = ["DOMAIN", "BUSINESS_PROCESS", "DATA_MART", "SUBJECT_DOMAIN"];
+const KEY_TYPES: ImportKeyType[] = ["DOMAIN", "BUSINESS_PROCESS", "DATA_MART", "SUBJECT_DOMAIN", "DIMENSION_DEFINITION"];
 
 type KeyedModel = DbtArchiveInspection["package"]["models"][number];
 
 function modelKey(model: KeyedModel, type: ImportKeyType): string {
 	const semantics = model.semantics;
 	const value =
+        type === "DIMENSION_DEFINITION" ? (semantics?.modelType === "DIMENSION" ? semantics.dimensionDefinitionCode : undefined) :
 		type === "DOMAIN"
 			? semantics?.domainCode
 			: type === "BUSINESS_PROCESS"
@@ -53,7 +59,10 @@ export function packageGroupKeys(inspection: DbtArchiveInspection | null): Packa
 			if (!key) continue;
 			const id = `${type}\u0000${key}`;
 			const current = counts.get(id);
-			counts.set(id, { type, key, models: (current?.models || 0) + 1 });
+            const portable = type === "DIMENSION_DEFINITION" && model.semantics?.dimensionDefinition && /^dim_[0-9a-f]{32}$/.test(key)
+                ? { portableDefinitionId: key.slice(4).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5"),
+                    portableDefinitionName: model.semantics.dimensionDefinition.name || key } : {};
+            counts.set(id, { ...current, ...portable, type, key, models: (current?.models || 0) + 1 });
 		}
 	}
 	return [...counts.values()].sort((a, b) =>
@@ -86,6 +95,7 @@ export function applyKeyMappings(
 	custom: string[],
 	domainLevels: DomainSecurityLevels = {},
 	customFields?: ImportCustomFields,
+    context?: ModelingImportContext,
 ): Record<string, ModelSpecImportSemanticOverride> {
 	const result = { ...effective };
 	for (const model of inspection?.package.models || []) {
@@ -99,15 +109,20 @@ export function applyKeyMappings(
 		const subject = keyMappings.SUBJECT_DOMAIN?.[modelKey(model, "SUBJECT_DOMAIN")];
 		const keyed = {
 			...current,
+            domainId: fields.includes("domainId") ? current.domainId :
+                modelKey(model, "DOMAIN") ? keyMappings.DOMAIN?.[modelKey(model, "DOMAIN")] : current.domainId,
+            dimensionDefinitionId: fields.includes("dimensionDefinitionId") ? current.dimensionDefinitionId :
+                type === "DIMENSION" ? keyMappings.DIMENSION_DEFINITION?.[modelKey(model, "DIMENSION_DEFINITION")] : undefined,
+
 			businessProcessId:
-				type === "FACT" && process && !fields.includes("businessProcessId") ? process : current.businessProcessId,
-			dataMartId: type === "APPLICATION" && mart && !fields.includes("dataMartId") ? mart : current.dataMartId,
+				type === "FACT" && !fields.includes("businessProcessId") && modelKey(model, "BUSINESS_PROCESS") ? process : current.businessProcessId,
+			dataMartId: type === "APPLICATION" && !fields.includes("dataMartId") && modelKey(model, "DATA_MART") ? mart : current.dataMartId,
 			subjectDomainId:
-				type === "APPLICATION" && subject && !fields.includes("subjectDomainId") ? subject : current.subjectDomainId,
+				type === "APPLICATION" && !fields.includes("subjectDomainId") && modelKey(model, "SUBJECT_DOMAIN") ? subject : current.subjectDomainId,
 		};
 		// The release gate takes the maximum of sealed upstream and explicit field levels, so a key level can
 		// only raise a model's output classification; it never lowers what upstream evidence requires.
-		const level = domainLevels[modelKey(model, "DOMAIN")];
+		const level = atLeastPackageFloor(model, domainLevels[modelKey(model, "DOMAIN")] || "");
 		const classified =
 			level && !fields.includes("standardBindings")
 				? applyModelSecurityLevel(
@@ -116,15 +131,25 @@ export function applyKeyMappings(
 						level,
 					)
 				: keyed;
+        if (context && classified.businessProcessId &&
+            context.businessProcesses.find((item) => item.id === classified.businessProcessId)?.domainId !== classified.domainId) {
+            classified.businessProcessId = undefined;
+        }
+        if (context && classified.subjectDomainId &&
+            context.subjectDomains.find((item) => item.id === classified.subjectDomainId)?.martId !== classified.dataMartId) {
+            classified.subjectDomainId = undefined;
+        }
 		result[id] = mergeImportFieldSecurity(classified, current, fields);
 	}
 	return result;
 }
 
-type KeyContext = Pick<ModelingImportContext, "domains" | "businessProcesses" | "dataMarts" | "subjectDomains">;
+type KeyContext = Pick<ModelingImportContext, "domains" | "businessProcesses" | "dataMarts" | "subjectDomains" | "dimensionDefinitions">;
 
 export function keyMappingOptions(type: ImportKeyType, context: KeyContext): Array<{ value: string; label: string }> {
 	switch (type) {
+        case "DIMENSION_DEFINITION":
+            return (context.dimensionDefinitions || []).map((item) => ({ value: item.id, label: item.name + " · " + item.systemCode }));
 		case "DOMAIN":
 			return context.domains.map((d) => ({ value: d.domainId, label: d.name || d.code || d.domainId }));
 		case "BUSINESS_PROCESS":
@@ -189,6 +214,9 @@ export function ReverseImportKeyMappings({
 							onChange={(event) => onChange(item.type, item.key, event.target.value)}
 						>
 							<option value="">请选择{KEY_TYPE_LABELS[item.type]}</option>
+                            {item.portableDefinitionId && !(context.dimensionDefinitions || []).some((definition) => definition.id === item.portableDefinitionId) ?
+                                <option value={item.portableDefinitionId}>使用包内定义新建：{item.portableDefinitionName}</option> : null}
+
 							{keyMappingOptions(item.type, context).map((option) => (
 								<option key={option.value} value={option.value}>
 									{option.label}

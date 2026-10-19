@@ -54,6 +54,17 @@ export function changeSummaryLines(summary: ModelSpecImportChangeSummary | null 
 				(summary.downstream.otherPlans ? `，另有 ${summary.downstream.otherPlans} 个在其他规划` : ""),
 		);
 	}
+    const downstream = summary.downstream;
+    if (downstream?.assetTotal) {
+        const names = (downstream.assets || []).slice(0, 10).map((asset) => asset.name);
+        lines.push("下游资产可能受影响：" + downstream.assetTotal + " 个数据集或大屏" +
+            (names.length ? "（" + names.join("、") + ((downstream.assets?.length || 0) > 10 || downstream.assetsTruncated ? " 等" : "") + "）" : "") +
+            (downstream.hiddenAssets ? "，另有 " + downstream.hiddenAssets + " 个资产需相关负责人核查" : ""));
+    }
+    if (downstream?.assetCheck === "UNAVAILABLE" || downstream?.assetCheck === "INCOMPLETE") {
+        lines.push("下游资产核对尚未完成，请在资产目录中继续核查依赖影响。");
+    }
+    if (downstream?.modelsTruncated) lines.push("下游模型清单达到展示上限，请继续核查其他依赖模型。");
 	return lines;
 }
 

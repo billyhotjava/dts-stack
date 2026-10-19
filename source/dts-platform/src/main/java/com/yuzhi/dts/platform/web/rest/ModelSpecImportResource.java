@@ -230,24 +230,7 @@ public class ModelSpecImportResource {
         if (previewJobs == null) {
             throw new IllegalStateException("Model import preview jobs are not configured");
         }
-        return ApiResponses.ok(
-            previewJobs.submit(planId, () -> {
-                try (ModelSpecImportPreviewAdmissionGate.Admission admission = admissionGate.enter()) {
-                    admission.admitPlan(planId);
-                    return service.preview(parsed);
-                } catch (RuntimeException exception) {
-                    audit.rejected(
-                        ModelSpecImportPreviewAudit.PREVIEW_ACTION,
-                        errorCode(exception, "MODEL_IMPORT_PREVIEW_FAILED"),
-                        "preview",
-                        requestCorrelationId,
-                        null,
-                        packageChecksum
-                    );
-                    throw exception;
-                }
-            })
-        );
+        return ApiResponses.ok(previewJobs.submitPersistedPreview(planId, parsed, requestCorrelationId));
     }
 
     @GetMapping("/dbt/preview-jobs/{jobId}")
@@ -271,21 +254,36 @@ public class ModelSpecImportResource {
         return ApiResponses.ok(previewJobs.cancel(jobId));
     }
 
-    /** Staging is an optimisation: when it fails the browser falls back to sending the package inline. */
-    private UUID stagePackage(ModelPackage modelPackage, Instant expiresAt) {
-        if (packageStaging == null) {
-            return null;
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.preview.ModelImportConfigurationStaging configurationStaging;
+
+    /** Confirm configuration once; subsequent preview requests carry only its server package id and checksum. */
+    @PostMapping("/configurations")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.ConfigurationReference> freezeConfiguration(
+        HttpServletRequest request
+    ) {
+        PreviewRequest raw = requestParser.parse(request);
+        if (raw.configuration() != null || raw.stagedPackageId() == null || raw.repreviewRunId() != null) {
+            throw new ModelSpecImportPreviewException("MODEL_IMPORT_REQUEST_INVALID", "请选择已检查的暂存包并确认配置", Kind.BAD_REQUEST, Map.of());
         }
-        try {
-            return packageStaging.stage(modelPackage, expiresAt);
-        } catch (RuntimeException exception) {
-            LOG.warn("Model import package staging failed; preview falls back to the inline package: {}", exception.getClass().getSimpleName());
-            return null;
-        }
+        PreviewRequest resolved = resolveStagedPackage(raw);
+        requireInspectionProofCodec().verify(resolved.inspectionProof(), resolved.modelPackage());
+        if (configurationStaging == null) throw new IllegalStateException("Import configuration staging is not configured");
+        return ApiResponses.ok(configurationStaging.freeze(raw));
     }
 
     /** A preview that references a staged package must not also carry one; the server copy is authoritative. */
     private PreviewRequest resolveStagedPackage(PreviewRequest parsed) {
+        if (parsed != null && parsed.configuration() != null) {
+            if (parsed.context() != null || parsed.modelPackage() != null || parsed.stagedPackageId() != null
+                || parsed.repreviewRunId() != null || parsed.inspectionProof() != null || !parsed.selectedUniqueIds().isEmpty()
+                || !parsed.semanticOverrides().isEmpty() || !parsed.fieldResolutions().isEmpty() || !parsed.renameMappings().isEmpty()) {
+                throw new ModelSpecImportPreviewException("MODEL_IMPORT_REQUEST_INVALID", "配置引用不能混入新的选择或覆盖值", Kind.BAD_REQUEST, Map.of());
+            }
+            if (configurationStaging == null) throw new IllegalStateException("Import configuration staging is not configured");
+            return resolveStagedPackage(configurationStaging.load(parsed.configuration()));
+        }
         if (parsed != null && parsed.repreviewRunId() != null) {
             if (parsed.modelPackage() != null || parsed.stagedPackageId() != null || parsed.context() != null
                 || !parsed.selectedUniqueIds().isEmpty() || !parsed.semanticOverrides().isEmpty() || !parsed.renameMappings().isEmpty()) {
@@ -313,46 +311,9 @@ public class ModelSpecImportResource {
     @PostMapping(value = "/dbt/archive/inspect", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ApiResponse<InspectArchiveResponse> inspectArchive(@RequestPart("archive") MultipartFile archive) {
-        String requestCorrelationId = DbtImplementationDraftCorrelation.currentOrCreate();
-        String packageChecksum = null;
-        InspectArchiveResponse response;
-        try (ModelSpecImportPreviewAdmissionGate.Admission admission = admissionGate.enter()) {
-            var modelPackage = archiveInspectService.inspect(archive);
-            packageChecksum = modelPackage == null ? null : modelPackage.packageChecksum();
-            var compatibility = requireCompatibilityEvaluator().evaluate(modelPackage);
-            var report = inspectionReportProjector.project(modelPackage, compatibility);
-            if (compatibility.importProjection() == ImportProjectionCompatibility.BLOCKED) {
-                throw new ModelSpecImportPreviewException(
-                    "MODEL_IMPORT_PROJECTION_BLOCKED",
-                    "The inspected dbt archive cannot be projected into an importable model",
-                    com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Kind.UNPROCESSABLE,
-                    compatibility.issues()
-                );
-            }
-            var issuedProof = requireInspectionProofCodec().issue(modelPackage);
-            UUID stagedPackageId = stagePackage(modelPackage, issuedProof.proofExpiresAt());
-            // A staged package is authoritative server-side; the browser only renders it (S106 F4-T04).
-            response = new InspectArchiveResponse(
-                stagedPackageId == null ? modelPackage : ModelPackageDisplayProjection.withoutSqlText(modelPackage),
-                compatibility,
-                report,
-                issuedProof.inspectionProof(),
-                issuedProof.proofExpiresAt(),
-                stagedPackageId
-            );
-        } catch (RuntimeException exception) {
-            audit.rejected(
-                ModelSpecImportPreviewAudit.INSPECT_ACTION,
-                errorCode(exception, "MODEL_IMPORT_INSPECT_FAILED"),
-                "inspect",
-                requestCorrelationId,
-                null,
-                packageChecksum
-            );
-            throw exception;
-        }
-        audit.inspectSuccess(response, archive == null ? 0 : archive.getSize(), requestCorrelationId);
-        return ApiResponses.ok(response);
+        var pipeline = new ModelImportArchiveInspection(archiveInspectService, compatibilityEvaluator,
+            inspectionProofCodec, packageStaging, admissionGate, audit);
+        return ApiResponses.ok(pipeline.inspect(archive));
     }
 
     @Autowired(required = false)

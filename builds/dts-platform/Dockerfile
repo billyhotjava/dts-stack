@@ -96,6 +96,9 @@ RUN set -eux; \
       cp "$JAR" /workspace/dist/app.jar; \
     fi
 
+# Package the context-free checker from the exact same app.jar; JDK tools are already in this build stage.
+RUN sh /workspace/builds/dts-platform/build-model-checker.sh /workspace/dist/app.jar /workspace/dist/dts-dbt-check.zip
+
 # ---------- runtime stage ----------
 # Runtime stage uses Temurin JRE 21
 FROM ${RUNTIME_BASE_IMAGE} AS runtime
@@ -141,6 +144,8 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /workspace/dist/app.jar /app/app.jar
+COPY --from=build /workspace/dist/dts-dbt-check.zip /app/offline/dts-dbt-check.zip
+COPY --from=build /workspace/dist/dts-dbt-check.zip.sha256 /app/offline/dts-dbt-check.zip.sha256
 RUN chmod 0644 /app/app.jar
 COPY builds/dts-platform/dts-model-check /usr/local/bin/dts-model-check
 RUN chmod 0755 /usr/local/bin/dts-model-check

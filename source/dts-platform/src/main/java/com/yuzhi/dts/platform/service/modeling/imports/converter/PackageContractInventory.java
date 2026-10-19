@@ -156,6 +156,7 @@ public final class PackageContractInventory {
     }
 
     private static void requireSourceParity(Path root,JsonNode manifest,ModelImportLimits limits) throws IOException {
+        PackageSchemaParity.validate(root, manifest, limits);
         String project=manifest.path("metadata").path("project_name").asText();
         for(JsonNode node:manifest.path("nodes")) {
             if(!"model".equalsIgnoreCase(node.path("resource_type").asText())) continue;

@@ -368,6 +368,10 @@ public class ModelSpecImportPreviewRequestParser {
         if (root == null || !root.isObject()) {
             throw invalid("Preview request must be a JSON object");
         }
+        if (root.hasNonNull("configuration")) {
+            validateConfigurationReference(root);
+            return;
+        }
         if (hasRepreviewReference(root)) {
             validateRepreviewRoot(root);
             return;
@@ -393,6 +397,15 @@ public class ModelSpecImportPreviewRequestParser {
         if (modelPackage.isObject()) {
             validatePackage(modelPackage, new PackageBudget());
         }
+    }
+
+    private void validateConfigurationReference(JsonNode root) {
+        if (root.size() != 1 || !root.path("configuration").isObject()) throw invalid("配置引用不能混入新的选择或覆盖值");
+        JsonNode reference = root.path("configuration");
+        if (reference.size() != 2 || !reference.path("stagedPackageId").isTextual()) throw invalid("配置引用格式无效");
+        try { UUID.fromString(reference.path("stagedPackageId").asText()); }
+        catch (IllegalArgumentException failure) { throw invalid("配置引用格式无效"); }
+        requireHexHash(reference.path("hash"));
     }
 
     private void validatePackage(JsonNode modelPackage, PackageBudget budget) {

@@ -35,7 +35,8 @@ public class ModelSpecImportKeyMappingService {
     public static final String BUSINESS_PROCESS = "BUSINESS_PROCESS";
     public static final String DATA_MART = "DATA_MART";
     public static final String SUBJECT_DOMAIN = "SUBJECT_DOMAIN";
-    public static final Set<String> KEY_TYPES = Set.of(DOMAIN, BUSINESS_PROCESS, DATA_MART, SUBJECT_DOMAIN);
+    public static final String DIMENSION_DEFINITION = "DIMENSION_DEFINITION";
+    public static final Set<String> KEY_TYPES = Set.of(DOMAIN, BUSINESS_PROCESS, DATA_MART, SUBJECT_DOMAIN, DIMENSION_DEFINITION);
     private static final int MAX_KEY_LENGTH = 128;
 
     private final ModelSpecImportKeyMappingRepository repository;
@@ -137,6 +138,7 @@ public class ModelSpecImportKeyMappingService {
                 continue;
             }
             add(result, DOMAIN, model.semantics().domainCode());
+            if ("DIMENSION".equals(model.semantics().modelType())) add(result, DIMENSION_DEFINITION, model.semantics().dimensionDefinitionCode());
             PackageGroupKeys keys = model.semantics().groupKeys();
             if (keys != null) {
                 add(result, BUSINESS_PROCESS, keys.businessProcessKey());

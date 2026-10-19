@@ -3,7 +3,8 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/.." && pwd)"
-source "${REPO_ROOT}/bin/lib/dts-runtime-files.sh"
+source "$REPO_ROOT/bin/lib/dts-runtime-files.sh"
+source "$REPO_ROOT/builds/lib/dts-model-checker.sh"
 
 # Enable BuildKit if Docker supports it (>= 18.09 with experimental, or >= 23.0 default).
 # Older Docker on Kylin/EulerOS may not support it — detect and skip.
@@ -674,6 +675,7 @@ build_image_ctx() {
   local output_dir="$5"
   shift 5
   local args=("$@")
+  prepare_model_checker_distribution "$name" "$dockerfile"
   if [[ "$name" == "dts-admin-webapp" || "$name" == "dts-platform-webapp" ]]; then
     args+=(--build-arg "ALPINE_REPO_MAIN=${ALPINE_REPO_MAIN:-}"
       --build-arg "ALPINE_REPO_COMMUNITY=${ALPINE_REPO_COMMUNITY:-}"
@@ -761,27 +763,6 @@ build_image_ctx() {
   fi
 }
 
-build_image() {
-  local name="$1"
-  local tag="$2"
-  local dockerfile="$3"
-  local output_dir="$4"
-  shift 4
-  local args=("$@")
-
-  # The default flow already produced a verified JAR. Avoid sending the entire
-  # repository (including mutable runtime mounts) to BuildKit just to assemble
-  # the normal dts-platform runtime image.
-  if [[
-    "$name" == "dts-platform" &&
-    "${PREBUILD_JARS}" == "1" &&
-    "$dockerfile" == "${REPO_ROOT}/builds/dts-platform/Dockerfile"
-  ]]; then
-    dockerfile="${REPO_ROOT}/builds/dts-platform/Dockerfile.prebuilt"
-  fi
-
-  build_image_ctx "$name" "$tag" "$dockerfile" "$REPO_ROOT" "$output_dir" "${args[@]}"
-}
 
 create_temp_context_from_repo_paths() {
   local tmp_context

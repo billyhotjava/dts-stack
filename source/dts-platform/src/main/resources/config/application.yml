@@ -259,6 +259,8 @@ dts:
       # Keep first deployment safe; enable after Addax and Airflow endpoints are reachable.
       enabled: ${DTS_MODELING_RUNTIME_ENABLED:false}
     import:
+      retention: ${DTS_MODEL_IMPORT_RETENTION:P7D}
+      job-storage-bytes: ${DTS_MODEL_IMPORT_JOB_STORAGE_BYTES:536870912}
       # S106 F4-T02: apply candidates on background workers; the page polls the attempt for progress.
       async-apply: ${DTS_MODEL_IMPORT_ASYNC_APPLY:true}
       apply-workers: ${DTS_MODEL_IMPORT_APPLY_WORKERS:2}

@@ -1,7 +1,7 @@
 import Papa from "papaparse";
 import type { DbtArchiveInspection } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
-import { type ImportKeyMappings, type ImportKeyType, packageGroupKeys } from "./ReverseImportKeyMappings";
+import { type ImportKeyMappings, type ImportKeyType, type PackageGroupKey, packageGroupKeys } from "./ReverseImportKeyMappings";
 import { unprotect } from "./ReverseImportSpreadsheet";
 import {
 	attachWorksheetIdentity,
@@ -10,9 +10,15 @@ import {
 } from "./ReverseImportWorksheetIdentity";
 
 const COLUMNS = ["key_type", "package_key", "affected_models", "target_code"];
-type Context = Pick<ModelingImportContext, "domains" | "businessProcesses" | "dataMarts" | "subjectDomains">;
-function targets(type: ImportKeyType, context: Context): Array<[string, string]> {
+type Context = Pick<ModelingImportContext, "domains" | "businessProcesses" | "dataMarts" | "subjectDomains" | "dimensionDefinitions">;
+function targets(type: ImportKeyType, context: Context, key?: PackageGroupKey): Array<[string, string]> {
 	switch (type) {
+        case "DIMENSION_DEFINITION":
+            return [
+                ...(context.dimensionDefinitions || []).map((item): [string, string] => [item.id, item.systemCode]),
+                ...(key?.portableDefinitionId && !(context.dimensionDefinitions || []).some((item) => item.id === key.portableDefinitionId)
+                    ? [[key.portableDefinitionId, key.key] as [string, string]] : []),
+            ];
 		case "DOMAIN":
 			return context.domains.map((item) => [item.domainId, item.code || ""]);
 		case "BUSINESS_PROCESS":
@@ -33,7 +39,7 @@ export function exportKeyMappingSheet(
 		item.type,
 		item.key,
 		String(item.models),
-		targets(item.type, context).find(([id]) => id === mappings[item.type]?.[item.key])?.[1] || "",
+		targets(item.type, context, item).find(([id]) => id === mappings[item.type]?.[item.key])?.[1] || "",
 	]);
 	return attachWorksheetIdentity(Papa.unparse({ fields: COLUMNS, data }, { escapeFormulae: true }), identity);
 }
@@ -68,7 +74,7 @@ export function importKeyMappingSheet(
 		}
 		seen.add(id);
 		if (row.affected_models !== String(item.models)) error("affected_models 为只读列");
-		const candidates = targets(item.type, context).filter(([, code]) => code === row.target_code);
+		const candidates = targets(item.type, context, item).filter(([, code]) => code === row.target_code);
 		if (row.target_code && candidates.length !== 1) {
 			error("目标编码不存在或不唯一");
 			return;
@@ -91,6 +97,13 @@ export function importKeyMappingSheet(
 				break;
 			}
 		}
+        const dimension = mappings.DIMENSION_DEFINITION?.[s?.dimensionDefinitionCode || ""];
+        const domain = mappings.DOMAIN?.[s?.domainCode || ""];
+        const definition = (context.dimensionDefinitions || []).find((item) => item.id === dimension);
+        if (dimension && domain && definition && definition.domainId !== domain) {
+            errors.push("维度定义键 " + s?.dimensionDefinitionCode + " 与数据域归属不一致");
+            break;
+        }
 		const mart = mappings.DATA_MART?.[group?.dataMartKey || ""],
 			subject = mappings.SUBJECT_DOMAIN?.[group?.subjectDomainKey || ""];
 		if (mart && subject && context.subjectDomains.find((item) => item.id === subject)?.martId !== mart) {

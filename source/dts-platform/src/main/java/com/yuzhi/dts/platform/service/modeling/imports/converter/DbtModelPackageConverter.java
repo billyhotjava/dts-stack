@@ -1,5 +1,9 @@
 package com.yuzhi.dts.platform.service.modeling.imports.converter;
 
+import static com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArtifactJson.firstNonBlank;
+import static com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArtifactJson.strings;
+import static com.yuzhi.dts.platform.service.modeling.imports.converter.DbtArtifactJson.text;
+
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -646,80 +650,15 @@ public final class DbtModelPackageConverter {
     }
 
     static SemanticMetadata semanticFrom(JsonNode dts, String overrideSource) {
-        if (dts == null || !dts.isObject()) {
-            return null;
-        }
-        JsonNode grain = dts.path("grain");
-        JsonNode time = field(dts, "timeSemantics", "time_semantics");
-        return new SemanticMetadata(
-            text(dts, "modelType", "model_type"),
-            text(dts, "layer", "target_layer"),
-            grain.isObject() ? new Grain(text(grain, "statement"), strings(grain.path("keys"))) : null,
-            text(dts, "factShape", "fact_shape"),
-            time != null && time.isObject() ? new TimeSemantics(text(time, "type"), strings(time.path("fields"))) : null,
-            text(dts, "domainCode", "domain_code"),
-            sourceRefs(field(dts, "sourceRefs", "source_refs")),
-            strings(field(dts, "consumptionScenarios", "consumption_scenarios")),
-            stringMap(field(dts, "fieldRoles", "field_roles")),
-            text(dts, "dimensionStrategy", "dimension_strategy"),
-            text(dts, "dimensionDefinitionCode", "dimension_definition_code"),
-            dimensionDefinition(field(dts, "dimensionDefinition", "dimension_definition")),
-            firstNonBlank(text(dts, "overrideSource", "override_source"), overrideSource),
-            booleanValue(dts, "technicalOnly", "technical_only"),
-            PackageGroupKeys.of(
-                text(dts, "businessProcessKey", "business_process_key"),
-                text(dts, "dataMartKey", "data_mart_key"),
-                text(dts, "subjectDomainKey", "subject_domain_key")
-            ),
-            strings(field(dts, "previousKeys", "previous_keys")),
-            metaValueSources(dts)
-        );
+        return DbtSemanticMetadataReader.semanticFrom(dts, overrideSource);
     }
 
-    private static Map<String, String> metaValueSources(JsonNode dts) {
-        Map<String, String> sources = new TreeMap<>();
-        for (String[] names : List.of(
-            new String[] {"modelType", "model_type"}, new String[] {"layer", "target_layer"},
-            new String[] {"domainCode", "domain_code"}, new String[] {"grain", "grain"},
-            new String[] {"businessProcessKey", "business_process_key"}, new String[] {"dataMartKey", "data_mart_key"},
-            new String[] {"subjectDomainKey", "subject_domain_key"}, new String[] {"fieldRoles", "field_roles"},
-            new String[] {"dimensionDefinitionCode", "dimension_definition_code"}
-        )) {
-            JsonNode value = field(dts, names);
-            if (value != null && !value.isNull() && (!value.isTextual() || !value.asText().isBlank())) sources.put(names[0], "PACKAGE_META");
-        }
-        return Map.copyOf(sources);
+    static SemanticMetadata semanticFromManifest(JsonNode node) {
+        return DbtSemanticMetadataReader.fromModel(node, "manifest.meta.dts");
     }
 
-    private static DimensionDefinitionBlueprint dimensionDefinition(JsonNode node) {
-        if (node == null || !node.isObject()) {
-            return null;
-        }
-        List<DimensionAttributeBlueprint> attributes = new ArrayList<>();
-        JsonNode attributeNodes = field(node, "attributes");
-        if (attributeNodes != null && attributeNodes.isArray()) {
-            attributeNodes.forEach(attribute -> {
-                if (attribute != null && attribute.isObject()) {
-                    attributes.add(
-                        new DimensionAttributeBlueprint(
-                            text(attribute, "code"),
-                            text(attribute, "name"),
-                            text(attribute, "definition"),
-                            booleanValue(attribute, "primaryKey", "primary_key"),
-                            text(attribute, "standardRef", "standard_ref"),
-                            text(attribute, "standardVersion", "standard_version"),
-                            attribute.path("order").asInt(0)
-                        )
-                    );
-                }
-            });
-        }
-        return new DimensionDefinitionBlueprint(
-            text(node, "name"),
-            text(node, "abbreviation"),
-            text(node, "definition"),
-            List.copyOf(attributes)
-        );
+    private static SemanticMetadata withStructuralSourceRefs(SemanticMetadata semantics, List<SourceRef> refs) {
+        return DbtSemanticMetadataReader.withStructuralSourceRefs(semantics, refs);
     }
 
     private static boolean requiresDimensionDefinition(SemanticMetadata semantics) {
@@ -740,16 +679,6 @@ public final class DbtModelPackageConverter {
         } catch (IllegalArgumentException invalid) {
             return null;
         }
-    }
-
-    static SemanticMetadata semanticFromManifest(JsonNode node) {
-        JsonNode meta = node.path("meta");
-        JsonNode dts = meta.path("dts");
-        if (!dts.isObject()) {
-            dts = node.path("config").path("meta").path("dts");
-        }
-        String resourcePath = text(node, "original_file_path");
-        return semanticFrom(dts, resourcePath == null ? "manifest.meta.dts" : resourcePath + "#meta.dts");
     }
 
     private static List<SourceRef> reachableSourceRefs(
@@ -787,40 +716,6 @@ public final class DbtModelPackageConverter {
         return List.copyOf(reachable.values());
     }
 
-    private static SemanticMetadata withStructuralSourceRefs(SemanticMetadata semantics, List<SourceRef> structuralRefs) {
-        if (semantics == null || structuralRefs == null || structuralRefs.isEmpty()) {
-            return semantics;
-        }
-        Map<String, SourceRef> merged = new TreeMap<>();
-        structuralRefs.forEach(source -> merged.put(source.ref(), source));
-        if (semantics.sourceRefs() != null) {
-            semantics
-                .sourceRefs()
-                .stream()
-                .filter(source -> source != null && source.ref() != null && !source.ref().isBlank())
-                .forEach(source -> merged.put(source.ref(), source));
-        }
-        return new SemanticMetadata(
-            semantics.modelType(),
-            semantics.layer(),
-            semantics.grain(),
-            semantics.factShape(),
-            semantics.timeSemantics(),
-            semantics.domainCode(),
-            List.copyOf(merged.values()),
-            semantics.consumptionScenarios(),
-            semantics.fieldRoles(),
-            semantics.dimensionStrategy(),
-            semantics.dimensionDefinitionCode(),
-            semantics.dimensionDefinition(),
-            semantics.overrideSource(),
-            semantics.technicalOnly(),
-            semantics.groupKeys(),
-            semantics.previousKeys(),
-            semantics.valueSource()
-        );
-    }
-
     private static Map<String, Object> normalizeMap(Map<?, ?> source) {
         Map<String, Object> result = new TreeMap<>();
         source.forEach((key, value) -> {
@@ -849,33 +744,6 @@ public final class DbtModelPackageConverter {
         return value;
     }
 
-    private static List<SourceRef> sourceRefs(JsonNode sourceRefs) {
-        if (sourceRefs == null || !sourceRefs.isArray()) {
-            return List.of();
-        }
-        List<SourceRef> result = new ArrayList<>();
-        sourceRefs.forEach(source -> {
-            if (source.isObject()) {
-                result.add(new SourceRef(text(source, "kind"), text(source, "ref"), text(source, "layer")));
-            }
-        });
-        return List.copyOf(result);
-    }
-
-    private static Map<String, String> stringMap(JsonNode node) {
-        if (node == null || !node.isObject()) {
-            return Map.of();
-        }
-        Map<String, String> result = new TreeMap<>();
-        node.fields().forEachRemaining(entry -> {
-            String value = entry.getValue().isNull() ? null : entry.getValue().asText();
-            if (value != null && !value.isBlank()) {
-                result.put(entry.getKey(), value);
-            }
-        });
-        return Map.copyOf(result);
-    }
-
     private static List<String> dependencies(JsonNode node) {
         Set<String> result = new TreeSet<>();
         result.addAll(strings(node.path("depends_on").path("nodes")));
@@ -901,19 +769,6 @@ public final class DbtModelPackageConverter {
         return result;
     }
 
-    private static List<String> strings(JsonNode node) {
-        if (node == null || !node.isArray()) {
-            return List.of();
-        }
-        Set<String> result = new TreeSet<>();
-        node.forEach(value -> {
-            if (value.isTextual() && !value.asText().isBlank()) {
-                result.add(value.asText());
-            }
-        });
-        return List.copyOf(result);
-    }
-
     private static String manifestVersion(String schemaUrl) {
         if (schemaUrl == null) {
             return null;
@@ -931,42 +786,6 @@ public final class DbtModelPackageConverter {
         LinkedHashSet<String> result = new LinkedHashSet<>(values == null ? List.of() : values);
         result.add(value);
         return List.copyOf(result);
-    }
-
-    private static JsonNode field(JsonNode node, String... names) {
-        if (node == null) {
-            return null;
-        }
-        for (String name : names) {
-            JsonNode value = node.get(name);
-            if (value != null && !value.isNull()) {
-                return value;
-            }
-        }
-        return null;
-    }
-
-    private static String text(JsonNode node, String... names) {
-        JsonNode value = field(node, names);
-        if (value == null || !value.isValueNode()) {
-            return null;
-        }
-        String text = value.asText().trim();
-        return text.isEmpty() ? null : text;
-    }
-
-    private static boolean booleanValue(JsonNode node, String... names) {
-        JsonNode value = field(node, names);
-        return value != null && value.asBoolean(false);
-    }
-
-    private static String firstNonBlank(String... values) {
-        for (String value : values) {
-            if (value != null && !value.isBlank()) {
-                return value;
-            }
-        }
-        return null;
     }
 
     private static <T> T firstNonNull(T first, T second) {

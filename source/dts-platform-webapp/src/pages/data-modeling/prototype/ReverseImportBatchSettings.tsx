@@ -3,6 +3,7 @@ import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/ap
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
 import { mergeImportFieldSecurity } from "./ReverseImportFieldSecurity";
 import type { DomainSecurityLevels, ImportKeyMappings } from "./ReverseImportKeyMappings";
+import { atLeastPackageFloor } from "./ReverseImportPackageMetadata";
 import {
 	IMPORT_FIELDS,
 	type ImportCustomFields,
@@ -34,7 +35,7 @@ export function initialImportOverrides(inspection: DbtArchiveInspection) {
 				modelUniqueId: model.dbtUniqueId,
 				modelType: model.semantics?.modelType || undefined,
 				layer: model.semantics?.layer || undefined,
-				businessName: model.name,
+				businessName: model.semantics?.displayName || model.name,
 				businessDefinition: model.description || undefined,
 				grain: model.semantics?.grain?.statement
 					? { statement: model.semantics.grain.statement || undefined, keys: model.semantics.grain.keys || [] }
@@ -72,12 +73,13 @@ export function resolveImportDefaults(
 			const next = applyModelSecurityLevel(
 				{
 					...inherited,
+                    domainId: model.semantics?.domainCode?.trim() ? undefined : defaults.domainId || undefined,
 					businessProcessId: type === "FACT" ? defaults.businessProcessId || undefined : undefined,
 					dataMartId: type === "APPLICATION" ? defaults.dataMartId || undefined : undefined,
 					subjectDomainId: type === "APPLICATION" ? defaults.subjectDomainId || undefined : undefined,
 				},
 				(model.columns || []).map((column) => column.name),
-				defaults.securityLevel,
+				atLeastPackageFloor(model, defaults.securityLevel),
 			);
 			for (const field of IMPORT_FIELDS.filter((field) => fields.includes(field))) {
 				if (field === "grain") next.grain = { keys: next.grain?.keys || [], statement: current.grain?.statement };
@@ -127,6 +129,8 @@ export function useImportBatchSettings(
 			setCustomFields((current) =>
 				keepModelSettings
 					? restoreImportInheritance(current, Object.keys(current), [
+							"domainId",
+                            "dimensionDefinitionId",
 							"businessProcessId",
 							"dataMartId",
 							"subjectDomainId",

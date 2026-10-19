@@ -1,4 +1,5 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
+import { classificationRank } from "@/utils/classification";
 import type { ImportBatchDefaults } from "./ReverseImportBatchSettings";
 import {
 	changedImportSecurityFields,
@@ -6,12 +7,15 @@ import {
 	columnSecurityField,
 } from "./ReverseImportFieldSecurity";
 import type { DomainSecurityLevels, ImportKeyMappings } from "./ReverseImportKeyMappings";
+import { packageClassificationFloor } from "./ReverseImportPackageMetadata";
 
 export type ImportField = Exclude<keyof ModelSpecImportSemanticOverride, "modelUniqueId">;
 export type ImportCustomField = ImportField | `fieldSecurity:${string}`;
 export type ImportCustomFields = Record<string, ImportCustomField[]>;
 export type ImportModel = DbtArchiveInspection["package"]["models"][number];
 export const IMPORT_FIELDS: ImportField[] = [
+    "domainId",
+    "dimensionDefinitionId",
 	"businessName",
 	"businessDefinition",
 	"modelType",
@@ -26,6 +30,7 @@ export const IMPORT_FIELDS: ImportField[] = [
 	"consumptionScenarios",
 ];
 export const IMPORT_FIELD_LABELS = {
+    domainId: "数据域",
 	businessName: "业务名称",
 	modelType: "模型类型",
 	layer: "目标分层",
@@ -132,6 +137,11 @@ export function effectiveValueSource(
 		return "ITEM_OVERRIDE";
 	const semantics = model.semantics;
 	const keys = semantics?.groupKeys;
+    if (field === "domainId") return context.keyMappings?.DOMAIN?.[semantics?.domainCode || ""]
+        ? "KEY_MAPPING" : !semantics?.domainCode?.trim() && context.defaults.domainId ? "BATCH_DEFAULT" : "UNSET";
+    if (field === "dimensionDefinitionId") return context.keyMappings?.DIMENSION_DEFINITION?.[semantics?.dimensionDefinitionCode || ""]
+        ? "KEY_MAPPING" : semantics?.dimensionDefinitionCode ? "PACKAGE_META" : "UNSET";
+
 	if (field === "businessProcessId")
 		return context.keyMappings?.BUSINESS_PROCESS?.[keys?.businessProcessKey || ""]
 			? "KEY_MAPPING"
@@ -150,13 +160,16 @@ export function effectiveValueSource(
 			: context.defaults.subjectDomainId
 				? "BATCH_DEFAULT"
 				: "UNSET";
-	if (field === "standardBindings")
-		return context.domainLevels?.[semantics?.domainCode || ""]
-			? "KEY_MAPPING"
-			: context.defaults.securityLevel
-				? "BATCH_DEFAULT"
-				: "UNSET";
-	if (field === "businessName") return model.name ? "PACKAGE_META" : "UNSET";
+	if (field === "standardBindings") {
+		const keyLevel = context.domainLevels?.[semantics?.domainCode || ""];
+		const selected = keyLevel || context.defaults.securityLevel;
+		const floor = packageClassificationFloor(model);
+		if ((classificationRank(floor) ?? -1) > (classificationRank(selected) ?? -1)) {
+			return semantics?.valueSource?.classificationFloor === "DIRECTORY_RULE" ? "DIRECTORY_RULE" : "PACKAGE_META";
+		}
+		return keyLevel ? "KEY_MAPPING" : selected ? "BATCH_DEFAULT" : "UNSET";
+	}
+	if (field === "businessName") return semantics?.displayName || model.name ? "PACKAGE_META" : "UNSET";
 	if (field === "businessDefinition") return model.description ? "PACKAGE_META" : "UNSET";
 	const sourceField = field === "businessKeys" ? "grain" : field;
 	const value = semantics?.[sourceField as keyof NonNullable<ImportModel["semantics"]>];

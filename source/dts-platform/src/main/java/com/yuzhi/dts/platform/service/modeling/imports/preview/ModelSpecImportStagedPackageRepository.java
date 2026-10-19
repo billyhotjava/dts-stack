@@ -93,6 +93,25 @@ public class ModelSpecImportStagedPackageRepository {
         );
     }
 
+    /** CAS by actor, package id and expiry; one confirmed configuration is bounded by the existing staging row. */
+    public boolean saveConfiguration(UUID id, String tenantId, String actorId, String hash, String json, long bytes, Instant now) {
+        return jdbcTemplate.update("""
+            update modeling_model_spec_import_staged_package
+               set configuration_json = cast(? as jsonb), configuration_hash = ?, configuration_bytes = ?,
+                   configuration_confirmed_at = ?
+             where id = ? and tenant_id = ? and actor_id = ? and expires_at > ?
+            """, json, hash, bytes, Timestamp.from(now), id, tenantId, actorId, Timestamp.from(now)) == 1;
+    }
+
+    public Optional<String> findConfiguration(UUID id, String tenantId, String actorId, String hash, Instant now) {
+        return jdbcTemplate.query("""
+            select configuration_json::text
+              from modeling_model_spec_import_staged_package
+             where id = ? and tenant_id = ? and actor_id = ? and expires_at > ? and configuration_hash = ?
+               and configuration_json is not null
+            """, (row, index) -> row.getString(1), id, tenantId, actorId, Timestamp.from(now), hash).stream().findFirst();
+    }
+
     public record StagedPackage(
         UUID id,
         String tenantId,

@@ -923,11 +923,8 @@ public class ModelReleaseCandidateApplicationService {
         String reason
     ) {
         Access access = releaseAccess(tenantId, actorId, planId);
-        CandidateView candidate = candidateForPlan(
-            access.tenantId(),
-            access.planId(),
-            candidateId
-        );
+        CandidateView candidate = candidateForPlan(access.tenantId(), access.planId(), candidateId);
+        if (importBatchScope != null) importBatchScope.requireReviewed(candidate);
         CommandEventView receipt = repository
             .findCommandByIdempotencyKey(access.tenantId(), idempotencyKey)
             .orElse(null);
@@ -2000,6 +1997,8 @@ public class ModelReleaseCandidateApplicationService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private ModelSpecAccessService modelAccess;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope importBatchScope;
     private boolean canOperate(CandidateView candidate, String actor) {
         var ids = candidate.entries().stream().map(ModelReleaseCandidateContract.EntryView::modelSpecId).distinct().toList();
         var capabilities = modelAccess.capabilities(candidate.tenantId(), ids);
@@ -2010,32 +2009,15 @@ public class ModelReleaseCandidateApplicationService {
         CandidateView candidate = result.candidate();
         List<DeliveryAction> allowedActions = candidate.entries().isEmpty() || !canOperate(candidate, access.actorId())
             ? List.of()
-            : preferSelfServicePublication(
-                candidate
-                    .status()
-                    .allowedActions()
-                    .stream()
-                    .filter(action ->
-                        access
-                            .duties()
-                            .stream()
-                            .anyMatch(role ->
-                                action.isAllowedFor(
-                                    candidate.status(),
-                                    role,
-                                    access.actorId(),
-                                    candidate.audit()
-                                )
-                            )
-                    )
-                    .toList()
-            );
-        return new CommandResult(
-            candidate,
-            result.replayed(),
-            result.driftReasons(),
-            allowedActions
-        );
+            : candidate.status().allowedActions().stream().filter(action ->
+                access.duties().stream().anyMatch(role ->
+                    action.isAllowedFor(candidate.status(), role, access.actorId(), candidate.audit()))).toList();
+        if (!allowedActions.isEmpty()) {
+            allowedActions = importBatchScope != null && importBatchScope.isBatch(candidate)
+                ? importBatchScope.reviewActions(candidate, allowedActions)
+                : preferSelfServicePublication(allowedActions);
+        }
+        return new CommandResult(candidate, result.replayed(), result.driftReasons(), allowedActions);
     }
 
     private static <T extends Enum<T>> List<T> preferSelfServicePublication(List<T> actions) {
