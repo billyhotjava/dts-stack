@@ -1,11 +1,11 @@
 {
-  "sourceCommit": "2fc320dbd92ac69a9485a0f76f14c89b77e82f7c",
+  "sourceCommit": "fd1f52f90a73583b425325044f94da2c0216ef3d",
   "domain": "finance",
   "inputPackages": {
     "finance-dbt-model-reverse-import.zip": "745fef27442d95960c6d5df4b7084ed0d20746c2a3e29a29253bc83e2e357b9f",
     "ods/finance-ods-model.zip": "57338de8893665585414a4030f63b006e7ea24cf9b424daf6e80d99f6e7005b8"
   },
-  "dbtImageId": "sha256:75f1a4cd1f4da3a4b7d706afd417ac700998213be29be48d1e6a5d5447b8ef75",
+  "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
   "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
   "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection",
   "commands": [
@@ -41,23 +41,27 @@
       "exitCode": 0
     }
   ],
+  "platformMacroCopies": {
+    "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94"
+  },
+  "dbtPackageDependencies": [],
   "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
   "fixtures": {
     "ods_finance_aux_balance": {
       "rows": 17,
-      "fingerprint": "c8852c4f258d9a640ee923cf6036be84"
+      "fingerprint": "55ceb5543438cbf5863339b5ad637893"
     },
     "ods_finance_aux_balance_personal": {
       "rows": 15,
-      "fingerprint": "77e3b4e07df39b52adfa4e2ad4d1a46d"
+      "fingerprint": "7212db5da76bd333ec3d15cebc1ecdca"
     },
     "ods_finance_own_fund": {
       "rows": 18,
-      "fingerprint": "194b82b042725d8d0378917ae3adde24"
+      "fingerprint": "c5804ae75fece0aad7f44a19fc0bbf47"
     },
     "ods_finance_project_fund": {
       "rows": 8,
-      "fingerprint": "799f2847ce75cf13c82db8a2b8ff127d"
+      "fingerprint": "16b79225f7e869e5def5e9896e97a7ea"
     }
   },
   "fixtureSha256": {

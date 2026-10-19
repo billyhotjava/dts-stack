@@ -1,6 +1,8 @@
-# finance 导入测试包（2026-10-18）
+# finance 导入测试包（2026-10-20）
 
 28 个 dbt 模型、24 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；只改来源关系和明确的导入语义，不修改业务 SQL 计算。财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。
+
+本包不声明 dbt 依赖包，也不携带 dbt_packages/。随包的 macros/dts_schema_only.sql 与平台运行时逐字节一致，只供隔离构建使用。
 
 域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。
 

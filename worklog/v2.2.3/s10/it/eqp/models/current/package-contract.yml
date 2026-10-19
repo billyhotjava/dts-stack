@@ -1,11 +1,11 @@
 version: 1
 package:
   name: eqp-dbt-model-integrated
-  dbtProject: pm_analytics_v3
+  dbtProject: eqp_analytics_v1
   dbtProjectVersion: 2.3.0
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
   rootEntry: dbt_project.yml
-  sourceCommit: 2fc320dbd92ac69a9485a0f76f14c89b77e82f7c
+  sourceCommit: fd1f52f90a73583b425325044f94da2c0216ef3d
   purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
   inputPackages:
     pjm-dbt-model-20261014.zip: 0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7
@@ -17,15 +17,13 @@ inventory:
   modelColumns: 409
   dbtTests: 47
   technicalNodes:
-    stg: 13
-    dwdAliases: 10
-    total: 23
+    total: 3
   businessModels:
-    dimensions: 10
-    facts: 13
-    summaries: 14
-    applications: 17
-    total: 54
+    dimensions: 2
+    facts: 3
+    summaries: 4
+    applications: 2
+    total: 11
   odsModels: 3
 requiredEntries:
 - dbt_project.yml
@@ -47,7 +45,7 @@ forbiddenEntries:
 - target/partial_parse.msgpack
 reverseModeling:
   modelSpecs: 14
-  technicalNodes: 23
+  technicalNodes: 3
   targetPlanningMappings:
   - dataDomain
   - businessProcess

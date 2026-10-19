@@ -24,9 +24,9 @@ SELECT
   {{ nullif_placeholder("o.issue_date") }} AS issue_date_raw,
 
   {{ parse_numeric_safe("o.new_plan_count") }}::int AS new_plan_count,
-  {{ parse_date_safe("o.issue_date") }} AS issue_date,
-  {{ parse_date_safe("o.zero_complete_date") }} AS zero_complete_date,
-  {{ parse_date_safe("o.last_update_time") }} AS last_update_time,
+  {{ pjm_parse_date("o.issue_date") }} AS issue_date,
+  {{ pjm_parse_date("o.zero_complete_date") }} AS zero_complete_date,
+  {{ pjm_parse_date("o.last_update_time") }} AS last_update_time,
   {{ parse_numeric_safe("o.issue_week") }}::int AS issue_week,
   {{ parse_numeric_safe("o.zero_complete_week") }}::int AS zero_complete_week,
   {{ parse_numeric_safe("o.last_update_week") }}::int AS last_update_week

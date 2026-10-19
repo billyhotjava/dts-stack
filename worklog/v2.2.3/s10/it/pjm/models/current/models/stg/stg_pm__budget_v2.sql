@@ -9,7 +9,7 @@ SELECT
   COALESCE({{ nullif_placeholder("o._dts_source_system") }}, 'excel') AS source_system,
   o._dts_import_time AS imported_at,
   -- 源库定义为 date，经平台接入落地为 varchar；统一按日期解析，两种来源类型都能处理。
-  {{ parse_date_safe("o.snapshot_date") }} AS snapshot_date,
+  {{ pjm_parse_date("o.snapshot_date") }} AS snapshot_date,
 
   {{ nullif_placeholder("o.project_no") }} AS project_no,
   {{ nullif_placeholder("o.budget_no") }} AS budget_no,

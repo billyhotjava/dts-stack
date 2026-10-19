@@ -1,0 +1,159 @@
+{
+  "sourceCommit": "fd1f52f90a73583b425325044f94da2c0216ef3d",
+  "domainPackage": "pjm",
+  "projectName": "pm_analytics_v3",
+  "inputs": {
+    "pjm-dbt-model-20261014.zip": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
+    "ods/pjm-ods-model.zip": "e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f"
+  },
+  "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
+  "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+  "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection",
+  "changedBusinessSql": [
+    "models/stg/stg_pm__tech_state_v2.sql",
+    "models/stg/stg_pm__material_info_v2.sql",
+    "models/stg/stg_pm__risk_info_v2.sql",
+    "models/stg/stg_pm__progress_measure_v2.sql",
+    "models/stg/stg_pm__risk_measure_v2.sql",
+    "models/stg/stg_pm__quality_issue_v2.sql",
+    "models/stg/stg_pm__quality_measure_v2.sql",
+    "models/stg/stg_pm__project_subject_domain_v2.sql",
+    "models/stg/stg_pm__budget_v2.sql",
+    "models/stg/stg_pm__tech_state_measure_v2.sql"
+  ],
+  "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
+  "renamedBusinessMacros": {
+    "parse_date_safe": "pjm_parse_date"
+  },
+  "renamedMacroFiles": [
+    "macros/pjm_parse_date.sql",
+    "models/stg/stg_pm__tech_state_v2.sql",
+    "models/stg/stg_pm__material_info_v2.sql",
+    "models/stg/stg_pm__risk_info_v2.sql",
+    "models/stg/stg_pm__progress_measure_v2.sql",
+    "models/stg/stg_pm__risk_measure_v2.sql",
+    "models/stg/stg_pm__quality_issue_v2.sql",
+    "models/stg/stg_pm__quality_measure_v2.sql",
+    "models/stg/stg_pm__project_subject_domain_v2.sql",
+    "models/stg/stg_pm__budget_v2.sql",
+    "models/stg/stg_pm__tech_state_measure_v2.sql"
+  ],
+  "platformMacroCopies": {
+    "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+    "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+    "macros/get_custom_schema.sql": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+    "macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+    "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
+  },
+  "dbtPackageDependencies": [],
+  "buildResults": {
+    "pass": 155,
+    "success": 74
+  },
+  "businessChecks": {
+    "status": "PASS",
+    "assertions": 11,
+    "evidence": {
+      "budget": {
+        "total_budget": "5870.00",
+        "total_prepaid": "1163.12",
+        "total_book_cost": "2033.78",
+        "total_payable": "838.72",
+        "item_cnt": "25",
+        "total_executed": "4035.62",
+        "total_remaining": "1834.38",
+        "overrun_amount": "108.72",
+        "overrun_item_cnt": "4"
+      },
+      "plannedNodesByMonth": {
+        "2026-02": 1,
+        "2026-03": 2,
+        "2026-05": 3,
+        "2026-07": 4,
+        "2026-08": 5,
+        "2026-04": 2,
+        "2026-06": 3,
+        "2026-09": 5,
+        "2026-10": 5,
+        "2026-11": 5,
+        "2026-12": 4,
+        "2027-01": 3,
+        "2027-02": 3,
+        "2027-03": 2,
+        "2027-04": 2,
+        "2027-05": 1
+      }
+    },
+    "coverage": "Selected CSV-based monetary totals, grains and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
+    "odsRowsPreserved": true
+  },
+  "fixtures": {
+    "ods_budget_v2": {
+      "rows": 25,
+      "fingerprint": "c5bed7108463866114ca28f8c3941016"
+    },
+    "ods_material_info_v2": {
+      "rows": 10,
+      "fingerprint": "647a5a4a61dc472280ec4127f77e3267"
+    },
+    "ods_progress_measure_v2": {
+      "rows": 10,
+      "fingerprint": "ad802f8a899e5b331816fe26d73c9a55"
+    },
+    "ods_project_subject_domain_v2": {
+      "rows": 50,
+      "fingerprint": "38edb4222f48631044925d67701a2a62"
+    },
+    "ods_quality_issue_v2": {
+      "rows": 10,
+      "fingerprint": "015c5124cdc1f94a2c9bd97c9d9fad6b"
+    },
+    "ods_quality_measure_v2": {
+      "rows": 10,
+      "fingerprint": "318ed0addee3bed1b145f5ad70d7c074"
+    },
+    "ods_risk_info_v2": {
+      "rows": 10,
+      "fingerprint": "dca85381de32e5287667983281ff0d65"
+    },
+    "ods_risk_measure_v2": {
+      "rows": 10,
+      "fingerprint": "3cc739aeeaf16fe88df378070b032c91"
+    },
+    "ods_tech_state_measure_v2": {
+      "rows": 10,
+      "fingerprint": "e9b54f5520d7d26c6877341966cbe8a5"
+    },
+    "ods_tech_state_v2": {
+      "rows": 10,
+      "fingerprint": "51342b170b34c2e726f64461575d13f6"
+    }
+  },
+  "models": 73,
+  "canonicalModels": 53,
+  "technicalModels": 20,
+  "externalSources": 0,
+  "catalogModels": 73,
+  "commands": [
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ]
+}

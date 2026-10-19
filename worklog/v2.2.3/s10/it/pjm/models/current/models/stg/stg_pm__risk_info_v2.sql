@@ -36,9 +36,9 @@ SELECT
   {{ parse_numeric_safe("o.risk_release_week") }}::int AS risk_release_week,
   {{ parse_numeric_safe("o.last_update_week") }}::int AS last_update_week,
 
-  {{ parse_date_safe("o.risk_submit_time") }} AS risk_submit_date,
-  {{ parse_date_safe("o.final_release_time") }} AS final_release_date,
-  {{ parse_date_safe("o.progress_stat_time") }} AS progress_stat_date,
-  {{ parse_date_safe("o.risk_release_date") }} AS risk_release_date,
-  {{ parse_date_safe("o.last_update_time") }} AS last_update_time
+  {{ pjm_parse_date("o.risk_submit_time") }} AS risk_submit_date,
+  {{ pjm_parse_date("o.final_release_time") }} AS final_release_date,
+  {{ pjm_parse_date("o.progress_stat_time") }} AS progress_stat_date,
+  {{ pjm_parse_date("o.risk_release_date") }} AS risk_release_date,
+  {{ pjm_parse_date("o.last_update_time") }} AS last_update_time
 FROM {{ ref('ods_risk_info_v2') }} o

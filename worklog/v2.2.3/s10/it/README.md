@@ -6,13 +6,16 @@
 
 | 业务 | 当前模型 ZIP | 当前模型源码 | 当前大屏 |
 |---|---|---|---|
-| 项目管理 PJM | [pjm-dbt-model-20261018-integrated.zip](pjm/models/pjm-dbt-model-20261018-integrated.zip) | [pjm/models/current/](pjm/models/current/) | [项目管理大屏](pjm/screens/current/project-management/) |
-| 独立设备 EQP | [eqp-dbt-model-20261018-integrated.zip](eqp/models/eqp-dbt-model-20261018-integrated.zip) | [eqp/models/current/](eqp/models/current/) | [gpmc-eqp-tracking-20261018.json](eqp/screens/gpmc-eqp-tracking-20261018.json) |
-| 财务 Finance | [finance-dbt-model-20261018-integrated.zip](finance/models/finance-dbt-model-20261018-integrated.zip) | [finance/models/current/](finance/models/current/) | 暂无 |
+| 项目管理 PJM | [pjm-dbt-model-20261020-integrated.zip](pjm/models/pjm-dbt-model-20261020-integrated.zip) | [pjm/models/current/](pjm/models/current/) | [项目管理大屏](pjm/screens/current/project-management/) |
+| 独立设备 EQP | [eqp-dbt-model-20261020-integrated.zip](eqp/models/eqp-dbt-model-20261020-integrated.zip) | [eqp/models/current/](eqp/models/current/) | [gpmc-eqp-tracking-20261018.json](eqp/screens/gpmc-eqp-tracking-20261018.json) |
+| 财务 Finance | [finance-dbt-model-20261020-integrated.zip](finance/models/finance-dbt-model-20261020-integrated.zip) | [finance/models/current/](finance/models/current/) | 暂无 |
+| 专利样例 | [patent-dbt-model-20261020-integrated.zip](patent/models/patent-dbt-model-20261020-integrated.zip) | [patent/models/dbt_model/](patent/models/dbt_model/) | 暂无 |
 
-三个 ZIP、各自的 `.sha256` 和带日期的正式构建证据均已放在对应 `models/` 目录。`current/` 是从正式 ZIP 按原字节展开的当前源码，供查看和比对；`target/manifest.json` 与 `target/catalog.json` 保留在 ZIP 内。统一文件清单及哈希见 [delivery-manifest.json](delivery-manifest.json)。设备屏在 `eqp/screens/` 提供直接入口，历史兼容路径继续保留相同内容。
+四个 ZIP、各自的 `.sha256` 和带日期的正式构建证据均已放在对应 `models/` 目录。`current/` 是从正式 ZIP 按原字节展开的当前源码，供查看和比对；`target/manifest.json` 与 `target/catalog.json` 保留在 ZIP 内。统一文件清单及哈希见 [delivery-manifest.json](delivery-manifest.json)。设备屏在 `eqp/screens/` 提供直接入口，历史兼容路径继续保留相同内容。
 
-本次三个模型包来自已提交的修复源码 `2fc320dbd`，真实文件接入 DDL 先建表、样例接入、dbt 构建及重复构建均通过，详细状态见 [本次交付](ods-alignment-20261018/README.md) 和 [空库手测](ods-alignment-20261018/MANUAL-TEST.md)。历史设备页面验收记录如下，不能替代本次修复的空库验收；设备层级甘特首次修复为 `c01b0c4aa`，现已从 `287e2833b` 重新正式构建前端镜像并直接部署。此次按用户要求不制作升级包，构建身份及实际页面证据见下方部署验收记录。旧日期 ZIP 和 `pjm/models/dbt_model/` 仍作为历史来源与回归输入，不作为当前导入入口。
+2026-10-20 按 dbt 运行时重构复核后，四个包从同一提交 `fd1f52f90` 重新正式生成：PJM 的业务宏 `parse_date_safe` 改名为 `pjm_parse_date`，EQP 去掉未使用的同名宏，财务与专利内容不变；随包平台宏与平台逐字节一致，不声明 dbt 依赖包。详见 [宏归属与依赖包复核](macro-ownership-20261020/README.md)。
+
+2026-10-18 三个模型包来自已提交的修复源码 `2fc320dbd`，真实文件接入 DDL 先建表、样例接入、dbt 构建及重复构建均通过，详细状态见 [本次交付](ods-alignment-20261018/README.md) 和 [空库手测](ods-alignment-20261018/MANUAL-TEST.md)。历史设备页面验收记录如下，不能替代本次修复的空库验收；设备层级甘特首次修复为 `c01b0c4aa`，现已从 `287e2833b` 重新正式构建前端镜像并直接部署。此次按用户要求不制作升级包，构建身份及实际页面证据见下方部署验收记录。旧日期 ZIP 和 `pjm/models/dbt_model/` 仍作为历史来源与回归输入，不作为当前导入入口。
 
 ## 2026-10-17 设备层级甘特修复状态
 
@@ -59,7 +62,7 @@ it/
 
 ## 使用顺序
 
-1. 以独立的一体化包导入：`pjm-dbt-model-20261018-integrated.zip`（73 节点、53 个可导入模型）和 `eqp-dbt-model-20261018-integrated.zip`（17 节点、14 个可导入模型），两包各含自己的 ODS，无外部 source()，互不依赖。财务使用 `finance-dbt-model-20261018-integrated.zip`（28 节点、24 个可导入模型），专利无文件接入 ODS，原包不变。
+1. 以独立的一体化包导入：`pjm-dbt-model-20261020-integrated.zip`（73 节点、53 个可导入模型）和 `eqp-dbt-model-20261020-integrated.zip`（17 节点、14 个可导入模型），两包各含自己的 ODS，无外部 source()，互不依赖。财务使用 `finance-dbt-model-20261020-integrated.zip`（28 节点、24 个可导入模型），专利使用 `patent-dbt-model-20261020-integrated.zip`（1 个静态维度，无文件接入 ODS）。
 2. 操作者显式确认发布密级并生成预览。规划绑定在程序允许的草稿阶段是可选项；包外 planning/ 仅给出建议编码，不携带现场 ID。
 3. 本次空库回归需先部署修复程序，在目标 schema 通过页面接入对应样例并启用自动 ID，再导入新 ZIP 和构建，以验证程序生成的表结构与模型一致。也支持先构建本包 ODS，再以“已有模型表”接入；导入 ZIP 本身不会自动建表或灌数。
 4. 设备测试文件和大屏的物理历史目录暂保留，以保持来源校验及客户工具链接；当前设备屏交付副本位于 eqp/screens/，在新规划映射中归属 EQP。原始 v3/v4/202610 及历史 ZIP 不改写，禁止将历史合包作为新交付入口。
