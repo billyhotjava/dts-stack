@@ -88,8 +88,8 @@ def main() -> None:
     parser.add_argument("--package-date", required=True)
     parser.add_argument("--source-dir", type=Path, required=True, help="directory holding every domain's formal output")
     args = parser.parse_args()
-    if not re.fullmatch(r"20[0-9]{6}", args.package_date):
-        raise ValueError("--package-date must be YYYYMMDD")
+    if not re.fullmatch(r"20[0-9]{6}(-r[0-9]+)?", args.package_date):
+        raise ValueError("--package-date must be YYYYMMDD, optionally with -rN")
     manifest_path = IT / "delivery-manifest.json"
     manifest = json.loads(manifest_path.read_text())
     delivered = {domain: deliver(domain, args.package_date, args.source_dir, manifest) for domain in DOMAINS}
@@ -97,7 +97,7 @@ def main() -> None:
     if len(commits) != 1:
         raise ValueError("One delivery round must come from one source commit: " + ", ".join(sorted(commits)))
     date = args.package_date
-    manifest["recordDate"] = f"{date[:4]}-{date[4:6]}-{date[6:]}"
+    manifest["recordDate"] = f"{date[:4]}-{date[4:6]}-{date[6:8]}"
     manifest["modelBuildSourceCommit"] = commits.pop()
     manifest["purpose"] = "current PJM/EQP/finance/patent IT model packages, exact source snapshots and equipment screen delivery"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
