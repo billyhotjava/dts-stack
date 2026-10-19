@@ -148,7 +148,7 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 | F4-T02 异步化与恢复 | DONE（代码） | 预览后台作业、应用后台执行、取消、恢复、同规划单应用；检查仍同步（实测 7.7 秒） |
 | F4-T03 按拓扑分片应用 | DONE（代码） | 现有逐候选事务即满足；新增取消与结果导出 |
 | F4-T04 限额、流式解析、大列表 | IN_PROGRESS | 限额配置化、Q5 默认值、分页筛选完成；manifest 流式解析未做 |
-| F5-T01 重导差异 | IN_PROGRESS | 摘要、SQL 对比、下游模型和数据域/分层组合筛选已实现；非模型下游资产与查询实测待补 |
+| F5-T01 重导差异 | IN_PROGRESS | 摘要、SQL 对比、下游模型和数据域/分层组合筛选已实现；非模型下游资产待补；SQL 查询已在 PostgreSQL 实测 |
 | F5-T02 选择性接受与冲突 | DONE（代码） | 治理字段逐字段三方合并、平台维护模型覆盖确认与审计 |
 | F5-T03 改名与下线 | DONE（代码） | `dts_retire.yml` 下线；改名身份迁移（含 `previousKeys`） |
 | F6-T01 按批次批量构建 | IN_PROGRESS | 结果页一键进入现有批量构建；构建尝试记录导入运行 id 待 S105 F3 |
@@ -210,7 +210,7 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 - 2026-10-19 接手后的 9 项 review 缺陷已完成代码修复与自动化验证：维护方转换竞争、同规划并发登记、应用/预览队列租约、来源缺列误判、CSV 歧义/解析错误、轮询重试和恢复后重新预览。详见 [修复记录](it/review-fixes-20261019.md)。历史运行缺少完整恢复配置时须重新选择原 ZIP；F7 仍为 NOT_RUN。
 
 - 基线即失败、与本 sprint 无关：`DbtImplementationDraftServiceSecurityTest`（5 项）；`WarehousePlanResourceTest` 等部分 `*ResourceTest`（Web 切片缺 `DbtImplementationDraftRejectionAudit`）；`ModelBuildIntentResourceTest`（权限表达式）；`ModelAuthoringMigrationServiceTest.springSelectsTheProductionConstructor`；前端 `AdvancedDbtWorkspace.test.tsx`（2 项）、`prototypeReplacement.source-contract`（2 项）、`services/` 下 `indicatorDefinitionBindingService`、`modelWorkbenchBusinessProcess`、`planningContextPolicyService` 三个测试文件。
-- 本 sprint 新增但未在数据库上验证的查询：`ModelSpecImportPreviewRepository.findDownstreamModels`、`findCurrentModelSql`（照搬既有查询条件）。
+- 重导的 findDownstreamModels、findCurrentModelSql 已在临时 PostgreSQL 17.6 验证：4 项通过，无跳过，覆盖当前产物身份、租户隔离、重置、下游生命周期与 201 条边界。仅使用变更集列类型投影，不替代完整迁移；见 it/reimport-query-db-20261019.md。
 - `ModelSourceInventoryDialog` 只读第一页（200 条）来源后整体保存，规划来源超过 200 个时保存会被服务端拒绝（不会误删）；批量登记不受影响，未修改。
 - 预览后台作业的请求只在内存中，服务重启后作业判为中断，需要重新预览。
 - 平台构建的读表核验会拒绝调用含正则、日期转换的自定义宏的 STG（如 PJM 早期包的 `stg_eqp__node_plan`），是否放宽白名单待 F0-T02 判断。

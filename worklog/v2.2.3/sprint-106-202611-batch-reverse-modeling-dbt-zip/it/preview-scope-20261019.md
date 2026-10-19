@@ -19,3 +19,5 @@ GREEN：预览筛选 3 项，加上重新预览、布局、大列表、页面路
 剩余：下游报表/数据集等非模型资产；findDownstreamModels/findCurrentModelSql 的真实 PostgreSQL 查询验证。F5-T01 保持 IN_PROGRESS。
 
 提交前 detect_changes 为 HIGH：27 个符号、11 条受影响流程，均从 ReverseModelingPage 入口展开。逐项核对差异，主页面仅透传 domains 并迁出空上下文，未改请求、选择、应用与构建逻辑；新范围函数位于独立模块，另做人工核对。证据 stg-scope-green-detect-result.json。
+
+后续补验：findDownstreamModels/findCurrentModelSql 已完成 4 项 PostgreSQL 查询集成测试，详见 reimport-query-db-20261019.md；非模型下游资产仍待实现。
