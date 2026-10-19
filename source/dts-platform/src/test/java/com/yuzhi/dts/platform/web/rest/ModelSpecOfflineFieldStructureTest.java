@@ -71,9 +71,18 @@ class ModelSpecOfflineFieldStructureTest {
     }
 
     @Test void permitsEquivalentPhysicalTypeNamesAndGovernanceValues() {
-        command(List.of(field("TEXT", false)));
+        var amount = new ModelField("amount", "bigint", true, null, FieldRole.ATTRIBUTE, null);
+        when(view.fields()).thenReturn(List.of(field("varchar", false), amount));
+        var renamed = new ModelField("id", "新业务编号", "TEXT", false, null, FieldRole.KEY, "SECRET", null, null, null);
+        command(List.of(amount, renamed));
         assertThat(resource.update(id, etag, new ObjectMapper().createObjectNode()).getStatusCode().value()).isEqualTo(200);
         assertThat(resource.updateDefinition(id, etag, new ObjectMapper().createObjectNode()).getStatusCode().value()).isEqualTo(200);
+    }
+
+    @Test void preservesUnrecognizedCustomSqlTypesWhenOnlyCaseAndWhitespaceChange() {
+        when(view.fields()).thenReturn(List.of(field("interval", true)));
+        command(List.of(field(" INTERVAL ", true)));
+        assertThat(resource.update(id, etag, new ObjectMapper().createObjectNode()).getStatusCode().value()).isEqualTo(200);
     }
 
     @Test void doesNotRestrictPhysicalChangesAfterTransferToPlatformMaintenance() {

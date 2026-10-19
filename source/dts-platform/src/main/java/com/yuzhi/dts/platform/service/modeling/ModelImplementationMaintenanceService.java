@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.util.Collection;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelField;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +93,45 @@ public class ModelImplementationMaintenanceService {
             ModelSpecException.Kind.CONFLICT,
             Map.of("modelSpecId", modelSpecId, "maintainedBy", OFFLINE_DBT, "addedFields", added, "removedFields", removed)
         );
+    }
+
+    /**
+     * Offline SQL owns names, physical types and nullability. Governance metadata and field order
+     * remain editable. Use the existing physical type contract so equivalent spellings do not block a save.
+     */
+    public static void requireSameFieldStructure(UUID modelSpecId, Collection<ModelField> current, Collection<ModelField> next) {
+        List<ModelField> before = current == null ? List.of() : current.stream().filter(Objects::nonNull).toList();
+        List<ModelField> after = next == null ? List.of() : next.stream().filter(Objects::nonNull).toList();
+        requireSameFieldNames(modelSpecId, before.stream().map(ModelField::name).toList(), after.stream().map(ModelField::name).toList());
+        Map<String, ModelField> byName = new LinkedHashMap<>();
+        before.forEach(field -> byName.put(field.name(), field));
+        Set<String> typeChanges = new TreeSet<>();
+        Set<String> nullabilityChanges = new TreeSet<>();
+        for (ModelField field : after) {
+            ModelField previous = byName.get(field.name());
+            if (previous == null) continue;
+            if (!samePhysicalType(previous.dataType(), field.dataType())) typeChanges.add(field.name());
+            if (!Objects.equals(previous.nullable(), field.nullable())) nullabilityChanges.add(field.name());
+        }
+        if (typeChanges.isEmpty() && nullabilityChanges.isEmpty()) return;
+        throw new ModelSpecException(
+            "MODEL_OFFLINE_FIELDS_MAINTAINED",
+            "该模型由离线 dbt 工程维护，字段类型与可空性请在工程中修改后重新导入；业务名称与密级仍可在平台内修改。",
+            ModelSpecException.Kind.CONFLICT,
+            Map.of("modelSpecId", modelSpecId, "maintainedBy", OFFLINE_DBT,
+                "dataTypeChangedFields", typeChanges, "nullabilityChangedFields", nullabilityChanges)
+        );
+    }
+
+    private static boolean samePhysicalType(String current, String next) {
+        if (ModelFieldPhysicalTypeContract.postgresTypesMatch(current, next)) return true;
+        // Existing custom SQL can carry types outside the generated-artifact type vocabulary.
+        // Preserve such a type verbatim (apart from case/whitespace), without inventing aliases.
+        return Objects.equals(opaqueType(current), opaqueType(next));
+    }
+
+    private static String opaqueType(String value) {
+        return value == null ? null : value.trim().toLowerCase(java.util.Locale.ROOT).replaceAll("\\s+", " ");
     }
 
     private static Set<String> fieldNames(Collection<String> names) {

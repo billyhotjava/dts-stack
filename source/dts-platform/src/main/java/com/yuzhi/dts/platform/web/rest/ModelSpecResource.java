@@ -264,11 +264,11 @@ public class ModelSpecResource {
     private void requireOfflineFieldNamesKept(UUID id, UpdateModelSpecCommand command) {
         if (maintenance == null || command == null) return;
         if (!ModelImplementationMaintenanceService.OFFLINE_DBT.equals(maintenance.maintainedBy(serverTenantId, id))) return;
-        ModelImplementationMaintenanceService.requireSameFieldNames(
+        ModelImplementationMaintenanceService.requireSameFieldStructure(
             id,
-            java.util.Objects.requireNonNullElse(service.get(serverTenantId, id).fields(), List.<ModelField>of()).stream().map(ModelField::name).toList(),
+            java.util.Objects.requireNonNullElse(service.get(serverTenantId, id).fields(), List.<ModelField>of()),
             // A PUT replaces the definition: omitted fields mean no fields, not "keep".
-            java.util.Objects.requireNonNullElse(command.fields(), List.<ModelField>of()).stream().map(ModelField::name).toList()
+            java.util.Objects.requireNonNullElse(command.fields(), List.<ModelField>of())
         );
     }
 
