@@ -285,3 +285,25 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 - `inspectArchive` 每次请求都 `new` 一个本应注入的组件。
 - 冻结配置时把暂存包完整解析了一遍。
 - 检查轮询遇到瞬时错误后，忙碌状态会错乱。
+
+### 11.9 导入后报错与构建前读表核验（2026-10-19 傍晚）
+
+**导入 EQP 包后预览报错**
+- 现象：导入 `eqp-dbt-model-20261019-integrated.zip` 后，后台预览报 `dbt archive inspection proof is invalid`。
+- 原因：§11.8 改为"预览作业只保存暂存包 id"后，提交时写入 `input_json` 的 `"package": null`，在后台读回时被 Jackson 转成 `NullNode`（不是 Java `null`），于是没有重新加载暂存包。
+- 修复：`b40f0e9d6`，判断条件同时识别 `NullNode`，并新增真实 JSON 往返测试 `ModelImportBackgroundPreviewRoundTripTest`。
+
+**构建前读表核验的误判**
+- 现象：离线检查对 EQP 报 4 项、PJM 报 10 项 `MODELING_SOURCE_READ_SET_UNVERIFIABLE`。这些校验函数和宏库平台构建也会调用，因此平台构建同样会受影响。
+- 修复（`4948fbfbb`）：
+  1. **带长度或精度的类型转换**：如 `cast(null as varchar(500))`、`numeric(18,2)`。解析器把长度写进类型名，导致类型名校验失败。现在只在建模路径上剥离 1～2 个纯整数参数，再按原白名单检查基础类型；质量规则不变。
+  2. **同一宏文件中的其他宏**：模型的作用域按宏收集依赖，却按整个文件提交内容。例如 `eqp_parse_date.sql` 里的 `eqp_parse_ratio` 调用了作用域外的 `parse_numeric_safe`，导致整个宏库被拒。现在这类宏只标记为"不完整"，形式检查照常；模型真正调用它时仍然拒绝。
+- 结果（离线检查 ERROR 数）：EQP 4 → 0，PJM 10 → 0，Finance（20261018 包）17 → 3。
+
+**Finance 剩余 3 项，尚未处理**
+- 2 项是 `substring(x from 1 for 4)` 写法的解析误判。`substring` 本身在白名单内，可以按同类误判修复。
+- 1 项使用了 `split_part`，它不在建模函数白名单中，是否加入需要另行决定。
+
+**回归测试**：读表核验、SQL 范围校验的调用方以及导入相关套件，共 585 项。失败 5 项，均为 §11.5 中已记录的基线失败 `DbtImplementationDraftServiceSecurityTest`，未引入新的失败。
+
+**尚未执行**：正式构建、部署和页面验收。
