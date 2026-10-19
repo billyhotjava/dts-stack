@@ -1,5 +1,5 @@
-import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
+import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { listDataMarts } from "../dataMartApi";
 import { getModelSpecCreationContext } from "../modelSpecApi";
@@ -25,7 +25,7 @@ export type ModelingImportSourceBinding = WarehousePlanSourceBindingView;
 
 export type ModelingImportContext = {
 	domains: ModelingImportDomainBinding[];
-    dimensionDefinitions?: DimensionDefinitionView[];
+	dimensionDefinitions?: DimensionDefinitionView[];
 	sources: ModelingImportSourceBinding[];
 	businessProcesses: Sprint64BusinessProcess[];
 	dataMarts: DataMartView[];
@@ -128,7 +128,8 @@ export async function loadModelingImportContext(contextId: string): Promise<Mode
 		collectCurrentWarehousePlanSources(contextId),
 		listDataMarts({ status: "CURRENT", offset: 0, limit: 100 }),
 		listSubjectDomains({ status: "CURRENT", offset: 0, limit: 100 }),
-        loadCurrentImportDimensions(),
+		// Dimension choices are optional in the wizard; a denied or oversized listing must not block the other choices.
+		loadCurrentImportDimensions().catch(() => []),
 	]);
 	const legacyDomains = categories.value.domainBindings.filter(
 		(item) => item.confirmationStatus === "CONFIRMED" && item.resolutionStatus === "AVAILABLE",
@@ -142,21 +143,20 @@ export async function loadModelingImportContext(contextId: string): Promise<Mode
 		domains,
 		sources,
 		businessProcesses,
-        dimensionDefinitions,
+		dimensionDefinitions,
 		dataMarts,
 		subjectDomains,
 	};
 }
 
-
 async function loadCurrentImportDimensions(): Promise<DimensionDefinitionView[]> {
-    const { listDimensionDefinitions } = await import("../dimensionDefinitionApi");
-    const definitions: DimensionDefinitionView[] = [];
-    const pageSize = 100;
-    for (let offset = 0; offset < 10_000; offset += pageSize) {
-        const page = await listDimensionDefinitions({ status: "CURRENT", offset, limit: pageSize });
-        definitions.push(...page);
-        if (page.length < pageSize) return definitions;
-    }
-    throw new Error("可用维度定义超过导入选择上限，请缩小可见范围后重试");
+	const { listDimensionDefinitions } = await import("../dimensionDefinitionApi");
+	const definitions: DimensionDefinitionView[] = [];
+	const pageSize = 100;
+	for (let offset = 0; offset < 10_000; offset += pageSize) {
+		const page = await listDimensionDefinitions({ status: "CURRENT", offset, limit: pageSize });
+		definitions.push(...page);
+		if (page.length < pageSize) return definitions;
+	}
+	throw new Error("可用维度定义超过导入选择上限，请缩小可见范围后重试");
 }

@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
 	listDataMarts: vi.fn(),
 	listBusinessProcessesApi: vi.fn(),
 	listSubjectDomains: vi.fn(),
+	listDimensionDefinitions: vi.fn(),
 }));
 
 vi.mock("../warehousePlanApi", async (importOriginal) => ({
@@ -19,6 +20,7 @@ vi.mock("../dataMartApi", () => ({ listDataMarts: mocks.listDataMarts }));
 vi.mock("../platformApi", () => ({ getDomainTree: mocks.getDomainTree }));
 vi.mock("../sprint64GovernanceApi", () => ({ listBusinessProcessesApi: mocks.listBusinessProcessesApi }));
 vi.mock("../subjectDomainApi", () => ({ listSubjectDomains: mocks.listSubjectDomains }));
+vi.mock("../dimensionDefinitionApi", () => ({ listDimensionDefinitions: mocks.listDimensionDefinitions }));
 
 import { loadModelingImportContext } from "./modelingImportContextService";
 
@@ -29,6 +31,7 @@ describe("modeling import planning context", () => {
 		mocks.getDomainTree.mockResolvedValue([]);
 		mocks.listDataMarts.mockResolvedValue([{ id: "mart-1", status: "CURRENT" }]);
 		mocks.listSubjectDomains.mockResolvedValue([{ id: "subject-1", martId: "mart-1", status: "CURRENT" }]);
+		mocks.listDimensionDefinitions.mockResolvedValue([]);
 	});
 
 	it("loads only confirmed domains and their active confirmed business processes", async () => {
@@ -81,27 +84,27 @@ describe("modeling import planning context", () => {
 		mocks.getDomainTree.mockResolvedValue({
 			data: [
 				{
-				id: "category-1",
-				code: "INSTITUTE",
-				name: "研究所业务",
-				lifecycleStatus: "ACTIVE",
-				children: [
-					{
-						id: "domain-quality",
-						code: "QUALITY",
-						name: "质量管理域",
-						lifecycleStatus: "ACTIVE",
-						parentId: "category-1",
-						children: [],
-					},
-					{
-						id: "domain-retired",
-						code: "RETIRED",
-						name: "已停用域",
-						lifecycleStatus: "RETIRED",
-						parentId: "category-1",
-					},
-				],
+					id: "category-1",
+					code: "INSTITUTE",
+					name: "研究所业务",
+					lifecycleStatus: "ACTIVE",
+					children: [
+						{
+							id: "domain-quality",
+							code: "QUALITY",
+							name: "质量管理域",
+							lifecycleStatus: "ACTIVE",
+							parentId: "category-1",
+							children: [],
+						},
+						{
+							id: "domain-retired",
+							code: "RETIRED",
+							name: "已停用域",
+							lifecycleStatus: "RETIRED",
+							parentId: "category-1",
+						},
+					],
 				},
 			],
 		});
@@ -119,5 +122,15 @@ describe("modeling import planning context", () => {
 			},
 		]);
 		expect(mocks.listBusinessProcessesApi).toHaveBeenCalledWith("domain-quality");
+	});
+	it("still loads the import context when dimension definitions cannot be read", async () => {
+		mocks.getWarehousePlanCategories.mockResolvedValue({ value: { domainBindings: [] } });
+		mocks.listBusinessProcessesApi.mockResolvedValue([]);
+		mocks.listDimensionDefinitions.mockRejectedValue(new Error("403"));
+
+		const context = await loadModelingImportContext("plan-1");
+
+		expect(context.dataMarts).toEqual([{ id: "mart-1", status: "CURRENT" }]);
+		expect(context.dimensionDefinitions).toEqual([]);
 	});
 });
