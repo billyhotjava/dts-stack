@@ -71,6 +71,7 @@ source/dts-bi-analytics/
 builds/dist/
 builds/legacy-dist/
 builds/opmanager-dist/
+builds/opmanager-legacy-dist/
 
 .m2/
 .env.bak
