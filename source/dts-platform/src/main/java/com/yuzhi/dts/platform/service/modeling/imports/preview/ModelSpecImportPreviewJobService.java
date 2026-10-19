@@ -79,6 +79,7 @@ public class ModelSpecImportPreviewJobService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.fasterxml.jackson.databind.ObjectMapper objectMapper;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ModelSpecImportPreviewJobService(
         JdbcTemplate jdbcTemplate,
         @Qualifier(PREVIEW_EXECUTOR) ObjectProvider<AsyncTaskExecutor> executor,
