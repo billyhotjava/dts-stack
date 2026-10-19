@@ -16,16 +16,18 @@ RUN set -eux; \
       *) MIRROR="${UBUNTU_ARCHIVE_MIRROR}";; \
     esac; \
     MIRROR="${MIRROR%/}"; \
+    # Follow the base image release: noble sources on a newer base pull cross-release packages that fail to configure.
+    . /etc/os-release; SUITE="${VERSION_CODENAME:-noble}"; \
     printf '%s\n' \
       "Types: deb" \
       "URIs: ${MIRROR}/" \
-      "Suites: noble noble-updates noble-backports" \
+      "Suites: ${SUITE} ${SUITE}-updates ${SUITE}-backports" \
       "Components: main universe restricted multiverse" \
       "Trusted: yes" \
       "" \
       "Types: deb" \
       "URIs: ${MIRROR}/" \
-      "Suites: noble-security" \
+      "Suites: ${SUITE}-security" \
       "Components: main universe restricted multiverse" \
       "Trusted: yes" \
       > /etc/apt/sources.list.d/ubuntu.sources; \
@@ -111,16 +113,18 @@ RUN set -eux; \
       *) MIRROR="${UBUNTU_ARCHIVE_MIRROR}";; \
     esac; \
     MIRROR="${MIRROR%/}"; \
+    # Follow the base image release: noble sources on a newer base pull cross-release packages that fail to configure.
+    . /etc/os-release; SUITE="${VERSION_CODENAME:-noble}"; \
     printf '%s\n' \
       "Types: deb" \
       "URIs: ${MIRROR}/" \
-      "Suites: noble noble-updates noble-backports" \
+      "Suites: ${SUITE} ${SUITE}-updates ${SUITE}-backports" \
       "Components: main universe restricted multiverse" \
       "Trusted: yes" \
       "" \
       "Types: deb" \
       "URIs: ${MIRROR}/" \
-      "Suites: noble-security" \
+      "Suites: ${SUITE}-security" \
       "Components: main universe restricted multiverse" \
       "Trusted: yes" \
       > /etc/apt/sources.list.d/ubuntu.sources
