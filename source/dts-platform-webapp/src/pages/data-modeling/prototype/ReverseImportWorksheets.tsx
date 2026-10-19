@@ -7,10 +7,13 @@ import type {
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
 import { Button } from "./PrototypePrimitives";
 import { importClassificationFloors } from "./ReverseImportClassificationFloors";
+import { classificationGroups, classificationScope } from "./ReverseImportClassificationScope";
+import { ReverseImportFieldConfirmation } from "./ReverseImportFieldConfirmation";
 import { exportFieldLevelSheet, importFieldLevelSheet } from "./ReverseImportFieldLevelSheet";
 import { exportKeyMappingSheet, importKeyMappingSheet } from "./ReverseImportKeyMappingSheet";
 import type { ImportKeyMappings } from "./ReverseImportKeyMappings";
 import { ReverseImportSheetPanel } from "./ReverseImportSheetPanel";
+import type { ImportField } from "./ReverseImportValueSources";
 import { ReverseImportWorksheetPanel } from "./ReverseImportWorksheetPanel";
 import { requiredImportSources } from "./services/importSourceMapping";
 
@@ -30,7 +33,7 @@ export function ReverseImportWorksheets({
 	inspection: DbtArchiveInspection;
 	effective: Record<string, ModelSpecImportSemanticOverride>;
 	context: ModelingImportContext;
-	onApply: (changes: Record<string, ModelSpecImportSemanticOverride>) => void;
+	onApply: (changes: Record<string, ModelSpecImportSemanticOverride>, fields?: ImportField[]) => void;
 	keyMappings: ImportKeyMappings;
 	onKeyMappings: (mappings: ImportKeyMappings) => void;
 	sourceMappings: Record<string, string>;
@@ -45,21 +48,8 @@ export function ReverseImportWorksheets({
 	const [group, setGroup] = useState("");
 	const [refresh, setRefresh] = useState(0);
 	const fieldInspection = useMemo(
-		() => ({
-			...inspection,
-			package: {
-				...inspection.package,
-				models: inspection.package.models.filter(
-					(model) =>
-						selected.includes(model.dbtUniqueId) &&
-						(!group ||
-							(group.startsWith("layer:")
-								? (effective[model.dbtUniqueId]?.layer || model.semantics?.layer) === group.slice(6)
-								: model.semantics?.domainCode === group.slice(7))),
-				),
-			},
-		}),
-		[inspection, selected, group, effective],
+		() => classificationScope(inspection, effective, selected, group),
+		[inspection, effective, selected, group],
 	);
 	const requested = useMemo(
 		() =>
@@ -133,14 +123,7 @@ export function ReverseImportWorksheets({
 		configurationVersion: revision.value,
 	};
 	const version = JSON.stringify(identity);
-	const groups = [
-		...new Set(
-			inspection.package.models.flatMap((model) => [
-				`layer:${effective[model.dbtUniqueId]?.layer || model.semantics?.layer || ""}`,
-				`domain:${model.semantics?.domainCode || ""}`,
-			]),
-		),
-	].filter((value) => !value.endsWith(":"));
+	const groups = useMemo(() => classificationGroups(inspection, effective), [inspection, effective]);
 	return (
 		<div>
 			<ReverseImportSheetPanel
@@ -169,9 +152,12 @@ export function ReverseImportWorksheets({
 				<span>字段密级范围</span>
 				<select aria-label="字段密级范围" value={group} onChange={(event) => setGroup(event.target.value)}>
 					<option value="">全部已勾选模型</option>
-					{groups.map((value) => (
-						<option key={value} value={value}>
-							{value.startsWith("layer:") ? `分层 ${value.slice(6)}` : `数据域键 ${value.slice(7)}`}
+					{group && !groups.some((option) => option.value === group) ? (
+						<option value={group}>原分组已不在当前包中，请重新选择</option>
+					) : null}
+					{groups.map((option) => (
+						<option key={option.value} value={option.value}>
+							{option.label}
 						</option>
 					))}
 				</select>
@@ -187,6 +173,14 @@ export function ReverseImportWorksheets({
 					<Button onClick={() => setRefresh((current) => current + 1)}>重新读取上游密级</Button>
 				</div>
 			) : null}
+			<ReverseImportFieldConfirmation
+				inspection={fieldInspection}
+				effective={effective}
+				floors={floors}
+				version={version}
+				disabled={loading}
+				onApply={onApply}
+			/>
 			<ReverseImportWorksheetPanel
 				title="字段密级表"
 				fileName="field-classifications.csv"

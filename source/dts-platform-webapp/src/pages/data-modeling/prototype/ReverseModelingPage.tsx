@@ -691,8 +691,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 										context={planContext}
 										effective={keyedOverrides}
 										inspection={inspection}
-										onApply={(changes) => {
-											batch.trackChanges(keyedOverrides, changes);
+										onApply={(changes, fields) => {
+											batch.trackChanges(keyedOverrides, changes, fields);
 											setSemanticOverrides((current) => ({ ...current, ...changes }));
 										}}
 									/>

@@ -40,6 +40,7 @@ export type ModelPackageJson = {
 			modelType?: string | null;
 			layer?: string | null;
 			domainCode?: string | null;
+			dimensionDefinitionCode?: string | null;
 			/** Package-local grouping keys (S106 F2-T01); mapped to target objects explicitly per key. */
 			groupKeys?: {
 				businessProcessKey?: string | null;
