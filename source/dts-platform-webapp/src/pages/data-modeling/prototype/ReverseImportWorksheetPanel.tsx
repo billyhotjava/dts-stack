@@ -3,6 +3,7 @@ import { Button } from "./PrototypePrimitives";
 export type WorksheetResult<T> = { ok: true; changes: T; summary: string } | { ok: false; errors: string[] };
 export function ReverseImportWorksheetPanel<T>({
 	title,
+	description,
 	fileName,
 	version,
 	download,
@@ -11,6 +12,8 @@ export function ReverseImportWorksheetPanel<T>({
 	disabled = false,
 }: {
 	title: string;
+	/** What this sheet covers; the shared CSV rules are stated once by the enclosing section. */
+	description?: string;
 	fileName: string;
 	version: string;
 	download: () => string;
@@ -83,17 +86,21 @@ export function ReverseImportWorksheetPanel<T>({
 		}
 	};
 	return (
-		<section aria-label={title} className="dmx-import-batch-settings">
-			<h4>{title}</h4>
-			<p>
-				CSV 可用 Excel 编辑。上传后先核对修改数量，再确认应用；包、规划或配置变化后需重新导出。任一行无效时整份不生效。
-			</p>
-			<Button disabled={disabled} onClick={exportFile}>
-				导出{title}
-			</Button>
-			<Button disabled={disabled} onClick={() => input.current?.click()}>
-				上传{title}
-			</Button>
+		<section aria-label={title} className="dmx-import-sheet">
+			<div className="dmx-import-sheet-row">
+				<span>
+					<strong>{title}</strong>
+					{description ? <small>{description}</small> : null}
+				</span>
+				<span className="dmx-import-actions">
+					<Button disabled={disabled} onClick={exportFile}>
+						导出{title}
+					</Button>
+					<Button disabled={disabled} onClick={() => input.current?.click()}>
+						上传{title}
+					</Button>
+				</span>
+			</div>
 			<input
 				accept=".csv,text/csv"
 				aria-label={`上传${title} CSV`}
@@ -106,12 +113,14 @@ export function ReverseImportWorksheetPanel<T>({
 				}}
 			/>
 			{pending ? (
-				<div>
+				<div className="dmx-import-pending">
 					<p>{pending.summary}</p>
-					<Button disabled={disabled} onClick={save}>
-						确认应用表格修改
-					</Button>
-					<Button onClick={() => setPending(null)}>放弃本次修改</Button>
+					<span className="dmx-import-actions">
+						<Button disabled={disabled} onClick={save}>
+							确认应用表格修改
+						</Button>
+						<Button onClick={() => setPending(null)}>放弃本次修改</Button>
+					</span>
 				</div>
 			) : null}
 			{message ? <output>{message}</output> : null}

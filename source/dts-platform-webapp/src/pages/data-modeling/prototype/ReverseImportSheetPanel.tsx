@@ -22,6 +22,7 @@ export function ReverseImportSheetPanel({
 	return (
 		<ReverseImportWorksheetPanel
 			title="模型设置表"
+			description="每个模型一行：类型、分层、业务名称、归属与发布密级。"
 			fileName="model-settings.csv"
 			version={JSON.stringify(identity)}
 			disabled={disabled}

@@ -77,7 +77,7 @@ export function ReverseImportFieldConfirmation({
 				预览批量确认
 			</Button>
 			{pending && !stale ? (
-				<div>
+				<div className="dmx-import-pending">
 					<p>
 						将确认 {Object.keys(pending.plan.changes).length} 个模型、{pending.plan.confirmedFields} 个字段； 其中{" "}
 						{pending.plan.changedFields} 个字段的显示密级会变化。

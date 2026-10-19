@@ -447,7 +447,7 @@ export function ImportSemanticsTable({
 		],
 	);
 	return (
-		<section>
+		<section className="dmx-import-models">
 			<div className="dmx-summary-line">
 				<Button
 					onClick={() =>

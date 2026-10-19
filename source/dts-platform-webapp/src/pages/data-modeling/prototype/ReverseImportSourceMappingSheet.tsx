@@ -58,13 +58,19 @@ export function ReverseImportSourceMappingSheet({
 
 	if (!relations.length) return null;
 	return (
-		<section aria-label="来源映射表" className="dmx-import-batch-settings">
-			<h4>来源映射表</h4>
-			<p>
-				导出所选模型需要的来源（source_name、table_name、asset_key），填写平台资产编号后上传：优先于自动匹配，不覆盖页面上已选择的来源；任一行有误时整份不生效。
-			</p>
-			<Button onClick={download}>导出映射表</Button>
-			<Button onClick={() => input.current?.click()}>上传映射表</Button>
+		<section aria-label="来源映射表" className="dmx-import-sheet">
+			<div className="dmx-import-sheet-row">
+				<span>
+					<strong>来源映射表</strong>
+					<small>
+						导出所选模型需要的来源（source_name、table_name、asset_key），填写平台资产编号后上传：优先于自动匹配，不覆盖页面上已选择的来源；任一行有误时整份不生效。
+					</small>
+				</span>
+				<span className="dmx-import-actions">
+					<Button onClick={download}>导出映射表</Button>
+					<Button onClick={() => input.current?.click()}>上传映射表</Button>
+				</span>
+			</div>
 			<input
 				accept=".csv,text/csv"
 				aria-label="上传来源映射表 CSV"

@@ -659,19 +659,6 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								renameMappings={renameMappings}
 								semanticOverrides={keyedOverrides}
 								keyMappingPanel={
-									<>
-									<ReverseImportWorksheets
-                                        keyMappings={keyMappings} onKeyMappings={setKeyMappings}
-                                        planId={planId} sourceMappings={resolvedSourceMappings} selected={selected}
-                                        runId={preview?.runId} previewHash={preview?.previewHash}
-										context={planContext}
-										effective={keyedOverrides}
-										inspection={inspection}
-										onApply={(changes, fields) => {
-											batch.trackChanges(keyedOverrides, changes, fields);
-											setSemanticOverrides((current) => ({ ...current, ...changes }));
-										}}
-									/>
 									<ReverseImportKeyMappings
 										keys={groupKeys}
 										context={planContext}
@@ -685,7 +672,24 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 											}))
 										}
 									/>
-									</>
+								}
+								worksheetPanel={
+									<ReverseImportWorksheets
+										keyMappings={keyMappings}
+										onKeyMappings={setKeyMappings}
+										planId={planId}
+										sourceMappings={resolvedSourceMappings}
+										selected={selected}
+										runId={preview?.runId}
+										previewHash={preview?.previewHash}
+										context={planContext}
+										effective={keyedOverrides}
+										inspection={inspection}
+										onApply={(changes, fields) => {
+											batch.trackChanges(keyedOverrides, changes, fields);
+											setSemanticOverrides((current) => ({ ...current, ...changes }));
+										}}
+									/>
 								}
 								batchControls={{
 									defaults: batch.defaults,

@@ -2610,3 +2610,245 @@
 .dmx-sql-diff__added {
 	color: var(--dmx-success);
 }
+
+/* 确认模型信息：按依赖顺序分组，可选分组默认折叠 */
+.dmx-reverse-wizard h4 {
+	margin: 0 0 4px;
+	color: var(--dmx-ink);
+	font-size: 13px;
+	font-weight: 600;
+}
+.dmx-import-section {
+	min-width: 0;
+	margin-bottom: 14px;
+	border: 1px solid var(--dmx-border);
+	border-radius: 6px;
+	background: var(--dmx-surface);
+}
+.dmx-import-section > summary {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 12px 16px;
+	border-radius: 6px;
+	background: #fbfcfe;
+	cursor: pointer;
+	list-style: none;
+}
+.dmx-import-section > summary::-webkit-details-marker {
+	display: none;
+}
+.dmx-import-section > summary::before {
+	content: "";
+	flex: none;
+	width: 7px;
+	height: 7px;
+	margin: 0 4px 0 2px;
+	border-right: 1.5px solid #8a94a4;
+	border-bottom: 1.5px solid #8a94a4;
+	transform: rotate(-45deg);
+	transition: transform 0.15s;
+}
+.dmx-import-section[open] > summary {
+	border-bottom: 1px solid var(--dmx-border);
+	border-radius: 6px 6px 0 0;
+}
+.dmx-import-section[open] > summary::before {
+	transform: rotate(45deg);
+}
+.dmx-import-section-title {
+	display: grid;
+	flex: 1;
+	gap: 3px;
+	min-width: 0;
+}
+.dmx-import-section-title strong {
+	color: var(--dmx-ink);
+	font-size: 14px;
+}
+.dmx-import-section-title small,
+.dmx-import-section-summary {
+	color: var(--dmx-muted);
+	font-size: 12px;
+	line-height: 1.5;
+}
+.dmx-import-section-summary {
+	flex: none;
+	max-width: 40%;
+	text-align: right;
+	overflow-wrap: anywhere;
+}
+.dmx-import-section-body {
+	display: grid;
+	gap: 16px;
+	min-width: 0;
+	padding: 16px;
+}
+.dmx-import-section-body > * {
+	min-width: 0;
+	margin: 0;
+}
+.dmx-import-section-body .dmx-mapping-grid {
+	margin-bottom: 12px;
+}
+.dmx-import-section-body > .dmx-mapping-grid,
+.dmx-import-section-body .dmx-mapping-grid:last-child {
+	margin: 0;
+}
+/* Sub-panels sit flat inside a section, separated by a divider instead of nesting boxes. */
+.dmx-import-section-body > .dmx-import-batch-settings,
+.dmx-import-section-body > .dmx-import-source-registration,
+.dmx-import-section-body > .dmx-rename-mappings {
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+.dmx-import-section-body > * + .dmx-import-batch-settings,
+.dmx-import-section-body > * + .dmx-import-source-registration,
+.dmx-import-section-body > * + .dmx-import-sheet {
+	padding-top: 16px;
+	border-top: 1px dashed var(--dmx-border);
+}
+.dmx-import-batch-settings > p,
+.dmx-import-source-registration > p {
+	margin: 0 0 10px;
+	color: var(--dmx-muted);
+	font-size: 12px;
+	line-height: 1.6;
+}
+.dmx-import-source-registration > strong {
+	display: block;
+	margin-bottom: 4px;
+	color: var(--dmx-ink);
+	font-size: 13px;
+}
+.dmx-import-batch-settings > .ant-btn + .ant-btn,
+.dmx-import-source-registration > .ant-btn + .ant-btn {
+	margin-left: 8px;
+}
+.dmx-import-batch-settings > label {
+	display: grid;
+	gap: 6px;
+	max-width: 320px;
+	margin-bottom: 10px;
+	font-size: 12px;
+}
+.dmx-import-batch-settings > label select {
+	min-height: 34px;
+	padding: 6px 10px;
+	border: 1px solid #ccd4df;
+	border-radius: 4px;
+	background: #fff;
+	font: inherit;
+}
+.dmx-import-batch-settings output,
+.dmx-import-section-body > output,
+.dmx-import-sheet output {
+	display: block;
+	margin-top: 8px;
+	color: var(--dmx-success);
+	font-size: 12px;
+}
+.dmx-import-section [role="alert"] {
+	color: var(--dmx-danger);
+	font-size: 12px;
+}
+.dmx-import-sheet-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px 16px;
+}
+.dmx-import-sheet-row > span:first-child {
+	display: grid;
+	flex: 1 1 280px;
+	gap: 2px;
+	min-width: 0;
+}
+.dmx-import-sheet-row strong {
+	color: var(--dmx-ink);
+	font-size: 13px;
+}
+.dmx-import-sheet-row small {
+	color: var(--dmx-muted);
+	font-size: 12px;
+	line-height: 1.5;
+}
+.dmx-import-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.dmx-import-pending {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 12px;
+	margin-top: 10px;
+	padding: 8px 12px;
+	border: 1px solid #c9daf9;
+	border-radius: 4px;
+	background: #f4f8ff;
+	color: #43608f;
+	font-size: 12px;
+}
+.dmx-import-pending p {
+	margin: 0;
+}
+.dmx-import-sheet .dmx-table-issues {
+	margin-top: 8px;
+}
+.dmx-rename-mappings > .ant-btn + .dmx-rename-mapping-row {
+	margin-top: 10px;
+}
+.dmx-import-section-body .dmx-reverse-plan {
+	margin-bottom: 0;
+}
+.dmx-wizard-body > details:not(.dmx-import-section) {
+	margin-bottom: 14px;
+	color: var(--dmx-muted);
+	font-size: 13px;
+}
+.dmx-import-batch-settings > .ant-btn + .dmx-mapping-grid {
+	margin-top: 10px;
+}
+.dmx-import-field {
+	display: grid;
+	gap: 6px;
+	max-width: 420px;
+	font-size: 12px;
+}
+.dmx-import-field select {
+	min-height: 34px;
+	padding: 6px 10px;
+	border: 1px solid #ccd4df;
+	border-radius: 4px;
+	background: #fff;
+	font: inherit;
+}
+.dmx-import-models > .dmx-summary-line {
+	align-items: center;
+	margin-top: 0;
+	color: var(--dmx-muted);
+	font-size: 13px;
+}
+.dmx-import-models > p {
+	margin: 0 0 10px;
+	color: var(--dmx-muted);
+	font-size: 12px;
+}
+@media (max-width: 720px) {
+	.dmx-import-section > summary {
+		flex-wrap: wrap;
+	}
+	.dmx-import-section-summary {
+		max-width: none;
+		padding-left: 23px;
+		text-align: left;
+	}
+	.dmx-import-section-body {
+		padding: 12px;
+	}
+}

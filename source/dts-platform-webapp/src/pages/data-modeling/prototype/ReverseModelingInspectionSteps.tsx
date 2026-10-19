@@ -26,6 +26,7 @@ import { ReverseImportSourceMappingSheet } from "./ReverseImportSourceMappingShe
 import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
 import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
 import { ImportSemanticsTable } from "./ReverseImportSemanticsTable";
+import { ReverseImportSection } from "./ReverseImportSection";
 
 type ImportStandardBinding = NonNullable<ModelSpecImportSemanticOverride["standardBindings"]>[number];
 
@@ -124,6 +125,8 @@ type ConfirmStepProps = {
 	batchControls?: ImportBatchControls;
 	/** Per-key target mapping of package-local grouping keys (S106 F2-T01), shown after the batch defaults. */
 	keyMappingPanel?: ReactNode;
+	/** Field classification confirmation and the CSV worksheets, shown after the model list. */
+	worksheetPanel?: ReactNode;
 	onSourcesChanged?: (sources: ModelingImportSourceBinding[], planId: string) => void;
 	inspection: DbtArchiveInspection;
 	plans: ModelingImportContextHeader[];
@@ -154,6 +157,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 		inspection,
 		batchControls,
 		keyMappingPanel,
+		worksheetPanel,
 		onSourcesChanged,
 		plans,
 		planId,
@@ -188,6 +192,8 @@ export function ConfirmStep(props: ConfirmStepProps) {
 		),
 	);
 	const packageSources = requiredImportSources(inspection.package, selected);
+	const mappedSources = packageSources.filter(([sourceId]) => sourceMappings[sourceId]).length;
+	const planName = plans.find((plan) => plan.id === planId)?.name || planId;
 	const diagnostics =
 		inspection.report?.diagnostics ||
 		inspection.compatibility.issues.map((issue) => ({
@@ -316,163 +322,194 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					))}
 				</details>
 			) : null}
-			{batchControls ? (
-				<ReverseImportBatchSettings
-					controls={batchControls}
-					context={{ domains, businessProcesses, dataMarts, subjectDomains }}
-				/>
-			) : null}
-			{keyMappingPanel}
-			<div className="dmx-mapping-grid">
-				<label className="dmx-reverse-plan">
-					<span>数仓规划</span>
-					<select disabled={plansLoading} onChange={(event) => onPlanId(event.target.value)} value={planId}>
-						<option value="">请选择已确认的数仓规划</option>
-						{plans.map((plan) => (
-							<option key={plan.id} value={plan.id}>
-								{plan.name || plan.id}
-							</option>
-						))}
-					</select>
-				</label>
-				{!plansLoading && !plans.length
-					? planInitializer || (
-							<small className="dmx-reverse-plan-init" role="alert">
-								当前部门尚未建立部门公共层（数仓规划）。请在模型工作台选择部门并创建部门公共层后，再返回逆向导入。
-							</small>
-						)
-					: null}
-				{!batchControls
-					? packageDomains.map((code) => (
-							<label key={code}>
-								<span>数据域 {code}</span>
-								<select
-									onChange={(event) => onDomainMapping(code, event.target.value)}
-									value={domainMappings[code] || ""}
-								>
-									<option value="">请选择已确认数据域</option>
-									{domains.map((domain) => (
-										<option key={domain.domainId} value={domain.domainId}>
-											{domain.name || domain.code || domain.domainId}
-										</option>
-									))}
-								</select>
-							</label>
-						))
-					: null}
-			</div>
-			{onSourcesChanged ? (
-				<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
-			) : null}
-			<ReverseImportSourceCandidates
-				onSourceMapping={onSourceMapping}
-				onSourcesChanged={onSourcesChanged}
-				planId={planId}
-				relations={packageSources}
-			/>
-			{sources.length && packageSources.length ? (
-				<Button
-					onClick={() => {
-						Object.entries(suggestImportSourceMappings(packageSources, sources, sourceMappings)).forEach(
-							([id, binding]) => onSourceMapping(id, binding),
-						);
-					}}
-				>
-					按同名源表匹配
-				</Button>
-			) : null}
-			{sources.length ? (
-				<ReverseImportSourceMappingSheet
-					fileName={inspection.package.dbt?.projectName || "dbt"}
-					mappings={sourceMappings}
-					onApply={(applied) => Object.entries(applied).forEach(([id, binding]) => onSourceMapping(id, binding))}
-					relations={packageSources}
-					sources={sources}
-				/>
-			) : null}
-			{!sources.length && packageSources.length ? (
-				<p role="alert">当前建模环境没有已确认且结构一致的来源，请先登记并确认来源。</p>
-			) : null}
-			<div className="dmx-mapping-grid">
-				{packageSources.map(([sourceId, sourceName]) => (
-					<label key={sourceId}>
-						<span>来源 {sourceName}</span>
-						<select
-							onChange={(event) => onSourceMapping(sourceId, event.target.value)}
-							value={sourceMappings[sourceId] || ""}
-						>
-							<option value="">自动匹配（可能阻断）</option>
-							{sources.map((binding) => (
-								<option key={binding.bindingId} value={binding.bindingId}>
-									{binding.displayName || binding.sourceId || binding.bindingId}
+			<ReverseImportSection
+				title="数仓规划与来源"
+				hint="先选定数仓规划，再把包内 source 映射到规划内已确认的来源。"
+				summary={
+					<>
+						{planId ? planName : "未选择数仓规划"}
+						{packageSources.length ? ` · 来源已映射 ${mappedSources}/${packageSources.length}` : ""}
+					</>
+				}
+			>
+				<div className="dmx-mapping-grid">
+					<label className="dmx-reverse-plan">
+						<span>数仓规划</span>
+						<select disabled={plansLoading} onChange={(event) => onPlanId(event.target.value)} value={planId}>
+							<option value="">请选择已确认的数仓规划</option>
+							{plans.map((plan) => (
+								<option key={plan.id} value={plan.id}>
+									{plan.name || plan.id}
 								</option>
 							))}
 						</select>
 					</label>
-				))}
-			</div>
-			<ReverseImportKitFreshness
-				planId={planId}
-				sources={kitSourcesToCheck(
-					inspection.package,
-					packageSources.map(([sourceId]) => sourceId),
-				)}
-			/>
-			<section className="dmx-rename-mappings">
-				<header>
-					<div>
-						<strong>重新导入重命名映射</strong>
-						<p>只处理明确确认的 old unique_id → new unique_id。</p>
-					</div>
+					{!plansLoading && !plans.length
+						? planInitializer || (
+								<small className="dmx-reverse-plan-init" role="alert">
+									当前部门尚未建立部门公共层（数仓规划）。请在模型工作台选择部门并创建部门公共层后，再返回逆向导入。
+								</small>
+							)
+						: null}
+					{!batchControls
+						? packageDomains.map((code) => (
+								<label key={code}>
+									<span>数据域 {code}</span>
+									<select
+										onChange={(event) => onDomainMapping(code, event.target.value)}
+										value={domainMappings[code] || ""}
+									>
+										<option value="">请选择已确认数据域</option>
+										{domains.map((domain) => (
+											<option key={domain.domainId} value={domain.domainId}>
+												{domain.name || domain.code || domain.domainId}
+											</option>
+										))}
+									</select>
+								</label>
+							))
+						: null}
+				</div>
+				{onSourcesChanged ? (
+					<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
+				) : null}
+				<ReverseImportSourceCandidates
+					onSourceMapping={onSourceMapping}
+					onSourcesChanged={onSourcesChanged}
+					planId={planId}
+					relations={packageSources}
+				/>
+				{!sources.length && packageSources.length ? (
+					<p role="alert">当前建模环境没有已确认且结构一致的来源，请先登记并确认来源。</p>
+				) : null}
+				{packageSources.length ? (
+					<section aria-label="来源映射" className="dmx-import-batch-settings">
+						<h4>来源映射</h4>
+						<p>未选择的来源会自动匹配；匹配不到时会阻断生成预览。</p>
+						{sources.length ? (
+							<Button
+								onClick={() => {
+									Object.entries(suggestImportSourceMappings(packageSources, sources, sourceMappings)).forEach(
+										([id, binding]) => onSourceMapping(id, binding),
+									);
+								}}
+							>
+								按同名源表匹配
+							</Button>
+						) : null}
+						<div className="dmx-mapping-grid">
+							{packageSources.map(([sourceId, sourceName]) => (
+								<label key={sourceId}>
+									<span>来源 {sourceName}</span>
+									<select
+										onChange={(event) => onSourceMapping(sourceId, event.target.value)}
+										value={sourceMappings[sourceId] || ""}
+									>
+										<option value="">自动匹配（可能阻断）</option>
+										{sources.map((binding) => (
+											<option key={binding.bindingId} value={binding.bindingId}>
+												{binding.displayName || binding.sourceId || binding.bindingId}
+											</option>
+										))}
+									</select>
+								</label>
+							))}
+						</div>
+					</section>
+				) : null}
+				{sources.length ? (
+					<ReverseImportSourceMappingSheet
+						fileName={inspection.package.dbt?.projectName || "dbt"}
+						mappings={sourceMappings}
+						onApply={(applied) => Object.entries(applied).forEach(([id, binding]) => onSourceMapping(id, binding))}
+						relations={packageSources}
+						sources={sources}
+					/>
+				) : null}
+				<ReverseImportKitFreshness
+					planId={planId}
+					sources={kitSourcesToCheck(
+						inspection.package,
+						packageSources.map(([sourceId]) => sourceId),
+					)}
+				/>
+			</ReverseImportSection>
+			{batchControls || keyMappingPanel ? (
+				<ReverseImportSection
+					title="整包设置与分组键映射"
+					hint="设置一次，模型默认继承；单个模型可在模型清单中单独调整。"
+				>
+					{batchControls ? (
+						<ReverseImportBatchSettings
+							controls={batchControls}
+							context={{ domains, businessProcesses, dataMarts, subjectDomains }}
+						/>
+					) : null}
+					{keyMappingPanel}
+				</ReverseImportSection>
+			) : null}
+			<ReverseImportSection
+				title="模型清单"
+				hint="勾选要导入的模型，按需调整单个模型的业务名称、归属与发布密级。"
+				summary={`已选择 ${selected.length} / ${inspection.package.models.length}`}
+			>
+				<ImportSemanticsTable
+					batchControls={batchControls}
+					inspection={inspection}
+					domains={domains}
+					onSelected={onSelected}
+					onSemanticOverride={onSemanticOverride}
+					selected={selected}
+					semanticOverrides={semanticOverrides}
+					businessProcesses={businessProcesses}
+					dataMarts={dataMarts}
+					domainMappings={domainMappings}
+					subjectDomains={subjectDomains}
+				/>
+			</ReverseImportSection>
+			{worksheetPanel}
+			<ReverseImportSection
+				title="重新导入重命名映射（可选）"
+				hint="只处理明确确认的 old unique_id → new unique_id。"
+				summary={renameMappings.length ? `${renameMappings.length} 条映射` : undefined}
+				defaultOpen={renameMappings.length > 0}
+			>
+				<section className="dmx-rename-mappings">
 					<Button onClick={() => onRenameMappings([...renameMappings, createRenameMapping()])}>新增映射</Button>
-				</header>
-				{renameMappings.map((mapping, index) => (
-					<div className="dmx-rename-mapping-row" key={mapping._clientId}>
-						<input
-							aria-label={`旧 unique_id ${index + 1}`}
-							onChange={(event) =>
-								onRenameMappings(
-									renameMappings.map((item, row) =>
-										row === index ? { ...item, oldUniqueId: event.target.value } : item,
-									),
-								)
-							}
-							placeholder="旧 unique_id"
-							value={mapping.oldUniqueId}
-						/>
-						<span>→</span>
-						<input
-							aria-label={`新 unique_id ${index + 1}`}
-							onChange={(event) =>
-								onRenameMappings(
-									renameMappings.map((item, row) =>
-										row === index ? { ...item, newUniqueId: event.target.value } : item,
-									),
-								)
-							}
-							placeholder="新 unique_id"
-							value={mapping.newUniqueId}
-						/>
-						<Button danger onClick={() => onRenameMappings(renameMappings.filter((_, row) => row !== index))}>
-							删除
-						</Button>
-					</div>
-				))}
-			</section>
-
-			<ImportSemanticsTable
-				batchControls={batchControls}
-				inspection={inspection}
-                    domains={domains}
-				onSelected={onSelected}
-				onSemanticOverride={onSemanticOverride}
-				selected={selected}
-				semanticOverrides={semanticOverrides}
-				businessProcesses={businessProcesses}
-				dataMarts={dataMarts}
-				domainMappings={domainMappings}
-				subjectDomains={subjectDomains}
-			/>
+					{renameMappings.map((mapping, index) => (
+						<div className="dmx-rename-mapping-row" key={mapping._clientId}>
+							<input
+								aria-label={`旧 unique_id ${index + 1}`}
+								onChange={(event) =>
+									onRenameMappings(
+										renameMappings.map((item, row) =>
+											row === index ? { ...item, oldUniqueId: event.target.value } : item,
+										),
+									)
+								}
+								placeholder="旧 unique_id"
+								value={mapping.oldUniqueId}
+							/>
+							<span>→</span>
+							<input
+								aria-label={`新 unique_id ${index + 1}`}
+								onChange={(event) =>
+									onRenameMappings(
+										renameMappings.map((item, row) =>
+											row === index ? { ...item, newUniqueId: event.target.value } : item,
+										),
+									)
+								}
+								placeholder="新 unique_id"
+								value={mapping.newUniqueId}
+							/>
+							<Button danger onClick={() => onRenameMappings(renameMappings.filter((_, row) => row !== index))}>
+								删除
+							</Button>
+						</div>
+					))}
+				</section>
+			</ReverseImportSection>
 		</>
 	);
 }
