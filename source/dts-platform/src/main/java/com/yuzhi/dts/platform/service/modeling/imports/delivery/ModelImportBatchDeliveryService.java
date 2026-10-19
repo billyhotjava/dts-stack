@@ -225,6 +225,7 @@ public class ModelImportBatchDeliveryService {
               left join lateral (
                   select run.* from modeling_pipeline_run run
                    where run.tenant_id = ? and run.model_spec_id = imported.model_spec_id and run.run_purpose = 'RELEASE_BUILD'
+                     and run.import_run_id = imported.run_id
                      and (cast(? as varchar) is null or run.environment = ?)
                    order by run.created_date desc, run.id desc limit 1
               ) pipeline on true

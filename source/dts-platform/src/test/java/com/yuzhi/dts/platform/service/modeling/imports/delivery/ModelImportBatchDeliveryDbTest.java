@@ -80,27 +80,34 @@ class ModelImportBatchDeliveryDbTest {
     private static UUID modelId(int index) { return new UUID(1, index + 1); }
 
     private void seed(int count) throws Exception {
+        // One shared view and batched inserts keep 500-model fixtures well inside the default per-test timeout.
+        var view = mock(ModelSpecView.class);
+        when(view.revision()).thenReturn(1); when(view.checksum()).thenReturn(CHECKSUM);
+        when(view.dependsOn()).thenReturn(List.of()); when(view.dimensionRefs()).thenReturn(List.of());
+        List<Object[]> models = new ArrayList<>(), revisions = new ArrayList<>(), results = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             UUID id = modelId(i);
-            database.jdbc.update("insert into modeling_model_spec values (?, ?, ?, ?, 1, ?)", id, TENANT, plan, new UUID(2, 1), CHECKSUM);
-            database.jdbc.update("insert into modeling_model_spec_revision values (?, ?, 1, 2, cast(? as jsonb))", TENANT, id,
-                mapper.writeValueAsString(Map.of("name", "模型 " + i, "layer", "DWD", "fields", List.of(Map.of("name", "id", "securityLevel", "INTERNAL")))));
-            database.jdbc.update("insert into modeling_model_spec_import_apply_result values (?, ?, ?, ?, ?, 'CREATED', 'CREATE', ?, 1, ?)",
-                UUID.randomUUID(), attempt, run, i, "model.demo.m" + i, id, Timestamp.from(now));
-            var view = mock(ModelSpecView.class);
-            when(view.revision()).thenReturn(1); when(view.checksum()).thenReturn(CHECKSUM);
-            when(view.dependsOn()).thenReturn(List.of()); when(view.dimensionRefs()).thenReturn(List.of()); views.put(id, view);
+            models.add(new Object[] { id, TENANT, plan, new UUID(2, 1), CHECKSUM });
+            revisions.add(new Object[] { TENANT, id,
+                mapper.writeValueAsString(Map.of("name", "模型 " + i, "layer", "DWD", "fields", List.of(Map.of("name", "id", "securityLevel", "INTERNAL")))) });
+            results.add(new Object[] { UUID.randomUUID(), attempt, run, i, "model.demo.m" + i, id, Timestamp.from(now) });
+            views.put(id, view);
         }
+        database.jdbc.batchUpdate("insert into modeling_model_spec values (?, ?, ?, ?, 1, ?)", models);
+        database.jdbc.batchUpdate("insert into modeling_model_spec_revision values (?, ?, 1, 2, cast(? as jsonb))", revisions);
+        database.jdbc.batchUpdate("insert into modeling_model_spec_import_apply_result values (?, ?, ?, ?, ?, 'CREATED', 'CREATE', ?, 1, ?)", results);
     }
     private CandidateView pending(int count) {
         List<EntryView> entries = new ArrayList<>();
         database.jdbc.update("insert into modeling_model_release_candidate (id, tenant_id, plan_id, environment, status, version, created_date, import_run_id) values (?, ?, ?, 'dev', 'REVIEW_PENDING', 7, ?, ?)",
             candidateId, TENANT, plan, Timestamp.from(now), run);
+        List<Object[]> rows = new ArrayList<>();
         for (int i = 0; i < count; i++) {
             UUID entryId = UUID.randomUUID();
             entries.add(new EntryView(entryId, TENANT, candidateId, plan, modelId(i), 1, CHECKSUM, UUID.randomUUID(), ImplementationMode.DBT_MANAGED, DeliveryStatus.REVIEW_PENDING, i, "MATERIALIZATION_ROOT"));
-            database.jdbc.update("insert into modeling_model_release_candidate_entry values (?, ?, ?, ?, 1, ?, ?)", entryId, TENANT, candidateId, modelId(i), CHECKSUM, i);
+            rows.add(new Object[] { entryId, TENANT, candidateId, modelId(i), CHECKSUM, i });
         }
+        database.jdbc.batchUpdate("insert into modeling_model_release_candidate_entry values (?, ?, ?, ?, 1, ?, ?)", rows);
         CandidateView result = new CandidateView(candidateId, TENANT, plan, "dev", DeliveryStatus.REVIEW_PENDING, 7, "create-key",
             "a".repeat(64), new DeliveryAuditView("alice", now.minusSeconds(10), "alice", now.minusSeconds(5), null, null, null, null),
             "alice", now, entries);
@@ -119,6 +126,18 @@ class ModelImportBatchDeliveryDbTest {
         assertThat(result.rows().getFirst().buildStatus()).isEqualTo("BUILT");
         assertThat(result.rows().getFirst().publishedRevision()).isEqualTo(1);
         assertThat((System.nanoTime() - started) / 1_000_000).isLessThan(3000);
+    }
+    @Test void ignoresBuildsOfTheSameModelFromOtherImportRunsOrCandidates() throws Exception {
+        seed(1);
+        UUID otherRun = UUID.randomUUID(), otherCandidate = UUID.randomUUID();
+        database.jdbc.update("insert into modeling_model_release_candidate (id, tenant_id, plan_id, environment, status, version, created_date, import_run_id, review_excluded_model_ids) values (?, ?, ?, 'dev', 'BUILD_FAILED', 3, ?, ?, cast(? as jsonb))",
+            otherCandidate, TENANT, plan, Timestamp.from(now), otherRun, "[\"" + modelId(0) + "\"]");
+        database.jdbc.update("insert into modeling_pipeline_run (id, tenant_id, model_spec_id, model_revision, plan_id, release_candidate_id, pipeline_run_group_id, run_purpose, environment, status, created_date, import_run_id) values (?, ?, ?, 1, ?, ?, ?, 'RELEASE_BUILD', 'dev', 'FAILED', ?, ?)",
+            UUID.randomUUID(), TENANT, modelId(0), plan, otherCandidate, UUID.randomUUID(), Timestamp.from(now.plusSeconds(60)), otherRun);
+        var row = service.get(run, "dev").rows().getFirst();
+        assertThat(row.buildStatus()).isNull();
+        assertThat(row.candidateId()).isNull();
+        assertThat(row.excluded()).isFalse();
     }
     @Test void doesNotDuplicateHeadsWhenLegacyAndCanonicalRevisionsCoexist() throws Exception {
         seed(1);
