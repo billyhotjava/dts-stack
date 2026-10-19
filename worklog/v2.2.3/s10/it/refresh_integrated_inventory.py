@@ -64,7 +64,7 @@ def main() -> None:
             content = yaml.safe_dump(contract, allow_unicode=True, sort_keys=False).encode()
             with output.open("xb") as stream, zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as after:
                 for entry in before.infolist():
-                    after.writestr(entry, content if entry.filename == "package-contract.yml" else before.read(entry.filename))
+                    after.writestr(copy.copy(entry), content if entry.filename == "package-contract.yml" else before.read(entry.filename))
             with zipfile.ZipFile(output) as after:
                 assert before.namelist() == after.namelist()
                 assert all(before.read(name) == after.read(name) for name in before.namelist() if name != "package-contract.yml")
