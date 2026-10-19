@@ -2,6 +2,8 @@
 
 针对已有 06patch、同名镜像标签以及保留旧目录/独立数据副本的升级，优先使用 [现场逐步操作手册](../../../worklog/v2.2.3/upgrade/ON-SITE-RUNBOOK.md) 和同提交的完整工具附件。2026-10-19 旧机实查已发现旧模型/目录引用迁移阻塞；以下通用流程不能作为“06patch 可直接 apply”的证明。通用交付包不自动带 worklog，必须另附此场景手册与工具。
 
+场景附件现已改为纯 Bash + PG 容器内 psql，无宿主机 Python/jq 依赖；从干净提交使用 worklog/v2.2.3/upgrade/package-upgrade-tools.sh 构建并校验附件。清单为 shell-tsv-v1，不能混用旧 JSON 快照。
+
 本文面向麒麟 OS + 鲲鹏 ARM64 现场，用于替代“手动停容器、Portainer 删除容器、手工 load 镜像、手工 `docker-compose up -d`”的流程。
 
 ## 目录契约

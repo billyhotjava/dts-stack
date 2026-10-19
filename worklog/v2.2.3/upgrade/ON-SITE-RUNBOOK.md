@@ -1,6 +1,6 @@
 # 现场操作手册：06patch → v2.2.3（node2 停机切换）
 
-先看 [旧机实查记录](OLD-ENVIRONMENT-20261019.md)，再按本手册逐步执行。工具原理和参数见 [README.md](README.md)，执行结果填入 [ACCEPTANCE.md](ACCEPTANCE.md)。
+先看 [旧机实查记录](OLD-ENVIRONMENT-20261019.md)，再按本手册逐步执行。本版现场入口为纯 Bash，不需要宿主机 Python/jq；数据库命令使用 PG 容器内 psql。工具原理和参数见 [README.md](README.md)，执行结果填入 [ACCEPTANCE.md](ACCEPTANCE.md)。
 
 本手册沿用已讨论的方案：旧目录保留，新版运行在 /data/newdts，先停旧栈，再复制独立数据，最后通过 node2 原域名验收。原默认部署目录的变更须列入正式发布方案；维护前准备好新目录的正式运行文件和经审核的站点配置。这里的命令不是“一键升级脚本”，不要整篇粘贴执行。
 
@@ -21,7 +21,7 @@
 
 密码由运维人员交互输入，不写进手册、命令历史或 Git。本次 SSH 已可直接登录，文档不保存用户提供的密码。
 
-打开独立 Bash 会话执行；命令失败时停止当前步骤，不接着尝试启动服务：
+打开独立 Bash 会话执行；要求 Bash 4.4+、GNU coreutils/findutils、Docker 及可离线运行的 Compose。没有可执行 Compose 时先补齐正式 ARM64 离线工具，不能现场 pip/联网安装。脚本不会安装依赖。命令失败时停止当前步骤，不接着尝试启动服务：
 
 ~~~bash
 bash
@@ -80,7 +80,7 @@ test -s "$DTS_EXTRA/checksums.txt"
 
 只解压，不执行包内新装 Quick Start，不运行 init.sh，也不按 DEPLOY.md 的新装示例提前 docker load。已有密码、数据源加密密钥、Fernet key 和 SSO 配置需要与旧库一起保留。
 
-不能再假定所有新旧标签都是 1.0.0：本次旧机的应用标签是 1.0.0；当前新版配置中部分应用已有其他标签。仍有相同标签的服务必须按 Image ID 区分。旧机 dbt-core 实测 1.11.2、dbt-postgres 1.10.0；本次检查的新分支声明 IMAGE_DBT=dts-dbt:1.10.0。最终以本次正式包的配置、镜像和实际内置版本核对，不能擅自沿用旧 dbt 镜像。
+`dts-platform` 与 `dts-platform-webapp` 已恢复固定 `1.0.0`；所有正式镜像仍以对应已提交的 `imgversion.conf` 为准。同名标签必须按实际 Image ID 区分，不能凭标签相同判定无需升级。旧机 dbt-core 实测 1.11.2、dbt-postgres 1.10.0；本次检查的新分支声明 IMAGE_DBT=dts-dbt:1.10.0。最终以本次正式包的配置、镜像和实际内置版本核对，不能擅自沿用旧 dbt 镜像。
 
 ## 3. 在线盘点、封存旧镜像和现场文件
 
@@ -101,9 +101,9 @@ declare -p DTS_ANCHOR DTS_OLD DTS_OLD_PROJECT DTS_PG_IMAGE \
 
 预期：旧机实际盘点为 21 个服务、18 个镜像引用、0 条警告。现场数量可能不同；旧 metrics、dbt、Addax、一次性服务不能漏。警告必须核实，归档另外保留一份，并在获准的隔离 Docker 节点实际 load 验证。
 
-上面的 backup-images 会创建仅用于归档的专用标签，不改变原正式标签，不启动服务。本次实查没有执行该命令，不能把已完成的盘点当作旧镜像已备份。
+上面的 backup-images 直接按实际 Image ID 执行 docker save，不创建额外标签、不改变原正式标签、不启动服务。SHA256 和 tar 校验只证明归档可读，须在授权隔离 Docker 节点执行 restore-images --allow-other-daemon 做真实加载及原引用恢复验证。本次实查没有执行该命令，不能把已完成的盘点当作旧镜像已备份。
 
-private-config 中已有 .env/Compose 副本。还应按实际挂载备份证书、驱动、上传资源、dbt profiles/模型、DAG、Airflow 配置和站点配置；不要只备份 PG。原目录继续作为完整旧恢复点，模型允许重建也不能删掉原表数据和大屏依赖的查询。
+本版快照为 `shell-tsv-v1`：meta.tsv、images.tsv、containers.tsv、mounts.tsv、services.tsv、pg.tsv 和 SHA256SUMS。历史 Python JSON 快照只保留为证据，不能混用；换工具后重新盘点到新的外部目录。private-config 中已有 .env/Compose 副本。还应按实际挂载备份证书、驱动、上传资源、dbt profiles/模型、DAG、Airflow 配置和站点配置；不要只备份 PG。原目录继续作为完整旧恢复点，模型允许重建也不能删掉原表数据和大屏依赖的查询。
 
 保留 operator-vars.sh 的位置。BMC 会话断开后，进入 Bash 并 source 这个受限文件恢复路径变量；不要重新生成另一个 DTS_BACKUP 覆盖执行记录。
 
@@ -186,29 +186,40 @@ Kafka 的 /etc/kafka/secrets、/mnt/shared/config 还有两个匿名卷，本次
 先停止编辑/发布，暂停接入、MDM 和加工，排空在途及排队任务。记录并暂停 Airflow DAG；暂停 DAG 不会取消已经运行或排队的任务：
 
 ~~~bash
-docker exec dts-airflow-scheduler airflow dags list --output json \
-  > "$DTS_BACKUP/airflow-dags-before.json"
-python3 - "$DTS_BACKUP/airflow-dags-before.json" <<'PY' > "$DTS_BACKUP/airflow-to-resume.txt"
-import json,sys
-rows=json.load(open(sys.argv[1]))
-for row in rows:
-    value=row.get("is_paused")
-    if value not in [True,False,"True","False","true","false"]:
-        raise SystemExit("Unknown pause state; stop and inspect the saved list")
-    if value in [False,"False","false"]:
-        print(row["dag_id"])
-PY
+# 从 Airflow 元数据库读取原先启用的 DAG，无需解析 JSON。
+docker exec -i "$DTS_ANCHOR" sh -c \
+  'exec psql -X -q -A -t -U "$POSTGRES_USER" -d airflow -v ON_ERROR_STOP=1' \
+  <<'SQL' > "$DTS_BACKUP/airflow-to-resume.txt"
+BEGIN READ ONLY;
+SET LOCAL lock_timeout='3s';
+SET LOCAL statement_timeout='60s';
+SELECT dag_id FROM dag WHERE is_paused IS FALSE ORDER BY dag_id;
+ROLLBACK;
+SQL
+awk 'length && $0 !~ /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/ {exit 1}' \
+  "$DTS_BACKUP/airflow-to-resume.txt"
 while IFS= read -r DTS_DAG; do
   docker exec dts-airflow-scheduler airflow dags pause "$DTS_DAG"
 done < "$DTS_BACKUP/airflow-to-resume.txt"
 
-docker exec "$DTS_ANCHOR" sh -c \
-  'exec psql -X -U "$POSTGRES_USER" -d airflow -v ON_ERROR_STOP=1 -c "$1"' \
-  readonly "BEGIN READ ONLY;
+docker exec -i "$DTS_ANCHOR" sh -c \
+  'exec psql -X -q -A -t -U "$POSTGRES_USER" -d airflow -v ON_ERROR_STOP=1' <<'SQL'
+BEGIN READ ONLY;
+SET LOCAL lock_timeout='3s';
+SET LOCAL statement_timeout='60s';
 SELECT count(*) AS active_dag_runs FROM dag_run WHERE state IN ('running','queued');
 SELECT count(*) AS pending_tasks FROM task_instance
  WHERE state IN ('running','queued','scheduled','restarting','up_for_retry','up_for_reschedule');
-ROLLBACK;"
+DO $check$
+BEGIN
+ IF EXISTS(SELECT 1 FROM dag_run WHERE state IN ('running','queued'))
+ OR EXISTS(SELECT 1 FROM task_instance WHERE state IN
+ ('running','queued','scheduled','restarting','up_for_retry','up_for_reschedule')) THEN
+   RAISE EXCEPTION '仍有在途/排队任务，停止升级';
+ END IF;
+END $check$;
+ROLLBACK;
+SQL
 ~~~
 
 预期两个计数都为 0；同时在运维页面确认平台接入/加工/同步无在途或排队任务。新配置还须确保后台出站同步和新建 DAG 不会在验收阶段自动跑。旧机本次只读检查为 3 个 DAG、1 个暂停、活跃运行/待处理任务均为 0；本次未执行暂停。
@@ -216,17 +227,13 @@ ROLLBACK;"
 冻结后保存最终大屏基线；提前预检使用其他文件名，不能替代冻结基线：
 
 ~~~bash
-(
-  set -o noclobber
-  docker exec -i "$DTS_ANCHOR" sh -c \
-    'exec psql -X -q -A -t -U "$POSTGRES_USER" -d dts_analytics -v ON_ERROR_STOP=1' \
-    < "$DTS_OPS/screen-inventory.sql" > "$DTS_BACKUP/screens-before.json"
-)
+"$DTS_OPS/run-ops.sh" screens --container "$DTS_ANCHOR" \
+  --database dts_analytics --output "$DTS_BACKUP/screens-before.tsv"
 (
   cd "$DTS_OLD"
   docker-compose -p "$DTS_OLD_PROJECT" -f docker-compose.legacy.yml down --timeout 120
 )
-test -z "$(docker ps -q --filter "label=com.docker.compose.project=$DTS_OLD_PROJECT")"
+"$DTS_OPS/run-ops.sh" assert-stopped --snapshot "$DTS_BACKUP"
 ~~~
 
 核对残留 dbt/Addax 工作容器；不要全局停止 Docker 容器，Portainer 等其他服务不属于本次旧项目。不能带 down -v、--rmi 或执行 prune。
@@ -238,10 +245,10 @@ test -z "$(docker ps -q --filter "label=com.docker.compose.project=$DTS_OLD_PROJ
   --snapshot "$DTS_BACKUP" \
   --destination "$DTS_NEW/services/dts-pg/data" \
   --target-image "$DTS_PG_IMAGE" \
-  --receipt "$DTS_BACKUP/pg-copy.json" --verify-sha256 --yes
+  --receipt "$DTS_BACKUP/pg-copy.tsv" --verify-sha256 --yes
 ~~~
 
-预期：生成复制回执；源未变化、目标独立、权限和全量 SHA256 比对通过。存在 postmaster.pid、符号链接/外部表空间、独立 PGDATA 子挂载、在线占用、非空目标或 PG Image ID 不一致时会拒绝。不要删除 pid 或覆盖目标绕过。
+预期：生成复制回执；源未变化、目标独立、权限和全量 SHA256 比对通过。目标 PG data 目录必须不存在，父目录由正式交付准备好；即使空目录也不能直接覆盖。存在 postmaster.pid、符号链接/外部表空间、PGDATA 子挂载、在线占用、已有目标或 PG Image ID 不一致时会拒绝。PGDATA 外的日志子挂载不属于数据库文件，但其新路径仍须在正式配置中独立设置。不要删除 pid 或覆盖目标绕过。
 
 然后为默认 Kafka/ES 数据卷创建独立副本。下面只适用于已经确认的 local 驱动、默认卷名，且新卷尚不存在；正式新 Compose 必须解析为同名新卷：
 
@@ -252,21 +259,11 @@ for DTS_VOLUME_KEY in dts-kafka-data elasticsearch-data; do
   else
     DTS_OLD_VOLUME="$DTS_OLD_ES_VOLUME"
   fi
-  DTS_NEW_VOLUME="${DTS_NEW_PROJECT}_${DTS_VOLUME_KEY}"
-  test -z "$(docker ps -q --filter "volume=$DTS_OLD_VOLUME")"
-  if docker volume inspect "$DTS_NEW_VOLUME" >/dev/null 2>&1; then
-    printf '目标卷已存在，停止并核对，不能删除后重跑：%s\n' "$DTS_NEW_VOLUME" >&2
-    exit 1
-  fi
-  docker volume create --driver local \
-    --label "com.docker.compose.project=$DTS_NEW_PROJECT" \
-    --label "com.docker.compose.volume=$DTS_VOLUME_KEY" "$DTS_NEW_VOLUME" >/dev/null
-  DTS_VOLUME_SOURCE="$(docker volume inspect "$DTS_OLD_VOLUME" --format '{{.Mountpoint}}')"
-  DTS_VOLUME_TARGET="$(docker volume inspect "$DTS_NEW_VOLUME" --format '{{.Mountpoint}}')"
-  test -d "$DTS_VOLUME_SOURCE"
-  test -z "$(find "$DTS_VOLUME_TARGET" -mindepth 1 -maxdepth 1 -print -quit)"
-  cp -a -- "$DTS_VOLUME_SOURCE/." "$DTS_VOLUME_TARGET/"
-  diff -qr -- "$DTS_VOLUME_SOURCE" "$DTS_VOLUME_TARGET"
+  "$DTS_OPS/run-ops.sh" copy-volume --snapshot "$DTS_BACKUP" \
+    --source-volume "$DTS_OLD_VOLUME" \
+    --destination-volume "${DTS_NEW_PROJECT}_${DTS_VOLUME_KEY}" \
+    --new-project "$DTS_NEW_PROJECT" --volume-key "$DTS_VOLUME_KEY" \
+    --receipt "$DTS_BACKUP/volume-$DTS_VOLUME_KEY.tsv" --yes
 done
 ~~~
 
@@ -344,22 +341,22 @@ apply 会导入镜像、停目标栈、冷备目标 PG、更新运行文件并�
   --output "$DTS_BACKUP/new-expected" --compose-file docker-compose.legacy.yml
 "$DTS_OPS/run-ops.sh" verify-runtime \
   --snapshot "$DTS_BACKUP/new-expected" --target "$DTS_NEW" --project "$DTS_NEW_PROJECT" \
-  --previous "$DTS_BACKUP" --pg-receipt "$DTS_BACKUP/pg-copy.json" \
+  --previous "$DTS_BACKUP" --pg-receipt "$DTS_BACKUP/pg-copy.tsv" \
   --one-shot dts-airflow-init --one-shot dts-openmetadata-init \
-  --one-shot dts-openmetadata-ingestion --output "$DTS_BACKUP/new-runtime.json"
-(
+  --one-shot dts-openmetadata-ingestion --output "$DTS_BACKUP/new-runtime.tsv"
+DTS_NEW_PG="$(
   cd "$DTS_NEW"
-  set -o noclobber
-  docker-compose -p "$DTS_NEW_PROJECT" -f docker-compose.legacy.yml exec -T dts-pg sh -c \
-    'exec psql -X -q -A -t -U "$POSTGRES_USER" -d dts_analytics -v ON_ERROR_STOP=1' \
-    < "$DTS_OPS/screen-inventory.sql" > "$DTS_BACKUP/screens-after.json"
-)
+  docker-compose -p "$DTS_NEW_PROJECT" -f docker-compose.legacy.yml ps -q dts-pg
+)"
+test -n "$DTS_NEW_PG"
+"$DTS_OPS/run-ops.sh" screens --container "$DTS_NEW_PG" \
+  --database dts_analytics --output "$DTS_BACKUP/screens-after.tsv"
 "$DTS_OPS/run-ops.sh" compare-screens \
-  --before "$DTS_BACKUP/screens-before.json" --after "$DTS_BACKUP/screens-after.json" \
-  --output "$DTS_BACKUP/screen-compare.json"
+  --before "$DTS_BACKUP/screens-before.tsv" --after "$DTS_BACKUP/screens-after.tsv" \
+  --output "$DTS_BACKUP/screen-compare.txt"
 ~~~
 
-预期：新容器健康、PGDATA 及各挂载正确、不写旧目录/旧卷；全部大屏、历史版本/当前发布状态和授权记录相符。新增、缺失、变更都会报差异，获准的迁移变更也要逐项复核，不自动当作丢失或直接放行。
+预期：新容器健康、PGDATA 及各挂载正确、不写旧目录/旧卷；`--one-shot` 仅填写确实应以退出码 0 完成的服务，长期运行服务不能列入；全部大屏、历史版本/当前发布状态和授权记录相符。新增、缺失、变更都会报差异，获准的迁移变更也要逐项复核，不自动当作丢失或直接放行。
 
 在 BMC 终端可先用原业务域名探测本机代理，以下仅作连通性诊断：
 
@@ -395,18 +392,20 @@ HTTP 200、容器 healthy 或清单一致都不等于大屏验收成功。PC Chr
 "$DTS_OPS/run-ops.sh" verify-runtime \
   --snapshot "$DTS_BACKUP" --target "$DTS_OLD" --project "$DTS_OLD_PROJECT" \
   --one-shot dts-airflow-init --one-shot dts-openmetadata-init \
-  --one-shot dts-openmetadata-ingestion --output "$DTS_BACKUP/rollback-runtime.json"
+  --one-shot dts-openmetadata-ingestion --output "$DTS_BACKUP/rollback-runtime.tsv"
 ~~~
 
 旧页面、查询、权限和挂载通过后，按原清单和业务确认恢复调度。保留新目录用于分析，保留旧目录/卷/镜像至约定期限；此处没有删除镜像、数据卷或清空数据库的步骤。新版已产生的外部写入或其他副作用，需要保留/补偿，不能因恢复旧 PG 就忽略。
 
 不要直接调用会自动启动服务的 rollback 而未先恢复旧镜像。本手册的独立副本回退与“原目录 apply 后 --restore-db”的回退不同，两种方案不能混用。
 
+`docker.sock` 是系统接口，检查中允许复用；其他共享旧可写挂载会拒绝。脚本不会停止不相关容器，发现残留工作任务时由操作者先核对。
+
 ## 10. 遇到这些现象先看什么
 
 | 现象 | 下一步 |
 |---|---|
-| Python/paramiko CryptographyDeprecationWarning | 单独的弃用警告不等于升级失败；看命令退出码与真正 ERROR |
+| 提示 Python/jq 不存在 | 本版工具不会调用它们；核对是否拿到旧 run-ops.sh，勿混用旧 JSON 清单。Compose 自身必须是现场已可运行的离线客户端 |
 | UPGRADE_PREFLIGHT_REVIEW_REQUIRED / Liquibase HALT | 看旧模型、历史版本和目录引用；在副本处理，不改账本、不清大屏 |
 | Keycloak password authentication failed | 核对旧库与站点密码是否一致；不通过删除 .env 或重新 init 解决 |
 | dbt 路径、profiles 或 DAG 报错 | 核对 STACK_ROOT、固化路径、权限、正式包运行脚本与实际 dbt 版本 |

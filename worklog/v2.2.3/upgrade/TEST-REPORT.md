@@ -1,5 +1,41 @@
 # upgrade 工具验证记录
 
+## 2026-10-19：离线 Shell 工具替代现场 Python
+
+现场入口已改为 run-ops.sh → dts-upgrade-shell.sh。Bash 4.4+、Docker/Compose 和 GNU 常用工具即可执行；数据库通过 PG 容器内 psql 操作，不需要宿主机 Python、jq 或 psql。历史 Python 结果仅代表旧实现，不作为新 Shell 版本已验证的依据。
+
+| 项目 | 结果与证据 |
+|---|---|
+| Shell 回归 | PASS，40 个用例；Mock Docker，拦截 python/python3/jq 调用，均未触发；真实临时文件 cp/stat/SHA256/属主/权限/独立 inode 校验 |
+| 状态保护 | PASS（模拟）；覆盖项目/任务未停止、跨 daemon、归档损坏、同引用不同 ID、PG 镜像不符/pid/符号链接/子挂载/路径重叠、已有卷、自定义卷参数、健康失败、未结束初始化服务、清单截断/重复及 SQL 失败 |
+| PG 日志与系统接口 | PASS（模拟）；PGDATA 外日志子挂载不误判；不相关容器仅共用 docker.sock 不要求停服；PGDATA 内子挂载仍拒绝 |
+| 新 TSV SQL 集成 | PASS，PostgreSQL 17.6，8 个用例；会话 TEMP 表，覆盖稳定导出、可空新字段、定义/发布/授权/v2 内容变化、三表为空、必需表缺失；无持久业务写入 |
+| 当前测试库只读清单 | PASS；真实 PG 两次导出及 Shell diff 一致；仅 2 个大屏，不能代表客户发布/授权覆盖 |
+| 当前测试栈盘点 | 正确拒绝；同一 dts-airflow-om:2.9.3-om 对应两个容器实际 ID：7b547bd0215e… 与 e70744b31ded…；未产生 COMPLETE，不能用于回退。未修改现有容器 |
+| 旧机工具环境 | 只读确认 Bash 5.0.17、ARM64，以及 Docker/Compose、cp/sha256sum/find/sort/stat/tar/diff/awk/readlink/xargs 均存在 |
+| 工具附件 | package-upgrade-tools.sh 新增；只在提交后干净工作区构建，记录 SOURCE_COMMIT 和 SHA256。构建结果以交付附件与执行记录为准 |
+| 真实 save/load/标签恢复 | NOT_RUN；本轮仅 Mock Docker，不宣称真实镜像恢复演练通过 |
+| 客户停机、PG/卷冷复制、迁移、apply/rollback、浏览器 | NOT_RUN |
+
+开发端验证命令：
+
+~~~bash
+cd /opt/prod/s10/v2.2.3
+bash worklog/v2.2.3/upgrade/test_upgrade_shell.sh
+DTS_UPGRADE_PG_TEST_CONTAINER=dts-stack_dts-pg_1 \
+  bash worklog/v2.2.3/upgrade/test_upgrade_sql_shell.sh
+~~~
+
+SQL 回归只能指定获准的开发测试容器；每次 fixture 与查询处于同一连接，public.analytics_* 仅在测试输入中替换为 pg_temp.analytics_*。现场只使用原始只读 SQL，不在客户库执行测试 fixture。
+
+编辑前刷新 GitNexus，入口文件 upstream 直接关联 README，间接关联现场/通用手册及测试记录；LOW、0 业务流程。新 Shell 函数未入索引的分析为 UNKNOWN，补查均限升级工具内调用。源码/工具、附件、容器部署、真实页面分开记录。
+
+以下为此前 Python 版本的历史测试与旧机实查记录。
+
+---
+
+
+
 验证日期：2026-10-18。工作目录：远程鲲鹏服务器 /opt/prod/s10/v2.2.3，分支 v2.2.3。
 
 本目录保存 06patch → v2.2.3 的现场手册、检查清单和辅助工具。工具测试和当前测试环境的只读核验通过；客户旧库的实际迁移、旧镜像恢复、正式交付和大屏页面验收尚未执行。

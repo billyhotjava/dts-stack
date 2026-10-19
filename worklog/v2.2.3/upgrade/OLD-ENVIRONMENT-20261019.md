@@ -100,3 +100,7 @@ preflight.sql 以 READ ONLY 事务执行，未修改业务表：
 其中 baseline.json、private-config、runtime-readonly.json 均只供受控现场使用，含敏感配置的文件不进入 Git。
 
 本次没有执行：旧镜像 save/load/重打标签、暂停 DAG、停服、复制 PG/卷、创建新部署目录、修改 .env/Compose、重新 init、apply/rollback、清理旧建模记录、真实页面验收。因此只读核验有结果，完整升级/恢复演练仍为 NOT_RUN，旧库迁移准备为 GAP。
+
+## 离线工具更新
+
+2026-10-19 后续只读核对：Bash 5.0.17，GNU 常用命令及 Docker/Compose 已存在。现场工具入口已切换纯 Bash + 容器内 psql，不再依赖宿主机 Python。上文 Python 版本和 JSON 快照是此前实查历史记录，不能与新版 shell-tsv-v1 清单混用。没有因此执行停机、数据库迁移或镜像恢复。
