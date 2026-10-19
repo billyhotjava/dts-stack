@@ -332,6 +332,15 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		setSearchParams(next, { replace: true });
 	};
 
+	const planInitializer = (
+		<ReverseModelingPlanInitializer
+			onInitialized={async (id) => {
+				setPlanId(id);
+				await loadPlans();
+			}}
+			onOpenWorkbench={() => navigate(dataModelingPath("dimensions", "workbench"))}
+		/>
+	);
 	const inspectionJobs = useReverseImportInspection({
         planId,
         onBegin: (targetPlanId) => { setStarted(true); setPlanId(targetPlanId); setFailure(null); setStep(0); },
@@ -557,7 +566,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 						快速开始
 					</Button>
 					{!loading && !plans.length ? (
-						<p className="dmx-capability-note">可以先检查 dbt 包；生成导入预览前需初始化数仓规划。</p>
+						<p className="dmx-capability-note">检查 dbt 包前需要部门公共层（数仓规划）；进入向导后可在第一步直接创建。</p>
 					) : null}
 					{!canMaintain ? <p className="dmx-capability-note">当前账号只有查看权限，不能发起 dbt 包导入。</p> : null}
 				</section>
@@ -609,6 +618,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 						{step === 0 ? (
 							<>
 								<StrategyStep archive={archive} onArchive={setArchive} />
+								{/* Background inspection is bound to a plan; an empty environment creates the public layer here. */}
+								{!loading && !plans.length ? planInitializer : null}
 								<ReverseImportOfflineKit canMaintain={canMaintain} initialPlanId={planId} plans={plans} />
 							</>
 						) : step === 1 && inspection ? (
@@ -643,15 +654,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								planId={planId}
 								plans={plans}
 								plansLoading={loading}
-								planInitializer={
-									<ReverseModelingPlanInitializer
-										onInitialized={async (id) => {
-											setPlanId(id);
-											await loadPlans();
-										}}
-										onOpenWorkbench={() => navigate(dataModelingPath("dimensions", "workbench"))}
-									/>
-								}
+								planInitializer={planInitializer}
 								selected={selected}
 								renameMappings={renameMappings}
 								semanticOverrides={keyedOverrides}
