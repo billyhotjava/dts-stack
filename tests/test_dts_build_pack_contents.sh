@@ -321,6 +321,13 @@ if ! grep -Fqx 'select 1 as project_id' "${PACKAGE_EXTRACT}/dts-stack/services/d
   exit 1
 fi
 
+for build_lib in builds/lib/dts-model-checker.sh bin/lib/dts-runtime-files.sh; do
+  if ! grep -qx "dts-stack/${build_lib}" <<<"${ARCHIVE_CONTENTS}"; then
+    echo "expected packaged archive to include ${build_lib}, which the packaged builds/dts-build.sh sources" >&2
+    exit 1
+  fi
+done
+
 if ! grep -qx 'dts-stack/bin/test-helper.sh' <<<"${ARCHIVE_CONTENTS}"; then
   echo "expected packaged archive to include bin/test-helper.sh" >&2
   exit 1

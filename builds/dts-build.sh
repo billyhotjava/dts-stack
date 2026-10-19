@@ -1487,10 +1487,12 @@ pack_deployment() {
   done < <(tr ',' '\n' <<<"${declared_model_paths}")
 
   # Copy build scripts
-  mkdir -p "${pack_dir}/builds"
+  mkdir -p "${pack_dir}/builds/lib"
   cp "${REPO_ROOT}/builds/dts-build.sh" "${pack_dir}/builds/"
+  # dts-build.sh sources these at startup; without them the packaged script exits immediately.
+  cp "${REPO_ROOT}/builds/lib/dts-model-checker.sh" "${pack_dir}/builds/lib/"
   cp "${REPO_ROOT}/builds/pull-images.sh" "${pack_dir}/builds/" 2>/dev/null || true
-  echo "[dts-build]   + builds/dts-build.sh"
+  echo "[dts-build]   + builds/dts-build.sh, builds/lib/"
 
   # Copy field operation docs needed in offline packages.
   mkdir -p "${pack_dir}/docs/release/v2.2.3"
