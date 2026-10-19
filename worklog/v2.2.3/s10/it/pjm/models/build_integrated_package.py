@@ -16,6 +16,7 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from file_ods_contract import normalize_ods_project, require_contract
+from refresh_integrated_inventory import refresh_contract
 
 INPUTS = {
     "pjm-dbt-model-20261014.zip": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
@@ -267,6 +268,7 @@ def build(scope="pjm", output_dir=None):
             contract["inventory"].update(sources=0, sourceColumns=0, models=expected_models, modelColumns=sum(len(node["columns"]) for node in models.values()), dbtTests=sum(node["resource_type"] == "test" for node in manifest["nodes"].values()), odsModels=expected_ods)
             contract["reverseModeling"].update(modelSpecs=expected_canonical, domainCodePolicy="OMITTED_OPTIONAL_RUNTIME_BINDING", planningBindingPolicy="OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY")
             contract["reverseModeling"].pop("requiresTargetPlanningMapping", None)
+            contract = refresh_contract(contract, manifest)
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
             title = "独立设备领域 EQP" if scope == "eqp" else "项目管理 PJM"
