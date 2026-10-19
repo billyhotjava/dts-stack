@@ -24,6 +24,7 @@ class ModelImportBatchReadActionsTest {
     @BeforeEach void setUp() {
         var plans = mock(ModelSpecPlanWriteAccessPort.class);
         when(plans.canReadPlan("t", plan)).thenReturn(true); when(plans.canMaintain("t", plan, "alice")).thenReturn(true);
+        when(plans.canMaintain("t", plan, "charlie")).thenReturn(true);
         var reads = mock(WarehousePlanOperationsReadPort.class); when(reads.canReadPlan(plan)).thenReturn(true);
         var duties = mock(ReleaseDutyResolver.class); when(duties.currentDuties()).thenReturn(EnumSet.allOf(DeliveryActorRole.class));
         service = new ModelReleaseCandidateApplicationService(repository, mock(ModelReleaseCandidateService.class),
@@ -55,6 +56,11 @@ class ModelImportBatchReadActionsTest {
         candidate(DeliveryStatus.APPROVED, true);
         when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq("t"), eq(id))).thenReturn(true);
         assertThat(service.allowedActionsForRead("t", "charlie", plan, id)).contains(DeliveryAction.PUBLISH);
+    }
+    @Test void aReleaseRoleWithoutPlanMaintenanceCannotPublish() {
+        candidate(DeliveryStatus.APPROVED, true);
+        when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq("t"), eq(id))).thenReturn(true);
+        assertThat(service.allowedActionsForRead("t", "outside", plan, id)).isEmpty();
     }
     @Test void ordinaryCandidatesKeepTheirExistingPublicationPreference() {
         candidate(DeliveryStatus.QUALITY_PASSED, false);
