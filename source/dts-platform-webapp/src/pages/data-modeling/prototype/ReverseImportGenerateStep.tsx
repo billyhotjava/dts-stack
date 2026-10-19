@@ -6,9 +6,11 @@ import type {
 import { Button, Status } from "./PrototypePrimitives";
 import { type FieldResolutions, fieldResolutionsChanged } from "./ReverseImportChangeSummary";
 import { PreviewItemsTable } from "./ReverseImportPreviewItemsTable";
+import type { PreviewDomain } from "./ReverseImportPreviewScope";
 import { ReverseImportRetirements } from "./ReverseImportRetirements";
 export function GenerateStep({
 	preview,
+	domains,
 	conflictResolutions,
 	onConflictResolution,
 	fieldResolutions,
@@ -22,6 +24,7 @@ export function GenerateStep({
 	canMaintain,
 }: {
 	preview: ModelSpecImportPreview;
+	domains?: readonly PreviewDomain[];
 	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
 	onConflictResolution: (id: string, value: ModelSpecImportConflictResolution) => void;
 	fieldResolutions: FieldResolutions;
@@ -79,6 +82,8 @@ export function GenerateStep({
 				</p>
 			) : null}
 			<PreviewItemsTable
+				key={preview.runId}
+				domains={domains}
 				conflictResolutions={conflictResolutions}
 				onConflictResolution={onConflictResolution}
 				fieldResolutions={fieldResolutions}

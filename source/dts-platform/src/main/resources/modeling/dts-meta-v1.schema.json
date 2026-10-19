@@ -13,9 +13,10 @@
         "FACT",
         "DIMENSION",
         "SUMMARY",
-        "APPLICATION"
+        "APPLICATION",
+        "STG"
       ],
-      "description": "模型类型（model_type）"
+      "description": "模型类型（model_type）。STG 仅兼容旧包中的技术节点声明，不作为业务模型类型。"
     },
     "layer": {
       "type": "string",

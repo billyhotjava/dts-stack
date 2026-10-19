@@ -32,9 +32,10 @@ class LegacyStgMetadataSchemaTest {
             }
         }
         assertThat(legacyStg).isEqualTo(10);
-        JsonNode packageSchema = mapper.readTree(getClass().getResourceAsStream("/modeling/dts-model-package-v1.schema.json"));
         Set<String> businessTypes = new HashSet<>();
-        packageSchema.at("/$defs/semantics/properties/modelType/enum").forEach(value -> businessTypes.add(value.asText()));
+        for (var type : com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelType.values()) {
+            businessTypes.add(type.name());
+        }
         assertThat(businessTypes).contains("FACT", "DIMENSION").doesNotContain("STG");
     }
 }

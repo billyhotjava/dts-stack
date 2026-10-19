@@ -1,9 +1,18 @@
 import { useState } from "react";
 import { selectedModelingDepartment, selectModelingDepartment } from "@/api/modelingAccessApi";
 import { initializeModelSpecCreationContext } from "@/api/modelSpecApi";
+import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
 import { Button } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { useModelingAuthorization } from "./useModelingAccess";
+
+export const EMPTY_PLAN_CONTEXT: ModelingImportContext = {
+	domains: [],
+	sources: [],
+	businessProcesses: [],
+	dataMarts: [],
+	subjectDomains: [],
+};
 
 /**
  * Shown by reverse import when no warehouse plan is visible yet. It creates (or returns) the department public

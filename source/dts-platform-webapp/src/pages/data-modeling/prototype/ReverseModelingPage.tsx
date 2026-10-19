@@ -43,7 +43,7 @@ import {
 } from "./services/modelImportUiState";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { isInspectionCandidateSelectable } from "./services/reverseModelingInspection";
-import { ReverseModelingPlanInitializer } from "./ReverseModelingPlanInitializer";
+import { EMPTY_PLAN_CONTEXT, ReverseModelingPlanInitializer } from "./ReverseModelingPlanInitializer";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { resolveImportSourceReadiness } from "./services/importSourceMapping";
 import { initialImportOverrides, useImportBatchSettings } from "./ReverseImportBatchSettings";
@@ -82,13 +82,6 @@ const steps = ["逆向策略", "确认模型信息", "生成模型", "完成"];
 
 type Failure = { kind: "permission" | "request"; message: string };
 type PlanContext = ModelingImportContext;
-const EMPTY_PLAN_CONTEXT: PlanContext = {
-	domains: [],
-	sources: [],
-	businessProcesses: [],
-	dataMarts: [],
-	subjectDomains: [],
-};
 
 export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	const canMaintain = useDataModelingMenuGrant();
@@ -757,6 +750,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							/>
 						) : step === 2 && preview ? (
 							<GenerateStep
+								domains={planContext.domains}
 								conflictResolutions={conflictResolutions}
 								onConflictResolution={(id, value) => setConflictResolutions((current) => ({ ...current, [id]: value }))}
 								fieldResolutions={fieldResolutions}

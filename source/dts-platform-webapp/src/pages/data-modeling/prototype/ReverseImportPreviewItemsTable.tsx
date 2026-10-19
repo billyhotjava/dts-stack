@@ -11,14 +11,21 @@ import {
 	type FieldResolutions,
 	governanceConflictLabel,
 	governanceValue,
-	isReviewableAction,
 } from "./ReverseImportChangeSummary";
 import { useImportListPaging } from "./ReverseImportLargeList";
+import {
+	EMPTY_PREVIEW_SCOPE,
+	filterPreviewScope,
+	type PreviewDomain,
+	previewScopeLabels,
+	previewScopeOptions,
+} from "./ReverseImportPreviewScope";
 import { ReverseImportSqlComparison } from "./ReverseImportSqlComparison";
 import { issueText } from "./ReverseModelingIssueText";
 
 export function PreviewItemsTable({
 	preview,
+	domains = [],
 	selected,
 	requestedSelection,
 	conflictResolutions,
@@ -27,6 +34,7 @@ export function PreviewItemsTable({
 	onFieldResolution,
 }: {
 	preview: ModelSpecImportPreview;
+	domains?: readonly PreviewDomain[];
 	selected: string[];
 	requestedSelection: string[];
 	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
@@ -34,18 +42,18 @@ export function PreviewItemsTable({
 	fieldResolutions: FieldResolutions;
 	onFieldResolution: (id: string, path: string, value: ModelSpecImportFieldResolution) => void;
 }) {
-	const [changedOnly, setChangedOnly] = useState(false);
+	const [scope, setScope] = useState(EMPTY_PREVIEW_SCOPE);
+	const options = useMemo(() => previewScopeOptions(preview.items, domains), [preview.items, domains]);
 	const [sqlItem, setSqlItem] = useState("");
 	const rows = useMemo(
-		() =>
-			preview.items
-				.filter((item) => !changedOnly || isReviewableAction(item.action))
-				.map((item) => ({ key: item.dbtUniqueId, item })),
-		[preview.items, changedOnly],
+		() => filterPreviewScope(preview.items, scope).map((item) => ({ key: item.dbtUniqueId, item })),
+		[preview.items, scope],
 	);
 	const columns = useMemo<CompactColumns<(typeof rows)[number]>>(
 		() => [
 			{ title: "对象", key: "object", render: (_, { item }) => item.dbtUniqueId },
+			{ title: "数据域", key: "domain", render: (_, { item }) => previewScopeLabels(item, domains).domain },
+			{ title: "目标分层", key: "layer", render: (_, { item }) => previewScopeLabels(item, domains).layer },
 			{
 				title: "选择来源",
 				key: "selection",
@@ -152,20 +160,77 @@ export function PreviewItemsTable({
 				render: (_, { item }) => <pre className="dmx-table-issues">{issueText(item.issues)}</pre>,
 			},
 		],
-		[conflictResolutions, fieldResolutions, onConflictResolution, onFieldResolution, requestedSelection, selected],
+		[
+			conflictResolutions,
+			fieldResolutions,
+			onConflictResolution,
+			onFieldResolution,
+			requestedSelection,
+			selected,
+			domains,
+		],
 	);
-	const list = useImportListPaging(rows, ({ item }) => [
-		item.dbtUniqueId,
-		item.action,
-		item.conversionMode,
-		...(item.issues || []).map((issue) => issue.code),
-	]);
+	const list = useImportListPaging(
+		rows,
+		({ item }) => [
+			item.dbtUniqueId,
+			item.action,
+			item.conversionMode,
+			typeof item.proposedModelSpec?.businessName === "string" ? item.proposedModelSpec.businessName : "",
+			previewScopeLabels(item, domains).domain,
+			previewScopeLabels(item, domains).layer,
+			...(item.issues || []).map((issue) => issue.code),
+		],
+		{
+			alwaysFilter: true,
+			resetKey: [preview.runId, scope.domain, scope.layer, scope.changedOnly].join(":"),
+		},
+	);
 	return (
 		<>
+			<div className="dmx-mapping-grid">
+				<label>
+					<span>数据域</span>
+					<select
+						aria-label="按数据域筛选预览"
+						value={scope.domain}
+						onChange={(event) => setScope((current) => ({ ...current, domain: event.target.value }))}
+					>
+						<option value="">全部数据域</option>
+						{options.domains.map((option) => (
+							<option key={option.value} value={option.value}>
+								{option.label}
+							</option>
+						))}
+					</select>
+				</label>
+				<label>
+					<span>目标分层</span>
+					<select
+						aria-label="按分层筛选预览"
+						value={scope.layer}
+						onChange={(event) => setScope((current) => ({ ...current, layer: event.target.value }))}
+					>
+						<option value="">全部分层</option>
+						{options.layers.map((option) => (
+							<option key={option.value} value={option.value}>
+								{option.label}
+							</option>
+						))}
+					</select>
+				</label>
+			</div>
 			<label>
-				<input checked={changedOnly} onChange={(event) => setChangedOnly(event.target.checked)} type="checkbox" />{" "}
+				<input
+					checked={scope.changedOnly}
+					onChange={(event) => setScope((current) => ({ ...current, changedOnly: event.target.checked }))}
+					type="checkbox"
+				/>{" "}
 				只看有变化的模型（隐藏未变化的 SKIP）
 			</label>
+			<p>
+				显示 {list.rows.length} / {preview.items.length} 个模型。筛选仅影响展示。
+			</p>
 			{list.filter}
 			<CompactTable columns={columns} dataSource={list.rows} pagination={list.pagination} rowKey="key" />
 			{sqlItem ? (
