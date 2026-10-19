@@ -18,6 +18,7 @@ import net.sf.jsqlparser.schema.Table;
 import net.sf.jsqlparser.statement.select.FromItem;
 import net.sf.jsqlparser.statement.select.PlainSelect;
 import net.sf.jsqlparser.util.TablesNamesFinder;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -33,6 +34,13 @@ final class ModelImportSourceColumnCheck {
     private static final Pattern SOURCE = Pattern.compile(
         "(?is)\\{\\{\\s*source\\s*\\(\\s*['\"]([A-Za-z_][A-Za-z0-9_$]*)['\"]\\s*,\\s*['\"]([A-Za-z_][A-Za-z0-9_$]*)['\"]\\s*\\)\\s*}}"
     );
+    private static final Pattern CONFIG = Pattern.compile("(?is)\\{\\{\\s*config\\s*\\(.*?\\)\\s*}}");
+    private static final Pattern REF = Pattern.compile(
+        "(?is)\\{\\{\\s*ref\\s*\\(\\s*(?:['\"][A-Za-z_][A-Za-z0-9_$]*['\"]\\s*,\\s*)?['\"]([A-Za-z_][A-Za-z0-9_$]*)['\"]\\s*\\)\\s*}}"
+    );
+    private static final Pattern JINJA_BLOCK = Pattern.compile("(?s)\\{%.*?%}|\\{#.*?#}");
+    private static final Pattern JINJA_EXPRESSION = Pattern.compile("(?s)\\{\\{.*?}}");
+    private static final Pattern IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
     private static final String TECHNICAL_PREFIX = "_dts_";
 
     record PlatformColumn(String name, String dataType) {}
@@ -116,20 +124,39 @@ final class ModelImportSourceColumnCheck {
 
     private static List<ReadColumn> readColumns(Collection<String> sqlTexts) {
         List<ReadColumn> result = new ArrayList<>();
+        boolean parsedAny = false;
         for (String sql : new java.util.LinkedHashSet<>(sqlTexts)) {
             if (sql == null || sql.isBlank()) continue;
             try {
-                // Static dbt source calls retain their namespace and table; expressions/aliases remain AST nodes.
-                String resolved = SOURCE.matcher(sql).replaceAll("$1.$2");
-                var statement = CCJSqlParserUtil.parse(resolved, parser -> parser.withTimeOut(2_000).withAllowComplexParsing(true));
+                var statement = CCJSqlParserUtil.parse(withoutJinja(sql), parser -> parser.withTimeOut(2_000).withAllowComplexParsing(true));
                 ReadFinder finder = new ReadFinder();
                 finder.getTables(statement);
                 result.addAll(finder.columns);
+                parsedAny = true;
             } catch (Exception unparseable) {
-                // A failed analysis cannot prove that a source column is read. The build read-set guard still applies.
+                // Raw SQL is analysed alongside compiled SQL; one unparsable variant is expected and skipped.
             }
         }
-        return result;
+        if (parsedAny) return result;
+        // Nothing could be analysed: treat every identifier as an unqualified read rather than silently passing.
+        List<ReadColumn> scanned = new ArrayList<>();
+        for (String sql : sqlTexts) {
+            if (sql == null) continue;
+            String code = JINJA_BLOCK.matcher(sql).replaceAll(" ")
+                .replaceAll("(?s)/\\*.*?\\*/", " ").replaceAll("--[^\\n]*", " ").replaceAll("'(?:[^']|'')*'", " ");
+            Matcher matcher = IDENTIFIER.matcher(code);
+            while (matcher.find()) scanned.add(new ReadColumn(matcher.group().toLowerCase(Locale.ROOT), "", false));
+        }
+        return scanned;
+    }
+
+    /** dbt Jinja reduced to plain SQL: sources and refs keep their relation names, other templating is neutralised. */
+    static String withoutJinja(String sql) {
+        String resolved = SOURCE.matcher(sql).replaceAll("$1.$2");
+        resolved = CONFIG.matcher(resolved).replaceAll(" ");
+        resolved = REF.matcher(resolved).replaceAll("$1");
+        resolved = JINJA_BLOCK.matcher(resolved).replaceAll(" ");
+        return JINJA_EXPRESSION.matcher(resolved).replaceAll("dts_jinja_expression");
     }
 
     /** Use the project's SQL AST engine, retaining select scopes so a nested alias cannot shadow another source. */

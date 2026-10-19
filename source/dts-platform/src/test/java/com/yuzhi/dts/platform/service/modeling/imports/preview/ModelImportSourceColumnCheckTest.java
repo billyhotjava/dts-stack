@@ -83,4 +83,37 @@ class ModelImportSourceColumnCheckTest {
             .containsExactly(org.assertj.core.groups.Tuple.tuple("MODEL_IMPORT_SOURCE_COLUMN_TYPE_CHANGED", false));
         assertThat(changed.getFirst().columns()).containsExactly("id（integer → bigint）");
     }
+
+    @Test
+    void rawJinjaSqlWithoutCompiledCodeStillBlocksAMissingSourceColumn() {
+        var findings = ModelImportSourceColumnCheck.check(
+            Map.of("source.pm.ods.budget", BUDGET),
+            sources,
+            platform,
+            List.of("""
+                {{ config(materialized='table') }}
+                {# legacy mapping #}
+                select b.id, b.legacy_code
+                  from {{ source('ods','budget') }} b
+                  join {{ ref('dim_org') }} o on o.id = b.id
+                {% if is_incremental() %} where b.amount > {{ var('floor', 0) }} {% endif %}
+                """),
+            Set.of()
+        );
+
+        assertThat(findings).extracting(ModelImportSourceColumnCheck.Finding::columns).containsExactly(List.of("legacy_code"));
+    }
+
+    @Test
+    void sqlThatCannotBeParsedFallsBackToTheConservativeIdentifierScan() {
+        var findings = ModelImportSourceColumnCheck.check(
+            Map.of("source.pm.ods.budget", BUDGET),
+            sources,
+            platform,
+            List.of("select legacy_code from budget qualify ??? broken"),
+            Set.of()
+        );
+
+        assertThat(findings).extracting(ModelImportSourceColumnCheck.Finding::columns).containsExactly(List.of("legacy_code"));
+    }
 }
