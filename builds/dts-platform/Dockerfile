@@ -142,7 +142,8 @@ ENV TZ=Asia/Shanghai \
     JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -XX:MaxRAMPercentage=75.0"
 RUN set -eux; \
     apt-get -o Acquire::AllowInsecureRepositories=true -o Acquire::AllowDowngradeToInsecureRepositories=true update || true; \
-    apt-get install -y --no-install-recommends tzdata ca-certificates curl; \
+    # Install only what the base lacks: re-configuring its tzdata needs debconf, which fails under the legacy builder on ARM.
+    apt-get install -y --no-install-recommends --no-upgrade tzdata ca-certificates curl; \
     cp /usr/share/zoneinfo/$TZ /etc/localtime; \
     echo $TZ > /etc/timezone; \
     rm -rf /var/lib/apt/lists/*
