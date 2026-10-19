@@ -422,6 +422,46 @@ class DbtScopedProjectServiceTest {
         }
     }
 
+    @Test
+    void copiesOnlyTheVendoredPackageFilesTheReleaseLockVerifies() throws Exception {
+        Path packages = Files.createDirectories(workspace.resolve("dbt_packages/dbt_utils/macros"));
+        String project = "name: 'dbt_utils'\nconfig-version: 2\n";
+        String macro = "{% macro star() %}*{% endmacro %}\n";
+        Files.writeString(packages.resolveSibling("dbt_project.yml"), project, StandardCharsets.UTF_8);
+        Files.writeString(packages.resolve("star.sql"), macro, StandardCharsets.UTF_8);
+        // Left behind by an older package version: an upgrade adds and updates files but never deletes them.
+        Files.writeString(packages.resolve("retired.sql"), "{% macro star() %}old{% endmacro %}\n", StandardCharsets.UTF_8);
+        Files.writeString(
+            workspace.resolve("dbt_packages.sha256"),
+            sha256(project) + "  dbt_utils/dbt_project.yml\n" + sha256(macro) + "  dbt_utils/macros/star.sql\n",
+            StandardCharsets.UTF_8
+        );
+
+        Path scoped = Path.of(service.prepareCandidate(List.of(candidateEntry())).projectDir());
+
+        assertThat(Files.readString(scoped.resolve("dbt_packages/dbt_utils/macros/star.sql"))).isEqualTo(macro);
+        assertThat(scoped.resolve("dbt_packages/dbt_utils/dbt_project.yml")).isRegularFile();
+        assertThat(scoped.resolve("dbt_packages/dbt_utils/macros/retired.sql")).doesNotExist();
+
+        Files.writeString(packages.resolve("star.sql"), macro + "-- edited on site\n", StandardCharsets.UTF_8);
+        assertFailureCode(() -> service.prepareCandidate(List.of(candidateEntry())), "MATERIALIZATION_DBT_PACKAGES_INVALID");
+        Files.delete(packages.resolve("star.sql"));
+        assertFailureCode(() -> service.prepareCandidate(List.of(candidateEntry())), "MATERIALIZATION_DBT_PACKAGES_INVALID");
+        Files.writeString(packages.resolve("star.sql"), macro, StandardCharsets.UTF_8);
+        Files.writeString(workspace.resolve("dbt_packages.sha256"), sha256(macro) + "  ../macros/dts_marker.sql\n", StandardCharsets.UTF_8);
+        assertFailureCode(() -> service.prepareCandidate(List.of(candidateEntry())), "MATERIALIZATION_DBT_PACKAGES_INVALID");
+    }
+
+    @Test
+    void workspacesDeployedBeforeThePackageLockKeepTheirPackages() throws Exception {
+        Path legacy = Files.createDirectories(workspace.resolve("dbt_packages/legacy_pkg/macros"));
+        Files.writeString(legacy.resolve("legacy.sql"), "{% macro legacy() %}1{% endmacro %}\n", StandardCharsets.UTF_8);
+
+        Path scoped = Path.of(service.prepareCandidate(List.of(candidateEntry())).projectDir());
+
+        assertThat(scoped.resolve("dbt_packages/legacy_pkg/macros/legacy.sql")).isRegularFile();
+    }
+
     private DbtScopedProjectService.CandidateArtifactEntry candidateEntry() {
         String root = "models/dwd/model_30000000_0000_0000_0000_000000000001/v2/i5/";
         return new DbtScopedProjectService.CandidateArtifactEntry(

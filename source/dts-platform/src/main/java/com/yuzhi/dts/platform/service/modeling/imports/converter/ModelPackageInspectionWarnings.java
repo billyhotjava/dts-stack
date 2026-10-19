@@ -17,6 +17,7 @@ final class ModelPackageInspectionWarnings {
 
     static ModelPackage append(ModelPackage modelPackage, PackageConventionRules conventions, Path root) {
         List<ImportIssue> warnings = new ArrayList<>(conventions.warnings());
+        warnings.addAll(DbtPackageDependencyCheck.inspect(root));
         try (var paths = Files.find(root, 4, (path, attributes) ->
             attributes.isRegularFile() && PackageContractInventory.FILE_NAME.equals(path.getFileName().toString()))) {
             List<Path> contracts = paths.limit(2).toList();

@@ -55,6 +55,10 @@ public class DbtScopedProjectService {
     private static final long MAX_ARTIFACT_BYTES = 5L * 1024L * 1024L;
     private static final long MAX_BUNDLE_BYTES = 100L * 1024L * 1024L;
     private static final Pattern SHA_256 = Pattern.compile("^[0-9a-f]{64}$");
+    /** Vendored by builds/dts-dbt/vendor-dbt-packages.sh; the lock uses sha256sum's format relative to the directory. */
+    private static final String VENDORED_PACKAGES_DIR = "dbt_packages";
+    private static final String VENDORED_PACKAGES_LOCK = "dbt_packages.sha256";
+    private static final Pattern VENDORED_LOCK_ENTRY = Pattern.compile("^([0-9a-f]{64})  ([A-Za-z0-9_][A-Za-z0-9_.-]*(?:/[A-Za-z0-9_][A-Za-z0-9_.-]*)+)$");
     private static final Pattern DBT_UNIQUE_ID = Pattern.compile(
         "^model\\.[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$"
     );
@@ -82,7 +86,7 @@ public class DbtScopedProjectService {
             Files.createDirectories(temporary);
             copyRootFiles(workspaceDir, temporary);
             copyDirectoryIfExists(workspaceDir.resolve("macros"), temporary.resolve("macros"));
-            copyDirectoryIfExists(workspaceDir.resolve("dbt_packages"), temporary.resolve("dbt_packages"));
+            copyVendoredPackages(workspaceDir, temporary);
             copyDirectoryIfExists(workspaceDir.resolve("packages"), temporary.resolve("packages"));
             copyCandidateDependencies(workspaceDir, temporary, overlay);
             writeCandidateArtifacts(temporary, overlay);
@@ -1025,6 +1029,60 @@ public class DbtScopedProjectService {
                 }
             }
         }
+    }
+
+    /**
+     * Platform dbt packages ship vendored with the release and sites never run dbt deps. When the release lock is
+     * present only the files it lists are copied, after their digests match, so a partial upgrade, a stray dbt deps or
+     * a file left behind by an older package version cannot change what dbt loads. Workspaces deployed before the lock
+     * existed keep copying their dbt_packages directory as is.
+     */
+    private void copyVendoredPackages(Path workspaceDir, Path scopedProjectDir) throws IOException {
+        Path sourceRoot = workspaceDir.resolve(VENDORED_PACKAGES_DIR);
+        Path targetRoot = scopedProjectDir.resolve(VENDORED_PACKAGES_DIR);
+        Path lock = workspaceDir.resolve(VENDORED_PACKAGES_LOCK);
+        if (!Files.exists(lock, LinkOption.NOFOLLOW_LINKS)) {
+            copyDirectoryIfExists(sourceRoot, targetRoot);
+            return;
+        }
+        if (!Files.isRegularFile(lock, LinkOption.NOFOLLOW_LINKS)) throw vendoredPackagesInvalid(VENDORED_PACKAGES_LOCK);
+        Path realRoot;
+        try {
+            realRoot = sourceRoot.toRealPath();
+        } catch (IOException missing) {
+            throw vendoredPackagesInvalid(VENDORED_PACKAGES_DIR + "/");
+        }
+        Set<String> listed = new LinkedHashSet<>();
+        for (String line : Files.readAllLines(lock, StandardCharsets.UTF_8)) {
+            Matcher entry = VENDORED_LOCK_ENTRY.matcher(line);
+            if (!entry.matches() || !listed.add(entry.group(2))) throw vendoredPackagesInvalid(VENDORED_PACKAGES_LOCK);
+            // Segments cannot start with a dot, so an entry never leaves the directory or names a hidden file.
+            String relative = entry.group(2);
+            Path source = sourceRoot.resolve(relative);
+            byte[] content;
+            try {
+                if (!Files.isRegularFile(source, LinkOption.NOFOLLOW_LINKS) || !source.toRealPath().startsWith(realRoot)) {
+                    throw vendoredPackagesInvalid(relative);
+                }
+                content = Files.readAllBytes(source);
+            } catch (IOException unreadable) {
+                throw vendoredPackagesInvalid(relative);
+            }
+            if (!sha256(content).equals(entry.group(1))) throw vendoredPackagesInvalid(relative);
+            Path target = targetRoot.resolve(relative).normalize();
+            ensureInside(targetRoot, target);
+            Files.createDirectories(target.getParent());
+            Files.write(target, content, StandardOpenOption.CREATE_NEW);
+        }
+        if (listed.isEmpty()) throw vendoredPackagesInvalid(VENDORED_PACKAGES_LOCK);
+    }
+
+    private static ScopedProjectException vendoredPackagesInvalid(String path) {
+        LOG.warn("[dbt-scoped] vendored dbt package file is missing or modified: {}", path);
+        return new ScopedProjectException(
+            "MATERIALIZATION_DBT_PACKAGES_INVALID",
+            "Platform dbt package file is missing or modified: " + path + "; redeploy services/dts-dbt from the release package"
+        );
     }
 
     private void copyResourceWithCompanions(Path workspaceDir, Path scopedProjectDir, Path source) throws IOException {

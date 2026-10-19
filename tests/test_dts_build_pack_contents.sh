@@ -51,6 +51,10 @@ chmod +x "${TEST_REPO}/builds/dts-build.sh"
 chmod 700 "${TEST_REPO}/services/dts-airflow/extra" "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
 chmod 600 "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
 chmod 700 "${TEST_REPO}/services/dts-dbt/profiles"
+# The vendored dbt packages and their lock ship exactly as committed.
+cp "${REPO_ROOT}/services/dts-dbt/packages.yml" "${REPO_ROOT}/services/dts-dbt/dbt_packages.sha256" \
+  "${TEST_REPO}/services/dts-dbt/"
+cp -R "${REPO_ROOT}/services/dts-dbt/dbt_packages" "${TEST_REPO}/services/dts-dbt/dbt_packages"
 
 cat > "${TEST_REPO}/init.sh" <<'EOF_FILE'
 #!/usr/bin/env bash
@@ -300,6 +304,23 @@ if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack --no-ima
 fi
 grep -q 'required dbt runtime launcher is missing' "${TMP_DIR}/missing-launcher.log"
 mv "${TMP_DIR}/run-model-build.sh" "${TEST_REPO}/services/dts-dbt/run-model-build.sh"
+
+for vendored in packages.yml dbt_packages.sha256 dbt_packages/dbt_utils/dbt_project.yml \
+  dbt_packages/dbt_utils/macros/generic_tests/accepted_range.sql; do
+  if ! grep -qx "dts-stack/services/dts-dbt/${vendored}" <<<"${ARCHIVE_CONTENTS}"; then
+    echo "expected packaged archive to include services/dts-dbt/${vendored}" >&2
+    exit 1
+  fi
+done
+(cd "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/dbt_packages" && sha256sum --quiet --strict -c ../dbt_packages.sha256)
+printf '%s\n' '-- edited after vendoring' >> "${TEST_REPO}/services/dts-dbt/dbt_packages/dbt_utils/macros/sql/star.sql"
+if PATH="${FAKE_BIN}:${PATH}" "${TEST_REPO}/builds/dts-build.sh" --pack --no-images \
+  --output "${TMP_DIR}/drifted-packages.tar.gz" >"${TMP_DIR}/drifted-packages.log" 2>&1; then
+  echo "package unexpectedly succeeded with vendored dbt packages that no longer match their lock" >&2
+  exit 1
+fi
+grep -q 'does not match dbt_packages.sha256' "${TMP_DIR}/drifted-packages.log"
+git -C "${TEST_REPO}" checkout -q -- services/dts-dbt/dbt_packages/dbt_utils/macros/sql/star.sql
 
 if grep -qx 'dts-stack/services/dts-dbt/profiles/profiles.yml' <<<"${ARCHIVE_CONTENTS}"; then
   echo "deployment package leaked the local dbt profiles.yml" >&2

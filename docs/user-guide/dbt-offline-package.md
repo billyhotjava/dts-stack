@@ -20,6 +20,19 @@
 
 从平台下载的离线开发包（逆向建模首页“下载离线开发包”）中，`models/sources/dts_sources.yml` 的每张来源表带有 `meta.dts.asset_key`（平台资产标识）。导入时带此标识的来源只按该资产精确对应规划内已确认的来源，同名多库也不会混淆；资产不在规划内时会提示确认来源或重新导出开发包。请勿手工修改该文件。
 
+### dbt 依赖包（`packages.yml`）
+
+部署现场离线，平台运行时从不执行 `dbt deps`，只提供随交付包下发、版本锁定的依赖包：
+
+| 依赖包 | 版本 |
+|---|---|
+| `dbt-labs/dbt_utils` | 1.4.1 |
+
+- **可以声明**：工程的 `packages.yml` 或 `dependencies.yml` 只能声明上表中的包，版本要求必须包含平台提供的版本，例如 `version: [">=1.3.0", "<2.0.0"]` 或 `version: 1.4.1`。
+- **导入时拒绝**：声明其他包、版本要求不包含平台版本、通过 `git`/`local`/`tarball` 声明依赖，或在 `dependencies.yml` 中声明 `projects`。错误码为 `MODEL_IMPORT_DBT_PACKAGE_UNSUPPORTED`，整个包不能应用。
+- **ZIP 中的 `dbt_packages/`**：平台不使用，运行时始终使用平台下发的版本，打包时可以排除。
+- **模型 SQL 直接调用依赖包的宏**（如 `{{ dbt_utils.generate_surrogate_key(...) }}`）：目前仍会被构建前读表核验拦截（见第 7 节）。需要的逻辑请写成包内 `macros/` 下的宏，并加业务前缀命名。
+
 ## 2. 模型级 `meta.dts`
 
 键名使用 camelCase；括号内为等价的 snake_case 别名。

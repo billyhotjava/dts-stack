@@ -101,10 +101,11 @@ def source_snapshot(repo):
     # Include the formal packer's generated static DAG and dbt dependencies too.
     candidates = set()
     for directory in ('bin', 'services/dts-airflow/extra', 'services/dts-airflow/plugins',
-                      'services/dts-dbt/macros', 'services/dts-dbt/dbt_model/models'):
+                      'services/dts-dbt/macros', 'services/dts-dbt/dbt_model/models', 'services/dts-dbt/dbt_packages'):
         candidates.update(p.relative_to(repo).as_posix() for p in (repo / directory).rglob('*') if p.is_file())
     for pattern in ('*.sh', 'imgversion*.conf', 'services/dts-dbt/run-tests.sh',
-                    'services/dts-dbt/dbt_project.yml', 'services/dts-airflow/dags/dts_release_build_*.py'):
+                    'services/dts-dbt/dbt_project.yml', 'services/dts-dbt/packages.yml', 'services/dts-dbt/dbt_packages.sha256',
+                    'services/dts-airflow/dags/dts_release_build_*.py'):
         candidates.update(p.relative_to(repo).as_posix() for p in repo.glob(pattern) if p.is_file())
     # This host-level transport utility is installed independently of DTS application runtime.
     candidates.discard('bin/dts-release-sync.py')

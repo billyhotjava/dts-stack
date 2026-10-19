@@ -118,6 +118,11 @@ class ReleaseSyncTests(unittest.TestCase):
         macro.parent.mkdir(parents=True)
         macro.write_text('-- required generated macro\n')
         (repo / 'services/dts-dbt/run-model-build.sh').write_text('# source-only helper\n')
+        vendored = repo / 'services/dts-dbt/dbt_packages/dbt_utils/macros/sql/star.sql'
+        vendored.parent.mkdir(parents=True)
+        vendored.write_text('-- vendored dbt package macro\n')
+        (repo / 'services/dts-dbt/packages.yml').write_text('packages: []\n')
+        (repo / 'services/dts-dbt/dbt_packages.sha256').write_text('')
         (repo / 'builds/dist').mkdir(parents=True)
         (repo / 'builds/dist/app.tar').write_bytes(b'fixture')
         sync.os.utime(repo / 'builds/dist/app.tar', (1, 1))
@@ -129,6 +134,9 @@ class ReleaseSyncTests(unittest.TestCase):
             files, _, _ = sync.source_snapshot(repo)
         self.assertIn(dag.relative_to(repo).as_posix(), files)
         self.assertIn(macro.relative_to(repo).as_posix(), files)
+        self.assertIn(vendored.relative_to(repo).as_posix(), files)
+        self.assertIn('services/dts-dbt/packages.yml', files)
+        self.assertIn('services/dts-dbt/dbt_packages.sha256', files)
         self.assertNotIn('services/dts-dbt/run-model-build.sh', files)
 
 

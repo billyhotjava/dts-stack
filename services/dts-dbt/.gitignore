@@ -1,7 +1,7 @@
 # dbt runtime artifacts
 target/
 logs/
-dbt_packages/
+# dbt_packages/ is vendored: builds/dts-dbt/vendor-dbt-packages.sh
 .dts-scoped-runs/
 
 # local runtime/config state

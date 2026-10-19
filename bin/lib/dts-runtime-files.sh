@@ -9,6 +9,7 @@ dts_managed_runtime_file() {
     services/dts-airflow/dags/dts_release_build_*.py) return 0 ;;
     services/dts-dbt/*.sh|services/dts-dbt/macros/*.sql) return 0 ;;
     services/dts-dbt/dbt_project.yml|services/dts-dbt/dbt_model/models/*) return 0 ;;
+    services/dts-dbt/packages.yml|services/dts-dbt/dbt_packages.sha256|services/dts-dbt/dbt_packages/*) return 0 ;;
     *) return 1 ;;
   esac
 }

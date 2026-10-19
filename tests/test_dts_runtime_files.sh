@@ -8,6 +8,9 @@ source "${REPO_ROOT}/bin/lib/dts-upgrade-common.sh"
 dts_managed_runtime_file services/dts-airflow/extra/openmetadata_managed_apis/resources/dag_runner.j2
 dts_managed_runtime_file services/dts-dbt/dbt_project.yml
 dts_managed_runtime_file services/dts-dbt/dbt_model/models/stg/static.sql
+dts_managed_runtime_file services/dts-dbt/packages.yml
+dts_managed_runtime_file services/dts-dbt/dbt_packages.sha256
+dts_managed_runtime_file services/dts-dbt/dbt_packages/dbt_utils/macros/generic_tests/accepted_range.sql
 if dts_managed_runtime_file services/dts-dbt/models/site_generated.sql; then exit 1; fi
 if dts_managed_runtime_file services/dts-dbt/profiles/profiles.yml; then exit 1; fi
 

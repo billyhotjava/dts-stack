@@ -1437,6 +1437,24 @@ pack_deployment() {
   fi
   cp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" "${pack_dir}/services/dts-dbt/"
 
+  # Platform dbt packages are vendored because sites never run `dbt deps`.
+  # Ship them only while they match their lock; dts-platform re-verifies the
+  # lock before every build and copies nothing it does not list.
+  local dbt_packages_root="${REPO_ROOT}/services/dts-dbt/dbt_packages"
+  local dbt_packages_lock="${REPO_ROOT}/services/dts-dbt/dbt_packages.sha256"
+  if [[ -f "${REPO_ROOT}/services/dts-dbt/packages.yml" ]]; then
+    if [[ ! -d "${dbt_packages_root}" || ! -f "${dbt_packages_lock}" ]] \
+      || ! (cd "${dbt_packages_root}" && sha256sum --quiet --strict -c "${dbt_packages_lock}" >/dev/null 2>&1) \
+      || [[ "$(find "${dbt_packages_root}" -type f | wc -l)" -ne "$(wc -l < "${dbt_packages_lock}")" ]]; then
+      echo "[dts-build] ERROR: services/dts-dbt/dbt_packages does not match dbt_packages.sha256; rerun builds/dts-dbt/vendor-dbt-packages.sh" >&2
+      rm -rf "${tmp_dir}"
+      return 1
+    fi
+    cp "${REPO_ROOT}/services/dts-dbt/packages.yml" "${dbt_packages_lock}" "${pack_dir}/services/dts-dbt/"
+    cp -R "${dbt_packages_root}" "${pack_dir}/services/dts-dbt/dbt_packages"
+    echo "[dts-build]   + services/dts-dbt/dbt_packages/"
+  fi
+
   # Every model-path declared by dbt_project.yml must exist in the offline
   # package. The canonical models/ tree is populated by model imports, so only
   # its directory structure is shipped. Additional model paths contain static
