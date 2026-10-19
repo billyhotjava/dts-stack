@@ -80,7 +80,16 @@ public class ModelSpecImportApplyService {
     @Autowired(required = false)
     @Qualifier(ModelImportExecutorConfiguration.APPLY_EXECUTOR)
     private Executor applyExecutor;
-    private final java.util.concurrent.ConcurrentMap<UUID, BeginResult> activeLeases = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.concurrent.ConcurrentMap<UUID, ActiveLease> activeLeases = new java.util.concurrent.ConcurrentHashMap<>();
+    /** How long one attempt is kept leased; past it a hung worker stops blocking the plan and recovery takes over. */
+    private java.time.Duration maxLeaseRenewal = java.time.Duration.ofHours(4);
+
+    private record ActiveLease(BeginResult owner, Instant since) {}
+
+    @Autowired(required = false)
+    void setMaxLeaseRenewal(@Value("${dts.modeling.import.apply-max-lease-renewal:PT4H}") java.time.Duration maxLeaseRenewal) {
+        if (maxLeaseRenewal != null) this.maxLeaseRenewal = maxLeaseRenewal;
+    }
 
     public ModelSpecImportApplyService(
         ModelSpecImportPreviewRepository previewRepository,
@@ -335,7 +344,8 @@ public class ModelSpecImportApplyService {
         if (applyExecutor != null) {
             // S106 F4-T02: the attempt is registered and leased; candidates run in the background and the
             // caller polls the attempt. A lost worker is recovered by lease expiry as retryable failures.
-            activeLeases.put(begin.attempt().id(), begin);
+            ActiveLease lease = new ActiveLease(begin, Instant.now());
+            activeLeases.put(begin.attempt().id(), lease);
             try {
                 applyExecutor.execute(() -> {
                     try {
@@ -344,11 +354,11 @@ public class ModelSpecImportApplyService {
                         LOG.error("Background model import apply stopped; the attempt is recovered when its lease expires: {}",
                             failure.getClass().getSimpleName());
                     } finally {
-                        activeLeases.remove(begin.attempt().id(), begin);
+                        activeLeases.remove(begin.attempt().id(), lease);
                     }
                 });
             } catch (RuntimeException rejected) {
-                activeLeases.remove(begin.attempt().id(), begin);
+                activeLeases.remove(begin.attempt().id(), lease);
                 throw rejected;
             }
             return response(BeginDisposition.STARTED, begin.attempt());
@@ -360,12 +370,19 @@ public class ModelSpecImportApplyService {
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 30_000,
         scheduler = com.yuzhi.dts.platform.config.ModelImportLeaseConfiguration.SCHEDULER)
     public void renewActiveLeases() {
-        for (BeginResult owner : activeLeases.values()) {
+        for (ActiveLease lease : activeLeases.values()) {
+            BeginResult owner = lease.owner();
             Attempt attempt = owner.attempt();
+            if (Instant.now().isAfter(lease.since().plus(maxLeaseRenewal))) {
+                // The scheduler, not the worker, renews; without a ceiling a stuck worker would hold the plan until restart.
+                activeLeases.remove(attempt.id(), lease);
+                LOG.warn("Model import apply {} exceeded {}; its lease is left to expire for recovery", attempt.id(), maxLeaseRenewal);
+                continue;
+            }
             try {
                 applyRepository.renewLease(tenantId, attempt.runId(), attempt.id(), owner.ownerToken());
             } catch (ModelSpecImportApplyException lost) {
-                activeLeases.remove(attempt.id(), owner);
+                activeLeases.remove(attempt.id(), lease);
             } catch (RuntimeException unavailable) {
                 LOG.warn("Could not renew model import apply lease {}; will retry: {}", attempt.id(), unavailable.getClass().getSimpleName());
             }

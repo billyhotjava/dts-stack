@@ -725,4 +725,16 @@ class ModelSpecImportApplyServiceTest {
         background.run();
     }
 
+    @Test
+    void aWorkerPastTheRenewalCeilingIsLeftForLeaseRecovery() {
+        Runnable background = enqueueBackground(List.of(technicalCandidate("model.pjm.fact", "model.pjm.stg_fact")));
+        when(candidateWorker.execute(org.mockito.ArgumentMatchers.any())).thenReturn(result("model.pjm.fact", ResultStatus.CREATED));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "maxLeaseRenewal", java.time.Duration.ofMillis(-1));
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "renewActiveLeases");
+        org.springframework.test.util.ReflectionTestUtils.invokeMethod(service, "renewActiveLeases");
+        verify(applyRepository, never()).renewLease(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString());
+        background.run();
+    }
+
 }
