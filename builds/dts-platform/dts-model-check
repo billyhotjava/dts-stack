@@ -5,8 +5,11 @@
 #   docker compose exec -T dts-platform dts-model-check - < project.zip
 #   docker compose exec -T dts-platform dts-model-check --format json - < project.zip
 #
+#   dts-model-check --format json --pack /output/project.zip /path/to/project
+#
 # "-" reads the ZIP from standard input. Limits follow the container's DTS_MODEL_IMPORT_* settings.
 # Exit codes: 0 no errors, 1 errors found, 2 usage or input problem.
 exec java -Xmx"${DTS_MODEL_CHECK_HEAP:-2g}" -XX:+UseSerialGC -Dslf4j.internal.verbosity=ERROR \
+  -Dlogback.configurationFile=modeling/offline-check-logback.xml \
   -Dloader.main=com.yuzhi.dts.platform.service.modeling.imports.check.ModelPackageOfflineCheck \
   -cp /app/app.jar org.springframework.boot.loader.launch.PropertiesLauncher "$@"

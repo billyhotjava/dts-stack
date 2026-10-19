@@ -1,7 +1,8 @@
 package com.yuzhi.dts.platform.service.modeling.imports.check;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition;
@@ -21,10 +22,9 @@ import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchive
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectService.ArchiveInspectionException;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.SafeZipExtractor;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
+import java.io.PrintStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -34,8 +34,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
 import org.springframework.web.multipart.MultipartFile;
 
 /**
@@ -60,7 +58,20 @@ public final class ModelPackageOfflineCheck {
 
     public static final String RULES = "dts-model-import-rules/v1";
 
-    public record Finding(String severity, String code, String model, String message) {}
+    public record Finding(
+        String severity, String code, String model, String message,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String file,
+        @JsonInclude(JsonInclude.Include.NON_NULL) Integer line,
+        @JsonInclude(JsonInclude.Include.NON_NULL) String recoveryAction
+    ) {
+        public Finding(String severity, String code, String model, String message) {
+            this(severity, code, model, message, null, null, null);
+        }
+    }
+
+    public record PackResult(Report report, String outputPath, String archiveSha256, long archiveBytes) {}
+
+    record Evaluation(ModelPackage modelPackage, Report report) {}
 
     public record Report(
         String rules,
@@ -71,7 +82,12 @@ public final class ModelPackageOfflineCheck {
         int errors,
         int warnings,
         List<Finding> findings
-    ) {}
+    ) {
+        @JsonProperty("rootCauses")
+        public List<ModelPackageCheckPresentation.RootCause> rootCauses() {
+            return ModelPackageCheckPresentation.group(findings);
+        }
+    }
 
     private ModelPackageOfflineCheck() {}
 
@@ -80,20 +96,49 @@ public final class ModelPackageOfflineCheck {
     }
 
     public static Report check(Path input, ModelImportLimits limits) throws IOException {
-        byte[] zip = Files.isDirectory(input, LinkOption.NOFOLLOW_LINKS) ? zipDirectory(input) : Files.readAllBytes(input);
+        try {
+            byte[] zip;
+            if (Files.isDirectory(input, LinkOption.NOFOLLOW_LINKS)) {
+                zip = zipDirectory(input, limits);
+            } else {
+                try (var stream = Files.newInputStream(input)) {
+                    zip = stream.readNBytes(Math.toIntExact(limits.get(ModelImportLimits.Limit.ARCHIVE_BYTES) + 1));
+                }
+            }
+            return evaluate(zip, input, limits).report();
+        } catch (ArchiveInspectionException rejected) {
+            return failure(input, rejected);
+        }
+    }
+
+    public static PackResult pack(Path project, Path output, ModelImportLimits limits) throws IOException {
+        try {
+            return ModelPackageOfflinePacker.pack(project, output, limits);
+        } catch (ArchiveInspectionException rejected) {
+            return new PackResult(failure(project, rejected), output.toString(), null, 0);
+        }
+    }
+
+    static Evaluation evaluate(byte[] zip, Path input, ModelImportLimits limits) {
         List<Finding> findings = new ArrayList<>();
-        ObjectMapper mapper = new ObjectMapper();
         ModelPackage modelPackage;
         try {
-            modelPackage = new DbtModelArchiveInspectService(mapper, new SafeZipExtractor(limits), limits).inspect(
-                new BytesMultipartFile(input.getFileName() + (Files.isDirectory(input) ? ".zip" : ""), zip)
+            modelPackage = new DbtModelArchiveInspectService(new ObjectMapper(), new SafeZipExtractor(limits), limits).inspect(
+                new BytesMultipartFile(input.getFileName() + ".zip", zip)
             );
-        } catch (ArchiveInspectionException failure) {
-            findings.add(new Finding("ERROR", failure.code(), null, failure.getMessage()));
-            return report(input, null, findings);
+        } catch (ArchiveInspectionException rejected) {
+            return new Evaluation(null, failure(input, rejected));
         }
+        Map<String, String> paths = new java.util.HashMap<>();
+        modelPackage.models().forEach(model -> {
+            if (model.resourcePath() != null) paths.put(model.dbtUniqueId(), model.resourcePath());
+        });
+        modelPackage.technicalNodes().forEach(node -> {
+            if (node.resourcePath() != null) paths.put(node.dbtUniqueId(), node.resourcePath());
+        });
         for (ImportIssue issue : modelPackage.issues() == null ? List.<ImportIssue>of() : modelPackage.issues()) {
-            findings.add(new Finding(issue.severity(), issue.code(), issue.modelUniqueId(), issue.message()));
+            findings.add(new Finding(issue.severity(), issue.code(), issue.modelUniqueId(), issue.message(),
+                paths.get(issue.modelUniqueId()), null, issue.recoveryAction()));
         }
         DbtCompatibilityView compatibility = new DbtCompatibilityEvaluator().evaluate(modelPackage);
         if (compatibility.importProjection() == ImportProjectionCompatibility.BLOCKED) {
@@ -102,7 +147,14 @@ public final class ModelPackageOfflineCheck {
         // Compatibility notes (e.g. an uncertified materialization profile) inform; the blocked projection above decides.
         compatibility.issues().forEach(issue -> findings.add(new Finding("INFO", issue.code(), null, "[" + issue.stage() + "] " + issue.message())));
         readSetFindings(modelPackage, findings);
-        return report(input, modelPackage, findings);
+        return new Evaluation(modelPackage, report(input, modelPackage, findings));
+    }
+
+    static Report failure(Path input, ArchiveInspectionException rejected) {
+        return report(input, null, List.of(new Finding(
+            "ERROR", rejected.code(), rejected.modelUniqueId(), rejected.getMessage(), rejected.resourcePath(), null,
+            "修正所列文件后重新生成 dbt 产物并校验；涉及平台状态的检查以导入预览为准"
+        )));
     }
 
     /**
@@ -154,7 +206,8 @@ public final class ModelPackageOfflineCheck {
                         "ERROR",
                         rejected.code(),
                         id,
-                        rejected.getMessage() + "（构建前读表核验：只允许 ref/source/config、平台安全宏与建模函数白名单；来源以平台为准）"
+                        rejected.getMessage() + "（构建前读表核验：只允许 ref/source/config、平台安全宏与建模函数白名单；来源以平台为准）",
+                        pathAndSql[0], null, "检查该模型及其调用的宏，使用平台允许的模板和函数后重新生成 dbt 产物"
                     )
                 );
             }
@@ -180,7 +233,7 @@ public final class ModelPackageOfflineCheck {
         return sql == null ? null : sql.effectiveSql();
     }
 
-    private static Report report(Path input, ModelPackage modelPackage, List<Finding> findings) {
+    static Report report(Path input, ModelPackage modelPackage, List<Finding> findings) {
         int errors = (int) findings.stream().filter(finding -> "ERROR".equalsIgnoreCase(finding.severity())).count();
         int warnings = (int) findings.stream().filter(finding -> "WARNING".equalsIgnoreCase(finding.severity())).count();
         return new Report(
@@ -195,44 +248,16 @@ public final class ModelPackageOfflineCheck {
         );
     }
 
-    private static byte[] zipDirectory(Path directory) throws IOException {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ZipOutputStream zip = new ZipOutputStream(bytes, StandardCharsets.UTF_8); var paths = Files.walk(directory)) {
-            for (Path path : paths.filter(path -> Files.isRegularFile(path, LinkOption.NOFOLLOW_LINKS)).sorted().toList()) {
-                String name = directory.relativize(path).toString().replace('\\', '/');
-                if (name.startsWith("logs/") || name.startsWith(".") || name.contains("/.") || name.equals("profiles.yml")) continue;
-                zip.putNextEntry(new ZipEntry(name));
-                zip.write(Files.readAllBytes(path));
-                zip.closeEntry();
-            }
-        }
-        return bytes.toByteArray();
+    private static byte[] zipDirectory(Path directory, ModelImportLimits limits) throws IOException {
+        return ModelPackageDirectorySnapshot.capture(directory, limits).zip();
     }
 
-    public static void main(String[] args) throws IOException {
-        String format = "text";
-        String argument = null;
-        for (int index = 0; index < args.length; index++) {
-            if ("--format".equals(args[index]) && index + 1 < args.length) format = args[++index];
-            else argument = args[index];
-        }
-        ModelImportLimits limits = limitsFrom(System.getenv());
-        Path input = "-".equals(argument) ? stdinArchive(System.in, limits) : argument == null ? null : Path.of(argument);
-        if (input == null || !Files.exists(input) || !(format.equals("text") || format.equals("json"))) {
-            System.err.println("用法：dts-model-check [--format text|json] <dbt 项目 ZIP、目录，或 - 表示从标准输入读取 ZIP>");
-            System.exit(2);
-            return;
-        }
-        Report report = check(input, limits);
-        if (format.equals("json")) {
-            System.out.println(new ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT).writeValueAsString(report));
-        } else {
-            System.out.printf("规则 %s｜模型 %d｜技术节点 %d｜错误 %d｜警告 %d%n", report.rules(), report.models(), report.technicalNodes(), report.errors(), report.warnings());
-            report.findings().forEach(finding ->
-                System.out.printf("%s %s %s %s%n", finding.severity(), finding.code(), finding.model() == null ? "-" : finding.model(), finding.message())
-            );
-        }
-        System.exit(report.errors() > 0 ? 1 : 0);
+    public static int run(String[] args, Map<String, String> environment, InputStream in, PrintStream out, PrintStream err) {
+        return ModelPackageCheckCommand.run(args, environment, in, out, err);
+    }
+
+    public static void main(String[] args) {
+        System.exit(run(args, System.getenv(), System.in, System.out, System.err));
     }
 
     /**
@@ -260,23 +285,26 @@ public final class ModelPackageOfflineCheck {
         Path archive = directory.resolve("stdin.zip");
         directory.toFile().deleteOnExit();
         archive.toFile().deleteOnExit();
-        try (InputStream bounded = in; var out = Files.newOutputStream(archive)) {
+        try (var out = Files.newOutputStream(archive)) {
             byte[] buffer = new byte[64 * 1024];
             long total = 0;
-            for (int read; (read = bounded.read(buffer)) > 0; ) {
+            for (int read; (read = in.read(buffer)) > 0; ) {
                 total += read;
                 if (total > max) {
-                    System.err.println("标准输入的 ZIP " + ModelImportLimits.Limit.ARCHIVE_BYTES.key() + " 超过 " + max + " 字节");
-                    System.exit(2);
+                    throw new IOException("标准输入的 ZIP " + ModelImportLimits.Limit.ARCHIVE_BYTES.key() + " 超过 " + max + " 字节");
                 }
                 out.write(buffer, 0, read);
             }
+        } catch (IOException failure) {
+            Files.deleteIfExists(archive);
+            Files.deleteIfExists(directory);
+            throw failure;
         }
         return archive;
     }
 
     /** Minimal in-memory upload so the platform's archive path runs unchanged. */
-    private record BytesMultipartFile(String name, byte[] bytes) implements MultipartFile {
+    record BytesMultipartFile(String name, byte[] bytes) implements MultipartFile {
         @Override public String getName() { return "archive"; }
         @Override public String getOriginalFilename() { return name.toLowerCase(Locale.ROOT).endsWith(".zip") ? name : name + ".zip"; }
         @Override public String getContentType() { return "application/zip"; }

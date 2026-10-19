@@ -12,6 +12,7 @@ import java.util.zip.*;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+@org.junit.jupiter.api.Timeout(120)
 class ModelPackageOfflinePackTest {
     @TempDir Path workspace;
 
@@ -54,6 +55,20 @@ class ModelPackageOfflinePackTest {
         Path output=workspace.resolve("invalid.zip");
         var result=ModelPackageOfflineCheck.pack(project,output,ModelImportLimits.defaults());
         assertThat(result.report().errors()).isPositive();
+        assertThat(output).doesNotExist();
+    }
+
+    @Test void missingManifestPreventsPackingAndMissingCatalogIsOnlyAWarning() throws Exception {
+        Path project=project();
+        Files.delete(project.resolve("target/catalog.json"));
+        var packed=ModelPackageOfflineCheck.pack(project,workspace.resolve("without-catalog.zip"),ModelImportLimits.defaults());
+        assertThat(packed.report().errors()).as(packed.report().findings().toString()).isZero();
+        assertThat(packed.report().findings()).anySatisfy(finding ->
+            assertThat(finding.code()).isEqualTo("MODEL_IMPORT_PACK_CATALOG_MISSING"));
+        Files.delete(project.resolve("target/manifest.json"));
+        Path output=workspace.resolve("without-manifest.zip");
+        var missing=ModelPackageOfflineCheck.pack(project,output,ModelImportLimits.defaults());
+        assertThat(missing.report().errors()).isPositive();
         assertThat(output).doesNotExist();
     }
 

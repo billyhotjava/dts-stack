@@ -128,6 +128,20 @@ docker compose exec -T dts-platform dts-model-check --format json - < project.zi
 
 `-` 表示从标准输入读取 ZIP，无需把文件复制进容器。退出码：0 无错误，1 有错误，2 用法或输入错误。检查进程默认最大堆 2 GiB，可用环境变量 `DTS_MODEL_CHECK_HEAP` 调整。
 
+### 校验后生成导入包
+
+工程目录可访问检查命令时，执行以下命令，输出文件放在工程目录外：
+
+```bash
+dts-model-check --format json --pack /output/project.zip /path/to/project
+```
+
+检查通过才生成 ZIP；不会修改工程文件或覆盖已有输出。请先生成 target/manifest.json；缺少 catalog.json 时会警告。密码配置、隐藏文件、日志和运行结果不会进入 ZIP，已有 package-contract.yml 的排除项也会生效。
+
+打包会生成或核对清单中的实际数量，并检查模型 SQL 文件与产物中保存的源码是否一致。陈旧产物需重新生成后再试；平台上传时也会核对清单计数。结果中的 archiveSha256 是 ZIP 文件校验和，packageChecksum 是转换后的内部模型包校验和，两者用途不同。
+
+文本结果按相同原因合并并列出受影响模型、文件和修复建议；JSON 保留 findings 逐项详情及 rootCauses 合并结果。不能可靠定位的行号不提供。运行日志写入标准错误，标准输出只包含结果。
+
 ## 8. IDE 中使用 Schema
 
 - `dts_project.yml`、`dts_retire.yml`：在文件首行加 `# yaml-language-server: $schema=<schema 路径>`，VS Code 的 YAML 插件即可补全与校验。

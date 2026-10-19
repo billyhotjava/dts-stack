@@ -61,6 +61,7 @@ public class DbtModelArchiveInspectService {
             PackageConventionRules conventions = PackageConventionRules.read(extracted.root());
             Optional<ProjectArtifacts> locatedProject = locateProject(extracted.root());
             if (locatedProject.isEmpty()) {
+                PackageContractInventory.requireManifestForDeclaredInventory(extracted.root());
                 Optional<ModelPackage> sourceProjectPackage = sourceProjectAdapter.convertIfPresent(
                     extracted.root(),
                     conventions
@@ -104,6 +105,7 @@ public class DbtModelArchiveInspectService {
                     new Defaults(null, null)
                 )
             );
+            PackageContractInventory.validate(artifacts.projectRoot(), manifest, modelPackage, limits);
             modelPackage = withDeclaredRetirements(modelPackage, extracted.root());
             modelPackage = withSpecificationWarnings(modelPackage, conventions);
             validateConvertedPackage(modelPackage);
@@ -521,14 +523,30 @@ public class DbtModelArchiveInspectService {
     public static final class ArchiveInspectionException extends RuntimeException {
 
         private final String code;
+        private final String resourcePath;
+        private final String modelUniqueId;
 
         public ArchiveInspectionException(String code, String message) {
+            this(code, message, null, null);
+        }
+
+        public ArchiveInspectionException(String code, String message, String resourcePath, String modelUniqueId) {
             super(message);
             this.code = code;
+            this.resourcePath = resourcePath;
+            this.modelUniqueId = modelUniqueId;
         }
 
         public String code() {
             return code;
+        }
+
+        public String resourcePath() {
+            return resourcePath;
+        }
+
+        public String modelUniqueId() {
+            return modelUniqueId;
         }
     }
 }

@@ -135,7 +135,7 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 | F0-T03 与 S104 F12、S105 F4 的边界 | DRAFT | 本 sprint 实际自建了预览作业、改名身份迁移等，需要按实际实现回写边界表，并请相关负责人确认 |
 | F1-T01 离线开发包导出 | DONE（代码） | 导出、页面入口、过期核对；首版取来源的缺陷已在 `48d455f6a` 修正；DoD 中的 `dbt parse`、`dbt build` 需真实环境验证 |
 | F1-T02 meta.dts 规范与 Schema | DONE（代码） | dbt 内嵌补全、来源/列级定义、离线关联及 schemaVersion 已实现；VS Code 实测随 F7 |
-| F1-T03 离线校验工具 | IN_PROGRESS | 规则同源检查与镜像内 `dts-model-check` 完成；`--pack`、清单计数核对、按根因合并输出、独立分发未做 |
+| F1-T03 离线校验工具 | IN_PROGRESS | 规则同源、镜像命令、校验后打包、清单核对与根因输出已实现；独立分发、版本提示和规模验收待补 |
 | F2-T01 包内分组键与映射表 | IN_PROGRESS | 四类键（数据域、业务过程、集市、主题域）按键确认与记忆完成；valueSource 已实现；维度定义映射、displayName、classificationFloor 待补 |
 | F2-T02 目录与命名约定 | IN_PROGRESS | 规则引擎及配置表逐模型规则编号已实现；classificationFloor 待补（默认模板已核对） |
 | F2-T03 表格往返 | IN_PROGRESS | 三类 CSV、版本校验、上传差异确认已实现；真实页面验收待执行 |
@@ -197,8 +197,8 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 
 ### 11.4 开发与验证约定（本 sprint 实践）
 
-- **分支与推送**：在 worktree `/opt/prod/s10/s10-stack/.claude/worktrees/s106-import-limits` 每个切片建分支，提交后 `git fetch` → `git rebase origin/v2.2.3` → `git push origin HEAD:v2.2.3`，再在主检出 `git merge --ff-only origin/v2.2.3`。提交信息沿用英文、`feat(model-import): … (S106 Fx-Tyy)` 格式。
-- **GitNexus**：改符号前 `npx --no-install gitnexus impact <符号> -f <文件> --direction upstream --repo s10-stack`（不带 `-f` 时常因重名返回 ambiguous）；提交前 `npx --no-install gitnexus detect-changes --scope all --repo s10-stack`。命令会改写仓库根的 `AGENTS.md`、`CLAUDE.md`，执行后用 `git checkout -- AGENTS.md CLAUDE.md` 还原。改 `ReverseModelingPage.tsx` 或预览服务时，detect-changes 常因行号归属报 HIGH/CRITICAL，需逐项核实后在提交说明和报告中写明。
+- **开发与推送（2026-10-19 更新）**：以用户 AGENTS.md 为准，仅在远程鲲鹏 root@116.204.84.99 的 /opt/prod/s10/v2.2.3、v2.2.3 分支开发、检查、提交与推送；本机同名目录不能替代。正式构建前检查干净工作区和 SHA。/data/dts-stack 只走正式交付发布，部署、升级或 init 前需用户确认。
+- **GitNexus（2026-10-19 更新）**：编辑已有符号前执行 impact，HIGH/CRITICAL 先报告影响范围；提交前 detect_changes。当前通过官方 MCP SDK 在工具容器中调用，证据保存于 /tmp/s106-gitnexus-evidence；索引过期先刷新，刷新关闭自动改写 AGENTS.md/技能文件。查询无结果时人工核查调用入口，不能解释为未使用。
 - **后端测试**：在 `source/` 下 `mvn -o -B -pl dts-platform -Dtest=… -Dsurefire.failIfNoSpecifiedTests=false -Dspotless.skip=true -Dmodernizer.skip=true test`。本机 Testcontainers 1.20.6 与 Docker 29 不兼容，`*IT` 无法运行。需要真实 SQL 的测试写成 `*DbTest`，用 `@EnabledIfSystemProperty(named = "jobs.db.url")` 默认跳过；验证时起一次性容器：`docker run -d --rm --name s106-x -p 127.0.0.1:<端口>:5432 -e POSTGRES_PASSWORD=x postgres:18.4`，加 `-Djobs.db.url=jdbc:postgresql://127.0.0.1:<端口>/postgres -Djobs.db.user=postgres -Djobs.db.password=x`，用完 `docker stop`（结束前用 `docker ps --filter name=s106-` 确认没有遗留）。表结构尽量直接取自 changeset（参考 `ModelSpecImportPreviewJobServiceDbTest`）。
 - **前端测试**：在 `source/dts-platform-webapp` 下 `npx tsc --noEmit -p .`、`npx vitest run src/pages/data-modeling/prototype/Reverse* src/pages/data-modeling/prototype/services/import* src/api/modelSpecImportApi.staging.test.ts`、`npx biome check <文件>`。渲染组件的测试需 `// @vitest-environment jsdom`，并按现有测试补 `window.matchMedia`；项目没有 `@testing-library`，用 `createRoot` + `act`。
 - **前端约束**：向导步骤模块（`ReverseModelingInspectionSteps.tsx` 及其引入的组件）只能从 `api/*` 引入类型；需要调用接口的新组件在 `useEffect` 里 `import("@/api/...")` 按需加载，否则非 jsdom 测试会因 `localStorage` 无法加载（参见 `ReverseImportKitFreshness.tsx`）。
@@ -225,7 +225,7 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 | 4 | 三类工作表与版本校验已实现；补其他键分组、直接批量密级确认及真实验收 | F2-T03、F2-T05 | 见 it/worksheets-20261019.md |
 | 5 | 维度定义键映射、displayName、classificationFloor（valueSource 已实现） | F2-T01 | 改 `SemanticMetadata` 需同步 Schema |
 | 6 | 配置表已显示规则编号；补 classificationFloor（默认模板已核对） | F2-T02 | 与 F2-T01 联动 |
-| 7 | `--pack`、清单计数核对、按根因合并输出 | F1-T03 | 独立分发需用户决定 |
+| 7 | 校验后打包、清单核对与根因输出已实现；补字段声明比对、版本提示与规模验收 | F1-T03 | 见 it/offline-pack-20261019.md；独立分发待决定 |
 | 8 | dbt schema.yml 内嵌补全、离线关联和规范版本已实现；补 IDE 实测 | F1-T02 | 源码测试完成，见 it/offline-schema-20261019.md |
 | 9 | manifest 流式解析 | F4-T04 | 以 F7-T01 内存数据决定是否必要 |
 | 10 | 写法画像平台侧核实、宏白名单结论 | F0-T02 | 结论可能影响 `ModelingSafeMacroLibrary` |
