@@ -43,4 +43,16 @@ class ModelPackageDirectorySnapshotTest {
         assertThat(snapshot.entries()).containsExactly("model.sql");
         assertThat(Files.readString(project.resolve("profiles.yml"))).isEqualTo("secret");
     }
+
+    @Test void excludesOnlyTheRootLogsDirectoryAndKeepsBusinessFoldersNamedLogs() throws Exception {
+        Path project = Files.createDirectory(workspace.resolve("project"));
+        Files.createDirectories(project.resolve("logs"));
+        Files.writeString(project.resolve("logs/dbt.log"), "noise");
+        Files.createDirectories(project.resolve("models/logs"));
+        Files.writeString(project.resolve("models/logs/fct_access_logs.sql"), "select 1");
+        Files.createDirectories(project.resolve("models/.cache"));
+        Files.writeString(project.resolve("models/.cache/tmp.sql"), "select 2");
+        var snapshot = ModelPackageDirectorySnapshot.capture(project, ModelImportLimits.defaults());
+        assertThat(snapshot.entries()).containsExactly("models/logs/fct_access_logs.sql");
+    }
 }

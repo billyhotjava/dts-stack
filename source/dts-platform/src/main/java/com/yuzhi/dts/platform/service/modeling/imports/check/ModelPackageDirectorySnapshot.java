@@ -83,9 +83,12 @@ final class ModelPackageDirectorySnapshot {
     private static String name(Path root,Path path) { return root.relativize(path).toString().replace('\\','/'); }
 
     static boolean forbidden(String name,List<String> declared) {
-        for(String segment:name.split("/")) {
+        String[] segments=name.split("/");
+        // dbt writes logs/ at the project root only; a business folder such as models/logs/ must stay in the package.
+        if(segments.length>1 && segments[0].equalsIgnoreCase("logs")) return true;
+        for(String segment:segments) {
             String lower=segment.toLowerCase(Locale.ROOT);
-            if(segment.startsWith(".") || lower.equals("logs") || lower.equals("profiles.yml")
+            if(segment.startsWith(".") || lower.equals("profiles.yml")
                 || lower.equals("profiles.yaml") || lower.equals("run_results.json")) return true;
         }
         return declared.stream().anyMatch(entry -> entry.endsWith("/")?name.startsWith(entry):name.equals(entry));
