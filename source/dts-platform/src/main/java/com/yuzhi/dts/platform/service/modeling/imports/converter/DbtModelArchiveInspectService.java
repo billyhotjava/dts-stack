@@ -6,6 +6,8 @@ import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits;
 import com.yuzhi.dts.platform.service.modeling.imports.ModelImportLimits.Limit;
 import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import com.yuzhi.dts.platform.service.modeling.imports.classifier.ModelConversionClassifier;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ImportIssue;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.Defaults;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ModelPackage;
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SemanticMetadata;
@@ -56,14 +58,16 @@ public class DbtModelArchiveInspectService {
 
     public ModelPackage inspect(MultipartFile archive) {
         try (SafeZipExtractor.ExtractedArchive extracted = zipExtractor.extract(archive)) {
+            PackageConventionRules conventions = PackageConventionRules.read(extracted.root());
             Optional<ProjectArtifacts> locatedProject = locateProject(extracted.root());
             if (locatedProject.isEmpty()) {
                 Optional<ModelPackage> sourceProjectPackage = sourceProjectAdapter.convertIfPresent(
                     extracted.root(),
-                    PackageConventionRules.read(extracted.root())
+                    conventions
                 );
                 if (sourceProjectPackage.isPresent()) {
                     ModelPackage converted = withDeclaredRetirements(sourceProjectPackage.orElseThrow(), extracted.root());
+                    converted = withSpecificationWarnings(converted, conventions);
                     validateConvertedPackage(converted);
                     return converted;
                 }
@@ -78,6 +82,7 @@ public class DbtModelArchiveInspectService {
                         ),
                     extracted.root()
                 );
+                legacyPackage = withSpecificationWarnings(legacyPackage, conventions);
                 validateConvertedPackage(legacyPackage);
                 return legacyPackage;
             }
@@ -94,12 +99,13 @@ public class DbtModelArchiveInspectService {
                     manifest,
                     catalog,
                     artifacts.projectRoot(),
-                    conventionOverrides(manifest, PackageConventionRules.read(extracted.root())),
+                    conventionOverrides(manifest, conventions),
                     Set.of(),
                     new Defaults(null, null)
                 )
             );
             modelPackage = withDeclaredRetirements(modelPackage, extracted.root());
+            modelPackage = withSpecificationWarnings(modelPackage, conventions);
             validateConvertedPackage(modelPackage);
             return modelPackage;
         } catch (SafeZipExtractor.ArchiveException exception) {
@@ -116,6 +122,17 @@ public class DbtModelArchiveInspectService {
                 "无法检查 dbt ZIP，请确认其中的 dbt 产物可读取后重试"
             );
         }
+    }
+
+    private ModelPackage withSpecificationWarnings(ModelPackage modelPackage, PackageConventionRules conventions) {
+        if (conventions.warnings().isEmpty()) return modelPackage;
+        List<ImportIssue> issues = new ArrayList<>(modelPackage.issues() == null ? List.of() : modelPackage.issues());
+        issues.addAll(conventions.warnings());
+        return ModelPackageChecksum.withChecksum(new ModelPackage(
+            modelPackage.schemaVersion(), modelPackage.packageId(), null, modelPackage.dbt(), modelPackage.defaults(),
+            modelPackage.sources(), modelPackage.technicalNodes(), modelPackage.models(), ModelPackageContract.boundedIssues(issues),
+            modelPackage.retirements()
+        ));
     }
 
     private Optional<ProjectArtifacts> locateProject(Path archiveRoot) {

@@ -4,6 +4,12 @@ import static org.assertj.core.api.Assertions.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.util.*;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+import org.springframework.mock.web.MockMultipartFile;
+import com.yuzhi.dts.platform.service.modeling.imports.checksum.ModelPackageChecksum;
 import org.junit.jupiter.api.Test;
 import org.yaml.snakeyaml.Yaml;
 
@@ -44,5 +50,25 @@ class DbtSchemaCompletionTest {
             assertThat(issue.severity()).isEqualTo("WARNING");
             assertThat(issue.code()).isEqualTo("MODEL_IMPORT_META_SCHEMA_VERSION_NEWER");
         });
+    }
+
+    @Test void newerSpecificationWarningSurvivesInspectionAndIsCoveredByTheChecksum() throws Exception {
+        Map<String,String> files = Map.of(
+            "dbt_project.yml", "name: version_probe\nversion: 1.0\nconfig-version: 2\n",
+            "dts_project.yml", "schemaVersion: 2\nrules: []\n",
+            "models/probe.sql", "select 1 as id"
+        );
+        var bytes = new ByteArrayOutputStream();
+        try(var zip = new ZipOutputStream(bytes,StandardCharsets.UTF_8)) {
+            for(var entry:files.entrySet()) {
+                zip.putNextEntry(new ZipEntry(entry.getKey()));
+                zip.write(entry.getValue().getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+        }
+        var service = new DbtModelArchiveInspectService(mapper,new SafeZipExtractor());
+        var result = service.inspect(new MockMultipartFile("file","project.zip","application/zip",bytes.toByteArray()));
+        assertThat(result.issues()).filteredOn(issue -> issue.code().equals("MODEL_IMPORT_META_SCHEMA_VERSION_NEWER")).hasSize(1);
+        assertThat(result.packageChecksum()).isEqualTo(ModelPackageChecksum.compute(result));
     }
 }

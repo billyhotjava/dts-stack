@@ -59,7 +59,8 @@ public class ModelImportOfflineKitService {
         "dts-meta-v1.schema.json",
         "dts-project-v1.schema.json",
         "dts-retire-v1.schema.json",
-        "dts-model-package-v1.schema.json"
+        "dts-model-package-v1.schema.json",
+        "dts-dbt-schema-v1.schema.json"
     );
 
     private final ModelSpecImportPreviewRepository previewRepository;
@@ -278,11 +279,19 @@ public class ModelImportOfflineKitService {
             write(zip, "models/sources/dts_sources.yml", sources);
             write(zip, "ods_ddl/create_ods_tables.sql", ddl);
             write(zip, "README_DTS.md", README);
+            write(zip, ".vscode/settings.json", objectMapper.writerWithDefaultPrettyPrinter().writeValueAsString(
+                Map.of("yaml.schemas", Map.of(
+                    "./schemas/dts-dbt-schema-v1.schema.json", List.of("models/**/*.yml", "models/**/*.yaml"),
+                    "./schemas/dts-project-v1.schema.json", List.of("dts_project.yml"),
+                    "./schemas/dts-retire-v1.schema.json", List.of("dts_retire.yml")
+                ))
+            ));
             for (String schema : SCHEMAS) {
                 write(zip, "schemas/" + schema, classpath("/modeling/" + schema));
             }
             ObjectNode manifest = objectMapper.createObjectNode();
             manifest.put("kitVersion", KIT_VERSION);
+            manifest.put("schemaVersion", com.yuzhi.dts.platform.service.modeling.imports.contract.DtsMetaSpecification.CURRENT_VERSION);
             manifest.put("planId", planId.toString());
             manifest.put("exportedAt", clock.instant().toString());
             manifest.put("sourceCount", kitTables.size());
@@ -420,13 +429,14 @@ public class ModelImportOfflineKitService {
         # yaml-language-server: $schema=schemas/dts-project-v1.schema.json
         # 目录与命名约定：只填写模型 meta.dts 未声明的字段；包内键在导入时逐键确认目标对象。
         version: 1
+        schemaVersion: 1
         rules:
           - match: { namePrefix: "stg_" }
             set: { layer: STG }
           - match: { namePrefix: "dim_" }
             set: { modelType: DIMENSION, layer: DWD }
           - match: { namePrefix: "dwd_" }
-            set: { layer: DWD }
+            set: { modelType: FACT, layer: DWD }
           - match: { namePrefix: "dws_" }
             set: { modelType: SUMMARY, layer: DWS }
           - match: { namePrefix: "ads_" }
@@ -439,7 +449,7 @@ public class ModelImportOfflineKitService {
         - `models/sources/dts_sources.yml`：规划内已确认的 ODS 来源，字段为平台落地后的实际结构；`meta.dts.asset_key` 用于导入时自动匹配来源。
         - `ods_ddl/create_ods_tables.sql`：同结构的空表 DDL，在隔离库中执行后可 `dbt build`、`dbt docs generate`（生成导入所需的 manifest 与 catalog）。
         - `dts_project.yml`：目录与命名约定示例；`dts_retire.yml`（如需下线）放在项目根目录。
-        - `schemas/`：meta.dts、dts_project.yml、dts_retire.yml 与平台模型包的 JSON Schema。
+        - `schemas/`：meta.dts、dts_project.yml、dts_retire.yml 与平台模型包的 JSON Schema；.vscode/settings.json 已配置本地补全，不需要访问外网。
         - 完整规范见平台文档《离线 dbt 工程导入规范》。打包时排除 profiles.yml、logs/、run_results.json 等文件。
         """;
 }

@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "dts-dbt-schema-v1.schema.json",
+  "title": "DTS dbt schema.yml 补充定义 v1",
+  "description": "仅补充 DTS meta.dts；其他 dbt 属性保持开放。相对标识和相对引用用于离线 IDE。",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "models": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "meta": {
+            "$ref": "#/$defs/modelMetaContainer"
+          },
+          "config": {
+            "type": "object",
+            "additionalProperties": true,
+            "properties": {
+              "meta": {
+                "$ref": "#/$defs/modelMetaContainer"
+              }
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "meta": {
+                  "$ref": "#/$defs/columnMetaContainer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "tables": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true,
+              "properties": {
+                "meta": {
+                  "$ref": "#/$defs/sourceMetaContainer"
+                },
+                "config": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "properties": {
+                    "meta": {
+                      "$ref": "#/$defs/sourceMetaContainer"
+                    }
+                  }
+                },
+                "columns": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": true,
+                    "properties": {
+                      "meta": {
+                        "$ref": "#/$defs/columnMetaContainer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "modelMetaContainer": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "dts": {
+          "$ref": "dts-meta-v1.schema.json"
+        }
+      }
+    },
+    "columnMetaContainer": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "dts": {
+          "$ref": "dts-meta-v1.schema.json#/$defs/columnMeta"
+        }
+      }
+    },
+    "sourceMetaContainer": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "dts": {
+          "$ref": "dts-meta-v1.schema.json#/$defs/sourceMeta"
+        }
+      }
+    }
+  }
+}

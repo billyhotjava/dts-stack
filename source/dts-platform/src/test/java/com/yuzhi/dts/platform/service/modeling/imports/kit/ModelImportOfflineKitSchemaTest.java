@@ -35,7 +35,7 @@ class ModelImportOfflineKitSchemaTest {
         }
         assertThat(files).containsKeys("schemas/dts-dbt-schema-v1.schema.json",".vscode/settings.json");
         assertThat(mapper.readTree(files.get("kit-manifest.json")).path("schemaVersion").asInt()).isEqualTo(1);
-        assertThat(files.get("dts_project.yml")).contains("schemaVersion: 1");
+        assertThat(files.get("dts_project.yml")).contains("schemaVersion: 1", "set: { modelType: FACT, layer: DWD }");
         assertThat(files.get(".vscode/settings.json")).contains("schemas/dts-dbt-schema-v1.schema.json","models/**/*.yml");
     }
 }

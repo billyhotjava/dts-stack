@@ -4,6 +4,8 @@ import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageCont
 import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.SemanticMetadata;
 import com.yuzhi.dts.platform.service.modeling.imports.converter.DbtModelArchiveInspectService.ArchiveInspectionException;
 import java.io.IOException;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.DtsMetaSpecification;
+import com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.ImportIssue;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.FileSystems;
 import java.nio.file.Files;
@@ -62,9 +64,24 @@ final class PackageConventionRules {
     }
 
     private final List<Rule> rules;
+    private final int schemaVersion;
 
     private PackageConventionRules(List<Rule> rules) {
+        this(rules, DtsMetaSpecification.CURRENT_VERSION);
+    }
+
+    private PackageConventionRules(List<Rule> rules, int schemaVersion) {
         this.rules = List.copyOf(rules);
+        this.schemaVersion = schemaVersion;
+    }
+
+    List<ImportIssue> warnings() {
+        if (schemaVersion <= DtsMetaSpecification.CURRENT_VERSION) return List.of();
+        return List.of(new ImportIssue(
+            "MODEL_IMPORT_META_SCHEMA_VERSION_NEWER", "WARNING", "dts_project.yml.schemaVersion", null,
+            "包声明的 DTS 规范版本 " + schemaVersion + " 高于当前支持版本 " + DtsMetaSpecification.CURRENT_VERSION + "，仅按已知规则检查。",
+            "核对较新版本规范；未知规则字段仍会被拒绝，必要时升级平台后重新检查。"
+        ));
     }
 
     boolean isEmpty() {
@@ -100,6 +117,14 @@ final class PackageConventionRules {
         }
         if (entries.size() > MAX_RULES) {
             throw invalid(FILE_NAME + " 的规则超过 " + MAX_RULES + " 条");
+        }
+        int schemaVersion = DtsMetaSpecification.CURRENT_VERSION;
+        Object declaredVersion = root.get("schemaVersion");
+        if (declaredVersion != null) {
+            if (!(declaredVersion instanceof Number number) || number.intValue() < 1 || number.doubleValue() != number.intValue()) {
+                throw invalid(FILE_NAME + " 的 schemaVersion 必须为正整数");
+            }
+            schemaVersion = ((Number) declaredVersion).intValue();
         }
         List<Rule> parsed = new ArrayList<>();
         for (int index = 0; index < entries.size(); index++) {
@@ -140,7 +165,7 @@ final class PackageConventionRules {
             }
             parsed.add(new Rule(index + 1, matcher, namePrefix, tag, Map.copyOf(values)));
         }
-        return new PackageConventionRules(parsed);
+        return new PackageConventionRules(parsed, schemaVersion);
     }
 
     /** Fills only fields the package's own meta.dts leaves empty; returns {@code current} when nothing applies. */

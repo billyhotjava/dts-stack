@@ -264,7 +264,11 @@
     "previousKeys": {
       "type": "array",
       "maxItems": 20,
-      "items": { "type": "string", "minLength": 1, "maxLength": 512 },
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 512
+      },
       "description": "改名前的 dbt unique_id（previous_keys）。仅当恰好一个旧 id 在本规划中已导入、且新 id 未被占用时，导入按改名迁移身份；否则按新模型处理"
     }
   },
@@ -280,7 +284,86 @@
           "maxLength": 512,
           "description": "维度属性编码（dimension_attribute_code）"
         }
+      },
+      "patternProperties": {
+        "^dimension_attribute_code$": {
+          "$ref": "#/$defs/columnMeta/properties/dimensionAttributeCode"
+        }
       }
+    },
+    "sourceMeta": {
+      "type": "object",
+      "additionalProperties": true,
+      "properties": {
+        "asset_key": {
+          "type": "string",
+          "format": "uuid",
+          "description": "开发包导出的目录资产标识，不是密级封存对象键"
+        },
+        "classification": {
+          "type": "string",
+          "enum": [
+            "PUBLIC",
+            "INTERNAL",
+            "SECRET",
+            "CONFIDENTIAL"
+          ],
+          "description": "导出时来源密级快照；平台发布时重新核验"
+        }
+      }
+    }
+  },
+  "patternProperties": {
+    "^model_type$": {
+      "$ref": "#/properties/modelType"
+    },
+    "^target_layer$": {
+      "$ref": "#/properties/layer"
+    },
+    "^fact_shape$": {
+      "$ref": "#/properties/factShape"
+    },
+    "^time_semantics$": {
+      "$ref": "#/properties/timeSemantics"
+    },
+    "^domain_code$": {
+      "$ref": "#/properties/domainCode"
+    },
+    "^source_refs$": {
+      "$ref": "#/properties/sourceRefs"
+    },
+    "^consumption_scenarios$": {
+      "$ref": "#/properties/consumptionScenarios"
+    },
+    "^field_roles$": {
+      "$ref": "#/properties/fieldRoles"
+    },
+    "^dimension_strategy$": {
+      "$ref": "#/properties/dimensionStrategy"
+    },
+    "^dimension_definition_code$": {
+      "$ref": "#/properties/dimensionDefinitionCode"
+    },
+    "^dimension_definition$": {
+      "$ref": "#/properties/dimensionDefinition"
+    },
+    "^override_source$": {
+      "$ref": "#/properties/overrideSource"
+    },
+    "^technical_only$": {
+      "$ref": "#/properties/technicalOnly"
+    },
+    "^business_process_key$": {
+      "$ref": "#/properties/businessProcessKey"
+    },
+    "^data_mart_key$": {
+      "$ref": "#/properties/dataMartKey"
+    },
+    "^subject_domain_key$": {
+      "$ref": "#/properties/subjectDomainKey"
+    },
+    "^previous_keys$": {
+      "$ref": "#/properties/previousKeys"
     }
   }
 }

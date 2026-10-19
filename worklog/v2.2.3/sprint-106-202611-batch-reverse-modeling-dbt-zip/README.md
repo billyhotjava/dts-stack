@@ -134,10 +134,10 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 | F0-T02 客户写法画像 | IN_PROGRESS | PJM 画像完成；平台侧逐项核实未做；已发现 `eqp_parse_date` 类宏被读表核验拒绝（见 F1-T03 切片 21） |
 | F0-T03 与 S104 F12、S105 F4 的边界 | DRAFT | 本 sprint 实际自建了预览作业、改名身份迁移等，需要按实际实现回写边界表，并请相关负责人确认 |
 | F1-T01 离线开发包导出 | DONE（代码） | 导出、页面入口、过期核对；首版取来源的缺陷已在 `48d455f6a` 修正；DoD 中的 `dbt parse`、`dbt build` 需真实环境验证 |
-| F1-T02 meta.dts 规范与 Schema | IN_PROGRESS | 规范、三份 Schema、一致性测试完成；dbt `schema.yml` 内嵌补全、`schemaVersion` 未做 |
+| F1-T02 meta.dts 规范与 Schema | DONE（代码） | dbt 内嵌补全、来源/列级定义、离线关联及 schemaVersion 已实现；VS Code 实测随 F7 |
 | F1-T03 离线校验工具 | IN_PROGRESS | 规则同源检查与镜像内 `dts-model-check` 完成；`--pack`、清单计数核对、按根因合并输出、独立分发未做 |
 | F2-T01 包内分组键与映射表 | IN_PROGRESS | 四类键（数据域、业务过程、集市、主题域）按键确认与记忆完成；valueSource 已实现；维度定义映射、displayName、classificationFloor 待补 |
-| F2-T02 目录与命名约定 | IN_PROGRESS | 规则引擎及配置表逐模型规则编号已实现；classificationFloor、默认模板核对待补 |
+| F2-T02 目录与命名约定 | IN_PROGRESS | 规则引擎及配置表逐模型规则编号已实现；classificationFloor 待补（默认模板已核对） |
 | F2-T03 表格往返 | IN_PROGRESS | 三类 CSV、版本校验、上传差异确认已实现；真实页面验收待执行 |
 | F2-T04 来源展示与维护边界 | IN_PROGRESS | 来源标注、按来源筛选、跨页批量设置/恢复及逐列密级继承已实现；字段类型/可空性维护拦截和真实验收待补 |
 | F2-T05 字段密级批量确认 | IN_PROGRESS | 已提供上游来源最高封存值、字段密级 CSV、分层/域分组；非列级血缘，其他键分组及直接批量确认待补 |
@@ -224,9 +224,9 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 | 3 | 已实现来源标注、来源筛选及跨页批量操作；补 Chrome 95 验收与字段类型/可空性维护拦截 | F2-T04 | 见 it/field-inheritance-20261019.md |
 | 4 | 三类工作表与版本校验已实现；补其他键分组、直接批量密级确认及真实验收 | F2-T03、F2-T05 | 见 it/worksheets-20261019.md |
 | 5 | 维度定义键映射、displayName、classificationFloor（valueSource 已实现） | F2-T01 | 改 `SemanticMetadata` 需同步 Schema |
-| 6 | 配置表已显示规则编号；补默认模板核对及 classificationFloor | F2-T02 | 与 F2-T01 联动 |
+| 6 | 配置表已显示规则编号；补 classificationFloor（默认模板已核对） | F2-T02 | 与 F2-T01 联动 |
 | 7 | `--pack`、清单计数核对、按根因合并输出 | F1-T03 | 独立分发需用户决定 |
-| 8 | dbt `schema.yml` 内嵌补全 Schema | F1-T02 | 小 |
+| 8 | dbt schema.yml 内嵌补全、离线关联和规范版本已实现；补 IDE 实测 | F1-T02 | 源码测试完成，见 it/offline-schema-20261019.md |
 | 9 | manifest 流式解析 | F4-T04 | 以 F7-T01 内存数据决定是否必要 |
 | 10 | 写法画像平台侧核实、宏白名单结论 | F0-T02 | 结论可能影响 `ModelingSafeMacroLibrary` |
 | 11 | 边界表按实际实现回写并确认 | F0-T03 | 需 S104/S105 负责人 |

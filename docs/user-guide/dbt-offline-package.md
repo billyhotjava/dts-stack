@@ -131,4 +131,7 @@ docker compose exec -T dts-platform dts-model-check --format json - < project.zi
 ## 8. IDE 中使用 Schema
 
 - `dts_project.yml`、`dts_retire.yml`：在文件首行加 `# yaml-language-server: $schema=<schema 路径>`，VS Code 的 YAML 插件即可补全与校验。
-- 模型的 `meta.dts` 写在 dbt 的 `schema.yml` 中，嵌套在 dbt 自己的结构里；`dts-meta-v1.schema.json` 可用于离线校验工具或自定义合并 Schema，直接对 dbt `schema.yml` 文件生效需要与 dbt 的 Schema 组合，当前未随平台提供。
+- 开发包包含 dts-dbt-schema-v1.schema.json 和 .vscode/settings.json。用 VS Code 打开开发包根目录、启用 YAML 插件后，models/**/*.yml 和 models/**/*.yaml 自动关联本地 Schema；模型 meta.dts、config.meta.dts、列级元信息以及来源表元信息均可补全。其他 dbt 属性保持开放，不替代 dbt 自身的完整 Schema。
+- 也可在 models/schema.yml 首行写：# yaml-language-server: $schema=../schemas/dts-dbt-schema-v1.schema.json；更深目录按实际相对位置调整。引用的模型级、列级和来源级定义都随包提供；不需要访问 dts.local。
+- 模型键首选 camelCase，Schema 兼容读取器已支持的 snake_case 别名。来源表的 asset_key、classification 是来源快照，与模型语义分开定义。
+- 规范版本在 kit-manifest.json 和 dts_project.yml 的 schemaVersion 声明，当前为整数 1；不要求每个模型重复声明。省略按 v1 处理，平台以 dts_project.yml 的声明为检查依据；较新版本给 WARNING 并继续检查已知规则，未知规则字段仍拒绝。dbt 自身的 version/config-version 和模型包 schemaVersion 属于各自格式，不应混用。

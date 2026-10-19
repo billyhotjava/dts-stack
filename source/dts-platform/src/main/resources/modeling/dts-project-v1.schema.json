@@ -70,6 +70,11 @@
           }
         }
       }
+    },
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "DTS meta.dts 规范版本；省略等同 1，较新版本在平台检查时给出警告"
     }
   }
 }
