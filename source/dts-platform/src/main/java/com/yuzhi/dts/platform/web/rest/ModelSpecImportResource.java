@@ -230,7 +230,9 @@ public class ModelSpecImportResource {
         if (previewJobs == null) {
             throw new IllegalStateException("Model import preview jobs are not configured");
         }
-        return ApiResponses.ok(previewJobs.submitPersistedPreview(planId, parsed, requestCorrelationId));
+        // A staged package is already on the server: persist its id, not a second copy that would count against job storage.
+        PreviewRequest persisted = parsed.stagedPackageId() == null ? parsed : parsed.withStagedPackage(null);
+        return ApiResponses.ok(previewJobs.submitPersistedPreview(planId, persisted, requestCorrelationId));
     }
 
     @GetMapping("/dbt/preview-jobs/{jobId}")

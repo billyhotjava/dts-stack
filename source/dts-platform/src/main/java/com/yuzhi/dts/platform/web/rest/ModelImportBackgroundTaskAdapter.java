@@ -30,6 +30,13 @@ public class ModelImportBackgroundTaskAdapter implements ModelImportBackgroundTa
         this.admission = admission; this.audit = audit; this.plans = plans; this.actors = actors; this.tenant = tenant;
     }
 
+    private ModelSpecImportPackageStaging packageStaging;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void setPackageStaging(ModelSpecImportPackageStaging packageStaging) {
+        this.packageStaging = packageStaging;
+    }
+
     public Result execute(TaskKind kind, UUID planId, JsonNode input, byte[] archive) {
         var actor = actors.currentActor();
         if (actor == null || !plans.canMaintain(tenant, planId, actor.ownerId())) {
@@ -46,6 +53,11 @@ public class ModelImportBackgroundTaskAdapter implements ModelImportBackgroundTa
         catch (com.fasterxml.jackson.core.JsonProcessingException invalid) { throw new IllegalArgumentException("Invalid persisted preview input", invalid); }
         if (request.context() == null || !planId.equals(request.context().planId())) {
             throw new ModelSpecImportPreviewException("MODEL_IMPORT_JOB_PLAN_MISMATCH", "预览请求与作业规划不一致", Kind.BAD_REQUEST, java.util.Map.of());
+        }
+        if (request.modelPackage() == null && request.stagedPackageId() != null) {
+            // Jobs persist only the staged package id; reload it as the initiator, then re-verify the proof below.
+            if (packageStaging == null) throw new IllegalStateException("Model import package staging is not configured");
+            request = request.withStagedPackage(packageStaging.load(request.stagedPackageId()));
         }
         proofs.verify(request.inspectionProof(), request.modelPackage());
         try (var permit = admission.enter()) {
