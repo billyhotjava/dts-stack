@@ -54,8 +54,8 @@ public class ModelImportBackgroundTaskAdapter implements ModelImportBackgroundTa
         if (request.context() == null || !planId.equals(request.context().planId())) {
             throw new ModelSpecImportPreviewException("MODEL_IMPORT_JOB_PLAN_MISMATCH", "预览请求与作业规划不一致", Kind.BAD_REQUEST, java.util.Map.of());
         }
-        if (request.modelPackage() == null && request.stagedPackageId() != null) {
-            // Jobs persist only the staged package id; reload it as the initiator, then re-verify the proof below.
+        if ((request.modelPackage() == null || request.modelPackage().isNull()) && request.stagedPackageId() != null) {
+            // Persisted JSON null becomes NullNode. Reload staging as the initiator before verifying the proof.
             if (packageStaging == null) throw new IllegalStateException("Model import package staging is not configured");
             request = request.withStagedPackage(packageStaging.load(request.stagedPackageId()));
         }
