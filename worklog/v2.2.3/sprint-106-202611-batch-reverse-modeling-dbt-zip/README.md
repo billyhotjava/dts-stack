@@ -257,7 +257,7 @@ N0/N1 为硬承诺；N2 以后按容量顺延。
 | 交付包缺 `builds/lib/`，包内 `dts-build.sh` 一启动就退出 | `--pack` 复制 `builds/lib/dts-model-checker.sh`；`test_dts_build_pack_contents.sh` 断言包内文件 |
 | 导入批次视图按模型取任意来源的最近构建，其他批次或手工发布的失败会算到本批次 | 只取 `pipeline_run.import_run_id` 等于本批次的构建 |
 | 后台预览把整个暂存包写进 `input_json`，受单作业 80 MiB 和租户 512 MiB 限制 | 只保存暂存包 id，由后台线程以发起人身份重新加载，并复核检查凭证 |
-| 离线快照排除任意一级名为 `logs` 的目录，`models/logs/` 会丢失 | 只排除工程根目录的 `logs/` |
+| 离线快照排除任意一级名为 `logs` 的目录，`models/logs/` 会丢失 | 仍排除工程中各处的 `logs/` 运行输出，但 dbt 资源目录（`models/`、`seeds/`、`snapshots/`、`macros/`、`tests/`、`analyses/`）下的 `logs/` 保留 |
 | 开发包核对超过 199 条时追加 ERROR，纯警告也会导致退出码 1、`--pack` 失败 | 检查所有来源，只截断列表；截断提示的级别取被隐藏项中的最高级别 |
 | 维度定义加载失败（403 或超过上限）时，整个导入向导上下文加载失败 | 改为降级成空列表 |
 | 应用导入的租约由调度器无条件续期，后台线程卡死时规划一直显示繁忙 | 新增续租上限 `dts.modeling.import.apply-max-lease-renewal`（默认 PT4H），超过后交给租约过期恢复处理 |

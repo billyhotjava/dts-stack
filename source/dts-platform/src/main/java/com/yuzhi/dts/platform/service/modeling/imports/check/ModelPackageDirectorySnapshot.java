@@ -82,10 +82,13 @@ final class ModelPackageDirectorySnapshot {
 
     private static String name(Path root,Path path) { return root.relativize(path).toString().replace('\\','/'); }
 
+    private static final Set<String> DBT_RESOURCE_DIRS=Set.of("models","seeds","snapshots","macros","tests","analyses");
+
     static boolean forbidden(String name,List<String> declared) {
         String[] segments=name.split("/");
-        // dbt writes logs/ at the project root only; a business folder such as models/logs/ must stay in the package.
-        if(segments.length>1 && segments[0].equalsIgnoreCase("logs")) return true;
+        // logs/ directories are run output, except inside dbt resource folders where models/logs/ is a business subject.
+        boolean resource=segments.length>1 && DBT_RESOURCE_DIRS.contains(segments[0].toLowerCase(Locale.ROOT));
+        for(int i=0;i<segments.length-1;i++) if(!resource && segments[i].equalsIgnoreCase("logs")) return true;
         for(String segment:segments) {
             String lower=segment.toLowerCase(Locale.ROOT);
             if(segment.startsWith(".") || lower.equals("profiles.yml")
