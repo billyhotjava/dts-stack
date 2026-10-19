@@ -173,8 +173,12 @@ public class ModelSpecImportPreviewJobService {
     private void scheduleDurable(UUID jobId) {
         AsyncTaskExecutor workers = executor.getIfAvailable();
         if (workers == null) return;
+        // Keep the lease while the job waits in this executor, as for in-memory jobs; otherwise the abandoned scan
+        // re-submits it every cycle. A rejected job keeps no renewal, so the scan retries it once its lease lapses.
+        queuedJobs.add(jobId);
         try { workers.execute(() -> runDurable(jobId)); }
         catch (RejectedExecutionException saturated) {
+            queuedJobs.remove(jobId);
             LOG.info("event=model_import_job_queued jobId={} reason=executor_saturated", jobId);
         }
     }

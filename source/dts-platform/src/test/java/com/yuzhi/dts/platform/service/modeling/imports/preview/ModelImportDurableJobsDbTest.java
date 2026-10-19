@@ -87,6 +87,15 @@ class ModelImportDurableJobsDbTest {
         verify(task, times(1)).execute(eq(TaskKind.INSPECT), eq(plan), any(), any());
     }
 
+    @Test void aJobWaitingInTheExecutorKeepsItsLeaseAndIsNotSubmittedTwice() {
+        var created = jobs.submitInspection(plan, new byte[]{1});
+        assertThat(queued).hasSize(1);
+        now = now.plusSeconds(60); jobs.renewQueuedLeases();
+        now = now.plusSeconds(61); jobs.renewQueuedLeases();
+        assertThat(queued).hasSize(1);
+        assertThat(jobs.get(created.jobId()).status()).isEqualTo(Status.QUEUED);
+    }
+
     @Test void staleWorkerTokensCannotOverwriteARecoveredResult() {
         UUID id = payloads.create("t", "alice", plan, TaskKind.INSPECT, mapper.createObjectNode(), new byte[]{1}, now);
         UUID oldToken = UUID.randomUUID(), currentToken = UUID.randomUUID();
