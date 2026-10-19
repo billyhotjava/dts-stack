@@ -15,6 +15,7 @@ import yaml
 import sys
 sys.dont_write_bytecode = True
 from file_ods_contract import normalize_ods_project, require_contract
+import platform_macros
 
 ROOT = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location("pjm_package", ROOT / "pjm/models/build_integrated_package.py")
@@ -175,7 +176,7 @@ connection.close()
 """
 
 
-def validate_and_package(domain, repo, source_commit, output_dir):
+def validate_and_package(domain, repo, source_commit, output_dir, package_date):
     base = ROOT / domain / "models"
     if domain == "finance": require_contract(source_commit)
     inputs = {name: sha((base / name).read_bytes()) for name in INPUTS[domain]}
@@ -185,11 +186,13 @@ def validate_and_package(domain, repo, source_commit, output_dir):
         project = work / "project"
         project.mkdir()
         originals, lookup = extract(domain, project)
+        platform_copies = platform_macros.check(project)
         profiles = work / "profiles"
         profiles.mkdir()
         (profiles / "profiles.yml").write_text("dts:\n  target: qa\n  outputs:\n    qa:\n      type: postgres\n      host: 127.0.0.1\n      port: 5432\n      user: postgres\n      password: isolated_package_qa\n      dbname: biadmin\n      schema: public\n      threads: 4\n")
         evidence = {"sourceCommit": source_commit, "domain": domain, "inputPackages": inputs, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
-                    "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection", "commands": []}
+                    "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection", "commands": [],
+                    "platformMacroCopies": platform_copies, "dbtPackageDependencies": []}
         pg_name = "s10-" + domain + "-package-qa-" + str(time.time_ns())
 
         def execute(*args):
@@ -266,8 +269,10 @@ def validate_and_package(domain, repo, source_commit, output_dir):
                 "reverseModeling": {"domainCodePolicy": "BUSINESS_HINT_NO_TARGET_RECORD_IDS", "planningBindingPolicy": "OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY", "governanceMappingPolicy": "EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE", "doesNotExecuteSqlDuringInspection": True}}
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n")
-            (project / "README.md").write_text("# " + domain + " 导入测试包（2026-10-18）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；只改来源关系和明确的导入语义，不修改业务 SQL 计算。财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
-            output = output_dir / (domain + "-dbt-model-20261018-integrated.zip")
+            (project / "README.md").write_text("# " + domain + " 导入测试包（" + package_date[:4] + "-" + package_date[4:6] + "-" + package_date[6:] + "）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；只改来源关系和明确的导入语义，不修改业务 SQL 计算。财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n本包不声明 dbt 依赖包，也不携带 dbt_packages/。" + ("随包的 " + "、".join(sorted(platform_copies)) + " 与平台运行时逐字节一致，只供隔离构建使用。" if platform_copies else "") + "\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
+            output = output_dir / (domain + "-dbt-model-" + package_date + "-integrated.zip")
+            if output.exists():
+                raise FileExistsError(output)
             with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
                 for path in sorted(project.rglob("*")):
                     if not path.is_file():
@@ -290,7 +295,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--domain", choices=["finance", "patent", "all"], default="all")
     parser.add_argument("--evidence-dir", type=Path, required=True)
+    parser.add_argument("--package-date", required=True, help="YYYYMMDD used in the delivered file names")
     args = parser.parse_args()
+    if not pjmpack.PACKAGE_DATE.match(args.package_date):
+        raise ValueError("--package-date must be the YYYYMMDD of this formal build")
     repo = next(p for p in ROOT.parents if (p / ".git").exists())
     if repo != Path("/opt/prod/s10/v2.2.3") and Path("/opt/prod/s10/v2.2.3") not in repo.parents:
         raise RuntimeError("Use authorized remote development/build directory")
@@ -299,7 +307,7 @@ def main():
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
     args.evidence_dir.mkdir(parents=True, exist_ok=True)
     for domain in ["finance", "patent"] if args.domain == "all" else [args.domain]:
-        validate_and_package(domain, repo, commit, args.evidence_dir)
+        validate_and_package(domain, repo, commit, args.evidence_dir, args.package_date)
 
 
 if __name__ == "__main__":

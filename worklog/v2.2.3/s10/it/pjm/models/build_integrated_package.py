@@ -16,17 +16,25 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from file_ods_contract import normalize_ods_project, require_contract
+import platform_macros
 from refresh_integrated_inventory import refresh_contract
 
 INPUTS = {
     "pjm-dbt-model-20261014.zip": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
     "ods/pjm-ods-model.zip": "e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f",
 }
-DBT_IMAGE = "sha256:75f1a4cd1f4da3a4b7d706afd417ac700998213be29be48d1e6a5d5447b8ef75"
+# Formally built ARM64 dts-dbt:1.10.0 (dbt 1.10.22) deployed on the Kunpeng environment on 2026-10-19; the earlier
+# pinned image 75f1a4cd1f4d was replaced by that rebuild.
+DBT_IMAGE = "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22"
 PG_IMAGE = "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608"
 SOURCE_CALL = re.compile(r"\{\{\s*source\(\s*(['\"])([^'\"]+)\1\s*,\s*(['\"])([^'\"]+)\3\s*\)\s*\}\}")
 PROJECTS = {"pjm": "pm_analytics_v3", "eqp": "eqp_analytics_v1"}
 MODEL_COUNTS = {"pjm": (73, 53, 10), "eqp": (17, 14, 3)}
+# Business macros must not reuse a platform macro name (platform_macros.py). PJM keeps the identical
+# parse_date_safe body under a business prefix; EQP never called it, so its copy is dropped.
+RENAMED_MACROS = {"pjm": {"parse_date_safe": "pjm_parse_date"}, "eqp": {}}
+MACRO_FILES = {"pjm": {"macros/parse_date_safe.sql": "macros/pjm_parse_date.sql"}, "eqp": {"macros/parse_date_safe.sql": None}}
+PACKAGE_DATE = re.compile(r"^20[0-9]{6}$")
 BINDING_KEYS = {"domainCode", "domainId", "dataDomainCode", "dataDomainId", "dataMartCode", "dataMartId",
                 "businessProcessCode", "businessProcessId", "subjectDomainCode", "subjectDomainId"}
 
@@ -71,7 +79,7 @@ def prepare_project(base: Path, project: Path, scope: str):
             raise ValueError("Expected 13 original external ODS sources")
         selected_paths = {node["original_file_path"] for node in selected.values()}
         selected_names = {node["name"] for node in selected.values()}
-        changed_sql = []
+        changed_sql, renamed_macro_files = [], []
         for name in business.namelist():
             if name.endswith("/") or not (name.startswith(("models/", "macros/", "tests/", "docs/")) or name == "dbt_project.yml"):
                 continue
@@ -80,6 +88,9 @@ def prepare_project(base: Path, project: Path, scope: str):
             if name.startswith("tests/") and ("eqp" in Path(name).name) != (scope == "eqp") and not name.startswith("tests/generic/"):
                 continue
             if name == "macros/eqp_parse_date.sql" and scope != "eqp":
+                continue
+            target_name = MACRO_FILES[scope].get(name, name)
+            if target_name is None:
                 continue
             data = business.read(name)
             if name.endswith((".yml", ".yaml")):
@@ -104,6 +115,10 @@ def prepare_project(base: Path, project: Path, scope: str):
                 replaced = SOURCE_CALL.sub(lambda match: "{{ ref('" + lookup[(match[2], match[4])] + "') }}", text)
                 if scope == "eqp": replaced = replaced.replace("'project-management-v3'", "'equipment-v1'")
                 if text != replaced: changed_sql.append(name)
+                for old, new in RENAMED_MACROS[scope].items():
+                    renamed = re.sub(r"\b" + old + r"\b", new, replaced)
+                    if renamed != replaced: renamed_macro_files.append(target_name)
+                    replaced = renamed
                 data = replaced.encode()
             elif name == "docs/metric-registry.json":
                 registry = json.loads(data)
@@ -113,7 +128,7 @@ def prepare_project(base: Path, project: Path, scope: str):
             elif name == "docs/metric-handbook.md":
                 # The scoped registry is authoritative; avoid shipping the other business's handbook.
                 continue
-            dest = project / name
+            dest = project / target_name
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_bytes(data)
         for name in ods.namelist():
@@ -150,7 +165,7 @@ def prepare_project(base: Path, project: Path, scope: str):
             dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(data)
         contract = rewrite_refs(yaml.safe_load(business.read("package-contract.yml")), source_map, project_name)
     normalize_ods_project(project)
-    return original, contract, changed_sql
+    return original, contract, changed_sql, renamed_macro_files
 
 
 def fixture_qa(pg_name, project, work, scope, verify=False):
@@ -197,7 +212,9 @@ Path('/qa/business-checks.json').write_text(json.dumps(result,ensure_ascii=False
         "-v", str(root) + ":/fixtures:ro", "-v", str(work) + ":/qa", "--entrypoint", "python", DBT_IMAGE, "-", input=program, text=True)
 
 
-def build(scope="pjm", output_dir=None):
+def build(scope="pjm", output_dir=None, package_date=None):
+    if not package_date or not PACKAGE_DATE.match(package_date):
+        raise ValueError("--package-date must be the YYYYMMDD of this formal build")
     base = Path(__file__).resolve().parent
     expected_models, expected_canonical, expected_ods = MODEL_COUNTS[scope]
     project_name = PROJECTS[scope]
@@ -217,14 +234,17 @@ def build(scope="pjm", output_dir=None):
         work = Path(tmp)
         project = work / "project"
         project.mkdir()
-        original, contract, changed_sql = prepare_project(base, project, scope)
+        original, contract, changed_sql, renamed_macro_files = prepare_project(base, project, scope)
+        platform_copies = platform_macros.check(project)
         profiles = work / "profiles"
         profiles.mkdir()
         (profiles / "profiles.yml").write_text("dts:\n  target: qa\n  outputs:\n    qa:\n      type: postgres\n      host: 127.0.0.1\n      port: 5432\n      user: postgres\n      password: isolated_package_qa\n      dbname: biadmin\n      schema: public\n      threads: 4\n")
         pg_name = "s10-" + scope + "-package-qa-" + str(time.time_ns())
         commands = []
         evidence = {"sourceCommit": commit, "domainPackage": scope, "projectName": project_name, "inputs": INPUTS, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
-                    "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT"}
+                    "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
+                    "renamedBusinessMacros": RENAMED_MACROS[scope], "renamedMacroFiles": renamed_macro_files,
+                    "platformMacroCopies": platform_copies, "dbtPackageDependencies": []}
         try:
             run("docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE, stdout=subprocess.DEVNULL)
             for attempt in range(30):
@@ -272,10 +292,12 @@ def build(scope="pjm", output_dir=None):
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
             title = "独立设备领域 EQP" if scope == "eqp" else "项目管理 PJM"
-            (project / "README.md").write_text(f"# {title} 一体化模型包\n\n包含 {expected_models} 个 SQL 节点、{expected_canonical} 个可导入模型和 {expected_ods} 张 SOURCE/ODS 结构表。dbt 项目为 `{project_name}`；没有外部 source() 或跨业务包 ref()，可独立导入和构建。\n\n设备属于独立业务领域，设备编号和任务层级不关联项目管理主数据；三张 ods_eqp_* 表名及业务字段不变。dbt 模型不写数据域、数据集市、过程、主题等目标归属；按目标环境可选配置，发布密级由操作者显式确认。\n\n业务 SQL 计算口径和稳定指标编码沿用已核验基线。ODS 字段与平台文件接入生成的结构一致；启用自动 ID，来源文件、批次及执行信息由接入任务写入。推荐先通过页面接入 Excel，再导入本包并构建。包内 file-ods-contract.json 记录真实程序 DDL 与校验来源。ODS 首次构建创建空表，后续构建只核验兼容结构并保留已接入的数据。测试数据用于隔离 PostgreSQL 验证，不会自动写入客户环境。\n\n详见 package-contract.yml、package-build-evidence.json 及 docs/metric-registry.json。历史合包只能用于来源追溯；线上已有 EQP 模型归属迁移需要另行预览，不能直接删除旧模型或复用两个项目去覆盖同名物理表。\n")
+            (project / "README.md").write_text(f"# {title} 一体化模型包\n\n包含 {expected_models} 个 SQL 节点、{expected_canonical} 个可导入模型和 {expected_ods} 张 SOURCE/ODS 结构表。dbt 项目为 `{project_name}`；没有外部 source() 或跨业务包 ref()，可独立导入和构建。\n\n设备属于独立业务领域，设备编号和任务层级不关联项目管理主数据；三张 ods_eqp_* 表名及业务字段不变。dbt 模型不写数据域、数据集市、过程、主题等目标归属；按目标环境可选配置，发布密级由操作者显式确认。\n\n业务 SQL 计算口径和稳定指标编码沿用已核验基线。ODS 字段与平台文件接入生成的结构一致；启用自动 ID，来源文件、批次及执行信息由接入任务写入。推荐先通过页面接入 Excel，再导入本包并构建。包内 file-ods-contract.json 记录真实程序 DDL 与校验来源。ODS 首次构建创建空表，后续构建只核验兼容结构并保留已接入的数据。测试数据用于隔离 PostgreSQL 验证，不会自动写入客户环境。\n\n宏与依赖包：本包不声明 dbt 依赖包，也不携带 dbt_packages/。macros/ 中与平台同名的宏（dts_schema_only、ensure_date_helpers、get_custom_schema、nullif_placeholder、parse_numeric_safe）与平台运行时逐字节一致，只供包自身的隔离构建使用；dbt_project.yml 的 on-run-start 同样只在隔离构建中生效，平台运行时由自身的同名钩子创建 public.dts_try_to_date。业务宏一律带业务前缀，不与平台宏重名。\n\n详见 package-contract.yml、package-build-evidence.json 及 docs/metric-registry.json。历史合包只能用于来源追溯；线上已有 EQP 模型归属迁移需要另行预览，不能直接删除旧模型或复用两个项目去覆盖同名物理表。\n")
             output_dir = Path(output_dir) if output_dir else repo / "builds/offline/model-packages/file-ods-alignment-20261018"
             output_dir.mkdir(parents=True, exist_ok=True)
-            output = output_dir / (scope + "-dbt-model-20261018-integrated.zip")
+            output = output_dir / (scope + "-dbt-model-" + package_date + "-integrated.zip")
+            if output.exists():
+                raise FileExistsError(output)
             with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
                 for path in sorted(project.rglob("*")):
                     if not path.is_file():
@@ -299,6 +321,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--domain", choices=["all", "pjm", "eqp"], default="all")
     parser.add_argument("--output-dir", type=Path)
+    parser.add_argument("--package-date", required=True, help="YYYYMMDD used in the delivered file names")
     args = parser.parse_args()
     for scope in (["pjm", "eqp"] if args.domain == "all" else [args.domain]):
-        build(scope, args.output_dir)
+        build(scope, args.output_dir, args.package_date)
