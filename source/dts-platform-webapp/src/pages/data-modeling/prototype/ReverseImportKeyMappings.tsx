@@ -1,5 +1,6 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import { mergeImportFieldSecurity } from "./ReverseImportFieldSecurity";
 import type { ImportCustomFields } from "./ReverseImportValueSources";
 import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
 
@@ -107,7 +108,7 @@ export function applyKeyMappings(
 		// The release gate takes the maximum of sealed upstream and explicit field levels, so a key level can
 		// only raise a model's output classification; it never lowers what upstream evidence requires.
 		const level = domainLevels[modelKey(model, "DOMAIN")];
-		result[id] =
+		const classified =
 			level && !fields.includes("standardBindings")
 				? applyModelSecurityLevel(
 						keyed,
@@ -115,6 +116,7 @@ export function applyKeyMappings(
 						level,
 					)
 				: keyed;
+		result[id] = mergeImportFieldSecurity(classified, current, fields);
 	}
 	return result;
 }

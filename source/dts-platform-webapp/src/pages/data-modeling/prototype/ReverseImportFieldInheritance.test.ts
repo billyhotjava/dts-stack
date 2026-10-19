@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import { initialImportOverrides, resolveImportDefaults } from "./ReverseImportBatchSettings";
 import { applyKeyMappings } from "./ReverseImportKeyMappings";
+import { restoreImportInheritance, trackImportFieldChanges } from "./ReverseImportValueSources";
 
 const inspection = {
 	package: {
@@ -83,4 +84,44 @@ it("restores business keys independently from a custom grain statement", () => {
 	const result = resolveImportDefaults(pkg, raw, defaults, ["m"], { m: ["grain"] });
 	expect(result.m.grain).toEqual({ statement: "单独粒度", keys: ["id"] });
 	expect(result.m.businessKeys).toBeUndefined();
+});
+
+it("keeps one confirmed field level while other fields inherit later batch and key levels", () => {
+	const pkg = {
+		package: {
+			models: [
+				{
+					dbtUniqueId: "m",
+					name: "m",
+					columns: [{ name: "id" }, { name: "amount" }],
+					semantics: { modelType: "FACT", domainCode: "P" },
+				},
+			],
+		},
+	} as unknown as DbtArchiveInspection;
+	const original = resolveImportDefaults(pkg, {}, { ...defaults, securityLevel: "PUBLIC" }, [], {});
+	const changes = {
+		m: {
+			...original.m,
+			standardBindings: [
+				{ fieldName: "id", securityLevel: "SECRET" },
+				{ fieldName: "amount", securityLevel: "PUBLIC" },
+			],
+		},
+	};
+	const fields = trackImportFieldChanges({}, original, changes);
+	const next = resolveImportDefaults(pkg, changes, { ...defaults, securityLevel: "INTERNAL" }, ["m"], fields);
+	expect(next.m.standardBindings?.find((item) => item.fieldName === "id")?.securityLevel).toBe("SECRET");
+	expect(next.m.standardBindings?.find((item) => item.fieldName === "amount")?.securityLevel).toBe("INTERNAL");
+	const keyed = applyKeyMappings(pkg, next, {}, ["m"], { P: "CONFIDENTIAL" }, fields);
+	expect(keyed.m.standardBindings?.find((item) => item.fieldName === "id")?.securityLevel).toBe("SECRET");
+	expect(keyed.m.standardBindings?.find((item) => item.fieldName === "amount")?.securityLevel).toBe("CONFIDENTIAL");
+	const restored = resolveImportDefaults(
+		pkg,
+		changes,
+		{ ...defaults, securityLevel: "INTERNAL" },
+		[],
+		restoreImportInheritance(fields, ["m"], ["standardBindings"]),
+	);
+	expect(restored.m.standardBindings?.map((item) => item.securityLevel)).toEqual(["INTERNAL", "INTERNAL"]);
 });

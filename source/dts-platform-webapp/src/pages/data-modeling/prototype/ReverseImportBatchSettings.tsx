@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import { mergeImportFieldSecurity } from "./ReverseImportFieldSecurity";
 import type { DomainSecurityLevels, ImportKeyMappings } from "./ReverseImportKeyMappings";
 import {
 	IMPORT_FIELDS,
@@ -78,7 +79,7 @@ export function resolveImportDefaults(
 				(model.columns || []).map((column) => column.name),
 				defaults.securityLevel,
 			);
-			for (const field of fields) {
+			for (const field of IMPORT_FIELDS.filter((field) => fields.includes(field))) {
 				if (field === "grain") next.grain = { keys: next.grain?.keys || [], statement: current.grain?.statement };
 				else if (field !== "businessKeys") Object.assign(next, { [field]: current[field] });
 			}
@@ -91,7 +92,7 @@ export function resolveImportDefaults(
 				next.dataMartId = undefined;
 				next.subjectDomainId = undefined;
 			}
-			return [id, next];
+			return [id, mergeImportFieldSecurity(next, current, fields)];
 		}),
 	);
 }

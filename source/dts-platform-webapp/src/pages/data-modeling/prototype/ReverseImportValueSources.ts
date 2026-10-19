@@ -1,9 +1,15 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ImportBatchDefaults } from "./ReverseImportBatchSettings";
+import {
+	changedImportSecurityFields,
+	columnFromSecurityField,
+	columnSecurityField,
+} from "./ReverseImportFieldSecurity";
 import type { DomainSecurityLevels, ImportKeyMappings } from "./ReverseImportKeyMappings";
 
 export type ImportField = Exclude<keyof ModelSpecImportSemanticOverride, "modelUniqueId">;
-export type ImportCustomFields = Record<string, ImportField[]>;
+export type ImportCustomField = ImportField | `fieldSecurity:${string}`;
+export type ImportCustomFields = Record<string, ImportCustomField[]>;
 export type ImportModel = DbtArchiveInspection["package"]["models"][number];
 export const IMPORT_FIELDS: ImportField[] = [
 	"businessName",
@@ -50,15 +56,16 @@ export type ImportValueSourceContext = {
 export function changedImportFields(
 	before: ModelSpecImportSemanticOverride | undefined,
 	after: ModelSpecImportSemanticOverride,
-): ImportField[] {
-	return IMPORT_FIELDS.filter((field) => {
+): ImportCustomField[] {
+	return IMPORT_FIELDS.flatMap<ImportCustomField>((field) => {
+		if (field === "standardBindings") return changedImportSecurityFields(before, after);
 		const value = (item: ModelSpecImportSemanticOverride | undefined) =>
 			field === "grain"
 				? item?.grain?.statement
 				: field === "businessKeys"
 					? (item?.businessKeys ?? item?.grain?.keys)
 					: item?.[field];
-		return JSON.stringify(value(before)) !== JSON.stringify(value(after));
+		return JSON.stringify(value(before)) !== JSON.stringify(value(after)) ? [field] : [];
 	});
 }
 
@@ -72,8 +79,18 @@ export function trackImportFieldChanges(
 	const result = { ...current };
 	for (const [id, next] of Object.entries(changes)) {
 		const fields = new Set(current[id] || []);
-		for (const field of new Set([...changedImportFields(before[id], next), ...force])) {
-			if (next[field] === undefined) fields.delete(field);
+		const forced = force.flatMap<ImportCustomField>((field) =>
+			field === "standardBindings"
+				? (next.standardBindings || []).map((binding) => columnSecurityField(binding.fieldName))
+				: [field],
+		);
+		for (const field of new Set([...changedImportFields(before[id], next), ...forced])) {
+			const column = columnFromSecurityField(field);
+			const value =
+				column === null
+					? next[field as ImportField]
+					: next.standardBindings?.find((binding) => binding.fieldName === column)?.securityLevel;
+			if (value === undefined || (column !== null && value === "")) fields.delete(field);
 			else fields.add(field);
 		}
 		if (fields.size) result[id] = [...fields];
@@ -89,7 +106,13 @@ export function restoreImportInheritance(
 ): ImportCustomFields {
 	const result = { ...current };
 	for (const id of ids) {
-		const kept = fields ? (current[id] || []).filter((field) => !fields.includes(field)) : [];
+		const kept = fields
+			? (current[id] || []).filter(
+					(field) =>
+						!fields.includes(field as ImportField) &&
+						!(fields.includes("standardBindings") && columnFromSecurityField(field) !== null),
+				)
+			: [];
 		if (kept.length) result[id] = kept;
 		else delete result[id];
 	}
@@ -101,7 +124,12 @@ export function effectiveValueSource(
 	field: ImportField,
 	context: ImportValueSourceContext,
 ): ImportValueSource {
-	if (context.customFields?.[model.dbtUniqueId]?.includes(field)) return "ITEM_OVERRIDE";
+	const custom = context.customFields?.[model.dbtUniqueId] || [];
+	if (
+		custom.includes(field) ||
+		(field === "standardBindings" && custom.some((item) => columnFromSecurityField(item) !== null))
+	)
+		return "ITEM_OVERRIDE";
 	const semantics = model.semantics;
 	const keys = semantics?.groupKeys;
 	if (field === "businessProcessId")

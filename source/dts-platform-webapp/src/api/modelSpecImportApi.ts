@@ -603,3 +603,10 @@ export const resetModelSpecImport = (
 			_skipErrorToast: true,
 		}),
 	);
+
+/** Current source facts for import guidance; publication revalidates the authoritative evidence. */
+export type ImportSourceClassification = {
+ bindingId: string; sourceVersion: string | null; subjectKey: string | null; effectiveLevel: string | null; reasonCodes: string[];
+};
+export const getImportSourceClassifications = (planId: string, bindingIds: string[]) =>
+ api.post<ImportSourceClassification[]>({ url: MODEL_SPEC_IMPORT_RESOURCE + "/source-classifications", data: { planId, bindingIds }, timeout: 20000 });

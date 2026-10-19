@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { attachWorksheetIdentity, verifyWorksheetIdentity, type ImportWorksheetIdentity } from "./ReverseImportWorksheetIdentity";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
 import { applyModelSecurityLevel, modelSecurityLevel } from "./ReverseModelingInspectionSteps";
@@ -47,6 +48,7 @@ export function exportImportSheet(
 	inspection: DbtArchiveInspection,
 	effective: Record<string, ModelSpecImportSemanticOverride>,
 	context: SheetContext,
+ identity?: ImportWorksheetIdentity,
 ): string {
 	const processCode = new Map(context.businessProcesses.map((item) => [item.id, item.processId]));
 	const martCode = new Map(context.dataMarts.map((item) => [item.id, item.code]));
@@ -66,7 +68,8 @@ export function exportImportSheet(
 		};
 		return SHEET_COLUMNS.map((column) => protect(row[column]));
 	});
-	return `﻿${Papa.unparse({ fields: [...SHEET_COLUMNS], data: rows })}`;
+	const csv = "\uFEFF" + Papa.unparse({ fields: [...SHEET_COLUMNS], data: rows });
+ return identity ? attachWorksheetIdentity(csv, identity) : csv;
 }
 
 function codeCandidates(entries: [string, string][]): Map<string, Set<string>> {
@@ -88,7 +91,13 @@ export function importImportSheet(
 	inspection: DbtArchiveInspection,
 	effective: Record<string, ModelSpecImportSemanticOverride>,
 	context: SheetContext,
+ identity?: ImportWorksheetIdentity,
 ): SheetImportResult {
+ if (identity) {
+  const checked = verifyWorksheetIdentity(text, identity);
+  if (!checked.ok) return checked;
+  text = checked.csv;
+ }
 	const parsed = Papa.parse<Record<string, string>>(text.replace(/^﻿/, ""), { header: true, skipEmptyLines: true });
 	if (parsed.errors.length) {
 		return {

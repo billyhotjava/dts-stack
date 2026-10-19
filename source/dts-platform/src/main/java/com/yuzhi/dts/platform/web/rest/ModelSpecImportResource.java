@@ -31,6 +31,9 @@ import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanApplicatio
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.Map;
+import java.util.List;
+import com.yuzhi.dts.platform.service.modeling.ModelClassificationPublishGate.SourceClassification;
+import com.yuzhi.dts.platform.service.modeling.imports.classification.ModelImportSourceClassificationService;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,6 +75,26 @@ public class ModelSpecImportResource {
     private ModelSpecImportPackageStaging packageStaging;
     private ModelSpecImportKeyMappingService keyMappingService;
     private ModelImportOfflineKitService offlineKits;
+    private ModelImportSourceClassificationService sourceClassifications;
+
+    @Autowired
+    void setSourceClassifications(
+        ModelImportSourceClassificationService sourceClassifications
+    ) {
+        this.sourceClassifications = sourceClassifications;
+    }
+
+    @PostMapping("/source-classifications")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<List<SourceClassification>> sourceClassifications(
+        @RequestBody SourceClassificationRequest request
+    ) {
+        return ApiResponses.ok(sourceClassifications.inspect(
+            request == null ? null : request.planId(), request == null ? null : request.bindingIds()));
+    }
+
+    public record SourceClassificationRequest(UUID planId, List<UUID> bindingIds) {}
+
 
     public ModelSpecImportResource(
         ModelSpecImportPreviewService service,

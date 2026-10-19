@@ -84,6 +84,28 @@ public class ModelClassificationPublishGate {
         this.dependencies = dependencies;
     }
 
+    /**
+     * Read-only import guidance using the same source identity and sealed evidence as publication.
+     * Plan authorization belongs to the caller; the binding lookup still scopes by tenant and plan.
+     */
+    public SourceClassification sourceClassification(String tenantId, UUID planId, UUID bindingId) {
+        List<Blocker> blockers = new ArrayList<>();
+        SourceBindingState binding = modelSpecRepository.findSourceBinding(tenantId, planId, bindingId).orElse(null);
+        if (binding == null || !"CONFIRMED".equals(binding.confirmationStatus())) {
+            return new SourceClassification(bindingId, null, null, null, List.of("CLASSIFICATION_SOURCE_BINDING_STALE"));
+        }
+        String subjectKey = sourceSubjectKey(binding, blockers);
+        Optional<InputEvidence> evidence = subjectKey == null ? Optional.empty() : sealedEvidence(subjectKey, blockers, Map.of());
+        return new SourceClassification(
+            bindingId, binding.sourceVersion(), subjectKey, evidence.map(InputEvidence::level).orElse(null),
+            blockers.stream().map(Blocker::code).toList()
+        );
+    }
+
+    public record SourceClassification(
+        UUID bindingId, String sourceVersion, String subjectKey, String effectiveLevel, List<String> reasonCodes
+    ) {}
+
     public Decision evaluate(String tenantId, UUID modelSpecId, int revision, String checksum) {
         return evaluate(tenantId, modelSpecId, revision, checksum, Map.of());
     }

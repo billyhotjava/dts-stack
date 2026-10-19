@@ -1,3 +1,4 @@
+import { GenerateStep } from "./ReverseImportGenerateStep";
 import { CompleteStep } from "./ReverseImportCompleteStep";
 import { Check, RotateCcw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -12,7 +13,6 @@ import {
 	isApplyOutcomeUnknown,
 	type ModelSpecImportApplyResult,
 	type ModelSpecImportConflictResolution,
-	type ModelSpecImportFieldResolution,
 	type ModelSpecImportPreview,
 	type ModelSpecImportPreviewJob,
 	type ModelSpecImportRevisionPins,
@@ -34,7 +34,7 @@ import {
 } from "@/api/services/modelingImportContextService";
 import { dataModelingPath } from "../navigation";
 import type { DataModelingRoute } from "../types";
-import { Button, PageHeader, RequestState, Status } from "./PrototypePrimitives";
+import { Button, PageHeader, RequestState } from "./PrototypePrimitives";
 import { ConfirmStep, previewReadinessIssues, StrategyStep } from "./ReverseModelingInspectionSteps";
 import {
 	defaultImportConflictResolutions,
@@ -73,9 +73,7 @@ import {
 	previewJobProgressText,
 	runPreviewJob,
 } from "./services/importPreviewJob";
-import { ReverseImportSheetPanel } from "./ReverseImportSheetPanel";
-import { PreviewItemsTable } from "./ReverseImportPreviewItemsTable";
-import { ReverseImportRetirements } from "./ReverseImportRetirements";
+import { ReverseImportWorksheets } from "./ReverseImportWorksheets";
 
 import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
 import { canUndoImportItem } from "./services/importResultPresentation";
@@ -693,7 +691,10 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								semanticOverrides={keyedOverrides}
 								keyMappingPanel={
 									<>
-									<ReverseImportSheetPanel
+									<ReverseImportWorksheets
+                                        keyMappings={keyMappings} onKeyMappings={setKeyMappings}
+                                        planId={planId} sourceMappings={resolvedSourceMappings} selected={selected}
+                                        runId={preview?.runId} previewHash={preview?.previewHash}
 										context={planContext}
 										effective={keyedOverrides}
 										inspection={inspection}
@@ -915,89 +916,5 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 				/>
 			) : null}
 		</main>
-	);
-}
-
-function GenerateStep({
-	preview,
-	conflictResolutions,
-	onConflictResolution,
-	fieldResolutions,
-	onFieldResolution,
-	onRepreview,
-	repreviewing,
-	requestedSelection,
-	selected,
-	planId,
-	projectKey,
-	canMaintain,
-}: {
-	preview: ModelSpecImportPreview;
-	conflictResolutions: Record<string, ModelSpecImportConflictResolution>;
-	onConflictResolution: (id: string, value: ModelSpecImportConflictResolution) => void;
-	fieldResolutions: FieldResolutions;
-	onFieldResolution: (id: string, path: string, value: ModelSpecImportFieldResolution) => void;
-	onRepreview?: () => void;
-	repreviewing: boolean;
-	requestedSelection: string[];
-	selected: string[];
-	planId: string;
-	projectKey: string;
-	canMaintain: boolean;
-}) {
-	return (
-		<>
-			<div className="dmx-wizard-heading">
-				<div>
-					<h3>导入预览</h3>
-					<p>这是服务端预检查结果；应用后只生成或更新草稿，不自动发布和构建。</p>
-				</div>
-				<Status tone={preview.summary.blocked ? "danger" : "success"}>
-					可处理 {preview.summary.ready} / {preview.summary.total}
-				</Status>
-			</div>
-			<div className="dmx-summary-line">
-				<Status tone="success">新建 {preview.summary.create}</Status>
-				<Status tone="info">更新 {preview.summary.update}</Status>
-				<Status>跳过 {preview.summary.skip}</Status>
-				<Status tone={preview.summary.conflict ? "warning" : "neutral"}>冲突 {preview.summary.conflict}</Status>
-				<Status tone={preview.summary.blocked ? "danger" : "neutral"}>阻断 {preview.summary.blocked}</Status>
-			</div>
-			{preview.summary.notIncluded?.length ? (
-				<section className="dmx-import-batch-settings" aria-label="本包未包含的模型">
-					<h4>本包未包含（{preview.summary.notIncluded.length} 个）</h4>
-					<p>
-						这些模型此前由同一 dbt 项目导入到当前规划，本次包中没有。它们不会被修改或下线；如需下线，请在包内用 dts_retire.yml
-						显式声明。
-					</p>
-					<pre className="dmx-table-issues">{preview.summary.notIncluded.join("\n")}</pre>
-				</section>
-			) : null}
-			<ReverseImportRetirements
-				canMaintain={canMaintain}
-				declared={preview.summary.retireDeclared || []}
-				planId={planId}
-				projectKey={projectKey}
-			/>
-			{fieldResolutionsChanged(preview, fieldResolutions) ? (
-				<p role="alert">
-					治理字段的选择已修改，重新预览后生效。{" "}
-					{onRepreview ? (
-						<Button disabled={repreviewing} onClick={onRepreview}>
-							{repreviewing ? "预览中…" : "按所选重新预览"}
-						</Button>
-					) : null}
-				</p>
-			) : null}
-			<PreviewItemsTable
-				conflictResolutions={conflictResolutions}
-				onConflictResolution={onConflictResolution}
-				fieldResolutions={fieldResolutions}
-				onFieldResolution={onFieldResolution}
-				preview={preview}
-				requestedSelection={requestedSelection}
-				selected={selected}
-			/>
-		</>
 	);
 }
