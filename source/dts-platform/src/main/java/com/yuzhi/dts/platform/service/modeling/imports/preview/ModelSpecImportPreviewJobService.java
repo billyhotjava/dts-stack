@@ -258,6 +258,7 @@ public class ModelSpecImportPreviewJobService {
             .toList();
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public Job cancel(UUID jobId) {
         Job job = get(jobId);
         jdbcTemplate.update(

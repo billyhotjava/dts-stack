@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Durable inputs on the existing import job row, with tenant storage bounds and lease fencing. */
 @Repository
+@Transactional
 public class ModelImportDurableJobPayloads {
     private static final int MAX_JSON_BYTES = 80 * 1024 * 1024;
     private static final long MAX_TENANT_BYTES = 512L * 1024 * 1024;
