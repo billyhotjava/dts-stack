@@ -4,4 +4,4 @@
 
 当前没有财务平台大屏 JSON，screens/ 明确记录该缺口。财务项目编号与 PJM 样例不同，不能据此宣称跨域项目关联已验证。
 
-当前完整一体化交付：[finance-dbt-model-20261020-integrated.zip](models/finance-dbt-model-20261020-integrated.zip)，[源码快照](models/current/)；空库回归使用新包，历史分体包保留供追溯。
+当前完整一体化交付：[finance-dbt-model-20261020-r2-integrated.zip](models/finance-dbt-model-20261020-r2-integrated.zip)，[源码快照](models/current/)；空库回归使用新包，历史分体包保留供追溯。

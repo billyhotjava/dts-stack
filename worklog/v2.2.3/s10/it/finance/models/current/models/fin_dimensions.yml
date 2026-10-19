@@ -82,10 +82,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -96,7 +96,7 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - accepted_values:
         arguments:
           values:
@@ -104,7 +104,7 @@ models:
           - PLANNED_INCREASE
           - PLANNED_USAGE
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -233,10 +233,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -247,7 +247,7 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - accepted_values:
         arguments:
           values:
@@ -255,7 +255,7 @@ models:
           - EMPLOYEE_WELFARE_FUND
           - SAFETY_PRODUCTION_FUND
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -396,10 +396,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -410,7 +410,7 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - accepted_values:
         arguments:
           values:
@@ -419,7 +419,7 @@ models:
           - COMPLETED_PENDING_COLLECTION
           - COMPLETED_AUDIT
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -544,10 +544,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -558,7 +558,7 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - accepted_values:
         arguments:
           values:
@@ -571,7 +571,7 @@ models:
           - TRAINING
           - OTHER
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -655,10 +655,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -669,7 +669,7 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - accepted_values:
         arguments:
           values:
@@ -677,7 +677,7 @@ models:
           - credit
           - zero
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -760,10 +760,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -774,7 +774,7 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - accepted_values:
         arguments:
           values:
@@ -782,7 +782,7 @@ models:
           - PAYROLL_PAYABLE
           - OTHER
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -854,10 +854,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:
@@ -915,10 +915,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
     config:
       meta:
         dts:

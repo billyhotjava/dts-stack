@@ -4,7 +4,7 @@
 
 - [模型及交付说明](models/README.md)
 - [独立规划映射](planning/asset-map.json)：建议数据域 EQP、集市 EQP_MART、主题 EQP_TRACKING / EQP_PAYMENT；均为包外建议，不强制写入 dbt。
-- [当前设备模型 ZIP](models/eqp-dbt-model-20261020-integrated.zip) / [当前模型源码](models/current/)。
+- [当前设备模型 ZIP](models/eqp-dbt-model-20261020-r2-integrated.zip) / [当前模型源码](models/current/)。
 - [当前设备大屏](screens/gpmc-eqp-tracking-20261018.json) / [大屏交付说明](screens/README.md)。
 - 测试数据仍在 [历史设备数据目录](../pjm/testdata/eqp/)，[历史兼容大屏路径](../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json) 保留同一内容，以保持来源校验和已有工具链接。业务归属已独立为 EQP。
 

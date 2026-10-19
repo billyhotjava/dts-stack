@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "fd1f52f90a73583b425325044f94da2c0216ef3d",
+  "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
   "domainPackage": "eqp",
   "projectName": "eqp_analytics_v1",
   "inputs": {
@@ -36,6 +36,13 @@
     "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
   },
   "dbtPackageDependencies": [],
+  "testSeverity": {
+    "policy": "ALL_DATA_TESTS_WARN",
+    "downgraded": 11,
+    "alreadyWarn": 36,
+    "singularTests": 7,
+    "tests": 47
+  },
   "buildResults": {
     "pass": 44,
     "success": 18,
@@ -72,15 +79,15 @@
   "fixtures": {
     "ods_eqp_node_plan_import": {
       "rows": 83,
-      "fingerprint": "d54aa8c98966d5c6dbc6dc3b08f66a6a"
+      "fingerprint": "9e5d5cb3b528ac428e68106dd69a7811"
     },
     "ods_eqp_payment_plan": {
       "rows": 48,
-      "fingerprint": "23842cb3d13ca0a4ea5efeb0f0989dd1"
+      "fingerprint": "10bd28c60289fdd81a6f68b55c1fe61b"
     },
     "ods_eqp_project_info": {
       "rows": 20,
-      "fingerprint": "7b018f1de077bfd0ebc5da9fdde31413"
+      "fingerprint": "206a731829c2733f3f9960ffda44fcd3"
     }
   },
   "models": 17,

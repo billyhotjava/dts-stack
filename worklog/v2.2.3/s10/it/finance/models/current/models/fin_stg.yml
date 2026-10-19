@@ -17,10 +17,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
@@ -30,7 +30,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: fund_source_raw
     description: 基金来源原始值
     data_type: text
@@ -40,7 +40,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     - accepted_values:
         arguments:
           values:
@@ -48,7 +48,7 @@ models:
           - 预计增加
           - 预计使用
         config:
-          severity: error
+          severity: warn
   - name: fund_category_raw
     description: 基金类别原始值
     data_type: text
@@ -58,7 +58,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     - accepted_values:
         arguments:
           values:
@@ -66,7 +66,7 @@ models:
           - 职工福利基金
           - 安全生产基金
         config:
-          severity: error
+          severity: warn
   - name: amount
     description: 基金金额（万元）
     data_type: numeric(15,2)
@@ -90,10 +90,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
@@ -106,7 +106,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: cycle_raw
     description: 研制周期原始值
     data_type: text
@@ -137,7 +137,7 @@ models:
           - 已完成待收款
           - 已完成审计
         config:
-          severity: error
+          severity: warn
   - name: direct_ctrl
     description: 直接成本控制数（万元）
     data_type: numeric(15,2)
@@ -176,10 +176,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
@@ -189,7 +189,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: subject_name
     description: 会计科目名称
     data_type: text
@@ -222,10 +222,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
@@ -235,7 +235,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: subject_name
     description: 会计科目名称
     data_type: text

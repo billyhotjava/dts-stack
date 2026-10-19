@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "fd1f52f90a73583b425325044f94da2c0216ef3d",
+  "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
   "domain": "finance",
   "inputPackages": {
     "finance-dbt-model-reverse-import.zip": "745fef27442d95960c6d5df4b7084ed0d20746c2a3e29a29253bc83e2e357b9f",
@@ -45,23 +45,30 @@
     "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94"
   },
   "dbtPackageDependencies": [],
+  "testSeverity": {
+    "policy": "ALL_DATA_TESTS_WARN",
+    "downgraded": 83,
+    "alreadyWarn": 0,
+    "singularTests": 0,
+    "tests": 83
+  },
   "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
   "fixtures": {
     "ods_finance_aux_balance": {
       "rows": 17,
-      "fingerprint": "55ceb5543438cbf5863339b5ad637893"
+      "fingerprint": "516a81146580d200d1120a131087f4b7"
     },
     "ods_finance_aux_balance_personal": {
       "rows": 15,
-      "fingerprint": "7212db5da76bd333ec3d15cebc1ecdca"
+      "fingerprint": "22ffd38d098239e6d2894a0a6ce8de8d"
     },
     "ods_finance_own_fund": {
       "rows": 18,
-      "fingerprint": "c5804ae75fece0aad7f44a19fc0bbf47"
+      "fingerprint": "94e2e580719d0f45fc7f5c19d19ff010"
     },
     "ods_finance_project_fund": {
       "rows": 8,
-      "fingerprint": "16b79225f7e869e5def5e9896e97a7ea"
+      "fingerprint": "c51d18cedf20900a4a382cac0d47a085"
     }
   },
   "fixtureSha256": {

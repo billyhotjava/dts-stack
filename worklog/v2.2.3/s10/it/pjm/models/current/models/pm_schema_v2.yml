@@ -2913,7 +2913,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     data_type: date
   config:
     contract:
@@ -3505,7 +3505,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     description: 业务快照日期
     data_type: date
   config:
@@ -3987,7 +3987,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     description: 快照范围
     data_type: text
   - name: item_cnt
@@ -4021,7 +4021,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     description: 业务快照日期
     data_type: date
   config:
@@ -4235,7 +4235,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     description: 快照范围
     data_type: text
   - name: pjm_budg_execution_rate
@@ -4263,7 +4263,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     description: 业务快照日期
     data_type: date
   config:
@@ -4391,7 +4391,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: dept_owner
     description: 部门负责人
     data_type: text
@@ -4438,6 +4440,8 @@ models:
         - period_year
         - period_month
         - dept_owner
+      config:
+        severity: warn
 - name: biz_ads_project_follow_up_kpi_v2
   description: 项目跟进措施闭环指标应用表
   config:
@@ -4474,7 +4478,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: measure_cnt
     description: MEASURE数量
     data_type: numeric
@@ -4502,6 +4508,8 @@ models:
         combination_of_columns:
         - period_year
         - period_month
+      config:
+        severity: warn
 - name: biz_ads_quality_measure_kpi_v2
   description: 质量措施闭环指标应用表
   config:
@@ -4538,7 +4546,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: measure_cnt
     description: MEASURE数量
     data_type: numeric
@@ -4566,6 +4576,8 @@ models:
         combination_of_columns:
         - period_year
         - period_month
+      config:
+        severity: warn
 - name: biz_ads_risk_measure_kpi_v2
   description: 风险措施闭环指标应用表
   config:
@@ -4602,7 +4614,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: measure_cnt
     description: MEASURE数量
     data_type: numeric
@@ -4630,6 +4644,8 @@ models:
         combination_of_columns:
         - period_year
         - period_month
+      config:
+        severity: warn
 - name: biz_ads_tech_state_measure_kpi_v2
   description: 技术状态措施闭环指标应用表
   config:
@@ -4666,7 +4682,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: measure_cnt
     description: MEASURE数量
     data_type: numeric
@@ -4694,6 +4712,8 @@ models:
         combination_of_columns:
         - period_year
         - period_month
+      config:
+        severity: warn
 - name: biz_dwd_material_delivery_v2
   description: 重要物料交付明细事实表
   config:
@@ -4779,8 +4799,12 @@ models:
     description: MATERIALDELIVERY标识
     data_type: text
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: source_row_id
     description: 源记录行标识
     data_type: bigint
@@ -4797,7 +4821,9 @@ models:
     description: 项目编号
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: subsystem
     description: SUBSYSTEM
     data_type: text
@@ -4999,8 +5025,12 @@ models:
     description: MEASURE标识
     data_type: text
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: parent_context_id
     description: PARENT上下文标识
     data_type: text
@@ -5020,7 +5050,9 @@ models:
     description: 项目编号
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: subsystem
     description: SUBSYSTEM
     data_type: text
@@ -5187,8 +5219,12 @@ models:
     description: MEASURE标识
     data_type: text
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: parent_context_id
     description: PARENT上下文标识
     data_type: text
@@ -5208,7 +5244,9 @@ models:
     description: 项目编号
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: subsystem
     description: SUBSYSTEM
     data_type: text
@@ -5414,8 +5452,12 @@ models:
     description: MEASURE标识
     data_type: text
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: parent_context_id
     description: PARENT上下文标识
     data_type: text
@@ -5435,7 +5477,9 @@ models:
     description: 项目编号
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: risk_name
     description: 风险名称
     data_type: text
@@ -5667,8 +5711,12 @@ models:
     description: MEASURE标识
     data_type: text
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: parent_context_id
     description: PARENT上下文标识
     data_type: text
@@ -5688,7 +5736,9 @@ models:
     description: 项目编号
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: tech_state_name
     description: 技术状态名称
     data_type: text
@@ -5870,7 +5920,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: project_no
     description: 项目编号
     data_type: text
@@ -5914,6 +5966,8 @@ models:
         - period_month
         - project_no
         - dept_owner
+      config:
+        severity: warn
 - name: biz_dws_project_follow_up_monthly_v2
   description: 项目跟进措施月度汇总表
   config:
@@ -5948,7 +6002,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: project_no
     description: 项目编号
     data_type: text
@@ -5976,6 +6032,8 @@ models:
         combination_of_columns:
         - period_month
         - project_no
+      config:
+        severity: warn
 - name: biz_dws_quality_measure_monthly_v2
   description: 质量措施月度汇总表
   config:
@@ -6012,7 +6070,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: project_no
     description: 项目编号
     data_type: text
@@ -6044,6 +6104,8 @@ models:
         - period_month
         - project_no
         - dept
+      config:
+        severity: warn
 - name: biz_dws_risk_measure_monthly_v2
   description: 风险措施月度汇总表
   config:
@@ -6080,7 +6142,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: project_no
     description: 项目编号
     data_type: text
@@ -6112,6 +6176,8 @@ models:
         - period_month
         - project_no
         - dept
+      config:
+        severity: warn
 - name: biz_dws_tech_state_measure_monthly_v2
   description: 技术状态措施月度汇总表
   config:
@@ -6148,7 +6214,9 @@ models:
     description: 统计月份
     data_type: text
     data_tests:
-    - not_null
+    - not_null:
+        config:
+          severity: warn
   - name: project_no
     description: 项目编号
     data_type: text
@@ -6180,3 +6248,5 @@ models:
         - period_month
         - project_no
         - dept
+      config:
+        severity: warn

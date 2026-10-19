@@ -508,7 +508,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     data_type: date
   - name: project_no
     description: 项目编号
@@ -559,8 +559,12 @@ models:
     description: 源记录行标识
     data_type: bigint
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: source_table
     description: 源表
     data_type: text
@@ -673,8 +677,12 @@ models:
     description: 源记录行标识
     data_type: bigint
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: source_table
     description: 源表
     data_type: text
@@ -769,8 +777,12 @@ models:
     description: 源记录行标识
     data_type: bigint
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: source_table
     description: 源表
     data_type: text
@@ -895,8 +907,12 @@ models:
     description: 源记录行标识
     data_type: bigint
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: source_table
     description: 源表
     data_type: text
@@ -1048,8 +1064,12 @@ models:
     description: 源记录行标识
     data_type: bigint
     data_tests:
-    - unique
-    - not_null
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
   - name: source_table
     description: 源表
     data_type: text

@@ -16,10 +16,10 @@ class ModelArchiveDeliveredPackagesTest {
 
     @ParameterizedTest
     @CsvSource({
-        "eqp,14,b3af90b5f09fc54f7f36788795f98830039cc67d25e5b07521b58c0666ac7cc1",
-        "pjm,53,70b5dffc8a211eeed6c9e58aad315bb37216f71a6f6b115caf18d8d1da68031b",
-        "finance,24,decd2c7d61be939056dfce4acb8a018163b2db6ac80033e3f3f8adae2ac8faac",
-        "patent,1,06b5d4046ee3759f9e541b5b248ad8a679775256f5e11f05d29e26e5c3ebbd3a"
+        "eqp,14,04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
+        "pjm,53,6870a52309ebd5f43a4cf050b60652610d891cdcd218f9988ca26f7019811395",
+        "finance,24,7c9530b028d574c8e3872806527213fa3b2d1464ae21f33036aca918e817927e",
+        "patent,1,5a1d4d5367bca7865e99d309aac83f386672bda84d40e77b41beb613dc3cca42"
     })
     void inspectsDeliveredIntegratedPackage(String domain, int expectedModels, String expectedChecksum) throws Exception {
         Path repository = Path.of("").toAbsolutePath().normalize();
@@ -28,7 +28,7 @@ class ModelArchiveDeliveredPackagesTest {
         }
         assertThat(repository).as("Run acceptance tests from the complete Git repository").isNotNull();
         Path fixture = repository.resolve(
-            "worklog/v2.2.3/s10/it/" + domain + "/models/" + domain + "-dbt-model-20261020-integrated.zip"
+            "worklog/v2.2.3/s10/it/" + domain + "/models/" + domain + "-dbt-model-20261020-r2-integrated.zip"
         );
         assertThat(fixture).isRegularFile();
         byte[] bytes = Files.readAllBytes(fixture);

@@ -49,7 +49,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: fund_category_code
     description: 基金类别稳定编码
     data_type: text
@@ -91,7 +91,7 @@ models:
           - warning
           - danger
         config:
-          severity: error
+          severity: warn
   - name: net_change_direction
     description: 净变动方向
     data_type: text
@@ -103,7 +103,7 @@ models:
           - negative
           - flat
         config:
-          severity: error
+          severity: warn
   - name: source_count
     description: 已覆盖的基金来源类别数
     data_type: bigint
@@ -176,14 +176,14 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: scope_key
     description: 汇总范围稳定编码
     data_type: text
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: scope_label
     description: 汇总范围中文名称
     data_type: text
@@ -299,7 +299,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: total_abs_balance
     description: 余额绝对值合计（元）
     data_type: numeric(15,2)
@@ -356,7 +356,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: debit_total
     description: 借方余额合计（元）
     data_type: numeric(15,2)

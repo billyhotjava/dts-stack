@@ -1,0 +1,128 @@
+{
+  "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
+  "domain": "finance",
+  "inputPackages": {
+    "finance-dbt-model-reverse-import.zip": "745fef27442d95960c6d5df4b7084ed0d20746c2a3e29a29253bc83e2e357b9f",
+    "ods/finance-ods-model.zip": "57338de8893665585414a4030f63b006e7ea24cf9b424daf6e80d99f6e7005b8"
+  },
+  "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
+  "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+  "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection",
+  "commands": [
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 83,
+        "success": 28
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 83,
+        "success": 28
+      }
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0,
+      "statuses": {
+        "success": 4
+      }
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "platformMacroCopies": {
+    "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94"
+  },
+  "dbtPackageDependencies": [],
+  "testSeverity": {
+    "policy": "ALL_DATA_TESTS_WARN",
+    "downgraded": 83,
+    "alreadyWarn": 0,
+    "singularTests": 0,
+    "tests": 83
+  },
+  "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
+  "fixtures": {
+    "ods_finance_aux_balance": {
+      "rows": 17,
+      "fingerprint": "516a81146580d200d1120a131087f4b7"
+    },
+    "ods_finance_aux_balance_personal": {
+      "rows": 15,
+      "fingerprint": "22ffd38d098239e6d2894a0a6ce8de8d"
+    },
+    "ods_finance_own_fund": {
+      "rows": 18,
+      "fingerprint": "94e2e580719d0f45fc7f5c19d19ff010"
+    },
+    "ods_finance_project_fund": {
+      "rows": 8,
+      "fingerprint": "c51d18cedf20900a4a382cac0d47a085"
+    }
+  },
+  "fixtureSha256": {
+    "ods_finance_aux_balance.csv": "864ab7b65af6ccda6804c926a4b03484f5dbfa05dea35486361360de5824bca2",
+    "ods_finance_aux_balance_personal.csv": "7804a6fd7c959acca985dd4927f831d9c2625e09e601b771d16f891849e3cb47",
+    "ods_finance_own_fund.csv": "d43b679c0ccc82bdeaebb712839f8ba1ed0723f546d67b61423021da485387c9",
+    "ods_finance_project_fund.csv": "907f96973a92d3b9b5cf42e62c82bc983268345c7b5ab92259b1ba3765b3a15d"
+  },
+  "semanticContractSha256": "15457d39f793ed1ca53f0bb7cafb4063a23847621c88880f58bf87e1ab007806",
+  "businessOracleSha256": "1bca92413361ab8f4de3049ea738499332b2ae4657e59afdd8af543b0b786cd1",
+  "businessChecks": {
+    "status": "PASS",
+    "assertions": 93,
+    "evidence": {
+      "annualFundGroups": 8,
+      "projectFundRecords": 8,
+      "biz_ads_aux_balance_kpi": {
+        "record_count": "17",
+        "subject_count": "17",
+        "total_balance": "2218800.00",
+        "total_abs_balance": "2218800.00",
+        "contract_count": "13"
+      },
+      "biz_ads_aux_balance_personal_kpi": {
+        "record_count": "15",
+        "subject_count": "5",
+        "net_balance": "-65400.00",
+        "debit_total": "82000.00",
+        "credit_total": "147400.00",
+        "employee_count": "8"
+      }
+    },
+    "coverage": "Selected CSV-based monetary totals, grains and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
+    "odsRowsPreserved": true
+  },
+  "models": 28,
+  "canonicalModels": 24,
+  "technicalModels": 4,
+  "externalSources": 0,
+  "catalogModels": 28,
+  "modelTypes": {
+    "SOURCE": 4,
+    "DIMENSION": 8,
+    "FACT": 4,
+    "SUMMARY": 4,
+    "APPLICATION": 4
+  },
+  "tests": 83,
+  "dbtVersion": "1.10.22",
+  "sourceRefOnlySqlChanges": [
+    "models/stg/stg_fin__aux_balance.sql",
+    "models/stg/stg_fin__aux_balance_personal.sql",
+    "models/stg/stg_fin__own_fund.sql",
+    "models/stg/stg_fin__project_fund.sql"
+  ],
+  "originalSqlUnchanged": 20
+}

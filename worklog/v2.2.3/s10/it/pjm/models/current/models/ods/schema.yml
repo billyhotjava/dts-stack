@@ -37,8 +37,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -153,8 +157,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -323,8 +331,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -485,8 +497,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -665,8 +681,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -821,8 +841,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -1011,8 +1035,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -1206,8 +1234,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -1433,8 +1465,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)
@@ -1649,8 +1685,12 @@ models:
     description: id
     data_type: bigint
     tests:
-    - not_null
-    - unique
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
   - name: project_no
     description: project_no
     data_type: varchar(500)

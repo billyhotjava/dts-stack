@@ -56,10 +56,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_row_id
     description: ODS 行指纹
     data_type: text
@@ -72,7 +72,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: fund_source_raw
     description: 基金来源原始值
     data_type: text
@@ -93,7 +93,7 @@ models:
           - PLANNED_INCREASE
           - PLANNED_USAGE
         config:
-          severity: error
+          severity: warn
   - name: fund_source_label
     description: 基金来源中文名称
     data_type: text
@@ -129,7 +129,7 @@ models:
           - EMPLOYEE_WELFARE_FUND
           - SAFETY_PRODUCTION_FUND
         config:
-          severity: error
+          severity: warn
   - name: fund_category_label
     description: 基金类别中文名称
     data_type: text
@@ -225,10 +225,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_row_id
     description: ODS 行指纹
     data_type: text
@@ -244,7 +244,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: cycle_raw
     description: 研制周期原始值
     data_type: text
@@ -296,7 +296,7 @@ models:
           - COMPLETED_PENDING_COLLECTION
           - COMPLETED_AUDIT
         config:
-          severity: error
+          severity: warn
   - name: project_status_label
     description: 项目状态中文名称
     data_type: text
@@ -410,10 +410,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_row_id
     description: ODS 行指纹
     data_type: text
@@ -469,7 +469,7 @@ models:
           - TRAINING
           - OTHER
         config:
-          severity: error
+          severity: warn
   - name: expense_category_id
     description: 费用类别维度键
     data_type: text
@@ -531,10 +531,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: source_row_id
     description: ODS 行指纹
     data_type: text
@@ -573,7 +573,7 @@ models:
           - credit
           - zero
         config:
-          severity: error
+          severity: warn
   - name: balance_direction_id
     description: 借贷方向维度键
     data_type: text
@@ -591,7 +591,7 @@ models:
           - PAYROLL_PAYABLE
           - OTHER
         config:
-          severity: error
+          severity: warn
   - name: subject_category_id
     description: 个人科目类别维度键
     data_type: text

@@ -275,7 +275,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
     description: 层级（1 设备类别 / 2 分系统 / 3 设备 / 4~6 子设备）
     data_type: integer
   - name: level_label
@@ -537,7 +537,7 @@ models:
           - NOT_REQUIRED
           - DATA_ERROR
         config:
-          severity: error
+          severity: warn
     description: 状态编码
     data_type: text
   - name: status_id

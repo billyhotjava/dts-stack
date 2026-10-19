@@ -1,6 +1,6 @@
 # 财务一体化模型包
 
-当前入口是 [finance-dbt-model-20261020-integrated.zip](finance-dbt-model-20261020-integrated.zip)，[SHA256](finance-dbt-model-20261020-integrated.zip.sha256)、[完整源码](current/) 和 [正式构建证据](finance-integrated-build-evidence-20261020.json) 位于本目录。源提交为 `fd1f52f90a73583b425325044f94da2c0216ef3d`。2026-10-20 复核未发现宏或依赖包问题，源码与 20261018 包一致，仅从同一提交重新生成；构建前读表核验仍有 3 项已知问题，见 [复核记录](../../macro-ownership-20261020/README.md)。
+当前入口是 [finance-dbt-model-20261020-r2-integrated.zip](finance-dbt-model-20261020-r2-integrated.zip)，[SHA256](finance-dbt-model-20261020-r2-integrated.zip.sha256)、[完整源码](current/) 和 [正式构建证据](finance-integrated-build-evidence-20261020-r2.json) 位于本目录。源提交为 `bee8dacaa1631fd81229114afa49a85be199e870`。2026-10-20 r2 把全部 83 项 dbt 数据质量测试统一为 WARN（对齐 06patch），见 [降级记录](../../quality-warn-20261020/README.md)。同日复核未发现宏或依赖包问题，源码与 20261018 包一致，仅从同一提交重新生成；构建前读表核验仍有 3 项已知问题，见 [复核记录](../../macro-ownership-20261020/README.md)。
 
 包内包含 4 张 SOURCE/ODS、4 个技术 STG、12 个 DWD、4 个 DWS、4 个 ADS，共 28 个 SQL 节点，其中 24 个可导入模型，无外部 source()。无需再导入独立 ODS ZIP，不携带现场数据域、集市、过程、主题和数据库 ID。
 

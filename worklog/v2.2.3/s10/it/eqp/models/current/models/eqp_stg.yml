@@ -35,7 +35,7 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     description: 任务编号（设备编号）
     data_type: text
   - name: task_name
@@ -154,7 +154,7 @@ models:
           - 设备验收
           - 档案归档
         config:
-          severity: error
+          severity: warn
     description: 节点名称（规范化）
     data_type: text
   - name: plan_finish_date

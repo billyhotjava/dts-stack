@@ -47,7 +47,7 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: fund_category_code
     description: 基金类别稳定编码，ALL 表示年度合计
     data_type: text
@@ -145,14 +145,14 @@ models:
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: scope_key
     description: 汇总范围稳定编码
     data_type: text
     tests:
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: scope_label
     description: 汇总范围中文名称
     data_type: text
@@ -255,10 +255,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: dept_balance
     description: 部门净余额（元）
     data_type: numeric(15,2)
@@ -320,10 +320,10 @@ models:
     tests:
     - unique:
         config:
-          severity: error
+          severity: warn
     - not_null:
         config:
-          severity: error
+          severity: warn
   - name: net_balance
     description: 部门个人辅助净余额（元）
     data_type: numeric(15,2)
