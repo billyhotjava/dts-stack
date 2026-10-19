@@ -1,6 +1,8 @@
-# DTS 06patch → v2.2.3 现场操作手册
+# DTS 06patch → v2.2.3 升级工具说明
 
-适用：鲲鹏 ARM64、麒麟 OS；现场 DTS 为 06patch，新版为 v2.2.3；PostgreSQL 等公共组件保持原版本；DTS 应用镜像都标为 v1.0.0。升级重点是已有大屏及其查询、权限、资源和播放入口；数据模型可按已确认范围重建。
+现场执行请优先阅读 [逐步操作手册](ON-SITE-RUNBOOK.md)，实际旧机参数和迁移阻塞见 [2026-10-19 旧环境实查](OLD-ENVIRONMENT-20261019.md)。本文件保留工具参数及技术约束。
+
+适用：鲲鹏 ARM64、麒麟 OS；现场 DTS 为 06patch，新版为 v2.2.3；PostgreSQL 等公共组件保持原版本；部分新旧 DTS 应用镜像标签相同，须按实际 Image ID 区分。升级重点是已有大屏及其查询、权限、资源和播放入口；数据模型可按已确认范围重建。
 
 本目录是正式发布流程的补充操作工具。工具不执行停服/启动、修改 Compose/.env、运行 init、清空业务表或代替现有升级器。源码与测试在远程 /opt/prod/s10/v2.2.3 完成；现场使用已提交版本随正式交付附带的工具，并记录工具与交付包校验和。当前目录的交付、客户部署和演练状态见 [验证记录](TEST-REPORT.md)。
 
@@ -166,17 +168,17 @@ docker-compose -p "$DTS_OLD_PROJECT" -f docker-compose.legacy.yml down
 在新目录已准备好正式配置与 PG 副本后，从新包执行计划检查；显式指定目标，避免默认操作原目录：
 
 ~~~bash
-bash "$DTS_RELEASE/dts-stack/bin/dts-upgrade-lite" plan \
+COMPOSE_PROJECT_NAME="$DTS_NEW_PROJECT" bash "$DTS_RELEASE/dts-stack/bin/dts-upgrade-lite" plan \
   --target "$DTS_NEW" --source "$DTS_RELEASE/dts-stack" \
   --images-dir "$DTS_RELEASE/images" --extra-dir "$DTS_RELEASE/misc"
 ~~~
 
-extra 目录按实际包结构填写，可能名为 misc 或 extra。计划报告也可能含凭据，受限保留。lite 默认保留现场 Compose，报告中的必要配置差异必须已通过正式发布配置解决；此工具不自动合并它们。
+extra 目录按实际包结构填写，可能名为 misc 或 extra。计划报告也可能含凭据，受限保留。升级器内部不传 -p，COMPOSE_PROJECT_NAME 须与显式使用的实际项目名保持一致。lite 默认保留现场 Compose，报告中的必要配置差异必须已通过正式发布配置解决；此工具不自动合并它们。
 
 计划及配置处理确认后，按已演练流程执行正式 apply：
 
 ~~~bash
-bash "$DTS_RELEASE/dts-stack/bin/dts-upgrade-lite" apply \
+COMPOSE_PROJECT_NAME="$DTS_NEW_PROJECT" bash "$DTS_RELEASE/dts-stack/bin/dts-upgrade-lite" apply \
   --target "$DTS_NEW" --source "$DTS_RELEASE/dts-stack" \
   --images-dir "$DTS_RELEASE/images" --extra-dir "$DTS_RELEASE/misc" \
   --force-recreate --yes

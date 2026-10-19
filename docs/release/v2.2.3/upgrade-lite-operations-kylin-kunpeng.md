@@ -1,5 +1,7 @@
 # DTS 现场升级操作说明（纯 Shell / legacy）
 
+针对已有 06patch、同名镜像标签以及保留旧目录/独立数据副本的升级，优先使用 [现场逐步操作手册](../../../worklog/v2.2.3/upgrade/ON-SITE-RUNBOOK.md) 和同提交的完整工具附件。2026-10-19 旧机实查已发现旧模型/目录引用迁移阻塞；以下通用流程不能作为“06patch 可直接 apply”的证明。通用交付包不自动带 worklog，必须另附此场景手册与工具。
+
 本文面向麒麟 OS + 鲲鹏 ARM64 现场，用于替代“手动停容器、Portainer 删除容器、手工 load 镜像、手工 `docker-compose up -d`”的流程。
 
 ## 目录契约
@@ -79,7 +81,7 @@ cat /data/dts-stack/logs/upgrade-lite-*/summary.md
 
 ## 3. 执行升级
 
-确认报告无问题后执行：
+确认报告、旧镜像与数据库恢复集合及迁移前提无问题后执行。对共享相同标签的旧服务，必须先按已批准的维护方案停旧栈，再执行 apply；源码顺序是先导入镜像再停止目标栈。指定实际 COMPOSE_PROJECT_NAME，不能依赖目录名猜测项目：
 
 ```bash
 ./bin/dts-upgrade-lite apply \
@@ -87,19 +89,19 @@ cat /data/dts-stack/logs/upgrade-lite-*/summary.md
   --source /tmp/dts-upgrade/dts-stack \
   --images-dir /tmp/dts-upgrade/images \
   --extra-dir /tmp/dts-upgrade/extra \
-  --yes
+  --force-recreate --yes
 ```
 
 脚本会自动：
 
 - 校验镜像 checksums 和完整运行文件 files-checksums；新版包缺少校验清单会停止升级
 - `docker load` 镜像 tar（如果提供）
-- `docker-compose -f docker-compose.legacy.yml down --remove-orphans`
+- `docker-compose -f docker-compose.legacy.yml down`；只有显式指定 --remove-orphans 才附加该参数
 - 冷备 `services/dts-pg/data`
 - 更新 `.env` 中 `IMAGE_*`
 - 追加新包新增环境变量
 - 备份并替换产品运行脚本，保留现场配置；新增文件记录到回滚清单
-- 启动 `docker-compose -f docker-compose.legacy.yml up -d --force-recreate`
+- 启动 `docker-compose -f docker-compose.legacy.yml up -d`；传 --force-recreate 可确保同标签镜像重建
 
 ## 4. 升级后检查
 
@@ -121,6 +123,8 @@ cat logs/upgrade-lite-*/summary.md
 开发、Git 同步、制包和现场升级的完整边界见 [normal-release-and-runtime-update.md](normal-release-and-runtime-update.md)。升级入口必须从新交付包执行，不能继续使用现场旧版本升级脚本。
 
 ## 5. 回滚
+
+注意：rollback 会自动启动服务，但不会恢复旧镜像。若新旧 tag 相同，必须先停受影响的新旧项目并按同提交工具附件恢复原 Image ID/标签，再执行下述入口。若新版已执行数据库迁移，仅回滚文件不足以回到旧版本，须恢复相应旧数据库恢复点；保留旧目录/独立副本方案则按逐步操作手册回退，不能混用本节的原目录回滚。
 
 只回滚配置和新增文件：
 
