@@ -203,6 +203,18 @@
         },
         "overrideSource": { "$ref": "#/$defs/nullableString" },
         "technicalOnly": { "type": "boolean" },
+        "valueSource": {
+          "type": "object",
+          "readOnly": true,
+          "description": "检查器生成的字段取值来源，仅用于追溯，不参与权限判断。",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "PACKAGE_META",
+              "DIRECTORY_RULE"
+            ]
+          }
+        },
         "previousKeys": { "type": "array", "maxItems": 20, "items": { "type": "string", "minLength": 1, "maxLength": 512 } },
         "dimensionDefinition": { "oneOf": [{ "type": "null" }, { "$ref": "dts-meta-v1.schema.json#/properties/dimensionDefinition" }] },
         "groupKeys": {

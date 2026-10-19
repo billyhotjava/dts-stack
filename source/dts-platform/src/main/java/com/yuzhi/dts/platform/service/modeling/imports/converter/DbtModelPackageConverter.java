@@ -671,8 +671,24 @@ public final class DbtModelPackageConverter {
                 text(dts, "dataMartKey", "data_mart_key"),
                 text(dts, "subjectDomainKey", "subject_domain_key")
             ),
-            strings(field(dts, "previousKeys", "previous_keys"))
+            strings(field(dts, "previousKeys", "previous_keys")),
+            metaValueSources(dts)
         );
+    }
+
+    private static Map<String, String> metaValueSources(JsonNode dts) {
+        Map<String, String> sources = new TreeMap<>();
+        for (String[] names : List.of(
+            new String[] {"modelType", "model_type"}, new String[] {"layer", "target_layer"},
+            new String[] {"domainCode", "domain_code"}, new String[] {"grain", "grain"},
+            new String[] {"businessProcessKey", "business_process_key"}, new String[] {"dataMartKey", "data_mart_key"},
+            new String[] {"subjectDomainKey", "subject_domain_key"}, new String[] {"fieldRoles", "field_roles"},
+            new String[] {"dimensionDefinitionCode", "dimension_definition_code"}
+        )) {
+            JsonNode value = field(dts, names);
+            if (value != null && !value.isNull() && (!value.isTextual() || !value.asText().isBlank())) sources.put(names[0], "PACKAGE_META");
+        }
+        return Map.copyOf(sources);
     }
 
     private static DimensionDefinitionBlueprint dimensionDefinition(JsonNode node) {
@@ -800,7 +816,8 @@ public final class DbtModelPackageConverter {
             semantics.overrideSource(),
             semantics.technicalOnly(),
             semantics.groupKeys(),
-            semantics.previousKeys()
+            semantics.previousKeys(),
+            semantics.valueSource()
         );
     }
 

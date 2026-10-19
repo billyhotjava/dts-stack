@@ -47,7 +47,8 @@ class DtsMetaSchemaConsistencyTest {
               "standardRef": "STD-1", "standardVersion": "1", "order": 1}]},
           "overrideSource": "manifest.meta.dts",
           "technicalOnly": true,
-          "previousKeys": ["model.finance.fact_budget_v1"]
+          "previousKeys": ["model.finance.fact_budget_v1"],
+          "valueSource": {"layer": "PACKAGE_META"}
         }
         """;
 

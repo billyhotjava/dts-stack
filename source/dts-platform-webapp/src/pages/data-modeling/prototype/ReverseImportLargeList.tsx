@@ -1,5 +1,5 @@
 import { Input } from "antd";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
  * S106 F4-T04: the import wizard's model tables must stay responsive at ~2,000 rows.
@@ -20,13 +20,24 @@ export function matchesImportKeyword(keyword: string, values: Array<string | nul
 	return terms.every((term) => text.includes(term));
 }
 
-export function useImportListPaging<T>(rows: T[], text: (row: T) => Array<string | null | undefined>) {
+export function useImportListPaging<T>(
+	rows: T[],
+	text: (row: T) => Array<string | null | undefined>,
+	options: { alwaysFilter?: boolean; resetKey?: string } = {},
+) {
 	const [keyword, setKeyword] = useState("");
+	const previousFilter = useRef(options.resetKey);
 	const [page, setPage] = useState({ current: 1, pageSize: PAGE_SIZES[0] });
 	const paged = rows.length > PAGED_FROM;
 	// Not memoised: the row text may read caller state (overrides, selection); a 2,000-row scan is cheap.
-	const visible = paged && keyword.trim() ? rows.filter((row) => matchesImportKeyword(keyword, text(row))) : rows;
+	const visible = keyword.trim() ? rows.filter((row) => matchesImportKeyword(keyword, text(row))) : rows;
 	const lastPage = Math.max(1, Math.ceil(visible.length / page.pageSize));
+	useEffect(() => {
+		if (previousFilter.current !== options.resetKey) {
+			previousFilter.current = options.resetKey;
+			setPage((current) => ({ ...current, current: 1 }));
+		}
+	}, [options.resetKey]);
 	useEffect(() => {
 		if (page.current > lastPage) setPage((current) => ({ ...current, current: lastPage }));
 	}, [lastPage, page.current]);
@@ -42,21 +53,23 @@ export function useImportListPaging<T>(rows: T[], text: (row: T) => Array<string
 					showSizeChanger: true,
 					showTotal: (total: number) =>
 						total === rows.length ? `共 ${total} 个` : `筛选出 ${total} / ${rows.length} 个`,
-					onChange: (current: number, pageSize: number) => setPage({ current, pageSize }),
+					onChange: (current: number, pageSize: number) =>
+						setPage((previous) => ({ current: previous.pageSize === pageSize ? current : 1, pageSize })),
 				}
 			: (false as const),
-		filter: paged ? (
-			<Input.Search
-				allowClear
-				aria-label="筛选模型"
-				onChange={(event) => {
-					setKeyword(event.target.value);
-					setPage((current) => ({ ...current, current: 1 }));
-				}}
-				placeholder="按模型 ID、名称或状态筛选，空格分隔多个关键词"
-				style={{ maxWidth: 420 }}
-				value={keyword}
-			/>
-		) : null,
+		filter:
+			paged || options.alwaysFilter || Boolean(keyword) ? (
+				<Input.Search
+					allowClear
+					aria-label="筛选模型"
+					onChange={(event) => {
+						setKeyword(event.target.value);
+						setPage((current) => ({ ...current, current: 1 }));
+					}}
+					placeholder="按模型 ID、名称或状态筛选，空格分隔多个关键词"
+					style={{ maxWidth: 420 }}
+					value={keyword}
+				/>
+			) : null,
 	};
 }

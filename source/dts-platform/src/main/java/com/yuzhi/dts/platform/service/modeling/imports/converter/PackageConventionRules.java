@@ -165,6 +165,11 @@ final class PackageConventionRules {
         }
         PackageGroupKeys keys = current == null ? null : current.groupKeys();
         String evidence = FILE_NAME + "#rules" + applied;
+        Map<String, String> sources = new LinkedHashMap<>(current == null ? Map.of() : current.valueSource());
+        for (String key : SET_KEYS) {
+            if (present(current, key)) sources.putIfAbsent(key, "PACKAGE_META");
+        }
+        filled.keySet().forEach(key -> sources.put(key, "DIRECTORY_RULE"));
         return new SemanticMetadata(
             filled.getOrDefault("modelType", current == null ? null : current.modelType()),
             filled.getOrDefault("layer", current == null ? null : current.layer()),
@@ -185,7 +190,8 @@ final class PackageConventionRules {
                 filled.getOrDefault("dataMartKey", keys == null ? null : keys.dataMartKey()),
                 filled.getOrDefault("subjectDomainKey", keys == null ? null : keys.subjectDomainKey())
             ),
-            current == null ? List.of() : current.previousKeys()
+            current == null ? List.of() : current.previousKeys(),
+            sources
         );
     }
 

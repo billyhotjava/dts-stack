@@ -1,6 +1,14 @@
 import { useMemo, useState } from "react";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import type { DomainSecurityLevels, ImportKeyMappings } from "./ReverseImportKeyMappings";
+import {
+	IMPORT_FIELDS,
+	type ImportCustomFields,
+	type ImportField,
+	restoreImportInheritance,
+	trackImportFieldChanges,
+} from "./ReverseImportValueSources";
 import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
 
 export type ImportBatchDefaults = {
@@ -28,7 +36,7 @@ export function initialImportOverrides(inspection: DbtArchiveInspection) {
 				businessName: model.name,
 				businessDefinition: model.description || undefined,
 				grain: model.semantics?.grain?.statement
-					? { statement: model.semantics.grain.statement, keys: model.semantics.grain.keys || [] }
+					? { statement: model.semantics.grain.statement || undefined, keys: model.semantics.grain.keys || [] }
 					: undefined,
 			},
 		]),
@@ -39,26 +47,51 @@ export function resolveImportDefaults(
 	overrides: Record<string, ModelSpecImportSemanticOverride>,
 	defaults: ImportBatchDefaults,
 	custom: string[],
-) {
+	customFields?: ImportCustomFields,
+): Record<string, ModelSpecImportSemanticOverride> {
+	const baseline: Record<string, ModelSpecImportSemanticOverride> = inspection
+		? initialImportOverrides(inspection)
+		: {};
+	const legacyCustom = new Set(custom);
 	return Object.fromEntries(
 		(inspection?.package.models || []).map((model) => {
-			const current = overrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
-			if (custom.includes(model.dbtUniqueId)) return [model.dbtUniqueId, current];
-			const type = current.modelType || model.semantics?.modelType;
-			const next = {
-				...current,
-				businessProcessId: type === "FACT" ? defaults.businessProcessId || undefined : undefined,
-				dataMartId: type === "APPLICATION" ? defaults.dataMartId || undefined : undefined,
-				subjectDomainId: type === "APPLICATION" ? defaults.subjectDomainId || undefined : undefined,
-			};
-			return [
-				model.dbtUniqueId,
-				applyModelSecurityLevel(
-					next,
-					(model.columns || []).map((c) => c.name),
-					defaults.securityLevel,
-				),
-			];
+			const id = model.dbtUniqueId;
+			const current = overrides[id] || { modelUniqueId: id };
+			if (!customFields && legacyCustom.has(id)) return [id, current];
+			const inherited = customFields
+				? {
+						...baseline[id],
+						grain: model.semantics?.grain
+							? { statement: model.semantics.grain.statement || undefined, keys: model.semantics.grain.keys || [] }
+							: undefined,
+					}
+				: current;
+			const fields = customFields?.[id] || [];
+			const type = fields.includes("modelType") ? current.modelType : inherited.modelType || model.semantics?.modelType;
+			const next = applyModelSecurityLevel(
+				{
+					...inherited,
+					businessProcessId: type === "FACT" ? defaults.businessProcessId || undefined : undefined,
+					dataMartId: type === "APPLICATION" ? defaults.dataMartId || undefined : undefined,
+					subjectDomainId: type === "APPLICATION" ? defaults.subjectDomainId || undefined : undefined,
+				},
+				(model.columns || []).map((column) => column.name),
+				defaults.securityLevel,
+			);
+			for (const field of fields) {
+				if (field === "grain") next.grain = { keys: next.grain?.keys || [], statement: current.grain?.statement };
+				else if (field !== "businessKeys") Object.assign(next, { [field]: current[field] });
+			}
+			if (fields.includes("businessKeys")) {
+				next.businessKeys = current.businessKeys ?? current.grain?.keys;
+				next.grain = { ...next.grain, keys: next.businessKeys || [] };
+			}
+			if (next.modelType !== "FACT") next.businessProcessId = undefined;
+			if (next.modelType !== "APPLICATION") {
+				next.dataMartId = undefined;
+				next.subjectDomainId = undefined;
+			}
+			return [id, next];
 		}),
 	);
 }
@@ -67,21 +100,38 @@ export function useImportBatchSettings(
 	overrides: Record<string, ModelSpecImportSemanticOverride>,
 ) {
 	const [defaults, setDefaults] = useState<ImportBatchDefaults>(EMPTY_IMPORT_DEFAULTS);
-	const [custom, setCustom] = useState<string[]>([]);
+	const [customFields, setCustomFields] = useState<ImportCustomFields>({});
+	const custom = useMemo(() => Object.keys(customFields), [customFields]);
 	const effective = useMemo(
-		() => resolveImportDefaults(inspection, overrides, defaults, custom),
-		[inspection, overrides, defaults, custom],
+		() => resolveImportDefaults(inspection, overrides, defaults, custom, customFields),
+		[inspection, overrides, defaults, custom, customFields],
 	);
 	return {
 		defaults,
 		setDefaults,
 		custom,
+		customFields,
 		effective,
-		customize: (id: string) => setCustom((current) => (current.includes(id) ? current : [...current, id])),
-		inherit: (id: string) => setCustom((current) => current.filter((value) => value !== id)),
-		reset: () => {
+		customize: (id: string) => setCustomFields((current) => ({ ...current, [id]: [...IMPORT_FIELDS] })),
+		trackChanges: (
+			before: Record<string, ModelSpecImportSemanticOverride>,
+			changes: Record<string, ModelSpecImportSemanticOverride>,
+			fields?: ImportField[],
+		) => setCustomFields((current) => trackImportFieldChanges(current, before, changes, fields)),
+		inherit: (id: string) => setCustomFields((current) => restoreImportInheritance(current, [id])),
+		inheritMany: (ids: string[], fields?: ImportField[]) =>
+			setCustomFields((current) => restoreImportInheritance(current, ids, fields)),
+		reset: (keepModelSettings = false) => {
 			setDefaults(EMPTY_IMPORT_DEFAULTS);
-			setCustom([]);
+			setCustomFields((current) =>
+				keepModelSettings
+					? restoreImportInheritance(current, Object.keys(current), [
+							"businessProcessId",
+							"dataMartId",
+							"subjectDomainId",
+						])
+					: {},
+			);
 		},
 	};
 }
@@ -90,6 +140,11 @@ export type ImportBatchControls = {
 	custom: string[];
 	onChange: (next: ImportBatchDefaults) => void;
 	onInherit: (id: string) => void;
+	customFields?: ImportCustomFields;
+	keyMappings?: ImportKeyMappings;
+	domainLevels?: DomainSecurityLevels;
+	onApplyChanges?: (changes: Record<string, ModelSpecImportSemanticOverride>, fields?: ImportField[]) => void;
+	onInheritMany?: (ids: string[], fields?: ImportField[]) => void;
 };
 export function ReverseImportBatchSettings({
 	controls,

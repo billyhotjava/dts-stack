@@ -2137,7 +2137,8 @@
 	vertical-align: middle;
 }
 .dmx-import-semantics .dmx-import-planning-fields,
-.dmx-import-semantics .dmx-import-planning-field {
+.dmx-import-semantics .dmx-import-value-field,
+.dmx-import-planning-field {
 	display: grid;
 	gap: 6px;
 	min-width: 0;

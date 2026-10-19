@@ -1,5 +1,6 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import type { ImportCustomFields } from "./ReverseImportValueSources";
 import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
 
 /**
@@ -83,32 +84,37 @@ export function applyKeyMappings(
 	keyMappings: ImportKeyMappings,
 	custom: string[],
 	domainLevels: DomainSecurityLevels = {},
+	customFields?: ImportCustomFields,
 ): Record<string, ModelSpecImportSemanticOverride> {
 	const result = { ...effective };
 	for (const model of inspection?.package.models || []) {
 		const id = model.dbtUniqueId;
 		const current = result[id];
-		if (!current || custom.includes(id)) continue;
+		if (!current || (!customFields && custom.includes(id))) continue;
+		const fields = customFields?.[id] || [];
 		const type = current.modelType || model.semantics?.modelType;
 		const process = keyMappings.BUSINESS_PROCESS?.[modelKey(model, "BUSINESS_PROCESS")];
 		const mart = keyMappings.DATA_MART?.[modelKey(model, "DATA_MART")];
 		const subject = keyMappings.SUBJECT_DOMAIN?.[modelKey(model, "SUBJECT_DOMAIN")];
 		const keyed = {
 			...current,
-			businessProcessId: type === "FACT" && process ? process : current.businessProcessId,
-			dataMartId: type === "APPLICATION" && mart ? mart : current.dataMartId,
-			subjectDomainId: type === "APPLICATION" && subject ? subject : current.subjectDomainId,
+			businessProcessId:
+				type === "FACT" && process && !fields.includes("businessProcessId") ? process : current.businessProcessId,
+			dataMartId: type === "APPLICATION" && mart && !fields.includes("dataMartId") ? mart : current.dataMartId,
+			subjectDomainId:
+				type === "APPLICATION" && subject && !fields.includes("subjectDomainId") ? subject : current.subjectDomainId,
 		};
 		// The release gate takes the maximum of sealed upstream and explicit field levels, so a key level can
 		// only raise a model's output classification; it never lowers what upstream evidence requires.
 		const level = domainLevels[modelKey(model, "DOMAIN")];
-		result[id] = level
-			? applyModelSecurityLevel(
-					keyed,
-					(model.columns || []).map((column) => column.name),
-					level,
-				)
-			: keyed;
+		result[id] =
+			level && !fields.includes("standardBindings")
+				? applyModelSecurityLevel(
+						keyed,
+						(model.columns || []).map((column) => column.name),
+						level,
+					)
+				: keyed;
 	}
 	return result;
 }

@@ -1,0 +1,148 @@
+import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
+import type { ImportBatchDefaults } from "./ReverseImportBatchSettings";
+import type { DomainSecurityLevels, ImportKeyMappings } from "./ReverseImportKeyMappings";
+
+export type ImportField = Exclude<keyof ModelSpecImportSemanticOverride, "modelUniqueId">;
+export type ImportCustomFields = Record<string, ImportField[]>;
+export type ImportModel = DbtArchiveInspection["package"]["models"][number];
+export const IMPORT_FIELDS: ImportField[] = [
+	"businessName",
+	"businessDefinition",
+	"modelType",
+	"layer",
+	"grain",
+	"businessKeys",
+	"businessProcessId",
+	"dataMartId",
+	"subjectDomainId",
+	"standardBindings",
+	"fieldRoles",
+	"consumptionScenarios",
+];
+export const IMPORT_FIELD_LABELS = {
+	businessName: "业务名称",
+	modelType: "模型类型",
+	layer: "目标分层",
+	grain: "粒度说明",
+	businessKeys: "业务主键",
+	businessProcessId: "业务过程",
+	dataMartId: "数据集市",
+	subjectDomainId: "主题域",
+	standardBindings: "发布密级",
+} as const;
+export type ImportBulkField = keyof typeof IMPORT_FIELD_LABELS;
+export const VALUE_SOURCE_LABELS = {
+	ITEM_OVERRIDE: "单项设置",
+	KEY_MAPPING: "按键确认",
+	BATCH_DEFAULT: "整包设置",
+	PACKAGE_META: "包内声明",
+	DIRECTORY_RULE: "目录规则",
+	UNSET: "尚未设置",
+} as const;
+export type ImportValueSource = keyof typeof VALUE_SOURCE_LABELS;
+export type ImportValueSourceContext = {
+	customFields?: ImportCustomFields;
+	defaults: ImportBatchDefaults;
+	keyMappings?: ImportKeyMappings;
+	domainLevels?: DomainSecurityLevels;
+};
+
+export function changedImportFields(
+	before: ModelSpecImportSemanticOverride | undefined,
+	after: ModelSpecImportSemanticOverride,
+): ImportField[] {
+	return IMPORT_FIELDS.filter((field) => {
+		const value = (item: ModelSpecImportSemanticOverride | undefined) =>
+			field === "grain"
+				? item?.grain?.statement
+				: field === "businessKeys"
+					? (item?.businessKeys ?? item?.grain?.keys)
+					: item?.[field];
+		return JSON.stringify(value(before)) !== JSON.stringify(value(after));
+	});
+}
+
+/** Only changed cells become overrides. Clearing a property resumes inheritance rather than sending an unrepresentable null override. */
+export function trackImportFieldChanges(
+	current: ImportCustomFields,
+	before: Record<string, ModelSpecImportSemanticOverride>,
+	changes: Record<string, ModelSpecImportSemanticOverride>,
+	force: ImportField[] = [],
+): ImportCustomFields {
+	const result = { ...current };
+	for (const [id, next] of Object.entries(changes)) {
+		const fields = new Set(current[id] || []);
+		for (const field of new Set([...changedImportFields(before[id], next), ...force])) {
+			if (next[field] === undefined) fields.delete(field);
+			else fields.add(field);
+		}
+		if (fields.size) result[id] = [...fields];
+		else delete result[id];
+	}
+	return result;
+}
+
+export function restoreImportInheritance(
+	current: ImportCustomFields,
+	ids: string[],
+	fields?: ImportField[],
+): ImportCustomFields {
+	const result = { ...current };
+	for (const id of ids) {
+		const kept = fields ? (current[id] || []).filter((field) => !fields.includes(field)) : [];
+		if (kept.length) result[id] = kept;
+		else delete result[id];
+	}
+	return result;
+}
+
+export function effectiveValueSource(
+	model: ImportModel,
+	field: ImportField,
+	context: ImportValueSourceContext,
+): ImportValueSource {
+	if (context.customFields?.[model.dbtUniqueId]?.includes(field)) return "ITEM_OVERRIDE";
+	const semantics = model.semantics;
+	const keys = semantics?.groupKeys;
+	if (field === "businessProcessId")
+		return context.keyMappings?.BUSINESS_PROCESS?.[keys?.businessProcessKey || ""]
+			? "KEY_MAPPING"
+			: context.defaults.businessProcessId
+				? "BATCH_DEFAULT"
+				: "UNSET";
+	if (field === "dataMartId")
+		return context.keyMappings?.DATA_MART?.[keys?.dataMartKey || ""]
+			? "KEY_MAPPING"
+			: context.defaults.dataMartId
+				? "BATCH_DEFAULT"
+				: "UNSET";
+	if (field === "subjectDomainId")
+		return context.keyMappings?.SUBJECT_DOMAIN?.[keys?.subjectDomainKey || ""]
+			? "KEY_MAPPING"
+			: context.defaults.subjectDomainId
+				? "BATCH_DEFAULT"
+				: "UNSET";
+	if (field === "standardBindings")
+		return context.domainLevels?.[semantics?.domainCode || ""]
+			? "KEY_MAPPING"
+			: context.defaults.securityLevel
+				? "BATCH_DEFAULT"
+				: "UNSET";
+	if (field === "businessName") return model.name ? "PACKAGE_META" : "UNSET";
+	if (field === "businessDefinition") return model.description ? "PACKAGE_META" : "UNSET";
+	const sourceField = field === "businessKeys" ? "grain" : field;
+	const value = semantics?.[sourceField as keyof NonNullable<ImportModel["semantics"]>];
+	if (value === undefined || value === null || value === "") return "UNSET";
+	return semantics?.valueSource?.[sourceField] === "DIRECTORY_RULE" ? "DIRECTORY_RULE" : "PACKAGE_META";
+}
+
+export function conventionRuleNumbers(model: ImportModel): string {
+	const match = model.semantics?.overrideSource?.match(/dts_project\.yml#rules\[([\d, ]+)\]/);
+	return match
+		? match[1]
+				.split(",")
+				.map((value) => value.trim())
+				.filter(Boolean)
+				.join("、")
+		: "";
+}

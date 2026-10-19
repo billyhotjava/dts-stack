@@ -114,7 +114,7 @@ public final class ModelPackageValidator {
         "technicalOnly"
     );
     private static final Set<String> ALLOWED_SEMANTIC_FIELDS = java.util.stream.Stream
-        .concat(SEMANTIC_FIELDS.stream(), java.util.stream.Stream.of("groupKeys", "previousKeys"))
+        .concat(SEMANTIC_FIELDS.stream(), java.util.stream.Stream.of("groupKeys", "previousKeys", "valueSource"))
         .collect(java.util.stream.Collectors.toUnmodifiableSet());
     private static final Set<String> DIMENSION_DEFINITION_FIELDS = Set.of(
         "name",
