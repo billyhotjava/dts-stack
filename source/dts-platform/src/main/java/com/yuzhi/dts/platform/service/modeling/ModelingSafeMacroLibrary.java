@@ -8,8 +8,12 @@ import java.util.regex.Pattern;
  * Package macros that are pure SQL expression templates and can therefore be expanded before the read set is verified.
  *
  * <p>A macro qualifies only when its body is plain SQL text plus {@code {{ param }}} or
- * {@code {{ other_safe_macro(param or 'literal', ...) }}}. Any statement block, comment block, filter, attribute access,
- * dbt context call or unknown name rejects the whole library, so expansion never hides a relation from the guard.
+ * {@code {{ other_safe_macro(param or 'literal', ...) }}}. Any statement block, comment block, filter, attribute access
+ * or dbt context call rejects the whole library, so expansion never hides a relation from the guard.
+ *
+ * <p>A model's scope carries whole macro files but only the macros it reaches, so a file can define a second macro whose
+ * callee is outside the scope. Such a macro is incomplete: it is still checked for form, but calling it leaves its Jinja
+ * unexpanded and the guard denies the model.
  */
 final class ModelingSafeMacroLibrary {
     static final ModelingSafeMacroLibrary EMPTY = new ModelingSafeMacroLibrary(Map.of());
@@ -54,7 +58,8 @@ final class ModelingSafeMacroLibrary {
             if (!file.substring(last).isBlank()) return null;
         }
         ModelingSafeMacroLibrary library = new ModelingSafeMacroLibrary(macros);
-        for (Macro macro : macros.values()) if (!library.bodyIsSafe(macro)) return null;
+        Set<String> incomplete = library.incomplete();
+        for (Macro macro : macros.values()) if (!library.bodyIsSafe(macro, incomplete)) return null;
         return library;
     }
 
@@ -102,7 +107,27 @@ final class ModelingSafeMacroLibrary {
         return result.toString();
     }
 
-    private boolean bodyIsSafe(Macro macro) {
+    /** Macros whose expansion reaches a name this library does not define, directly or through another macro. */
+    private Set<String> incomplete() {
+        Set<String> result = new HashSet<>();
+        for (boolean changed = true; changed; ) {
+            changed = false;
+            for (Macro macro : macros.values()) {
+                if (result.contains(macro.name())) continue;
+                Matcher expressions = EXPRESSION.matcher(macro.body());
+                while (expressions.find()) {
+                    Matcher call = CALL.matcher(expressions.group(1));
+                    if (call.matches() && (!macros.containsKey(call.group(1)) || result.contains(call.group(1)))) {
+                        changed = result.add(macro.name());
+                        break;
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
+    private boolean bodyIsSafe(Macro macro, Set<String> incomplete) {
         String withoutExpressions = EXPRESSION.matcher(macro.body()).replaceAll("");
         if (withoutExpressions.contains("{{") || withoutExpressions.contains("}}") || withoutExpressions.contains("{%") || withoutExpressions.contains("{#")) return false;
         Map<String, String> probe = new HashMap<>();
@@ -112,9 +137,11 @@ final class ModelingSafeMacroLibrary {
             Matcher variable = VARIABLE.matcher(expressions.group(1));
             if (variable.matches()) { if (!probe.containsKey(variable.group(1))) return false; continue; }
             Matcher call = CALL.matcher(expressions.group(1));
-            if (!call.matches() || !macros.containsKey(call.group(1)) || arguments(call.group(2), probe) == null) return false;
+            if (!call.matches() || arguments(call.group(2), probe) == null) return false;
+            String callee = call.group(1);
+            if (!macros.containsKey(callee) && (RESERVED.contains(callee) || IMPLICIT.matcher(callee).matches())) return false;
         }
-        return render(macro, macro.params(), 0) != null;
+        return incomplete.contains(macro.name()) || render(macro, macro.params(), 0) != null;
     }
 
     /** Arguments are string literals without Jinja, or names bound in the current macro scope. */

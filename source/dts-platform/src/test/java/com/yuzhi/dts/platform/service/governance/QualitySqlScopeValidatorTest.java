@@ -209,6 +209,8 @@ class QualitySqlScopeValidatorTest {
         assertThat(unsupportedCast.allowed()).isFalse();
         assertThat(unsupportedCast.reasonCode()).isEqualTo("UNSUPPORTED_CAST_TYPE");
         assertThat(unsupportedCast.detail()).isEqualTo("custom_type");
+        // Sized casts are accepted only on the modeling read-set path; quality rules keep the narrower cast list.
+        assertThat(check("SELECT CAST(amount AS numeric(18,2)) FROM public.ods_budget_v2").reasonCode()).isEqualTo("UNSUPPORTED_CAST_TYPE");
 
         QualitySqlScopeValidator.ScopeCheck unsupportedSource = QualitySqlScopeValidator.checkScope(
             "SELECT id FROM public.ods_budget_v2",

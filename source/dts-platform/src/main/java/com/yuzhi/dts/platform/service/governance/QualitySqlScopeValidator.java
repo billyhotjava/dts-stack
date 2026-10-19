@@ -3,6 +3,8 @@ package com.yuzhi.dts.platform.service.governance;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import net.sf.jsqlparser.expression.AnalyticExpression;
 import net.sf.jsqlparser.expression.Alias;
 import net.sf.jsqlparser.expression.CastExpression;
@@ -59,6 +61,7 @@ public final class QualitySqlScopeValidator {
         "trim"
     );
     private static final Set<String> SAFE_CAST_TYPES = Set.of("numeric", "text", "string");
+    private static final Pattern SIZED_TYPE = Pattern.compile("^([A-Za-z][A-Za-z0-9_]*)\\s*\\(\\s*[0-9]{1,8}\\s*(?:,\\s*[0-9]{1,8}\\s*)?\\)$");
 
     private QualitySqlScopeValidator() {}
 
@@ -584,6 +587,12 @@ public final class QualitySqlScopeValidator {
         public <S> Void visit(CastExpression expression, S context) {
             var dataType = expression.getColDataType();
             String typeName = dataType != null ? dataType.getDataType() : null;
+            if (!qualityPolicy && typeName != null) {
+                // Modeling SQL sizes its casts (varchar(500), numeric(18,2)); the parser keeps the size in the type name.
+                // Integer sizes cannot name a relation, so the base type is checked against the same list.
+                Matcher sized = SIZED_TYPE.matcher(typeName.trim());
+                if (sized.matches()) typeName = sized.group(1);
+            }
             if (
                 !StringUtils.hasText(typeName) ||
                 !(typeName.matches("^[A-Za-z][A-Za-z0-9_]*$") || (!qualityPolicy && "double precision".equalsIgnoreCase(typeName))) ||

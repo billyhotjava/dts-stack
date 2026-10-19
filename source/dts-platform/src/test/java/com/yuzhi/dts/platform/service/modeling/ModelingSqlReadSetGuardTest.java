@@ -84,6 +84,26 @@ class ModelingSqlReadSetGuardTest {
             assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared(sql, List.of("ods.orders"))).isInstanceOf(ModelSpecException.class);
     }
 
+    @Test void sizedCastTypesKeepTheReadSetVerifiable() {
+        // Generated schema-only ODS models and dbt projects declare lengths and precisions on their casts (S106 EQP/PJM).
+        assertThatCode(() -> ModelingSqlReadSetGuard.requireDeclared("{{ config(materialized='dts_schema_only') }} select cast(null as bigint) as id, cast(null as varchar(500)) as name, cast(null as numeric(18,2)) as amount where false", List.of())).doesNotThrowAnyException();
+        assertThatCode(() -> ModelingSqlReadSetGuard.requireDeclared("select o.code::varchar(64), cast(o.amount as decimal(38, 4)) from ods.orders o", List.of("ods.orders"))).doesNotThrowAnyException();
+        for (String sql : List.of("select cast(o.code as varchar(max)) from ods.orders o", "select cast(o.code as varchar(1, 2, 3)) from ods.orders o",
+            "select cast(o.code as custom_type(10)) from ods.orders o", "select cast((select max(salary) from secret.payroll) as varchar(10)) from ods.orders o"))
+            assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared(sql, List.of("ods.orders"))).isInstanceOf(ModelSpecException.class);
+    }
+    private static final String PARSE_DATES = "{% macro eqp_parse_date(expr) -%}\npublic.dts_try_to_date(cast({{ nullif_placeholder(expr) }} as text))\n{%- endmacro %}\n\n"
+        + "{% macro eqp_parse_ratio(expr) -%}\nround({{ parse_numeric_safe(expr) }} * 100, 2)\n{%- endmacro %}";
+    @Test void anUnusedMacroCallingAMacroOutsideTheScopeDoesNotRejectItsFile() {
+        // A file defines two macros; this model reaches only the first, so the second's callee is not in its closure.
+        String stg = "select {{ eqp_parse_date('o.plan_date') }} as plan_date from {{ source('pm_ods_v2', 'budget_v2') }} o";
+        assertThatCode(() -> requireArtifacts("macros/nullif_placeholder.sql", NULLIF, "macros/eqp_parse_date.sql", PARSE_DATES, "models/stg/stg_plan.sql", stg)).doesNotThrowAnyException();
+        String usesIncomplete = "select {{ eqp_parse_ratio('o.ratio') }} as ratio from {{ source('pm_ods_v2', 'budget_v2') }} o";
+        assertThatThrownBy(() -> requireArtifacts("macros/nullif_placeholder.sql", NULLIF, "macros/eqp_parse_date.sql", PARSE_DATES, "models/stg/stg_plan.sql", usesIncomplete)).isInstanceOf(ModelSpecException.class);
+        String unsafeCallee = "{% macro wrapper(expr) -%}{{ run_query(expr) }}{%- endmacro %}";
+        assertThatThrownBy(() -> requireArtifacts("macros/nullif_placeholder.sql", NULLIF, "macros/wrapper.sql", unsafeCallee, "models/stg/stg_plan.sql", stg.replace("eqp_parse_date", "nullif_placeholder"))).isInstanceOf(ModelSpecException.class);
+    }
+
     @Test
     void largeStagingSqlGetsTheModelingParseBudgetWhileATimeoutStillDenies() {
         // Shape of an imported staging model: one wide projection of CASE expressions over a single declared source.
