@@ -179,6 +179,8 @@ DOCKER_LOG="${TMP_DIR}/docker.log"
 mkdir -p "${TEST_REPO}/builds/dts-addax" "${TEST_REPO}/source/dts-airflow-om" "${TEST_REPO}/bin/lib" \
   "${TEST_REPO}/services/dts-airflow/dags" "${TEST_REPO}/services/dts-airflow/runner" "${FAKE_BIN}"
 cp "${REPO_ROOT}/builds/dts-build.sh" "${REPO_ROOT}/builds/offline-deps.sh" "${TEST_REPO}/builds/"
+mkdir -p "${TEST_REPO}/builds/lib"
+cp "${REPO_ROOT}/builds/lib/dts-model-checker.sh" "${TEST_REPO}/builds/lib/dts-model-checker.sh"
 sed -e 's/TEST_MODEL_URL$/AIRFLOW_MODEL_URL/' -e 's/TEST_ADDAX_URL$/ADDAX_RELEASE_URL/' \
   "${TEST_MANIFEST}" > "${TEST_REPO}/builds/offline-deps.manifest"
 cp "${REPO_ROOT}/bin/lib/dts-runtime-files.sh" "${TEST_REPO}/bin/lib/"

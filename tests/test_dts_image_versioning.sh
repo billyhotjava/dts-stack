@@ -14,6 +14,8 @@ mkdir -p \
   "${FAKE_BIN}"
 
 cp "${REPO_ROOT}/builds/dts-build.sh" "${TEST_REPO}/builds/dts-build.sh"
+mkdir -p "${TEST_REPO}/builds/lib"
+cp "${REPO_ROOT}/builds/lib/dts-model-checker.sh" "${TEST_REPO}/builds/lib/dts-model-checker.sh"
 # dts-build.sh sources the shared runtime permission helpers.
 mkdir -p "${TEST_REPO}/bin/lib"
 cp "${REPO_ROOT}/bin/lib/dts-runtime-files.sh" "${TEST_REPO}/bin/lib/dts-runtime-files.sh"

@@ -31,6 +31,8 @@ mkdir -p \
   "${FAKE_BIN}"
 
 cp "${REPO_ROOT}/builds/dts-build.sh" "${TEST_REPO}/builds/dts-build.sh"
+mkdir -p "${TEST_REPO}/builds/lib"
+cp "${REPO_ROOT}/builds/lib/dts-model-checker.sh" "${TEST_REPO}/builds/lib/dts-model-checker.sh"
 cp "${REPO_ROOT}/builds/write-release-metadata.py" "${TEST_REPO}/builds/write-release-metadata.py"
 mkdir -p "${TEST_REPO}/services/dts-airflow/dags"
 printf '%s\n' '# site-generated DAG must not ship' > \
