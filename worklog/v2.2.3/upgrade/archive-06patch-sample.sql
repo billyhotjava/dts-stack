@@ -3,12 +3,12 @@
 \if :{?copy_confirmed}
 \else
 \echo STOP: pass -v copy_confirmed=true only for a verified independent copy
-\quit 2
+DO $copy_guard$ BEGIN RAISE EXCEPTION 'Independent copy not confirmed'; END $copy_guard$;
 \endif
 \if :copy_confirmed
 \else
 \echo STOP: independent copy not confirmed
-\quit 2
+DO $copy_guard$ BEGIN RAISE EXCEPTION 'Independent copy not confirmed'; END $copy_guard$;
 \endif
 \if :{?apply}
 \else
