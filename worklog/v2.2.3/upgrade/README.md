@@ -2,7 +2,7 @@
 
 本次最终目标和大屏/用户保留对账见 [保留范围与验收](PRESERVATION-ACCEPTANCE.md)。旧 dbt/建模元数据允许归档重建；大屏和 dts_admin/Keycloak 用户、原权限关系必须保留。
 
-2026-10-20 已完成跨机 PG 冷复制、root 属主故障复现与基础恢复，操作步骤及当前大屏密级迁移阻塞见 [跨机演练手册](PG-COPY-REHEARSAL-20261020.md)。新机按用户选择保留旧库升级副本；容器健康不代表大屏验收通过。下文同机 /data/newdts 方案另有适用范围。
+2026-10-20 已完成跨机 PG 冷复制、权限修复、旧模型归档及三项应用正式发布；原账号的大屏列表/编辑/预览、旧设备名称及 6 个指标已通过 Chrome 复测，大屏与用户指纹一致。1 个旧库原有未绑定数据源的模板完整保留，仍待配置。实际范围和交付清单见 [保留范围与验收](PRESERVATION-ACCEPTANCE.md)，逐步命令见 [跨机演练手册](PG-COPY-REHEARSAL-20261020.md)。新机保留升级旧库副本、23 条 DAG 暂停；客户全量已发布屏和实际 Chrome 95 仍需现场验收。下文同机 /data/newdts 方案另有适用范围。
 
 现场先按 [ON-SITE-RUNBOOK.md](ON-SITE-RUNBOOK.md) 操作，配合 [CHECKLIST.md](CHECKLIST.md) 和 [ACCEPTANCE.md](ACCEPTANCE.md)。已核实环境见 [OLD-ENVIRONMENT-20261019.md](OLD-ENVIRONMENT-20261019.md)，验证范围见 [TEST-REPORT.md](TEST-REPORT.md)。
 

@@ -2,7 +2,7 @@
 
 本次已真实停止新栈、冷备新库、删除新 PG 数据目录、执行 chown -R root .、普通复制旧库并启动。PostgreSQL 权限故障已复现并修复，旧模型归档后产品数据库迁移完成，新栈 17 个常驻容器运行、3 个初始化容器退出码为 0。
 
-**大屏业务验收暂未通过。** 数据库中 3 个大屏定义、版本、授权清单与冻结旧库一致，但新版要求的密级快照尚未迁移，xiezm 登录后列表为空、直达草稿 403、预览 409；旧机同账号可读取并播放大屏 3。当前需要管理员通过正式迁移接口完成密级及数据来源核验，不能把容器健康当成升级成功。
+**最新结果：原账号大屏 3 的列表、编辑和预览已通过真实 Chrome 复测；大屏与用户数据保留对账通过。** 已通过正式产品修复解决历史密级补齐、repeat() SQL、元数据连接和甘特名称兼容。3 屏内容保留，2 屏密级 APPLIED；屏 2 原本就有未绑定 {{DATABASE_ID}} 的导入模板，完整保留并继续报来源错误。完整提交、镜像/包、指标与覆盖限制见 [保留范围与验收](PRESERVATION-ACCEPTANCE.md)。下文早期失败均为修复前证据，不再需要等待新增管理员账号。
 
 用户明确选择：**保留旧库升级后的演练环境**。新机保持该副本；旧机已恢复原服务；新机全部 23 条已有 DAG 保持暂停。没有恢复演练前的新数据库，也没有清理备份。
 
@@ -60,7 +60,7 @@ sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608。
 
 先冻结编辑、发布、接入和调度，确认没有活跃/排队任务及 Compose 外部工作容器。检查 PG 内外的 WAL、表空间、符号链接和子挂载；有外置存储时必须完整纳入备份，不能只复制 data。
 
-在原镜像标签被新镜像覆盖前完成镜像归档。本次没有 docker load/build/tag，没有改变任一原镜像指针；正式现场统一的 1.0.0 标签仍必须按实际 Image ID 留存回滚集合。
+在原镜像标签被新镜像覆盖前完成镜像归档。首次冷复制阶段没有换镜像。后续正式修复已先归档原实际 16 镜像集合，再正式 build/load 三项应用；本次没有自建标签。正式现场统一的 1.0.0 标签必须按实际 Image ID 留存回滚集合。
 
 ## 3. 旧机：正常停库、冷归档、立即恢复原服务
 
@@ -251,9 +251,9 @@ diff -u "$DTS_E/screens-before.tsv" "$DTS_E/screens-after.tsv"
 
 等依赖健康和初始化结束，不反复 down/init。检查实际容器 Image ID 对应冻结清单；同名 tag 相同不等于实际镜像相同。每个初始化容器都须确认退出码 0，常驻容器按各自有无 healthcheck 判断。
 
-本次平台最终迁移到 20261019_04_model_import_durable_job_inputs.xml、账本锁 false；新项目 20 容器实际 Image ID 均与演练前一致、16 个原标签指针未变。3 个大屏、0 个版本、0 个授权的 TSV 完全一致。
+首次启动时平台迁移到 20261019_04_model_import_durable_job_inputs.xml、账本锁 false；当时新项目 20 容器实际 Image ID 均与演练前一致、16 个原标签指针未变。后续已从正式包更新三项应用，见下方最新记录。3 个大屏、0 个版本、0 个授权的 TSV 完全一致。
 
-### 本次 Chrome 检查揭示的未闭合环节
+### 首轮失败证据（正式修复前，保留供排障）
 
 实际调用 Google Chrome 154，通过 CDP 完成登录、列表、编辑/预览访问，另在旧域名同账号对照；证书忽略仅用于此测试，不证明客户证书信任或 Chrome 95 兼容。
 
@@ -268,9 +268,9 @@ diff -u "$DTS_E/screens-before.tsv" "$DTS_E/screens-after.tsv"
 
 三个屏的既有密级/手工下限分别 INTERNAL、INTERNAL、SECRET。本次没有改成公开，没有扩大用户角色/授权，也没有保存加载失败的空白编辑画布。
 
-现成迁移入口：AnalyticsClassificationMigrationResource；需要 ROLE_ADMIN / ROLE_GOV_ADMIN / ROLE_DATA_STEWARD / ROLE_INFRA_ADMIN 之一。用 xiezm 调用 dry-run 实际被拒绝，HTTP 500、message=Access Denied，迁移 run 表仍为 0。已请求可用管理员会话，尚未执行此迁移，因此页面验收必须标为待处理。
+现成迁移入口：AnalyticsClassificationMigrationResource；需要 ROLE_ADMIN / ROLE_GOV_ADMIN / ROLE_DATA_STEWARD / ROLE_INFRA_ADMIN 之一。用 xiezm 调用 dry-run 实际被拒绝，HTTP 500、message=Access Denied，迁移 run 表仍为 0。这是首轮历史失败。后续已发布自动、幂等的正式补齐 Worker，复用同一迁移服务并保留原密级，不再依赖新增管理员账号；最新结果见下一小节。
 
-管理员登录**新机**后按顺序使用正式接口：
+自动补齐受控关闭、暂停或需要人工处置时，管理员可登录**新机**按顺序使用正式接口：
 
 | 顺序 | 方法与路径（业务域名前缀 /bi） | 操作要求 |
 |---|---|---|
@@ -282,13 +282,23 @@ diff -u "$DTS_E/screens-before.tsv" "$DTS_E/screens-after.tsv"
 
 这些接口会写迁移台账和派生密级元数据。仍须审查依赖、保留原下限，不能直接用 SQL 伪造 CURRENT 快照或打开权限兜底。若源身份/表/连接无法解析，先补齐正式资源映射，再重试失败项。不可把数据库行数一致当作客户大屏可用。
 
+### 最新正式修复后的现场检查顺序
+
+1. 使用正式交付包与其 manifest 核对三项应用；旧实际镜像先 save，按 ID 留存。最新源码、包 SHA256 和镜像 ID 见 PRESERVATION-ACCEPTANCE.md，不能仅看 :1.0.0。
+2. 用包内 dts-upgrade-lite plan 核对 runtime 文件、Compose、env 和 PG 兼容性；有真实差异按正式 apply 处理。本轮最终 plan 无差异，仅由部署 Compose 加载正式归档并 force-recreate 三项服务，未复制开发文件。
+3. 等待健康和初始化成功；自动 Worker 启动约 60 秒后补齐，每 60 秒重试。使用 PRESERVATION-ACCEPTANCE.md 的只读台账 SQL 查 run 与每项，不能仅看 HTTP 200。
+4. 当前固定批次 3 项：屏 1/3 APPLIED；屏 2 FAILED。旧机只读查询确认屏 2 原定义就有 12 处 {{DATABASE_ID}}，不是升级新引入；不猜连接、不删屏。批次整体仍为 FAILED，交业务确认待配置草稿。
+5. 按保留验收文档同时导出 dts_admin、dts_keycloak、dts_analytics 指纹，与冻结副本 diff，三份差异必须为空或有逐项批准的真实解释。
+6. PC 用原账号原域名，Ctrl+Shift+R / Ctrl+F5 完整刷新，再检查列表、编辑、预览、原链接和全部查询。仅跳同一 hash 路由会继续使用内存中的旧 JS。不得保存加载失败的空画布。
+7. 本轮原账号仅拥有屏 3：列表返回 [3]，草稿/预览均 200、28 个组件；六 KPI 与旧版一致，甘特恢复原名称。真实 Chrome 154 在 1366×768、768×900 验证 20 行展开/2 行收起、月/季度切换，控制台/HTTP 错误为 0。未替代客户全量屏/发布/授权/Chrome95 验收。
+
 ## 9. 保留状态与回退
 
-按用户选择，新机保留旧库升级副本、23 个 DAG 暂停，等待管理员补齐大屏密级迁移和业务验收；旧机继续原服务。不要自动恢复新机原库，不要删除任何备份。
+按用户选择，新机保留已修复的旧库升级副本、23 个 DAG 暂停，继续等待客户全量资产及受控加工验收；旧机继续原服务。不要自动恢复新机原库，不要删除任何备份。
 
 如果后续明确决定回退新机演练环境：停止整个新项目 → 冷归档当前失败/升级副本 → 用 new-pg-data 独立恢复原新库 → 恢复配套 private/site.env → 修复匹配的数值权限 → 用原实际镜像/Compose 重建 → 验证原新库/登录/页面。不能把升级后的 PG 配旧镜像降级启动，也不能只把归档模型行插回已经被新版删除的表。
 
-本次未实际回滚到原新环境、未实际执行旧镜像 save/load；原目录/备份可用不等于已完成回退演练。客户 node2 同机原 tag 被覆盖时，必须恢复归档的实际旧镜像及原引用，详见主手册。
+本次已实际 docker save 原 16 镜像集合（约 12 GB）、验证 SHA256/tar，并实际 load 正式新包；尚未将旧归档 load/恢复原引用，也未回滚到原新环境。归档可用不等于已完成回退演练。客户 node2 同机原 tag 被覆盖时，必须恢复归档的实际旧镜像及原引用，详见主手册。
 
 ## 10. 实际证据、交付边界和后续动作
 
@@ -319,8 +329,10 @@ builds/offline/upgrade-tools-stage1b-84601d1cb2007788de75b6bfcb2254df1b4d5f8c.ta
 122052c40c9f35f13abd39c9a2acdb3b2dbfeab1582fc3a631d91ef2ca83fb7f。
 文档最终版会再次从干净提交构建工具附件，包内 SOURCE_COMMIT 和 SHA256SUMS 为准。
 
-**本轮未构建/加载产品镜像或正式应用离线包。** 复用新机既有 ARM64 镜像；平台、前端、分析服务标签均为 1.0.0，但现有 OCI revision 分别为 8242f5c7、fd1f52f9、238512d8，不是同一源码提交。20 容器 ID 一致只能证明本轮没有换镜像，不能证明同提交在线/离线交付一致性；正式发布还须完成统一交付清单核验。
+**首次冷复制阶段未构建/加载产品镜像或正式应用离线包（历史记录，已被后续正式发布取代）。** 复用新机既有 ARM64 镜像；平台、前端、分析服务标签均为 1.0.0，但现有 OCI revision 分别为 8242f5c7、fd1f52f9、238512d8，不是同一源码提交。20 容器 ID 一致只能证明本轮没有换镜像，不能证明同提交在线/离线交付一致性；正式发布还须完成统一交付清单核验。
 
-源码/工具：40 个 Shell 用例、12 个密钥迁移用例通过；归档确认拒绝、dry-run 回滚及实际 apply 已由 PG 17.6 验证。工具附件：已正式打包校验。容器部署：已恢复运行。真实页面：登录通过，大屏访问因密级迁移未完成而失败。dbt/Airflow 数据加工端到端、客户全量屏/发布/权限/Chrome95、镜像回退与原新库恢复均未验收。
+首次冷复制阶段结果（历史）：源码/工具 40 个 Shell 用例、12 个密钥迁移用例通过；归档确认拒绝、dry-run 回滚及实际 apply 已由 PG 17.6 验证。工具附件：已正式打包校验。容器部署：已恢复运行。真实页面：登录通过，大屏访问因密级迁移未完成而失败。dbt/Airflow 数据加工端到端、客户全量屏/发布/权限/Chrome95、镜像回退与原新库恢复均未验收。
 
-下一步先取得管理员执行第 8 节迁移并复测大屏，再决定模型/DAG 重建、受控加工及正式现场升级；在此之前不恢复副本调度、不宣布升级成功。
+后续正式产品发布已完成：三项应用来自 3b8b5f30269e46f6cec556ddb38c6176ec02043e，正式包、镜像 ID、Chrome 和用户/大屏对账见 PRESERVATION-ACCEPTANCE.md。最终运行仍为 17 常驻 + 3 初始化退出 0；新 .env 和其余镜像 ID 不变。下一步是客户全量资产、Chrome95、受控加工及回退验收；不自动恢复副本调度。
+
+最终证据目录另含 before-screen-fix/images/images.tar（旧 16 镜像实际归档）、pre-screen-fix-cold（修复前冷库）、private/screen-preservation-plan、private/screen-preservation-service-publish.log、private/preservation-after-gantt（三份空 diff）、private/user-preservation/keycloak-supplement.diff、private/browser、containers-final-audit.tsv、images-after-final-publish.tsv。证据保留在外部受限目录，不放入 Git。

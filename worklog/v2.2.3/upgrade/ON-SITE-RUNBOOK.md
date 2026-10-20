@@ -1,6 +1,6 @@
 # 现场操作手册：06patch → v2.2.3（node2 停机切换）
 
-2026-10-20 新增 [跨机 PG 复制与权限修复实操](PG-COPY-REHEARSAL-20261020.md)：旧机 116.204.25.38 → 新机 116.204.84.99:/data/dts-stack。本次 PG/密钥/旧模型迁移已执行，大屏仍待管理员迁移密级快照。下面 10-19 的“未执行”及数量是当日记录；本页 /data/newdts 同机方案不能直接套到跨机演练。
+2026-10-20 新增 [跨机 PG 复制与权限修复实操](PG-COPY-REHEARSAL-20261020.md)：旧机 116.204.25.38 → 新机 116.204.84.99:/data/dts-stack。本次 PG/密钥/旧模型迁移、三项应用正式发布、原账号大屏 3 的真实 Chrome 验收已完成；用户与大屏指纹一致。1 个旧库未绑定数据源模板保留待配置，完整结果见 [保留范围与验收](PRESERVATION-ACCEPTANCE.md)。下面 10-19 的“未执行”及数量是当日记录；本页 /data/newdts 同机方案不能直接套到跨机演练。
 
 先看 [旧机实查记录](OLD-ENVIRONMENT-20261019.md)，再按本手册逐步执行。本版现场入口为纯 Bash，不需要宿主机 Python/jq；数据库命令使用 PG 容器内 psql。工具原理和参数见 [README.md](README.md)，执行结果填入 [ACCEPTANCE.md](ACCEPTANCE.md)。
 
@@ -138,7 +138,7 @@ dts_platform 的预检返回 3，dts_analytics 返回 0。这不是启动顺序�
 
 正确做法是保留旧库原状，在隔离副本上验证本次归档/迁移方案。正式切换时仅在新 PG 副本执行已经审核、演练的方案，再运行预检。不要为了让预检变绿修改原库，不要只删模型表而遗漏授权、归属引用，也不要清空大屏表、修改 Liquibase 账本或跳过 changeSet。
 
-当前没有完成该旧机的副本迁移方案及实际升级演练，所以本机尚未满足第 7 节启动新版应用的前提。不能把下面计划命令当成已验证成功的演练记录。
+10-20 已在独立跨机副本完成本样本归档与实际升级，见 PG-COPY-REHEARSAL-20261020.md；客户同机方案仍须在自己的副本验证适用性，不能直接把样本归档脚本套到任意客户库。
 
 ## 5. 维护前确认新目录与站点配置已由正式交付准备好
 
@@ -226,11 +226,18 @@ SQL
 
 预期两个计数都为 0；同时在运维页面确认平台接入/加工/同步无在途或排队任务。新配置还须确保后台出站同步和新建 DAG 不会在验收阶段自动跑。旧机本次只读检查为 3 个 DAG、1 个暂停、活跃运行/待处理任务均为 0；本次未执行暂停。
 
-冻结后保存最终大屏基线；提前预检使用其他文件名，不能替代冻结基线：
+冻结后保存最终大屏及用户基线；提前预检使用其他文件名，不能替代冻结基线：
 
 ~~~bash
 "$DTS_OPS/run-ops.sh" screens --container "$DTS_ANCHOR" \
   --database dts_analytics --output "$DTS_BACKUP/screens-before.tsv"
+install -d -m700 "$DTS_BACKUP/private-preservation-before"
+for DTS_KIND in admin keycloak; do
+  docker exec -i "$DTS_ANCHOR" sh -c \
+    'exec psql -X -q -U "$POSTGRES_USER" -d "$1" -v ON_ERROR_STOP=1' sh "dts_$DTS_KIND" \
+    < "$DTS_OPS/$DTS_KIND-inventory-tsv.sql" \
+    > "$DTS_BACKUP/private-preservation-before/$DTS_KIND.tsv"
+done
 (
   cd "$DTS_OLD"
   docker-compose -p "$DTS_OLD_PROJECT" -f docker-compose.legacy.yml down --timeout 120
@@ -309,7 +316,7 @@ done
   docker-compose -p "$DTS_NEW_PROJECT" -f docker-compose.legacy.yml stop --timeout 120 dts-pg
 )
 ~~~
-此处不提供通用 DELETE/TRUNCATE：本次发现的模型和目录引用尚未完成处置，也未验证所有 Liquibase 结构前提。副本预检和完整升级演练未通过，不进入 apply。新 PG 预检完成后先正常停库，避免依赖升级器内部默认的 10 秒停库超时。
+此处不提供通用 DELETE/TRUNCATE：10-20 样本已完成旧模型及目录引用归档，完整行保留在副本归档 schema，业务仓库表、大屏和用户没有清理。客户数据仍需独立核对归档范围及 Liquibase 前提；副本预检和演练未通过，不进入 apply。新 PG 预检完成后先正常停库，避免依赖升级器内部默认的 10 秒停库超时。
 
 plan 与 apply 都从新正式包执行，并显式传入项目名。升级器内部不传 -p，故必须用 COMPOSE_PROJECT_NAME 与上面的 newdts 保持一致：
 
@@ -356,9 +363,20 @@ test -n "$DTS_NEW_PG"
 "$DTS_OPS/run-ops.sh" compare-screens \
   --before "$DTS_BACKUP/screens-before.tsv" --after "$DTS_BACKUP/screens-after.tsv" \
   --output "$DTS_BACKUP/screen-compare.txt"
+install -d -m700 "$DTS_BACKUP/private-preservation-after"
+for DTS_KIND in admin keycloak; do
+  docker exec -i "$DTS_NEW_PG" sh -c \
+    'exec psql -X -q -U "$POSTGRES_USER" -d "$1" -v ON_ERROR_STOP=1' sh "dts_$DTS_KIND" \
+    < "$DTS_OPS/$DTS_KIND-inventory-tsv.sql" \
+    > "$DTS_BACKUP/private-preservation-after/$DTS_KIND.tsv"
+  diff -u "$DTS_BACKUP/private-preservation-before/$DTS_KIND.tsv" \
+    "$DTS_BACKUP/private-preservation-after/$DTS_KIND.tsv"
+done
 ~~~
 
 预期：新容器健康、PGDATA 及各挂载正确、不写旧目录/旧卷；`--one-shot` 仅填写确实应以退出码 0 完成的服务，长期运行服务不能列入；全部大屏、历史版本/当前发布状态和授权记录相符。新增、缺失、变更都会报差异，获准的迁移变更也要逐项复核，不自动当作丢失或直接放行。
+
+用户/凭据指纹应与冻结基线一致；原用户需以原凭据实际登录。新版启动约 60 秒后自动补齐既有大屏密级，检查 run/items 见 PRESERVATION-ACCEPTANCE.md；原可用屏的失败阻塞放行，原未绑定模板单独确认并保留，不伪造快照。
 
 在 BMC 终端可先用原业务域名探测本机代理，以下仅作连通性诊断：
 
@@ -369,9 +387,9 @@ curl --noproxy '*' -skS --connect-timeout 5 --max-time 15 \
   "https://$DTS_BI_HOST/"
 ~~~
 
-HTTP 200、容器 healthy 或清单一致都不等于大屏验收成功。PC Chrome 通过 node2 原已开放入口，使用真实普通用户/播放账号，逐个核对已发布屏、核心指标、筛选/联动/钻取/甘特、图片字体、自动刷新、原播放/分享链接、控制台和网络；检查实际 Chrome 95 和证书信任。上面的 -k 不验证证书链。
+HTTP 200、容器 healthy 或清单一致都不等于大屏验收成功。PC Chrome 通过 node2 原已开放入口，先 Ctrl+Shift+R / Ctrl+F5 完整刷新，使用真实普通用户/播放账号，逐个核对已发布屏、核心指标、筛选/联动/钻取/甘特、图片字体、自动刷新、原播放/分享链接、控制台和网络；检查实际 Chrome 95 和证书信任。上面的 -k 不验证证书链。
 
-当前旧机只有 2 个大屏、0 个版本、0 条授权，尚不覆盖客户大量已发布大屏。客户 PG 副本和全量资产清单必须另行取得；本次未做 PC 页面验收。
+10-19 基线曾有 2 屏；10-20 冻结副本为 3 屏、0 版本、0 授权。原账号的大屏 3 已完成真实 Chrome 154 列表/编辑/预览、指标及甘特验收；屏 2 为原本未绑定模板。此样本不覆盖客户大量已发布屏、分享链接、授权及实际 Chrome 95，必须另行取得客户全量清单逐项验收。
 
 验收通过后先受控验证一条接入→dbt→Airflow→状态回写→大屏刷新，记录外部数据写入，再逐步恢复批准的调度。不要把旧手工 DAG 全部直接打开。只有确认仍适用的原 DAG，才根据 airflow-to-resume.txt 逐项恢复；此前暂停的 DAG 保持暂停。
 
