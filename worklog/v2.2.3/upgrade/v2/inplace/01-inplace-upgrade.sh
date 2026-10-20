@@ -40,6 +40,10 @@ manifest() { (cd "$1" && find . -printf '%y %U:%G %m %p\n' | sort -k4 && find . 
 running() { docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT"; }
 compose() { (cd "$TARGET" && "${COMPOSE[@]}" -p "$PROJECT" --project-directory "$TARGET" -f "$TARGET/docker-compose.legacy.yml" "$@"); }
 fernet() { head -c 32 /dev/urandom | base64 -w0 | tr '+/' '-_'; }
+# Package modes follow the builder's umask (a root umask 077 build ships 0600/0700). New product
+# files get the owner's read/execute bits for group and other; replaced files keep the site mode.
+public_mode() { local m; m=$(stat -c %a -- "$1"); m=${m: -3}; printf '%s%s%s' "${m:0:1}" "$((${m:0:1} & 5))" "$((${m:0:1} & 5))"; }
+x_where_readable() { local m=${1: -3} out='' d; for d in "${m:0:1}" "${m:1:1}" "${m:2:1}"; do out+=$((d | ((d & 4) >> 2))); done; printf '%s' "$out"; }
 aeskey() { head -c 32 /dev/urandom | base64 -w0; }
 
 (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )) || die 'Bash 4.4+ required'
@@ -244,7 +248,7 @@ dts_verify_package_files "$PKG" "$PACKAGE/extra" > "$PLAN/package-verify.log" 2>
   if [[ $REL == .env || $REL == logs/* || $REL =~ ^services/[^/]+/data/ ]]; then printf 'SKIP_SITE_DATA\t%s\n' "$REL" >> "$PLAN/files.tsv"; continue; fi
   dts_no_symlink_path "$TARGET" "$REL" || fail "unsafe target path (symlink): $REL"
   if [[ ! -e $TARGET/$REL ]]; then ACT=ADD
-  elif cmp -s -- "$PKG/$REL" "$TARGET/$REL" && [[ $(stat -c %a -- "$PKG/$REL") == "$(stat -c %a -- "$TARGET/$REL")" ]]; then ACT=SAME
+  elif cmp -s -- "$PKG/$REL" "$TARGET/$REL"; then ACT=SAME
   else
    case "$REL" in
    config/*|services/certs/*) ACT=KEEP_SITE; install -D -m 600 -- "$PKG/$REL" "$PLAN/site-diff/$REL.new" ;;
@@ -295,7 +299,7 @@ do_apply() {
   printf '%s\t%s\t%s\n' "$KEY" "$REF" "$(docker image inspect "$REF" --format '{{.Id}}')" >> "$PLAN/images-after.tsv"
  done < <(grep -oE '\$\{IMAGE_[A-Z0-9_]+' "$PKG/docker-compose.legacy.yml" | cut -c3- | sort -u)
  echo "[2/6] Archive $(wc -l < "$PLAN/archive.tsv") old DAG file(s) into $PLAN/archived-dags"
- local REL ACT TMP
+ local REL ACT TMP MODE_NEW
  while IFS=$'\t' read -r ACT REL; do
   install -d -m 700 "$(dirname -- "$PLAN/archived-dags/$REL")"
   mv -- "$TARGET/$REL" "$PLAN/archived-dags/$REL"
@@ -304,11 +308,19 @@ do_apply() {
  # Create only missing directories, with the package's modes; existing site directories keep theirs.
  while IFS= read -r -d '' REL; do
   REL=${REL#./}
-  [[ -d $TARGET/$REL ]] || install -d -m "$(stat -c %a -- "$PKG/$REL")" -- "$TARGET/$REL"
+  [[ -d $TARGET/$REL ]] || install -d -m "$(public_mode "$PKG/$REL")" -- "$TARGET/$REL"
  done < <(cd "$PKG" && find . -mindepth 1 -type d ! -path './logs' ! -path './logs/*' ! -regex '\./services/[^/]+/data\(/.*\)?' -print0 | sort -z)
  while IFS=$'\t' read -r ACT REL; do
   [[ $ACT == ADD || $ACT == REPLACE ]] || continue
-  cp -p -- "$PKG/$REL" "$TARGET/$REL.inplace-new"
+  cp -- "$PKG/$REL" "$TARGET/$REL.inplace-new"
+  if [[ $ACT == REPLACE ]]; then
+   MODE_NEW=$(stat -c %a -- "$TARGET/$REL")
+   [[ ! -x $PKG/$REL ]] || MODE_NEW=$(x_where_readable "$MODE_NEW")
+   chown --reference="$TARGET/$REL" -- "$TARGET/$REL.inplace-new"
+  else
+   MODE_NEW=$(public_mode "$PKG/$REL")
+  fi
+  chmod "$MODE_NEW" -- "$TARGET/$REL.inplace-new"
   mv -f -- "$TARGET/$REL.inplace-new" "$TARGET/$REL"
  done < "$PLAN/files.tsv"
  echo "[4/6] Install merged .env"

@@ -105,6 +105,11 @@ setup() {
  echo 'old dag' > "$TGT/services/dts-airflow/dags/dwh/old_dbt_manual.py"
  echo '^.*\.json$' > "$TGT/services/dts-airflow/dags/.airflowignore"
  echo 'site macro' > "$TGT/services/dts-dbt/macros/site_only.sql"
+ mkdir -p "$TGT/services/dts-openmetadata/ingestion"
+ printf '#!/bin/sh\necho old\n' > "$TGT/services/dts-openmetadata/ingestion/run.sh"; chmod 755 "$TGT/services/dts-openmetadata/ingestion/run.sh"
+ echo 'old: cfg' > "$TGT/services/dts-openmetadata/ingestion/dbt.yml"; chmod 644 "$TGT/services/dts-openmetadata/ingestion/dbt.yml"
+ echo 'same' > "$TGT/services/dts-openmetadata/ingestion/same.txt"; chmod 644 "$TGT/services/dts-openmetadata/ingestion/same.txt"
+ echo 'was data' > "$TGT/services/dts-openmetadata/ingestion/becomes-script.sh"; chmod 644 "$TGT/services/dts-openmetadata/ingestion/becomes-script.sh"
  echo 'topic' > "$S/vols/fixture_dts-kafka-data/topic.txt"
  printf 'pg|fixture|dts-pg|sha256:pg|postgres:17.6|running||%s\n' "$TGT" > "$S/containers"
  printf 'plat|fixture|dts-platform|sha256:old|dts-platform:0.9|running||%s\n' "$TGT" >> "$S/containers"
@@ -141,7 +146,14 @@ setup() {
  echo 'new: mdm' > "$P/config/mdm/new.yml"
  printf '#!/bin/sh\n' > "$P/services/certs/gen-cert.sh"
  echo 'product macro' > "$P/services/dts-dbt/macros/product.sql"
- mkdir -p "$P/services/dts-airflow/extra/metadata/schema/data" "$P/services/dts-analytics/data"
+ mkdir -p "$P/services/dts-airflow/extra/metadata/schema/data" "$P/services/dts-analytics/data" "$P/services/dts-openmetadata/ingestion" "$P/tools/newdir"
+ # A package built as root with umask 077 ships 0600/0700 modes.
+ printf '#!/bin/sh\necho new\n' > "$P/services/dts-openmetadata/ingestion/run.sh"; chmod 700 "$P/services/dts-openmetadata/ingestion/run.sh"
+ echo 'new: cfg' > "$P/services/dts-openmetadata/ingestion/dbt.yml"; chmod 600 "$P/services/dts-openmetadata/ingestion/dbt.yml"
+ echo 'same' > "$P/services/dts-openmetadata/ingestion/same.txt"; chmod 600 "$P/services/dts-openmetadata/ingestion/same.txt"
+ printf '#!/bin/sh\n' > "$P/services/dts-openmetadata/ingestion/becomes-script.sh"; chmod 700 "$P/services/dts-openmetadata/ingestion/becomes-script.sh"
+ echo 'tool' > "$P/tools/newdir/readme.txt"; chmod 600 "$P/tools/newdir/readme.txt"
+ printf '#!/bin/sh\n' > "$P/tools/newdir/run.sh"; chmod 700 "$P/tools/newdir/run.sh"; chmod 700 "$P/tools/newdir"
  echo 'schema module' > "$P/services/dts-airflow/extra/metadata/schema/data/table.py"
  echo 'placeholder' > "$P/services/dts-analytics/data/.keep"
  (cd "$PK" && find dts-stack -type f -print0 | sort -z | xargs -0 sha256sum > extra/files-checksums.txt)
@@ -215,6 +227,7 @@ for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_
   grep -qx $'KEEP_SITE\tconfig/mdm/mdm-gateway.yml' "$W/plan/files.tsv" || fail 'mdm not kept'
   grep -qx $'ADD\tconfig/mdm/new.yml' "$W/plan/files.tsv" || fail 'new config not added'
   grep -qx $'ADD\tservices/certs/gen-cert.sh' "$W/plan/files.tsv" || fail 'cert script not added'
+  grep -qx $'SAME\tservices/dts-openmetadata/ingestion/same.txt' "$W/plan/files.tsv" || fail 'mode-only difference must be SAME'
   [[ -f $W/plan/site-diff/config/mdm/mdm-gateway.yml.new ]] || fail 'no site-diff copy'
   grep -qx $'ARCHIVE\tservices/dts-airflow/dags/dwh/old_dbt_manual.py' "$W/plan/archive.tsv" || fail 'old DAG not archived'
   ! grep -q 'airflowignore' "$W/plan/archive.tsv" || fail '.airflowignore must stay'
@@ -238,6 +251,14 @@ for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_
    [[ -f $TGT/services/dts-dbt/macros/site_only.sql && -f $TGT/services/dts-dbt/macros/product.sql ]] || fail 'macros'
    [[ -f $TGT/services/dts-airflow/extra/metadata/schema/data/table.py && -f $TGT/services/dts-airflow/dags/.airflowignore ]] || fail 'nested product data or .airflowignore'
    [[ ! -e $TGT/services/dts-analytics/data ]] || fail 'service data directory created from the package'
+   # Replaced files keep the site mode (plus x where readable when the package marks them executable);
+   # new files and directories are public like a normal release, whatever the builder's umask was.
+   I=$TGT/services/dts-openmetadata/ingestion
+   [[ $(stat -c %a "$I/run.sh") == 755 ]] && grep -q 'echo new' "$I/run.sh" || fail 'replaced script lost its site mode'
+   [[ $(stat -c %a "$I/dbt.yml") == 644 ]] && grep -qx 'new: cfg' "$I/dbt.yml" || fail 'replaced config lost its site mode'
+   [[ $(stat -c %a "$I/same.txt") == 644 ]] || fail 'unchanged file mode touched'
+   [[ $(stat -c %a "$I/becomes-script.sh") == 755 ]] || fail 'new executable bit not added where readable'
+   [[ $(stat -c %a "$TGT/tools/newdir") == 755 && $(stat -c %a "$TGT/tools/newdir/readme.txt") == 644 && $(stat -c %a "$TGT/tools/newdir/run.sh") == 755 ]] || fail 'new files/dirs not public'
    cmp -s "$TGT/.env" "$W/plan/private/after.env" && [[ $(stat -c %a "$TGT/.env") == 600 ]] || fail '.env not installed'
    grep -qx 'dts-platform:1.0.0|sha256:new|arm64' "$S/images" || fail 'new image not loaded'
    [[ $(stat -c %a "$TGT/services/dts-dbt") == 711 ]] || fail 'runtime permissions not prepared'
