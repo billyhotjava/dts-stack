@@ -182,4 +182,19 @@ stdin_retained() {
  printf 'next-step\n' | bash -c 'set -euo pipefail; source "$1"; p2_system_id new-pg >/dev/null; IFS= read -r line; [[ $line == next-step ]]' sh "$P/lib.sh"
 }
 ok stdin_retained
+# Removed metrics service keys may be absent only when unused in the target Compose.
+fixture
+printf 'PG_DB_METRICS=legacy-db\nPG_USER_METRICS=legacy-user\nPG_PWD_METRICS=legacy-fixture\n' >> "$FAKE_OLD/.env"
+export_bundle >/dev/null
+ok plan
+bad grep -q '^PG_DB_METRICS=' "$C/plan/candidate/.env"
+fixture
+printf 'PG_DB_METRICS=legacy-db\n' >> "$FAKE_OLD/.env"
+printf 'database: ${PG_DB_METRICS}\n' > "$FAKE_TARGET/docker-compose.legacy.yml"
+export_bundle >/dev/null
+bad plan
+fixture
+printf 'PG_DB_UNKNOWN_LEGACY=legacy-db\n' >> "$FAKE_OLD/.env"
+export_bundle >/dev/null
+bad plan
 printf 'PASS %s phase2 cases; temporary filesystem and mocked Docker/inventory boundary\n' "$N"

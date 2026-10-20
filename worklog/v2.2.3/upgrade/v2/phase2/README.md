@@ -124,6 +124,7 @@ bash "$DTS_PHASE2/04-plan-site-migration.sh" \
 | --- | --- |
 | 六项旧库密钥 | 复用根目录 `site-secrets.sh plan`，保留 Airflow Fernet、分析/基础设施加密、两个 OAuth client secret、OpenMetadata JWT secret |
 | `PG_*` | 旧键与目标不一致/缺失时停止，单独核实角色、密码及库名，不自动重置数据库 |
+| 旧独立 metrics 的三项 PG 键 | 仅当目标没有该键、正式 Compose 完全无 metrics/该键引用时，记入 `pg-legacy-keys.tsv`；源副本和数据库保留，不写入目标。其他 PG 缺失/冲突仍停止 |
 | `IMAGE_*`、目标域名、路径、新版其他设置 | 保留目标；不套用旧镜像 tag 或整份替换旧 `.env` |
 | MDM 环境参数 | 继承原有业务参数及 token；强制 enabled=false，storage/log path 保留目标设置 |
 | `config/mdm/` | 保留新版新增文件，旧文件覆盖同名候选配置；必须私下审查 YAML 内容和兼容性 |

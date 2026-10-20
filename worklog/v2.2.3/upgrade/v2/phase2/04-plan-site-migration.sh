@@ -18,7 +18,19 @@ printf 'target\t%s\nproject\t%s\nsource_frozen\t%s\n' "$TARGET" "$P2_PROJECT" "$
 declare -A OLD_ENV=() NEW_ENV=()
 v2_env_read "$OLD/site/.env" OLD_ENV; v2_env_read "$TARGET/.env" NEW_ENV
 for KEY in $(printf '%s\n' "${!OLD_ENV[@]}" | sort); do
- if [[ $KEY == PG_* && ( -z ${NEW_ENV[$KEY]+x} || ${OLD_ENV[$KEY]} != "${NEW_ENV[$KEY]}" ) ]]; then v2_die "PG 配置不同，单独核实后再生成计划: $KEY"; fi
+ [[ $KEY == PG_* ]] || continue
+ if [[ -z ${NEW_ENV[$KEY]+x} ]]; then
+  case "$KEY" in
+  PG_DB_METRICS|PG_USER_METRICS|PG_PWD_METRICS)
+   while IFS= read -r FILE; do
+    if grep -Eq "dts-metrics|$KEY" "$TARGET/$FILE"; then v2_die "目标仍引用旧 metrics 配置，不能省略: $KEY"; fi
+   done < "$PLAN/compose-files.txt"
+   printf '%s\tOLD_ONLY_UNUSED_METRICS_REVIEWED\n' "$KEY" >> "$PLAN/pg-legacy-keys.tsv"
+   continue ;;
+  *) v2_die "PG 配置缺失，单独核实后再生成计划: $KEY" ;;
+  esac
+ fi
+ [[ ${OLD_ENV[$KEY]} == "${NEW_ENV[$KEY]}" ]] || v2_die "PG 配置不同，单独核实后再生成计划: $KEY"
 done
 bash "$P2_OPS/site-secrets.sh" plan "$OLD/site/.env" "$TARGET/.env" "$PLAN/secrets" > "$PLAN/secrets.log" 2>&1
 p2_mdm_env "$OLD/site/.env" "$PLAN/secrets/after.env" "$PLAN/merged.env"
