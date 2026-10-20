@@ -24,7 +24,8 @@
 4. 使用原手工下限、真实来源和正式服务凭据派生，不新增角色、不把原屏改成公开、不清空内容。PAUSED 和 APPLY_COMPLETE 状态受到尊重；失败项及原因保留在现有迁移台账。
 5. 显式提供元数据库的默认 JdbcTemplate；业务查询库继续用其限定名称，避免启用查询库后迁移误连。双数据源 Spring 上下文回归先复现 warehouse/metadata URL 错配，再验证修复。
 6. 批处理先处理 PENDING 项，再重试 FAILED 项，避免坏草稿占满小批次、阻塞后续正常大屏；使用真实 H2 台账 SQL 验证了该场景。
-7. 可通过正式配置 dts.analytics.classification-upgrade.enabled=false 关闭自动补齐；不要现场直接修改部署文件，按发布配置流程处理。
+7. 迁移台账的 JDBC 时间参数使用 java.sql.Timestamp；真实 PG 17.6/实际驱动回归覆盖 dry-run、pause/resume、apply 和时间读取，全部只写会话 TEMP 表。
+8. 可通过正式配置 dts.analytics.classification-upgrade.enabled=false 关闭自动补齐；不要现场直接修改部署文件，按发布配置流程处理。
 
 已有未绑定数据库的导入草稿会继续报来源缺失。不得为了让迁移批次全绿删除草稿、猜数据库、去掉来源或伪造快照；先对照旧版确认该草稿原本是否可运行，保留内容和错误记录。
 

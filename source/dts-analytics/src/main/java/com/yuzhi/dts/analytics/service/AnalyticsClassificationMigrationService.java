@@ -6,6 +6,7 @@ import com.yuzhi.dts.analytics.repository.AnalyticsMetricRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -50,7 +51,7 @@ public class AnalyticsClassificationMigrationService {
         }
         int batchSize = Math.max(1, Math.min(requestedBatchSize <= 0 ? 200 : requestedBatchSize, 1000));
         UUID runId = UUID.randomUUID();
-        Instant now = Instant.now();
+        Timestamp now = Timestamp.from(Instant.now());
         jdbcTemplate.update(
             """
             insert into analytics_classification_migration_run (
@@ -115,7 +116,7 @@ public class AnalyticsClassificationMigrationService {
              where id=?
             """,
             seeds.size(),
-            Instant.now(),
+            Timestamp.from(Instant.now()),
             runId
         );
         return get(runId);
@@ -178,7 +179,7 @@ public class AnalyticsClassificationMigrationService {
             jdbcTemplate.update(
                 "update analytics_classification_migration_run set status=?, completed_at=? where id=?",
                 failed != null && failed > 0 ? "FAILED" : "APPLY_COMPLETE",
-                Instant.now(),
+                Timestamp.from(Instant.now()),
                 runId
             );
         }
@@ -189,7 +190,7 @@ public class AnalyticsClassificationMigrationService {
     public RunView pause(UUID runId) {
         jdbcTemplate.update(
             "update analytics_classification_migration_run set status='PAUSED', paused_at=? where id=? and status='APPLY_RUNNING'",
-            Instant.now(),
+            Timestamp.from(Instant.now()),
             runId
         );
         return get(runId);
@@ -280,7 +281,7 @@ public class AnalyticsClassificationMigrationService {
             result.snapshotId(),
             result.snapshotVersion(),
             result.effectiveLevel(),
-            Instant.now(),
+            Timestamp.from(Instant.now()),
             item.id()
         );
     }
