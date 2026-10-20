@@ -1,5 +1,28 @@
 # upgrade 工具验证记录
 
+## 2026-10-20：跨机冷复制与 root 属主故障真实演练
+
+完整命令、备份、阻塞及保留状态见 [跨机演练手册](PG-COPY-REHEARSAL-20261020.md)。下方 10-18/10-19 的 NOT_RUN 是当日历史，不覆盖本次实际结果。
+
+| 阶段 | 结果 |
+|---|---|
+| 源码/工具 | 40 个既有 Shell 用例、12 个密钥迁移用例通过；GitNexus staged detect 已执行，改动限 upgrade |
+| 工具附件 | 已提交 84601d1cb2007788de75b6bfcb2254df1b4d5f8c，干净工作区正式打包；内部/外部 SHA256 校验通过；包无 Python 文件 |
+| 真实冷复制 | PASS；旧机正常停服归档后恢复，新机原库冷备校验，旧归档数值属主/文件 SHA256 校验；保留独立回滚副本 |
+| 权限复现 | PASS；新部署根目录 chown -R root .、普通 cp -R 后 PG 实际 permission denied，外层 root:root 700 |
+| 权限修复 | PASS；按实际镜像 UID:GID 999:999 修复 data/pgdata 和 PG 日志；恢复 16,050 个非 PG 路径原属主 |
+| 密钥迁移 | PASS；新 OAuth secret 对旧库返回 401、旧 secret 返回 200；六键受控应用，保留新域名/路径/镜像设置 |
+| 历史模型归档 | PASS（仅新副本）；1 计划、14 SQL 模型、1 版本、各 98 授权/归属，完整行归档校验；缺少/false 确认返回 3，默认 dry-run ROLLBACK，实际 apply 后双库 preflight 通过 |
+| 新栈部署 | PASS（既有镜像）；17 常驻容器运行、3 初始化退出 0；平台正式 Liquibase 执行到 20261019_04，锁 false；20 容器 ID 与 16 标签指针未变 |
+| 大屏文件对账 | PASS；旧库冻结清单 3 屏、0 版本、0 授权，升级后 TSV 完全一致 |
+| 真实 Chrome 154 | 登录成功；大屏验收失败：新列表空、草稿 403、预览 409；旧机同账号可读/播放；原因定位至新版密级快照未迁移 |
+| 管理员密级迁移 | WAITING；xiezm 调用正式 dry-run 被拒绝（500 Access Denied），run 表仍为 0；等待可用管理员，未改角色/公开密级/伪造快照 |
+| 产品正式构建/同提交离线交付 | NOT_RUN；复用既有镜像，部分 OCI revision 不同，本轮不能证明同提交发布一致性 |
+| 回退及客户范围 | NOT_RUN；未回滚原新库、未实际 save/load 镜像、未做客户全量屏/Chrome95/dbt-Airflow 数据写入验收 |
+
+按用户选择，新机保留升级旧库副本，23 条已有 DAG 全部暂停；旧机已恢复原服务。保留环境不表示批准客户正式切换。机密配置、认证回执及截图均不入 Git。
+
+
 ## 2026-10-19：离线 Shell 工具替代现场 Python
 
 现场入口已改为 run-ops.sh → dts-upgrade-shell.sh。Bash 4.4+、Docker/Compose 和 GNU 常用工具即可执行；数据库通过 PG 容器内 psql 操作，不需要宿主机 Python、jq 或 psql。历史 Python 结果仅代表旧实现，不作为新 Shell 版本已验证的依据。

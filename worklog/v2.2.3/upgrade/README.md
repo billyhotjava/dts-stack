@@ -1,5 +1,7 @@
 # 06patch → v2.2.3 离线升级工具
 
+2026-10-20 已完成跨机 PG 冷复制、root 属主故障复现与基础恢复，操作步骤及当前大屏密级迁移阻塞见 [跨机演练手册](PG-COPY-REHEARSAL-20261020.md)。新机按用户选择保留旧库升级副本；容器健康不代表大屏验收通过。下文同机 /data/newdts 方案另有适用范围。
+
 现场先按 [ON-SITE-RUNBOOK.md](ON-SITE-RUNBOOK.md) 操作，配合 [CHECKLIST.md](CHECKLIST.md) 和 [ACCEPTANCE.md](ACCEPTANCE.md)。已核实环境见 [OLD-ENVIRONMENT-20261019.md](OLD-ENVIRONMENT-20261019.md)，验证范围见 [TEST-REPORT.md](TEST-REPORT.md)。
 
 现场入口为 **run-ops.sh → dts-upgrade-shell.sh**，只使用 Bash、Docker/Compose、GNU coreutils/findutils、awk、diff、tar。数据库检查通过现有 PG 容器内的 psql 执行；宿主机无需安装 Python、jq、psql，也不联网安装任何依赖。已实查旧机 Bash 5.0.17、ARM64、麒麟 V10，所需命令齐全。Compose 本身也须是离线可执行的正式客户端，工具不会解决其自身运行环境。
@@ -9,7 +11,7 @@
 - 工具作为正式升级附件独立打包。应用镜像仍走仓库正式构建，本文工具包不含应用镜像，不等于完成产品发版。
 - 在干净、已提交的 v2.2.3 开发目录执行 package-upgrade-tools.sh，生成带源码 SHA、文件清单及 SHA256 的附件。包内没有 Python 文件。
 - 操作对象为正式部署配置，不能用开发目录文件、容器内替换或临时镜像给现场打补丁。
-- 脚本不执行服务启停、init、apply、数据库清理或迁移。会改变状态的复制、镜像归档/加载和原引用恢复须显式 --yes，且按已批准的维护方案执行。
+- 主入口不执行服务启停或产品 init/apply。复制、镜像归档/加载和原引用恢复须显式 --yes；新增 site-secrets.sh 的 apply 会修改受控站点密钥，archive-06patch-sample.sql 仅在确认副本及显式 apply 时归档本次样本，两者均按审核后的维护方案执行。
 - 同名 1.0.0 必须区分实际 Image ID；不得把旧镜像重新标为新版当作构建。
 - 历史 dts_upgrade_ops.py、Python 测试和 JSON SQL 清单保留作开发历史参考，已退出现场入口；不放进本版工具包。旧 JSON 快照与新 TSV 不兼容，必须重新盘点，不能手工改后缀冒充。
 
