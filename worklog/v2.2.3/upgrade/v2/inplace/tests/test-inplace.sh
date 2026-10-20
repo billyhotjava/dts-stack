@@ -102,6 +102,7 @@ setup() {
  echo 'site key' > "$TGT/services/certs/server.key"
  echo 17 > "$TGT/services/dts-pg/data/PG_VERSION"
  echo 'old dag' > "$TGT/services/dts-airflow/dags/dwh/old_dbt_manual.py"
+ echo '^.*\.json$' > "$TGT/services/dts-airflow/dags/.airflowignore"
  echo 'site macro' > "$TGT/services/dts-dbt/macros/site_only.sql"
  echo 'topic' > "$S/vols/fixture_dts-kafka-data/topic.txt"
  printf 'pg|fixture|dts-pg|sha256:pg|postgres:17.6|running||%s\n' "$TGT" > "$S/containers"
@@ -133,6 +134,9 @@ setup() {
  echo 'new: mdm' > "$P/config/mdm/new.yml"
  printf '#!/bin/sh\n' > "$P/services/certs/gen-cert.sh"
  echo 'product macro' > "$P/services/dts-dbt/macros/product.sql"
+ mkdir -p "$P/services/dts-airflow/extra/metadata/schema/data" "$P/services/dts-analytics/data"
+ echo 'schema module' > "$P/services/dts-airflow/extra/metadata/schema/data/table.py"
+ echo 'placeholder' > "$P/services/dts-analytics/data/.keep"
  (cd "$PK" && find dts-stack -type f -print0 | sort -z | xargs -0 sha256sum > extra/files-checksums.txt)
  printf 'image dts-platform:1.0.0|sha256:new|arm64\n' > "$W/images/platform.tar"
  [[ ${SKIP_DBT_IMAGE:-0} == 1 ]] || printf 'image dts-dbt:1.10.0|sha256:dbt|arm64\n' > "$W/images/dbt.tar"
@@ -196,6 +200,9 @@ for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_
   grep -qx $'ADD\tservices/certs/gen-cert.sh' "$W/plan/files.tsv" || fail 'cert script not added'
   [[ -f $W/plan/site-diff/config/mdm/mdm-gateway.yml.new ]] || fail 'no site-diff copy'
   grep -qx $'ARCHIVE\tservices/dts-airflow/dags/dwh/old_dbt_manual.py' "$W/plan/archive.tsv" || fail 'old DAG not archived'
+  ! grep -q 'airflowignore' "$W/plan/archive.tsv" || fail '.airflowignore must stay'
+  grep -qx $'ADD\tservices/dts-airflow/extra/metadata/schema/data/table.py' "$W/plan/files.tsv" || fail 'nested data/ product file skipped'
+  grep -qx $'SKIP_SITE_DATA\tservices/dts-analytics/data/.keep' "$W/plan/files.tsv" || fail 'service data/ not treated as site data'
   case "$CASE" in
   plan) ;;
   apply_drift)
@@ -212,6 +219,8 @@ for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_
    grep -qx 'new: mdm' "$TGT/config/mdm/new.yml" && grep -qx 'site key' "$TGT/services/certs/server.key" || fail 'config/certs handling'
    [[ ! -e $TGT/services/dts-airflow/dags/dwh/old_dbt_manual.py && -f $W/plan/archived-dags/services/dts-airflow/dags/dwh/old_dbt_manual.py ]] || fail 'DAG not archived'
    [[ -f $TGT/services/dts-dbt/macros/site_only.sql && -f $TGT/services/dts-dbt/macros/product.sql ]] || fail 'macros'
+   [[ -f $TGT/services/dts-airflow/extra/metadata/schema/data/table.py && -f $TGT/services/dts-airflow/dags/.airflowignore ]] || fail 'nested product data or .airflowignore'
+   [[ ! -e $TGT/services/dts-analytics/data ]] || fail 'service data directory created from the package'
    cmp -s "$TGT/.env" "$W/plan/private/after.env" && [[ $(stat -c %a "$TGT/.env") == 600 ]] || fail '.env not installed'
    grep -qx 'dts-platform:1.0.0|sha256:new|arm64' "$S/images" || fail 'new image not loaded'
    [[ $(stat -c %a "$TGT/services/dts-dbt") == 711 ]] || fail 'runtime permissions not prepared'
