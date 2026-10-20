@@ -1,6 +1,6 @@
 # v2 升级操作入口
 
-- [第一阶段：启动全部 DTS 容器](phase1/README.md)。适用于新版本已部署、旧 PG 已拷入；包含通用设置、镜像备份恢复、PG 权限修复、容器启动和诊断脚本。
-- 第二阶段：在 `phase2/` 继续整理大屏、用户保留对账与现场配置迁移；不以第一阶段容器健康替代业务验收。
+- [第一阶段：启动全部 DTS 容器](phase1/README.md)。新版本已部署、旧 PG 已拷入；包括镜像备份恢复、PG 权限修复、容器启动和诊断。
+- [第二阶段：保留业务数据并接续现场配置](phase2/README.md)。包括大屏/用户/查询依赖对账、旧配置副本、`.env`/MDM/资源迁移预览、受控应用和回滚、现场业务验收。
 
-现场需使用完整正式工具附件中的 `upgrade/` 目录，两阶段共用其根目录的 Shell 工具和 SQL。第一阶段入口变量更新为 `/data/dts-upgrade-tools/upgrade/v2/phase1`；外部已填写的 `DTS_V2_SETTINGS` 设置文件及维护目录保持原有位置。
+现场使用完整正式附件中的 `upgrade/`，两阶段共用根目录的 Shell 工具与 SQL。第一阶段入口为 `/data/dts-upgrade-tools/upgrade/v2/phase1`；第二阶段入口为 `/data/dts-upgrade-tools/upgrade/v2/phase2`。原外部设置文件和维护回执保留，不迁入交付目录。
