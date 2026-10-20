@@ -3,7 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
-import { EquipmentDateTrack } from "./EquipmentGanttDates";
+import { defaultEquipmentFullGrid, EquipmentDateTrack } from "./EquipmentGanttDates";
 import { equipmentDateValue, resolveEquipmentTaskDates } from "./equipmentGanttDates.helpers";
 import { buildTimeScale } from "./GanttTimeline";
 import { BoardHierarchicalGanttWithModal } from "./ProjectDetailGanttModal";
@@ -143,4 +143,53 @@ it("opens equipment details with completion fields, provenance note and the equi
 	} finally {
 		await act(async () => root.unmount());
 	}
+});
+
+it("gives the detail timeline the remaining width: compact grid, fitted range, switchable to every column", async () => {
+	vi.spyOn(Date, "now").mockReturnValue(today);
+	vi.spyOn(Element.prototype, "clientWidth", "get").mockImplementation(function (this: Element) {
+		return this.hasAttribute("data-equipment-detail-scroll") ? 1120 : 0;
+	});
+	const device = "高精度测量雷达 [EQP-01-01-001]";
+	const tasks = [
+		{
+			name: "发布公示",
+			owner: "李明",
+			subprojectName: device,
+			planStartDate: "2026-05-31",
+			planEndDate: "2026-06-30",
+			actualDate: "2026-07-20",
+		},
+		{ name: "档案归档", owner: "李明", subprojectName: device, planStartDate: "2027-02-28", planEndDate: "2027-03-31" },
+	];
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	const header = () => host.querySelector<HTMLElement>("[data-equipment-detail-grid]")!;
+	const track = () => host.querySelector<HTMLElement>('[data-equipment-task="发布公示"] > div:last-child')!;
+	const button = (text: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === text)!;
+	try {
+		await act(async () => root.render(<ProjectGanttBoard hierarchyMode="equipment" tasks={tasks} />));
+		expect(header().style.width).toBe("480px");
+		expect(header().textContent).not.toContain("责任人");
+		expect(header().textContent).not.toContain("计划开始");
+		expect(host.querySelector('[data-equipment-task="发布公示"]')?.textContent).toContain(`责任人 李明 · ${device}`);
+		expect(host.querySelector('[data-equipment-date-cell="plan-start"]')).toBeNull();
+		expect(button("适应").getAttribute("aria-pressed")).toBe("true");
+		expect(track().style.width).toBe("640px");
+
+		await act(async () => button("显示全部列").click());
+		expect(header().style.width).toBe("660px");
+		expect(header().textContent).toContain("责任人");
+		expect(header().textContent).toContain("计划开始");
+		expect(host.querySelector('[data-equipment-date-cell="plan-start"]')?.textContent).toBe("2026-05-31");
+		expect(track().style.width).toBe("460px");
+
+		await act(async () => button("月").click());
+		expect(Number.parseFloat(track().style.width)).toBeGreaterThan(1500);
+	} finally {
+		await act(async () => root.unmount());
+	}
+	expect(defaultEquipmentFullGrid(1320)).toBe(true);
+	expect(defaultEquipmentFullGrid(1319)).toBe(false);
 });

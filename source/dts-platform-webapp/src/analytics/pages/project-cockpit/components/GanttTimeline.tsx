@@ -1,6 +1,8 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 export type ZoomLevel = "day" | "week" | "month" | "quarter";
+/** "fit" spreads the whole range over the visible track width instead of a fixed px/day. */
+export type GanttZoom = ZoomLevel | "fit";
 
 interface TimeTick {
 	pos: number;
@@ -56,7 +58,22 @@ export function minMax(arr: number[]): { min: number; max: number } {
 	return { min, max };
 }
 
-export function buildTimeScale(allDates: number[], zoom: ZoomLevel): TimeScale | null {
+/** Space kept after the last day of a fitted scale so end markers are not clipped. */
+const FIT_EDGE_PX = 12;
+
+/** Finest tick granularity whose labels stay at least ~56px apart at the given density. */
+function tickZoomFor(pxPerDay: number): ZoomLevel {
+	if (pxPerDay >= PX_PER_DAY.day) return "day";
+	if (pxPerDay * 7 >= 56) return "week";
+	if (pxPerDay * 30 >= 56) return "month";
+	return "quarter";
+}
+
+/**
+ * `fitPx` squeezes or stretches the whole range into that track width (the "适应" zoom); the
+ * ticks then follow the resulting density instead of `zoom`.
+ */
+export function buildTimeScale(allDates: number[], zoom: ZoomLevel, fitPx?: number): TimeScale | null {
 	if (allDates.length === 0) return null;
 	const { min: rawStart, max: rawMax } = minMax(allDates);
 	const rawEnd = Math.max(rawMax, Date.now());
@@ -67,15 +84,17 @@ export function buildTimeScale(allDates: number[], zoom: ZoomLevel): TimeScale |
 	endDate.setHours(23, 59, 59, 999);
 	const start = startDate.getTime();
 	const end = endDate.getTime();
-	const pxPerDay = PX_PER_DAY[zoom];
 	const totalDays = Math.max(1, (end - start) / MS_PER_DAY);
-	const totalPx = Math.max(320, totalDays * pxPerDay);
+	const fitWidth = fitPx != null && fitPx > 0 ? Math.max(320, fitPx) : null;
+	const pxPerDay = fitWidth != null ? (fitWidth - FIT_EDGE_PX) / totalDays : PX_PER_DAY[zoom];
+	const tickZoom = fitWidth != null ? tickZoomFor(pxPerDay) : zoom;
+	const totalPx = fitWidth ?? Math.max(320, totalDays * pxPerDay);
 
 	const toPx = (ms: number) => ((ms - start) / MS_PER_DAY) * pxPerDay;
 	const widthPx = (s: number, e: number) => Math.max(((e - s) / MS_PER_DAY) * pxPerDay, MIN_BAR_PX);
 
 	const ticks: TimeTick[] = [];
-	if (zoom === "day") {
+	if (tickZoom === "day") {
 		let d = new Date(start);
 		while (d.getTime() <= end) {
 			const mm = String(d.getMonth() + 1).padStart(2, "0");
@@ -83,7 +102,7 @@ export function buildTimeScale(allDates: number[], zoom: ZoomLevel): TimeScale |
 			ticks.push({ pos: toPx(d.getTime()), label: `${mm}-${dd}`, major: d.getDay() === 1 });
 			d = new Date(d.getTime() + MS_PER_DAY);
 		}
-	} else if (zoom === "week") {
+	} else if (tickZoom === "week") {
 		// Snap to Monday of containing week
 		let d = new Date(start);
 		const dow = d.getDay();
@@ -96,7 +115,7 @@ export function buildTimeScale(allDates: number[], zoom: ZoomLevel): TimeScale |
 			ticks.push({ pos: toPx(d.getTime()), label: `${mm}-${dd}`, major: d.getDate() <= 7 });
 			d = new Date(d.getTime() + 7 * MS_PER_DAY);
 		}
-	} else if (zoom === "month") {
+	} else if (tickZoom === "month") {
 		let d = new Date(start);
 		d = new Date(d.getFullYear(), d.getMonth(), 1);
 		while (d.getTime() <= end) {
@@ -117,17 +136,22 @@ export function buildTimeScale(allDates: number[], zoom: ZoomLevel): TimeScale |
 		}
 	}
 
-	return { start, end, pxPerDay, totalPx, zoom, ticks, toPx, widthPx };
+	return { start, end, pxPerDay, totalPx, zoom: tickZoom, ticks, toPx, widthPx };
 }
 
-export function useGanttTimeScale(allDates: number[], defaultZoom?: ZoomLevel) {
+/** `fitPx` is the measured track width; until it is known a "fit" zoom falls back to the automatic level. */
+export function useGanttTimeScale(allDates: number[], defaultZoom?: GanttZoom, fitPx?: number) {
 	const totalDays = useMemo(() => {
 		if (allDates.length === 0) return 30;
 		const { min, max } = minMax(allDates);
 		return Math.max(1, (max - min) / MS_PER_DAY);
 	}, [allDates]);
-	const [zoom, setZoom] = useState<ZoomLevel>(() => defaultZoom ?? pickDefaultZoom(totalDays));
-	const scale = useMemo(() => buildTimeScale(allDates, zoom), [allDates, zoom]);
+	const [zoom, setZoom] = useState<GanttZoom>(() => defaultZoom ?? pickDefaultZoom(totalDays));
+	const fitted = zoom === "fit" && fitPx != null && fitPx > 0;
+	const scale = useMemo(
+		() => buildTimeScale(allDates, zoom === "fit" ? pickDefaultZoom(totalDays) : zoom, fitted ? fitPx : undefined),
+		[allDates, zoom, totalDays, fitted, fitPx],
+	);
 	return { zoom, setZoom, scale };
 }
 
@@ -152,7 +176,8 @@ export function scaledFontSize(scale: number, px: number | undefined, classPx: n
 	return scale === 1 ? undefined : Math.round(classPx * scale);
 }
 
-const ZOOM_LABEL: Record<ZoomLevel, string> = {
+const ZOOM_LABEL: Record<GanttZoom, string> = {
+	fit: "适应",
 	day: "日",
 	week: "周",
 	month: "月",
@@ -166,16 +191,24 @@ export function GanttZoomToolbar({
 	meta,
 	largeText,
 	fontSize: fontSizeOverride,
+	fitOption,
+	actions,
 }: {
-	zoom: ZoomLevel;
-	setZoom: (z: ZoomLevel) => void;
+	zoom: GanttZoom;
+	setZoom: (z: GanttZoom) => void;
 	dark?: boolean;
 	meta?: string;
 	largeText?: boolean;
 	fontSize?: number;
+	/** Offer the "适应" zoom that fits the whole range into the visible track. */
+	fitOption?: boolean;
+	/** Extra controls shown after the zoom buttons. */
+	actions?: ReactNode;
 }) {
 	const fontSize = fontSizeOverride ?? (largeText ? 14 : undefined);
-	const options: ZoomLevel[] = ["day", "week", "month", "quarter"];
+	const options: GanttZoom[] = fitOption
+		? ["fit", "day", "week", "month", "quarter"]
+		: ["day", "week", "month", "quarter"];
 	const activeCls = dark
 		? "bg-blue-500/[0.22] border-blue-400/50 text-blue-200"
 		: "bg-blue-600/10 border-blue-600/40 text-blue-700";
@@ -200,6 +233,8 @@ export function GanttZoomToolbar({
 								key={k}
 								type="button"
 								onClick={() => setZoom(k)}
+								title={k === "fit" ? "整段时间铺满可视宽度" : undefined}
+								aria-pressed={isActive}
 								style={{
 									padding: "4px 10px",
 									fontSize,
@@ -216,6 +251,7 @@ export function GanttZoomToolbar({
 						);
 					})}
 				</div>
+				{actions}
 			</div>
 			{meta ? (
 				<span className={`text-[11px] ${dark ? "text-white/45" : "text-[#64748b]"}`} style={{ fontSize }}>

@@ -2,15 +2,24 @@ import type { CSSProperties } from "react";
 import { type EquipmentTaskDates, resolveEquipmentTaskDates } from "./equipmentGanttDates.helpers";
 import type { TimeScale } from "./GanttTimeline";
 
+/**
+ * Left grid of the equipment detail board. "full" lists every column; "compact" drops the owner and the
+ * derived plan start (both still shown in the row) so the timeline gets most of the width.
+ */
 export const EQUIPMENT_DETAIL_GRID = {
-	width: 720,
-	template: "1.5fr 0.7fr 1fr 1fr 1fr 0.8fr",
+	full: { width: 660, template: "minmax(0, 1fr) 64px 96px 96px 96px 80px" },
+	compact: { width: 480, template: "minmax(0, 1fr) 96px 96px 80px" },
 };
 
-export function EquipmentDateHeaders() {
+/** The full grid is the default only while the timeline keeps at least half of the board width. */
+export function defaultEquipmentFullGrid(boardWidth: number): boolean {
+	return boardWidth >= EQUIPMENT_DETAIL_GRID.full.width * 2;
+}
+
+export function EquipmentDateHeaders({ compact }: { compact?: boolean }) {
 	return (
 		<>
-			<span>计划开始</span>
+			{compact ? null : <span>计划开始</span>}
 			<span>计划完成</span>
 			<span>实际完成</span>
 			<span className="text-right">完成偏差</span>
@@ -18,14 +27,16 @@ export function EquipmentDateHeaders() {
 	);
 }
 
-export function EquipmentDateCells({ task }: { task: EquipmentTaskDates }) {
+export function EquipmentDateCells({ task, compact }: { task: EquipmentTaskDates; compact?: boolean }) {
 	const dates = resolveEquipmentTaskDates(task);
 	const cell: CSSProperties = { fontSize: 14, whiteSpace: "nowrap", color: "#334155" };
 	return (
 		<>
-			<span style={cell} title="计划开始（推算）" data-equipment-date-cell="plan-start">
-				{dates.start != null ? (task.planStartDate ?? task.planDate) : "—"}
-			</span>
+			{compact ? null : (
+				<span style={cell} title="计划开始（推算）" data-equipment-date-cell="plan-start">
+					{dates.start != null ? (task.planStartDate ?? task.planDate) : "—"}
+				</span>
+			)}
 			<span style={cell} title="计划完成时间" data-equipment-date-cell="plan-finish">
 				{dates.finish != null ? task.planEndDate : "—"}
 			</span>

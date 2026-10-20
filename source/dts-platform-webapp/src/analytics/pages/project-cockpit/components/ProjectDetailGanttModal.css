@@ -57,8 +57,12 @@
 	min-height: 56px;
 	padding: 0 20px;
 }
+/* Equipment details give the timeline the room: wider window, narrower info column. */
+.pgm-modal-window[data-equipment] {
+	width: 1680px;
+}
 .pgm-modal-window[data-equipment] aside {
-	width: 320px;
+	width: 280px;
 	flex-shrink: 0;
 	padding: 20px;
 	gap: 20px;

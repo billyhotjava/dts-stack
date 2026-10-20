@@ -1,7 +1,8 @@
 // @ts-nocheck — migrated from analytics-webapp, pending unused-import cleanup
-import { memo, useCallback, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { MajorProject } from "../../screens/types";
 import {
+	defaultEquipmentFullGrid,
 	EQUIPMENT_DETAIL_GRID,
 	EquipmentDateCells,
 	EquipmentDateHeaders,
@@ -165,7 +166,26 @@ function FlatGantt({
 	highlightedTaskName?: string;
 	defaultZoom?: ZoomLevel;
 }) {
-	const gridWidth = equipment ? EQUIPMENT_DETAIL_GRID.width : columns.width;
+	// Equipment details measure the board so the grid and a fitted timeline share its width.
+	const [boardEl, setBoardEl] = useState<HTMLDivElement | null>(null);
+	const [boardWidth, setBoardWidth] = useState(0);
+	useEffect(() => {
+		if (!equipment || !boardEl) return;
+		const update = () => setBoardWidth(boardEl.clientWidth);
+		update();
+		if (typeof ResizeObserver !== "undefined") {
+			const observer = new ResizeObserver(update);
+			observer.observe(boardEl);
+			return () => observer.disconnect();
+		}
+		window.addEventListener("resize", update);
+		return () => window.removeEventListener("resize", update);
+	}, [equipment, boardEl]);
+	const [fullGridChoice, setFullGridChoice] = useState<boolean | null>(null);
+	const fullGrid = fullGridChoice ?? defaultEquipmentFullGrid(boardWidth);
+	const equipmentGrid = fullGrid ? EQUIPMENT_DETAIL_GRID.full : EQUIPMENT_DETAIL_GRID.compact;
+	const compactGrid = equipment && !fullGrid;
+	const gridWidth = equipment ? equipmentGrid.width : columns.width;
 	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor);
 	const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set());
 
@@ -193,7 +213,11 @@ function FlatGantt({
 		[tasks, equipment],
 	);
 
-	const { zoom, setZoom, scale } = useGanttTimeScale(allDates, defaultZoom);
+	const { zoom, setZoom, scale } = useGanttTimeScale(
+		allDates,
+		defaultZoom ?? (equipment ? "fit" : undefined),
+		equipment && boardWidth > 0 ? boardWidth - gridWidth : undefined,
+	);
 
 	const groups = useMemo(() => groupByProject(tasks), [tasks]);
 	const useGroups = groups.length > 1;
@@ -223,10 +247,30 @@ function FlatGantt({
 
 	return (
 		<div className="flex flex-col">
-			<GanttZoomToolbar zoom={zoom} setZoom={setZoom} dark={dark} meta={meta} />
+			<GanttZoomToolbar
+				zoom={zoom}
+				setZoom={setZoom}
+				dark={dark}
+				meta={meta}
+				fitOption={equipment}
+				actions={
+					equipment ? (
+						<button
+							type="button"
+							className="text-xs rounded-md"
+							style={{ marginLeft: 8, padding: "4px 10px", border: "1px solid #64748b", color: "#334155" }}
+							aria-pressed={fullGrid}
+							onClick={() => setFullGridChoice(!fullGrid)}
+						>
+							{fullGrid ? "精简列" : "显示全部列"}
+						</button>
+					) : undefined
+				}
+			/>
 			{equipment ? <EquipmentDateNote /> : null}
 			<div
 				className="rounded-xl overflow-auto border"
+				ref={equipment ? setBoardEl : undefined}
 				data-equipment-detail-scroll={equipment ? "" : undefined}
 				style={{
 					maxHeight: maxHeight ?? 520,
@@ -242,6 +286,8 @@ function FlatGantt({
 					>
 						<FlatGridHeader
 							equipment={equipment}
+							equipmentGrid={equipmentGrid}
+							compact={compactGrid}
 							dark={dark}
 							headerBg={headerBg}
 							lineColor={lineColor}
@@ -278,6 +324,8 @@ function FlatGantt({
 											group.tasks.map((task) => (
 												<FlatGanttRow
 													equipment={equipment}
+													equipmentGrid={equipmentGrid}
+													compact={compactGrid}
 													key={task.id ?? task.name}
 													task={task}
 													scale={scale}
@@ -297,6 +345,8 @@ function FlatGantt({
 						: tasks.map((task) => (
 								<FlatGanttRow
 									equipment={equipment}
+									equipmentGrid={equipmentGrid}
+									compact={compactGrid}
 									key={task.id ?? task.name}
 									task={task}
 									scale={scale}
@@ -318,12 +368,16 @@ function FlatGantt({
 
 function FlatGridHeader({
 	equipment,
+	equipmentGrid,
+	compact,
 	dark,
 	headerBg,
 	lineColor,
 	columns,
 }: {
 	equipment?: boolean;
+	equipmentGrid: { width: number; template: string };
+	compact?: boolean;
 	columns: GanttFlatColumnLayout;
 	dark?: boolean;
 	headerBg: string;
@@ -335,9 +389,9 @@ function FlatGridHeader({
 			data-equipment-detail-grid={equipment ? "" : undefined}
 			className={`sticky left-0 z-30 flex-shrink-0 grid gap-3 items-center px-4 text-xs font-semibold ${text}`}
 			style={{
-				width: equipment ? EQUIPMENT_DETAIL_GRID.width : columns.width,
+				width: equipment ? equipmentGrid.width : columns.width,
 				height: HEADER_HEIGHT,
-				gridTemplateColumns: equipment ? EQUIPMENT_DETAIL_GRID.template : columns.template,
+				gridTemplateColumns: equipment ? equipmentGrid.template : columns.template,
 				background: headerBg,
 				fontSize: equipment ? 14 : undefined,
 				borderRight: `1px solid ${lineColor}`,
@@ -346,8 +400,8 @@ function FlatGridHeader({
 			{equipment ? (
 				<>
 					<span>任务</span>
-					<span>责任人</span>
-					<EquipmentDateHeaders />
+					{compact ? null : <span>责任人</span>}
+					<EquipmentDateHeaders compact={compact} />
 				</>
 			) : (
 				<>
@@ -364,6 +418,8 @@ function FlatGridHeader({
 
 const FlatGanttRow = memo(function FlatGanttRow({
 	equipment,
+	equipmentGrid,
+	compact,
 	task,
 	scale,
 	dark,
@@ -376,6 +432,8 @@ const FlatGanttRow = memo(function FlatGanttRow({
 	columns,
 }: {
 	equipment?: boolean;
+	equipmentGrid: { width: number; template: string };
+	compact?: boolean;
 	columns: GanttFlatColumnLayout;
 	task: ProjectGanttTask;
 	scale: TimeScale;
@@ -412,6 +470,10 @@ const FlatGanttRow = memo(function FlatGanttRow({
 
 	const tone = task.riskLevel === "高" ? "high" : task.delayDays ? "warn" : "normal";
 	const owner = String(task.owner ?? "").trim();
+	// The compact equipment grid drops the owner column, so the owner leads the row's second line.
+	const subtitle = compact
+		? [owner && `责任人 ${owner}`, task.subprojectName].filter(Boolean).join(" · ")
+		: task.subprojectName;
 	// Convert px back to percent of track width just for the owner-label heuristic
 	const leftPctForOwner = (actLeftPx / Math.max(1, scale.totalPx)) * 100;
 	const widthPctForOwner = (actWidthPx / Math.max(1, scale.totalPx)) * 100;
@@ -477,8 +539,8 @@ const FlatGanttRow = memo(function FlatGanttRow({
 				data-equipment-detail-grid={equipment ? "" : undefined}
 				className="sticky left-0 z-10 flex-shrink-0 grid gap-3 items-center px-4"
 				style={{
-					width: equipment ? EQUIPMENT_DETAIL_GRID.width : columns.width,
-					gridTemplateColumns: equipment ? EQUIPMENT_DETAIL_GRID.template : columns.template,
+					width: equipment ? equipmentGrid.width : columns.width,
+					gridTemplateColumns: equipment ? equipmentGrid.template : columns.template,
 					background: effectiveBg,
 					borderRight: `1px solid ${lineColor}`,
 				}}
@@ -491,21 +553,23 @@ const FlatGanttRow = memo(function FlatGanttRow({
 					>
 						{task.name}
 					</strong>
-					{task.subprojectName ? (
-						<span className="truncate" title={task.subprojectName}>
-							{task.subprojectName}
+					{subtitle ? (
+						<span className="truncate" title={subtitle}>
+							{subtitle}
 						</span>
 					) : null}
 				</div>
-				<span
-					className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
-					style={equipment ? { fontSize: 14 } : undefined}
-					title={owner || undefined}
-				>
-					{owner || "--"}
-				</span>
+				{compact ? null : (
+					<span
+						className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
+						style={equipment ? { fontSize: 14 } : undefined}
+						title={owner || undefined}
+					>
+						{owner || "--"}
+					</span>
+				)}
 				{equipment ? (
-					<EquipmentDateCells task={task} />
+					<EquipmentDateCells task={task} compact={compact} />
 				) : (
 					<>
 						{columns.columns.some((column) => column.key === "planStart") ? (
