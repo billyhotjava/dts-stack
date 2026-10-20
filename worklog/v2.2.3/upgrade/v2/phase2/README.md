@@ -181,3 +181,5 @@ bash "$DTS_PHASE2/90-rollback-site-migration.sh" "$DTS_PHASE2_PLAN" --yes
 这只恢复本轮配置/资源，不回退 PG、应用镜像或自动数据库升级。完整退回 06patch 需要对应旧镜像、旧配置和升级前 PG 冷备，不能让旧应用直接连接已升级的新库。
 
 验证记录见 [TEST-REPORT.md](TEST-REPORT.md)，历史演练与业务边界见 [保留范围与验收](../../PRESERVATION-ACCEPTANCE.md)。
+
+旧库导致 platform/ingestion 的 Liquibase 退役迁移停止时，先按 [旧建模升级准备](LEGACY-MODEL-RETIREMENT.md) 使用 07 脚本；该步骤适用于旧模型配置可重建的场景。
