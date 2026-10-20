@@ -49,19 +49,20 @@ bash "$DTS_PHASE3/01-fix-platform-ingestion.sh" apply --yes \
 5. 比较五份保留清单。全部 MATCH 才恢复原本运行的依赖服务，并等待其就绪。
 6. 先启动 ingestion，healthy 后启动 platform；只使用本地已核对镜像、`--no-build --no-deps` 和原正式 Compose，不重跑 init。
 7. 核对三个退役 changeset 为 EXECUTED/RERAN，拒绝 MARK_RAN 或缺失记录。
-8. 按实际 Compose 的 depends_on，启动因 ingestion/platform 不健康而未创建或未运行的下游服务（如 dts-platform-webapp），Airflow 及只经 Airflow 依赖的服务除外；全部就绪后才写 COMPLETE，结果在 `dependents.tsv`。
+8. 按实际 Compose 的 depends_on，启动因 ingestion/platform 不健康而未创建或未运行的下游服务（如 dts-platform-webapp），Airflow 及只经 Airflow 依赖的服务除外；结果在 `dependents.tsv`。
+9. 恢复执行前在运行的 Airflow 服务（webserver/scheduler/triggerer），全部就绪后才写 COMPLETE，结果在 `airflow.tsv`。不改 DAG 暂停状态；新部署只带新版 DAG 文件，旧库里已无文件的 06patch DAG 不会被调度。需要先人工核对 DAG 再启用时加 `--hold-airflow`，Airflow 保持停止，`airflow.tsv` 记为 held。
 
-除第 8 步的下游服务外，原本停止的其他服务继续停止。原本运行的 Airflow 服务保持停止，列表在 `held-services.txt`；不要自动恢复废弃 DAG。MDM 和其他外部写入仍依赖维护冻结。入口不重置 Airflow 库、不删除 PG 目录、不修全栈权限、不改 Liquibase 校验和、不临时替换应用文件。
+除第 8 步的下游服务外，原本停止的其他服务继续停止。迁移期间 Airflow 保持停止（列表在 `held-services.txt`），由第 9 步恢复。MDM 和其他外部写入仍依赖维护冻结。入口不重置 Airflow 库、不删除 PG 目录、不修全栈权限、不改 Liquibase 校验和、不临时替换应用文件。
 
 ## 结果、失败和回退
 
 默认每次生成全新 `/data/dts-upgrade-evidence/phases3-时间-PID/`，包含数据库备份、私有现场配置、镜像清单、五项对账、两容器日志及迁移记录。可用 `--output /绝对路径/全新目录` 指定，不覆盖已有结果，不放部署目录或其父目录。
 
 - `CHECK PASS`：仅预览通过；诊断副本不能冒充冻结验收。
-- `PASS` 和 `COMPLETE`：本次两容器及其下游服务健康、迁移执行且准备前后五项指纹相同；不代表大屏浏览器验收完成。
+- `PASS` 和 `COMPLETE`：本次两容器、下游服务及恢复的 Airflow 健康、迁移执行且准备前后五项指纹相同；不代表大屏浏览器验收完成。
 - `FAILED stage=...`：保存全部证据，按阶段检查。备份失败不会进入清理；清理/对账失败不会启动应用；后续启动失败不自动回滚数据库或盲目恢复调度。
 
-`preview.log`、`prepare.log`、`comparison.log`、`dts-ingestion.log`、`dts-platform.log`、`dependents.start.log` 对应主要失败阶段。中断留下项目锁时，核实相关进程已结束并审查证据后，再人工处理 `lock-path.txt` 对应的**空锁目录**；不要删除数据或证据。日志/备份可能含业务数据与密钥，保持 root 私有。
+`preview.log`、`prepare.log`、`comparison.log`、`dts-ingestion.log`、`dts-platform.log`、`dependents.start.log`、`airflow.start.log` 对应主要失败阶段。中断留下项目锁时，核实相关进程已结束并审查证据后，再人工处理 `lock-path.txt` 对应的**空锁目录**；不要删除数据或证据。日志/备份可能含业务数据与密钥，保持 root 私有。
 
 全集群逻辑备份不能代替经过演练的整机回退。尤其需要退回 06patch 时，使用原版本匹配的 PG 冷备、旧配置和旧镜像；不要直接让旧应用连接已完成新迁移的库，也不要向运行库直接灌回逻辑备份。保留 `.env`、MDM、上传资源的接续仍是独立工作，本入口不自动合并配置。
 

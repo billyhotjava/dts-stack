@@ -91,7 +91,7 @@ export PATH="$T/bin:$PATH"
 # `! grep` never trips set -e, so negative assertions must fail explicitly.
 absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected call matching $1" >&2; exit 1; fi; }
 N=0
-for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan evidence_exists evidence_in_target timeout_invalid override restart_loop_stuck dependent_health; do
+for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan evidence_exists evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health; do
  C="$T/$CASE"; P="$C/upgrade/v2/phases3"; Q="$C/upgrade/v2/phase2"
  mkdir -p "$P" "$Q" "$C/target" "$C/state"
  cp "$HERE/01-fix-platform-ingestion.sh" "$P/"
@@ -143,6 +143,8 @@ MOCK
  override) EXPECT=pass; : > "$FAKE_TARGET/site.yml"; CMD+=(--compose-file docker-compose.legacy.yml --compose-file site.yml) ;;
  restart_loop_stuck) export FAKE_STUCK=dts-platform ;;
  dependent_health) export FAKE_UNHEALTHY=dts-platform-webapp ;;
+ hold_airflow) EXPECT=pass; CMD+=(--hold-airflow) ;;
+ airflow_health) export FAKE_UNHEALTHY=dts-airflow-scheduler ;;
  esac
  set +e
  "${CMD[@]}" > "$C/result.log" 2>&1
@@ -157,12 +159,17 @@ MOCK
  prepare_failure|preservation_difference) absent '^compose .* (start|up) ' ;;
  dependency_failure|image_drift) absent '^compose .* up ' ;;
  ingestion_health) absent '^compose .* up .*dts-platform$' ;;
+ dependent_health) absent '^compose .* start .*dts-airflow-' ;;
+ hold_airflow)
+  [[ -f $C/output/COMPLETE ]]
+  absent '^compose .* (start|up) .*dts-airflow-'
+  grep -qx $'dts-airflow-scheduler\theld' "$C/output/airflow.tsv" ;;
  success|override)
   [[ -f $C/output/COMPLETE ]]
   (cd "$C/output"; sha256sum --quiet -c SHA256SUMS; sha256sum --quiet -c backup.sha256)
   gzip -t "$C/output/pg-cluster.before.sql.gz"
   grep -qx dts-airflow-scheduler "$C/output/held-services.txt"
-  absent '^compose .* (start|up) .*dts-airflow-'
+  absent '^compose .* up .*dts-airflow-'
   FIRST=$(grep -n '^compose .* up .*dts-ingestion$' "$FAKE_CALLS" | cut -d: -f1)
   SECOND=$(grep -n '^compose .* up .*dts-platform$' "$FAKE_CALLS" | cut -d: -f1)
   (( FIRST < SECOND ))
@@ -176,7 +183,12 @@ MOCK
   WEBAPP=$(grep -n '^compose .* up .*dts-platform-webapp$' "$FAKE_CALLS" | cut -d: -f1)
   [[ -n $WEBAPP ]]
   (( SECOND < WEBAPP ))
-  grep -qx $'dts-platform-webapp\tready' "$C/output/dependents.tsv" ;;
+  grep -qx $'dts-platform-webapp\tready' "$C/output/dependents.tsv"
+  # Airflow is held through the migration and resumed only after the dependents are ready.
+  AIRFLOW=$(grep -n '^compose .* start .*dts-airflow-scheduler' "$FAKE_CALLS" | cut -d: -f1)
+  [[ -n $AIRFLOW ]]
+  (( WEBAPP < AIRFLOW ))
+  grep -qx $'dts-airflow-scheduler\tresumed' "$C/output/airflow.tsv" ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
 done

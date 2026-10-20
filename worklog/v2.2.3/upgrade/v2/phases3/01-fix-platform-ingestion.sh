@@ -11,6 +11,7 @@ Usage: bash 01-fix-platform-ingestion.sh [check|apply] [options]
   --compose-file FILE   Relative Compose file; repeat for overrides
   --output DIR          New evidence directory outside deployment
   --timeout SECONDS     Health timeout per target (default 600)
+  --hold-airflow        Keep Airflow stopped after apply (default: resume what was running)
   --yes                 Required for apply
 check is the default: read-only database preview, no stop/start or data changes.
 apply --yes confirms this is a consistent COPIED 06patch database, old modeling
@@ -18,19 +19,21 @@ workflows are unused, external writes are frozen, and a maintenance outage is ap
 It stops non-PG project containers (ingestion/platform even while restart-looping),
 backs up ALL databases/roles, archives supported old modeling metadata, checks five
 preservation inventories, resumes prior services except Airflow, starts ingestion
-before platform, checks health/migrations, then starts services that wait on them.
+before platform, checks health/migrations, starts services that wait on them, and
+finally resumes the Airflow services that were running (unless --hold-airflow).
 Keep the complete upgrade/ tools directory. No phase1 settings or completion markers.
 Requires root, Bash 4.4+, GNU tools, loaded ARM64 images, running PG, offline Compose.
 HELP
  exit 0
 fi
 (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )) || { echo 'STOP: Bash 4.4+ required; use bash, not sh' >&2; exit 2; }
-MODE=check; TARGET=/data/dts-stack; PROJECT=''; OUT=''; WAIT=600; YES=no
+MODE=check; TARGET=/data/dts-stack; PROJECT=''; OUT=''; WAIT=600; YES=no; HOLD_AIRFLOW=no
 FILES=()
 if [[ ${1:-} == check || ${1:-} == apply ]]; then MODE=$1; shift; fi
 while (( $# )); do
  case "$1" in
  --yes) YES=yes; shift ;;
+ --hold-airflow) HOLD_AIRFLOW=yes; shift ;;
  --target|--project|--compose-file|--output|--timeout)
   [[ $# -ge 2 && -n $2 && $2 != --* ]] || { echo "STOP: missing value for $1" >&2; exit 2; }
   case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) OUT=$2;; --timeout) WAIT=$2;; esac
@@ -74,7 +77,7 @@ STAGE=preflight; LOCK=''
 trap 'RC=$?; if [[ -n $LOCK ]]; then rmdir -- "$LOCK" 2>/dev/null || true; fi; if ((RC)); then printf "FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n" "$STAGE" "$RC" "$OUT" >&2; fi' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" > "$OUT/run.meta"
+printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\nhold_airflow=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" "$HOLD_AIRFLOW" > "$OUT/run.meta"
 sha256sum "${BASH_SOURCE[0]}" "$RETIRE" "$CAPTURE" "$COMPARE" > "$OUT/scripts.sha256"
 (cd "$TARGET"; "${COMPOSE[@]}" config) > "$OUT/private/compose.yml" 2> "$OUT/private/compose.stderr"
 (cd "$TARGET"; "${COMPOSE[@]}" config --services) > "$OUT/services.txt"
@@ -96,7 +99,7 @@ for SERVICE in dts-platform dts-ingestion; do
  printf '%s\t%s\t%s\n' "$SERVICE" "$REF" "$(docker image inspect "$REF" --format '{{.Id}}')" >> "$OUT/images.tsv"
 done
 STAGE=read-only-preview
-printf '[1/8] Read-only legacy preview; evidence=%s\n' "$OUT"
+printf '[1/9] Read-only legacy preview; evidence=%s\n' "$OUT"
 bash "$RETIRE" preview "$PG" dts_platform "$OUT/preview" > "$OUT/preview.log" 2>&1
 if [[ $MODE == check ]]; then
  bash "$CAPTURE" before "$PG" "$OUT/diagnostic" > "$OUT/diagnostic.log" 2>&1
@@ -136,7 +139,7 @@ for SERVICE in dts-ingestion dts-platform; do
  [[ " ${STOP[*]-} " == *" $SERVICE "* ]] || STOP+=("$SERVICE")
 done
 STAGE=stop-non-pg
-printf '[2/8] Stop project services except PG; temporarily interrupt access.\n'
+printf '[2/9] Stop project services except PG; temporarily interrupt access.\n'
 (cd "$TARGET"; "${COMPOSE[@]}" stop "${STOP[@]}") > "$OUT/stop.log" 2>&1
 for SERVICE in dts-ingestion dts-platform; do
  CIDS=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
@@ -149,7 +152,7 @@ done
 docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" > "$OUT/only-pg-ids.txt"
 while IFS= read -r CID; do [[ -z $CID || $CID == "$PG" ]] || { echo 'STOP: a non-PG project container is still running' >&2; exit 1; }; done < "$OUT/only-pg-ids.txt"
 STAGE=cluster-backup
-printf '[3/8] Back up ALL PG databases and roles; do not interrupt.\n'
+printf '[3/9] Back up ALL PG databases and roles; do not interrupt.\n'
 df -Pk "$OUT" > "$OUT/disk-space.txt"
 docker exec "$PG" sh -c 'exec pg_dumpall -U "$POSTGRES_USER" --quote-all-identifiers' 2> "$OUT/private/cluster-backup.stderr" | gzip -c > "$OUT/pg-cluster.before.sql.gz.partial"
 gzip -t "$OUT/pg-cluster.before.sql.gz.partial"
@@ -158,12 +161,12 @@ mv "$OUT/pg-cluster.before.sql.gz.partial" "$OUT/pg-cluster.before.sql.gz"
 (cd "$OUT"; sha256sum pg-cluster.before.sql.gz > backup.sha256)
 bash "$CAPTURE" before "$PG" "$OUT/before" --writes-frozen > "$OUT/before.log" 2>&1
 STAGE=legacy-prepare
-printf '[4/8] Archive supported legacy metadata and clear retired dbt selectors.\n'
+printf '[4/9] Archive supported legacy metadata and clear retired dbt selectors.\n'
 bash "$RETIRE" apply "$PG" dts_platform "$OUT/prepare" --copied-pg --old-models-unused --yes > "$OUT/prepare.log" 2>&1
 STAGE=preservation-compare
 bash "$CAPTURE" after "$PG" "$OUT/after" --writes-frozen > "$OUT/after.log" 2>&1
 bash "$COMPARE" "$OUT/before" "$OUT/after" "$OUT/comparison" > "$OUT/comparison.log" 2>&1
-printf '[5/8] Screens, users, identities and dependencies match.\n'
+printf '[5/9] Screens, users, identities and dependencies match.\n'
 STAGE=resume-dependencies
 if ((${#RESUME[@]})); then (cd "$TARGET"; "${COMPOSE[@]}" start "${RESUME[@]}") > "$OUT/resume.log" 2>&1; fi
 # Wait for resumed SSO/admin/infrastructure before booting either application.
@@ -179,7 +182,7 @@ for SERVICE in "${RESUME[@]}"; do
  [[ $READY == yes ]] || { echo "STOP: dependency $SERVICE is not ready; see $OUT/resume.log" >&2; exit 1; }
 done
 STAGE=start-target-services
-printf '[6/8] Start ingestion, then platform; verify health and pinned image IDs.\n'
+printf '[6/9] Start ingestion, then platform; verify health and pinned image IDs.\n'
 # Sequential startup preserves platform's ingestion dependency without restarting other services.
 while IFS=$'\t' read -r SERVICE REF IMAGE_ID; do
  [[ $(docker image inspect "$REF" --format '{{.Id}}') == "$IMAGE_ID" ]] || { echo "STOP: image tag changed for $SERVICE" >&2; exit 1; }
@@ -202,7 +205,7 @@ for SERVICE in dts-ingestion dts-platform; do
  printf '%s\thealthy\n' "$SERVICE" >> "$OUT/runtime.tsv"
 done
 STAGE=verify-migrations
-printf '[7/8] Verify the three retirement changesets actually executed.\n'
+printf '[7/9] Verify the three retirement changesets actually executed.\n'
 docker exec -i "$PG" sh -c 'exec psql -X -At -F "|" -U "$POSTGRES_USER" -d dts_platform -v ON_ERROR_STOP=1' > "$OUT/migrations.tsv" 2> "$OUT/private/migrations.stderr" <<'SQL'
 SELECT id,exectype FROM public.databasechangelog WHERE author='codex' AND id IN (
 '20260801-03-retire-ingestion-task-direct-dbt',
@@ -211,10 +214,10 @@ SELECT id,exectype FROM public.databasechangelog WHERE author='codex' AND id IN 
 SQL
 awk -F '|' 'NF!=2 || ($2!="EXECUTED" && $2!="RERAN") {bad=1} {seen[$1]++;n++} END {if(n!=3)bad=1;for(k in seen)if(seen[k]!=1)bad=1;exit bad}' "$OUT/migrations.tsv" || { echo "STOP: retirement migration verification failed; see $OUT/migrations.tsv" >&2; exit 1; }
 STAGE=start-dependents
-printf '[8/8] Start services that wait on ingestion/platform; Airflow stays stopped.\n'
+printf '[8/9] Start services that wait on ingestion/platform; Airflow comes last.\n'
 awk '/^services:$/ {s=1;next} s&&/^[^ ]/{s=0} s&&/^  [A-Za-z0-9_.-]+:$/ {svc=$0;sub(/^  /,"",svc);sub(/:$/,"",svc);d=0;next} s&&/^    depends_on:/ {d=1;next} s&&d&&/^    [^ ]/ {d=0} s&&d&&/^      [A-Za-z0-9_.-]+:$/ {x=$0;sub(/^ +/,"",x);sub(/:$/,"",x);print svc "\t" x} s&&d&&/^      - [A-Za-z0-9_.-]+$/ {x=$0;sub(/^ +- /,"",x);print svc "\t" x}' "$OUT/private/compose.yml" > "$OUT/depends-on.tsv"
 # Services gated on a healthy ingestion/platform (e.g. dts-platform-webapp) were never created
-# while the targets crash-looped. Airflow, and anything reachable only through it, stays held.
+# while the targets crash-looped. Airflow, and anything reachable only through it, waits for step 9.
 declare -A WAITS=() LATER=([dts-ingestion]=1 [dts-platform]=1)
 while IFS=$'\t' read -r SERVICE DEP; do WAITS[$SERVICE]+=" $DEP"; done < "$OUT/depends-on.tsv"
 GROWN=yes
@@ -253,8 +256,33 @@ while ((${#PENDING[@]})); do
  [[ $ORDERED == yes ]] || { echo 'STOP: dependency cycle among dependent services' >&2; exit 1; }
  PENDING=("${NEXT[@]}")
 done
-(cd "$OUT"; sha256sum run.meta scripts.sha256 images.tsv migrations.tsv runtime.tsv depends-on.tsv dependents.tsv backup.sha256 > SHA256SUMS)
+STAGE=resume-airflow
+# Airflow stays down through the migration and comes back last, as it was before the run.
+# DAG pause flags are not touched; only DAG files shipped with this deployment can be scheduled.
+: > "$OUT/airflow.tsv"
+mapfile -t HELD < "$OUT/held-services.txt"
+if ((${#HELD[@]})) && [[ $HOLD_AIRFLOW == no ]]; then
+ printf '[9/9] Resume the Airflow services that were running; DAG pause flags unchanged.\n'
+ (cd "$TARGET"; "${COMPOSE[@]}" start "${HELD[@]}") > "$OUT/airflow.start.log" 2>&1
+ for SERVICE in "${HELD[@]}"; do
+  CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
+  [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: missing Airflow container $SERVICE" >&2; exit 1; }
+  END=$((SECONDS+WAIT)); READY=no
+  while (( SECONDS < END )); do
+   STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
+   case "$STATE" in 'running healthy'|'running none') READY=yes; break;; 'exited '*|'dead '*|'running unhealthy') break;; esac
+   sleep 3
+  done
+  [[ $READY == yes ]] || { echo "STOP: Airflow service $SERVICE is not ready; see $OUT/airflow.start.log" >&2; exit 1; }
+  printf '%s\tresumed\n' "$SERVICE" >> "$OUT/airflow.tsv"
+ done
+else
+ REASON='none was running'; [[ $HOLD_AIRFLOW == no ]] || REASON='--hold-airflow'
+ printf '[9/9] Airflow not resumed (%s).\n' "$REASON"
+ for SERVICE in "${HELD[@]}"; do printf '%s\theld\n' "$SERVICE" >> "$OUT/airflow.tsv"; done
+fi
+(cd "$OUT"; sha256sum run.meta scripts.sha256 images.tsv migrations.tsv runtime.tsv depends-on.tsv dependents.tsv airflow.tsv backup.sha256 > SHA256SUMS)
 printf 'complete\n' > "$OUT/COMPLETE"
 printf 'PASS: platform and ingestion healthy; retirement migrations executed. Evidence: %s\n' "$OUT"
-if [[ -s $OUT/held-services.txt ]]; then printf 'Airflow remains stopped; review %s/held-services.txt before enabling jobs.\n' "$OUT"; fi
+if grep -q $'\theld$' "$OUT/airflow.tsv"; then printf 'Airflow remains stopped (--hold-airflow); start the services in %s/airflow.tsv when ready.\n' "$OUT"; fi
 printf 'Browser validation of original screens, queries, resources and user permissions is still required.\n'

@@ -30,3 +30,14 @@ bash worklog/v2.2.3/upgrade/v2/phases3/tests/test-phase3.sh
 测试同时修正：原用例的 8 处 `! grep` 否定断言在 `set -e` 下不会失败，实际未起作用；改为显式失败的 `absent`，并拆开 `[[ ]] && (( ))` 形式的断言。新增 restart_loop_stuck、dependent_health 两例，success/override 增加"目标容器在清理前被 docker stop"和"webapp 在 platform 之后启动、Airflow 未启动"的断言。
 
 验证：`bash -n` 两个脚本通过；`tests/test-phase3.sh` 26 例全部通过；把修改前的入口放进新测试，success 用例失败，说明新断言有效。仍为离线控制流程验证，真实容器与数据库执行待冷复制模拟。
+
+## 84.99 冷复制模拟实测与 Airflow 恢复（2026-10-21）
+
+两轮均为：84.99 停栈、备份原 v2.2.3 PG 目录，冷拷 25.38 的 06patch PG 目录后按现场方式启动，再由操作者执行 phases3。84.99 保持自身 `.env`（PG 账号与 Keycloak 密钥与 25.38 一致，4 个加密密钥不同）。
+
+- 第一轮：25.38 库无接入任务，ingestion 直接通过；platform 停在 `20260801_05`（MODELING_PLAN_VERSION_REVIEW_RETIREMENT_BLOCKED）。首次 check 因 07 未放行 `20260724_09` 的 binding 触发器失败，修复见 4eaad2c8e；之后 apply 写入 COMPLETE，三个退役 changeset EXECUTED，五项 MATCH，platform-webapp 就绪。
+- 第二轮（复现现场）：启动前用 `upgrade/simulation/fieldsim-selectors.sql` 插入带选择器的任务。ingestion 停在 `20260801_03`（INGESTION_DIRECT_DBT_RETIREMENT_BLOCKED，02a 归档 0 行），platform 因等待 ingestion 健康未启动。check 预览含 2 条选择器任务；apply 时 ingestion 正在重启，被显式 docker stop；归档 2 条选择器及旧建模数据，177 个 changeset 全部 EXECUTED，五项 MATCH，写入 COMPLETE；空白选择器任务保留。
+
+第二轮后 Airflow 按当时设计保持停止，需人工启动。现增加第 9 步：迁移与下游服务就绪后恢复执行前在运行的 Airflow 服务并等待就绪，DAG 暂停状态不变；`--hold-airflow` 保持停止。新增 hold_airflow、airflow_health 两例，success/override 断言 Airflow 在 webapp 之后启动、迁移期间未被启动或重建，共 28 例通过；改动前的入口在新测试的 success 用例失败。
+
+未完成：大屏浏览器验收、加密密钥迁移后的数据源查询验证，以及第 9 步的真实环境执行。
