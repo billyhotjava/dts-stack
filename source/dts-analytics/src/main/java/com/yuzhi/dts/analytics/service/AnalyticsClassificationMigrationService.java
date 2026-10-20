@@ -293,7 +293,7 @@ public class AnalyticsClassificationMigrationService {
                    error_message, applied_at
               from analytics_classification_migration_item
              where run_id=? and status in ('PENDING','FAILED')
-             order by sequence_no limit ?
+             order by case when status='PENDING' then 0 else 1 end, sequence_no limit ?
             """,
             (rs, rowNum) -> itemView(rs),
             runId,

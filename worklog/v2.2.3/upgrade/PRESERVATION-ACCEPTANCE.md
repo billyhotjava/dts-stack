@@ -22,7 +22,9 @@
 2. 新增 AnalyticsClassificationUpgradeWorker，启动 60 秒后复用现有 AnalyticsClassificationMigrationService，按每批 25 项补齐历史消费资产密级信息；平台稍后启动时每 60 秒重试。
 3. 只在发现未归档、有既有密级下限、尚无 snapshot/derived_at/evidence 的旧大屏时创建固定幂等迁移批次。新建的阻塞草稿及无密级资产继续原处理流程。
 4. 使用原手工下限、真实来源和正式服务凭据派生，不新增角色、不把原屏改成公开、不清空内容。PAUSED 和 APPLY_COMPLETE 状态受到尊重；失败项及原因保留在现有迁移台账。
-5. 可通过正式配置 dts.analytics.classification-upgrade.enabled=false 关闭自动补齐；不要现场直接修改部署文件，按发布配置流程处理。
+5. 显式提供元数据库的默认 JdbcTemplate；业务查询库继续用其限定名称，避免启用查询库后迁移误连。双数据源 Spring 上下文回归先复现 warehouse/metadata URL 错配，再验证修复。
+6. 批处理先处理 PENDING 项，再重试 FAILED 项，避免坏草稿占满小批次、阻塞后续正常大屏；使用真实 H2 台账 SQL 验证了该场景。
+7. 可通过正式配置 dts.analytics.classification-upgrade.enabled=false 关闭自动补齐；不要现场直接修改部署文件，按发布配置流程处理。
 
 已有未绑定数据库的导入草稿会继续报来源缺失。不得为了让迁移批次全绿删除草稿、猜数据库、去掉来源或伪造快照；先对照旧版确认该草稿原本是否可运行，保留内容和错误记录。
 
