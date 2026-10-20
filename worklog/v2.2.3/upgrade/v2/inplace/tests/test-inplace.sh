@@ -60,8 +60,9 @@ case "$1" in
    --entrypoint) MODE=$2; shift ;;
    esac; shift
   done
-  [[ -d $S/vols/$VOL || $MODE == sh ]] || exit 7
-  if [[ $MODE == tar ]]; then tar -C "$S/vols/$VOL" -cpf "$HOSTB/$VOL.tar" .
+  [[ -d $S/vols/$VOL || $MODE == sh || $MODE == /bin/sh ]] || exit 7
+  if [[ $MODE == /bin/sh ]]; then exit "${FAKE_RUNTIME_ROOT_RC:-0}"
+  elif [[ $MODE == tar ]]; then tar -C "$S/vols/$VOL" -cpf "$HOSTB/$VOL.tar" .
   else rm -rf "$S/vols/$VOL"; mkdir -p "$S/vols/$VOL"; tar -C "$S/vols/$VOL" -xpf "$HOSTB/$VOL.tar"; fi ;;
  stop) sed -i -E "s/^($2\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|)running/\1exited/" "$S/containers" ;;
  volume)
@@ -116,13 +117,13 @@ setup() {
    echo '  : "${NEW_LITERAL:=v1}"'
    echo '  : "${NEW_COPY:=${EXISTING_A}}"'
    echo '  : "${NEW_PG:=${PG_PWD_BIADMIN}}"'
-   echo '  : "${NEW_UID:=$(id -u)}"'
+   echo '  : "${DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID:=$(id -u)}"'
    echo '  : "${DTS_INBOUND_FROM_ADMIN:=$(generate_fernet)}"'
    echo '  DTS_ADMIN_TO_PLATFORM="${DTS_INBOUND_FROM_ADMIN}"'
    [[ ${EXTRA_RULE:-} == '' ]] || echo "$EXTRA_RULE"
    echo '  cat > "${env_tmp}" <<EOF'
    echo 'COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-dts-stack}'
-   for K in LEGACY_STACK EXISTING_A SITE_ONLY PG_PWD_BIADMIN NEW_FERNET NEW_AES NEW_LITERAL NEW_COPY NEW_PG NEW_UID DTS_INBOUND_FROM_ADMIN DTS_ADMIN_TO_PLATFORM ${EXTRA_KEY:-}; do echo "$K=\${$K}"; done
+   for K in LEGACY_STACK EXISTING_A SITE_ONLY PG_PWD_BIADMIN NEW_FERNET NEW_AES NEW_LITERAL NEW_COPY NEW_PG DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID DTS_INBOUND_FROM_ADMIN DTS_ADMIN_TO_PLATFORM ${EXTRA_KEY:-}; do echo "$K=\${$K}"; done
    for i in $(seq -w 1 120); do echo "FILL_$i=\${FILL_$i}"; done
    echo 'EOF'; echo '}'; } > "$P/init.sh"
  printf 'services:\n  dts-platform:\n    image: ${IMAGE_DTS_PLATFORM}\n  dts-dbt:\n    image: ${IMAGE_DBT}\n' > "$P/docker-compose.legacy.yml"
@@ -185,7 +186,7 @@ for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_
   grep -qx 'COMPOSE_PROJECT_NAME=fixture' "$A" || fail 'project name'
   grep -qE '^NEW_FERNET=[A-Za-z0-9_-]{43}=$' "$A" || fail 'fernet shape'
   [[ $(grep '^NEW_AES=' "$A" | cut -d= -f2- | base64 -d | wc -c) == 32 ]] || fail 'aes key length'
-  grep -qx 'NEW_LITERAL=v1' "$A" && grep -qx 'NEW_COPY=alpha' "$A" && grep -qx 'NEW_PG=pgsecret' "$A" && grep -qx "NEW_UID=$(id -u)" "$A" || fail 'defaults/copies'
+  grep -qx 'NEW_LITERAL=v1' "$A" && grep -qx 'NEW_COPY=alpha' "$A" && grep -qx 'NEW_PG=pgsecret' "$A" && grep -qx "DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID=$(id -u)" "$A" || fail 'defaults/copies'
   [[ $(grep '^DTS_ADMIN_TO_PLATFORM=' "$A" | cut -d= -f2-) == "$(grep '^DTS_INBOUND_FROM_ADMIN=' "$A" | cut -d= -f2-)" ]] || fail 'token pair differs'
   ! grep -qF -- "$(grep '^NEW_FERNET=' "$A" | cut -d= -f2-)" "$W/plan/env-plan.tsv" || fail 'secret value leaked into env-plan.tsv'
   [[ $(stat -c %a "$A") == 600 ]] || fail 'after.env mode'
@@ -214,6 +215,8 @@ for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_
    cmp -s "$TGT/.env" "$W/plan/private/after.env" && [[ $(stat -c %a "$TGT/.env") == 600 ]] || fail '.env not installed'
    grep -qx 'dts-platform:1.0.0|sha256:new|arm64' "$S/images" || fail 'new image not loaded'
    [[ $(stat -c %a "$TGT/services/dts-dbt") == 711 ]] || fail 'runtime permissions not prepared'
+   grep -q -- '--entrypoint /bin/sh dts-platform:1.0.0 /opt/dts/bin/prepare-dbt-runtime-profile-root.sh' "$FAKE_CALLS" || fail 'dbt runtime root preflight not run with the new platform image'
+   grep -q -- "-e DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID=$(id -u) " "$FAKE_CALLS" || fail 'preflight without the merged expected UID'
    if [[ $CASE != apply ]]; then
     printf 'plat2|fixture|dts-platform|sha256:new|dts-platform:1.0.0|running||%s\n' "$TGT" >> "$S/containers"
     echo 'changed by new version' > "$S/vols/fixture_dts-kafka-data/topic.txt"

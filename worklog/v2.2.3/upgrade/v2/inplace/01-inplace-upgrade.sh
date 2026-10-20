@@ -19,7 +19,8 @@ plan     Read-only. Verifies the extracted v2.2.3 package (dts-stack/ + extra/),
          DAG files to archive, and prepares the merged .env: existing lines untouched, missing
          template keys generated per init.sh, IMAGE_* taken from the new imgversion.conf.
 apply    Loads and checks the v2.2.3 images, archives the old DAGs, installs the product files and
-         the merged .env, and prepares runtime permissions. It does not start services.
+         the merged .env, prepares runtime permissions and the dbt runtime profile root as
+         init.sh does in legacy mode. It does not start services.
 rollback Stops the project and restores the directory, named volumes and old images from backup.
 After apply: cd TARGET && ./start.sh legacy, then run v2/phases3 check and apply.
 Requires root, Bash 4.4+, GNU coreutils/findutils, Docker and an offline Compose; no Python.
@@ -237,7 +238,7 @@ do_apply() {
  [[ -z $(running) ]] || die 'project must be stopped'
  canon "$IMAGES" && [[ -f $IMAGES/SHA256SUMS ]] || die 'images must be a directory with SHA256SUMS'
  (cd "$IMAGES" && sha256sum --quiet -c SHA256SUMS) || die 'image archives fail their checksums'
- echo "[1/5] Load v2.2.3 images"
+ echo "[1/6] Load v2.2.3 images"
  while IFS= read -r TAR; do
   docker load -i "$IMAGES/$TAR" > /dev/null || fail "docker load failed: $TAR"
  done < <(awk '$2 ~ /\.tar$/ {print $2}' "$IMAGES/SHA256SUMS")
@@ -250,13 +251,13 @@ do_apply() {
   [[ $ARCH == arm64 ]] || fail "image is not arm64: $REF"
   printf '%s\t%s\t%s\n' "$KEY" "$REF" "$(docker image inspect "$REF" --format '{{.Id}}')" >> "$PLAN/images-after.tsv"
  done < <(grep -oE '\$\{IMAGE_[A-Z0-9_]+' "$PKG/docker-compose.legacy.yml" | cut -c3- | sort -u)
- echo "[2/5] Archive $(wc -l < "$PLAN/archive.tsv") old DAG file(s) into $PLAN/archived-dags"
+ echo "[2/6] Archive $(wc -l < "$PLAN/archive.tsv") old DAG file(s) into $PLAN/archived-dags"
  local REL ACT TMP
  while IFS=$'\t' read -r ACT REL; do
   install -d -m 700 "$(dirname -- "$PLAN/archived-dags/$REL")"
   mv -- "$TARGET/$REL" "$PLAN/archived-dags/$REL"
  done < "$PLAN/archive.tsv"
- echo "[3/5] Install product files"
+ echo "[3/6] Install product files"
  # Create only missing directories, with the package's modes; existing site directories keep theirs.
  while IFS= read -r -d '' REL; do
   REL=${REL#./}
@@ -267,13 +268,26 @@ do_apply() {
   cp -p -- "$PKG/$REL" "$TARGET/$REL.inplace-new"
   mv -f -- "$TARGET/$REL.inplace-new" "$TARGET/$REL"
  done < "$PLAN/files.tsv"
- echo "[4/5] Install merged .env"
+ echo "[4/6] Install merged .env"
  TMP=$(mktemp "$TARGET/.env.inplace.XXXXXX")
  cat "$PLAN/private/after.env" > "$TMP"
  chown --reference="$TARGET/.env" "$TMP"; chmod 600 "$TMP"
  mv -T -- "$TMP" "$TARGET/.env"
- echo "[5/5] Prepare runtime permissions (package dts_prepare_runtime_permissions)"
+ echo "[5/6] Prepare runtime permissions (package dts_prepare_runtime_permissions)"
  (source "$TARGET/bin/lib/dts-runtime-files.sh" && dts_prepare_runtime_permissions "$TARGET") || fail 'runtime permission preparation failed'
+ # Same privileged preflight as init.sh prepare_dbt_runtime_profile_root in legacy mode.
+ echo "[6/6] Prepare the dbt runtime profile root under /dev/shm"
+ [[ $(env_get "$TARGET/.env" DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID) =~ ^[0-9]+$ && -n $(env_get "$TARGET/.env" IMAGE_DTS_PLATFORM) ]] \
+  || fail 'merged .env lacks DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID or IMAGE_DTS_PLATFORM'
+ docker run --rm --network none --read-only --user 0:0 --cap-drop ALL --cap-add CHOWN --cap-add FOWNER \
+  --security-opt label=disable --security-opt no-new-privileges \
+  -e "DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID=$(env_get "$TARGET/.env" DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID)" \
+  -e DTS_DBT_RUNTIME_PROFILE_REPAIR_DOCKER_CREATED_ROOT=true \
+  -e DTS_DBT_RUNTIME_PROFILE_ROOT=/host-dev-shm/dts-dbt-runtime \
+  -v /dev/shm:/host-dev-shm \
+  -v "$TARGET/services/dts-platform/prepare-dbt-runtime-profile-root.sh:/opt/dts/bin/prepare-dbt-runtime-profile-root.sh:ro" \
+  --entrypoint /bin/sh "$(env_get "$TARGET/.env" IMAGE_DTS_PLATFORM)" /opt/dts/bin/prepare-dbt-runtime-profile-root.sh \
+  > "$PLAN/dbt-runtime-root.log" 2>&1 || fail "dbt runtime profile root preparation failed; see $PLAN/dbt-runtime-root.log"
  printf 'APPLIED\n' > "$PLAN/STATE"
  printf 'APPLIED: services not started. Next: cd %s && ./start.sh legacy, then v2/phases3 check and apply. Roll back with: rollback --backup %s --yes\n' "$TARGET" "$BACKUP"
 }
