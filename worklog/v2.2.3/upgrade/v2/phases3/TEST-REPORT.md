@@ -41,3 +41,14 @@ bash worklog/v2.2.3/upgrade/v2/phases3/tests/test-phase3.sh
 第二轮后 Airflow 按当时设计保持停止，需人工启动。现增加第 9 步：迁移与下游服务就绪后恢复执行前在运行的 Airflow 服务并等待就绪，DAG 暂停状态不变；`--hold-airflow` 保持停止。新增 hold_airflow、airflow_health 两例，success/override 断言 Airflow 在 webapp 之后启动、迁移期间未被启动或重建，共 28 例通过；改动前的入口在新测试的 success 用例失败。
 
 未完成：大屏浏览器验收、加密密钥迁移后的数据源查询验证，以及第 9 步的真实环境执行。
+
+## 第三轮模拟、站点密钥与大屏可见性（2026-10-21）
+
+第三轮由 Claude 按现场步骤执行：84.99 停栈并移出第二轮 PG 目录，25.38 停栈冷复制（7197 个文件，内容/属主/权限清单一致）后恢复；84.99 只起 PG 插入选择器样例，再按原方式启动。ingestion 停在 `20260801_03`，`start.sh` 报 platform 依赖的 ingestion 容器 unhealthy，platform 未创建，与现场一致。check 通过；操作者执行 apply：COMPLETE，三个退役 changeset EXECUTED，五项 MATCH，platform-webapp 就绪，第 9 步恢复 Airflow 三个服务。
+
+验收中发现两项非本入口缺陷、但现场必然遇到的问题：
+
+1. 大屏不可见：25.38 导入的设备大屏密级为 CONFIDENTIAL，创建人 gaoxin 人员密级 GENERAL。06patch 对创建人不做密级检查，v2.2.3 要求人员密级覆盖大屏密级，大屏从列表消失、打开 403。另外该屏 12 个组件含 `{{DATABASE_ID}}`，密级迁移 FAILED。gaoxin 调为 IMPORTANT 并重新登录（令牌中的密级只在登录时签发）后可见，绑定数据源后恢复正常。
+2. 站点密钥：84.99 保留自身 `.env` 时，platform 无法解密旧库数据源密码（Tag mismatch）。用 `site-secrets.sh` 迁入 25.38 的 4 个密钥后恢复；内置 biadmin 数据源会自行重新加密，自建数据源不会。
+
+据此新增 check/apply 的两项只读提醒（screen-clearance 报告、platform 解密失败提示）及 README 的密钥迁移步骤和常见问题。测试新增 clearance_warn、clearance_unavailable、decrypt_warn，共 31 例通过；在 84.99 真实库执行 check，报告正确给出 `2 CONFIDENTIAL creator:gaoxin IMPORTANT OK`，并对启动时那次解密失败给出提示。

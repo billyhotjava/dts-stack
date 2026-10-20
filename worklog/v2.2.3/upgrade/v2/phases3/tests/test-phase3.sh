@@ -48,7 +48,15 @@ case "$1" in
    [[ ${FAKE_BACKUP_FAILURE:-0} == 0 ]] || exit 55
   elif [[ $2 == -i ]]; then
    SQL=$(cat)
-   if [[ $SQL == *'SELECT id,exectype'* ]]; then
+   if [[ $SQL == *'screen-clearance:screens'* ]]; then
+    [[ ${FAKE_CLEARANCE:-} != fail ]] || exit 3
+    if [[ ${FAKE_CLEARANCE:-} == blocked ]]; then
+     printf 'S\t2\tCONFIDENTIAL\tgaoxin\tdevice\nS\t3\tPUBLIC\tbob\tpublic\n'
+     printf 'G\t2\tUSER\tcarol\tVIEWER\tt\nG\t2\tUSER\tdave\tMANAGER\tf\nG\t2\tROLE\tROLE_X\tVIEWER\tf\n'
+    else printf 'S\t1\tSECRET\talice\tok\n'; fi
+   elif [[ $SQL == *'screen-clearance:levels'* ]]; then
+    printf 'alice\tGENERAL\ngaoxin\tGENERAL\ncarol\tGENERAL\ndave\tIMPORTANT\n'
+   elif [[ $SQL == *'SELECT id,exectype'* ]]; then
     KIND=EXECUTED; [[ ${FAKE_MARK_RAN:-0} == 0 ]] || KIND=MARK_RAN
     printf '20260801-03-retire-ingestion-task-direct-dbt|%s\n' "$KIND"
     printf '20260801-05-retire-modeling-plan-version-review|EXECUTED\n'
@@ -60,6 +68,7 @@ case "$1" in
    fi
   else printf 'ready\n'; fi ;;
  stop) touch "$FAKE_STATE/dstop-$2" ;;
+ logs) [[ ${FAKE_DECRYPT:-0} == 0 ]] || echo 'WARN InfraSecretService : Failed to decrypt secrets for data source a0: Tag mismatch' ;;
  *) exit 98 ;;
 esac
 MOCK
@@ -91,7 +100,7 @@ export PATH="$T/bin:$PATH"
 # `! grep` never trips set -e, so negative assertions must fail explicitly.
 absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected call matching $1" >&2; exit 1; fi; }
 N=0
-for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan evidence_exists evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health; do
+for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan evidence_exists evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn; do
  C="$T/$CASE"; P="$C/upgrade/v2/phases3"; Q="$C/upgrade/v2/phase2"
  mkdir -p "$P" "$Q" "$C/target" "$C/state"
  cp "$HERE/01-fix-platform-ingestion.sh" "$P/"
@@ -113,7 +122,7 @@ MOCK
  : > "$C/target/.env"; : > "$C/target/docker-compose.legacy.yml"
  export FAKE_TARGET="$C/target" FAKE_CALLS="$C/calls" FAKE_STATE="$C/state"
  : > "$FAKE_CALLS"
- unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK
+ unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT
  EXPECT=fail
  CMD=(bash "$P/01-fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
  case "$CASE" in
@@ -145,6 +154,9 @@ MOCK
  dependent_health) export FAKE_UNHEALTHY=dts-platform-webapp ;;
  hold_airflow) EXPECT=pass; CMD+=(--hold-airflow) ;;
  airflow_health) export FAKE_UNHEALTHY=dts-airflow-scheduler ;;
+ clearance_warn|clearance_unavailable|decrypt_warn)
+  EXPECT=pass; CMD=(bash "$P/01-fix-platform-ingestion.sh" check --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
+  case "$CASE" in clearance_warn) export FAKE_CLEARANCE=blocked ;; clearance_unavailable) export FAKE_CLEARANCE=fail ;; decrypt_warn) export FAKE_DECRYPT=1 ;; esac ;;
  esac
  set +e
  "${CMD[@]}" > "$C/result.log" 2>&1
@@ -153,8 +165,28 @@ MOCK
  if [[ $EXPECT == pass && $RC != 0 || $EXPECT == fail && $RC == 0 ]]; then cat "$C/result.log"; echo "FAIL $CASE: unexpected exit $RC" >&2; exit 1; fi
  if [[ $EXPECT == fail ]]; then [[ ! -e $C/output/COMPLETE ]]; fi
  case "$CASE" in
- help|check|no_yes|missing_helper|docker_failure|pg_stopped|project_mismatch|image_mismatch|wrong_arch|running_orphan|evidence_exists|evidence_in_target|timeout_invalid)
+ help|no_yes|missing_helper|docker_failure|pg_stopped|project_mismatch|image_mismatch|wrong_arch|running_orphan|evidence_exists|evidence_in_target|timeout_invalid)
   absent '^compose .* (stop|start|up) ' ;;
+ check)
+  absent '^compose .* (stop|start|up) '
+  grep -qx $'1\tSECRET\tcreator:alice\tGENERAL\tOK\tok' "$C/output/screen-clearance.tsv"
+  if grep -q '^WARN' "$C/result.log"; then echo "FAIL $CASE: unexpected warning" >&2; exit 1; fi ;;
+ clearance_warn)
+  absent '^compose .* (stop|start|up) '
+  # GENERAL creator of a CONFIDENTIAL screen is shut out; a level_override VIEWER and an IMPORTANT
+  # manager are fine; a role grant needs review; PUBLIC screens are not listed.
+  grep -qx $'2\tCONFIDENTIAL\tcreator:gaoxin\tGENERAL\tBLOCKED\tdevice' "$C/output/screen-clearance.tsv"
+  grep -qx $'2\tCONFIDENTIAL\tuser:carol/VIEWER\tGENERAL\tOVERRIDE\tdevice' "$C/output/screen-clearance.tsv"
+  grep -qx $'2\tCONFIDENTIAL\tuser:dave/MANAGER\tIMPORTANT\tOK\tdevice' "$C/output/screen-clearance.tsv"
+  grep -qx $'2\tCONFIDENTIAL\trole:ROLE_X/VIEWER\t-\tREVIEW\tdevice' "$C/output/screen-clearance.tsv"
+  if grep -q $'^3\t' "$C/output/screen-clearance.tsv"; then echo "FAIL $CASE: PUBLIC screen listed" >&2; exit 1; fi
+  grep -q '^WARN screen-clearance: 2 screen access' "$C/result.log" ;;
+ clearance_unavailable)
+  grep -q '^WARN screen-clearance: report unavailable' "$C/result.log"
+  grep -q '^CHECK PASS' "$C/result.log" ;;
+ decrypt_warn)
+  grep -q '^WARN secrets: dts-platform logged 1 failure' "$C/result.log"
+  grep -q '^CHECK PASS' "$C/result.log" ;;
  backup_failure|restart_loop_stuck) absent '^retire apply ' ;;
  prepare_failure|preservation_difference) absent '^compose .* (start|up) ' ;;
  dependency_failure|image_drift) absent '^compose .* up ' ;;
