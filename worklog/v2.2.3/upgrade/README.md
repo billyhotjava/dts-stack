@@ -1,5 +1,7 @@
 # 06patch → v2.2.3 离线升级工具
 
+本次最终目标和大屏/用户保留对账见 [保留范围与验收](PRESERVATION-ACCEPTANCE.md)。旧 dbt/建模元数据允许归档重建；大屏和 dts_admin/Keycloak 用户、原权限关系必须保留。
+
 2026-10-20 已完成跨机 PG 冷复制、root 属主故障复现与基础恢复，操作步骤及当前大屏密级迁移阻塞见 [跨机演练手册](PG-COPY-REHEARSAL-20261020.md)。新机按用户选择保留旧库升级副本；容器健康不代表大屏验收通过。下文同机 /data/newdts 方案另有适用范围。
 
 现场先按 [ON-SITE-RUNBOOK.md](ON-SITE-RUNBOOK.md) 操作，配合 [CHECKLIST.md](CHECKLIST.md) 和 [ACCEPTANCE.md](ACCEPTANCE.md)。已核实环境见 [OLD-ENVIRONMENT-20261019.md](OLD-ENVIRONMENT-20261019.md)，验证范围见 [TEST-REPORT.md](TEST-REPORT.md)。
