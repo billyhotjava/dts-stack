@@ -81,3 +81,22 @@ Airflow 原启用 DAG 通过元数据库只读 SELECT 获取，暂停/恢复仍�
 先停新栈及工作任务，再恢复旧实际镜像和原标签，最后按原项目/原目录/原卷启动旧服务。另一授权隔离节点上使用 --allow-other-daemon 验证加载时，要求该节点没有任何运行容器；不可用客户运行节点冒充隔离演练环境。
 
 容器健康、大屏指纹相同、HTTP 200 都不是完整业务通过。必须经 node2 原入口，以客户实际账号和 Chrome 95 验证全量已发布屏、查询结果、数据源、权限、播放链接、资源及交互，再受控验证接入→dbt→Airflow→状态回写→大屏刷新。各阶段分别记载，未执行仍为 NOT_RUN。
+
+
+## 复制旧库后保留旧密钥
+
+现场已有新安装时，其加密和 OAuth 密钥通常与旧库不同。site-secrets.sh 用旧 .env 为只读来源，仅迁入 AIRFLOW_FERNET_KEY、ANALYTICS_ENCRYPTION_SECRET、DTS_INFRA_ENCRYPTION_KEY、OAUTH2_ADMIN_CLIENT_SECRET、OAUTH2_PLATFORM_CLIENT_SECRET、OPENMETADATA_JWT_SECRET。新域名、路径和镜像配置保留。PG 账号/密码等共同键不一致会停止，须另行核对；本工具不替操作者判断全部站点兼容性。
+
+先用 plan 生成受限报告，核对键名和变更范围；apply 要求整个目标项目已停止，并核对来源、目标和计划文件摘要。计划内 before.env/after.env 含明文配置，不能进 Git；工具不打印密钥，不启动服务。不要用环境变量或临时镜像覆盖正式镜像配置。
+
+~~~bash
+bash "$DTS_OPS/site-secrets.sh" plan   "$DTS_BACKUP/private/old-site.env" "$DTS_NEW/.env"   "$DTS_BACKUP/private/secret-plan"
+# 整个新项目停止、检查计划键名后：
+bash "$DTS_OPS/site-secrets.sh" apply   "$DTS_BACKUP/private/secret-plan" "$DTS_NEW_PROJECT" --yes
+~~~
+
+## 旧模型归档：本次样本专用 SQL
+
+archive-06patch-sample.sql 只适用于本次已核实的数据库副本：1 个旧计划、14 个旧 SQL 模型、1 个旧版本、0 个旧评审，以及各 98 条旧模型授权/归属引用。模型均未绑定新版 ModelSpec；SQL 拒绝未知外键、未审查删除触发器、已有归档或不同数据。它将完整行归档到受限 schema，逐行校验后移出待退役的旧表，继续由正式 Liquibase 执行迁移。
+
+必须先保存整库冷备和模型导出。执行需要 -v copy_confirmed=true；默认事务回滚，只有明确 -v apply=true 才提交。此脚本不是客户通用清理工具，数据不同必须重新审查，不能改计数凑通过。产品完成旧结构退役后，回退依靠完整冷备和匹配的运行配置，归档表不代替整库恢复。

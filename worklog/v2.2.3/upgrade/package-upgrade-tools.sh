@@ -12,7 +12,8 @@ SHA="$(git -C "$ROOT" rev-parse HEAD)"
 TMP="$(mktemp -d)"; trap 'rm -rf -- "$TMP"' EXIT
 FILES=(run-ops.sh dts-upgrade-shell.sh screen-inventory-tsv.sql preflight.sql
  README.md ON-SITE-RUNBOOK.md CHECKLIST.md ACCEPTANCE.md OLD-ENVIRONMENT-20261019.md
- TEST-REPORT.md test_upgrade_shell.sh package-upgrade-tools.sh)
+ TEST-REPORT.md test_upgrade_shell.sh site-secrets.sh test_site_secrets.sh
+ archive-06patch-sample.sql package-upgrade-tools.sh)
 PATHS=()
 for file in "${FILES[@]}"; do PATHS+=("worklog/v2.2.3/upgrade/$file"); done
 git -C "$ROOT" archive "$SHA" -- "${PATHS[@]}" | tar -xf - -C "$TMP"
