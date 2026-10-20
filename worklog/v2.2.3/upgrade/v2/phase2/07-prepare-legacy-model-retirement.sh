@@ -121,7 +121,11 @@ BEGIN
     (c.conrelid=to_regclass('public.modeling_sql_model') AND c.confrelid=to_regclass('public.modeling_model_spec') AND c.conname='fk_modeling_sql_model_spec')
    ), false)) THEN RAISE EXCEPTION 'Unknown modeling foreign keys require review'; END IF;
  IF EXISTS(SELECT 1 FROM pg_trigger WHERE NOT tgisinternal AND tgenabled<>'D' AND tgrelid=ANY(target_oids)
-   AND NOT coalesce((tgrelid=to_regclass('public.modeling_sql_model') AND tgname='trg_modeling_sql_model_spec_delete_guard' AND md5(pg_get_functiondef(tgfoid))='2ee4aa8615cac3359cdfa70c07ce8eef'), false)) THEN
+   AND NOT coalesce((tgrelid=to_regclass('public.modeling_sql_model') AND (
+    (tgname='trg_modeling_sql_model_spec_delete_guard' AND md5(pg_get_functiondef(tgfoid))='2ee4aa8615cac3359cdfa70c07ce8eef') OR
+    -- 20260724_09 BEFORE INSERT/UPDATE binding check: present once platform migrated that far
+    -- (a failed first start), and never fired by the DELETE below.
+    (tgname='trg_modeling_sql_model_spec_binding' AND md5(pg_get_functiondef(tgfoid))='7fdbd3742cc3551219582b42944cde26'))), false)) THEN
   RAISE EXCEPTION 'Custom triggers require review';
  END IF;
  IF EXISTS(SELECT 1 FROM pg_depend d JOIN pg_rewrite r ON r.oid=d.objid JOIN pg_class v ON v.oid=r.ev_class

@@ -113,3 +113,11 @@ docker-compose -f docker-compose.legacy.yml logs --tail=200 dts-platform dts-ing
 脚本 SHA256：`f8e04f1000d17421a8972236d294f472588166a702d0b4ea3f04ca16102f5c30`。
 
 私有详细日志在验证服务器 `/data/dts-upgrade-evidence/retirement-script-20261020-run01/`；测试库和临时凭据文件在结束时清理，备份、回执及日志保留。
+
+## 补充：首次启动已失败的旧库（2026-10-20 晚）
+
+上述验证用的是未启动过新版的 06patch 导出库。现场和 84.99 冷复制模拟都是先启动了一次：platform 执行到 `20260801_05` 中止前，已经跑过 `20260724_09_sql_model_spec_binding`，`modeling_sql_model` 上因此多出两个产品触发器。07 原先只放行删除保护 `trg_modeling_sql_model_spec_delete_guard`，遇到同一 changeset 创建的 `trg_modeling_sql_model_spec_binding`（BEFORE INSERT/UPDATE）即报 "Custom triggers require review"，导致 phases3 check 失败。
+
+现按名称与函数定义 MD5（`7fdbd3742cc3551219582b42944cde26`）一并放行该触发器；它不会被 07 的 DELETE 触发。其他未知触发器、外键、视图仍然拒绝。
+
+在 84.99 模拟库（platform 停在 `20260801_05`，ingestion 已完成 `20260801_03`）上，修改前 phases3 check 失败于上述触发器；修改后 check 通过，预览为旧计划 1、SQL 模型 14、计划版本 1、旧资产授权与归属各 14，选择器已退役。
