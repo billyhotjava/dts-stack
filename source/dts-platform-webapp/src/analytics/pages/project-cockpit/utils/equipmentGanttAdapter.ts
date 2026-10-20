@@ -66,9 +66,14 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 		let group = grouped.get(id);
 		if (!group) {
 			const rate = number(pick(row, "milestone_progress_rate", "completion_rate"));
+			const legacyLabel = str(pick(row, "重大项目")).replace(/^[│\s]+/u, "");
+			const legacySuffix = `[${id}]`;
+			const legacyName = legacyLabel.endsWith(legacySuffix)
+				? legacyLabel.slice(0, -legacySuffix.length).trim()
+				: legacyLabel;
 			group = {
 				model: {
-					name: str(pick(row, "device_name", "task_name", "设备名称")) || id,
+					name: str(pick(row, "device_name", "task_name", "设备名称")) || legacyName || id,
 					equipmentId: id,
 					equipmentTone: "normal",
 					parentEquipmentId: str(pick(row, "parent_device_no", "parent_task_no", "父设备编号")),

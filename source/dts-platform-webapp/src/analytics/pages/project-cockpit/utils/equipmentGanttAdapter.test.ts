@@ -104,3 +104,52 @@ it("shows due-soon and explicitly late-completed nodes as attention even without
 	} as never;
 	expect(buildEquipmentGanttProjects(input).map((p) => p.equipmentTone)).toEqual(["warn", "warn"]);
 });
+
+it("reads preserved 06patch display labels while keeping source-key hierarchy", () => {
+	const input = {
+		cols: ["device_no", "parent_device_no", "重大项目", "display_order"].map((name) => ({ name })),
+		rows: [
+			["EQP-01", null, "一 XX测控系统设备 [EQP-01]", 1],
+			["EQP-01-01", "EQP-01", "│ (一) 测量分系统 [EQP-01-01]", 2],
+			["EQP-01-01-01", "EQP-01-01", "││ 高精度测量雷达 [EQP-01-01-01]", 3],
+		],
+	} as never;
+	const projects = buildEquipmentGanttProjects(input);
+	expect(projects.map((p) => p.name)).toEqual(["一 XX测控系统设备", "(一) 测量分系统", "高精度测量雷达"]);
+	expect(flattenEquipmentProjects(projects, new Set()).map((row) => row.depth)).toEqual([0, 1, 2]);
+	expect(flattenEquipmentProjects(projects, new Set(["EQP-01"]))).toHaveLength(1);
+});
+
+it("prefers explicit equipment names and removes only the exact legacy identity suffix", () => {
+	const input = {
+		cols: ["device_no", "device_name", "重大项目"].map((name) => ({ name })),
+		rows: [
+			["A", "新版名称", "旧版名称 [A]"],
+			["B", null, "设备 [专用] [B]"],
+			["C", "", "设备 [其他编号]"],
+		],
+	} as never;
+	expect(buildEquipmentGanttProjects(input).map((p) => p.name)).toEqual([
+		"新版名称",
+		"设备 [专用]",
+		"设备 [其他编号]",
+	]);
+});
+
+it("does not merge equal legacy names or invent identities from display labels", () => {
+	const input = {
+		cols: ["device_no", "重大项目"].map((name) => ({ name })),
+		rows: [
+			["A", "同名设备 [A]"],
+			["B", "同名设备 [B]"],
+			["C", "│ [C]"],
+			[null, "没有稳定编号"],
+		],
+	} as never;
+	const projects = buildEquipmentGanttProjects(input);
+	expect(projects.map((p) => [p.equipmentId, p.name])).toEqual([
+		["A", "同名设备"],
+		["B", "同名设备"],
+		["C", "C"],
+	]);
+});
