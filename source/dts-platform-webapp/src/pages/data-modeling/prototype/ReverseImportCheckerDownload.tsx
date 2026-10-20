@@ -26,12 +26,15 @@ export function ReverseImportCheckerDownload({ planId }: { planId: string }) {
 		}
 	};
 	return (
-		<div>
-			<Button disabled={!planId || busy} onClick={() => void download()}>
+		<>
+			<Button
+				disabled={!planId || busy}
+				onClick={() => void download()}
+				title="需要 Java 21；在离线环境校验工程并生成导入包，请使用目标平台提供的版本"
+			>
 				{busy ? "正在下载校验工具…" : "下载离线校验工具"}
 			</Button>
-			<small>需要 Java 21；可在离线环境校验工程并生成导入包。请使用目标平台提供的版本。</small>
 			{error ? <p role="alert">{error}</p> : null}
-		</div>
+		</>
 	);
 }

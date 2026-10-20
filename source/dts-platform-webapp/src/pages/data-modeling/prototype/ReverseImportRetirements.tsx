@@ -63,15 +63,18 @@ export function ReverseImportRetirements({
 
 	return (
 		<section aria-label="包内声明下线" className="dmx-import-batch-settings">
-			<h4>包内声明下线（{declared.length} 个）</h4>
-			<p>以下模型由包内 dts_retire.yml 声明下线。下线不随导入执行，需要单独预览并确认；仍被其他模型引用或已发布的模型会被阻断。</p>
+			<h4>包内声明下线（{declared.length} 个，需单独确认）</h4>
 			<pre className="dmx-table-issues">{declared.join("\n")}</pre>
 			{done != null ? (
 				<p role="status">已下线 {done} 个模型。</p>
 			) : (
 				<>
 					{canMaintain ? (
-						<Button disabled={busy} onClick={() => void loadPreview()}>
+						<Button
+							disabled={busy}
+							onClick={() => void loadPreview()}
+							title="下线不随导入执行；仍被其他模型引用或已发布的模型会被阻断"
+						>
 							{busy && !preview ? "预览中…" : "预览下线"}
 						</Button>
 					) : null}

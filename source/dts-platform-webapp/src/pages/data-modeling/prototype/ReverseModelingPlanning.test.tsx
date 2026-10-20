@@ -123,9 +123,10 @@ it("retains business process and both application mappings and clears preview bl
 		});
 	try {
 		await act(async () => root.render(<Harness />));
+		// Ownership may stay empty: drafts are created first and completed later, without a per-row notice.
 		expect(issues()).toEqual([]);
-		expect(host.textContent).toContain("归属待完善");
-		expect(host.textContent).toContain("可先创建模型草稿");
+		expect(select("model.pjm.FACT 业务过程").value).toBe("");
+		expect(host.textContent).not.toContain("归属待完善");
 		await change("model.pjm.FACT 业务过程", "process");
 		await change("model.pjm.APPLICATION 数据集市", "mart");
 		expect(select("model.pjm.APPLICATION 主题域").disabled).toBe(false);

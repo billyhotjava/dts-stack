@@ -3,6 +3,7 @@ import { useState } from "react";
 import { downloadModelImportOfflineKit } from "@/api/modelSpecImportApi";
 import type { ModelingImportContextHeader } from "@/api/services/modelingImportContextService";
 import { Button } from "./PrototypePrimitives";
+import { ReverseImportSection } from "./ReverseImportSection";
 
 /**
  * S106 F1-T01: offline developers start from the plan's confirmed ODS sources in their landed structure,
@@ -47,26 +48,30 @@ export function ReverseImportOfflineKit({
 	};
 
 	return (
-		<section aria-label="离线开发包" className="dmx-import-batch-settings">
-			<h4>离线开发包</h4>
-			<p>线下开发前先下载：包含规划内已确认 ODS 来源（平台落地后的实际字段结构）、建表 DDL、工程模板与 meta.dts 规范 Schema。</p>
-			<div className="dmx-mapping-grid">
-				<label>
-					<span>数仓规划</span>
-					<select aria-label="离线开发包数仓规划" onChange={(event) => setPlanId(event.target.value)} value={selected}>
-						{plans.map((plan) => (
-							<option key={plan.id} value={plan.id}>
-								{plan.name || plan.id}
-							</option>
-						))}
-					</select>
-				</label>
-			</div>
-			<Button disabled={busy || !selected} onClick={() => void download()}>
-				{busy ? "下载中…" : "下载离线开发包"}
-			</Button>
-            <ReverseImportCheckerDownload planId={selected} />
-			{message ? <p role="status">{message}</p> : null}
-		</section>
+		<ReverseImportSection title="离线开发包与校验工具" defaultOpen={false}>
+			<section aria-label="离线开发包" className="dmx-import-batch-settings">
+				<div className="dmx-import-inline">
+					<label>
+						<span>数仓规划</span>
+						<select aria-label="离线开发包数仓规划" onChange={(event) => setPlanId(event.target.value)} value={selected}>
+							{plans.map((plan) => (
+								<option key={plan.id} value={plan.id}>
+									{plan.name || plan.id}
+								</option>
+							))}
+						</select>
+					</label>
+					<Button
+						disabled={busy || !selected}
+						onClick={() => void download()}
+						title="包含规划内已确认 ODS 来源（平台落地后的实际字段结构）、建表 DDL、工程模板与 meta.dts 规范 Schema"
+					>
+						{busy ? "下载中…" : "下载离线开发包"}
+					</Button>
+					<ReverseImportCheckerDownload planId={selected} />
+				</div>
+				{message ? <p role="status">{message}</p> : null}
+			</section>
+		</ReverseImportSection>
 	);
 }

@@ -3,7 +3,6 @@ import { Button } from "./PrototypePrimitives";
 export type WorksheetResult<T> = { ok: true; changes: T; summary: string } | { ok: false; errors: string[] };
 export function ReverseImportWorksheetPanel<T>({
 	title,
-	description,
 	fileName,
 	version,
 	download,
@@ -12,8 +11,6 @@ export function ReverseImportWorksheetPanel<T>({
 	disabled = false,
 }: {
 	title: string;
-	/** What this sheet covers; the shared CSV rules are stated once by the enclosing section. */
-	description?: string;
 	fileName: string;
 	version: string;
 	download: () => string;
@@ -88,10 +85,7 @@ export function ReverseImportWorksheetPanel<T>({
 	return (
 		<section aria-label={title} className="dmx-import-sheet">
 			<div className="dmx-import-sheet-row">
-				<span>
-					<strong>{title}</strong>
-					{description ? <small>{description}</small> : null}
-				</span>
+				<strong>{title}</strong>
 				<span className="dmx-import-actions">
 					<Button disabled={disabled} onClick={exportFile}>
 						导出{title}

@@ -33,7 +33,13 @@ import {
 import { dataModelingPath } from "../navigation";
 import type { DataModelingRoute } from "../types";
 import { Button, PageHeader, RequestState } from "./PrototypePrimitives";
-import { ConfirmStep, previewReadinessIssues, StrategyStep } from "./ReverseModelingInspectionSteps";
+import {
+	ConfirmStep,
+	PreviewReadiness,
+	previewReadinessIssues,
+	StrategyStep,
+	summarizeReadinessIssues,
+} from "./ReverseModelingInspectionSteps";
 import {
 	defaultImportConflictResolutions,
 	type RenameMapping,
@@ -556,7 +562,6 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 						<RotateCcw size={35} />
 					</div>
 					<h2>逆向建模</h2>
-					<p>导入外部 dbt 项目 ZIP，经检查与预览后生成统一模型草稿；导入完成后可继续使用可视化模式或代码模式编辑。</p>
 					<Button
 						disabled={!canMaintain}
 						primary
@@ -565,9 +570,6 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 					>
 						快速开始
 					</Button>
-					{!loading && !plans.length ? (
-						<p className="dmx-capability-note">检查 dbt 包前需要部门公共层（数仓规划）；进入向导后可在第一步直接创建。</p>
-					) : null}
 					{!canMaintain ? <p className="dmx-capability-note">当前账号只有查看权限，不能发起 dbt 包导入。</p> : null}
 				</section>
 			) : (
@@ -591,8 +593,11 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 						{busy === "preview" ? (
 							<output>
 								{previewJobProgressText(previewJob)}{" "}
-								{previewJob ? <Button onClick={() => void cancelPreviewJob()}>取消预览</Button> : null}
-								{previewJob ? <span>（可离开页面，稍后回到本页继续查看）</span> : null}
+								{previewJob ? (
+									<Button onClick={() => void cancelPreviewJob()} title="可离开页面，稍后回到本页继续查看">
+										取消预览
+									</Button>
+								) : null}
 							</output>
 						) : null}
 						{!busy && step < 2 && activePreviewJobs.length ? (
@@ -611,9 +616,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							</output>
 						) : null}
 						{step === 2 && preview && preview.status !== "PREVIEWED" ? (
-							<p role="alert">
-								当前预览不可执行。请根据下方原因处理冲突或阻断项，返回上一步重新生成预览；预览过期时也需重新生成。
-							</p>
+							<p role="alert">当前预览不可执行：请处理下方冲突或阻断项，返回上一步重新生成预览。</p>
 						) : null}
 						{step === 0 ? (
 							<>
@@ -764,16 +767,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							<RequestState description="上一步尚未返回有效结果。" kind="empty" title="暂无可展示内容" />
 						)}
 					</div>
-					{step === 1 && inspection && previewIssues.length ? (
-						<section className="dmx-reverse-readiness" aria-label="生成预览前待完成" role="status">
-							<strong>生成预览前还需完成</strong>
-							<ul>
-								{previewIssues.map((issue) => (
-									<li key={issue}>{issue}</li>
-								))}
-							</ul>
-						</section>
-					) : null}
+					{step === 1 && inspection ? <PreviewReadiness issues={previewIssues} /> : null}
 					{preview &&
 					canMaintain &&
 					(preview.items.some((item) => item.issues.some((issue) => issue.code === "MODEL_IMPORT_MODEL_ARCHIVED")) ||
@@ -824,7 +818,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 							<Button
 								disabled={!canMaintain || previewIssues.length > 0 || Boolean(busy)}
 								primary
-								title={previewIssues.length ? previewIssues.join("；") : undefined}
+								title={previewIssues.length ? summarizeReadinessIssues(previewIssues).join("；") : undefined}
 								onClick={() => void createPreview()}
 							>
 								{busy === "preview" ? "正在预览…" : "生成预览"}

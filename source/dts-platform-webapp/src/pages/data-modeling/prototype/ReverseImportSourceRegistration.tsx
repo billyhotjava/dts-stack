@@ -12,12 +12,13 @@ export function ReverseImportSourceRegistration({
 	const [open, setOpen] = useState(false);
 	return (
 		<section className="dmx-import-source-registration">
-			<strong>ODS 来源登记与确认</strong>
-			<p>直接从资产目录登记来源，无需先创建模型。登记后在下方将包内来源映射到对应物理表。</p>
-			<Button disabled={!planId} onClick={() => setOpen(true)}>
+			<Button
+				disabled={!planId}
+				onClick={() => setOpen(true)}
+				title={planId ? "从资产目录逐个登记并确认 ODS 来源" : "请先选择数仓规划"}
+			>
 				登记并确认来源
 			</Button>
-			{!planId ? <small>请先选择建模环境。</small> : null}
 			{open ? (
 				<Suspense fallback={<p>正在加载来源登记…</p>}><ModelSourceInventoryDialog
 					key={planId}

@@ -65,9 +65,8 @@ export function ReverseModelingPlanInitializer({
 		<div className="dmx-reverse-plan-init" data-testid="reverse-plan-initializer">
 			<small>
 				{selected
-					? `「${departmentName}」尚未建立部门公共层（数仓规划），逆向导入需要先有部门公共层。`
-					: "请选择建模部门；逆向导入需要该部门已建立部门公共层（数仓规划）。"}
-				可在此直接创建，与模型工作台首次保存草稿时自动创建的是同一个部门公共层；创建本身不会导入任何模型。
+					? `「${departmentName}」尚未建立部门公共层（数仓规划），需先创建。`
+					: "请选择建模部门以创建部门公共层（数仓规划）。"}
 			</small>
 			{current.canSelectDepartment ? (
 				<select

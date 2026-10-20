@@ -229,7 +229,7 @@ export function PreviewItemsTable({
 				只看有变化的模型（隐藏未变化的 SKIP）
 			</label>
 			<p>
-				显示 {list.rows.length} / {preview.items.length} 个模型。筛选仅影响展示。
+				显示 {list.rows.length} / {preview.items.length} 个模型
 			</p>
 			{list.filter}
 			<CompactTable columns={columns} dataSource={list.rows} pagination={list.pagination} rowKey="key" />

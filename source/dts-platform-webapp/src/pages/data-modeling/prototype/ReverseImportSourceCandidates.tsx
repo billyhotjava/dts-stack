@@ -117,7 +117,7 @@ export function ReverseImportSourceCandidates({
 	return (
 		<section aria-label="来源登记" className="dmx-import-batch-settings">
 			<h4>来源登记</h4>
-			{failed ? <p>暂时无法匹配平台目录，可在来源清单中逐个登记。</p> : null}
+			{failed ? <p>暂时无法匹配平台目录。</p> : null}
 			{!failed && !result ? <p>正在匹配平台目录…</p> : null}
 			{result ? (
 				<>
@@ -129,20 +129,20 @@ export function ReverseImportSourceCandidates({
 						</Status>
 						<Status tone={result.counts.NOT_FOUND ? "danger" : "neutral"}>未找到 {result.counts.NOT_FOUND || 0}</Status>
 					</div>
-					<p>
-						按开发包资产编号，或“source 名称 = 命名空间、表名 = 物理表名”在平台目录中精确匹配；同名多个时不自动选择。
-					</p>
-					<Button
-						disabled={Boolean(busy) || !matched.length}
-						onClick={() =>
-							void register(
-								matched.map((item) => ({ dbtUniqueId: item.dbtUniqueId, tableId: item.candidates[0].tableId })),
-							)
-						}
-						primary
-					>
-						{busy || `登记并确认 ${matched.length} 个唯一匹配的来源`}
-					</Button>
+					{matched.length || busy ? (
+						<Button
+							disabled={Boolean(busy) || !matched.length}
+							onClick={() =>
+								void register(
+									matched.map((item) => ({ dbtUniqueId: item.dbtUniqueId, tableId: item.candidates[0].tableId })),
+								)
+							}
+							primary
+							title="按开发包资产编号，或 source 名称 = 命名空间、表名 = 物理表名精确匹配；同名多个时不自动选择。"
+						>
+							{busy || `登记并确认 ${matched.length} 个唯一匹配的来源`}
+						</Button>
+					) : null}
 					{ambiguous.length ? (
 						<div className="dmx-mapping-grid">
 							{ambiguous.map((item) => (
@@ -184,7 +184,7 @@ export function ReverseImportSourceCandidates({
 								<li key={cause.sourceName} role="alert">
 									source {cause.sourceName || "（未命名）"}：{cause.sources} 张表在平台目录中找不到或无权访问（
 									{cause.tables.slice(0, 10).join("、")}
-									{cause.tables.length > 10 ? " 等" : ""}）；请确认接入任务与命名空间，或用来源映射表指定资产。
+									{cause.tables.length > 10 ? " 等" : ""}）
 								</li>
 							))}
 						</ul>

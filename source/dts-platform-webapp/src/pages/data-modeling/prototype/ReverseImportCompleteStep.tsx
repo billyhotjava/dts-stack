@@ -44,8 +44,9 @@ export function CompleteStep({
 			</div>
 			{onCancelApply && result.status === "RUNNING" ? (
 				<p>
-					<Button onClick={onCancelApply}>取消应用</Button>{" "}
-					已开始的模型会完成，尚未开始的模型标为已取消，之后可重试继续。
+					<Button onClick={onCancelApply} title="已开始的模型会完成，尚未开始的模型标为已取消，之后可重试继续">
+						取消应用
+					</Button>
 				</p>
 			) : null}
 			{items.length ? <CompleteItemsTable items={items} onOpenAdvanced={onOpenAdvanced} preview={preview} /> : null}

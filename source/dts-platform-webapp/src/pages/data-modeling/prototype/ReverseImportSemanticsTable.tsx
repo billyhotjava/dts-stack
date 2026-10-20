@@ -35,7 +35,7 @@ function ImportFieldSource({
 		defaults: controls?.defaults || EMPTY_IMPORT_DEFAULTS,
 		...controls,
 	});
-	return <small className="dmx-import-value-source">来源：{VALUE_SOURCE_LABELS[source]}</small>;
+	return <small className="dmx-import-value-source">{VALUE_SOURCE_LABELS[source]}</small>;
 }
 const SECURITY_LEVEL_OPTIONS = [
 	{ value: "PUBLIC", label: "公开" },
@@ -137,15 +137,11 @@ export function ImportSemanticsTable({
 					return (
 						<>
 							{model.dbtUniqueId}
-							{batchControls ? (
+							{batchControls?.custom.includes(model.dbtUniqueId) ? (
 								<div>
-									{batchControls.custom.includes(model.dbtUniqueId) ? (
-										<button type="button" onClick={() => batchControls.onInherit(model.dbtUniqueId)}>
-											包含单项设置 · 恢复继承
-										</button>
-									) : (
-										<small>按字段继承设置</small>
-									)}
+									<button type="button" onClick={() => batchControls.onInherit(model.dbtUniqueId)}>
+										包含单项设置 · 恢复继承
+									</button>
 								</div>
 							) : null}
 							<Status
@@ -350,7 +346,9 @@ export function ImportSemanticsTable({
 									onChange={(event) => patch({ businessProcessId: event.target.value || undefined })}
 									value={override.businessProcessId || ""}
 								>
-									<option value="">请选择</option>
+									<option value="">
+										{!targetDomainId ? "请先映射数据域" : !options.length ? "该数据域无已确认业务过程" : "请选择"}
+									</option>
 									{options.map((process) => (
 										<option key={process.id} value={process.id}>
 											{process.name} · {process.processId}
@@ -358,16 +356,6 @@ export function ImportSemanticsTable({
 									))}
 								</select>
 								<ImportFieldSource model={model} field="businessProcessId" controls={batchControls} />
-								{!targetDomainId ? (
-									<small>请先映射数据域</small>
-								) : !options.length ? (
-									<small>该数据域无已确认业务过程</small>
-								) : null}
-								{!override.businessProcessId ? (
-									<small>
-										<output>归属待完善：可先创建模型草稿，再补充业务过程。</output>
-									</small>
-								) : null}
 							</label>
 						);
 					}
@@ -375,13 +363,6 @@ export function ImportSemanticsTable({
 						const subjects = subjectDomains.filter((subject) => subject.martId === override.dataMartId);
 						return (
 							<div className="dmx-import-planning-fields">
-								{!override.dataMartId || !override.subjectDomainId ? (
-									<small>
-										<output>归属待完善：可先创建模型草稿，再调整数据集市和主题域。</output>
-									</small>
-								) : (
-									<small>业务归属可在模型草稿中调整。</small>
-								)}
 								<label className="dmx-import-planning-field">
 									<span>数据集市</span>
 									<select
@@ -408,7 +389,9 @@ export function ImportSemanticsTable({
 										onChange={(event) => patch({ subjectDomainId: event.target.value || undefined })}
 										value={override.subjectDomainId || ""}
 									>
-										<option value="">请选择主题域</option>
+										<option value="">
+											{override.dataMartId && !subjects.length ? "该数据集市无已确认主题域" : "请选择主题域"}
+										</option>
 										{subjects.map((subject) => (
 											<option key={subject.id} value={subject.id}>
 												{subject.name} · {subject.code}
@@ -416,7 +399,6 @@ export function ImportSemanticsTable({
 										))}
 									</select>
 									<ImportFieldSource model={model} field="subjectDomainId" controls={batchControls} />
-									{override.dataMartId && !subjects.length ? <small>该数据集市无已确认主题域</small> : null}
 								</label>
 							</div>
 						);
@@ -463,7 +445,6 @@ export function ImportSemanticsTable({
 				<Button onClick={() => onSelected([])}>取消全选</Button>
 				<span>已选择 {selected.length} 个模型</span>
 			</div>
-			<p>发布密级由当前操作者显式确认；选择后应用到该模型全部字段，系统不会从测试数据或包名推断。</p>
 			<ReverseImportBulkSettings
 				filter={sourceFilter}
 				onFilter={setSourceFilter}

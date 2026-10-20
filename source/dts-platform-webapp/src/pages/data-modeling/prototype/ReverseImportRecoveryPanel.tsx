@@ -56,8 +56,11 @@ export function ReverseImportRecoveryPanel({
 	return (
 		<section className="dmx-reverse-readiness" aria-label="重新导入已删除模型">
 			<strong>重新导入已删除模型</strong>
-			<p>检查并释放旧批次的导入关联，保留历史记录和已有数据表。</p>
-			<Button disabled={disabled || busy} onClick={() => void check()}>
+			<Button
+				disabled={disabled || busy}
+				onClick={() => void check()}
+				title="检查并释放旧批次的导入关联，保留历史记录和已有数据表"
+			>
 				{busy ? "处理中…" : "检查重新导入条件"}
 			</Button>
 			{message ? <p role="alert">{message}</p> : null}

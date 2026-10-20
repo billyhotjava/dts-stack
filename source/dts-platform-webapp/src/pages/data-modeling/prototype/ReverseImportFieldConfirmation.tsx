@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import { CLASSIFICATION_LABELS_ZH } from "@/utils/classification";
 import { Button } from "./PrototypePrimitives";
@@ -17,6 +17,7 @@ export function ReverseImportFieldConfirmation({
 	version,
 	disabled,
 	onApply,
+	children,
 }: {
 	inspection: DbtArchiveInspection;
 	effective: Record<string, ModelSpecImportSemanticOverride>;
@@ -24,6 +25,8 @@ export function ReverseImportFieldConfirmation({
 	version: string;
 	disabled: boolean;
 	onApply: (changes: Record<string, ModelSpecImportSemanticOverride>, fields?: ImportField[]) => void;
+	/** Extra controls shown before the level select, e.g. the scope picker. */
+	children?: ReactNode;
 }) {
 	const [level, setLevel] = useState("");
 	const [pending, setPending] = useState<Pending | null>(null);
@@ -49,33 +52,37 @@ export function ReverseImportFieldConfirmation({
 	};
 	return (
 		<section aria-label="字段密级批量确认" className="dmx-import-batch-settings">
-			<h4>批量确认字段密级</h4>
-			<label>
-				<span>统一确认密级</span>
-				<select
-					aria-label="统一确认密级"
-					value={level}
-					disabled={disabled}
-					onChange={(event) => {
-						setLevel(event.target.value);
-						setPending(null);
-						setError("");
-					}}
+			<h4>字段密级批量确认</h4>
+			<div className="dmx-import-inline">
+				{children}
+				<label>
+					<span>统一确认密级</span>
+					<select
+						aria-label="统一确认密级"
+						value={level}
+						disabled={disabled}
+						onChange={(event) => {
+							setLevel(event.target.value);
+							setPending(null);
+							setError("");
+						}}
+					>
+						<option value="">请选择</option>
+						{Object.entries(CLASSIFICATION_LABELS_ZH).map(([value, label]) => (
+							<option key={value} value={value}>
+								{label}
+							</option>
+						))}
+					</select>
+				</label>
+				<Button
+					disabled={disabled || !level || !inspection.package.models.length}
+					onClick={prepare}
+					title="作用于范围内已勾选模型的全部字段；不低于包内声明下限、上游封存密级和已有确认值，确认后固定为单项设置。"
 				>
-					<option value="">请选择</option>
-					{Object.entries(CLASSIFICATION_LABELS_ZH).map(([value, label]) => (
-						<option key={value} value={value}>
-							{label}
-						</option>
-					))}
-				</select>
-			</label>
-			<p>
-				作用于当前范围全部已勾选模型的字段；不能低于包内声明下限、已知上游封存密级或已有确认值。确认后这些字段固定为单项设置。
-			</p>
-			<Button disabled={disabled || !level || !inspection.package.models.length} onClick={prepare}>
-				预览批量确认
-			</Button>
+					预览批量确认
+				</Button>
+			</div>
 			{pending && !stale ? (
 				<div className="dmx-import-pending">
 					<p>

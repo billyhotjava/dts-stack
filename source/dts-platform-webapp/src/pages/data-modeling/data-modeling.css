@@ -1458,44 +1458,6 @@
 	padding: 14px 24px;
 	border-top: 1px solid var(--dmx-border);
 }
-.dmx-strategy-cards {
-	display: grid;
-	grid-template-columns: repeat(2, 1fr);
-	gap: 14px;
-	margin-bottom: 24px;
-}
-.dmx-strategy-cards-single {
-	grid-template-columns: 1fr;
-}
-.dmx-strategy-cards > button {
-	display: flex;
-	align-items: center;
-	gap: 13px;
-	padding: 16px;
-	border: 1px solid #cad3df;
-	border-radius: 5px;
-	background: #fff;
-	color: #4f5a6b;
-	text-align: left;
-	cursor: pointer;
-}
-.dmx-strategy-cards > button.active {
-	border-color: var(--dmx-blue);
-	box-shadow: inset 0 0 0 1px var(--dmx-blue);
-	color: var(--dmx-blue);
-}
-.dmx-strategy-cards span {
-	display: grid;
-	gap: 4px;
-}
-.dmx-strategy-cards small {
-	color: var(--dmx-muted);
-}
-.dmx-dbt-drop p {
-	max-width: 650px;
-	margin: 0;
-	font-size: 12px;
-}
 .dmx-wizard-heading {
 	display: flex;
 	justify-content: space-between;
@@ -1967,21 +1929,9 @@
 	color: #43608f;
 }
 
-.dmx-strategy-cards > button:disabled,
 .dmx-record-rail button:disabled {
 	cursor: not-allowed;
 	opacity: 0.45;
-}
-.dmx-strategy-cards > button.active:disabled {
-	cursor: default;
-	opacity: 1;
-}
-.dmx-strategy-cards > button:disabled:hover {
-	background: #fff;
-	color: #4f5a6b;
-}
-.dmx-strategy-cards > button.active:disabled:hover {
-	color: var(--dmx-blue);
 }
 
 .dmx-reverse-readiness {
@@ -2029,6 +1979,7 @@
 .dmx-reverse-plan select,
 .dmx-reverse-plan-init select,
 .dmx-mapping-grid select,
+.dmx-mapping-grid input:not([type="checkbox"]),
 .dmx-preview-toolbar select,
 .dmx-publish-grid label input,
 .dmx-publish-grid label select {
@@ -2392,9 +2343,8 @@
 	.dmx-summary-strip,
 	.dmx-tool-grid,
 	.dmx-catalog-form,
-	.dmx-form-grid,
 	.dmx-planning-editor .dmx-form-grid,
-	.dmx-strategy-cards {
+	.dmx-form-grid {
 		grid-template-columns: 1fr;
 	}
 	.dmx-inspection-axes {
@@ -2657,22 +2607,15 @@
 	transform: rotate(45deg);
 }
 .dmx-import-section-title {
-	display: grid;
 	flex: 1;
-	gap: 3px;
 	min-width: 0;
-}
-.dmx-import-section-title strong {
 	color: var(--dmx-ink);
 	font-size: 14px;
 }
-.dmx-import-section-title small,
 .dmx-import-section-summary {
 	color: var(--dmx-muted);
 	font-size: 12px;
 	line-height: 1.5;
-}
-.dmx-import-section-summary {
 	flex: none;
 	max-width: 40%;
 	text-align: right;
@@ -2689,6 +2632,7 @@
 	margin: 0;
 }
 .dmx-import-section-body .dmx-mapping-grid {
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 	margin-bottom: 12px;
 }
 .dmx-import-section-body > .dmx-mapping-grid,
@@ -2704,27 +2648,73 @@
 	background: transparent;
 }
 .dmx-import-section-body > * + .dmx-import-batch-settings,
-.dmx-import-section-body > * + .dmx-import-source-registration,
-.dmx-import-section-body > * + .dmx-import-sheet {
+.dmx-import-section-body > * + .dmx-import-sheets,
+.dmx-import-section-body > * + .dmx-rename-mappings {
 	padding-top: 16px;
 	border-top: 1px dashed var(--dmx-border);
 }
-.dmx-import-batch-settings > p,
-.dmx-import-source-registration > p {
+.dmx-import-batch-settings > p {
 	margin: 0 0 10px;
 	color: var(--dmx-muted);
 	font-size: 12px;
 	line-height: 1.6;
 }
-.dmx-import-source-registration > strong {
-	display: block;
-	margin-bottom: 4px;
-	color: var(--dmx-ink);
-	font-size: 13px;
-}
-.dmx-import-batch-settings > .ant-btn + .ant-btn,
-.dmx-import-source-registration > .ant-btn + .ant-btn {
+.dmx-import-batch-settings > .ant-btn + .ant-btn {
 	margin-left: 8px;
+}
+/* A lighter collapsible inside a section: 手动指定来源、批量设置. */
+.dmx-import-section--nested {
+	margin: 0;
+	background: transparent;
+}
+.dmx-import-section--nested > summary {
+	padding: 8px 12px;
+	background: transparent;
+}
+.dmx-import-section--nested[open] > summary {
+	border-bottom-style: dashed;
+}
+.dmx-import-section--nested .dmx-import-section-title {
+	font-size: 13px;
+	font-weight: 600;
+}
+.dmx-import-section--nested > .dmx-import-section-body {
+	gap: 12px;
+	padding: 12px;
+}
+.dmx-import-section--nested .dmx-mapping-grid {
+	padding: 0;
+	border: 0;
+	background: transparent;
+}
+.dmx-import-models > .dmx-import-section--nested {
+	margin: 10px 0;
+}
+/* Label + select pairs and their action button on one wrapping row. */
+.dmx-import-inline {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 10px 12px;
+}
+.dmx-import-inline > label {
+	display: grid;
+	flex: 0 1 260px;
+	gap: 6px;
+	min-width: 180px;
+	font-size: 12px;
+}
+.dmx-import-inline select {
+	min-height: 32px;
+	padding: 4px 10px;
+	border: 1px solid #ccd4df;
+	border-radius: 4px;
+	background: #fff;
+	font: inherit;
+}
+.dmx-import-inline [role="alert"] {
+	flex-basis: 100%;
+	margin: 0;
 }
 .dmx-import-batch-settings > label {
 	display: grid;
@@ -2760,20 +2750,18 @@
 	justify-content: space-between;
 	gap: 8px 16px;
 }
-.dmx-import-sheet-row > span:first-child {
-	display: grid;
-	flex: 1 1 280px;
-	gap: 2px;
+.dmx-import-sheet-row > strong {
+	flex: 1 1 160px;
 	min-width: 0;
-}
-.dmx-import-sheet-row strong {
 	color: var(--dmx-ink);
 	font-size: 13px;
+	font-weight: 500;
 }
-.dmx-import-sheet-row small {
-	color: var(--dmx-muted);
-	font-size: 12px;
-	line-height: 1.5;
+.dmx-import-sheets > h4 + .dmx-import-sheet {
+	margin-top: 8px;
+}
+.dmx-import-sheets > .dmx-import-sheet + .dmx-import-sheet {
+	margin-top: 10px;
 }
 .dmx-import-actions {
 	display: flex;
@@ -2800,6 +2788,9 @@
 .dmx-import-sheet .dmx-table-issues {
 	margin-top: 8px;
 }
+.dmx-rename-mappings > h4 + .ant-btn {
+	margin-top: 4px;
+}
 .dmx-rename-mappings > .ant-btn + .dmx-rename-mapping-row {
 	margin-top: 10px;
 }
@@ -2814,30 +2805,11 @@
 .dmx-import-batch-settings > .ant-btn + .dmx-mapping-grid {
 	margin-top: 10px;
 }
-.dmx-import-field {
-	display: grid;
-	gap: 6px;
-	max-width: 420px;
-	font-size: 12px;
-}
-.dmx-import-field select {
-	min-height: 34px;
-	padding: 6px 10px;
-	border: 1px solid #ccd4df;
-	border-radius: 4px;
-	background: #fff;
-	font: inherit;
-}
 .dmx-import-models > .dmx-summary-line {
 	align-items: center;
 	margin-top: 0;
 	color: var(--dmx-muted);
 	font-size: 13px;
-}
-.dmx-import-models > p {
-	margin: 0 0 10px;
-	color: var(--dmx-muted);
-	font-size: 12px;
 }
 @media (max-width: 720px) {
 	.dmx-import-section > summary {

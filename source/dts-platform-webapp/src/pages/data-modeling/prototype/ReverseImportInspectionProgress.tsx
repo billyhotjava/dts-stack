@@ -19,8 +19,9 @@ export function ReverseImportInspectionProgress({
 				<strong>
 					{job?.status === "QUEUED" ? "检查已排队" : job?.status === "RUNNING" ? "正在检查 ZIP" : "正在读取检查结果"}
 				</strong>
-				<p>检查在后台继续执行，可刷新页面后恢复。服务重启时会在租约到期后恢复；已取消或过期的作业不会继续。</p>
-				<Button onClick={onCancel}>请求取消检查</Button>
+				<Button onClick={onCancel} title="检查在后台执行，刷新页面后可恢复">
+					请求取消检查
+				</Button>
 			</section>
 		);
 	if (!available.length) return null;

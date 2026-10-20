@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
-import { applyModelSecurityLevel, modelSecurityLevel, previewReadinessIssues } from "./ReverseModelingInspectionSteps";
+import {
+	applyModelSecurityLevel,
+	modelSecurityLevel,
+	previewReadinessIssues,
+	summarizeReadinessIssues,
+} from "./ReverseModelingInspectionSteps";
 
 describe("reverse modeling classification override", () => {
 	it("applies an explicit model classification without losing standard metadata", () => {
@@ -122,5 +127,19 @@ describe("reverse modeling preview readiness", () => {
 				semanticOverrides: {},
 			}),
 		).toEqual(["请至少勾选一个可导入模型"]);
+	});
+});
+
+describe("reverse modeling readiness summary", () => {
+	it("lists each reason once for a large package and keeps short lists as they are", () => {
+		const models = ["a", "b", "c", "d", "e"].map((name) => `${name}：请确认发布密级`);
+		expect(
+			summarizeReadinessIssues(["请选择数仓规划", ...models, "来源 crm.users：匹配到多个已确认来源，请明确选择一个"]),
+		).toEqual([
+			"请选择数仓规划",
+			"请确认发布密级（5 项：a、b、c 等）",
+			"来源 crm.users：匹配到多个已确认来源，请明确选择一个",
+		]);
+		expect(summarizeReadinessIssues(models.slice(0, 3))).toEqual(models.slice(0, 3));
 	});
 });

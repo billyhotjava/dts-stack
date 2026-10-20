@@ -44,15 +44,12 @@ export function ReverseImportKitFreshness({ planId, sources }: { planId: string;
 		};
 	}, [planId, request]);
 
-	if (!planId || !sources.length) return null;
+	// Silent while checking and when everything matches; only problems take space.
+	if (!planId || !sources.length || (!failed && !result?.findings.length)) return null;
 	return (
 		<section aria-label="离线开发包来源核对" className="dmx-import-batch-settings">
 			<h4>离线开发包来源核对</h4>
-			{failed ? <p>暂时无法核对离线开发包来源，不影响导入；构建前请确认来源结构未变化。</p> : null}
-			{!failed && !result ? <p>正在核对来自离线开发包的 {sources.length} 个来源…</p> : null}
-			{result && !result.findings.length ? (
-				<output>来自离线开发包的 {result.checkedSources} 个来源与当前规划一致。</output>
-			) : null}
+			{failed ? <p>暂时无法核对离线开发包来源（不影响导入）。</p> : null}
 			{result?.findings.length ? (
 				<ul>
 					{result.findings.map((finding) => (

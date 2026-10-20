@@ -163,7 +163,6 @@ export function ReverseImportBatchSettings({
 	return (
 		<section className="dmx-import-batch-settings">
 			<h4>整包统一设置</h4>
-			<p>设置一次，模型默认继承。修改单个模型后保留其自定义配置，可随时恢复整包设置。</p>
 			<div className="dmx-mapping-grid">
 				<label>
 					<span>数据域</span>
@@ -249,7 +248,6 @@ export function ReverseImportBatchSettings({
 							</option>
 						))}
 					</select>
-					<small>由当前操作者确认，应用到继承整包设置的模型全部字段。</small>
 				</label>
 			</div>
 		</section>

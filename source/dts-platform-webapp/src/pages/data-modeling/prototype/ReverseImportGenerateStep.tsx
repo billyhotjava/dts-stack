@@ -8,6 +8,7 @@ import { type FieldResolutions, fieldResolutionsChanged } from "./ReverseImportC
 import { PreviewItemsTable } from "./ReverseImportPreviewItemsTable";
 import type { PreviewDomain } from "./ReverseImportPreviewScope";
 import { ReverseImportRetirements } from "./ReverseImportRetirements";
+import { ReverseImportSection } from "./ReverseImportSection";
 export function GenerateStep({
 	preview,
 	domains,
@@ -42,7 +43,6 @@ export function GenerateStep({
 			<div className="dmx-wizard-heading">
 				<div>
 					<h3>导入预览</h3>
-					<p>这是服务端预检查结果；应用后只生成或更新草稿，不自动发布和构建。</p>
 				</div>
 				<Status tone={preview.summary.blocked ? "danger" : "success"}>
 					可处理 {preview.summary.ready} / {preview.summary.total}
@@ -56,14 +56,14 @@ export function GenerateStep({
 				<Status tone={preview.summary.blocked ? "danger" : "neutral"}>阻断 {preview.summary.blocked}</Status>
 			</div>
 			{preview.summary.notIncluded?.length ? (
-				<section className="dmx-import-batch-settings" aria-label="本包未包含的模型">
-					<h4>本包未包含（{preview.summary.notIncluded.length} 个）</h4>
-					<p>
-						这些模型此前由同一 dbt 项目导入到当前规划，本次包中没有。它们不会被修改或下线；如需下线，请在包内用
-						dts_retire.yml 显式声明。
-					</p>
+				// Imported earlier from the same dbt project; they stay as they are unless dts_retire.yml retires them.
+				<ReverseImportSection
+					title={`本包未包含的已导入模型（${preview.summary.notIncluded.length} 个）`}
+					summary="保持不变，不会下线"
+					defaultOpen={false}
+				>
 					<pre className="dmx-table-issues">{preview.summary.notIncluded.join("\n")}</pre>
-				</section>
+				</ReverseImportSection>
 			) : null}
 			<ReverseImportRetirements
 				canMaintain={canMaintain}

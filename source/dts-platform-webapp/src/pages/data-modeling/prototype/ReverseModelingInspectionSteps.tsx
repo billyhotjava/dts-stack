@@ -18,7 +18,6 @@ import {
 	type PreviewReadinessInput,
 	requiredImportSources,
 	resolveImportSourceReadiness,
-	suggestImportSourceMappings,
 } from "./services/importSourceMapping";
 import { kitSourcesToCheck, ReverseImportKitFreshness } from "./ReverseImportKitFreshness";
 import { ReverseImportSourceCandidates } from "./ReverseImportSourceCandidates";
@@ -92,32 +91,50 @@ export function previewReadinessIssues({
 	return issues;
 }
 
+/** Per-object issues sharing one reason collapse into a single line, so a large package lists each reason once. */
+export function summarizeReadinessIssues(issues: string[], shown = 3): string[] {
+	const byReason = new Map<string, string[]>();
+	for (const issue of issues) {
+		const at = issue.indexOf("：");
+		const reason = at < 0 ? issue : issue.slice(at + 1);
+		byReason.set(reason, [...(byReason.get(reason) || []), at < 0 ? "" : issue.slice(0, at)]);
+	}
+	return Array.from(byReason, ([reason, subjects]) =>
+		subjects.length > shown
+			? [`${reason}（${subjects.length} 项：${subjects.slice(0, shown).join("、")} 等）`]
+			: subjects.map((subject) => (subject ? `${subject}：${reason}` : reason)),
+	).flat();
+}
+
+/** What still blocks 生成预览, one line per reason. */
+export function PreviewReadiness({ issues }: { issues: string[] }) {
+	if (!issues.length) return null;
+	return (
+		<section className="dmx-reverse-readiness" aria-label="生成预览前待完成" role="status">
+			<strong>生成预览前还需完成</strong>
+			<ul>
+				{summarizeReadinessIssues(issues).map((issue) => (
+					<li key={issue}>{issue}</li>
+				))}
+			</ul>
+		</section>
+	);
+}
+
 export function StrategyStep({ archive, onArchive }: { archive: File | null; onArchive: (file: File | null) => void }) {
 	return (
-		<>
-			<div className="dmx-strategy-cards dmx-strategy-cards-single">
-				<button className="active" disabled type="button">
-					<FileArchive size={22} />
-					<span>
-						<strong>导入 dbt ZIP</strong>
-						<small>识别包类型、结构记录与可导入范围</small>
-					</span>
-				</button>
-			</div>
-			<div className="dmx-dbt-drop">
-				<input
-					accept=".zip,application/zip"
-					aria-label="选择 dbt ZIP"
-					className="dmx-dropzone-input"
-					onChange={(event) => onArchive(event.target.files?.[0] || null)}
-					type="file"
-				/>
-				<FileArchive size={30} />
-				<strong>选择 dbt 项目 ZIP</strong>
-				<p>先检查包内容，不执行其中的 SQL 或宏；检查完成后再选择数仓规划并生成预览。</p>
-				{archive ? <small>已选择：{archive.name}</small> : null}
-			</div>
-		</>
+		<div className="dmx-dbt-drop">
+			<input
+				accept=".zip,application/zip"
+				aria-label="选择 dbt ZIP"
+				className="dmx-dropzone-input"
+				onChange={(event) => onArchive(event.target.files?.[0] || null)}
+				type="file"
+			/>
+			<FileArchive size={30} />
+			<strong>选择 dbt 项目 ZIP</strong>
+			{archive ? <small>已选择：{archive.name}</small> : null}
+		</div>
 	);
 }
 
@@ -125,7 +142,7 @@ type ConfirmStepProps = {
 	batchControls?: ImportBatchControls;
 	/** Per-key target mapping of package-local grouping keys (S106 F2-T01), shown after the batch defaults. */
 	keyMappingPanel?: ReactNode;
-	/** Field classification confirmation and the CSV worksheets, shown after the model list. */
+	/** Field classification confirmation and the CSV worksheets, shown under 高级选项 after the model list. */
 	worksheetPanel?: ReactNode;
 	onSourcesChanged?: (sources: ModelingImportSourceBinding[], planId: string) => void;
 	inspection: DbtArchiveInspection;
@@ -234,18 +251,11 @@ export function ConfirmStep(props: ConfirmStepProps) {
 			items: remaining.filter((item) => !item.blocksImport && item.axis === "MATERIALIZATION"),
 		},
 	];
-	const canImport =
-		inspection.compatibility.importProjection === "IMPORTABLE" &&
-		summary.eligible > 0 &&
-		summary.blocked === 0 &&
-		summary.requiresMapping === 0 &&
-		groups[0].items.length === 0;
 	return (
 		<>
 			<div className="dmx-wizard-heading">
 				<div>
 					<h3>检查报告与模型映射</h3>
-					<p>导入只生成模型草稿；是否可以构建，将在“构建与检查”阶段确认。</p>
 				</div>
 				<Status tone={inspection.compatibility.importProjection === "BLOCKED" ? "danger" : "info"}>
 					{packageProfileLabel(profile)}
@@ -292,16 +302,8 @@ export function ConfirmStep(props: ConfirmStepProps) {
 				<Status tone="warning">待补充 {summary.requiresMapping}</Status>
 				<Status tone={summary.blocked ? "danger" : "neutral"}>阻断 {summary.blocked}</Status>
 			</div>
-			<p>
-				{canImport
-					? "可以继续导入草稿。请完成下方模型映射并生成预览；导入不会自动发布或构建。"
-					: "请处理受阻模型或补充映射，最终可导入范围以预览结果为准。"}
-			</p>
 			{sqlNotices.length > 0 ? (
-				<div className="dmx-capability-note">
-					<strong>SQL 编辑说明（不阻断草稿导入）</strong>
-					<p>部分 SQL 无法完整转换为可视化配置，将保留原始 SQL。导入后请通过代码模式编辑，无需因此重新上传。</p>
-				</div>
+				<p className="dmx-capability-note">部分 SQL 将保留原文导入，可在代码模式中编辑。</p>
 			) : null}
 			<ReverseModelingDiagnostics
 				groups={groups}
@@ -324,7 +326,6 @@ export function ConfirmStep(props: ConfirmStepProps) {
 			) : null}
 			<ReverseImportSection
 				title="数仓规划与来源"
-				hint="先选定数仓规划，再把包内 source 映射到规划内已确认的来源。"
 				summary={
 					<>
 						{planId ? planName : "未选择数仓规划"}
@@ -347,7 +348,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					{!plansLoading && !plans.length
 						? planInitializer || (
 								<small className="dmx-reverse-plan-init" role="alert">
-									当前部门尚未建立部门公共层（数仓规划）。请在模型工作台选择部门并创建部门公共层后，再返回逆向导入。
+									当前部门尚未建立部门公共层（数仓规划）。
 								</small>
 							)
 						: null}
@@ -370,33 +371,26 @@ export function ConfirmStep(props: ConfirmStepProps) {
 							))
 						: null}
 				</div>
-				{onSourcesChanged ? (
-					<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
-				) : null}
 				<ReverseImportSourceCandidates
 					onSourceMapping={onSourceMapping}
 					onSourcesChanged={onSourcesChanged}
 					planId={planId}
 					relations={packageSources}
 				/>
+				{onSourcesChanged ? (
+					<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
+				) : null}
 				{!sources.length && packageSources.length ? (
-					<p role="alert">当前建模环境没有已确认且结构一致的来源，请先登记并确认来源。</p>
+					<p role="alert">当前数仓规划没有已确认的来源，请先登记来源。</p>
 				) : null}
 				{packageSources.length ? (
-					<section aria-label="来源映射" className="dmx-import-batch-settings">
-						<h4>来源映射</h4>
-						<p>未选择的来源会自动匹配；匹配不到时会阻断生成预览。</p>
-						{sources.length ? (
-							<Button
-								onClick={() => {
-									Object.entries(suggestImportSourceMappings(packageSources, sources, sourceMappings)).forEach(
-										([id, binding]) => onSourceMapping(id, binding),
-									);
-								}}
-							>
-								按同名源表匹配
-							</Button>
-						) : null}
+					// Same-name sources are matched automatically (the selects show the resolved binding); this is for the rest.
+					<ReverseImportSection
+						nested
+						title="手动指定来源"
+						summary={`已匹配 ${mappedSources}/${packageSources.length}`}
+						defaultOpen={sources.length > 0 && mappedSources < packageSources.length}
+					>
 						<div className="dmx-mapping-grid">
 							{packageSources.map(([sourceId, sourceName]) => (
 								<label key={sourceId}>
@@ -405,7 +399,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 										onChange={(event) => onSourceMapping(sourceId, event.target.value)}
 										value={sourceMappings[sourceId] || ""}
 									>
-										<option value="">自动匹配（可能阻断）</option>
+										<option value="">未匹配</option>
 										{sources.map((binding) => (
 											<option key={binding.bindingId} value={binding.bindingId}>
 												{binding.displayName || binding.sourceId || binding.bindingId}
@@ -415,16 +409,16 @@ export function ConfirmStep(props: ConfirmStepProps) {
 								</label>
 							))}
 						</div>
-					</section>
-				) : null}
-				{sources.length ? (
-					<ReverseImportSourceMappingSheet
-						fileName={inspection.package.dbt?.projectName || "dbt"}
-						mappings={sourceMappings}
-						onApply={(applied) => Object.entries(applied).forEach(([id, binding]) => onSourceMapping(id, binding))}
-						relations={packageSources}
-						sources={sources}
-					/>
+						{sources.length ? (
+							<ReverseImportSourceMappingSheet
+								fileName={inspection.package.dbt?.projectName || "dbt"}
+								mappings={sourceMappings}
+								onApply={(applied) => Object.entries(applied).forEach(([id, binding]) => onSourceMapping(id, binding))}
+								relations={packageSources}
+								sources={sources}
+							/>
+						) : null}
+					</ReverseImportSection>
 				) : null}
 				<ReverseImportKitFreshness
 					planId={planId}
@@ -435,10 +429,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 				/>
 			</ReverseImportSection>
 			{batchControls || keyMappingPanel ? (
-				<ReverseImportSection
-					title="整包设置与分组键映射"
-					hint="设置一次，模型默认继承；单个模型可在模型清单中单独调整。"
-				>
+				<ReverseImportSection title="整包设置与分组键映射">
 					{batchControls ? (
 						<ReverseImportBatchSettings
 							controls={batchControls}
@@ -450,7 +441,6 @@ export function ConfirmStep(props: ConfirmStepProps) {
 			) : null}
 			<ReverseImportSection
 				title="模型清单"
-				hint="勾选要导入的模型，按需调整单个模型的业务名称、归属与发布密级。"
 				summary={`已选择 ${selected.length} / ${inspection.package.models.length}`}
 			>
 				<ImportSemanticsTable
@@ -467,14 +457,14 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					subjectDomains={subjectDomains}
 				/>
 			</ReverseImportSection>
-			{worksheetPanel}
 			<ReverseImportSection
-				title="重新导入重命名映射（可选）"
-				hint="只处理明确确认的 old unique_id → new unique_id。"
-				summary={renameMappings.length ? `${renameMappings.length} 条映射` : undefined}
+				title="高级选项"
+				summary={`字段密级 · 表格批量编辑 · 重命名映射${renameMappings.length ? ` ${renameMappings.length} 条` : ""}`}
 				defaultOpen={renameMappings.length > 0}
 			>
-				<section className="dmx-rename-mappings">
+				{worksheetPanel}
+				<section aria-label="重新导入重命名映射" className="dmx-rename-mappings">
+					<h4>重新导入重命名映射</h4>
 					<Button onClick={() => onRenameMappings([...renameMappings, createRenameMapping()])}>新增映射</Button>
 					{renameMappings.map((mapping, index) => (
 						<div className="dmx-rename-mapping-row" key={mapping._clientId}>

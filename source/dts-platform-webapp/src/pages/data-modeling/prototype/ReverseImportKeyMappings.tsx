@@ -197,11 +197,8 @@ export function ReverseImportKeyMappings({
 	const unmapped = keys.filter((item) => !mappings[item.type]?.[item.key]).length;
 	return (
 		<section className="dmx-import-batch-settings" aria-label="包内分组键映射">
-			<h4>包内分组键映射</h4>
-			<p>
-				包内分组键只在本包内有效。请逐个确认对应的目标对象；同名对象不会被自动选中。已确认的映射优先于整包统一设置，
-				单个模型的自定义设置优先于映射。{unmapped ? `尚有 ${unmapped} 个键未确认。` : "全部键已确认。"}
-			</p>
+			{/* Precedence: item override > confirmed key mapping > whole-package default; nothing is pre-selected. */}
+			<h4>包内分组键映射{unmapped ? `（${unmapped} 个未确认）` : ""}</h4>
 			<div className="dmx-mapping-grid">
 				{keys.map((item) => (
 					<label key={`${item.type}:${item.key}`}>

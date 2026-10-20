@@ -1,26 +1,36 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
-/** One collapsible group of the 确认模型信息 step; optional groups start collapsed and keep their content mounted. */
+/**
+ * One collapsible group of the import wizard. It starts open when `defaultOpen` is set and opens again whenever
+ * `defaultOpen` turns true (something now needs attention); otherwise it keeps the user's own toggle. Content stays
+ * mounted while collapsed. `nested` renders a lighter group inside another section.
+ */
 export function ReverseImportSection({
 	title,
-	hint,
 	summary,
 	defaultOpen = true,
+	nested = false,
 	children,
 }: {
 	title: string;
-	hint?: ReactNode;
 	summary?: ReactNode;
 	defaultOpen?: boolean;
+	nested?: boolean;
 	children: ReactNode;
 }) {
+	const [open, setOpen] = useState(defaultOpen);
+	useEffect(() => {
+		if (defaultOpen) setOpen(true);
+	}, [defaultOpen]);
 	return (
-		<details aria-label={title} className="dmx-import-section" open={defaultOpen}>
+		<details
+			aria-label={title}
+			className={nested ? "dmx-import-section dmx-import-section--nested" : "dmx-import-section"}
+			onToggle={(event) => setOpen(event.currentTarget.open)}
+			open={open}
+		>
 			<summary>
-				<span className="dmx-import-section-title">
-					<strong>{title}</strong>
-					{hint ? <small>{hint}</small> : null}
-				</span>
+				<strong className="dmx-import-section-title">{title}</strong>
 				{summary ? <span className="dmx-import-section-summary">{summary}</span> : null}
 			</summary>
 			<div className="dmx-import-section-body">{children}</div>

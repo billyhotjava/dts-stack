@@ -7,6 +7,7 @@ import type { DataMartView } from "@/features/modeling/contracts/dataMartContrac
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { Button } from "./PrototypePrimitives";
 import type { ImportBatchControls } from "./ReverseImportBatchSettings";
+import { ReverseImportSection } from "./ReverseImportSection";
 import {
 	IMPORT_FIELD_LABELS,
 	type ImportBulkField,
@@ -139,104 +140,115 @@ export function ReverseImportBulkSettings({
 							: field === "subjectDomainId"
 								? subjectDomains.map((item) => [item.id, `${item.name} · ${item.code}`])
 								: null;
+	// Collapsed until needed; opens on its own while a provenance filter narrows the table below.
 	return (
-		<section aria-label="取值来源与批量设置" className="dmx-import-batch-settings">
-			<div className="dmx-mapping-grid">
-				<label>
-					<span>配置字段</span>
-					<select
-						aria-label="取值来源字段"
-						value={field}
-						onChange={(event) => {
-							onFilter({ ...filter, field: event.target.value as ImportBulkField });
-							setValue("");
-							setError("");
-							setMessage("");
-						}}
-					>
-						{Object.entries(IMPORT_FIELD_LABELS).map(([key, label]) => (
-							<option key={key} value={key}>
-								{label}
-							</option>
-						))}
-					</select>
-				</label>
-				<label>
-					<span>取值来源</span>
-					<select
-						aria-label="取值来源"
-						value={filter.source}
-						onChange={(event) => {
-							onFilter({ ...filter, source: event.target.value as ImportValueSource | "" });
-							setError("");
-							setMessage("");
-						}}
-					>
-						<option value="">全部来源</option>
-						{Object.entries(VALUE_SOURCE_LABELS).map(([key, label]) => (
-							<option key={key} value={key}>
-								{label}
-							</option>
-						))}
-					</select>
-				</label>
-				{controls?.onApplyChanges ? (
-					<label htmlFor={valueInputId}>
-						<span>批量设置为</span>
-						{options ? (
-							<select
-								id={valueInputId}
-								aria-label="批量设置值"
-								value={value}
-								onChange={(event) => {
-									setValue(event.target.value);
-									setError("");
-								}}
-							>
-								<option value="">请选择</option>
-								{options.map(([key, label]) => (
-									<option key={key} value={key}>
-										{label}
-									</option>
-								))}
-							</select>
-						) : (
-							<input
-								id={valueInputId}
-								aria-label="批量设置值"
-								value={value}
-								onChange={(event) => {
-									setValue(event.target.value);
-									setError("");
-								}}
-							/>
-						)}
+		<ReverseImportSection
+			nested
+			title="批量设置"
+			summary={`${models.length} 个已勾选模型`}
+			defaultOpen={Boolean(filter.source)}
+		>
+			<section aria-label="取值来源与批量设置" className="dmx-import-batch-settings">
+				<div className="dmx-mapping-grid">
+					<label>
+						<span>配置字段</span>
+						<select
+							aria-label="取值来源字段"
+							value={field}
+							onChange={(event) => {
+								onFilter({ ...filter, field: event.target.value as ImportBulkField });
+								setValue("");
+								setError("");
+								setMessage("");
+							}}
+						>
+							{Object.entries(IMPORT_FIELD_LABELS).map(([key, label]) => (
+								<option key={key} value={key}>
+									{label}
+								</option>
+							))}
+						</select>
 					</label>
+					<label>
+						<span>取值来源</span>
+						<select
+							aria-label="取值来源"
+							value={filter.source}
+							onChange={(event) => {
+								onFilter({ ...filter, source: event.target.value as ImportValueSource | "" });
+								setError("");
+								setMessage("");
+							}}
+						>
+							<option value="">全部来源</option>
+							{Object.entries(VALUE_SOURCE_LABELS).map(([key, label]) => (
+								<option key={key} value={key}>
+									{label}
+								</option>
+							))}
+						</select>
+					</label>
+					{controls?.onApplyChanges ? (
+						<label htmlFor={valueInputId}>
+							<span>批量设置为</span>
+							{options ? (
+								<select
+									id={valueInputId}
+									aria-label="批量设置值"
+									value={value}
+									onChange={(event) => {
+										setValue(event.target.value);
+										setError("");
+									}}
+								>
+									<option value="">请选择</option>
+									{options.map(([key, label]) => (
+										<option key={key} value={key}>
+											{label}
+										</option>
+									))}
+								</select>
+							) : (
+								<input
+									id={valueInputId}
+									aria-label="批量设置值"
+									value={value}
+									onChange={(event) => {
+										setValue(event.target.value);
+										setError("");
+									}}
+								/>
+							)}
+						</label>
+					) : null}
+				</div>
+				{controls?.onApplyChanges ? (
+					<Button
+						disabled={!models.length || !value.trim()}
+						onClick={apply}
+						title={`作用于全部筛选结果中已勾选且可导入的 ${models.length} 个模型，包含其他分页`}
+					>
+						应用到筛选模型
+					</Button>
 				) : null}
-			</div>
-			<p>以下操作作用于全部筛选结果中已勾选且可导入的 {models.length} 个模型，包含其他分页。</p>
-			{controls?.onApplyChanges ? (
-				<Button disabled={!models.length || !value.trim()} onClick={apply}>
-					应用到筛选模型
-				</Button>
-			) : null}
-			{controls?.onInheritMany ? (
-				<Button
-					disabled={!models.length}
-					onClick={() => {
-						controls.onInheritMany?.(
-							models.map((model) => model.dbtUniqueId),
-							[field],
-						);
-						setError("");
-						setMessage(`已恢复 ${models.length} 个模型的${IMPORT_FIELD_LABELS[field]}继承。`);
-					}}
-				>
-					筛选模型恢复继承
-				</Button>
-			) : null}
-			{error ? <p role="alert">{error}</p> : null}
-			{message ? <output>{message}</output> : null}
-		</section>
+				{controls?.onInheritMany ? (
+					<Button
+						disabled={!models.length}
+						onClick={() => {
+							controls.onInheritMany?.(
+								models.map((model) => model.dbtUniqueId),
+								[field],
+							);
+							setError("");
+							setMessage(`已恢复 ${models.length} 个模型的${IMPORT_FIELD_LABELS[field]}继承。`);
+						}}
+					>
+						筛选模型恢复继承
+					</Button>
+				) : null}
+				{error ? <p role="alert">{error}</p> : null}
+				{message ? <output>{message}</output> : null}
+			</section>
+		</ReverseImportSection>
 	);
 }
