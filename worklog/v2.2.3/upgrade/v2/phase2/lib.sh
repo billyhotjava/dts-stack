@@ -20,7 +20,7 @@ p2_pg_root() {
  p2_safe_path "$P2_ROOT"
  [[ $P2_PROJECT =~ ^[a-zA-Z0-9][a-zA-Z0-9_-]*$ ]] || v2_die 'PG 不属于正式 Compose 项目'
 }
-p2_system_id() { docker exec -i "$1" sh -c 'exec psql -X -qAt -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "SELECT system_identifier FROM pg_control_system()"'; }
+p2_system_id() { docker exec "$1" sh -c 'exec psql -X -qAt -U "$POSTGRES_USER" -d postgres -v ON_ERROR_STOP=1 -c "SELECT system_identifier FROM pg_control_system()"'; }
 p2_fingerprint() {
  local path=$1 out=$2
  [[ ! -L $path ]] || v2_die "不支持符号链接: $path"

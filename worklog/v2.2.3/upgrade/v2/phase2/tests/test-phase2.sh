@@ -25,7 +25,7 @@ case "$1" in
   esac ;;
  ps) [[ ${FAKE_DOCKER_DOWN:-0} == 0 ]] || exit 99; [[ ${FAKE_RUNNING:-0} == 0 ]] || echo running ;;
  image) printf 'sha256:%064d\n' 1 ;;
- exec) if [[ $* == *pg_control_system* ]]; then echo "${FAKE_CLUSTER:-12345678}"; else cat >/dev/null; printf 'COUNT\tfixture\t0\n'; fi ;;
+ exec) if [[ $* == *pg_control_system* ]]; then [[ $2 != -i ]] || cat >/dev/null; echo "${FAKE_CLUSTER:-12345678}"; else cat >/dev/null; printf 'COUNT\tfixture\t0\n'; fi ;;
  *) exit 98 ;;
 esac
 MOCK
@@ -177,4 +177,9 @@ ok apply
 ok test ! -e "$C/pwned"
 # The exact bytes must survive in the target env.
 ok grep -Fx "DTS_MDM_GATEWAY_UPSTREAM_AUTH_TOKEN=\$(touch $C/pwned)" "$FAKE_TARGET/.env"
+# A SQL -c helper must not consume the next pasted/SSH-script command.
+stdin_retained() {
+ printf 'next-step\n' | bash -c 'set -euo pipefail; source "$1"; p2_system_id new-pg >/dev/null; IFS= read -r line; [[ $line == next-step ]]' sh "$P/lib.sh"
+}
+ok stdin_retained
 printf 'PASS %s phase2 cases; temporary filesystem and mocked Docker/inventory boundary\n' "$N"
