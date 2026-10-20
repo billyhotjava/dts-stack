@@ -1681,10 +1681,24 @@ MERGE_RULES
 ROLLBACK_MANIFEST
   echo "[dts-build]   + extra/rollback-manifest.json"
 
+  # Ship deterministic modes. cp -r follows the builder's umask: a root umask 077 build shipped
+  # 0600/0700 files that bind-mounted container users (airflow, openmetadata) could not read.
+  # dbt profiles may hold credentials and private key material stays owner-only.
+  find "${pack_dir}" -type d -exec chmod 0755 -- {} +
+  find "${pack_dir}" -type f -perm /0111 -exec chmod 0755 -- {} +
+  find "${pack_dir}" -type f ! -perm /0111 -exec chmod 0644 -- {} +
+  if [[ -d "${pack_dir}/services/dts-dbt/profiles" ]]; then
+    find "${pack_dir}/services/dts-dbt/profiles" -type d -exec chmod 0700 -- {} +
+    find "${pack_dir}/services/dts-dbt/profiles" -type f -exec chmod 0600 -- {} +
+  fi
+  find "${pack_dir}" -type f \( -name '*.key' -o -name '*.p12' -o -name '*.pfx' -o -name '*.jks' -o -name '*.keystore' \) \
+    -exec chmod 0600 -- {} +
   dts_prepare_runtime_permissions "${pack_dir}"
 
   python3 "${REPO_ROOT}/builds/write-release-metadata.py" \
     --root "${tmp_dir}" --metadata-dir extra --revision "$(git -C "${REPO_ROOT}" rev-parse HEAD)" --architecture "${RELEASE_ARCH}"
+  find "${extra_dir}" -type d -exec chmod 0755 -- {} +
+  find "${extra_dir}" -type f -exec chmod 0644 -- {} +
 
   # Create the tarball
   echo "[dts-build] Creating tarball..."

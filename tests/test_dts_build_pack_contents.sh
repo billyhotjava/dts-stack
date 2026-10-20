@@ -51,6 +51,15 @@ chmod +x "${TEST_REPO}/builds/dts-build.sh"
 chmod 700 "${TEST_REPO}/services/dts-airflow/extra" "${TEST_REPO}/services/dts-airflow/extra/dts_runtime"
 chmod 600 "${TEST_REPO}/services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
 chmod 700 "${TEST_REPO}/services/dts-dbt/profiles"
+# Files checked out under umask 077: the package must still be readable by container users.
+mkdir -p "${TEST_REPO}/services/dts-openmetadata/ingestion" "${TEST_REPO}/services/certs"
+printf 'source: dbt\n' > "${TEST_REPO}/services/dts-openmetadata/ingestion/dbt.yml"
+printf '#!/bin/sh\n' > "${TEST_REPO}/services/dts-openmetadata/ingestion/run-dbt-ingestion.sh"
+chmod 700 "${TEST_REPO}/services/dts-openmetadata" "${TEST_REPO}/services/dts-openmetadata/ingestion"
+chmod 600 "${TEST_REPO}/services/dts-openmetadata/ingestion/dbt.yml"
+chmod 700 "${TEST_REPO}/services/dts-openmetadata/ingestion/run-dbt-ingestion.sh"
+printf 'example: true\n' > "${TEST_REPO}/services/dts-dbt/profiles/profiles.example.yml"
+printf 'private\n' > "${TEST_REPO}/services/certs/site.key"
 # The vendored dbt packages and their lock ship exactly as committed.
 cp "${REPO_ROOT}/services/dts-dbt/packages.yml" "${REPO_ROOT}/services/dts-dbt/dbt_packages.sha256" \
   "${TEST_REPO}/services/dts-dbt/"
@@ -276,6 +285,22 @@ with tarfile.open(sys.argv[1]) as archive:
     assert archive.getmember("dts-stack/services/dts-dbt").mode == 0o711
     assert archive.getmember("dts-stack/services/dts-dbt/target").mode == 0o755
     assert archive.getmember("dts-stack/services/dts-dbt/profiles").mode == 0o700
+    # Modes no longer depend on the builder's umask; credentials and keys stay owner-only.
+    ingestion = "dts-stack/services/dts-openmetadata/ingestion"
+    assert archive.getmember(ingestion).mode == 0o755
+    assert archive.getmember(f"{ingestion}/dbt.yml").mode == 0o644
+    assert archive.getmember(f"{ingestion}/run-dbt-ingestion.sh").mode == 0o755
+    assert archive.getmember("dts-stack/services/dts-dbt/profiles/profiles.example.yml").mode == 0o600
+    assert archive.getmember("dts-stack/services/certs/site.key").mode == 0o600
+    private = ("dts-stack/services/dts-dbt/profiles", "dts-stack/services/certs/site.key")
+    for entry in archive.getmembers():
+        assert entry.mode & 0o002 == 0, f"world writable: {entry.name}"
+        if entry.name.startswith(private) or not entry.name.startswith("dts-stack"):
+            continue
+        required = 0o055 if entry.isdir() else 0o044
+        if entry.name == "dts-stack/services/dts-dbt":
+            required = 0o011
+        assert entry.mode & required == required, f"not readable by container users: {entry.name} {entry.mode:o}"
 PY_PERMISSIONS
 
 # imgversion.conf defines the release image tags; upgrades only replace images.
