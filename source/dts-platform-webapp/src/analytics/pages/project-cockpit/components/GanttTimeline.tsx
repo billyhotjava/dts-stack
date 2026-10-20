@@ -141,6 +141,17 @@ export const TONE_BG: Record<string, string> = {
 	high: "linear-gradient(90deg, #ff5b2f, #d93f1d)",
 };
 
+/** Bar fill for a risk tone; a color configured on the screen replaces the built-in gradient. */
+export function resolveToneBackground(tone: string, toneColors?: Partial<Record<string, string>>): string {
+	return toneColors?.[tone] || TONE_BG[tone];
+}
+
+/** Explicit px sizes scale directly; class-sized text only gets an inline size once a screen scales fonts. */
+export function scaledFontSize(scale: number, px: number | undefined, classPx: number): number | undefined {
+	if (px != null) return Math.round(px * scale);
+	return scale === 1 ? undefined : Math.round(classPx * scale);
+}
+
 const ZOOM_LABEL: Record<ZoomLevel, string> = {
 	day: "日",
 	week: "周",
@@ -154,13 +165,16 @@ export function GanttZoomToolbar({
 	dark,
 	meta,
 	largeText,
+	fontSize: fontSizeOverride,
 }: {
 	zoom: ZoomLevel;
 	setZoom: (z: ZoomLevel) => void;
 	dark?: boolean;
 	meta?: string;
 	largeText?: boolean;
+	fontSize?: number;
 }) {
+	const fontSize = fontSizeOverride ?? (largeText ? 14 : undefined);
 	const options: ZoomLevel[] = ["day", "week", "month", "quarter"];
 	const activeCls = dark
 		? "bg-blue-500/[0.22] border-blue-400/50 text-blue-200"
@@ -174,10 +188,7 @@ export function GanttZoomToolbar({
 			style={{ gap: 16, padding: "0 4px 8px", flexWrap: "wrap" }}
 		>
 			<div className="flex items-center gap-2" style={{ gap: 8 }}>
-				<span
-					className={`text-xs ${dark ? "text-white/60" : "text-[#475569]"}`}
-					style={{ fontSize: largeText ? 14 : undefined }}
-				>
+				<span className={`text-xs ${dark ? "text-white/60" : "text-[#475569]"}`} style={{ fontSize }}>
 					时间粒度
 				</span>
 				<div className="inline-flex -space-x-px">
@@ -191,7 +202,7 @@ export function GanttZoomToolbar({
 								onClick={() => setZoom(k)}
 								style={{
 									padding: "4px 10px",
-									fontSize: largeText ? 14 : undefined,
+									fontSize,
 									borderWidth: 1,
 									borderStyle: "solid",
 									borderColor: isActive ? "#60a5fa" : "#64748b",
@@ -207,10 +218,7 @@ export function GanttZoomToolbar({
 				</div>
 			</div>
 			{meta ? (
-				<span
-					className={`text-[11px] ${dark ? "text-white/45" : "text-[#64748b]"}`}
-					style={{ fontSize: largeText ? 14 : undefined }}
-				>
+				<span className={`text-[11px] ${dark ? "text-white/45" : "text-[#64748b]"}`} style={{ fontSize }}>
 					{meta}
 				</span>
 			) : null}
@@ -222,11 +230,14 @@ export function GanttTimelineHeader({
 	scale,
 	dark,
 	largeText,
+	fontSize: fontSizeOverride,
 }: {
 	scale: TimeScale;
 	dark?: boolean;
 	largeText?: boolean;
+	fontSize?: number;
 }) {
+	const fontSize = fontSizeOverride ?? (largeText ? 14 : undefined);
 	const majorColor = dark ? "rgba(255,255,255,0.9)" : "rgba(15,23,42,0.85)";
 	const minorColor = dark ? "rgba(255,255,255,0.5)" : "rgba(71,85,105,0.6)";
 	const lineColor = dark ? "rgba(148,163,184,0.18)" : "rgba(148,163,184,0.22)";
@@ -252,7 +263,7 @@ export function GanttTimelineHeader({
 						className="text-[11px] whitespace-nowrap select-none"
 						style={{
 							color: tick.major ? majorColor : minorColor,
-							fontSize: largeText ? 14 : undefined,
+							fontSize,
 							fontWeight: tick.major ? 600 : 400,
 						}}
 					>

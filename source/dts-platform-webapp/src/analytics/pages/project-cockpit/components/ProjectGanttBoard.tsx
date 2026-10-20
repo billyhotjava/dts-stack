@@ -25,7 +25,7 @@ import {
 	useGanttTimeScale,
 } from "./GanttTimeline";
 import { HierarchicalGantt } from "./HierarchicalGantt";
-import type { GanttFlatColumnLayout, GanttFlatColumnMode } from "./projectGanttBoard.helpers";
+import type { GanttFlatColumnLayout, GanttFlatColumnMode, GanttStyleOptions } from "./projectGanttBoard.helpers";
 import {
 	getGanttOwnerLabelPlacement,
 	resolveGanttBaselineRange,
@@ -65,6 +65,8 @@ type Props = {
 	defaultZoom?: ZoomLevel;
 	/** Flat mode only: left-grid columns; omitted keeps the default PJM layout. */
 	flatColumns?: GanttFlatColumnMode;
+	/** Hierarchical mode only: screen-configured colors and sizes. */
+	styleOptions?: GanttStyleOptions;
 };
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -119,6 +121,7 @@ export function ProjectGanttBoard(props: Props) {
 				dark={props.dark}
 				sideTextColor={props.sideTextColor}
 				defaultZoom={props.defaultZoom}
+				styleOptions={props.styleOptions}
 			/>
 		);
 	}

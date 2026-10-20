@@ -160,3 +160,52 @@ it("shows an explicit risk legend and colors rows from their nodes rather than c
 		).toBe(tone);
 	}
 });
+
+it("applies screen-configured bar colors, backgrounds and sizes, and keeps the built-in look without them", () => {
+	const source = data([row("NORMAL", null, "1", "正常设备", 1), row("HIGH", null, "2", "逾期设备", 2)]);
+	source.cols.push(
+		...["milestone_progress_rate", "risk_level", "is_overdue_open"].map((name) => ({ name, base_type: "type/Text" })),
+	);
+	source.rows[0].push(99, "低", false);
+	source.rows[1].push(90, "高", true);
+	const style = (selector: string) => document.querySelector(selector)?.getAttribute("style") ?? "";
+	const bar = (id: string) => style(`[data-equipment-id="${id}"] [data-gantt-tone]`);
+	const swatches = () =>
+		[...document.querySelectorAll('[aria-label="甘特条颜色说明"] [aria-hidden="true"]')].map(
+			(swatch) => swatch.getAttribute("style") ?? "",
+		);
+
+	document.body.innerHTML = renderToStaticMarkup(tree(source));
+	expect(style('[data-equipment-id="HIGH"]')).toContain("height:72px");
+	expect(style('[data-equipment-id="HIGH"] > div')).toContain("width:720px");
+	expect(bar("HIGH")).toContain("height:28px");
+	expect(bar("HIGH")).toContain("linear-gradient(90deg, #ff5b2f, #d93f1d)");
+	expect(swatches()[2]).toContain("linear-gradient(90deg, #ff5b2f, #d93f1d)");
+
+	document.body.innerHTML = renderToStaticMarkup(
+		<BoardHierarchicalGanttWithModal
+			cardData={source}
+			hierarchyMode="equipment"
+			styleOptions={{
+				toneColors: { high: "#123456" },
+				headerBg: "#010203",
+				rowBg: "#040506",
+				leftWidth: 480,
+				rowHeight: 90,
+				barHeight: 20,
+				fontScale: 1.5,
+			}}
+		/>,
+	);
+	expect(style('[data-equipment-id="HIGH"]')).toContain("height:90px");
+	expect(style('[data-equipment-id="HIGH"] > div')).toContain("width:480px");
+	expect(style('[data-equipment-id="HIGH"] > div')).toContain("background:#040506");
+	expect(style('[data-equipment-id="HIGH"] strong')).toContain("font-size:27px");
+	expect(bar("HIGH")).toContain("top:35px");
+	expect(bar("HIGH")).toContain("height:20px");
+	expect(bar("HIGH")).toContain("background:#123456");
+	expect(bar("NORMAL")).toContain("linear-gradient(90deg, #2f8cff, #1c74ff)");
+	expect(swatches()[2]).toContain("background:#123456");
+	expect(swatches()[0]).toContain("linear-gradient(90deg, #2f8cff, #1c74ff)");
+	expect(document.querySelector('[role="treegrid"]')?.innerHTML).toContain("background:#010203");
+});

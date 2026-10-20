@@ -6,7 +6,12 @@ import { buildEquipmentGanttProjects } from "../utils/equipmentGanttAdapter";
 import { aggregateMajorProjects, type FlatProjectNodeRow } from "../utils/majorProjectAggregator";
 import { EquipmentDateLegend } from "./EquipmentGanttDates";
 import { ProjectGanttBoard, type ProjectGanttTask } from "./ProjectGanttBoard";
-import { type GanttFlatColumnMode, type GanttLegendKey, resolveGanttLegend } from "./projectGanttBoard.helpers";
+import {
+	type GanttFlatColumnMode,
+	type GanttLegendKey,
+	type GanttStyleOptions,
+	resolveGanttLegend,
+} from "./projectGanttBoard.helpers";
 import "./ProjectDetailGanttModal.css";
 
 /**
@@ -42,6 +47,7 @@ export function BoardHierarchicalGanttWithModal({
 	sideTextColor,
 	defaultZoom,
 	detail,
+	styleOptions,
 }: {
 	cardData: CardData | null | undefined;
 	hierarchyMode?: "equipment";
@@ -50,6 +56,7 @@ export function BoardHierarchicalGanttWithModal({
 	sideTextColor?: string;
 	defaultZoom?: "day" | "week" | "month" | "quarter";
 	detail?: GanttDetailOptions;
+	styleOptions?: GanttStyleOptions;
 }) {
 	const [activeProject, setActiveProject] = useState<MajorProject | null>(null);
 
@@ -73,6 +80,7 @@ export function BoardHierarchicalGanttWithModal({
 				dark={dark}
 				sideTextColor={sideTextColor}
 				defaultZoom={defaultZoom}
+				styleOptions={styleOptions}
 				onProjectClick={setActiveProject}
 			/>
 			<ProjectDetailGanttModal

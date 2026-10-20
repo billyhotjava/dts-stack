@@ -203,9 +203,13 @@ const waterfallChartSchema: ComponentConfigSchema = {
     ],
 };
 
+const isGanttBoard = (config: Record<string, unknown>) =>
+    config.renderMode === 'board' || config.renderMode === 'board-hierarchical';
+const isHierarchicalGantt = (config: Record<string, unknown>) => config.renderMode === 'board-hierarchical';
+
 const ganttChartSchema: ComponentConfigSchema = {
     type: 'gantt-chart',
-    groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.advanced],
+    groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.advanced],
     fields: [
         { key: 'title',         label: '标题',       type: 'text',   group: 'content' },
         { key: 'renderMode',    label: '渲染模式',   type: 'select', group: 'chart', options: [
@@ -219,7 +223,24 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '计划开始 / 计划完成 / 实际完成',    value: 'planRange' },
         ], defaultValue: '' },
         { key: 'detailHideEmptyInfo', label: '明细隐藏无数据项', type: 'boolean', group: 'chart', defaultValue: false },
+        { key: 'defaultZoom',   label: '默认时间粒度', type: 'select', group: 'chart', options: [
+            { label: '自动', value: '' },
+            { label: '日',   value: 'day' },
+            { label: '周',   value: 'week' },
+            { label: '月',   value: 'month' },
+            { label: '季度', value: 'quarter' },
+        ], defaultValue: '', showIf: isGanttBoard },
         { key: 'sideTextColor', label: '侧边文字色', type: 'color',  group: 'appearance' },
+        // Hierarchical board look — unset keeps the built-in colors and sizes (see resolveGanttStyleOptions).
+        { key: 'ganttNormalColor', label: '正常条形色',      type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttWarnColor',   label: '关注条形色',      type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttHighColor',   label: '逾期/高风险条形色', type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttHeaderBg',    label: '表头背景色',      type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttRowBg',       label: '行背景色',        type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttLeftWidth',   label: '左侧表格宽度', type: 'number', group: 'layout', min: 200, max: 1600, step: 10, placeholder: '自动', showIf: isHierarchicalGantt },
+        { key: 'ganttRowHeight',   label: '行高',         type: 'number', group: 'layout', min: 40,  max: 160,  step: 2,  placeholder: '自动', showIf: isHierarchicalGantt },
+        { key: 'ganttBarHeight',   label: '条形高度',     type: 'number', group: 'layout', min: 8,   max: 60,   step: 1,  placeholder: '自动', showIf: isHierarchicalGantt },
+        { key: 'ganttFontScale',   label: '字号缩放',     type: 'number', group: 'layout', min: 0.6, max: 2,    step: 0.05, placeholder: '1', unit: '倍', showIf: isHierarchicalGantt },
         { key: 'detailLegend',  label: '明细图例',   type: 'json',   group: 'advanced' },
         { key: 'tasks',         label: '任务数据',   type: 'json',   group: 'advanced' },
     ],

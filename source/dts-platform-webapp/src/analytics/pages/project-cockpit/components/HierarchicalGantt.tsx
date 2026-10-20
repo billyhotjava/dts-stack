@@ -7,12 +7,13 @@ import {
 	type EquipmentGanttProject,
 	type EquipmentGanttRow,
 } from "../utils/equipmentGanttAdapter";
-import { resolveGanttSideTextStyle } from "./projectGanttBoard.helpers";
+import { type GanttStyleOptions, resolveGanttSideTextStyle } from "./projectGanttBoard.helpers";
 import {
 	LEFT_GRID_WIDTH_HIER,
 	HEADER_HEIGHT,
 	HIER_ROW_HEIGHT,
-	TONE_BG,
+	resolveToneBackground,
+	scaledFontSize,
 	toDateValue,
 	minMax,
 	useGanttTimeScale,
@@ -32,6 +33,7 @@ export function HierarchicalGantt({
 	dark,
 	sideTextColor,
 	defaultZoom,
+	styleOptions,
 }: {
 	equipment?: boolean;
 	majorProjects: MajorProject[];
@@ -40,6 +42,7 @@ export function HierarchicalGantt({
 	dark?: boolean;
 	sideTextColor?: string;
 	defaultZoom?: ZoomLevel;
+	styleOptions?: GanttStyleOptions;
 }) {
 	const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
 	const equipmentRows = useMemo(
@@ -69,12 +72,13 @@ export function HierarchicalGantt({
 		return () => window.removeEventListener("resize", update);
 	}, [equipment]);
 	const compact = equipment && viewportWidth < 700;
-	const leftWidth = equipment
-		? compact
-			? Math.min(280, Math.max(180, Math.floor(viewportWidth * 0.65)))
-			: 720
-		: LEFT_GRID_WIDTH_HIER;
+	const leftWidth = compact
+		? Math.min(280, Math.max(180, Math.floor(viewportWidth * 0.65)))
+		: (styleOptions?.leftWidth ?? (equipment ? 720 : LEFT_GRID_WIDTH_HIER));
 	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor);
+	const fontScale = styleOptions?.fontScale ?? 1;
+	const rowHeight = styleOptions?.rowHeight ?? (equipment ? 72 : HIER_ROW_HEIGHT);
+	const barHeight = Math.min(styleOptions?.barHeight ?? 28, rowHeight - 4);
 
 	const projectDates = useMemo(
 		() =>
@@ -110,8 +114,8 @@ export function HierarchicalGantt({
 		return <EmptyShell dark={dark} message="缺少计划日期，无法渲染甘特视图。" />;
 	}
 
-	const headerBg = dark ? (equipment ? "#1c4e85" : "rgba(15,23,36,0.95)") : "#f8fafc";
-	const rowBg = dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.6)") : "#ffffff";
+	const headerBg = styleOptions?.headerBg ?? (dark ? (equipment ? "#1c4e85" : "rgba(15,23,36,0.95)") : "#f8fafc");
+	const rowBg = styleOptions?.rowBg ?? (dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.6)") : "#ffffff");
 	const rowHoverBg = dark ? (equipment ? "#347bb7" : "rgba(59,130,246,0.1)") : "rgba(37,99,235,0.05)";
 	const lineColor = dark ? "rgba(148,163,184,0.16)" : "rgba(148,163,184,0.22)";
 
@@ -127,7 +131,14 @@ export function HierarchicalGantt({
 			role={equipment ? "treegrid" : undefined}
 			aria-label={equipment ? "设备采购层级甘特图" : undefined}
 		>
-			<GanttZoomToolbar zoom={zoom} setZoom={setZoom} dark={dark} meta={meta} largeText={equipment} />
+			<GanttZoomToolbar
+				zoom={zoom}
+				setZoom={setZoom}
+				dark={dark}
+				meta={meta}
+				largeText={equipment}
+				fontSize={scaledFontSize(fontScale, equipment ? 14 : undefined, 12)}
+			/>
 			{equipment ? (
 				<div
 					style={{
@@ -137,27 +148,41 @@ export function HierarchicalGantt({
 						justifyContent: "space-between",
 						gap: "8px 16px",
 						paddingBottom: 8,
-						fontSize: 14,
+						fontSize: scaledFontSize(fontScale, 14, 14),
 						flexShrink: 0,
 					}}
 				>
 					<div style={{ display: "flex", gap: 12 }}>
 						<button
 							type="button"
-							style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4, fontSize: 14 }}
+							style={{
+								padding: "4px 10px",
+								border: "1px solid #64748b",
+								borderRadius: 4,
+								fontSize: scaledFontSize(fontScale, 14, 14),
+							}}
 							onClick={() => setCollapsed(new Set())}
 						>
 							全部展开
 						</button>
 						<button
 							type="button"
-							style={{ padding: "4px 10px", border: "1px solid #64748b", borderRadius: 4, fontSize: 14 }}
+							style={{
+								padding: "4px 10px",
+								border: "1px solid #64748b",
+								borderRadius: 4,
+								fontSize: scaledFontSize(fontScale, 14, 14),
+							}}
 							onClick={() => setCollapsed(new Set(majorProjects.map((p) => p.equipmentId)))}
 						>
 							全部收起
 						</button>
 					</div>
-					<GanttRiskLegend dark={dark} />
+					<GanttRiskLegend
+						dark={dark}
+						toneColors={styleOptions?.toneColors}
+						fontSize={scaledFontSize(fontScale, 14, 14)}
+					/>
 				</div>
 			) : null}
 			<div
@@ -167,7 +192,7 @@ export function HierarchicalGantt({
 					flex: equipment ? "1 1 0" : undefined,
 					minHeight: equipment ? 120 : undefined,
 					borderColor: lineColor,
-					background: dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.4)") : "#fff",
+					background: styleOptions?.rowBg ?? (dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.4)") : "#fff"),
 				}}
 			>
 				<div style={{ minWidth: "100%", width: leftWidth + scale.totalPx }}>
@@ -188,8 +213,14 @@ export function HierarchicalGantt({
 							dark={dark}
 							headerBg={headerBg}
 							lineColor={lineColor}
+							fontScale={fontScale}
 						/>
-						<GanttTimelineHeader scale={scale} dark={dark} largeText={equipment} />
+						<GanttTimelineHeader
+							scale={scale}
+							dark={dark}
+							largeText={equipment}
+							fontSize={scaledFontSize(fontScale, equipment ? 14 : undefined, 11)}
+						/>
 					</div>
 
 					{(equipment ? equipmentRows : majorProjects.map((project) => ({ project }))).map((row) => (
@@ -207,6 +238,10 @@ export function HierarchicalGantt({
 							lineColor={lineColor}
 							sideTextStyle={sideTextStyle}
 							onProjectClick={onProjectClick}
+							rowHeight={rowHeight}
+							barHeight={barHeight}
+							fontScale={fontScale}
+							toneColors={styleOptions?.toneColors}
 						/>
 					))}
 				</div>
@@ -222,6 +257,7 @@ function HierGridHeader({
 	dark,
 	headerBg,
 	lineColor,
+	fontScale,
 }: {
 	compact?: boolean;
 	leftWidth: number;
@@ -229,6 +265,7 @@ function HierGridHeader({
 	dark?: boolean;
 	headerBg: string;
 	lineColor: string;
+	fontScale: number;
 }) {
 	const text = dark ? "text-white/70" : "text-[#475569]";
 	return (
@@ -240,7 +277,7 @@ function HierGridHeader({
 				gap: 12,
 				padding: "0 16px",
 				height: HEADER_HEIGHT,
-				fontSize: equipment ? (compact ? 14 : 16) : undefined,
+				fontSize: scaledFontSize(fontScale, equipment ? (compact ? 14 : 16) : undefined, 12),
 				gridTemplateColumns: equipment
 					? compact
 						? "minmax(0, 1fr) 60px"
@@ -271,6 +308,10 @@ function HierGanttRow({
 	lineColor,
 	sideTextStyle,
 	onProjectClick,
+	rowHeight,
+	barHeight,
+	fontScale,
+	toneColors,
 }: {
 	compact?: boolean;
 	leftWidth: number;
@@ -284,7 +325,12 @@ function HierGanttRow({
 	lineColor: string;
 	sideTextStyle?: { color: string };
 	onProjectClick?: (project: MajorProject) => void;
+	rowHeight: number;
+	barHeight: number;
+	fontScale: number;
+	toneColors?: GanttStyleOptions["toneColors"];
 }) {
+	const font = (px: number | undefined, classPx: number) => scaledFontSize(fontScale, px, classPx);
 	const allTasks = project.subprojects.flatMap((sp) => sp.tasks);
 	const dates = (
 		treeRow
@@ -325,7 +371,7 @@ function HierGanttRow({
 		<div
 			className="flex"
 			style={{
-				height: treeRow ? 72 : HIER_ROW_HEIGHT,
+				height: rowHeight,
 				borderBottom: `1px solid ${lineColor}`,
 				cursor: interactive ? "pointer" : undefined,
 			}}
@@ -367,7 +413,7 @@ function HierGanttRow({
 			>
 				<div
 					className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
-					style={{ fontSize: treeRow ? 14 : undefined }}
+					style={{ fontSize: font(treeRow ? 14 : undefined, 12) }}
 				>
 					<div
 						className="flex items-center min-w-0"
@@ -378,7 +424,7 @@ function HierGanttRow({
 								<button
 									type="button"
 									className="w-5 flex-shrink-0"
-									style={{ width: 24, flexShrink: 0, fontSize: 18 }}
+									style={{ width: 24, flexShrink: 0, fontSize: font(18, 18) }}
 									aria-label={`${treeRow.expanded ? "收起" : "展开"}${project.name}`}
 									aria-expanded={treeRow.expanded}
 									onClick={(event) => {
@@ -389,13 +435,13 @@ function HierGanttRow({
 									{treeRow.expanded ? "▾" : "▸"}
 								</button>
 							) : (
-								<span className="w-5 flex-shrink-0" style={{ width: 24, flexShrink: 0, fontSize: 18 }} />
+								<span className="w-5 flex-shrink-0" style={{ width: 24, flexShrink: 0, fontSize: font(18, 18) }} />
 							)
 						) : null}
 						{treeRow ? <span className="mr-1.5 flex-shrink-0">{project.seqNo}</span> : null}
 						<strong
 							className={`truncate text-[14px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`}
-							style={{ fontSize: treeRow ? (compact ? 16 : 18) : undefined }}
+							style={{ fontSize: font(treeRow ? (compact ? 16 : 18) : undefined, 14) }}
 							title={project.name}
 						>
 							{project.name}
@@ -410,21 +456,21 @@ function HierGanttRow({
 				<span
 					hidden={compact}
 					className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
-					style={{ fontSize: treeRow ? 16 : undefined }}
+					style={{ fontSize: font(treeRow ? 16 : undefined, 12) }}
 				>
 					{project.responsibleDept ?? ""}
 					{project.manager ? ` · ${project.manager}` : ""}
 				</span>
 				<span
 					className="text-right text-[18px] font-bold"
-					style={treeRow ? { ...sideTextStyle, fontSize: compact ? 18 : 20 } : sideTextStyle}
+					style={{ ...sideTextStyle, fontSize: font(treeRow ? (compact ? 18 : 20) : undefined, 18) }}
 				>
 					{treeRow && project.kpi?.completionRate == null ? "—" : `${project.kpi?.completionRate ?? 0}%`}
 				</span>
 				<span
 					hidden={compact}
 					className="text-right text-xs"
-					style={treeRow ? { ...sideTextStyle, fontSize: 16 } : sideTextStyle}
+					style={{ ...sideTextStyle, fontSize: font(treeRow ? 16 : undefined, 12) }}
 				>
 					{project.plannedDeliveryDate ?? "--"}
 				</span>
@@ -440,11 +486,11 @@ function HierGanttRow({
 						style={{
 							left: leftPx,
 							width: widthPx,
-							top: (treeRow ? 72 : HIER_ROW_HEIGHT) / 2 - 14,
-							fontSize: treeRow ? 14 : undefined,
-							height: 28,
-							background: TONE_BG[tone],
-							borderRadius: treeRow ? 14 : undefined,
+							top: (rowHeight - barHeight) / 2,
+							fontSize: font(treeRow ? 14 : undefined, 12),
+							height: barHeight,
+							background: resolveToneBackground(tone, toneColors),
+							borderRadius: treeRow ? barHeight / 2 : undefined,
 						}}
 					>
 						{widthPx > 120
@@ -456,7 +502,10 @@ function HierGanttRow({
 								: ""}
 					</div>
 				) : treeRow ? (
-					<span className="absolute left-4 top-5 text-xs opacity-60" style={{ fontSize: 14 }}>
+					<span
+						className="absolute left-4 text-xs opacity-60"
+						style={{ top: "50%", transform: "translateY(-50%)", fontSize: font(14, 14) }}
+					>
 						暂无节点计划
 					</span>
 				) : null}

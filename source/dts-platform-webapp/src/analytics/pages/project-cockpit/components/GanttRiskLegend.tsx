@@ -1,6 +1,15 @@
-import { TONE_BG } from "./GanttTimeline";
+import { resolveToneBackground } from "./GanttTimeline";
+import type { GanttTone } from "./projectGanttBoard.helpers";
 
-export function GanttRiskLegend({ dark }: { dark?: boolean }) {
+export function GanttRiskLegend({
+	dark,
+	toneColors,
+	fontSize = 14,
+}: {
+	dark?: boolean;
+	toneColors?: Partial<Record<GanttTone, string>>;
+	fontSize?: number;
+}) {
 	return (
 		<div
 			role="group"
@@ -10,7 +19,7 @@ export function GanttRiskLegend({ dark }: { dark?: boolean }) {
 				flexWrap: "wrap",
 				alignItems: "center",
 				gap: "6px 14px",
-				fontSize: 14,
+				fontSize,
 				color: dark ? "#e8ecf2" : "#475569",
 			}}
 		>
@@ -31,7 +40,13 @@ export function GanttRiskLegend({ dark }: { dark?: boolean }) {
 				>
 					<span
 						aria-hidden="true"
-						style={{ display: "inline-block", width: 22, height: 10, borderRadius: 5, background: TONE_BG[tone] }}
+						style={{
+							display: "inline-block",
+							width: 22,
+							height: 10,
+							borderRadius: 5,
+							background: resolveToneBackground(tone, toneColors),
+						}}
 					/>
 					{label}
 				</span>

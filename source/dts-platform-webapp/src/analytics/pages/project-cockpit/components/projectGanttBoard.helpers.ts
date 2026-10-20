@@ -37,6 +37,51 @@ export function resolveGanttSideTextStyle(sideTextColor?: string): { color: stri
 	return normalizedColor ? { color: normalizedColor } : undefined;
 }
 
+export type GanttTone = "normal" | "warn" | "high";
+
+/**
+ * Screen-editable look of the hierarchical gantt (gantt-chart config gantt*). Every field is optional;
+ * an omitted one keeps the built-in look that existing screens rely on.
+ */
+export type GanttStyleOptions = {
+	toneColors?: Partial<Record<GanttTone, string>>;
+	headerBg?: string;
+	rowBg?: string;
+	leftWidth?: number;
+	rowHeight?: number;
+	barHeight?: number;
+	fontScale?: number;
+};
+
+const configText = (value: unknown): string | undefined =>
+	typeof value === "string" && value.trim() ? value.trim() : undefined;
+
+const configNumber = (value: unknown, min: number, max: number): number | undefined => {
+	const parsed = typeof value === "number" ? value : typeof value === "string" && value.trim() ? Number(value) : NaN;
+	return Number.isFinite(parsed) ? Math.min(max, Math.max(min, parsed)) : undefined;
+};
+
+export function resolveGanttStyleOptions(config: Record<string, unknown>): GanttStyleOptions {
+	const toneColors: Partial<Record<GanttTone, string>> = {};
+	for (const [tone, key] of [
+		["normal", "ganttNormalColor"],
+		["warn", "ganttWarnColor"],
+		["high", "ganttHighColor"],
+	] as const) {
+		const color = configText(config[key]);
+		if (color) toneColors[tone] = color;
+	}
+	return {
+		toneColors: Object.keys(toneColors).length ? toneColors : undefined,
+		headerBg: configText(config.ganttHeaderBg),
+		rowBg: configText(config.ganttRowBg),
+		leftWidth: configNumber(config.ganttLeftWidth, 200, 1600),
+		rowHeight: configNumber(config.ganttRowHeight, 40, 160),
+		barHeight: configNumber(config.ganttBarHeight, 8, 60),
+		fontScale: configNumber(config.ganttFontScale, 0.6, 2),
+	};
+}
+
 /**
  * Left-grid columns of the flat (detail) gantt. "default" keeps the PJM layout every existing screen uses;
  * "planRange" shows 计划开始 / 计划完成 / 实际完成 for screens whose nodes only carry those three dates.
