@@ -4,7 +4,7 @@ set -euo pipefail
 umask 077
 export LC_ALL=C
 V2_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-V2_OPS="$(dirname -- "$V2_DIR")"
+V2_OPS="$(cd -- "$V2_DIR/../.." && pwd)"
 v2_die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 v2_abs() { [[ $1 == /* && $1 != / && $1 != *$'\n'* && $1 != *$'\t'* ]] || v2_die "需要非根绝对路径: $1"; }
 v2_fresh() { [[ ! -e $1 && ! -L $1 ]] || v2_die "已存在，保留证据后核对，不能覆盖重跑: $1"; }

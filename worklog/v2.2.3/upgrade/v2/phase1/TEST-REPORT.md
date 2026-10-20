@@ -4,7 +4,7 @@
 
 ## 已验证
 
-- `bash v2/tests/test-v2.sh`：29 项通过。临时目录、模拟 Docker；覆盖 MDM 启动暂停设置保留其他值且不执行 `.env`、重复键/多行值/符号链接/已有输出拒绝、目录内容/权限差异检测、PG 修复前置保护、动态数值 UID/GID 修复及数据内容不变、同 tag 不同 ID 拒绝、显式 `--yes` 约束。权限正例仅修改测试临时文件。
+- `bash v2/phase1/tests/test-v2.sh`：29 项通过。临时目录、模拟 Docker；覆盖 MDM 启动暂停设置保留其他值且不执行 `.env`、重复键/多行值/符号链接/已有输出拒绝、目录内容/权限差异检测、PG 修复前置保护、动态数值 UID/GID 修复及数据内容不变、同 tag 不同 ID 拒绝、显式 `--yes` 约束。权限正例仅修改测试临时文件。
 - `bash test_upgrade_shell.sh`：40 项通过。覆盖复用的盘点、镜像归档恢复、冷复制及运行状态校验等核心逻辑，使用模拟 Docker；包含真实临时文件复制验证。
 - v2 全部 Shell 脚本、修改后的附件打包入口及 README Bash 代码块语法检查通过；`git diff --check` 通过。
 - 实际 PG 容器内只读 SQL 连接验证通过；Airflow `dags pause --help` 核实当前 CLI 参数，未在本轮实际执行暂停。
@@ -12,7 +12,7 @@
 
 ## 交付验证
 
-正式工具附件须在干净、已提交的工作区通过上一级 `package-upgrade-tools.sh` 生成；包含全部已提交 v2 文件、父级依赖、`SOURCE_COMMIT`、内外 SHA256 清单。交付时校验包内清单及提交 SHA；不包含 Python 文件和应用镜像。
+正式工具附件须在干净、已提交的工作区通过上两级 `package-upgrade-tools.sh` 生成；包含全部已提交 v2 文件、父级依赖、`SOURCE_COMMIT`、内外 SHA256 清单。交付时校验包内清单及提交 SHA；不包含 Python 文件和应用镜像。
 
 ## 尚未执行及限制
 
