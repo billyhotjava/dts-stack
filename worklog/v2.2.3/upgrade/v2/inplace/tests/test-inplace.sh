@@ -92,6 +92,7 @@ setup() {
  mkdir -p "$TGT" "$PK/dts-stack" "$PK/extra" "$S/vols/fixture_dts-kafka-data" "$W/images"
  export FAKE_STATE=$S FAKE_CALLS=$W/calls; : > "$FAKE_CALLS"
  { printf 'LEGACY_STACK=true\nEXISTING_A=alpha\nIMAGE_DTS_PLATFORM=dts-platform:0.9\nSITE_ONLY=keep me\nPG_PWD_BIADMIN=pgsecret\n'
+   printf 'DTS_PLATFORM_TO_ADMIN_TOKEN=shortpass1\nDTS_INBOUND_FROM_INGESTION=shortpass1\nDTS_INGESTION_TO_PLATFORM=shortpass1\n'
    for i in $(seq -w 1 120); do printf 'FILL_%s=f%s\n' "$i" "$i"; done; } > "$TGT/.env"
  chmod 600 "$TGT/.env"
  printf 'services:\n  dts-platform:\n    image: ${IMAGE_DTS_PLATFORM}\n' > "$TGT/docker-compose.legacy.yml"
@@ -112,7 +113,8 @@ setup() {
  local P=$PK/dts-stack
  mkdir -p "$P/bin/lib" "$P/config/mdm" "$P/services/certs" "$P/services/dts-dbt/macros" "$P/services/dts-airflow/dags" "$P/logs"
  cp "$ROOT/bin/lib/dts-runtime-files.sh" "$P/bin/lib/"
- { echo 'generate_env_base(){'
+ { printf 'ensure_distinct_service_tokens(){\n  local -a token_names=(\n    DTS_PLATFORM_TO_ADMIN_TOKEN\n    DTS_INBOUND_FROM_INGESTION\n    DTS_INBOUND_FROM_ADMIN\n  )\n}\n'
+   echo 'generate_env_base(){'
    echo '  : "${NEW_FERNET:=$(generate_fernet)}"'
    echo '  : "${NEW_AES:=$(generate_aes_key)}"'
    echo '  : "${NEW_LITERAL:=v1}"'
@@ -120,11 +122,16 @@ setup() {
    echo '  : "${NEW_PG:=${PG_PWD_BIADMIN}}"'
    echo '  : "${DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID:=$(id -u)}"'
    echo '  : "${DTS_INBOUND_FROM_ADMIN:=$(generate_fernet)}"'
+   echo '  : "${DTS_PLATFORM_TO_ADMIN_TOKEN:=$(generate_fernet)}"'
+   echo '  : "${DTS_INBOUND_FROM_INGESTION:=$(generate_fernet)}"'
+   echo '  : "${DTS_SERVICE_TOKEN_VERSION:=1}"'
+   echo '  ensure_distinct_service_tokens'
+   echo '  DTS_INGESTION_TO_PLATFORM="${DTS_INBOUND_FROM_INGESTION}"'
    echo '  DTS_ADMIN_TO_PLATFORM="${DTS_INBOUND_FROM_ADMIN}"'
    [[ ${EXTRA_RULE:-} == '' ]] || echo "$EXTRA_RULE"
    echo '  cat > "${env_tmp}" <<EOF'
    echo 'COMPOSE_PROJECT_NAME=${COMPOSE_PROJECT_NAME:-dts-stack}'
-   for K in LEGACY_STACK EXISTING_A SITE_ONLY PG_PWD_BIADMIN NEW_FERNET NEW_AES NEW_LITERAL NEW_COPY NEW_PG DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID DTS_INBOUND_FROM_ADMIN DTS_ADMIN_TO_PLATFORM ${EXTRA_KEY:-}; do echo "$K=\${$K}"; done
+   for K in LEGACY_STACK EXISTING_A SITE_ONLY PG_PWD_BIADMIN NEW_FERNET NEW_AES NEW_LITERAL NEW_COPY NEW_PG DTS_DBT_RUNTIME_PROFILE_EXPECTED_UID DTS_INBOUND_FROM_ADMIN DTS_ADMIN_TO_PLATFORM DTS_PLATFORM_TO_ADMIN_TOKEN DTS_INBOUND_FROM_INGESTION DTS_INGESTION_TO_PLATFORM DTS_SERVICE_TOKEN_VERSION ${EXTRA_KEY:-}; do echo "$K=\${$K}"; done
    for i in $(seq -w 1 120); do echo "FILL_$i=\${FILL_$i}"; done
    echo 'EOF'; echo '}'; } > "$P/init.sh"
  printf 'services:\n  dts-platform:\n    image: ${IMAGE_DTS_PLATFORM}\n  dts-dbt:\n    image: ${IMAGE_DBT}\n' > "$P/docker-compose.legacy.yml"
@@ -184,7 +191,17 @@ for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_
   A=$W/plan/private/after.env
   [[ $(cat "$W/plan/STATE") == PLAN_READY ]] || fail 'not PLAN_READY'
   diff -r "$TGT" "$W/backup/dts-stack" > /dev/null || fail 'plan modified the target'
-  while IFS= read -r L; do [[ $L == IMAGE_DTS_PLATFORM=* ]] || grep -qxF -- "$L" "$A" || fail "site line lost: $L"; done < "$TGT/.env"
+  while IFS= read -r L; do [[ $L == IMAGE_DTS_PLATFORM=* || $L == *=shortpass1 ]] || grep -qxF -- "$L" "$A" || fail "site line lost: $L"; done < "$TGT/.env"
+  # The 06patch password-derived credentials are rotated (version 2) and the outbound one re-paired.
+  for K in DTS_PLATFORM_TO_ADMIN_TOKEN DTS_INBOUND_FROM_INGESTION DTS_INBOUND_FROM_ADMIN; do
+   grep -qE "^$K=[A-Za-z0-9_-]{43}=$" "$A" || fail "$K not rotated to a 32-byte credential"
+  done
+  [[ $(grep -c '^DTS_PLATFORM_TO_ADMIN_TOKEN=' "$A") == 1 ]] || fail 'rotated key duplicated'
+  [[ $(grep '^DTS_INGESTION_TO_PLATFORM=' "$A" | cut -d= -f2-) == "$(grep '^DTS_INBOUND_FROM_INGESTION=' "$A" | cut -d= -f2-)" ]] || fail 'existing outbound token not re-paired'
+  [[ $(grep -E '^(DTS_PLATFORM_TO_ADMIN_TOKEN|DTS_INBOUND_FROM_INGESTION|DTS_INBOUND_FROM_ADMIN)=' "$A" | cut -d= -f2- | sort -u | wc -l) == 3 ]] || fail 'service credentials not distinct'
+  grep -qx 'DTS_SERVICE_TOKEN_VERSION=2' "$A" || fail 'credential version not 2'
+  grep -qx $'DTS_PLATFORM_TO_ADMIN_TOKEN\tUPDATE\trotated' "$W/plan/env-plan.tsv" || fail 'rotation not reported'
+  grep -qx $'DTS_INGESTION_TO_PLATFORM\tUPDATE\tpair:DTS_INBOUND_FROM_INGESTION' "$W/plan/env-plan.tsv" || fail 're-pair not reported'
   grep -qx 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0' "$A" || fail 'image not updated'
   grep -qx 'IMAGE_DBT=dts-dbt:1.10.0' "$A" || fail 'image not added'
   grep -qx 'COMPOSE_PROJECT_NAME=fixture' "$A" || fail 'project name'

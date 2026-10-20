@@ -16,8 +16,9 @@ backup   Stops the project (compose down, volumes kept), saves every image it re
          cold-copies the deployment directory and its named volumes, and verifies the copies.
 plan     Read-only. Verifies the extracted v2.2.3 package (dts-stack/ + extra/), lists the product
          files to add or replace (config/ and services/certs/ stay as on site), the old Airflow
-         DAG files to archive, and prepares the merged .env: existing lines untouched, missing
-         template keys generated per init.sh, IMAGE_* taken from the new imgversion.conf.
+         DAG files to archive, and prepares the merged .env: existing lines kept, missing
+         template keys generated per init.sh, service credentials rotated and paired as
+         init.sh ensure_distinct_service_tokens does, IMAGE_* from the new imgversion.conf.
 apply    Loads and checks the v2.2.3 images, archives the old DAGs, installs the product files and
          the merged .env, prepares runtime permissions and the dbt runtime profile root as
          init.sh does in legacy mode. It does not start services.
@@ -170,6 +171,34 @@ dts_verify_package_files "$PKG" "$PACKAGE/extra" > "$PLAN/package-verify.log" 2>
   if [[ -n ${NEW[${COPY[$KEY]}]+x} ]]; then NEW[$KEY]=${NEW[${COPY[$KEY]}]}; else NEW[$KEY]=$(env_get "$TARGET/.env" "${COPY[$KEY]}"); fi
  done
  [[ -z $(env_get "$TARGET/.env" COMPOSE_PROJECT_NAME) || $(env_get "$TARGET/.env" COMPOSE_PROJECT_NAME) == "$PROJECT" ]] || die 'COMPOSE_PROJECT_NAME in .env differs from the running project'
+ # Mirror init.sh ensure_distinct_service_tokens: before credential version 2 (06patch reused the
+ # 10-character installation password, which v2.2.3 services reject below 32) every service token is
+ # rotated; afterwards empty, short or duplicate ones are. Outbound tokens then follow their pair.
+ declare -A SET=() SEEN=()
+ local VERSION VALUE OTHER GS GE ADMIN_SHARED TOKENS=()
+ mapfile -t TOKENS < <(awk '/local -a token_names=\(/{s=1;next} s&&/^[[:space:]]*\)/{exit} s{gsub(/[[:space:]]/,"");if($0!="")print}' "$PKG/init.sh")
+ VERSION=$(env_get "$TARGET/.env" DTS_SERVICE_TOKEN_VERSION); VERSION=${VERSION:-${NEW[DTS_SERVICE_TOKEN_VERSION]-1}}
+ ADMIN_SHARED=$(env_get "$TARGET/.env" DTS_ADMIN_SERVICE_TOKEN)
+ if ((${#TOKENS[@]})); then
+  if [[ $VERSION != 2 ]]; then
+   for KEY in "${TOKENS[@]}"; do SET[$KEY]=$(fernet); HOW[$KEY]=rotated; done
+   SET[DTS_SERVICE_TOKEN_VERSION]=2; HOW[DTS_SERVICE_TOKEN_VERSION]=rotated
+  else
+   for KEY in "${TOKENS[@]}"; do
+    VALUE=${NEW[$KEY]-$(env_get "$TARGET/.env" "$KEY")}
+    if [[ -z $VALUE || ${#VALUE} -lt 32 || -n ${SEEN[$VALUE]+x} || ( -n $ADMIN_SHARED && $VALUE == "$ADMIN_SHARED" ) ]]; then
+     VALUE=$(fernet); SET[$KEY]=$VALUE; HOW[$KEY]=rotated
+    fi
+    SEEN[$VALUE]=1
+   done
+  fi
+ fi
+ GS=$(grep -n -m1 '^generate_env_base' "$PKG/init.sh" | cut -d: -f1); GE=$(grep -n -m1 'cat > "${env_tmp}" <<EOF' "$PKG/init.sh" | cut -d: -f1)
+ if [[ -n $GS && -n $GE ]]; then
+  while IFS=$'\t' read -r KEY OTHER; do
+   SET[$KEY]=${SET[$OTHER]-${NEW[$OTHER]-$(env_get "$TARGET/.env" "$OTHER")}}; HOW[$KEY]="pair:$OTHER"
+  done < <(sed -n "${GS},${GE}p" "$PKG/init.sh" | sed -nE 's/^[[:space:]]*([A-Z][A-Z0-9_]*)="\$\{([A-Z][A-Z0-9_]*)\}"[[:space:]]*$/\1\t\2/p')
+ fi
  cp -p -- "$TARGET/.env" "$PLAN/private/after.env"
  [[ -z $(tail -c1 "$PLAN/private/after.env") ]] || printf '\n' >> "$PLAN/private/after.env"
  : > "$PLAN/env-plan.tsv"
@@ -186,6 +215,16 @@ dts_verify_package_files "$PKG" "$PACKAGE/extra" > "$PLAN/package-verify.log" 2>
    printf '%s=%s\n' "$KEY" "$VAL" >> "$PLAN/private/after.env"; printf '%s\tIMAGE_ADD\t%s\n' "$KEY" "$VAL" >> "$PLAN/env-plan.tsv"
   fi
  done < <(grep -E '^IMAGE_[A-Z0-9_]+=' "$PKG/imgversion.conf")
+ for KEY in $(printf '%s\n' "${!SET[@]}" | sort); do
+  if grep -qE "^$KEY=" "$PLAN/private/after.env"; then
+   [[ $(env_get "$PLAN/private/after.env" "$KEY") != "${SET[$KEY]}" ]] || continue
+   awk -v k="$KEY" -v line="$KEY=${SET[$KEY]}" -F= '$1==k{print line;next}{print}' "$PLAN/private/after.env" > "$PLAN/private/after.tmp"
+   cat "$PLAN/private/after.tmp" > "$PLAN/private/after.env"; rm -f "$PLAN/private/after.tmp"
+   printf '%s\tUPDATE\t%s\n' "$KEY" "${HOW[$KEY]}" >> "$PLAN/env-plan.tsv"
+  else
+   NEW[$KEY]=${SET[$KEY]}
+  fi
+ done
  if [[ -s $PLAN/private/missing.keys ]]; then
   printf '# Added by the v2.2.3 in-place upgrade on %s\n' "$(date +%F)" >> "$PLAN/private/after.env"
   while IFS= read -r KEY; do
@@ -194,7 +233,7 @@ dts_verify_package_files "$PKG" "$PACKAGE/extra" > "$PLAN/package-verify.log" 2>
   done < "$PLAN/private/missing.keys"
  fi
  chmod 600 "$PLAN/private/after.env"
- echo "[2/3] .env: $(grep -c $'\tADD\t' "$PLAN/env-plan.tsv" || true) keys to add, $(grep -c IMAGE_ "$PLAN/env-plan.tsv" || true) image entries to update; see env-plan.tsv"
+ echo "[2/3] .env: $(grep -c $'\tADD\t' "$PLAN/env-plan.tsv" || true) keys to add, $(grep -c $'\tUPDATE\t' "$PLAN/env-plan.tsv" || true) credentials to rotate or re-pair, $(grep -c IMAGE_ "$PLAN/env-plan.tsv" || true) image entries to update; see env-plan.tsv"
  # Product files replace the site copies; config/ and services/certs/ stay as on site.
  : > "$PLAN/files.tsv"
  local REL ACT
