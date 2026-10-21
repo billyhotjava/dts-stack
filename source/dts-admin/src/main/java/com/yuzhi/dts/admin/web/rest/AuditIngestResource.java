@@ -185,7 +185,12 @@ public class AuditIngestResource {
                     .forEach(target -> builder.target(target.table(), target.id(), target.label()));
             } else if (
                 payload.operationKind() == AuditOperationKind.QUERY ||
-                payload.operationKind() == AuditOperationKind.CLEAN
+                payload.operationKind() == AuditOperationKind.CLEAN ||
+                // Validation can fail before a semantic model is identified; retain that failed attempt.
+                (payload.result() == AuditResultStatus.FAILED &&
+                    "dts-analytics".equalsIgnoreCase(decision.serviceName()) &&
+                    "SEMANTIC_CONTRACT_PUBLISH".equals(payload.buttonCode()) &&
+                    "SEMANTIC_CONTRACT_PUBLISH".equals(payload.operationCode()))
             ) {
                 builder.allowEmptyTargets();
             }
