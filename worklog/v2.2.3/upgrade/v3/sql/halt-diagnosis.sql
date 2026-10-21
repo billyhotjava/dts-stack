@@ -46,16 +46,41 @@ BEGIN
  EXCEPTION WHEN undefined_column THEN RAISE NOTICE '  model_spec 明细：缺少维度定义列（platform 尚未迁移到该版本）';
  END;
 END $$;
--- The Liquibase lock that platform and ingestion share, and where their migrations stopped.
+-- 05 and 07 also halt with empty tables: on a missing expected foreign key, or on any other foreign key or
+-- view on their tables (07 runs after 05 has dropped plan_version/plan_review with their two keys).
+DO $$
+DECLARE r record; x text;
+BEGIN
+ FOR r IN SELECT * FROM (VALUES
+  ('platform 05', ARRAY['modeling_plan_review','modeling_plan_version'], 2,
+   ARRAY['modeling_plan_review|fk_modeling_plan_review_plan|modeling_plan','modeling_plan_version|fk_modeling_plan_version_plan|modeling_plan']),
+  ('platform 07', ARRAY['modeling_plan','modeling_sql_model'], 2,
+   ARRAY['modeling_plan|fk_modeling_plan_domain|catalog_domain','modeling_sql_model|fk_modeling_sql_model_spec|modeling_model_spec',
+         'modeling_plan_review|fk_modeling_plan_review_plan|modeling_plan','modeling_plan_version|fk_modeling_plan_version_plan|modeling_plan'])
+ ) v(label, tbls, expected, known) LOOP
+  IF EXISTS (SELECT 1 FROM unnest(r.tbls) t WHERE to_regclass('public.' || t) IS NULL) THEN CONTINUE; END IF;
+  FOR x IN SELECT k FROM unnest(r.known[1:r.expected]) k
+    WHERE NOT EXISTS (SELECT 1 FROM pg_constraint c WHERE c.contype = 'f' AND c.conname = split_part(k, '|', 2)
+      AND c.conrelid = to_regclass('public.' || split_part(k, '|', 1)) AND c.confrelid = to_regclass('public.' || split_part(k, '|', 3))) LOOP
+   RAISE NOTICE '% 缺少预期外键 %   <== 会 HALT', r.label, x;
+  END LOOP;
+  FOR x IN SELECT format('%s.%s -> %s', c.conrelid::regclass, c.conname, c.confrelid::regclass) FROM pg_constraint c
+    WHERE c.contype = 'f'
+      AND (c.conrelid IN (SELECT to_regclass('public.' || t) FROM unnest(r.tbls) t) OR c.confrelid IN (SELECT to_regclass('public.' || t) FROM unnest(r.tbls) t))
+      AND NOT EXISTS (SELECT 1 FROM unnest(r.known) k WHERE c.conname = split_part(k, '|', 2)
+        AND c.conrelid = to_regclass('public.' || split_part(k, '|', 1)) AND c.confrelid = to_regclass('public.' || split_part(k, '|', 3))) LOOP
+   RAISE NOTICE '% 未知外键 %   <== 会 HALT（表清空也一样，需删除该外键）', r.label, x;
+  END LOOP;
+  FOR x IN SELECT DISTINCT w.ev_class::regclass::text FROM pg_depend d JOIN pg_rewrite w ON w.oid = d.objid JOIN pg_class v ON v.oid = w.ev_class
+    WHERE d.refobjid IN (SELECT to_regclass('public.' || t) FROM unnest(r.tbls) t) AND v.relkind IN ('v', 'm') LOOP
+   RAISE NOTICE '% 依赖视图 %   <== 会 HALT（表清空也一样，需删除该视图）', r.label, x;
+  END LOOP;
+ END LOOP;
+END $$;
+-- Where the shared migration history stopped (the lock holder is resolved by diagnose.sh section 5).
 DO $$
 DECLARE r record;
 BEGIN
- IF to_regclass('public.databasechangeloglock') IS NOT NULL THEN
-  FOR r IN EXECUTE 'SELECT locked, lockedby, lockgranted FROM public.databasechangeloglock' LOOP
-   RAISE NOTICE 'Liquibase 锁: locked=% lockedby=% since=% %', r.locked, r.lockedby, r.lockgranted,
-    CASE WHEN r.locked THEN '   <== 锁未释放：platform/ingestion 启动会一直等待后失败' ELSE '' END;
-  END LOOP;
- END IF;
  IF to_regclass('public.databasechangelog') IS NOT NULL THEN
   FOR r IN EXECUTE 'SELECT orderexecuted, id, exectype, dateexecuted FROM public.databasechangelog ORDER BY orderexecuted DESC LIMIT 6' LOOP
    RAISE NOTICE '最近执行的 changeset: #% % % %', r.orderexecuted, r.id, r.exectype, r.dateexecuted;
@@ -63,10 +88,11 @@ BEGIN
  END IF;
 END $$;
 -- Other sessions: a count per database, then those on dts_platform (step 4 needs none) or with a
--- transaction open for over a minute.
+-- transaction open for over a minute, with what each waits on and which sessions block it.
 SELECT datname, count(*) AS sessions
   FROM pg_stat_activity WHERE backend_type = 'client backend' AND pid <> pg_backend_pid() GROUP BY datname ORDER BY datname;
-SELECT datname, pid, usename, application_name, client_addr, state, now() - xact_start AS xact_age, left(query, 60) AS query
+SELECT datname, pid, client_addr, state, wait_event_type || ':' || wait_event AS waits, pg_blocking_pids(pid) AS blocked_by,
+       date_trunc('second', now() - xact_start) AS xact_age, left(regexp_replace(query, '\s+', ' ', 'g'), 60) AS query
   FROM pg_stat_activity
  WHERE backend_type = 'client backend' AND pid <> pg_backend_pid()
    AND (datname = 'dts_platform' OR xact_start < now() - interval '1 minute')

@@ -36,7 +36,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | 变量 | 前置条件 | 用于 |
 | --- | --- | --- |
 | `DAY` | 与 `/data/dtsbackup` 下的日期目录同名；同一次升级始终不变，跨过零点也不改 | 全部 |
-| `B` | 日期目录已建好；所在磁盘能放下镜像备份（25.38 全部 19 个镜像为 14G）、v2.2.3 镜像 tar、部署目录副本和 PG 导出 | 全部 |
+| `B` | 日期目录已建好；所在磁盘能放下镜像备份（按 `docker images` 合计预留）、v2.2.3 镜像 tar、部署目录副本和 PG 导出 | 全部 |
 | `V3` | v3 工具包解压在 `$B` 下（本文件即 `$V3/dts-upgrade.vars`）并通过 `SHA256SUMS` 校验 | 全部 |
 | `PKG` | 与本工具同一提交的 no-images 部署包已解压，`$PKG/dts-stack`、`$PKG/extra` 存在 | 方式二 plan；在工具包目录跑测试 |
 | `IMG` | v2.2.3 全部镜像的 tar 与 `SHA256SUMS`，包括新 compose 引用、本机没有的第三方镜像 | 方式二 apply |
@@ -48,10 +48,10 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 
 ## 两种方式
 
-| 方式 | 用途 | 已验证 |
-| --- | --- | --- |
-| 一、新节点拷贝老节点 PG 数据 | 现场测试，不动生产节点 | 84.99 上用 25.38 的库冷复制三轮 |
-| 二、生产节点原地升级 | 正式升级：同一目录换产品文件与镜像 | 25.38 上原地升级三轮、回滚两次 |
+| 方式 | 用途 |
+| --- | --- |
+| 一、新节点拷贝老节点 PG 数据 | 现场测试，不动生产节点 |
+| 二、生产节点原地升级 | 正式升级：同一目录换产品文件与镜像 |
 
 ## 目录
 
@@ -62,7 +62,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | `images.sh` | 单独备份、恢复会被 v2.2.3 覆盖的 8 个镜像标签：`backup` / `restore` |
 | `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
 | `site-secrets.sh` | 方式一：把老节点 `.env` 里与库绑定的 6 个密钥迁入新节点 |
-| `diagnose.sh` | 只读排查：容器状态、platform/ingestion 镜像里装的是不是对应程序（标签与容器是否一致）、最近一次 Liquibase 失败及类型（锁未释放 / checksum 不符 / 退役拦截 / SQL 报错）、各退役 changeset 卡住的行数与明细、Liquibase 锁与最近执行的 changeset、数据库连接、证据中的失败行，全部输出到屏幕 |
+| `diagnose.sh` | 只读排查：容器状态、platform/ingestion 镜像里装的是不是对应程序（标签与容器是否一致）、第一次和最后一次启动失败的原因（失败的 changeset、拦截信息/锁持有者/SQL 错误、最内层 Caused by）及类型（锁未释放 / checksum 不符 / 退役拦截 / SQL 报错）、各退役 changeset 卡住的行数、外键、视图与明细、Liquibase 锁被哪个容器持有以及它是在迁移、被阻塞还是已残留、数据库连接与等待、证据中的失败行，全部输出到屏幕 |
 | `fix-platform-ingestion.sh` | 两种方式共用：处理 ingestion/platform 的退役迁移，`check` / `apply` |
 | `lib/` | 上一脚本调用的旧建模归档、保留清单采集与比对 |
 | `sql/` | 大屏、用户、Keycloak、分析依赖的只读清单 SQL |
@@ -116,7 +116,7 @@ bash $V3/site-secrets.sh apply $E/secret-plan dts-stack --yes           # 项目
 
 ## 方式二：生产节点原地升级
 
-维护窗口内冻结用户入口和外部写入；`$E` 所在磁盘需容纳全部镜像备份（25.38 为 14G）和部署目录副本。
+维护窗口内冻结用户入口和外部写入；`$E` 所在磁盘需容纳全部镜像备份和部署目录副本。
 
 ```bash
 bash $V3/inplace-upgrade.sh backup --target $T --backup $E/backup --yes
@@ -160,20 +160,44 @@ bash $V3/images.sh restore $E/images-06patch   # 先校验 SHA256SUMS，加载�
 
 ## 退役迁移与验收（两种方式共用）
 
-启动后出现以下情况属预期：ingestion 卡在 `20260801_03`（旧 dbt 选择器），`start.sh` 报 dts-platform 依赖不健康、platform 未创建，或 platform 卡在 `20260801_05/07`（旧建模数据）。
+v2.2.3 首次启动时，ingestion 会停在 `20260801_03`（旧 dbt 选择器），platform 会停在 `20260801_05/07`（旧建模数据），这是预期的。用下面三条命令处理，不要手工改库：
 
 ```bash
-bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-models         # 只读预览，不停服务
-bash $V3/fix-platform-ingestion.sh apply --target $T --output $E --drop-old-models --yes
+bash $V3/diagnose.sh --target $T                                                          # 1. 只读：现状与原因
+bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-models        # 2. 只读预览
+bash $V3/fix-platform-ingestion.sh apply --target $T --output $E --drop-old-models --yes  # 3. 处理并启动
 ```
 
-check 与 apply 都先核对 platform、ingestion 镜像的 jar 里装的确实是对应程序（两者入口相同，标签装反时会去执行对方的 changelog），不符即停。
+屏幕上以 `  > ` 开头的行是要记录的内容：镜像与容器状态、Liquibase 进度与锁、备份、各服务启动用时、三个退役 changeset 的结果。这些行同时保存在证据目录的 `summary.txt` 中。
 
-apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 再次停掉备份期间被拉起的容器 → 释放中断遗留的 Liquibase 锁（platform 与 ingestion 共用，重启循环中被杀掉时会一直占着）→ 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。每次运行在 `--output` 下新建 `fix-platform-ingestion-<check|apply>-<时间>-<进程号>` 目录（默认根为 `/data/dts-upgrade-evidence`），重跑不必删除；失败时屏幕显示该步日志的最后几行。
+apply 依次执行：
 
-`--drop-old-models`：现场旧模型全部不要时使用（06patch 导入的 eqp、v4 等 dbt 模型）。在同一事务里把全部 `modeling_*`、`semantic_*` 表（含模型、版本、实现、运行、导入记录、数仓规划、维度定义）先归档到 `dts_v223_retire_<时间>` schema 再清空，并清除授权、归属、外部映射、标签、血缘中指向模型的记录；Liquibase 预置的模板与策略保留，审计和密级事件只清 v2.2.3 拒绝启动的旧 `MODELING_SQL_MODEL/PLAN` 记录。check 先列出各表要清的行数。平台启动后在新平台重新导入新版本 dbt 模型。
+1. 预检：platform、ingestion 镜像中装的是对应程序；若有 Liquibase 迁移正在执行，就停下并列出会话，不中断它。
+2. 停止项目中除 PG 外的服务，包括重启循环中的 ingestion 和 platform。
+3. 备份全部数据库和角色。
+4. 释放被中断的迁移留下的 Liquibase 锁；归档并清理旧建模数据、旧资产引用和旧 dbt 选择器。
+5. 比对清理前后的 5 项保留清单。
+6. 先启动 ingestion，健康后再启动 platform。这个顺序由脚本保证，不依赖 Compose 中的 `depends_on`。
+   - 每次启动前释放残留锁。
+   - 等待期间每 30 秒显示执行到的 changeset 和正在执行的 SQL；迁移有进展就继续等，`--timeout` 从最后一次进展算起。
+   - 启动失败或进入重启循环时，停掉该容器、释放锁，并显示失败的 changeset 和最内层原因。
+7. 核对三个退役 changeset 已执行。
+8. 启动依赖它们的服务，如 platform-webapp。
+9. 恢复原本在运行的 Airflow（加 `--hold-airflow` 则保持停止）。
 
-ingestion/platform 仍报 `20260801_*` 的 XML 错误、或 apply 失败时，先在屏幕上看根因：`bash $V3/diagnose.sh --target $T --evidence <apply 的证据目录>`；第 3 段中标 `<== 会 HALT` 的项就是卡住启动的数据。
+每次运行都在 `$E` 下新建 `fix-platform-ingestion-<check|apply>-<时间>-<进程号>` 目录，重跑无需删除。
+
+`--drop-old-models`：现场旧模型全部不要时使用（06patch 导入的 eqp、v4 等 dbt 模型）。在同一事务中，先把全部 `modeling_*`、`semantic_*` 表（模型、版本、实现、运行、导入记录、数仓规划、维度定义）归档到 `dts_v223_retire_<时间>` schema，再清空，并清除授权、归属、外部映射、标签、血缘中指向模型的记录。Liquibase 预置的模板与策略保留；审计和密级事件只清除 v2.2.3 拒绝启动的旧 `MODELING_SQL_MODEL/PLAN` 记录。check 会先列出各表要清的行数。平台启动后，在新平台重新导入新版本 dbt 模型。
+
+若 `docker-compose.legacy.yml` 中注释掉了 dts-platform 对 dts-ingestion 的依赖，apply 不受影响。但用 `start.sh` 启动时，两者会同时启动、同时迁移；升级通过后请恢复这一依赖。
+
+启动失败、启动很慢或 apply 失败时，用 `bash $V3/diagnose.sh --target $T --evidence <apply 的证据目录>` 在屏幕上看原因：
+
+- 第 1 段：容器状态，以及 dts-platform 是否仍等待 dts-ingestion。
+- 第 2 段：镜像中装的程序是否正确。
+- 第 3 段：启动失败的原因。日志中的 `Unable to start web server` 只是外层包装，真正原因是其下列出的 changeset、拦截信息和 Caused by。时间早于“最近启动”的是以前的记录。
+- 第 4 段：标 `<== 会 HALT` 的项，即卡住启动的数据、外键或视图。
+- 第 5 段：Liquibase 锁的持有者。正在迁移：等它结束，不要重启；被阻塞：先结束阻塞它的会话；残留锁：重新执行 apply。
 
 check 与 apply 的两项提醒（不阻断）：
 
@@ -194,12 +218,13 @@ check 与 apply 的两项提醒（不阻断）：
 | platform 日志 `Failed to decrypt secrets ... Tag mismatch` | 方式一未迁入站点密钥；先 `site-secrets.sh`，内置 biadmin 会自行重新加密，自建数据源需要旧密钥 |
 | 大屏列表看不到、打开 403 | 见 `screen-clearance.tsv`；调整密级后重新登录 |
 | 预览全黑但不报错 | 该大屏本身没有组件，核对大屏编号 |
+| platform/ingestion 启动很慢，日志 `Unable to start web server`、`Could not acquire change log lock ... Currently locked by` | 之前的迁移被中断（容器被停、重启或被杀）留下了 Liquibase 锁，每次启动等 5 分钟后失败。看 `diagnose.sh` 第 5 段：残留锁就重新执行 apply（启动前自动释放）；正在迁移就等，不要重启 |
 | `dts-openmetadata-ingestion` 退出码 2、`Permission denied` | 部署文件权限被收紧；本目录的 apply 已保持现场权限，正式包已统一为 644/755 |
 
 ## 测试与打包
 
 ```bash
-bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 36、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 7 例
+bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 41、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 10 例
 cd $V3 && DTS_PKG=$PKG bash tests/run-tests.sh    # 现场工具包：原地升级用例取部署包的 bin/lib；不设 DTS_PKG 则该组显示 SKIP
 bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行（需要 git）
 ```
@@ -247,4 +272,4 @@ docker run -d --name portainer --restart=always \
 - 挂载 `docker.sock` 等同于给 Portainer 主机 root 权限，管理员密码要妥善保管。
 - Portainer 不属于 `dts-stack` 项目，`stop.sh`、`inplace-upgrade.sh` 停栈和备份都不包含它。只用它查看状态和日志；dts-stack 容器仍用 `start.sh` / `stop.sh` 管理，不要在 Portainer 里重建容器、改配置或进容器改文件。
 - 停用：`docker rm -f portainer`；确认不再需要其数据后再 `docker volume rm portainer_data`。
-- 尚未在 84.99、25.38（Docker 18.09）上验证。
+- 未在 Docker 18.09 上验证过。

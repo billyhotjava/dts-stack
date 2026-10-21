@@ -26,10 +26,18 @@ case "$1" in
    *com.docker.compose.service*) echo "$CID" ;;
    *State.Running*) echo "${FAKE_PG_RUNNING:-true}" ;;
    *State.Status*)
-    if [[ ${FAKE_STUCK:-} == "$CID" ]]; then echo 'restarting none'
-    elif [[ -e $FAKE_STATE/dstop-$CID && ! -e $FAKE_STATE/up-$CID ]]; then echo 'exited none'
-    elif [[ ${FAKE_UNHEALTHY:-} == "$CID" ]]; then echo 'running unhealthy'
-    else echo 'running healthy'; fi ;;
+    if [[ ${FAKE_STUCK:-} == "$CID" ]]; then S='restarting none'
+    elif [[ -e $FAKE_STATE/dstop-$CID && ! -e $FAKE_STATE/up-$CID ]]; then S='exited none'
+    elif [[ ${FAKE_UNHEALTHY:-} == "$CID" ]]; then S='running unhealthy'
+    elif [[ ${FAKE_SLOW:-} == "$CID" && $(cat "$FAKE_STATE/probes" 2>/dev/null || echo 0) -lt 3 ]]; then S='running starting'
+    elif [[ ${FAKE_CRASH:-} == "$CID" && -e $FAKE_STATE/up-$CID ]]; then S='restarting unhealthy'
+    else S='running healthy'; fi
+    # A crash-looping target has restarted since step 6 read its start time.
+    RC=0; [[ ${FAKE_CRASH:-} != "$CID" ]] || RC=1
+    if [[ $FMT == *StartedAt* ]]; then echo "$S 2026-10-21T01:00:00.000000000Z $RC"; else echo "$S"; fi ;;
+   *StartedAt*IPAddress*) echo "2026-10-21T01:00:00.000000000Z 0 172.28.0.11 " ;;
+   *IPAddress*) echo '172.28.0.11 ' ;;
+   *ExitCode*) echo 'exit=1 oom_killed=false restarts=1' ;;
    '{{.Id}}') echo "$CID" ;;
    '{{.Name}}') echo "/$CID" ;;
    '{{.Image}}') N=1; [[ $CID != dts-ingestion ]] || N=2; printf 'sha256:%064d\n' "$N" ;;
@@ -61,6 +69,18 @@ case "$1" in
     else printf 'S\t1\tSECRET\talice\tok\n'; fi
    elif [[ $SQL == *'screen-clearance:levels'* ]]; then
     printf 'alice\tGENERAL\ngaoxin\tGENERAL\ncarol\tGENERAL\ndave\tIMPORTANT\n'
+   elif [[ $SQL == *'liquibase:probe'* ]]; then
+    # FAKE_SLOW: each probe after the slow target started sees one more changeset.
+    N=0
+    if [[ -n ${FAKE_SLOW:-} && -e $FAKE_STATE/up-$FAKE_SLOW ]]; then N=$(( $(cat "$FAKE_STATE/probes" 2>/dev/null || echo 0) + 1 )); echo "$N" > "$FAKE_STATE/probes"; fi
+    LOCK=''
+    if [[ ${FAKE_BUSY:-0} == 1 || ( ${FAKE_STALE:-0} == 1 && ! -e $FAKE_STATE/released ) ]]; then LOCK='dts-platform (172.28.0.11) since 2026-10-21 09:00:00'; fi
+    printf 'L|%s|20261019-04-fixture|%s\n' "$((100 + N))" "$LOCK"
+    [[ ${FAKE_BUSY:-0} == 0 ]] || printf 'S|4242|active|-|120|CREATE INDEX CONCURRENTLY ux ON t ((a || b))\nB|4242|77|172.28.0.9|idle in transaction|900|SELECT 1\n'
+   elif [[ $SQL == *'liquibase:release'* ]]; then
+    if [[ ! -e $FAKE_STATE/released ]] && [[ ${FAKE_STALE:-0} == 1 || ( -n ${FAKE_CRASH:-} && -e $FAKE_STATE/up-$FAKE_CRASH ) ]]; then
+     echo 'dts-platform (172.28.0.11) since 2026-10-21 09:00:00'; touch "$FAKE_STATE/released"; echo 'sql release' >> "$FAKE_CALLS"
+    fi
    elif [[ $SQL == *'SELECT id,exectype'* ]]; then
     KIND=EXECUTED; [[ ${FAKE_MARK_RAN:-0} == 0 ]] || KIND=MARK_RAN
     printf '20260801-03-retire-ingestion-task-direct-dbt|%s\n' "$KIND"
@@ -76,7 +96,20 @@ case "$1" in
  run) # jar class counts: image ...1 is platform, ...2 ingestion; FAKE_SWAP puts ingestion behind the platform tag
   [[ $2 == --rm && $3 == --network && $4 == none ]] || exit 97
   if [[ $7 == *1 && ${FAKE_SWAP:-0} == 0 ]]; then echo '7768 0'; else echo '0 766'; fi ;;
- logs) [[ ${FAKE_DECRYPT:-0} == 0 ]] || echo 'WARN InfraSecretService : Failed to decrypt secrets for data source a0: Tag mismatch' ;;
+ logs)
+  [[ ${FAKE_DECRYPT:-0} == 0 ]] || echo 'WARN InfraSecretService : Failed to decrypt secrets for data source a0: Tag mismatch'
+  # FAKE_CRASH: the first start halts on 05, every restart then waits on the lock it left.
+  if [[ -n ${FAKE_CRASH:-} && $* == *--since* ]]; then printf '%s\n' \
+   '2026-10-21T01:00:01Z :: Running Spring Boot 3.4.5 :: Startup profile(s) prod ::' \
+   '2026-10-21T01:00:30Z 2026-10-21T09:00:30.1+08:00 ERROR 1 --- [main] o.s.boot.SpringApplication : Application run failed' \
+   '2026-10-21T01:00:30Z org.springframework.context.ApplicationContextException: Unable to start web server' \
+   '2026-10-21T01:00:30Z Caused by: liquibase.exception.MigrationFailedException: Migration failed for changeset config/liquibase/changelog/20260801_05_retire_modeling_plan_version_review.xml::20260801-05-retire-modeling-plan-version-review::codex:' \
+   '2026-10-21T01:00:30Z           config/liquibase/master.xml : MODELING_PLAN_VERSION_REVIEW_RETIREMENT_BLOCKED: empty both tables' \
+   '2026-10-21T01:00:30Z Caused by: liquibase.exception.PreconditionFailedException: Preconditions Failed' \
+   '2026-10-21T01:00:40Z :: Running Spring Boot 3.4.5 :: Startup profile(s) prod ::' \
+   '2026-10-21T01:05:41Z 2026-10-21T09:05:41.1+08:00 ERROR 1 --- [main] o.s.boot.SpringApplication : Application run failed' \
+   '2026-10-21T01:05:41Z Caused by: liquibase.exception.LockException: Could not acquire change log lock.  Currently locked by dts-platform (172.28.0.11) since 10/21/26, 9:00 AM'
+  fi ;;
  *) exit 98 ;;
 esac
 MOCK
@@ -93,7 +126,9 @@ case "$1" in
    # Long-form depends_on as rendered by docker-compose 1.29 config.
    printf 'services:\n  dts-airflow-scheduler:\n    depends_on:\n      dts-platform:\n        condition: service_started\n    image: dts-airflow-om:2.9.3-om\n'
    printf '  dts-ingestion:\n    depends_on:\n      dts-pg:\n        condition: service_healthy\n    image: dts-ingestion:1.0.0\n'
-   printf '  dts-platform:\n    depends_on:\n      dts-ingestion:\n        condition: service_healthy\n    image: %s\n' "${FAKE_PLATFORM_REF:-dts-platform:1.0.0}"
+   # FAKE_NO_INGESTION_DEP: the site commented out platform's wait for ingestion.
+   DEP=dts-ingestion; [[ ${FAKE_NO_INGESTION_DEP:-0} == 0 ]] || DEP=dts-pg
+   printf '  dts-platform:\n    depends_on:\n      %s:\n        condition: service_healthy\n    image: %s\n' "$DEP" "${FAKE_PLATFORM_REF:-dts-platform:1.0.0}"
    printf '  dts-platform-webapp:\n    depends_on:\n      dts-platform:\n        condition: service_healthy\n    image: dts-platform-webapp:1.0.0\n'
   fi ;;
  ps) [[ $3 == dts-platform-webapp && ! -e $FAKE_STATE/up-dts-platform-webapp ]] || echo "$3" ;;
@@ -109,11 +144,11 @@ export PATH="$T/bin:$PATH"
 # `! grep` never trips set -e, so negative assertions must fail explicitly.
 absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected call matching $1" >&2; exit 1; fi; }
 N=0
-for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped; do
+for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed; do
  C="$T/$CASE"; P="$C/v3"
  mkdir -p "$P/lib" "$P/sql" "$C/target" "$C/state"
  cp "$HERE/fix-platform-ingestion.sh" "$P/"
- cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$P/lib/"
+ cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$HERE/lib/startup-failure.awk" "$P/lib/"
  cp "$HERE"/sql/*.sql "$P/sql/"
  cat > "$P/lib/legacy-model-retirement.sh" <<'MOCK'
 #!/usr/bin/env bash
@@ -131,7 +166,7 @@ MOCK
  : > "$C/target/.env"; : > "$C/target/docker-compose.legacy.yml"
  export FAKE_TARGET="$C/target" FAKE_CALLS="$C/calls" FAKE_STATE="$C/state"
  : > "$FAKE_CALLS"
- unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP
+ unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP FAKE_STALE FAKE_BUSY FAKE_SLOW FAKE_CRASH FAKE_NO_INGESTION_DEP
  EXPECT=fail
  CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
  case "$CASE" in
@@ -163,6 +198,12 @@ MOCK
  container_keeps_running) export FAKE_KEEP=dts-admin ;;
  drop_old_models) EXPECT=pass; CMD+=(--drop-old-models) ;;
  image_swapped) export FAKE_SWAP=1 ;;
+ stale_lock) EXPECT=pass; export FAKE_STALE=1 ;;
+ migration_running) export FAKE_BUSY=1 ;;
+ # Changesets keep coming for ~9s; without progress-based waiting a 4s timeout would stop the run.
+ slow_migration) EXPECT=pass; export FAKE_SLOW=dts-platform; CMD+=(--timeout 4) ;;
+ crash_loop) export FAKE_CRASH=dts-platform ;;
+ ingestion_dep_removed) EXPECT=pass; export FAKE_NO_INGESTION_DEP=1 ;;
  evidence_in_target) CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$FAKE_TARGET/output") ;;
  timeout_invalid) CMD+=(--timeout invalid) ;;
  override) EXPECT=pass; : > "$FAKE_TARGET/site.yml"; CMD+=(--compose-file docker-compose.legacy.yml --compose-file site.yml) ;;
@@ -226,6 +267,41 @@ MOCK
   grep -q 'still running: dts-admin' "$C/result.log"; grep -q 'keeps running after 5 stop rounds' "$C/result.log" ;;
  image_swapped)
   grep -q 'STOP: dts-platform:1.0.0 for dts-platform does not hold the dts-platform program (jar: platform classes=0, ingestion classes=766)' "$C/result.log" ;;
+ stale_lock)
+  [[ -f $RUN/COMPLETE ]]
+  grep -q '^WARN liquibase: the shared Liquibase lock is held by dts-platform (172.28.0.11) since 2026-10-21 09:00:00 but no platform/ingestion migration is running' "$C/result.log"
+  grep -q '^WARN: released a stale Liquibase lock before starting dts-ingestion: dts-platform (172.28.0.11) since 2026-10-21 09:00:00$' "$C/result.log"
+  RELEASED=$(grep -n '^sql release$' "$FAKE_CALLS" | cut -d: -f1); FIRST=$(grep -n '^compose .* up .*dts-ingestion$' "$FAKE_CALLS" | cut -d: -f1)
+  (( RELEASED < FIRST )) ;;
+ migration_running)
+  absent '^compose .* (stop|start|up) '; absent '^docker stop '
+  grep -q '^  migration session pid 4242 active, wait -, 120s: CREATE INDEX CONCURRENTLY ux ON t ((a || b))$' "$C/result.log"
+  grep -q '^    blocked by pid 77 (172.28.0.9, idle in transaction, 900s): SELECT 1$' "$C/result.log"
+  grep -q '^STOP: a platform/ingestion Liquibase migration is running (lock held by dts-platform (172.28.0.11)' "$C/result.log" ;;
+ slow_migration)
+  [[ -f $RUN/COMPLETE ]]
+  grep -q '^  dts-platform starting (running starting): last changeset #101 20261019-04-fixture$' "$C/result.log"
+  [[ $(cat "$FAKE_STATE/probes") -ge 3 ]] ;;
+ crash_loop)
+  absent '^compose .* up .*dts-platform-webapp$'
+  UP=$(grep -n '^compose .* up .*dts-platform$' "$FAKE_CALLS" | cut -d: -f1); STOPPED=$(grep -n '^docker stop dts-platform$' "$FAKE_CALLS" | tail -n 1 | cut -d: -f1)
+  RELEASED=$(grep -n '^sql release$' "$FAKE_CALLS" | cut -d: -f1)
+  (( UP < STOPPED && STOPPED < RELEASED ))
+  grep -q '^  > dts-platform FAILED after [0-9]*s (exit=1 oom_killed=false restarts=1); changesets #100 -> #100; container dts-platform stopped$' "$C/result.log"
+  grep -q '^dts-platform failed during startup. Why, from its log:$' "$C/result.log"
+  grep -q '^  Migration failed for changeset config/liquibase/changelog/20260801_05_retire_modeling_plan_version_review.xml::' "$C/result.log"
+  grep -q '^  MODELING_PLAN_VERSION_REVIEW_RETIREMENT_BLOCKED: empty both tables$' "$C/result.log"
+  grep -q '^  Could not acquire change log lock.  Currently locked by dts-platform (172.28.0.11)' "$C/result.log"
+  grep -q '^WARN: released a stale Liquibase lock left by the failed dts-platform: ' "$C/result.log"
+  grep -q '^STOP: dts-platform failed during startup and was stopped' "$C/result.log" ;;
+ ingestion_dep_removed)
+  [[ -f $RUN/COMPLETE ]]
+  grep -q '^  > compose: dts-platform waits for dts-pg$' "$C/result.log"
+  grep -q '^  > NOTE: the Compose file no longer makes dts-platform wait for dts-ingestion' "$C/result.log"
+  FIRST=$(grep -n '^compose .* up .*dts-ingestion$' "$FAKE_CALLS" | cut -d: -f1); SECOND=$(grep -n '^compose .* up .*dts-platform$' "$FAKE_CALLS" | cut -d: -f1)
+  (( FIRST < SECOND )) ;;
+ platform_health)
+  grep -q '^STOP: dts-platform is not healthy: no migration progress for 1s; full log: ' "$C/result.log" ;;
  drop_old_models)
   [[ -f $RUN/COMPLETE ]] && grep -qx 'drop_old_models=yes' "$RUN/run.meta"
   grep -q '^retire preview .* --drop-old-models$' "$FAKE_CALLS"; grep -q '^retire apply .* --drop-old-models$' "$FAKE_CALLS" ;;
@@ -260,7 +336,16 @@ MOCK
   AIRFLOW=$(grep -n '^compose .* start .*dts-airflow-scheduler' "$FAKE_CALLS" | cut -d: -f1)
   [[ -n $AIRFLOW ]]
   (( WEBAPP < AIRFLOW ))
-  grep -qx $'dts-airflow-scheduler\tresumed' "$RUN/airflow.tsv" ;;
+  grep -qx $'dts-airflow-scheduler\tresumed' "$RUN/airflow.tsv"
+  # The > lines an operator writes down, on screen and in summary.txt.
+  for LINE in '> compose: dts-platform waits for dts-ingestion' '> liquibase: last changeset #100 20261019-04-fixture; lock free' \
+   '> stopped: dts-admin dts-airflow-scheduler dts-proxy dts-ingestion dts-platform' '> backup: pg-cluster.before.sql.gz 0 MB, sha256 ' \
+   '> dts-ingestion healthy after ' '> dts-platform healthy after ' '> migration 20260801-05-retire-modeling-plan-version-review: EXECUTED' \
+   '> dts-platform-webapp ready' '> dts-airflow-scheduler resumed' '> result: PASS'; do
+   grep -qF -- "  $LINE" "$C/result.log" || { echo "FAIL $CASE: missing record line $LINE" >&2; exit 1; }
+   grep -qF -- "${LINE#> }" "$RUN/summary.txt" || { echo "FAIL $CASE: summary.txt lacks $LINE" >&2; exit 1; }
+  done
+  grep -q 'NOTE: the Compose file' "$C/result.log" && { echo "FAIL $CASE: false dependency note" >&2; exit 1; } || true ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
 done

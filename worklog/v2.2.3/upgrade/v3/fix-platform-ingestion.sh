@@ -15,7 +15,8 @@ Usage: bash fix-platform-ingestion.sh [check|apply] [options]
                         imports, warehouse plans, dimension definitions, semantic tables and
                         asset-type references; seeded templates are kept) so dbt models can be
                         re-imported on v2.2.3. check previews the row counts.
-  --timeout SECONDS     Health timeout per target (default 600)
+  --timeout SECONDS     Wait per started service (default 600); for ingestion/platform it counts from
+                        the last Liquibase progress, so a long first migration is shown, not cut off
   --hold-airflow        Keep Airflow stopped after apply (default: resume what was running)
   --yes                 Required for apply
 check is the default: read-only database preview, no stop/start or data changes.
@@ -29,6 +30,10 @@ backs up ALL databases/roles, archives supported old modeling metadata, checks f
 preservation inventories, resumes prior services except Airflow, starts ingestion
 before platform, checks health/migrations, starts services that wait on them, and
 finally resumes the Airflow services that were running (unless --hold-airflow).
+Platform and ingestion share one Liquibase lock: apply refuses to stop a migration that
+is still running, releases a lock left by an interrupted one before each start, shows
+migration progress while waiting, and stops a target that fails or restart-loops,
+printing the failed changeset and the innermost cause from its log.
 Keep the complete v3 directory (lib/ and sql/ are required).
 Requires root, Bash 4.4+, GNU tools, loaded ARM64 images, running PG, offline Compose.
 HELP
@@ -60,7 +65,9 @@ HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 RETIRE="$HERE/lib/legacy-model-retirement.sh"
 CAPTURE="$HERE/lib/capture-preservation.sh"
 COMPARE="$HERE/lib/compare-preservation.sh"
-for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
+PROBE_SQL="$HERE/sql/migration-probe.sql"
+FAILURE_AWK="$HERE/lib/startup-failure.awk"
+for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$FAILURE_AWK" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
  [[ -f $FILE && ! -L $FILE ]] || { echo "STOP: incomplete v3 directory; missing $FILE." >&2; exit 2; }
 done
 [[ $TARGET == /* && $TARGET != / && $TARGET != *$'\n'* && $TARGET != *$'\t'* && $(readlink -m -- "$TARGET") == "$TARGET" && -d $TARGET ]] || { echo 'STOP: target must be an existing canonical absolute directory' >&2; exit 2; }
@@ -85,6 +92,8 @@ OUT=$ROOT_OUT/fix-platform-ingestion-$MODE-$(date +%Y%m%d-%H%M%S)-$$
 [[ $OUT == /* && $OUT != / && $OUT != *$'\n'* && $OUT != *$'\t'* && $(readlink -m -- "$OUT") == "$OUT" && ! -e $OUT && ! -L $OUT && $OUT != "$TARGET" && $OUT != "$TARGET"/* && $TARGET != "$OUT"/* ]] || { echo 'STOP: evidence must be a NEW canonical directory outside deployment and its parents' >&2; exit 2; }
 install -d -m 700 "$OUT" "$OUT/private"
 STAGE=preflight; LOCK=''; LOGF=''
+# Lines starting with "  > " are the facts to write down on site; summary.txt keeps them too.
+note() { printf '  > %s\n' "$*" | tee -a "$OUT/summary.txt"; }
 # A failure shows the tail of the stage's own log, so the reason is on screen without opening files.
 trap 'RC=$?; if [[ -n $LOCK ]]; then rmdir -- "$LOCK" 2>/dev/null || true; fi; if ((RC)); then if [[ -n $LOGF && -s $LOGF ]]; then printf -- "--- last lines of %s ---\n" "$LOGF" >&2; tail -n 15 -- "$LOGF" >&2; fi; printf "FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n" "$STAGE" "$RC" "$OUT" >&2; fi' EXIT
 trap 'exit 130' INT
@@ -94,6 +103,7 @@ sha256sum "${BASH_SOURCE[0]}" "$RETIRE" "$CAPTURE" "$COMPARE" > "$OUT/scripts.sh
 (cd "$TARGET"; "${COMPOSE[@]}" config) > "$OUT/private/compose.yml" 2> "$OUT/private/compose.stderr"
 (cd "$TARGET"; "${COMPOSE[@]}" config --services) > "$OUT/services.txt"
 for SERVICE in dts-pg dts-platform dts-ingestion; do grep -Fxq -- "$SERVICE" "$OUT/services.txt" || { echo "STOP: missing Compose service $SERVICE" >&2; exit 1; }; done
+awk '/^services:$/ {s=1;next} s&&/^[^ ]/{s=0} s&&/^  [A-Za-z0-9_.-]+:$/ {svc=$0;sub(/^  /,"",svc);sub(/:$/,"",svc);d=0;next} s&&/^    depends_on:/ {d=1;next} s&&d&&/^    [^ ]/ {d=0} s&&d&&/^      [A-Za-z0-9_.-]+:$/ {x=$0;sub(/^ +/,"",x);sub(/:$/,"",x);print svc "\t" x} s&&d&&/^      - [A-Za-z0-9_.-]+$/ {x=$0;sub(/^ +- /,"",x);print svc "\t" x}' "$OUT/private/compose.yml" > "$OUT/depends-on.tsv"
 PG=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q dts-pg)
 [[ $PG =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo 'STOP: one existing PG container is required; restore PG first' >&2; exit 1; }
 PG=$(docker inspect "$PG" --format '{{.Id}}')
@@ -120,6 +130,22 @@ while IFS=$'\t' read -r SERVICE REF IMAGE_ID; do
  *) echo "STOP: $REF for $SERVICE does not hold the $SERVICE program (jar: platform classes=${NP:-?}, ingestion classes=${NI:-?}); load the correct image, then recreate the container" >&2; exit 1 ;;
  esac
 done < "$OUT/images.tsv"
+printf 'Current state (lines starting with > are worth writing down):\n'
+note "run: $MODE$( ((${#DROP_MODELS[@]})) && echo ' --drop-old-models'), evidence $OUT"
+while IFS=$'\t' read -r SERVICE REF IMAGE_ID; do
+ note "$SERVICE image $REF = ${IMAGE_ID:7:12}, $(awk -F '\t' -v s="$SERVICE" '$1 == s { print $2 ", " $3 }' "$OUT/image-programs.tsv")"
+ CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE" 2>/dev/null || true)
+ if [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+  note "$SERVICE container ${CID:0:12}: $(docker inspect "$CID" --format 'status {{.State.Status}}, restarts {{.RestartCount}}, last start {{.State.StartedAt}}, exit code {{.State.ExitCode}}' 2>/dev/null || echo unknown)"
+ else
+  note "$SERVICE container: none"
+ fi
+done < "$OUT/images.tsv"
+DEPS=$(awk -F '\t' '$1 == "dts-platform" { printf " %s", $2 }' "$OUT/depends-on.tsv")
+note "compose: dts-platform waits for${DEPS:- nothing}"
+if [[ " $DEPS " != *' dts-ingestion '* ]]; then
+ note "NOTE: the Compose file no longer makes dts-platform wait for dts-ingestion (edited on site). start.sh then starts both at once and they migrate concurrently on one Liquibase lock; apply is not affected, it starts dts-platform only after dts-ingestion is healthy."
+fi
 STAGE=read-only-preview; LOGF=$OUT/preview.log
 printf '[1/9] Read-only legacy preview; evidence=%s\n' "$OUT"
 bash "$RETIRE" preview "$PG" dts_platform "$OUT/preview" "${DROP_MODELS[@]}" > "$OUT/preview.log" 2>&1
@@ -207,6 +233,45 @@ if [[ $PLATFORM_CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
   printf 'WARN secrets: dts-platform logged %s failure(s) to decrypt data source secrets since it started, so the database holds secrets from other site keys. Migrate the old site keys with site-secrets.sh (plan, stop the project, apply), ideally before the first start: only the built-in biadmin source re-encrypts itself.\n' "$DECRYPT" | tee -a "$OUT/advisories.txt"
  fi
 fi
+# Platform and ingestion both run Liquibase on dts_platform and share its DATABASECHANGELOGLOCK. A JVM
+# stopped or killed mid-migration leaves the lock held; every later start then waits five minutes on it
+# and fails with "Could not acquire change log lock", which Spring reports as "Unable to start web server".
+platform_sql() { docker exec -i "$PG" sh -c 'exec psql -X -q -At -F "|" -U "$POSTGRES_USER" -d dts_platform -v ON_ERROR_STOP=1 "$@"' sh "$@"; }
+# Lock holder, last changeset and the working/blocking sessions of the given container IPs (see the SQL).
+migration_probe() { platform_sql -v "ips=$1" < "$PROBE_SQL" 2>> "$OUT/private/probe.stderr"; }
+show_sessions() {
+ awk -F '|' 'function rest(k,  i, p) { p = 1; for (i = 1; i < k; i++) p += length($i) + 1; return substr($0, p) }
+  $1 == "S" { printf "  migration session pid %s %s, wait %s, %ss: %s\n", $2, $3, $4, $5, rest(6) }
+  $1 == "B" { printf "    blocked by pid %s (%s, %s, %ss): %s\n", $3, $4, $5, $6, rest(7) }' <<< "$1"
+}
+target_ips() {
+ local SERVICE CID
+ for SERVICE in dts-platform dts-ingestion; do
+  for CID in $(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE" 2>/dev/null); do
+   docker inspect "$CID" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}' 2>/dev/null || true
+  done
+ done | tr '\n' ' '
+}
+# Only called when no Liquibase can be running; prints what held the lock.
+release_stale_lock() {
+ local HELD
+ HELD=$(platform_sql <<'SQL'
+-- liquibase:release
+WITH held AS (SELECT id, lockedby, lockgranted FROM public.databasechangeloglock WHERE locked FOR UPDATE)
+UPDATE public.databasechangeloglock l SET locked = false, lockgranted = NULL, lockedby = NULL FROM held
+ WHERE l.id = held.id RETURNING held.lockedby || ' since ' || held.lockgranted;
+SQL
+)
+ [[ -z $HELD ]] || printf 'WARN: released a stale Liquibase lock %s: %s\n' "$1" "$HELD" | tee -a "$OUT/advisories.txt"
+}
+PROBE=$(migration_probe "$(target_ips)") || PROBE=''
+HOLDER=$(awk -F '|' '$1 == "L" { print $4 }' <<< "$PROBE")
+note "liquibase: last changeset $(awk -F '|' '$1 == "L" { print "#" $2 " " $3 }' <<< "$PROBE"); lock ${HOLDER:+held by }${HOLDER:-free}"
+if [[ -n $HOLDER ]] && grep -q '^S|' <<< "$PROBE"; then
+ printf 'liquibase: a migration is running (lock held by %s):\n' "$HOLDER"; show_sessions "$PROBE"
+elif [[ -n $HOLDER ]]; then
+ printf 'WARN liquibase: the shared Liquibase lock is held by %s but no platform/ingestion migration is running, so starts wait on it and fail; apply releases it before each start.\n' "$HOLDER" | tee -a "$OUT/advisories.txt"
+fi
 STAGE=read-only-preview
 if [[ $MODE == check ]]; then
  bash "$CAPTURE" before "$PG" "$OUT/diagnostic" > "$OUT/diagnostic.log" 2>&1
@@ -260,6 +325,22 @@ stop_non_pg() {
  echo 'STOP: a non-PG project container keeps running after 5 stop rounds; find what restarts it (names above)' >&2
  return 1
 }
+STAGE=migration-guard
+# Stopping a JVM in the middle of a Liquibase migration leaves the lock held and, for changesets that run
+# outside a transaction, half-built indexes; refuse while platform or ingestion is still migrating.
+TIPS=$(target_ips)
+for ROUND in 1 2 3; do
+ PROBE=$(migration_probe "$TIPS")
+ HOLDER=$(awk -F '|' '$1 == "L" { print $4 }' <<< "$PROBE")
+ [[ -n $HOLDER ]] || break
+ if grep -q '^S|' <<< "$PROBE"; then
+  printf '%s\n' "$PROBE" > "$OUT/migration-running.txt"
+  show_sessions "$PROBE" >&2
+  echo "STOP: a platform/ingestion Liquibase migration is running (lock held by $HOLDER). Wait until it finishes or fails (diagnose.sh shows its progress), then rerun; stopping it now leaves the lock held. If it makes no progress, resolve the blocking session shown above, or stop that container yourself first." >&2
+  exit 1
+ fi
+ sleep 1
+done
 STAGE=stop-non-pg; LOGF=$OUT/stop.log
 printf '[2/9] Stop project services except PG; temporarily interrupt access.\n'
 (cd "$TARGET"; "${COMPOSE[@]}" stop "${STOP[@]}") > "$OUT/stop.log" 2>&1
@@ -274,6 +355,7 @@ done
 AGAIN=$(stop_non_pg) || exit 1
 [[ -z ${AGAIN// } ]] || printf 'WARN: stopped again after compose stop:%s\n' "$AGAIN" | tee -a "$OUT/advisories.txt"
 docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" > "$OUT/only-pg-ids.txt"
+note "stopped: ${STOP[*]}"
 STAGE=cluster-backup; LOGF=$OUT/private/cluster-backup.stderr
 printf '[3/9] Back up ALL PG databases and roles; do not interrupt.\n'
 df -Pk "$OUT" > "$OUT/disk-space.txt"
@@ -282,6 +364,7 @@ gzip -t "$OUT/pg-cluster.before.sql.gz.partial"
 [[ -s $OUT/pg-cluster.before.sql.gz.partial ]] || exit 1
 mv "$OUT/pg-cluster.before.sql.gz.partial" "$OUT/pg-cluster.before.sql.gz"
 (cd "$OUT"; sha256sum pg-cluster.before.sql.gz > backup.sha256)
+note "backup: pg-cluster.before.sql.gz $(( $(wc -c < "$OUT/pg-cluster.before.sql.gz") / 1048576 )) MB, sha256 $(cut -c1-16 "$OUT/backup.sha256")"
 LOGF=$OUT/before.log
 bash "$CAPTURE" before "$PG" "$OUT/before" --writes-frozen > "$OUT/before.log" 2>&1
 STAGE=legacy-prepare; LOGF=$OUT/stop.log
@@ -295,6 +378,7 @@ else
 fi
 LOGF=''
 bash "$RETIRE" apply "$PG" dts_platform "$OUT/prepare" --copied-pg --old-models-unused --yes "${DROP_MODELS[@]}" 2>&1 | tee "$OUT/prepare.log"
+{ grep -E '^NOTICE:  (STALE_LIQUIBASE_LOCK|DROPPED|PREPARED|NOOP)' "$OUT/prepare.log" || true; } | sed 's/^NOTICE:  //' | while IFS= read -r LINE; do note "prepare: $LINE"; done
 STAGE=preservation-compare; LOGF=$OUT/comparison.log
 bash "$CAPTURE" after "$PG" "$OUT/after" --writes-frozen > "$OUT/after.log" 2>&1
 bash "$COMPARE" "$OUT/before" "$OUT/after" "$OUT/comparison" > "$OUT/comparison.log" 2>&1
@@ -320,21 +404,60 @@ while IFS=$'\t' read -r SERVICE REF IMAGE_ID; do
  [[ $(docker image inspect "$REF" --format '{{.Id}}') == "$IMAGE_ID" ]] || { echo "STOP: image tag changed for $SERVICE" >&2; exit 1; }
 done < "$OUT/images.tsv"
 for SERVICE in dts-ingestion dts-platform; do
+ # Only these two run Liquibase here and the other one is stopped or already healthy, so a held lock is
+ # stale; left in place it would make this start wait five minutes and fail.
+ release_stale_lock "before starting $SERVICE"
+ SEEN=$(migration_probe '' | awk -F '|' '$1 == "L" { print $2 }'); FROM=$SEEN; T0=$SECONDS
  (cd "$TARGET"; "${COMPOSE[@]}" up -d --no-deps --no-build "$SERVICE") > "$OUT/$SERVICE.start.log" 2>&1
  CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
  [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: missing container $SERVICE" >&2; exit 1; }
  EXPECTED=$(awk -F '\t' -v s="$SERVICE" '$1==s{print $3}' "$OUT/images.tsv")
  [[ $(docker inspect "$CID" --format '{{.Image}}') == "$EXPECTED" ]] || { echo "STOP: unexpected runtime image for $SERVICE" >&2; exit 1; }
- END=$((SECONDS+WAIT)); READY=no
+ read -r STARTED RESTARTS IPS <<< "$(docker inspect "$CID" --format '{{.State.StartedAt}} {{.RestartCount}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}')"
+ # The first start after the upgrade runs many changesets. The timeout counts from the last progress (a
+ # new changeset or a working migration session), and progress is shown so nobody restarts a slow start;
+ # LIMIT keeps a service that never turns healthy but stays busy from being waited on forever.
+ END=$((SECONDS+WAIT)); LIMIT=$((SECONDS+12*WAIT)); READY=no; WHY="no migration progress for ${WAIT}s"; REPORT=$SECONDS
  while (( SECONDS < END )); do
-  STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
-  [[ $STATE == 'running healthy' ]] && { READY=yes; break; }
-  case "$STATE" in 'exited '*|'dead '*|'running none'|'running unhealthy') break;; esac
+  STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} {{.State.StartedAt}} {{.RestartCount}}')
+  case "$STATE" in
+  'running healthy '*) READY=yes; break ;;
+  'exited '*|'dead '*) WHY=failed; break ;;
+  'running none '*) WHY='it has no health check'; break ;;
+  esac
+  [[ ${STATE#* * } == "$STARTED $RESTARTS" ]] || { WHY=failed; break; }
+  PROBE=$(migration_probe "$IPS") || PROBE=''
+  NOW=$(awk -F '|' '$1 == "L" { print $2 }' <<< "$PROBE")
+  if [[ -n $NOW && $NOW != "$SEEN" ]] || awk -F '|' '$1 == "S" && $4 !~ /^Lock:/ { f = 1 } END { exit !f }' <<< "$PROBE"; then END=$((SECONDS+WAIT)); fi
+  (( END <= LIMIT )) || { END=$LIMIT; WHY="still starting after the $((12*WAIT))s limit"; }
+  SEEN=${NOW:-$SEEN}
+  if (( SECONDS >= REPORT )); then
+   REPORT=$((SECONDS+30))
+   printf '  %s starting (%s): last changeset #%s %s\n' "$SERVICE" "${STATE% * *}" "${NOW:-?}" "$(awk -F '|' '$1 == "L" { print $3 }' <<< "$PROBE")"
+   show_sessions "$PROBE"
+  fi
   sleep 3
  done
- (cd "$TARGET"; "${COMPOSE[@]}" logs --no-color --tail=200 "$SERVICE") > "$OUT/$SERVICE.log" 2>&1 || true
- [[ $READY == yes ]] || { echo "STOP: $SERVICE is not healthy; see $OUT/$SERVICE.log" >&2; exit 1; }
+ # Only this start's output; older restart-loop failures in the same container would mislead.
+ docker logs --timestamps --since "$STARTED" "$CID" > "$OUT/$SERVICE.log" 2>&1 || true
+ if [[ $READY != yes && $WHY == failed ]]; then
+  EXITED=$(docker inspect "$CID" --format 'exit={{.State.ExitCode}} oom_killed={{.State.OOMKilled}} restarts={{.RestartCount}}' 2>/dev/null || true)
+  # Every restart would only wait on the lock the failed start left behind; end the loop first.
+  docker stop "$CID" >> "$OUT/stop.log" 2>&1 || true
+  release_stale_lock "left by the failed $SERVICE"
+  note "$SERVICE FAILED after $((SECONDS-T0))s ($EXITED); changesets #$FROM -> #${SEEN:-?}; container ${CID:0:12} stopped"
+  printf '%s failed during startup. Why, from its log:\n' "$SERVICE" >&2
+  awk -f "$FAILURE_AWK" "$OUT/$SERVICE.log" | cut -c1-300 | sed 's/^/  /' >&2
+  echo "STOP: $SERVICE failed during startup and was stopped; fix the reason above, then rerun. Full log: $OUT/$SERVICE.log" >&2
+  exit 1
+ elif [[ $READY != yes ]]; then
+  note "$SERVICE NOT HEALTHY after $((SECONDS-T0))s: $WHY; changesets #$FROM -> #${SEEN:-?}; container ${CID:0:12} left running"
+  show_sessions "$(migration_probe "$IPS")" >&2
+  echo "STOP: $SERVICE is not healthy: $WHY; full log: $OUT/$SERVICE.log. Do not restart it while a migration session is listed above: an interrupted migration leaves the Liquibase lock held." >&2
+  exit 1
+ fi
  printf '%s\thealthy\n' "$SERVICE" >> "$OUT/runtime.tsv"
+ note "$SERVICE healthy after $((SECONDS-T0))s; changesets #$FROM -> #$(migration_probe '' | awk -F '|' '$1 == "L" { print $2 }'); container ${CID:0:12}"
 done
 STAGE=verify-migrations
 printf '[7/9] Verify the three retirement changesets actually executed.\n'
@@ -344,10 +467,10 @@ SELECT id,exectype FROM public.databasechangelog WHERE author='codex' AND id IN 
 '20260801-05-retire-modeling-plan-version-review',
 '20260801-07-retire-legacy-modeling-plan-sql-model') ORDER BY id;
 SQL
+while IFS='|' read -r ID KIND; do note "migration $ID: $KIND"; done < "$OUT/migrations.tsv"
 awk -F '|' 'NF!=2 || ($2!="EXECUTED" && $2!="RERAN") {bad=1} {seen[$1]++;n++} END {if(n!=3)bad=1;for(k in seen)if(seen[k]!=1)bad=1;exit bad}' "$OUT/migrations.tsv" || { echo "STOP: retirement migration verification failed; see $OUT/migrations.tsv" >&2; exit 1; }
 STAGE=start-dependents
 printf '[8/9] Start services that wait on ingestion/platform; Airflow comes last.\n'
-awk '/^services:$/ {s=1;next} s&&/^[^ ]/{s=0} s&&/^  [A-Za-z0-9_.-]+:$/ {svc=$0;sub(/^  /,"",svc);sub(/:$/,"",svc);d=0;next} s&&/^    depends_on:/ {d=1;next} s&&d&&/^    [^ ]/ {d=0} s&&d&&/^      [A-Za-z0-9_.-]+:$/ {x=$0;sub(/^ +/,"",x);sub(/:$/,"",x);print svc "\t" x} s&&d&&/^      - [A-Za-z0-9_.-]+$/ {x=$0;sub(/^ +- /,"",x);print svc "\t" x}' "$OUT/private/compose.yml" > "$OUT/depends-on.tsv"
 # Services gated on a healthy ingestion/platform (e.g. dts-platform-webapp) were never created
 # while the targets crash-looped. Airflow, and anything reachable only through it, waits for step 9.
 declare -A WAITS=() LATER=([dts-ingestion]=1 [dts-platform]=1)
@@ -384,6 +507,7 @@ while ((${#PENDING[@]})); do
   done
   [[ $READY == yes ]] || { echo "STOP: dependent service $SERVICE is not ready; see $OUT/dependents.start.log" >&2; exit 1; }
   printf '%s\tready\n' "$SERVICE" >> "$OUT/dependents.tsv"
+  note "$SERVICE ready"
  done
  [[ $ORDERED == yes ]] || { echo 'STOP: dependency cycle among dependent services' >&2; exit 1; }
  PENDING=("${NEXT[@]}")
@@ -407,6 +531,7 @@ if ((${#HELD[@]})) && [[ $HOLD_AIRFLOW == no ]]; then
   done
   [[ $READY == yes ]] || { echo "STOP: Airflow service $SERVICE is not ready; see $OUT/airflow.start.log" >&2; exit 1; }
   printf '%s\tresumed\n' "$SERVICE" >> "$OUT/airflow.tsv"
+  note "$SERVICE resumed"
  done
 else
  REASON='none was running'; [[ $HOLD_AIRFLOW == no ]] || REASON='--hold-airflow'
@@ -415,6 +540,7 @@ else
 fi
 (cd "$OUT"; sha256sum run.meta scripts.sha256 images.tsv migrations.tsv runtime.tsv depends-on.tsv dependents.tsv airflow.tsv backup.sha256 > SHA256SUMS)
 printf 'complete\n' > "$OUT/COMPLETE"
-printf 'PASS: platform and ingestion healthy; retirement migrations executed. Evidence: %s\n' "$OUT"
+note "result: PASS"
+printf 'PASS: platform and ingestion healthy; retirement migrations executed. Evidence: %s (summary.txt has the > lines)\n' "$OUT"
 if grep -q $'\theld$' "$OUT/airflow.tsv"; then printf 'Airflow remains stopped (--hold-airflow); start the services in %s/airflow.tsv when ready.\n' "$OUT"; fi
 printf 'Browser validation of original screens, queries, resources and user permissions is still required.\n'
