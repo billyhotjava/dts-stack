@@ -4,26 +4,32 @@
 
 ## 全局变量（先设置）
 
-下文命令都用这几个变量。它们是当前终端的普通变量，不需要 `export`；每个新终端（包括 `su` 之后）先执行一遍。`E` 写固定日期，不要用 `$(date)`，否则跨天后会指向另一个目录。
+下文命令都用这几个变量。本次升级的文件全部放在 `/data/dtsbackup/<日期>` 下，部署目录不变。它们是当前终端的普通变量，不需要 `export`；每个新终端（包括 `su` 之后）先执行一遍。`DAY` 写固定日期，不要用 `$(date +%Y%m%d)`，否则跨天后会指向另一个目录。
 
 ```bash
-V3=/data/dts-upgrade-v3                         # 本工具解压目录
-T=/data/dts-stack                               # 部署目录
-E=/data/dts-upgrade-evidence/upgrade-20261021   # 本次升级的证据与备份目录，改成当天日期
-PKG=/data/dts-upgrade-pkg                       # v2.2.3 no-images 部署包解压根目录
-IMG=/data/dts-upgrade-images                    # v2.2.3 镜像 tar 及 SHA256SUMS
-PGX=/data/pg-export                             # 方式一：PG 数据导出目录，老、新节点用同一路径
-install -d -m 700 $E                            # pg-data.sh 不自动创建上级目录
+DAY=20261021                    # 本次升级日期，改成当天
+B=/data/dtsbackup/$DAY          # 本次升级根目录，下面各目录都在其下
+V3=$B/dts-upgrade-v3            # 本工具解压目录（tar 包自带 dts-upgrade-v3/）
+PKG=$B/pkg                      # v2.2.3 no-images 部署包解压根目录
+IMG=$B/images                   # v2.2.3 镜像 tar 及 SHA256SUMS
+PGX=$B/pg-export                # 方式一：PG 数据导出目录，老、新节点用同一路径
+E=$B/evidence                   # 各脚本的备份、计划与证据输出
+T=/data/dts-stack               # 部署目录（不变）
+install -d -m 700 $B $IMG $PGX $E   # pg-data.sh 不自动创建上级目录
 ```
 
 | 变量 | 前置条件 | 用于 |
 | --- | --- | --- |
-| `V3` | v3 工具包已解压并通过 `SHA256SUMS` 校验 | 全部 |
-| `T` | 现有部署目录，含 `.env` 与 `docker-compose.legacy.yml` | 全部 |
-| `E` | 在 `$T` 之外；磁盘能放下镜像备份（25.38 为 14G）和部署目录副本。其下 `backup`、`plan`、`secret-plan`、`new-node-pg-data`、`images-06patch` 等输出目录须尚不存在，脚本拒绝覆盖 | 全部 |
+| `DAY` | 当天日期，同一次升级始终用同一个值 | 全部 |
+| `B` | `/data/dtsbackup` 已存在；所在磁盘能放下镜像备份（25.38 全部 19 个镜像为 14G）、v2.2.3 镜像 tar、部署目录副本和 PG 导出 | 全部 |
+| `V3` | v3 工具包解压到 `$B` 并通过 `SHA256SUMS` 校验 | 全部 |
 | `PKG` | 与本工具同一提交的 no-images 部署包已解压，`$PKG/dts-stack`、`$PKG/extra` 存在 | 方式二 plan；在工具包目录跑测试 |
 | `IMG` | v2.2.3 全部镜像的 tar 与 `SHA256SUMS`，包括新 compose 引用、本机没有的第三方镜像 | 方式二 apply |
-| `PGX` | 在 `$T` 之外，磁盘能放下 PG 数据目录 | 方式一 |
+| `PGX` | 方式一老、新节点都用同一路径 | 方式一 |
+| `E` | 其下 `backup`、`plan`、`secret-plan`、`new-node-pg-data`、`images-06patch`、`fix-check`、`fix-apply` 等输出目录须尚不存在，脚本拒绝覆盖；重复执行时换名（如 `fix-check-2`） | 全部 |
+| `T` | 现有部署目录，含 `.env` 与 `docker-compose.legacy.yml` | 全部 |
+
+不在 `$B` 下的固定位置：回滚时升级后的目录改名为 `$T.rollback-时间`；`fix-platform-ingestion.sh` 的项目锁在 `/data/dts-upgrade-evidence/fix-platform-ingestion-locks/`，`site-secrets.sh` 的锁为 `/data/.dts-upgrade-secret-lock`，运行结束即释放。
 
 ## 两种方式
 
@@ -57,7 +63,7 @@ install -d -m 700 $E                            # pg-data.sh 不自动创建上�
 2. 现场按 `.sha256` 校验各包，设置上面的全局变量后解压到部署目录之外：
 
 ```bash
-tar -xzf dts-upgrade-v3-<sha>.tar.gz -C /data          # 得到 /data/dts-upgrade-v3，即 $V3
+tar -xzf dts-upgrade-v3-<sha>.tar.gz -C $B            # 得到 $V3
 (cd $V3 && sha256sum -c SHA256SUMS)
 mkdir $PKG && tar -xzf dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz -C $PKG
 # 镜像 tar 与 SHA256SUMS 拷到 $IMG（apply 会校验）
@@ -71,7 +77,6 @@ mkdir $PKG && tar -xzf dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz -C $PKG
 
 ```bash
 cd $T && ./stop.sh legacy
-install -d -m 700 $PGX
 bash $V3/pg-data.sh export --target $T --output $PGX/pg-data.tar
 ./start.sh legacy
 ```
@@ -143,11 +148,11 @@ bash $V3/images.sh restore $E/images-06patch   # 先校验 SHA256SUMS，加载�
 启动后出现以下情况属预期：ingestion 卡在 `20260801_03`（旧 dbt 选择器），`start.sh` 报 dts-platform 依赖不健康、platform 未创建，或 platform 卡在 `20260801_05/07`（旧建模数据）。
 
 ```bash
-bash $V3/fix-platform-ingestion.sh check --target $T          # 只读预览，不停服务
-bash $V3/fix-platform-ingestion.sh apply --target $T --yes
+bash $V3/fix-platform-ingestion.sh check --target $T --output $E/fix-check         # 只读预览，不停服务
+bash $V3/fix-platform-ingestion.sh apply --target $T --output $E/fix-apply --yes
 ```
 
-apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。证据在 `/data/dts-upgrade-evidence/fix-platform-ingestion-*`。
+apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。证据在 `--output` 指定的目录（`$E/fix-apply`），不指定时默认为 `/data/dts-upgrade-evidence/fix-platform-ingestion-*`。
 
 check 与 apply 的两项提醒（不阻断）：
 
