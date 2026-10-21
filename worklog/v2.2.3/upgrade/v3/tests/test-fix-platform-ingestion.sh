@@ -21,6 +21,7 @@ case "$1" in
  inspect)
   CID=$2; FMT=${@: -1}
   case "$FMT" in
+   *IPAddress*com.docker.compose.service*) case $CID in dts-ingestion) IP=11;; dts-platform) IP=17;; dts-pg) IP=2;; *) IP=30;; esac; echo "172.28.0.$IP |$CID" ;;
    *project.working_dir*) echo "$FAKE_TARGET" ;;
    *com.docker.compose.project*) echo "${FAKE_PG_PROJECT:-fixture}" ;;
    *com.docker.compose.service*) echo "$CID" ;;
@@ -47,7 +48,8 @@ case "$1" in
   [[ ${FAKE_DOCKER_FAILURE:-0} == 0 ]] || exit 99
   printf 'dts-pg\n'
   if [[ ! -e $FAKE_STATE/stopped ]]; then
-   printf 'dts-admin\ndts-airflow-scheduler\ndts-proxy\n'
+   [[ ${FAKE_ADMIN_DOWN:-0} == 1 ]] || printf 'dts-admin\n'
+   printf 'dts-airflow-scheduler\ndts-proxy\n'
    [[ ${FAKE_ORPHAN:-0} == 0 ]] || printf 'orphan-service\n'
   else
    # A restart policy brings a container back after compose stop, during the backup, or forever.
@@ -74,9 +76,15 @@ case "$1" in
     N=0
     if [[ -n ${FAKE_SLOW:-} && -e $FAKE_STATE/up-$FAKE_SLOW ]]; then N=$(( $(cat "$FAKE_STATE/probes" 2>/dev/null || echo 0) + 1 )); echo "$N" > "$FAKE_STATE/probes"; fi
     LOCK=''
-    if [[ ${FAKE_BUSY:-0} == 1 || ( ${FAKE_STALE:-0} == 1 && ! -e $FAKE_STATE/released ) ]]; then LOCK='dts-platform (172.28.0.11) since 2026-10-21 09:00:00'; fi
+    # FAKE_CRASH: the crashed platform left the lock it took on its first start.
+    if [[ ${FAKE_BUSY:-0} == 1 || ( ! -e $FAKE_STATE/released && ( ${FAKE_STALE:-0} == 1 || ( -n ${FAKE_CRASH:-} && -e $FAKE_STATE/up-${FAKE_CRASH:-} ) ) ) ]]; then LOCK='dts-platform (172.28.0.11) since 2026-10-21 09:00:00'; fi
     printf 'L|%s|20261019-04-fixture|%s\n' "$((100 + N))" "$LOCK"
     [[ ${FAKE_BUSY:-0} == 0 ]] || printf 'S|4242|active|-|120|CREATE INDEX CONCURRENTLY ux ON t ((a || b))\nB|4242|77|172.28.0.9|idle in transaction|900|SELECT 1\n'
+    # FAKE_FOREIGN: a client outside the project (e.g. a k8s pod) is connected throughout, or from step 4 on.
+    if [[ ${FAKE_FOREIGN:-} == always || ( ${FAKE_FOREIGN:-} == late && -e $FAKE_STATE/prepared ) ]]; then printf 'C|10.244.1.5|PostgreSQL JDBC Driver|3|1|1|42\n'; fi
+    [[ -e $FAKE_STATE/stopped ]] || printf 'C|172.28.0.30|PostgreSQL JDBC Driver|2|0|0|0\n'
+   elif [[ $SQL == *'liquibase:repair'* ]]; then
+    [[ ${FAKE_HALF_INDEX:-0} == 0 ]] || echo 'NOTICE:  REPAIRED 20260815-01: dropped uk_model_release_candidate_active_plan_published_history left by an interrupted run; the changeset reruns' >&2
    elif [[ $SQL == *'liquibase:release'* ]]; then
     if [[ ! -e $FAKE_STATE/released ]] && [[ ${FAKE_STALE:-0} == 1 || ( -n ${FAKE_CRASH:-} && -e $FAKE_STATE/up-$FAKE_CRASH ) ]]; then
      echo 'dts-platform (172.28.0.11) since 2026-10-21 09:00:00'; touch "$FAKE_STATE/released"; echo 'sql release' >> "$FAKE_CALLS"
@@ -129,7 +137,9 @@ case "$1" in
    # FAKE_NO_INGESTION_DEP: the site commented out platform's wait for ingestion.
    DEP=dts-ingestion; [[ ${FAKE_NO_INGESTION_DEP:-0} == 0 ]] || DEP=dts-pg
    printf '  dts-platform:\n    depends_on:\n      %s:\n        condition: service_healthy\n    image: %s\n' "$DEP" "${FAKE_PLATFORM_REF:-dts-platform:1.0.0}"
-   printf '  dts-platform-webapp:\n    depends_on:\n      dts-platform:\n        condition: service_healthy\n    image: dts-platform-webapp:1.0.0\n'
+   # platform-webapp also needs dts-admin, which needs dts-proxy: apply must find both running.
+   printf '  dts-platform-webapp:\n    depends_on:\n      dts-admin:\n        condition: service_healthy\n      dts-platform:\n        condition: service_healthy\n    image: dts-platform-webapp:1.0.0\n'
+   printf '  dts-admin:\n    depends_on:\n      dts-proxy:\n        condition: service_started\n    image: dts-admin:1.0.0\n'
   fi ;;
  ps) [[ $3 == dts-platform-webapp && ! -e $FAKE_STATE/up-dts-platform-webapp ]] || echo "$3" ;;
  stop) touch "$FAKE_STATE/stopped" ;;
@@ -144,7 +154,7 @@ export PATH="$T/bin:$PATH"
 # `! grep` never trips set -e, so negative assertions must fail explicitly.
 absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected call matching $1" >&2; exit 1; fi; }
 N=0
-for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed; do
+for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index; do
  C="$T/$CASE"; P="$C/v3"
  mkdir -p "$P/lib" "$P/sql" "$C/target" "$C/state"
  cp "$HERE/fix-platform-ingestion.sh" "$P/"
@@ -166,7 +176,7 @@ MOCK
  : > "$C/target/.env"; : > "$C/target/docker-compose.legacy.yml"
  export FAKE_TARGET="$C/target" FAKE_CALLS="$C/calls" FAKE_STATE="$C/state"
  : > "$FAKE_CALLS"
- unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP FAKE_STALE FAKE_BUSY FAKE_SLOW FAKE_CRASH FAKE_NO_INGESTION_DEP
+ unset FAKE_ADMIN_DOWN FAKE_FOREIGN FAKE_HALF_INDEX FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP FAKE_STALE FAKE_BUSY FAKE_SLOW FAKE_CRASH FAKE_NO_INGESTION_DEP
  EXPECT=fail
  CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
  case "$CASE" in
@@ -204,6 +214,13 @@ MOCK
  slow_migration) EXPECT=pass; export FAKE_SLOW=dts-platform; CMD+=(--timeout 4) ;;
  crash_loop) export FAKE_CRASH=dts-platform ;;
  ingestion_dep_removed) EXPECT=pass; export FAKE_NO_INGESTION_DEP=1 ;;
+ dependency_missing) export FAKE_ADMIN_DOWN=1 ;;
+ dependency_missing_check) EXPECT=pass; export FAKE_ADMIN_DOWN=1; CMD[2]=check ;;
+ outside_client) export FAKE_FOREIGN=always ;;
+ outside_client_check) EXPECT=pass; export FAKE_FOREIGN=always; CMD[2]=check ;;
+ # The outside client connects only after the cleanup, while a stale lock waits to be released.
+ outside_client_late) export FAKE_FOREIGN=late FAKE_STALE=1 ;;
+ half_index) EXPECT=pass; export FAKE_HALF_INDEX=1 ;;
  evidence_in_target) CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$FAKE_TARGET/output") ;;
  timeout_invalid) CMD+=(--timeout invalid) ;;
  override) EXPECT=pass; : > "$FAKE_TARGET/site.yml"; CMD+=(--compose-file docker-compose.legacy.yml --compose-file site.yml) ;;
@@ -293,7 +310,10 @@ MOCK
   grep -q '^  MODELING_PLAN_VERSION_REVIEW_RETIREMENT_BLOCKED: empty both tables$' "$C/result.log"
   grep -q '^  Could not acquire change log lock.  Currently locked by dts-platform (172.28.0.11)' "$C/result.log"
   grep -q '^WARN: released a stale Liquibase lock left by the failed dts-platform: ' "$C/result.log"
-  grep -q '^STOP: dts-platform failed during startup and was stopped' "$C/result.log" ;;
+  grep -q '^STOP: dts-platform failed during startup and was stopped' "$C/result.log"
+  # The STOP and FAILED lines reach console.log as well.
+  grep -q '^STOP: dts-platform failed during startup and was stopped' "$RUN/console.log"
+  grep -q '^FAILED stage=start-target-services exit=1' "$RUN/console.log" ;;
  ingestion_dep_removed)
   [[ -f $RUN/COMPLETE ]]
   grep -q '^  > compose: dts-platform waits for dts-pg$' "$C/result.log"
@@ -302,6 +322,32 @@ MOCK
   (( FIRST < SECOND )) ;;
  platform_health)
   grep -q '^STOP: dts-platform is not healthy: no migration progress for 1s; full log: ' "$C/result.log" ;;
+ dependency_missing|dependency_missing_check)
+  absent '^compose .* (stop|start|up) '; absent '^docker stop '
+  grep -q '^WARN dependencies: not running: dts-admin\. apply starts only dts-ingestion dts-platform dts-platform-webapp itself' "$C/result.log"
+  # The command starts everything that does not wait on a target, and nothing that does.
+  UPLINE=$(grep '^  docker-compose -p fixture .* up -d ' "$C/result.log")
+  for S in dts-pg dts-admin dts-proxy; do [[ " $UPLINE " == *" $S "* ]] || { echo "FAIL $CASE: $S missing from $UPLINE" >&2; exit 1; }; done
+  for S in dts-platform dts-ingestion dts-platform-webapp dts-airflow-scheduler; do [[ " $UPLINE " != *" $S "* ]] || { echo "FAIL $CASE: $S in $UPLINE" >&2; exit 1; }; done
+  if [[ $CASE == dependency_missing ]]; then grep -q '^STOP: start the services listed above first; nothing was changed' "$C/result.log"; else grep -q '^CHECK PASS' "$C/result.log"; fi ;;
+ outside_client|outside_client_check)
+  grep -q '^  > dts_platform clients: OUTSIDE THE PROJECT 10.244.1.5 x3, dts-[a-z-]* 172.28.0.30 x2$' "$C/result.log"
+  grep -q '^  client 10.244.1.5 (NOT in this project) PostgreSQL JDBC Driver: 3 sessions, 1 active, 1 in a transaction (oldest 42s)$' "$C/result.log"
+  grep -q '^WARN clients: something outside this Compose project is connected to dts_platform' "$C/result.log"
+  absent '^retire apply '; absent 'exec pg_dumpall'
+  if [[ $CASE == outside_client ]]; then
+   grep -q '^STOP: with the project stopped, these clients are still connected to dts_platform' "$C/result.log"
+   grep -q '^C|10.244.1.5|PostgreSQL JDBC Driver|3|1|1|42|-$' "$RUN/outside-clients.txt"
+   # The services it stopped come back, the targets stay down.
+   grep -q '^compose .* start dts-admin dts-proxy dts-airflow-scheduler$' "$FAKE_CALLS"; absent '^compose .* (start|up) .*dts-(platform|ingestion)\b' 
+  else grep -q '^CHECK PASS' "$C/result.log"; fi ;;
+ outside_client_late)
+  absent '^compose .* up '; absent '^sql release$'
+  grep -q '^STOP: the Liquibase lock is held by dts-platform (172.28.0.11) since 2026-10-21 09:00:00, and its holder or a client outside this project is still connected' "$C/result.log"
+  grep -q 'not releasing it before starting dts-ingestion' "$C/result.log" ;;
+ half_index)
+  [[ -f $RUN/COMPLETE ]]
+  grep -q '^  > prepare: REPAIRED 20260815-01: dropped uk_model_release_candidate_active_plan_published_history' "$C/result.log" ;;
  drop_old_models)
   [[ -f $RUN/COMPLETE ]] && grep -qx 'drop_old_models=yes' "$RUN/run.meta"
   grep -q '^retire preview .* --drop-old-models$' "$FAKE_CALLS"; grep -q '^retire apply .* --drop-old-models$' "$FAKE_CALLS" ;;
@@ -345,7 +391,12 @@ MOCK
    grep -qF -- "  $LINE" "$C/result.log" || { echo "FAIL $CASE: missing record line $LINE" >&2; exit 1; }
    grep -qF -- "${LINE#> }" "$RUN/summary.txt" || { echo "FAIL $CASE: summary.txt lacks $LINE" >&2; exit 1; }
   done
-  grep -q 'NOTE: the Compose file' "$C/result.log" && { echo "FAIL $CASE: false dependency note" >&2; exit 1; } || true ;;
+  grep -q 'NOTE: the Compose file' "$C/result.log" && { echo "FAIL $CASE: false dependency note" >&2; exit 1; } || true
+  # Everything on screen is in console.log too.
+  grep -q '^\[6/9\] Start ingestion, then platform' "$RUN/console.log" && grep -q '^PASS: platform and ingestion healthy' "$RUN/console.log"
+  grep -q '^  > dts_platform clients: dts-[a-z-]* 172.28.0.30 x2$' "$C/result.log"
+  grep -q '^  > running: dts-admin dts-airflow-scheduler dts-pg dts-proxy$' "$C/result.log"
+  if grep -qE '^(WARN dependencies|WARN clients)' "$C/result.log"; then echo "FAIL $CASE: false warning" >&2; exit 1; fi ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
 done

@@ -62,7 +62,8 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | `images.sh` | 单独备份、恢复会被 v2.2.3 覆盖的 8 个镜像标签：`backup` / `restore` |
 | `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
 | `site-secrets.sh` | 方式一：把老节点 `.env` 里与库绑定的 6 个密钥迁入新节点 |
-| `diagnose.sh` | 只读排查：容器状态、platform/ingestion 镜像里装的是不是对应程序（标签与容器是否一致）、第一次和最后一次启动失败的原因（失败的 changeset、拦截信息/锁持有者/SQL 错误、最内层 Caused by）及类型（锁未释放 / checksum 不符 / 退役拦截 / SQL 报错）、各退役 changeset 卡住的行数、外键、视图与明细、Liquibase 锁被哪个容器持有以及它是在迁移、被阻塞还是已残留、数据库连接与等待、证据中的失败行，全部输出到屏幕 |
+| `om.html` | 现场操作手册，浏览器打开 `file://$V3/om.html`：从恢复的 PG 数据到 PASS 的每一步命令、两个服务为什么抢锁、各种 STOP 怎么处理 |
+| `diagnose.sh` | 只读排查：容器状态、platform/ingestion 镜像里装的是不是对应程序（标签与容器是否一致）、第一次和最后一次启动失败的原因（失败的 changeset、拦截信息/锁持有者/SQL 错误、最内层 Caused by）及类型（锁未释放 / checksum 不符 / 退役拦截 / SQL 报错）、各退役 changeset 卡住的行数、外键、视图与明细、Liquibase 锁被哪个容器（含本项目以外的，如 k8s）持有以及它是在迁移、被阻塞还是已残留、连接 dts_platform 的全部客户端（标出不属于本项目的）、数据库连接与等待、证据中的失败行，全部输出到屏幕 |
 | `fix-platform-ingestion.sh` | 两种方式共用：处理 ingestion/platform 的退役迁移，`check` / `apply` |
 | `lib/` | 上一脚本调用的旧建模归档、保留清单采集与比对 |
 | `sql/` | 大屏、用户、Keycloak、分析依赖的只读清单 SQL |
@@ -110,7 +111,7 @@ bash $V3/site-secrets.sh plan $E/old-site.env $T/.env $E/secret-plan   # keys.ts
 bash $V3/site-secrets.sh apply $E/secret-plan dts-stack --yes           # 项目须已停止
 ```
 
-7. 照现场方式启动 `./start.sh legacy`，再执行下文"退役迁移与验收"。
+7. 按下文"退役迁移与验收"执行：先启动其余服务，dts-platform、dts-ingestion 由 apply 启动；不要用 `start.sh`。
 
 回退：新节点停栈，移走导入的 PG 目录，把 `$E/new-node-pg-data` 移回原位后启动。老节点始终未改动。
 
@@ -122,8 +123,9 @@ bash $V3/site-secrets.sh apply $E/secret-plan dts-stack --yes           # 项目
 bash $V3/inplace-upgrade.sh backup --target $T --backup $E/backup --yes
 bash $V3/inplace-upgrade.sh plan   --target $T --backup $E/backup --package $PKG --plan $E/plan
 bash $V3/inplace-upgrade.sh apply  --plan $E/plan --images $IMG --yes
-cd $T && ./start.sh legacy
 ```
+
+然后按下文"退役迁移与验收"执行：先启动其余服务，dts-platform、dts-ingestion 由 apply 启动；不要用 `start.sh`。
 
 - backup：停项目（`compose down`，保留卷），按标签保存部署引用的全部镜像，冷备整个部署目录并逐文件比对，备份 Kafka/ES 命名卷。服务保持停止。
 - plan（只读）须审核：
@@ -133,7 +135,6 @@ cd $T && ./start.sh legacy
   - `compose.diff`：现场若改过 compose（端口、主机名、挂载），须在替换后的新 compose 上重新应用。
 - apply：校验并加载镜像，确认 compose 引用的镜像都在本地且为 arm64；归档旧 DAG；安装产品文件（替换的文件保留现场权限，新文件按 644/755）；写入 `.env`（600）；规整运行时权限并准备 `/dev/shm/dts-dbt-runtime`。不启动服务。
 - 原地升级保留原 `.env`，站点密钥天然一致，不需要 `site-secrets.sh`。
-- 启动后执行下文"退役迁移与验收"。
 
 回滚（约 3 分钟）：
 
@@ -160,25 +161,34 @@ bash $V3/images.sh restore $E/images-06patch   # 先校验 SHA256SUMS，加载�
 
 ## 退役迁移与验收（两种方式共用）
 
-v2.2.3 首次启动时，ingestion 会停在 `20260801_03`（旧 dbt 选择器），platform 会停在 `20260801_05/07`（旧建模数据），这是预期的。用下面三条命令处理，不要手工改库：
+dts-platform 和 dts-ingestion 在 v2.2.3 上第一次启动时要执行大量 Liquibase 迁移；旧数据会让 ingestion 停在 `20260801_03`（旧 dbt 选择器）、platform 停在 `20260801_05/07`（旧建模数据），需要 apply 先处理。两者连同一个库 `dts_platform`，共用一把 Liquibase 锁：同时启动会互相等待，迁移中途被停、删除或重启会把锁留在库里，之后每次启动都先等 5 分钟再失败。所以这两个服务和依赖它们的 dts-platform-webapp 只由 apply 启动，其余服务先起来：
 
 ```bash
+cd $T && docker-compose -f docker-compose.legacy.yml config --services \
+  | grep -vxE 'dts-platform|dts-ingestion|dts-platform-webapp' \
+  | xargs docker-compose -f docker-compose.legacy.yml up -d                              # 0. 其余服务，等它们起来
 bash $V3/diagnose.sh --target $T                                                          # 1. 只读：现状与原因
-bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-models        # 2. 只读预览
+bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-models        # 2. 只读预览（可选）
 bash $V3/fix-platform-ingestion.sh apply --target $T --output $E --drop-old-models --yes  # 3. 处理并启动
 ```
 
-屏幕上以 `  > ` 开头的行是要记录的内容：镜像与容器状态、Liquibase 进度与锁、备份、各服务启动用时、三个退役 changeset 的结果。这些行同时保存在证据目录的 `summary.txt` 中。
+升级通过前，不要用 `start.sh`、不带服务名的 `up -d`、`--force-recreate`、`restart`、`rm -f` 或 `down` 处理这两个服务，也不要在服务运行时替换 PG 数据目录。不要手工改库。
+
+屏幕上以 `  > ` 开头的行是要记录的内容：镜像与容器状态、正在运行的服务、Liquibase 进度与锁、连接 dts_platform 的客户端、备份、各服务启动用时、三个退役 changeset 的结果。这些行同时保存在证据目录的 `summary.txt` 中；屏幕上的全部输出（含 STOP、FAILED）保存在 `console.log` 中。
 
 apply 依次执行：
 
-1. 预检：platform、ingestion 镜像中装的是对应程序；若有 Liquibase 迁移正在执行，就停下并列出会话，不中断它。
-2. 停止项目中除 PG 外的服务，包括重启循环中的 ingestion 和 platform。
+1. 预检，不做任何改动：
+   - platform、ingestion 镜像中装的是对应程序；
+   - 这三个服务依赖的其他服务都在运行，否则停下并打印第 0 步的启动命令；
+   - 列出连接 dts_platform 的全部客户端，标出不属于本项目的；
+   - 若有 Liquibase 迁移正在执行，就停下并列出会话，不中断它。
+2. 停止项目中除 PG 外的服务，包括重启循环中的 ingestion 和 platform。停完后若仍有客户端连着 dts_platform（dts-pg 在宿主机开放了端口，可能是 k8s、其他主机或 SQL 工具），就把其他服务重新起来后停下：它若运行 platform/ingestion，会一直抢这把锁，停了还会被拉起。
 3. 备份全部数据库和角色。
-4. 释放被中断的迁移留下的 Liquibase 锁；归档并清理旧建模数据、旧资产引用和旧 dbt 选择器。
+4. 释放被中断的迁移留下的 Liquibase 锁；归档并清理旧建模数据、旧资产引用和旧 dbt 选择器；恢复 platform `20260815_01` 被中断时留下的索引中间状态（否则它每次重跑都失败）。
 5. 比对清理前后的 5 项保留清单。
 6. 先启动 ingestion，健康后再启动 platform。这个顺序由脚本保证，不依赖 Compose 中的 `depends_on`。
-   - 每次启动前释放残留锁。
+   - 每次启动前释放残留锁；锁的持有者或本项目以外的客户端仍连着时不释放，停下并列出它们。
    - 等待期间每 30 秒显示执行到的 changeset 和正在执行的 SQL；迁移有进展就继续等，`--timeout` 从最后一次进展算起。
    - 启动失败或进入重启循环时，停掉该容器、释放锁，并显示失败的 changeset 和最内层原因。
 7. 核对三个退役 changeset 已执行。
@@ -197,7 +207,7 @@ apply 依次执行：
 - 第 2 段：镜像中装的程序是否正确。
 - 第 3 段：启动失败的原因。日志中的 `Unable to start web server` 只是外层包装，真正原因是其下列出的 changeset、拦截信息和 Caused by。时间早于“最近启动”的是以前的记录。
 - 第 4 段：标 `<== 会 HALT` 的项，即卡住启动的数据、外键或视图。
-- 第 5 段：Liquibase 锁的持有者。正在迁移：等它结束，不要重启；被阻塞：先结束阻塞它的会话；残留锁：重新执行 apply。
+- 第 5 段：Liquibase 锁的持有者。正在迁移：等它结束，不要重启；被阻塞：先结束阻塞它的会话；残留锁：重新执行 apply；持有者不属于本项目且仍连着：先停掉它。随后列出连接 dts_platform 的全部客户端，标 `<== 不属于本项目` 的要先找到并停掉。
 
 check 与 apply 的两项提醒（不阻断）：
 
@@ -218,13 +228,16 @@ check 与 apply 的两项提醒（不阻断）：
 | platform 日志 `Failed to decrypt secrets ... Tag mismatch` | 方式一未迁入站点密钥；先 `site-secrets.sh`，内置 biadmin 会自行重新加密，自建数据源需要旧密钥 |
 | 大屏列表看不到、打开 403 | 见 `screen-clearance.tsv`；调整密级后重新登录 |
 | 预览全黑但不报错 | 该大屏本身没有组件，核对大屏编号 |
+| `WARN dependencies: not running: …`，随后 `STOP: start the services listed above first` | 第 0 步没做或服务还没起来，apply 未做任何改动。执行它打印的 `up -d` 命令，等服务起来后重跑 |
+| `WARN clients`，或 `STOP: with the project stopped, these clients are still connected` | 本项目以外有程序连着 dts_platform。按地址找到它（k8s 中的 platform/ingestion 需缩容到 0），再重跑 apply；数据库未改动，其他服务已重新起来 |
+| `STOP: a platform/ingestion Liquibase migration is running` | apply 之前这两个服务已被启动，正在迁移。不要停止、删除或重启容器，等它结束或失败（`diagnose.sh` 第 5 段看进度）后重跑；以后按第 0 步启动 |
 | platform/ingestion 启动很慢，日志 `Unable to start web server`、`Could not acquire change log lock ... Currently locked by` | 之前的迁移被中断（容器被停、重启或被杀）留下了 Liquibase 锁，每次启动等 5 分钟后失败。看 `diagnose.sh` 第 5 段：残留锁就重新执行 apply（启动前自动释放）；正在迁移就等，不要重启 |
 | `dts-openmetadata-ingestion` 退出码 2、`Permission denied` | 部署文件权限被收紧；本目录的 apply 已保持现场权限，正式包已统一为 644/755 |
 
 ## 测试与打包
 
 ```bash
-bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 41、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 10 例
+bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 47、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 11 例
 cd $V3 && DTS_PKG=$PKG bash tests/run-tests.sh    # 现场工具包：原地升级用例取部署包的 bin/lib；不设 DTS_PKG 则该组显示 SKIP
 bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行（需要 git）
 ```

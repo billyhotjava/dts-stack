@@ -16,9 +16,10 @@ case "$1" in
  inspect)
   case "${@: -1}" in
   *Config.Hostname*) case $2 in
-   platid) echo 'platid0001 172.28.0.17 |/dts-stack_dts-platform_1|running' ;;
-   ingid) echo 'ingid00002 172.28.0.11 |/dts-stack_dts-ingestion_1|running' ;;
-   *) echo 'pgid000003 172.28.0.2 |/dts-stack_dts-pg_1|running' ;;
+   platid) echo 'platid0001 172.28.0.17 |/dts-stack_dts-platform_1|running|dts-stack' ;;
+   ingid) echo 'ingid00002 172.28.0.11 |/dts-stack_dts-ingestion_1|running|dts-stack' ;;
+   k8sid) echo 'dts-platform-7d9f |/k8s_dts-platform_dts-platform-7d9f_default_1|running|' ;;
+   *) echo 'pgid000003 172.28.0.2 |/dts-stack_dts-pg_1|running|dts-stack' ;;
    esac ;;
   '{{.Image}}') if [[ $2 == platid && ${FAKE_SWAP:-0} == 1 ]]; then echo 'sha256:ingestion00002'; elif [[ $2 == platid ]]; then echo 'sha256:platform000001'; else echo 'sha256:ingestion00002'; fi ;;
   *) echo 'running 2026-10-21T09:00:00Z 3' ;;
@@ -30,7 +31,7 @@ case "$1" in
   elif [[ $* == *service=dts-pg* ]]; then [[ ${FAKE_NO_PG:-0} == 1 ]] || echo pgid
   elif [[ $* == *service=dts-platform* ]]; then echo platid
   elif [[ $* == *service=dts-ingestion* ]]; then echo ingid
-  else printf 'platid\ningid\npgid\n'
+  else printf 'platid\ningid\npgid\n'; [[ ${FAKE_LOCK:-} != k8s ]] || echo k8sid
   fi ;;
  logs)
   # Spring Boot output of one failed start, as docker logs --timestamps shows it.
@@ -56,11 +57,15 @@ case "$1" in
    case ${FAKE_LOCK:-free} in
    free) echo 'L|519|20260731-01-fixture|' ;;
    gone) echo 'L|519|20260731-01-fixture|deadbeef0001 (172.28.0.99) since 2026-10-21 09:01:00' ;;
+   # A second platform in a k8s pod holds the lock and stays connected (pod IPs are unknown to docker).
+   k8s) echo 'L|519|20260731-01-fixture|dts-platform-7d9f (10.244.1.5) since 2026-10-21 09:01:00'
+        echo 'C|10.244.1.5|PostgreSQL JDBC Driver|3|0|0|0' ;;
    *) echo 'L|519|20260731-01-fixture|platid0001 (172.28.0.17) since 2026-10-21 09:01:00'
       if [[ $FAKE_LOCK == busy && $* == *ips=172.28.0.17* ]]; then
        printf 'S|4242|active|Lock:virtualxid|300|CREATE INDEX CONCURRENTLY ux ON t ((a || b))\nB|4242|77|172.28.0.9|idle in transaction|900|SELECT 1\n'
       fi ;;
    esac
+   printf 'C|172.28.0.11|PostgreSQL JDBC Driver|10|0|0|0\nC|172.28.0.17|PostgreSQL JDBC Driver|10|1|1|3\n'
   else
    printf '%s\n' "$SQLTEXT" > "$FAKE_SQL"; printf 'BEGIN\nNOTICE:  platform 03 DIMENSION 未绑定维度定义/非 DIMENSION 带维度定义: 3 行   <== 会 HALT\nROLLBACK\n'
   fi ;;
@@ -70,7 +75,7 @@ MOCK
 chmod +x "$T/bin/docker"; export PATH="$T/bin:$PATH"
 fail() { echo "FAIL $CASE: $*" >&2; exit 1; }
 N=0
-for CASE in help report no_pg lock checksum sql swapped migrating lock_gone dep_removed; do
+for CASE in help report no_pg lock checksum sql swapped migrating lock_gone dep_removed k8s_holder; do
  W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset FAKE_NO_PG FAKE_LOG FAKE_SWAP FAKE_LOCK; mkdir -p "$W/target"; printf 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\n' > "$W/target/imgversion.conf"
  printf 'services:\n  dts-platform:\n    depends_on:\n      dts-pg:\n        condition: service_healthy\n      dts-ingestion:\n        condition: service_healthy\n    image: dts-platform:1.0.0\n' > "$W/target/docker-compose.legacy.yml"
  printf 'NOTICE:  PREVIEW ingestion_task rows=2\nFAILED: exit=1; preserve evidence\n' > "$W/evidence/prepare.log"
@@ -90,6 +95,8 @@ for CASE in help report no_pg lock checksum sql swapped migrating lock_gone dep_
   grep -q '^   DIMENSION_DEFINITION_LEGACY_MIGRATION_RETIREMENT_BLOCKED: finish all migration batches$' "$W/out" || fail 'halt line'
   grep -q '^   Caused by: liquibase.exception.PreconditionFailedException: Preconditions Failed$' "$W/out" || fail 'innermost cause'
   grep -q '^   锁空闲' "$W/out" || fail 'free lock'
+  grep -q '^     172.28.0.17  dts-stack_dts-platform_1（running）  PostgreSQL JDBC Driver：10 个会话，1 个执行中，1 个在事务中（最久 3 秒）$' "$W/out" || fail 'project client line'
+  ! grep -q '<== 不属于本项目' "$W/out" || fail 'false outside-client alarm'
   grep -q '^-- docker-compose.legacy.yml 中 dts-platform 启动前等待： dts-pg dts-ingestion$' "$W/out" || fail 'platform dependencies'
   ! grep -q '不再等 dts-ingestion' "$W/out" || fail 'false dependency alarm'
   ! grep -qiE '\b(update|insert|delete|truncate|alter|drop|create)\b' <(grep -v '^--' "$HERE/sql/migration-probe.sql") || fail 'probe SQL writes'
@@ -120,12 +127,17 @@ for CASE in help report no_pg lock checksum sql swapped migrating lock_gone dep_
   grep -q '<== 迁移被上面的会话阻塞' "$W/out" || fail 'blocked verdict' ;;
  lock_gone)
   export FAKE_LOCK=gone; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
-  grep -q '对应容器：本项目中找不到' "$W/out" && grep -q '^   <== 残留锁：持有者已不在运行' "$W/out" || fail 'gone verdict' ;;
+  grep -q '对应容器：本机找不到' "$W/out" && grep -q '^   <== 残留锁：持有者已不在运行' "$W/out" || fail 'gone verdict' ;;
  dep_removed)
   # The site commented out the dts-ingestion dependency of dts-platform.
   printf 'services:\n  dts-platform:\n    depends_on:\n      dts-pg:\n        condition: service_healthy\n      #dts-ingestion:\n      #  condition: service_healthy\n    image: dts-platform:1.0.0\n' > "$W/target/docker-compose.legacy.yml"
   bash "$HERE/diagnose.sh" --target "$W/target" --project dts-stack > "$W/out" 2>&1 || fail "rc=$?"
   grep -q '启动前等待： dts-pg$' "$W/out" && grep -q '<== 不再等 dts-ingestion（现场改过）' "$W/out" || fail 'removed dependency not reported' ;;
+ k8s_holder)
+  export FAKE_LOCK=k8s; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
+  grep -q '^   持有者 dts-platform-7d9f (10.244.1.5) since 2026-10-21 09:01:00；对应容器：k8s_dts-platform_dts-platform-7d9f_default_1（running，不属于本项目）$' "$W/out" || fail 'k8s holder'
+  grep -q '^   <== 持有者不属于本项目，且仍连着 dts_platform' "$W/out" || fail 'outside holder verdict'
+  grep -q '^     10.244.1.5  本机容器中找不到  PostgreSQL JDBC Driver：3 个会话' "$W/out" && grep -q '^       <== 不属于本项目' "$W/out" || fail 'outside client' ;;
  no_pg)
   export FAKE_NO_PG=1; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
   grep -q 'PG 未运行' "$W/out" || fail 'no PG message'; ! grep -q '^exec' "$FAKE_CALLS" || fail 'exec without PG' ;;

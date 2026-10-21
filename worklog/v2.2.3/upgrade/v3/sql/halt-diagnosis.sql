@@ -87,6 +87,15 @@ BEGIN
   END LOOP;
  END IF;
 END $$;
+-- Platform 20260815-01 builds a new index, drops the old one and renames, outside a transaction; an
+-- interrupted run leaves an index state that fails every rerun (sql/liquibase-repair.sql puts it back).
+DO $$
+BEGIN
+ IF to_regclass('public.databasechangelog') IS NULL OR to_regclass('public.uk_model_release_candidate_active_plan_published_history') IS NULL
+    OR EXISTS (SELECT 1 FROM public.databasechangelog WHERE id = '20260815-01-model-release-candidate-published-history') THEN RETURN; END IF;
+ RAISE NOTICE 'platform 20260815_01 中途被中断，留下了 uk_model_release_candidate_active_plan_published_history%   <== 再启动会失败；fix-platform-ingestion apply 第 4 步会恢复',
+  CASE WHEN to_regclass('public.uk_model_release_candidate_active_plan') IS NULL THEN '，旧索引已删' ELSE '（新旧索引并存）' END;
+END $$;
 -- Other sessions: a count per database, then those on dts_platform (step 4 needs none) or with a
 -- transaction open for over a minute, with what each waits on and which sessions block it.
 SELECT datname, count(*) AS sessions

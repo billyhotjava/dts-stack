@@ -34,6 +34,12 @@ Platform and ingestion share one Liquibase lock: apply refuses to stop a migrati
 is still running, releases a lock left by an interrupted one before each start, shows
 migration progress while waiting, and stops a target that fails or restart-loops,
 printing the failed changeset and the innermost cause from its log.
+apply starts only ingestion, platform and the services that wait on them; everything else
+they need must already run (start it with Compose, leaving those alone), or apply stops
+before changing anything. It also stops while anything outside this Compose project is
+still connected to dts_platform after the project is stopped (a second platform/ingestion,
+e.g. in k8s, would compete for the lock), and never releases a lock whose holder is connected.
+Everything printed is also saved as console.log in the evidence directory.
 Keep the complete v3 directory (lib/ and sql/ are required).
 Requires root, Bash 4.4+, GNU tools, loaded ARM64 images, running PG, offline Compose.
 HELP
@@ -58,7 +64,7 @@ done
 [[ $MODE != apply || $YES == yes ]] || { echo 'STOP: apply requires --yes; read --help first' >&2; exit 2; }
 [[ $EUID == 0 ]] || { echo 'STOP: run as root' >&2; exit 2; }
 [[ $WAIT =~ ^[1-9][0-9]{0,5}$ ]] || { echo 'STOP: invalid timeout' >&2; exit 2; }
-for TOOL in docker awk sort sha256sum gzip readlink install date cp cut cmp grep sleep df mkdir rmdir mv dirname bash diff; do
+for TOOL in docker awk sort sha256sum gzip readlink install date cp cut cmp grep sleep df mkdir rmdir mv dirname bash diff tee xargs sed; do
  command -v "$TOOL" >/dev/null || { echo "STOP: missing offline command: $TOOL" >&2; exit 2; }
 done
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -66,8 +72,9 @@ RETIRE="$HERE/lib/legacy-model-retirement.sh"
 CAPTURE="$HERE/lib/capture-preservation.sh"
 COMPARE="$HERE/lib/compare-preservation.sh"
 PROBE_SQL="$HERE/sql/migration-probe.sql"
+REPAIR_SQL="$HERE/sql/liquibase-repair.sql"
 FAILURE_AWK="$HERE/lib/startup-failure.awk"
-for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$FAILURE_AWK" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
+for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$REPAIR_SQL" "$FAILURE_AWK" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
  [[ -f $FILE && ! -L $FILE ]] || { echo "STOP: incomplete v3 directory; missing $FILE." >&2; exit 2; }
 done
 [[ $TARGET == /* && $TARGET != / && $TARGET != *$'\n'* && $TARGET != *$'\t'* && $(readlink -m -- "$TARGET") == "$TARGET" && -d $TARGET ]] || { echo 'STOP: target must be an existing canonical absolute directory' >&2; exit 2; }
@@ -92,10 +99,25 @@ OUT=$ROOT_OUT/fix-platform-ingestion-$MODE-$(date +%Y%m%d-%H%M%S)-$$
 [[ $OUT == /* && $OUT != / && $OUT != *$'\n'* && $OUT != *$'\t'* && $(readlink -m -- "$OUT") == "$OUT" && ! -e $OUT && ! -L $OUT && $OUT != "$TARGET" && $OUT != "$TARGET"/* && $TARGET != "$OUT"/* ]] || { echo 'STOP: evidence must be a NEW canonical directory outside deployment and its parents' >&2; exit 2; }
 install -d -m 700 "$OUT" "$OUT/private"
 STAGE=preflight; LOCK=''; LOGF=''
+# Everything shown on screen, stderr included, is also kept in console.log. The tee ignores Ctrl-C so
+# that the lines printed while exiting still reach both.
+exec 3>&1 4>&2
+exec > >(trap '' INT; exec tee -a "$OUT/console.log") 2>&1
+TEE=$!
 # Lines starting with "  > " are the facts to write down on site; summary.txt keeps them too.
 note() { printf '  > %s\n' "$*" | tee -a "$OUT/summary.txt"; }
 # A failure shows the tail of the stage's own log, so the reason is on screen without opening files.
-trap 'RC=$?; if [[ -n $LOCK ]]; then rmdir -- "$LOCK" 2>/dev/null || true; fi; if ((RC)); then if [[ -n $LOGF && -s $LOGF ]]; then printf -- "--- last lines of %s ---\n" "$LOGF" >&2; tail -n 15 -- "$LOGF" >&2; fi; printf "FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n" "$STAGE" "$RC" "$OUT" >&2; fi' EXIT
+finish() {
+ local RC=$1
+ [[ -z $LOCK ]] || rmdir -- "$LOCK" 2>/dev/null || true
+ exec 1>&3 2>&4
+ wait "$TEE" 2>/dev/null || true
+ ((RC)) || return 0
+ { if [[ -n $LOGF && -s $LOGF ]]; then printf -- '--- last lines of %s ---\n' "$LOGF"; tail -n 15 -- "$LOGF"; fi
+   printf 'FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n' "$STAGE" "$RC" "$OUT"
+ } 2>&1 | tee -a "$OUT/console.log" >&2
+}
+trap 'finish $?' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\nhold_airflow=%s\ndrop_old_models=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" "$HOLD_AIRFLOW" "$( ((${#DROP_MODELS[@]})) && echo yes || echo no)" > "$OUT/run.meta"
@@ -145,6 +167,37 @@ DEPS=$(awk -F '\t' '$1 == "dts-platform" { printf " %s", $2 }' "$OUT/depends-on.
 note "compose: dts-platform waits for${DEPS:- nothing}"
 if [[ " $DEPS " != *' dts-ingestion '* ]]; then
  note "NOTE: the Compose file no longer makes dts-platform wait for dts-ingestion (edited on site). start.sh then starts both at once and they migrate concurrently on one Liquibase lock; apply is not affected, it starts dts-platform only after dts-ingestion is healthy."
+fi
+# Step 8 starts the targets' dependents (LATER: e.g. dts-platform-webapp; Airflow, and anything reachable
+# only through it, waits for step 9). AFTER is everything that waits on a target, directly or not.
+declare -A WAITS=() LATER=([dts-ingestion]=1 [dts-platform]=1) AFTER=([dts-ingestion]=1 [dts-platform]=1) NEEDS=()
+while IFS=$'\t' read -r SERVICE DEP; do WAITS[$SERVICE]+=" $DEP"; done < "$OUT/depends-on.tsv"
+grow() {
+ local -n SET=$1
+ local GROWN=yes SERVICE DEP
+ while [[ $GROWN == yes ]]; do
+  GROWN=no
+  for SERVICE in "${!WAITS[@]}"; do
+   [[ -z ${SET[$SERVICE]-} && $SERVICE != dts-pg && ( $1 == AFTER || $SERVICE != dts-airflow-* ) ]] || continue
+   for DEP in ${WAITS[$SERVICE]}; do [[ -z ${SET[$DEP]-} ]] || { SET[$SERVICE]=1; GROWN=yes; break; }; done
+  done
+ done
+}
+grow LATER; grow AFTER
+# What those services wait on must already run: apply only resumes services that were running.
+QUEUE=(); for SERVICE in "${!LATER[@]}"; do QUEUE+=(${WAITS[$SERVICE]-}); done
+while ((${#QUEUE[@]})); do
+ DEP=${QUEUE[0]}; QUEUE=("${QUEUE[@]:1}")
+ [[ -z ${AFTER[$DEP]-} && -z ${NEEDS[$DEP]-} && $DEP != dts-pg ]] || continue
+ NEEDS[$DEP]=1; QUEUE+=(${WAITS[$DEP]-})
+done
+RUNNING=$(docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" | while read -r CID; do docker inspect "$CID" --format '{{index .Config.Labels "com.docker.compose.service"}}' || true; done | sort -u)
+note "running: $(xargs <<< "$RUNNING")"
+MISSING=''; for DEP in $(printf '%s\n' "${!NEEDS[@]}" | sort); do grep -Fxq -- "$DEP" <<< "$RUNNING" || MISSING+=" $DEP"; done
+if [[ -n $MISSING ]]; then
+ OTHERS=$(grep -Fxv -f <(printf '%s\n' "${!AFTER[@]}") "$OUT/services.txt" | xargs)
+ printf 'WARN dependencies: not running:%s. apply starts only %s itself and resumes only what runs now, so they would stay down. Start everything else first (this leaves those alone), wait until it is up, then rerun:\n  %s up -d %s\n' "$MISSING" "$(printf '%s\n' "${!LATER[@]}" | sort | xargs)" "${COMPOSE[*]}" "$OTHERS" | tee -a "$OUT/advisories.txt"
+ [[ $MODE == check ]] || { echo "STOP: start the services listed above first; nothing was changed" >&2; exit 1; }
 fi
 STAGE=read-only-preview; LOGF=$OUT/preview.log
 printf '[1/9] Read-only legacy preview; evidence=%s\n' "$OUT"
@@ -244,6 +297,22 @@ show_sessions() {
   $1 == "S" { printf "  migration session pid %s %s, wait %s, %ss: %s\n", $2, $3, $4, $5, rest(6) }
   $1 == "B" { printf "    blocked by pid %s (%s, %s, %ss): %s\n", $3, $4, $5, $6, rest(7) }' <<< "$1"
 }
+# "<ip> ...|<service>" of every running container of this project.
+project_ips() {
+ local CID
+ for CID in $(docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT"); do
+  docker inspect "$CID" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}|{{index .Config.Labels "com.docker.compose.service"}}' 2>/dev/null || true
+ done
+}
+# The C lines of a probe, each followed by the project service at that address or "-" for none. dts-pg
+# publishes its port on the host, so a k8s workload, another host or a SQL tool can be connected too.
+clients() {
+ awk -F '|' 'FILENAME == ARGV[1] { n = split($1, a, " "); for (i = 1; i <= n; i++) at[a[i]] = $2; next }
+  $1 == "C" && $2 != "127.0.0.1" && $2 != "::1" { print $0 "|" ($2 in at ? at[$2] : "-") }' <(project_ips) - <<< "$1"
+}
+show_clients() {
+ awk -F '|' '{ printf "  client %s (%s) %s: %s sessions, %s active, %s in a transaction (oldest %ss)\n", $2, ($8 == "-" ? "NOT in this project" : $8), $3, $4, $5, $6, $7 }' <<< "$1"
+}
 target_ips() {
  local SERVICE CID
  for SERVICE in dts-platform dts-ingestion; do
@@ -252,9 +321,25 @@ target_ips() {
   done
  done | tr '\n' ' '
 }
-# Only called when no Liquibase can be running; prints what held the lock.
+# Only called when platform and ingestion are stopped or healthy, so a held lock is stale unless its holder
+# or something outside the project is still connected; then it refuses. Prints what held the lock.
 release_stale_lock() {
- local HELD
+ local HELD HOLDER HIP P C ROUND
+ # A just stopped holder can take a moment to disconnect.
+ for ROUND in 1 2 3 4 5 6 7 8 9 10; do
+  P=$(migration_probe '') || { echo "STOP: cannot read the Liquibase lock $1; see $OUT/private/probe.stderr" >&2; exit 1; }
+  HOLDER=$(awk -F '|' '$1 == "L" { print $4 }' <<< "$P")
+  [[ -n $HOLDER ]] || return 0
+  HIP=$(sed -nE 's/^[^(]*\(([^)]*)\).*/\1/p' <<< "$HOLDER")
+  C=$(clients "$P" | awk -F '|' -v ip="$HIP" '$2 == ip || $8 == "-"')
+  [[ -n $C ]] || break
+  [[ $ROUND == 10 ]] || sleep 1
+ done
+ if [[ -n $C ]]; then
+  show_clients "$C" >&2
+  echo "STOP: the Liquibase lock is held by $HOLDER, and its holder or a client outside this project is still connected to dts_platform (above), so the lock may be in use; not releasing it $1. Find that client (diagnose.sh section 5 names the container), stop it, then rerun." >&2
+  exit 1
+ fi
  HELD=$(platform_sql <<'SQL'
 -- liquibase:release
 WITH held AS (SELECT id, lockedby, lockgranted FROM public.databasechangeloglock WHERE locked FOR UPDATE)
@@ -267,6 +352,12 @@ SQL
 PROBE=$(migration_probe "$(target_ips)") || PROBE=''
 HOLDER=$(awk -F '|' '$1 == "L" { print $4 }' <<< "$PROBE")
 note "liquibase: last changeset $(awk -F '|' '$1 == "L" { print "#" $2 " " $3 }' <<< "$PROBE"); lock ${HOLDER:+held by }${HOLDER:-free}"
+CLIENTS=$(clients "$PROBE")
+note "dts_platform clients: $(awk -F '|' 'NF > 1 { printf "%s%s %s x%s", (n++ ? ", " : ""), ($8 == "-" ? "OUTSIDE THE PROJECT" : $8), $2, $4 } END { if (!n) printf "none" }' <<< "$CLIENTS")"
+if grep -q '|-$' <<< "$CLIENTS"; then
+ show_clients "$(grep '|-$' <<< "$CLIENTS")"
+ printf 'WARN clients: something outside this Compose project is connected to dts_platform (above; dts-pg publishes its port on the host). If it runs dts-platform or dts-ingestion (e.g. in k8s) it competes for their Liquibase lock and comes back after every stop. apply stops the project and then refuses to continue while it is still connected; stop it first.\n' | tee -a "$OUT/advisories.txt"
+fi
 if [[ -n $HOLDER ]] && grep -q '^S|' <<< "$PROBE"; then
  printf 'liquibase: a migration is running (lock held by %s):\n' "$HOLDER"; show_sessions "$PROBE"
 elif [[ -n $HOLDER ]]; then
@@ -321,11 +412,11 @@ stop_non_pg() {
   for ID in $LEFT; do docker stop "$ID" >> "$OUT/stop.log" 2>&1 || true; STOPPED+=" $(docker inspect "$ID" --format '{{.Name}}' 2>/dev/null || echo "$ID")"; done
   sleep 2
  done
- for ID in $LEFT; do printf '  still running: %s %s\n' "$ID" "$(docker inspect "$ID" --format '{{.Name}} {{.State.Status}}' 2>/dev/null)" >&2; done
+ for ID in $LEFT; do printf '  still running: %s %s\n' "$ID" "$(docker inspect "$ID" --format '{{.Name}} {{.State.Status}} restart={{.HostConfig.RestartPolicy.Name}} image={{.Config.Image}}' 2>/dev/null)" >&2; done
  echo 'STOP: a non-PG project container keeps running after 5 stop rounds; find what restarts it (names above)' >&2
  return 1
 }
-STAGE=migration-guard
+STAGE=migration-guard; LOGF=$OUT/private/probe.stderr
 # Stopping a JVM in the middle of a Liquibase migration leaves the lock held and, for changesets that run
 # outside a transaction, half-built indexes; refuse while platform or ingestion is still migrating.
 TIPS=$(target_ips)
@@ -336,7 +427,7 @@ for ROUND in 1 2 3; do
  if grep -q '^S|' <<< "$PROBE"; then
   printf '%s\n' "$PROBE" > "$OUT/migration-running.txt"
   show_sessions "$PROBE" >&2
-  echo "STOP: a platform/ingestion Liquibase migration is running (lock held by $HOLDER). Wait until it finishes or fails (diagnose.sh shows its progress), then rerun; stopping it now leaves the lock held. If it makes no progress, resolve the blocking session shown above, or stop that container yourself first." >&2
+  echo "STOP: a platform/ingestion Liquibase migration is running (lock held by $HOLDER); nothing was changed. Do not stop, restart or remove that container: wait until it finishes or fails (diagnose.sh shows its progress), then rerun. If it makes no progress, resolve the blocking session shown above. It runs because the services were started before apply; start everything except dts-platform, dts-ingestion and what waits on them, and let apply start those." >&2
   exit 1
  fi
  sleep 1
@@ -356,6 +447,19 @@ AGAIN=$(stop_non_pg) || exit 1
 [[ -z ${AGAIN// } ]] || printf 'WARN: stopped again after compose stop:%s\n' "$AGAIN" | tee -a "$OUT/advisories.txt"
 docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" > "$OUT/only-pg-ids.txt"
 note "stopped: ${STOP[*]}"
+STAGE=outside-clients; LOGF=$OUT/private/probe.stderr
+# Only PG runs now, so every client still connected to dts_platform is outside this project.
+PROBE=$(migration_probe '')
+CLIENTS=$(clients "$PROBE")
+if [[ -n $CLIENTS ]]; then
+ printf '%s\n' "$CLIENTS" > "$OUT/outside-clients.txt"
+ show_clients "$CLIENTS" >&2
+ # Nothing has changed yet: bring back what was running, except the two targets.
+ mapfile -t HELD < "$OUT/held-services.txt"
+ if ((${#RESUME[@]} + ${#HELD[@]})); then (cd "$TARGET"; "${COMPOSE[@]}" start "${RESUME[@]}" "${HELD[@]}") >> "$OUT/resume.log" 2>&1 || true; fi
+ echo "STOP: with the project stopped, these clients are still connected to dts_platform. If one runs dts-platform or dts-ingestion (e.g. in k8s) it competes for the Liquibase lock; stop or disconnect it, then rerun apply. Nothing was changed in the database; the other services were started again, dts-platform and dts-ingestion stay stopped." >&2
+ exit 1
+fi
 STAGE=cluster-backup; LOGF=$OUT/private/cluster-backup.stderr
 printf '[3/9] Back up ALL PG databases and roles; do not interrupt.\n'
 df -Pk "$OUT" > "$OUT/disk-space.txt"
@@ -379,6 +483,10 @@ fi
 LOGF=''
 bash "$RETIRE" apply "$PG" dts_platform "$OUT/prepare" --copied-pg --old-models-unused --yes "${DROP_MODELS[@]}" 2>&1 | tee "$OUT/prepare.log"
 { grep -E '^NOTICE:  (STALE_LIQUIBASE_LOCK|DROPPED|PREPARED|NOOP)' "$OUT/prepare.log" || true; } | sed 's/^NOTICE:  //' | while IFS= read -r LINE; do note "prepare: $LINE"; done
+# A platform 20260815-01 interrupted between its index statements fails every rerun; put the index back.
+LOGF=$OUT/repair.log
+platform_sql < "$REPAIR_SQL" > "$OUT/repair.log" 2>&1
+{ grep '^NOTICE:  REPAIRED' "$OUT/repair.log" || true; } | sed 's/^NOTICE:  //' | while IFS= read -r LINE; do note "prepare: $LINE"; done
 STAGE=preservation-compare; LOGF=$OUT/comparison.log
 bash "$CAPTURE" after "$PG" "$OUT/after" --writes-frozen > "$OUT/after.log" 2>&1
 bash "$COMPARE" "$OUT/before" "$OUT/after" "$OUT/comparison" > "$OUT/comparison.log" 2>&1
@@ -473,16 +581,6 @@ STAGE=start-dependents
 printf '[8/9] Start services that wait on ingestion/platform; Airflow comes last.\n'
 # Services gated on a healthy ingestion/platform (e.g. dts-platform-webapp) were never created
 # while the targets crash-looped. Airflow, and anything reachable only through it, waits for step 9.
-declare -A WAITS=() LATER=([dts-ingestion]=1 [dts-platform]=1)
-while IFS=$'\t' read -r SERVICE DEP; do WAITS[$SERVICE]+=" $DEP"; done < "$OUT/depends-on.tsv"
-GROWN=yes
-while [[ $GROWN == yes ]]; do
- GROWN=no
- for SERVICE in "${!WAITS[@]}"; do
-  [[ -z ${LATER[$SERVICE]-} && $SERVICE != dts-airflow-* && $SERVICE != dts-pg ]] || continue
-  for DEP in ${WAITS[$SERVICE]}; do [[ -z ${LATER[$DEP]-} ]] || { LATER[$SERVICE]=1; GROWN=yes; break; }; done
- done
-done
 : > "$OUT/dependents.tsv"
 PENDING=()
 for SERVICE in "${!LATER[@]}"; do [[ $SERVICE == dts-ingestion || $SERVICE == dts-platform ]] || PENDING+=("$SERVICE"); done

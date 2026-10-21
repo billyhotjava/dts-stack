@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTS 升级现场手册</title>
+<style>
+:root { --fg: #1d2330; --muted: #5b6475; --line: #d9dee7; --bg: #ffffff; --code: #f4f6f9; --accent: #1f5fbf; --warn: #fff6e5; --warnline: #e3a008; --stop: #fdecec; --stopline: #d64545; --ok: #ecf8f0; --okline: #2f9e5b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.7 "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Microsoft YaHei", "PingFang SC", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 20px; margin: 40px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 20px 0 8px; }
+p, li { margin: 6px 0; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+nav { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin: 16px 0; }
+nav a { color: var(--accent); text-decoration: none; margin-right: 14px; white-space: nowrap; display: inline-block; }
+code { font-family: "DejaVu Sans Mono", "Noto Sans Mono CJK SC", Consolas, monospace; font-size: 13.5px; background: var(--code); padding: 1px 4px; border-radius: 3px; }
+.box { position: relative; margin: 10px 0 14px; }
+pre { margin: 0; background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: "DejaVu Sans Mono", "Noto Sans Mono CJK SC", Consolas, monospace; font-size: 13.5px; line-height: 1.55; }
+pre code { background: none; padding: 0; }
+.copy { position: absolute; top: 6px; right: 6px; font: 12px sans-serif; padding: 3px 9px; border: 1px solid var(--line); background: #fff; border-radius: 4px; cursor: pointer; color: var(--muted); }
+.copy:hover { color: var(--accent); border-color: var(--accent); }
+.note { border-left: 4px solid var(--accent); background: #eef3fb; padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+.warn { border-left: 4px solid var(--warnline); background: var(--warn); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+.stop { border-left: 4px solid var(--stopline); background: var(--stop); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+.ok { border-left: 4px solid var(--okline); background: var(--ok); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 7px 9px; vertical-align: top; text-align: left; }
+th { background: var(--code); }
+td code { word-break: break-all; }
+.step { display: inline-block; min-width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 13px; background: var(--accent); color: #fff; font-size: 14px; margin-right: 8px; }
+@media print { .copy, nav { display: none; } h2 { page-break-after: avoid; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<main>
+<h1>DTS v2.2.3 升级现场手册：platform / ingestion 迁移</h1>
+<p class="sub">适用于：项目服务已全部停止（<code>docker-compose down</code>），PG 数据目录已换成备份副本；或第一次在 v2.2.3 上启动这两个服务。<br>
+所有命令用到的变量 <code>$T $B $V3 $E</code> 来自 <code>dts-upgrade.vars</code>；本手册随工具包提供，与同目录 <code>SOURCE_COMMIT</code> 对应。</p>
+
+<div class="stop"><b>升级通过前不要做的事</b>
+<ul>
+<li>不要用 <code>start.sh</code>、不带服务名的 <code>docker-compose up -d</code>、<code>--force-recreate</code>、<code>restart</code> 启动或重启 dts-platform、dts-ingestion。</li>
+<li>不要对这两个服务执行 <code>docker rm -f</code>、<code>docker-compose down</code>、<code>docker stop</code>；它们正在迁移时被中断，会把锁留在库里，platform 还可能留下建了一半的索引。</li>
+<li>不要在任何服务运行时替换 PG 数据目录，不要手工改库。</li>
+</ul></div>
+
+<nav>
+<a href="#s0">0 换工具包</a><a href="#s1">1 检查数据目录</a><a href="#s2">2 只起 PG</a><a href="#s3">3 起其余服务</a><a href="#s4">4 诊断</a><a href="#s5">5 apply</a><a href="#s6">6 通过之后</a><a href="#err">出错怎么办</a><a href="#why">为什么会抢锁</a>
+</nav>
+
+<h2 id="s0"><span class="step">0</span>换上本工具包（已换好可跳过）</h2>
+<p>每开一个新终端（新 ssh、<code>su -</code>、screen/tmux 新窗口），都要先 <code>source</code> 变量文件。换包时保留现场改过的 <code>dts-upgrade.vars</code>：</p>
+<div class="box"><pre><code>source /data/dtsbackup/&lt;日期&gt;/dts-upgrade-v3/dts-upgrade.vars
+cd $B
+NEW=dts-upgrade-v3-&lt;新提交&gt;.tar.gz        # 填本次拿到的新包文件名
+sha256sum -c $NEW.sha256
+cp -p $V3/dts-upgrade.vars $B/dts-upgrade.vars.site
+tar -xzf $NEW -C $B
+cp -p $B/dts-upgrade.vars.site $V3/dts-upgrade.vars
+(cd $V3 &amp;&amp; sha256sum --quiet -c SHA256SUMS &amp;&amp; cat SOURCE_COMMIT)
+source $V3/dts-upgrade.vars</code></pre></div>
+<p>最后两行应打印新包的提交号，且没有 <code>FAILED</code>。</p>
+
+<h2 id="s1"><span class="step">1</span>检查 PG 数据目录（服务全部停止时）</h2>
+<p>dts-pg 把 <code>$T/services/dts-pg/data</code> 挂到容器里，数据库集群在其下的 <code>pgdata/</code>。</p>
+<div class="box"><pre><code>D=$T/services/dts-pg/data/pgdata
+cat $D/PG_VERSION              # 应为 17
+stat -c '%a %u:%g' $D          # 应为 700 999:999（750 也可以）
+ls -l $D/global/pg_control     # 必须存在</code></pre></div>
+<ul>
+<li>权限不是 700/750：执行 <code>chmod 700 $D</code>。属主不是 999:999：执行 <code>chown -R 999:999 $T/services/dts-pg/data</code>。</li>
+<li><code>PG_VERSION</code> 不存在或不是 17：数据放错了层级或版本不对，<b>不要启动</b>。PG 发现 <code>pgdata/</code> 为空时会新建一个空库。</li>
+<li>副本必须是在 PG 停止后复制的（冷备）。从运行中的 PG 直接复制的目录可能损坏。</li>
+<li>站点密钥（方式一第 6 步）已经迁入 <code>.env</code> 的，换 PG 数据后不需要重做。</li>
+</ul>
+
+<h2 id="s2"><span class="step">2</span>只启动 PG，确认没有别的程序连着库</h2>
+<div class="box"><pre><code>cd $T
+docker-compose -f docker-compose.legacy.yml up -d dts-pg
+docker-compose -f docker-compose.legacy.yml ps dts-pg          # 等到 Up (healthy)
+PG=$(docker-compose -f docker-compose.legacy.yml ps -q dts-pg)
+docker logs $PG 2&gt;&amp;1 | head -n 3                              # 应有 Database directory appears to contain a database; Skipping initialization</code></pre></div>
+<ul>
+<li>如果日志里出现 <code>The files belonging to this database system</code>、<code>initdb</code> 等初始化字样，说明 PG 没找到数据，新建了一个空库。立即执行 <code>docker-compose -f docker-compose.legacy.yml stop dts-pg</code>，回到第 1 步检查数据目录。</li>
+<li>一直不是 healthy：PG 的详细日志不在 <code>docker logs</code> 里，在 <code>$T/logs/postgresql/</code> 下，看最新文件的末尾：<code>tail -n 30 $(ls -t $T/logs/postgresql/* | head -n 1)</code>。</li>
+</ul>
+<p>再执行下面的只读查询：</p>
+<div class="box"><pre><code>docker exec -i $PG sh -c 'exec psql -X -U "$POSTGRES_USER" -d dts_platform -P pager=off' &lt;&lt;'SQL'
+SELECT locked, lockedby, lockgranted FROM databasechangeloglock;
+SELECT host(client_addr) AS addr, application_name, count(*) FROM pg_stat_activity
+ WHERE datname = 'dts_platform' AND pid &lt;&gt; pg_backend_pid() GROUP BY 1, 2;
+SQL</code></pre></div>
+<ul>
+<li><b>第二个查询必须是 0 行</b>，因为此时只有 PG 在运行。若有行，说明本项目以外有程序连着这个库：dts-pg 在宿主机开放了 5432 端口，可能是 k8s、其他主机或 SQL 工具。按 <code>addr</code> 找到它并停掉（k8s 里的 platform/ingestion 要缩容到 0），再继续。</li>
+<li>第一个查询 <code>locked</code> 为 <code>t</code>：说明做备份时锁正被占着，锁跟着数据一起恢复了回来。这里不用处理，apply 启动前会释放。</li>
+</ul>
+
+<h2 id="s3"><span class="step">3</span>启动其余服务（不含 dts-platform、dts-ingestion、dts-platform-webapp）</h2>
+<div class="box"><pre><code>cd $T
+docker-compose -f docker-compose.legacy.yml config --services \
+  | grep -vxE 'dts-platform|dts-ingestion|dts-platform-webapp' \
+  | xargs docker-compose -f docker-compose.legacy.yml up -d
+docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
+<ul>
+<li>等几分钟，直到这些服务都是 <code>Up</code>，带健康检查的显示 <code>(healthy)</code>。<code>dts-airflow-init</code>、<code>dts-openmetadata-init</code> 这类一次性任务显示 <code>Exit 0</code>。</li>
+<li>这时列表里不应出现 dts-platform、dts-ingestion、dts-platform-webapp，这三个由 apply 启动。</li>
+<li>有服务一直 <code>Restarting</code> 或 <code>unhealthy</code>：先看它的日志并处理（<code>docker logs --tail 100 &lt;容器名&gt;</code>）。</li>
+<li>为什么不用 <code>start.sh</code>：它会同时启动 platform 和 ingestion，两者会去抢同一把锁。原因见<a href="#why">最后一节</a>。</li>
+</ul>
+
+<h2 id="s4"><span class="step">4</span>只读诊断</h2>
+<div class="box"><pre><code>bash $V3/diagnose.sh --target $T</code></pre></div>
+<table>
+<tr><th>段落</th><th>正常</th><th>需要先处理</th></tr>
+<tr><td>第 5 段 Liquibase 锁</td><td><code>锁空闲</code>，或 <code>&lt;== 残留锁</code>（apply 会释放）</td><td><code>&lt;== 持有者不属于本项目，且仍连着 dts_platform</code>：先停掉它</td></tr>
+<tr><td>第 5 段 连接 dts_platform 的客户端</td><td>只列出本项目容器，或显示 <code>（无）</code></td><td>任何一行带 <code>&lt;== 不属于本项目</code>：按地址找到并停掉</td></tr>
+<tr><td>第 4 段</td><td>有 <code>&lt;== 会 HALT</code> 的旧数据也正常，apply 第 4 步会处理（用 <code>--drop-old-models</code>）</td><td>—</td></tr>
+<tr><td>第 4 段 <code>platform 20260815_01 中途被中断</code></td><td>不用处理，apply 第 4 步会恢复索引</td><td>—</td></tr>
+</table>
+<p>想先预览 apply 会清理多少数据，可以执行只读的 check（可选）：</p>
+<div class="box"><pre><code>bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-models</code></pre></div>
+
+<h2 id="s5"><span class="step">5</span>执行 apply</h2>
+<div class="box"><pre><code>bash $V3/fix-platform-ingestion.sh apply --target $T --output $E --drop-old-models --yes</code></pre></div>
+<p>屏幕上依次出现：</p>
+<ol>
+<li>开头若干以 <code>  &gt; </code> 开头的记录行：镜像、容器、正在运行的服务（<code>running:</code>）、compose 依赖、Liquibase 进度与锁、连接 dts_platform 的客户端（<code>dts_platform clients:</code>）。这些行要记下来。</li>
+<li><code>[1/9]</code> 到 <code>[5/9]</code>：预览、停止服务、备份全部数据库（几分钟，<b>不要中断</b>）、清理旧数据、比对保留清单。</li>
+<li><code>[6/9]</code>：先单独启动 ingestion，健康后再单独启动 platform。等待期间每 30 秒打印一行 <code>dts-xxx starting (...): last changeset #N &lt;id&gt;</code>，下面是正在执行的 SQL。只要 <code>#N</code> 在增长，或者有 <code>migration session</code> 行，就说明还在正常迁移。platform 第一次启动可能要很久，<b>不要动它</b>。</li>
+<li><code>[7/9]</code> 到 <code>[9/9]</code>：核对三个退役 changeset、启动 dts-platform-webapp、恢复 Airflow。</li>
+<li>最后一行 <code>PASS: platform and ingestion healthy ...</code>。</li>
+</ol>
+<div class="note">每次运行都会新建证据目录 <code>$E/fix-platform-ingestion-apply-&lt;时间&gt;-&lt;进程号&gt;/</code>：
+<ul>
+<li><code>console.log</code>：屏幕上的全部内容，包括 STOP、FAILED；</li>
+<li><code>summary.txt</code>：所有 <code>  &gt; </code> 行。</li>
+</ul>
+出问题时，发回这两个文件就够了，不必拍屏。</div>
+
+<h2 id="s6"><span class="step">6</span>通过之后</h2>
+<ol>
+<li><code>docker-compose -f docker-compose.legacy.yml ps</code>：全部为 Up，带健康检查的为 healthy，一次性任务为 Exit 0。</li>
+<li>恢复 <code>docker-compose.legacy.yml</code> 中 dts-platform 对 dts-ingestion 的依赖：去掉下面两行前的 <code>#</code>。只改文件，不用重启。
+<div class="box"><pre><code>      dts-ingestion:
+        condition: service_healthy</code></pre></div></li>
+<li>浏览器验收：用原账号登录，检查大屏列表、预览与数据查询（详见 README 的"验收"）。</li>
+<li>发回证据目录里的 <code>summary.txt</code> 和 <code>console.log</code>。</li>
+</ol>
+
+<h2 id="err">出错怎么办</h2>
+<p>apply 停下时，最后几行是 <code>STOP: ...</code> 和 <code>FAILED stage=...</code>。先按下表处理；表中没有的情况，把 <code>console.log</code> 发回。</p>
+<table>
+<tr><th style="width:36%">屏幕提示</th><th style="width:28%">含义</th><th>处理</th></tr>
+<tr><td><code>WARN dependencies: not running: …</code><br><code>STOP: start the services listed above first</code></td><td>第 3 步没做，或服务还没起来。没有做任何改动</td><td>执行它打印的 <code>up -d</code> 命令，等服务起来后重跑 apply</td></tr>
+<tr><td><code>WARN clients: something outside this Compose project …</code><br><code>STOP: with the project stopped, these clients are still connected …</code></td><td>本项目以外有程序连着 dts_platform。数据库没有改动，其他服务已经重新起来</td><td>按 <code>client &lt;地址&gt;</code> 找到并停掉它，再重跑 apply</td></tr>
+<tr><td><code>STOP: a platform/ingestion Liquibase migration is running …</code></td><td>apply 之前这两个服务已经被启动，正在迁移</td><td>不要停止、删除或重启容器。等迁移结束或失败（用 <code>diagnose.sh</code> 第 5 段看进度）后重跑；以后按第 3 步启动</td></tr>
+<tr><td><code>STOP: the Liquibase lock is held by … not releasing it …</code></td><td>锁的持有者，或本项目以外的客户端，还连着库</td><td>按列出的地址找到并停掉它，再重跑 apply</td></tr>
+<tr><td><code>dts-xxx failed during startup. Why, from its log:</code> 后面跟几行，再接 <code>STOP: …</code></td><td>启动失败。脚本已停掉该容器并释放了锁</td><td>把中间那几行（changeset、拦截信息、<code>Caused by</code>）发回</td></tr>
+<tr><td><code>dts-xxx NOT HEALTHY … no migration progress</code></td><td>迁移长时间没有进展，容器还在运行</td><td>不要重启。把 <code>migration session</code> / <code>blocked by</code> 行发回；有 <code>blocked by</code> 时，先结束挡住它的那个会话</td></tr>
+<tr><td><code>still running: … restart=… image=…</code><br><code>keeps running after 5 stop rounds</code></td><td>有本项目容器停不下来</td><td>把这几行和下面的 <code>stop.log</code> 末尾发回，不要 <code>rm -f</code></td></tr>
+</table>
+<p>需要重跑时，直接再执行第 5 步的命令即可；每次运行都会新建证据目录。如果 apply 是在停止服务之后才停下的（屏幕上已经出现 <code>[2/9]</code>），先按第 3 步把其余服务重新起来，再重跑。</p>
+
+<h2 id="why">为什么 ingestion 和 platform 会抢锁</h2>
+<ol>
+<li>两个程序连的是同一个库 <code>dts_platform</code>，共用 Liquibase 的两张表：<code>databasechangelog</code>（执行记录）和 <code>databasechangeloglock</code>（一行锁）。</li>
+<li>每次启动，先抢到这把锁的一方执行自己的 changeset，另一方每 10 秒重试一次。等满 5 分钟仍没抢到，就启动失败，日志依次出现：
+  <ul>
+  <li><code>Waiting for changelog lock</code></li>
+  <li><code>Could not acquire change log lock</code></li>
+  <li><code>Unable to start web server</code></li>
+  </ul>
+  随后 Docker 按重启策略把它再拉起来，再等。</li>
+<li>平时每次启动只占锁不到一秒，看不出问题。升级后 platform 第一次启动要执行几十个 changeset，可能超过 5 分钟，这期间 ingestion 会反复失败。</li>
+<li>锁只是表里的一行，连接断开时不会自动释放。占着锁的进程如果被 down、rm -f、force-recreate、重启或因内存不足被杀，这一行就一直是"已锁"，之后谁启动都要等 5 分钟再失败，看上去就像"死锁"。如果做备份时锁正被占着，恢复这份备份后锁也会跟着回来。</li>
+<li>现场注释掉了 platform 对 ingestion 的依赖，所以 <code>start.sh</code> 和 <code>up -d</code> 会让两者同时启动、同时抢锁。</li>
+<li>dts-pg 在宿主机开放了 5432 端口。如果 k8s 或其他主机上也跑着 platform/ingestion，并且连到了这个库，它就是第三个竞争者：compose 停不掉它，停了还会被拉起。</li>
+</ol>
+<h3>能不能先单独启动一个？</h3>
+<p>能，apply 第 6 步就是这么做的：</p>
+<ol>
+<li>先确认锁不被任何仍连着库的程序持有，再释放残留锁；</li>
+<li>只启动 ingestion（<code>up -d --no-deps</code>），等它健康；</li>
+<li>再释放一次残留锁，然后只启动 platform；</li>
+<li>每个服务失败或进入重启循环时，立即停掉它并释放锁，避免越积越多。</li>
+</ol>
+<p>先启动 ingestion 的原因：</p>
+<ul>
+<li>交付的 compose 中，platform 本来就等 ingestion 健康后才启动；</li>
+<li>ingestion 的 changeset 少，跑得快；</li>
+<li>之后 platform 单独跑它的长迁移，不会有人在等锁、失败、重启。</li>
+</ul>
+<p>手工 <code>docker-compose up -d dts-ingestion</code> 也能单独启动它，但手工启动不会释放残留锁、不显示迁移进度、失败后也不会自动收尾，所以升级时请交给 apply。</p>
+</main>
+<script>
+(function () {
+  var boxes = document.querySelectorAll('.box');
+  for (var i = 0; i < boxes.length; i++) {
+    var b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = '复制';
+    b.onclick = function () {
+      var btn = this, text = btn.parentNode.querySelector('pre').innerText;
+      function done(ok) { btn.textContent = ok ? '已复制' : '请手动选择'; setTimeout(function () { btn.textContent = '复制'; }, 1500); }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
+      } else { done(fallback(text)); }
+    };
+    boxes[i].appendChild(b);
+  }
+  function fallback(text) {
+    var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(t); return ok;
+  }
+})();
+</script>
+</body>
+</html>

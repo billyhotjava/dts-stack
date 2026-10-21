@@ -15,8 +15,10 @@ greps the jar's file list). Prints
      (stale lock, checksum mismatch, retirement halt, SQL error) with what to do
   4. which retirement changesets ran, how many rows, foreign keys or views block each one (with
      model_spec details), the last executed changesets and the database sessions with their waits
-  5. who holds the Liquibase lock platform and ingestion share: which container, and whether it is
-     still migrating (with what blocks it) or the lock is left over from an interrupted migration
+  5. who holds the Liquibase lock platform and ingestion share: which container (also outside this
+     project, e.g. k8s), and whether it is still migrating (with what blocks it) or the lock is left
+     over from an interrupted migration; then every client connected to dts_platform, flagging those
+     outside this project
   6. ERROR/STOP/FAILED lines in a fix-platform-ingestion evidence directory (--evidence)
   --target DIR     deployment directory (default /data/dts-stack)
   --project NAME   Compose project (default: target directory name)
@@ -68,8 +70,8 @@ for SERVICE in dts-ingestion dts-platform; do
  read -r NP NI <<< "$(app_counts "$IMG")"
  if (( ${NP:-0} > 0 && ${NI:-0} == 0 )); then HOLDS=platform; elif (( ${NI:-0} > 0 && ${NP:-0} == 0 )); then HOLDS=ingestion; else HOLDS=未知; fi
  printf -- '-- %s: 标签 %s -> %s；容器镜像 %s；jar 内 platform 类 %s、ingestion 类 %s，装的是 %s\n' "$SERVICE" "${REF:-?}" "${TAGID:7:12}" "$([[ -n $RUNID ]] && echo "${RUNID:7:12}" || echo '（无容器）')" "${NP:-?}" "${NI:-?}" "$HOLDS"
- [[ $HOLDS == "$APP" ]] || echo "   <== 镜像装错：$SERVICE 应运行 $APP 程序。重新装载正确的 $REF 后，用 start.sh 重建容器"
- [[ -z $RUNID || -z $TAGID || $RUNID == "$TAGID" ]] || echo "   <== 容器用的不是 $REF 当前指向的镜像（标签已更新、容器未重建）：start.sh 会重建"
+ [[ $HOLDS == "$APP" ]] || echo "   <== 镜像装错：$SERVICE 应运行 $APP 程序。重新装载正确的 $REF 后，由 fix-platform-ingestion apply 重建并启动（升级期间不要用 start.sh）"
+ [[ -z $RUNID || -z $TAGID || $RUNID == "$TAGID" ]] || echo "   <== 容器用的不是 $REF 当前指向的镜像（标签已更新、容器未重建）：fix-platform-ingestion apply 启动时会重建"
 done
 
 echo "== 3. ingestion / platform 启动失败原因（日志最近 5000 行。Liquibase 失败在日志里显示为 Unable to start web server，原因是下面几行）"
@@ -105,7 +107,15 @@ else
 fi
 
 echo "== 5. Liquibase 锁（platform 与 ingestion 共用；迁移被中断会留下它，之后每次启动都先等 5 分钟再失败）"
-# L/S/B lines of sql/migration-probe.sql for the sessions of the given IPs.
+# "<name>（<status>[，不属于本项目]）" of the container with this host name or address; containers of this
+# project first, then any other on this host (k8s pods included).
+MAP=$(docker ps -aq | while read -r C; do docker inspect "$C" --format '{{.Config.Hostname}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}|{{.Name}}|{{.State.Status}}|{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null; done)
+owner() {
+ awk -F '|' -v h="$1" -v ip="$2" -v p="$PROJECT" '{ n = split($1, a, " "); hit = (h != "" && a[1] == h); for (i = 2; i <= n; i++) if (a[i] == ip) hit = 1 }
+  hit { sub(/^\//, "", $2); x = $2 "（" $3 ($4 == p ? "" : "，不属于本项目") "）"; if ($4 == p) { print x; done = 1; exit } if (other == "") other = x }
+  END { if (!done && other != "") print other }' <<< "$MAP"
+}
+# L/S/B/C lines of sql/migration-probe.sql; S and B for the sessions of the given IPs.
 probe() { docker exec -i "$PG" sh -c 'exec psql -X -q -At -F "|" -U "$POSTGRES_USER" -d dts_platform "$@"' sh -v "ips=$1" < "$PROBE_SQL" 2>/dev/null; }
 if [[ -z $PG ]]; then
  echo '   PG 未运行，跳过'
@@ -122,11 +132,11 @@ else
  elif [[ -z $HOLDER ]]; then
   echo '   锁空闲：没有迁移在执行，也没有残留锁'
  else
-  # Liquibase records "<host name> (<address>)"; a container's host name is its short id.
+  # Liquibase records "<host name> (<address>)"; a container's host name is its short id, a k8s pod's its name.
   HOST=${HOLDER%% (*}; IP=$(sed -nE 's/^[^(]*\(([^)]*)\).*/\1/p' <<< "$HOLDER")
-  OWNER=$(docker ps -aq --filter "$LABEL" | while read -r C; do docker inspect "$C" --format '{{.Config.Hostname}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}|{{.Name}}|{{.State.Status}}' 2>/dev/null; done \
-   | awk -F '|' -v h="$HOST" -v ip="$IP" '{ n = split($1, a, " "); hit = (a[1] == h); for (i = 2; i <= n; i++) if (a[i] == ip) hit = 1 } hit { sub(/^\//, "", $2); print $2 "（" $3 "）"; exit }')
-  echo "   持有者 $HOLDER；对应容器：${OWNER:-本项目中找不到（容器已删除或重建）}"
+  OWNER=$(owner "$HOST" "$IP")
+  CONNECTED=$(awk -F '|' -v ip="$IP" '$1 == "C" && $2 == ip' <<< "$P")
+  echo "   持有者 $HOLDER；对应容器：${OWNER:-本机找不到（容器已删除或重建，或在其他主机、k8s 中）}"
   # Between two statements a migration is briefly idle, so look three times before calling the lock stale.
   for ROUND in 1 2 3; do W=$(probe "$IP"); grep -q '^S|' <<< "$W" && break; [[ $ROUND == 3 ]] || sleep 1; done
   if grep -q '^S|' <<< "$W"; then
@@ -135,11 +145,24 @@ else
     $1 == "S" { printf "     pid %s %s，等待 %s，已运行 %s 秒：%s\n", $2, $3, $4, $5, rest(6) }
     $1 == "B" { printf "       被 pid %s 阻塞（%s，%s，%s 秒）：%s\n", $3, $4, $5, $6, rest(7) }' <<< "$W"
    if grep -q '^B|' <<< "$W"; then echo '   <== 迁移被上面的会话阻塞：先结束阻塞它的会话（常见为长时间 idle in transaction 的连接），迁移会自行继续'; fi
+  elif [[ -n $CONNECTED && ( -z $OWNER || $OWNER == *不属于本项目* ) ]]; then
+   echo '   <== 持有者不属于本项目，且仍连着 dts_platform：多半是另一套 platform/ingestion（如 k8s 中），会一直和本项目抢这把锁，停了还会被拉起。先停掉它；它连着时 apply 不会释放这把锁'
   elif [[ $OWNER == *'（running）' ]]; then
    echo '   <== 残留锁：持有者容器在运行，但没有在执行迁移（多是迁移被中断后，重启的新进程在等这把锁）。重新执行 fix-platform-ingestion apply，它会在启动前释放'
   else
    echo '   <== 残留锁：持有者已不在运行。重新执行 fix-platform-ingestion apply，它会在启动前释放'
   fi
+ fi
+ if [[ -n $P ]]; then
+  echo '   连接 dts_platform 的客户端（地址、对应容器、程序、会话数）：'
+  C=$(awk -F '|' '$1 == "C" && $2 != "127.0.0.1" && $2 != "::1"' <<< "$P")
+  [[ -n $C ]] || echo '     （无）'
+  while IFS='|' read -r _ ADDR APPNAME N ACTIVE INTX OLDEST; do
+   [[ -n $ADDR ]] || continue
+   WHO=$(owner '' "$ADDR")
+   printf '     %s  %s  %s：%s 个会话，%s 个执行中，%s 个在事务中（最久 %s 秒）\n' "$ADDR" "${WHO:-本机容器中找不到}" "$APPNAME" "$N" "$ACTIVE" "$INTX" "$OLDEST"
+   [[ -n $WHO && $WHO != *不属于本项目* ]] || echo '       <== 不属于本项目（k8s、其他主机或 SQL 工具；dts-pg 在宿主机开放了端口）。若它运行 dts-platform / dts-ingestion，会和本项目抢 Liquibase 锁；apply 停掉本项目后它仍连着就会停下。先停掉它'
+  done <<< "$C"
  fi
 fi
 

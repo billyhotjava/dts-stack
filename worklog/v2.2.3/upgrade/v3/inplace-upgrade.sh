@@ -23,7 +23,8 @@ apply    Loads and checks the v2.2.3 images, archives the old DAGs, installs the
          the merged .env, prepares runtime permissions and the dbt runtime profile root as
          init.sh does in legacy mode. It does not start services.
 rollback Stops the project and restores the directory, named volumes and old images from backup.
-After apply: cd TARGET && ./start.sh legacy, then fix-platform-ingestion.sh check and apply.
+After apply: start every service except dts-platform, dts-ingestion and dts-platform-webapp (README,
+om.html), then fix-platform-ingestion.sh check and apply, which starts those three.
 Requires root, Bash 4.4+, GNU coreutils/findutils, Docker and an offline Compose; no Python.
 HELP
 }
@@ -344,7 +345,7 @@ do_apply() {
   --entrypoint /bin/sh "$(env_get "$TARGET/.env" IMAGE_DTS_PLATFORM)" /opt/dts/bin/prepare-dbt-runtime-profile-root.sh \
   > "$PLAN/dbt-runtime-root.log" 2>&1 || fail "dbt runtime profile root preparation failed; see $PLAN/dbt-runtime-root.log"
  printf 'APPLIED\n' > "$PLAN/STATE"
- printf 'APPLIED: services not started. Next: cd %s && ./start.sh legacy, then fix-platform-ingestion.sh check and apply. Roll back with: inplace-upgrade.sh rollback --backup %s --yes\n' "$TARGET" "$BACKUP"
+ printf 'APPLIED: services not started. Next in %s: start every service except dts-platform, dts-ingestion and dts-platform-webapp (README, om.html), then fix-platform-ingestion.sh check and apply. Roll back with: inplace-upgrade.sh rollback --backup %s --yes\n' "$TARGET" "$BACKUP"
 }
 
 do_rollback() {

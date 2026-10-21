@@ -14,8 +14,9 @@ export  Old node, project stopped and PostgreSQL shut down cleanly. Archives
 import  New node, project stopped. Verifies the archive, moves an existing data directory
         aside when --move-existing-to is given, extracts with numeric owners and checks the
         result against the manifest.
-Next on the new node: site-secrets.sh plan/apply with the old .env, ./start.sh legacy, then
-fix-platform-ingestion.sh check and apply.
+Next on the new node: site-secrets.sh plan/apply with the old .env, start every service except
+dts-platform, dts-ingestion and dts-platform-webapp (README, om.html), then fix-platform-ingestion.sh
+check and apply, which starts those three.
 HELP
 }
 die() { printf 'STOP: %s\n' "$*" >&2; exit 2; }
@@ -70,5 +71,5 @@ else
  fi
  tar -C "$TARGET/services/dts-pg" --numeric-owner -xpf "$INPUT"
  manifest "$DATA" | cmp -s - "$INPUT.manifest" || fail "imported data differs from the manifest; do not start; restore from $MOVE"
- printf 'IMPORTED into %s (matches the manifest). Next: site-secrets.sh plan/apply with the old .env, ./start.sh legacy, fix-platform-ingestion.sh check and apply.\n' "$DATA"
+ printf 'IMPORTED into %s (matches the manifest). Next: site-secrets.sh plan/apply with the old .env, start every service except dts-platform, dts-ingestion and dts-platform-webapp (README, om.html), then fix-platform-ingestion.sh check and apply.\n' "$DATA"
 fi
