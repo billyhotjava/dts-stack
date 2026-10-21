@@ -5,8 +5,19 @@ set -euo pipefail
 umask 077
 [[ $EUID == 0 ]] || { echo 'Run as root for the root-only operator entry point'; exit 2; }
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-ROOT=$(cd -- "$HERE/../../../.." && pwd)
 SCRIPT=$HERE/inplace-upgrade.sh
+# Runtime-file helpers come from DTS_PKG (an extracted deploy package root) when set, else from the dev tree.
+if [[ -n ${DTS_PKG:-} ]]; then
+ HELPER=$DTS_PKG/dts-stack/bin/lib/dts-runtime-files.sh
+ [[ -f $HELPER ]] || { echo "DTS_PKG has no dts-stack/bin/lib/dts-runtime-files.sh: $DTS_PKG"; exit 2; }
+else
+ ROOT=$(cd -- "$HERE/../../../.." && pwd)
+ HELPER=$ROOT/bin/lib/dts-runtime-files.sh
+ if [[ ! $ROOT/worklog/v2.2.3/upgrade/v3 -ef $HERE || ! -f $HELPER ]]; then
+  echo 'SKIP in-place cases: outside the dev tree; set DTS_PKG to the extracted deploy package root (dts-stack/ and extra/)'
+  exit 0
+ fi
+fi
 T0=$(mktemp -d)
 trap 'rm -rf -- "$T0"' EXIT
 mkdir -p "$T0/bin"
@@ -117,7 +128,7 @@ setup() {
  printf 'postgres:17.6|sha256:pg|arm64\ndts-platform:0.9|sha256:old|arm64\napache/kafka:4|sha256:k|arm64\n' > "$S/images"
  local P=$PK/dts-stack
  mkdir -p "$P/bin/lib" "$P/config/mdm" "$P/services/certs" "$P/services/dts-dbt/macros" "$P/services/dts-airflow/dags" "$P/logs"
- cp "$ROOT/bin/lib/dts-runtime-files.sh" "$P/bin/lib/"
+ cp "$HELPER" "$P/bin/lib/"
  { printf 'ensure_distinct_service_tokens(){\n  local -a token_names=(\n    DTS_PLATFORM_TO_ADMIN_TOKEN\n    DTS_INBOUND_FROM_INGESTION\n    DTS_INBOUND_FROM_ADMIN\n  )\n}\n'
    echo 'generate_env_base(){'
    echo '  : "${NEW_FERNET:=$(generate_fernet)}"'

@@ -2,6 +2,31 @@
 
 只保留两种升级方式实际用到的脚本，目录自包含；不依赖 v1/v2 的编号步骤、设置文件或完成标记。
 
+## 全局变量（先设置）
+
+下文命令都用这几个变量。它们是当前终端的普通变量，不需要 `export`；每个新终端（包括 `su` 之后）先执行一遍。`E` 写固定日期，不要用 `$(date)`，否则跨天后会指向另一个目录。
+
+```bash
+V3=/data/dts-upgrade-v3                         # 本工具解压目录
+T=/data/dts-stack                               # 部署目录
+E=/data/dts-upgrade-evidence/upgrade-20261021   # 本次升级的证据与备份目录，改成当天日期
+PKG=/data/dts-upgrade-pkg                       # v2.2.3 no-images 部署包解压根目录
+IMG=/data/dts-upgrade-images                    # v2.2.3 镜像 tar 及 SHA256SUMS
+PGX=/data/pg-export                             # 方式一：PG 数据导出目录，老、新节点用同一路径
+install -d -m 700 $E                            # pg-data.sh 不自动创建上级目录
+```
+
+| 变量 | 前置条件 | 用于 |
+| --- | --- | --- |
+| `V3` | v3 工具包已解压并通过 `SHA256SUMS` 校验 | 全部 |
+| `T` | 现有部署目录，含 `.env` 与 `docker-compose.legacy.yml` | 全部 |
+| `E` | 在 `$T` 之外；磁盘能放下镜像备份（25.38 为 14G）和部署目录副本。其下 `backup`、`plan`、`secret-plan`、`new-node-pg-data`、`images-06patch` 等输出目录须尚不存在，脚本拒绝覆盖 | 全部 |
+| `PKG` | 与本工具同一提交的 no-images 部署包已解压，`$PKG/dts-stack`、`$PKG/extra` 存在 | 方式二 plan；在工具包目录跑测试 |
+| `IMG` | v2.2.3 全部镜像的 tar 与 `SHA256SUMS`，包括新 compose 引用、本机没有的第三方镜像 | 方式二 apply |
+| `PGX` | 在 `$T` 之外，磁盘能放下 PG 数据目录 | 方式一 |
+
+## 两种方式
+
 | 方式 | 用途 | 已验证 |
 | --- | --- | --- |
 | 一、新节点拷贝老节点 PG 数据 | 现场测试，不动生产节点 | 84.99 上用 25.38 的库冷复制三轮 |
@@ -21,7 +46,7 @@
 | `tests/` | 离线测试，`bash tests/run-tests.sh` 全部执行 |
 | `package.sh` | 在开发目录从干净提交打本目录附件 |
 
-脚本只需 root、Bash 4.4+、GNU 常用命令、Docker 与离线 Compose；数据库操作在 PG 容器内执行，宿主机不需要 Python、psql。
+脚本只需 root、Bash 4.4+、GNU 常用命令、Docker 与离线 Compose；数据库操作在 PG 容器内执行，宿主机不需要 Python、psql。全程不联网：脚本不拉取、不构建镜像，所需镜像须事先在本机或 `$IMG` 中，缺少时 apply 在启动前停止。
 
 ## 准备
 
@@ -29,17 +54,14 @@
    - 部署包：`builds/dts-build.sh --pack --no-images --output .../dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz`
    - 本工具：`bash worklog/v2.2.3/upgrade/v3/package.sh /abs/dts-upgrade-v3-<sha>.tar.gz`
    - v2.2.3 镜像：各镜像 `docker save` 为 `*.tar`，同目录生成 `SHA256SUMS`
-2. 现场按 `.sha256` 校验后解压到部署目录之外，例如：
+2. 现场按 `.sha256` 校验各包，设置上面的全局变量后解压到部署目录之外：
 
 ```bash
-tar -xzf dts-upgrade-v3-<sha>.tar.gz -C /data          # 得到 /data/dts-upgrade-v3
-(cd /data/dts-upgrade-v3 && sha256sum -c SHA256SUMS)
-mkdir /data/dts-upgrade-pkg && tar -xzf dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz -C /data/dts-upgrade-pkg
-# 镜像放 /data/dts-upgrade-images（含 SHA256SUMS）
-export V3=/data/dts-upgrade-v3 T=/data/dts-stack E=/data/dts-upgrade-evidence/upgrade-$(date +%Y%m%d)
+tar -xzf dts-upgrade-v3-<sha>.tar.gz -C /data          # 得到 /data/dts-upgrade-v3，即 $V3
+(cd $V3 && sha256sum -c SHA256SUMS)
+mkdir $PKG && tar -xzf dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz -C $PKG
+# 镜像 tar 与 SHA256SUMS 拷到 $IMG（apply 会校验）
 ```
-
-`$E` 为部署目录之外、尚不存在的证据目录；各脚本拒绝覆盖已有输出。
 
 ## 方式一：新节点拷贝老节点 PG 数据（现场测试）
 
@@ -49,15 +71,16 @@ export V3=/data/dts-upgrade-v3 T=/data/dts-stack E=/data/dts-upgrade-evidence/up
 
 ```bash
 cd $T && ./stop.sh legacy
-bash $V3/pg-data.sh export --target $T --output /data/pg-export/pg-data.tar
+install -d -m 700 $PGX
+bash $V3/pg-data.sh export --target $T --output $PGX/pg-data.tar
 ./start.sh legacy
 ```
 
-4. 把 `pg-data.tar`、`.sha256`、`.manifest` 三个文件和老节点 `.env`（权限 600，不要放进部署目录）拷到新节点。
+4. 把 `$PGX` 下的 `pg-data.tar`、`pg-data.tar.sha256`、`pg-data.tar.manifest` 拷到新节点的同一路径；老节点 `.env` 拷为新节点的 `$E/old-site.env`（权限 600，不要放进部署目录）。
 5. 新节点导入（新节点原有 PG 目录移到 `--move-existing-to` 保留，回退用）：
 
 ```bash
-bash $V3/pg-data.sh import --target $T --input /data/pg-export/pg-data.tar --move-existing-to $E/new-node-pg-data
+bash $V3/pg-data.sh import --target $T --input $PGX/pg-data.tar --move-existing-to $E/new-node-pg-data
 ```
 
 6. 第一次启动前迁入旧站点密钥。不迁入时 platform 报 `Tag mismatch`，自建数据源的密码将无法读回：
@@ -77,8 +100,8 @@ bash $V3/site-secrets.sh apply $E/secret-plan dts-stack --yes           # 项目
 
 ```bash
 bash $V3/inplace-upgrade.sh backup --target $T --backup $E/backup --yes
-bash $V3/inplace-upgrade.sh plan   --target $T --backup $E/backup --package /data/dts-upgrade-pkg --plan $E/plan
-bash $V3/inplace-upgrade.sh apply  --plan $E/plan --images /data/dts-upgrade-images --yes
+bash $V3/inplace-upgrade.sh plan   --target $T --backup $E/backup --package $PKG --plan $E/plan
+bash $V3/inplace-upgrade.sh apply  --plan $E/plan --images $IMG --yes
 cd $T && ./start.sh legacy
 ```
 
@@ -107,8 +130,8 @@ v2.2.3 沿用 06patch 的 8 个标签，加载新镜像后这些标签即指向�
 
 ```bash
 bash $V3/images.sh --help
-bash $V3/images.sh backup /data/dts-image-backup/06patch-$(date +%Y%m%d)   # 不停服务；目录须不存在或为空
-bash $V3/images.sh restore /data/dts-image-backup/06patch-<日期>           # 先校验 SHA256SUMS，加载后逐个核对标签指回原镜像 ID
+bash $V3/images.sh backup  $E/images-06patch   # 不停服务；目录须不存在或为空
+bash $V3/images.sh restore $E/images-06patch   # 先校验 SHA256SUMS，加载后逐个核对标签指回原镜像 ID
 ```
 
 - backup 输出 `images.tar`、`images.tsv`（标签与镜像 ID）、`SHA256SUMS`；任一镜像不存在即拒绝。`docker save` 不压缩，须预留足够磁盘。
@@ -120,8 +143,8 @@ bash $V3/images.sh restore /data/dts-image-backup/06patch-<日期>           # �
 启动后出现以下情况属预期：ingestion 卡在 `20260801_03`（旧 dbt 选择器），`start.sh` 报 dts-platform 依赖不健康、platform 未创建，或 platform 卡在 `20260801_05/07`（旧建模数据）。
 
 ```bash
-bash $V3/fix-platform-ingestion.sh check          # 只读预览，不停服务
-bash $V3/fix-platform-ingestion.sh apply --yes
+bash $V3/fix-platform-ingestion.sh check --target $T          # 只读预览，不停服务
+bash $V3/fix-platform-ingestion.sh apply --target $T --yes
 ```
 
 apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。证据在 `/data/dts-upgrade-evidence/fix-platform-ingestion-*`。
@@ -150,11 +173,12 @@ check 与 apply 的两项提醒（不阻断）：
 ## 测试与打包
 
 ```bash
-bash tests/run-tests.sh      # 原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12、镜像 7 例
-bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz
+bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12、镜像 7 例
+cd $V3 && DTS_PKG=$PKG bash tests/run-tests.sh    # 现场工具包：原地升级用例取部署包的 bin/lib；不设 DTS_PKG 则该组显示 SKIP
+bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行（需要 git）
 ```
 
-测试为离线控制流程验证（伪 Docker/Compose，真实文件、tar、sha256），不代替真实环境演练。`../simulation/fieldsim-selectors.sql` 只用于演练时制造旧 dbt 选择器数据，**生产不要执行**。用 v2 工具采集的保留清单与本目录采集的清单 SQL 路径不同，不能混用比对。
+测试条件：root；不需要网络、真实 Docker、Python；用伪 Docker/Compose 在 `mktemp` 临时目录（默认 `/tmp`）运行，不碰部署目录和真实容器。测试为离线控制流程验证（真实文件、tar、sha256），不代替真实环境演练。`../simulation/fieldsim-selectors.sql` 只用于演练时制造旧 dbt 选择器数据，**生产不要执行**。用 v2 工具采集的保留清单与本目录采集的清单 SQL 路径不同，不能混用比对。
 
 ## 附：运行 Portainer（可选）
 
