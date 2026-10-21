@@ -155,3 +155,46 @@ bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz
 ```
 
 测试为离线控制流程验证（伪 Docker/Compose，真实文件、tar、sha256），不代替真实环境演练。`../simulation/fieldsim-selectors.sql` 只用于演练时制造旧 dbt 选择器数据，**生产不要执行**。用 v2 工具采集的保留清单与本目录采集的清单 SQL 路径不同，不能混用比对。
+
+## 附：运行 Portainer（可选）
+
+一条命令（`\` 必须是行尾最后一个字符，行间不能有空行）：
+
+```bash
+docker run -d -p 8000:8000 -p 9443:9443 --name portainer --restart=always \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v portainer_data:/data portainer/portainer-ce:lts
+```
+
+分步骤：
+
+1. 准备镜像。能联网时 `docker pull portainer/portainer-ce:lts`；离线时在能联网的 arm64 机器上拉取后导出，拷到服务器再加载，并确认架构：
+
+```bash
+docker save -o portainer-ce-lts.tar portainer/portainer-ce:lts      # 联网机器
+docker load -i portainer-ce-lts.tar                                 # 服务器
+docker image inspect portainer/portainer-ce:lts --format '{{.Architecture}}'   # 应为 arm64
+```
+
+2. 确认端口空闲：`ss -ltn | grep -E ':(8000|9443)\s'` 无输出。被占用时改 `-p` 左侧的宿主机端口。
+3. 创建数据卷：`docker volume create portainer_data`（不建也会在启动时自动创建）。
+4. 启动容器：
+
+```bash
+docker run -d --name portainer --restart=always \
+  -p 8000:8000 -p 9443:9443 \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v portainer_data:/data \
+  portainer/portainer-ce:lts
+```
+
+5. 检查：`docker ps --filter name=portainer` 为 Up，`docker logs --tail 20 portainer` 无报错。
+6. 浏览器打开 `https://<服务器IP>:9443`，信任自签名证书后创建管理员账号，再选择本地（local）环境。首次启动后须在 5 分钟内创建管理员，超时则 `docker restart portainer` 后重来。
+
+说明：
+
+- `8000` 端口只供 Edge Agent 使用，不用 Edge 可去掉 `-p 8000:8000`；安全组和防火墙只对运维网段开放 `9443`。
+- 挂载 `docker.sock` 等同于给 Portainer 主机 root 权限，管理员密码要妥善保管。
+- Portainer 不属于 `dts-stack` 项目，`stop.sh`、`inplace-upgrade.sh` 停栈和备份都不包含它。只用它查看状态和日志；dts-stack 容器仍用 `start.sh` / `stop.sh` 管理，不要在 Portainer 里重建容器、改配置或进容器改文件。
+- 停用：`docker rm -f portainer`；确认不再需要其数据后再 `docker volume rm portainer_data`。
+- 尚未在 84.99、25.38（Docker 18.09）上验证。
