@@ -17,7 +17,9 @@ greps the jar's file list). Prints
      model_spec details), the last executed changesets and the database sessions with their waits
   5. who holds the Liquibase lock platform and ingestion share: which container (also outside this
      project, e.g. k8s), and whether it is still migrating (with what blocks it) or the lock is left
-     over from an interrupted migration; then every client connected to dts_platform, flagging those
+     over from an interrupted migration. When the container with the holder's host name runs, its
+     sessions are watched for up to DTS_WAITER_SECONDS (35) seconds: Liquibase polls a held lock every
+     10 seconds, a holder never does. Then every client connected to dts_platform, flagging those
      outside this project
   6. ERROR/STOP/FAILED lines in a fix-platform-ingestion evidence directory (--evidence)
   --target DIR     deployment directory (default /data/dts-stack)
@@ -105,7 +107,8 @@ PG=$(docker ps -q --filter "$LABEL" --filter 'label=com.docker.compose.service=d
 if [[ -z $PG ]]; then
  echo '   UNKNOWN：PG 未运行，跳过数据库检查'; DIAG_STATUS=2
 else
- if DETAILS=$(dts_pg_query "$PG" < "$SQL" 2>&1); then
+ # Tables with headers; the counts on large tables get 120 seconds.
+ if DETAILS=$(DTS_QUERY_SECONDS=120 dts_pg_query "$PG" -P format=aligned -P tuples_only=off < "$SQL" 2>&1); then
   printf '%s\n' "$DETAILS" | grep -vxE 'BEGIN|ROLLBACK|DO|Pager usage is off\.' | sed 's/^NOTICE:  //'
  else
   printf '   UNKNOWN：退役状态查询失败或超时：\n%s\n' "$DETAILS"; DIAG_STATUS=2
@@ -131,6 +134,44 @@ probe() {
   rc=$?; echo "UNKNOWN：锁查询失败或超时（exit=$rc）" >&2; return "$rc"
  fi
  printf '%s\n' "$result"
+}
+sessions() {
+ awk -F '|' 'function rest(k,  i, p) { p = 1; for (i = 1; i < k; i++) p += length($i) + 1; return substr($0, p) }
+  $1 == "S" { printf "     pid %s %s，等待 %s，已运行 %s 秒：%s\n", $2, $3, $4, $5, rest(6) }
+  $1 == "B" { printf "       被 pid %s 阻塞（%s，%s，%s 秒）：%s\n", $3, $4, $5, $6, rest(7) }' <<< "$1"
+}
+# The lock is held and its address or something of this project is connected or working (WAITING or
+# UNKNOWN): the same proof as fix-platform-ingestion apply. A running container carrying the holder's
+# host name (a restarted container keeps it) is watched for the Liquibase poll; without one, nothing that
+# runs here holds it, unless the holder's address is connected and belongs to no container here.
+waiter_verdict() {
+ local run name ips kind samples v rc n secs
+ run=$(awk -F '|' -v h="$HOST" -v p="$PROJECT" '{ n = split($1, a, " ") } a[1] == h && $3 == "running" { ips = ""; for (i = 2; i <= n; i++) ips = ips " " a[i]; sub(/^\//, "", $2); print $2 "|" substr(ips, 2) "|" ($4 == p ? "own" : "other"); exit }' <<< "$MAP")
+ if [[ -z $run ]]; then
+  if [[ -n $(awk -F '|' -v ip="$IP" '$1 == "C" && $2 == ip' <<< "$W") && -z $(owner '' "$IP") ]]; then
+   echo "   UNKNOWN：持有者的地址 $IP 仍连着 dts_platform，但本机 Docker 找不到它：可能是 k8s/containerd、hostNetwork 或其他主机上的进程，可能正在迁移。按下面的客户端列表核实它是什么，由其负责人停掉后再执行 apply"; DIAG_STATUS=2
+  else
+   echo '   持有者不是本机正在运行的容器（容器已重建或删除）。本项目的 platform/ingestion 若在运行，只可能在等这把锁；apply 会停掉它们，确认零连接后按条件释放'
+  fi
+  return
+ fi
+ IFS='|' read -r name ips kind <<< "$run"
+ if [[ -z $ips ]]; then
+  echo "   UNKNOWN：$name 带着持有者的主机名，但 Docker 看不到它的地址（k8s pod 的网络在其 pause 容器上），无法判断它是在等锁还是在迁移。由其负责人确认后停掉它，再执行 apply"; DIAG_STATUS=2; return
+ fi
+ echo "   $name 带着持有者的主机名（同一容器重启后主机名不变），观察它的数据库会话最多 $DTS_WAITER_SECONDS 秒，判断它是在等锁还是在迁移……"
+ samples=$(mktemp) || { echo '   UNKNOWN：无法创建临时文件'; DIAG_STATUS=2; return; }
+ v=$(dts_watch_waiter probe "$ips" "$samples"); rc=$?
+ rm -f -- "$samples"
+ case $rc in
+ 0) IFS='|' read -r _ _ n secs <<< "$v"
+  echo "   WAITING（已证实）：$name 在 $secs 秒内轮询锁表 $n 次，没有执行别的 SQL，也没有记录新的 changeset。它只是在等锁，锁是它上一次运行留下的"
+  if [[ $kind == own ]]; then echo '   apply 会停掉它，确认零连接后按条件释放这把锁'
+  else echo "   <== $name 不属于本项目：apply 停不掉它，它会一直和本项目抢这把锁。先由其负责人停掉它，再执行 apply"; DIAG_STATUS=2; fi ;;
+ 3) echo "   ACTIVE：$name 在执行 SQL 或记录了新的 changeset（${v#*|}），可能正在迁移。不要停止或重启它，等它结束或失败" ;;
+ 4) echo "   锁在观察期间变了（${v#*|}），请重新运行 diagnose"; DIAG_STATUS=2 ;;
+ *) echo "   UNKNOWN：$DTS_WAITER_SECONDS 秒内没看到 $name 轮询锁表（${v#*|}）。看它的日志（docker logs --tail 50 ${name}）：最后是 Waiting for changelog lock 或 Could not acquire change log lock，就是在等锁，可以停掉后交给 apply；否则先不要动它"; DIAG_STATUS=2 ;;
+ esac
 }
 
 if [[ -z $PG ]]; then
@@ -160,15 +201,13 @@ else
    STATE=$(dts_lock_state "$W")
    case "$STATE" in
    ACTIVE)
-    echo '   ACTIVE：观察到 DDL/迁移过程 SQL，先查看执行与阻塞情况：'
-    awk -F '|' '$1=="S" || $1=="B" {print "     " $0}' <<< "$W"
-    if grep -q '^B|' <<< "$W"; then echo '   <== 存在数据库阻塞；先核实阻塞会话，不自动终止 TDH 或其他服务'; fi ;;
-   WAITING)
-    echo '   WAITING：观察到读取锁表的等锁查询，不能把它当成正在执行迁移。还需核实原持有进程；apply 会先停相关等待者，再确认零客户端。' ;;
+    echo '   ACTIVE：有迁移正在执行（DDL）。不要停止或重启 platform/ingestion，中断会让锁残留、索引建到一半：'
+    sessions "$W"
+    if grep -q '^B|' <<< "$W"; then echo '   <== 迁移被上面的会话阻塞：先核实阻塞会话属于谁，由其负责人结束它，迁移会自行继续'; fi ;;
    STALE)
-    echo '   STALE：残留锁候选；apply 仅在停写、零客户端、原锁版本仍匹配时处理。' ;;
-   FREE) echo '   锁在两次探测之间已释放；请重新核对当前进度。' ;;
-   *) echo '   UNKNOWN：普通 SQL、空闲事务或持有者连接不能证明迁移已退出，禁止直接清锁。'; DIAG_STATUS=2 ;;
+    echo '   STALE：持有者的地址没有连着 dts_platform，也没有迁移在执行：锁是被中断的迁移留下的。apply 停掉本项目、确认零连接后按条件释放它' ;;
+   FREE) echo '   锁在两次探测之间已释放；请重新运行 diagnose 核对' ;;
+   *) waiter_verdict ;;
    esac
   else
    echo '   UNKNOWN：持有者状态查询失败，禁止按残留锁处理'; DIAG_STATUS=2

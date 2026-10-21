@@ -46,6 +46,8 @@ done
 [[ $READY == yes ]] || { docker logs "$CID" > "$LOGS/start.log" 2>&1; exit 1; }
 # 复用正式 SQL 传输层，确认 psql 参数和 Docker timeout 同样有效。
 DTS_PROBE_TIMEOUT_SECONDS=1
+# The test sessions poll every 6 seconds; three polls need about 13 seconds.
+DTS_WAITER_SECONDS=25
 source "$HERE/lib/migration-state.sh"
 q() { dts_pg_query "$CID" "$@"; }
 reset_lock() {
@@ -119,6 +121,28 @@ q <<< 'ALTER INDEX uk_model_release_candidate_active_plan RENAME TO uk_model_rel
 q < "$HERE/sql/liquibase-repair.sql" >> "$LOGS/repair.log" 2>&1
 [[ $(q <<< "SELECT to_regclass('public.uk_model_release_candidate_active_plan') IS NOT NULL") == t ]]
 echo 'PASS both interrupted-index repair states'
+# The waiter proof on real pg_stat_activity: one TCP session polls the held lock as Liquibase does
+# (SELECT, ROLLBACK, pause), another one keeps writing. Sessions from 127.0.0.1 stand in for a container.
+probe_ips() { q -v "ips=$1" < "$HERE/sql/migration-probe.sql"; }
+start_script() {
+ docker exec -i -e PGAPPNAME=dts_v3_test_peer "$CID" psql -X -q -h 127.0.0.1 -U postgres -d dts_platform < "$1" > "$LOGS/peer.log" 2>&1 &
+ PEER=$!
+}
+for i in 1 2 3 4 5 6; do printf '%s\n' 'BEGIN;' 'SELECT locked FROM public.databasechangeloglock WHERE id=1;' 'ROLLBACK;' '\! sleep 6'; done > "$LOGS/poll.sql"
+for i in 1 2 3 4 5 6 7 8; do printf '%s\n' 'UPDATE public.databasechangeloglock SET lockedby = lockedby WHERE id = 2;' '\! sleep 3'; done > "$LOGS/work.sql"
+reset_lock
+start_script "$LOGS/poll.sql"
+V=$(dts_watch_waiter probe_ips 127.0.0.1 "$LOGS/waiter-poll.txt") || { echo "FAIL polling session not proven a waiter: $V"; exit 1; }
+[[ $V == PROVEN\|* ]]
+grep -q '|Q|[0-9]*|127.0.0.1|idle|[0-9.]*|ROLLBACK;$' "$LOGS/waiter-poll.txt"
+stop_peer
+echo "PASS a session polling the lock is proven a waiter ($V)"
+start_script "$LOGS/work.sql"
+if V=$(dts_watch_waiter probe_ips 127.0.0.1 "$LOGS/waiter-work.txt"); then echo "FAIL working session taken for a waiter: $V"; exit 1; fi
+[[ $V == BUSY\|* ]] || { echo "FAIL working session: $V"; exit 1; }
+stop_peer
+echo "PASS a session running other SQL is not taken for a waiter ($V)"
+q <<< "UPDATE public.databasechangeloglock SET locked = false, lockedby = NULL, lockgranted = NULL" > /dev/null
 if [[ -n $DUMP ]]; then
  # 可选：把已脱离现场的旧库备份读入此临时容器，验证真实归档 SQL。
  docker exec "$CID" dropdb -U postgres dts_platform

@@ -75,6 +75,10 @@ case "$1" in
     *) echo 'H|1|platid0001 (172.28.0.17)|2026-10-21 09:01:00' ;;
    esac
    if [[ ${FAKE_LOCK:-} == waiter && $* == *ips=172.28.0.17* ]]; then echo 'S|4242|active|-|0|SELECT LOCKED FROM public.databasechangeloglock'; fi
+   # FAKE_POLL: the platform container polls the lock every 10s, as a Liquibase waiter does.
+   if [[ ${FAKE_POLL:-0} == 1 && $* == *ips=172.28.0.17* ]]; then
+    K=$(grep -c 'ips=172.28.0.17' "$FAKE_CALLS"); printf 'Q|4300|172.28.0.17|idle|%s.004|ROLLBACK\n' "$((1000 + 10 * K))"
+   fi
    printf 'C|172.28.0.11|PostgreSQL JDBC Driver|10|0|0|0\nC|172.28.0.17|PostgreSQL JDBC Driver|10|1|1|3\n'
    printf 'Z|probe-complete-v2\n'
   else
@@ -86,8 +90,8 @@ MOCK
 chmod +x "$T/bin/docker"; export PATH="$T/bin:$PATH"
 fail() { echo "FAIL $CASE: $*" >&2; exit 1; }
 N=0
-for CASE in help report no_pg lock checksum sql swapped migrating lock_gone dep_removed k8s_holder waiting probe_failure probe_partial null_holder; do
- W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset FAKE_NULL_HOLDER FAKE_NO_PG FAKE_LOG FAKE_SWAP FAKE_LOCK FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL; mkdir -p "$W/target"; printf 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\n' > "$W/target/imgversion.conf"
+for CASE in help report no_pg lock lock_idle checksum sql swapped migrating lock_gone dep_removed k8s_holder waiting probe_failure probe_partial null_holder; do
+ W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset FAKE_POLL DTS_WAITER_SECONDS FAKE_NULL_HOLDER FAKE_NO_PG FAKE_LOG FAKE_SWAP FAKE_LOCK FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL; mkdir -p "$W/target"; printf 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\n' > "$W/target/imgversion.conf"
  printf 'services:\n  dts-platform:\n    depends_on:\n      dts-pg:\n        condition: service_healthy\n      dts-ingestion:\n        condition: service_healthy\n    image: dts-platform:1.0.0\n' > "$W/target/docker-compose.legacy.yml"
  printf 'NOTICE:  PREVIEW ingestion_task rows=2\nFAILED: exit=1; preserve evidence\n' > "$W/evidence/prepare.log"
  case $CASE in
@@ -121,27 +125,32 @@ for CASE in help report no_pg lock checksum sql swapped migrating lock_gone dep_
   grep -q -- '-- dts-platform: .*装的是 ingestion$' "$W/out" && grep -q '<== 镜像装错：dts-platform 应运行 platform 程序' "$W/out" || fail 'swap not reported'
   grep -q '<== 容器用的不是 dts-platform:1.0.0 当前指向的镜像' "$W/out" || fail 'stale container not reported' ;;
  lock|checksum|sql)
-  export FAKE_LOG=$CASE; [[ $CASE != lock ]] || export FAKE_LOCK=stale
-  if [[ $CASE == lock ]]; then
-   if bash "$HERE/diagnose.sh" > "$W/out" 2>&1; then fail 'idle holder was accepted as certain'; fi
-  else bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"; fi
+  # lock: the restarted platform container carries the holder's host name and only polls the lock.
+  export FAKE_LOG=$CASE; [[ $CASE != lock ]] || export FAKE_LOCK=stale FAKE_POLL=1
+  bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
   case $CASE in
   lock) grep -q '\[锁未释放\]' "$W/out" || fail 'lock kind'
    grep -q '^   Could not acquire change log lock.  Currently locked by platid0001 (172.28.0.17)' "$W/out" || fail 'lock line'
    grep -q '^   持有者 platid0001 (172.28.0.17) since 2026-10-21 09:01:00；对应容器：dts-stack_dts-platform_1（running）$' "$W/out" || fail 'holder container'
-   grep -q '^   UNKNOWN：普通 SQL' "$W/out" || fail 'stale verdict' ;;
+   grep -q '^   dts-stack_dts-platform_1 带着持有者的主机名' "$W/out" || fail 'watch notice'
+   grep -q '^   WAITING（已证实）：dts-stack_dts-platform_1 在 [0-9]* 秒内轮询锁表 3 次' "$W/out" && grep -q '^   apply 会停掉它' "$W/out" || fail 'waiter verdict' ;;
   checksum) grep -q '\[checksum 不符\]' "$W/out" && grep -q '20260719-03::codex was: 9:aaaa but is now: 9:bbbb' "$W/out" || fail 'checksum kind' ;;
   sql) grep -q '\[SQL 报错\]' "$W/out" && grep -q 'ERROR: could not create unique index' "$W/out" || fail 'sql kind' ;;
   esac ;;
+ lock_idle)
+  # The same container shows no poll in the window: it may be migrating between statements.
+  export FAKE_LOCK=stale DTS_WAITER_SECONDS=4
+  if bash "$HERE/diagnose.sh" > "$W/out" 2>&1; then fail 'unproven holder was accepted'; fi
+  grep -q '^   UNKNOWN：4 秒内没看到 dts-stack_dts-platform_1 轮询锁表' "$W/out" && grep -q 'docker logs --tail 50 dts-stack_dts-platform_1' "$W/out" || fail 'undecided verdict' ;;
  migrating)
   export FAKE_LOCK=busy; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
   grep -q '^   ACTIVE：' "$W/out" || fail 'running verdict'
-  grep -q '^     S|4242|active|Lock:virtualxid|300|CREATE INDEX CONCURRENTLY ux ON t ((a || b))$' "$W/out" || fail 'session line'
-  grep -q '^     B|4242|77|172.28.0.9|idle in transaction|900|SELECT 1$' "$W/out" || fail 'blocker line'
-  grep -q '<== 存在数据库阻塞' "$W/out" || fail 'blocked verdict' ;;
+  grep -q '^     pid 4242 active，等待 Lock:virtualxid，已运行 300 秒：CREATE INDEX CONCURRENTLY ux ON t ((a || b))$' "$W/out" || fail 'session line'
+  grep -q '^       被 pid 77 阻塞（172.28.0.9，idle in transaction，900 秒）：SELECT 1$' "$W/out" || fail 'blocker line'
+  grep -q '<== 迁移被上面的会话阻塞' "$W/out" || fail 'blocked verdict' ;;
  lock_gone)
   export FAKE_LOCK=gone; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
-  grep -q '对应容器：本机找不到' "$W/out" && grep -q '^   STALE：残留锁候选' "$W/out" || fail 'gone verdict' ;;
+  grep -q '对应容器：本机找不到' "$W/out" && grep -q '^   STALE：持有者的地址没有连着 dts_platform' "$W/out" || fail 'gone verdict' ;;
  dep_removed)
   # The site commented out the dts-ingestion dependency of dts-platform.
   printf 'services:\n  dts-platform:\n    depends_on:\n      dts-pg:\n        condition: service_healthy\n      #dts-ingestion:\n      #  condition: service_healthy\n    image: dts-platform:1.0.0\n' > "$W/target/docker-compose.legacy.yml"
@@ -150,11 +159,12 @@ for CASE in help report no_pg lock checksum sql swapped migrating lock_gone dep_
  k8s_holder)
   export FAKE_LOCK=k8s; if bash "$HERE/diagnose.sh" > "$W/out" 2>&1; then fail 'outside holder was treated as certainly stale'; fi
   grep -q '^   持有者 dts-platform-7d9f (10.244.1.5) since 2026-10-21 09:01:00；对应容器：k8s_dts-platform_dts-platform-7d9f_default_1（running，不属于本项目）$' "$W/out" || fail 'k8s holder'
-  grep -q '^   UNKNOWN：普通 SQL' "$W/out" || fail 'outside holder verdict'
+  grep -q '^   UNKNOWN：k8s_dts-platform_dts-platform-7d9f_default_1 带着持有者的主机名，但 Docker 看不到它的地址' "$W/out" || fail 'outside holder verdict'
   grep -q '^     10.244.1.5  本机容器中找不到  PostgreSQL JDBC Driver：3 个会话' "$W/out" && grep -q '^       <== 来源未归属' "$W/out" || fail 'outside client' ;;
  waiting)
-  export FAKE_LOCK=waiter; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
-  grep -q '^   WAITING：' "$W/out" || fail 'waiter misclassified'
+  # One poll caught running is not enough by itself; the repeated poll proves the waiter.
+  export FAKE_LOCK=waiter FAKE_POLL=1; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
+  grep -q '^   WAITING（已证实）：' "$W/out" || fail 'waiter misclassified'
   if grep -q '^   ACTIVE：' "$W/out"; then fail 'lock polling is not DDL'; fi ;;
  null_holder)
   export FAKE_NULL_HOLDER=1

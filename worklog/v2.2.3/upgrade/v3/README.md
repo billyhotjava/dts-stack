@@ -182,24 +182,25 @@ apply 依次执行：
    - platform、ingestion 镜像中装的是对应程序；
    - 这三个服务依赖的其他服务都在运行，否则停下并打印第 0 步的启动命令；
    - 列出连接 dts_platform 的全部客户端，标出不属于本项目的；
-   - 若观察到 DDL/迁移过程正在执行，就停下并列出会话；普通查询、空闲事务或持有者不明时返回 UNKNOWN，不自动中断。
-2. 停止项目中除 PG 外的服务，包括重启循环中的 ingestion 和 platform。停完后若仍有客户端连着 dts_platform（dts-pg 在宿主机开放了端口，可能是 k8s、其他主机或 SQL 工具），就恢复原本运行的其他服务后停下（Airflow 默认保持停止）。先核实连接来源；只有运行 DTS 且使用同库的客户端才可能竞争这把锁。
+   - 若有迁移正在执行（DDL），就停下并列出会话，不中断它；
+   - 锁被占着而 platform/ingestion 在运行（常见于重启循环）时，先证实它们没有持锁才继续：持有者的主机名不是正在运行的 platform/ingestion 容器（容器重建后主机名会变），或带这个主机名的容器（同一容器重启后主机名不变）只在轮询锁表。Liquibase 等锁时每 10 秒查一次锁表并 ROLLBACK，持锁的进程不会这样做；脚本观察它的会话最多 `DTS_WAITER_SECONDS`（默认 35）秒。看到它执行别的 SQL 或记录了新 changeset，就按"迁移可能在执行"停下；证实不了也停下，并打印怎样看日志、证实只在等锁后用哪条命令停掉它。
+2. 停止项目中除 PG 外的服务，包括重启循环中的 ingestion 和 platform。停完后若仍有客户端连着 dts_platform（dts-pg 在宿主机开放了端口，可能是 k8s、其他主机或 SQL 工具），就把原本在运行的其他服务（含 Airflow）重新起来后停下，platform、ingestion 保持停止。先核实连接来源；只有运行 DTS 且使用同库的客户端才可能竞争这把锁。
 3. 备份全部数据库和角色。
 4. 在零客户端下，按原锁 ID、持有者、加锁时间条件释放残留锁；归档事务持有锁表写入锁，归档并清理旧建模数据、旧资产引用和旧 dbt 选择器；恢复 platform `20260815_01` 被中断时留下的索引中间状态（否则它每次重跑都失败）。
 5. 比对清理前后的 5 项保留清单。
 6. 先启动 ingestion，健康后再启动 platform。这个顺序由脚本保证，不依赖 Compose 中的 `depends_on`。
    - 每次启动前重新检查锁；有锁时要求零客户端并在同一事务核对锁版本，重连、锁版本变化或 SQL 超时就停止，不强制清锁。
-   - 等待期间每 30 秒显示执行到的 changeset 和正在执行的 SQL；changeset 推进或观察到未被锁阻塞的迁移 DDL 才延长等待，普通 SELECT 和等锁轮询不延长；`--timeout` 从最后一次进展算起，总上限为其 12 倍。
-   - 启动失败或进入重启循环时，停掉该容器，仅在重新验证条件满足时释放锁，并显示失败的 changeset 和最内层原因。
+   - 等待期间每 30 秒显示执行到的 changeset 和正在执行的 SQL。记录了新 changeset，或有不在等锁、也不是锁表轮询的会话在执行（含长时间的数据 UPDATE、事务中两条语句之间），都算进展；`--timeout` 从最后一次进展算起，总上限为其 12 倍。进度探测偶尔失败（数据库忙、超时）只计数，不中断 apply。
+   - 启动失败或进入重启循环时，停掉该容器，显示失败的 changeset 和最内层原因。另一个服务仍连着库时不释放锁（`> liquibase: lock left in place after the failure`），下次 apply 先停服务再释放。
 7. 核对三个退役 changeset 已执行。
 8. 启动依赖它们的服务，如 platform-webapp。
-9. 再次比对应用启动后的 5 项保留清单；默认保持 Airflow 停止，先完成大屏和用户验收。显式加 `--resume-airflow` 才恢复本次执行前在运行的 Airflow（`--hold-airflow` 仍可用）。
+9. 服务都起来后再比对一次 5 项保留清单；这时用户和后台任务可能已在修改数据，有差异只给 `WARN preservation`，验收时核对 `comparison-startup.log`。Airflow 默认保持停止，先完成大屏和用户验收；PASS 后打印启动它的命令。加 `--resume-airflow` 则在 apply 结束时恢复本次执行前在运行的 Airflow。
 
 每次运行都在 `$E` 下新建 `fix-platform-ingestion-<check|apply>-<时间>-<进程号>` 目录，重跑无需删除。
 
 `--drop-old-models`：现场旧模型全部不要时使用（06patch 导入的 eqp、v4 等 dbt 模型）。在同一事务中，先把全部 `modeling_*`、`semantic_*` 表（模型、版本、实现、运行、导入记录、数仓规划、维度定义）归档到 `dts_v223_retire_<时间>` schema，再清空，并清除授权、归属、外部映射、标签、血缘中指向模型的记录。Liquibase 预置的模板与策略保留；审计和密级事件只清除 v2.2.3 拒绝启动的旧 `MODELING_SQL_MODEL/PLAN` 记录。check 会先列出各表要清的行数。平台启动后，在新平台重新导入新版本 dbt 模型。
 
-若现场注释掉了 dts-platform 对 dts-ingestion 的依赖，apply 仍按顺序启动。后续应使用正式交付配置保留此依赖，按发布流程更新，避免 `start.sh` 同时触发两者迁移。
+若现场注释掉了 dts-platform 对 dts-ingestion 的依赖，apply 仍按顺序启动。升级通过后撤销这处手工改动（去掉 `dts-ingestion:` 与 `condition: service_healthy` 两行前的 `#`），使 `docker-compose.legacy.yml` 与交付包一致；之后两者已无待执行的迁移，同时启动只会短暂等锁。
 
 启动失败、启动很慢或 apply 失败时，用 `bash $V3/diagnose.sh --target $T --evidence <apply 的证据目录>` 在屏幕上看原因：
 
@@ -207,12 +208,17 @@ apply 依次执行：
 - 第 2 段：镜像中装的程序是否正确。
 - 第 3 段：启动失败的原因。日志中的 `Unable to start web server` 只是外层包装，真正原因是其下列出的 changeset、拦截信息和 Caused by。时间早于“最近启动”的是以前的记录。
 - 第 4 段：标 `<== 会 HALT` 的项，即卡住启动的数据、外键或视图。
-- 第 5 段：Liquibase 锁、SQL 和客户端。ACTIVE：观察到迁移 DDL，等待或排查阻塞；WAITING：看到锁表轮询，不代表正在迁移；STALE：残留候选，须经 apply 停写、零连接和条件更新；UNKNOWN：探测失败、结果不完整或归属不明，先排查。对阻塞会话或未知客户端先核实业务归属，由现场负责人安排断开，不直接杀进程。
+- 第 5 段：Liquibase 锁、SQL 和客户端。带持有者主机名的容器在运行时，会观察它的会话最多 35 秒（与 apply 相同的判断）。
+  - ACTIVE：有迁移在执行，或带持有者主机名的容器在执行 SQL、记录新 changeset。等它结束，不要停它；被阻塞时核实阻塞会话属于谁。
+  - WAITING（已证实）：该容器只在轮询锁表，锁是它上一次运行留下的，apply 会处理；容器不属于本项目时（如 k8s），先由其负责人停掉它。
+  - STALE，或"持有者不是本机正在运行的容器"：残留锁，apply 停掉本项目、确认零连接后按条件释放。
+  - UNKNOWN：探测失败、结果不完整，或证实不了。按该行提示看容器日志；对阻塞会话或未知客户端先核实业务归属，由现场负责人安排断开，不直接杀进程。
 
 锁状态与现场共存说明：
 
 - `diagnose.sh` 为只读证据采集，输出无异常不代表已完成升级验收；SQL 失败、超时、缺少完成标记或归属 UNKNOWN 均返回非零。
-- 探测默认 SQL 10 秒、等待数据库锁 3 秒、Docker CLI 15 秒；超时取消本次 SQL。需要调整时，在调用前设置 `DTS_PROBE_TIMEOUT_SECONDS=30`（范围 1..60）。这不等于完整升级超时；全库备份耗时与库大小有关，归档 SQL 上限为 30 分钟。
+- 探测默认 SQL 10 秒、等待数据库锁 3 秒、Docker CLI 15 秒；超时取消本次 SQL。需要调整时，在调用前设置 `DTS_PROBE_TIMEOUT_SECONDS=30`（范围 1..60）。diagnose 第 4 段的统计单独给 120 秒。这不等于完整升级超时；全库备份耗时与库大小有关，归档 SQL 上限为 30 分钟。
+- 观察等锁轮询的时长由 `DTS_WAITER_SECONDS` 控制（默认 35，范围 4..120）；Liquibase 每 10 秒轮询一次，至少要看到 3 次。
 - Docker IP/主机名只提供定位线索。K8s 使用 containerd、NAT、hostNetwork 时，地址可能无法直接映射；不能把未知客户端认定为 TDH，也不能仅凭旧 IP 或连接空闲判定为残留。
 - 脚本不执行 kubectl、不停止 K8s/TDH、不终止未知会话；现场先维持外部停写。重连或新锁出现时退出，保留证据；不要删除锁行、改 changelog 历史或反复 `--force-recreate` 绕过。
 - 需要完整替换同一提交的 v3 工具包，不能只复制入口脚本；新增 `lib/migration-state.sh` 与 `sql/release-stale-lock.sql` 为必要依赖。
@@ -225,7 +231,7 @@ check 与 apply 的两项提醒（不阻断）：
 验收：
 
 1. 除默认保持停止的 Airflow 外，容器全部运行，带健康检查的为 healthy；`dts-openmetadata-ingestion` 等一次性任务为 Exited (0)。
-2. 完成大屏、用户验收并确认旧 DAG 不会误调度后，再恢复 `airflow.tsv` 标为 held 的服务。Airflow 运行库导入：`docker exec --user 50000:0 dts-airflow-scheduler python -B -c 'import dts_runtime.dbt_task_factory'`（webserver、triggerer 同样）。
+2. 完成大屏、用户验收并确认旧 DAG 不会误调度后，执行 apply 在 PASS 后打印的 `cd $T && docker-compose … start <airflow 服务>` 命令，只启动 `airflow.tsv` 中标为 held 的服务。Airflow 运行库导入：`docker exec --user 50000:0 dts-airflow-scheduler python -B -c 'import dts_runtime.dbt_task_factory'`（webserver、triggerer 同样）。
 3. 浏览器（Chrome 95，`Ctrl+F5`）：原账号登录、大屏列表、预览与数据查询。导入后未绑定数据源的大屏，密级迁移记为 FAILED（"未绑定有效数据库"），由有足够密级的创建人在编辑器绑定数据源，后台每 60 秒重试。
 
 ## 常见问题
@@ -237,9 +243,14 @@ check 与 apply 的两项提醒（不阻断）：
 | 大屏列表看不到、打开 403 | 见 `screen-clearance.tsv`；调整密级后重新登录 |
 | 预览全黑但不报错 | 该大屏本身没有组件，核对大屏编号 |
 | `WARN dependencies: not running: …`，随后 `STOP: start the services listed above first` | 第 0 步没做或服务还没起来，apply 未做任何改动。执行它打印的 `up -d` 命令，等服务起来后重跑 |
-| `WARN clients`，或 `STOP: with the project stopped, these clients are still connected` | 本项目以外有程序连着 dts_platform。核实地址与业务归属，经现场负责人停止或隔离对应连接后重跑；脚本不改 K8s/TDH，数据库未改动，Airflow 默认仍停止 |
+| `WARN clients`，或 `STOP: with the project stopped, these clients are still connected` | 本项目以外有程序连着 dts_platform。核实地址与业务归属，经现场负责人停止或隔离对应连接后重跑；脚本不改 K8s/TDH，数据库未改动，原来在运行的服务（含 Airflow）已重新起来 |
+| `STOP: the Liquibase lock is held and it cannot be shown that the running platform/ingestion only wait for it` | 带持有者主机名的容器在运行，35 秒内没看到它轮询锁表，未做任何改动。`diagnose.sh` 第 5 段有执行中的会话就等；该容器日志最后是 `Waiting for changelog lock` 或 `Could not acquire change log lock`，就是在等锁：执行 STOP 下面打印的 `stop dts-platform dts-ingestion` 命令后重跑 |
+| `STOP: a platform/ingestion Liquibase migration may be running` | 带持有者主机名的容器在执行 SQL 或记录了新 changeset。不要停它，等结束或失败后重跑 |
+| `STOP: outside or unmapped clients reconnected` | 启动 ingestion/platform 前，有本项目以外的程序（含 PG 容器里开着的 psql）连上了 dts_platform。断开后重跑 |
+| `STOP: lock changed, a client reconnected, or release timed out` | 释放锁的瞬间锁记录变了、有程序连上或超时，没有强行清锁。`diagnose.sh` 看是谁，处理后重跑 |
+| `WARN preservation: with the services running …` | 服务启动后大屏、用户或身份数据与备份前不一致，多为已有人登录修改或后台任务更新；升级本身已通过，验收时核对 `comparison-startup.log` |
 | `STOP: a platform/ingestion Liquibase migration is running` | apply 之前这两个服务已被启动，正在迁移。不要停止、删除或重启容器，等它结束或失败（`diagnose.sh` 第 5 段看进度）后重跑；以后按第 0 步启动 |
-| platform/ingestion 启动很慢，日志 `Unable to start web server`、`Could not acquire change log lock ... Currently locked by` | 之前的迁移被中断（容器被停、重启或被杀）留下了 Liquibase 锁，每次启动等 5 分钟后失败。看 `diagnose.sh` 第 5 段：只有残留候选且满足零连接、锁版本匹配才由 apply 释放；ACTIVE 等待，UNKNOWN 先排查，不反复重建 |
+| platform/ingestion 启动很慢，日志 `Unable to start web server`、`Could not acquire change log lock ... Currently locked by` | 之前的迁移被中断（容器被停、重启或被杀）留下了 Liquibase 锁，每次启动等 5 分钟后失败。看 `diagnose.sh` 第 5 段：STALE、WAITING（已证实）由 apply 停服务、零连接下按条件释放；ACTIVE 等待，UNKNOWN 按提示看日志，不反复重建 |
 | `dts-openmetadata-ingestion` 退出码 2、`Permission denied` | 部署文件权限被收紧；本目录的 apply 已保持现场权限，正式包已统一为 644/755 |
 
 ## 测试与打包
@@ -256,7 +267,7 @@ bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行�
 bash tests/integration-migration-locks.sh --run-isolated [旧库独立备份.dump]
 ```
 
-该入口按本机已加载的 `postgres:17.6` Image ID 创建一个无网络、无端口、无宿主挂载的 tmpfs PG，沿用 legacy PG 所需的 seccomp 选项，结束后只删除本次返回的测试容器 ID。验证条件清锁、重连拒绝、SQL 超时与中断索引修复；提供独立旧库 dump 时，还验证锁未释放不能清理、旧模型已归档且模拟物理数据不受影响。此单库测试不包含位于其他业务库的大屏和用户，仍须完整升级演练验收。不会连接正式库，不会构建/拉取镜像，也不替代容器升级和页面验收。
+该入口按本机已加载的 `postgres:17.6` Image ID 创建一个无网络、无端口、无宿主挂载的 tmpfs PG，沿用 legacy PG 所需的 seccomp 选项，结束后只删除本次返回的测试容器 ID。验证条件清锁、重连拒绝、SQL 超时、中断索引修复，以及等锁轮询的判断（像 Liquibase 一样轮询的会话被证实为等锁，执行其他 SQL 的会话不会）；提供独立旧库 dump 时，还验证锁未释放不能清理、旧模型已归档且模拟物理数据不受影响。此单库测试不包含位于其他业务库的大屏和用户，仍须完整升级演练验收。不会连接正式库，不会构建/拉取镜像，也不替代容器升级和页面验收。
 
 测试条件：root；不需要网络、真实 Docker、Python；用伪 Docker/Compose 在 `mktemp` 临时目录（默认 `/tmp`）运行，不碰部署目录和真实容器。测试为离线控制流程验证（真实文件、tar、sha256），不代替真实环境演练。`../simulation/fieldsim-selectors.sql` 只用于演练时制造旧 dbt 选择器数据，**生产不要执行**。用 v2 工具采集的保留清单与本目录采集的清单 SQL 路径不同，不能混用比对。
 

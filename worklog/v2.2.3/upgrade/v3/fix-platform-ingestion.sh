@@ -31,10 +31,12 @@ backs up ALL databases/roles, archives supported old modeling metadata, checks f
 preservation inventories, resumes prior services except Airflow, starts ingestion
 before platform, checks health/migrations, starts services that wait on them, and
 keeps Airflow stopped for screen/user acceptance (use --resume-airflow to opt in).
-Platform and ingestion share one Liquibase lock: apply refuses to stop a migration that
-has observed DDL/procedure activity, refuses UNKNOWN ownership, checks a stale lock before each start, shows
-migration progress while waiting, and stops a target that fails or restart-loops,
-printing the failed changeset and the innermost cause from its log.
+Platform and ingestion share one Liquibase lock: apply refuses to stop a migration that is
+running (DDL, or a container holding the lock that runs other SQL). It stops platform/ingestion
+only when none of them holds the lock: the holder's host name is no running platform/ingestion
+container, or the container with that name only polls the lock (Liquibase does every 10s; watched
+for up to DTS_WAITER_SECONDS=35s). It shows migration progress while waiting, and stops a target
+that fails or restart-loops, printing the failed changeset and the innermost cause from its log.
 apply starts only ingestion, platform and the services that wait on them; everything else
 they need must already run (start it with Compose, leaving those alone), or apply stops
 before changing anything. It also stops while anything outside this Compose project is
@@ -213,7 +215,7 @@ grep -E '^NOTICE:  (PREVIEW|NOOP)' "$OUT/preview.log" | sed 's/^NOTICE:  /  /' |
 LOGF=''
 # Read-only advisories: they never stop the run; both are decisions for the operator.
 STAGE=read-only-advisories
-: > "$OUT/advisories.txt"
+touch "$OUT/advisories.txt"
 env_value() { awk -F= -v k="$1" '$1==k{v=substr($0,length(k)+2)}END{gsub(/^["\047]|["\047]$/,"",v);print v}' "$TARGET/.env"; }
 # v2.2.3 shows a screen to its creator or grantee only when their personnel clearance covers
 # the screen classification; 06patch let creators through regardless.
@@ -338,22 +340,64 @@ target_ips() {
   done
  done | tr '\n' ' '
 }
-owner_is_current() {
- local holder host service ids cid name
- holder=$(awk -F '|' '$1=="H"{print $3}' <<< "$1"); host=${holder%% (*}
- [[ -n $host ]] || return 0
+# "<service> <ip> ..." of the running platform/ingestion container whose host name the lock holder carries
+# (a container keeps its host name across restarts, a recreated one gets a new one); returns 1 when there
+# is none and 2 when the holder has no host name or Docker cannot tell.
+holder_container() {
+ local host service ids cid
+ host=$(awk -F '|' '$1 == "H" { h = $3 } END { sub(/ \(.*/, "", h); print h }' <<< "$1")
+ [[ -n $host ]] || return 2
  for service in dts-platform dts-ingestion; do
-  ids=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$service") || return 0
+  ids=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$service") || return 2
   for cid in $ids; do
-   name=$(docker inspect "$cid" --format '{{.Config.Hostname}}') || return 0
-   # 同一容器重启后主机名仍相同，不能仅凭 IP/空闲几秒证明原持有者已退出。
-   [[ $name != "$host" ]] || return 0
+   [[ $(docker inspect "$cid" --format '{{.State.Running}}') == true ]] || continue
+   [[ $(docker inspect "$cid" --format '{{.Config.Hostname}}') == "$host" ]] || continue
+   printf '%s %s\n' "$service" "$(docker inspect "$cid" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}')"
+   return 0
   done
  done
  return 1
 }
+# The lock is held while platform/ingestion run (WAITING or UNKNOWN). Stopping them is safe only when none
+# of them holds it, which this shows from the host name or by watching the holder's container poll the
+# lock (lib/migration-state.sh). Notes the proof and returns 0; otherwise prints why and returns 1, or 3
+# when that container is working (it may be migrating).
+holder_not_running() {
+ local found service ips verdict rc polls held
+ held=$(awk -F '|' '$1 == "H" { print $3 " since " $4 }' <<< "$1")
+ found=$(holder_container "$1"); rc=$?
+ if ((rc == 1)); then
+  note "liquibase: the lock holder ${held%% since *} is no running platform/ingestion container (recreated, removed or elsewhere), so stopping them is safe; a holder still connected elsewhere stops apply after the project is stopped"
+  return 0
+ elif ((rc != 0)); then
+  echo "the lock row names no holder ($held), or Docker cannot tell which container carries its host name" >&2
+  return 1
+ fi
+ read -r service ips <<< "$found"
+ printf '  %s (%s) carries the host name of the lock holder %s; watching its database sessions for up to %ss to tell a waiter from a migration...\n' "$service" "${ips% }" "$held" "$DTS_WAITER_SECONDS"
+ verdict=$(dts_watch_waiter migration_probe "$ips" "$OUT/private/waiter-$service.txt"); rc=$?
+ printf '%s\n' "$verdict" > "$OUT/private/waiter-$service.verdict"
+ case $rc in
+ 0) IFS='|' read -r _ _ polls _ <<< "$verdict"
+  note "liquibase: $service only waits for the lock (it polled it $polls times, nothing else ran, no changeset was recorded), so the lock was left by its previous run; stopping it is safe"
+  return 0 ;;
+ 3) printf '%s carries the host name of the lock holder %s and is working: %s\n' "$service" "$held" "${verdict#*|}" >&2; return 3 ;;
+ 4) printf 'the Liquibase lock changed while %s was watched: %s\n' "$service" "${verdict#*|}" >&2 ;;
+ 2) printf 'cannot read the sessions of %s; see %s/private/probe.stderr\n' "$service" "$OUT" >&2 ;;
+ *) printf '%s carries the host name of the lock holder and did not show the lock poll within %ss (%s polls seen)\n' "$service" "$DTS_WAITER_SECONDS" "${verdict#*|}" >&2 ;;
+ esac
+ return 1
+}
+# STOP text when holder_not_running cannot show it; $1 is its return code.
+holder_stop() {
+ if (($1 == 3)); then
+  echo "STOP: a platform/ingestion Liquibase migration may be running (above); nothing was changed. Do not stop, restart or remove it: wait until it finishes or fails (diagnose.sh section 5 shows it), then rerun." >&2
+ else
+  printf 'STOP: the Liquibase lock is held and it cannot be shown that the running platform/ingestion only wait for it; nothing was changed. Run diagnose.sh: if section 5 shows a working session, wait. If the log of the service named above ends with "Waiting for changelog lock" or "Could not acquire change log lock", it only waits; stop both and rerun:\n  cd %s && %s stop dts-platform dts-ingestion\n' "$TARGET" "${COMPOSE[*]}" >&2
+ fi
+}
 release_stale_lock() {
- local p c outside state held hid hby granted tag round
+ local p c outside state held hid hby granted tag round logf=$LOGF
  LOGF=$OUT/private/release.stderr
  for round in 1 2 3 4 5 6 7 8 9 10; do
   p=$(migration_probe '') || return 1
@@ -362,7 +406,7 @@ release_stale_lock() {
   outside=$(awk -F '|' '$8=="-"' <<< "$c")
   if [[ $state == FREE ]]; then
    [[ -z $outside ]] || { show_clients "$outside" >&2; echo 'STOP: outside or unmapped clients reconnected; no service will be started' >&2; return 1; }
-   return 0
+   LOGF=$logf; return 0
   fi
   [[ -n $c && $round != 10 ]] || break
   sleep 1
@@ -377,6 +421,7 @@ release_stale_lock() {
  fi
  [[ $tag == RELEASED ]] || { echo 'STOP: release was not confirmed; nothing else will start' >&2; return 1; }
  printf 'WARN: released a verified stale Liquibase lock %s: %s\n' "$1" "$held" | tee -a "$OUT/advisories.txt"
+ LOGF=$logf
 }
 TIPS=$(target_ips)
 PROBE=$(migration_probe "$TIPS")
@@ -398,7 +443,11 @@ fi
 STAGE=read-only-preview
 if [[ $MODE == check ]]; then
  bash "$CAPTURE" before "$PG" "$OUT/diagnostic" > "$OUT/diagnostic.log" 2>&1
- [[ $LOCK_STATE != UNKNOWN ]] || { echo 'STOP: lock ownership is UNKNOWN; check did not pass' >&2; exit 2; }
+ # apply would stop here unless the running platform/ingestion only wait for the lock; tell it now.
+ if [[ $LOCK_STATE == WAITING || $LOCK_STATE == UNKNOWN ]]; then
+  HRC=0; holder_not_running "$PROBE" || HRC=$?
+  ((HRC == 0)) || { holder_stop "$HRC"; echo 'STOP: check did not pass; apply would stop at the same point' >&2; exit 2; }
+ fi
  printf 'CHECK PASS: no services stopped or started; diagnostic data only. Evidence: %s\n' "$OUT"
  exit 0
 fi
@@ -463,21 +512,23 @@ for ROUND in 1 2 3; do
  PROBE=$(migration_probe "$TIPS")
  LOCK_STATE=$(dts_lock_state "$PROBE")
  HOLDER=$(awk -F '|' '$1=="L"{print $4}' <<< "$PROBE")
- case "$LOCK_STATE" in
- FREE|STALE) break ;;
- WAITING)
-  if ! owner_is_current "$PROBE"; then note 'Only lock-table polling was observed; stop the waiters, then verify zero clients before any release.'; break; fi
-  LOCK_STATE=UNKNOWN ;;
- ACTIVE)
+ if [[ $LOCK_STATE == ACTIVE ]]; then
   printf '%s\n' "$PROBE" > "$OUT/migration-running.txt"; show_sessions "$PROBE" >&2
-  echo "STOP: a platform/ingestion Liquibase migration is running (lock held by $HOLDER); DDL/procedure activity was observed. Wait or investigate the blocking sessions; nothing was changed." >&2; exit 1 ;;
- esac
- if [[ $ROUND == 3 ]]; then
-  printf '%s\n' "$PROBE" > "$OUT/migration-unknown.txt"; show_sessions "$PROBE" >&2
-  echo 'STOP: UNKNOWN migration ownership; ordinary SQL, an idle transaction or the current holder cannot be proved safe to interrupt. Inspect it before proceeding.' >&2; exit 2
+  echo "STOP: a platform/ingestion Liquibase migration is running (lock held by $HOLDER); nothing was changed. Do not stop, restart or remove that container: wait until it finishes or fails (diagnose.sh shows its progress), then rerun. If it makes no progress, have the owner of the blocking session shown above end it. It runs because the services were started before apply; start everything except dts-platform, dts-ingestion and what waits on them, and let apply start those." >&2
+  exit 1
  fi
+ [[ $LOCK_STATE != FREE && $LOCK_STATE != STALE ]] || break
  sleep 1
 done
+# Held while platform/ingestion run (a restart loop waiting on it, typically): stop them only when none
+# of them holds it.
+if [[ $LOCK_STATE == WAITING || $LOCK_STATE == UNKNOWN ]]; then
+ HRC=0; holder_not_running "$PROBE" || HRC=$?
+ if ((HRC)); then
+  printf '%s\n' "$PROBE" > "$OUT/migration-unknown.txt"; show_sessions "$PROBE" >&2
+  holder_stop "$HRC"; exit 1
+ fi
+fi
 STAGE=stop-non-pg; LOGF=$OUT/stop.log
 printf '[2/9] Stop project services except PG; temporarily interrupt access.\n'
 (cd "$TARGET"; "${COMPOSE[@]}" stop "${STOP[@]}") > "$OUT/stop.log" 2>&1
@@ -502,7 +553,6 @@ if [[ -n $CLIENTS ]]; then
  show_clients "$CLIENTS" >&2
  # Nothing has changed yet: bring back what was running, except the two targets.
  mapfile -t HELD < "$OUT/held-services.txt"
- [[ $HOLD_AIRFLOW == no ]] || HELD=()
  if ((${#RESUME[@]} + ${#HELD[@]})); then (cd "$TARGET"; "${COMPOSE[@]}" start "${RESUME[@]}" "${HELD[@]}") >> "$OUT/resume.log" 2>&1 || true; fi
  echo "STOP: with the project stopped, these clients are still connected to dts_platform. If one runs dts-platform or dts-ingestion (e.g. in k8s) it competes for the Liquibase lock; stop or disconnect it, then rerun apply. Nothing was changed in the database; the other services were started again, dts-platform and dts-ingestion stay stopped." >&2
  exit 1
@@ -563,7 +613,7 @@ for SERVICE in dts-ingestion dts-platform; do
  # 顺序启动仍要重新检查；healthy 不能证明锁残留，重连客户端也可能改变锁记录。
  # 有锁时必须重新满足零客户端与原锁版本匹配，否则保持原状并退出。
  release_stale_lock "before starting $SERVICE"
- SEEN=$(migration_probe '' | awk -F '|' '$1 == "L" { print $2 }'); FROM=$SEEN; T0=$SECONDS
+ SEEN=$(migration_probe '' 2>> "$OUT/private/probe.stderr" | awk -F '|' '$1 == "L" { print $2 }' || true); FROM=$SEEN; T0=$SECONDS; PFAILS=0
  (cd "$TARGET"; "${COMPOSE[@]}" up -d --no-deps --no-build "$SERVICE") > "$OUT/$SERVICE.start.log" 2>&1
  CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
  [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: missing container $SERVICE" >&2; exit 1; }
@@ -582,14 +632,16 @@ for SERVICE in dts-ingestion dts-platform; do
   'running none '*) WHY='it has no health check'; break ;;
   esac
   [[ ${STATE#* * } == "$STARTED $RESTARTS" ]] || { WHY=failed; break; }
-  PROBE=$(migration_probe "$IPS")
+  # Progress is only shown and extends the wait; a failed probe (busy PG, timeout) is counted, not fatal.
+  PROBE=$(migration_probe "$IPS" 2>> "$OUT/private/probe.stderr") || { PROBE=''; PFAILS=$((PFAILS + 1)); }
   NOW=$(awk -F '|' '$1 == "L" { print $2 }' <<< "$PROBE")
-  if [[ -n $NOW && $NOW != "$SEEN" ]] || { [[ $(dts_lock_state "$PROBE") == ACTIVE ]] && ! grep -q '^S|[^|]*|[^|]*|Lock:' <<< "$PROBE"; }; then END=$((SECONDS+WAIT)); fi
+  if [[ -n $NOW && $NOW != "$SEEN" ]] || dts_migration_busy "$PROBE"; then END=$((SECONDS+WAIT)); fi
   (( END <= LIMIT )) || { END=$LIMIT; WHY="still starting after the $((12*WAIT))s limit"; }
   SEEN=${NOW:-$SEEN}
   if (( SECONDS >= REPORT )); then
    REPORT=$((SECONDS+30))
-   printf '  %s starting (%s): last changeset #%s %s\n' "$SERVICE" "${STATE% * *}" "${NOW:-?}" "$(awk -F '|' '$1 == "L" { print $3 }' <<< "$PROBE")"
+   printf '  %s starting (%s): last changeset #%s %s%s\n' "$SERVICE" "${STATE% * *}" "${NOW:-?}" "$(awk -F '|' '$1 == "L" { print $3 }' <<< "$PROBE")" \
+    "$( ((PFAILS)) && printf ' (%s progress probes failed, see private/probe.stderr)' "$PFAILS")"
    show_sessions "$PROBE"
   fi
   sleep 3
@@ -600,7 +652,9 @@ for SERVICE in dts-ingestion dts-platform; do
   EXITED=$(docker inspect "$CID" --format 'exit={{.State.ExitCode}} oom_killed={{.State.OOMKilled}} restarts={{.RestartCount}}' 2>/dev/null || true)
   # Every restart would only wait on the lock the failed start left behind; end the loop first.
   docker stop "$CID" >> "$OUT/stop.log" 2>&1 || true
-  release_stale_lock "left by the failed $SERVICE" || note 'Lock left untouched; rerun only after confirming a quiescent project.'
+  # Refused while the other service is connected; the next run stops the project first and releases it.
+  release_stale_lock "left by the failed $SERVICE" 2> "$OUT/private/release-after-$SERVICE.txt" \
+   || note "liquibase: lock left in place after the failure (private/release-after-$SERVICE.txt); the next apply stops the project and releases it"
   note "$SERVICE FAILED after $((SECONDS-T0))s ($EXITED); changesets #$FROM -> #${SEEN:-?}; container ${CID:0:12} stopped"
   printf '%s failed during startup. Why, from its log:\n' "$SERVICE" >&2
   awk -f "$FAILURE_AWK" "$OUT/$SERVICE.log" | cut -c1-300 | sed 's/^/  /' >&2
@@ -608,12 +662,12 @@ for SERVICE in dts-ingestion dts-platform; do
   exit 1
  elif [[ $READY != yes ]]; then
   note "$SERVICE NOT HEALTHY after $((SECONDS-T0))s: $WHY; changesets #$FROM -> #${SEEN:-?}; container ${CID:0:12} left running"
-  show_sessions "$(migration_probe "$IPS")" >&2
+  show_sessions "$(migration_probe "$IPS" 2>> "$OUT/private/probe.stderr")" >&2
   echo "STOP: $SERVICE is not healthy: $WHY; full log: $OUT/$SERVICE.log. Do not restart it while a migration session is listed above: an interrupted migration leaves the Liquibase lock held." >&2
   exit 1
  fi
  printf '%s\thealthy\n' "$SERVICE" >> "$OUT/runtime.tsv"
- note "$SERVICE healthy after $((SECONDS-T0))s; changesets #$FROM -> #$(migration_probe '' | awk -F '|' '$1 == "L" { print $2 }'); container ${CID:0:12}"
+ note "$SERVICE healthy after $((SECONDS-T0))s; changesets #$FROM -> #$(migration_probe '' 2>> "$OUT/private/probe.stderr" | awk -F '|' '$1 == "L" { print $2 }'); container ${CID:0:12}$( ((PFAILS)) && printf '; %s progress probes failed' "$PFAILS")"
 done
 STAGE=verify-migrations
 printf '[7/9] Verify the three retirement changesets actually executed.\n'
@@ -658,10 +712,17 @@ while ((${#PENDING[@]})); do
  [[ $ORDERED == yes ]] || { echo 'STOP: dependency cycle among dependent services' >&2; exit 1; }
  PENDING=("${NEXT[@]}")
 done
-# 应用真正启动后再比较一次，避免只证明“清理前后相同”而漏掉启动迁移的影响。
-STAGE=final-preservation; LOGF=$OUT/comparison-startup.log
-bash "$CAPTURE" after "$PG" "$OUT/after-startup" --writes-frozen > "$OUT/after-startup.log" 2>&1
-bash "$COMPARE" "$OUT/before" "$OUT/after-startup" "$OUT/comparison-startup" > "$OUT/comparison-startup.log" 2>&1
+# Compare once more with everything running. Platform/ingestion migrations never touch these databases,
+# but users and background jobs (e.g. the screen clearance retry) may by now, so a difference is shown
+# for the acceptance instead of failing an upgrade whose checks above passed.
+STAGE=final-preservation
+if bash "$CAPTURE" after "$PG" "$OUT/after-startup" --writes-frozen > "$OUT/after-startup.log" 2>&1 \
+ && bash "$COMPARE" "$OUT/before" "$OUT/after-startup" "$OUT/comparison-startup" > "$OUT/comparison-startup.log" 2>&1; then
+ note "preservation after startup: screens, users and identities unchanged"
+else
+ printf 'WARN preservation: with the services running, screens, users or identities no longer match the backup (or could not be read); check %s/comparison-startup.log and after-startup.log during the acceptance.\n' "$OUT" | tee -a "$OUT/advisories.txt"
+ note "preservation after startup: DIFFERENT or unreadable, see comparison-startup.log"
+fi
 STAGE=resume-airflow
 # 默认保持 Airflow 停止，先验收大屏和用户；旧 DAG 不因数据库升级自动恢复调度。
 # 只有显式 --resume-airflow 才恢复本次运行前已启动的 Airflow 服务；不改 DAG 暂停标志。
@@ -692,5 +753,7 @@ fi
 printf 'complete\n' > "$OUT/COMPLETE"
 note "result: PASS"
 printf 'PASS: platform and ingestion healthy; retirement migrations executed. Evidence: %s (summary.txt has the > lines)\n' "$OUT"
-if grep -q $'\theld$' "$OUT/airflow.tsv"; then printf 'Airflow remains stopped by default; after acceptance, resume only the held services in %s/airflow.tsv.\n' "$OUT"; fi
+if grep -q $'\theld$' "$OUT/airflow.tsv"; then
+ printf 'Airflow remains stopped (default). After the acceptance, start what ran before:\n  cd %s && %s start %s\n' "$TARGET" "${COMPOSE[*]}" "$(awk -F '\t' '$2 == "held" { print $1 }' "$OUT/airflow.tsv" | xargs)"
+fi
 printf 'Browser validation of original screens, queries, resources and user permissions is still required.\n'
