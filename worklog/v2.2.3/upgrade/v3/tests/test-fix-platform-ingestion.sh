@@ -31,6 +31,7 @@ case "$1" in
     elif [[ ${FAKE_UNHEALTHY:-} == "$CID" ]]; then echo 'running unhealthy'
     else echo 'running healthy'; fi ;;
    '{{.Id}}') echo "$CID" ;;
+   '{{.Name}}') echo "/$CID" ;;
    '{{.Image}}') N=1; [[ $CID != dts-ingestion ]] || N=2; printf 'sha256:%064d\n' "$N" ;;
    *) printf 'image=fixture\n' ;;
   esac ;;
@@ -40,10 +41,15 @@ case "$1" in
   if [[ ! -e $FAKE_STATE/stopped ]]; then
    printf 'dts-admin\ndts-airflow-scheduler\ndts-proxy\n'
    [[ ${FAKE_ORPHAN:-0} == 0 ]] || printf 'orphan-service\n'
+  else
+   # A restart policy brings a container back after compose stop, during the backup, or forever.
+   if [[ -n ${FAKE_KEEP:-} ]]; then echo "$FAKE_KEEP"
+   elif [[ -n ${FAKE_RETURN:-} && ! -e $FAKE_STATE/dstop-$FAKE_RETURN ]]; then echo "$FAKE_RETURN"
+   elif [[ -n ${FAKE_RETURN_LATE:-} && -e $FAKE_STATE/dumped && ! -e $FAKE_STATE/dstop-$FAKE_RETURN_LATE ]]; then echo "$FAKE_RETURN_LATE"; fi
   fi ;;
  exec)
   if [[ $* == *'exec pg_dumpall'* ]]; then
-   printf -- '-- fixture full cluster and roles dump\n'
+   printf -- '-- fixture full cluster and roles dump\n'; touch "$FAKE_STATE/dumped"
    [[ ${FAKE_BACKUP_FAILURE:-0} == 0 ]] || exit 55
   elif [[ $2 == -i ]]; then
    SQL=$(cat)
@@ -90,7 +96,8 @@ case "$1" in
  ps) [[ $3 == dts-platform-webapp && ! -e $FAKE_STATE/up-dts-platform-webapp ]] || echo "$3" ;;
  stop) touch "$FAKE_STATE/stopped" ;;
  up) touch "$FAKE_STATE/up-${@: -1}" ;;
- start|logs) : ;;
+ start) shift; for S in "$@"; do touch "$FAKE_STATE/up-$S"; done ;;
+ logs) : ;;
  *) exit 97 ;;
 esac
 MOCK
@@ -99,7 +106,7 @@ export PATH="$T/bin:$PATH"
 # `! grep` never trips set -e, so negative assertions must fail explicitly.
 absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected call matching $1" >&2; exit 1; fi; }
 N=0
-for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan evidence_exists evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn; do
+for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models; do
  C="$T/$CASE"; P="$C/v3"
  mkdir -p "$P/lib" "$P/sql" "$C/target" "$C/state"
  cp "$HERE/fix-platform-ingestion.sh" "$P/"
@@ -109,8 +116,9 @@ for CASE in help check success no_yes missing_helper docker_failure pg_stopped p
 #!/usr/bin/env bash
 set -euo pipefail
 printf 'retire %s\n' "$*" >> "$FAKE_CALLS"
+[[ $1 != preview ]] || echo 'NOTICE:  PREVIEW fixture rows=1'
 if [[ $1 == apply ]]; then
- [[ ${FAKE_PREPARE_FAILURE:-0} == 0 ]] || exit 56
+ [[ ${FAKE_PREPARE_FAILURE:-0} == 0 ]] || { echo 'ERROR:  fixture prepare failure'; exit 56; }
  touch "$FAKE_STATE/prepared"
 fi
 mkdir -p "$4"
@@ -120,7 +128,7 @@ MOCK
  : > "$C/target/.env"; : > "$C/target/docker-compose.legacy.yml"
  export FAKE_TARGET="$C/target" FAKE_CALLS="$C/calls" FAKE_STATE="$C/state"
  : > "$FAKE_CALLS"
- unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT
+ unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE
  EXPECT=fail
  CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
  case "$CASE" in
@@ -144,7 +152,13 @@ MOCK
  mark_ran) export FAKE_MARK_RAN=1 ;;
  image_drift) export FAKE_DRIFT=1 ;;
  running_orphan) export FAKE_ORPHAN=1 ;;
- evidence_exists) mkdir "$C/output" ;;
+ rerun)
+  # The same --output root is reused: an earlier run leaves its directory, the next one makes a new one.
+  EXPECT=pass; "${CMD[@]}" > /dev/null 2>&1; rm -f -- "$FAKE_STATE"/*; : > "$FAKE_CALLS" ;;
+ container_returns) EXPECT=pass; export FAKE_RETURN=dts-admin ;;
+ container_back_late) EXPECT=pass; export FAKE_RETURN_LATE=dts-admin ;;
+ container_keeps_running) export FAKE_KEEP=dts-admin ;;
+ drop_old_models) EXPECT=pass; CMD+=(--drop-old-models) ;;
  evidence_in_target) CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$FAKE_TARGET/output") ;;
  timeout_invalid) CMD+=(--timeout invalid) ;;
  override) EXPECT=pass; : > "$FAKE_TARGET/site.yml"; CMD+=(--compose-file docker-compose.legacy.yml --compose-file site.yml) ;;
@@ -156,28 +170,31 @@ MOCK
   EXPECT=pass; CMD=(bash "$P/fix-platform-ingestion.sh" check --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
   case "$CASE" in clearance_warn) export FAKE_CLEARANCE=blocked ;; clearance_unavailable) export FAKE_CLEARANCE=fail ;; decrypt_warn) export FAKE_DECRYPT=1 ;; esac ;;
  esac
+ PREV=$(ls -d "$C/output"/fix-platform-ingestion-* 2>/dev/null | sort || true)
  set +e
  "${CMD[@]}" > "$C/result.log" 2>&1
  RC=$?
  set -e
+ RUN=$(comm -13 <(printf '%s\n' $PREV) <(ls -d "$C/output"/fix-platform-ingestion-* 2>/dev/null | sort) | head -n 1)
  if [[ $EXPECT == pass && $RC != 0 || $EXPECT == fail && $RC == 0 ]]; then cat "$C/result.log"; echo "FAIL $CASE: unexpected exit $RC" >&2; exit 1; fi
- if [[ $EXPECT == fail ]]; then [[ ! -e $C/output/COMPLETE ]]; fi
+ if [[ $EXPECT == fail ]]; then [[ -z $RUN || ! -e $RUN/COMPLETE ]]; fi
  case "$CASE" in
- help|no_yes|missing_helper|docker_failure|pg_stopped|project_mismatch|image_mismatch|wrong_arch|running_orphan|evidence_exists|evidence_in_target|timeout_invalid)
+ help|no_yes|missing_helper|docker_failure|pg_stopped|project_mismatch|image_mismatch|wrong_arch|running_orphan|evidence_in_target|timeout_invalid)
   absent '^compose .* (stop|start|up) ' ;;
  check)
   absent '^compose .* (stop|start|up) '
-  grep -qx $'1\tSECRET\tcreator:alice\tGENERAL\tOK\tok' "$C/output/screen-clearance.tsv"
+  grep -qx '  PREVIEW fixture rows=1' "$C/result.log"
+  grep -qx $'1\tSECRET\tcreator:alice\tGENERAL\tOK\tok' "$RUN/screen-clearance.tsv"
   if grep -q '^WARN' "$C/result.log"; then echo "FAIL $CASE: unexpected warning" >&2; exit 1; fi ;;
  clearance_warn)
   absent '^compose .* (stop|start|up) '
   # GENERAL creator of a CONFIDENTIAL screen is shut out; a level_override VIEWER and an IMPORTANT
   # manager are fine; a role grant needs review; PUBLIC screens are not listed.
-  grep -qx $'2\tCONFIDENTIAL\tcreator:gaoxin\tGENERAL\tBLOCKED\tdevice' "$C/output/screen-clearance.tsv"
-  grep -qx $'2\tCONFIDENTIAL\tuser:carol/VIEWER\tGENERAL\tOVERRIDE\tdevice' "$C/output/screen-clearance.tsv"
-  grep -qx $'2\tCONFIDENTIAL\tuser:dave/MANAGER\tIMPORTANT\tOK\tdevice' "$C/output/screen-clearance.tsv"
-  grep -qx $'2\tCONFIDENTIAL\trole:ROLE_X/VIEWER\t-\tREVIEW\tdevice' "$C/output/screen-clearance.tsv"
-  if grep -q $'^3\t' "$C/output/screen-clearance.tsv"; then echo "FAIL $CASE: PUBLIC screen listed" >&2; exit 1; fi
+  grep -qx $'2\tCONFIDENTIAL\tcreator:gaoxin\tGENERAL\tBLOCKED\tdevice' "$RUN/screen-clearance.tsv"
+  grep -qx $'2\tCONFIDENTIAL\tuser:carol/VIEWER\tGENERAL\tOVERRIDE\tdevice' "$RUN/screen-clearance.tsv"
+  grep -qx $'2\tCONFIDENTIAL\tuser:dave/MANAGER\tIMPORTANT\tOK\tdevice' "$RUN/screen-clearance.tsv"
+  grep -qx $'2\tCONFIDENTIAL\trole:ROLE_X/VIEWER\t-\tREVIEW\tdevice' "$RUN/screen-clearance.tsv"
+  if grep -q $'^3\t' "$RUN/screen-clearance.tsv"; then echo "FAIL $CASE: PUBLIC screen listed" >&2; exit 1; fi
   grep -q '^WARN screen-clearance: 2 screen access' "$C/result.log" ;;
  clearance_unavailable)
   grep -q '^WARN screen-clearance: report unavailable' "$C/result.log"
@@ -186,19 +203,38 @@ MOCK
   grep -q '^WARN secrets: dts-platform logged 1 failure' "$C/result.log"
   grep -q '^CHECK PASS' "$C/result.log" ;;
  backup_failure|restart_loop_stuck) absent '^retire apply ' ;;
- prepare_failure|preservation_difference) absent '^compose .* (start|up) ' ;;
+ prepare_failure|preservation_difference)
+  absent '^compose .* (start|up) '
+  if [[ $CASE == prepare_failure ]]; then grep -q '^ERROR:  fixture prepare failure' "$C/result.log"; grep -q '^FAILED stage=legacy-prepare' "$C/result.log"; fi ;;
+ rerun)
+  [[ -f $RUN/COMPLETE && $(ls -d "$C/output"/fix-platform-ingestion-apply-* | wc -l) == 2 ]] ;;
+ container_returns|container_back_late)
+  [[ -f $RUN/COMPLETE ]]
+  STOPPED=$(grep -n '^docker stop dts-admin$' "$FAKE_CALLS" | tail -n 1 | cut -d: -f1); APPLY=$(grep -n '^retire apply ' "$FAKE_CALLS" | cut -d: -f1)
+  [[ -n $STOPPED ]] && (( STOPPED < APPLY ))
+  if [[ $CASE == container_returns ]]; then grep -q '^WARN: stopped again after compose stop: /dts-admin' "$C/result.log"
+  else
+   DUMP=$(grep -n 'exec pg_dumpall' "$FAKE_CALLS" | cut -d: -f1); (( DUMP < STOPPED ))
+   grep -q '^WARN: came back during the backup and stopped again: /dts-admin' "$C/result.log"
+  fi ;;
+ container_keeps_running)
+  absent '^retire apply '
+  grep -q 'still running: dts-admin' "$C/result.log"; grep -q 'keeps running after 5 stop rounds' "$C/result.log" ;;
+ drop_old_models)
+  [[ -f $RUN/COMPLETE ]] && grep -qx 'drop_old_models=yes' "$RUN/run.meta"
+  grep -q '^retire preview .* --drop-old-models$' "$FAKE_CALLS"; grep -q '^retire apply .* --drop-old-models$' "$FAKE_CALLS" ;;
  dependency_failure|image_drift) absent '^compose .* up ' ;;
  ingestion_health) absent '^compose .* up .*dts-platform$' ;;
  dependent_health) absent '^compose .* start .*dts-airflow-' ;;
  hold_airflow)
-  [[ -f $C/output/COMPLETE ]]
+  [[ -f $RUN/COMPLETE ]]
   absent '^compose .* (start|up) .*dts-airflow-'
-  grep -qx $'dts-airflow-scheduler\theld' "$C/output/airflow.tsv" ;;
+  grep -qx $'dts-airflow-scheduler\theld' "$RUN/airflow.tsv" ;;
  success|override)
-  [[ -f $C/output/COMPLETE ]]
-  (cd "$C/output"; sha256sum --quiet -c SHA256SUMS; sha256sum --quiet -c backup.sha256)
-  gzip -t "$C/output/pg-cluster.before.sql.gz"
-  grep -qx dts-airflow-scheduler "$C/output/held-services.txt"
+  [[ -f $RUN/COMPLETE ]]
+  (cd "$RUN"; sha256sum --quiet -c SHA256SUMS; sha256sum --quiet -c backup.sha256)
+  gzip -t "$RUN/pg-cluster.before.sql.gz"
+  grep -qx dts-airflow-scheduler "$RUN/held-services.txt"
   absent '^compose .* up .*dts-airflow-'
   FIRST=$(grep -n '^compose .* up .*dts-ingestion$' "$FAKE_CALLS" | cut -d: -f1)
   SECOND=$(grep -n '^compose .* up .*dts-platform$' "$FAKE_CALLS" | cut -d: -f1)
@@ -213,12 +249,12 @@ MOCK
   WEBAPP=$(grep -n '^compose .* up .*dts-platform-webapp$' "$FAKE_CALLS" | cut -d: -f1)
   [[ -n $WEBAPP ]]
   (( SECOND < WEBAPP ))
-  grep -qx $'dts-platform-webapp\tready' "$C/output/dependents.tsv"
+  grep -qx $'dts-platform-webapp\tready' "$RUN/dependents.tsv"
   # Airflow is held through the migration and resumed only after the dependents are ready.
   AIRFLOW=$(grep -n '^compose .* start .*dts-airflow-scheduler' "$FAKE_CALLS" | cut -d: -f1)
   [[ -n $AIRFLOW ]]
   (( WEBAPP < AIRFLOW ))
-  grep -qx $'dts-airflow-scheduler\tresumed' "$C/output/airflow.tsv" ;;
+  grep -qx $'dts-airflow-scheduler\tresumed' "$RUN/airflow.tsv" ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
 done

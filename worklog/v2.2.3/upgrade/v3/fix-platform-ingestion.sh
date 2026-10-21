@@ -9,7 +9,12 @@ Usage: bash fix-platform-ingestion.sh [check|apply] [options]
   --target DIR          Existing v2.2.3 deployment (default /data/dts-stack)
   --project NAME        Existing Compose project (default target directory name)
   --compose-file FILE   Relative Compose file; repeat for overrides
-  --output DIR          New evidence directory outside deployment
+  --output DIR          Evidence root outside the deployment (default /data/dts-upgrade-evidence);
+                        every run writes a new fix-platform-ingestion-<mode>-<time>-<pid> directory in it
+  --drop-old-models     Also archive and empty ALL old modeling data (models, revisions, runs,
+                        imports, warehouse plans, dimension definitions, semantic tables and
+                        asset-type references; seeded templates are kept) so dbt models can be
+                        re-imported on v2.2.3. check previews the row counts.
   --timeout SECONDS     Health timeout per target (default 600)
   --hold-airflow        Keep Airflow stopped after apply (default: resume what was running)
   --yes                 Required for apply
@@ -18,7 +23,8 @@ Both modes warn, without stopping, about screens whose creator or grantees lack 
 personnel clearance v2.2.3 requires, and about platform secret decryption failures.
 apply --yes confirms this is a consistent COPIED 06patch database, old modeling
 workflows are unused, external writes are frozen, and a maintenance outage is approved.
-It stops non-PG project containers (ingestion/platform even while restart-looping),
+It stops non-PG project containers (ingestion/platform even while restart-looping, retrying
+containers that come back, and again right before the cleanup),
 backs up ALL databases/roles, archives supported old modeling metadata, checks five
 preservation inventories, resumes prior services except Airflow, starts ingestion
 before platform, checks health/migrations, starts services that wait on them, and
@@ -29,13 +35,14 @@ HELP
  exit 0
 fi
 (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )) || { echo 'STOP: Bash 4.4+ required; use bash, not sh' >&2; exit 2; }
-MODE=check; TARGET=/data/dts-stack; PROJECT=''; OUT=''; WAIT=600; YES=no; HOLD_AIRFLOW=no
+MODE=check; TARGET=/data/dts-stack; PROJECT=''; OUT=''; WAIT=600; YES=no; HOLD_AIRFLOW=no; DROP_MODELS=()
 FILES=()
 if [[ ${1:-} == check || ${1:-} == apply ]]; then MODE=$1; shift; fi
 while (( $# )); do
  case "$1" in
  --yes) YES=yes; shift ;;
  --hold-airflow) HOLD_AIRFLOW=yes; shift ;;
+ --drop-old-models) DROP_MODELS=(--drop-old-models); shift ;;
  --target|--project|--compose-file|--output|--timeout)
   [[ $# -ge 2 && -n $2 && $2 != --* ]] || { echo "STOP: missing value for $1" >&2; exit 2; }
   case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) OUT=$2;; --timeout) WAIT=$2;; esac
@@ -71,14 +78,18 @@ for FILE in "${FILES[@]}"; do
  [[ $FILE != /* && $FILE != *..* && -f $TARGET/$FILE ]] || { echo "STOP: invalid Compose file: $FILE" >&2; exit 2; }
  COMPOSE+=(-f "$TARGET/$FILE")
 done
-OUT=${OUT:-/data/dts-upgrade-evidence/fix-platform-ingestion-$(date +%Y%m%d-%H%M%S)-$$}
+# --output names an evidence root; each run gets its own new directory, so reruns need no cleanup.
+ROOT_OUT=${OUT:-/data/dts-upgrade-evidence}
+[[ $ROOT_OUT == /* && $ROOT_OUT != / && $ROOT_OUT != *$'\n'* && $ROOT_OUT != *$'\t'* && $(readlink -m -- "$ROOT_OUT") == "$ROOT_OUT" && $ROOT_OUT != "$TARGET" && $ROOT_OUT != "$TARGET"/* ]] || { echo 'STOP: evidence root must be a canonical absolute directory outside the deployment' >&2; exit 2; }
+OUT=$ROOT_OUT/fix-platform-ingestion-$MODE-$(date +%Y%m%d-%H%M%S)-$$
 [[ $OUT == /* && $OUT != / && $OUT != *$'\n'* && $OUT != *$'\t'* && $(readlink -m -- "$OUT") == "$OUT" && ! -e $OUT && ! -L $OUT && $OUT != "$TARGET" && $OUT != "$TARGET"/* && $TARGET != "$OUT"/* ]] || { echo 'STOP: evidence must be a NEW canonical directory outside deployment and its parents' >&2; exit 2; }
 install -d -m 700 "$OUT" "$OUT/private"
-STAGE=preflight; LOCK=''
-trap 'RC=$?; if [[ -n $LOCK ]]; then rmdir -- "$LOCK" 2>/dev/null || true; fi; if ((RC)); then printf "FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n" "$STAGE" "$RC" "$OUT" >&2; fi' EXIT
+STAGE=preflight; LOCK=''; LOGF=''
+# A failure shows the tail of the stage's own log, so the reason is on screen without opening files.
+trap 'RC=$?; if [[ -n $LOCK ]]; then rmdir -- "$LOCK" 2>/dev/null || true; fi; if ((RC)); then if [[ -n $LOGF && -s $LOGF ]]; then printf -- "--- last lines of %s ---\n" "$LOGF" >&2; tail -n 15 -- "$LOGF" >&2; fi; printf "FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n" "$STAGE" "$RC" "$OUT" >&2; fi' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\nhold_airflow=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" "$HOLD_AIRFLOW" > "$OUT/run.meta"
+printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\nhold_airflow=%s\ndrop_old_models=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" "$HOLD_AIRFLOW" "$( ((${#DROP_MODELS[@]})) && echo yes || echo no)" > "$OUT/run.meta"
 sha256sum "${BASH_SOURCE[0]}" "$RETIRE" "$CAPTURE" "$COMPARE" > "$OUT/scripts.sha256"
 (cd "$TARGET"; "${COMPOSE[@]}" config) > "$OUT/private/compose.yml" 2> "$OUT/private/compose.stderr"
 (cd "$TARGET"; "${COMPOSE[@]}" config --services) > "$OUT/services.txt"
@@ -99,9 +110,11 @@ for SERVICE in dts-platform dts-ingestion; do
  [[ $(docker image inspect "$REF" --format '{{.Architecture}}') == arm64 ]] || { echo "STOP: missing ARM64 image for $SERVICE" >&2; exit 1; }
  printf '%s\t%s\t%s\n' "$SERVICE" "$REF" "$(docker image inspect "$REF" --format '{{.Id}}')" >> "$OUT/images.tsv"
 done
-STAGE=read-only-preview
+STAGE=read-only-preview; LOGF=$OUT/preview.log
 printf '[1/9] Read-only legacy preview; evidence=%s\n' "$OUT"
-bash "$RETIRE" preview "$PG" dts_platform "$OUT/preview" > "$OUT/preview.log" 2>&1
+bash "$RETIRE" preview "$PG" dts_platform "$OUT/preview" "${DROP_MODELS[@]}" > "$OUT/preview.log" 2>&1
+grep -E '^NOTICE:  (PREVIEW|NOOP)' "$OUT/preview.log" | sed 's/^NOTICE:  /  /' || true
+LOGF=''
 # Read-only advisories: they never stop the run; both are decisions for the operator.
 STAGE=read-only-advisories
 : > "$OUT/advisories.txt"
@@ -222,7 +235,22 @@ done < "$OUT/running-ids.txt"
 for SERVICE in dts-ingestion dts-platform; do
  [[ " ${STOP[*]-} " == *" $SERVICE "* ]] || STOP+=("$SERVICE")
 done
-STAGE=stop-non-pg
+# Stops every running non-PG project container, retrying containers that a restart policy or a
+# crash loop brings back; names whatever still runs. Prints the ids it had to stop.
+stop_non_pg() {
+ local ROUND ID LEFT STOPPED=''
+ for ROUND in 1 2 3 4 5; do
+  LEFT=''
+  for ID in $(docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT"); do [[ $ID == "$PG" ]] || LEFT+=" $ID"; done
+  [[ -n $LEFT ]] || { printf '%s\n' "$STOPPED"; return 0; }
+  for ID in $LEFT; do docker stop "$ID" >> "$OUT/stop.log" 2>&1 || true; STOPPED+=" $(docker inspect "$ID" --format '{{.Name}}' 2>/dev/null || echo "$ID")"; done
+  sleep 2
+ done
+ for ID in $LEFT; do printf '  still running: %s %s\n' "$ID" "$(docker inspect "$ID" --format '{{.Name}} {{.State.Status}}' 2>/dev/null)" >&2; done
+ echo 'STOP: a non-PG project container keeps running after 5 stop rounds; find what restarts it (names above)' >&2
+ return 1
+}
+STAGE=stop-non-pg; LOGF=$OUT/stop.log
 printf '[2/9] Stop project services except PG; temporarily interrupt access.\n'
 (cd "$TARGET"; "${COMPOSE[@]}" stop "${STOP[@]}") > "$OUT/stop.log" 2>&1
 for SERVICE in dts-ingestion dts-platform; do
@@ -233,9 +261,10 @@ for SERVICE in dts-ingestion dts-platform; do
   case "$(docker inspect "$CID" --format '{{.State.Status}}')" in running*|restarting*|paused*) echo "STOP: $SERVICE is still running or restarting" >&2; exit 1;; esac
  done
 done
+AGAIN=$(stop_non_pg) || exit 1
+[[ -z ${AGAIN// } ]] || printf 'WARN: stopped again after compose stop:%s\n' "$AGAIN" | tee -a "$OUT/advisories.txt"
 docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" > "$OUT/only-pg-ids.txt"
-while IFS= read -r CID; do [[ -z $CID || $CID == "$PG" ]] || { echo 'STOP: a non-PG project container is still running' >&2; exit 1; }; done < "$OUT/only-pg-ids.txt"
-STAGE=cluster-backup
+STAGE=cluster-backup; LOGF=$OUT/private/cluster-backup.stderr
 printf '[3/9] Back up ALL PG databases and roles; do not interrupt.\n'
 df -Pk "$OUT" > "$OUT/disk-space.txt"
 docker exec "$PG" sh -c 'exec pg_dumpall -U "$POSTGRES_USER" --quote-all-identifiers' 2> "$OUT/private/cluster-backup.stderr" | gzip -c > "$OUT/pg-cluster.before.sql.gz.partial"
@@ -243,15 +272,24 @@ gzip -t "$OUT/pg-cluster.before.sql.gz.partial"
 [[ -s $OUT/pg-cluster.before.sql.gz.partial ]] || exit 1
 mv "$OUT/pg-cluster.before.sql.gz.partial" "$OUT/pg-cluster.before.sql.gz"
 (cd "$OUT"; sha256sum pg-cluster.before.sql.gz > backup.sha256)
+LOGF=$OUT/before.log
 bash "$CAPTURE" before "$PG" "$OUT/before" --writes-frozen > "$OUT/before.log" 2>&1
-STAGE=legacy-prepare
-printf '[4/9] Archive supported legacy metadata and clear retired dbt selectors.\n'
-bash "$RETIRE" apply "$PG" dts_platform "$OUT/prepare" --copied-pg --old-models-unused --yes > "$OUT/prepare.log" 2>&1
-STAGE=preservation-compare
+STAGE=legacy-prepare; LOGF=$OUT/stop.log
+# The backup takes minutes; anything a restart policy brought back meanwhile is stopped again.
+AGAIN=$(stop_non_pg) || exit 1
+[[ -z ${AGAIN// } ]] || printf 'WARN: came back during the backup and stopped again:%s\n' "$AGAIN" | tee -a "$OUT/advisories.txt"
+if ((${#DROP_MODELS[@]})); then
+ printf '[4/9] Archive legacy metadata, clear retired dbt selectors and drop ALL old modeling data.\n'
+else
+ printf '[4/9] Archive supported legacy metadata and clear retired dbt selectors.\n'
+fi
+LOGF=''
+bash "$RETIRE" apply "$PG" dts_platform "$OUT/prepare" --copied-pg --old-models-unused --yes "${DROP_MODELS[@]}" 2>&1 | tee "$OUT/prepare.log"
+STAGE=preservation-compare; LOGF=$OUT/comparison.log
 bash "$CAPTURE" after "$PG" "$OUT/after" --writes-frozen > "$OUT/after.log" 2>&1
 bash "$COMPARE" "$OUT/before" "$OUT/after" "$OUT/comparison" > "$OUT/comparison.log" 2>&1
 printf '[5/9] Screens, users, identities and dependencies match.\n'
-STAGE=resume-dependencies
+STAGE=resume-dependencies; LOGF=$OUT/resume.log
 if ((${#RESUME[@]})); then (cd "$TARGET"; "${COMPOSE[@]}" start "${RESUME[@]}") > "$OUT/resume.log" 2>&1; fi
 # Wait for resumed SSO/admin/infrastructure before booting either application.
 for SERVICE in "${RESUME[@]}"; do
@@ -265,7 +303,7 @@ for SERVICE in "${RESUME[@]}"; do
  done
  [[ $READY == yes ]] || { echo "STOP: dependency $SERVICE is not ready; see $OUT/resume.log" >&2; exit 1; }
 done
-STAGE=start-target-services
+STAGE=start-target-services; LOGF=''
 printf '[6/9] Start ingestion, then platform; verify health and pinned image IDs.\n'
 # Sequential startup preserves platform's ingestion dependency without restarting other services.
 while IFS=$'\t' read -r SERVICE REF IMAGE_ID; do

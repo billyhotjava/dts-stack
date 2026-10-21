@@ -41,7 +41,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | `PKG` | 与本工具同一提交的 no-images 部署包已解压，`$PKG/dts-stack`、`$PKG/extra` 存在 | 方式二 plan；在工具包目录跑测试 |
 | `IMG` | v2.2.3 全部镜像的 tar 与 `SHA256SUMS`，包括新 compose 引用、本机没有的第三方镜像 | 方式二 apply |
 | `PGX` | 方式一老、新节点用同一个 `DAY`，路径相同 | 方式一 |
-| `E` | 其下 `backup`、`plan`、`secret-plan`、`new-node-pg-data`、`images-06patch`、`fix-check`、`fix-apply` 等输出目录须尚不存在，脚本拒绝覆盖；重复执行时换名（如 `fix-check-2`） | 全部 |
+| `E` | 其下 `backup`、`plan`、`secret-plan`、`new-node-pg-data`、`images-06patch` 等输出目录须尚不存在，脚本拒绝覆盖；`fix-platform-ingestion.sh` 每次在 `$E` 下自动新建目录，重跑无需处理 | 全部 |
 | `T` | 现有部署目录，含 `.env` 与 `docker-compose.legacy.yml` | 全部 |
 
 不在 `$B` 下的固定位置：回滚时升级后的目录改名为 `$T.rollback-时间`；`fix-platform-ingestion.sh` 的项目锁在 `/data/dts-upgrade-evidence/fix-platform-ingestion-locks/`，`site-secrets.sh` 的锁为 `/data/.dts-upgrade-secret-lock`，运行结束即释放。
@@ -163,11 +163,13 @@ bash $V3/images.sh restore $E/images-06patch   # 先校验 SHA256SUMS，加载�
 启动后出现以下情况属预期：ingestion 卡在 `20260801_03`（旧 dbt 选择器），`start.sh` 报 dts-platform 依赖不健康、platform 未创建，或 platform 卡在 `20260801_05/07`（旧建模数据）。
 
 ```bash
-bash $V3/fix-platform-ingestion.sh check --target $T --output $E/fix-check         # 只读预览，不停服务
-bash $V3/fix-platform-ingestion.sh apply --target $T --output $E/fix-apply --yes
+bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-models         # 只读预览，不停服务
+bash $V3/fix-platform-ingestion.sh apply --target $T --output $E --drop-old-models --yes
 ```
 
-apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。证据在 `--output` 指定的目录（`$E/fix-apply`），不指定时默认为 `/data/dts-upgrade-evidence/fix-platform-ingestion-*`。
+apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 再次停掉备份期间被拉起的容器 → 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。每次运行在 `--output` 下新建 `fix-platform-ingestion-<check|apply>-<时间>-<进程号>` 目录（默认根为 `/data/dts-upgrade-evidence`），重跑不必删除；失败时屏幕显示该步日志的最后几行。
+
+`--drop-old-models`：现场旧模型全部不要时使用（06patch 导入的 eqp、v4 等 dbt 模型）。在同一事务里把全部 `modeling_*`、`semantic_*` 表（含模型、版本、实现、运行、导入记录、数仓规划、维度定义）先归档到 `dts_v223_retire_<时间>` schema 再清空，并清除授权、归属、外部映射、标签、血缘中指向模型的记录；Liquibase 预置的模板与策略保留，审计和密级事件只清 v2.2.3 拒绝启动的旧 `MODELING_SQL_MODEL/PLAN` 记录。check 先列出各表要清的行数。平台启动后在新平台重新导入新版本 dbt 模型。
 
 ingestion/platform 仍报 `20260801_*` 的 XML 错误、或 apply 失败时，先在屏幕上看根因：`bash $V3/diagnose.sh --target $T --evidence <apply 的证据目录>`；第 3 段中标 `<== 会 HALT` 的项就是卡住启动的数据。
 
@@ -195,7 +197,7 @@ check 与 apply 的两项提醒（不阻断）：
 ## 测试与打包
 
 ```bash
-bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 3 例
+bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 35、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 3 例
 cd $V3 && DTS_PKG=$PKG bash tests/run-tests.sh    # 现场工具包：原地升级用例取部署包的 bin/lib；不设 DTS_PKG 则该组显示 SKIP
 bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行（需要 git）
 ```
