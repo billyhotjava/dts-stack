@@ -31,14 +31,14 @@ export function resolveNumberCardDataState(
 	else {
 		const mapping = config._useFieldMapping !== false ? (config._fieldMapping as FieldMapping | undefined) : undefined;
 		const measure = mapping?.measures?.[0];
-		const field = measure || config.valueField;
-		const index = field ? data.cols.findIndex((col) => col.name === field) : 0;
-		const column = index >= 0 ? index : 0;
-		// Explicit measures aggregate rows; automatic valueField reads the last row.
+		const measureIndex = measure ? data.cols.findIndex((col) => col.name === measure) : -1;
+		const valueIndex = config.valueField ? data.cols.findIndex((col) => col.name === config.valueField) : -1;
+		// Explicit measures may sort rows. Only flag them empty when all values are absent.
+		// Automatic mapping reads the last row for a matching valueField, otherwise the first cell.
 		const values =
-			measure && index >= 0
-				? data.rows.map((row) => row[column])
-				: [data.rows[config.valueField ? data.rows.length - 1 : 0]?.[column]];
+			measureIndex >= 0
+				? data.rows.map((row) => row[measureIndex])
+				: [data.rows[valueIndex >= 0 ? data.rows.length - 1 : 0]?.[valueIndex >= 0 ? valueIndex : 0]];
 		if (!values.some(isNumericValue)) status = "暂无数据";
 	}
 	return status ? { ...config, value: null, _valueStatus: status } : undefined;
