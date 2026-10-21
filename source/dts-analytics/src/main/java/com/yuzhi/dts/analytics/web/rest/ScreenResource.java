@@ -1392,6 +1392,12 @@ public class ScreenResource {
             return ResponseEntity.badRequest()
                 .body(Map.of("error", "classification must be PUBLIC, INTERNAL, SECRET, or CONFIDENTIAL"));
         }
+        Integer callerRank = com.yuzhi.dts.common.security.SecurityLevelCatalog.dataRankOrNull(context.classification());
+        if (callerRank == null || callerRank < classificationRank(upper)) {
+            return ResponseEntity.status(403).body(
+                Map.of("error", "requested classification exceeds caller classification")
+            );
+        }
         String before = screen.getClassification();
         String beforeFloor = screen.getManualClassificationFloor();
         if (upper.equals(beforeFloor)) {
@@ -1409,11 +1415,14 @@ public class ScreenResource {
         }
 
         screen.setManualClassificationFloor(upper);
-        var derived = deriveScreenOrConflict(screen);
+        // A manual floor can be raised while the draft still has unbound sources.
+        // Reuse draft preparation: keep unresolved evidence and prohibit consumption.
+        prepareScreenDraftOrConflict(screen);
+        String effectiveClassification = screen.getClassification();
 
         Map<String, Object> auditAfter = new LinkedHashMap<>();
         auditAfter.put("manualFloor", upper);
-        auditAfter.put("effectiveClassification", derived.effectiveLevel());
+        auditAfter.put("effectiveClassification", effectiveClassification);
         auditAfter.put("direction", "UPGRADE_OR_SET");
         screenAuditService.log(
             screen.getId(),
@@ -1425,7 +1434,7 @@ public class ScreenResource {
         return ResponseEntity.ok(
             Map.of(
                 "classification",
-                derived.effectiveLevel(),
+                effectiveClassification,
                 "manualClassificationFloor",
                 upper,
                 "changed",
