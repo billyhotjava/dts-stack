@@ -12,6 +12,7 @@
 | 文件 | 作用 |
 | --- | --- |
 | `inplace-upgrade.sh` | 方式二：`backup` / `plan` / `apply` / `rollback` |
+| `images.sh` | 单独备份、恢复会被 v2.2.3 覆盖的 8 个镜像标签：`backup` / `restore` |
 | `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
 | `site-secrets.sh` | 方式一：把老节点 `.env` 里与库绑定的 6 个密钥迁入新节点 |
 | `fix-platform-ingestion.sh` | 两种方式共用：处理 ingestion/platform 的退役迁移，`check` / `apply` |
@@ -100,6 +101,20 @@ cd $T && ./start.sh legacy
 
 回滚恢复部署目录、原镜像标签和命名卷；升级后的目录改名保留为 `$T.rollback-时间`。验收前不要 `docker image prune`。部署目录是独立挂载点时脚本拒绝改名，需人工恢复。
 
+## 单独备份、恢复 8 个镜像（可选）
+
+v2.2.3 沿用 06patch 的 8 个标签，加载新镜像后这些标签即指向新版本：dts-admin、dts-admin-webapp、dts-platform、dts-platform-webapp、dts-analytics、dts-ingestion（均为 1.0.0）、dts-airflow-om:2.9.3-om、dts-addax:6.0.8。`inplace-upgrade.sh backup` 已按标签保存部署引用的全部镜像（含这 8 个）；需要另留一份时：
+
+```bash
+bash $V3/images.sh --help
+bash $V3/images.sh backup /data/dts-image-backup/06patch-$(date +%Y%m%d)   # 不停服务；目录须不存在或为空
+bash $V3/images.sh restore /data/dts-image-backup/06patch-<日期>           # 先校验 SHA256SUMS，加载后逐个核对标签指回原镜像 ID
+```
+
+- backup 输出 `images.tar`、`images.tsv`（标签与镜像 ID）、`SHA256SUMS`；任一镜像不存在即拒绝。`docker save` 不压缩，须预留足够磁盘。
+- restore 不启动、不重建容器，运行中的容器仍用原镜像；需 `cd $T && ./start.sh legacy` 重建后才使用恢复的镜像。
+- 只恢复镜像不是完整回滚：部署目录、`.env` 与数据库须一并回到旧版本，完整回滚用 `inplace-upgrade.sh rollback`。
+
 ## 退役迁移与验收（两种方式共用）
 
 启动后出现以下情况属预期：ingestion 卡在 `20260801_03`（旧 dbt 选择器），`start.sh` 报 dts-platform 依赖不健康、platform 未创建，或 platform 卡在 `20260801_05/07`（旧建模数据）。
@@ -135,7 +150,7 @@ check 与 apply 的两项提醒（不阻断）：
 ## 测试与打包
 
 ```bash
-bash tests/run-tests.sh      # 原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12 例
+bash tests/run-tests.sh      # 原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12、镜像 7 例
 bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz
 ```
 
