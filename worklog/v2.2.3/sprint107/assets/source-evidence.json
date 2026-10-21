@@ -1,0 +1,462 @@
+{
+  "date": "2026-10-21",
+  "host": "116.204.84.99",
+  "repo": "/opt/prod/s10/v2.2.3",
+  "branch": "v2.2.3",
+  "source_sha": "4fb0cbfda30133c42342d7eb9400c683d474b8ef",
+  "method": "Remote targeted source reading; no business tests, build, deployment, or browser acceptance executed",
+  "gitnexus": {
+    "mcp_available": false,
+    "indexed_commit": "9d4e4dd4ed59014976302801d0b21913b2abcbc2",
+    "registered_remote_runner_missing": true,
+    "domain_source_diff_since_index": [],
+    "impact": "N/A for documentation-only change; required before subsequent symbol edits",
+    "detect_changes": "Not executed; no commit made"
+  },
+  "files": [
+    {
+      "path": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+      "sha256": "9dc18d6b69d874144f400b0f35da43243bb8cb2e645cfaef16a7cda6bdb36a0f",
+      "bytes": 23950,
+      "lines": 673,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-admin/src/main/resources/config/data/role-menu-defaults.json",
+      "sha256": "53e3b84f042d6ac64fff992abefc3c0e87f8aefed9ef4e9c6067248c59978998",
+      "bytes": 10484,
+      "lines": 416,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+      "sha256": "9d1e4e1a590a3dbd9b87af19670823b24214045822fa7508a176e97c3421cd11",
+      "bytes": 20589,
+      "lines": 1116,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+      "sha256": "5bdc77ee1286d2c17ef166e97da4390e511da9e4ba0b2939ece1d0f2f1e42e9b",
+      "bytes": 12574,
+      "lines": 277,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx",
+      "sha256": "0ca6a270d6b9f44d35e92f5bafb8a96b7271e111a2b763de5d360256fb7509ff",
+      "bytes": 33798,
+      "lines": 880,
+      "symbol_occurrences": {
+        "previewReadinessIssues": [
+          276
+        ],
+        "loadModelingImportContext": [
+          205
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx",
+      "sha256": "9483dc9312bcab8d5d72b4d953a8a80e82e7c7556b10150f647f434a7dabff0e",
+      "bytes": 18744,
+      "lines": 505,
+      "symbol_occurrences": {
+        "modelSecurityLevel": [
+          56,
+          89
+        ],
+        "previewReadinessIssues": [
+          68
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+      "sha256": "cc4aa63e5304bcc51e6f62736c745952e27e5f4253a797f853a7c7ecd5b1a126",
+      "bytes": 17243,
+      "lines": 477,
+      "symbol_occurrences": {
+        "modelSecurityLevel": [
+          314
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportBatchSettings.tsx",
+      "sha256": "3832402964dd6d59b9a845c62976cf3a29547984f1f4c40b4d800db83dbf69df",
+      "bytes": 9141,
+      "lines": 255,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDeliveryDialog.tsx",
+      "sha256": "551f1834e22a89a169dec27561814c328267a204511dfe99c4553edbfb08a592",
+      "bytes": 14099,
+      "lines": 432,
+      "symbol_occurrences": {
+        "compileSelectedModels": [
+          136
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportCompleteStep.tsx",
+      "sha256": "0c9e1dca7ea40a6cb163c0f570df60711e14e4cb9f54c24c04d7dcb703c78fb3",
+      "bytes": 5040,
+      "lines": 145,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/importSourceMapping.ts",
+      "sha256": "e6ad1ee2b7dfa1d8141365ba973f8df61a6ae11c422cf8d73a9621c01fa3598f",
+      "bytes": 5289,
+      "lines": 124,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/importPreviewJob.ts",
+      "sha256": "ea6cef575d86547bcd7da83a3211f703fca6d6f211db295f914dbd74699e66ee",
+      "bytes": 3243,
+      "lines": 81,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/compileSelectedModels.ts",
+      "sha256": "03d73a7e4c70d5700a2c82ca7870202fc0bbdfcfa29217ecbd816bcb4f817545",
+      "bytes": 2223,
+      "lines": 38,
+      "symbol_occurrences": {
+        "compileSelectedModels": [
+          11
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useReverseImportInspection.ts",
+      "sha256": "ad6294104ba22eeca243dfa14b2d32d85f4139c8800e8d1c3f47a8c8fda22726",
+      "bytes": 4532,
+      "lines": 158,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/src/api/services/modelingImportContextService.ts",
+      "sha256": "8b69efcf61d706b16c6fcb1f03bdfd931564fb47fb9ccdfe0a3d0b4139868118",
+      "bytes": 6137,
+      "lines": 162,
+      "symbol_occurrences": {
+        "loadModelingImportContext": [
+          123
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform-webapp/src/api/modelSpecImportApi.ts",
+      "sha256": "0673d1438f80517bc2b4eebccf2a27822b4e17e4e48e10b4acc0c7ad13ee9d47",
+      "bytes": 22036,
+      "lines": 647,
+      "symbol_occurrences": {
+        "confirmedPreviewReference": [
+          355,
+          369,
+          405
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecContract.java",
+      "sha256": "78b2774ef47d80787736f885456fc53db57e0d5e5d116ea9780585f9b01d1ce9",
+      "bytes": 93559,
+      "lines": 2276,
+      "symbol_occurrences": {
+        "validateDraftImportCreate": [
+          1478
+        ],
+        "validateDeliverableCreate": [
+          1462,
+          1479,
+          1545
+        ],
+        "validateTypeBoundary": [
+          1457,
+          1783
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecStageGateService.java",
+      "sha256": "cb26b1caaa57ce3da67acec3bef4fb1c0741aea41e8e880fa7243dac7e3c8ac4",
+      "bytes": 51618,
+      "lines": 1160,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPackageCanonicalProjector.java",
+      "sha256": "9fdf754326d03170709e91b15f450062c2aba54dd3877f24db2cfbd2ecc1f581",
+      "bytes": 30264,
+      "lines": 703,
+      "symbol_occurrences": {
+        "validateDraftImportCreate": [
+          82,
+          168
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/classifier/ModelConversionClassifier.java",
+      "sha256": "21b40ee3ec0e092627efabbb71cf4921a609e774adf13a990907e7adecdbdfae",
+      "bytes": 8009,
+      "lines": 181,
+      "symbol_occurrences": {
+        "missingSemantics": [
+          74,
+          129
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/validator/ModelPackageValidator.java",
+      "sha256": "a3ea53cda8c91ad50e66693d1c595124bbd9f485d169ed19a34857e56c6b4843",
+      "bytes": 46762,
+      "lines": 997,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewService.java",
+      "sha256": "c81a450cee11e52be36644ace0b84218547b55895c7c56ca34e1f6bafb7650f4",
+      "bytes": 131277,
+      "lines": 2785,
+      "symbol_occurrences": {
+        "resolveDimensionDefinition": [
+          975,
+          1302
+        ],
+        "resolveDomainForModel": [
+          902,
+          1507
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportSemanticOverrideResolver.java",
+      "sha256": "7d4e9fcd5dbbf0ed1646f8487ae79d372675a3fa581ae904b62aa01d55b7d422",
+      "bytes": 14728,
+      "lines": 313,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelImportClassificationFloor.java",
+      "sha256": "30a7c45478aff2423bab931efb5b2f12eaf5111b7c5c12f7f4699b994bb23cbc",
+      "bytes": 6581,
+      "lines": 112,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewJobService.java",
+      "sha256": "49eca0f5b4184dee7c1567d3e896f7d2d794cfa448c79f7920a09474fb4ca8f6",
+      "bytes": 21296,
+      "lines": 454,
+      "symbol_occurrences": {
+        "submitPersistedPreview": [
+          153
+        ],
+        "submitInspection": [
+          160
+        ],
+        "runDurable": [
+          179,
+          186
+        ],
+        "renewQueuedLeases": [
+          278
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelImportDurableJobPayloads.java",
+      "sha256": "6997e2842839978efd6ae79e99deab44c12a34315f69e5bc3c29c19efc049b80",
+      "bytes": 13066,
+      "lines": 190,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/apply/ModelSpecImportApplyPreflightService.java",
+      "sha256": "c909501e8c1653aa2d12d3f2e9dc96d3503341605a160c82ddb0f19f7d389757",
+      "bytes": 22789,
+      "lines": 497,
+      "symbol_occurrences": {
+        "requireStoredIntegrity": [
+          105,
+          179
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/apply/ModelSpecImportApplyService.java",
+      "sha256": "f393e88c2374c8cce86378e537b203f9c20937bd2d7ef084a7d0aa4d10d1a1a6",
+      "bytes": 47343,
+      "lines": 1116,
+      "symbol_occurrences": {
+        "runCandidates": [
+          352,
+          366,
+          392
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/apply/ModelSpecImportCandidateTransactionWorker.java",
+      "sha256": "be3024f367c32e0d62eb2be8ff8a639089fdf20b989b126bb33a0e22e5019184",
+      "bytes": 19624,
+      "lines": 423,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+      "sha256": "702f5a32c665869e40f40345a527e2b00fcb60475f71f2af76d0342515ac3634",
+      "bytes": 24297,
+      "lines": 307,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/ModelImportLimits.java",
+      "sha256": "3950a7ebfc7c4321ad5a5422a6a72852a6ac6966cf6848762a2bbb22c8a061b6",
+      "bytes": 5898,
+      "lines": 147,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/ModelImportRetentionPolicy.java",
+      "sha256": "4e4749795b743346a6f10699834bbf5d27b8f2dc0b4843dd25d40d6c8aa986cd",
+      "bytes": 1542,
+      "lines": 35,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/ModelImportExecutorConfiguration.java",
+      "sha256": "e2854d69c05fa0c65f54c6deda63f8859b3f0be83221054b745056637274805b",
+      "bytes": 2322,
+      "lines": 44,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/ModelImportPreviewExecutorConfiguration.java",
+      "sha256": "d3579f71d0c410c2686acc30398f7732f81d97730e581a944edf765cbb9e887c",
+      "bytes": 1837,
+      "lines": 37,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/config/ModelMaterializationProperties.java",
+      "sha256": "c97cedb99bdae26f2552c93782509e80ecd937880bd4f95dcc3512f0eb9c0170",
+      "bytes": 3612,
+      "lines": 125,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationPlanService.java",
+      "sha256": "10dee8e4a2606594c2c15ad6ea71bd3f7dc18b09b4096958ee531017de3c38bb",
+      "bytes": 22040,
+      "lines": 496,
+      "symbol_occurrences": {
+        "requireCurrent": [
+          196
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidatePreflightService.java",
+      "sha256": "8a4e518374c8f5ca784662d8b5aa4a0596aca95b20c4adb9ef5964746d6f778e",
+      "bytes": 21491,
+      "lines": 552,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelLifecycleService.java",
+      "sha256": "67c8325c58d1105864d2625a9159b516ebe98b0d0b6d4628ae65d6bf5bb8ab01",
+      "bytes": 51347,
+      "lines": 1125,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelBuildIntentService.java",
+      "sha256": "2d9f100775a85dbb3ff7b1637296c78c729c0cec41371f4fe2d5471c0cab2ee7",
+      "bytes": 17134,
+      "lines": 414,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationDispatchService.java",
+      "sha256": "8efd7dfbe53983aad91a7b47a121c7e4e4ad903906fd1272532125d86c3ae23f",
+      "bytes": 36366,
+      "lines": 962,
+      "symbol_occurrences": {
+        "reconcileOne": [
+          200,
+          215
+        ],
+        "retryDelay": [
+          725,
+          782
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRuntimeSpecService.java",
+      "sha256": "517cb338a41dba96bed4fe0b655c977888b04b25b08491f5ca1dd9b64361e624",
+      "bytes": 13822,
+      "lines": 378,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+      "sha256": "a32d62d78ef6b7124c83a22dc5de814d2152d2cd27641c6d9f8b6e6d79d12e98",
+      "bytes": 29932,
+      "lines": 567,
+      "symbol_occurrences": {
+        "submitPersistedPreview": [
+          235
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportInspectionJobResource.java",
+      "sha256": "8e7be1ad49861209f13508397b9a4d3473dd1f48970f41b7013c3039cfc8f995",
+      "bytes": 3597,
+      "lines": 53,
+      "symbol_occurrences": {
+        "submitInspection": [
+          34
+        ]
+      }
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+      "sha256": "184452f6a15bd11a85c3e183a230437dcc7c066524bff15fd49258f4822ee290",
+      "bytes": 3315,
+      "lines": 52,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform-webapp/package.json",
+      "sha256": "7b8d47ab32767a7d93fca2171ad78c2c3e494a7187bb9f321168af7843a7f388",
+      "bytes": 4586,
+      "lines": 148,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "source/dts-platform/pom.xml",
+      "sha256": "b5f411ce45ba04fae4bb42dc5f8c90c0b3f012248d5497989e66c060cdba6966",
+      "bytes": 56320,
+      "lines": 1211,
+      "symbol_occurrences": {}
+    },
+    {
+      "path": "builds/dts-build.sh",
+      "sha256": "cd1cd202e9fcd649ce3022f5b8f79c461e3b62feaa12c85f3926bd2734ac07b9",
+      "bytes": 72567,
+      "lines": 1871,
+      "symbol_occurrences": {}
+    }
+  ]
+}
