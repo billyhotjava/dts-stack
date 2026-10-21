@@ -117,6 +117,18 @@ BEGIN
     FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend';
   IF others IS NOT NULL THEN RAISE EXCEPTION 'Other database clients remain connected; stop writers first: %',others; END IF;
  END IF;
+ -- A Liquibase run killed mid-migration (restart loop, docker stop) leaves the DATABASECHANGELOGLOCK that
+ -- platform and ingestion share held, so every later start waits on it and fails. Apply has just made
+ -- sure nothing else is connected, so a held lock is stale.
+ IF to_regclass('public.databasechangeloglock') IS NOT NULL THEN
+  EXECUTE 'SELECT string_agg(format(''lockedby=%s since=%s'',lockedby,lockgranted),''; '') FROM public.databasechangeloglock WHERE locked' INTO others;
+  IF others IS NOT NULL AND do_apply THEN
+   EXECUTE 'UPDATE public.databasechangeloglock SET locked=false,lockgranted=NULL,lockedby=NULL WHERE locked';
+   RAISE NOTICE 'STALE_LIQUIBASE_LOCK released: %',others;
+  ELSIF others IS NOT NULL THEN
+   RAISE NOTICE 'LIQUIBASE_LOCK held: % (apply releases it once the services are stopped)',others;
+  END IF;
+ END IF;
  FOREACH item IN ARRAY ARRAY['databasechangelog','ingestion_task','asset_grant','asset_ownership'] LOOP
   IF to_regclass('public.'||item) IS NULL THEN RAISE EXCEPTION 'Missing DTS table: %',item; END IF;
  END LOOP;

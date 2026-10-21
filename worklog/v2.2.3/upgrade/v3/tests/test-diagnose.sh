@@ -16,8 +16,18 @@ case "$1" in
   elif [[ $* == *service=dts-pg* ]]; then [[ ${FAKE_NO_PG:-0} == 1 ]] || echo pgid
   elif [[ $* == *service=dts-platform* ]]; then echo platid
   fi ;;
- logs) echo 'liquibase.exception.MigrationFailedException: Migration failed for changeset config/liquibase/changelog/20260801_03_retire_dimension_definition_legacy_migration.xml::20260801-03-retire-dimension-definition-legacy-migration::codex:'
-       echo '     Reason: liquibase.exception.PreconditionFailedException: Preconditions Failed ... DIMENSION_DEFINITION_LEGACY_MIGRATION_RETIREMENT_BLOCKED: finish all migration batches' ;;
+ logs)
+  case ${FAKE_LOG:-halt} in
+  halt) echo 'liquibase.exception.MigrationFailedException: Migration failed for changeset config/liquibase/changelog/20260801_03_retire_dimension_definition_legacy_migration.xml::20260801-03-retire-dimension-definition-legacy-migration::codex:'
+        echo '     Reason: liquibase.exception.PreconditionFailedException: Preconditions Failed ... DIMENSION_DEFINITION_LEGACY_MIGRATION_RETIREMENT_BLOCKED: finish all migration batches' ;;
+  lock) echo 'INFO liquibase.lockservice : Waiting for changelog lock....'
+        echo 'liquibase.exception.LockException: Could not acquire change log lock.  Currently locked by dts-platform (172.28.0.11) since 10/21/26, 9:01 AM' ;;
+  checksum) echo 'liquibase.exception.ValidationFailedException: Validation Failed:'
+            echo '     1 changesets check sum'
+            echo '          config/liquibase/changelog/20260719_03_model_spec_v2_expand.xml::20260719-03::codex was: 9:aaaa but is now: 9:bbbb' ;;
+  sql) echo 'liquibase.exception.MigrationFailedException: Migration failed for changeset config/liquibase/changelog/20260725_01_x.xml::20260725-01::codex:'
+       echo '     Reason: liquibase.exception.DatabaseException: ERROR: could not create unique index "ux_x" Detail: Key (code)=(A) is duplicated.' ;;
+  esac ;;
  exec) cat > "$FAKE_SQL"; printf 'BEGIN\nNOTICE:  platform 03 DIMENSION 未绑定维度定义/非 DIMENSION 带维度定义: 3 行   <== 会 HALT\nROLLBACK\n' ;;
  *) exit 98 ;;
 esac
@@ -25,8 +35,8 @@ MOCK
 chmod +x "$T/bin/docker"; export PATH="$T/bin:$PATH"
 fail() { echo "FAIL $CASE: $*" >&2; exit 1; }
 N=0
-for CASE in help report no_pg; do
- W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset FAKE_NO_PG
+for CASE in help report no_pg lock checksum sql; do
+ W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset FAKE_NO_PG FAKE_LOG
  printf 'NOTICE:  PREVIEW ingestion_task rows=2\nFAILED: exit=1; preserve evidence\n' > "$W/evidence/prepare.log"
  case $CASE in
  help) bash "$HERE/diagnose.sh" --help > "$W/out"; grep -q 'Read-only' "$W/out" || fail help ;;
@@ -35,11 +45,20 @@ for CASE in help report no_pg; do
   grep -q 'dts-platform.*Restarting' "$W/out" || fail 'container status'
   grep -q '20260801_03_retire_dimension_definition_legacy_migration.xml::' "$W/out" || fail 'changeset not reported'
   grep -q 'DIMENSION_DEFINITION_LEGACY_MIGRATION_RETIREMENT_BLOCKED' "$W/out" || fail 'halt message not reported'
+  grep -q '\[退役拦截\]' "$W/out" || fail 'halt kind not named'
+  grep -q '^ *Reason: .*Preconditions Failed' "$W/out" || fail 'failure block not shown'
   grep -q '3 行   <== 会 HALT' "$W/out" || fail 'diagnosis rows'
   ! grep -qxE 'BEGIN|ROLLBACK' "$W/out" || fail 'psql noise kept'
   grep -q 'prepare.log:2:FAILED: exit=1' "$W/out" || fail 'evidence failure line'
   grep -q 'BEGIN READ ONLY' "$FAKE_SQL" && grep -q '^ROLLBACK;' "$FAKE_SQL" || fail 'SQL is not a read-only transaction'
   grep -q 'label=com.docker.compose.project=dts-stack' "$FAKE_CALLS" || fail 'project not derived from target' ;;
+ lock|checksum|sql)
+  export FAKE_LOG=$CASE; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
+  case $CASE in
+  lock) grep -q '\[锁未释放\]' "$W/out" || fail 'lock kind' ;;
+  checksum) grep -q '\[checksum 不符\]' "$W/out" && grep -q '20260719-03::codex was: 9:aaaa but is now: 9:bbbb' "$W/out" || fail 'checksum kind' ;;
+  sql) grep -q '\[SQL 报错\]' "$W/out" && grep -q 'ERROR: could not create unique index' "$W/out" || fail 'sql kind' ;;
+  esac ;;
  no_pg)
   export FAKE_NO_PG=1; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
   grep -q 'PG 未运行' "$W/out" || fail 'no PG message'; ! grep -q '^exec' "$FAKE_CALLS" || fail 'exec without PG' ;;

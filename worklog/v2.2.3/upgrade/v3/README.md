@@ -62,7 +62,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | `images.sh` | 单独备份、恢复会被 v2.2.3 覆盖的 8 个镜像标签：`backup` / `restore` |
 | `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
 | `site-secrets.sh` | 方式一：把老节点 `.env` 里与库绑定的 6 个密钥迁入新节点 |
-| `diagnose.sh` | 只读排查：容器状态、Liquibase 拦截信息、各退役 changeset 卡住的行数与明细、数据库连接、证据中的失败行，全部输出到屏幕 |
+| `diagnose.sh` | 只读排查：容器状态、最近一次 Liquibase 失败及类型（锁未释放 / checksum 不符 / 退役拦截 / SQL 报错）、各退役 changeset 卡住的行数与明细、Liquibase 锁与最近执行的 changeset、数据库连接、证据中的失败行，全部输出到屏幕 |
 | `fix-platform-ingestion.sh` | 两种方式共用：处理 ingestion/platform 的退役迁移，`check` / `apply` |
 | `lib/` | 上一脚本调用的旧建模归档、保留清单采集与比对 |
 | `sql/` | 大屏、用户、Keycloak、分析依赖的只读清单 SQL |
@@ -167,7 +167,7 @@ bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-mode
 bash $V3/fix-platform-ingestion.sh apply --target $T --output $E --drop-old-models --yes
 ```
 
-apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 再次停掉备份期间被拉起的容器 → 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。每次运行在 `--output` 下新建 `fix-platform-ingestion-<check|apply>-<时间>-<进程号>` 目录（默认根为 `/data/dts-upgrade-evidence`），重跑不必删除；失败时屏幕显示该步日志的最后几行。
+apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 再次停掉备份期间被拉起的容器 → 释放中断遗留的 Liquibase 锁（platform 与 ingestion 共用，重启循环中被杀掉时会一直占着）→ 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。每次运行在 `--output` 下新建 `fix-platform-ingestion-<check|apply>-<时间>-<进程号>` 目录（默认根为 `/data/dts-upgrade-evidence`），重跑不必删除；失败时屏幕显示该步日志的最后几行。
 
 `--drop-old-models`：现场旧模型全部不要时使用（06patch 导入的 eqp、v4 等 dbt 模型）。在同一事务里把全部 `modeling_*`、`semantic_*` 表（含模型、版本、实现、运行、导入记录、数仓规划、维度定义）先归档到 `dts_v223_retire_<时间>` schema 再清空，并清除授权、归属、外部映射、标签、血缘中指向模型的记录；Liquibase 预置的模板与策略保留，审计和密级事件只清 v2.2.3 拒绝启动的旧 `MODELING_SQL_MODEL/PLAN` 记录。check 先列出各表要清的行数。平台启动后在新平台重新导入新版本 dbt 模型。
 
@@ -197,7 +197,7 @@ check 与 apply 的两项提醒（不阻断）：
 ## 测试与打包
 
 ```bash
-bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 35、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 3 例
+bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 35、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 6 例
 cd $V3 && DTS_PKG=$PKG bash tests/run-tests.sh    # 现场工具包：原地升级用例取部署包的 bin/lib；不设 DTS_PKG 则该组显示 SKIP
 bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行（需要 git）
 ```

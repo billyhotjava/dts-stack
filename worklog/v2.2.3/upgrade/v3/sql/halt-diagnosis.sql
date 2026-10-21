@@ -46,6 +46,22 @@ BEGIN
  EXCEPTION WHEN undefined_column THEN RAISE NOTICE '  model_spec 明细：缺少维度定义列（platform 尚未迁移到该版本）';
  END;
 END $$;
+-- The Liquibase lock that platform and ingestion share, and where their migrations stopped.
+DO $$
+DECLARE r record;
+BEGIN
+ IF to_regclass('public.databasechangeloglock') IS NOT NULL THEN
+  FOR r IN EXECUTE 'SELECT locked, lockedby, lockgranted FROM public.databasechangeloglock' LOOP
+   RAISE NOTICE 'Liquibase 锁: locked=% lockedby=% since=% %', r.locked, r.lockedby, r.lockgranted,
+    CASE WHEN r.locked THEN '   <== 锁未释放：platform/ingestion 启动会一直等待后失败' ELSE '' END;
+  END LOOP;
+ END IF;
+ IF to_regclass('public.databasechangelog') IS NOT NULL THEN
+  FOR r IN EXECUTE 'SELECT orderexecuted, id, exectype, dateexecuted FROM public.databasechangelog ORDER BY orderexecuted DESC LIMIT 6' LOOP
+   RAISE NOTICE '最近执行的 changeset: #% % % %', r.orderexecuted, r.id, r.exectype, r.dateexecuted;
+  END LOOP;
+ END IF;
+END $$;
 -- Other sessions: a count per database, then those on dts_platform (step 4 needs none) or with a
 -- transaction open for over a minute.
 SELECT datname, count(*) AS sessions
