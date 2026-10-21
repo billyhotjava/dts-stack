@@ -114,4 +114,13 @@ describe("dynamic number card values (S10DC-189)", () => {
 		source.data = { cols: [{ name: "rate", base_type: "type/Float" }], rows: [[null]] };
 		expect(await render({ _fieldMapping: { measures: ["rate"], aggregation: "sum" } })).toContain("暂无数据");
 	});
+
+    it("uses the first result when a legacy valueField is absent", async () => {
+        source.data = { cols: [{ name: "rate", base_type: "type/Float" }], rows: [[25], [null]] };
+        expect(await render({ valueField: "old_rate" })).toContain("25%");
+    });
+    it("falls back to automatic mapping after an obsolete explicit measure", async () => {
+        source.data = { cols: [{ name: "label", base_type: "type/Text" }, { name: "rate", base_type: "type/Float" }], rows: [["ignored", 25]] };
+        expect(await render({ valueField: "rate", _fieldMapping: { measures: ["old_rate"] } })).toContain("25%");
+    });
 });
