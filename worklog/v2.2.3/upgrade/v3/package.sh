@@ -18,7 +18,8 @@ printf '%s\n' "$SHA" > "$B/SOURCE_COMMIT"
 find "$B" -type d -exec chmod 0755 -- {} +
 find "$B" -type f -name '*.sh' -exec chmod 0755 -- {} +
 find "$B" -type f ! -name '*.sh' -exec chmod 0644 -- {} +
-(cd "$B" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum --quiet -c SHA256SUMS)
+# dts-upgrade.vars is edited on site, so it stays out of the inner sums; the outer .sha256 covers it as shipped.
+(cd "$B" && find . -type f ! -name SHA256SUMS ! -path ./dts-upgrade.vars -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS && chmod 0644 SHA256SUMS && sha256sum --quiet -c SHA256SUMS)
 tar -czf "$OUT" -C "$TMP" dts-upgrade-v3
 (cd "$(dirname -- "$OUT")" && sha256sum "$(basename -- "$OUT")" > "$(basename -- "$OUT").sha256")
 printf 'PASS v3 attachment: %s\nSOURCE_COMMIT=%s\n' "$OUT" "$SHA"

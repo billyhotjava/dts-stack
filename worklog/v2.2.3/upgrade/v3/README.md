@@ -11,6 +11,7 @@
 mkdir -p /data/dtsbackup/20261021 && cd /data/dtsbackup/20261021
 sha256sum -c *.sha256
 tar -xzf dts-upgrade-v3-*.tar.gz                   # 得到 dts-upgrade-v3/
+(cd dts-upgrade-v3 && sha256sum -c SHA256SUMS)     # 改文件前校验；dts-upgrade.vars 不在其中
 # 2. 只改这一个文件
 vi dts-upgrade-v3/dts-upgrade.vars
 # 3. 载入；每个新终端（新 ssh、su -、screen/tmux 新窗口）都要重新执行
@@ -56,7 +57,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 
 | 文件 | 作用 |
 | --- | --- |
-| `dts-upgrade.vars` | 全局变量；现场只改 `DAY`（必要时 `T`），每个终端先 `source` |
+| `dts-upgrade.vars` | 全局变量；现场只改 `DAY`（必要时 `T`），每个终端先 `source`；不在包内 `SHA256SUMS` 中 |
 | `inplace-upgrade.sh` | 方式二：`backup` / `plan` / `apply` / `rollback` |
 | `images.sh` | 单独备份、恢复会被 v2.2.3 覆盖的 8 个镜像标签：`backup` / `restore` |
 | `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
@@ -75,10 +76,9 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
    - 部署包：`builds/dts-build.sh --pack --no-images --output .../dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz`
    - 本工具：`bash worklog/v2.2.3/upgrade/v3/package.sh /abs/dts-upgrade-v3-<sha>.tar.gz`
    - v2.2.3 镜像：各镜像 `docker save` 为 `*.tar`，同目录生成 `SHA256SUMS`
-2. 现场按上一节放好交付物并载入变量后，校验工具包和镜像、解压部署包（日期目录里每种包只放一个版本）：
+2. 现场按上一节放好交付物并载入变量后，解压部署包、校验镜像（日期目录里每种包只放一个版本）：
 
 ```bash
-(cd $V3 && sha256sum -c SHA256SUMS)
 mkdir $PKG && tar -xzf $B/dts-stack-v2.2.3-*-arm64-no-images.tar.gz -C $PKG
 (cd $IMG && sha256sum -c SHA256SUMS)              # apply 时还会再校验
 ```
