@@ -118,6 +118,7 @@ export function NumberCardBasic({
 
     const metricNote = c.metricNote as MetricNote | undefined;
     const titleColor = resolveTextColor(c.titleColor as string | undefined, t.numberCard.titleColor);
+    const valueStatus = typeof c._valueStatus === "string" ? c._valueStatus : undefined;
     const numericValue = c.value != null && !Number.isNaN(Number(c.value)) ? Number(c.value) : null;
 
     return (
@@ -160,9 +161,11 @@ export function NumberCardBasic({
                     lineHeight: 1.1,
                 }}
             >
-                {(c.prefix as string) || ""}
-                {c.value != null ? Number(c.value).toLocaleString("zh-CN") : "-"}
-                {(c.suffix as string) || ""}
+                {valueStatus || <>
+                    {(c.prefix as string) || ""}
+                    {c.value != null ? Number(c.value).toLocaleString("zh-CN") : "-"}
+                    {(c.suffix as string) || ""}
+                </>}
             </div>
             {metricNote?.thresholds ? (
                 <ThresholdBar

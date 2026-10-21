@@ -3463,7 +3463,7 @@
     },
     {
       "path": "v4/pjm/screen-instances/gpmc-execution-board-v4.json",
-      "sha256": "6e5664f29d53a95385a3d7f95a7348810193c59a3e1b3a0e1409a9027c546bba",
+      "sha256": "616a36a88fbd28fa46ecc0bbff6d66f301385be74049af205da8e82058ef44d5",
       "disposition": "selected-input"
     },
     {
@@ -3473,7 +3473,7 @@
     },
     {
       "path": "v4/pjm/screen-instances/gpmc-overview-v4.json",
-      "sha256": "3ce8c2c75b1f9edc7e4b75ac8df7159b91a5c8f2912daf64f4e07c86663f4dcc",
+      "sha256": "2577fd059920a8413ced75da9adb18e6b0f718eca40d3d27fccbf87f6fb0f413",
       "disposition": "selected-input"
     },
     {

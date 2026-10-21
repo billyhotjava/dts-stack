@@ -1694,16 +1694,16 @@
     {
       "path": "pjm/screens/current/project-management/gpmc-execution-board-v4.json",
       "origin": "v4/pjm/screen-instances/gpmc-execution-board-v4.json",
-      "originSha256": "6e5664f29d53a95385a3d7f95a7348810193c59a3e1b3a0e1409a9027c546bba",
-      "sha256": "9d264670d151ac184c012f86866a8837ae9e1eb01b98ef7af35f2c62a8b655d5",
+      "originSha256": "616a36a88fbd28fa46ecc0bbff6d66f301385be74049af205da8e82058ef44d5",
+      "sha256": "f1671f3d67060d3364bd9fdcb436777c2c779cf5f8d8b8749a27a4a2d79655e9",
       "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-overview-v4.json",
       "origin": "v4/pjm/screen-instances/gpmc-overview-v4.json",
-      "originSha256": "3ce8c2c75b1f9edc7e4b75ac8df7159b91a5c8f2912daf64f4e07c86663f4dcc",
-      "sha256": "afd3ecc2cf97def1ea5c78f5ef57fa3e9a5782bbf458bae44efd3ee332efa6ed",
+      "originSha256": "2577fd059920a8413ced75da9adb18e6b0f718eca40d3d27fccbf87f6fb0f413",
+      "sha256": "f4ccb0c554d2f07725bce843ae78811f53b0d231f03888738e84750358c73958",
       "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },

@@ -10,6 +10,7 @@ import { DRILLABLE_TYPES } from '../types';
 import { useCardDataSource } from '../hooks/useCardDataSource';
 import { useDrillDown } from '../hooks/useDrillDown';
 import { useSharedStore } from '../hooks/useSharedStore';
+import { resolveNumberCardDataState } from "./numberCardDataState";
 import { mapCardDataToConfig } from '../hooks/cardDataMapper';
 import { applyFieldMapping } from '../hooks/fieldMappingTransform';
 import {
@@ -145,6 +146,11 @@ export function useComponentData(
 
     // Merge card data into config: card data overrides data fields only, not display fields
     const effectiveConfig = useMemo(() => {
+        if (type === "number-card") {
+            if (String(config.valueSourceMode ?? "data").trim().toLowerCase() === "manual") return config;
+            const state = resolveNumberCardDataState(dataSourceType, config, cardData, cardLoading, cardError);
+            if (state) return state;
+        }
         // For static sources with inline header+data, construct CardData and map it.
         // Inline static rows must not leak into a SQL/Card/API source that has not returned data yet.
         let resolvedCardData = cardData;
@@ -173,7 +179,7 @@ export function useComponentData(
         }
         const mapped = mapCardDataToConfig(type, resolvedCardData, config);
         return { ...config, ...mapped };
-    }, [config, cardData, dataSourceType, type]);
+    }, [config, cardData, cardLoading, cardError, dataSourceType, type]);
 
     return {
         cardData,

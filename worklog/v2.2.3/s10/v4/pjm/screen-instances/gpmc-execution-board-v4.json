@@ -1041,7 +1041,7 @@
     {
       "id": "gpmc-execution-kpi-completion",
       "type": "number-card",
-      "name": "整体完成率",
+      "name": "节点完成率（含周期外完成）",
       "x": 307,
       "y": 126,
       "width": 249,
@@ -1050,8 +1050,8 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "节点完成百分比",
-        "value": 0,
+        "title": "节点完成率（含周期外完成）",
+        "value": null,
         "suffix": "%",
         "precision": 2,
         "titleFontSize": 17,
@@ -1061,15 +1061,15 @@
         "backgroundColor": "transparent",
         "metricNote": {
           "code": "pjm_prog_completion_rate",
-          "displayName": "节点完成百分比",
+          "displayName": "节点完成率（含周期外完成）",
           "domain": "进度",
           "category": "完成率",
           "unit": "%",
           "direction": "UP",
-          "definition": "周期内已到时间的节点中,已完成节点的占比(含周期外完成)",
+          "definition": "所选日期范围内已到时间节点的完成比例，计入计划在范围外、实际在范围内完成的节点。",
           "formula": "(按时完成节点数 + 超期完成节点数 + 周期外完成节点数) ÷ (已到时间节点数 + 周期外完成节点数) × 100%",
-          "scope": "已到时间节点 = 周期内总节点 - 正常待完成节点",
-          "sourceTable": "进度信息汇总表",
+          "scope": "按所选日期、部门、项目和风险范围统计。已到时间节点 = 周期内总节点 - 正常待完成节点；周期外完成以整个所选日期范围判断，跨月不重复计数。分母为 0 时不显示百分比。",
+          "sourceTable": "项目节点明细表",
           "frequency": "每日 01:00 刷新",
           "thresholds": {
             "warning": 85,
@@ -1078,15 +1078,17 @@
           },
           "excelRef": "原始指标 #9 节点完成百分比"
         },
-        "metricCode": "pjm_prog_completion_rate"
+        "metricCode": "pjm_prog_completion_rate",
+        "valueField": "节点完成率",
+        "valueSourceMode": "data"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN SUM(CASE WHEN NOT d.is_pending_normal THEN 1 ELSE 0 END)=0 THEN 0 ELSE ROUND(SUM(CASE WHEN d.is_completed THEN 1 ELSE 0 END)::numeric/NULLIF(SUM(CASE WHEN NOT d.is_pending_normal THEN 1 ELSE 0 END),0)::numeric*100,2) END AS \"整体完成率\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "WITH period AS (\n  SELECT {{dateFrom}}::date AS date_from, {{dateTo}}::date AS date_to\n), counts AS (\n  SELECT\n    COUNT(*) FILTER (\n      WHERE d.plan_date BETWEEN p.date_from AND p.date_to\n        AND (d.is_on_time OR d.is_overdue_completed)\n    ) AS period_completed,\n    COUNT(*) FILTER (\n      WHERE d.plan_date BETWEEN p.date_from AND p.date_to\n        AND NOT d.is_pending_normal\n    ) AS period_due,\n    COUNT(*) FILTER (\n      WHERE d.is_completed\n        AND d.actual_date BETWEEN p.date_from AND p.date_to\n        AND (d.plan_date < p.date_from OR d.plan_date > p.date_to)\n    ) AS outside_completed\n  FROM public.biz_dwd_project_node_v2 d\n  CROSS JOIN period p\n  WHERE (\n    d.plan_date BETWEEN p.date_from AND p.date_to\n    OR (d.is_completed AND d.actual_date BETWEEN p.date_from AND p.date_to)\n  )\n  [[AND d.dept = {{deptId}}]]\n  [[AND d.project_no = {{projectNo}}]]\n  [[AND d.risk_level = {{riskLevel}}]]\n)\nSELECT ROUND(\n  (period_completed + outside_completed)::numeric\n    / NULLIF(period_due + outside_completed, 0)::numeric * 100, 2\n) AS \"节点完成率\"\nFROM counts",
           "queryTimeoutSeconds": 30,
-          "maxRows": 2000,
+          "maxRows": 1,
           "parameterBindings": [
             {
               "name": "dateFrom",
@@ -1103,6 +1105,10 @@
             {
               "name": "projectNo",
               "variableKey": "projectNo"
+            },
+            {
+              "name": "riskLevel",
+              "variableKey": "riskLevel"
             }
           ]
         }
