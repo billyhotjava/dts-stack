@@ -1,0 +1,372 @@
+#!/usr/bin/env bash
+# Single operator entry point; uses lib/ for the legacy retirement and the preservation checks.
+set -euo pipefail
+umask 077
+export LC_ALL=C
+if [[ ${1:-} == --help || ${1:-} == -h ]]; then
+ cat <<'HELP'
+Usage: bash fix-platform-ingestion.sh [check|apply] [options]
+  --target DIR          Existing v2.2.3 deployment (default /data/dts-stack)
+  --project NAME        Existing Compose project (default target directory name)
+  --compose-file FILE   Relative Compose file; repeat for overrides
+  --output DIR          New evidence directory outside deployment
+  --timeout SECONDS     Health timeout per target (default 600)
+  --hold-airflow        Keep Airflow stopped after apply (default: resume what was running)
+  --yes                 Required for apply
+check is the default: read-only database preview, no stop/start or data changes.
+Both modes warn, without stopping, about screens whose creator or grantees lack the
+personnel clearance v2.2.3 requires, and about platform secret decryption failures.
+apply --yes confirms this is a consistent COPIED 06patch database, old modeling
+workflows are unused, external writes are frozen, and a maintenance outage is approved.
+It stops non-PG project containers (ingestion/platform even while restart-looping),
+backs up ALL databases/roles, archives supported old modeling metadata, checks five
+preservation inventories, resumes prior services except Airflow, starts ingestion
+before platform, checks health/migrations, starts services that wait on them, and
+finally resumes the Airflow services that were running (unless --hold-airflow).
+Keep the complete v3 directory (lib/ and sql/ are required).
+Requires root, Bash 4.4+, GNU tools, loaded ARM64 images, running PG, offline Compose.
+HELP
+ exit 0
+fi
+(( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )) || { echo 'STOP: Bash 4.4+ required; use bash, not sh' >&2; exit 2; }
+MODE=check; TARGET=/data/dts-stack; PROJECT=''; OUT=''; WAIT=600; YES=no; HOLD_AIRFLOW=no
+FILES=()
+if [[ ${1:-} == check || ${1:-} == apply ]]; then MODE=$1; shift; fi
+while (( $# )); do
+ case "$1" in
+ --yes) YES=yes; shift ;;
+ --hold-airflow) HOLD_AIRFLOW=yes; shift ;;
+ --target|--project|--compose-file|--output|--timeout)
+  [[ $# -ge 2 && -n $2 && $2 != --* ]] || { echo "STOP: missing value for $1" >&2; exit 2; }
+  case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) OUT=$2;; --timeout) WAIT=$2;; esac
+  shift 2 ;;
+ *) echo "STOP: unknown option: $1" >&2; exit 2 ;;
+ esac
+done
+[[ $MODE != apply || $YES == yes ]] || { echo 'STOP: apply requires --yes; read --help first' >&2; exit 2; }
+[[ $EUID == 0 ]] || { echo 'STOP: run as root' >&2; exit 2; }
+[[ $WAIT =~ ^[1-9][0-9]{0,5}$ ]] || { echo 'STOP: invalid timeout' >&2; exit 2; }
+for TOOL in docker awk sort sha256sum gzip readlink install date cp cut cmp grep sleep df mkdir rmdir mv dirname bash diff; do
+ command -v "$TOOL" >/dev/null || { echo "STOP: missing offline command: $TOOL" >&2; exit 2; }
+done
+HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+RETIRE="$HERE/lib/legacy-model-retirement.sh"
+CAPTURE="$HERE/lib/capture-preservation.sh"
+COMPARE="$HERE/lib/compare-preservation.sh"
+for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
+ [[ -f $FILE && ! -L $FILE ]] || { echo "STOP: incomplete v3 directory; missing $FILE." >&2; exit 2; }
+done
+[[ $TARGET == /* && $TARGET != / && $TARGET != *$'\n'* && $TARGET != *$'\t'* && $(readlink -m -- "$TARGET") == "$TARGET" && -d $TARGET ]] || { echo 'STOP: target must be an existing canonical absolute directory' >&2; exit 2; }
+[[ -f $TARGET/.env && -f $TARGET/imgversion.conf ]] || { echo 'STOP: target must contain its own .env and imgversion.conf' >&2; exit 2; }
+PROJECT=${PROJECT:-${TARGET##*/}}
+[[ $PROJECT =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || { echo 'STOP: invalid Compose project' >&2; exit 2; }
+((${#FILES[@]})) || FILES=(docker-compose.legacy.yml)
+COMPOSE=(docker-compose)
+if ! command -v docker-compose >/dev/null; then
+ docker compose version >/dev/null 2>&1 || { echo 'STOP: offline Compose is unavailable' >&2; exit 2; }
+ COMPOSE=(docker compose)
+fi
+COMPOSE+=(-p "$PROJECT" --project-directory "$TARGET")
+for FILE in "${FILES[@]}"; do
+ [[ $FILE != /* && $FILE != *..* && -f $TARGET/$FILE ]] || { echo "STOP: invalid Compose file: $FILE" >&2; exit 2; }
+ COMPOSE+=(-f "$TARGET/$FILE")
+done
+OUT=${OUT:-/data/dts-upgrade-evidence/fix-platform-ingestion-$(date +%Y%m%d-%H%M%S)-$$}
+[[ $OUT == /* && $OUT != / && $OUT != *$'\n'* && $OUT != *$'\t'* && $(readlink -m -- "$OUT") == "$OUT" && ! -e $OUT && ! -L $OUT && $OUT != "$TARGET" && $OUT != "$TARGET"/* && $TARGET != "$OUT"/* ]] || { echo 'STOP: evidence must be a NEW canonical directory outside deployment and its parents' >&2; exit 2; }
+install -d -m 700 "$OUT" "$OUT/private"
+STAGE=preflight; LOCK=''
+trap 'RC=$?; if [[ -n $LOCK ]]; then rmdir -- "$LOCK" 2>/dev/null || true; fi; if ((RC)); then printf "FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n" "$STAGE" "$RC" "$OUT" >&2; fi' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\nhold_airflow=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" "$HOLD_AIRFLOW" > "$OUT/run.meta"
+sha256sum "${BASH_SOURCE[0]}" "$RETIRE" "$CAPTURE" "$COMPARE" > "$OUT/scripts.sha256"
+(cd "$TARGET"; "${COMPOSE[@]}" config) > "$OUT/private/compose.yml" 2> "$OUT/private/compose.stderr"
+(cd "$TARGET"; "${COMPOSE[@]}" config --services) > "$OUT/services.txt"
+for SERVICE in dts-pg dts-platform dts-ingestion; do grep -Fxq -- "$SERVICE" "$OUT/services.txt" || { echo "STOP: missing Compose service $SERVICE" >&2; exit 1; }; done
+PG=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q dts-pg)
+[[ $PG =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo 'STOP: one existing PG container is required; restore PG first' >&2; exit 1; }
+PG=$(docker inspect "$PG" --format '{{.Id}}')
+[[ $(docker inspect "$PG" --format '{{.State.Running}}') == true ]] || { echo 'STOP: PG must already be running; this script does not repair PGDATA' >&2; exit 1; }
+[[ $(docker inspect "$PG" --format '{{index .Config.Labels "com.docker.compose.project"}}') == "$PROJECT" && $(readlink -m -- "$(docker inspect "$PG" --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')") == "$TARGET" && $(docker inspect "$PG" --format '{{index .Config.Labels "com.docker.compose.service"}}') == dts-pg ]] || { echo 'STOP: PG project or deployment path mismatch' >&2; exit 1; }
+docker exec "$PG" sh -c 'pg_isready -U "$POSTGRES_USER" -d postgres && command -v pg_dumpall && command -v pg_restore' > "$OUT/private/pg-tools.log" 2>&1
+awk '/^services:$/ {s=1;next} s&&/^[^ ]/{s=0} s&&/^  [A-Za-z0-9_.-]+:$/ {svc=$0;sub(/^  /,"",svc);sub(/:$/,"",svc)} s&&/^    image: / {r=$0;sub(/^    image: /,"",r);gsub(/["\047]/,"",r);print svc "\t" r}' "$OUT/private/compose.yml" > "$OUT/private/resolved-images.tsv"
+: > "$OUT/images.tsv"
+for SERVICE in dts-platform dts-ingestion; do
+ case "$SERVICE" in dts-platform) KEY=IMAGE_DTS_PLATFORM;; dts-ingestion) KEY=IMAGE_DTS_INGESTION;; esac
+ REF=$(awk -F= -v k="$KEY" '$1==k{v=substr($0,length(k)+2);n++}END{if(n!=1)exit 1;print v}' "$TARGET/imgversion.conf")
+ RESOLVED=$(awk -F '\t' -v s="$SERVICE" '$1==s{v=$2;n++}END{if(n!=1)exit 1;print v}' "$OUT/private/resolved-images.tsv")
+ [[ $REF == "$RESOLVED" ]] || { echo "STOP: $SERVICE image differs from imgversion.conf" >&2; exit 1; }
+ [[ $(docker image inspect "$REF" --format '{{.Architecture}}') == arm64 ]] || { echo "STOP: missing ARM64 image for $SERVICE" >&2; exit 1; }
+ printf '%s\t%s\t%s\n' "$SERVICE" "$REF" "$(docker image inspect "$REF" --format '{{.Id}}')" >> "$OUT/images.tsv"
+done
+STAGE=read-only-preview
+printf '[1/9] Read-only legacy preview; evidence=%s\n' "$OUT"
+bash "$RETIRE" preview "$PG" dts_platform "$OUT/preview" > "$OUT/preview.log" 2>&1
+# Read-only advisories: they never stop the run; both are decisions for the operator.
+STAGE=read-only-advisories
+: > "$OUT/advisories.txt"
+env_value() { awk -F= -v k="$1" '$1==k{v=substr($0,length(k)+2)}END{gsub(/^["\047]|["\047]$/,"",v);print v}' "$TARGET/.env"; }
+# v2.2.3 shows a screen to its creator or grantee only when their personnel clearance covers
+# the screen classification; 06patch let creators through regardless.
+clearance_report() {
+ local kcdb realm
+ kcdb=$(env_value PG_DB_KEYCLOAK); kcdb=${kcdb:-dts_keycloak}
+ realm=$(env_value KC_REALM); realm=${realm:-S10}
+ [[ $kcdb =~ ^[A-Za-z0-9_]+$ && $realm =~ ^[A-Za-z0-9_.-]+$ ]] || return 1
+ docker exec -i "$PG" sh -c 'exec psql -X -At -U "$POSTGRES_USER" -d dts_analytics -v ON_ERROR_STOP=1' \
+  > "$OUT/private/clearance-screens.tsv" 2> "$OUT/private/clearance.stderr" <<'SQL' || return 1
+-- screen-clearance:screens
+SELECT 'S' || E'\t' || s.id || E'\t' || upper(coalesce(nullif(btrim(s.classification), ''), '-')) || E'\t'
+       || coalesce(u.platform_username, '-') || E'\t' || regexp_replace(coalesce(s.name, ''), '[\t\r\n]', ' ', 'g')
+  FROM public.analytics_screen s LEFT JOIN public.analytics_user u ON u.id = s.creator_id
+ WHERE NOT s.archived
+UNION ALL
+SELECT 'G' || E'\t' || a.screen_id || E'\t' || upper(coalesce(a.grantee_type, '-')) || E'\t' || coalesce(a.grantee_id::text, '-')
+       || E'\t' || upper(coalesce(a.permission, '-')) || E'\t' || CASE WHEN a.level_override THEN 't' ELSE 'f' END
+  FROM public.analytics_screen_access a JOIN public.analytics_screen s ON s.id = a.screen_id
+ WHERE NOT s.archived;
+SQL
+ docker exec -i "$PG" sh -c 'exec psql -X -At -U "$POSTGRES_USER" -d "$1" -v ON_ERROR_STOP=1 -v realm="$2"' sh "$kcdb" "$realm" \
+  > "$OUT/private/clearance-levels.tsv" 2>> "$OUT/private/clearance.stderr" <<'SQL' || return 1
+-- screen-clearance:levels
+SELECT u.username || E'\t' || coalesce(max(a.value) FILTER (WHERE a.name = 'person_security_level'), '-')
+  FROM public.user_entity u JOIN public.realm r ON r.id = u.realm_id
+  LEFT JOIN public.user_attribute a ON a.user_id = u.id
+ WHERE r.name = :'realm'
+ GROUP BY u.username;
+SQL
+ # Same ladders as SecurityLevelCatalog / PlatformContext: data PUBLIC<INTERNAL<SECRET<CONFIDENTIAL,
+ # personnel GENERAL→SECRET, IMPORTANT/CORE→CONFIDENTIAL. Role/department grants need manual review.
+ awk -F '\t' -v OFS='\t' '
+  function drank(v) { v = toupper(v); if (v == "PUBLIC" || v == "NON_SECRET") return 0; if (v == "INTERNAL") return 1
+   if (v == "SECRET") return 2; if (v == "CONFIDENTIAL" || v == "TOP_SECRET" || v == "CORE") return 3; return -1 }
+  function prank(v) { v = toupper(v); if (v == "0" || v == "GENERAL" || v == "GN" || v == "GE" || v == "G") return 2
+   if (v == "1" || v == "IMPORTANT" || v == "IMPORTAN" || v == "IM" || v == "I" || v == "2" || v == "CORE" || v == "CO" || v == "C") return 3
+   return -1 }
+  function verdict(level, rank) { if (level == "" || level == "-" || prank(level) < 0) return "LEVEL_MISSING"
+   return prank(level) >= rank ? "OK" : "BLOCKED" }
+  FNR == NR { level[tolower($1)] = $2; next }
+  $1 == "S" { cls[$2] = $3; name[$2] = $5; creator[$2] = $4; order[++n] = $2; next }
+  $1 == "G" { grants[++g] = $0 }
+  END {
+   for (i = 1; i <= n; i++) {
+    id = order[i]; r = drank(cls[id])
+    if (r == 0) continue
+    if (r < 0) { print id, cls[id], "everyone", "-", "UNKNOWN_CLASSIFICATION", name[id]; continue }
+    who = creator[id]; lv = (who == "-") ? "-" : level[tolower(who)]
+    print id, cls[id], "creator:" who, (lv == "" ? "-" : lv), (who == "-" ? "NO_CREATOR" : verdict(lv, r)), name[id]
+   }
+   for (j = 1; j <= g; j++) {
+    split(grants[j], f, "\t"); id = f[2]; if (!(id in cls)) continue; r = drank(cls[id]); if (r <= 0) continue
+    subject = tolower(f[3]) ":" f[4] "/" f[5]
+    if (f[3] != "USER") { print id, cls[id], subject, "-", "REVIEW", name[id]; continue }
+    lv = level[tolower(f[4])]; v = verdict(lv, r)
+    if (v != "OK" && f[5] == "VIEWER" && f[6] == "t") v = "OVERRIDE"
+    print id, cls[id], subject, (lv == "" ? "-" : lv), v, name[id]
+   }
+  }' "$OUT/private/clearance-levels.tsv" "$OUT/private/clearance-screens.tsv" > "$OUT/screen-clearance.tsv" || return 1
+}
+if clearance_report; then
+ LOST=$(awk -F '\t' '$5 != "OK" && $5 != "OVERRIDE"' "$OUT/screen-clearance.tsv" | wc -l)
+ if ((LOST)); then
+  printf 'WARN screen-clearance: %s screen access(es) need a decision before users can see them on v2.2.3 (clearance below classification or unresolved); raise personnel levels or lower classifications per %s/screen-clearance.tsv, then have the users sign in again.\n' "$LOST" "$OUT" | tee -a "$OUT/advisories.txt"
+ else
+  printf 'screen-clearance: every creator and user grant covers its screen classification.\n'
+ fi
+else
+ printf 'WARN screen-clearance: report unavailable; see %s/private/clearance.stderr.\n' "$OUT" | tee -a "$OUT/advisories.txt"
+fi
+# A copied database keeps the old site keys; v2.2.3 then cannot read data source credentials.
+PLATFORM_CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q dts-platform 2>/dev/null || true)
+if [[ $PLATFORM_CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+ DECRYPT=$(docker logs "$PLATFORM_CID" 2>&1 | grep -c 'Failed to decrypt secrets' || true)
+ if (( ${DECRYPT:-0} > 0 )); then
+  printf 'WARN secrets: dts-platform logged %s failure(s) to decrypt data source secrets since it started, so the database holds secrets from other site keys. Migrate the old site keys with site-secrets.sh (plan, stop the project, apply), ideally before the first start: only the built-in biadmin source re-encrypts itself.\n' "$DECRYPT" | tee -a "$OUT/advisories.txt"
+ fi
+fi
+STAGE=read-only-preview
+if [[ $MODE == check ]]; then
+ bash "$CAPTURE" before "$PG" "$OUT/diagnostic" > "$OUT/diagnostic.log" 2>&1
+ printf 'CHECK PASS: no services stopped or started; diagnostic data only. Evidence: %s\n' "$OUT"
+ exit 0
+fi
+STAGE=maintenance-lock
+LOCK_PARENT=/data/dts-upgrade-evidence/fix-platform-ingestion-locks
+install -d -m 700 "$LOCK_PARENT"
+LOCK_CANDIDATE="$LOCK_PARENT/$(printf '%s\n%s\n' "$TARGET" "$PROJECT" | sha256sum | cut -d ' ' -f1)"
+mkdir -- "$LOCK_CANDIDATE" || { echo 'STOP: another operation or interrupted operation owns the project lock' >&2; exit 1; }
+LOCK=$LOCK_CANDIDATE
+printf '%s\n' "$LOCK" > "$OUT/lock-path.txt"
+cp -p "$TARGET/.env" "$TARGET/imgversion.conf" "$OUT/private/"
+for FILE in "${FILES[@]}"; do cp --parents -p "$TARGET/$FILE" "$OUT/private/"; done
+# Capture state before stopping; Docker errors are fatal, never treated as stopped.
+docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" > "$OUT/running-ids.txt"
+: > "$OUT/running-before.tsv"; : > "$OUT/resume-services.txt"; : > "$OUT/held-services.txt"
+STOP=(); RESUME=()
+while IFS= read -r CID; do
+ [[ -n $CID ]] || continue
+ SERVICE=$(docker inspect "$CID" --format '{{index .Config.Labels "com.docker.compose.service"}}')
+ [[ $SERVICE =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] && grep -Fxq -- "$SERVICE" "$OUT/services.txt" || { echo 'STOP: running orphan service requires manual review' >&2; exit 1; }
+ [[ $(readlink -m -- "$(docker inspect "$CID" --format '{{index .Config.Labels "com.docker.compose.project.working_dir"}}')") == "$TARGET" ]] || { echo 'STOP: mixed deployment paths in Compose project' >&2; exit 1; }
+ printf '%s\t%s\n' "$CID" "$SERVICE" >> "$OUT/running-before.tsv"
+ [[ $SERVICE != dts-pg ]] || continue
+ STOP+=("$SERVICE")
+ case "$SERVICE" in
+ dts-platform|dts-ingestion) ;;
+ dts-airflow-*) printf '%s\n' "$SERVICE" >> "$OUT/held-services.txt" ;;
+ *) RESUME+=("$SERVICE"); printf '%s\n' "$SERVICE" >> "$OUT/resume-services.txt" ;;
+ esac
+done < "$OUT/running-ids.txt"
+# Targets crash-looping on Liquibase can sit between restarts and be missing from docker ps;
+# stop them explicitly so the restart policy cannot bring them back during the cleanup.
+for SERVICE in dts-ingestion dts-platform; do
+ [[ " ${STOP[*]-} " == *" $SERVICE "* ]] || STOP+=("$SERVICE")
+done
+STAGE=stop-non-pg
+printf '[2/9] Stop project services except PG; temporarily interrupt access.\n'
+(cd "$TARGET"; "${COMPOSE[@]}" stop "${STOP[@]}") > "$OUT/stop.log" 2>&1
+for SERVICE in dts-ingestion dts-platform; do
+ CIDS=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
+ for CID in $CIDS; do
+  [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: unexpected container id for $SERVICE" >&2; exit 1; }
+  docker stop "$CID" >> "$OUT/stop.log" 2>&1
+  case "$(docker inspect "$CID" --format '{{.State.Status}}')" in running*|restarting*|paused*) echo "STOP: $SERVICE is still running or restarting" >&2; exit 1;; esac
+ done
+done
+docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" > "$OUT/only-pg-ids.txt"
+while IFS= read -r CID; do [[ -z $CID || $CID == "$PG" ]] || { echo 'STOP: a non-PG project container is still running' >&2; exit 1; }; done < "$OUT/only-pg-ids.txt"
+STAGE=cluster-backup
+printf '[3/9] Back up ALL PG databases and roles; do not interrupt.\n'
+df -Pk "$OUT" > "$OUT/disk-space.txt"
+docker exec "$PG" sh -c 'exec pg_dumpall -U "$POSTGRES_USER" --quote-all-identifiers' 2> "$OUT/private/cluster-backup.stderr" | gzip -c > "$OUT/pg-cluster.before.sql.gz.partial"
+gzip -t "$OUT/pg-cluster.before.sql.gz.partial"
+[[ -s $OUT/pg-cluster.before.sql.gz.partial ]] || exit 1
+mv "$OUT/pg-cluster.before.sql.gz.partial" "$OUT/pg-cluster.before.sql.gz"
+(cd "$OUT"; sha256sum pg-cluster.before.sql.gz > backup.sha256)
+bash "$CAPTURE" before "$PG" "$OUT/before" --writes-frozen > "$OUT/before.log" 2>&1
+STAGE=legacy-prepare
+printf '[4/9] Archive supported legacy metadata and clear retired dbt selectors.\n'
+bash "$RETIRE" apply "$PG" dts_platform "$OUT/prepare" --copied-pg --old-models-unused --yes > "$OUT/prepare.log" 2>&1
+STAGE=preservation-compare
+bash "$CAPTURE" after "$PG" "$OUT/after" --writes-frozen > "$OUT/after.log" 2>&1
+bash "$COMPARE" "$OUT/before" "$OUT/after" "$OUT/comparison" > "$OUT/comparison.log" 2>&1
+printf '[5/9] Screens, users, identities and dependencies match.\n'
+STAGE=resume-dependencies
+if ((${#RESUME[@]})); then (cd "$TARGET"; "${COMPOSE[@]}" start "${RESUME[@]}") > "$OUT/resume.log" 2>&1; fi
+# Wait for resumed SSO/admin/infrastructure before booting either application.
+for SERVICE in "${RESUME[@]}"; do
+ CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
+ [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: missing resumed service $SERVICE" >&2; exit 1; }
+ END=$((SECONDS+WAIT)); READY=no
+ while (( SECONDS < END )); do
+  STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
+  case "$STATE" in 'running healthy'|'running none') READY=yes; break;; 'exited '*|'dead '*|'running unhealthy') break;; esac
+  sleep 3
+ done
+ [[ $READY == yes ]] || { echo "STOP: dependency $SERVICE is not ready; see $OUT/resume.log" >&2; exit 1; }
+done
+STAGE=start-target-services
+printf '[6/9] Start ingestion, then platform; verify health and pinned image IDs.\n'
+# Sequential startup preserves platform's ingestion dependency without restarting other services.
+while IFS=$'\t' read -r SERVICE REF IMAGE_ID; do
+ [[ $(docker image inspect "$REF" --format '{{.Id}}') == "$IMAGE_ID" ]] || { echo "STOP: image tag changed for $SERVICE" >&2; exit 1; }
+done < "$OUT/images.tsv"
+for SERVICE in dts-ingestion dts-platform; do
+ (cd "$TARGET"; "${COMPOSE[@]}" up -d --no-deps --no-build "$SERVICE") > "$OUT/$SERVICE.start.log" 2>&1
+ CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
+ [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: missing container $SERVICE" >&2; exit 1; }
+ EXPECTED=$(awk -F '\t' -v s="$SERVICE" '$1==s{print $3}' "$OUT/images.tsv")
+ [[ $(docker inspect "$CID" --format '{{.Image}}') == "$EXPECTED" ]] || { echo "STOP: unexpected runtime image for $SERVICE" >&2; exit 1; }
+ END=$((SECONDS+WAIT)); READY=no
+ while (( SECONDS < END )); do
+  STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
+  [[ $STATE == 'running healthy' ]] && { READY=yes; break; }
+  case "$STATE" in 'exited '*|'dead '*|'running none'|'running unhealthy') break;; esac
+  sleep 3
+ done
+ (cd "$TARGET"; "${COMPOSE[@]}" logs --no-color --tail=200 "$SERVICE") > "$OUT/$SERVICE.log" 2>&1 || true
+ [[ $READY == yes ]] || { echo "STOP: $SERVICE is not healthy; see $OUT/$SERVICE.log" >&2; exit 1; }
+ printf '%s\thealthy\n' "$SERVICE" >> "$OUT/runtime.tsv"
+done
+STAGE=verify-migrations
+printf '[7/9] Verify the three retirement changesets actually executed.\n'
+docker exec -i "$PG" sh -c 'exec psql -X -At -F "|" -U "$POSTGRES_USER" -d dts_platform -v ON_ERROR_STOP=1' > "$OUT/migrations.tsv" 2> "$OUT/private/migrations.stderr" <<'SQL'
+SELECT id,exectype FROM public.databasechangelog WHERE author='codex' AND id IN (
+'20260801-03-retire-ingestion-task-direct-dbt',
+'20260801-05-retire-modeling-plan-version-review',
+'20260801-07-retire-legacy-modeling-plan-sql-model') ORDER BY id;
+SQL
+awk -F '|' 'NF!=2 || ($2!="EXECUTED" && $2!="RERAN") {bad=1} {seen[$1]++;n++} END {if(n!=3)bad=1;for(k in seen)if(seen[k]!=1)bad=1;exit bad}' "$OUT/migrations.tsv" || { echo "STOP: retirement migration verification failed; see $OUT/migrations.tsv" >&2; exit 1; }
+STAGE=start-dependents
+printf '[8/9] Start services that wait on ingestion/platform; Airflow comes last.\n'
+awk '/^services:$/ {s=1;next} s&&/^[^ ]/{s=0} s&&/^  [A-Za-z0-9_.-]+:$/ {svc=$0;sub(/^  /,"",svc);sub(/:$/,"",svc);d=0;next} s&&/^    depends_on:/ {d=1;next} s&&d&&/^    [^ ]/ {d=0} s&&d&&/^      [A-Za-z0-9_.-]+:$/ {x=$0;sub(/^ +/,"",x);sub(/:$/,"",x);print svc "\t" x} s&&d&&/^      - [A-Za-z0-9_.-]+$/ {x=$0;sub(/^ +- /,"",x);print svc "\t" x}' "$OUT/private/compose.yml" > "$OUT/depends-on.tsv"
+# Services gated on a healthy ingestion/platform (e.g. dts-platform-webapp) were never created
+# while the targets crash-looped. Airflow, and anything reachable only through it, waits for step 9.
+declare -A WAITS=() LATER=([dts-ingestion]=1 [dts-platform]=1)
+while IFS=$'\t' read -r SERVICE DEP; do WAITS[$SERVICE]+=" $DEP"; done < "$OUT/depends-on.tsv"
+GROWN=yes
+while [[ $GROWN == yes ]]; do
+ GROWN=no
+ for SERVICE in "${!WAITS[@]}"; do
+  [[ -z ${LATER[$SERVICE]-} && $SERVICE != dts-airflow-* && $SERVICE != dts-pg ]] || continue
+  for DEP in ${WAITS[$SERVICE]}; do [[ -z ${LATER[$DEP]-} ]] || { LATER[$SERVICE]=1; GROWN=yes; break; }; done
+ done
+done
+: > "$OUT/dependents.tsv"
+PENDING=()
+for SERVICE in "${!LATER[@]}"; do [[ $SERVICE == dts-ingestion || $SERVICE == dts-platform ]] || PENDING+=("$SERVICE"); done
+while ((${#PENDING[@]})); do
+ NEXT=(); ORDERED=no
+ for SERVICE in "${PENDING[@]}"; do
+  BLOCKED=no
+  for DEP in ${WAITS[$SERVICE]-}; do for OTHER in "${PENDING[@]}"; do [[ $OTHER != "$DEP" ]] || BLOCKED=yes; done; done
+  if [[ $BLOCKED == yes ]]; then NEXT+=("$SERVICE"); continue; fi
+  ORDERED=yes
+  CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
+  if [[ -z $CID ]] || [[ $(docker inspect "$CID" --format '{{.State.Status}}') != running* ]]; then
+   (cd "$TARGET"; "${COMPOSE[@]}" up -d --no-deps --no-build "$SERVICE") >> "$OUT/dependents.start.log" 2>&1
+   CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
+  fi
+  [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: missing container $SERVICE" >&2; exit 1; }
+  END=$((SECONDS+WAIT)); READY=no
+  while (( SECONDS < END )); do
+   STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
+   case "$STATE" in 'running healthy'|'running none') READY=yes; break;; 'exited '*|'dead '*|'running unhealthy') break;; esac
+   sleep 3
+  done
+  [[ $READY == yes ]] || { echo "STOP: dependent service $SERVICE is not ready; see $OUT/dependents.start.log" >&2; exit 1; }
+  printf '%s\tready\n' "$SERVICE" >> "$OUT/dependents.tsv"
+ done
+ [[ $ORDERED == yes ]] || { echo 'STOP: dependency cycle among dependent services' >&2; exit 1; }
+ PENDING=("${NEXT[@]}")
+done
+STAGE=resume-airflow
+# Airflow stays down through the migration and comes back last, as it was before the run.
+# DAG pause flags are not touched; only DAG files shipped with this deployment can be scheduled.
+: > "$OUT/airflow.tsv"
+mapfile -t HELD < "$OUT/held-services.txt"
+if ((${#HELD[@]})) && [[ $HOLD_AIRFLOW == no ]]; then
+ printf '[9/9] Resume the Airflow services that were running; DAG pause flags unchanged.\n'
+ (cd "$TARGET"; "${COMPOSE[@]}" start "${HELD[@]}") > "$OUT/airflow.start.log" 2>&1
+ for SERVICE in "${HELD[@]}"; do
+  CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
+  [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: missing Airflow container $SERVICE" >&2; exit 1; }
+  END=$((SECONDS+WAIT)); READY=no
+  while (( SECONDS < END )); do
+   STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
+   case "$STATE" in 'running healthy'|'running none') READY=yes; break;; 'exited '*|'dead '*|'running unhealthy') break;; esac
+   sleep 3
+  done
+  [[ $READY == yes ]] || { echo "STOP: Airflow service $SERVICE is not ready; see $OUT/airflow.start.log" >&2; exit 1; }
+  printf '%s\tresumed\n' "$SERVICE" >> "$OUT/airflow.tsv"
+ done
+else
+ REASON='none was running'; [[ $HOLD_AIRFLOW == no ]] || REASON='--hold-airflow'
+ printf '[9/9] Airflow not resumed (%s).\n' "$REASON"
+ for SERVICE in "${HELD[@]}"; do printf '%s\theld\n' "$SERVICE" >> "$OUT/airflow.tsv"; done
+fi
+(cd "$OUT"; sha256sum run.meta scripts.sha256 images.tsv migrations.tsv runtime.tsv depends-on.tsv dependents.tsv airflow.tsv backup.sha256 > SHA256SUMS)
+printf 'complete\n' > "$OUT/COMPLETE"
+printf 'PASS: platform and ingestion healthy; retirement migrations executed. Evidence: %s\n' "$OUT"
+if grep -q $'\theld$' "$OUT/airflow.tsv"; then printf 'Airflow remains stopped (--hold-airflow); start the services in %s/airflow.tsv when ready.\n' "$OUT"; fi
+printf 'Browser validation of original screens, queries, resources and user permissions is still required.\n'

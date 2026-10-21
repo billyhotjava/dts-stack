@@ -1,0 +1,142 @@
+# 06patch → v2.2.3 升级工具（v3）
+
+只保留两种升级方式实际用到的脚本，目录自包含；不依赖 v1/v2 的编号步骤、设置文件或完成标记。
+
+| 方式 | 用途 | 已验证 |
+| --- | --- | --- |
+| 一、新节点拷贝老节点 PG 数据 | 现场测试，不动生产节点 | 84.99 上用 25.38 的库冷复制三轮 |
+| 二、生产节点原地升级 | 正式升级：同一目录换产品文件与镜像 | 25.38 上原地升级三轮、回滚两次 |
+
+## 目录
+
+| 文件 | 作用 |
+| --- | --- |
+| `inplace-upgrade.sh` | 方式二：`backup` / `plan` / `apply` / `rollback` |
+| `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
+| `site-secrets.sh` | 方式一：把老节点 `.env` 里与库绑定的 6 个密钥迁入新节点 |
+| `fix-platform-ingestion.sh` | 两种方式共用：处理 ingestion/platform 的退役迁移，`check` / `apply` |
+| `lib/` | 上一脚本调用的旧建模归档、保留清单采集与比对 |
+| `sql/` | 大屏、用户、Keycloak、分析依赖的只读清单 SQL |
+| `tests/` | 离线测试，`bash tests/run-tests.sh` 全部执行 |
+| `package.sh` | 在开发目录从干净提交打本目录附件 |
+
+脚本只需 root、Bash 4.4+、GNU 常用命令、Docker 与离线 Compose；数据库操作在 PG 容器内执行，宿主机不需要 Python、psql。
+
+## 准备
+
+1. 开发目录打包（干净、已提交的 v2.2.3）：
+   - 部署包：`builds/dts-build.sh --pack --no-images --output .../dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz`
+   - 本工具：`bash worklog/v2.2.3/upgrade/v3/package.sh /abs/dts-upgrade-v3-<sha>.tar.gz`
+   - v2.2.3 镜像：各镜像 `docker save` 为 `*.tar`，同目录生成 `SHA256SUMS`
+2. 现场按 `.sha256` 校验后解压到部署目录之外，例如：
+
+```bash
+tar -xzf dts-upgrade-v3-<sha>.tar.gz -C /data          # 得到 /data/dts-upgrade-v3
+(cd /data/dts-upgrade-v3 && sha256sum -c SHA256SUMS)
+mkdir /data/dts-upgrade-pkg && tar -xzf dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz -C /data/dts-upgrade-pkg
+# 镜像放 /data/dts-upgrade-images（含 SHA256SUMS）
+export V3=/data/dts-upgrade-v3 T=/data/dts-stack E=/data/dts-upgrade-evidence/upgrade-$(date +%Y%m%d)
+```
+
+`$E` 为部署目录之外、尚不存在的证据目录；各脚本拒绝覆盖已有输出。
+
+## 方式一：新节点拷贝老节点 PG 数据（现场测试）
+
+1. 新节点用正式部署包全新安装 v2.2.3（`init.sh`），确认正常。
+2. 新节点停栈：`cd $T && ./stop.sh legacy`。
+3. 老节点：确认 Airflow 无运行中任务，停栈后导出，导出完成即可恢复老节点：
+
+```bash
+cd $T && ./stop.sh legacy
+bash $V3/pg-data.sh export --target $T --output /data/pg-export/pg-data.tar
+./start.sh legacy
+```
+
+4. 把 `pg-data.tar`、`.sha256`、`.manifest` 三个文件和老节点 `.env`（权限 600，不要放进部署目录）拷到新节点。
+5. 新节点导入（新节点原有 PG 目录移到 `--move-existing-to` 保留，回退用）：
+
+```bash
+bash $V3/pg-data.sh import --target $T --input /data/pg-export/pg-data.tar --move-existing-to $E/new-node-pg-data
+```
+
+6. 第一次启动前迁入旧站点密钥。不迁入时 platform 报 `Tag mismatch`，自建数据源的密码将无法读回：
+
+```bash
+bash $V3/site-secrets.sh plan $E/old-site.env $T/.env $E/secret-plan   # keys.tsv 通常 4 项 CHANGED
+bash $V3/site-secrets.sh apply $E/secret-plan dts-stack --yes           # 项目须已停止
+```
+
+7. 照现场方式启动 `./start.sh legacy`，再执行下文"退役迁移与验收"。
+
+回退：新节点停栈，移走导入的 PG 目录，把 `$E/new-node-pg-data` 移回原位后启动。老节点始终未改动。
+
+## 方式二：生产节点原地升级
+
+维护窗口内冻结用户入口和外部写入；`$E` 所在磁盘需容纳全部镜像备份（25.38 为 14G）和部署目录副本。
+
+```bash
+bash $V3/inplace-upgrade.sh backup --target $T --backup $E/backup --yes
+bash $V3/inplace-upgrade.sh plan   --target $T --backup $E/backup --package /data/dts-upgrade-pkg --plan $E/plan
+bash $V3/inplace-upgrade.sh apply  --plan $E/plan --images /data/dts-upgrade-images --yes
+cd $T && ./start.sh legacy
+```
+
+- backup：停项目（`compose down`，保留卷），按标签保存部署引用的全部镜像，冷备整个部署目录并逐文件比对，备份 Kafka/ES 命名卷。服务保持停止。
+- plan（只读）须审核：
+  - `env-plan.tsv`：补齐 v2.2.3 新增的 `.env` 键；按 `init.sh` 规则轮换服务令牌（06patch 用的是 10 位安装密码，v2.2.3 要求不少于 32 位），出站令牌与对端入站令牌一致；`COMPOSE_PROJECT_NAME` 取现有项目名；`IMAGE_*` 取新版本。只列键名与来源，不含值。
+  - `files.tsv`：新增或替换的产品文件；`config/`（MDM 等）、`services/certs/`、`services/*/data` 保持现场版本，不同时新包版本放 `site-diff/` 对照。
+  - `archive.tsv`：06patch 生成的旧 dbt DAG，apply 时移入计划目录。
+  - `compose.diff`：现场若改过 compose（端口、主机名、挂载），须在替换后的新 compose 上重新应用。
+- apply：校验并加载镜像，确认 compose 引用的镜像都在本地且为 arm64；归档旧 DAG；安装产品文件（替换的文件保留现场权限，新文件按 644/755）；写入 `.env`（600）；规整运行时权限并准备 `/dev/shm/dts-dbt-runtime`。不启动服务。
+- 原地升级保留原 `.env`，站点密钥天然一致，不需要 `site-secrets.sh`。
+- 启动后执行下文"退役迁移与验收"。
+
+回滚（约 3 分钟）：
+
+```bash
+bash $V3/inplace-upgrade.sh rollback --backup $E/backup --yes
+cd $T && ./start.sh legacy
+```
+
+回滚恢复部署目录、原镜像标签和命名卷；升级后的目录改名保留为 `$T.rollback-时间`。验收前不要 `docker image prune`。部署目录是独立挂载点时脚本拒绝改名，需人工恢复。
+
+## 退役迁移与验收（两种方式共用）
+
+启动后出现以下情况属预期：ingestion 卡在 `20260801_03`（旧 dbt 选择器），`start.sh` 报 dts-platform 依赖不健康、platform 未创建，或 platform 卡在 `20260801_05/07`（旧建模数据）。
+
+```bash
+bash $V3/fix-platform-ingestion.sh check          # 只读预览，不停服务
+bash $V3/fix-platform-ingestion.sh apply --yes
+```
+
+apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。证据在 `/data/dts-upgrade-evidence/fix-platform-ingestion-*`。
+
+check 与 apply 的两项提醒（不阻断）：
+
+- `WARN screen-clearance`：v2.2.3 要求创建人或授权用户的人员密级覆盖大屏密级（06patch 对创建人不检查）。按 `screen-clearance.tsv` 处理 BLOCKED / LEVEL_MISSING：提高人员密级或降低大屏密级；人员密级改动后用户必须**重新登录**才生效。REVIEW 为角色/部门授权，需人工核对。
+- `WARN secrets`：platform 有数据源密钥解密失败，说明站点密钥未迁入（方式一）。
+
+验收：
+
+1. 容器全部运行，带健康检查的为 healthy；`dts-openmetadata-ingestion` 等一次性任务为 Exited (0)。
+2. Airflow 运行库导入：`docker exec --user 50000:0 dts-airflow-scheduler python -B -c 'import dts_runtime.dbt_task_factory'`（webserver、triggerer 同样）。
+3. 浏览器（Chrome 95，`Ctrl+F5`）：原账号登录、大屏列表、预览与数据查询。导入后未绑定数据源的大屏，密级迁移记为 FAILED（"未绑定有效数据库"），由有足够密级的创建人在编辑器绑定数据源，后台每 60 秒重试。
+
+## 常见问题
+
+| 现象 | 处理 |
+| --- | --- |
+| dts-admin 反复重启，`Pairwise service credentials must be at least 32 characters` | 服务令牌未轮换；原地升级用本目录的 plan/apply 重做（plan 会轮换），不要手改 `.env` |
+| platform 日志 `Failed to decrypt secrets ... Tag mismatch` | 方式一未迁入站点密钥；先 `site-secrets.sh`，内置 biadmin 会自行重新加密，自建数据源需要旧密钥 |
+| 大屏列表看不到、打开 403 | 见 `screen-clearance.tsv`；调整密级后重新登录 |
+| 预览全黑但不报错 | 该大屏本身没有组件，核对大屏编号 |
+| `dts-openmetadata-ingestion` 退出码 2、`Permission denied` | 部署文件权限被收紧；本目录的 apply 已保持现场权限，正式包已统一为 644/755 |
+
+## 测试与打包
+
+```bash
+bash tests/run-tests.sh      # 原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12 例
+bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz
+```
+
+测试为离线控制流程验证（伪 Docker/Compose，真实文件、tar、sha256），不代替真实环境演练。`../simulation/fieldsim-selectors.sql` 只用于演练时制造旧 dbt 选择器数据，**生产不要执行**。用 v2 工具采集的保留清单与本目录采集的清单 SQL 路径不同，不能混用比对。
