@@ -1,0 +1,17 @@
+{
+  "eventId": "analytics-144-semantic-publish-contract",
+  "producer": "dts-analytics",
+  "sourceSystem": "analytics",
+  "occurredAt": "2026-10-21T00:00:00Z",
+  "actor": "_system:semantic-publish",
+  "actorName": "平台语义同步任务",
+  "module": "semantic",
+  "moduleKey": "semantic",
+  "moduleName": "自助BI与语义层",
+  "buttonCode": "SEMANTIC_CONTRACT_PUBLISH",
+  "operationCode": "SEMANTIC_CONTRACT_PUBLISH",
+  "operationName": "同步语义模型",
+  "result": "SUCCESS",
+  "resourceType": "SEMANTIC",
+  "resourceId": "42"
+}
