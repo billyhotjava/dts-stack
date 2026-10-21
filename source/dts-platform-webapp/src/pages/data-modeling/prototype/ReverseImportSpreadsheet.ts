@@ -2,6 +2,8 @@ import Papa from "papaparse";
 import { attachWorksheetIdentity, verifyWorksheetIdentity, type ImportWorksheetIdentity } from "./ReverseImportWorksheetIdentity";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import type { ImportClassificationFloors } from "./ReverseImportFieldLevelPlan";
+import { belowImportFloor } from "./ReverseImportPackageMetadata";
 import { applyModelSecurityLevel, modelSecurityLevel } from "./ReverseModelingInspectionSteps";
 
 /**
@@ -95,6 +97,7 @@ export function importImportSheet(
 	effective: Record<string, ModelSpecImportSemanticOverride>,
 	context: SheetContext,
  identity?: ImportWorksheetIdentity,
+	upstream: ImportClassificationFloors = {},
 ): SheetImportResult {
  if (identity) {
   const checked = verifyWorksheetIdentity(text, identity);
@@ -117,7 +120,7 @@ export function importImportSheet(
 	if (missing.length) return { ok: false, errors: [`缺少列：${missing.join("、")}`] };
 	if (parsed.data.length > MAX_ROWS) return { ok: false, errors: [`超过 ${MAX_ROWS} 行`] };
 
-	const models = new Set(inspection.package.models.map((model) => model.dbtUniqueId));
+	const models = new Map(inspection.package.models.map((model) => [model.dbtUniqueId, model]));
     const domainByCode = codeCandidates((context.domains || []).map((item) => [item.code || item.domainId, item.domainId]));
 	const processByCode = codeCandidates(context.businessProcesses.map((item) => [item.processId, item.id]));
 	const martByCode = codeCandidates(context.dataMarts.map((item) => [item.code, item.id]));
@@ -206,7 +209,10 @@ export function importImportSheet(
 		let override = next;
 		if (changed("security_level")) {
 			const level = value("security_level").toUpperCase();
+			const model = models.get(id);
 			if (level && !SECURITY_LEVELS.has(level)) errors.push(`第 ${line} 行：security_level ${value("security_level")} 无效`);
+			else if (level && model && belowImportFloor(model, level, upstream))
+				errors.push(`第 ${line} 行：security_level 不能低于包内声明下限或上游封存密级`);
 			override = applyModelSecurityLevel(next, columnNames(inspection, id), level);
 			rowChanged++;
 		}

@@ -81,7 +81,7 @@ import {
 	runPreviewJob,
 } from "./services/importPreviewJob";
 import { ReverseImportWorksheets } from "./ReverseImportWorksheets";
-
+import { useImportUpstreamFloors } from "./useImportUpstreamFloors";
 import { ReverseImportRecoveryPanel } from "./ReverseImportRecoveryPanel";
 import { canUndoImportItem } from "./services/importResultPresentation";
 
@@ -226,10 +226,6 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 		[inspection],
 	);
 	const groupKeys = useMemo(() => packageGroupKeys(inspection), [inspection]);
-	const keyedOverrides = useMemo(
-		() => applyKeyMappings(inspection, batch.effective, keyMappings, batch.custom, domainLevels, batch.customFields, planContext),
-		[inspection, batch.effective, keyMappings, batch.custom, domainLevels, batch.customFields, planContext],
-	);
 	const requestDomainMappings = useMemo(
 		() => effectiveDomainMappings(packageDomains, domainMappings, keyMappings),
 		[packageDomains, domainMappings, keyMappings],
@@ -272,6 +268,11 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 				? resolveImportSourceReadiness(inspection.package, selected, planContext.sources, sourceMappings).mappings
 				: sourceMappings,
 		[inspection, selected, planContext.sources, sourceMappings],
+	);
+	const upstream = useImportUpstreamFloors(inspection, planId, selected, resolvedSourceMappings, planContext.sources);
+	const keyedOverrides = useMemo(
+		() => applyKeyMappings(inspection, batch.effective, keyMappings, batch.custom, domainLevels, batch.customFields, planContext, upstream.floors),
+		[inspection, batch.effective, keyMappings, batch.custom, domainLevels, batch.customFields, planContext, upstream.floors],
 	);
 	const previewIssues = previewReadinessIssues({
 		inspection,
@@ -632,10 +633,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								inspection={inspection}
 								onPlanId={(id) => {
 									setPlanId(id);
-									setSourceMappings({});
-									setDomainMappings({});
-									setKeyMappings({});
-		setDomainLevels({});
+									setSourceMappings({}); setDomainMappings({}); setKeyMappings({}); setDomainLevels({});
 									batch.reset(true);
 									setSemanticOverrides((current) =>
 										Object.fromEntries(
@@ -683,6 +681,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 										planId={planId}
 										sourceMappings={resolvedSourceMappings}
 										selected={selected}
+										upstream={upstream}
 										runId={preview?.runId}
 										previewHash={preview?.previewHash}
 										context={planContext}
@@ -700,6 +699,7 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 									customFields: batch.customFields,
 									keyMappings,
 									domainLevels,
+									classificationFloors: upstream.floors,
 									onApplyChanges: (changes, fields) => {
 									    batch.trackChanges(keyedOverrides, changes, fields);
 									    setSemanticOverrides((current) => ({ ...current, ...changes }));

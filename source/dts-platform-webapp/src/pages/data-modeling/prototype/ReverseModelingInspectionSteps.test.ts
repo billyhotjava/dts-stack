@@ -100,6 +100,21 @@ describe("reverse modeling preview readiness", () => {
 		).toEqual([]);
 	});
 
+	it("accepts fields confirmed at different levels and still names a field left unconfirmed", () => {
+		const columns = [{ name: "id" }, { name: "amount" }];
+		const binding = (fieldName: string, securityLevel?: string) => ({ fieldName, securityLevel });
+		const issues = (standardBindings: Array<{ fieldName: string; securityLevel?: string }>) =>
+			previewReadinessIssues({
+				...base,
+				inspection: inspection(columns),
+				semanticOverrides: {
+					"model.pm.dim_risk_level_v2": { modelUniqueId: "model.pm.dim_risk_level_v2", standardBindings },
+				},
+			});
+		expect(issues([binding("id", "INTERNAL"), binding("amount", "SECRET")])).toEqual([]);
+		expect(issues([binding("id", "INTERNAL"), binding("amount")])).toEqual(["dim_risk_level_v2：请确认发布密级"]);
+	});
+
 	it("explains models whose package carries no typed field contract", () => {
 		const issues = previewReadinessIssues({ ...base, inspection: inspection([]), semanticOverrides: {} });
 		expect(issues).toHaveLength(1);

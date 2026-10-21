@@ -61,6 +61,14 @@ export function modelSecurityLevel(override: ModelSpecImportSemanticOverride, fi
 	return levels.every((level) => level && level === levels[0]) ? levels[0] : "";
 }
 
+/** Every field carries a confirmed level; field-level confirmation may leave them different. */
+export function modelFieldsClassified(override: ModelSpecImportSemanticOverride, fieldNames: string[]): boolean {
+	const levels = new Map(
+		(override.standardBindings || []).map((binding) => [binding.fieldName, binding.securityLevel]),
+	);
+	return fieldNames.length > 0 && fieldNames.every((fieldName) => Boolean(levels.get(fieldName)));
+}
+
 const NO_FIELD_CONTRACT_HINT =
 	"dbt 包未提供带类型的字段定义（需 contract.enforced 且各列声明 data_type），无法确认字段发布密级";
 
@@ -86,7 +94,7 @@ export function previewReadinessIssues({
 		const override = semanticOverrides[uniqueId] || { modelUniqueId: uniqueId };
 		const fieldNames = (model.columns || []).map((column) => column.name);
 		if (!fieldNames.length) issues.push(`${label}：${NO_FIELD_CONTRACT_HINT}，请取消勾选或补充后重新上传`);
-		else if (!modelSecurityLevel(override, fieldNames)) issues.push(`${label}：请确认发布密级`);
+		else if (!modelFieldsClassified(override, fieldNames)) issues.push(`${label}：请确认发布密级`);
 	}
 	return issues;
 }

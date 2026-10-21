@@ -1,5 +1,6 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import type { ImportClassificationFloors } from "./ReverseImportFieldLevelPlan";
 import { exportImportSheet, importImportSheet } from "./ReverseImportSpreadsheet";
 import type { ImportWorksheetIdentity } from "./ReverseImportWorksheetIdentity";
 import { ReverseImportWorksheetPanel } from "./ReverseImportWorksheetPanel";
@@ -10,6 +11,7 @@ export function ReverseImportSheetPanel({
 	context,
 	onApply,
 	identity,
+	floors,
 	disabled,
 }: {
 	inspection: DbtArchiveInspection;
@@ -17,6 +19,8 @@ export function ReverseImportSheetPanel({
 	context: Pick<ModelingImportContext, "businessProcesses" | "dataMarts" | "subjectDomains"> & Partial<Pick<ModelingImportContext, "domains">>;
 	onApply: (changes: Record<string, ModelSpecImportSemanticOverride>) => void;
 	identity: ImportWorksheetIdentity;
+	/** Sealed upstream levels; security_level cells below them (or the package floor) are rejected. */
+	floors?: ImportClassificationFloors;
 	disabled?: boolean;
 }) {
 	return (
@@ -27,7 +31,7 @@ export function ReverseImportSheetPanel({
 			disabled={disabled}
 			download={() => exportImportSheet(inspection, effective, context, identity)}
 			parse={(text) => {
-				const result = importImportSheet(text, inspection, effective, context, identity);
+				const result = importImportSheet(text, inspection, effective, context, identity, floors);
 				return result.ok
 					? {
 							ok: true,

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import type { ImportClassificationFloors } from "./ReverseImportFieldLevelPlan";
 import { mergeImportFieldSecurity } from "./ReverseImportFieldSecurity";
 import type { DomainSecurityLevels, ImportKeyMappings } from "./ReverseImportKeyMappings";
 import { atLeastPackageFloor } from "./ReverseImportPackageMetadata";
@@ -148,6 +149,8 @@ export type ImportBatchControls = {
 	customFields?: ImportCustomFields;
 	keyMappings?: ImportKeyMappings;
 	domainLevels?: DomainSecurityLevels;
+	/** Highest sealed upstream level per model; with the package floor it bounds every level entry point. */
+	classificationFloors?: ImportClassificationFloors;
 	onApplyChanges?: (changes: Record<string, ModelSpecImportSemanticOverride>, fields?: ImportField[]) => void;
 	onInheritMany?: (ids: string[], fields?: ImportField[]) => void;
 };

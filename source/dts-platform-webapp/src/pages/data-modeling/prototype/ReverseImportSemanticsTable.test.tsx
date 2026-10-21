@@ -57,7 +57,12 @@ function click(label: string) {
 	if (!button) throw new Error(label);
 	act(() => button.click());
 }
-async function render(count = 1_000, mixedTypes = false, unselected: string[] = []) {
+async function render(
+	count = 1_000,
+	mixedTypes = false,
+	unselected: string[] = [],
+	classificationFloors?: Record<string, string>,
+) {
 	const inspection = {
 		package: {
 			models: Array.from({ length: count }, (_, i) => ({
@@ -97,6 +102,7 @@ async function render(count = 1_000, mixedTypes = false, unselected: string[] = 
 					customFields: {},
 					onChange: vi.fn(),
 					onInherit: vi.fn(),
+					classificationFloors,
 					onApplyChanges: apply,
 					onInheritMany: restore,
 				}}
@@ -159,4 +165,17 @@ it("retains keyword filtering when a provenance filter reduces the list below th
 	choose("批量设置值", "ADS");
 	click("应用到筛选模型");
 	expect(Object.keys(apply.mock.calls[0][0])).toEqual(["model.pm.m118"]);
+});
+it("keeps model rows and bulk settings above the sealed upstream floor", async () => {
+	const { apply } = await render(3, false, [], { "model.pm.m0": "CONFIDENTIAL" });
+	const option = (id: string, value: string) =>
+		host.querySelector<HTMLOptionElement>(`select[aria-label="${id} 发布密级"] option[value="${value}"]`);
+	expect(option("model.pm.m0", "SECRET")?.disabled).toBe(true);
+	expect(option("model.pm.m0", "CONFIDENTIAL")?.disabled).toBe(false);
+	expect(option("model.pm.m1", "PUBLIC")?.disabled).toBe(false);
+	choose("取值来源字段", "standardBindings");
+	choose("批量设置值", "SECRET");
+	click("应用到筛选模型");
+	expect(apply).not.toHaveBeenCalled();
+	expect(host.querySelector('[role="alert"]')?.textContent).toContain("上游封存密级");
 });

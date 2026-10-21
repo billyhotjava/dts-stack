@@ -7,6 +7,7 @@ import type { DataMartView } from "@/features/modeling/contracts/dataMartContrac
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { Button } from "./PrototypePrimitives";
 import type { ImportBatchControls } from "./ReverseImportBatchSettings";
+import { belowImportFloor } from "./ReverseImportPackageMetadata";
 import { ReverseImportSection } from "./ReverseImportSection";
 import {
 	IMPORT_FIELD_LABELS,
@@ -82,6 +83,8 @@ export function ReverseImportBulkSettings({
 				} else if (field === "standardBindings") {
 					const names = (model.columns || []).map((column) => column.name);
 					if (!names.length) throw new Error("筛选结果中有模型未提供字段，无法确认密级，整批未修改。");
+					if (belowImportFloor(model, value, controls.classificationFloors))
+						throw new Error("所选密级低于部分模型的包内声明下限或上游封存密级，整批未修改。");
 					changes[model.dbtUniqueId] = applyModelSecurityLevel(before, names, value);
 					continue;
 				} else if (field === "grain") next.grain = { statement: value.trim(), keys: before.grain?.keys || [] };

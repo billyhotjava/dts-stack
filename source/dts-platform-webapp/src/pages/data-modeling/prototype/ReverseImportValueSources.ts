@@ -1,13 +1,14 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import { classificationRank } from "@/utils/classification";
 import type { ImportBatchDefaults } from "./ReverseImportBatchSettings";
+import type { ImportClassificationFloors } from "./ReverseImportFieldLevelPlan";
 import {
 	changedImportSecurityFields,
 	columnFromSecurityField,
 	columnSecurityField,
 } from "./ReverseImportFieldSecurity";
 import type { DomainSecurityLevels, ImportKeyMappings } from "./ReverseImportKeyMappings";
-import { packageClassificationFloor } from "./ReverseImportPackageMetadata";
+import { importLevelFloor, packageClassificationFloor } from "./ReverseImportPackageMetadata";
 
 export type ImportField = Exclude<keyof ModelSpecImportSemanticOverride, "modelUniqueId">;
 export type ImportCustomField = ImportField | `fieldSecurity:${string}`;
@@ -48,6 +49,7 @@ export const VALUE_SOURCE_LABELS = {
 	BATCH_DEFAULT: "整包设置",
 	PACKAGE_META: "包内声明",
 	DIRECTORY_RULE: "目录规则",
+	UPSTREAM_FLOOR: "上游封存",
 	UNSET: "尚未设置",
 } as const;
 export type ImportValueSource = keyof typeof VALUE_SOURCE_LABELS;
@@ -56,6 +58,8 @@ export type ImportValueSourceContext = {
 	defaults: ImportBatchDefaults;
 	keyMappings?: ImportKeyMappings;
 	domainLevels?: DomainSecurityLevels;
+	/** Highest sealed upstream level per model, when known. */
+	classificationFloors?: ImportClassificationFloors;
 };
 
 export function changedImportFields(
@@ -163,8 +167,9 @@ export function effectiveValueSource(
 	if (field === "standardBindings") {
 		const keyLevel = context.domainLevels?.[semantics?.domainCode || ""];
 		const selected = keyLevel || context.defaults.securityLevel;
-		const floor = packageClassificationFloor(model);
+		const floor = importLevelFloor(model, context.classificationFloors);
 		if ((classificationRank(floor) ?? -1) > (classificationRank(selected) ?? -1)) {
+			if (floor !== packageClassificationFloor(model)) return "UPSTREAM_FLOOR";
 			return semantics?.valueSource?.classificationFloor === "DIRECTORY_RULE" ? "DIRECTORY_RULE" : "PACKAGE_META";
 		}
 		return keyLevel ? "KEY_MAPPING" : selected ? "BATCH_DEFAULT" : "UNSET";

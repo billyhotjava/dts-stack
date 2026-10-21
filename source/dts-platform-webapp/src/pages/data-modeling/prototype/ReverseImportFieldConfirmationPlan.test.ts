@@ -69,21 +69,20 @@ it("preserves references and explicitly confirms fields even if their current va
 	});
 	expect(JSON.stringify(effective)).toBe(original);
 });
-it("rejects the complete batch if one field is above the requested level", () => {
+it("rejects the complete batch if one model's floor is above the requested level", () => {
 	const scoped = classificationScope(inspection, {}, ["model.p.0", "model.p.1"], "");
-	const result = planFieldLevelConfirmation(
-		scoped,
-		{
-			"model.p.1": {
-				modelUniqueId: "model.p.1",
-				standardBindings: [{ fieldName: "id", securityLevel: "CONFIDENTIAL" }],
-			},
-		},
-		{ "model.p.0": "SECRET" },
-		"SECRET",
-	);
+	const result = planFieldLevelConfirmation(scoped, {}, { "model.p.0": "SECRET" }, "INTERNAL");
 	expect(result.ok).toBe(false);
 	expect(result).not.toHaveProperty("changes");
+});
+it("lowers an earlier draft level as long as the floors allow it", () => {
+	const scoped = classificationScope(inspection, {}, ["model.p.0", "model.p.1"], "");
+	const drafted = {
+		"model.p.1": { modelUniqueId: "model.p.1", standardBindings: [{ fieldName: "id", securityLevel: "CONFIDENTIAL" }] },
+	};
+	const result = planFieldLevelConfirmation(scoped, drafted, { "model.p.0": "SECRET" }, "SECRET");
+	expect(result.ok).toBe(true);
+	if (result.ok) expect(result.changes["model.p.1"].standardBindings?.[0].securityLevel).toBe("SECRET");
 });
 it("does not turn missing upstream facts into PUBLIC and refuses an incomplete field contract", () => {
 	const scoped = classificationScope(inspection, {}, ["model.p.0"], "");

@@ -1,7 +1,8 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import type { ImportClassificationFloors } from "./ReverseImportFieldLevelPlan";
 import { mergeImportFieldSecurity } from "./ReverseImportFieldSecurity";
-import { atLeastPackageFloor } from "./ReverseImportPackageMetadata";
+import { atLeastPackageFloor, raiseToImportFloor } from "./ReverseImportPackageMetadata";
 import type { ImportCustomFields } from "./ReverseImportValueSources";
 import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
 
@@ -96,12 +97,17 @@ export function applyKeyMappings(
 	domainLevels: DomainSecurityLevels = {},
 	customFields?: ImportCustomFields,
     context?: ModelingImportContext,
+	upstream: ImportClassificationFloors = {},
 ): Record<string, ModelSpecImportSemanticOverride> {
 	const result = { ...effective };
 	for (const model of inspection?.package.models || []) {
 		const id = model.dbtUniqueId;
 		const current = result[id];
-		if (!current || (!customFields && custom.includes(id))) continue;
+		if (!current) continue;
+		if (!customFields && custom.includes(id)) {
+			result[id] = raiseToImportFloor(current, model, upstream);
+			continue;
+		}
 		const fields = customFields?.[id] || [];
 		const type = current.modelType || model.semantics?.modelType;
 		const process = keyMappings.BUSINESS_PROCESS?.[modelKey(model, "BUSINESS_PROCESS")];
@@ -122,13 +128,14 @@ export function applyKeyMappings(
 		};
 		// The release gate takes the maximum of sealed upstream and explicit field levels, so a key level can
 		// only raise a model's output classification; it never lowers what upstream evidence requires.
-		const level = atLeastPackageFloor(model, domainLevels[modelKey(model, "DOMAIN")] || "");
+		// Without a selected key level the package default stays (it already respects the package floor).
+		const keyLevel = domainLevels[modelKey(model, "DOMAIN")];
 		const classified =
-			level && !fields.includes("standardBindings")
+			keyLevel && !fields.includes("standardBindings")
 				? applyModelSecurityLevel(
 						keyed,
 						(model.columns || []).map((column) => column.name),
-						level,
+						atLeastPackageFloor(model, keyLevel),
 					)
 				: keyed;
         if (context && classified.businessProcessId &&
@@ -139,7 +146,8 @@ export function applyKeyMappings(
             context.subjectDomains.find((item) => item.id === classified.subjectDomainId)?.martId !== classified.dataMartId) {
             classified.subjectDomainId = undefined;
         }
-		result[id] = mergeImportFieldSecurity(classified, current, fields);
+		// Last stage of the pipeline: whatever the entry point, no level stays below the compliance floor.
+		result[id] = raiseToImportFloor(mergeImportFieldSecurity(classified, current, fields), model, upstream);
 	}
 	return result;
 }

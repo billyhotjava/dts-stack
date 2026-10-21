@@ -1,12 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
-import type {
-	DbtArchiveInspection,
-	ImportSourceClassification,
-	ModelSpecImportSemanticOverride,
-} from "@/api/modelSpecImportApi";
+import { useMemo, useState } from "react";
+import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
 import { Button } from "./PrototypePrimitives";
-import { importClassificationFloors } from "./ReverseImportClassificationFloors";
 import { classificationGroups, classificationScope } from "./ReverseImportClassificationScope";
 import { ReverseImportFieldConfirmation } from "./ReverseImportFieldConfirmation";
 import { exportFieldLevelSheet, importFieldLevelSheet } from "./ReverseImportFieldLevelSheet";
@@ -15,7 +10,7 @@ import type { ImportKeyMappings } from "./ReverseImportKeyMappings";
 import { ReverseImportSheetPanel } from "./ReverseImportSheetPanel";
 import type { ImportField } from "./ReverseImportValueSources";
 import { ReverseImportWorksheetPanel } from "./ReverseImportWorksheetPanel";
-import { requiredImportSources } from "./services/importSourceMapping";
+import type { ImportUpstreamFloors } from "./useImportUpstreamFloors";
 
 export function ReverseImportWorksheets({
 	inspection,
@@ -27,6 +22,7 @@ export function ReverseImportWorksheets({
 	sourceMappings,
 	selected,
 	planId,
+	upstream,
 	runId = "",
 	previewHash = "",
 }: {
@@ -39,64 +35,16 @@ export function ReverseImportWorksheets({
 	sourceMappings: Record<string, string>;
 	selected: string[];
 	planId: string;
+	/** Sealed upstream levels, read once by the page and shared with the other entry points. */
+	upstream: ImportUpstreamFloors;
 	runId?: string;
 	previewHash?: string;
 }) {
-	const [facts, setFacts] = useState<ImportSourceClassification[]>([]);
-	const [loading, setLoading] = useState(false),
-		[error, setError] = useState("");
+	const { floors, loading, error } = upstream;
 	const [group, setGroup] = useState("");
-	const [refresh, setRefresh] = useState(0);
 	const fieldInspection = useMemo(
 		() => classificationScope(inspection, effective, selected, group),
 		[inspection, effective, selected, group],
-	);
-	const requested = useMemo(
-		() =>
-			[
-				...new Set(
-					requiredImportSources(inspection.package, selected)
-						.map(([id]) => sourceMappings[id])
-						.filter(Boolean),
-				),
-			].sort(),
-		[inspection, selected, sourceMappings],
-	);
-	const request = useMemo(
-		() => ({ planId, ids: requested, sources: context.sources, refresh }),
-		[planId, requested, context.sources, refresh],
-	);
-	useEffect(() => {
-		let active = true;
-		setFacts([]);
-		setError("");
-		if (!request.planId || !request.ids.length) {
-			setLoading(false);
-			return;
-		}
-		setLoading(true);
-		void (async () => {
-			try {
-				const { getImportSourceClassifications } = await import("@/api/modelSpecImportApi");
-				const values: ImportSourceClassification[] = [];
-				for (let i = 0; i < request.ids.length; i += 200) {
-					if (!active) return;
-					values.push(...(await getImportSourceClassifications(request.planId, request.ids.slice(i, i + 200))));
-				}
-				if (active) setFacts(values);
-			} catch {
-				if (active) setError("上游封存密级读取失败，请重试；空白不代表公开，发布时仍需通过密级校验。");
-			} finally {
-				if (active) setLoading(false);
-			}
-		})();
-		return () => {
-			active = false;
-		};
-	}, [request]);
-	const floors = useMemo(
-		() => importClassificationFloors(inspection, context.sources, sourceMappings, facts),
-		[inspection, context.sources, sourceMappings, facts],
 	);
 	const snapshot = JSON.stringify([
 		inspection.package.packageChecksum,
@@ -154,7 +102,7 @@ export function ReverseImportWorksheets({
 			{error ? (
 				<div className="dmx-import-pending">
 					<p role="alert">{error}</p>
-					<Button onClick={() => setRefresh((current) => current + 1)}>重新读取上游密级</Button>
+					<Button onClick={upstream.retry}>重新读取上游密级</Button>
 				</div>
 			) : null}
 			<section aria-label="表格批量编辑" className="dmx-import-sheets">
@@ -164,6 +112,7 @@ export function ReverseImportWorksheets({
 					effective={effective}
 					context={context}
 					identity={identity}
+					floors={floors}
 					disabled={loading}
 					onApply={onApply}
 				/>

@@ -1,6 +1,6 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
-import { classificationRank, normalizeClassification } from "@/utils/classification";
-import { packageClassificationFloor } from "./ReverseImportPackageMetadata";
+import { normalizeClassification } from "@/utils/classification";
+import { belowImportFloor, packageClassificationFloor } from "./ReverseImportPackageMetadata";
 
 type Overrides = Record<string, ModelSpecImportSemanticOverride>;
 export type ImportClassificationFloors = Record<string, string>;
@@ -61,13 +61,10 @@ export function planFieldLevelRows(
 			error("confirmed_level 密级无效");
 			return;
 		}
-		const floor = Math.max(
-			classificationRank(floors[row.unique_id]) ?? -1,
-			classificationRank(packageFloor) ?? -1,
-			classificationRank(old?.securityLevel) ?? -1,
-		);
-		if ((level || old?.securityLevel || packageFloor) && (classificationRank(level) ?? -1) < floor) {
-			error("确认密级不能低于包内声明下限、上游封存密级或已有确认密级");
+		// Same rule as every other entry point: only the compliance floors bind; earlier draft values may be lowered.
+		// A blank level leaves the field unconfirmed, which only a package floor (already applied) forbids.
+		if (model && (level || packageFloor) && belowImportFloor(model, level || "", floors)) {
+			error("确认密级不能低于包内声明下限或上游封存密级");
 			return;
 		}
 		const changed = (level || "") !== (old?.securityLevel || "");

@@ -10,6 +10,7 @@ import { Button, Status } from "./PrototypePrimitives";
 import { EMPTY_IMPORT_DEFAULTS, type ImportBatchControls } from "./ReverseImportBatchSettings";
 import { type ImportSourceFilter, ReverseImportBulkSettings } from "./ReverseImportBulkSettings";
 import { useImportListPaging } from "./ReverseImportLargeList";
+import { belowImportFloor } from "./ReverseImportPackageMetadata";
 import {
 	conventionRuleNumbers,
 	effectiveValueSource,
@@ -17,7 +18,7 @@ import {
 	type ImportModel,
 	VALUE_SOURCE_LABELS,
 } from "./ReverseImportValueSources";
-import { applyModelSecurityLevel, modelSecurityLevel } from "./ReverseModelingInspectionSteps";
+import { applyModelSecurityLevel, modelFieldsClassified, modelSecurityLevel } from "./ReverseModelingInspectionSteps";
 import { candidateEligibility } from "./services/reverseModelingInspection";
 
 const NO_FIELD_CONTRACT_HINT =
@@ -37,6 +38,8 @@ function ImportFieldSource({
 	});
 	return <small className="dmx-import-value-source">{VALUE_SOURCE_LABELS[source]}</small>;
 }
+/** Shown, not selectable, when every field is confirmed but at different levels. */
+const MIXED_LEVELS = "__MIXED__";
 const SECURITY_LEVEL_OPTIONS = [
 	{ value: "PUBLIC", label: "公开" },
 	{ value: "INTERNAL", label: "内部" },
@@ -301,6 +304,9 @@ export function ImportSemanticsTable({
 							</select>
 						);
 					}
+					const level = modelSecurityLevel(override, fieldNames);
+					const mixed = !level && modelFieldsClassified(override, fieldNames);
+					const floors = batchControls?.classificationFloors;
 					return (
 						<div className="dmx-import-value-field">
 							<select
@@ -311,12 +317,21 @@ export function ImportSemanticsTable({
 										applyModelSecurityLevel(override, fieldNames, event.target.value),
 									)
 								}
-								value={modelSecurityLevel(override, fieldNames)}
+								value={mixed ? MIXED_LEVELS : level}
 							>
 								<option value="">请确认</option>
-								{SECURITY_LEVEL_OPTIONS.map((level) => (
-									<option key={level.value} value={level.value}>
-										{level.label}
+								{mixed ? (
+									<option disabled value={MIXED_LEVELS}>
+										按字段设置
+									</option>
+								) : null}
+								{SECURITY_LEVEL_OPTIONS.map((option) => (
+									<option
+										disabled={belowImportFloor(model, option.value, floors)}
+										key={option.value}
+										value={option.value}
+									>
+										{option.label}
 									</option>
 								))}
 							</select>

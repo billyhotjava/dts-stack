@@ -45,17 +45,33 @@ it("rejects lowering and tampered upstream facts atomically", () => {
 		expect(result).not.toHaveProperty("changes");
 	}
 });
-it("preserves standard references and disallows lowering an already explicit field level", () => {
+it("preserves standard references and lowers an earlier draft level down to the floor but not below", () => {
 	const values = {
 		"model.p.0": {
 			modelUniqueId: "model.p.0",
 			standardBindings: [{ fieldName: "id", standardElementId: "std", securityLevel: "CONFIDENTIAL" }],
 		},
 	};
-	const csv = edit(exportFieldLevelSheet(inspection, values, floors, identity), (rows) => {
-		rows[0].confirmed_level = "SECRET";
+	const lowered = importFieldLevelSheet(
+		edit(exportFieldLevelSheet(inspection, values, floors, identity), (rows) => {
+			rows[0].confirmed_level = "SECRET";
+		}),
+		inspection,
+		values,
+		floors,
+		identity,
+	);
+	expect(lowered).toMatchObject({ ok: true, changedFields: 1 });
+	if (lowered.ok)
+		expect(lowered.changes["model.p.0"].standardBindings?.[0]).toEqual({
+			fieldName: "id",
+			standardElementId: "std",
+			securityLevel: "SECRET",
+		});
+	const below = edit(exportFieldLevelSheet(inspection, values, floors, identity), (rows) => {
+		rows[0].confirmed_level = "INTERNAL";
 	});
-	expect(importFieldLevelSheet(csv, inspection, values, floors, identity).ok).toBe(false);
+	expect(importFieldLevelSheet(below, inspection, values, floors, identity).ok).toBe(false);
 	const raised = importFieldLevelSheet(
 		exportFieldLevelSheet(inspection, values, floors, identity),
 		inspection,
