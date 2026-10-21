@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Offline tests: a copy of dts-upgrade.vars with /data/ moved under a temp root, sourced in a child bash.
+# Offline tests: a copy of dts-upgrade.vars with its site-edited DAY and T pinned and B moved under a
+# temp root, sourced in a child bash; the site's own DAY/T edits do not affect the result.
 set -euo pipefail
 umask 077
 [[ $EUID == 0 ]] || { echo 'Run as root'; exit 2; }
@@ -12,9 +13,9 @@ layout() {  # $1 case root, $2 date directory that holds the tool
  mkdir -p "$1/data/dtsbackup/$2/dts-upgrade-v3" "$1/data/dts-stack"
  : > "$1/data/dts-stack/.env"; : > "$1/data/dts-stack/docker-compose.legacy.yml"
  F=$1/data/dtsbackup/$2/dts-upgrade-v3/dts-upgrade.vars
- sed "s|/data/|$1/data/|g" "$HERE/dts-upgrade.vars" > "$F"
+ sed -e "s|^DAY=[0-9]*|DAY=$DAY|" -e "s|^T=[^[:space:]]*|T=$1/data/dts-stack|" -e "/^B=/s|=/data/|=$1/data/|" "$HERE/dts-upgrade.vars" > "$F"
 }
-DAY=$(sed -n 's/^DAY=\([0-9]*\).*/\1/p' "$HERE/dts-upgrade.vars")
+DAY=20261021
 N=0
 for CASE in source executed wrong_day no_target readme_sync; do
  W=$T/$CASE; mkdir -p "$W"; B=$W/data/dtsbackup/$DAY
@@ -40,7 +41,7 @@ for CASE in source executed wrong_day no_target readme_sync; do
   grep -q 'WARN T=' "$T/out" || fail 'no target warning' ;;
  readme_sync)
   while IFS= read -r L; do grep -qF -- "$L" "$HERE/README.md" || fail "README lacks: $L"; done \
-   < <(grep -E '^[A-Z0-9]+=' "$HERE/dts-upgrade.vars" | sed 's/[[:space:]]*#.*//') ;;
+   < <(grep -E '^[A-Z0-9]+=' "$HERE/dts-upgrade.vars" | grep -vE '^(DAY|T)=' | sed 's/[[:space:]]*#.*//') ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
 done
