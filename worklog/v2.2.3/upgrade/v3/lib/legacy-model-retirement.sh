@@ -113,20 +113,20 @@ BEGIN
  IF current_database() <> current_setting('dts.retire_database') THEN RAISE EXCEPTION 'Wrong database'; END IF;
  IF do_apply AND NOT pg_try_advisory_xact_lock(hashtext('dts-v223-legacy-retirement')) THEN RAISE EXCEPTION 'Another preparation is running'; END IF;
  IF do_apply THEN
+  IF to_regclass('public.databasechangeloglock') IS NOT NULL THEN
+   EXECUTE 'LOCK TABLE public.databasechangeloglock IN EXCLUSIVE MODE';
+  END IF;
+  PERFORM pg_stat_clear_snapshot();
   SELECT string_agg(format('pid=%s user=%s app=%s addr=%s state=%s',pid,usename,nullif(application_name,''),client_addr,state),'; ') INTO others
     FROM pg_stat_activity WHERE datname=current_database() AND pid<>pg_backend_pid() AND backend_type='client backend';
   IF others IS NOT NULL THEN RAISE EXCEPTION 'Other database clients remain connected; stop writers first: %',others; END IF;
  END IF;
- -- A Liquibase run killed mid-migration (restart loop, docker stop) leaves the DATABASECHANGELOGLOCK that
- -- platform and ingestion share held, so every later start waits on it and fails. Apply has just made
- -- sure nothing else is connected, so a held lock is stale.
+ -- 清锁统一由外层维护入口执行；这里不再次无条件 UPDATE 锁记录。
+ -- 锁表的 EXCLUSIVE 锁保持到本次归档事务结束，避免 K8s 重连后并发取得迁移锁。
  IF to_regclass('public.databasechangeloglock') IS NOT NULL THEN
-  EXECUTE 'SELECT string_agg(format(''lockedby=%s since=%s'',lockedby,lockgranted),''; '') FROM public.databasechangeloglock WHERE locked' INTO others;
-  IF others IS NOT NULL AND do_apply THEN
-   EXECUTE 'UPDATE public.databasechangeloglock SET locked=false,lockgranted=NULL,lockedby=NULL WHERE locked';
-   RAISE NOTICE 'STALE_LIQUIBASE_LOCK released: %',others;
-  ELSIF others IS NOT NULL THEN
-   RAISE NOTICE 'LIQUIBASE_LOCK held: % (apply releases it once the services are stopped)',others;
+  EXECUTE 'SELECT count(*),string_agg(coalesce(lockedby,''<unknown>''),''; '') FROM public.databasechangeloglock WHERE locked' INTO n,others;
+  IF n>0 AND do_apply THEN RAISE EXCEPTION 'LIQUIBASE_LOCK still held: %. Use the quiescent upgrade entry point',others;
+  ELSIF n>0 THEN RAISE NOTICE 'LIQUIBASE_LOCK held: % (must be checked by the maintenance entry point)',others;
   END IF;
  END IF;
  FOREACH item IN ARRAY ARRAY['databasechangelog','ingestion_task','asset_grant','asset_ownership'] LOOP

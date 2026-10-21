@@ -25,7 +25,7 @@ greps the jar's file list). Prints
   --evidence DIR   evidence directory of a fix-platform-ingestion run, e.g. $E/fix-apply
 HELP
 }
-TARGET=/data/dts-stack; PROJECT=''; EVID=''
+TARGET=/data/dts-stack; PROJECT=''; EVID=''; DIAG_STATUS=0
 while (( $# )); do
  case "$1" in
  -h|--help) usage; exit 0 ;;
@@ -41,8 +41,11 @@ command -v docker > /dev/null || { echo 'STOP: docker is not available' >&2; exi
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 SQL=$HERE/sql/halt-diagnosis.sql
 PROBE_SQL=$HERE/sql/migration-probe.sql
+STATE_LIB=$HERE/lib/migration-state.sh
 FAILURE_AWK=$HERE/lib/startup-failure.awk
-for FILE in "$SQL" "$PROBE_SQL" "$FAILURE_AWK"; do [[ -f $FILE ]] || { echo "STOP: missing $FILE" >&2; exit 2; }; done
+for FILE in "$SQL" "$PROBE_SQL" "$STATE_LIB" "$FAILURE_AWK"; do [[ -f $FILE ]] || { echo "STOP: missing $FILE" >&2; exit 2; }; done
+command -v timeout >/dev/null || { echo 'STOP: GNU timeout is required' >&2; exit 2; }
+source "$STATE_LIB" || exit 2
 PROJECT=${PROJECT:-${TARGET##*/}}
 LABEL="label=com.docker.compose.project=$PROJECT"
 
@@ -100,68 +103,86 @@ done
 echo "== 4. 退役 changeset 执行情况、各拦截条件（行数、外键、视图）与数据库连接（只读事务）"
 PG=$(docker ps -q --filter "$LABEL" --filter 'label=com.docker.compose.service=dts-pg' | head -n 1)
 if [[ -z $PG ]]; then
- echo '   PG 未运行，跳过数据库检查'
+ echo '   UNKNOWN：PG 未运行，跳过数据库检查'; DIAG_STATUS=2
 else
- docker exec -i "$PG" sh -c 'exec psql -X -U "$POSTGRES_USER" -d dts_platform' < "$SQL" 2>&1 \
-  | grep -vxE 'BEGIN|ROLLBACK|DO|Pager usage is off\.' | sed 's/^NOTICE:  //'
+ if DETAILS=$(dts_pg_query "$PG" < "$SQL" 2>&1); then
+  printf '%s\n' "$DETAILS" | grep -vxE 'BEGIN|ROLLBACK|DO|Pager usage is off\.' | sed 's/^NOTICE:  //'
+ else
+  printf '   UNKNOWN：退役状态查询失败或超时：\n%s\n' "$DETAILS"; DIAG_STATUS=2
+ fi
 fi
 
 echo "== 5. Liquibase 锁（platform 与 ingestion 共用；迁移被中断会留下它，之后每次启动都先等 5 分钟再失败）"
 # "<name>（<status>[，不属于本项目]）" of the container with this host name or address; containers of this
 # project first, then any other on this host (k8s pods included).
+echo '   容器归属仅覆盖本 Docker 可见的映射；containerd、hostNetwork 和 NAT 需要现场补充核实。'
 MAP=$(docker ps -aq | while read -r C; do docker inspect "$C" --format '{{.Config.Hostname}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}|{{.Name}}|{{.State.Status}}|{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null; done)
 owner() {
  awk -F '|' -v h="$1" -v ip="$2" -v p="$PROJECT" '{ n = split($1, a, " "); hit = (h != "" && a[1] == h); for (i = 2; i <= n; i++) if (a[i] == ip) hit = 1 }
   hit { sub(/^\//, "", $2); x = $2 "（" $3 ($4 == p ? "" : "，不属于本项目") "）"; if ($4 == p) { print x; done = 1; exit } if (other == "") other = x }
   END { if (!done && other != "") print other }' <<< "$MAP"
 }
-# L/S/B/C lines of sql/migration-probe.sql; S and B for the sessions of the given IPs.
-probe() { docker exec -i "$PG" sh -c 'exec psql -X -q -At -F "|" -U "$POSTGRES_USER" -d dts_platform "$@"' sh -v "ips=$1" < "$PROBE_SQL" 2>/dev/null; }
+# L/H/S/B/C/Z lines of sql/migration-probe.sql; S and B for the sessions of the given IPs.
+probe() {
+ local result rc
+ if result=$(dts_pg_query "$PG" -v "ips=$1" < "$PROBE_SQL"); then
+  dts_probe_valid "$result" || { echo 'UNKNOWN：锁探测结果不完整，不能判断为锁空闲' >&2; return 2; }
+ else
+  rc=$?; echo "UNKNOWN：锁查询失败或超时（exit=$rc）" >&2; return "$rc"
+ fi
+ printf '%s\n' "$result"
+}
+
 if [[ -z $PG ]]; then
  echo '   PG 未运行，跳过'
 else
- P=$(probe '')
+ if ! P=$(probe ''); then P=''; DIAG_STATUS=2; fi
  HOLDER=$(awk -F '|' '$1 == "L" { print $4 }' <<< "$P")
  if [[ -z $P ]]; then
-  echo '   读取失败（dts_platform 库或 Liquibase 表不存在）'
+  echo '   UNKNOWN：读取失败或超时，不能证明锁空闲'
  else
   echo "   最近执行的 changeset：#$(awk -F '|' '$1 == "L" { print $2 " " $3 }' <<< "$P")"
  fi
  if [[ -z $P ]]; then
   :
+ elif [[ $(dts_lock_state "$P") == FREE ]]; then
+  echo '   锁空闲：本次完整探测没有已占用的迁移锁（不等于升级已经成功）'
  elif [[ -z $HOLDER ]]; then
-  echo '   锁空闲：没有迁移在执行，也没有残留锁'
+  echo '   UNKNOWN：锁行存在但持有者或加锁时间缺失，禁止判断为锁空闲'; DIAG_STATUS=2
  else
   # Liquibase records "<host name> (<address>)"; a container's host name is its short id, a k8s pod's its name.
   HOST=${HOLDER%% (*}; IP=$(sed -nE 's/^[^(]*\(([^)]*)\).*/\1/p' <<< "$HOLDER")
   OWNER=$(owner "$HOST" "$IP")
-  CONNECTED=$(awk -F '|' -v ip="$IP" '$1 == "C" && $2 == ip' <<< "$P")
   echo "   持有者 $HOLDER；对应容器：${OWNER:-本机找不到（容器已删除或重建，或在其他主机、k8s 中）}"
-  # Between two statements a migration is briefly idle, so look three times before calling the lock stale.
-  for ROUND in 1 2 3; do W=$(probe "$IP"); grep -q '^S|' <<< "$W" && break; [[ $ROUND == 3 ]] || sleep 1; done
-  if grep -q '^S|' <<< "$W"; then
-   echo '   持有者正在执行迁移。不要停止或重启它，中断会让锁残留：'
-   awk -F '|' 'function rest(k,  i, p) { p = 1; for (i = 1; i < k; i++) p += length($i) + 1; return substr($0, p) }
-    $1 == "S" { printf "     pid %s %s，等待 %s，已运行 %s 秒：%s\n", $2, $3, $4, $5, rest(6) }
-    $1 == "B" { printf "       被 pid %s 阻塞（%s，%s，%s 秒）：%s\n", $3, $4, $5, $6, rest(7) }' <<< "$W"
-   if grep -q '^B|' <<< "$W"; then echo '   <== 迁移被上面的会话阻塞：先结束阻塞它的会话（常见为长时间 idle in transaction 的连接），迁移会自行继续'; fi
-  elif [[ -n $CONNECTED && ( -z $OWNER || $OWNER == *不属于本项目* ) ]]; then
-   echo '   <== 持有者不属于本项目，且仍连着 dts_platform：多半是另一套 platform/ingestion（如 k8s 中），会一直和本项目抢这把锁，停了还会被拉起。先停掉它；它连着时 apply 不会释放这把锁'
-  elif [[ $OWNER == *'（running）' ]]; then
-   echo '   <== 残留锁：持有者容器在运行，但没有在执行迁移（多是迁移被中断后，重启的新进程在等这把锁）。重新执行 fix-platform-ingestion apply，它会在启动前释放'
+  # 同时检查已观察到的客户端，避免只查旧 IP 而漏掉新容器的等锁 SQL。
+  OBSERVED_IPS=$(awk -F '|' '$1=="C"{printf " %s",$2}' <<< "$P")
+  if W=$(probe "$IP$OBSERVED_IPS"); then
+   STATE=$(dts_lock_state "$W")
+   case "$STATE" in
+   ACTIVE)
+    echo '   ACTIVE：观察到 DDL/迁移过程 SQL，先查看执行与阻塞情况：'
+    awk -F '|' '$1=="S" || $1=="B" {print "     " $0}' <<< "$W"
+    if grep -q '^B|' <<< "$W"; then echo '   <== 存在数据库阻塞；先核实阻塞会话，不自动终止 TDH 或其他服务'; fi ;;
+   WAITING)
+    echo '   WAITING：观察到读取锁表的等锁查询，不能把它当成正在执行迁移。还需核实原持有进程；apply 会先停相关等待者，再确认零客户端。' ;;
+   STALE)
+    echo '   STALE：残留锁候选；apply 仅在停写、零客户端、原锁版本仍匹配时处理。' ;;
+   FREE) echo '   锁在两次探测之间已释放；请重新核对当前进度。' ;;
+   *) echo '   UNKNOWN：普通 SQL、空闲事务或持有者连接不能证明迁移已退出，禁止直接清锁。'; DIAG_STATUS=2 ;;
+   esac
   else
-   echo '   <== 残留锁：持有者已不在运行。重新执行 fix-platform-ingestion apply，它会在启动前释放'
+   echo '   UNKNOWN：持有者状态查询失败，禁止按残留锁处理'; DIAG_STATUS=2
   fi
  fi
  if [[ -n $P ]]; then
   echo '   连接 dts_platform 的客户端（地址、对应容器、程序、会话数）：'
-  C=$(awk -F '|' '$1 == "C" && $2 != "127.0.0.1" && $2 != "::1"' <<< "$P")
+  C=$(awk -F '|' '$1 == "C"' <<< "$P")
   [[ -n $C ]] || echo '     （无）'
   while IFS='|' read -r _ ADDR APPNAME N ACTIVE INTX OLDEST; do
    [[ -n $ADDR ]] || continue
    WHO=$(owner '' "$ADDR")
    printf '     %s  %s  %s：%s 个会话，%s 个执行中，%s 个在事务中（最久 %s 秒）\n' "$ADDR" "${WHO:-本机容器中找不到}" "$APPNAME" "$N" "$ACTIVE" "$INTX" "$OLDEST"
-   [[ -n $WHO && $WHO != *不属于本项目* ]] || echo '       <== 不属于本项目（k8s、其他主机或 SQL 工具；dts-pg 在宿主机开放了端口）。若它运行 dts-platform / dts-ingestion，会和本项目抢 Liquibase 锁；apply 停掉本项目后它仍连着就会停下。先停掉它'
+   [[ -n $WHO && $WHO != *不属于本项目* ]] || echo '       <== 来源未归属到本 Compose 项目；可能是 SQL 工具或经 NAT/hostNetwork 的客户端，不能据此认定为 TDH 或迁移进程。先核实账号、程序及 SQL；脚本不会自动停止 K8s/TDH。'
   done <<< "$C"
  fi
 fi
@@ -177,4 +198,4 @@ else
  if [[ -n $LINES ]]; then printf '%s\n' "$LINES"; else echo '   日志中没有 ERROR/STOP/FAILED 行'; fi
  if [[ -d $EVID/prepare ]]; then echo "   第 4 步目录 prepare/：$(ls -- "$EVID/prepare" | tr '\n' ' ')"; fi
 fi
-exit 0
+exit "$DIAG_STATUS"

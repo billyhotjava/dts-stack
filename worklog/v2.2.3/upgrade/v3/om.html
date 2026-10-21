@@ -94,8 +94,8 @@ SELECT host(client_addr) AS addr, application_name, count(*) FROM pg_stat_activi
  WHERE datname = 'dts_platform' AND pid &lt;&gt; pg_backend_pid() GROUP BY 1, 2;
 SQL</code></pre></div>
 <ul>
-<li><b>第二个查询必须是 0 行</b>，因为此时只有 PG 在运行。若有行，说明本项目以外有程序连着这个库：dts-pg 在宿主机开放了 5432 端口，可能是 k8s、其他主机或 SQL 工具。按 <code>addr</code> 找到它并停掉（k8s 里的 platform/ingestion 要缩容到 0），再继续。</li>
-<li>第一个查询 <code>locked</code> 为 <code>t</code>：说明做备份时锁正被占着，锁跟着数据一起恢复了回来。这里不用处理，apply 启动前会释放。</li>
+<li><b>第二个查询必须是 0 行</b>，因为此时只有 PG 在运行。若有行，说明本项目以外有程序连着这个库：dts-pg 在宿主机开放了 5432 端口，可能是 k8s、其他主机或 SQL 工具。按 <code>addr</code> 核实业务归属，由现场负责人安排断开或隔离后再继续。不要直接停 K8s、TDH 或杀未知数据库会话。</li>
+<li>第一个查询 <code>locked</code> 为 <code>t</code>：说明做备份时锁正被占着，锁跟着数据一起恢复了回来。先不手工处理；apply 在停止写入、零连接且锁记录未变化时才释放。</li>
 </ul>
 
 <h2 id="s3"><span class="step">3</span>启动其余服务（不含 dts-platform、dts-ingestion、dts-platform-webapp）</h2>
@@ -115,11 +115,12 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <div class="box"><pre><code>bash $V3/diagnose.sh --target $T</code></pre></div>
 <table>
 <tr><th>段落</th><th>正常</th><th>需要先处理</th></tr>
-<tr><td>第 5 段 Liquibase 锁</td><td><code>锁空闲</code>，或 <code>&lt;== 残留锁</code>（apply 会释放）</td><td><code>&lt;== 持有者不属于本项目，且仍连着 dts_platform</code>：先停掉它</td></tr>
-<tr><td>第 5 段 连接 dts_platform 的客户端</td><td>只列出本项目容器，或显示 <code>（无）</code></td><td>任何一行带 <code>&lt;== 不属于本项目</code>：按地址找到并停掉</td></tr>
+<tr><td>第 5 段 Liquibase 锁</td><td><code>锁空闲</code>（FREE），或 <code>STALE</code>（残留候选，apply 还会验证）</td><td><code>ACTIVE</code> 等待迁移；<code>WAITING</code> 是轮询锁表；<code>UNKNOWN</code> 先查证，禁止直接清锁</td></tr>
+<tr><td>第 5 段 连接 dts_platform 的客户端</td><td>只列出本项目容器，或显示 <code>（无）</code></td><td>未知、本地或外部连接：核实归属后安排断开，脚本不停止 K8s/TDH</td></tr>
 <tr><td>第 4 段</td><td>有 <code>&lt;== 会 HALT</code> 的旧数据也正常，apply 第 4 步会处理（用 <code>--drop-old-models</code>）</td><td>—</td></tr>
 <tr><td>第 4 段 <code>platform 20260815_01 中途被中断</code></td><td>不用处理，apply 第 4 步会恢复索引</td><td>—</td></tr>
 </table>
+<div class="warn"><b>UNKNOWN 不等于正常：</b>诊断 SQL 失败、超时或返回不完整时，脚本返回非零，不能据此升级。默认 SQL 10 秒、数据库锁等待 3 秒、Docker CLI 15 秒；可在命令前设 <code>DTS_PROBE_TIMEOUT_SECONDS=30</code>（1..60）。全库备份和旧模型归档有各自的耗时，不使用探测超时。<br>Docker 映射看不到所有 containerd、NAT、hostNetwork 客户端，未知地址不能直接认定为 TDH。本工具不会运行 kubectl，也不会停止 K8s/TDH。</div>
 <p>想先预览 apply 会清理多少数据，可以执行只读的 check（可选）：</p>
 <div class="box"><pre><code>bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-models</code></pre></div>
 
@@ -129,8 +130,8 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <ol>
 <li>开头若干以 <code>  &gt; </code> 开头的记录行：镜像、容器、正在运行的服务（<code>running:</code>）、compose 依赖、Liquibase 进度与锁、连接 dts_platform 的客户端（<code>dts_platform clients:</code>）。这些行要记下来。</li>
 <li><code>[1/9]</code> 到 <code>[5/9]</code>：预览、停止服务、备份全部数据库（几分钟，<b>不要中断</b>）、清理旧数据、比对保留清单。</li>
-<li><code>[6/9]</code>：先单独启动 ingestion，健康后再单独启动 platform。等待期间每 30 秒打印一行 <code>dts-xxx starting (...): last changeset #N &lt;id&gt;</code>，下面是正在执行的 SQL。只要 <code>#N</code> 在增长，或者有 <code>migration session</code> 行，就说明还在正常迁移。platform 第一次启动可能要很久，<b>不要动它</b>。</li>
-<li><code>[7/9]</code> 到 <code>[9/9]</code>：核对三个退役 changeset、启动 dts-platform-webapp、恢复 Airflow。</li>
+<li><code>[6/9]</code>：先单独启动 ingestion，健康后再单独启动 platform。等待期间每 30 秒打印一行 <code>dts-xxx starting (...): last changeset #N &lt;id&gt;</code>，下面是正在执行的 SQL。只有 <code>#N</code> 推进或观察到未被锁阻塞的迁移 DDL 才延长等待；<code>database session</code> 只是查询记录，普通 SQL、轮询锁表不代表迁移推进。platform 第一次启动可能要很久，<b>不要动它</b>。</li>
+<li><code>[7/9]</code> 到 <code>[9/9]</code>：核对三个退役 changeset、启动 dts-platform-webapp、再比对一次保留清单。Airflow 默认保持停止，先验收大屏和用户。</li>
 <li>最后一行 <code>PASS: platform and ingestion healthy ...</code>。</li>
 </ol>
 <div class="note">每次运行都会新建证据目录 <code>$E/fix-platform-ingestion-apply-&lt;时间&gt;-&lt;进程号&gt;/</code>：
@@ -142,11 +143,10 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 
 <h2 id="s6"><span class="step">6</span>通过之后</h2>
 <ol>
-<li><code>docker-compose -f docker-compose.legacy.yml ps</code>：全部为 Up，带健康检查的为 healthy，一次性任务为 Exit 0。</li>
-<li>恢复 <code>docker-compose.legacy.yml</code> 中 dts-platform 对 dts-ingestion 的依赖：去掉下面两行前的 <code>#</code>。只改文件，不用重启。
-<div class="box"><pre><code>      dts-ingestion:
-        condition: service_healthy</code></pre></div></li>
+<li><code>docker-compose -f docker-compose.legacy.yml ps</code>：除默认停止的 Airflow 外，应为 Up，带健康检查的为 healthy，一次性任务为 Exit 0。</li>
+<li>核对正式交付配置保留 dts-platform 对 dts-ingestion 的健康依赖。现场曾注释此依赖时，应按正式发布流程更新，避免以后同时触发迁移。</li>
 <li>浏览器验收：用原账号登录，检查大屏列表、预览与数据查询（详见 README 的"验收"）。</li>
+<li>确认旧 DAG 不会误调度后，按 <code>airflow.tsv</code> 中 held 清单恢复需要的 Airflow 服务。只有明确要在脚本结束时恢复，才在 apply 命令加 <code>--resume-airflow</code>（只恢复本次开始前已运行的服务）。</li>
 <li>发回证据目录里的 <code>summary.txt</code> 和 <code>console.log</code>。</li>
 </ol>
 
@@ -155,11 +155,11 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <table>
 <tr><th style="width:36%">屏幕提示</th><th style="width:28%">含义</th><th>处理</th></tr>
 <tr><td><code>WARN dependencies: not running: …</code><br><code>STOP: start the services listed above first</code></td><td>第 3 步没做，或服务还没起来。没有做任何改动</td><td>执行它打印的 <code>up -d</code> 命令，等服务起来后重跑 apply</td></tr>
-<tr><td><code>WARN clients: something outside this Compose project …</code><br><code>STOP: with the project stopped, these clients are still connected …</code></td><td>本项目以外有程序连着 dts_platform。数据库没有改动，其他服务已经重新起来</td><td>按 <code>client &lt;地址&gt;</code> 找到并停掉它，再重跑 apply</td></tr>
+<tr><td><code>WARN clients: something outside this Compose project …</code><br><code>STOP: with the project stopped, these clients are still connected …</code></td><td>本项目以外有程序连着 dts_platform。数据库没有改动，其他原运行服务已恢复，Airflow 默认保持停止</td><td>按地址核实业务归属，由现场负责人断开对应连接后重跑；不要停止整个 K8s/TDH</td></tr>
 <tr><td><code>STOP: a platform/ingestion Liquibase migration is running …</code></td><td>apply 之前这两个服务已经被启动，正在迁移</td><td>不要停止、删除或重启容器。等迁移结束或失败（用 <code>diagnose.sh</code> 第 5 段看进度）后重跑；以后按第 3 步启动</td></tr>
-<tr><td><code>STOP: the Liquibase lock is held by … not releasing it …</code></td><td>锁的持有者，或本项目以外的客户端，还连着库</td><td>按列出的地址找到并停掉它，再重跑 apply</td></tr>
-<tr><td><code>dts-xxx failed during startup. Why, from its log:</code> 后面跟几行，再接 <code>STOP: …</code></td><td>启动失败。脚本已停掉该容器并释放了锁</td><td>把中间那几行（changeset、拦截信息、<code>Caused by</code>）发回</td></tr>
-<tr><td><code>dts-xxx NOT HEALTHY … no migration progress</code></td><td>迁移长时间没有进展，容器还在运行</td><td>不要重启。把 <code>migration session</code> / <code>blocked by</code> 行发回；有 <code>blocked by</code> 时，先结束挡住它的那个会话</td></tr>
+<tr><td><code>STOP: lock is … or clients remain connected …</code></td><td>客户端仍连接，或无法证明原持有者已退出；没有清锁</td><td>核实连接来源并安排停写；UNKNOWN 时保留证据排查</td></tr>
+<tr><td><code>dts-xxx failed during startup. Why, from its log:</code> 后面跟几行，再接 <code>STOP: …</code></td><td>启动失败。脚本已尝试停掉该容器；仅满足全部条件时清锁，否则保留锁并说明原因</td><td>把中间那几行（changeset、拦截信息、<code>Caused by</code>）发回</td></tr>
+<tr><td><code>dts-xxx NOT HEALTHY … no migration progress</code></td><td>迁移长时间没有进展，容器还在运行</td><td>不要重启。把 <code>database session</code> / <code>blocked by</code> 行发回；有 <code>blocked by</code> 时，先核实阻塞会话归属并安排处理</td></tr>
 <tr><td><code>still running: … restart=… image=…</code><br><code>keeps running after 5 stop rounds</code></td><td>有本项目容器停不下来</td><td>把这几行和下面的 <code>stop.log</code> 末尾发回，不要 <code>rm -f</code></td></tr>
 </table>
 <p>需要重跑时，直接再执行第 5 步的命令即可；每次运行都会新建证据目录。如果 apply 是在停止服务之后才停下的（屏幕上已经出现 <code>[2/9]</code>），先按第 3 步把其余服务重新起来，再重跑。</p>
@@ -182,10 +182,10 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <h3>能不能先单独启动一个？</h3>
 <p>能，apply 第 6 步就是这么做的：</p>
 <ol>
-<li>先确认锁不被任何仍连着库的程序持有，再释放残留锁；</li>
+<li>先停写并确认零客户端，按锁 ID、持有者、加锁时间条件释放残留锁；</li>
 <li>只启动 ingestion（<code>up -d --no-deps</code>），等它健康；</li>
-<li>再释放一次残留锁，然后只启动 platform；</li>
-<li>每个服务失败或进入重启循环时，立即停掉它并释放锁，避免越积越多。</li>
+<li>再次检查锁，空闲才启动 platform；若重新出现锁或连接，停止并排查；</li>
+<li>服务失败或进入重启循环时先停掉它并打印根因，再按相同条件检查残留锁；绝不强制清除。</li>
 </ol>
 <p>先启动 ingestion 的原因：</p>
 <ul>
