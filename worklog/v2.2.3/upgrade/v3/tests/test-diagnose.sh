@@ -90,14 +90,21 @@ MOCK
 chmod +x "$T/bin/docker"; export PATH="$T/bin:$PATH"
 fail() { echo "FAIL $CASE: $*" >&2; exit 1; }
 N=0
-for CASE in help report no_pg lock lock_idle checksum sql swapped migrating lock_gone dep_removed k8s_holder waiting probe_failure probe_partial null_holder; do
- W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset FAKE_POLL DTS_WAITER_SECONDS FAKE_NULL_HOLDER FAKE_NO_PG FAKE_LOG FAKE_SWAP FAKE_LOCK FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL; mkdir -p "$W/target"; printf 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\n' > "$W/target/imgversion.conf"
+for CASE in help report colors no_pg lock lock_idle checksum sql swapped migrating lock_gone dep_removed k8s_holder waiting probe_failure probe_partial null_holder; do
+ W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset DTS_COLOR TMPDIR FAKE_POLL DTS_WAITER_SECONDS FAKE_NULL_HOLDER FAKE_NO_PG FAKE_LOG FAKE_SWAP FAKE_LOCK FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL; mkdir -p "$W/target"; printf 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\n' > "$W/target/imgversion.conf"
  printf 'services:\n  dts-platform:\n    depends_on:\n      dts-pg:\n        condition: service_healthy\n      dts-ingestion:\n        condition: service_healthy\n    image: dts-platform:1.0.0\n' > "$W/target/docker-compose.legacy.yml"
  printf 'NOTICE:  PREVIEW ingestion_task rows=2\nFAILED: exit=1; preserve evidence\n' > "$W/evidence/prepare.log"
  case $CASE in
  help) bash "$HERE/diagnose.sh" --help > "$W/out"; grep -q 'Read-only' "$W/out" || fail help ;;
  report)
-  bash "$HERE/diagnose.sh" --target "$W/target" --project dts-stack --evidence "$W/evidence" > "$W/out" 2>&1 || fail "rc=$?"
+  mkdir -p "$W/tmp"; TMPDIR=$W/tmp bash "$HERE/diagnose.sh" --target "$W/target" --project dts-stack --evidence "$W/evidence" > "$W/out" 2>&1 || fail "rc=$?"
+  [[ -z $(ls -A "$W/tmp") ]] || fail 'temporary copy left behind'
+  # The closing block repeats what needs attention, with its line number on the screen.
+  grep -q '^== 需要关注：[0-9]* 行' "$W/out" || fail 'no attention block'
+  HALT=$(grep -n '<== 会 HALT$' "$W/out" | head -n 1 | cut -d: -f1)
+  grep -q "^  $HALT: platform 03 DIMENSION .*<== 会 HALT\$" "$W/out" || fail 'HALT line not listed'
+  grep -q '^  [0-9]*: .*prepare.log:2:FAILED: exit=1' "$W/out" || fail 'evidence line not listed'
+  if grep -q '^  [0-9]*:    锁空闲' "$W/out"; then fail 'a free lock was listed'; fi
   grep -q -- '-- dts-platform: 标签 dts-platform:1.0.0 .*装的是 platform$' "$W/out" || fail 'platform image check'
   grep -q -- '-- dts-ingestion: .*装的是 ingestion$' "$W/out" || fail 'ingestion image check'
   ! grep -q '<== 镜像装错' "$W/out" || fail 'false image alarm'
@@ -120,6 +127,11 @@ for CASE in help report no_pg lock lock_idle checksum sql swapped migrating lock
   grep -q 'prepare.log:2:FAILED: exit=1' "$W/out" || fail 'evidence failure line'
   grep -q 'BEGIN READ ONLY' "$FAKE_SQL" && grep -q '^ROLLBACK;' "$FAKE_SQL" || fail 'SQL is not a read-only transaction'
   grep -q 'label=com.docker.compose.project=dts-stack' "$FAKE_CALLS" || fail 'project not derived from target' ;;
+ colors)
+  export DTS_COLOR=always FAKE_LOCK=busy; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
+  grep -q $'^\e\\[1;36m== 5\\. Liquibase' "$W/out" || fail 'step color'
+  grep -q $'^\e\\[1;31m   ACTIVE：' "$W/out" || fail 'stop color'
+  grep -q $'^\e\\[33m.*<== 会 HALT' "$W/out" || fail 'warn color' ;;
  swapped)
   export FAKE_SWAP=1; bash "$HERE/diagnose.sh" --target "$W/target" --project dts-stack > "$W/out" 2>&1 || fail "rc=$?"
   grep -q -- '-- dts-platform: .*装的是 ingestion$' "$W/out" && grep -q '<== 镜像装错：dts-platform 应运行 platform 程序' "$W/out" || fail 'swap not reported'
@@ -158,6 +170,7 @@ for CASE in help report no_pg lock lock_idle checksum sql swapped migrating lock
   grep -q '启动前等待： dts-pg$' "$W/out" && grep -q '<== 不再等 dts-ingestion（现场改过）' "$W/out" || fail 'removed dependency not reported' ;;
  k8s_holder)
   export FAKE_LOCK=k8s; if bash "$HERE/diagnose.sh" > "$W/out" 2>&1; then fail 'outside holder was treated as certainly stale'; fi
+  grep -q '^  [0-9]*:    UNKNOWN：k8s_dts-platform_dts-platform-7d9f_default_1 带着持有者的主机名' "$W/out" || fail 'UNKNOWN not listed at the end'
   grep -q '^   持有者 dts-platform-7d9f (10.244.1.5) since 2026-10-21 09:01:00；对应容器：k8s_dts-platform_dts-platform-7d9f_default_1（running，不属于本项目）$' "$W/out" || fail 'k8s holder'
   grep -q '^   UNKNOWN：k8s_dts-platform_dts-platform-7d9f_default_1 带着持有者的主机名，但 Docker 看不到它的地址' "$W/out" || fail 'outside holder verdict'
   grep -q '^     10.244.1.5  本机容器中找不到  PostgreSQL JDBC Driver：3 个会话' "$W/out" && grep -q '^       <== 来源未归属' "$W/out" || fail 'outside client' ;;

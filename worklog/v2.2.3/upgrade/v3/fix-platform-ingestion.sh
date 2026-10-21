@@ -42,7 +42,9 @@ they need must already run (start it with Compose, leaving those alone), or appl
 before changing anything. It also stops while anything outside this Compose project is
 still connected to dts_platform after the project is stopped (a second platform/ingestion,
 e.g. in k8s, would compete for the lock), and only releases a lock with zero clients and a matching lock generation in one transaction.
-Everything printed is also saved as console.log in the evidence directory.
+Everything printed is also saved as console.log in the evidence directory. Lines that need attention
+are colored on a terminal (red: handle first, yellow: read; DTS_COLOR=auto|always|never) and listed
+again at the end, with their console.log line numbers, under "== 需要关注" and in attention.txt.
 Keep the complete v3 directory (lib/ and sql/ are required).
 Requires root, Bash 4.4+, GNU tools including timeout, loaded ARM64 images, running PG, offline Compose.
 SQL probes default to 10s statement / 3s lock / 15s Docker CLI timeout.
@@ -80,12 +82,14 @@ COMPARE="$HERE/lib/compare-preservation.sh"
 PROBE_SQL="$HERE/sql/migration-probe.sql"
 REPAIR_SQL="$HERE/sql/liquibase-repair.sql"
 STATE_LIB="$HERE/lib/migration-state.sh"
+CONSOLE_LIB="$HERE/lib/console.sh"
 RELEASE_SQL="$HERE/sql/release-stale-lock.sql"
 FAILURE_AWK="$HERE/lib/startup-failure.awk"
-for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$REPAIR_SQL" "$STATE_LIB" "$RELEASE_SQL" "$FAILURE_AWK" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
+for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$REPAIR_SQL" "$STATE_LIB" "$CONSOLE_LIB" "$RELEASE_SQL" "$FAILURE_AWK" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
  [[ -f $FILE && ! -L $FILE ]] || { echo "STOP: incomplete v3 directory; missing $FILE." >&2; exit 2; }
 done
-source "$STATE_LIB"
+source "$STATE_LIB" || exit 2
+source "$CONSOLE_LIB" || exit 2
 [[ $TARGET == /* && $TARGET != / && $TARGET != *$'\n'* && $TARGET != *$'\t'* && $(readlink -m -- "$TARGET") == "$TARGET" && -d $TARGET ]] || { echo 'STOP: target must be an existing canonical absolute directory' >&2; exit 2; }
 [[ -f $TARGET/.env && -f $TARGET/imgversion.conf ]] || { echo 'STOP: target must contain its own .env and imgversion.conf' >&2; exit 2; }
 PROJECT=${PROJECT:-${TARGET##*/}}
@@ -108,29 +112,33 @@ OUT=$ROOT_OUT/fix-platform-ingestion-$MODE-$(date +%Y%m%d-%H%M%S)-$$
 [[ $OUT == /* && $OUT != / && $OUT != *$'\n'* && $OUT != *$'\t'* && $(readlink -m -- "$OUT") == "$OUT" && ! -e $OUT && ! -L $OUT && $OUT != "$TARGET" && $OUT != "$TARGET"/* && $TARGET != "$OUT"/* ]] || { echo 'STOP: evidence must be a NEW canonical directory outside deployment and its parents' >&2; exit 2; }
 install -d -m 700 "$OUT" "$OUT/private"
 STAGE=preflight; LOCK=''; LOGF=''
-# Everything shown on screen, stderr included, is also kept in console.log. The tee ignores Ctrl-C so
-# that the lines printed while exiting still reach both.
+# Everything shown on screen, stderr included, is also kept in console.log (without colors). The tee
+# ignores Ctrl-C so that the lines printed while exiting still reach both.
+dts_paint_for 1
 exec 3>&1 4>&2
-exec > >(trap '' INT; exec tee -a "$OUT/console.log") 2>&1
+exec > >(trap '' INT; tee -a "$OUT/console.log" | dts_highlight) 2>&1
 TEE=$!
 # Lines starting with "  > " are the facts to write down on site; summary.txt keeps them too.
 note() { printf '  > %s\n' "$*" | tee -a "$OUT/summary.txt"; }
 # A failure shows the tail of the stage's own log, so the reason is on screen without opening files.
+# Every run ends with what needs attention, where it cannot scroll away (also kept in attention.txt).
 finish() {
  local RC=$1
  [[ -z $LOCK ]] || rmdir -- "$LOCK" 2>/dev/null || true
  exec 1>&3 2>&4
  wait "$TEE" 2>/dev/null || true
- ((RC)) || return 0
- { if [[ -n $LOGF && -s $LOGF ]]; then printf -- '--- last lines of %s ---\n' "$LOGF"; tail -n 15 -- "$LOGF"; fi
-   printf 'FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n' "$STAGE" "$RC" "$OUT"
- } 2>&1 | tee -a "$OUT/console.log" >&2
+ if ((RC)); then
+  { if [[ -n $LOGF && -s $LOGF ]]; then printf -- '--- last lines of %s ---\n' "$LOGF"; tail -n 15 -- "$LOGF"; fi
+    printf 'FAILED stage=%s exit=%s; evidence=%s. Review before retry; no automatic database rollback.\n' "$STAGE" "$RC" "$OUT"
+  } 2>&1 | tee -a "$OUT/console.log" | dts_highlight >&2
+ fi
+ dts_attention_block "$OUT/console.log" ' console.log' "$OUT/attention.txt" | tee -a "$OUT/console.log" | dts_highlight || true
 }
 trap 'finish $?' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\nhold_airflow=%s\ndrop_old_models=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" "$HOLD_AIRFLOW" "$( ((${#DROP_MODELS[@]})) && echo yes || echo no)" > "$OUT/run.meta"
-sha256sum "${BASH_SOURCE[0]}" "$RETIRE" "$CAPTURE" "$COMPARE" "$STATE_LIB" "$PROBE_SQL" "$RELEASE_SQL" "$REPAIR_SQL" > "$OUT/scripts.sha256"
+sha256sum "${BASH_SOURCE[0]}" "$RETIRE" "$CAPTURE" "$COMPARE" "$STATE_LIB" "$CONSOLE_LIB" "$PROBE_SQL" "$RELEASE_SQL" "$REPAIR_SQL" > "$OUT/scripts.sha256"
 (cd "$TARGET"; "${COMPOSE[@]}" config) > "$OUT/private/compose.yml" 2> "$OUT/private/compose.stderr"
 (cd "$TARGET"; "${COMPOSE[@]}" config --services) > "$OUT/services.txt"
 for SERVICE in dts-pg dts-platform dts-ingestion; do grep -Fxq -- "$SERVICE" "$OUT/services.txt" || { echo "STOP: missing Compose service $SERVICE" >&2; exit 1; }; done

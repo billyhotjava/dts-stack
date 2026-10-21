@@ -113,6 +113,7 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 
 <h2 id="s4"><span class="step">4</span>只读诊断</h2>
 <div class="box"><pre><code>bash $V3/diagnose.sh --target $T</code></pre></div>
+<p>输出很长，先看最后的 <code>== 需要关注</code>：它把各段中标 <code>&lt;==</code>、<code>UNKNOWN</code>、<code>ACTIVE</code> 的行连同行号再列一遍，再回到对应段落看上下文。</p>
 <table>
 <tr><th>段落</th><th>正常</th><th>需要先处理</th></tr>
 <tr><td>第 5 段 Liquibase 锁</td><td><code>锁空闲</code>；<code>STALE</code>；<code>WAITING（已证实）</code>；<code>持有者不是本机正在运行的容器</code>。这几种 apply 都会处理</td><td><code>ACTIVE</code>：有迁移在执行，等它结束，不要停容器。<code>UNKNOWN</code>：按该行提示看容器日志；<code>&lt;== … 不属于本项目</code>：由其负责人先停掉它</td></tr>
@@ -135,13 +136,16 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <li><code>[6/9]</code>：先单独启动 ingestion，健康后再单独启动 platform。等待期间每 30 秒打印一行 <code>dts-xxx starting (...): last changeset #N &lt;id&gt;</code>，下面的 <code>database session</code> 行是它正在执行的 SQL。只要 <code>#N</code> 在增长，或者有不在等锁的 <code>database session</code> 行，就说明还在正常迁移。platform 第一次启动可能要很久，<b>不要动它</b>。偶尔一次探测失败（数据库忙）只计数，不会中断 apply。</li>
 <li><code>[7/9]</code> 到 <code>[9/9]</code>：核对三个退役 changeset、启动 dts-platform-webapp、再比对一次保留清单（这时服务都在运行，若有差异只给 <code>WARN preservation</code>，验收时核对）。Airflow 默认保持停止，先验收大屏和用户。</li>
 <li><code>PASS: platform and ingestion healthy ...</code>，下面是验收后启动 Airflow 的命令（<code>Airflow remains stopped (default)</code> 下一行）。</li>
+<li>最后是 <code>== 需要关注</code> 一段：把整次运行中的 STOP、FAILED、WARN 和失败原因再列一遍，每行前面是它在 <code>console.log</code> 中的行号；没有就显示 <code>== 需要关注：无</code>。无论成功还是中途停下，都先看这一段，再按<a href="#err">出错怎么办</a>处理。</li>
 </ol>
+<p>在终端里，<span style="color:#c62828;font-weight:bold">红色</span>是必须先处理的（STOP、FAILED、启动失败），<span style="color:#b26a00">黄色</span>是要看的（WARN、失败原因、未归属的客户端），<span style="color:#2e7d32">绿色</span>是通过或已证实可以处理的。终端不显示颜色、或颜色乱码时，在命令前加 <code>DTS_COLOR=never</code>；<code>console.log</code> 里始终没有颜色代码。</p>
 <div class="note">每次运行都会新建证据目录 <code>$E/fix-platform-ingestion-apply-&lt;时间&gt;-&lt;进程号&gt;/</code>：
 <ul>
 <li><code>console.log</code>：屏幕上的全部内容，包括 STOP、FAILED；</li>
-<li><code>summary.txt</code>：所有 <code>  &gt; </code> 行。</li>
+<li><code>summary.txt</code>：所有 <code>  &gt; </code> 行；</li>
+<li><code>attention.txt</code>：结尾 <code>== 需要关注</code> 列出的行（带 <code>console.log</code> 行号）。</li>
 </ul>
-出问题时，发回这两个文件就够了，不必拍屏。</div>
+出问题时，发回 <code>console.log</code>、<code>summary.txt</code> 和 <code>attention.txt</code> 就够了，不必拍屏。</div>
 
 <h2 id="s6"><span class="step">6</span>通过之后</h2>
 <ol>
@@ -152,11 +156,11 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 升级通过后已没有待执行的迁移，两者同时启动只会短暂等锁，不再出问题；恢复依赖是为了以后升级时 platform 仍等 ingestion。</li>
 <li>浏览器验收：用原账号登录，检查大屏列表、预览与数据查询（详见 README 的"验收"）。</li>
 <li>大屏、用户验收通过、确认旧 DAG 不会误调度后，启动 Airflow：执行 apply 最后打印的那条 <code>cd $T &amp;&amp; docker-compose … start dts-airflow-…</code> 命令（只启动本次开始前在运行的 Airflow 服务，清单在证据目录的 <code>airflow.tsv</code>）。想让 apply 结束时直接启动，可在 apply 命令加 <code>--resume-airflow</code>。</li>
-<li>发回证据目录里的 <code>summary.txt</code> 和 <code>console.log</code>。</li>
+<li>看结尾的 <code>== 需要关注</code>（或 <code>attention.txt</code>），逐条确认；发回证据目录里的 <code>summary.txt</code>、<code>console.log</code> 和 <code>attention.txt</code>。</li>
 </ol>
 
 <h2 id="err">出错怎么办</h2>
-<p>apply 停下时，最后几行是 <code>STOP: ...</code> 和 <code>FAILED stage=...</code>。先按下表处理；表中没有的情况，把 <code>console.log</code> 发回。</p>
+<p>apply 停下时，<code>STOP: ...</code> 和 <code>FAILED stage=...</code> 后面是 <code>== 需要关注</code> 汇总，原因通常就在其中的红色、黄色行里。先按下表处理；表中没有的情况，把 <code>console.log</code> 和 <code>attention.txt</code> 发回。</p>
 <table>
 <tr><th style="width:36%">屏幕提示</th><th style="width:28%">含义</th><th>处理</th></tr>
 <tr><td><code>WARN dependencies: not running: …</code><br><code>STOP: start the services listed above first</code></td><td>第 3 步没做，或服务还没起来。没有做任何改动</td><td>执行它打印的 <code>up -d</code> 命令，等服务起来后重跑 apply</td></tr>

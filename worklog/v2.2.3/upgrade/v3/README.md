@@ -65,7 +65,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | `om.html` | 现场操作手册，浏览器打开 `file://$V3/om.html`：从恢复的 PG 数据到 PASS 的每一步命令、两个服务为什么抢锁、各种 STOP 怎么处理 |
 | `diagnose.sh` | 只读排查：容器状态、platform/ingestion 镜像里装的是不是对应程序（标签与容器是否一致）、第一次和最后一次启动失败的原因（失败的 changeset、拦截信息/锁持有者/SQL 错误、最内层 Caused by）及类型（锁未释放 / checksum 不符 / 退役拦截 / SQL 报错）、各退役 changeset 卡住的行数、外键、视图与明细、Liquibase 锁被哪个容器（含本项目以外的，如 k8s）持有以及它是在迁移、被阻塞还是已残留、连接 dts_platform 的全部客户端（标出不属于本项目的）、数据库连接与等待、证据中的失败行，全部输出到屏幕 |
 | `fix-platform-ingestion.sh` | 两种方式共用：处理 ingestion/platform 的退役迁移，`check` / `apply` |
-| `lib/` | 共用锁状态判定、旧建模归档、保留清单采集与比对；必须完整保留 |
+| `lib/` | 共用锁状态判定、需要关注的行（着色与结尾汇总）、旧建模归档、保留清单采集与比对；必须完整保留 |
 | `sql/` | 保留清单、迁移探测、带条件的残留锁释放和中断索引修复；必须完整保留 |
 | `tests/` | 离线测试，`bash tests/run-tests.sh` 全部执行 |
 | `package.sh` | 在开发目录从干净提交打本目录附件 |
@@ -176,6 +176,8 @@ bash $V3/fix-platform-ingestion.sh apply --target $T --output $E --drop-old-mode
 
 屏幕上以 `  > ` 开头的行是要记录的内容：镜像与容器状态、正在运行的服务、Liquibase 进度与锁、连接 dts_platform 的客户端、备份、各服务启动用时、三个退役 changeset 的结果。这些行同时保存在证据目录的 `summary.txt` 中；屏幕上的全部输出（含 STOP、FAILED）保存在 `console.log` 中。
 
+需要关注的行：终端里红色为必须先处理（STOP、FAILED、启动失败），黄色为要看（WARN、失败原因、未归属的客户端），绿色为通过或已证实可处理；`DTS_COLOR=never` 关闭颜色，`console.log` 中没有颜色代码。每次运行（成功或中途停下）最后都有 `== 需要关注` 一段，把这些行连同 `console.log` 行号再列一遍，并存为 `attention.txt`；没有则显示"无"。`diagnose.sh` 的输出末尾也有同样的一段（不落盘）。出问题时发回 `console.log`、`summary.txt` 和 `attention.txt`。
+
 apply 依次执行：
 
 1. 预检，不做任何改动：
@@ -221,7 +223,7 @@ apply 依次执行：
 - 观察等锁轮询的时长由 `DTS_WAITER_SECONDS` 控制（默认 35，范围 4..120）；Liquibase 每 10 秒轮询一次，至少要看到 3 次。
 - Docker IP/主机名只提供定位线索。K8s 使用 containerd、NAT、hostNetwork 时，地址可能无法直接映射；不能把未知客户端认定为 TDH，也不能仅凭旧 IP 或连接空闲判定为残留。
 - 脚本不执行 kubectl、不停止 K8s/TDH、不终止未知会话；现场先维持外部停写。重连或新锁出现时退出，保留证据；不要删除锁行、改 changelog 历史或反复 `--force-recreate` 绕过。
-- 需要完整替换同一提交的 v3 工具包，不能只复制入口脚本；新增 `lib/migration-state.sh` 与 `sql/release-stale-lock.sql` 为必要依赖。
+- 需要完整替换同一提交的 v3 工具包，不能只复制入口脚本；`lib/migration-state.sh`、`lib/console.sh` 与 `sql/release-stale-lock.sql` 为必要依赖。
 
 check 与 apply 的两项提醒（不阻断）：
 

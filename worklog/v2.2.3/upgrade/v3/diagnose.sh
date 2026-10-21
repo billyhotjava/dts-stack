@@ -22,6 +22,8 @@ greps the jar's file list). Prints
      10 seconds, a holder never does. Then every client connected to dts_platform, flagging those
      outside this project
   6. ERROR/STOP/FAILED lines in a fix-platform-ingestion evidence directory (--evidence)
+Lines that need attention are colored on a terminal (red: handle before apply, yellow: read;
+DTS_COLOR=auto|always|never) and listed again at the end under "== 需要关注".
   --target DIR     deployment directory (default /data/dts-stack)
   --project NAME   Compose project (default: target directory name)
   --evidence DIR   evidence directory of a fix-platform-ingestion run, e.g. $E/fix-apply
@@ -44,10 +46,28 @@ HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 SQL=$HERE/sql/halt-diagnosis.sql
 PROBE_SQL=$HERE/sql/migration-probe.sql
 STATE_LIB=$HERE/lib/migration-state.sh
+CONSOLE_LIB=$HERE/lib/console.sh
 FAILURE_AWK=$HERE/lib/startup-failure.awk
-for FILE in "$SQL" "$PROBE_SQL" "$STATE_LIB" "$FAILURE_AWK"; do [[ -f $FILE ]] || { echo "STOP: missing $FILE" >&2; exit 2; }; done
+for FILE in "$SQL" "$PROBE_SQL" "$STATE_LIB" "$CONSOLE_LIB" "$FAILURE_AWK"; do [[ -f $FILE ]] || { echo "STOP: missing $FILE" >&2; exit 2; }; done
 command -v timeout >/dev/null || { echo 'STOP: GNU timeout is required' >&2; exit 2; }
 source "$STATE_LIB" || exit 2
+source "$CONSOLE_LIB" || exit 2
+# The screen gets everything (colored on a terminal); a temporary copy feeds the closing "== 需要关注"
+# block and is removed on exit, so nothing is left on disk.
+DIAG_LOG=$(mktemp) || exit 2
+dts_paint_for 1
+exec 3>&1 4>&2
+exec > >(trap '' INT; tee -a "$DIAG_LOG" | dts_highlight) 2>&1
+DIAG_TEE=$!
+diag_finish() {
+ exec 1>&3 2>&4
+ wait "$DIAG_TEE" 2>/dev/null || true
+ dts_attention_block "$DIAG_LOG" '上面的输出' | dts_highlight
+ rm -f -- "$DIAG_LOG"
+}
+trap 'RC=$?; diag_finish; exit $RC' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 PROJECT=${PROJECT:-${TARGET##*/}}
 LABEL="label=com.docker.compose.project=$PROJECT"
 

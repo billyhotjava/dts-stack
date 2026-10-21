@@ -191,11 +191,11 @@ absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected 
 N=0
 trap 'if [[ $- == *e* ]]; then printf "FAIL case=%s\n" "${CASE:-setup}" >&2; [[ ! -f ${C:-}/result.log ]] || tail -15 "$C/result.log" >&2; fi' ERR
 # 可用 DTS_V3_TEST_CASES 临时选择用例；默认仍运行完整回归。
-for CASE in ${DTS_V3_TEST_CASES:-help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index stale_waiter waiter_current ordinary_query idle_holder probe_failure probe_partial probe_timeout lock_changed client_reconnected resume_airflow null_holder late_path startup_preservation_difference restart_waiter restart_waiter_check recreated_holder busy_holder probe_flaky long_update}; do
+for CASE in ${DTS_V3_TEST_CASES:-help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index stale_waiter waiter_current ordinary_query idle_holder probe_failure probe_partial probe_timeout lock_changed client_reconnected resume_airflow null_holder late_path startup_preservation_difference restart_waiter restart_waiter_check recreated_holder busy_holder probe_flaky long_update colors}; do
  C="$T/$CASE"; P="$C/v3"
  mkdir -p "$P/lib" "$P/sql" "$C/target" "$C/state"
  cp "$HERE/fix-platform-ingestion.sh" "$P/"
- cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$HERE/lib/startup-failure.awk" "$HERE/lib/migration-state.sh" "$P/lib/"
+ cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$HERE/lib/startup-failure.awk" "$HERE/lib/migration-state.sh" "$HERE/lib/console.sh" "$P/lib/"
  cp "$HERE"/sql/*.sql "$P/sql/"
  cat > "$P/lib/legacy-model-retirement.sh" <<'MOCK'
 #!/usr/bin/env bash
@@ -261,6 +261,8 @@ MOCK
  probe_flaky) EXPECT=pass; export FAKE_SLOW=dts-platform FAKE_PROBE_FLAKY=1; CMD+=(--timeout 7) ;;
  # One long data UPDATE, no changeset recorded for ~12s: a working session is progress.
  long_update) EXPECT=pass; export FAKE_LONG_UPDATE=dts-platform; CMD+=(--timeout 4) ;;
+ # The terminal gets colors, console.log never does.
+ colors) EXPECT=pass; export FAKE_STALE=1; CMD=(env DTS_COLOR=always "${CMD[@]}") ;;
  null_holder) export FAKE_NULL_HOLDER=1 ;;
  late_path) export FAKE_RETURN_LATE=dts-admin FAKE_LATE_PATH=1 ;;
  startup_preservation_difference) EXPECT=pass; export FAKE_STARTUP_DIFFERENCE=1 ;;
@@ -301,6 +303,14 @@ MOCK
  RUN=$(comm -13 <(printf '%s\n' $PREV) <(ls -d "$C/output"/fix-platform-ingestion-* 2>/dev/null | sort) | head -n 1)
  if [[ $EXPECT == pass && $RC != 0 || $EXPECT == fail && $RC == 0 ]]; then cat "$C/result.log"; echo "FAIL $CASE: unexpected exit $RC" >&2; exit 1; fi
  if [[ $EXPECT == fail ]]; then [[ -z $RUN || ! -e $RUN/COMPLETE ]]; fi
+ # Every run that got an evidence directory ends with the attention block, on screen and in console.log.
+ if [[ -n $RUN && -f $RUN/console.log ]]; then
+  if grep -q $'\e' "$RUN/console.log"; then echo "FAIL $CASE: colors in console.log" >&2; exit 1; fi
+  grep -q '^== 需要关注：' "$RUN/console.log"; [[ $(sed 's/\x1b\[[0-9;]*m//g' "$C/result.log" | grep '^== 需要关注：') == $(grep '^== 需要关注：' "$RUN/console.log") ]]
+  [[ -f $RUN/attention.txt ]]
+  # Each listed line number points at that very line of console.log.
+  while IFS= read -r LINE; do [[ $(sed -n "${LINE%%:*}p" "$RUN/console.log") == "${LINE#*: }" ]] || { echo "FAIL $CASE: wrong line number in $LINE" >&2; exit 1; }; done < "$RUN/attention.txt"
+ fi
  case "$CASE" in
  waiter_current|idle_holder|busy_holder|probe_failure|probe_partial|probe_timeout|null_holder)
   absent '^compose .* (stop|start|up) '; absent '^docker stop '; absent '^sql release$'; absent '^retire apply '
@@ -407,6 +417,12 @@ MOCK
   [[ -f $RUN/COMPLETE ]]
   grep -q '^  dts-platform starting (running starting): last changeset #101 20261019-04-fixture$' "$C/result.log"
   [[ $(cat "$FAKE_STATE/probes") -ge 3 ]] ;;
+ colors)
+  [[ -f $RUN/COMPLETE ]]
+  grep -q $'^\e\\[1;36m\\[6/9\\] Start ingestion' "$C/result.log"
+  grep -q $'^\e\\[33mWARN liquibase: the shared Liquibase lock is held' "$C/result.log"
+  grep -q $'^\e\\[32mPASS: platform and ingestion healthy' "$C/result.log"
+  grep -q $'^\e\\[33m  [0-9]*: WARN: released a verified stale Liquibase lock' "$C/result.log" ;;
  crash_loop)
   absent '^compose .* up .*dts-platform-webapp$'
   UP=$(grep -n '^compose .* up .*dts-platform$' "$FAKE_CALLS" | cut -d: -f1); STOPPED=$(grep -n '^docker stop dts-platform$' "$FAKE_CALLS" | tail -n 1 | cut -d: -f1)
@@ -423,7 +439,14 @@ MOCK
   grep -q '^STOP: dts-platform failed during startup and was stopped' "$C/result.log"
   # The STOP and FAILED lines reach console.log as well.
   grep -q '^STOP: dts-platform failed during startup and was stopped' "$RUN/console.log"
-  grep -q '^FAILED stage=start-target-services exit=1' "$RUN/console.log" ;;
+  grep -q '^FAILED stage=start-target-services exit=1' "$RUN/console.log"
+  # The closing list keeps the failure, its cause lines and the STOP.
+  grep -q '^== 需要关注：[0-9]* 行' "$C/result.log"
+  grep -q '^[0-9]*:   > dts-platform FAILED after ' "$RUN/attention.txt"
+  grep -q '^[0-9]*: dts-platform failed during startup. Why, from its log:$' "$RUN/attention.txt"
+  grep -q '^[0-9]*:   MODELING_PLAN_VERSION_REVIEW_RETIREMENT_BLOCKED: empty both tables$' "$RUN/attention.txt"
+  grep -q '^[0-9]*: STOP: dts-platform failed during startup and was stopped' "$RUN/attention.txt"
+  grep -q '^[0-9]*: FAILED stage=start-target-services exit=1' "$RUN/attention.txt" ;;
  ingestion_dep_removed)
   [[ -f $RUN/COMPLETE ]]
   grep -q '^  > compose: dts-platform waits for dts-pg$' "$C/result.log"
@@ -513,6 +536,7 @@ MOCK
   grep -q '^\[6/9\] Start ingestion, then platform' "$RUN/console.log" && grep -q '^PASS: platform and ingestion healthy' "$RUN/console.log"
   grep -q '^  > dts_platform clients: dts-[a-z-]* 172.28.0.30 x2$' "$C/result.log"
   grep -q '^  > running: dts-admin dts-airflow-scheduler dts-pg dts-proxy$' "$C/result.log"
+  grep -q '^== 需要关注：无' "$C/result.log"; [[ ! -s $RUN/attention.txt ]]
   if grep -qE '^(WARN dependencies|WARN clients)' "$C/result.log"; then echo "FAIL $CASE: false warning" >&2; exit 1; fi ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
