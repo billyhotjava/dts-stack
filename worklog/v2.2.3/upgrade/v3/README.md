@@ -62,6 +62,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | `images.sh` | 单独备份、恢复会被 v2.2.3 覆盖的 8 个镜像标签：`backup` / `restore` |
 | `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
 | `site-secrets.sh` | 方式一：把老节点 `.env` 里与库绑定的 6 个密钥迁入新节点 |
+| `diagnose.sh` | 只读排查：容器状态、Liquibase 拦截信息、各退役 changeset 卡住的行数与明细、数据库连接、证据中的失败行，全部输出到屏幕 |
 | `fix-platform-ingestion.sh` | 两种方式共用：处理 ingestion/platform 的退役迁移，`check` / `apply` |
 | `lib/` | 上一脚本调用的旧建模归档、保留清单采集与比对 |
 | `sql/` | 大屏、用户、Keycloak、分析依赖的只读清单 SQL |
@@ -168,6 +169,8 @@ bash $V3/fix-platform-ingestion.sh apply --target $T --output $E/fix-apply --yes
 
 apply 依次：停项目除 PG 外的服务（包括重启循环中的 ingestion/platform）→ 全库逻辑备份 → 归档并清理旧建模数据、旧资产引用和旧 dbt 选择器 → 前后 5 项保留清单比对 → 先 ingestion 后 platform 启动并核对三个退役 changeset 已执行 → 拉起依赖它们的服务（如 platform-webapp）→ 恢复原本运行的 Airflow（`--hold-airflow` 可保持停止）。证据在 `--output` 指定的目录（`$E/fix-apply`），不指定时默认为 `/data/dts-upgrade-evidence/fix-platform-ingestion-*`。
 
+ingestion/platform 仍报 `20260801_*` 的 XML 错误、或 apply 失败时，先在屏幕上看根因：`bash $V3/diagnose.sh --target $T --evidence <apply 的证据目录>`；第 3 段中标 `<== 会 HALT` 的项就是卡住启动的数据。
+
 check 与 apply 的两项提醒（不阻断）：
 
 - `WARN screen-clearance`：v2.2.3 要求创建人或授权用户的人员密级覆盖大屏密级（06patch 对创建人不检查）。按 `screen-clearance.tsv` 处理 BLOCKED / LEVEL_MISSING：提高人员密级或降低大屏密级；人员密级改动后用户必须**重新登录**才生效。REVIEW 为角色/部门授权，需人工核对。
@@ -192,7 +195,7 @@ check 与 apply 的两项提醒（不阻断）：
 ## 测试与打包
 
 ```bash
-bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12、镜像 7、变量 5 例
+bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12、镜像 7、变量 5、排查 3 例
 cd $V3 && DTS_PKG=$PKG bash tests/run-tests.sh    # 现场工具包：原地升级用例取部署包的 bin/lib；不设 DTS_PKG 则该组显示 SKIP
 bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行（需要 git）
 ```
