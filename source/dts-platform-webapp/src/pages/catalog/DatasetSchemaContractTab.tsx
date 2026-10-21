@@ -1,4 +1,6 @@
 import { Alert, Descriptions } from "antd";
+import { statusLabel } from "@/utils/customerDisplayLabels";
+import { governanceGapLabel } from "./assets/assetEnumLabels";
 import type { AssetContractError } from "./assetContractError";
 import { DatasetFieldsTab, MetadataJsonBlock } from "./DatasetDetailSupportTabs";
 
@@ -64,7 +66,7 @@ export function DatasetSchemaContractTab({
 							: schemaNotGenerated
 								? "尚未采集到该资产的字段结构，请在“数据源结构采集”中对其数据源执行“立即采集”后刷新本页。"
 								: missingFields.length
-									? `仍缺少治理字段：${missingFields.join("、")}。发布指标或数据产品前需要先补齐。`
+									? `请完善治理信息：${missingFields.map(governanceGapLabel).join("；")}。发布指标或数据产品前需要先补齐。`
 									: "下游应通过资产合同中的授权资产标识和字段清单引用该资产，避免直接依赖临时元数据 ID。"
 					}
 				/>
@@ -119,7 +121,7 @@ function DatasetTechnicalTab({
 		{ key: "table", label: "Table", value: dataset.hiveTable },
 		{ key: "columnCount", label: "字段数", value: schemaContract?.columnCount ?? dataset.columnCount },
 		{ key: "schemaSource", label: "字段来源", value: schemaContract?.schemaSource },
-		{ key: "syncStatus", label: "同步状态", value: dataset.syncStatus },
+		{ key: "syncStatus", label: "同步状态", value: dataset.syncStatus ? statusLabel(dataset.syncStatus) : undefined },
 		{ key: "syncMessage", label: "同步说明", value: dataset.syncMessage },
 	].filter((item) => item.value !== undefined && item.value !== null && item.value !== "");
 

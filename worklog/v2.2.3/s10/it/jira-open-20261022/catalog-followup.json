@@ -1,0 +1,118 @@
+{
+  "platformSuites": [
+    {
+      "name": "com.yuzhi.dts.platform.security.ServiceDependencyAuthenticationFilterTest",
+      "tests": "23",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.238"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.security.SourceReadPolicyServiceAuthenticationTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.092"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.catalog.CatalogAssetPortalServicePermissionParityTest",
+      "tests": "24",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.063"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.catalog.CatalogMetadataServiceDepartmentScopeTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.018"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.etl.IngestionLandingProvenanceResolverTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.324"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.etl.OdsTableMappingSyncServiceTest",
+      "tests": "9",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.355"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.infra.JdbcCatalogSyncLandingProvenanceIT",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "4.36"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.permission.AssetPermissionServiceTest",
+      "tests": "28",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.232"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.web.rest.internal.AssetPermissionInternalResourceTest",
+      "tests": "7",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.225"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.web.rest.internal.AssetPermissionPhysicalSourcePolicyTest",
+      "tests": "5",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "0.065"
+    }
+  ],
+  "frontendPageTests": {
+    "tests": 5,
+    "failures": 0,
+    "errors": 0
+  },
+  "fullTypeScriptCheck": "passed",
+  "browser": "Chrome 95.0.4638.0",
+  "ingestionTask": 4,
+  "successfulRun": "manual__2026-10-21T18:21:26.683940+00:00",
+  "readRows": 2,
+  "writtenRows": 2,
+  "errorRows": 0,
+  "testTable": "public.ods_qa_jira169_20261022",
+  "assetId": "21d201f5-8016-4d22-84e0-fabdef692d27",
+  "schemaColumnCount": 14,
+  "preFixOwnership": {
+    "mapping": "xiezm / 1152",
+    "asset": "biadmin / 1152"
+  },
+  "postFixLiveVerification": "pending image deployment",
+  "runtimeAction": "Restarted only dts-airflow-scheduler through existing deployment Compose after confirming no running/queued DAGs; scheduler heartbeat recovered",
+  "changedOwnershipMethodCoverage": {
+    "line": 100,
+    "branch": 80
+  },
+  "resolvedIssues": [
+    "S10DC-144",
+    "S10DC-105",
+    "S10DC-118",
+    "S10DC-119",
+    "S10DC-146",
+    "S10DC-150"
+  ],
+  "openOrReopenedRemaining": 21
+}

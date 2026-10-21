@@ -12,6 +12,7 @@ import { useRouter } from "@/routes/hooks";
 import { assetTypeLabel, classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
 import { type AssetContractError, describeAssetContractError } from "./assetContractError";
 import { DatasetSchemaContractTab } from "./DatasetSchemaContractTab";
+import { catalogDomainLabel } from "./catalogDomainLabel";
 import {
 	buildAssetGrantUrl,
 	governanceStatusText,
@@ -214,7 +215,10 @@ export default function DatasetDetailPage() {
 	const schemaCount = schemaContract?.columnCount ?? dataset.columnCount ?? "-";
 	const schemaCountLabel = schemaCount === "-" ? "未同步" : `${schemaCount} 个字段`;
 	const domainId = String(assetContract?.domainId || dataset.domainId || "").trim();
-	const domainName = dataset.domainName || dataset.domain || domainLabelByKey[domainId] || "";
+	const domainName = catalogDomainLabel(
+		{ domainId, domainName: dataset.domainName, domain: dataset.domain },
+		domainLabelByKey,
+	);
 	const readiness = resolveAssetReadiness({
 		classification: dataset.classification ?? assetContract?.classification,
 		domainId: dataset.domainId ?? assetContract?.domainId,

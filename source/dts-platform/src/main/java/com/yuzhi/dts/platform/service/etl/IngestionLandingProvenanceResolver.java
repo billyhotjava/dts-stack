@@ -55,7 +55,8 @@ public class IngestionLandingProvenanceResolver {
          *
          * <p>Catalog sync falls back to the technical connection account (for example {@code biadmin})
          * or {@code system}; those are placeholders, not business owners. A maintainer assignment, i.e.
-         * any other owner or a non-empty department, is never overwritten.</p>
+         * any other owner or a department differing from the recorded declaration, is never overwritten.
+         * A department already inherited from this declaration does not make a technical-account placeholder a business owner.</p>
          *
          * @return true when the dataset was changed
          */
@@ -63,12 +64,14 @@ public class IngestionLandingProvenanceResolver {
             if (dataset == null || !hasOwner()) {
                 return false;
             }
-            if (StringUtils.hasText(dataset.getOwnerDept()) || !isPlaceholderOwner(dataset.getOwner(), technicalAccount)) {
+            boolean differentDepartment = StringUtils.hasText(dataset.getOwnerDept())
+                && (!StringUtils.hasText(ownerDept) || !dataset.getOwnerDept().trim().equals(ownerDept.trim()));
+            if (differentDepartment || !isPlaceholderOwner(dataset.getOwner(), technicalAccount)) {
                 return false;
             }
             boolean changed = !owner.equals(dataset.getOwner());
             dataset.setOwner(owner);
-            if (StringUtils.hasText(ownerDept)) {
+            if (!StringUtils.hasText(dataset.getOwnerDept()) && StringUtils.hasText(ownerDept)) {
                 dataset.setOwnerDept(ownerDept);
                 changed = true;
             }

@@ -17,6 +17,9 @@ import {
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { CompactTable } from "@/components/table";
+import { useCatalogDomainOptions } from "@/hooks/useCatalogDomainOptions";
+import { statusLabel } from "@/utils/customerDisplayLabels";
+import { catalogDomainLabel } from "./catalogDomainLabel";
 import { useCatalogMaintainerAccess } from "@/hooks/useModuleManageAccess";
 import { useRouter } from "@/routes/hooks";
 import { classificationRank } from "@/utils/classification";
@@ -106,6 +109,7 @@ export default function MetadataManagementPage() {
 	const { message: toast } = App.useApp();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const canManage = useCatalogMaintainerAccess();
+	const { labelByKey: domainLabelByKey } = useCatalogDomainOptions();
 	const requestSeqRef = useRef(0);
 	const pageSizeRef = useRef(LEDGER_PAGE_SIZE);
 	const scheduledLoadRef = useRef<number | null>(null);
@@ -306,7 +310,7 @@ export default function MetadataManagementPage() {
 			dataIndex: "domain",
 			width: 160,
 			render: (_: unknown, row: MetadataAssetRow) =>
-				row.domain || row.domainId || <Tag color="orange">缺业务归属数据域</Tag>,
+				catalogDomainLabel(row, domainLabelByKey) || <Tag color="orange">缺业务归属数据域</Tag>,
 		},
 		{
 			title: "映射",
@@ -316,7 +320,7 @@ export default function MetadataManagementPage() {
 				isOpenMetadataUnmapped(row) ? (
 					<Tag color="red">OpenMetadata 未映射</Tag>
 				) : (
-					<Tag color="green">{row.matchStatus || "已登记"}</Tag>
+					<Tag color="green">{statusLabel(row.matchStatus, "已登记")}</Tag>
 				),
 		},
 		{

@@ -73,6 +73,18 @@ class IngestionLandingProvenanceResolverTest {
         assertThat(departmentAssigned.getOwnerDept()).isEqualTo("D-OPS");
     }
 
+
+    @Test
+    void recordedCreatorDepartmentDoesNotFreezeTheTechnicalAccountPlaceholder() {
+        IngestionLandingProvenance provenance = new IngestionLandingProvenance("INTERNAL", Map.of(), "xiezm", "1152");
+        CatalogDataset landed = dataset("biadmin", "1152");
+
+        assertThat(provenance.applyOwnershipTo(landed, "biadmin")).isTrue();
+        assertThat(landed.getOwner()).isEqualTo("xiezm");
+        assertThat(landed.getOwnerDept()).isEqualTo("1152");
+        assertThat(provenance.applyOwnershipTo(landed, "biadmin")).isFalse();
+    }
+
     private CatalogDataset dataset(String owner, String ownerDept) {
         CatalogDataset dataset = new CatalogDataset();
         dataset.setOwner(owner);

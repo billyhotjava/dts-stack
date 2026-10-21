@@ -68,4 +68,16 @@ describe("DatasetSchemaContractTab (S10DC-169)", () => {
 		expect(container.textContent).toContain("可引用");
 		expect(container.textContent).toContain("17");
 	});
+	it("explains governance gaps and synchronization using business labels", () => {
+		render({
+			dataset: { id: "a1", syncStatus: "SYNCED" },
+			assetContract: { consumable: false, missingGovernanceFields: ["domain", "warehouseLayer"] },
+			schemaContract: { columnCount: 3 },
+		});
+		expect(container.textContent).toContain("缺少业务归属数据域");
+		expect(container.textContent).toContain("缺少仓库分层");
+		expect(container.textContent).toContain("已同步");
+		expect(container.textContent).not.toContain("warehouseLayer");
+		expect(container.textContent).not.toContain("SYNCED");
+	});
 });
