@@ -1,0 +1,33 @@
+{
+  "productionFix": "ac40ec759",
+  "suites": [
+    {
+      "name": "com.yuzhi.dts.admin.service.audit.AuditRetentionSchedulerPostgresTest",
+      "tests": "8",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "9.639"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.repository.modeling.ModelPublicationReconciliationRepositoryPostgresTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "15.246"
+    },
+    {
+      "name": "com.yuzhi.dts.platform.service.modeling.ModelPublicationReviewReconcilerTest",
+      "tests": "6",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0",
+      "time": "1.128"
+    }
+  ],
+  "liveAdminImage": "sha256:0898882f211de66c0d183038ff6b29edfe10e3a007cce208c6b83793e4f4f280",
+  "livePlatformImage": "sha256:e5ca7eee0531a7ccf28b22f0937b2be72dd43eb6b68ddb063ccfb25335ce591b",
+  "productionRetentionWasTriggered": false,
+  "platformMissingEvidenceWarningsLastTwoHours": 0
+}

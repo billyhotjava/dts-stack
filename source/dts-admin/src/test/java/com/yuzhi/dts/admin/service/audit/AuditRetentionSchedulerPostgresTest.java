@@ -134,6 +134,59 @@ class AuditRetentionSchedulerPostgresTest {
         assertThat(repository.deleteEntriesByCutoff(CUTOFF, 2)).isZero();
     }
 
+
+    @Test
+    void registeredScheduledEntryPurgesMultipleBatchesThroughRealSpringProxies() {
+        for (int i = 1; i <= 5; i++) entry(i, "2020-01-01T00:00:00Z", 2);
+        entry(6, "2099-01-01T00:00:00Z", 1);
+        assertThat(org.springframework.aop.support.AopUtils.isAopProxy(repository)).isTrue();
+        assertThat(org.springframework.aop.support.AopUtils.isAopProxy(
+            context.getBean(AuditRetentionScheduler.class))).isTrue();
+
+        runRegisteredScheduledEntry();
+
+        assertThat(jdbc.queryForList("select id from audit_entry", Long.class)).containsExactly(6L);
+        assertThat(jdbc.queryForList("select entry_id from audit_entry_target", Long.class)).containsExactly(6L);
+        assertThat(jdbc.queryForList("select entry_id from audit_entry_detail", Long.class)).containsExactly(6L);
+    }
+
+    @Test
+    void failedScheduledBatchRollsBackAndTheNextRunCompletesWithoutOrphans() {
+        entry(1, "2020-01-01T00:00:00Z", 5);
+        entry(2, "2099-01-01T00:00:00Z", 1);
+        jdbc.execute("""
+            create or replace function reject_retention_test_delete() returns trigger language plpgsql as $$
+            begin
+                if old.id = 103 then raise exception 'intentional retention test failure'; end if;
+                return old;
+            end $$;
+            create trigger fail_retention_batch before delete on audit_entry_target
+                for each row execute function reject_retention_test_delete();
+            """);
+
+        runRegisteredScheduledEntry();
+
+        // The first batch committed; every row of the failed second batch remains.
+        assertThat(jdbc.queryForList("select id from audit_entry_target order by id", Long.class))
+            .containsExactly(102L, 103L, 104L, 200L);
+        assertThat(jdbc.queryForObject("select count(*) from audit_entry_detail", Integer.class)).isEqualTo(6);
+        assertThat(jdbc.queryForList("select id from audit_entry order by id", Long.class)).containsExactly(1L, 2L);
+
+        jdbc.execute("drop trigger fail_retention_batch on audit_entry_target");
+        runRegisteredScheduledEntry();
+
+        assertThat(jdbc.queryForList("select id from audit_entry", Long.class)).containsExactly(2L);
+        assertThat(jdbc.queryForList("select entry_id from audit_entry_target", Long.class)).containsExactly(2L);
+        assertThat(jdbc.queryForList("select entry_id from audit_entry_detail", Long.class)).containsExactly(2L);
+    }
+
+    private void runRegisteredScheduledEntry() {
+        var processor = context.getBean(
+            org.springframework.scheduling.annotation.ScheduledAnnotationBeanPostProcessor.class);
+        assertThat(processor.getScheduledTasks()).hasSize(1);
+        processor.getScheduledTasks().iterator().next().getTask().getRunnable().run();
+    }
+
     private AuditRetentionScheduler scheduler(int batchSize) {
         var properties = new AuditRetentionProperties();
         properties.setBatchSize(batchSize);
@@ -151,8 +204,17 @@ class AuditRetentionSchedulerPostgresTest {
 
     @Configuration(proxyBeanMethods = false)
     @EnableTransactionManagement
+    @org.springframework.scheduling.annotation.EnableScheduling
+    @org.springframework.context.annotation.Import(AuditRetentionScheduler.class)
     @EnableJpaRepositories(basePackageClasses = AuditEntryRepository.class)
     static class RepositoryConfig {
+        @Bean
+        AuditRetentionProperties retentionProperties() {
+            var properties = new AuditRetentionProperties();
+            properties.setBatchSize(2);
+            return properties;
+        }
+
         @Bean
         DataSource dataSource() {
             return new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
