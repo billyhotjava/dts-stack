@@ -2,30 +2,44 @@
 
 只保留两种升级方式实际用到的脚本，目录自包含；不依赖 v1/v2 的编号步骤、设置文件或完成标记。
 
-## 全局变量（先设置）
+## 全局变量（现场只改 `dts-upgrade.vars`）
 
-下文命令都用这几个变量。本次升级的文件全部放在 `/data/dtsbackup/<日期>` 下，部署目录不变。它们是当前终端的普通变量，不需要 `export`；每个新终端（包括 `su` 之后）先执行一遍。`DAY` 写固定日期，不要用 `$(date +%Y%m%d)`，否则跨天后会指向另一个目录。
+本次升级的文件全部放在 `/data/dtsbackup/<日期>` 下，部署目录不变。变量统一写在本目录的 `dts-upgrade.vars`：现场只改其中的 `DAY`（与日期目录同名），部署目录不是 `/data/dts-stack` 时再改 `T`；下文命令原样执行。
 
 ```bash
-DAY=20261021                    # 本次升级日期，改成当天
+# 1. root 登录，建日期目录并放入交付物：两个 tar.gz 及其 .sha256、images/（镜像 tar 与 SHA256SUMS）
+mkdir -p /data/dtsbackup/20261021 && cd /data/dtsbackup/20261021
+sha256sum -c *.sha256
+tar -xzf dts-upgrade-v3-*.tar.gz                   # 得到 dts-upgrade-v3/
+# 2. 只改这一个文件
+vi dts-upgrade-v3/dts-upgrade.vars
+# 3. 载入；每个新终端（新 ssh、su -、screen/tmux 新窗口）都要重新执行
+source /data/dtsbackup/20261021/dts-upgrade-v3/dts-upgrade.vars
+```
+
+载入时打印全部变量和 `$B` 所在磁盘的可用空间，并检查：当前是 root；`$T` 是现有部署目录；本文件确实位于 `$V3`。最后一项不满足（`DAY` 与日期目录不同名，或工具包没解压在日期目录下）时提示 WARN 且不建目录；满足时自动创建 `$B`、`$IMG`、`$PGX`、`$E`（权限 700）。出现 WARN 先处理再继续。用 `bash dts-upgrade.vars` 执行不会保留变量，文件会拒绝。
+
+`dts-upgrade.vars` 中的变量：
+
+```bash
+DAY=20261021                    # 本次升级日期，与 /data/dtsbackup 下的日期目录同名
+T=/data/dts-stack               # 部署目录（不变）
 B=/data/dtsbackup/$DAY          # 本次升级根目录，下面各目录都在其下
 V3=$B/dts-upgrade-v3            # 本工具解压目录（tar 包自带 dts-upgrade-v3/）
 PKG=$B/pkg                      # v2.2.3 no-images 部署包解压根目录
 IMG=$B/images                   # v2.2.3 镜像 tar 及 SHA256SUMS
 PGX=$B/pg-export                # 方式一：PG 数据导出目录，老、新节点用同一路径
 E=$B/evidence                   # 各脚本的备份、计划与证据输出
-T=/data/dts-stack               # 部署目录（不变）
-install -d -m 700 $B $IMG $PGX $E   # pg-data.sh 不自动创建上级目录
 ```
 
 | 变量 | 前置条件 | 用于 |
 | --- | --- | --- |
-| `DAY` | 当天日期，同一次升级始终用同一个值 | 全部 |
-| `B` | `/data/dtsbackup` 已存在；所在磁盘能放下镜像备份（25.38 全部 19 个镜像为 14G）、v2.2.3 镜像 tar、部署目录副本和 PG 导出 | 全部 |
-| `V3` | v3 工具包解压到 `$B` 并通过 `SHA256SUMS` 校验 | 全部 |
+| `DAY` | 与 `/data/dtsbackup` 下的日期目录同名；同一次升级始终不变，跨过零点也不改 | 全部 |
+| `B` | 日期目录已建好；所在磁盘能放下镜像备份（25.38 全部 19 个镜像为 14G）、v2.2.3 镜像 tar、部署目录副本和 PG 导出 | 全部 |
+| `V3` | v3 工具包解压在 `$B` 下（本文件即 `$V3/dts-upgrade.vars`）并通过 `SHA256SUMS` 校验 | 全部 |
 | `PKG` | 与本工具同一提交的 no-images 部署包已解压，`$PKG/dts-stack`、`$PKG/extra` 存在 | 方式二 plan；在工具包目录跑测试 |
 | `IMG` | v2.2.3 全部镜像的 tar 与 `SHA256SUMS`，包括新 compose 引用、本机没有的第三方镜像 | 方式二 apply |
-| `PGX` | 方式一老、新节点都用同一路径 | 方式一 |
+| `PGX` | 方式一老、新节点用同一个 `DAY`，路径相同 | 方式一 |
 | `E` | 其下 `backup`、`plan`、`secret-plan`、`new-node-pg-data`、`images-06patch`、`fix-check`、`fix-apply` 等输出目录须尚不存在，脚本拒绝覆盖；重复执行时换名（如 `fix-check-2`） | 全部 |
 | `T` | 现有部署目录，含 `.env` 与 `docker-compose.legacy.yml` | 全部 |
 
@@ -42,6 +56,7 @@ install -d -m 700 $B $IMG $PGX $E   # pg-data.sh 不自动创建上级目录
 
 | 文件 | 作用 |
 | --- | --- |
+| `dts-upgrade.vars` | 全局变量；现场只改 `DAY`（必要时 `T`），每个终端先 `source` |
 | `inplace-upgrade.sh` | 方式二：`backup` / `plan` / `apply` / `rollback` |
 | `images.sh` | 单独备份、恢复会被 v2.2.3 覆盖的 8 个镜像标签：`backup` / `restore` |
 | `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
@@ -60,20 +75,19 @@ install -d -m 700 $B $IMG $PGX $E   # pg-data.sh 不自动创建上级目录
    - 部署包：`builds/dts-build.sh --pack --no-images --output .../dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz`
    - 本工具：`bash worklog/v2.2.3/upgrade/v3/package.sh /abs/dts-upgrade-v3-<sha>.tar.gz`
    - v2.2.3 镜像：各镜像 `docker save` 为 `*.tar`，同目录生成 `SHA256SUMS`
-2. 现场按 `.sha256` 校验各包，设置上面的全局变量后解压到部署目录之外：
+2. 现场按上一节放好交付物并载入变量后，校验工具包和镜像、解压部署包（日期目录里每种包只放一个版本）：
 
 ```bash
-tar -xzf dts-upgrade-v3-<sha>.tar.gz -C $B            # 得到 $V3
 (cd $V3 && sha256sum -c SHA256SUMS)
-mkdir $PKG && tar -xzf dts-stack-v2.2.3-<sha>-arm64-no-images.tar.gz -C $PKG
-# 镜像 tar 与 SHA256SUMS 拷到 $IMG（apply 会校验）
+mkdir $PKG && tar -xzf $B/dts-stack-v2.2.3-*-arm64-no-images.tar.gz -C $PKG
+(cd $IMG && sha256sum -c SHA256SUMS)              # apply 时还会再校验
 ```
 
 ## 方式一：新节点拷贝老节点 PG 数据（现场测试）
 
 1. 新节点用正式部署包全新安装 v2.2.3（`init.sh`），确认正常。
 2. 新节点停栈：`cd $T && ./stop.sh legacy`。
-3. 老节点：确认 Airflow 无运行中任务，停栈后导出，导出完成即可恢复老节点：
+3. 老节点：同样按“全局变量”一节放入 v3 包（老节点只需这一个包）、改 `DAY` 并载入；确认 Airflow 无运行中任务，停栈后导出，导出完成即可恢复老节点：
 
 ```bash
 cd $T && ./stop.sh legacy
@@ -178,7 +192,7 @@ check 与 apply 的两项提醒（不阻断）：
 ## 测试与打包
 
 ```bash
-bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12、镜像 7 例
+bash tests/run-tests.sh                           # 开发目录内：原地升级 12、退役迁移 31、PG 数据 10、站点密钥 12、镜像 7、变量 5 例
 cd $V3 && DTS_PKG=$PKG bash tests/run-tests.sh    # 现场工具包：原地升级用例取部署包的 bin/lib；不设 DTS_PKG 则该组显示 SKIP
 bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行（需要 git）
 ```
