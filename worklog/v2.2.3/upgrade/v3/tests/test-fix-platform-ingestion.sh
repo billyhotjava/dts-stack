@@ -73,6 +73,9 @@ case "$1" in
    fi
   else printf 'ready\n'; fi ;;
  stop) touch "$FAKE_STATE/dstop-$2" ;;
+ run) # jar class counts: image ...1 is platform, ...2 ingestion; FAKE_SWAP puts ingestion behind the platform tag
+  [[ $2 == --rm && $3 == --network && $4 == none ]] || exit 97
+  if [[ $7 == *1 && ${FAKE_SWAP:-0} == 0 ]]; then echo '7768 0'; else echo '0 766'; fi ;;
  logs) [[ ${FAKE_DECRYPT:-0} == 0 ]] || echo 'WARN InfraSecretService : Failed to decrypt secrets for data source a0: Tag mismatch' ;;
  *) exit 98 ;;
 esac
@@ -106,7 +109,7 @@ export PATH="$T/bin:$PATH"
 # `! grep` never trips set -e, so negative assertions must fail explicitly.
 absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected call matching $1" >&2; exit 1; fi; }
 N=0
-for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models; do
+for CASE in help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped; do
  C="$T/$CASE"; P="$C/v3"
  mkdir -p "$P/lib" "$P/sql" "$C/target" "$C/state"
  cp "$HERE/fix-platform-ingestion.sh" "$P/"
@@ -128,7 +131,7 @@ MOCK
  : > "$C/target/.env"; : > "$C/target/docker-compose.legacy.yml"
  export FAKE_TARGET="$C/target" FAKE_CALLS="$C/calls" FAKE_STATE="$C/state"
  : > "$FAKE_CALLS"
- unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE
+ unset FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP
  EXPECT=fail
  CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
  case "$CASE" in
@@ -159,6 +162,7 @@ MOCK
  container_back_late) EXPECT=pass; export FAKE_RETURN_LATE=dts-admin ;;
  container_keeps_running) export FAKE_KEEP=dts-admin ;;
  drop_old_models) EXPECT=pass; CMD+=(--drop-old-models) ;;
+ image_swapped) export FAKE_SWAP=1 ;;
  evidence_in_target) CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$FAKE_TARGET/output") ;;
  timeout_invalid) CMD+=(--timeout invalid) ;;
  override) EXPECT=pass; : > "$FAKE_TARGET/site.yml"; CMD+=(--compose-file docker-compose.legacy.yml --compose-file site.yml) ;;
@@ -179,7 +183,7 @@ MOCK
  if [[ $EXPECT == pass && $RC != 0 || $EXPECT == fail && $RC == 0 ]]; then cat "$C/result.log"; echo "FAIL $CASE: unexpected exit $RC" >&2; exit 1; fi
  if [[ $EXPECT == fail ]]; then [[ -z $RUN || ! -e $RUN/COMPLETE ]]; fi
  case "$CASE" in
- help|no_yes|missing_helper|docker_failure|pg_stopped|project_mismatch|image_mismatch|wrong_arch|running_orphan|evidence_in_target|timeout_invalid)
+ help|no_yes|missing_helper|docker_failure|pg_stopped|project_mismatch|image_mismatch|wrong_arch|running_orphan|evidence_in_target|timeout_invalid|image_swapped)
   absent '^compose .* (stop|start|up) ' ;;
  check)
   absent '^compose .* (stop|start|up) '
@@ -220,6 +224,8 @@ MOCK
  container_keeps_running)
   absent '^retire apply '
   grep -q 'still running: dts-admin' "$C/result.log"; grep -q 'keeps running after 5 stop rounds' "$C/result.log" ;;
+ image_swapped)
+  grep -q 'STOP: dts-platform:1.0.0 for dts-platform does not hold the dts-platform program (jar: platform classes=0, ingestion classes=766)' "$C/result.log" ;;
  drop_old_models)
   [[ -f $RUN/COMPLETE ]] && grep -qx 'drop_old_models=yes' "$RUN/run.meta"
   grep -q '^retire preview .* --drop-old-models$' "$FAKE_CALLS"; grep -q '^retire apply .* --drop-old-models$' "$FAKE_CALLS" ;;

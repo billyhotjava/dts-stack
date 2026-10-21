@@ -10,11 +10,21 @@ mkdir -p "$T/bin"
 cat > "$T/bin/docker" <<'MOCK'
 #!/usr/bin/env bash
 printf '%s\n' "$*" >> "$FAKE_CALLS"
+# Image ids: platform tag -> ...1, ingestion tag -> ...2; FAKE_SWAP makes the platform container run ...2.
 case "$1" in
+ image) [[ $3 == dts-platform:* ]] && echo 'sha256:platform000001' || echo 'sha256:ingestion00002' ;;
+ inspect)
+  case "${@: -1}" in
+  '{{.Image}}') if [[ $2 == platid && ${FAKE_SWAP:-0} == 1 ]]; then echo 'sha256:ingestion00002'; elif [[ $2 == platid ]]; then echo 'sha256:platform000001'; else echo 'sha256:ingestion00002'; fi ;;
+  *) echo 'running 2026-10-21T09:00:00Z 3' ;;
+  esac ;;
+ run) [[ $2 == --rm && $3 == --network && $4 == none ]] || exit 97
+  [[ $7 == sha256:platform000001 ]] && echo '7768 0' || echo '0 766' ;;
  ps)
   if [[ $* == *--format* ]]; then printf 'dts-pg\tUp 2 hours (healthy)\ndts-platform\tRestarting (1) 5 seconds ago\n'
   elif [[ $* == *service=dts-pg* ]]; then [[ ${FAKE_NO_PG:-0} == 1 ]] || echo pgid
   elif [[ $* == *service=dts-platform* ]]; then echo platid
+  elif [[ $* == *service=dts-ingestion* ]]; then echo ingid
   fi ;;
  logs)
   case ${FAKE_LOG:-halt} in
@@ -35,13 +45,16 @@ MOCK
 chmod +x "$T/bin/docker"; export PATH="$T/bin:$PATH"
 fail() { echo "FAIL $CASE: $*" >&2; exit 1; }
 N=0
-for CASE in help report no_pg lock checksum sql; do
- W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset FAKE_NO_PG FAKE_LOG
+for CASE in help report no_pg lock checksum sql swapped; do
+ W=$T/$CASE; mkdir -p "$W/evidence/prepare"; export FAKE_CALLS=$W/calls FAKE_SQL=$W/sql; : > "$FAKE_CALLS"; unset FAKE_NO_PG FAKE_LOG FAKE_SWAP; mkdir -p "$W/target"; printf 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\n' > "$W/target/imgversion.conf"
  printf 'NOTICE:  PREVIEW ingestion_task rows=2\nFAILED: exit=1; preserve evidence\n' > "$W/evidence/prepare.log"
  case $CASE in
  help) bash "$HERE/diagnose.sh" --help > "$W/out"; grep -q 'Read-only' "$W/out" || fail help ;;
  report)
-  bash "$HERE/diagnose.sh" --target /data/dts-stack --evidence "$W/evidence" > "$W/out" 2>&1 || fail "rc=$?"
+  bash "$HERE/diagnose.sh" --target "$W/target" --project dts-stack --evidence "$W/evidence" > "$W/out" 2>&1 || fail "rc=$?"
+  grep -q -- '-- dts-platform: 标签 dts-platform:1.0.0 .*装的是 platform$' "$W/out" || fail 'platform image check'
+  grep -q -- '-- dts-ingestion: .*装的是 ingestion$' "$W/out" || fail 'ingestion image check'
+  ! grep -q '<== 镜像装错' "$W/out" || fail 'false image alarm'
   grep -q 'dts-platform.*Restarting' "$W/out" || fail 'container status'
   grep -q '20260801_03_retire_dimension_definition_legacy_migration.xml::' "$W/out" || fail 'changeset not reported'
   grep -q 'DIMENSION_DEFINITION_LEGACY_MIGRATION_RETIREMENT_BLOCKED' "$W/out" || fail 'halt message not reported'
@@ -52,6 +65,10 @@ for CASE in help report no_pg lock checksum sql; do
   grep -q 'prepare.log:2:FAILED: exit=1' "$W/out" || fail 'evidence failure line'
   grep -q 'BEGIN READ ONLY' "$FAKE_SQL" && grep -q '^ROLLBACK;' "$FAKE_SQL" || fail 'SQL is not a read-only transaction'
   grep -q 'label=com.docker.compose.project=dts-stack' "$FAKE_CALLS" || fail 'project not derived from target' ;;
+ swapped)
+  export FAKE_SWAP=1; bash "$HERE/diagnose.sh" --target "$W/target" --project dts-stack > "$W/out" 2>&1 || fail "rc=$?"
+  grep -q -- '-- dts-platform: .*装的是 ingestion$' "$W/out" && grep -q '<== 镜像装错：dts-platform 应运行 platform 程序' "$W/out" || fail 'swap not reported'
+  grep -q '<== 容器用的不是 dts-platform:1.0.0 当前指向的镜像' "$W/out" || fail 'stale container not reported' ;;
  lock|checksum|sql)
   export FAKE_LOG=$CASE; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
   case $CASE in
@@ -63,7 +80,7 @@ for CASE in help report no_pg lock checksum sql; do
   export FAKE_NO_PG=1; bash "$HERE/diagnose.sh" > "$W/out" 2>&1 || fail "rc=$?"
   grep -q 'PG 未运行' "$W/out" || fail 'no PG message'; ! grep -q '^exec' "$FAKE_CALLS" || fail 'exec without PG' ;;
  esac
- ! grep -vE '^(ps|logs|exec) ' "$FAKE_CALLS" | grep -q . || fail "non read-only docker call: $(grep -vE '^(ps|logs|exec) ' "$FAKE_CALLS" | head -n 1)"
+ ! grep -vE '^(ps|logs|exec|inspect|image inspect|run --rm --network none) ' "$FAKE_CALLS" | grep -q . || fail "non read-only docker call: $(grep -vE '^(ps|logs|exec|inspect|image inspect|run --rm --network none) ' "$FAKE_CALLS" | head -n 1)"
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
 done
 printf 'PASS %s diagnose cases; fake docker, read-only calls only.\n' "$N"

@@ -160,13 +160,14 @@ BEGIN
   IF others IS NOT NULL THEN RAISE EXCEPTION 'TRUNCATE triggers on modeling tables require review: %',others; END IF;
   guards:=guards||ARRAY(SELECT format('%s|%s',c.relname,t.tgname) FROM pg_trigger t JOIN pg_class c ON c.oid=t.tgrelid
     WHERE NOT t.tgisinternal AND t.tgenabled<>'D' AND (t.tgtype & 32)<>0 AND t.tgrelid=ANY(chain_oids||model_oids));
-  -- Other tables that name modeling objects by asset type (catalog, audit, lineage, sync).
+  -- The catalog/audit/lineage/sync tables that 20260801_07 checks for modeling asset references. Other
+  -- tables with an asset_type column (ingestion's own rollback targets, for one) are not touched.
   FOR item, predicate IN
    SELECT c.relname::text, string_agg(format('upper(%I::text)=ANY(%L::text[])',a.attname,CASE WHEN c.relname=ANY(audits) THEN legacy_types ELSE asset_types END),' OR ' ORDER BY a.attname)
      FROM pg_attribute a JOIN pg_class c ON c.oid=a.attrelid JOIN pg_namespace s ON s.oid=c.relnamespace
     WHERE s.nspname='public' AND c.relkind='r' AND a.attnum>0 AND NOT a.attisdropped
       AND a.attname IN ('asset_type','upstream_asset_type','downstream_asset_type')
-      AND c.relname !~ '^(modeling|semantic)_' AND NOT c.relname=ANY(targets)
+      AND c.relname IN ('asset_permission_audit','asset_permission_policy_injection','catalog_asset_tag','catalog_classification_event','catalog_classification_migration_item','catalog_classification_snapshot','catalog_external_asset_identity','catalog_external_asset_sync_item','catalog_dataset_lineage')
     GROUP BY c.relname ORDER BY c.relname
   LOOP
    refs:=array_append(refs,item); ref_pred:=array_append(ref_pred,'WHERE '||predicate);

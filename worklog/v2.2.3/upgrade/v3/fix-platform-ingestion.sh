@@ -110,6 +110,16 @@ for SERVICE in dts-platform dts-ingestion; do
  [[ $(docker image inspect "$REF" --format '{{.Architecture}}') == arm64 ]] || { echo "STOP: missing ARM64 image for $SERVICE" >&2; exit 1; }
  printf '%s\t%s\t%s\n' "$SERVICE" "$REF" "$(docker image inspect "$REF" --format '{{.Id}}')" >> "$OUT/images.tsv"
 done
+# Both images run /app/app.jar with the same entrypoint, so only the jar's class tree tells them apart.
+# A swapped tag starts the other program, which then halts on the other service's changelog.
+while IFS=$'\t' read -r SERVICE REF IMAGE_ID; do
+ read -r NP NI <<< "$(docker run --rm --network none --entrypoint sh "$IMAGE_ID" -c 'p=$(grep -a -c BOOT-INF/classes/com/yuzhi/dts/platform/ /app/app.jar); i=$(grep -a -c BOOT-INF/classes/com/yuzhi/dts/ingestion/ /app/app.jar); echo "${p:-0} ${i:-0}"' 2>/dev/null)"
+ printf '%s\tplatform_classes=%s\tingestion_classes=%s\n' "$SERVICE" "${NP:-?}" "${NI:-?}" >> "$OUT/image-programs.tsv"
+ case "$SERVICE:${NP:-}:${NI:-}" in
+ dts-platform:[1-9]*:0|dts-ingestion:0:[1-9]*) ;;
+ *) echo "STOP: $REF for $SERVICE does not hold the $SERVICE program (jar: platform classes=${NP:-?}, ingestion classes=${NI:-?}); load the correct image, then recreate the container" >&2; exit 1 ;;
+ esac
+done < "$OUT/images.tsv"
 STAGE=read-only-preview; LOGF=$OUT/preview.log
 printf '[1/9] Read-only legacy preview; evidence=%s\n' "$OUT"
 bash "$RETIRE" preview "$PG" dts_platform "$OUT/preview" "${DROP_MODELS[@]}" > "$OUT/preview.log" 2>&1
