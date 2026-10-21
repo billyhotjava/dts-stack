@@ -580,7 +580,7 @@ public class AuditIngestResource {
                     return resolved;
                 }
             }
-            ActorResolution machineActor = resolveTrustedMachineActor(candidates, authenticatedProducer);
+            ActorResolution machineActor = resolveTrustedMachineActor(candidates, authenticatedProducer, body);
             if (machineActor != null) {
                 return machineActor;
             }
@@ -590,19 +590,27 @@ public class AuditIngestResource {
 
         private static ActorResolution resolveTrustedMachineActor(
             List<Object> candidates,
-            String authenticatedProducer
+            String authenticatedProducer,
+            Map<String, Object> body
         ) {
-            if (!"dts-platform".equalsIgnoreCase(StringUtils.trimToEmpty(authenticatedProducer))) {
+            boolean platformProducer = "dts-platform".equalsIgnoreCase(StringUtils.trimToEmpty(authenticatedProducer));
+            boolean semanticPublish = "dts-analytics".equalsIgnoreCase(StringUtils.trimToEmpty(authenticatedProducer)) &&
+                "SEMANTIC_CONTRACT_PUBLISH".equals(text(body.get("operationCode"))) &&
+                "SEMANTIC_CONTRACT_PUBLISH".equals(text(body.get("buttonCode")));
+            if (!platformProducer && !semanticPublish) {
                 return null;
             }
             for (Object candidate : candidates) {
                 if (candidate == null) continue;
                 String normalized = candidate.toString().trim().toLowerCase(Locale.ROOT);
-                if (
+                if (semanticPublish && normalized.equals("_system:semantic-publish")) {
+                    return new ActorResolution(normalized, "平台语义同步任务");
+                }
+                if (platformProducer && (
                     normalized.equals("_system:airflow") ||
                     normalized.equals("_system:scheduler") ||
                     normalized.equals("_system:ingestion")
-                ) {
+                )) {
                     return new ActorResolution(normalized, normalized);
                 }
             }

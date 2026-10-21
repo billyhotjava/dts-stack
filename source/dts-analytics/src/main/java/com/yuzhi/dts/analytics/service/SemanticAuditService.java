@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -101,8 +103,10 @@ public class SemanticAuditService {
         body.put("producer", AdminAuditIngestContract.PRODUCER);
         body.put("sourceSystem", AdminAuditIngestContract.SOURCE_SYSTEM);
         body.put("occurredAt", Instant.now().toString());
-        body.put("actor", resolveActor(actor));
-        body.put("actorName", resolveActorName(actor));
+        AnalyticsUser auditUser = authenticatedUser(actor);
+        boolean systemPublish = auditUser == null && isAuthenticatedPlatformPublish(actionCode, request);
+        body.put("actor", systemPublish ? "_system:semantic-publish" : resolveActor(auditUser));
+        body.put("actorName", systemPublish ? "平台语义同步任务" : resolveActorName(auditUser));
         body.put("module", MODULE_KEY);
         body.put("moduleKey", MODULE_KEY);
         body.put("moduleName", MODULE_NAME);
@@ -152,6 +156,29 @@ public class SemanticAuditService {
             body.put("attributes", attrs);
         }
         return body;
+    }
+
+    private static AnalyticsUser authenticatedUser(AnalyticsUser actor) {
+        if (actor != null) {
+            return actor;
+        }
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.isAuthenticated() &&
+            authentication.getPrincipal() instanceof AnalyticsUser user && user.isActive()) {
+            return user;
+        }
+        return null;
+    }
+
+    private static boolean isAuthenticatedPlatformPublish(String actionCode, HttpServletRequest request) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        // The authentication filter verifies the pairwise token. Headers alone never establish an actor.
+        return "SEMANTIC_CONTRACT_PUBLISH".equals(actionCode) &&
+            request != null && "POST".equalsIgnoreCase(request.getMethod()) &&
+            "/api/semantic/publish".equals(request.getRequestURI()) &&
+            authentication != null && authentication.isAuthenticated() &&
+            "dts-platform".equals(authentication.getPrincipal()) &&
+            authentication.getAuthorities().stream().anyMatch(authority -> "ROLE_ANALYTICS_SERVICE".equals(authority.getAuthority()));
     }
 
     private static String resolveActor(AnalyticsUser actor) {
