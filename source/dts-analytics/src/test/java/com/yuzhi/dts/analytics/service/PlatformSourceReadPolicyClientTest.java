@@ -72,6 +72,32 @@ class PlatformSourceReadPolicyClientTest {
         assertThat(read().authorized()).isFalse();
     }
 
+    @Test
+    void anEmptyResponseDoesNotGrantReadAccess() {
+        server.expect(anything()).andRespond(withNoContent());
+        assertThat(read().authorized()).isFalse();
+    }
+
+    @Test
+    void invalidJsonDoesNotFallBackToUnrestrictedAccess() {
+        server.expect(anything()).andRespond(withSuccess("not json", MediaType.APPLICATION_JSON));
+        assertThat(read().status()).isEqualTo("UNAVAILABLE");
+    }
+
+    @Test
+    void malformedRestrictionListsDoNotBecomeEmptyPolicies() {
+        server.expect(anything()).andRespond(withSuccess(
+            "{\"applyRls\":true,\"predicates\":\"invalid\",\"maskedColumns\":[]}", MediaType.APPLICATION_JSON));
+        assertThat(read().authorized()).isFalse();
+    }
+
+    @Test
+    void omittedMaskingListsDoNotBecomeUnrestrictedPolicies() {
+        server.expect(anything()).andRespond(withSuccess(
+            "{\"applyRls\":true,\"predicates\":[]}", MediaType.APPLICATION_JSON));
+        assertThat(read().authorized()).isFalse();
+    }
+
     private PlatformPermissionClient.SourcePolicy read() {
         return client.sourceReadPolicy("xiezm", "ROLE_INST_DATA_OWNER", "INFO", "CONFIDENTIAL", "source-key", "SECRET");
     }

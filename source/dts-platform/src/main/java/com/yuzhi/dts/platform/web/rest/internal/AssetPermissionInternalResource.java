@@ -135,15 +135,20 @@ public class AssetPermissionInternalResource {
     }
 
     ResponseEntity<PolicyResponse> policyInternal(CheckRequest request, boolean forbiddenOnDenied) {
+        Optional<CatalogDataset> dataset = resolveDataset(request.asset());
+        AssetRefDto permissionAsset = dataset
+            .map(value -> new AssetRefDto("DATASET", value.getId().toString(),
+                firstText(request.asset().key(), request.asset().id())))
+            .orElse(request.asset());
         PermissionDecision decision = permissionService.checkAction(
             new PermissionCheckCommand(
                 request.username(),
                 request.userRoles(),
                 request.userDeptCode(),
                 request.userClassification(),
-                request.asset() != null ? request.asset().type() : null,
-                request.asset() != null ? request.asset().id() : null,
-                request.asset() != null ? request.asset().key() : null,
+                permissionAsset != null ? permissionAsset.type() : null,
+                permissionAsset != null ? permissionAsset.id() : null,
+                permissionAsset != null ? permissionAsset.key() : null,
                 request.action(),
                 request.assetClassification()
             )
@@ -159,7 +164,6 @@ public class AssetPermissionInternalResource {
         }
         List<String> predicates = new ArrayList<>();
         List<String> maskedColumns = new ArrayList<>();
-        Optional<CatalogDataset> dataset = resolveDataset(request.asset());
         if (dataset.isPresent()) {
             CatalogDataset resolvedDataset = dataset.orElseThrow();
             for (CatalogRowFilterRule rule : rowFilterRuleRepository.findByDataset(resolvedDataset)) {
@@ -440,6 +444,18 @@ public class AssetPermissionInternalResource {
             if (byId.isPresent()) {
                 return byId;
             }
+        }
+        if (id != null && id.toLowerCase(Locale.ROOT).startsWith("source:")) {
+            var key = java.util.regex.Pattern
+                .compile("^source:([^/]+)/schema:[^/]+/table:([^/]+)$").matcher(id);
+            if (!key.matches()) return Optional.empty();
+            UUID sourceId = parseUuid(key.group(1));
+            if (sourceId == null) return Optional.empty();
+            List<CatalogDataset> matches = datasetRepository.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(sourceId, key.group(2))
+                .stream()
+                .filter(value -> id.equals(com.yuzhi.dts.platform.service.catalog.CatalogAssetKey.dataset(value)))
+                .toList();
+            return matches.size() == 1 ? Optional.of(matches.get(0)) : Optional.empty();
         }
         String table = tableNameFromRef(id);
         if (table == null) {

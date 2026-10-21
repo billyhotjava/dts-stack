@@ -34,7 +34,7 @@ class AssetPermissionPhysicalSourcePolicyTest {
         resource = new AssetPermissionInternalResource(permissions, mock(AssetPermissionAuditService.class),
             datasets, mock(CatalogRowFilterRuleRepository.class), masking, new SimpleMeterRegistry());
         dataset = row(source, "public");
-        when(datasets.findBySourceIdAndEnabledTrueOrderByNameAscIdAsc(source)).thenReturn(List.of(dataset));
+        when(datasets.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(source, "biz_dwd_project_node_v2")).thenReturn(List.of(dataset));
     }
 
     @Test
@@ -50,7 +50,7 @@ class AssetPermissionPhysicalSourcePolicyTest {
     @Test
     void sameTableNamesInOtherSchemasDoNotSupplyTheSourcePolicy() {
         CatalogDataset other = row(source, "private");
-        when(datasets.findBySourceIdAndEnabledTrueOrderByNameAscIdAsc(source)).thenReturn(List.of(other, dataset));
+        when(datasets.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(source, "biz_dwd_project_node_v2")).thenReturn(List.of(other, dataset));
         CatalogMaskingRule mask = new CatalogMaskingRule();
         mask.setColumn("owner");
         when(masking.findByDataset(dataset)).thenReturn(List.of(mask));
@@ -62,7 +62,7 @@ class AssetPermissionPhysicalSourcePolicyTest {
 
     @Test
     void unresolvedPhysicalKeysNeverFallBackToANameOnlyLookup() {
-        when(datasets.findBySourceIdAndEnabledTrueOrderByNameAscIdAsc(source)).thenReturn(List.of());
+        when(datasets.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(source, "biz_dwd_project_node_v2")).thenReturn(List.of());
         assertThat(resource.policyV1(request(CatalogAssetKey.dataset(dataset))).getStatusCode().value()).isEqualTo(422);
         verify(datasets, never()).findFirstByHiveTableIgnoreCase(any());
         verify(datasets, never()).findFirstByNameIgnoreCase(any());
@@ -70,7 +70,7 @@ class AssetPermissionPhysicalSourcePolicyTest {
 
     @Test
     void duplicatePhysicalIdentitiesAreRejectedRatherThanChoosingOne() {
-        when(datasets.findBySourceIdAndEnabledTrueOrderByNameAscIdAsc(source)).thenReturn(List.of(dataset, row(source, "public")));
+        when(datasets.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(source, "biz_dwd_project_node_v2")).thenReturn(List.of(dataset, row(source, "public")));
         assertThat(resource.policyV1(request(CatalogAssetKey.dataset(dataset))).getStatusCode().value()).isEqualTo(422);
     }
 

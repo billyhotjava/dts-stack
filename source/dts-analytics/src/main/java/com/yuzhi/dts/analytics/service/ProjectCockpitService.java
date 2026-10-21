@@ -25,8 +25,10 @@ import com.yuzhi.dts.analytics.service.projectcockpit.ProjectCockpitWarehouseGat
 import com.yuzhi.dts.analytics.service.projectcockpit.ProjectCockpitWarehouseGateway.ProjectCockpitWarehouseNode;
 import com.yuzhi.dts.analytics.service.projectcockpit.ProjectCockpitWarehouseGateway.ProjectCockpitWarehouseSnapshot;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.annotation.RequestScope;
 
 @Service
+@RequestScope
 public class ProjectCockpitService {
 
     private static final List<String> RISK_ORDER = List.of("高", "中", "低", "未知");
@@ -45,6 +47,8 @@ public class ProjectCockpitService {
     private volatile ProjectCockpitBatchSummary latestBatch;
     private volatile boolean formalDataReady;
     private volatile boolean warehouseEnabled;
+    private volatile String warehouseStatus = "DISABLED";
+    private volatile String warehouseMessage = "项目数仓读取未配置。";
     private volatile ProjectCockpitMasterDataState masterDataState;
     private volatile TopicBindingState topicBindingState;
 
@@ -484,6 +488,8 @@ public class ProjectCockpitService {
     private void refreshFormalData() {
         ProjectCockpitWarehouseSnapshot snapshot = warehouseGateway.loadSnapshot();
         warehouseEnabled = snapshot.warehouseEnabled();
+        warehouseStatus = snapshot.status();
+        warehouseMessage = snapshot.message();
         latestBatch = snapshot.batch();
         formalDataReady = snapshot.ready();
         masterDataState = masterDataGateway.currentState();
@@ -597,15 +603,12 @@ public class ProjectCockpitService {
         ObjectNode node = objectMapper.createObjectNode();
         node.put("warehouseEnabled", warehouseEnabled);
         node.put("ready", formalDataReady);
-        node.put("message", formalDataReady
-                ? "已读取项目主体域正式批次数据。"
-                : "暂无正式数据，请先上传项目主体域 Excel/CSV 并完成建模刷新。");
+        node.put("message", warehouseMessage);
+        node.put("status", warehouseStatus);
         if (latestBatch != null) {
             node.put("batchId", blankToEmpty(latestBatch.batchId()));
-            node.put("status", blankToEmpty(latestBatch.status()));
         } else {
             node.put("batchId", "");
-            node.put("status", warehouseEnabled ? "EMPTY" : "DISABLED");
         }
         return node;
     }
@@ -617,7 +620,7 @@ public class ProjectCockpitService {
             node.put("sourceFileName", "");
             node.put("uploadedAt", "");
             node.put("refreshedAt", "");
-            node.put("status", warehouseEnabled ? "EMPTY" : "DISABLED");
+            node.put("status", warehouseStatus);
             node.put("totalRows", 0);
             node.put("validRows", 0);
             node.put("issueRows", 0);
@@ -629,7 +632,7 @@ public class ProjectCockpitService {
         node.put("sourceFileName", blankToEmpty(latestBatch.sourceFileName()));
         node.put("uploadedAt", formatDateTime(latestBatch.uploadedAt()));
         node.put("refreshedAt", formatDateTime(latestBatch.refreshedAt()));
-        node.put("status", blankToEmpty(latestBatch.status()));
+        node.put("status", warehouseStatus);
         node.put("totalRows", latestBatch.totalRows());
         node.put("validRows", latestBatch.validRows());
         node.put("issueRows", latestBatch.issueRows());
@@ -1414,13 +1417,13 @@ public class ProjectCockpitService {
                 "基础数据来源",
                 "当前阶段项目基础数据优先来自 DTS 项目主体域数仓语义层；主数据接口已预留，状态为%s。".formatted(
                         blankToDash(masterDataState == null ? "" : masterDataState.status()))));
-        glossary.add(glossaryItem("节点完成率", "当前筛选范围内已完成节点 / 全部节点，基于 biz_dwd_project_node_enriched 计算。"));
+        glossary.add(glossaryItem("节点完成率", "当前筛选范围内已完成节点 / 全部节点，基于 biz_dwd_project_node_v2 计算。"));
         glossary.add(glossaryItem("里程碑完成率", "里程碑节点中已完成占比，用于判断关键计划推进，当前来自数仓节点事实。"));
         glossary.add(glossaryItem("高风险节点数", "风险等级为高的节点数量，优先用于领导盯防，当前来自数仓节点事实。"));
         glossary.add(glossaryItem("健康度", "综合考虑完成情况、风险等级、延期天数的 0-100 分，当前由项目看板服务基于数仓节点数据聚合。"));
         glossary.add(glossaryItem(
                 "专题绑定来源",
-                "项目管理专题通过 topic binding 动态映射到现场 ODS 表；当前状态为%s。".formatted(blankToDash(topicBindingState == null ? "" : topicBindingState.status()))));
+                "项目模型来源由模型工作台维护；按项目编号和分系统分组，独立主数据层级尚未接入。当前来源状态为%s。".formatted(blankToDash(topicBindingState == null ? "" : topicBindingState.status()))));
         return glossary;
     }
 
@@ -1428,7 +1431,7 @@ public class ProjectCockpitService {
         ArrayNode checklist = objectMapper.createArrayNode();
         checklist.add(checklistItem(
                 "topic-binding-project-management",
-                "项目管理专题逻辑实体绑定",
+                "项目管理模型来源",
                 topicBindingState == null ? "待确认" : blankToDash(topicBindingState.status()),
                 topicBindingState == null ? "尚未读取到专题绑定状态。" : blankToDash(topicBindingState.message())));
         checklist.add(checklistItem(
@@ -1438,24 +1441,24 @@ public class ProjectCockpitService {
                 masterDataState == null ? "已预留项目主数据接口，当前未启用。" : blankToDash(masterDataState.message())));
         checklist.add(checklistItem(
                 "latest-batch",
-                "最新项目主体域批次",
-                latestBatch == null ? "待上传" : latestBatch.modeled() ? "已建模" : "处理中",
-                latestBatch == null ? "尚未检测到项目主体域正式批次。" : blankToDash(latestBatch.sourceFileName())));
+                "项目模型构建与覆盖",
+                latestBatch == null ? "待配置" : formalDataReady ? "已构建" : "无数据",
+                warehouseMessage));
         checklist.add(checklistItem(
                 "warehouse-authority",
                 "项目基础数据权威来源",
                 "数仓承载",
-                "当前项目、子项目、节点基础信息全部来自项目主体域数仓维表和语义层。主数据系统建成后可切换到预留接口。"));
+                "当前按项目编号与分系统组织节点明细，不将这些分组视为已经接入的独立项目主数据。"));
         checklist.add(checklistItem(
                 "missing-major-mapping",
-                "数仓层级映射维表",
+                "分系统归属",
                 latestBatch != null && latestBatch.unmappedSubprojectCount() == 0 ? "已覆盖" : "待补充",
-                "当前由数仓映射维表维护，未映射子项目数：" + (latestBatch == null ? 0 : latestBatch.unmappedSubprojectCount())));
+                "当前按来源分系统字段分组，缺少分系统的节点数：" + (latestBatch == null ? 0 : latestBatch.unmappedSubprojectCount())));
         checklist.add(checklistItem(
                 "missing-delay-dim",
                 "数仓延期原因标准枚举",
                 latestBatch != null && latestBatch.unknownDelayReasonCount() == 0 ? "已覆盖" : "待确认",
-                "当前由数仓维表维护，未分类延期原因数：" + (latestBatch == null ? 0 : latestBatch.unknownDelayReasonCount())));
+                "当前交付未提供统一的延期原因分类，未分类节点数：" + (latestBatch == null ? 0 : latestBatch.unknownDelayReasonCount())));
         checklist.add(checklistItem("missing-resource-load", "资源投入与工时", "待客户补充", "当前数仓尚未沉淀资源与工时事实，后续补齐后可支撑科室负载分析。"));
         return checklist;
     }
@@ -1463,29 +1466,17 @@ public class ProjectCockpitService {
     private ArrayNode buildDataSources() {
         ArrayNode sources = objectMapper.createArrayNode();
         sources.add(dataSourceItem(
-                "topic_binding_project_subject_domain",
-                topicBindingState == null
-                        ? "项目管理专题逻辑实体绑定状态未加载。"
-                        : "逻辑 source %s.%s 当前绑定到 %s.%s，状态：%s。".formatted(
-                                blankToDash(topicBindingState.sourceName()),
-                                blankToDash(topicBindingState.logicalTableName()),
-                                blankToDash(topicBindingState.schemaName()),
-                                blankToDash(topicBindingState.tableName()),
-                                blankToDash(topicBindingState.status()))));
+                "项目管理模型来源",
+                topicBindingState == null ? "模型来源状态尚未读取。" : blankToDash(topicBindingState.message())));
         sources.add(dataSourceItem(
-                "project_master_data_placeholder",
-                masterDataState == null
-                        ? "预留的项目主数据接口，当前未接入；正式数据仍以数仓为准。"
-                        : "预留的项目主数据接口，当前状态：%s。%s".formatted(
-                                blankToDash(masterDataState.status()),
-                                blankToDash(masterDataState.message()))));
+                "项目主数据",
+                "当前按项目编号和分系统分组；独立项目主数据、层级负责人及延期原因分类尚未接入，不自动推定。"));
         sources.add(dataSourceItem(
-                latestBatch == null ? "正式项目主体域批次" : blankToDash(latestBatch.sourceFileName()),
-                latestBatch == null ? "等待项目主体域正式批次上传到数仓。" : "项目主体域上传批次，进入数仓后作为当前基础数据入口。"));
-        sources.add(dataSourceItem("pm_ods_project_progress_batch", "项目主体域批次与质量元数据，当前口径支撑批次信息来自此表。"));
-        sources.add(dataSourceItem("pm_dim_major_project / pm_dim_subproject / pm_map_node_subject", "项目基础信息、层级映射与节点归属维表，当前承担原本应由主数据系统提供的基础语义。"));
-        sources.add(dataSourceItem("biz_dwd_project_node_enriched", "项目主体域正式 DWD 节点明细，项目看板当前的基础事实全部来自此表。"));
-        sources.add(dataSourceItem("biz_dws_week_subproject_summary / biz_ads_major_project_overview / biz_ads_major_project_tree_snapshot", "项目看板趋势、总览和树状进度语义层，当前全部来自数仓模型。"));
+                "ods_project_subject_domain_v2",
+                "当前交付的项目原始接入数据，用于原始值核对；没有独立上传批次台账，不生成虚构批次号或原文件名。"));
+        sources.add(dataSourceItem(
+                "biz_dwd_project_node_v2",
+                "当前交付的项目节点明细，驾驶舱在此基础上计算完成、延期与风险统计；刷新时间取模型构建时间。"));
         return sources;
     }
 

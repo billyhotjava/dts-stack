@@ -286,6 +286,7 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
 
     private boolean isAnalyticsAssetPermission(String method, String path) {
         return isPost(method, path, "/api/internal/asset-permission/check")
+            || isPost(method, path, "/api/internal/v1/asset-permission/policy")
             || isPost(method, path, "/api/internal/asset-permission/batch-check")
             || isPost(method, path, "/api/internal/asset-permission/accessible-ids")
             || isPost(method, path, "/api/internal/asset-permission/ownership")

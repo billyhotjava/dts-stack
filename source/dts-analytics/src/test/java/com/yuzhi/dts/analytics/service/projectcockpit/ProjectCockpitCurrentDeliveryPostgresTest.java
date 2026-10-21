@@ -21,6 +21,7 @@ class ProjectCockpitCurrentDeliveryPostgresTest {
     private JdbcTemplate jdbc;
     private ProjectCockpitWarehouseProperties properties;
     private ProjectCockpitWarehouseGateway warehouse;
+    private ProjectCockpitSourceAccess access;
 
     @BeforeEach
     void prepareCurrentContract() {
@@ -47,9 +48,12 @@ class ProjectCockpitCurrentDeliveryPostgresTest {
             """);
         properties = new ProjectCockpitWarehouseProperties();
         properties.setEnabled(true);
+        properties.setPlatformSourceId(java.util.UUID.fromString("11111111-1111-1111-1111-111111111111"));
         var beans = new StaticListableBeanFactory();
         beans.addBean("projectCockpitWarehouseJdbcTemplate", jdbc);
-        warehouse = new ProjectCockpitWarehouseGateway(properties, beans.getBeanProvider(JdbcTemplate.class));
+        access = org.mockito.Mockito.mock(ProjectCockpitSourceAccess.class);
+        org.mockito.Mockito.when(access.authorize()).thenReturn(new ProjectCockpitSourceAccess.Decision(true, "READY", ""));
+        warehouse = new ProjectCockpitWarehouseGateway(properties, beans.getBeanProvider(JdbcTemplate.class), access);
     }
 
     @Test
@@ -128,6 +132,48 @@ class ProjectCockpitCurrentDeliveryPostgresTest {
         String text = payload().toString();
         assertThat(text).contains("biz_dwd_project_node_v2", "ods_project_subject_domain_v2", "项目编号", "分系统");
         assertThat(text).doesNotContain("pm_ods_project_progress_batch", "biz_dwd_project_node_enriched", "pm_dim_major_project");
+    }
+
+    @Test
+    void installedModelsStillRequireARegisteredSourceBinding() {
+        insertNode();
+        properties.setPlatformSourceId(null);
+        var snapshot = warehouse.loadSnapshot();
+        assertThat(snapshot.ready()).isFalse();
+        assertThat(snapshot.status()).isEqualTo("SOURCE_BINDING_REQUIRED");
+        assertThat(snapshot.nodes()).isEmpty();
+        org.mockito.Mockito.verifyNoInteractions(access);
+    }
+
+    @Test
+    void deniedReadersDoNotReachEitherBusinessQuery() {
+        insertNode();
+        // A business SELECT would fail; authorization must take precedence.
+        jdbc.execute("alter table biz_dwd_project_node_v2 drop column node_id");
+        org.mockito.Mockito.when(access.authorize()).thenReturn(
+            new ProjectCockpitSourceAccess.Decision(false, "PERMISSION_DENIED", "无查看权限"));
+        var snapshot = warehouse.loadSnapshot();
+        assertThat(snapshot.status()).isEqualTo("PERMISSION_DENIED");
+        assertThat(snapshot.nodes()).isEmpty();
+        assertThat(warehouse.loadRawMetricRows()).isEmpty();
+    }
+
+    @Test
+    void missingJdbcConfigurationCannotReadBusinessRows() {
+        var beans = new StaticListableBeanFactory();
+        var unconfigured = new ProjectCockpitWarehouseGateway(properties, beans.getBeanProvider(JdbcTemplate.class), access);
+        assertThat(unconfigured.loadSnapshot().status()).isEqualTo("DISABLED");
+        org.mockito.Mockito.verifyNoInteractions(access);
+    }
+
+    @Test
+    void sourceWhitespaceDoesNotChangeTheNormalizedProjectGroupingIdentity() {
+        insertNode();
+        jdbc.update("update ods_project_subject_domain_v2 set project_no = ' PJM-01 ', subsystem = ' 测量 '");
+        var raw = warehouse.loadRawMetricRows().getFirst();
+        var normalized = warehouse.loadSnapshot().nodes().getFirst();
+        assertThat(raw.majorProjectId()).isEqualTo(normalized.majorProjectId());
+        assertThat(raw.subprojectId()).isEqualTo(normalized.subprojectId());
     }
 
     private com.fasterxml.jackson.databind.node.ObjectNode payload() {

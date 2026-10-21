@@ -83,7 +83,7 @@ export default function DataSupportView({ locale }: { locale: Locale }) {
 				</div>
 				<div className="project-cockpit__support-metric">
 					<span className="project-cockpit__meta-label">批次状态</span>
-					<strong>{snapshot.batchStatus || "--"}</strong>
+					<strong>{snapshot.batchStatusLabel || "--"}</strong>
 				</div>
 				<div className="project-cockpit__support-metric">
 					<span className="project-cockpit__meta-label">问题记录数</span>

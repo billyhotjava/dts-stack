@@ -6,10 +6,19 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public class ProjectCockpitWarehouseProperties {
 
     private boolean enabled;
+    private java.util.UUID platformSourceId;
     private String url;
     private String username;
     private String password;
     private String driverClassName;
+
+    public java.util.UUID getPlatformSourceId() {
+        return platformSourceId;
+    }
+
+    public void setPlatformSourceId(java.util.UUID platformSourceId) {
+        this.platformSourceId = platformSourceId;
+    }
 
     public boolean isEnabled() {
         return enabled;

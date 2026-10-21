@@ -271,6 +271,8 @@ class AssetPermissionInternalResourceTest {
         CatalogDataset dataset = new CatalogDataset();
         dataset.setId(UUID.fromString("11111111-2222-3333-4444-555555555555"));
         dataset.setHiveTable("contract_detail");
+        dataset.setSourceId(UUID.fromString("22222222-2222-2222-2222-222222222222"));
+        dataset.setHiveDatabase("dwd");
         when(permissionService.checkAction(any()))
             .thenReturn(
                 new PermissionDecision(
@@ -281,12 +283,13 @@ class AssetPermissionInternalResourceTest {
                     "PREVIEW",
                     "DATASET",
                     null,
-                    "source:ptr/schema:dwd/table:contract_detail",
+                    "source:22222222-2222-2222-2222-222222222222/schema:dwd/table:contract_detail",
                     "ALLOWED",
                     "explicit_grant"
                 )
             );
-        when(datasetRepository.findFirstByHiveTableIgnoreCase("contract_detail")).thenReturn(Optional.of(dataset));
+        when(datasetRepository.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(
+            UUID.fromString("22222222-2222-2222-2222-222222222222"), "contract_detail")).thenReturn(List.of(dataset));
         when(rowFilterRuleRepository.findByDataset(dataset)).thenReturn(List.of());
         when(maskingRuleRepository.findByDataset(dataset)).thenReturn(List.of());
 
@@ -308,7 +311,7 @@ class AssetPermissionInternalResourceTest {
                     "INTERNAL",
                     "INTERNAL",
                     "PREVIEW",
-                    new AssetPermissionInternalResource.AssetRefDto("DATASET", null, "source:ptr/schema:dwd/table:contract_detail")
+                    new AssetPermissionInternalResource.AssetRefDto("DATASET", null, "source:22222222-2222-2222-2222-222222222222/schema:dwd/table:contract_detail")
                 )
             )
             .getBody();
@@ -330,13 +333,13 @@ class AssetPermissionInternalResourceTest {
                     "PREVIEW",
                     "DATASET",
                     null,
-                    "source:ptr/schema:dwd/table:missing_contract_detail",
+                    "source:22222222-2222-2222-2222-222222222222/schema:dwd/table:missing_contract_detail",
                     "ALLOWED",
                     "explicit_grant"
                 )
             );
-        when(datasetRepository.findFirstByHiveTableIgnoreCase("missing_contract_detail")).thenReturn(Optional.empty());
-        when(datasetRepository.findFirstByNameIgnoreCase("missing_contract_detail")).thenReturn(Optional.empty());
+        when(datasetRepository.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(
+            UUID.fromString("22222222-2222-2222-2222-222222222222"), "missing_contract_detail")).thenReturn(List.of());
 
         AssetPermissionInternalResource resource = new AssetPermissionInternalResource(
             permissionService,
@@ -359,7 +362,7 @@ class AssetPermissionInternalResourceTest {
                     new AssetPermissionInternalResource.AssetRefDto(
                         "DATASET",
                         null,
-                        "source:ptr/schema:dwd/table:missing_contract_detail"
+                        "source:22222222-2222-2222-2222-222222222222/schema:dwd/table:missing_contract_detail"
                     )
                 )
             )
@@ -382,13 +385,13 @@ class AssetPermissionInternalResourceTest {
                     "PREVIEW",
                     "DATASET",
                     null,
-                    "source:ptr/schema:dwd/table:missing_contract_detail",
+                    "source:22222222-2222-2222-2222-222222222222/schema:dwd/table:missing_contract_detail",
                     "ALLOWED",
                     "explicit_grant"
                 )
             );
-        when(datasetRepository.findFirstByHiveTableIgnoreCase("missing_contract_detail")).thenReturn(Optional.empty());
-        when(datasetRepository.findFirstByNameIgnoreCase("missing_contract_detail")).thenReturn(Optional.empty());
+        when(datasetRepository.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(
+            UUID.fromString("22222222-2222-2222-2222-222222222222"), "missing_contract_detail")).thenReturn(List.of());
 
         AssetPermissionInternalResource resource = new AssetPermissionInternalResource(
             permissionService,
@@ -410,7 +413,7 @@ class AssetPermissionInternalResourceTest {
                 new AssetPermissionInternalResource.AssetRefDto(
                     "DATASET",
                     null,
-                    "source:ptr/schema:dwd/table:missing_contract_detail"
+                    "source:22222222-2222-2222-2222-222222222222/schema:dwd/table:missing_contract_detail"
                 )
             )
         );

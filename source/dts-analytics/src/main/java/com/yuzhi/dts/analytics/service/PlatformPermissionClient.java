@@ -66,6 +66,41 @@ public class PlatformPermissionClient {
             .build();
     }
 
+
+    /** Read policies are not cached: revocation and source restrictions must apply to this read. */
+    public SourcePolicy sourceReadPolicy(String username, String roles, String deptCode,
+            String userClassification, String assetKey, String assetClassification) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("username", username);
+        body.put("userRoles", parseRoles(roles));
+        body.put("userDeptCode", deptCode);
+        body.put("userClassification", userClassification);
+        body.put("assetClassification", assetClassification);
+        body.put("action", "READ");
+        body.put("asset", Map.of("type", "DATASET", "id", assetKey, "key", assetKey));
+        try {
+            Map<?, ?> response = restTemplate.exchange(buildUri("/api/internal/v1/asset-permission/policy"),
+                HttpMethod.POST, new HttpEntity<>(body, buildHeaders()), Map.class).getBody();
+            if (response == null || !Boolean.TRUE.equals(response.get("applyRls"))
+                    || !(response.get("predicates") instanceof List<?>)
+                    || !(response.get("maskedColumns") instanceof List<?>)) {
+                return new SourcePolicy(false, List.of(), List.of(), "UNAVAILABLE");
+            }
+            List<String> predicates = objectMapper.convertValue(response.get("predicates"),
+                new TypeReference<List<String>>() {});
+            List<String> maskedColumns = objectMapper.convertValue(response.get("maskedColumns"),
+                new TypeReference<List<String>>() {});
+            return new SourcePolicy(true, List.copyOf(predicates), List.copyOf(maskedColumns), "READY");
+        } catch (org.springframework.web.client.RestClientResponseException rejected) {
+            return new SourcePolicy(false, List.of(), List.of(),
+                rejected.getStatusCode().value() == 403 ? "DENIED" : "UNAVAILABLE");
+        } catch (RuntimeException unavailable) {
+            return new SourcePolicy(false, List.of(), List.of(), "UNAVAILABLE");
+        }
+    }
+
+    public record SourcePolicy(boolean authorized, List<String> predicates, List<String> maskedColumns, String status) {}
+
     public PermissionResult check(String username, String roles, String deptCode, String assetType, String assetId) {
         return check(username, roles, deptCode, assetType, assetId, null, null);
     }

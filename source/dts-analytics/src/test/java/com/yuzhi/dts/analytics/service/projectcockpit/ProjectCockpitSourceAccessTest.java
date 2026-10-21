@@ -180,6 +180,74 @@ class ProjectCockpitSourceAccessTest {
         }
     }
 
+    @Test
+    void malformedSqlSourceSubjectsAreRejectedBeforePermissions() {
+        when(classifications.resolveSqlSources(anyList())).thenReturn(java.util.Arrays.asList(null, subjects.getFirst()));
+        assertThat(access.authorize().status()).isEqualTo("SOURCE_NOT_RESOLVED");
+        verifyNoInteractions(permissions);
+    }
+
+    @Test
+    void nonAssetSourceSubjectsCannotBecomeAReadAuthorization() {
+        when(classifications.resolveSqlSources(anyList())).thenReturn(List.of(
+            new AnalyticsClassificationClient.SubjectRef("COLUMN", "column:key"), subjects.getFirst()));
+        assertThat(access.authorize().status()).isEqualTo("SOURCE_NOT_RESOLVED");
+    }
+
+    @Test
+    void classificationBlockersCannotBeIgnoredEvenWhenALevelIsPresent() {
+        when(classifications.derive(eq("DATA_PRODUCT"), anyString(), isNull(), anyList(), anyString()))
+            .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
+                "DATA_PRODUCT", "project-cockpit:" + sourceId, "SECRET", "snapshot", 1L,
+                List.of(), null, List.of("SOURCE_PENDING")));
+        assertThat(access.authorize().status()).isEqualTo("SOURCE_CLASSIFICATION_MISSING");
+    }
+
+    @Test
+    void missingStableActorIdCannotReadData() {
+        actor.setId(null);
+        assertThat(access.authorize().status()).isEqualTo("AUTH_REQUIRED");
+        verifyNoInteractions(jdbc, classifications, permissions);
+    }
+
+    @Test
+    void missingCanonicalAccountCannotBecomeASystemRead() {
+        actor.setEmail(null);
+        assertThat(access.authorize().status()).isEqualTo("AUTH_REQUIRED");
+        verifyNoInteractions(jdbc, classifications, permissions);
+    }
+
+    @Test
+    void actualMissingClassificationResponsesExplainTheRequiredGovernanceAction() {
+        when(classifications.derive(eq("DATA_PRODUCT"), anyString(), isNull(), anyList(), anyString()))
+            .thenThrow(contractFailure("CONSUMER_CLASSIFICATION_SOURCE_MISSING"));
+        assertThat(access.authorize().status()).isEqualTo("SOURCE_CLASSIFICATION_MISSING");
+        assertThat(access.authorize().message()).contains("数据资产", "密级");
+    }
+
+    @Test
+    void actualSqlSourceRejectionsAreNotReportedAsProviderOutages() {
+        when(classifications.resolveSqlSources(anyList()))
+            .thenThrow(contractFailure("CONSUMER_SQL_SOURCE_INVALID"));
+        assertThat(access.authorize().status()).isEqualTo("SOURCE_NOT_RESOLVED");
+    }
+
+    @Test
+    void runtimeSourceIdentityFailuresStillFailClosed() {
+        when(jdbc.resolve(eq("postgres"), any())).thenThrow(new IllegalStateException("fixture source unavailable"));
+        assertThat(access.authorize().status()).isEqualTo("AUTHORIZATION_UNAVAILABLE");
+        verifyNoInteractions(classifications, permissions);
+    }
+
+    private AnalyticsClassificationClient.ClassificationContractException contractFailure(String code) {
+        var response = org.springframework.web.client.HttpClientErrorException.create(
+            org.springframework.http.HttpStatus.UNPROCESSABLE_ENTITY, "fixture",
+            org.springframework.http.HttpHeaders.EMPTY,
+            ("{\"code\":\"" + code + "\",\"message\":\"fixture source failure\"}")
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.UTF_8);
+        return new AnalyticsClassificationClient.ClassificationContractException("fixture", response);
+    }
+
     private void classification(String level) {
         when(classifications.derive(eq("DATA_PRODUCT"), anyString(), isNull(), anyList(), anyString()))
             .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
