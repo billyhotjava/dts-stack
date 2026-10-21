@@ -1,0 +1,39 @@
+{
+  "browser": "95.0.4638.0",
+  "scope": "Production classification error formatter in Chromium 95; no deployed designer acceptance",
+  "runs": [
+    {
+      "width": 1366,
+      "cases": [
+        "message",
+        "detail",
+        "upstream",
+        "clearance",
+        "owner",
+        "downgrade",
+        "private",
+        "malformed",
+        "invalid",
+        "unavailable"
+      ],
+      "errors": []
+    },
+    {
+      "width": 390,
+      "cases": [
+        "message",
+        "detail",
+        "upstream",
+        "clearance",
+        "owner",
+        "downgrade",
+        "private",
+        "malformed",
+        "invalid",
+        "unavailable"
+      ],
+      "errors": []
+    }
+  ],
+  "status": "PASS"
+}
