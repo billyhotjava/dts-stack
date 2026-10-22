@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DTS 分步执行手册</title>
+<style>
+:root { --fg: #1d2330; --muted: #5b6475; --line: #d9dee7; --bg: #ffffff; --code: #f4f6f9; --accent: #1f5fbf; --warn: #fff6e5; --warnline: #e3a008; --stop: #fdecec; --stopline: #d64545; --ok: #ecf8f0; --okline: #2f9e5b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.7 "Noto Sans CJK SC", "WenQuanYi Micro Hei", "Microsoft YaHei", "PingFang SC", sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 24px 16px 64px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+h2 { font-size: 20px; margin: 40px 0 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 20px 0 8px; }
+p, li { margin: 6px 0; }
+.sub { color: var(--muted); margin: 0 0 16px; }
+nav { background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin: 16px 0; }
+nav a { color: var(--accent); text-decoration: none; margin-right: 14px; white-space: nowrap; display: inline-block; }
+code { font-family: "DejaVu Sans Mono", "Noto Sans Mono CJK SC", Consolas, monospace; font-size: 13.5px; background: var(--code); padding: 1px 4px; border-radius: 3px; }
+.box { position: relative; margin: 10px 0 14px; }
+pre { margin: 0; background: var(--code); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; overflow-x: auto; font-family: "DejaVu Sans Mono", "Noto Sans Mono CJK SC", Consolas, monospace; font-size: 13.5px; line-height: 1.55; }
+pre code { background: none; padding: 0; }
+.copy { position: absolute; top: 6px; right: 6px; font: 12px sans-serif; padding: 3px 9px; border: 1px solid var(--line); background: #fff; border-radius: 4px; cursor: pointer; color: var(--muted); }
+.copy:hover { color: var(--accent); border-color: var(--accent); }
+.note { border-left: 4px solid var(--accent); background: #eef3fb; padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+.warn { border-left: 4px solid var(--warnline); background: var(--warn); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+.stop { border-left: 4px solid var(--stopline); background: var(--stop); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+.ok { border-left: 4px solid var(--okline); background: var(--ok); padding: 8px 12px; border-radius: 0 6px 6px 0; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 7px 9px; vertical-align: top; text-align: left; }
+th { background: var(--code); }
+td code { word-break: break-all; }
+.step { display: inline-block; min-width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 13px; background: var(--accent); color: #fff; font-size: 14px; margin-right: 8px; }
+@media print { .copy, nav { display: none; } h2 { page-break-after: avoid; } pre { white-space: pre-wrap; } }
+</style>
+</head>
+<body>
+<main>
+<h1>DTS v2.2.3 分步执行手册：platform / ingestion 迁移</h1>
+<p class="sub">做的事与 <code>fix-platform-ingestion.sh apply</code> 相同，拆成 10 步：每一步单独执行、可以重跑；某一步失败、你手工处理完以后，可以把它记为已完成，再接着走下一步，不必从头再来。<br>
+命令里的 <code>$T $V3 $E</code> 来自 <code>dts-upgrade.vars</code>（每开一个新终端先 <code>source</code>）。开始之前的准备（换包、检查数据目录、只起 PG、起其余服务）照 <code>om.html</code> 第 0–3 步做。</p>
+
+<div class="stop"><b>不要做的事</b>
+<ul>
+<li>同一套部署上，不要同时运行分步脚本和 <code>fix-platform-ingestion.sh apply</code>，也不要两个终端同时跑两步：它们共用一把项目锁，后来的会被挡住。</li>
+<li>platform、ingestion 正在迁移时，不要停止、重启或删除它们（含 <code>rm -f</code>、<code>down</code>、<code>--force-recreate</code>）。</li>
+<li>mark-done 只是"记录"：它不做任何检查，下一步会以为这一步的事已经做完。没有真正做完，不要 mark-done。</li>
+</ul></div>
+
+<nav>
+<a href="#all">全部命令</a><a href="#steps">每一步与失败处理</a><a href="#status">查看进度</a><a href="#mark">记录手工完成</a><a href="#files">发回哪些文件</a>
+</nav>
+
+<h2 id="all">全部命令（按顺序执行，每步成功后屏幕最后会打印下一条命令）</h2>
+<div class="box"><pre><code>bash $V3/steps/01-check.sh --target $T --output $E --drop-old-models
+R=$(ls -d $E/fix-platform-ingestion-steps-* | tail -n 1)    # 这次运行的目录；新终端里重新执行这一行
+bash $V3/steps/02-stop.sh       --run $R --yes
+bash $V3/steps/03-backup.sh     --run $R
+bash $V3/steps/04-prepare.sh    --run $R --yes
+bash $V3/steps/05-compare.sh    --run $R
+bash $V3/steps/06-resume.sh     --run $R
+bash $V3/steps/07-start.sh      --run $R
+bash $V3/steps/08-verify.sh     --run $R
+bash $V3/steps/09-dependents.sh --run $R
+bash $V3/steps/10-airflow.sh    --run $R</code></pre></div>
+<ul>
+<li>每一步结束都会打印 <code>STEP NN PASS. Next:</code> 和下一条命令，以及本步的 <code>== 需要关注</code>（没有就显示"无"）。</li>
+<li>失败时打印 <code>FAILED step=NN stage=…</code>，并给出两条命令：修好后重跑这一步，或手工做完后记录。</li>
+<li><code>--drop-old-models</code>、<code>--timeout</code> 等选项只在 01 给一次，后面的步骤自动沿用。</li>
+</ul>
+
+<h2 id="steps">每一步做什么、失败了怎么办</h2>
+<table>
+<tr><th style="width:15%">步骤</th><th style="width:30%">做什么</th><th>失败时</th></tr>
+<tr><td><code>01-check</code><br>只读</td><td>镜像与程序、依赖服务、旧数据预览、大屏密级、站点密钥、Liquibase 锁、连库客户端、磁盘空间。建立运行目录</td><td>镜像装错、PG 没起等硬问题会失败：按提示处理后<b>重新执行 01</b>（会建新的运行目录，记得重新取 <code>R</code>）。<code>WARN</code> 不让 01 失败，但请在 02 之前处理掉，02 会因为它们停下</td></tr>
+<tr><td><code>02-stop</code><br>停服务</td><td>改动之前再检查一遍：依赖服务就绪、磁盘空间、没有迁移在跑（重启循环中的 platform/ingestion 先证实只是在等锁）。然后停掉除 PG 外的全部服务，再确认没有项目以外的程序连着 dts_platform</td><td>前面几项检查失败时什么都没改，处理后重跑 02。外部客户端仍连着时，02 会把原来在运行的服务重新起来再停下，断开它后重跑 02。<br>手工做完：确认 platform/ingestion 不在迁移后，自己 <code>docker-compose -f docker-compose.legacy.yml stop &lt;除 dts-pg 外的服务&gt;</code>，再 mark-done 02。注意：这样 06 要恢复的服务清单可能不全，06 之后自己检查一遍</td></tr>
+<tr><td><code>03-backup</code><br>写备份</td><td>只留 PG 运行，导出全部数据库和角色到运行目录（每 30 秒显示已写出的大小），再采集大屏、用户等 5 项保留清单作为基线</td><td>多为空间不够或被中断：处理后重跑 03。已有完整备份时不会覆盖，需要重做加 <code>--again</code>（旧的改名保留）。<br>手工做完：用你自己的方式全量备份后 mark-done 03，备注里写备份位置。此时没有基线，05 会停：人工核对大屏和用户后 mark-done 05；09 的启动后比对会跳过并给 WARN</td></tr>
+<tr><td><code>04-prepare</code><br><b>改库</b></td><td>释放残留锁（零连接、同一锁记录），在一个事务里归档并清理旧建模数据、旧引用、旧 dbt 选择器（<code>--drop-old-models</code> 时清全部旧模型），恢复被中断的索引</td><td>归档在一个事务里，失败就整体回滚。看 <code>prepare.log</code> 里的 ERROR 或拦截信息，处理后重跑 04（已归档的不会重复归档）。<br>手工做完：由 DBA 处理后 mark-done 04，写明做了什么</td></tr>
+<tr><td><code>05-compare</code><br>只读</td><td>重新采集 5 项保留清单，和 03 的基线比对</td><td>有差异时看 <code>comparison*.log</code>。差异修正后重跑 05；确认差异可以接受，mark-done 05 并写明原因</td></tr>
+<tr><td><code>06-resume</code><br>起服务</td><td>启动 02 停掉的其他服务（Airflow 除外），等 platform/ingestion 依赖的服务就绪；其余服务起不来只给 WARN</td><td>依赖服务起不来：<code>docker logs --tail 100 &lt;容器名&gt;</code> 查原因，修好后重跑 06</td></tr>
+<tr><td><code>07-start</code><br>起服务</td><td>先 ingestion、健康后再 platform，各自单独启动；等待期间每 30 秒显示迁移进度。已经健康的跳过</td><td>启动失败：屏幕上列出失败的 changeset 和最内层原因，容器已停。处理后重跑 07（已健康的那个不会再启动）。<br>"NOT HEALTHY … no migration progress"：容器还在运行，不要重启；有 <code>blocked by</code> 先处理阻塞会话，等它健康后重跑 07</td></tr>
+<tr><td><code>08-verify</code><br>只读</td><td>核对三个退役 changeset 已执行</td><td>把运行目录里的 <code>migrations.tsv</code> 发回</td></tr>
+<tr><td><code>09-dependents</code><br>起服务</td><td>按依赖顺序启动 dts-platform-webapp 等，再比对一次保留清单（有差异只给 WARN）</td><td>服务起不来：查 <code>docker logs</code> 修好后重跑 09</td></tr>
+<tr><td><code>10-airflow</code></td><td>Airflow 默认保持停止，结束本次运行（COMPLETE、PASS）</td><td>验收大屏和用户后，再执行一次：<code>bash $V3/steps/10-airflow.sh --run $R --resume-airflow</code></td></tr>
+</table>
+
+<h2 id="status">查看进度、下一步是什么</h2>
+<div class="box"><pre><code>bash $V3/steps/status.sh --output $E      # 最近一次分步运行
+bash $V3/steps/status.sh --run $R         # 指定的运行</code></pre></div>
+<p>每一步显示 <code>done</code>（脚本完成）、<code>done by hand</code>（手工完成及备注）、<code>FAILED</code>（退出码、阶段，以及该看的文件）或 <code>not run</code>，最后打印下一条命令。</p>
+
+<h2 id="mark">记录手工完成</h2>
+<div class="box"><pre><code>bash $V3/steps/mark-done.sh --run $R --step 04 --note "DBA 按 prepare.log 手工归档了 modeling_plan，已核对"</code></pre></div>
+<ul>
+<li><code>--step</code> 写编号（<code>04</code>）或全名（<code>04-prepare</code>）；<code>--note</code> 必填，写清楚做了什么、在哪里。</li>
+<li>记录写在 <code>steps/04-prepare.done</code>（<code>how=manual</code>），同时进 <code>summary.txt</code> 和 <code>console.log</code>；原来的失败记录改名保留。最后的 PASS 会列出哪些步骤是手工完成的。</li>
+</ul>
+
+<h2 id="files">出问题时发回哪些文件</h2>
+<p>运行目录 <code>$R</code> 下：</p>
+<ul>
+<li><code>console.log</code>、<code>summary.txt</code>：全部步骤的输出和记录行；</li>
+<li><code>steps/</code> 整个目录：每一步的 <code>NN.log</code>、<code>NN.attention.txt</code>（需要关注的行）、<code>NN.done</code> / <code>NN.failed</code>；</li>
+<li>出错那一步提到的日志（如 <code>prepare.log</code>、<code>comparison*.log</code>、<code>dts-platform.log</code>）。</li>
+</ul>
+</main>
+<script>
+(function () {
+  var boxes = document.querySelectorAll('.box');
+  for (var i = 0; i < boxes.length; i++) {
+    var b = document.createElement('button');
+    b.className = 'copy'; b.type = 'button'; b.textContent = '复制';
+    b.onclick = function () {
+      var btn = this, text = btn.parentNode.querySelector('pre').innerText;
+      function done(ok) { btn.textContent = ok ? '已复制' : '请手动选择'; setTimeout(function () { btn.textContent = '复制'; }, 1500); }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(fallback(text)); });
+      } else { done(fallback(text)); }
+    };
+    boxes[i].appendChild(b);
+  }
+  function fallback(text) {
+    var t = document.createElement('textarea'); t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    document.body.removeChild(t); return ok;
+  }
+})();
+</script>
+</body>
+</html>
