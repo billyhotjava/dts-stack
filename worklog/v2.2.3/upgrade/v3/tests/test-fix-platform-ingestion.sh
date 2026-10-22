@@ -21,6 +21,8 @@ case "$1" in
  inspect)
   CID=$2; FMT=${@: -1}
   case "$FMT" in
+   *Mounts*) echo "$FAKE_TARGET/services/dts-pg/data" ;;
+   '{{.State.StartedAt}}') echo 2026-10-21T01:00:00.000000000Z ;;
    *IPAddress*com.docker.compose.service*) case $CID in dts-ingestion) IP=11;; dts-platform) IP=17;; dts-pg) IP=2;; *) IP=30;; esac; echo "172.28.0.$IP |$CID" ;;
    *Config.Hostname*) if [[ ${FAKE_OWNER_CURRENT:-0} == 1 ]]; then echo dts-platform; else echo old-unrelated-host; fi ;;
    *project.working_dir*)
@@ -35,10 +37,14 @@ case "$1" in
     elif [[ ${FAKE_SLOW:-} == "$CID" && $(cat "$FAKE_STATE/probes" 2>/dev/null || echo 0) -lt 3 ]]; then S='running starting'
     elif [[ ${FAKE_LONG_UPDATE:-} == "$CID" && $(cat "$FAKE_STATE/longprobes" 2>/dev/null || echo 0) -lt 4 ]]; then S='running starting'
     elif [[ ${FAKE_CRASH:-} == "$CID" && -e $FAKE_STATE/up-$CID ]]; then S='restarting unhealthy'
+    # FAKE_ONESHOT: a one-off task that runs to completion once it is started again.
+    elif [[ ${FAKE_ONESHOT:-} == "$CID" && -e $FAKE_STATE/up-$CID ]]; then S='exited none'
     else S='running healthy'; fi
     # A crash-looping target has restarted since step 6 read its start time.
     RC=0; [[ ${FAKE_CRASH:-} != "$CID" ]] || RC=1
-    if [[ $FMT == *StartedAt* ]]; then echo "$S 2026-10-21T01:00:00.000000000Z $RC"; else echo "$S"; fi ;;
+    if [[ $FMT == *StartedAt* ]]; then echo "$S 2026-10-21T01:00:00.000000000Z $RC"
+    elif [[ $FMT == *ExitCode* ]]; then echo "$S 0"
+    else echo "$S"; fi ;;
    *StartedAt*IPAddress*) IP=11; [[ $CID != dts-platform ]] || IP=17; echo "2026-10-21T01:00:00.000000000Z 0 172.28.0.$IP " ;;
    *IPAddress*) IP=11; [[ $CID != dts-platform ]] || IP=17; echo "172.28.0.$IP " ;;
    *ExitCode*) echo 'exit=1 oom_killed=false restarts=1' ;;
@@ -56,6 +62,7 @@ case "$1" in
   done
   if [[ ! -e $FAKE_STATE/stopped ]]; then
    [[ ${FAKE_ADMIN_DOWN:-0} == 1 ]] || printf 'dts-admin\n'
+   [[ -z ${FAKE_EXTRA:-} ]] || echo "$FAKE_EXTRA"
    printf 'dts-airflow-scheduler\ndts-proxy\n'
    [[ ${FAKE_ORPHAN:-0} == 0 ]] || printf 'orphan-service\n'
   else
@@ -67,6 +74,7 @@ case "$1" in
  exec)
   if [[ $* == *'exec pg_dumpall'* ]]; then
    printf -- '-- fixture full cluster and roles dump\n'; touch "$FAKE_STATE/dumped"
+   [[ -z ${FAKE_DUMP_SLOW:-} ]] || sleep "$FAKE_DUMP_SLOW"
    [[ ${FAKE_BACKUP_FAILURE:-0} == 0 ]] || exit 55
   elif [[ $2 == -i ]]; then
    SQL=$(cat)
@@ -78,6 +86,8 @@ case "$1" in
     else printf 'S\t1\tSECRET\talice\tok\n'; fi
    elif [[ $SQL == *'screen-clearance:levels'* ]]; then
     printf 'alice\tGENERAL\ngaoxin\tGENERAL\ncarol\tGENERAL\ndave\tIMPORTANT\n'
+   elif [[ $SQL == *'space:sizes'* ]]; then
+    printf '%s|%s\n' "${FAKE_DB_BYTES:-1048576}" 524288
    elif [[ $SQL == *'liquibase:probe'* ]]; then
     [[ ${FAKE_PROBE_FAILURE:-0} == 0 ]] || exit 71
     [[ ${FAKE_PROBE_SLOW:-0} == 0 ]] || exec sleep 30
@@ -165,7 +175,7 @@ while (( $# )); do
 done
 case "$1" in
  config)
-  if [[ ${2:-} == --services ]]; then printf 'dts-pg\ndts-platform\ndts-ingestion\ndts-platform-webapp\ndts-admin\ndts-proxy\ndts-airflow-scheduler\n'; else
+  if [[ ${2:-} == --services ]]; then printf 'dts-pg\ndts-platform\ndts-ingestion\ndts-platform-webapp\ndts-admin\ndts-proxy\ndts-airflow-scheduler\n'; [[ -z ${FAKE_EXTRA:-} ]] || echo "$FAKE_EXTRA"; else
    # Long-form depends_on as rendered by docker-compose 1.29 config.
    printf 'services:\n  dts-airflow-scheduler:\n    depends_on:\n      dts-platform:\n        condition: service_started\n    image: dts-airflow-om:2.9.3-om\n'
    printf '  dts-ingestion:\n    depends_on:\n      dts-pg:\n        condition: service_healthy\n    image: dts-ingestion:1.0.0\n'
@@ -191,7 +201,7 @@ absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected 
 N=0
 trap 'if [[ $- == *e* ]]; then printf "FAIL case=%s\n" "${CASE:-setup}" >&2; [[ ! -f ${C:-}/result.log ]] || tail -15 "$C/result.log" >&2; fi' ERR
 # 可用 DTS_V3_TEST_CASES 临时选择用例；默认仍运行完整回归。
-for CASE in ${DTS_V3_TEST_CASES:-help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index stale_waiter waiter_current ordinary_query idle_holder probe_failure probe_partial probe_timeout lock_changed client_reconnected resume_airflow null_holder late_path startup_preservation_difference restart_waiter restart_waiter_check recreated_holder busy_holder probe_flaky long_update colors}; do
+for CASE in ${DTS_V3_TEST_CASES:-help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index stale_waiter waiter_current ordinary_query idle_holder probe_failure probe_partial probe_timeout lock_changed client_reconnected resume_airflow null_holder late_path startup_preservation_difference restart_waiter restart_waiter_check recreated_holder busy_holder probe_flaky long_update colors dependency_unhealthy_check unrelated_unhealthy oneshot_finished space_short space_short_check backup_progress}; do
  C="$T/$CASE"; P="$C/v3"
  mkdir -p "$P/lib" "$P/sql" "$C/target" "$C/state"
  cp "$HERE/fix-platform-ingestion.sh" "$P/"
@@ -213,7 +223,7 @@ MOCK
  : > "$C/target/.env"; : > "$C/target/docker-compose.legacy.yml"
  export FAKE_TARGET="$C/target" FAKE_CALLS="$C/calls" FAKE_STATE="$C/state"
  : > "$FAKE_CALLS"
- unset FAKE_LOOP FAKE_POLL FAKE_PROBE_FLAKY FAKE_LONG_UPDATE FAKE_NULL_HOLDER FAKE_LATE_PATH FAKE_STARTUP_DIFFERENCE FAKE_WAITING FAKE_OWNER_CURRENT FAKE_ORDINARY FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL FAKE_PROBE_SLOW FAKE_LOCK_CHANGED FAKE_CLIENT_RECONNECT FAKE_ADMIN_DOWN FAKE_FOREIGN FAKE_HALF_INDEX FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP FAKE_STALE FAKE_BUSY FAKE_SLOW FAKE_CRASH FAKE_NO_INGESTION_DEP
+ unset FAKE_EXTRA FAKE_ONESHOT FAKE_DB_BYTES FAKE_DUMP_SLOW FAKE_LOOP FAKE_POLL FAKE_PROBE_FLAKY FAKE_LONG_UPDATE FAKE_NULL_HOLDER FAKE_LATE_PATH FAKE_STARTUP_DIFFERENCE FAKE_WAITING FAKE_OWNER_CURRENT FAKE_ORDINARY FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL FAKE_PROBE_SLOW FAKE_LOCK_CHANGED FAKE_CLIENT_RECONNECT FAKE_ADMIN_DOWN FAKE_FOREIGN FAKE_HALF_INDEX FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP FAKE_STALE FAKE_BUSY FAKE_SLOW FAKE_CRASH FAKE_NO_INGESTION_DEP
  EXPECT=fail
  CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
  case "$CASE" in
@@ -261,6 +271,18 @@ MOCK
  probe_flaky) EXPECT=pass; export FAKE_SLOW=dts-platform FAKE_PROBE_FLAKY=1; CMD+=(--timeout 7) ;;
  # One long data UPDATE, no changeset recorded for ~12s: a working session is progress.
  long_update) EXPECT=pass; export FAKE_LONG_UPDATE=dts-platform; CMD+=(--timeout 4) ;;
+ # A dependency of the targets is unhealthy: apply stops before any change (dependency_failure), check warns.
+ dependency_unhealthy_check) EXPECT=pass; export FAKE_UNHEALTHY=dts-admin; CMD[2]=check ;;
+ # An unrelated service is unhealthy before and after: reported, the upgrade goes on.
+ unrelated_unhealthy) EXPECT=pass; export FAKE_EXTRA=dts-kafka-ui FAKE_UNHEALTHY=dts-kafka-ui ;;
+ # A one-off task was still running when apply started; started again, it finishes with exit 0.
+ oneshot_finished) EXPECT=pass; export FAKE_EXTRA=dts-openmetadata-ingestion FAKE_ONESHOT=dts-openmetadata-ingestion ;;
+ # The databases would not fit next to the evidence: apply stops before any change, check warns.
+ space_short|space_short_check)
+  export FAKE_DB_BYTES=$((1 << 60)); mkdir -p "$C/output/fix-platform-ingestion-apply-earlier"; : > "$C/output/fix-platform-ingestion-apply-earlier/pg-cluster.before.sql.gz"
+  [[ $CASE == space_short ]] || { EXPECT=pass; CMD[2]=check; } ;;
+ # A slow backup shows how much it has written.
+ backup_progress) EXPECT=pass; export FAKE_DUMP_SLOW=3; CMD=(env DTS_PROGRESS_SECONDS=1 "${CMD[@]}") ;;
  # The terminal gets colors, console.log never does.
  colors) EXPECT=pass; export FAKE_STALE=1; CMD=(env DTS_COLOR=always "${CMD[@]}") ;;
  null_holder) export FAKE_NULL_HOLDER=1 ;;
@@ -381,6 +403,7 @@ MOCK
   grep -q '^CHECK PASS' "$C/result.log" ;;
  decrypt_warn)
   grep -q '^WARN secrets: dts-platform logged 1 failure' "$C/result.log"
+  grep -qx 'docker logs --since 2026-10-21T01:00:00.000000000Z dts-platform' "$FAKE_CALLS"
   grep -q '^CHECK PASS' "$C/result.log" ;;
  backup_failure|restart_loop_stuck) absent '^retire apply ' ;;
  prepare_failure|preservation_difference)
@@ -417,6 +440,27 @@ MOCK
   [[ -f $RUN/COMPLETE ]]
   grep -q '^  dts-platform starting (running starting): last changeset #101 20261019-04-fixture$' "$C/result.log"
   [[ $(cat "$FAKE_STATE/probes") -ge 3 ]] ;;
+ dependency_unhealthy_check)
+  grep -q '^WARN dependencies: not ready: dts-admin (running unhealthy)' "$C/result.log"; grep -q '^CHECK PASS' "$C/result.log" ;;
+ unrelated_unhealthy)
+  [[ -f $RUN/COMPLETE ]]
+  grep -q '^WARN services: not ready before apply: dts-kafka-ui (running unhealthy)' "$C/result.log"
+  grep -q '^WARN services: dts-kafka-ui is running unhealthy 0 after the restart' "$C/result.log"
+  grep -qx $'dts-kafka-ui\trunning unhealthy' "$RUN/health-before.tsv" ;;
+ oneshot_finished)
+  [[ -f $RUN/COMPLETE ]]
+  grep -q '^  > dts-openmetadata-ingestion finished (a one-off task, exit 0)$' "$C/result.log"
+  if grep -q '^WARN services' "$C/result.log"; then echo "FAIL $CASE: a finished one-off task was reported" >&2; exit 1; fi ;;
+ space_short|space_short_check)
+  grep -q '^  > space: databases 1099511627776 MB' "$C/result.log"
+  grep -q '^WARN space: not enough free disk space' "$C/result.log"
+  grep -q '/fix-platform-ingestion-apply-earlier$' "$C/result.log"
+  if [[ $CASE == space_short ]]; then
+   absent '^compose .* (stop|start|up) '; absent '^docker stop '; absent 'exec pg_dumpall'
+   grep -q '^STOP: not enough free disk space; nothing was changed' "$C/result.log"
+  else grep -q '^CHECK PASS' "$C/result.log"; fi ;;
+ backup_progress)
+  [[ -f $RUN/COMPLETE ]]; grep -q '^  backup: 0 MB written so far$' "$C/result.log" ;;
  colors)
   [[ -f $RUN/COMPLETE ]]
   grep -q $'^\e\\[1;36m\\[6/9\\] Start ingestion' "$C/result.log"
@@ -485,7 +529,12 @@ MOCK
  drop_old_models)
   [[ -f $RUN/COMPLETE ]] && grep -qx 'drop_old_models=yes' "$RUN/run.meta"
   grep -q '^retire preview .* --drop-old-models$' "$FAKE_CALLS"; grep -q '^retire apply .* --drop-old-models --cluster-backup=' "$FAKE_CALLS" ;;
- dependency_failure|image_drift) absent '^compose .* up ' ;;
+ dependency_failure)
+  # The unhealthy dependency is found before anything changes.
+  absent '^compose .* (stop|start|up) '; absent '^docker stop '; absent '^retire apply '
+  grep -q '^WARN dependencies: not ready: dts-admin (running unhealthy)' "$C/result.log"
+  grep -q '^STOP: a service dts-platform/dts-ingestion need is not ready; nothing was changed' "$C/result.log" ;;
+ image_drift) absent '^compose .* up ' ;;
  ingestion_health) absent '^compose .* up .*dts-platform$' ;;
  dependent_health) absent '^compose .* start .*dts-airflow-' ;;
  hold_airflow)
@@ -539,6 +588,8 @@ MOCK
   grep -q '^  > dts_platform clients: dts-[a-z-]* 172.28.0.30 x2$' "$C/result.log"
   grep -q '^  > running: dts-admin dts-airflow-scheduler dts-pg dts-proxy$' "$C/result.log"
   grep -q '^== 需要关注：无' "$C/result.log"; [[ ! -s $RUN/attention.txt ]]
+  grep -q '^  > space: databases 1 MB (dts_platform 0 MB); free at the evidence [0-9]* MB, needed 1025 MB$' "$C/result.log"
+  [[ -s $RUN/health-before.tsv ]]
   if grep -qE '^(WARN dependencies|WARN clients)' "$C/result.log"; then echo "FAIL $CASE: false warning" >&2; exit 1; fi ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"

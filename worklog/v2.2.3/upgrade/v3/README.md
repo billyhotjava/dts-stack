@@ -92,7 +92,7 @@ mkdir $PKG && tar -xzf $B/dts-stack-v2.2.3-*-arm64-no-images.tar.gz -C $PKG
 3. 老节点：同样按“全局变量”一节放入 v3 包（老节点只需这一个包）、改 `DAY` 并载入；确认 Airflow 无运行中任务，停栈后导出，导出完成即可恢复老节点：
 
 ```bash
-cd $T && ./stop.sh legacy
+cd $T && ./stop.sh legacy -t 300   # PG 要时间做关机检查点，默认 10 秒会强杀大库
 bash $V3/pg-data.sh export --target $T --output $PGX/pg-data.tar
 ./start.sh legacy
 ```
@@ -117,7 +117,7 @@ bash $V3/site-secrets.sh apply $E/secret-plan dts-stack --yes           # 项目
 
 ## 方式二：生产节点原地升级
 
-维护窗口内冻结用户入口和外部写入；`$E` 所在磁盘需容纳全部镜像备份和部署目录副本。
+维护窗口内冻结用户入口和外部写入；`$E` 所在磁盘需容纳全部镜像备份和部署目录副本。backup 在停服务之前按“部署目录 + 镜像 + 命名卷”估算，空间不够就停下；停栈时给 PG 120 秒完成关机（`down -t 120`）。`pg-data.sh` 的 export/import 同样先检查空间。
 
 ```bash
 bash $V3/inplace-upgrade.sh backup --target $T --backup $E/backup --yes
@@ -182,14 +182,16 @@ apply 依次执行：
 
 1. 预检，不做任何改动：
    - platform、ingestion 镜像中装的是对应程序；
-   - 这三个服务依赖的其他服务都在运行，否则停下并打印第 0 步的启动命令；
+   - 这三个服务依赖的其他服务都在运行，否则停下并打印第 0 步的启动命令；它们若还在启动，等到就绪（最多 `--timeout` 秒），不健康就停下；
+   - 与它们无关的服务若已不健康，只给 `WARN services`，不阻断；
+   - 磁盘空间：备份写在 `$E`，按各库实际大小估算（压缩后通常更小）；与 PG 数据同一分区时再加上 dts_platform 的大小作为迁移余量，另留 1 GB。不够就停下，并列出 `$E` 下最大的目录；
    - 列出连接 dts_platform 的全部客户端，标出不属于本项目的；
    - 若有迁移正在执行（DDL），就停下并列出会话，不中断它；
    - 锁被占着而 platform/ingestion 在运行（常见于重启循环）时，先证实它们没有持锁才继续：持有者的主机名不是正在运行的 platform/ingestion 容器（容器重建后主机名会变），或带这个主机名的容器（同一容器重启后主机名不变）只在轮询锁表。Liquibase 等锁时每 10 秒查一次锁表并 ROLLBACK，持锁的进程不会这样做；脚本观察它的会话最多 `DTS_WAITER_SECONDS`（默认 35）秒。看到它执行别的 SQL 或记录了新 changeset，就按"迁移可能在执行"停下；证实不了也停下，并打印怎样看日志、证实只在等锁后用哪条命令停掉它。
 2. 停止项目中除 PG 外的服务，包括重启循环中的 ingestion 和 platform。停完后若仍有客户端连着 dts_platform（dts-pg 在宿主机开放了端口，可能是 k8s、其他主机或 SQL 工具），就把原本在运行的其他服务（含 Airflow）重新起来后停下，platform、ingestion 保持停止。先核实连接来源；只有运行 DTS 且使用同库的客户端才可能竞争这把锁。
-3. 备份全部数据库和角色。
+3. 备份全部数据库和角色，每 30 秒显示已写出的大小。
 4. 在零客户端下，按原锁 ID、持有者、加锁时间条件释放残留锁；直接以第 3 步的全量备份为回退点，不再单独导出 dts_platform；归档事务持有锁表写入锁，归档并清理旧建模数据、旧资产引用和旧 dbt 选择器；恢复 platform `20260815_01` 被中断时留下的索引中间状态（否则它每次重跑都失败）。
-5. 比对清理前后的 5 项保留清单。
+5. 比对清理前后的 5 项保留清单。随后重新启动第 2 步停掉的其他服务：只等 platform/ingestion 依赖的服务就绪，其余服务没起来只给 `WARN services`；一次性任务正常结束（exit 0）视为完成。
 6. 先启动 ingestion，健康后再启动 platform。这个顺序由脚本保证，不依赖 Compose 中的 `depends_on`。
    - 每次启动前重新检查锁；有锁时要求零客户端并在同一事务核对锁版本，重连、锁版本变化或 SQL 超时就停止，不强制清锁。
    - 等待期间每 30 秒显示执行到的 changeset 和正在执行的 SQL。记录了新 changeset，或有不在等锁、也不是锁表轮询的会话在执行（含长时间的数据 UPDATE、事务中两条语句之间），都算进展；`--timeout` 从最后一次进展算起，总上限为其 12 倍。进度探测偶尔失败（数据库忙、超时）只计数，不中断 apply。
@@ -244,6 +246,9 @@ check 与 apply 的两项提醒（不阻断）：
 | platform 日志 `Failed to decrypt secrets ... Tag mismatch` | 方式一未迁入站点密钥；先 `site-secrets.sh`，内置 biadmin 会自行重新加密，自建数据源需要旧密钥 |
 | 大屏列表看不到、打开 403 | 见 `screen-clearance.tsv`；调整密级后重新登录 |
 | 预览全黑但不报错 | 该大屏本身没有组件，核对大屏编号 |
+| `WARN space`，随后 `STOP: not enough free disk space; nothing was changed` | 备份与迁移的空间不够，未做任何改动。清理以前失败运行的证据目录（保留最早一份改库之前的全量备份），或 `--output` 指到另一块盘 |
+| `WARN dependencies: not ready: …`，随后 `STOP: a service dts-platform/dts-ingestion need is not ready` | 依赖的服务不健康或未就绪，未做任何改动。查 `docker logs` 修好后重跑 |
+| `WARN services: …` | 与 platform/ingestion 无关的服务不健康，apply 照常进行；升级后单独处理 |
 | `WARN dependencies: not running: …`，随后 `STOP: start the services listed above first` | 第 0 步没做或服务还没起来，apply 未做任何改动。执行它打印的 `up -d` 命令，等服务起来后重跑 |
 | `WARN clients`，或 `STOP: with the project stopped, these clients are still connected` | 本项目以外有程序连着 dts_platform。核实地址与业务归属，经现场负责人停止或隔离对应连接后重跑；脚本不改 K8s/TDH，数据库未改动，原来在运行的服务（含 Airflow）已重新起来 |
 | `STOP: the Liquibase lock is held and it cannot be shown that the running platform/ingestion only wait for it` | 带持有者主机名的容器在运行，35 秒内没看到它轮询锁表，未做任何改动。`diagnose.sh` 第 5 段有执行中的会话就等；该容器日志最后是 `Waiting for changelog lock` 或 `Could not acquire change log lock`，就是在等锁：执行 STOP 下面打印的 `stop dts-platform dts-ingestion` 命令后重跑 |

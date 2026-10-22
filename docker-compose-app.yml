@@ -1201,6 +1201,7 @@ services:
     restart: unless-stopped
     security_opt:
       - label=disable
+    stop_grace_period: 2m0s
     volumes:
       - bind:
           create_host_path: true

@@ -69,11 +69,13 @@ source $V3/dts-upgrade.vars</code></pre></div>
 <div class="box"><pre><code>D=$T/services/dts-pg/data/pgdata
 cat $D/PG_VERSION              # 应为 17
 stat -c '%a %u:%g' $D          # 应为 700 999:999（750 也可以）
-ls -l $D/global/pg_control     # 必须存在</code></pre></div>
+ls -l $D/global/pg_control     # 必须存在
+ls $D/postmaster.pid           # 应不存在（No such file）</code></pre></div>
 <ul>
 <li>权限不是 700/750：执行 <code>chmod 700 $D</code>。属主不是 999:999：执行 <code>chown -R 999:999 $T/services/dts-pg/data</code>。</li>
 <li><code>PG_VERSION</code> 不存在或不是 17：数据放错了层级或版本不对，<b>不要启动</b>。PG 发现 <code>pgdata/</code> 为空时会新建一个空库。</li>
-<li>副本必须是在 PG 停止后复制的（冷备）。从运行中的 PG 直接复制的目录可能损坏。</li>
+<li>副本必须是在 PG 正常停止后复制的（冷备）。从运行中的 PG 直接复制的目录可能损坏。旧节点拷贝前用 <code>./stop.sh legacy -t 300</code> 停栈：默认只等 10 秒，大库来不及做完关机检查点就会被强杀。拷贝前确认旧节点的 <code>pgdata/postmaster.pid</code> 已经不存在。</li>
+<li>副本里有 <code>postmaster.pid</code>：拷贝时 PG 没有正常关闭。PG 启动时会自动恢复，但更稳妥的是让旧节点 PG 正常启动、再按上一条停下后重新拷贝。</li>
 <li>站点密钥（方式一第 6 步）已经迁入 <code>.env</code> 的，换 PG 数据后不需要重做。</li>
 </ul>
 
@@ -123,7 +125,7 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 </table>
 <p>锁被占着、而带着持有者主机名的容器正在运行时（同一个容器重启后主机名不变），第 5 段会观察它的数据库会话最多 35 秒：Liquibase 等锁时每 10 秒查一次锁表，持锁的进程不会这样做。看到它反复轮询，就证实它只是在等锁，锁是它上一次运行留下的。</p>
 <div class="warn"><b>UNKNOWN 不等于正常：</b>诊断 SQL 失败、超时或返回不完整时，脚本返回非零，不能据此升级。默认 SQL 10 秒、数据库锁等待 3 秒、Docker CLI 15 秒；可在命令前设 <code>DTS_PROBE_TIMEOUT_SECONDS=30</code>（1..60）。全库备份和旧模型归档有各自的耗时，不使用探测超时。<br>Docker 映射看不到所有 containerd、NAT、hostNetwork 客户端，未知地址不能直接认定为 TDH。本工具不会运行 kubectl，也不会停止 K8s/TDH。</div>
-<p>想先预览 apply 会清理多少数据，可以执行只读的 check（可选）：</p>
+<p>apply 之前先执行只读的 check。它不停任何服务，跑的是和 apply 相同的预检：磁盘空间、platform/ingestion 依赖的服务是否就绪、保留清单查询能否在时限内完成，并列出要清理的数据量（<code>--drop-old-models</code> 时有一行 <code>PREVIEW drop-old-models: … tables, N rows</code>，N 很大时先告诉我们）。check 报 <code>WARN</code> 的项先处理掉再执行 apply：</p>
 <div class="box"><pre><code>bash $V3/fix-platform-ingestion.sh check --target $T --output $E --drop-old-models</code></pre></div>
 
 <h2 id="s5"><span class="step">5</span>执行 apply</h2>
@@ -132,7 +134,8 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <ol>
 <li>开头若干以 <code>  &gt; </code> 开头的记录行：镜像、容器、正在运行的服务（<code>running:</code>）、compose 依赖、Liquibase 进度与锁、连接 dts_platform 的客户端（<code>dts_platform clients:</code>）。这些行要记下来。</li>
 <li>若 platform/ingestion 还在重启循环里等锁，会出现 <code>dts-xxx (…) carries the host name of the lock holder …; watching its database sessions …</code>，最多 35 秒，随后是 <code>&gt; liquibase: dts-xxx only waits for the lock …</code>：证实它只是在等锁，apply 继续。</li>
-<li><code>[1/9]</code> 到 <code>[5/9]</code>：预览、停止服务、备份全部数据库（几分钟，<b>不要中断</b>）、清理旧数据、比对保留清单。</li>
+<li><code>  &gt; space: …</code>：各库大小和可用空间。空间不够时 apply 在改动任何东西之前停下。platform/ingestion 依赖的服务（如 dts-admin、dts-keycloak、dts-proxy）若还在启动，apply 会先等它们就绪（最多 <code>--timeout</code> 秒）。</li>
+<li><code>[1/9]</code> 到 <code>[5/9]</code>：预览、停止服务、备份全部数据库（大库可能要几十分钟，每 30 秒显示一行 <code>backup: N MB written so far</code>，<b>不要中断</b>）、清理旧数据、比对保留清单。随后重新启动第 2 步停掉的其他服务：只等 platform/ingestion 依赖的服务，其余服务没起来只给 <code>WARN services</code>，不中断升级。</li>
 <li><code>[6/9]</code>：先单独启动 ingestion，健康后再单独启动 platform。等待期间每 30 秒打印一行 <code>dts-xxx starting (...): last changeset #N &lt;id&gt;</code>，下面的 <code>database session</code> 行是它正在执行的 SQL。只要 <code>#N</code> 在增长，或者有不在等锁的 <code>database session</code> 行，就说明还在正常迁移。platform 第一次启动可能要很久，<b>不要动它</b>。偶尔一次探测失败（数据库忙）只计数，不会中断 apply。</li>
 <li><code>[7/9]</code> 到 <code>[9/9]</code>：核对三个退役 changeset、启动 dts-platform-webapp、再比对一次保留清单（这时服务都在运行，若有差异只给 <code>WARN preservation</code>，验收时核对）。Airflow 默认保持停止，先验收大屏和用户。</li>
 <li><code>PASS: platform and ingestion healthy ...</code>，下面是验收后启动 Airflow 的命令（<code>Airflow remains stopped (default)</code> 下一行）。</li>
@@ -163,6 +166,9 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <p>apply 停下时，<code>STOP: ...</code> 和 <code>FAILED stage=...</code> 后面是 <code>== 需要关注</code> 汇总，原因通常就在其中的红色、黄色行里。先按下表处理；表中没有的情况，把 <code>console.log</code> 和 <code>attention.txt</code> 发回。</p>
 <table>
 <tr><th style="width:36%">屏幕提示</th><th style="width:28%">含义</th><th>处理</th></tr>
+<tr><td><code>WARN space: not enough free disk space …</code><br><code>STOP: not enough free disk space; nothing was changed</code></td><td>备份和迁移需要的空间不够（<code>  &gt; space:</code> 一行有数字）。没有做任何改动</td><td>清理以前失败运行的证据目录（保留最早一份改库之前的全量备份），或用 <code>--output</code> 指到另一块盘，再重跑</td></tr>
+<tr><td><code>WARN dependencies: not ready: …</code><br><code>STOP: a service dts-platform/dts-ingestion need is not ready; nothing was changed</code></td><td>platform/ingestion 依赖的服务不健康或没起来。没有做任何改动</td><td>用 <code>docker logs --tail 100 &lt;容器名&gt;</code> 查原因并修好，再重跑</td></tr>
+<tr><td><code>WARN services: … not ready before apply</code> 或 <code>WARN services: … after the restart</code></td><td>与 platform/ingestion 无关的服务不健康，apply 照常进行</td><td>升级完成后单独处理该服务</td></tr>
 <tr><td><code>WARN dependencies: not running: …</code><br><code>STOP: start the services listed above first</code></td><td>第 3 步没做，或服务还没起来。没有做任何改动</td><td>执行它打印的 <code>up -d</code> 命令，等服务起来后重跑 apply</td></tr>
 <tr><td><code>WARN clients: something outside this Compose project …</code><br><code>STOP: with the project stopped, these clients are still connected …</code></td><td>本项目以外有程序连着 dts_platform。数据库没有改动，原来在运行的服务（含 Airflow）已重新启动，platform、ingestion 保持停止</td><td>按地址核实业务归属，由现场负责人断开对应连接后重跑；不要停止整个 K8s/TDH</td></tr>
 <tr><td><code>STOP: a platform/ingestion Liquibase migration is running …</code></td><td>apply 之前这两个服务已经被启动，正在迁移</td><td>不要停止、删除或重启容器。等迁移结束或失败（用 <code>diagnose.sh</code> 第 5 段看进度）后重跑；以后按第 3 步启动</td></tr>

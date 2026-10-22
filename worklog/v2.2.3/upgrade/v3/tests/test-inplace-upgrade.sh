@@ -52,7 +52,7 @@ case "$1" in
  image)
   LINE=$(grep -E "^$3\|" "$S/images") || exit 1
   IFS='|' read -r REF IID ARCH <<< "$LINE"
-  case "${@: -1}" in *Architecture*) echo "$ARCH" ;; *) echo "$IID" ;; esac ;;
+  case "${@: -1}" in *Architecture*) echo "$ARCH" ;; *Size*) echo 1000 ;; *) echo "$IID" ;; esac ;;
  save)
   OUT=$3; shift 3; : > "$OUT"
   for REF in "$@"; do grep -E "^$REF\|" "$S/images" | sed 's/^/image /' >> "$OUT"; done ;;
@@ -77,7 +77,7 @@ case "$1" in
   else rm -rf "$S/vols/$VOL"; mkdir -p "$S/vols/$VOL"; tar -C "$S/vols/$VOL" -xpf "$HOSTB/$VOL.tar"; fi ;;
  stop) sed -i -E "s/^($2\|[^|]*\|[^|]*\|[^|]*\|[^|]*\|)running/\1exited/" "$S/containers" ;;
  volume)
-  case "$2" in inspect) [[ -d $S/vols/$3 ]] ;; create) mkdir -p "$S/vols/$3" ;; esac ;;
+  case "$2" in inspect) [[ -d $S/vols/$3 ]] && { [[ ${@: -1} != *Mountpoint* ]] || echo "$S/vols/$3"; } ;; create) mkdir -p "$S/vols/$3" ;; esac ;;
  compose) [[ ${2:-} == version ]] ;;
  *) exit 98 ;;
 esac
@@ -178,7 +178,7 @@ backup() { run bash "$SCRIPT" backup --target "$TGT" --backup "$W/backup" --yes;
 plan() { run bash "$SCRIPT" plan --target "$TGT" --backup "$W/backup" --package "$PK" --plan "$W/plan"; }
 apply() { run bash "$SCRIPT" apply --plan "$W/plan" --images "$W/images" --yes; }
 N=0
-for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_rule plan_running apply apply_drift apply_missing_image rollback rollback_corrupt; do
+for CASE in help backup_needs_yes backup backup_no_space backup_output_exists plan plan_unknown_rule plan_running apply apply_drift apply_missing_image rollback rollback_corrupt; do
  unset EXTRA_RULE EXTRA_KEY SKIP_DBT_IMAGE FAKE_DOWN_FAILS
  case "$CASE" in plan_unknown_rule) export EXTRA_RULE='  : "${NEW_WEIRD:=$(curl -s x)}"' EXTRA_KEY=NEW_WEIRD ;; apply_missing_image) export SKIP_DBT_IMAGE=1 ;; esac
  setup
@@ -197,6 +197,12 @@ for CASE in help backup_needs_yes backup backup_output_exists plan plan_unknown_
   [[ $(cat "$W/backup/volumes.txt") == fixture_dts-kafka-data ]] || fail 'named volumes wrong (anonymous must be skipped)'
   tar -tf "$W/backup/volumes/fixture_dts-kafka-data.tar" | grep -q topic.txt || fail 'volume content missing'
   (cd "$W/backup" && sha256sum --quiet -c SHA256SUMS) || fail 'SHA256SUMS' ;;
+ backup_no_space)
+  # A (sparse) 10 TiB file in the deployment: the copy would not fit. Stops before stopping anything.
+  truncate -s 10T "$TGT/huge.bin"; backup; expect_rc 2
+  grep -q '^STOP: not enough free disk space for the backup under ' "$W/out" || fail 'no space STOP'
+  ! grep -q '^compose .*down' "$FAKE_CALLS" || fail 'project stopped despite the STOP'
+  [[ ! -e $W/backup ]] || fail 'backup directory left behind' ;;
  backup_output_exists)
   mkdir "$W/backup"; backup; expect_rc 2
   grep -q running "$S/containers" || fail 'stopped despite refusal' ;;

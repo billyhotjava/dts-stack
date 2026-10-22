@@ -145,6 +145,8 @@ services:
   dts-pg:
     platform: ${DTS_RUNTIME_PLATFORM:-linux/arm64}
     image: ${IMAGE_POSTGRES}
+    # PostgreSQL needs time for its shutdown checkpoint; the default 10 s can end a large cluster with SIGKILL.
+    stop_grace_period: 120s
     command: [ "postgres", "-c", "shared_preload_libraries=pg_stat_statements", "-c", "max_connections=300", "-c", "logging_collector=on", "-c", "log_directory=/var/lib/postgresql/data/log", "-c", "log_filename=postgresql-%Y-%m-%d.log", "-c", "log_rotation_age=1d", "-c", "log_rotation_size=0" ]
     environment:
       TZ: ${TZ:-Asia/Shanghai}

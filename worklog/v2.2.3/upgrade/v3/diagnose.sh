@@ -139,7 +139,10 @@ echo "== 5. Liquibase 锁（platform 与 ingestion 共用；迁移被中断会�
 # "<name>（<status>[，不属于本项目]）" of the container with this host name or address; containers of this
 # project first, then any other on this host (k8s pods included).
 echo '   容器归属仅覆盖本 Docker 可见的映射；containerd、hostNetwork 和 NAT 需要现场补充核实。'
-MAP=$(docker ps -aq | while read -r C; do docker inspect "$C" --format '{{.Config.Hostname}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}|{{.Name}}|{{.State.Status}}|{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null; done)
+# One inspect for all containers: a k8s node can have hundreds. A container removed meanwhile only drops out.
+IDS=$(docker ps -aq | xargs)
+MAP=''
+[[ -z $IDS ]] || MAP=$(docker inspect $IDS --format '{{.Config.Hostname}} {{range .NetworkSettings.Networks}}{{.IPAddress}} {{end}}|{{.Name}}|{{.State.Status}}|{{index .Config.Labels "com.docker.compose.project"}}' 2>/dev/null)
 owner() {
  awk -F '|' -v h="$1" -v ip="$2" -v p="$PROJECT" '{ n = split($1, a, " "); hit = (h != "" && a[1] == h); for (i = 2; i <= n; i++) if (a[i] == ip) hit = 1 }
   hit { sub(/^\//, "", $2); x = $2 "（" $3 ($4 == p ? "" : "，不属于本项目") "）"; if ($4 == p) { print x; done = 1; exit } if (other == "") other = x }

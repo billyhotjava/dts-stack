@@ -15,12 +15,13 @@ case "$1" in
  image) [[ $3 == dts-platform:* ]] && echo 'sha256:platform000001' || echo 'sha256:ingestion00002' ;;
  inspect)
   case "${@: -1}" in
-  *Config.Hostname*) case $2 in
+  # diagnose inspects all containers at once: inspect ID... --format FORMAT
+  *Config.Hostname*) for ID in "${@:2:$#-3}"; do case $ID in
    platid) echo 'platid0001 172.28.0.17 |/dts-stack_dts-platform_1|running|dts-stack' ;;
    ingid) echo 'ingid00002 172.28.0.11 |/dts-stack_dts-ingestion_1|running|dts-stack' ;;
    k8sid) echo 'dts-platform-7d9f |/k8s_dts-platform_dts-platform-7d9f_default_1|running|' ;;
    *) echo 'pgid000003 172.28.0.2 |/dts-stack_dts-pg_1|running|dts-stack' ;;
-   esac ;;
+   esac; done ;;
   '{{.Image}}') if [[ $2 == platid && ${FAKE_SWAP:-0} == 1 ]]; then echo 'sha256:ingestion00002'; elif [[ $2 == platid ]]; then echo 'sha256:platform000001'; else echo 'sha256:ingestion00002'; fi ;;
   *) echo 'running 2026-10-21T09:00:00Z 3' ;;
   esac ;;
@@ -194,6 +195,8 @@ for CASE in help report colors no_pg lock lock_idle checksum sql swapped migrati
   grep -q 'PG 未运行' "$W/out" || fail 'no PG message'; ! grep -q '^exec' "$FAKE_CALLS" || fail 'exec without PG' ;;
  esac
  ! grep -vE '^(ps|logs|exec|inspect|image inspect|run --rm --network none) ' "$FAKE_CALLS" | grep -q . || fail "non read-only docker call: $(grep -vE '^(ps|logs|exec|inspect|image inspect|run --rm --network none) ' "$FAKE_CALLS" | head -n 1)"
+ # One inspect for the whole container map, not one per container.
+ [[ $CASE == help || $CASE == no_pg ]] || [[ $(grep -c -- '--format {{.Config.Hostname}}' "$FAKE_CALLS") == 1 ]] || fail 'container map not inspected in one call'
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
 done
 printf 'PASS %s diagnose cases; fake docker, read-only calls only.\n' "$N"

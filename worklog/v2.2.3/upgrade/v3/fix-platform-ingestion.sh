@@ -38,8 +38,11 @@ container, or the container with that name only polls the lock (Liquibase does e
 for up to DTS_WAITER_SECONDS=35s). It shows migration progress while waiting, and stops a target
 that fails or restart-loops, printing the failed changeset and the innermost cause from its log.
 apply starts only ingestion, platform and the services that wait on them; everything else
-they need must already run (start it with Compose, leaving those alone), or apply stops
-before changing anything. It also stops while anything outside this Compose project is
+they need must already run and be ready (start it with Compose, leaving those alone; apply
+waits up to --timeout for those still starting), or apply stops before changing anything.
+Other services that fail are only reported. Before any change apply also checks that the disk
+has room for its backup of every database (and, on the PG data's filesystem, for the
+migrations); the backup shows its size every 30 seconds. It also stops while anything outside this Compose project is
 still connected to dts_platform after the project is stopped (a second platform/ingestion,
 e.g. in k8s, would compete for the lock), and only releases a lock with zero clients and a matching lock generation in one transaction.
 Everything printed is also saved as console.log in the evidence directory. Lines that need attention
@@ -72,7 +75,7 @@ done
 [[ $MODE != apply || $YES == yes ]] || { echo 'STOP: apply requires --yes; read --help first' >&2; exit 2; }
 [[ $EUID == 0 ]] || { echo 'STOP: run as root' >&2; exit 2; }
 [[ $WAIT =~ ^[1-9][0-9]{0,5}$ ]] || { echo 'STOP: invalid timeout' >&2; exit 2; }
-for TOOL in docker awk sort sha256sum gzip readlink install date cp cut cmp grep sleep df mkdir rmdir mv dirname bash diff tee xargs sed timeout; do
+for TOOL in docker awk sort sha256sum gzip readlink install date cp cut cmp grep sleep df mkdir rmdir mv dirname bash diff tee xargs sed timeout stat du; do
  command -v "$TOOL" >/dev/null || { echo "STOP: missing offline command: $TOOL" >&2; exit 2; }
 done
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -111,7 +114,7 @@ ROOT_OUT=${OUT:-/data/dts-upgrade-evidence}
 OUT=$ROOT_OUT/fix-platform-ingestion-$MODE-$(date +%Y%m%d-%H%M%S)-$$
 [[ $OUT == /* && $OUT != / && $OUT != *$'\n'* && $OUT != *$'\t'* && $(readlink -m -- "$OUT") == "$OUT" && ! -e $OUT && ! -L $OUT && $OUT != "$TARGET" && $OUT != "$TARGET"/* && $TARGET != "$OUT"/* ]] || { echo 'STOP: evidence must be a NEW canonical directory outside deployment and its parents' >&2; exit 2; }
 install -d -m 700 "$OUT" "$OUT/private"
-STAGE=preflight; LOCK=''; LOGF=''
+STAGE=preflight; LOCK=''; LOGF=''; PROGRESS_PID=''
 # Everything shown on screen, stderr included, is also kept in console.log (without colors). The tee
 # ignores Ctrl-C so that the lines printed while exiting still reach both.
 dts_paint_for 1
@@ -124,6 +127,8 @@ note() { printf '  > %s\n' "$*" | tee -a "$OUT/summary.txt"; }
 # Every run ends with what needs attention, where it cannot scroll away (also kept in attention.txt).
 finish() {
  local RC=$1
+ # The backup progress loop holds the console pipe; it must end before the tee can.
+ [[ -z $PROGRESS_PID ]] || kill "$PROGRESS_PID" 2>/dev/null || true
  [[ -z $LOCK ]] || rmdir -- "$LOCK" 2>/dev/null || true
  exec 1>&3 2>&4
  wait "$TEE" 2>/dev/null || true
@@ -208,7 +213,12 @@ while ((${#QUEUE[@]})); do
  [[ -z ${AFTER[$DEP]-} && -z ${NEEDS[$DEP]-} && $DEP != dts-pg ]] || continue
  NEEDS[$DEP]=1; QUEUE+=(${WAITS[$DEP]-})
 done
-RUNNING=$(docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" | while read -r CID; do docker inspect "$CID" --format '{{index .Config.Labels "com.docker.compose.service"}}' || true; done | sort -u)
+# "<service>\t<status> <health>" of every running project container, kept with the evidence.
+ready_state() { docker inspect "$1" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}'; }
+docker ps --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT" | while read -r CID; do
+ SERVICE=$(docker inspect "$CID" --format '{{index .Config.Labels "com.docker.compose.service"}}') && printf '%s\t%s\n' "$SERVICE" "$(ready_state "$CID")" || true
+done | sort -u > "$OUT/health-before.tsv"
+RUNNING=$(cut -f1 "$OUT/health-before.tsv" | sort -u)
 note "running: $(xargs <<< "$RUNNING")"
 MISSING=''; for DEP in $(printf '%s\n' "${!NEEDS[@]}" | sort); do grep -Fxq -- "$DEP" <<< "$RUNNING" || MISSING+=" $DEP"; done
 if [[ -n $MISSING ]]; then
@@ -216,6 +226,42 @@ if [[ -n $MISSING ]]; then
  printf 'WARN dependencies: not running:%s. apply starts only %s itself and resumes only what runs now, so they would stay down. Start everything else first (this leaves those alone), wait until it is up, then rerun:\n  %s up -d %s\n' "$MISSING" "$(printf '%s\n' "${!LATER[@]}" | sort | xargs)" "${COMPOSE[*]}" "$OTHERS" | tee -a "$OUT/advisories.txt"
  [[ $MODE == check ]] || { echo "STOP: start the services listed above first; nothing was changed" >&2; exit 1; }
 fi
+# Prints the state of a service once it is running (and healthy, with a health check), waiting up to
+# --timeout; returns 1 with the last state when it is unhealthy, exited, missing or still not ready.
+wait_ready() {
+ local cid end state
+ cid=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$1")
+ [[ $cid =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo missing; return 1; }
+ end=$((SECONDS + WAIT))
+ while :; do
+  state=$(ready_state "$cid")
+  case "$state" in
+  'running healthy'|'running none') echo "$state"; return 0 ;;
+  'exited '*|'dead '*|'running unhealthy') echo "$state"; return 1 ;;
+  esac
+  (( SECONDS < end )) || { echo "$state"; return 1; }
+  sleep 3
+ done
+}
+# What platform/ingestion need must be ready before anything changes; one that does not come back after
+# the cleanup would leave the database changed and both applications down.
+NOTREADY=''
+for DEP in $(printf '%s\n' "${!NEEDS[@]}" | sort); do
+ grep -Fxq -- "$DEP" <<< "$RUNNING" || continue
+ if [[ $MODE == apply ]]; then STATE=$(wait_ready "$DEP") || NOTREADY+=" $DEP ($STATE)"
+ else
+  STATE=$(awk -F '\t' -v s="$DEP" '$1 == s { print $2 }' "$OUT/health-before.tsv")
+  [[ $STATE == 'running healthy' || $STATE == 'running none' ]] || NOTREADY+=" $DEP ($STATE)"
+ fi
+done
+if [[ -n $NOTREADY ]]; then
+ printf 'WARN dependencies: not ready:%s. dts-platform and dts-ingestion need them; find out why (docker logs <container>) and fix them before apply.\n' "$NOTREADY" | tee -a "$OUT/advisories.txt"
+ [[ $MODE == check ]] || { echo 'STOP: a service dts-platform/dts-ingestion need is not ready; nothing was changed' >&2; exit 1; }
+fi
+# Anything else already failing is only reported: apply restarts it after the cleanup without waiting.
+OTHERS_BAD=$(awk -F '\t' 'FILENAME == ARGV[1] { skip[$1] = 1; next } !($1 in skip) && $2 !~ /^running (healthy|none)$/ { printf " %s (%s)", $1, $2 }' \
+ <(printf '%s\n' dts-pg "${!NEEDS[@]}" "${!AFTER[@]}") "$OUT/health-before.tsv")
+[[ -z $OTHERS_BAD ]] || printf 'WARN services: not ready before apply:%s. dts-platform and dts-ingestion do not need them; apply restarts them after the cleanup but does not wait for them.\n' "$OTHERS_BAD" | tee -a "$OUT/advisories.txt"
 STAGE=read-only-preview; LOGF=$OUT/preview.log
 printf '[1/9] Read-only legacy preview; evidence=%s\n' "$OUT"
 bash "$RETIRE" preview "$PG" dts_platform "$OUT/preview" "${DROP_MODELS[@]}" > "$OUT/preview.log" 2>&1
@@ -298,7 +344,8 @@ fi
 # A copied database keeps the old site keys; v2.2.3 then cannot read data source credentials.
 PLATFORM_CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q dts-platform 2>/dev/null || true)
 if [[ $PLATFORM_CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
- DECRYPT=$(docker logs "$PLATFORM_CID" 2>&1 | grep -c 'Failed to decrypt secrets' || true)
+ # Only the current start: a restart-looping container's whole log can be very large and counts old runs.
+ DECRYPT=$(docker logs --since "$(docker inspect "$PLATFORM_CID" --format '{{.State.StartedAt}}')" "$PLATFORM_CID" 2>&1 | grep -c 'Failed to decrypt secrets' || true)
  if (( ${DECRYPT:-0} > 0 )); then
   printf 'WARN secrets: dts-platform logged %s failure(s) to decrypt data source secrets since it started, so the database holds secrets from other site keys. Migrate the old site keys with site-secrets.sh (plan, stop the project, apply), ideally before the first start: only the built-in biadmin source re-encrypts itself.\n' "$DECRYPT" | tee -a "$OUT/advisories.txt"
  fi
@@ -448,6 +495,35 @@ if [[ $LOCK_STATE == ACTIVE ]]; then
 elif [[ -n $HOLDER ]]; then
  printf 'WARN liquibase: the shared Liquibase lock is held by %s state is %s; only a quiescent, generation-checked stale lock can be released by apply.\n' "$HOLDER" "$LOCK_STATE" | tee -a "$OUT/advisories.txt"
 fi
+# Step 3 writes a backup of every database next to the evidence, and the first start of platform builds
+# indexes and rewrites tables in dts_platform. A disk that fills up during either can stop PG, so the room
+# is checked before anything changes. Database sizes are on-disk sizes; the gzipped backup is usually
+# smaller, so the estimate errs on the safe side.
+STAGE=space-check
+free_bytes() { df -PB1 -- "$1" | awk 'NR == 2 { print $4 }'; }
+mb() { echo $(( $1 / 1048576 )); }
+SIZES=$(platform_sql <<'SQL'
+-- space:sizes
+SELECT coalesce(sum(pg_database_size(datname)), 0), pg_database_size('dts_platform') FROM pg_database WHERE datallowconn;
+SQL
+)
+IFS='|' read -r DB_TOTAL DB_PLATFORM <<< "$SIZES"
+[[ $DB_TOTAL =~ ^[0-9]+$ && $DB_PLATFORM =~ ^[0-9]+$ ]] || { echo "STOP: cannot read the database sizes: $SIZES" >&2; exit 1; }
+MARGIN=$((1 << 30)); OUT_FREE=$(free_bytes "$OUT"); NEED_PG=0; PG_FREE=0
+PGDIR=$(docker inspect "$PG" --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Source}}{{end}}{{end}}')
+if [[ -d $PGDIR && $(stat -c %d -- "$PGDIR") != $(stat -c %d -- "$OUT") ]]; then
+ NEED_OUT=$((DB_TOTAL + MARGIN)); NEED_PG=$((DB_PLATFORM + MARGIN)); PG_FREE=$(free_bytes "$PGDIR")
+else
+ # Same filesystem as the PG data (or the data directory is not visible): both needs add up.
+ NEED_OUT=$((DB_TOTAL + DB_PLATFORM + MARGIN))
+fi
+note "space: databases $(mb "$DB_TOTAL") MB (dts_platform $(mb "$DB_PLATFORM") MB); free at the evidence $(mb "$OUT_FREE") MB, needed $(mb "$NEED_OUT") MB$( ((NEED_PG)) && printf '; free at the PG data %s MB, needed %s MB' "$(mb "$PG_FREE")" "$(mb "$NEED_PG")")"
+if (( OUT_FREE < NEED_OUT || PG_FREE < NEED_PG )); then
+ { printf 'WARN space: not enough free disk space for the backup and the migrations (above). Free space, e.g. evidence directories of earlier runs (keep the oldest backup taken before any change), or put --output on another disk. Largest entries under %s:\n' "$ROOT_OUT"
+   du -sh -- "$ROOT_OUT"/* 2>/dev/null | sort -h | tail -n 10 | sed 's/^/  /'
+ } | tee -a "$OUT/advisories.txt"
+ [[ $MODE == check ]] || { echo 'STOP: not enough free disk space; nothing was changed' >&2; exit 1; }
+fi
 STAGE=read-only-preview
 if [[ $MODE == check ]]; then
  bash "$CAPTURE" before "$PG" "$OUT/diagnostic" > "$OUT/diagnostic.log" 2>&1
@@ -568,7 +644,13 @@ fi
 STAGE=cluster-backup; LOGF=$OUT/private/cluster-backup.stderr
 printf '[3/9] Back up ALL PG databases and roles; do not interrupt.\n'
 df -Pk "$OUT" > "$OUT/disk-space.txt"
+# A large cluster takes long to dump: show the size written so far, so nobody takes it for a hang.
+( while sleep "${DTS_PROGRESS_SECONDS:-30}" < /dev/null > /dev/null 2>&1; do
+   printf '  backup: %s MB written so far\n' "$(( $(stat -c %s -- "$OUT/pg-cluster.before.sql.gz.partial" 2>/dev/null || echo 0) / 1048576 ))"
+  done ) &
+PROGRESS_PID=$!
 docker exec "$PG" sh -c 'exec pg_dumpall -U "$POSTGRES_USER" --quote-all-identifiers' 2> "$OUT/private/cluster-backup.stderr" | gzip -c > "$OUT/pg-cluster.before.sql.gz.partial"
+kill "$PROGRESS_PID" 2>/dev/null || true; wait "$PROGRESS_PID" 2>/dev/null || true; PROGRESS_PID=''
 gzip -t "$OUT/pg-cluster.before.sql.gz.partial"
 [[ -s $OUT/pg-cluster.before.sql.gz.partial ]] || exit 1
 mv "$OUT/pg-cluster.before.sql.gz.partial" "$OUT/pg-cluster.before.sql.gz"
@@ -601,17 +683,22 @@ bash "$COMPARE" "$OUT/before" "$OUT/after" "$OUT/comparison" > "$OUT/comparison.
 printf '[5/9] Screens, users, identities and dependencies match.\n'
 STAGE=resume-dependencies; LOGF=$OUT/resume.log
 if ((${#RESUME[@]})); then (cd "$TARGET"; "${COMPOSE[@]}" start "${RESUME[@]}") > "$OUT/resume.log" 2>&1; fi
-# Wait for resumed SSO/admin/infrastructure before booting either application.
+# Wait for what platform/ingestion need (all were ready before the cleanup). The rest is started and
+# reported only: a service that was already failing must not stop the upgrade halfway.
 for SERVICE in "${RESUME[@]}"; do
+ [[ -n ${NEEDS[$SERVICE]-} ]] || continue
+ STATE=$(wait_ready "$SERVICE") || { echo "STOP: dependency $SERVICE is not ready ($STATE); see $OUT/resume.log" >&2; exit 1; }
+done
+for SERVICE in "${RESUME[@]}"; do
+ [[ -z ${NEEDS[$SERVICE]-} ]] || continue
  CID=$(cd "$TARGET"; "${COMPOSE[@]}" ps -q "$SERVICE")
- [[ $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "STOP: missing resumed service $SERVICE" >&2; exit 1; }
- END=$((SECONDS+WAIT)); READY=no
- while (( SECONDS < END )); do
-  STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}')
-  case "$STATE" in 'running healthy'|'running none') READY=yes; break;; 'exited '*|'dead '*|'running unhealthy') break;; esac
-  sleep 3
- done
- [[ $READY == yes ]] || { echo "STOP: dependency $SERVICE is not ready; see $OUT/resume.log" >&2; exit 1; }
+ STATE=missing
+ [[ ! $CID =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || STATE=$(docker inspect "$CID" --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}} {{.State.ExitCode}}')
+ case "$STATE" in
+ 'running healthy '*|'running none '*|'running starting '*) ;;
+ 'exited '*' 0') note "$SERVICE finished (a one-off task, exit 0)" ;;
+ *) printf 'WARN services: %s is %s after the restart; dts-platform/dts-ingestion do not need it, so apply goes on. Check it with docker logs.\n' "$SERVICE" "$STATE" | tee -a "$OUT/advisories.txt" ;;
+ esac
 done
 STAGE=start-target-services; LOGF=''
 printf '[6/9] Start ingestion, then platform; verify health and pinned image IDs.\n'

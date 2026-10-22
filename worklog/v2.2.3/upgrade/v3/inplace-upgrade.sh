@@ -32,6 +32,11 @@ die() { printf 'STOP: %s\n' "$*" >&2; exit 2; }
 fail() { printf 'FAILED: %s\n' "$*" >&2; exit 1; }
 canon() { [[ $1 == /* && $1 != / && $1 != *$'\n'* && $1 != *$'\t'* && $(readlink -m -- "$1") == "$1" ]]; }
 fresh() { canon "$1" && [[ ! -e $1 && ! -L $1 ]]; }
+# Dies unless the filesystem of $1 has $2 bytes plus 1 GiB free; $3 names what needs the room.
+need_space() {
+ local free; free=$(df -PB1 -- "$1" | awk 'NR == 2 { print $4 }')
+ (( free >= $2 + (1 << 30) )) || die "not enough free disk space for $3 under $1: $(( free / 1048576 )) MB free, $(( ($2 + (1 << 30)) / 1048576 )) MB needed (with 1 GB to spare); free space or use another disk"
+}
 apart() { [[ $1 != "$2" && $1 != "$2"/* && $2 != "$1"/* ]]; }
 meta() { awk -F= -v k="$2" '$1==k{v=substr($0,length(k)+2)}END{print v}' "$1"; }
 # Last value of KEY in an env file, without surrounding quotes.
@@ -62,7 +67,7 @@ while (( $# )); do
  esac
 done
 [[ $EUID == 0 ]] || die 'run as root'
-for TOOL in docker awk sort sha256sum base64 head tr cp mv find xargs cmp diff stat install readlink comm grep sed mktemp date chmod chown id; do
+for TOOL in docker df du cut awk sort sha256sum base64 head tr cp mv find xargs cmp diff stat install readlink comm grep sed mktemp date chmod chown id; do
  command -v "$TOOL" >/dev/null || die "missing offline command: $TOOL"
 done
 COMPOSE=(docker-compose)
@@ -106,14 +111,23 @@ do_backup() {
  while IFS= read -r REF; do
   if ID=$(docker image inspect "$REF" --format '{{.Id}}' 2>/dev/null); then printf '%s\t%s\n' "$REF" "$ID" >> "$BACKUP/images.tsv"; fi
  done < "$BACKUP/private/image-refs.txt"
+ # The images, a full copy of the deployment (PG data included) and the named volumes all go to $BACKUP.
+ # Shared image layers are counted once per image, so the estimate errs on the safe side.
+ NEED=$(du -sb -- "$TARGET" | cut -f1)
+ while IFS=$'\t' read -r REF _; do NEED=$((NEED + $(docker image inspect "$REF" --format '{{.Size}}'))); done < "$BACKUP/images.tsv"
+ while IFS= read -r VOL; do NEED=$((NEED + $(du -sb -- "$(docker volume inspect "$VOL" --format '{{.Mountpoint}}')" | cut -f1))); done < "$BACKUP/volumes.txt"
+ # Only the inventory exists yet and the project still runs; remove this run's own new directory so a
+ # retry can use the same path.
+ ( need_space "$BACKUP" "$NEED" 'the backup' ) || { rm -rf -- "$BACKUP"; exit 2; }
  echo "[2/5] Save $(wc -l < "$BACKUP/images.tsv") image tags (same tags are overwritten by the new version)"
  mapfile -t REFS < <(cut -f1 "$BACKUP/images.tsv")
  docker save -o "$BACKUP/images/images.tar" "${REFS[@]}"
  [[ -s $BACKUP/images/images.tar ]] || fail 'image archive is empty'
  echo "[3/5] Stop project $PROJECT (compose down; named volumes are kept)"
- compose down > "$BACKUP/private/stop.log" 2>&1 || fail "compose down failed; see $BACKUP/private/stop.log"
+ # PostgreSQL needs time for its shutdown checkpoint; the default 10 s ends a large cluster with SIGKILL.
+ compose down -t 120 > "$BACKUP/private/stop.log" 2>&1 || fail "compose down failed; see $BACKUP/private/stop.log"
  [[ -z $(running) ]] || fail 'project containers are still running after down'
- [[ -z $(find "$TARGET/services/dts-pg/data" -name postmaster.pid 2>/dev/null) ]] || fail 'PostgreSQL did not shut down cleanly (postmaster.pid present)'
+ [[ -z $(find "$TARGET/services/dts-pg/data" -name postmaster.pid 2>/dev/null) ]] || fail 'PostgreSQL did not shut down cleanly (postmaster.pid present): start dts-pg alone, wait until it is healthy, stop it with "docker-compose -f docker-compose.legacy.yml stop -t 300 dts-pg", then run backup again with a new --backup directory'
  echo "[4/5] Cold copy of $TARGET"
  cp -a --reflink=never -- "$TARGET" "$BACKUP/dts-stack"
  manifest "$TARGET" > "$BACKUP/private/target.manifest"
@@ -354,7 +368,7 @@ do_rollback() {
  (cd "$BACKUP" && sha256sum --quiet -c SHA256SUMS) || die 'backup fails its checksums'
  echo "[1/4] Stop project $PROJECT"
  if [[ -n $(docker ps -a -q --filter "label=com.docker.compose.project=$PROJECT") && -f $TARGET/docker-compose.legacy.yml ]]; then
-  compose down > "$BACKUP/private/rollback-stop.log" 2>&1 || true
+  compose down -t 120 > "$BACKUP/private/rollback-stop.log" 2>&1 || true
  fi
  while IFS= read -r ID; do [[ -z $ID ]] || docker stop "$ID" > /dev/null; done < <(running)
  [[ -z $(running) ]] || fail 'project containers are still running'
