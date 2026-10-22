@@ -176,6 +176,7 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <tr><td><code>WARN preservation: with the services running …</code></td><td>服务启动后，大屏、用户或身份数据和备份前不一致（可能有人登录修改，或后台任务在更新）。升级本身已通过</td><td>验收时对照证据目录的 <code>comparison-startup.log</code> 核对</td></tr>
 <tr><td><code>dts-xxx failed during startup. Why, from its log:</code> 后面跟几行，再接 <code>STOP: …</code></td><td>启动失败。脚本已尝试停掉该容器；仅满足全部条件时清锁，否则保留锁并说明原因</td><td>把中间那几行（changeset、拦截信息、<code>Caused by</code>）发回</td></tr>
 <tr><td><code>dts-xxx NOT HEALTHY … no migration progress</code></td><td>迁移长时间没有进展，容器还在运行</td><td>不要重启。把 <code>database session</code> / <code>blocked by</code> 行发回；有 <code>blocked by</code> 时，先核实阻塞会话归属并安排处理</td></tr>
+<tr><td>第 4 步先出现 <code>read unix @-&gt;/var/run/docker.sock: read: connection reset by peer</code>，再出现 <code>FAILED: exit=1</code> 和 <code>FAILED stage=legacy-prepare</code></td><td>旧版工具包的误报：检查 dts_platform 备份目录时 Docker 连接被重置。备份完整，归档没有开始，数据库没有改动</td><td>换用新包（第 4 步不再单独备份），按第 3 步把其余服务起来，再重跑第 5 步</td></tr>
 <tr><td><code>still running: … restart=… image=…</code><br><code>keeps running after 5 stop rounds</code></td><td>有本项目容器停不下来</td><td>把这几行和下面的 <code>stop.log</code> 末尾发回，不要 <code>rm -f</code></td></tr>
 </table>
 <p>需要重跑时，直接再执行第 5 步的命令即可；每次运行都会新建证据目录。如果 apply 是在停止服务之后才停下的（屏幕上已经出现 <code>[2/9]</code>），先按第 3 步把其余服务重新起来，再重跑。</p>

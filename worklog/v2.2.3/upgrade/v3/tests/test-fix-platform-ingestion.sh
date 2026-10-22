@@ -484,7 +484,7 @@ MOCK
   grep -q '^  > prepare: REPAIRED 20260815-01: dropped uk_model_release_candidate_active_plan_published_history' "$C/result.log" ;;
  drop_old_models)
   [[ -f $RUN/COMPLETE ]] && grep -qx 'drop_old_models=yes' "$RUN/run.meta"
-  grep -q '^retire preview .* --drop-old-models$' "$FAKE_CALLS"; grep -q '^retire apply .* --drop-old-models$' "$FAKE_CALLS" ;;
+  grep -q '^retire preview .* --drop-old-models$' "$FAKE_CALLS"; grep -q '^retire apply .* --drop-old-models --cluster-backup=' "$FAKE_CALLS" ;;
  dependency_failure|image_drift) absent '^compose .* up ' ;;
  ingestion_health) absent '^compose .* up .*dts-platform$' ;;
  dependent_health) absent '^compose .* start .*dts-airflow-' ;;
@@ -496,6 +496,8 @@ MOCK
   [[ -f $RUN/COMPLETE ]]
   (cd "$RUN"; sha256sum --quiet -c SHA256SUMS; sha256sum --quiet -c backup.sha256)
   gzip -t "$RUN/pg-cluster.before.sql.gz"
+  # The retirement uses the step 3 backup instead of dumping dts_platform again.
+  grep -qx "retire apply dts-pg dts_platform $RUN/prepare --copied-pg --old-models-unused --yes --cluster-backup=$RUN/pg-cluster.before.sql.gz" "$FAKE_CALLS"
   grep -qx dts-airflow-scheduler "$RUN/held-services.txt"
   absent '^compose .* up .*dts-airflow-'
   FIRST=$(grep -n '^compose .* up .*dts-ingestion$' "$FAKE_CALLS" | cut -d: -f1)

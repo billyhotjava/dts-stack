@@ -9,10 +9,14 @@ if [[ $# -lt 4 || ${1:-} == --help ]]; then
 Usage:
   bash lib/legacy-model-retirement.sh preview PG_CONTAINER DATABASE NEW_EVIDENCE_DIR
   bash lib/legacy-model-retirement.sh apply PG_CONTAINER DATABASE NEW_EVIDENCE_DIR \
-    --copied-pg --old-models-unused --yes [--drop-old-models]
+    --copied-pg --old-models-unused --yes [--drop-old-models] [--cluster-backup=FILE]
 --drop-old-models (preview or apply) also archives and empties every other modeling_/semantic_
 table except the seeded templates and policies, and every asset-type reference to modeling
 objects, so the site can re-import its dbt models on v2.2.3.
+--cluster-backup=FILE (apply only): FILE is a backup of every database and role taken just before,
+with the services stopped (fix-platform-ingestion.sh apply passes its pg-cluster.before.sql.gz).
+apply then records it and skips its own pg_dump of the database; without it, apply dumps the
+database into the evidence directory first.
 For isolated tests only: add --rehearsal and use a dts_rehearsal_* database.
 Requires Bash, Docker and GNU tools; psql/pg_dump run inside the existing PG container.
 apply requires all other containers in the PG Compose project stopped (except --rehearsal).
@@ -21,7 +25,7 @@ HELP
  exit 2
 fi
 MODE=$1; PG=$2; DB=$3; OUT=$4; shift 4
-COPIED=no; UNUSED=no; YES=no; REHEARSAL=no; DROP=false
+COPIED=no; UNUSED=no; YES=no; REHEARSAL=no; DROP=false; CLUSTER_BACKUP=''
 for ARG in "$@"; do
  case "$ARG" in
  --copied-pg) COPIED=yes;;
@@ -29,10 +33,15 @@ for ARG in "$@"; do
  --yes) YES=yes;;
  --rehearsal) REHEARSAL=yes;;
  --drop-old-models) DROP=true;;
+ --cluster-backup=*) CLUSTER_BACKUP=${ARG#--cluster-backup=};;
  *) printf 'STOP: unknown argument: %s\n' "$ARG" >&2; exit 2;;
  esac
 done
 [[ $MODE == preview || $MODE == apply ]] || { echo 'STOP: use preview or apply' >&2; exit 2; }
+if [[ -n $CLUSTER_BACKUP ]]; then
+ [[ $MODE == apply ]] || { echo 'STOP: --cluster-backup is for apply only' >&2; exit 2; }
+ [[ $CLUSTER_BACKUP == /* && -f $CLUSTER_BACKUP && ! -L $CLUSTER_BACKUP && -s $CLUSTER_BACKUP ]] || { echo 'STOP: --cluster-backup must name an existing, non-empty regular file by absolute path' >&2; exit 2; }
+fi
 [[ $PG =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || exit 2
 if [[ $REHEARSAL == yes ]]; then
  [[ $DB =~ ^dts_rehearsal_[a-z0-9_]+$ && ${#DB} -le 63 ]] || { echo 'STOP: rehearsal database must start with dts_rehearsal_' >&2; exit 2; }
@@ -331,11 +340,24 @@ COMMIT;
 SQL
 DO_APPLY=false
 if [[ $MODE == apply ]]; then
- # The dump is private. Existing full-cluster cold backup is still needed for complete rollback.
- docker exec "$PG" sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$1" -Fc --no-owner --no-acl' sh "$DB" > "$OUT/dts_platform.before.dump" 2> "$OUT/backup.log"
- [[ -s $OUT/dts_platform.before.dump ]] || { echo 'STOP: empty backup' >&2; exit 1; }
- docker exec -i "$PG" pg_restore --list < "$OUT/dts_platform.before.dump" > "$OUT/backup.list"
- (cd "$OUT"; sha256sum dts_platform.before.dump > backup.sha256)
+ if [[ -n $CLUSTER_BACKUP ]]; then
+  # The caller has just backed up every database and role with the services stopped; a second dump of
+  # this database would hold the same data and, on a large site, cost as long again.
+  printf 'cluster_backup=%s\ncluster_backup_bytes=%s\n' "$CLUSTER_BACKUP" "$(wc -c < "$CLUSTER_BACKUP")" >> "$OUT/run.meta"
+  printf 'Backup: %s (taken by the caller; no separate dump of %s)\n' "$CLUSTER_BACKUP" "$DB"
+ else
+  # The dump is private. Existing full-cluster cold backup is still needed for complete rollback.
+  docker exec "$PG" sh -c 'exec pg_dump -U "$POSTGRES_USER" -d "$1" -Fc --no-owner --no-acl' sh "$DB" > "$OUT/dts_platform.before.dump" 2> "$OUT/backup.log"
+  [[ -s $OUT/dts_platform.before.dump ]] || { echo 'STOP: empty backup' >&2; exit 1; }
+  # pg_restore --list reads only the table of contents at the start of the dump and exits, while the
+  # rest of a large dump is still being sent. Docker 18.09 then closes the exec connection with that
+  # data unread, the socket is reset, and the client fails with "read unix @->/var/run/docker.sock:
+  # read: connection reset by peer" although the list is complete. Read the rest so the exit status
+  # is pg_restore's own.
+  docker exec -i "$PG" sh -c 'pg_restore --list; rc=$?; cat > /dev/null; exit $rc' < "$OUT/dts_platform.before.dump" > "$OUT/backup.list"
+  [[ -s $OUT/backup.list ]] || { echo 'STOP: the backup has no table of contents' >&2; exit 1; }
+  (cd "$OUT"; sha256sum dts_platform.before.dump > backup.sha256)
+ fi
  DO_APPLY=true
 fi
 # Streamed, so the caller shows progress and the failing line as it happens.

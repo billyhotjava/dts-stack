@@ -587,7 +587,9 @@ else
 fi
 LOGF=''
 release_stale_lock "before old-model preparation" || exit 1
-bash "$RETIRE" apply "$PG" dts_platform "$OUT/prepare" --copied-pg --old-models-unused --yes "${DROP_MODELS[@]}" 2>&1 | tee "$OUT/prepare.log"
+# Step 3 backed up every database and role with the services stopped; the retirement does not dump again.
+bash "$RETIRE" apply "$PG" dts_platform "$OUT/prepare" --copied-pg --old-models-unused --yes "${DROP_MODELS[@]}" \
+ --cluster-backup="$OUT/pg-cluster.before.sql.gz" 2>&1 | tee "$OUT/prepare.log"
 { grep -E '^NOTICE:  (STALE_LIQUIBASE_LOCK|DROPPED|PREPARED|NOOP)' "$OUT/prepare.log" || true; } | sed 's/^NOTICE:  //' | while IFS= read -r LINE; do note "prepare: $LINE"; done
 # A platform 20260815-01 interrupted between its index statements fails every rerun; put the index back.
 LOGF=$OUT/repair.log

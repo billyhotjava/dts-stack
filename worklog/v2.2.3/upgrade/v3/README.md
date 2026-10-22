@@ -188,7 +188,7 @@ apply 依次执行：
    - 锁被占着而 platform/ingestion 在运行（常见于重启循环）时，先证实它们没有持锁才继续：持有者的主机名不是正在运行的 platform/ingestion 容器（容器重建后主机名会变），或带这个主机名的容器（同一容器重启后主机名不变）只在轮询锁表。Liquibase 等锁时每 10 秒查一次锁表并 ROLLBACK，持锁的进程不会这样做；脚本观察它的会话最多 `DTS_WAITER_SECONDS`（默认 35）秒。看到它执行别的 SQL 或记录了新 changeset，就按"迁移可能在执行"停下；证实不了也停下，并打印怎样看日志、证实只在等锁后用哪条命令停掉它。
 2. 停止项目中除 PG 外的服务，包括重启循环中的 ingestion 和 platform。停完后若仍有客户端连着 dts_platform（dts-pg 在宿主机开放了端口，可能是 k8s、其他主机或 SQL 工具），就把原本在运行的其他服务（含 Airflow）重新起来后停下，platform、ingestion 保持停止。先核实连接来源；只有运行 DTS 且使用同库的客户端才可能竞争这把锁。
 3. 备份全部数据库和角色。
-4. 在零客户端下，按原锁 ID、持有者、加锁时间条件释放残留锁；归档事务持有锁表写入锁，归档并清理旧建模数据、旧资产引用和旧 dbt 选择器；恢复 platform `20260815_01` 被中断时留下的索引中间状态（否则它每次重跑都失败）。
+4. 在零客户端下，按原锁 ID、持有者、加锁时间条件释放残留锁；直接以第 3 步的全量备份为回退点，不再单独导出 dts_platform；归档事务持有锁表写入锁，归档并清理旧建模数据、旧资产引用和旧 dbt 选择器；恢复 platform `20260815_01` 被中断时留下的索引中间状态（否则它每次重跑都失败）。
 5. 比对清理前后的 5 项保留清单。
 6. 先启动 ingestion，健康后再启动 platform。这个顺序由脚本保证，不依赖 Compose 中的 `depends_on`。
    - 每次启动前重新检查锁；有锁时要求零客户端并在同一事务核对锁版本，重连、锁版本变化或 SQL 超时就停止，不强制清锁。
@@ -253,6 +253,7 @@ check 与 apply 的两项提醒（不阻断）：
 | `WARN preservation: with the services running …` | 服务启动后大屏、用户或身份数据与备份前不一致，多为已有人登录修改或后台任务更新；升级本身已通过，验收时核对 `comparison-startup.log` |
 | `STOP: a platform/ingestion Liquibase migration is running` | apply 之前这两个服务已被启动，正在迁移。不要停止、删除或重启容器，等它结束或失败（`diagnose.sh` 第 5 段看进度）后重跑；以后按第 0 步启动 |
 | platform/ingestion 启动很慢，日志 `Unable to start web server`、`Could not acquire change log lock ... Currently locked by` | 之前的迁移被中断（容器被停、重启或被杀）留下了 Liquibase 锁，每次启动等 5 分钟后失败。看 `diagnose.sh` 第 5 段：STALE、WAITING（已证实）由 apply 停服务、零连接下按条件释放；ACTIVE 等待，UNKNOWN 按提示看日志，不反复重建 |
+| 第 4 步先出现 `read unix @->/var/run/docker.sock: read: connection reset by peer`，随后 `FAILED: exit=1` 和 `FAILED stage=legacy-prepare` | 旧版工具包的误报：第 4 步把 dts_platform 的备份送回 PG 容器检查目录（`pg_restore --list`），它读完目录就退出，备份较大时 Docker 18.09 的 exec 连接被重置。备份本身完整，归档尚未开始，数据库未改动。换用新包（第 4 步不再单独备份），按 om.html 第 3 步把其余服务起来后重跑 |
 | `dts-openmetadata-ingestion` 退出码 2、`Permission denied` | 部署文件权限被收紧；本目录的 apply 已保持现场权限，正式包已统一为 644/755 |
 
 ## 测试与打包

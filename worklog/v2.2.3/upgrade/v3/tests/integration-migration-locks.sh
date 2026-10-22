@@ -143,6 +143,20 @@ if V=$(dts_watch_waiter probe_ips 127.0.0.1 "$LOGS/waiter-work.txt"); then echo 
 stop_peer
 echo "PASS a session running other SQL is not taken for a waiter ($V)"
 q <<< "UPDATE public.databasechangeloglock SET locked = false, lockedby = NULL, lockgranted = NULL" > /dev/null
+# pg_restore --list stops after the table of contents. Fed a large dump through docker exec, the bare
+# command fails with "connection reset by peer"; the form in the retirement script reads the rest and
+# keeps pg_restore's exit status.
+DRAIN='pg_restore --list; rc=$?; cat > /dev/null; exit $rc'
+grep -qF -- "sh -c '$DRAIN'" "$HERE/lib/legacy-model-retirement.sh"
+docker exec "$CID" pg_dump -U postgres -d dts_platform -Fc > "$LOGS/toc.dump"
+{ cat "$LOGS/toc.dump"; head -c 300M /dev/zero; } > "$LOGS/large.dump"
+if docker exec -i "$CID" pg_restore --list < "$LOGS/large.dump" > /dev/null 2> "$LOGS/toc-bare.log"; then
+ echo 'NOTE the bare pg_restore --list did not fail this time'
+else grep -q 'connection reset by peer' "$LOGS/toc-bare.log"; fi
+docker exec -i "$CID" sh -c "$DRAIN" < "$LOGS/large.dump" > "$LOGS/large.list"
+grep -q 'TABLE public databasechangeloglock' "$LOGS/large.list"
+rm -f "$LOGS/large.dump"
+echo 'PASS pg_restore --list of a large dump keeps its own exit status'
 if [[ -n $DUMP ]]; then
  # 可选：把已脱离现场的旧库备份读入此临时容器，验证真实归档 SQL。
  docker exec "$CID" dropdb -U postgres dts_platform
