@@ -1,10 +1,13 @@
 # Sprint107：逆向建模流程简化与构建稳定性优化
 
-版本：`v2.2.3`；规划日期：2026-10-21；状态：**DRAFT**。本次完成现状审查与优化规划，尚未启动业务实现。2026-10-21 按 review 意见修订，见 §10。
+版本：`v2.2.3`；规划日期：2026-10-21；状态：**DRAFT**。本次完成现状审查与优化规划，尚未启动业务实现。2026-10-21 按 review 意见修订；2026-10-22 新增 F2，见 §10。
 
 目标：用户导入 dbt 工程时，只处理当前阶段真正缺少的信息；能够知道每一步为什么可继续、为什么被阻止；从检查、预览、导入到依赖构建，刷新、超时、重试和服务重启后仍能找到原任务及准确结果。
 
-本 Sprint 统一放入 **一个 Feature：F1-逆向建模简化与构建稳定性优化**。F1 同时包含设计、开发及相关单元测试、联调、测试设计、QA、缺陷确认、正式交付和验收支持，不另建 F0 或验收 Feature。
+本 Sprint 包含两个相互独立的 Feature，各自包含设计、开发及相关单元测试、联调、测试设计、QA、缺陷确认、正式交付和验收支持，不另建 F0 或验收 Feature：
+
+- **F1-逆向建模简化与构建稳定性优化**：上面的目标。
+- **F2-platform与ingestion迁移与数据层解耦**（2026-10-22 新增）：dts-platform 与 dts-ingestion 可按任意顺序或同时启动、各自迁移，互不等待；一方迁移被中断只影响自己；存量站点平滑升级、可回退；随后由数据库强制两者的数据与权限边界，拆掉运行时同步循环。F2 与 F1 无代码交集，不在 F1 关键路径上。
 
 ## 1. 阅读入口与结论
 
@@ -15,8 +18,10 @@
 | [步骤上下文与界面简化设计](assets/03-步骤上下文与界面简化设计.md) | 每一步判断什么上下文，怎么回退、失效和恢复，页面怎么减少操作 |
 | [构建稳定性与恢复设计](assets/04-构建稳定性与恢复设计.md) | 如何防止重复写入、版本错用、长时间挂起、部分成功丢失和错误重跑 |
 | [非功能预算](assets/nfr-budget.md) | 限额、并发、超时、查询、恢复、安全与兼容性如何验证 |
-| [Feature 与 Task](features/F1-逆向建模简化与构建稳定性优化/README.md) | 唯一 Feature 的范围、实施顺序与任务完成标准 |
-| [测试方案与用例](it/README.md) | 怎样判断业务效果和异常恢复真的达标 |
+| [F1 Feature 与 Task](features/F1-逆向建模简化与构建稳定性优化/README.md) | F1 的范围、实施顺序与任务完成标准 |
+| [platform 与 ingestion 解耦设计](assets/05-platform与ingestion解耦设计.md) | 现场“迁移死锁”的三层根因，以及分锁表、分 schema、去同步循环、分密钥的方案 |
+| [F2 Feature 与 Task](features/F2-platform与ingestion迁移与数据层解耦/README.md) | F2 的范围、决策、契约、实施顺序与任务完成标准 |
+| [测试方案与用例](it/README.md) | 怎样判断业务效果和异常恢复真的达标（F1：TC01–TC40；F2：TC41–TC56） |
 | [交付验收基线](it/baseline.md) | 本次已验证和未验证的边界 |
 
 核心判断：**必填应按操作阶段和模型类型判断，不应按页面上有多少输入框判断。** 值已经由包或有效的显式映射提供时，展示结果和来源，不要求重复手填。业务归属可暂缺不代表技术定义可以缺失；能导入草稿不代表能编译、执行加工或发布。
@@ -51,6 +56,12 @@
 | R05 依赖构建可靠 | 用户确认根模型及补建上游，按当前版本、执行目标和真实关系证据构建；不会重复派发 |
 | R06 状态准确 | 导入、编译、执行加工、结果核验、质量处理及发布分别呈现，不将其中一个成功写成全链成功 |
 | R07 有界运行 | 规模、并发、配额、可选依赖故障和离线运行均有可执行验证 |
+| R08 迁移互不阻塞（F2） | platform 与 ingestion 使用各自的跟踪表和锁，可任意顺序或同时启动并各自迁移 |
+| R09 残留锁无需人工处理（F2） | 迁移被中断后，同一容器重启能自行恢复；其余情况由升级工具按条件识别处理 |
+| R10 数据与权限边界（F2） | ingestion 使用独立 schema 与角色，两者无权访问对方的表 |
+| R11 运行时无同步循环（F2） | ingestion 的通知类调用异步投递，platform 不可用时任务照常完成；同步调用有超时与降级 |
+| R12 密钥独立（F2） | ingestion 自有配置使用独立密钥，按 D6 下发，不放环境变量 |
+| R13 存量升级与回退（F2） | 存量库首次启动自动迁移执行历史、0 重跑、可预演、可回退到上一版镜像 |
 
 业务示例、例外与精确预期见 F1 和测试方案；源码当前行为与优化建议分别标注。
 
@@ -65,6 +76,7 @@
 | 本期 ID | 产品能力标识 | 本期切片 | 负责人 | 估算 | 状态 |
 |---|---|---|---|---|---|
 | [F1](features/F1-逆向建模简化与构建稳定性优化/README.md) | `DTS-REVERSE-MODELING`（本次追溯标识） | 既有逆向链路的减操作、规则一致与故障恢复 | 待指派 | 30–54 人日 | DRAFT |
+| [F2](features/F2-platform与ingestion迁移与数据层解耦/README.md) | `DTS-PLATFORM-INGESTION-DECOUPLING`（本次追溯标识） | 分锁表与历史引导（N1）、分 schema 与角色（N2）、去同步循环与分密钥（N3） | 待指派 | 22–37 人日 | DRAFT |
 
 执行分批：
 
@@ -78,6 +90,8 @@
 - **M3 规模、恢复与交付**：T10 容量、T12 故障验证、T13 正式制品、T14 页面与业务验收。
 
 容量不足时减少规模扩展或批次自动拆分候选范围；不取消故障恢复和必要测试，不将未实现项改写为完成。
+
+F2 另行分批（见 F2 README §5）：N0（T01/T02/T10）→ N1 分锁表与历史引导，可单独交付（T03/T04/T05 → T11 → T12）→ N2 分 schema 与角色（T06）→ N3 去同步循环与分密钥（T07/T08/T09）。容量不足时只做 N1，N2/N3 顺延。两 Feature 合计 26 个 Task、52–91 人日，同样不是工期承诺。
 
 ## 5. Context Ledger
 
@@ -100,6 +114,22 @@
 | C15 事实 | 字段密级确认与 CSV 放在“高级选项”里，只有存在重命名映射时才默认展开；密级未确认时用户只看到“请确认发布密级”，找不到入口。由 `2b96e4ec4` 折叠高级选项时引入 | `ReverseModelingInspectionSteps.tsx:461`；现状审查 A10 | T04 |
 | C16 事实 | 第二步切换规划只清空映射和归属，不重新检查；而检查任务绑定 planId | `ReverseModelingPage.tsx:633` 的 `onPlanId`；现状审查 A03 | T06 决定换规划时重新检查还是由服务端拒绝旧凭据 |
 
+C17–C27 为 F2 的勘察结果，锚定源码 `9edb9c2f89c413fe4af722fb69877b5106eb2267`（2026-10-22）。
+
+| # | 事实/假设/未决项 | 证据 | 影响 |
+|---|---|---|---|
+| C17 事实 | platform 与 ingestion 连同一个库 `dts_platform`，同一账号 | `docker-compose.legacy.yml:463-464`（platform）、`:609-610`（ingestion）；`dts-ingestion/.../application.yml:8` | F2/T03/T06 |
+| C18 事实 | 两者都用 Liquibase 默认跟踪表；ingestion 只配置了 change-log；platform 从属性读取跟踪表名，两者都能用 `spring.liquibase.database-change-log(-lock)-table` 改名 | `dts-ingestion/.../application.yml:11-12`；`dts-platform/.../config/LiquibaseConfiguration.java:75-76` | F2/T03 |
+| C19 事实（84.99 部署库只读统计） | `databasechangelog` 517 行，按 jar 中 changelog 路径归属：ingestion 58 行（orderexecuted 1–358）、platform 459 行（39–519）、不明 0 行；两 jar 仅 `config/liquibase/master.xml` 同路径且都不含 changeset；`filename` 存为 `config/liquibase/changelog/<文件>.xml` | 2026-10-22 只读 SQL，见 `it/baseline.md` F2 节 | F2/T01/T03（D07） |
+| C20 事实 | 表无重叠：platform changelog 建 258 张、ingestion 建 18 张；ingestion 主代码不引用 platform 表；platform 只在 `GoldenChainIngestionTaskNormalizer.java:38` 以字符串标签出现 `ingestion_task`，无 SQL | changelog `createTable` 统计；源码检索 | F2/T06 |
+| C21 事实 | platform 在 Compose 中依赖 ingestion `service_healthy`，由 `96cd6f071`（2026-03-24）从 `service_started` 收紧；platform 启动时没有调用 ingestion 的 runner | `docker-compose.legacy.yml:444-445`；`git log -S` | F2/T05 |
+| C22 事实 | 双向同步 HTTP：platform→ingestion `IngestionServiceClient.java`（68 处调用，`/api/ingestion/...`）；ingestion→platform `PlatformInfraClient.java` `:76` 数据源运行时详情、`:103` 回滚完成（已有 `RollbackCompletionOutboxService`）、`:140` 质量预检、`:185/:232` 质量运行、`:312` 血缘、`:449` OpenLineage；`AirflowExecutionSyncService.java:99` 就绪后同步调用 platform | 源码 | F2/T07/T08 |
+| C23 事实 | `DTS_INFRA_ENCRYPTION_KEY` 由 6 个服务以环境变量共享，ingestion 用于 `InfraSettingsCryptoService`；与 domain-dts D6 冲突（既有问题） | `docker-compose.legacy.yml:539/661/1018/1080/1160/1212` | F2/T09 |
+| C24 事实 | Liquibase 4.29.2：锁是表中一行，每 10 秒轮询、5 分钟超时；持锁进程非正常退出不释放；等锁进程每次轮询后 ROLLBACK | 构建机 `liquibase-core-4.29.2.jar` 反汇编 `StandardLockService` | F2/T04 |
+| C25 事实 | 升级工具 v3 的探测、释放、诊断只认 `public.databasechangeloglock` | `upgrade/v3/sql/migration-probe.sql`、`release-stale-lock.sql`、`diagnose.sh` 第 5 段 | F2/T05 |
+| C26 待验证 | 现场库的历史归属统计；同库 `CREATE INDEX CONCURRENTLY` 被长事务阻塞是否在现场发生过；`liquibase-sessionlock` 的离线打包、许可证及与 4.29.2 的兼容性 | 未取得现场库副本；未引入依赖 | F2/T01/T04 |
+| C27 工具缺口 | GitNexus 仍不可用，同 C12 | 同 C12 | F2 编码前须恢复或记录替代证据 |
+
 ## 6. 依赖、节奏与责任
 
 | 依赖 | 输入与最晚到位点 | 责任/处置 |
@@ -109,8 +139,11 @@
 | 真实工具链与测试数据 | 远程 JDK/Maven、GitNexus、可重复使用数据库、账号及可操作测试模型；前端测试已可用（见 baseline） | T01/T11；最晚 T12 首条集成前 |
 | 正式测试与部署环境 | 测试包、受测 SHA、登录、来源资产、Airflow/dbt、权限与回滚资料 | T13/T14；部署、升级或重跑 init 前用户确认 |
 | 业务/运维验收参与者 | 明确验收人及可用时间 | T14；代理测试不能代替业务方签字 |
+| F2 现场库副本 | 授权读取的现场库副本或统计结果；最晚 F2/T02 冻结 D07 前 | F2/T01；只读，不连正式库写入 |
+| F2 隔离演练环境 | 隔离 PostgreSQL 与隔离 Compose 项目，允许故障注入；最晚 F2/T11 前 | F2/T10/T11；不在正式容器上注入故障 |
+| F2 正式库 schema 迁移（N2） | 维护窗口与操作确认 | F2/T06/T12；部署前用户确认 |
 
-关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07/T08/T09 → T12 → T13 → T14。M1 快速修正（T04、A03、A05、A06）不在关键路径上，T01 工具核对完成后即可开始，不等 D01/D02。T11 随设计启动，T10 的数据规模和查询基线与开发并行。实际集成依赖对应组件和授权测试环境；不要等全部任务完成后才第一次联调。
+F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07/T08/T09 → T12 → T13 → T14。M1 快速修正（T04、A03、A05、A06）不在关键路径上，T01 工具核对完成后即可开始，不等 D01/D02。T11 随设计启动，T10 的数据规模和查询基线与开发并行。实际集成依赖对应组件和授权测试环境；不要等全部任务完成后才第一次联调。
 
 ## 7. 需求—设计—任务—测试追溯
 
@@ -123,6 +156,12 @@
 | R05 | 构建计划与派发恢复 | T08 | TC20、TC26、TC33–TC36 | NOT_RUN |
 | R06 | 分阶段结果与恢复动作 | T09 | TC29、TC35–TC38 | NOT_RUN |
 | R07 | 非功能预算、正式制品和回归 | T10–T14 | TC03、TC12–TC14、TC16、TC31、TC39–TC40 | NOT_RUN |
+| R08 | 解耦设计 §4 | F2/T03/T05 | TC41–TC44、TC49 | NOT_RUN |
+| R09 | 解耦设计 §5 | F2/T04 | TC45–TC47 | NOT_RUN |
+| R10 | 解耦设计 §6 | F2/T06 | TC50–TC51 | NOT_RUN |
+| R11 | 解耦设计 §7 | F2/T07/T08 | TC52–TC53 | NOT_RUN |
+| R12 | 解耦设计 §8 | F2/T09 | TC54 | NOT_RUN |
+| R13 | 解耦设计 §4.2、§4.6 | F2/T03/T05/T11/T12 | TC42、TC47–TC48、TC55–TC56 | NOT_RUN |
 
 用例列为测试方案中标注了该需求的全部用例（一个用例可对应多个需求）。
 
@@ -130,17 +169,17 @@
 
 | Gate | 内容 | 状态 | 当前证据 | 缺口与任务 |
 |---|---|---|---|---|
-| G0 | 需求、领域、运行及验收基线 | GAP | 当前源码审查与本计划 | 工具、账号、可重复数据、真实运行基线未核验；T01/T11 |
-| G1 | 阶段规则、设计、容量、测试与预算 | GAP | 本目录提供设计初稿和测试条件；D03 已决定 | D01/D02/D04/D05、容量、SLO/查询基线及接口细节待 T02/T10/T11 冻结 |
-| G2 | 实现、开发验证、review | PENDING | 未实施 | T03–T10/T12 |
-| G3 | 正式交付、兼容与恢复方案 | PENDING | 未构建/打包/发布 | T13；正式配置与同提交制品一致性 |
-| G4 | QA、页面/业务验收及运维 | PENDING | 未执行 | T14；含缺陷确认、Chrome 95、运行手册 |
+| G0 | 需求、领域、运行及验收基线 | GAP | 当前源码审查与本计划；F2 另有 84.99 只读统计（C19）与领域不变量自查（A1/A4/A5、C1/C3/C4、D6） | 工具、账号、可重复数据、真实运行基线未核验；T01/T11。F2：现场库统计与会话锁扩展可行性（C26）；F2/T01 |
+| G1 | 阶段规则、设计、容量、测试与预算 | GAP | 本目录提供设计初稿和测试条件；D03 已决定；F2 解耦设计初稿与 TC41–TC56 | D01/D02/D04/D05、容量、SLO/查询基线及接口细节待 T02/T10/T11 冻结。F2：D06–D12 待 F2/T02 冻结 |
+| G2 | 实现、开发验证、review | PENDING | 未实施 | T03–T10/T12；F2/T03–T09 |
+| G3 | 正式交付、兼容与恢复方案 | PENDING | 未构建/打包/发布 | T13；正式配置与同提交制品一致性。F2/T12：升级引导与回退方案 |
+| G4 | QA、页面/业务验收及运维 | PENDING | 未执行 | T14；含缺陷确认、Chrome 95、运行手册。F2/T11/T12：演练与 `om.html` |
 
 设计、探索与测试设计可在输入明确时开始；不依赖真实部署基线的文档工作可以继续。开发任务满足对应 Ready 条件后再启动，不将 G0/G1 缺口静默跳过。
 
 ## 9. 完成与本次交付记录
 
-Sprint 统计：**1 Feature，14 Task：READY=4（T01/T02/T04/T11），DRAFT=10，IN_PROGRESS=0，DONE=0，BLOCKED=0**。T01/T02/T11 的 READY 指可开始设计/探索/测试设计；T04 的 READY 指 D03 已决定、可开始剩余编码，仍须先完成影响分析。READY 不等于授权自动启动编码；所有实现和测试执行均未完成（T04 前端主体已提交 `2da3e4adb`，未经本 Sprint 评审，不计完成）。
+Sprint 统计：**2 Feature，26 Task：READY=7（F1 的 T01/T02/T04/T11，F2 的 T01/T02/T10），DRAFT=19，IN_PROGRESS=0，DONE=0，BLOCKED=0**。F2 的 READY 指可开始只读探索、设计与测试设计。T01/T02/T11 的 READY 指可开始设计/探索/测试设计；T04 的 READY 指 D03 已决定、可开始剩余编码，仍须先完成影响分析。READY 不等于授权自动启动编码；所有实现和测试执行均未完成（T04 前端主体已提交 `2da3e4adb`，未经本 Sprint 评审，不计完成）。
 
 | 阶段 | 本次结果 |
 |---|---|
@@ -165,5 +204,12 @@ Sprint 统计：**1 Feature，14 Task：READY=4（T01/T02/T04/T11），DRAFT=10�
 - 交付基线补充前端测试执行方式和 data-modeling 既有失败名单。
 - 修正 §7 追溯表的用例归属。
 - 14 个 Task 重复的通用约束移到 F1 README。
+
+**2026-10-22 新增 F2-platform与ingestion迁移与数据层解耦**（仍为规划文档，未改业务代码）：
+
+- 起因：用户提出“platform、ingestion 为什么绑定这么紧、怎么解耦”，现场升级反复卡在 Liquibase 锁。
+- 新增解耦设计 `assets/05`、F2 README 与 12 个 Task、需求 R08–R13、账本 C17–C27、用例 TC41–TC56、F2 非功能预算与基线；§1、§3、§4、§6–§9 与队列同步。
+- 原“本 Sprint 只放一个 Feature”的说明改为两个独立 Feature；F2 不在 F1 关键路径上。
+- C19 来自 84.99 部署库的只读统计，未改动任何运行环境。
 
 **2026-10-21 回填**：密级修复已在构建机开发目录提交并推送为 `2da3e4adb`；C04、A01、E03、规则 §4/§6、T04、F1 README、baseline 和队列中的“未提交”改为该 SHA。

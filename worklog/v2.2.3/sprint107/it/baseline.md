@@ -52,3 +52,21 @@
 T01需要补齐的最小可执行路径：远程源码与工具 → 可发现并执行的单元/组件测试 → 可重复PostgreSQL集成数据 → 正式实例登录/页面 → 来源确认 → 一个小包检查与预览 → 授权数据应用 → 现有构建/结果核验。每一步记录输入、结果与失败时的责任任务。
 
 未通过运行基线前，不将集成、QA或发布任务标READY；不依赖该缺口的设计/测试设计可继续。正式环境操作授权与源码测试的授权分开记录。
+
+## F2 基线（2026-10-22）
+
+G0 状态：**GAP**。本节为规划时的只读勘察，没有改变运行环境。
+
+| 检查项 | 已获得事实/证据 | 当前结论与后续 |
+|---|---|---|
+| 源码 | `v2.2.3`，`9edb9c2f89c413fe4af722fb69877b5106eb2267`；开发目录工作区干净 | 已核对 |
+| Liquibase | 构建机 `~/.m2` 中 `liquibase-core-4.29.2`；反汇编 `StandardLockService` 确认锁为表行、等锁每次轮询后 ROLLBACK | 两个 jar 实际打包版本由 F2/T01 核对 |
+| 共享执行历史（84.99 部署库） | 只读 SQL：`databasechangelog` 517 行；按两 jar 中 changelog 路径归属 ingestion 58 行（orderexecuted 1–358）、platform 459 行（39–519）、不明 0 行 | 方法可用于 D07；现场库须由 F2/T01 另行统计 |
+| 跟踪表配置 | ingestion 仅配置 change-log；platform `LiquibaseConfiguration` 从属性读取跟踪表名 | 改表名只需配置，见 C18 |
+| Compose 依赖 | platform 依赖 ingestion `service_healthy`（`docker-compose.legacy.yml:444-445`）；platform/ingestion 未设置固定 `hostname:` | 去依赖由 F2/T05 随正式包发布；不在 `/data/dts-stack` 手改 |
+| 隔离演练环境 | 未准备 | PENDING；F2/T10/T11，不在正式容器上注入故障 |
+| 现场库副本 | 未取得 | PENDING；F2/T01，只读 |
+| 会话锁扩展 | 未引入，未验证 | PENDING；F2/T01 收集信息、F2/T04 评估 |
+| GitNexus | 同 F1：不可用 | GAP；编码前恢复或记录替代证据 |
+| 正式构建/部署/运行验收 | 未执行 | NOT_RUN；F2/T12，部署前用户确认 |
+
