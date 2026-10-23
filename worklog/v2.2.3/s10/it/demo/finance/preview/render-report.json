@@ -1,0 +1,44 @@
+{
+  "scope": "Finance screens through the shipped renderer; every SQL answered with its actual result from the fixture database (verify/sql-results.json). Not a deployed-page acceptance.",
+  "branch": "v2.2.3",
+  "frontendSourceSha": "a4a23d83717ccc67510b3653bc67c1c97d13660b",
+  "frontendBuild": "LEGACY_BROWSER_BUILD=1 vite build, node:20.17.0-alpine3.20, clean git archive of the SHA",
+  "note": "Webapp changes up to dc4ba4e9c touch project-cockpit, screen save errors and catalog pages, not the screen renderers.",
+  "entryBundle": "index-BssqD4Jf.js",
+  "entryBundleSha256": "64f94a749aaa065d493315b461a3e3aa22588d7fc63e11fcfc003e3f5f5bc5fd",
+  "viewport": "1920x1080",
+  "browser": "95.0.4638.0",
+  "screens": [
+    {
+      "file": "s10-fin-own-fund-light.json",
+      "theme": "glacier",
+      "errors": [],
+      "unanswered": []
+    },
+    {
+      "file": "s10-fin-project-fund-light.json",
+      "theme": "glacier",
+      "errors": [],
+      "unanswered": []
+    },
+    {
+      "file": "s10-fin-aux-balance-light.json",
+      "theme": "glacier",
+      "errors": [],
+      "unanswered": []
+    },
+    {
+      "file": "s10-fin-personal-balance-light.json",
+      "theme": "glacier",
+      "errors": [],
+      "unanswered": []
+    }
+  ],
+  "screenSha256": {
+    "s10-fin-aux-balance-light.json": "b8ec11441dc5d98da1cc77e67f142191cb59a48ff9589ea61662ec97ad9fc14e",
+    "s10-fin-own-fund-light.json": "d4b15bc556c321be2cb53d3818bdca26b68ea18af36b931f2c68fb346ab0f40b",
+    "s10-fin-personal-balance-light.json": "4af7b83d08ef2c120ba829bb6ebc737b3994152a15613bcce5b023dacdc83507",
+    "s10-fin-project-fund-light.json": "81576cc1bbd5499722fe25192f8105fabd98603cdd08fbdceeb7b41ccad90dc4"
+  },
+  "sqlResultsSha256": "bc62e1f0f2c98ab13fde9bd1ac3ceb0327ce350606a72a7ec7676831a8269826"
+}

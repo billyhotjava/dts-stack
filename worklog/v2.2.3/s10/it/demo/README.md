@@ -4,6 +4,8 @@
 
 这是示例，不是正式交付。正式的设备大屏仍以 `../eqp/screens` 为准。
 
+**财务大屏第一版**：四张财务大屏已经按浅灰商务配色做成可导入 JSON，v2.2.3 和 06patch 通用，SQL 在财务模型包上逐条执行核对过，见 [finance/](finance/README.md)。
+
 ## 现在的蓝色问题在哪
 
 - **底色太艳**：画布是高饱和中蓝 `#115AAD`（HSL 饱和度约 82%），铺满 1920×1080，在大屏和投影上刺眼，看久了累。
@@ -87,6 +89,8 @@ PLAYWRIGHT_CORE=<playwright-core 目录> CHROME=<Chromium 95> DIST=<webapp dist>
 ```
 
 构建身份、入口包哈希、浏览器版本和每张图的脚本错误记录在 [render-report.json](preview/render-report.json)。
+
+设备大屏的预览用脚本内置的样例数据。加上 `FIXTURES=<SQL 执行结果>` 后，每条查询改用真实执行结果应答，财务大屏的预览就是这样生成的，见 [finance/README.md](finance/README.md#重新生成与验证)。
 
 ## 已知限制
 

@@ -1,6 +1,8 @@
 // Screenshots each screen JSON through the real webapp build: the public screen page loads the JSON and every SQL
 // data source is answered with the sample rows below, so colours, the hierarchical gantt and the charts are drawn by
 // the shipped renderers. This is a colour preview, not a deployed-page acceptance and not real business data.
+// With FIXTURES=<results.json from finance/verify/run_screen_sql.py> each query is answered with the rows that SQL
+// returned from the fixture database instead.
 //
 // PLAYWRIGHT_CORE=<playwright-core dir> CHROME=<Chromium 95> DIST=<webapp dist> node render_previews.cjs <out> <json...>
 const fs = require('node:fs');
@@ -125,6 +127,13 @@ function answer(query) {
   return null;
 }
 
+const fixtures = process.env.FIXTURES ? JSON.parse(fs.readFileSync(process.env.FIXTURES, 'utf8')) : null;
+
+function fixtureAnswer(query) {
+  const hit = fixtures[query];
+  return hit && !hit.error ? table(hit.cols, hit.rows) : null;
+}
+
 function serve(dist) {
   const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml',
     '.png': 'image/png', '.woff2': 'font/woff2', '.json': 'application/json', '.ico': 'image/x-icon' };
@@ -159,7 +168,7 @@ function serve(dist) {
       if (url.endsWith('/bi/api/screen-plugins')) return route.fulfill({ json: [] });
       if (url.endsWith('/bi/api/dataset')) {
         const query = route.request().postDataJSON()?.native?.query || '';
-        const body = answer(query);
+        const body = fixtures ? fixtureAnswer(query) : answer(query);
         if (body) return route.fulfill({ json: body });
         unanswered.push(query.slice(0, 80));
       } else {
@@ -169,7 +178,8 @@ function serve(dist) {
     });
     await page.goto(`${base}/?embed=1#/bi/public/screen/demo`);
     // locator.waitFor needs Element.checkVisibility, which Chromium 95 lacks.
-    await page.waitForFunction(() => document.body.innerText.includes('高精度测量雷达'), null, { timeout: 30000 });
+    const ready = fixtures ? screen.components.find((c) => c.id.endsWith('-header-title')).config.text : '高精度测量雷达';
+    await page.waitForFunction((text) => document.body.innerText.includes(text), ready, { timeout: 30000 });
     await page.waitForTimeout(2500);
     const name = path.basename(file, '.json');
     await page.screenshot({ path: path.join(out, `${name}.png`) });
