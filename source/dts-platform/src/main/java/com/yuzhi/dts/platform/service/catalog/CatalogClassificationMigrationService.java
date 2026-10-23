@@ -17,7 +17,9 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 @Service
@@ -35,13 +37,18 @@ public class CatalogClassificationMigrationService {
 
     private final JdbcTemplate jdbcTemplate;
     private final ClassificationMigrationItemWorker itemWorker;
+    // applyBatch is not one transaction (each item commits on its own), and the pool does not
+    // auto-commit, so the run's own updates need an explicit transaction or they are rolled back.
+    private final TransactionTemplate runTransaction;
 
     public CatalogClassificationMigrationService(
         JdbcTemplate jdbcTemplate,
-        ClassificationMigrationItemWorker itemWorker
+        ClassificationMigrationItemWorker itemWorker,
+        PlatformTransactionManager transactionManager
     ) {
         this.jdbcTemplate = jdbcTemplate;
         this.itemWorker = itemWorker;
+        this.runTransaction = new TransactionTemplate(transactionManager);
     }
 
     @Transactional
@@ -163,7 +170,7 @@ public class CatalogClassificationMigrationService {
             throw new IllegalStateException("Migration run is paused; resume it before applying");
         }
         int batchSize = Math.max(1, Math.min(requestedBatchSize > 0 ? requestedBatchSize : run.batchSize(), 1000));
-        jdbcTemplate.update(
+        runTransaction.executeWithoutResult(started -> jdbcTemplate.update(
             """
             update catalog_classification_migration_run
                set status='APPLY_RUNNING', completed_at=null, last_error=null,
@@ -173,7 +180,7 @@ public class CatalogClassificationMigrationService {
             actor,
             nowTimestamp(),
             runId
-        );
+        ));
         List<ItemPointer> items = jdbcTemplate.query(
             """
             select id, sequence_no
@@ -195,7 +202,8 @@ public class CatalogClassificationMigrationService {
             }
             cursor = Math.max(cursor, item.sequenceNo() + 1);
         }
-        updateProgress(runId, cursor, actor);
+        long position = cursor;
+        runTransaction.executeWithoutResult(progress -> updateProgress(runId, position, actor));
         long remaining = jdbcTemplate.queryForObject(
             "select count(*) from catalog_classification_migration_item where run_id=? and apply_status in ('PENDING','FAILED')",
             Long.class,
@@ -203,7 +211,7 @@ public class CatalogClassificationMigrationService {
         );
         if (remaining == 0) {
             ReconciliationView reconciliation = reconcile(runId);
-            jdbcTemplate.update(
+            runTransaction.executeWithoutResult(finished -> jdbcTemplate.update(
                 """
                 update catalog_classification_migration_run
                    set status=?, mismatch_items=?, completed_at=?,
@@ -216,7 +224,7 @@ public class CatalogClassificationMigrationService {
                 actor,
                 nowTimestamp(),
                 runId
-            );
+            ));
         }
         return get(runId);
     }
