@@ -25,6 +25,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -120,6 +121,10 @@ public class AnalyticsConsumerClassificationService {
     }
 
     public AnalyticsClassificationClient.ClassificationResult deriveScreen(AnalyticsScreen screen) {
+        return deriveScreen(screen, false);
+    }
+
+    private AnalyticsClassificationClient.ClassificationResult deriveScreen(AnalyticsScreen screen, boolean background) {
         if (screen == null || screen.getId() == null) {
             throw new IllegalArgumentException("Saved screen is required for classification derivation");
         }
@@ -164,7 +169,7 @@ public class AnalyticsConsumerClassificationService {
             List.copyOf(upstreams),
             "dts-analytics:screen:" + screen.getId()
         );
-        saveScreenSnapshot(screen, result, Map.of());
+        saveScreenSnapshot(screen, result, Map.of(), background);
         return result;
     }
 
@@ -176,7 +181,7 @@ public class AnalyticsConsumerClassificationService {
      */
     public LegacyScreenDerivation deriveLegacyScreen(AnalyticsScreen screen) {
         try {
-            return new LegacyScreenDerivation(deriveScreen(screen), false);
+            return new LegacyScreenDerivation(deriveScreen(screen, true), false);
         } catch (AnalyticsClassificationClient.ClassificationContractException ex) {
             String legacyLevel = firstText(screen.getManualClassificationFloor(), screen.getClassification());
             if (!ex.isSourceClassificationMissing() || !StringUtils.hasText(legacyLevel)) {
@@ -194,7 +199,7 @@ public class AnalyticsConsumerClassificationService {
             legacy.put("legacyLevel", legacyLevel);
             legacy.put("blocker", AnalyticsClassificationClient.SOURCE_CLASSIFICATION_MISSING);
             legacy.put("blockerDetail", ex.getPlatformMessage() == null ? "" : ex.getPlatformMessage());
-            saveScreenSnapshot(screen, result, legacy);
+            saveScreenSnapshot(screen, result, legacy, true);
             return new LegacyScreenDerivation(result, true);
         }
     }
@@ -209,7 +214,7 @@ public class AnalyticsConsumerClassificationService {
             return false;
         }
         try {
-            deriveScreen(screen);
+            deriveScreen(screen, true);
             return true;
         } catch (AnalyticsClassificationClient.ClassificationContractException ex) {
             if (ex.isSourceClassificationMissing()) {
@@ -233,7 +238,8 @@ public class AnalyticsConsumerClassificationService {
     private void saveScreenSnapshot(
         AnalyticsScreen screen,
         AnalyticsClassificationClient.ClassificationResult result,
-        Map<String, Object> extraEvidence
+        Map<String, Object> extraEvidence,
+        boolean background
     ) {
         screen.setClassification(result.effectiveLevel());
         screen.setClassificationSnapshotId(result.snapshotId());
@@ -250,7 +256,16 @@ public class AnalyticsConsumerClassificationService {
         } catch (Exception ex) {
             throw new IllegalStateException("Screen classification evidence cannot be serialized", ex);
         }
-        screenRepository.save(screen);
+        if (background) {
+            int updated = screenRepository.updateBackgroundClassification(screen.getId(), screen.getUpdatedAt(),
+                result.effectiveLevel(), screen.getManualClassificationFloor(), result.snapshotId(),
+                result.snapshotVersion(), screen.getClassificationDerivedAt(), screen.getClassificationEvidenceJson());
+            if (updated != 1) {
+                throw new OptimisticLockingFailureException("Screen changed during background classification: " + screen.getId());
+            }
+        } else {
+            screenRepository.save(screen);
+        }
     }
 
     public record LegacyScreenDerivation(AnalyticsClassificationClient.ClassificationResult result, boolean legacyFloor) {}

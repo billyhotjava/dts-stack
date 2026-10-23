@@ -229,7 +229,8 @@ apply 依次执行：
 
 check 与 apply 的两项提醒（不阻断）：
 
-- `STOP classification`（服务启动后）：v2.2.3 的大屏必须有“密级快照”才对人可见，没有快照的大屏对所有人隐藏，包括创建者，大屏管理页因此是空的。服务启动后 apply（分步为 09）最多等 `--classification-wait` 秒（默认 600，0 表示只看一次）让后台补算快照；仍有大屏没有快照时停下，不写 `COMPLETE`，Airflow 保持停止，并在 `screen-classification.tsv` 中列出每个大屏、原密级和原因。此时服务和数据库已经升级完成，**不要手改数据库**：当前 v2.2.3 版本只能从上游数仓表的密级推导大屏密级，而 06patch 的数仓表从未定级，补算必然失败；需升级到含“旧大屏按原密级补算”修复的版本（sprint107 F2/T09），之后用 `diagnose.sh` 第 7 段复查。`WARN classification` 为提示：大屏沿用了 06patch 的密级（上游表定级后会自动重算、只升不降），或平台上带 06patch 密级的对象尚未迁移。
+- `STOP classification`（服务启动后）：apply（分步为 09）等待 `--classification-wait` 秒（默认 600，0 表示只检查一次），给后台补算及平台旧密级迁移留出时间。analytics 旧运行的 `FAILED` 项仍每分钟重试，脚本会等待，不能据此判断永久失败。等待结束后，大屏须有与 platform 一致的快照 ID、版本和密级，平台消费者状态须为 `CURRENT`、上游快照不能过期；否则报告 `MISSING`、`STALE` 或 `BLOCKED`，列入 `screen-classification.tsv`，不写 `COMPLETE`。平台迁移仍在运行、暂停、状态未知或失败，以及有旧密级但尚未开始迁移，同样不能报完成。**不要手改数据库**；先看具体原因和应用日志，部署含修复的正式包后用 `diagnose.sh` 第 7 段复查。
+- `WARN classification`：旧大屏按 06patch 原密级生成了有效快照，或平台迁移留下无可信旧密级的 `BLOCKED_*` 对象。前者仍按现有用户权限访问；上游定级后后台轮转重算、只升不降。后者不阻断其他对象迁移，后续在平台处理。快照检查通过后仍须做浏览器验收，不能代替数据源连通、查询和页面显示验证。
 - `WARN screen-clearance`：v2.2.3 要求创建人或授权用户的人员密级覆盖大屏密级（06patch 对创建人不检查）。这一项升级前只比较人员密级与大屏密级，`OK` 不代表大屏可见，可见与否以服务启动后的 `STOP/WARN classification` 为准。按 `screen-clearance.tsv` 处理 BLOCKED / LEVEL_MISSING：提高人员密级或降低大屏密级；人员密级改动后用户必须**重新登录**才生效。REVIEW 为角色/部门授权，需人工核对。
 - `WARN secrets`：platform 有数据源密钥解密失败，说明站点密钥未迁入（方式一）。
 

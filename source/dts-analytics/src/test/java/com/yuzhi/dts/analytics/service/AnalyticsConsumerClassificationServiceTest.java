@@ -49,6 +49,8 @@ class AnalyticsConsumerClassificationServiceTest {
     void setUp() {
         client = Mockito.mock(AnalyticsClassificationClient.class);
         screenRepository = Mockito.mock(AnalyticsScreenRepository.class);
+        when(screenRepository.updateBackgroundClassification(any(), any(), any(), any(), any(), any(), any(), any()))
+            .thenReturn(1);
         semanticModelRepository = Mockito.mock(AnalyticsSemanticModelRepository.class);
         tableRepository = Mockito.mock(AnalyticsTableRepository.class);
         databaseRepository = Mockito.mock(AnalyticsDatabaseRepository.class);
@@ -441,7 +443,8 @@ class AnalyticsConsumerClassificationServiceTest {
         assertThat(screen.getClassificationEvidenceJson()).contains("\"legacyFloor\":true");
         assertThat(service.isLegacyFloor(screen)).isTrue();
         assertThat(service.hasUnresolvedScreenSources(screen)).isFalse();
-        verify(screenRepository).save(screen);
+        verify(screenRepository).updateBackgroundClassification(eq(17L), any(), eq("CONFIDENTIAL"),
+            eq("CONFIDENTIAL"), eq("snapshot-17"), eq(1L), any(), any());
     }
 
     @Test

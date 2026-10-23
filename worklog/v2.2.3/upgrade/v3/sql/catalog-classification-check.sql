@@ -27,6 +27,20 @@ SELECT 'L', c.table_name,
    AND c.table_name IN ('catalog_dataset', 'catalog_table_schema', 'svc_api', 'svc_data_product', 'catalog_data_product',
                         'bi_report_link', 'infra_external_exchange_file')
  ORDER BY c.table_name;
+-- Match CatalogConsumerClassificationService.requireCurrentConsumer: state CURRENT and every recorded
+-- upstream still propagated with the same id/version/level. No dependencies is valid for legacy floors.
+SELECT 'C', c.consumer_key, c.status, c.snapshot_id, c.snapshot_version, c.effective_level,
+       NOT EXISTS (
+           SELECT 1 FROM public.catalog_classification_dependency d
+             LEFT JOIN public.catalog_classification_snapshot s
+               ON s.subject_type=d.upstream_subject_type AND s.subject_key=d.upstream_subject_key
+            WHERE d.consumer_type=c.consumer_type AND d.consumer_key=c.consumer_key
+              AND (s.id IS DISTINCT FROM d.upstream_snapshot_id
+                   OR coalesce(s.record_version, 0) IS DISTINCT FROM d.upstream_snapshot_version
+                   OR s.effective_level IS DISTINCT FROM d.upstream_effective_level
+                   OR s.propagation_status IS DISTINCT FROM 'PROPAGATED'))
+  FROM public.catalog_classification_consumer_state c
+ WHERE c.consumer_type='SCREEN';
 SELECT 'N', count(*) FROM public.catalog_classification_snapshot;
 SELECT 'Z', 'classification-check-v1';
 ROLLBACK;

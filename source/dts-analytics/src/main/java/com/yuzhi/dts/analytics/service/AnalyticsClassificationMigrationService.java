@@ -11,6 +11,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +20,9 @@ import org.springframework.util.StringUtils;
 
 @Service
 public class AnalyticsClassificationMigrationService {
+    private static final Logger LOG = LoggerFactory.getLogger(AnalyticsClassificationMigrationService.class);
+    // Advance past unclassified/broken screens too, so they cannot permanently occupy the first batch.
+    private long legacyFloorCursor;
 
     /** Item decision of a screen that kept its 06patch level (sources unclassified). */
     public static final String LEGACY_FLOOR_DECISION = "LEGACY_FLOOR";
@@ -246,25 +251,41 @@ public class AnalyticsClassificationMigrationService {
      * Raise screens that kept their 06patch level once their sources are classified; at most limit
      * screens a call. Returns how many were recomputed from their sources.
      */
-    public int recomputeLegacyFloorScreens(int limit) {
-        List<Long> ids = jdbcTemplate.queryForList(
-            """
-            select id from analytics_screen
-             where not archived and classification_evidence_json like ?
-             order by classification_derived_at nulls first, id limit ?
-            """,
-            Long.class,
-            "%\"" + AnalyticsConsumerClassificationService.LEGACY_FLOOR + "\":true%",
-            Math.max(1, Math.min(limit, 1000))
-        );
+    public synchronized int recomputeLegacyFloorScreens(int limit) {
+        List<Long> ids = legacyFloorScreenIds(limit);
+        if (ids.isEmpty() && legacyFloorCursor != 0) {
+            legacyFloorCursor = 0;
+            ids = legacyFloorScreenIds(limit);
+        }
         int raised = 0;
         for (Long id : ids) {
-            var screen = screenRepository.findById(id).orElse(null);
-            if (screen != null && classificationService.recomputeLegacyFloorScreen(screen)) {
-                raised++;
+            try {
+                var screen = screenRepository.findById(id).orElse(null);
+                if (screen != null && classificationService.recomputeLegacyFloorScreen(screen)) {
+                    raised++;
+                }
+            } catch (RuntimeException failure) {
+                LOG.warn("event=legacy_floor_screen_recompute_retry screenId={} failureType={}",
+                    id, failure.getClass().getSimpleName());
+            } finally {
+                legacyFloorCursor = id;
             }
         }
         return raised;
+    }
+
+    private List<Long> legacyFloorScreenIds(int limit) {
+        return jdbcTemplate.queryForList(
+            """
+            select id from analytics_screen
+             where not archived and classification_evidence_json like ? and id > ?
+             order by id limit ?
+            """,
+            Long.class,
+            "%\"" + AnalyticsConsumerClassificationService.LEGACY_FLOOR + "\":true%",
+            legacyFloorCursor,
+            Math.max(1, Math.min(limit, 1000))
+        );
     }
 
     private void applyItem(ItemView item) {

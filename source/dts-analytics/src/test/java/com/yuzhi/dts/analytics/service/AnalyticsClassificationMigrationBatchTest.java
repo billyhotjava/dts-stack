@@ -152,6 +152,37 @@ class AnalyticsClassificationMigrationBatchTest {
             .isEqualTo("FAILED");
     }
 
+    @Test
+    void recomputationVisitsScreensBeyondAnUnclassifiedFirstBatchAndIsolatesFailures() {
+        JdbcTemplate jdbc = new JdbcTemplate(new DriverManagerDataSource(
+            "jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1"));
+        jdbc.execute("""
+            CREATE TABLE analytics_screen(id BIGINT PRIMARY KEY, archived BOOLEAN,
+                classification_evidence_json TEXT, classification_derived_at TIMESTAMP)
+            """);
+        var screens = mock(AnalyticsScreenRepository.class);
+        var classification = mock(AnalyticsConsumerClassificationService.class);
+        for (long id = 1; id <= 26; id++) {
+            jdbc.update("INSERT INTO analytics_screen VALUES(?, false, ?, CURRENT_TIMESTAMP)",
+                id, "{\"legacyFloor\":true}");
+            var screen = new AnalyticsScreen();
+            screen.setId(id);
+            when(screens.findById(id)).thenReturn(Optional.of(screen));
+            when(classification.recomputeLegacyFloorScreen(screen)).thenReturn(id == 26);
+        }
+        var service = new AnalyticsClassificationMigrationService(jdbc,
+            mock(AnalyticsCardRepository.class), mock(AnalyticsMetricRepository.class), screens,
+            mock(AnalyticsDashboardRepository.class), classification);
+
+        assertThat(service.recomputeLegacyFloorScreens(25)).isZero();
+        assertThat(service.recomputeLegacyFloorScreens(25)).isEqualTo(1);
+        var first = screens.findById(1L).orElseThrow();
+        var second = screens.findById(2L).orElseThrow();
+        when(classification.recomputeLegacyFloorScreen(first)).thenThrow(new IllegalArgumentException("bad source"));
+        when(classification.recomputeLegacyFloorScreen(second)).thenReturn(true);
+        assertThat(service.recomputeLegacyFloorScreens(25)).isEqualTo(1);
+    }
+
     private static JdbcTemplate ledger() {
         JdbcTemplate jdbc = new JdbcTemplate(new DriverManagerDataSource(
             "jdbc:h2:mem:" + UUID.randomUUID() + ";MODE=PostgreSQL;DB_CLOSE_DELAY=-1"

@@ -1,12 +1,37 @@
 package com.yuzhi.dts.analytics.repository;
 
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface AnalyticsScreenRepository extends JpaRepository<AnalyticsScreen, Long> {
+    /** Background HTTP calls run outside a transaction; never merge their detached screen content. */
+    @Modifying
+    @Transactional
+    @Query("""
+        UPDATE AnalyticsScreen s
+           SET s.classification = :level, s.manualClassificationFloor = :floor,
+               s.classificationSnapshotId = :snapshotId, s.classificationSnapshotVersion = :snapshotVersion,
+               s.classificationDerivedAt = :derivedAt, s.classificationEvidenceJson = :evidence,
+               s.updatedAt = :derivedAt
+         WHERE s.id = :id AND s.archived = false AND s.updatedAt = :expectedUpdatedAt
+        """)
+    int updateBackgroundClassification(
+        @Param("id") Long id,
+        @Param("expectedUpdatedAt") Instant expectedUpdatedAt,
+        @Param("level") String level,
+        @Param("floor") String floor,
+        @Param("snapshotId") String snapshotId,
+        @Param("snapshotVersion") Long snapshotVersion,
+        @Param("derivedAt") Instant derivedAt,
+        @Param("evidence") String evidence
+    );
+
     List<AnalyticsScreen> findAllByArchivedFalseOrderByIdDesc();
 
     List<AnalyticsScreen> findAllByIdInAndArchivedFalse(List<Long> ids);

@@ -154,10 +154,11 @@ for CASE in full_run order yes_required prepare_rerun manual_done note_required 
   grep -q '03-backup      done' "$LAST" && grep -q '04-prepare     not run' "$LAST" && grep -q "bash $P/steps/04-prepare.sh --run $RUN --yes" "$LAST" || fail 'status lines' ;;
  screens_hidden)
   # Step 09 fails while a screen has no classification snapshot; it passes on a rerun once it has one.
-  through 01-check 02-stop 03-backup 04-prepare 05-compare 06-resume 07-start 08-verify
+  ok 01-check --classification-wait 0
+  through 02-stop 03-backup 04-prepare 05-compare 06-resume 07-start 08-verify
   export FAKE_CLASSIFY=missing; step 09-dependents
   [[ $RC == 1 && -f $RUN/steps/09-dependents.failed ]] || fail '09 passed with a hidden screen'
-  grep -q '^STOP classification: 1 of 2 screen(s) have no classification snapshot' "$LAST" && grep -q 'screens are hidden' "$LAST" || fail 'no classification STOP'
+  grep -q '^STOP classification: 1 of 2 screen(s) have no current classification snapshot' "$LAST" && grep -q 'screens are hidden' "$LAST" || fail 'no classification STOP'
   grep -qx $'2\tCONFIDENTIAL\tMISSING\tFAILED\tPlatform classification contract call failed\tdevice' "$RUN/screen-classification.tsv" || fail 'tsv'
   step 10-airflow; [[ $RC == 2 && ! -f $RUN/COMPLETE ]] || fail '10 ran after a failed 09'
   unset FAKE_CLASSIFY; through 09-dependents 10-airflow
