@@ -7,7 +7,7 @@
 本 Sprint 包含两个 Feature，分别跟踪能力与交付，共享影响面由后续评审核对；各自包含设计、开发及相关单元测试、联调、测试设计、QA、缺陷确认、正式交付和验收支持，不另建 F0 或验收 Feature：
 
 - **F1-逆向建模简化与构建稳定性优化**：上面的目标。
-- **F2-升级迁移防死锁**（2026-10-23 建立）：在现有共享库 `dts_platform` 上消除升级时 Liquibase 死锁的链路（后台作业短事务、禁止新增 `CONCURRENTLY`、PG 断连检测、诊断等待链），并修正启动恢复误判失败、预检执行失败被计为通过两项缺陷；处理升级后大屏空白。前提是现场已用 v3 升级脚本完成升级，F2 在这套脚本基础上完善。独立数据库方案已推迟，移入 [tbd](../tbd/README.md)。
+- **F2-升级迁移防死锁与升级后大屏恢复**（2026-10-23 建立并扩充）：以现场已使用的 v3 升级脚本为前提，分两批：首批修复升级后旧大屏被整体锁死（旧大屏按原密级生成快照、补算失败重试、平台旧密级自动迁移、管理页显示密级待处理、升级脚本核对），第二批在共享库 `dts_platform` 上消除升级时 Liquibase 死锁链路并修正两项相关缺陷。独立数据库方案已推迟，移入 [tbd](../tbd/README.md)。
 
 ## 1. 阅读入口与结论
 
@@ -21,7 +21,7 @@
 | [F1 Feature 与 Task](features/F1-逆向建模简化与构建稳定性优化/README.md) | F1 的范围、实施顺序与任务完成标准 |
 | [F2 Feature 与 Task](features/F2-升级迁移防死锁/README.md) | F2 的前提（基于 v3 升级脚本）、死锁链路、对策、决策与任务完成标准 |
 | [待定：分库](../tbd/README.md) | 推迟的独立数据库方案、推迟原因与重启条件 |
-| [测试方案与用例](it/README.md) | 怎样判断业务效果和异常恢复真的达标（F1：TC01–TC40；F2：TC69–TC79；TC41–TC68 随分库移入 tbd） |
+| [测试方案与用例](it/README.md) | 怎样判断业务效果和异常恢复真的达标（F1：TC01–TC40；F2：TC69–TC83；TC41–TC68 随分库移入 tbd） |
 | [交付验收基线](it/baseline.md) | 本次已验证和未验证的边界 |
 
 核心判断：**必填应按操作阶段和模型类型判断，不应按页面上有多少输入框判断。** 值已经由包或有效的显式映射提供时，展示结果和来源，不要求重复手填。业务归属可暂缺不代表技术定义可以缺失；能导入草稿不代表能编译、执行加工或发布。
@@ -62,7 +62,9 @@
 | R18 卡住时看得见（F2） | 诊断给出等待会话、阻塞会话所属服务、事务时长与下一步；只读 |
 | R19 预检执行失败不判通过（F2） | 规则执行异常计为未执行，整体 FAILED 并说明原因；正常结果不变 |
 | R20 升级启动不误判执行（F2） | Airflow 暂时不可达时启动恢复保持原状态，恢复后按真实 run 更新 |
-| R21 升级后大屏可用（F2） | 升级核对列出没有密级快照或来源无法解析的大屏；修复后原账号可正常预览 |
+| R21 升级后旧大屏可用（F2） | 有原密级的旧大屏升级后都有当前快照，密级不低于原密级；上游定级后只上调 |
+| R22 无快照的大屏可被处理（F2） | 创建者/管理员在管理页看到“密级待处理”并可编辑、重定级；消费仍拒绝 |
+| R23 升级保留平台旧密级并如实报告（F2） | 平台旧密级自动转为快照，不丢不降；v3 有问题时不写 `COMPLETE` |
 
 业务示例、例外与精确预期见 F1 和测试方案；源码当前行为与优化建议分别标注。
 
@@ -77,7 +79,7 @@
 | 本期 ID | 产品能力标识 | 本期切片 | 负责人 | 估算 | 状态 |
 |---|---|---|---|---|---|
 | [F1](features/F1-逆向建模简化与构建稳定性优化/README.md) | `DTS-REVERSE-MODELING`（本次追溯标识） | 既有逆向链路的减操作、规则一致与故障恢复 | 待指派 | 30–54 人日 | DRAFT |
-| [F2](features/F2-升级迁移防死锁/README.md) | `DTS-UPGRADE-MIGRATION-SAFETY`（本次追溯标识） | 基于 v3 升级脚本的防死锁完善、两项相关缺陷与升级后大屏空白 | 待指派 | 8–14.5 人日 | DRAFT |
+| [F2](features/F2-升级迁移防死锁/README.md) | `DTS-UPGRADE-MIGRATION-SAFETY`（本次追溯标识） | 基于 v3 升级脚本：升级后大屏恢复（首批）与升级迁移防死锁（第二批） | 待指派 | 13.5–22.5 人日 | DRAFT |
 
 执行分批：
 
@@ -92,7 +94,7 @@
 
 容量不足时减少规模扩展或批次自动拆分候选范围；不取消故障恢复和必要测试，不将未实现项改写为完成。
 
-F2 顺序（见 F2 README §5）：T09 大屏空白的现场确认最先；T01 现场证据与 T07 复现设计并行 → T03/T04 与 T02/T05/T06 并行 → T07 回归 → T08 正式交付与现场验证（含 T09 修复）。两 Feature 合计 23 个 Task、38–68.5 人日（初估），不是工期承诺。
+F2 顺序（见 F2 README §5）：首批大屏恢复——T07 先复现 TC79–TC83 → T09/T10/T12 并行、T11 待 D23 → T07 回归 → T08 首批正式包与现场恢复；第二批防死锁——T01 → T03/T04 与 T02/T05/T06 → T07 回归 → T08。两 Feature 合计 26 个 Task、43.5–76.5 人日（初估），不是工期承诺。
 
 ## 5. Context Ledger
 
@@ -143,7 +145,7 @@ C28–C34 为 2026-10-23 本轮 Feature/Task 修订输入，源码观察锚定 `
 | C33 默认建议 | 原库当前默认 `dts_platform`；新库默认建议 `dts_ingestion`，具体配置键及现场自定义名兼容待评审 | 源码/Compose；用户给出的库名为示例 | F2/T02/T03 |
 | C34 工作边界 | 本轮仅更新 Feature/Task 及相关规划引用；随后再评审影响程度与升级方案 | 用户本轮指示 | F2/T02/T15；无代码/运行操作 |
 
-2026-10-23 分库推迟后：C17–C34 保留为已采集事实，“影响/消费方”列中的 `F2/Txx` 指移入 [tbd](../tbd/分库-platform与ingestion独立数据库/README.md) 的原编号；C28 的独立数据库目标已被 C35 推迟。新 F2 使用 C35–C44，源码锚定 `dc4ba4e9c744af8208efd49997410218e537838e`，为静态核对。
+2026-10-23 分库推迟后：C17–C34 保留为已采集事实，“影响/消费方”列中的 `F2/Txx` 指移入 [tbd](../tbd/分库-platform与ingestion独立数据库/README.md) 的原编号；C28 的独立数据库目标已被 C35 推迟。新 F2 使用 C35–C50，源码锚定 `dc4ba4e9c744af8208efd49997410218e537838e`，为静态核对。
 
 | # | 事实/决定 | 证据 | 消费方 |
 |---|---|---|---|
@@ -156,7 +158,13 @@ C28–C34 为 2026-10-23 本轮 Feature/Task 修订输入，源码观察锚定 `
 | C41 事实 | v3 探测 SQL 已输出工作会话等待事件（S 行）与阻塞者（B 行，`pg_blocking_pids`）：`upgrade/v3/sql/migration-probe.sql:3-4,15`；`diagnose.sh:138` 第 5 段按 Liquibase 锁解读 | v3 源码 | F2/T06 |
 | C42 事实 | 预检链路 ingestion `IngestionPreCheckResource.java:185` → `PlatformInfraClient.preCheckStagingData` → platform `GovernanceResource.java:1488` → `IngestionQualityBridge.preCheck`；`:121` 规则异常只记 warn，`PreCheckResult` 无未执行计数；ingestion 以 `failedRows > 0` 或 `failedRules > 0` 判 FAILED（约 `:235`）；`pre_check_status` 取值 PENDING/CHECKING/PASSED/FAILED（`IngestionTask.java:125-126`） | 源码 | F2/T05 |
 | C43 用户反馈 | 现场已用 v3 脚本（`dc4ba4e9c`）完成升级；升级后大屏打开全是空白，提高用户密级后仍看不到 | 用户 2026-10-23 反馈 | F2/T01/T09 |
-| C44 源码观察（待现场确认） | 大屏无有效密级快照时返回 409“大屏密级快照已失效或正在重算，暂时禁止预览和消费”（`ScreenResource.java:2593-2603`）；老大屏快照由 `AnalyticsClassificationUpgradeWorker` 补算（幂等键 `upgrade-v2.2.3-legacy-consumers`），未设密级的判 `BLOCKED_MISSING_FLOOR` 跳过（`AnalyticsClassificationMigrationService.java:87`），SQL 未绑定库、API 源未关联资产判来源无法解析（`AnalyticsConsumerClassificationService.java:646/682`） | 源码；确认查询已在 84.99 只读执行 | F2/T09 |
+| C44 源码观察（被 C45–C50 取代） | 2026-10-23 初步怀疑：大屏无密级快照返回 409，老大屏由 `AnalyticsClassificationUpgradeWorker` 补算，未设密级或来源无法解析会被跳过/失败 | 源码 | 已由复现证据细化 |
+| C45 复现事实 | 84.99 用 v3 升级后 8 个旧大屏仍保留原密级（`analytics_screen.classification` 与 `manual_classification_floor`：SECRET 4、CONFIDENTIAL 2、INTERNAL 2），均无 `classification_snapshot_id`；`analytics_screen_access` 为 0 行，创建者均为 gaoxin | `dts_analytics` 只读查询；`screen-clearance.tsv` | F2/T09/T11 |
+| C46 源码事实 | 大屏所有权限判断先 `requireCurrentScreen`，失败即 `PermissionSnapshot.none()`，只对未解析来源的草稿给创建者例外（`ScreenPermissionService.java:203-221`）；列表 `GET /api/screens` 经 `listAccessibleScreenIds` 过滤（`ScreenResource.java:132-145`）；预览返回 409（`:2593-2603`）。日志 8 条 `screen_classification_guard_denied` | 源码；analytics 日志 16:48 | F2/T11 |
+| C47 复现事实 | 补算：大屏 SQL 经 `/consumers/sql-sources` 解析成功（上游如 `source:a0000000-…-000000000001/schema:public/table:biz_ads_project_fund_kpi`），`/consumers/derive` 拒绝：`Consumer source classification is missing or pending`（`CatalogConsumerClassificationService.derive`）；platform 允许无上游 + `manualFloor` 的派生，无依赖快照不会被判过期（`requireCurrentConsumer`） | 两次接口调用（第二次被拒，未写入）；源码 | F2/T09 |
+| C48 复现事实 | `dts_platform.catalog_classification_snapshot` 0 行；旧密级迁移 `catalog_classification_migration_run` 0 次（只有手工接口 `/api/catalog/classification-migrations`）；`catalog_dataset` 133 条、`catalog_table_schema` 99 条旧密级全空，升级前备份中 48 条数据集同样全空；`bi_report_link` 8 条带旧密级（SECRET 4、INTERNAL 2、CONFIDENTIAL 2） | 只读查询；升级前备份 | F2/T10 |
+| C49 复现事实 | analytics 补算运行 `upgrade-v2.2.3-legacy-consumers` 状态 FAILED，8 项失败（“Platform classification contract call failed”）；16:49 后不再调用 platform（失败项不重试）；`/consumers/*` 的业务拒绝走通用 500（`IngestionClassificationExceptionHandler` 只作用于 `IngestionTaskProxyResource`） | 只读查询；日志；源码 | F2/T09/T10 |
+| C50 复现事实 | v3 结果 PASS 并写 `COMPLETE`；`screen-clearance.tsv` 只比较人员与大屏密级，6 个被锁死的大屏标 `OK`；服务 token 两侧一致，数据源关联正常（analytics 库 1 → platform `数仓 (biadmin)`） | `/data/dtsbackup/20261023/evidence/fix-platform-ingestion-apply-20261023-162115-2250983` | F2/T12 |
 
 ## 6. 依赖、节奏与责任
 
@@ -169,7 +177,7 @@ C28–C34 为 2026-10-23 本轮 Feature/Task 修订输入，源码观察锚定 `
 | 业务/运维验收参与者 | 明确验收人及可用时间 | T14；代理测试不能代替业务方签字 |
 | F2 现场运行目录 | 现场 v3 运行目录与当时的诊断输出；最晚 F2/T02 开工前 | F2/T01；只读 |
 | F2 隔离 PG | 84.99 独立 PG 17.6 容器与独立 Compose 项目，允许故障注入；最晚 F2/T07 复现前 | F2/T07；不在正式容器上注入故障 |
-| F2 大屏现场确认 | 现场只读 SQL 结果 `screen-check.txt`、分析服务日志与浏览器请求结果；最先 | F2/T09；只读 |
+| F2 大屏复现数据 | 84.99 升级前备份与证据目录（`/data/dtsbackup/20261023/evidence`），已具备 | F2/T07；隔离项目使用，不动正式容器 |
 | F2 正式部署与现场升级 | T02–T07 完成后的正式包；部署 `/data/dts-stack` 与现场升级前用户确认 | F2/T08 |
 
 F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07/T08/T09 → T12 → T13 → T14。M1 快速修正（T04、A03、A05、A06）不在关键路径上，T01 工具核对完成后即可开始，不等 D01/D02。T11 随设计启动，T10 的数据规模和查询基线与开发并行。实际集成依赖对应组件和授权测试环境；不要等全部任务完成后才第一次联调。
@@ -191,8 +199,10 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 | R18 | F2 README §2 | F2/T06 | TC74 | NOT_RUN |
 | R19 | F2 README §2 | F2/T05 | TC75/TC76 | NOT_RUN |
 | R20 | F2 README §2 | F2/T02 | TC77 | NOT_RUN |
-| R21 | F2/T09 原因与修复方向 | F2/T09 | TC79 | NOT_RUN |
-| R16–R21 | 正式交付 | F2/T08 | TC78 | NOT_RUN |
+| R21 | F2 README §2.1 | F2/T09/T10 | TC79/TC80 | NOT_RUN |
+| R22 | F2 README §2.1 | F2/T11 | TC80 | NOT_RUN |
+| R23 | F2 README §2.1 | F2/T10/T12 | TC81–TC83 | NOT_RUN |
+| R16–R23 | 正式交付 | F2/T08 | TC78 | NOT_RUN |
 
 用例列为主要验证条件；完整覆盖按 IT 用例矩阵与 T10 细化结果核对（一个用例可对应多个需求）。
 
@@ -200,9 +210,9 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 
 | Gate | 内容 | 状态 | 当前证据 | 缺口与任务 |
 |---|---|---|---|---|
-| G0 | 需求、领域、运行及验收基线 | GAP | 当前源码审查与本计划；F2 有源码静态核对与用户反馈（C35–C44） | 工具、账号、可重复数据、真实运行基线未核验；T01/T11。F2：现场升级结果与卡锁证据未取得、GitNexus 缺口；F2/T01 |
-| G1 | 阶段规则、设计、容量、测试与预算 | GAP | 本目录提供设计初稿和测试条件；D03 已决定；F2 防死锁需求与 TC69–TC79 草案 | D01/D02/D04/D05、容量、SLO/查询基线及接口细节待 T02/T10/T11 冻结。F2：D16 已决定，D17–D21 待开工前确认，预算阈值待 T07 实测 |
-| G2 | 实现、开发验证、review | PENDING | 未实施 | T03–T10/T12；F2/T02–T06、T09 |
+| G0 | 需求、领域、运行及验收基线 | GAP | 当前源码审查与本计划；F2 有源码静态核对、用户反馈与 84.99 复现证据（C35–C50） | 工具、账号、可重复数据、真实运行基线未核验；T01/T11。F2：现场升级结果与卡锁证据未取得、GitNexus 缺口；F2/T01 |
+| G1 | 阶段规则、设计、容量、测试与预算 | GAP | 本目录提供设计初稿和测试条件；D03 已决定；F2 需求与 TC69–TC83 草案；D22 已同意 | D01/D02/D04/D05、容量、SLO/查询基线及接口细节待 T02/T10/T11 冻结。F2：D16 已决定，D17–D21 待开工前确认，预算阈值待 T07 实测 |
+| G2 | 实现、开发验证、review | PENDING | 未实施 | T03–T10/T12；F2/T02–T06、T09–T12 |
 | G3 | 正式交付、兼容与恢复方案 | PENDING | 未构建/打包/发布 | T13；正式配置与同提交制品一致性。F2/T08：正式制品与手册 |
 | G4 | QA、页面/业务验收及运维 | PENDING | 未执行 | T14；含缺陷确认、Chrome 95、运行手册。F2/T07/T08：隔离复现、现场升级验证与 `om.html` |
 
@@ -210,7 +220,7 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 
 ## 9. 完成与本次交付记录
 
-Sprint 统计：**2 Feature，23 Task：READY=8（F1 的 T01/T02/T04/T11，F2 的 T01/T03/T04/T07），DRAFT=15，IN_PROGRESS=0，DONE=0，BLOCKED=0**。F2 的 READY 指 T01 可开始只读核对、T07 可开始复现设计，T03/T04 改动小且契约已写明，仍须先做影响分析。T01/T02/T11 的 READY 指可开始设计/探索/测试设计；T04 的 READY 指 D03 已决定、可开始剩余编码，仍须先完成影响分析。READY 不等于授权自动启动编码；所有实现和测试执行均未完成（T04 前端主体已提交 `2da3e4adb`，未经本 Sprint 评审，不计完成）。
+Sprint 统计：**2 Feature，26 Task：READY=10（F1 的 T01/T02/T04/T11，F2 的 T01/T03/T04/T07/T09/T12），DRAFT=16，IN_PROGRESS=0，DONE=0，BLOCKED=0**。F2 的 READY 指 T01 可开始只读核对、T07 可开始复现设计，T03/T04 改动小且契约已写明，仍须先做影响分析。T01/T02/T11 的 READY 指可开始设计/探索/测试设计；T04 的 READY 指 D03 已决定、可开始剩余编码，仍须先完成影响分析。READY 不等于授权自动启动编码；所有实现和测试执行均未完成（T04 前端主体已提交 `2da3e4adb`，未经本 Sprint 评审，不计完成）。
 
 | 阶段 | 本次结果 |
 |---|---|
@@ -266,3 +276,10 @@ Sprint 统计：**2 Feature，23 Task：READY=8（F1 的 T01/T02/T04/T11，F2 �
 - 用户确认现场已用 v3 脚本升级成功，但升级后大屏全是空白、提高用户密级无效（C43）；F2 明确以 v3 脚本为基础完善，tbd 中的分库方案不再跟进。
 - 新增 F2/T09 升级后大屏空白排查与修复、需求 R21、账本 C43/C44、用例 TC79；T01 改为成功证据留档与卡锁归因，T08 交付含 v3 工具包。
 - Sprint 合计 23 Task、38–68.5 人日（初估）。开发、测试、构建、部署均未执行；大屏原因待现场只读确认。
+
+**2026-10-23 F2 扩充：升级后大屏恢复**（规划文档，未改业务代码）：
+
+- 用户在新老版本服务器复现：升级后大屏管理页看不到任何大屏。复现证据确认：旧大屏原密级仍在，但 v2.2.3 要求大屏有密级快照才可见（含创建者），补算因数仓表未定级被 platform 拒绝且不重试；平台旧密级迁移只有手工入口、升级时未执行；v3 误报 PASS（C45–C50）。
+- 用户同意 D22：旧大屏在上游未定级时按原密级生成快照，上游定级后只上调。
+- 原 T09 拆为 T09 补算兜底与重试、T10 平台旧密级自动迁移与 422、T11 管理页密级待处理、T12 升级脚本核对；需求 R21–R23、决策 D22–D25、用例 TC79–TC83。大屏恢复为首批 P0，防死锁为第二批。
+- Sprint 合计 26 Task、43.5–76.5 人日（初估）。开发、测试、构建、部署与现场恢复均未执行。
