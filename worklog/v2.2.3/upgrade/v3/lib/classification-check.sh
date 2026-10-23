@@ -88,8 +88,8 @@ dts_classification_check() {
  if ((floor)); then
   printf 'WARN classification: %s screen(s) kept their 06patch level because the tables they read have no classification yet; they are visible. Classify those tables on the platform later; the screens are then recomputed and never lowered.\n' "$floor" | tee -a "$dir/advisories.txt"
  fi
- local blocked failed mismatches perr
- IFS='|' read -r _ cstatus _ _ blocked _ failed mismatches perr <<< "$(grep '^P|' "$catalog")"
+ local blocked failed lowered perr
+ IFS='|' read -r _ cstatus _ _ blocked _ failed lowered perr <<< "$(grep '^P|' "$catalog")"
  case "$cstatus" in
  none)
   line=$(awk -F '|' '$1 == "L" && $3 > 0 { s = s sep $2 " " $3; sep = ", " } END { print s }' "$catalog")
@@ -102,9 +102,9 @@ dts_classification_check() {
    rc=1
    printf 'STOP classification: the platform legacy classification migration has %s failed item(s): %s\n' "$failed" "$perr" | tee -a "$dir/advisories.txt"
   fi
-  if [[ $cstatus == RECONCILIATION_FAILED ]] && ((mismatches > blocked)); then
+  if ((lowered > 0)); then
    rc=1
-   printf 'STOP classification: the platform legacy classification migration found %s object(s) whose new classification is missing or lower than in 06patch; see its reconciliation (GET /api/catalog/classification-migrations/<run>/reconciliation).\n' "$((mismatches - blocked))" | tee -a "$dir/advisories.txt"
+   printf 'STOP classification: the platform legacy classification migration found %s object(s) whose new classification is missing or lower than in 06patch; see its reconciliation (GET /api/catalog/classification-migrations/<run>/reconciliation).\n' "$lowered" | tee -a "$dir/advisories.txt"
   fi
   ((blocked == 0)) || printf 'WARN classification: %s platform object(s) have no trustworthy 06patch classification to migrate (BLOCKED); classify them on the platform.\n' "$blocked" | tee -a "$dir/advisories.txt" ;;
  esac

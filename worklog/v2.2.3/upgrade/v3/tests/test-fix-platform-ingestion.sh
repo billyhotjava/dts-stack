@@ -96,9 +96,9 @@ case "$1" in
      done) printf 'P|APPLY_COMPLETE|8|8|0|8|0|0|\n' ;;
      none) printf 'P|none|0|0|0|0|0|0|\nL|bi_report_link|8\nL|catalog_dataset|0\n' ;;
      failed) printf 'P|FAILED|8|8|0|6|2|0|fixture catalog failure\n' ;;
-     # Unclassified datasets are BLOCKED; reconciliation counts them, so only extra mismatches matter.
-     blocked) printf 'P|RECONCILIATION_FAILED|141|8|133|8|0|133|\n' ;;
-     lowered) printf 'P|RECONCILIATION_FAILED|141|8|133|8|0|135|\n' ;;
+     # Unclassified datasets are BLOCKED and end the run RECONCILIATION_FAILED; only lowered/missing items matter.
+     blocked) printf 'P|RECONCILIATION_FAILED|141|8|133|8|0|0|\n' ;;
+     lowered) printf 'P|RECONCILIATION_FAILED|141|8|133|8|0|2|\n' ;;
     esac
     printf 'N|8\nZ|classification-check-v1\n'
    elif [[ $SQL == *'screen-clearance:screens'* ]]; then
