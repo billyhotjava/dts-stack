@@ -54,7 +54,7 @@ dts_classification_check() {
    status=$(awk -F '|' '$1 == "R" { print $2 }' "$screens")
    cstatus=$(awk -F '|' '$1 == "P" { print $2 }' "$catalog")
    # Done once every screen has one; the v2.2.3 workers retry nothing after FAILED/complete/paused.
-   if ((missing == 0)) && [[ $cstatus != DRY_RUN_COMPLETE && $cstatus != APPLY_RUNNING ]]; then break; fi
+   if ((missing == 0)) && [[ $cstatus != DRY_RUN_COMPLETE && $cstatus != APPLY_RUNNING && $cstatus != DRY_RUN_RUNNING ]]; then break; fi
    if ((missing)) && [[ $status == FAILED || $status == APPLY_COMPLETE || $status == PAUSED ]]; then break; fi
   else
    read=no
@@ -88,18 +88,25 @@ dts_classification_check() {
  if ((floor)); then
   printf 'WARN classification: %s screen(s) kept their 06patch level because the tables they read have no classification yet; they are visible. Classify those tables on the platform later; the screens are then recomputed and never lowered.\n' "$floor" | tee -a "$dir/advisories.txt"
  fi
- IFS='|' read -r _ cstatus _ _ line _ <<< "$(grep '^P|' "$catalog")"
+ local blocked failed mismatches perr
+ IFS='|' read -r _ cstatus _ _ blocked _ failed mismatches perr <<< "$(grep '^P|' "$catalog")"
  case "$cstatus" in
  none)
   line=$(awk -F '|' '$1 == "L" && $3 > 0 { s = s sep $2 " " $3; sep = ", " } END { print s }' "$catalog")
   [[ -z $line ]] || printf 'WARN classification: the platform has not migrated its 06patch classifications (%s); this build has no automatic migration (sprint107 F2/T10).\n' "$line" | tee -a "$dir/advisories.txt" ;;
  FAILED)
   rc=1
-  printf 'STOP classification: the platform legacy classification migration FAILED: %s\n' "$(awk -F '|' '$1 == "P" { print $8 }' "$catalog")" | tee -a "$dir/advisories.txt" ;;
+  printf 'STOP classification: the platform legacy classification migration FAILED: %s\n' "$perr" | tee -a "$dir/advisories.txt" ;;
  *)
-  awk -F '|' '$1 == "P" && $7 > 0 { exit 1 }' "$catalog" || { rc=1; printf 'STOP classification: the platform legacy classification migration has %s failed item(s): %s\n' \
-   "$(awk -F '|' '$1 == "P" { print $7 }' "$catalog")" "$(awk -F '|' '$1 == "P" { print $8 }' "$catalog")" | tee -a "$dir/advisories.txt"; }
-  ((line == 0)) || printf 'WARN classification: %s platform object(s) have no trustworthy 06patch classification to migrate (BLOCKED); classify them on the platform.\n' "$line" | tee -a "$dir/advisories.txt" ;;
+  if ((failed > 0)); then
+   rc=1
+   printf 'STOP classification: the platform legacy classification migration has %s failed item(s): %s\n' "$failed" "$perr" | tee -a "$dir/advisories.txt"
+  fi
+  if [[ $cstatus == RECONCILIATION_FAILED ]] && ((mismatches > blocked)); then
+   rc=1
+   printf 'STOP classification: the platform legacy classification migration found %s object(s) whose new classification is missing or lower than in 06patch; see its reconciliation (GET /api/catalog/classification-migrations/<run>/reconciliation).\n' "$((mismatches - blocked))" | tee -a "$dir/advisories.txt"
+  fi
+  ((blocked == 0)) || printf 'WARN classification: %s platform object(s) have no trustworthy 06patch classification to migrate (BLOCKED); classify them on the platform.\n' "$blocked" | tee -a "$dir/advisories.txt" ;;
  esac
  return "$rc"
 }

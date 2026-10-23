@@ -93,9 +93,12 @@ case "$1" in
     printf 'Z|classification-check-v1\n'
    elif [[ $SQL == *'classification-check:catalog'* ]]; then
     case ${FAKE_CATALOG:-done} in
-     done) printf 'P|APPLY_COMPLETE|8|8|0|8|0|\n' ;;
-     none) printf 'P|none|0|0|0|0|0|\nL|bi_report_link|8\nL|catalog_dataset|0\n' ;;
-     failed) printf 'P|FAILED|8|8|0|6|2|fixture catalog failure\n' ;;
+     done) printf 'P|APPLY_COMPLETE|8|8|0|8|0|0|\n' ;;
+     none) printf 'P|none|0|0|0|0|0|0|\nL|bi_report_link|8\nL|catalog_dataset|0\n' ;;
+     failed) printf 'P|FAILED|8|8|0|6|2|0|fixture catalog failure\n' ;;
+     # Unclassified datasets are BLOCKED; reconciliation counts them, so only extra mismatches matter.
+     blocked) printf 'P|RECONCILIATION_FAILED|141|8|133|8|0|133|\n' ;;
+     lowered) printf 'P|RECONCILIATION_FAILED|141|8|133|8|0|135|\n' ;;
     esac
     printf 'N|8\nZ|classification-check-v1\n'
    elif [[ $SQL == *'screen-clearance:screens'* ]]; then
@@ -222,7 +225,7 @@ absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected 
 N=0
 trap 'if [[ $- == *e* ]]; then printf "FAIL case=%s\n" "${CASE:-setup}" >&2; [[ ! -f ${C:-}/result.log ]] || tail -15 "$C/result.log" >&2; fi' ERR
 # 可用 DTS_V3_TEST_CASES 临时选择用例；默认仍运行完整回归。
-for CASE in ${DTS_V3_TEST_CASES:-help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index stale_waiter waiter_current ordinary_query idle_holder probe_failure probe_partial probe_timeout lock_changed client_reconnected resume_airflow null_holder late_path startup_preservation_difference restart_waiter restart_waiter_check recreated_holder busy_holder probe_flaky long_update colors dependency_unhealthy_check unrelated_unhealthy oneshot_finished space_short space_short_check backup_progress classification_missing classification_floor classification_pending classification_unreadable catalog_none catalog_failed classification_wait_invalid}; do
+for CASE in ${DTS_V3_TEST_CASES:-help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index stale_waiter waiter_current ordinary_query idle_holder probe_failure probe_partial probe_timeout lock_changed client_reconnected resume_airflow null_holder late_path startup_preservation_difference restart_waiter restart_waiter_check recreated_holder busy_holder probe_flaky long_update colors dependency_unhealthy_check unrelated_unhealthy oneshot_finished space_short space_short_check backup_progress catalog_blocked catalog_lowered classification_missing classification_floor classification_pending classification_unreadable catalog_none catalog_failed classification_wait_invalid}; do
  C="$T/$CASE"; P="$C/v3"
  mkdir -p "$P/lib" "$P/sql" "$C/target" "$C/state"
  cp "$HERE/fix-platform-ingestion.sh" "$P/"
@@ -338,6 +341,8 @@ MOCK
  classification_unreadable) export FAKE_CLASSIFY=unreadable; CMD+=(--classification-wait 0) ;;
  catalog_none) EXPECT=pass; export FAKE_CATALOG=none ;;
  catalog_failed) export FAKE_CATALOG=failed ;;
+ catalog_blocked) EXPECT=pass; export FAKE_CATALOG=blocked ;;
+ catalog_lowered) export FAKE_CATALOG=lowered ;;
  classification_wait_invalid) CMD+=(--classification-wait 3601) ;;
  resume_airflow) EXPECT=pass; CMD+=(--resume-airflow) ;;
  airflow_health) export FAKE_UNHEALTHY=dts-airflow-scheduler; CMD+=(--resume-airflow) ;;
@@ -426,7 +431,7 @@ MOCK
   grep -qx $'2\tCONFIDENTIAL\trole:ROLE_X/VIEWER\t-\tREVIEW\tdevice' "$RUN/screen-clearance.tsv"
   if grep -q $'^3\t' "$RUN/screen-clearance.tsv"; then echo "FAIL $CASE: PUBLIC screen listed" >&2; exit 1; fi
   grep -q '^WARN screen-clearance: 2 screen access' "$C/result.log" ;;
- classification_missing|catalog_failed|classification_unreadable)
+ classification_missing|catalog_failed|catalog_lowered|classification_unreadable)
   # The services run and are upgraded, but the run must not complete and Airflow stays stopped.
   grep -q '^FAILED stage=classification-check' "$C/result.log"; [[ ! -e $RUN/COMPLETE ]]
   absent '^compose .* start .*dts-airflow-'
@@ -441,6 +446,7 @@ MOCK
    grep -q 'STOP classification: 1 of 2' "$RUN/attention.txt" ;;
   catalog_failed) grep -q '^STOP classification: the platform legacy classification migration FAILED: fixture catalog failure' "$C/result.log" ;;
   classification_unreadable) grep -q '^STOP classification: cannot read the screen/catalog classification state' "$C/result.log" ;;
+  catalog_lowered) grep -q '^STOP classification: the platform legacy classification migration found 2 object(s) whose new classification is missing or lower' "$C/result.log" ;;
   esac ;;
  classification_floor)
   grep -q '^WARN classification: 1 screen(s) kept their 06patch level' "$C/result.log"
@@ -448,6 +454,10 @@ MOCK
  classification_pending)
   grep -q '^  ... screen classification: 1 screen(s) without a snapshot, screen migration none, catalog migration APPLY_COMPLETE; next look in 1s' "$C/result.log"
   grep -q '^classification: all 1 screen(s) have a classification snapshot' "$C/result.log"; [[ -e $RUN/COMPLETE ]] ;;
+ catalog_blocked)
+  grep -q '^WARN classification: 133 platform object(s) have no trustworthy 06patch classification' "$C/result.log"
+  if grep -q '^STOP classification' "$C/result.log"; then echo "FAIL $CASE: blocked items stopped the run" >&2; exit 1; fi
+  [[ -e $RUN/COMPLETE ]] ;;
  catalog_none)
   grep -q '^WARN classification: the platform has not migrated its 06patch classifications (bi_report_link 8)' "$C/result.log"; [[ -e $RUN/COMPLETE ]] ;;
  classification_wait_invalid) grep -q '^STOP: invalid --classification-wait' "$C/result.log" ;;

@@ -1,6 +1,7 @@
 -- classification-check:catalog  Read-only; psql -X -q -At -F '|' on dts_platform after v2.2.3 started.
--- P|status|total|eligible|blocked|applied|failed|last error   the automatic legacy classification migration
---                                                              (P|none when this build has not run it)
+-- P|status|total|eligible|blocked|applied|failed|mismatches|last error   the automatic legacy classification
+--      migration (P|none when this build has not run it). It ends RECONCILIATION_FAILED whenever items are
+--      BLOCKED (no trustworthy 06patch level), so only mismatches beyond the blocked ones are real.
 -- L|table|rows with a 06patch classification                  each legacy table with a classification column
 -- N|classification snapshots
 -- Z|classification-check-v1                                   completion marker
@@ -8,6 +9,7 @@ BEGIN READ ONLY;
 SELECT 'P', coalesce(r.status, 'none'), coalesce(r.total_items, 0), coalesce(r.eligible_items, 0), coalesce(r.blocked_items, 0),
        coalesce(r.applied_items, 0),
        (SELECT count(*) FROM public.catalog_classification_migration_item i WHERE i.run_id = r.id AND i.apply_status = 'FAILED'),
+       coalesce(r.mismatch_items, 0),
        regexp_replace(left(coalesce(r.last_error, ''), 300), '[|\r\n\t]', ' ', 'g')
   FROM (SELECT 1) one
   LEFT JOIN public.catalog_classification_migration_run r ON r.idempotency_key = 'upgrade-v2.2.3-legacy-catalog';
