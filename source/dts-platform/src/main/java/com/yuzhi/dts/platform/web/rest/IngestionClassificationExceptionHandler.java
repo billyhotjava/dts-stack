@@ -1,12 +1,14 @@
 package com.yuzhi.dts.platform.web.rest;
 
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationException;
+import com.yuzhi.dts.platform.web.rest.catalog.CatalogConsumerClassificationResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(assignableTypes = IngestionTaskProxyResource.class)
+// Classification rejections are answers for the caller (e.g. an unclassified upstream), not server faults.
+@RestControllerAdvice(assignableTypes = { IngestionTaskProxyResource.class, CatalogConsumerClassificationResource.class })
 public class IngestionClassificationExceptionHandler {
 
     @ExceptionHandler(CatalogClassificationException.class)
