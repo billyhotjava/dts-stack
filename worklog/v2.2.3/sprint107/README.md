@@ -1,13 +1,13 @@
-# Sprint107：逆向建模流程简化与构建稳定性优化
+# Sprint107：逆向建模简化、构建稳定性与升级迁移防死锁
 
-版本：`v2.2.3`；规划日期：2026-10-21；状态：**DRAFT**。本次完成现状审查与优化规划，尚未启动业务实现。2026-10-21 按 review 意见修订；2026-10-22 新增 F2，见 §10。
+版本：`v2.2.3`；规划日期：2026-10-21；状态：**DRAFT**。本次完成现状审查与优化规划，尚未启动业务实现。2026-10-21 按 review 意见修订；2026-10-22 新增 F2；2026-10-23 先改为独立数据库草案，随后分库推迟并移入 [tbd](../tbd/README.md)，F2 改为升级迁移防死锁，见 §10。
 
 目标：用户导入 dbt 工程时，只处理当前阶段真正缺少的信息；能够知道每一步为什么可继续、为什么被阻止；从检查、预览、导入到依赖构建，刷新、超时、重试和服务重启后仍能找到原任务及准确结果。
 
-本 Sprint 包含两个相互独立的 Feature，各自包含设计、开发及相关单元测试、联调、测试设计、QA、缺陷确认、正式交付和验收支持，不另建 F0 或验收 Feature：
+本 Sprint 包含两个 Feature，分别跟踪能力与交付，共享影响面由后续评审核对；各自包含设计、开发及相关单元测试、联调、测试设计、QA、缺陷确认、正式交付和验收支持，不另建 F0 或验收 Feature：
 
 - **F1-逆向建模简化与构建稳定性优化**：上面的目标。
-- **F2-platform与ingestion迁移与数据层解耦**（2026-10-22 新增）：dts-platform 与 dts-ingestion 可按任意顺序或同时启动、各自迁移，互不等待；一方迁移被中断只影响自己；存量站点平滑升级、可回退；随后由数据库强制两者的数据与权限边界，拆掉运行时同步循环。F2 与 F1 无代码交集，不在 F1 关键路径上。
+- **F2-升级迁移防死锁**（2026-10-23 建立）：在现有共享库 `dts_platform` 上消除升级时 Liquibase 死锁的链路（后台作业短事务、禁止新增 `CONCURRENTLY`、PG 断连检测、诊断等待链），并修正启动恢复误判失败、预检执行失败被计为通过两项缺陷；处理升级后大屏空白。前提是现场已用 v3 升级脚本完成升级，F2 在这套脚本基础上完善。独立数据库方案已推迟，移入 [tbd](../tbd/README.md)。
 
 ## 1. 阅读入口与结论
 
@@ -19,9 +19,9 @@
 | [构建稳定性与恢复设计](assets/04-构建稳定性与恢复设计.md) | 如何防止重复写入、版本错用、长时间挂起、部分成功丢失和错误重跑 |
 | [非功能预算](assets/nfr-budget.md) | 限额、并发、超时、查询、恢复、安全与兼容性如何验证 |
 | [F1 Feature 与 Task](features/F1-逆向建模简化与构建稳定性优化/README.md) | F1 的范围、实施顺序与任务完成标准 |
-| [platform 与 ingestion 解耦设计](assets/05-platform与ingestion解耦设计.md) | 现场“迁移死锁”的三层根因，以及分锁表、分 schema、去同步循环、分密钥的方案 |
-| [F2 Feature 与 Task](features/F2-platform与ingestion迁移与数据层解耦/README.md) | F2 的范围、决策、契约、实施顺序与任务完成标准 |
-| [测试方案与用例](it/README.md) | 怎样判断业务效果和异常恢复真的达标（F1：TC01–TC40；F2：TC41–TC56） |
+| [F2 Feature 与 Task](features/F2-升级迁移防死锁/README.md) | F2 的前提（基于 v3 升级脚本）、死锁链路、对策、决策与任务完成标准 |
+| [待定：分库](../tbd/README.md) | 推迟的独立数据库方案、推迟原因与重启条件 |
+| [测试方案与用例](it/README.md) | 怎样判断业务效果和异常恢复真的达标（F1：TC01–TC40；F2：TC69–TC79；TC41–TC68 随分库移入 tbd） |
 | [交付验收基线](it/baseline.md) | 本次已验证和未验证的边界 |
 
 核心判断：**必填应按操作阶段和模型类型判断，不应按页面上有多少输入框判断。** 值已经由包或有效的显式映射提供时，展示结果和来源，不要求重复手填。业务归属可暂缺不代表技术定义可以缺失；能导入草稿不代表能编译、执行加工或发布。
@@ -56,12 +56,13 @@
 | R05 依赖构建可靠 | 用户确认根模型及补建上游，按当前版本、执行目标和真实关系证据构建；不会重复派发 |
 | R06 状态准确 | 导入、编译、执行加工、结果核验、质量处理及发布分别呈现，不将其中一个成功写成全链成功 |
 | R07 有界运行 | 规模、并发、配额、可选依赖故障和离线运行均有可执行验证 |
-| R08 迁移互不阻塞（F2） | platform 与 ingestion 使用各自的跟踪表和锁，可任意顺序或同时启动并各自迁移 |
-| R09 残留锁无需人工处理（F2） | 迁移被中断后，同一容器重启能自行恢复；其余情况由升级工具按条件识别处理 |
-| R10 数据与权限边界（F2） | ingestion 使用独立 schema 与角色，两者无权访问对方的表 |
-| R11 运行时无同步循环（F2） | ingestion 的通知类调用异步投递，platform 不可用时任务照常完成；同步调用有超时与降级 |
-| R12 密钥独立（F2） | ingestion 自有配置使用独立密钥，按 D6 下发，不放环境变量 |
-| R13 存量升级与回退（F2） | 存量库首次启动自动迁移执行历史、0 重跑、可预演、可回退到上一版镜像 |
+| R08–R15 | 分库需求，2026-10-23 随分库移入 [tbd](../tbd/分库-platform与ingestion独立数据库/需求与追溯.md)，编号不复用 |
+| R16 升级迁移不被无界阻塞（F2） | ingestion 后台/启动作业的数据库事务不包含外部调用；新增 changeset 不含 `CONCURRENTLY` |
+| R17 残留锁可判定（F2） | 持锁 JVM 退出后 PG 后端在预算内结束，v3 判为无人持有后按现有条件释放；在线查询不受影响 |
+| R18 卡住时看得见（F2） | 诊断给出等待会话、阻塞会话所属服务、事务时长与下一步；只读 |
+| R19 预检执行失败不判通过（F2） | 规则执行异常计为未执行，整体 FAILED 并说明原因；正常结果不变 |
+| R20 升级启动不误判执行（F2） | Airflow 暂时不可达时启动恢复保持原状态，恢复后按真实 run 更新 |
+| R21 升级后大屏可用（F2） | 升级核对列出没有密级快照或来源无法解析的大屏；修复后原账号可正常预览 |
 
 业务示例、例外与精确预期见 F1 和测试方案；源码当前行为与优化建议分别标注。
 
@@ -76,7 +77,7 @@
 | 本期 ID | 产品能力标识 | 本期切片 | 负责人 | 估算 | 状态 |
 |---|---|---|---|---|---|
 | [F1](features/F1-逆向建模简化与构建稳定性优化/README.md) | `DTS-REVERSE-MODELING`（本次追溯标识） | 既有逆向链路的减操作、规则一致与故障恢复 | 待指派 | 30–54 人日 | DRAFT |
-| [F2](features/F2-platform与ingestion迁移与数据层解耦/README.md) | `DTS-PLATFORM-INGESTION-DECOUPLING`（本次追溯标识） | 分锁表与历史引导（N1）、分 schema 与角色（N2）、去同步循环与分密钥（N3） | 待指派 | 22–37 人日 | DRAFT |
+| [F2](features/F2-升级迁移防死锁/README.md) | `DTS-UPGRADE-MIGRATION-SAFETY`（本次追溯标识） | 基于 v3 升级脚本的防死锁完善、两项相关缺陷与升级后大屏空白 | 待指派 | 8–14.5 人日 | DRAFT |
 
 执行分批：
 
@@ -91,7 +92,7 @@
 
 容量不足时减少规模扩展或批次自动拆分候选范围；不取消故障恢复和必要测试，不将未实现项改写为完成。
 
-F2 另行分批（见 F2 README §5）：N0（T01/T02/T10）→ N1 分锁表与历史引导，可单独交付（T03/T04/T05 → T11 → T12）→ N2 分 schema 与角色（T06）→ N3 去同步循环与分密钥（T07/T08/T09）。容量不足时只做 N1，N2/N3 顺延。两 Feature 合计 26 个 Task、52–91 人日，同样不是工期承诺。
+F2 顺序（见 F2 README §5）：T09 大屏空白的现场确认最先；T01 现场证据与 T07 复现设计并行 → T03/T04 与 T02/T05/T06 并行 → T07 回归 → T08 正式交付与现场验证（含 T09 修复）。两 Feature 合计 23 个 Task、38–68.5 人日（初估），不是工期承诺。
 
 ## 5. Context Ledger
 
@@ -121,7 +122,7 @@ C17–C27 为 F2 的勘察结果，锚定源码 `9edb9c2f89c413fe4af722fb69877b5
 | C17 事实 | platform 与 ingestion 连同一个库 `dts_platform`，同一账号 | `docker-compose.legacy.yml:463-464`（platform）、`:609-610`（ingestion）；`dts-ingestion/.../application.yml:8` | F2/T03/T06 |
 | C18 事实 | 两者都用 Liquibase 默认跟踪表；ingestion 只配置了 change-log；platform 从属性读取跟踪表名，两者都能用 `spring.liquibase.database-change-log(-lock)-table` 改名 | `dts-ingestion/.../application.yml:11-12`；`dts-platform/.../config/LiquibaseConfiguration.java:75-76` | F2/T03 |
 | C19 事实（84.99 部署库只读统计） | `databasechangelog` 517 行，按 jar 中 changelog 路径归属：ingestion 58 行（orderexecuted 1–358）、platform 459 行（39–519）、不明 0 行；两 jar 仅 `config/liquibase/master.xml` 同路径且都不含 changeset；`filename` 存为 `config/liquibase/changelog/<文件>.xml` | 2026-10-22 只读 SQL，见 `it/baseline.md` F2 节 | F2/T01/T03（D07） |
-| C20 事实 | 表无重叠：platform changelog 建 258 张、ingestion 建 18 张；ingestion 主代码不引用 platform 表；platform 只在 `GoldenChainIngestionTaskNormalizer.java:38` 以字符串标签出现 `ingestion_task`，无 SQL | changelog `createTable` 统计；源码检索 | F2/T06 |
+| C20 事实 | 表无重叠：platform changelog 建 258 张、ingestion 建 18 张；ingestion 主代码不引用 platform 表；platform 只在 `GoldenChainIngestionTaskNormalizer.java:38` 以字符串标签出现 `ingestion_task`，无 SQL | changelog `createTable` 统计；源码检索 | F2/T06；只覆盖管理表/静态命名，动态暂存数据见 C29 |
 | C21 事实 | platform 在 Compose 中依赖 ingestion `service_healthy`，由 `96cd6f071`（2026-03-24）从 `service_started` 收紧；platform 启动时没有调用 ingestion 的 runner | `docker-compose.legacy.yml:444-445`；`git log -S` | F2/T05 |
 | C22 事实 | 双向同步 HTTP：platform→ingestion `IngestionServiceClient.java`（68 处调用，`/api/ingestion/...`）；ingestion→platform `PlatformInfraClient.java` `:76` 数据源运行时详情、`:103` 回滚完成（已有 `RollbackCompletionOutboxService`）、`:140` 质量预检、`:185/:232` 质量运行、`:312` 血缘、`:449` OpenLineage；`AirflowExecutionSyncService.java:99` 就绪后同步调用 platform | 源码 | F2/T07/T08 |
 | C23 事实 | `DTS_INFRA_ENCRYPTION_KEY` 由 6 个服务以环境变量共享，ingestion 用于 `InfraSettingsCryptoService`；与 domain-dts D6 冲突（既有问题） | `docker-compose.legacy.yml:539/661/1018/1080/1160/1212` | F2/T09 |
@@ -129,6 +130,33 @@ C17–C27 为 F2 的勘察结果，锚定源码 `9edb9c2f89c413fe4af722fb69877b5
 | C25 事实 | 升级工具 v3 的探测、释放、诊断只认 `public.databasechangeloglock` | `upgrade/v3/sql/migration-probe.sql`、`release-stale-lock.sql`、`diagnose.sh` 第 5 段 | F2/T05 |
 | C26 待验证 | 现场库的历史归属统计；同库 `CREATE INDEX CONCURRENTLY` 被长事务阻塞是否在现场发生过；`liquibase-sessionlock` 的离线打包、许可证及与 4.29.2 的兼容性 | 未取得现场库副本；未引入依赖 | F2/T01/T04 |
 | C27 工具缺口 | GitNexus 仍不可用，同 C12 | 同 C12 | F2 编码前须恢复或记录替代证据 |
+
+C28–C34 为 2026-10-23 本轮 Feature/Task 修订输入，源码观察锚定 `dc4ba4e9c744af8208efd49997410218e537838e`；不是完整影响评审结论。
+
+| # | 事实/规则/待评审项 | 证据 | 消费方 |
+|---|---|---|---|
+| C28 用户已确认 | ingestion 与 platform 各用独立数据库；不采用同库分 schema 作为最终目标 | 用户 2026-10-23 指示 | F2/T02–T06 |
+| C29 源码观察 | ingestion 动态建 `tmp_ingestion_*`，platform 经本地 JdbcTemplate 查询；预检异常有捕获后继续汇总路径 | `StagingTableService:86`、`IngestionQualityBridge:94/121`、`PgStatementExecutor:35` | F2/T01/T13 |
+| C30 待评审 | 跨库复制需完整对象和历史核对；非空历史表、保留旧历史或只换镜像均不足以证明可升级/回退 | 本轮需求约束，待现场画像与版本评审验证 | F2/T02/T06/T15 |
+| C31 源码观察 | 启动恢复与定时同步有事务内循环和外部调用；无法查询 Airflow 后有进入失败处理的路径 | `AirflowExecutionSyncService:99/154/192/415` | F2/T14 |
+| C32 现有机制 | 客户端已有超时/熔断/重试；回滚通知有 outbox；质量触发有持久化尝试、幂等与 after-commit | `IngestionServiceClient`、`PlatformInfraClient`、`RollbackCompletionOutboxService`、`PostIngestionQualityWorkflow*` | F2/T07/T08/T14；避免重建 |
+| C33 默认建议 | 原库当前默认 `dts_platform`；新库默认建议 `dts_ingestion`，具体配置键及现场自定义名兼容待评审 | 源码/Compose；用户给出的库名为示例 | F2/T02/T03 |
+| C34 工作边界 | 本轮仅更新 Feature/Task 及相关规划引用；随后再评审影响程度与升级方案 | 用户本轮指示 | F2/T02/T15；无代码/运行操作 |
+
+2026-10-23 分库推迟后：C17–C34 保留为已采集事实，“影响/消费方”列中的 `F2/Txx` 指移入 [tbd](../tbd/分库-platform与ingestion独立数据库/README.md) 的原编号；C28 的独立数据库目标已被 C35 推迟。新 F2 使用 C35–C44，源码锚定 `dc4ba4e9c744af8208efd49997410218e537838e`，为静态核对。
+
+| # | 事实/决定 | 证据 | 消费方 |
+|---|---|---|---|
+| C35 用户决定 | 客户没有服务间隔离、独立部署或单独备份的要求，当前卡点只是升级时的 Liquibase 死锁；分库推迟并移入 tbd，F2 改为共享库上的防死锁 | 用户 2026-10-23 指示 | F2 全部 |
+| C36 事实 | ingestion 三个方法在数据库事务内调用外部 HTTP：`AirflowExecutionSyncService.java:99-101`（启动恢复，`:131` 调 Airflow）、`:192-194`（15 秒同步，`:242`）、`:282-284`（60 秒）；`markExecution`（`:340`）在 `:415` 调 platform 血缘，`resolveAirflowFailureMessage`（`:479`）调 Airflow 任务实例/日志 | 源码 | F2/T02 |
+| C37 事实 | 启动恢复中 Airflow 查询抛异常（`:154`）后，`:160-177` 把超过阈值（默认 60 分钟）的 running/preparing 执行标为 failed；v3 升级默认 Airflow 保持停止，升级时会触发 | 源码 | F2/T02（D21） |
+| C38 事实 | 8 个已发布 changeset 使用 `CONCURRENTLY`（`runInTransaction="false"`）：platform 5 个（`20260724_05`、`20260725_02`、`20260731_01`、`20260815_01`、`20260819_01`），ingestion 3 个（`20260801_01`、`20260801_05`、`20260828_01`）；这类建索引要等同库中更早开始的事务结束 | changelog 检索 | F2/T03/T07 |
+| C39 事实 | 三套 Compose 的 dts-pg 未设置 `client_connection_check_interval`、`idle_in_transaction_session_timeout`：`docker-compose-app.yml:1139`、`docker-compose.legacy.yml:150`、`docker-compose.dev.yml` 约 `:1327` | Compose | F2/T04 |
+| C40 事实 | platform 依赖 ingestion `service_healthy`（`docker-compose-app.yml:1343-1344`，legacy 见 C21）；v3 apply 与 `steps/07-start.sh` 先 ingestion 后 platform | Compose；v3 | F2 链路分析 |
+| C41 事实 | v3 探测 SQL 已输出工作会话等待事件（S 行）与阻塞者（B 行，`pg_blocking_pids`）：`upgrade/v3/sql/migration-probe.sql:3-4,15`；`diagnose.sh:138` 第 5 段按 Liquibase 锁解读 | v3 源码 | F2/T06 |
+| C42 事实 | 预检链路 ingestion `IngestionPreCheckResource.java:185` → `PlatformInfraClient.preCheckStagingData` → platform `GovernanceResource.java:1488` → `IngestionQualityBridge.preCheck`；`:121` 规则异常只记 warn，`PreCheckResult` 无未执行计数；ingestion 以 `failedRows > 0` 或 `failedRules > 0` 判 FAILED（约 `:235`）；`pre_check_status` 取值 PENDING/CHECKING/PASSED/FAILED（`IngestionTask.java:125-126`） | 源码 | F2/T05 |
+| C43 用户反馈 | 现场已用 v3 脚本（`dc4ba4e9c`）完成升级；升级后大屏打开全是空白，提高用户密级后仍看不到 | 用户 2026-10-23 反馈 | F2/T01/T09 |
+| C44 源码观察（待现场确认） | 大屏无有效密级快照时返回 409“大屏密级快照已失效或正在重算，暂时禁止预览和消费”（`ScreenResource.java:2593-2603`）；老大屏快照由 `AnalyticsClassificationUpgradeWorker` 补算（幂等键 `upgrade-v2.2.3-legacy-consumers`），未设密级的判 `BLOCKED_MISSING_FLOOR` 跳过（`AnalyticsClassificationMigrationService.java:87`），SQL 未绑定库、API 源未关联资产判来源无法解析（`AnalyticsConsumerClassificationService.java:646/682`） | 源码；确认查询已在 84.99 只读执行 | F2/T09 |
 
 ## 6. 依赖、节奏与责任
 
@@ -139,9 +167,10 @@ C17–C27 为 F2 的勘察结果，锚定源码 `9edb9c2f89c413fe4af722fb69877b5
 | 真实工具链与测试数据 | 远程 JDK/Maven、GitNexus、可重复使用数据库、账号及可操作测试模型；前端测试已可用（见 baseline） | T01/T11；最晚 T12 首条集成前 |
 | 正式测试与部署环境 | 测试包、受测 SHA、登录、来源资产、Airflow/dbt、权限与回滚资料 | T13/T14；部署、升级或重跑 init 前用户确认 |
 | 业务/运维验收参与者 | 明确验收人及可用时间 | T14；代理测试不能代替业务方签字 |
-| F2 现场库副本 | 授权读取的现场库副本或统计结果；最晚 F2/T02 冻结 D07 前 | F2/T01；只读，不连正式库写入 |
-| F2 隔离演练环境 | 隔离 PostgreSQL 与隔离 Compose 项目，允许故障注入；最晚 F2/T11 前 | F2/T10/T11；不在正式容器上注入故障 |
-| F2 正式库 schema 迁移（N2） | 维护窗口与操作确认 | F2/T06/T12；部署前用户确认 |
+| F2 现场运行目录 | 现场 v3 运行目录与当时的诊断输出；最晚 F2/T02 开工前 | F2/T01；只读 |
+| F2 隔离 PG | 84.99 独立 PG 17.6 容器与独立 Compose 项目，允许故障注入；最晚 F2/T07 复现前 | F2/T07；不在正式容器上注入故障 |
+| F2 大屏现场确认 | 现场只读 SQL 结果 `screen-check.txt`、分析服务日志与浏览器请求结果；最先 | F2/T09；只读 |
+| F2 正式部署与现场升级 | T02–T07 完成后的正式包；部署 `/data/dts-stack` 与现场升级前用户确认 | F2/T08 |
 
 F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07/T08/T09 → T12 → T13 → T14。M1 快速修正（T04、A03、A05、A06）不在关键路径上，T01 工具核对完成后即可开始，不等 D01/D02。T11 随设计启动，T10 的数据规模和查询基线与开发并行。实际集成依赖对应组件和授权测试环境；不要等全部任务完成后才第一次联调。
 
@@ -156,30 +185,32 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 | R05 | 构建计划与派发恢复 | T08 | TC20、TC26、TC33–TC36 | NOT_RUN |
 | R06 | 分阶段结果与恢复动作 | T09 | TC29、TC35–TC38 | NOT_RUN |
 | R07 | 非功能预算、正式制品和回归 | T10–T14 | TC03、TC12–TC14、TC16、TC31、TC39–TC40 | NOT_RUN |
-| R08 | 解耦设计 §4 | F2/T03/T05 | TC41–TC44、TC49 | NOT_RUN |
-| R09 | 解耦设计 §5 | F2/T04 | TC45–TC47 | NOT_RUN |
-| R10 | 解耦设计 §6 | F2/T06 | TC50–TC51 | NOT_RUN |
-| R11 | 解耦设计 §7 | F2/T07/T08 | TC52–TC53 | NOT_RUN |
-| R12 | 解耦设计 §8 | F2/T09 | TC54 | NOT_RUN |
-| R13 | 解耦设计 §4.2、§4.6 | F2/T03/T05/T11/T12 | TC42、TC47–TC48、TC55–TC56 | NOT_RUN |
+| R08–R15 | 分库，已移入 tbd | — | TC41–TC68（tbd） | 推迟 |
+| R16 | F2 README §2 | F2/T02/T03/T07 | TC69–TC71 | NOT_RUN |
+| R17 | F2 README §2 | F2/T04/T07 | TC72/TC73 | NOT_RUN |
+| R18 | F2 README §2 | F2/T06 | TC74 | NOT_RUN |
+| R19 | F2 README §2 | F2/T05 | TC75/TC76 | NOT_RUN |
+| R20 | F2 README §2 | F2/T02 | TC77 | NOT_RUN |
+| R21 | F2/T09 原因与修复方向 | F2/T09 | TC79 | NOT_RUN |
+| R16–R21 | 正式交付 | F2/T08 | TC78 | NOT_RUN |
 
-用例列为测试方案中标注了该需求的全部用例（一个用例可对应多个需求）。
+用例列为主要验证条件；完整覆盖按 IT 用例矩阵与 T10 细化结果核对（一个用例可对应多个需求）。
 
 ## 8. Gate Registry
 
 | Gate | 内容 | 状态 | 当前证据 | 缺口与任务 |
 |---|---|---|---|---|
-| G0 | 需求、领域、运行及验收基线 | GAP | 当前源码审查与本计划；F2 另有 84.99 只读统计（C19）与领域不变量自查（A1/A4/A5、C1/C3/C4、D6） | 工具、账号、可重复数据、真实运行基线未核验；T01/T11。F2：现场库统计与会话锁扩展可行性（C26）；F2/T01 |
-| G1 | 阶段规则、设计、容量、测试与预算 | GAP | 本目录提供设计初稿和测试条件；D03 已决定；F2 解耦设计初稿与 TC41–TC56 | D01/D02/D04/D05、容量、SLO/查询基线及接口细节待 T02/T10/T11 冻结。F2：D06–D12 待 F2/T02 冻结 |
-| G2 | 实现、开发验证、review | PENDING | 未实施 | T03–T10/T12；F2/T03–T09 |
-| G3 | 正式交付、兼容与恢复方案 | PENDING | 未构建/打包/发布 | T13；正式配置与同提交制品一致性。F2/T12：升级引导与回退方案 |
-| G4 | QA、页面/业务验收及运维 | PENDING | 未执行 | T14；含缺陷确认、Chrome 95、运行手册。F2/T11/T12：演练与 `om.html` |
+| G0 | 需求、领域、运行及验收基线 | GAP | 当前源码审查与本计划；F2 有源码静态核对与用户反馈（C35–C44） | 工具、账号、可重复数据、真实运行基线未核验；T01/T11。F2：现场升级结果与卡锁证据未取得、GitNexus 缺口；F2/T01 |
+| G1 | 阶段规则、设计、容量、测试与预算 | GAP | 本目录提供设计初稿和测试条件；D03 已决定；F2 防死锁需求与 TC69–TC79 草案 | D01/D02/D04/D05、容量、SLO/查询基线及接口细节待 T02/T10/T11 冻结。F2：D16 已决定，D17–D21 待开工前确认，预算阈值待 T07 实测 |
+| G2 | 实现、开发验证、review | PENDING | 未实施 | T03–T10/T12；F2/T02–T06、T09 |
+| G3 | 正式交付、兼容与恢复方案 | PENDING | 未构建/打包/发布 | T13；正式配置与同提交制品一致性。F2/T08：正式制品与手册 |
+| G4 | QA、页面/业务验收及运维 | PENDING | 未执行 | T14；含缺陷确认、Chrome 95、运行手册。F2/T07/T08：隔离复现、现场升级验证与 `om.html` |
 
 设计、探索与测试设计可在输入明确时开始；不依赖真实部署基线的文档工作可以继续。开发任务满足对应 Ready 条件后再启动，不将 G0/G1 缺口静默跳过。
 
 ## 9. 完成与本次交付记录
 
-Sprint 统计：**2 Feature，26 Task：READY=7（F1 的 T01/T02/T04/T11，F2 的 T01/T02/T10），DRAFT=19，IN_PROGRESS=0，DONE=0，BLOCKED=0**。F2 的 READY 指可开始只读探索、设计与测试设计。T01/T02/T11 的 READY 指可开始设计/探索/测试设计；T04 的 READY 指 D03 已决定、可开始剩余编码，仍须先完成影响分析。READY 不等于授权自动启动编码；所有实现和测试执行均未完成（T04 前端主体已提交 `2da3e4adb`，未经本 Sprint 评审，不计完成）。
+Sprint 统计：**2 Feature，23 Task：READY=8（F1 的 T01/T02/T04/T11，F2 的 T01/T03/T04/T07），DRAFT=15，IN_PROGRESS=0，DONE=0，BLOCKED=0**。F2 的 READY 指 T01 可开始只读核对、T07 可开始复现设计，T03/T04 改动小且契约已写明，仍须先做影响分析。T01/T02/T11 的 READY 指可开始设计/探索/测试设计；T04 的 READY 指 D03 已决定、可开始剩余编码，仍须先完成影响分析。READY 不等于授权自动启动编码；所有实现和测试执行均未完成（T04 前端主体已提交 `2da3e4adb`，未经本 Sprint 评审，不计完成）。
 
 | 阶段 | 本次结果 |
 |---|---|
@@ -188,7 +219,7 @@ Sprint 统计：**2 Feature，26 Task：READY=7（F1 的 T01/T02/T04/T11，F2 �
 | 容器部署 | NOT_RUN |
 | 真实页面/业务验收 | NOT_RUN |
 
-收尾时按真实结果更新：目标差异、未完成原 Task、缺陷及责任、后续时间盒、回顾行动。Task 完成数量不能代替 F1 验收；旧 Sprint 的代码完成也不能代替本 Sprint 的运行证据。
+收尾时按真实结果更新：目标差异、未完成原 Task、缺陷及责任、后续时间盒、回顾行动。Task 完成数量不能代替 Feature 验收；旧 Sprint 的代码完成也不能代替本 Sprint 的运行证据。
 
 ## 10. 修订记录
 
@@ -213,3 +244,25 @@ Sprint 统计：**2 Feature，26 Task：READY=7（F1 的 T01/T02/T04/T11，F2 �
 - C19 来自 84.99 部署库的只读统计，未改动任何运行环境。
 
 **2026-10-21 回填**：密级修复已在构建机开发目录提交并推送为 `2da3e4adb`；C04、A01、E03、规则 §4/§6、T04、F1 README、baseline 和队列中的“未提交”改为该 SHA。
+
+
+**2026-10-23 F2 改为独立数据库 Feature/Task 草案**：
+
+- 用户目标已确认：platform 保留原库，ingestion 使用独立库；默认名建议 `dts_ingestion`。原同库分锁表/分 schema 方案不再作为实施主线。
+- 沿用 F2 产品标识与既有编号，重写 T01–T12 的目标、输入、工作内容和验收；T03/T06 文件名随职责调整。
+- 新增 T13 跨库质量预检、T14 启动/Airflow 恢复、T15 后续升级方案评审；补 R14/R15、C28–C34 和 TC57–TC68，已有 F2 用例按独立库目标修订。
+- 当前合计 29 Task；F2 15 项、30–52 人日为影响评审前初估，整体 60–106 人日，不是排期。
+- 本轮仅编写规划文档；随后先评审影响程度，再评审升级方案。开发、测试、构建、部署和页面验收未在本轮执行。
+
+**2026-10-23 分库推迟，F2 改为升级迁移防死锁**（规划文档，未改业务代码）：
+
+- 起因：用户确认客户没有分库相关的强制要求，当前卡点只是升级时的 Liquibase 死锁。
+- 新建 `worklog/v2.2.3/tbd/`，把独立数据库 Feature（README、T01–T15、`assets/05`、IT §6、nfr 与 baseline 的 F2 节、需求与追溯）整体移入 `tbd/分库-platform与ingestion独立数据库/`，附推迟前的评审意见。
+- 新 F2：8 个 Task、7–11.5 人日；需求 R16–R20、决策 D16–D21、账本 C35–C42、用例 TC69–TC78。R08–R15、D06–D15、TC41–TC68 留给 tbd，不复用。
+- Sprint 合计 22 Task、37–65.5 人日（初估）。开发、测试、构建、部署与现场验证均未执行。
+
+**2026-10-23 F2 收尾：以 v3 升级脚本为前提**（规划文档，未改业务代码）：
+
+- 用户确认现场已用 v3 脚本升级成功，但升级后大屏全是空白、提高用户密级无效（C43）；F2 明确以 v3 脚本为基础完善，tbd 中的分库方案不再跟进。
+- 新增 F2/T09 升级后大屏空白排查与修复、需求 R21、账本 C43/C44、用例 TC79；T01 改为成功证据留档与卡锁归因，T08 交付含 v3 工具包。
+- Sprint 合计 23 Task、38–68.5 人日（初估）。开发、测试、构建、部署均未执行；大屏原因待现场只读确认。
