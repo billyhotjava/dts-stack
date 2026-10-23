@@ -274,6 +274,26 @@ public class AnalyticsClassificationClient {
             return platformStatus == 0 || platformStatus == 502 || platformStatus == 503 || platformStatus == 504;
         }
 
+        /** The message with what the platform answered, for logs and migration records. */
+        public String describe() {
+            StringBuilder text = new StringBuilder(getMessage() == null ? "Platform classification contract call failed" : getMessage());
+            if (platformStatus != 0) {
+                text.append(": HTTP ").append(platformStatus);
+            }
+            if (platformCode != null) {
+                text.append(' ').append(platformCode);
+            }
+            if (platformMessage != null) {
+                text.append(": ").append(platformMessage);
+            } else if (platformStatus == 0 && getCause() != null) {
+                text.append(": ").append(getCause().getClass().getSimpleName());
+                if (StringUtils.hasText(getCause().getMessage())) {
+                    text.append(' ').append(getCause().getMessage());
+                }
+            }
+            return text.toString();
+        }
+
         public String getPlatformMessage() {
             return platformMessage;
         }

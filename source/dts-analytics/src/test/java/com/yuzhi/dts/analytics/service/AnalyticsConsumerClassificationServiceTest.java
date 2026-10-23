@@ -415,6 +415,70 @@ class AnalyticsConsumerClassificationServiceTest {
         verify(client, never()).sealExport(any(), any(), any());
     }
 
+    @Test
+    void legacy_screen_with_unclassified_sources_keeps_its_06patch_level() throws Exception {
+        AnalyticsScreen screen = databaseScreen(17L);
+        screen.setManualClassificationFloor("CONFIDENTIAL");
+        when(client.derive(eq("SCREEN"), eq("screen:17"), eq("CONFIDENTIAL"), eq(List.of(new AnalyticsClassificationClient.SubjectRef(
+            "ASSET", "data-source:a0000000-0000-0000-0000-000000000001"))), eq("dts-analytics:screen:17")))
+            .thenThrow(pendingSourceClassification());
+        when(client.derive("SCREEN", "screen:17", "CONFIDENTIAL", List.of(), "upgrade:v2.2.3:legacy-floor:screen:17"))
+            .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
+                "SCREEN", "screen:17", "CONFIDENTIAL", "snapshot-17", 1L, List.of(), "CONFIDENTIAL", List.of()));
+
+        var derivation = service.deriveLegacyScreen(screen);
+
+        assertThat(derivation.legacyFloor()).isTrue();
+        assertThat(screen.getClassification()).isEqualTo("CONFIDENTIAL");
+        assertThat(screen.getClassificationSnapshotId()).isEqualTo("snapshot-17");
+        assertThat(screen.getClassificationSnapshotVersion()).isEqualTo(1L);
+        JsonNode evidence = objectMapper.readTree(screen.getClassificationEvidenceJson());
+        assertThat(evidence.path("legacyFloor").asBoolean()).isTrue();
+        assertThat(evidence.path("legacyLevel").asText()).isEqualTo("CONFIDENTIAL");
+        assertThat(evidence.path("blocker").asText()).isEqualTo("CONSUMER_CLASSIFICATION_SOURCE_MISSING");
+        assertThat(evidence.path("blockerDetail").asText()).contains("data-source:a0000000-0000-0000-0000-000000000001");
+        // The evidence the upgrade check (v3 screen-classification-check.sql) and the recompute query look for.
+        assertThat(screen.getClassificationEvidenceJson()).contains("\"legacyFloor\":true");
+        assertThat(service.isLegacyFloor(screen)).isTrue();
+        assertThat(service.hasUnresolvedScreenSources(screen)).isFalse();
+        verify(screenRepository).save(screen);
+    }
+
+    @Test
+    void legacy_screen_derivation_does_not_hide_other_failures() {
+        AnalyticsScreen screen = databaseScreen(18L);
+        var outage = new AnalyticsClassificationClient.ClassificationContractException(
+            "Platform classification contract call failed",
+            HttpServerErrorException.create(HttpStatus.SERVICE_UNAVAILABLE, "Unavailable", HttpHeaders.EMPTY,
+                new byte[0], StandardCharsets.UTF_8));
+        when(client.derive(eq("SCREEN"), eq("screen:18"), eq("SECRET"), any(), eq("dts-analytics:screen:18"))).thenThrow(outage);
+
+        assertThatThrownBy(() -> service.deriveLegacyScreen(screen)).isSameAs(outage);
+        verify(client, never()).derive(eq("SCREEN"), eq("screen:18"), eq("SECRET"), eq(List.of()), any());
+        assertThat(screen.getClassificationSnapshotId()).isNull();
+        assertThat(outage.describe()).isEqualTo("Platform classification contract call failed: HTTP 503");
+    }
+
+    @Test
+    void legacy_floor_screen_is_raised_once_its_sources_are_classified() throws Exception {
+        AnalyticsScreen screen = databaseScreen(19L);
+        screen.setClassificationSnapshotId("floor-19");
+        screen.setClassificationEvidenceJson("{\"legacyFloor\":true,\"legacyLevel\":\"SECRET\"}");
+        var sources = List.of(new AnalyticsClassificationClient.SubjectRef("ASSET", "data-source:a0000000-0000-0000-0000-000000000001"));
+        when(client.derive("SCREEN", "screen:19", "SECRET", sources, "dts-analytics:screen:19"))
+            .thenThrow(pendingSourceClassification())
+            .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
+                "SCREEN", "screen:19", "CONFIDENTIAL", "snapshot-19", 2L, List.of(), "SECRET", List.of()));
+
+        assertThat(service.recomputeLegacyFloorScreen(screen)).isFalse();
+        assertThat(screen.getClassificationSnapshotId()).isEqualTo("floor-19");
+        assertThat(service.recomputeLegacyFloorScreen(screen)).isTrue();
+        assertThat(screen.getClassification()).isEqualTo("CONFIDENTIAL");
+        assertThat(screen.getClassificationSnapshotId()).isEqualTo("snapshot-19");
+        assertThat(service.isLegacyFloor(screen)).isFalse();
+        assertThat(service.recomputeLegacyFloorScreen(screen)).isFalse();
+    }
+
     private AnalyticsClassificationClient.ClassificationResult current(String effectiveLevel) {
         return new AnalyticsClassificationClient.ClassificationResult(
             "CARD",

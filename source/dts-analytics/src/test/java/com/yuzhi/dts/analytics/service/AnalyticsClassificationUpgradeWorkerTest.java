@@ -108,6 +108,19 @@ class AnalyticsClassificationUpgradeWorkerTest {
         verify(migration).applyBatch(runId, 25, "upgrade:v2.2.3");
     }
 
+    @Test
+    void legacyFloorScreensAreRecomputedEvenAfterTheUpgradeRunFinished() {
+        legacyScreen();
+        when(migration.dryRun(anyString(), anyInt(), anyString())).thenReturn(run("APPLY_COMPLETE"));
+        worker.runBatch();
+        when(migration.recomputeLegacyFloorScreens(25)).thenThrow(new IllegalStateException("platform down")).thenReturn(2);
+
+        assertThatCode(worker::recomputeLegacyFloorScreens).doesNotThrowAnyException();
+        worker.recomputeLegacyFloorScreens();
+
+        verify(migration, times(2)).recomputeLegacyFloorScreens(25);
+    }
+
     private void legacyScreen() {
         jdbc.update("INSERT INTO analytics_screen VALUES(1,false,'SECRET','SECRET',NULL,NULL,NULL)");
     }

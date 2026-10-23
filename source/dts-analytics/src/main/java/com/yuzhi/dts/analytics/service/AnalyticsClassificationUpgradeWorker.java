@@ -66,11 +66,24 @@ public class AnalyticsClassificationUpgradeWorker {
             }
             var result = migrationService.applyBatch(run.id(), BATCH_SIZE, ACTOR);
             finished = "APPLY_COMPLETE".equals(result.status());
-            LOG.info("event=legacy_consumer_upgrade run={} status={} applied={} failed={}",
-                result.id(), result.status(), result.appliedItems(), result.failedItems());
+            LOG.info("event=legacy_consumer_upgrade run={} status={} applied={} failed={} lastError={}",
+                result.id(), result.status(), result.appliedItems(), result.failedItems(), result.lastError());
         } catch (RuntimeException failure) {
             // A platform that starts later must not prevent analytics startup or other scheduled work.
             LOG.warn("event=legacy_consumer_upgrade_retry failureType={}", failure.getClass().getSimpleName());
+        }
+    }
+
+    /** Screens kept at their 06patch level are raised once the tables they read are classified. */
+    @Scheduled(initialDelayString = "${dts.analytics.classification-upgrade.recompute-initial-delay-ms:600000}", fixedDelayString = "${dts.analytics.classification-upgrade.recompute-delay-ms:1800000}")
+    public synchronized void recomputeLegacyFloorScreens() {
+        try {
+            int raised = migrationService.recomputeLegacyFloorScreens(BATCH_SIZE);
+            if (raised > 0) {
+                LOG.info("event=legacy_floor_screen_recomputed screens={}", raised);
+            }
+        } catch (RuntimeException failure) {
+            LOG.warn("event=legacy_floor_screen_recompute_retry failureType={}", failure.getClass().getSimpleName());
         }
     }
 }

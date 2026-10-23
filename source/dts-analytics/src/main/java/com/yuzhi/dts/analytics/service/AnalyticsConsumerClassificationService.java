@@ -34,6 +34,10 @@ public class AnalyticsConsumerClassificationService {
     public static final String CARD = "CARD";
     public static final String REPORT = "REPORT";
     public static final String SCREEN = "SCREEN";
+    /** Evidence flag of a screen that kept its 06patch level because its sources are unclassified. */
+    public static final String LEGACY_FLOOR = "legacyFloor";
+
+    private static final String LEGACY_FLOOR_ORIGIN = "upgrade:v2.2.3:legacy-floor:screen:";
 
     private final AnalyticsClassificationClient client;
     private final AnalyticsCardRepository cardRepository;
@@ -160,31 +164,96 @@ public class AnalyticsConsumerClassificationService {
             List.copyOf(upstreams),
             "dts-analytics:screen:" + screen.getId()
         );
+        saveScreenSnapshot(screen, result, Map.of());
+        return result;
+    }
+
+    /**
+     * Upgrade only: a 06patch screen whose warehouse tables were never classified keeps its 06patch level
+     * instead of being hidden from everyone. The snapshot has no upstreams (the platform accepts a manual
+     * floor alone); its evidence marks it so {@link #recomputeLegacyFloorScreen} raises it once the tables
+     * are classified. Unresolved sources and every other failure still propagate.
+     */
+    public LegacyScreenDerivation deriveLegacyScreen(AnalyticsScreen screen) {
+        try {
+            return new LegacyScreenDerivation(deriveScreen(screen), false);
+        } catch (AnalyticsClassificationClient.ClassificationContractException ex) {
+            String legacyLevel = firstText(screen.getManualClassificationFloor(), screen.getClassification());
+            if (!ex.isSourceClassificationMissing() || !StringUtils.hasText(legacyLevel)) {
+                throw ex;
+            }
+            AnalyticsClassificationClient.ClassificationResult result = client.derive(
+                SCREEN,
+                screenKey(screen.getId()),
+                legacyLevel,
+                List.of(),
+                LEGACY_FLOOR_ORIGIN + screen.getId()
+            );
+            Map<String, Object> legacy = new LinkedHashMap<>();
+            legacy.put(LEGACY_FLOOR, true);
+            legacy.put("legacyLevel", legacyLevel);
+            legacy.put("blocker", AnalyticsClassificationClient.SOURCE_CLASSIFICATION_MISSING);
+            legacy.put("blockerDetail", ex.getPlatformMessage() == null ? "" : ex.getPlatformMessage());
+            saveScreenSnapshot(screen, result, legacy);
+            return new LegacyScreenDerivation(result, true);
+        }
+    }
+
+    /**
+     * Derive a 06patch-level screen from its sources again. Returns true when the sources are classified
+     * now and the snapshot was replaced (never below the 06patch level, which stays the manual floor);
+     * false while they are still unclassified, leaving the screen as it is.
+     */
+    public boolean recomputeLegacyFloorScreen(AnalyticsScreen screen) {
+        if (!isLegacyFloor(screen)) {
+            return false;
+        }
+        try {
+            deriveScreen(screen);
+            return true;
+        } catch (AnalyticsClassificationClient.ClassificationContractException ex) {
+            if (ex.isSourceClassificationMissing()) {
+                return false;
+            }
+            throw ex;
+        }
+    }
+
+    public boolean isLegacyFloor(AnalyticsScreen screen) {
+        if (screen == null || !StringUtils.hasText(screen.getClassificationEvidenceJson())) {
+            return false;
+        }
+        try {
+            return objectMapper.readTree(screen.getClassificationEvidenceJson()).path(LEGACY_FLOOR).asBoolean(false);
+        } catch (Exception ex) {
+            return false;
+        }
+    }
+
+    private void saveScreenSnapshot(
+        AnalyticsScreen screen,
+        AnalyticsClassificationClient.ClassificationResult result,
+        Map<String, Object> extraEvidence
+    ) {
         screen.setClassification(result.effectiveLevel());
         screen.setClassificationSnapshotId(result.snapshotId());
         screen.setClassificationSnapshotVersion(result.snapshotVersion());
         screen.setClassificationDerivedAt(Instant.now());
         try {
-            screen.setClassificationEvidenceJson(
-                objectMapper.writeValueAsString(
-                    java.util.Map.of(
-                        "consumerKey",
-                        result.consumerKey(),
-                        "effectiveLevel",
-                        result.effectiveLevel(),
-                        "manualFloor",
-                        result.manualFloor() == null ? "" : result.manualFloor(),
-                        "upstreams",
-                        result.upstreams() == null ? List.of() : result.upstreams()
-                    )
-                )
-            );
+            Map<String, Object> evidence = new LinkedHashMap<>();
+            evidence.put("consumerKey", result.consumerKey());
+            evidence.put("effectiveLevel", result.effectiveLevel());
+            evidence.put("manualFloor", result.manualFloor() == null ? "" : result.manualFloor());
+            evidence.put("upstreams", result.upstreams() == null ? List.of() : result.upstreams());
+            evidence.putAll(extraEvidence);
+            screen.setClassificationEvidenceJson(objectMapper.writeValueAsString(evidence));
         } catch (Exception ex) {
             throw new IllegalStateException("Screen classification evidence cannot be serialized", ex);
         }
         screenRepository.save(screen);
-        return result;
     }
+
+    public record LegacyScreenDerivation(AnalyticsClassificationClient.ClassificationResult result, boolean legacyFloor) {}
 
     private List<AnalyticsClassificationClient.SubjectRef> resolveScreenSqlSources(List<ScreenSqlSource> sqlSources) {
         try {

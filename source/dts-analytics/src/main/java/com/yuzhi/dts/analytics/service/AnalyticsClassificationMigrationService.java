@@ -19,6 +19,9 @@ import org.springframework.util.StringUtils;
 @Service
 public class AnalyticsClassificationMigrationService {
 
+    /** Item decision of a screen that kept its 06patch level (sources unclassified). */
+    public static final String LEGACY_FLOOR_DECISION = "LEGACY_FLOOR";
+
     private final JdbcTemplate jdbcTemplate;
     private final AnalyticsCardRepository cardRepository;
     private final AnalyticsMetricRepository metricRepository;
@@ -147,7 +150,7 @@ public class AnalyticsClassificationMigrationService {
                        set status='FAILED', error_message=?
                      where id=?
                     """,
-                    truncate(failure.getMessage()),
+                    truncate(describe(failure)),
                     item.id()
                 );
             }
@@ -239,6 +242,31 @@ public class AnalyticsClassificationMigrationService {
         );
     }
 
+    /**
+     * Raise screens that kept their 06patch level once their sources are classified; at most limit
+     * screens a call. Returns how many were recomputed from their sources.
+     */
+    public int recomputeLegacyFloorScreens(int limit) {
+        List<Long> ids = jdbcTemplate.queryForList(
+            """
+            select id from analytics_screen
+             where not archived and classification_evidence_json like ?
+             order by classification_derived_at nulls first, id limit ?
+            """,
+            Long.class,
+            "%\"" + AnalyticsConsumerClassificationService.LEGACY_FLOOR + "\":true%",
+            Math.max(1, Math.min(limit, 1000))
+        );
+        int raised = 0;
+        for (Long id : ids) {
+            var screen = screenRepository.findById(id).orElse(null);
+            if (screen != null && classificationService.recomputeLegacyFloorScreen(screen)) {
+                raised++;
+            }
+        }
+        return raised;
+    }
+
     private void applyItem(ItemView item) {
         if (item.decision().startsWith("BLOCKED_")) {
             jdbcTemplate.update(
@@ -247,6 +275,7 @@ public class AnalyticsClassificationMigrationService {
             );
             return;
         }
+        String decision = item.decision();
         AnalyticsClassificationClient.ClassificationResult result = switch (item.entityType()) {
             case "CARD" -> classificationService.deriveCard(
                 cardRepository.findById(item.entityId()).orElseThrow(() -> new IllegalArgumentException("Card not found"))
@@ -261,7 +290,11 @@ public class AnalyticsClassificationMigrationService {
                 if (!StringUtils.hasText(screen.getManualClassificationFloor())) {
                     screen.setManualClassificationFloor(item.legacyLevel());
                 }
-                yield classificationService.deriveScreen(screen);
+                var derivation = classificationService.deriveLegacyScreen(screen);
+                if (derivation.legacyFloor()) {
+                    decision = LEGACY_FLOOR_DECISION;
+                }
+                yield derivation.result();
             }
             case "DASHBOARD" -> {
                 dashboardRepository
@@ -274,10 +307,11 @@ public class AnalyticsClassificationMigrationService {
         jdbcTemplate.update(
             """
             update analytics_classification_migration_item
-               set status='APPLIED', snapshot_id=?, snapshot_version=?,
+               set status='APPLIED', decision=?, snapshot_id=?, snapshot_version=?,
                    effective_level=?, error_message=null, applied_at=?
              where id=?
             """,
+            decision,
             result.snapshotId(),
             result.snapshotVersion(),
             result.effectiveLevel(),
@@ -359,6 +393,13 @@ public class AnalyticsClassificationMigrationService {
             throw new IllegalArgumentException(field + " is required");
         }
         return value.trim();
+    }
+
+    private static String describe(RuntimeException failure) {
+        if (failure instanceof AnalyticsClassificationClient.ClassificationContractException contract) {
+            return contract.describe();
+        }
+        return failure.getMessage();
     }
 
     private static String truncate(String value) {
