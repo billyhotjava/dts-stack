@@ -38,3 +38,5 @@
 Chrome 使用用户已提供的 xiezm 账号，当前角色含 `ROLE_INST_DATA_OWNER`、业务权限 `portal.view`，大屏列表返回空数组。原大屏创建者为 gaoxin（既有复现事实），该账号的查看授权仍需核对；本轮未授予角色、未改大屏授权或密级以制造通过。需用有权限的原创建者账号继续做预览、数据查询与组件显示验收，不将此项写为通过。截图和 HTTP 结果见发布目录 `evidence/chrome-screen-list.png`、`browser-result.json`。
 
 发布过程和检查明细：发布目录 `RELEASE-RESULT.md`、`build.log`、`evidence/`。本记录只追加交付证据，未再改变应用源码，不需要把文档提交 SHA 冒充镜像源码 SHA。
+
+**后续 gaoxin 验收已执行**：不再是缺少创建者凭据；实际结果为 6 屏可见，其中 2 屏数据请求全成功、4 屏存在数据/参数问题；2 屏受人员密级限制，完整数据验收仍未通过。以 [逐屏记录](20261024-f2-gaoxin-browser-verification.md) 为准。
