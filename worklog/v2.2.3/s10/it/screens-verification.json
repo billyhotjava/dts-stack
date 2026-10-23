@@ -1,0 +1,200 @@
+{
+  "status": "PASS",
+  "schemaVersion": 1,
+  "validator": "/opt/prod/s10/v2.2.3/source/dts-platform-webapp/src/analytics/pages/screens/screenSpec.ts",
+  "validatorSha256": "e1b3a655f3a2519972c80d0c561000ddc7eac8c78dcae359819010aaac253b11",
+  "screens": [
+    {
+      "path": "pjm/screens/current/project-management/gpmc-budget-board-v4.json",
+      "components": 39,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-drill-budget-v4.json",
+      "components": 21,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-drill-execution-v4.json",
+      "components": 25,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-drill-quality-v4.json",
+      "components": 21,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-drill-risk-v4.json",
+      "components": 21,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-drill-tech-state-v4.json",
+      "components": 21,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-execution-board-v4.json",
+      "components": 38,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-overview-v4.json",
+      "components": 66,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-quality-board-v4.json",
+      "components": 38,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-risk-board-v4.json",
+      "components": 40,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-strategic-overview-v4.json",
+      "components": 45,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/current/project-management/gpmc-tech-state-board-v4.json",
+      "components": 42,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/candidates/gpmc-strategic-overview-v5-dark.json",
+      "components": 57,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "pjm/screens/candidates/gpmc-strategic-overview-v5-light.json",
+      "components": 57,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "eqp/screens/gpmc-eqp-tracking-20261018.json",
+      "components": 28,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "demo/eqp/gpmc-eqp-tracking-demo-1-navy.json",
+      "components": 28,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "demo/eqp/gpmc-eqp-tracking-demo-2-graphite.json",
+      "components": 28,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "demo/eqp/gpmc-eqp-tracking-demo-3-teal.json",
+      "components": 28,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "demo/eqp/gpmc-eqp-tracking-demo-4-light.json",
+      "components": 28,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "demo/eqp/gpmc-eqp-tracking-demo-5-paper.json",
+      "components": 28,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "finance/screens/examples/s10-fin-aux-balance-light.json",
+      "components": 27,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "finance/screens/examples/s10-fin-own-fund-light.json",
+      "components": 27,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "finance/screens/examples/s10-fin-personal-balance-light.json",
+      "components": 29,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
+      "path": "finance/screens/examples/s10-fin-project-fund-light.json",
+      "components": 27,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    }
+  ]
+}

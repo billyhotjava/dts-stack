@@ -1,5 +1,34 @@
 # S10 按业务组织的集成测试资产
 
+## 2026-10-23 当前交付复核
+
+| 业务 | 模型 ZIP | ZIP 内 SQL 数 | 导入 Excel / 行数 | 大屏入口 |
+|---|---|---:|---:|---|
+| 项目管理 | [PJM 一体化 ZIP](pjm/models/pjm-dbt-model-20261020-r2-integrated.zip) | 73 | [10 份 / 155 行](pjm/testdata/project-management/) | [12 张当前屏](pjm/screens/current/project-management/) + [2 张候选](pjm/screens/candidates/) |
+| 独立设备 | [EQP 一体化 ZIP](eqp/models/eqp-dbt-model-20261020-r2-integrated.zip) | 17 | [3 份 / 151 行](eqp/testdata/) | [1 张当前屏](eqp/screens/gpmc-eqp-tracking-20261018.json) + [5 张配色示例](demo/eqp/) |
+| 财务 | [财务一体化 ZIP](finance/models/finance-dbt-model-20261020-r2-integrated.zip) | 28 | [4 份 / 58 行](finance/testdata/) | [4 张首版示例](finance/screens/README.md) |
+| 专利静态维度 | [专利 ZIP](patent/models/patent-dbt-model-20261020-r2-integrated.zip) | 1 | 无外部 ODS，静态 VALUES | 无业务大屏 |
+
+本次确认 **4 个当前 ZIP、17 份导入 Excel、364 行样例、24 张当前/候选/示例大屏**。设备 Excel 已补到独立 `eqp/testdata/`，历史兼容目录继续保留相同字节；财务示例在 `finance/screens/examples/` 提供业务目录直接入口，与已提交 demo/ 原稿逐字节一致。ZIP 未改写，不需要因为目录整理而重新导入模型。13 张当前业务屏、2 张候选和9 张首版/配色示例分别列明状态，历史 JSON 不计入当前数量。
+
+## 校验与使用边界
+
+`content-index.json` 是本次当前文件入口：列出模型 ZIP、Excel、全部当前大屏及候选/示例的路径、SHA256、来源或转换记录；`content-verification.json` 记录 ZIP CRC、模型依赖闭合、Excel/CSV 逐值及表头映射、大屏引用表校验。`screens-verification.json` 使用本分支实际前端导入流程（正规化 → 构造提交 → 校验），不是自行实现的替代校验器。`CONTENT-SHA256SUMS` 可用于下载后复核。
+
+```sh
+python3 -B check_content.py --origins
+node check_screens.cjs
+sha256sum -c CONTENT-SHA256SUMS
+```
+
+在当前目录运行。Python 需要 3.7+；屏格式检查使用本分支前端的 TypeScript 依赖与 Node.js（可通过 `TYPESCRIPT_PATH` 指向已安装的离线工具）。鲲鹏旧系统的 Node 在工具容器运行，实际命令见 `VERIFICATION.md`。离线使用交付文件本身不需要 Node、Python 或联网安装依赖。
+
+模型 ZIP 沿用已提交且验证过的对应版本原包，没有重新生成模型 SQL，也不包含应用镜像。先准备该版本 ODS、按 Excel 列映射接入样例并构建模型，再导入屏。每张屏中的 `{{DATABASE_ID}}` 必须绑定实际查询数据库；密级及数据域按现场实际设置。财务 Excel 保留客户中文表头，映射到 CSV 的英文 ODS 字段，逐列对应表见 `content-index.json` 的 `finance.excelColumnMappings`。资金与项目经费为万元，合同/个人余额为元。
+
+静态校验和隔离数据库测试不等同于现场页面验收。本次没有部署应用、覆盖已有屏实例或修改业务数据库。财务四屏为首版示例，现场年度筛选、部门/职工筛选及权限仍需人工验收。06patch 不具备新版 `dependsOn` 联动重置能力，切换部门后请重选职工。
+
+以下历史构建、部署与验证记录仍按原日期和范围解释，不能作为本次全部屏的现场验收结论。
+
 以业务包组织模型交付。EQP 是与项目管理并列的独立设备领域，设备任务、节点和付款都归属 EQP；项目预算与财务包继续引用 FINANCE。新一体化包不在 dbt 模型中写入数据域、数据集市、业务过程或主题域，以下规划清单仅是包外映射建议。
 
 ## 当前可直接使用的交付文件
@@ -8,7 +37,7 @@
 |---|---|---|---|
 | 项目管理 PJM | [pjm-dbt-model-20261020-r2-integrated.zip](pjm/models/pjm-dbt-model-20261020-r2-integrated.zip) | [pjm/models/current/](pjm/models/current/) | [项目管理大屏](pjm/screens/current/project-management/) |
 | 独立设备 EQP | [eqp-dbt-model-20261020-r2-integrated.zip](eqp/models/eqp-dbt-model-20261020-r2-integrated.zip) | [eqp/models/current/](eqp/models/current/) | [gpmc-eqp-tracking-20261018.json](eqp/screens/gpmc-eqp-tracking-20261018.json) |
-| 财务 Finance | [finance-dbt-model-20261020-r2-integrated.zip](finance/models/finance-dbt-model-20261020-r2-integrated.zip) | [finance/models/current/](finance/models/current/) | 暂无 |
+| 财务 Finance | [finance-dbt-model-20261020-r2-integrated.zip](finance/models/finance-dbt-model-20261020-r2-integrated.zip) | [finance/models/current/](finance/models/current/) | [4 张示例](finance/screens/README.md) |
 | 专利样例 | [patent-dbt-model-20261020-r2-integrated.zip](patent/models/patent-dbt-model-20261020-r2-integrated.zip) | [patent/models/dbt_model/](patent/models/dbt_model/) | 暂无 |
 
 四个 ZIP、各自的 `.sha256` 和带日期的正式构建证据均已放在对应 `models/` 目录。`current/` 是从正式 ZIP 按原字节展开的当前源码，供查看和比对；`target/manifest.json` 与 `target/catalog.json` 保留在 ZIP 内。统一文件清单及哈希见 [delivery-manifest.json](delivery-manifest.json)。设备屏在 `eqp/screens/` 提供直接入口，历史兼容路径继续保留相同内容。
@@ -30,7 +59,7 @@
 | 容器部署 | 已通过 `/data/dts-stack` 既有 Compose 更新前端服务；其余 21 个容器及部署配置保持不变 |
 | 真实平台页面验收 | 已部署完整前端在 Chromium 95 的 1366×768 和 390×844 下通过；真实 SQL 返回 20 台设备、89 行，五级层级、展开收起及节点明细正常 |
 
-主线 JSON 的 13 处 `{{DATABASE_ID}}` 保留为跨环境模板参数，导入或更新现有屏时必须选定实际设备数据源。现场原屏的占位符配置未被覆盖；验收使用临时草稿连接实际设备数仓，验证后已归档。现场 ID 不写回通用模板。
+主线 JSON 的 12 处 `{{DATABASE_ID}}` 保留为跨环境模板参数，导入或更新现有屏时必须选定实际设备数据源。现场原屏的占位符配置未被覆盖；验收使用临时草稿连接实际设备数仓，验证后已归档。现场 ID 不写回通用模板。
 
 ```text
 it/
@@ -44,7 +73,7 @@ it/
 ├── finance/
 │   ├── models/             24 个下游模型；ods/ 为 4 个 ODS 结构模型
 │   ├── testdata/           4 组 CSV/Excel，58 行
-│   ├── screens/            当前缺少大屏，说明占位
+│   ├── screens/            examples/ 4 张财务首版示例，待现场验收
 │   └── planning/
 └── patent/
     ├── models/             1 个静态生命周期维度
@@ -57,7 +86,7 @@ it/
 |---|---|---:|---:|---:|
 | 项目管理 | [pjm](pjm/README.md) | 63 / 10 | 155 | 12 主线 + 2 候选 |
 | 独立设备 | [eqp](eqp/README.md) | 14 / 3 | 151 | 1 个设备大屏 |
-| 财务 | [finance](finance/README.md) | 24 / 4 | 58 | 0 |
+| 财务 | [finance](finance/README.md) | 24 / 4 | 58 | 4 张首版示例 |
 | 专利样例 | [patent](patent/README.md) | 1 / 0 | SQL 静态值 | 0 |
 
 合计 102 个既有 dbt 节点、17 个新增 SOURCE/ODS 结构节点，共 119 个 SQL 模型；其中包括技术节点，不能把这个数当成业务模型数。93 个既有指标按业务分为 PJM 77 项和 EQP 16 项，指标编码及计算口径不变。设备指标历史编码 pjm_eqp_* 仅作兼容标识，不表示仍隶属于项目管理。
@@ -67,7 +96,7 @@ it/
 1. 以独立的一体化包导入：`pjm-dbt-model-20261020-r2-integrated.zip`（73 节点、53 个可导入模型）和 `eqp-dbt-model-20261020-r2-integrated.zip`（17 节点、14 个可导入模型），两包各含自己的 ODS，无外部 source()，互不依赖。财务使用 `finance-dbt-model-20261020-r2-integrated.zip`（28 节点、24 个可导入模型），专利使用 `patent-dbt-model-20261020-r2-integrated.zip`（1 个静态维度，无文件接入 ODS）。
 2. 操作者显式确认发布密级并生成预览。规划绑定在程序允许的草稿阶段是可选项；包外 planning/ 仅给出建议编码，不携带现场 ID。
 3. 本次空库回归需先部署修复程序，在目标 schema 通过页面接入对应样例并启用自动 ID，再导入新 ZIP 和构建，以验证程序生成的表结构与模型一致。也支持先构建本包 ODS，再以“已有模型表”接入；导入 ZIP 本身不会自动建表或灌数。
-4. 设备测试文件和大屏的物理历史目录暂保留，以保持来源校验及客户工具链接；当前设备屏交付副本位于 eqp/screens/，在新规划映射中归属 EQP。原始 v3/v4/202610 及历史 ZIP 不改写，禁止将历史合包作为新交付入口。
+4. 设备测试文件的当前直接入口为 eqp/testdata/，大屏为 eqp/screens/；历史兼容目录保留相同内容，以保持来源校验及客户工具链接，在新规划映射中归属 EQP。原始 v3/v4/202610 及历史 ZIP 不改写，禁止将历史合包作为新交付入口。
 5. 线上已有 `model.pm_analytics_v3.*eqp*` 属于旧归属；新 EQP 项目是 `eqp_analytics_v1`。现有模型、维度发布状态及同名物理表需单独预览迁移，不自动删除旧节点或在相同 schema 并存构建。
 
 ODS 包只创建空表。重复构建核验结构并保留数据；不兼容表会阻断，不自动改列或删除数据。业务字段按原始文本落地，日期、金额、布尔转换继续由 STG 完成。接入复用既有模型表时只追加，不把“全量同步”解释为清空目标表；同一文件重复接入可能产生重复业务记录，应在接入批次安排中明确处理。

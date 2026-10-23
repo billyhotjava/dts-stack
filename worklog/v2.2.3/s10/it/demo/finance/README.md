@@ -81,3 +81,7 @@ FIXTURES=verify/sql-results.json PLAYWRIGHT_CORE=... CHROME=... DIST=... \
 - **X 轴标签会隔一个显示**：项目、部门较多时，ECharts 会自动隔一个显示 X 轴标签，配置项里控制不了间隔，完整名称看悬浮提示。
 - **单位沿用模型**：辅助余额（合同、个人）是元，自有资金和项目经费是万元。
 - **预览数字是测试数据**：预览里的数字来自 58 行测试数据，不是业务数据。
+
+## 当前业务交付入口（2026-10-23）
+
+v2.2.3 已在 [finance/screens/examples/](../../finance/screens/README.md) 提供相同字节的业务目录副本，仍为首版示例。06patch 的当前导入副本在其分支 worklog/06patch/it/finance/screens/，通过旧版正规化器输出 v1；旧版 demo/ 中的同源设计稿仍保留。因此实际交付不应再跨分支直接复制 JSON，SQL 与业务布局保持对应。

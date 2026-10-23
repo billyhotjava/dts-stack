@@ -1,0 +1,17 @@
+{
+  "version": "1.0.0",
+  "mode": "release",
+  "sourceCommit": "003f3a9f4e87f558a8ff3b87e0869d93dde75fb6",
+  "file": "项目节点计划转换.html",
+  "sha256": "45ce5aaf23291e9fb0f8af0492b89be9fbee6e5ec1c4b8e6d2b90c5035d3ad50",
+  "bytes": 988062,
+  "dependencies": [
+    {
+      "name": "SheetJS CE",
+      "version": "0.20.3",
+      "sha256": "cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41",
+      "license": "Apache-2.0",
+      "source": "https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"
+    }
+  ]
+}
