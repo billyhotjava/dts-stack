@@ -151,7 +151,7 @@
 | [F1-逆向建模简化与构建稳定性优化](sprint107/features/F1-逆向建模简化与构建稳定性优化/README.md) | DTS-REVERSE-MODELING | 14 | DRAFT |
 | [F2-升级迁移防死锁与升级后大屏恢复](sprint107/features/F2-升级迁移防死锁/README.md) | DTS-UPGRADE-MIGRATION-SAFETY | 12 | DRAFT |
 
-**统计**：2 Feature、26 Task；READY=10（F1：T01/T02/T04/T11；F2：T01/T03/T04/T07/T09/T12），DRAFT=16，IN_PROGRESS=0，DONE=0，BLOCKED=0。F1 初估 30–54、F2 13.5–22.5，合计 43.5–76.5 人日，不是排期承诺。
+**统计**：2 Feature、26 Task；READY=8（F1：T01/T02/T04/T11；F2：T01/T03/T04/T07），IN_PROGRESS=2（F2：T09/T12），DRAFT=16，DONE=0，BLOCKED=0。F1 初估 30–54、F2 13.5–22.5，合计 43.5–76.5 人日，不是排期承诺。
 **F1 顺序**：既有 T01/T02/T11 → M1 快速修正 → 最早小包集成与恢复 → 规模/故障验证 → 正式交付及 QA/验收。以当前源码消费 S104/S105/S106 能力，不重复建设。
 **F2 顺序**：首批大屏恢复（T07 复现 → T09/T10/T12、T11 → T07 回归 → T08 首批包与现场恢复）；第二批防死锁（T01 → T02–T06 → T07 → T08）。
 **关键决策**：D16 分库推迟（tbd）；D22 旧大屏按原密级生成快照、D24 平台旧密级升级后自动迁移（用户已同意）；D17–D21、D23、D25 为建议，开工前确认。

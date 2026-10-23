@@ -163,7 +163,7 @@ C28–C34 为 2026-10-23 本轮 Feature/Task 修订输入，源码观察锚定 `
 | C46 源码事实 | 大屏所有权限判断先 `requireCurrentScreen`，失败即 `PermissionSnapshot.none()`，只对未解析来源的草稿给创建者例外（`ScreenPermissionService.java:203-221`）；列表 `GET /api/screens` 经 `listAccessibleScreenIds` 过滤（`ScreenResource.java:132-145`）；预览返回 409（`:2593-2603`）。日志 8 条 `screen_classification_guard_denied` | 源码；analytics 日志 16:48 | F2/T11 |
 | C47 复现事实 | 补算：大屏 SQL 经 `/consumers/sql-sources` 解析成功（上游如 `source:a0000000-…-000000000001/schema:public/table:biz_ads_project_fund_kpi`），`/consumers/derive` 拒绝：`Consumer source classification is missing or pending`（`CatalogConsumerClassificationService.derive`）；platform 允许无上游 + `manualFloor` 的派生，无依赖快照不会被判过期（`requireCurrentConsumer`） | 两次接口调用（第二次被拒，未写入）；源码 | F2/T09 |
 | C48 复现事实 | `dts_platform.catalog_classification_snapshot` 0 行；旧密级迁移 `catalog_classification_migration_run` 0 次（只有手工接口 `/api/catalog/classification-migrations`）；`catalog_dataset` 133 条、`catalog_table_schema` 99 条旧密级全空，升级前备份中 48 条数据集同样全空；`bi_report_link` 8 条带旧密级（SECRET 4、INTERNAL 2、CONFIDENTIAL 2） | 只读查询；升级前备份 | F2/T10 |
-| C49 复现事实 | analytics 补算运行 `upgrade-v2.2.3-legacy-consumers` 状态 FAILED，8 项失败（“Platform classification contract call failed”）；16:49 后不再调用 platform（失败项不重试）；`/consumers/*` 的业务拒绝走通用 500（`IngestionClassificationExceptionHandler` 只作用于 `IngestionTaskProxyResource`） | 只读查询；日志；源码 | F2/T09/T10 |
+| C49 复现事实 | analytics 补算运行 `upgrade-v2.2.3-legacy-consumers` 状态 FAILED，8 项失败（“Platform classification contract call failed”）；失败项其实每分钟重试（`listPending` 含 FAILED，2026-10-23 读码更正），每次都被同样原因拒绝，迁移项不记录平台原因；`/consumers/*` 的业务拒绝走通用 500（`IngestionClassificationExceptionHandler` 只作用于 `IngestionTaskProxyResource`） | 只读查询；日志；源码 | F2/T09/T10 |
 | C50 复现事实 | v3 结果 PASS 并写 `COMPLETE`；`screen-clearance.tsv` 只比较人员与大屏密级，6 个被锁死的大屏标 `OK`；服务 token 两侧一致，数据源关联正常（analytics 库 1 → platform `数仓 (biadmin)`） | `/data/dtsbackup/20261023/evidence/fix-platform-ingestion-apply-20261023-162115-2250983` | F2/T12 |
 
 ## 6. 依赖、节奏与责任
@@ -220,7 +220,7 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 
 ## 9. 完成与本次交付记录
 
-Sprint 统计：**2 Feature，26 Task：READY=10（F1 的 T01/T02/T04/T11，F2 的 T01/T03/T04/T07/T09/T12），DRAFT=16，IN_PROGRESS=0，DONE=0，BLOCKED=0**。F2 的 READY 指 T01 可开始只读核对、T07 可开始复现设计，T03/T04 改动小且契约已写明，仍须先做影响分析。T01/T02/T11 的 READY 指可开始设计/探索/测试设计；T04 的 READY 指 D03 已决定、可开始剩余编码，仍须先完成影响分析。READY 不等于授权自动启动编码；所有实现和测试执行均未完成（T04 前端主体已提交 `2da3e4adb`，未经本 Sprint 评审，不计完成）。
+Sprint 统计：**2 Feature，26 Task：READY=8（F1 的 T01/T02/T04/T11，F2 的 T01/T03/T04/T07），IN_PROGRESS=2（F2 的 T09/T12），DRAFT=16，DONE=0，BLOCKED=0**。F2 的 READY 指 T01 可开始只读核对、T07 可开始复现设计，T03/T04 改动小且契约已写明，仍须先做影响分析。T01/T02/T11 的 READY 指可开始设计/探索/测试设计；T04 的 READY 指 D03 已决定、可开始剩余编码，仍须先完成影响分析。READY 不等于授权自动启动编码；所有实现和测试执行均未完成（T04 前端主体已提交 `2da3e4adb`，未经本 Sprint 评审，不计完成）。
 
 | 阶段 | 本次结果 |
 |---|---|
@@ -283,3 +283,9 @@ Sprint 统计：**2 Feature，26 Task：READY=10（F1 的 T01/T02/T04/T11，F2 �
 - 用户同意 D22：旧大屏在上游未定级时按原密级生成快照，上游定级后只上调。
 - 原 T09 拆为 T09 补算兜底与重试、T10 平台旧密级自动迁移与 422、T11 管理页密级待处理、T12 升级脚本核对；需求 R21–R23、决策 D22–D25、用例 TC79–TC83。大屏恢复为首批 P0，防死锁为第二批。
 - Sprint 合计 26 Task、43.5–76.5 人日（初估）。开发、测试、构建、部署与现场恢复均未执行。
+
+**2026-10-23 F2/T12、T09 实施**：
+
+- T12（提交 `21f76e447`）：v3 升级后核对大屏密级快照与平台旧密级迁移，有问题不写 `COMPLETE`；v3 测试 194 个用例通过，84.99 只读复现正确。
+- T09：analytics 旧大屏在上游未定级时按原密级生成快照，上游定级后定时重算只升不降，迁移项记录平台原因；相关 156 个单元测试通过。读码更正 C49：失败项本来每分钟重试。
+- 正式构建、部署与复现验证未执行，待用户确认。
