@@ -17,7 +17,8 @@ RELEASE_SQL="$V3/sql/release-stale-lock.sql"
 STATE_LIB="$V3/lib/migration-state.sh"
 CONSOLE_LIB="$V3/lib/console.sh"
 FAILURE_AWK="$V3/lib/startup-failure.awk"
-for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$REPAIR_SQL" "$RELEASE_SQL" "$STATE_LIB" "$CONSOLE_LIB" "$FAILURE_AWK" "$V3"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
+CLASSIFY_LIB="$V3/lib/classification-check.sh"
+for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$REPAIR_SQL" "$RELEASE_SQL" "$STATE_LIB" "$CONSOLE_LIB" "$FAILURE_AWK" "$CLASSIFY_LIB" "$V3"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras,screen-classification-check,catalog-classification-check}.sql; do
  [[ -f $FILE && ! -L $FILE ]] || { echo "STOP: incomplete v3 directory; missing $FILE." >&2; exit 2; }
 done
 for TOOL in docker awk sort sha256sum gzip readlink install date cp cut cmp grep sleep df mkdir rmdir mv dirname bash diff tee xargs sed timeout stat du; do
@@ -25,6 +26,7 @@ for TOOL in docker awk sort sha256sum gzip readlink install date cp cut cmp grep
 done
 source "$STATE_LIB" || exit 2
 source "$CONSOLE_LIB" || exit 2
+source "$CLASSIFY_LIB" || exit 2
 
 STEP_NAMES=(01-check 02-stop 03-backup 04-prepare 05-compare 06-resume 07-start 08-verify 09-dependents 10-airflow)
 LOCK_PARENT=/data/dts-upgrade-evidence/fix-platform-ingestion-locks
@@ -37,7 +39,7 @@ step_command() {
  local file
  case "$1" in
  01-check)
-  printf 'bash %s/01-check.sh --target %s --project %s --output %s --timeout %s' "$STEPS_DIR" "$TARGET" "$PROJECT" "$ROOT_OUT" "$WAIT"
+  printf 'bash %s/01-check.sh --target %s --project %s --output %s --timeout %s --classification-wait %s' "$STEPS_DIR" "$TARGET" "$PROJECT" "$ROOT_OUT" "$WAIT" "${CLASS_WAIT:-600}"
   for file in "${FILES[@]}"; do printf ' --compose-file %s' "$file"; done
   [[ $DROP == no ]] || printf ' --drop-old-models'
   [[ $HOLD_AIRFLOW == yes ]] || printf ' --resume-airflow'

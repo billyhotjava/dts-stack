@@ -80,7 +80,7 @@ bash $V3/steps/10-airflow.sh    --run $R</code></pre></div>
 <tr><td><code>06-resume</code><br>起服务</td><td>启动 02 停掉的其他服务（Airflow 除外），等 platform/ingestion 依赖的服务就绪；其余服务起不来只给 WARN</td><td>依赖服务起不来：<code>docker logs --tail 100 &lt;容器名&gt;</code> 查原因，修好后重跑 06</td></tr>
 <tr><td><code>07-start</code><br>起服务</td><td>先 ingestion、健康后再 platform，各自单独启动；等待期间每 30 秒显示迁移进度。已经健康的跳过</td><td>启动失败：屏幕上列出失败的 changeset 和最内层原因，容器已停。处理后重跑 07（已健康的那个不会再启动）。<br>"NOT HEALTHY … no migration progress"：容器还在运行，不要重启；有 <code>blocked by</code> 先处理阻塞会话，等它健康后重跑 07</td></tr>
 <tr><td><code>08-verify</code><br>只读</td><td>核对三个退役 changeset 已执行</td><td>把运行目录里的 <code>migrations.tsv</code> 发回</td></tr>
-<tr><td><code>09-dependents</code><br>起服务</td><td>按依赖顺序启动 dts-platform-webapp 等，再比对一次保留清单（有差异只给 WARN）</td><td>服务起不来：查 <code>docker logs</code> 修好后重跑 09</td></tr>
+<tr><td><code>09-dependents</code><br>起服务</td><td>按依赖顺序启动 dts-platform-webapp 等，再比对一次保留清单（有差异只给 WARN）；最后等待（默认最多 600 秒，01 的 <code>--classification-wait</code>）每个大屏都有“密级快照”——没有快照的大屏对所有人隐藏，包括创建者</td><td>服务起不来：查 <code>docker logs</code> 修好后重跑 09。<br><code>STOP classification</code>：服务和数据库已升级，但大屏没有快照（见 <code>screen-classification.tsv</code>）。不要手改数据库；升级到含“旧大屏按原密级补算”修复的版本后重跑 09</td></tr>
 <tr><td><code>10-airflow</code></td><td>Airflow 默认保持停止，结束本次运行（COMPLETE、PASS）</td><td>验收大屏和用户后，再执行一次：<code>bash $V3/steps/10-airflow.sh --run $R --resume-airflow</code></td></tr>
 </table>
 

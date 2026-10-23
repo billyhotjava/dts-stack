@@ -18,7 +18,7 @@
 | `06-resume.sh` | 恢复其他服务（只等 platform/ingestion 的依赖） | 起服务 |
 | `07-start.sh` | `[6/9]` 先 ingestion 后 platform；已健康的跳过 | 起服务 |
 | `08-verify.sh` | `[7/9]` 核对退役 changeset | 只读 |
-| `09-dependents.sh` | `[8/9]` 依赖服务、启动后比对 | 起服务 |
+| `09-dependents.sh` | `[8/9]` 依赖服务、启动后比对、大屏密级快照 | 起服务 |
 | `10-airflow.sh [--resume-airflow]` | `[9/9]` Airflow、COMPLETE | 可起 Airflow |
 | `mark-done.sh --run DIR --step NN --note TEXT` | 记录手工完成 | 只写记录 |
 | `status.sh --run DIR \| --output DIR` | 查看进度与下一条命令 | 只读 |

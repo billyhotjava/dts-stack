@@ -17,6 +17,10 @@ Usage: bash fix-platform-ingestion.sh [check|apply] [options]
                         re-imported on v2.2.3. check previews the row counts.
   --timeout SECONDS     Wait per started service (default 600); for ingestion/platform it counts from
                         the last Liquibase progress, so a long first migration is shown, not cut off
+  --classification-wait SECONDS
+                        After the services started, wait up to this long (default 600, 0..3600) for
+                        v2.2.3 to give every screen a classification snapshot; without one a screen
+                        is hidden from everyone, its creator included, and apply does not complete
   --hold-airflow        Keep Airflow stopped after apply (default)
   --resume-airflow      Explicitly resume only Airflow services that were running before apply
   --yes                 Required for apply
@@ -56,7 +60,7 @@ HELP
  exit 0
 fi
 (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )) || { echo 'STOP: Bash 4.4+ required; use bash, not sh' >&2; exit 2; }
-MODE=check; TARGET=/data/dts-stack; PROJECT=''; OUT=''; WAIT=600; YES=no; HOLD_AIRFLOW=yes; DROP_MODELS=()
+MODE=check; TARGET=/data/dts-stack; PROJECT=''; OUT=''; WAIT=600; CLASS_WAIT=600; YES=no; HOLD_AIRFLOW=yes; DROP_MODELS=()
 FILES=()
 if [[ ${1:-} == check || ${1:-} == apply ]]; then MODE=$1; shift; fi
 while (( $# )); do
@@ -65,9 +69,9 @@ while (( $# )); do
  --hold-airflow) HOLD_AIRFLOW=yes; shift ;;
  --resume-airflow) HOLD_AIRFLOW=no; shift ;;
  --drop-old-models) DROP_MODELS=(--drop-old-models); shift ;;
- --target|--project|--compose-file|--output|--timeout)
+ --target|--project|--compose-file|--output|--timeout|--classification-wait)
   [[ $# -ge 2 && -n $2 && $2 != --* ]] || { echo "STOP: missing value for $1" >&2; exit 2; }
-  case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) OUT=$2;; --timeout) WAIT=$2;; esac
+  case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) OUT=$2;; --timeout) WAIT=$2;; --classification-wait) CLASS_WAIT=$2;; esac
   shift 2 ;;
  *) echo "STOP: unknown option: $1" >&2; exit 2 ;;
  esac
@@ -75,6 +79,7 @@ done
 [[ $MODE != apply || $YES == yes ]] || { echo 'STOP: apply requires --yes; read --help first' >&2; exit 2; }
 [[ $EUID == 0 ]] || { echo 'STOP: run as root' >&2; exit 2; }
 [[ $WAIT =~ ^[1-9][0-9]{0,5}$ ]] || { echo 'STOP: invalid timeout' >&2; exit 2; }
+[[ $CLASS_WAIT =~ ^[0-9]{1,4}$ ]] && ((CLASS_WAIT <= 3600)) || { echo 'STOP: invalid --classification-wait (0..3600)' >&2; exit 2; }
 for TOOL in docker awk sort sha256sum gzip readlink install date cp cut cmp grep sleep df mkdir rmdir mv dirname bash diff tee xargs sed timeout stat du; do
  command -v "$TOOL" >/dev/null || { echo "STOP: missing offline command: $TOOL" >&2; exit 2; }
 done
@@ -88,11 +93,13 @@ STATE_LIB="$HERE/lib/migration-state.sh"
 CONSOLE_LIB="$HERE/lib/console.sh"
 RELEASE_SQL="$HERE/sql/release-stale-lock.sql"
 FAILURE_AWK="$HERE/lib/startup-failure.awk"
-for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$REPAIR_SQL" "$STATE_LIB" "$CONSOLE_LIB" "$RELEASE_SQL" "$FAILURE_AWK" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras}.sql; do
+CLASSIFY_LIB="$HERE/lib/classification-check.sh"
+for FILE in "$RETIRE" "$CAPTURE" "$COMPARE" "$PROBE_SQL" "$REPAIR_SQL" "$STATE_LIB" "$CONSOLE_LIB" "$RELEASE_SQL" "$FAILURE_AWK" "$CLASSIFY_LIB" "$HERE"/sql/{screen-inventory-tsv,admin-inventory-tsv,keycloak-inventory-tsv,analytics-dependencies,keycloak-extras,screen-classification-check,catalog-classification-check}.sql; do
  [[ -f $FILE && ! -L $FILE ]] || { echo "STOP: incomplete v3 directory; missing $FILE." >&2; exit 2; }
 done
 source "$STATE_LIB" || exit 2
 source "$CONSOLE_LIB" || exit 2
+source "$CLASSIFY_LIB" || exit 2
 [[ $TARGET == /* && $TARGET != / && $TARGET != *$'\n'* && $TARGET != *$'\t'* && $(readlink -m -- "$TARGET") == "$TARGET" && -d $TARGET ]] || { echo 'STOP: target must be an existing canonical absolute directory' >&2; exit 2; }
 [[ -f $TARGET/.env && -f $TARGET/imgversion.conf ]] || { echo 'STOP: target must contain its own .env and imgversion.conf' >&2; exit 2; }
 PROJECT=${PROJECT:-${TARGET##*/}}
@@ -142,8 +149,8 @@ finish() {
 trap 'finish $?' EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
-printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\nhold_airflow=%s\ndrop_old_models=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" "$HOLD_AIRFLOW" "$( ((${#DROP_MODELS[@]})) && echo yes || echo no)" > "$OUT/run.meta"
-sha256sum "${BASH_SOURCE[0]}" "$RETIRE" "$CAPTURE" "$COMPARE" "$STATE_LIB" "$CONSOLE_LIB" "$PROBE_SQL" "$RELEASE_SQL" "$REPAIR_SQL" > "$OUT/scripts.sha256"
+printf 'mode=%s\ntarget=%s\nproject=%s\nyes_operator_assertions=%s\nhold_airflow=%s\ndrop_old_models=%s\nclassification_wait=%s\n' "$MODE" "$TARGET" "$PROJECT" "$YES" "$HOLD_AIRFLOW" "$( ((${#DROP_MODELS[@]})) && echo yes || echo no)" "$CLASS_WAIT" > "$OUT/run.meta"
+sha256sum "${BASH_SOURCE[0]}" "$RETIRE" "$CAPTURE" "$COMPARE" "$STATE_LIB" "$CONSOLE_LIB" "$PROBE_SQL" "$RELEASE_SQL" "$REPAIR_SQL" "$CLASSIFY_LIB" "$HERE"/sql/{screen,catalog}-classification-check.sql > "$OUT/scripts.sha256"
 (cd "$TARGET"; "${COMPOSE[@]}" config) > "$OUT/private/compose.yml" 2> "$OUT/private/compose.stderr"
 (cd "$TARGET"; "${COMPOSE[@]}" config --services) > "$OUT/services.txt"
 for SERVICE in dts-pg dts-platform dts-ingestion; do grep -Fxq -- "$SERVICE" "$OUT/services.txt" || { echo "STOP: missing Compose service $SERVICE" >&2; exit 1; }; done
@@ -336,7 +343,7 @@ if clearance_report; then
  if ((LOST)); then
   printf 'WARN screen-clearance: %s screen access(es) need a decision before users can see them on v2.2.3 (clearance below classification or unresolved); raise personnel levels or lower classifications per %s/screen-clearance.tsv, then have the users sign in again.\n' "$LOST" "$OUT" | tee -a "$OUT/advisories.txt"
  else
-  printf 'screen-clearance: every creator and user grant covers its screen classification.\n'
+  printf 'screen-clearance: every creator and user grant covers its screen classification (personnel levels only; apply checks the screen classification snapshots after startup).\n'
  fi
 else
  printf 'WARN screen-clearance: report unavailable; see %s/private/clearance.stderr.\n' "$OUT" | tee -a "$OUT/advisories.txt"
@@ -819,6 +826,17 @@ if bash "$CAPTURE" after "$PG" "$OUT/after-startup" --writes-frozen > "$OUT/afte
 else
  printf 'WARN preservation: with the services running, screens, users or identities no longer match the backup (or could not be read); check %s/comparison-startup.log and after-startup.log during the acceptance.\n' "$OUT" | tee -a "$OUT/advisories.txt"
  note "preservation after startup: DIFFERENT or unreadable, see comparison-startup.log"
+fi
+# v2.2.3 hides a screen from everyone, its creator included, until it has a classification snapshot;
+# the services derive them in the background, so the run completes only once every screen has one.
+STAGE=classification-check; LOGF=$OUT/private/classification.stderr
+printf '[8/9] Screen classification snapshots (waits up to %ss for the v2.2.3 background migration).\n' "$CLASS_WAIT"
+if dts_classification_check "$PG" "$OUT" "$CLASS_WAIT"; then
+ note "classification: every screen has a snapshot"
+else
+ note "classification: NOT READY, see screen-classification.tsv"
+ printf 'STOP: the services run and the databases are upgraded, but screens are hidden (see above); Airflow stays stopped and COMPLETE is not written. Look again later with diagnose.sh (section 7); a build with the legacy-screen fix derives them on start.\n' >&2
+ exit 1
 fi
 STAGE=resume-airflow
 # 默认保持 Airflow 停止，先验收大屏和用户；旧 DAG 不因数据库升级自动恢复调度。

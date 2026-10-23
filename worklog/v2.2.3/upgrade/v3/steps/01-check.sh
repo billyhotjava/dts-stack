@@ -3,12 +3,15 @@
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then
  cat <<'HELP'
 Usage: bash steps/01-check.sh [--target DIR] [--project NAME] [--compose-file FILE]... [--output DIR]
-                               [--timeout SECONDS] [--drop-old-models] [--resume-airflow|--hold-airflow]
+                               [--timeout SECONDS] [--classification-wait SECONDS] [--drop-old-models]
+                               [--resume-airflow|--hold-airflow]
 Read-only, like fix-platform-ingestion.sh check: images and programs, Compose dependencies, which
 services run and whether what platform/ingestion need is ready, the old-model preview, screen
 clearance and secret advisories, the Liquibase lock and the clients of dts_platform, free disk space.
 Makes a new run directory <output>/fix-platform-ingestion-steps-<time>-<pid> and prints the next step.
 Warnings do not stop this step; steps 02 and later stop on them before changing anything.
+--classification-wait (default 600, 0..3600): how long step 09 waits for v2.2.3 to give every screen a
+classification snapshot; without one a screen is hidden from everyone, its creator included.
 The options are kept in the run directory for the later steps (--timeout, --drop-old-models and the
 Airflow choice included); 10-airflow.sh can still be told --resume-airflow later.
 Steps: 01-check 02-stop 03-backup 04-prepare 05-compare 06-resume 07-start 08-verify 09-dependents
@@ -17,21 +20,22 @@ HELP
  exit 0
 fi
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
-TARGET=/data/dts-stack; PROJECT=''; ROOT_OUT=/data/dts-upgrade-evidence; WAIT=600; DROP=no; HOLD_AIRFLOW=yes; FILES=()
+TARGET=/data/dts-stack; PROJECT=''; ROOT_OUT=/data/dts-upgrade-evidence; WAIT=600; CLASS_WAIT=600; DROP=no; HOLD_AIRFLOW=yes; FILES=()
 while (( $# )); do
  case "$1" in
  --drop-old-models) DROP=yes; shift ;;
  --resume-airflow) HOLD_AIRFLOW=no; shift ;;
  --hold-airflow) HOLD_AIRFLOW=yes; shift ;;
- --target|--project|--compose-file|--output|--timeout)
+ --target|--project|--compose-file|--output|--timeout|--classification-wait)
   [[ $# -ge 2 && -n $2 && $2 != --* ]] || { echo "STOP: missing value for $1" >&2; exit 2; }
-  case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) ROOT_OUT=$2;; --timeout) WAIT=$2;; esac
+  case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) ROOT_OUT=$2;; --timeout) WAIT=$2;; --classification-wait) CLASS_WAIT=$2;; esac
   shift 2 ;;
  *) echo "STOP: unknown option: $1 (see --help)" >&2; exit 2 ;;
  esac
 done
 [[ $EUID == 0 ]] || { echo 'STOP: run as root' >&2; exit 2; }
 [[ $WAIT =~ ^[1-9][0-9]{0,5}$ ]] || { echo 'STOP: invalid timeout' >&2; exit 2; }
+[[ $CLASS_WAIT =~ ^[0-9]{1,4}$ ]] && ((CLASS_WAIT <= 3600)) || { echo 'STOP: invalid --classification-wait (0..3600)' >&2; exit 2; }
 canonical "$TARGET" && [[ -d $TARGET && -f $TARGET/.env && -f $TARGET/imgversion.conf ]] || { echo 'STOP: target must be an existing canonical absolute directory with its own .env and imgversion.conf' >&2; exit 2; }
 PROJECT=${PROJECT:-${TARGET##*/}}
 [[ $PROJECT =~ ^[A-Za-z0-9][A-Za-z0-9_-]*$ ]] || { echo 'STOP: invalid Compose project' >&2; exit 2; }
@@ -43,13 +47,13 @@ canonical "$RUN" && [[ ! -e $RUN && ! -L $RUN && $TARGET != "$RUN"/* ]] || { ech
 install -d -m 700 "$RUN" "$RUN/private" "$RUN/steps"
 OUT=$RUN
 {
- printf 'declare -g TARGET=%q PROJECT=%q ROOT_OUT=%q WAIT=%q DROP=%q HOLD_AIRFLOW=%q\n' "$TARGET" "$PROJECT" "$ROOT_OUT" "$WAIT" "$DROP" "$HOLD_AIRFLOW"
+ printf 'declare -g TARGET=%q PROJECT=%q ROOT_OUT=%q WAIT=%q CLASS_WAIT=%q DROP=%q HOLD_AIRFLOW=%q\n' "$TARGET" "$PROJECT" "$ROOT_OUT" "$WAIT" "$CLASS_WAIT" "$DROP" "$HOLD_AIRFLOW"
  printf 'declare -ga FILES=('; printf '%q ' "${FILES[@]}"; printf ')\n'
 } > "$RUN/run.env"
 printf 'mode=steps\ntarget=%s\nproject=%s\nhold_airflow=%s\ndrop_old_models=%s\ntimeout=%s\n' "$TARGET" "$PROJECT" "$HOLD_AIRFLOW" "$DROP" "$WAIT" > "$RUN/run.meta"
 begin_step 'Preflight and read-only preview'
 DROP_MODELS=(); [[ $DROP == no ]] || DROP_MODELS=(--drop-old-models)
-sha256sum "$STEPS_DIR"/*.sh "$RETIRE" "$CAPTURE" "$COMPARE" "$STATE_LIB" "$CONSOLE_LIB" "$PROBE_SQL" "$RELEASE_SQL" "$REPAIR_SQL" > "$RUN/scripts.sha256"
+sha256sum "$STEPS_DIR"/*.sh "$RETIRE" "$CAPTURE" "$COMPARE" "$STATE_LIB" "$CONSOLE_LIB" "$PROBE_SQL" "$RELEASE_SQL" "$REPAIR_SQL" "$CLASSIFY_LIB" "$V3"/sql/{screen,catalog}-classification-check.sql > "$RUN/scripts.sha256"
 (cd "$TARGET"; "${COMPOSE[@]}" config) > "$RUN/private/compose.yml" 2> "$RUN/private/compose.stderr"
 (cd "$TARGET"; "${COMPOSE[@]}" config --services) > "$RUN/services.txt"
 for SERVICE in dts-pg dts-platform dts-ingestion; do grep -Fxq -- "$SERVICE" "$RUN/services.txt" || { echo "STOP: missing Compose service $SERVICE" >&2; exit 1; }; done
@@ -166,7 +170,7 @@ if clearance_report; then
  if ((LOST)); then
   printf 'WARN screen-clearance: %s screen access(es) need a decision before users can see them on v2.2.3 (clearance below classification or unresolved); raise personnel levels or lower classifications per %s/screen-clearance.tsv, then have the users sign in again.\n' "$LOST" "$RUN" | tee -a "$RUN/advisories.txt"
  else
-  printf 'screen-clearance: every creator and user grant covers its screen classification.\n'
+  printf 'screen-clearance: every creator and user grant covers its screen classification (personnel levels only; step 09 checks the screen classification snapshots).\n'
  fi
 else
  printf 'WARN screen-clearance: report unavailable; see %s/private/clearance.stderr.\n' "$RUN" | tee -a "$RUN/advisories.txt"

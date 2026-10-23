@@ -78,7 +78,27 @@ case "$1" in
    [[ ${FAKE_BACKUP_FAILURE:-0} == 0 ]] || exit 55
   elif [[ $2 == -i ]]; then
    SQL=$(cat)
-   if [[ $SQL == *'screen-clearance:screens'* ]]; then
+   if [[ $SQL == *'classification-check:screens'* ]]; then
+    # FAKE_CLASSIFY: ok (default), missing (the v2.2.3 migration failed), floor (06patch level kept),
+    # pending (snapshot appears on the second look), unreadable.
+    case ${FAKE_CLASSIFY:-ok} in
+     ok) printf 'R|APPLY_COMPLETE|1|1|0|\nS|1|SECRET|t|f|APPLIED||ok\n' ;;
+     floor) printf 'R|APPLY_COMPLETE|2|2|0|\nS|1|SECRET|t|f|APPLIED||ok\nS|2|CONFIDENTIAL|t|t|APPLIED||device\n' ;;
+     missing) printf 'R|FAILED|2|1|1|Platform classification contract call failed\nS|1|SECRET|t|f|APPLIED||ok\nS|2|CONFIDENTIAL|f|f|FAILED|Platform classification contract call failed|device\n' ;;
+     pending)
+      K=$(( $(cat "$FAKE_STATE/classify" 2>/dev/null || echo 0) + 1 )); echo "$K" > "$FAKE_STATE/classify"
+      if ((K < 2)); then printf 'R|none|0|0|0|\nS|1|SECRET|f|f|-||ok\n'; else printf 'R|APPLY_COMPLETE|1|1|0|\nS|1|SECRET|t|f|APPLIED||ok\n'; fi ;;
+     unreadable) exit 3 ;;
+    esac
+    printf 'Z|classification-check-v1\n'
+   elif [[ $SQL == *'classification-check:catalog'* ]]; then
+    case ${FAKE_CATALOG:-done} in
+     done) printf 'P|APPLY_COMPLETE|8|8|0|8|0|\n' ;;
+     none) printf 'P|none|0|0|0|0|0|\nL|bi_report_link|8\nL|catalog_dataset|0\n' ;;
+     failed) printf 'P|FAILED|8|8|0|6|2|fixture catalog failure\n' ;;
+    esac
+    printf 'N|8\nZ|classification-check-v1\n'
+   elif [[ $SQL == *'screen-clearance:screens'* ]]; then
     [[ ${FAKE_CLEARANCE:-} != fail ]] || exit 3
     if [[ ${FAKE_CLEARANCE:-} == blocked ]]; then
      printf 'S\t2\tCONFIDENTIAL\tgaoxin\tdevice\nS\t3\tPUBLIC\tbob\tpublic\n'
@@ -196,16 +216,17 @@ esac
 MOCK
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
+export DTS_CLASSIFY_POLL_SECONDS=1
 # `! grep` never trips set -e, so negative assertions must fail explicitly.
 absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then echo "FAIL $CASE: unexpected call matching $1" >&2; exit 1; fi; }
 N=0
 trap 'if [[ $- == *e* ]]; then printf "FAIL case=%s\n" "${CASE:-setup}" >&2; [[ ! -f ${C:-}/result.log ]] || tail -15 "$C/result.log" >&2; fi' ERR
 # 可用 DTS_V3_TEST_CASES 临时选择用例；默认仍运行完整回归。
-for CASE in ${DTS_V3_TEST_CASES:-help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index stale_waiter waiter_current ordinary_query idle_holder probe_failure probe_partial probe_timeout lock_changed client_reconnected resume_airflow null_holder late_path startup_preservation_difference restart_waiter restart_waiter_check recreated_holder busy_holder probe_flaky long_update colors dependency_unhealthy_check unrelated_unhealthy oneshot_finished space_short space_short_check backup_progress}; do
+for CASE in ${DTS_V3_TEST_CASES:-help check success no_yes missing_helper docker_failure pg_stopped project_mismatch image_mismatch wrong_arch backup_failure prepare_failure preservation_difference dependency_failure ingestion_health platform_health missing_migration mark_ran image_drift running_orphan rerun evidence_in_target timeout_invalid override restart_loop_stuck dependent_health hold_airflow airflow_health clearance_warn clearance_unavailable decrypt_warn container_returns container_back_late container_keeps_running drop_old_models image_swapped stale_lock migration_running slow_migration crash_loop ingestion_dep_removed dependency_missing dependency_missing_check outside_client outside_client_check outside_client_late half_index stale_waiter waiter_current ordinary_query idle_holder probe_failure probe_partial probe_timeout lock_changed client_reconnected resume_airflow null_holder late_path startup_preservation_difference restart_waiter restart_waiter_check recreated_holder busy_holder probe_flaky long_update colors dependency_unhealthy_check unrelated_unhealthy oneshot_finished space_short space_short_check backup_progress classification_missing classification_floor classification_pending classification_unreadable catalog_none catalog_failed classification_wait_invalid}; do
  C="$T/$CASE"; P="$C/v3"
  mkdir -p "$P/lib" "$P/sql" "$C/target" "$C/state"
  cp "$HERE/fix-platform-ingestion.sh" "$P/"
- cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$HERE/lib/startup-failure.awk" "$HERE/lib/migration-state.sh" "$HERE/lib/console.sh" "$P/lib/"
+ cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$HERE/lib/startup-failure.awk" "$HERE/lib/migration-state.sh" "$HERE/lib/console.sh" "$HERE/lib/classification-check.sh" "$P/lib/"
  cp "$HERE"/sql/*.sql "$P/sql/"
  cat > "$P/lib/legacy-model-retirement.sh" <<'MOCK'
 #!/usr/bin/env bash
@@ -223,7 +244,7 @@ MOCK
  : > "$C/target/.env"; : > "$C/target/docker-compose.legacy.yml"
  export FAKE_TARGET="$C/target" FAKE_CALLS="$C/calls" FAKE_STATE="$C/state"
  : > "$FAKE_CALLS"
- unset FAKE_EXTRA FAKE_ONESHOT FAKE_DB_BYTES FAKE_DUMP_SLOW FAKE_LOOP FAKE_POLL FAKE_PROBE_FLAKY FAKE_LONG_UPDATE FAKE_NULL_HOLDER FAKE_LATE_PATH FAKE_STARTUP_DIFFERENCE FAKE_WAITING FAKE_OWNER_CURRENT FAKE_ORDINARY FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL FAKE_PROBE_SLOW FAKE_LOCK_CHANGED FAKE_CLIENT_RECONNECT FAKE_ADMIN_DOWN FAKE_FOREIGN FAKE_HALF_INDEX FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP FAKE_STALE FAKE_BUSY FAKE_SLOW FAKE_CRASH FAKE_NO_INGESTION_DEP
+ unset FAKE_CLASSIFY FAKE_CATALOG FAKE_EXTRA FAKE_ONESHOT FAKE_DB_BYTES FAKE_DUMP_SLOW FAKE_LOOP FAKE_POLL FAKE_PROBE_FLAKY FAKE_LONG_UPDATE FAKE_NULL_HOLDER FAKE_LATE_PATH FAKE_STARTUP_DIFFERENCE FAKE_WAITING FAKE_OWNER_CURRENT FAKE_ORDINARY FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL FAKE_PROBE_SLOW FAKE_LOCK_CHANGED FAKE_CLIENT_RECONNECT FAKE_ADMIN_DOWN FAKE_FOREIGN FAKE_HALF_INDEX FAKE_DOCKER_FAILURE FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE FAKE_UNHEALTHY FAKE_MISSING_MIGRATION FAKE_MARK_RAN FAKE_DRIFT FAKE_ORPHAN FAKE_STUCK FAKE_CLEARANCE FAKE_DECRYPT FAKE_KEEP FAKE_RETURN FAKE_RETURN_LATE FAKE_SWAP FAKE_STALE FAKE_BUSY FAKE_SLOW FAKE_CRASH FAKE_NO_INGESTION_DEP
  EXPECT=fail
  CMD=(bash "$P/fix-platform-ingestion.sh" apply --yes --target "$FAKE_TARGET" --project fixture --output "$C/output" --timeout 1)
  case "$CASE" in
@@ -311,6 +332,13 @@ MOCK
  restart_loop_stuck) export FAKE_STUCK=dts-platform ;;
  dependent_health) export FAKE_UNHEALTHY=dts-platform-webapp ;;
  hold_airflow) EXPECT=pass; CMD+=(--hold-airflow) ;;
+ classification_missing) export FAKE_CLASSIFY=missing ;;
+ classification_floor) EXPECT=pass; export FAKE_CLASSIFY=floor ;;
+ classification_pending) EXPECT=pass; export FAKE_CLASSIFY=pending; CMD+=(--classification-wait 5) ;;
+ classification_unreadable) export FAKE_CLASSIFY=unreadable; CMD+=(--classification-wait 0) ;;
+ catalog_none) EXPECT=pass; export FAKE_CATALOG=none ;;
+ catalog_failed) export FAKE_CATALOG=failed ;;
+ classification_wait_invalid) CMD+=(--classification-wait 3601) ;;
  resume_airflow) EXPECT=pass; CMD+=(--resume-airflow) ;;
  airflow_health) export FAKE_UNHEALTHY=dts-airflow-scheduler; CMD+=(--resume-airflow) ;;
  clearance_warn|clearance_unavailable|decrypt_warn)
@@ -398,6 +426,31 @@ MOCK
   grep -qx $'2\tCONFIDENTIAL\trole:ROLE_X/VIEWER\t-\tREVIEW\tdevice' "$RUN/screen-clearance.tsv"
   if grep -q $'^3\t' "$RUN/screen-clearance.tsv"; then echo "FAIL $CASE: PUBLIC screen listed" >&2; exit 1; fi
   grep -q '^WARN screen-clearance: 2 screen access' "$C/result.log" ;;
+ classification_missing|catalog_failed|classification_unreadable)
+  # The services run and are upgraded, but the run must not complete and Airflow stays stopped.
+  grep -q '^FAILED stage=classification-check' "$C/result.log"; [[ ! -e $RUN/COMPLETE ]]
+  absent '^compose .* start .*dts-airflow-'
+  grep -q '^STOP: the services run and the databases are upgraded, but screens are hidden' "$C/result.log"
+  case "$CASE" in
+  classification_missing)
+   grep -q '^STOP classification: 1 of 2 screen(s) have no classification snapshot' "$C/result.log"
+   grep -qx '  screen 2 device (CONFIDENTIAL): Platform classification contract call failed' "$C/result.log"
+   grep -q '^  cause: the warehouse tables these screens read have no classification' "$C/result.log"
+   grep -qx $'2\tCONFIDENTIAL\tMISSING\tFAILED\tPlatform classification contract call failed\tdevice' "$RUN/screen-classification.tsv"
+   grep -qx $'1\tSECRET\tCURRENT\tAPPLIED\t\tok' "$RUN/screen-classification.tsv"
+   grep -q 'STOP classification: 1 of 2' "$RUN/attention.txt" ;;
+  catalog_failed) grep -q '^STOP classification: the platform legacy classification migration FAILED: fixture catalog failure' "$C/result.log" ;;
+  classification_unreadable) grep -q '^STOP classification: cannot read the screen/catalog classification state' "$C/result.log" ;;
+  esac ;;
+ classification_floor)
+  grep -q '^WARN classification: 1 screen(s) kept their 06patch level' "$C/result.log"
+  grep -qx $'2\tCONFIDENTIAL\tLEVEL_06PATCH\tAPPLIED\t\tdevice' "$RUN/screen-classification.tsv"; [[ -e $RUN/COMPLETE ]] ;;
+ classification_pending)
+  grep -q '^  ... screen classification: 1 screen(s) without a snapshot, screen migration none, catalog migration APPLY_COMPLETE; next look in 1s' "$C/result.log"
+  grep -q '^classification: all 1 screen(s) have a classification snapshot' "$C/result.log"; [[ -e $RUN/COMPLETE ]] ;;
+ catalog_none)
+  grep -q '^WARN classification: the platform has not migrated its 06patch classifications (bi_report_link 8)' "$C/result.log"; [[ -e $RUN/COMPLETE ]] ;;
+ classification_wait_invalid) grep -q '^STOP: invalid --classification-wait' "$C/result.log" ;;
  clearance_unavailable)
   grep -q '^WARN screen-clearance: report unavailable' "$C/result.log"
   grep -q '^CHECK PASS' "$C/result.log" ;;
@@ -578,7 +631,7 @@ MOCK
   for LINE in '> compose: dts-platform waits for dts-ingestion' '> liquibase: last changeset #100 20261019-04-fixture; lock free' \
    '> stopped: dts-admin dts-airflow-scheduler dts-proxy dts-ingestion dts-platform' '> backup: pg-cluster.before.sql.gz 0 MB, sha256 ' \
    '> dts-ingestion healthy after ' '> dts-platform healthy after ' '> migration 20260801-05-retire-modeling-plan-version-review: EXECUTED' \
-   '> dts-platform-webapp ready' '> result: PASS'; do
+   '> dts-platform-webapp ready' '> classification: every screen has a snapshot' '> result: PASS'; do
    grep -qF -- "  $LINE" "$C/result.log" || { echo "FAIL $CASE: missing record line $LINE" >&2; exit 1; }
    grep -qF -- "${LINE#> }" "$RUN/summary.txt" || { echo "FAIL $CASE: summary.txt lacks $LINE" >&2; exit 1; }
   done
@@ -590,6 +643,8 @@ MOCK
   grep -q '^== 需要关注：无' "$C/result.log"; [[ ! -s $RUN/attention.txt ]]
   grep -q '^  > space: databases 1 MB (dts_platform 0 MB); free at the evidence [0-9]* MB, needed 1025 MB$' "$C/result.log"
   [[ -s $RUN/health-before.tsv ]]
+  grep -q '^classification: all 1 screen(s) have a classification snapshot\.$' "$C/result.log"
+  grep -qx $'1\tSECRET\tCURRENT\tAPPLIED\t\tok' "$RUN/screen-classification.tsv"
   if grep -qE '^(WARN dependencies|WARN clients)' "$C/result.log"; then echo "FAIL $CASE: false warning" >&2; exit 1; fi ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"

@@ -16,20 +16,21 @@ mock 'legacy-model-retirement.sh" <<'"'"'MOCK'"'" > "$T/retire-mock.sh"
 for F in "$T/bin/docker" "$T/bin/docker-compose" "$T/retire-mock.sh"; do [[ $(head -n 1 "$F") == '#!/usr/bin/env bash' && $(wc -l < "$F") -gt 5 ]] || { echo "FAIL setup: cannot read the test doubles into $F" >&2; exit 1; }; done
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
+export DTS_CLASSIFY_POLL_SECONDS=1
 fail() { echo "FAIL $CASE: $*" >&2; [[ ! -f ${LAST:-} ]] || tail -n 25 "$LAST" >&2; exit 1; }
 absent() { if grep -Eq -- "$1" "$FAKE_CALLS"; then fail "unexpected call matching $1"; fi; }
 setup() {
  C=$T/$CASE; P=$C/v3
  mkdir -p "$P/lib" "$P/sql" "$P/steps" "$C/target" "$C/state" "$C/output"
  cp "$HERE"/steps/*.sh "$P/steps/"
- cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$HERE/lib/startup-failure.awk" "$HERE/lib/migration-state.sh" "$HERE/lib/console.sh" "$P/lib/"
+ cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$HERE/lib/startup-failure.awk" "$HERE/lib/migration-state.sh" "$HERE/lib/console.sh" "$HERE/lib/classification-check.sh" "$P/lib/"
  cp "$HERE"/sql/*.sql "$P/sql/"
  cp "$T/retire-mock.sh" "$P/lib/legacy-model-retirement.sh"
  printf 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\n' > "$C/target/imgversion.conf"
  : > "$C/target/.env"; : > "$C/target/docker-compose.legacy.yml"
  export FAKE_TARGET="$C/target" FAKE_CALLS="$C/calls" FAKE_STATE="$C/state"
  : > "$FAKE_CALLS"
- unset FAKE_EXTRA FAKE_ONESHOT FAKE_DB_BYTES FAKE_DUMP_SLOW FAKE_LOOP FAKE_POLL FAKE_PROBE_FLAKY FAKE_LONG_UPDATE FAKE_NULL_HOLDER \
+ unset FAKE_CLASSIFY FAKE_CATALOG FAKE_EXTRA FAKE_ONESHOT FAKE_DB_BYTES FAKE_DUMP_SLOW FAKE_LOOP FAKE_POLL FAKE_PROBE_FLAKY FAKE_LONG_UPDATE FAKE_NULL_HOLDER \
   FAKE_LATE_PATH FAKE_STARTUP_DIFFERENCE FAKE_WAITING FAKE_OWNER_CURRENT FAKE_ORDINARY FAKE_PROBE_FAILURE FAKE_PROBE_PARTIAL \
   FAKE_PROBE_SLOW FAKE_LOCK_CHANGED FAKE_CLIENT_RECONNECT FAKE_ADMIN_DOWN FAKE_FOREIGN FAKE_HALF_INDEX FAKE_DOCKER_FAILURE \
   FAKE_PG_RUNNING FAKE_PG_PROJECT FAKE_PLATFORM_REF FAKE_ARCH FAKE_BACKUP_FAILURE FAKE_PREPARE_FAILURE FAKE_DIFFERENCE \
@@ -53,7 +54,7 @@ ok() { step "$@"; [[ $RC == 0 ]] || fail "step $1 exited $RC"; [[ -f $RUN/steps/
 through() { local s; for s in "$@"; do case $s in 02-stop|04-prepare) ok "$s" --yes ;; *) ok "$s" ;; esac; done; }
 line() { grep -n -m1 -E -- "$1" "$FAKE_CALLS" | cut -d: -f1; }
 N=0; N_RUNS=0
-for CASE in full_run order yes_required prepare_rerun manual_done note_required stop_rerun backup_again start_skips_healthy platform_fixed airflow_later project_lock space_short dependency_unhealthy status_output check_failure; do
+for CASE in full_run order yes_required prepare_rerun manual_done note_required stop_rerun backup_again start_skips_healthy platform_fixed airflow_later project_lock space_short dependency_unhealthy status_output check_failure screens_hidden; do
  setup
  case $CASE in
  full_run)
@@ -151,6 +152,16 @@ for CASE in full_run order yes_required prepare_rerun manual_done note_required 
   step status --output "$C/output"
   [[ $RC == 0 ]] || fail "status exited $RC"
   grep -q '03-backup      done' "$LAST" && grep -q '04-prepare     not run' "$LAST" && grep -q "bash $P/steps/04-prepare.sh --run $RUN --yes" "$LAST" || fail 'status lines' ;;
+ screens_hidden)
+  # Step 09 fails while a screen has no classification snapshot; it passes on a rerun once it has one.
+  through 01-check 02-stop 03-backup 04-prepare 05-compare 06-resume 07-start 08-verify
+  export FAKE_CLASSIFY=missing; step 09-dependents
+  [[ $RC == 1 && -f $RUN/steps/09-dependents.failed ]] || fail '09 passed with a hidden screen'
+  grep -q '^STOP classification: 1 of 2 screen(s) have no classification snapshot' "$LAST" && grep -q 'screens are hidden' "$LAST" || fail 'no classification STOP'
+  grep -qx $'2\tCONFIDENTIAL\tMISSING\tFAILED\tPlatform classification contract call failed\tdevice' "$RUN/screen-classification.tsv" || fail 'tsv'
+  step 10-airflow; [[ $RC == 2 && ! -f $RUN/COMPLETE ]] || fail '10 ran after a failed 09'
+  unset FAKE_CLASSIFY; through 09-dependents 10-airflow
+  [[ -f $RUN/COMPLETE ]] && grep -q '^  > classification: every screen has a snapshot$' "$RUN/summary.txt" || fail 'no COMPLETE after the rerun' ;;
  check_failure)
   export FAKE_SWAP=1; step 01-check
   [[ $RC != 0 && -f $RUN/steps/01-check.failed ]] && grep -q 'run 01-check.sh again with the same options' "$LAST" || fail 'check failure'

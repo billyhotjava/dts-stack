@@ -229,7 +229,8 @@ apply 依次执行：
 
 check 与 apply 的两项提醒（不阻断）：
 
-- `WARN screen-clearance`：v2.2.3 要求创建人或授权用户的人员密级覆盖大屏密级（06patch 对创建人不检查）。按 `screen-clearance.tsv` 处理 BLOCKED / LEVEL_MISSING：提高人员密级或降低大屏密级；人员密级改动后用户必须**重新登录**才生效。REVIEW 为角色/部门授权，需人工核对。
+- `STOP classification`（服务启动后）：v2.2.3 的大屏必须有“密级快照”才对人可见，没有快照的大屏对所有人隐藏，包括创建者，大屏管理页因此是空的。服务启动后 apply（分步为 09）最多等 `--classification-wait` 秒（默认 600，0 表示只看一次）让后台补算快照；仍有大屏没有快照时停下，不写 `COMPLETE`，Airflow 保持停止，并在 `screen-classification.tsv` 中列出每个大屏、原密级和原因。此时服务和数据库已经升级完成，**不要手改数据库**：当前 v2.2.3 版本只能从上游数仓表的密级推导大屏密级，而 06patch 的数仓表从未定级，补算必然失败；需升级到含“旧大屏按原密级补算”修复的版本（sprint107 F2/T09），之后用 `diagnose.sh` 第 7 段复查。`WARN classification` 为提示：大屏沿用了 06patch 的密级（上游表定级后会自动重算、只升不降），或平台上带 06patch 密级的对象尚未迁移。
+- `WARN screen-clearance`：v2.2.3 要求创建人或授权用户的人员密级覆盖大屏密级（06patch 对创建人不检查）。这一项升级前只比较人员密级与大屏密级，`OK` 不代表大屏可见，可见与否以服务启动后的 `STOP/WARN classification` 为准。按 `screen-clearance.tsv` 处理 BLOCKED / LEVEL_MISSING：提高人员密级或降低大屏密级；人员密级改动后用户必须**重新登录**才生效。REVIEW 为角色/部门授权，需人工核对。
 - `WARN secrets`：platform 有数据源密钥解密失败，说明站点密钥未迁入（方式一）。
 
 验收：
@@ -244,7 +245,8 @@ check 与 apply 的两项提醒（不阻断）：
 | --- | --- |
 | dts-admin 反复重启，`Pairwise service credentials must be at least 32 characters` | 服务令牌未轮换；原地升级用本目录的 plan/apply 重做（plan 会轮换），不要手改 `.env` |
 | platform 日志 `Failed to decrypt secrets ... Tag mismatch` | 方式一未迁入站点密钥；先 `site-secrets.sh`，内置 biadmin 会自行重新加密，自建数据源需要旧密钥 |
-| 大屏列表看不到、打开 403 | 见 `screen-clearance.tsv`；调整密级后重新登录 |
+| 大屏管理页一个大屏都看不到（创建者也看不到） | 大屏没有密级快照：看 `screen-classification.tsv` 或 `diagnose.sh` 第 7 段；原因是上游数仓表未定级时，当前版本无法补算。升级到含 F2/T09 修复的版本，不要手改数据库 |
+| 大屏列表看不到、打开 403 | 先确认大屏有快照（上一行）；有快照时见 `screen-clearance.tsv`，调整密级后重新登录 |
 | 预览全黑但不报错 | 该大屏本身没有组件，核对大屏编号 |
 | `WARN space`，随后 `STOP: not enough free disk space; nothing was changed` | 备份与迁移的空间不够，未做任何改动。清理以前失败运行的证据目录（保留最早一份改库之前的全量备份），或 `--output` 指到另一块盘 |
 | `WARN dependencies: not ready: …`，随后 `STOP: a service dts-platform/dts-ingestion need is not ready` | 依赖的服务不健康或未就绪，未做任何改动。查 `docker logs` 修好后重跑 |

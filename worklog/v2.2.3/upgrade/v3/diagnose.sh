@@ -22,6 +22,9 @@ greps the jar's file list). Prints
      10 seconds, a holder never does. Then every client connected to dts_platform, flagging those
      outside this project
   6. ERROR/STOP/FAILED lines in a fix-platform-ingestion evidence directory (--evidence)
+  7. screen classification after the upgrade: which screens have no classification snapshot (v2.2.3
+     hides those from everyone, their creators included) and why, and whether the platform migrated
+     its 06patch classifications
 Lines that need attention are colored on a terminal (red: handle before apply, yellow: read;
 DTS_COLOR=auto|always|never) and listed again at the end under "== 需要关注".
   --target DIR     deployment directory (default /data/dts-stack)
@@ -48,10 +51,12 @@ PROBE_SQL=$HERE/sql/migration-probe.sql
 STATE_LIB=$HERE/lib/migration-state.sh
 CONSOLE_LIB=$HERE/lib/console.sh
 FAILURE_AWK=$HERE/lib/startup-failure.awk
-for FILE in "$SQL" "$PROBE_SQL" "$STATE_LIB" "$CONSOLE_LIB" "$FAILURE_AWK"; do [[ -f $FILE ]] || { echo "STOP: missing $FILE" >&2; exit 2; }; done
+CLASSIFY_LIB=$HERE/lib/classification-check.sh
+for FILE in "$SQL" "$PROBE_SQL" "$STATE_LIB" "$CONSOLE_LIB" "$FAILURE_AWK" "$CLASSIFY_LIB" "$HERE"/sql/{screen,catalog}-classification-check.sql; do [[ -f $FILE ]] || { echo "STOP: missing $FILE" >&2; exit 2; }; done
 command -v timeout >/dev/null || { echo 'STOP: GNU timeout is required' >&2; exit 2; }
 source "$STATE_LIB" || exit 2
 source "$CONSOLE_LIB" || exit 2
+source "$CLASSIFY_LIB" || exit 2
 # The screen gets everything (colored on a terminal); a temporary copy feeds the closing "== 需要关注"
 # block and is removed on exit, so nothing is left on disk.
 DIAG_LOG=$(mktemp) || exit 2
@@ -259,5 +264,18 @@ else
  LINES=$(grep -rnE 'ERROR|STOP:|FAILED' --include='*.log' -- "$EVID" 2>/dev/null | cut -c1-300 | head -n 30)
  if [[ -n $LINES ]]; then printf '%s\n' "$LINES"; else echo '   日志中没有 ERROR/STOP/FAILED 行'; fi
  if [[ -d $EVID/prepare ]]; then echo "   第 4 步目录 prepare/：$(ls -- "$EVID/prepare" | tr '\n' ' ')"; fi
+fi
+
+echo "== 7. 大屏密级快照（v2.2.3 中没有快照的大屏对所有人隐藏，包括创建者；只读事务）"
+if [[ -z ${PG:-} ]]; then
+ echo '   没有运行中的 dts-pg，跳过'
+elif ! dts_classification_present "$PG"; then
+ echo '   dts_analytics/dts_platform 还没有 v2.2.3 的密级表（升级迁移尚未完成或读取失败），跳过'
+else
+ CLS_DIR=$(mktemp -d) || exit 2
+ # Only the verdict is wanted here: no waiting, nothing kept on disk.
+ dts_classification_check "$PG" "$CLS_DIR" 0 || DIAG_STATUS=1
+ [[ ! -s $CLS_DIR/screen-classification.tsv ]] || awk -F '\t' '{ printf "   %s\t%s\t%s\t%s\n", $1, $2, $3, $6 }' "$CLS_DIR/screen-classification.tsv"
+ rm -rf -- "$CLS_DIR"
 fi
 exit "$DIAG_STATUS"
