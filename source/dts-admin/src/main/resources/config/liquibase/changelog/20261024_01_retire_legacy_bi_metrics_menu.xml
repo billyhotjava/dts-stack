@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261024-01-retire-legacy-bi-metrics-menu" author="xiezm" dbms="postgresql">
+        <preConditions onFail="HALT" onError="HALT">
+            <tableExists tableName="portal_menu"/>
+            <columnExists tableName="portal_menu" columnName="name"/>
+            <columnExists tableName="portal_menu" columnName="parent_id"/>
+            <columnExists tableName="portal_menu" columnName="deleted"/>
+            <columnExists tableName="portal_menu" columnName="last_modified_by"/>
+            <columnExists tableName="portal_menu" columnName="last_modified_date"/>
+        </preConditions>
+        <comment>
+            S10DC-193: converge upgraded databases with the current portal seed. Metrics and semantic
+            modeling live under Data Modeling; legacy URLs remain frontend compatibility redirects.
+            Retain custom children and all menu visibility/role bindings for a reversible retirement.
+        </comment>
+        <sql><![CDATA[
+            UPDATE portal_menu AS menu
+               SET deleted = TRUE,
+                   last_modified_by = '20261024-retire-legacy-bi-metrics-menu',
+                   last_modified_date = now()
+             WHERE menu.deleted = FALSE
+               AND menu.name IN (
+                   'sys.nav.portal.metricsWorkbench',
+                   'sys.nav.portal.metricsDictionary',
+                   'sys.nav.portal.metricsSemantic',
+                   'sys.nav.portal.metricsPublish'
+               )
+               AND NOT EXISTS (
+                   SELECT 1 FROM portal_menu AS child
+                    WHERE child.parent_id = menu.id AND child.deleted = FALSE
+               );
+
+            UPDATE portal_menu AS menu
+               SET deleted = TRUE,
+                   last_modified_by = '20261024-retire-legacy-bi-metrics-menu',
+                   last_modified_date = now()
+             WHERE menu.deleted = FALSE
+               AND menu.name = 'sys.nav.portal.metricsCenter'
+               AND NOT EXISTS (
+                   SELECT 1 FROM portal_menu AS child
+                    WHERE child.parent_id = menu.id AND child.deleted = FALSE
+               );
+        ]]></sql>
+        <rollback>
+            <sql><![CDATA[
+                UPDATE portal_menu
+                   SET deleted = FALSE,
+                       last_modified_by = '20261024-retire-legacy-bi-metrics-menu-rollback',
+                       last_modified_date = now()
+                 WHERE deleted = TRUE
+                   AND last_modified_by = '20261024-retire-legacy-bi-metrics-menu';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -170,4 +170,5 @@
     <include file="config/liquibase/changelog/20260922_02_admin_keycloak_user_source_lifecycle.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20260922_03_admin_role_stable_key.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261014_01_platform_audit_action_backfill.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261024_01_retire_legacy_bi_metrics_menu.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>
