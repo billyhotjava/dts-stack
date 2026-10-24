@@ -44,7 +44,7 @@ public class DataLakeInitializationRetry {
         if (registered) {
             LOG.info("[data-lake-init] Source registration ready attempt={}", attempts);
         } else if (attempts >= MAX_ATTEMPTS) {
-            LOG.error("[data-lake-init] Source registration retries exhausted attempts={}; restore platform connectivity and restart analytics", attempts);
+            LOG.error("[data-lake-init] Source registration retries exhausted attempts={}; see the last failure above (platform unreachable, or a registration conflict such as ANALYSIS_LEGACY_SOURCE_UNRESOLVED), fix it and restart analytics", attempts);
         } else {
             LOG.warn("[data-lake-init] Source registration pending attempt={} maxAttempts={} retryDelaySeconds=30", attempts, MAX_ATTEMPTS);
         }

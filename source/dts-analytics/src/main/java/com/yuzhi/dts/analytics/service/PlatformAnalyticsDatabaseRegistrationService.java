@@ -8,6 +8,7 @@ import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
 import java.sql.SQLException;
 import java.time.ZoneId;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -75,6 +76,8 @@ public class PlatformAnalyticsDatabaseRegistrationService {
         AnalyticsDatabase existing = databaseRepository.findByTenantIdAndPlatformDataSourceId(tenant, platformDataSourceId).orElse(null);
         if (existing != null) return existing;
         if (hasUnresolvedLegacyBinding(platformDataSourceId)) {
+            AnalyticsDatabase adopted = adoptUniqueLegacyBinding(tenant, platformDataSourceId);
+            if (adopted != null) return adopted;
             throw new AnalysisRegistrationException("ANALYSIS_LEGACY_SOURCE_UNRESOLVED");
         }
         PlatformInfraClient.DataSourceDetail detail;
@@ -131,6 +134,31 @@ public class PlatformAnalyticsDatabaseRegistrationService {
             throw new AnalysisRegistrationException("ANALYSIS_METADATA_TRANSIENT_FAILURE", unavailable);
         } catch (RuntimeException unavailable) {
             throw new AnalysisRegistrationException("ANALYSIS_METADATA_TRANSIENT_FAILURE", unavailable);
+        }
+    }
+
+    /**
+     * A 06patch database imported by hand (no data-lake marker, no tenant) may be the only registration of
+     * a platform source; nothing else could ever resolve it, and every later registration of that source
+     * (data lake, semantic publish, import) failed. Exactly one such row is adopted in place for the default
+     * tenant, keeping its id so cards and screens bound to it keep working; several rows stay unresolved.
+     */
+    private AnalyticsDatabase adoptUniqueLegacyBinding(String tenant, UUID platformDataSourceId) {
+        if (!defaultTenantId.equals(tenant)) {
+            return null;
+        }
+        List<AnalyticsDatabase> legacy = databaseRepository.findAll().stream()
+            .filter(database -> database.getTenantId() == null && platformDataSourceId.toString().equals(extractLegacyPlatformId(database)))
+            .toList();
+        if (legacy.size() != 1) {
+            return null;
+        }
+        AnalyticsDatabase candidate = legacy.get(0);
+        try {
+            return bindingWriter.adoptLegacy(candidate.getId(), tenant, platformDataSourceId, candidate.getDetailsJson());
+        } catch (DataIntegrityViolationException collision) {
+            return databaseRepository.findByTenantIdAndPlatformDataSourceId(tenant, platformDataSourceId)
+                .orElseThrow(() -> new AnalysisRegistrationException("ANALYSIS_REGISTRATION_CONFLICT", collision));
         }
     }
 

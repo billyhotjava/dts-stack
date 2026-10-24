@@ -60,6 +60,44 @@ class PlatformAnalyticsDatabaseRegistrationServiceTest {
     }
 
     @Test
+    void adoptsTheOnlyHandImportedLegacyRowForTheDefaultTenantInPlace() {
+        // 06patch: "数据仓库 (biadmin)" imported by hand before the data lake existed, so no marker and no tenant.
+        UUID sourceId = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        AnalyticsDatabase legacy = new AnalyticsDatabase();
+        legacy.setId(1L);
+        legacy.setDetailsJson("{\"platformDataSourceId\":\"" + sourceId + "\"}");
+        AnalyticsDatabase adopted = new AnalyticsDatabase();
+        adopted.setId(1L);
+        when(databases.findByTenantIdAndPlatformDataSourceId("default", sourceId)).thenReturn(Optional.empty());
+        when(databases.findAll()).thenReturn(List.of(legacy));
+        when(bindingWriter.adoptLegacy(1L, "default", sourceId, legacy.getDetailsJson())).thenReturn(adopted);
+
+        assertThat(service.ensureDatabase("default", sourceId)).isSameAs(adopted);
+
+        verifyNoInteractions(platform, jdbcDetailsResolver);
+        verify(bindingWriter, never()).insert(any());
+    }
+
+    @Test
+    void severalLegacyRowsForOneSourceStayUnresolved() {
+        UUID sourceId = UUID.fromString("a0000000-0000-0000-0000-000000000001");
+        AnalyticsDatabase first = new AnalyticsDatabase();
+        first.setId(1L);
+        first.setDetailsJson("{\"platformDataSourceId\":\"" + sourceId + "\"}");
+        AnalyticsDatabase second = new AnalyticsDatabase();
+        second.setId(2L);
+        second.setDetailsJson("{\"platform\":{\"dataSourceId\":\"" + sourceId + "\"}}");
+        when(databases.findByTenantIdAndPlatformDataSourceId("default", sourceId)).thenReturn(Optional.empty());
+        when(databases.findAll()).thenReturn(List.of(first, second));
+
+        assertThatThrownBy(() -> service.ensureDatabase("default", sourceId))
+            .isInstanceOf(PlatformAnalyticsDatabaseRegistrationService.AnalysisRegistrationException.class)
+            .hasMessage("ANALYSIS_LEGACY_SOURCE_UNRESOLVED");
+        verify(bindingWriter, never()).adoptLegacy(any(), any(), any(), any());
+        verify(bindingWriter, never()).insert(any());
+    }
+
+    @Test
     void uniqueConstraintRaceReturnsTheBindingCreatedByTheOtherTransaction() {
         UUID sourceId = UUID.fromString("10000000-0000-0000-0000-000000000003");
         AnalyticsDatabase winner = new AnalyticsDatabase();

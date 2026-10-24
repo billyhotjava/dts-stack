@@ -51,6 +51,29 @@ class PlatformAnalyticsLegacyBindingTransactionTest {
         assertThat(jdbc.queryForObject("select name from analytics_database where id = ?", String.class, winnerId)).isEqualTo(DataLakeDatabaseInitializer.DATA_LAKE_NAME);
     }
 
+    @Test
+    void handImportedLegacyRowBecomesTheDataLakeInPlace() {
+        // 84.99/06patch: the only registration of biadmin, imported by hand, without data-lake marker or tenant.
+        JdbcTemplate jdbc = new JdbcTemplate(dataSource);
+        UUID source = UUID.randomUUID();
+        var transaction = new TransactionTemplate(transactions);
+        Long legacyId = transaction.execute(status -> {
+            AnalyticsDatabase legacy = new AnalyticsDatabase();
+            legacy.setName("数据仓库 (biadmin)");
+            legacy.setEngine("postgres");
+            legacy.setDetailsJson("{\"platformDataSourceId\":\"" + source + "\"}");
+            return databases.saveAndFlush(legacy).getId();
+        });
+
+        AnalyticsDatabase result = registration.ensureDataLakeDatabase(source);
+
+        assertThat(result.getId()).isEqualTo(legacyId);
+        assertThat(jdbc.queryForObject("select count(*) from analytics_database", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("select tenant_id from analytics_database where id = ?", String.class, legacyId)).isEqualTo("default");
+        assertThat(jdbc.queryForObject("select platform_data_source_id from analytics_database where id = ?", UUID.class, legacyId)).isEqualTo(source);
+        assertThat(DataLakeDatabaseInitializer.isDataLakeDatabase(databases.findById(legacyId).orElseThrow())).isTrue();
+    }
+
     private static AnalyticsDatabase database(UUID source, boolean bound) {
         AnalyticsDatabase database = new AnalyticsDatabase();
         database.setName(bound ? "winner" : "legacy");
