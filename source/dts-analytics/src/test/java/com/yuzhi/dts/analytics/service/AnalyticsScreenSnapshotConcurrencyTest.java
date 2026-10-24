@@ -74,9 +74,12 @@ class AnalyticsScreenSnapshotConcurrencyTest {
     @Test
     void backgroundUpdateOnlyChangesClassificationAndPreservesTheScreen() {
         AnalyticsScreen detached = screen();
+        var updatedAt = detached.getUpdatedAt();
         when(client.derive(any(), any(), any(), any(), any())).thenReturn(result(detached));
         service.deriveLegacyScreen(detached);
         AnalyticsScreen current = screens.findById(detached.getId()).orElseThrow();
+        // A derived classification is not an edit: the modification time stays, editors see no conflict.
+        assertThat(current.getUpdatedAt()).isEqualTo(updatedAt);
         assertThat(current.getName()).isEqualTo("original");
         assertThat(current.getPagesJson()).isEqualTo("[]");
         assertThat(current.getClassificationSnapshotId()).isEqualTo("snapshot");

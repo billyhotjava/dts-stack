@@ -10,15 +10,18 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 public interface AnalyticsScreenRepository extends JpaRepository<AnalyticsScreen, Long> {
-    /** Background HTTP calls run outside a transaction; never merge their detached screen content. */
+    /**
+     * Background HTTP calls run outside a transaction; never merge their detached screen content.
+     * updated_at is only the guard: a derived classification is not an edit, so it neither changes the
+     * screen's modification time nor makes an editor opened earlier see a conflict.
+     */
     @Modifying
     @Transactional
     @Query("""
         UPDATE AnalyticsScreen s
            SET s.classification = :level, s.manualClassificationFloor = :floor,
                s.classificationSnapshotId = :snapshotId, s.classificationSnapshotVersion = :snapshotVersion,
-               s.classificationDerivedAt = :derivedAt, s.classificationEvidenceJson = :evidence,
-               s.updatedAt = :derivedAt
+               s.classificationDerivedAt = :derivedAt, s.classificationEvidenceJson = :evidence
          WHERE s.id = :id AND s.archived = false AND s.updatedAt = :expectedUpdatedAt
         """)
     int updateBackgroundClassification(

@@ -75,3 +75,10 @@ docker exec "$PG" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d dts_analytics \
 if dts_classification_check "$PG" "$T/version" 0 > "$T/version.log"; then echo 'FAIL stale local version passed'; exit 1; fi
 grep -q 'snapshot/version/level differs' "$T/version/screen-classification.tsv"
 echo 'PASS real PG: stale local version does not pass'
+# Evidence the service cannot parse is reported for that screen; the check itself stays readable.
+docker exec "$PG" psql -X -q -v ON_ERROR_STOP=1 -U postgres -d dts_analytics \
+ -c "UPDATE analytics_screen SET classification_snapshot_version=1, classification_evidence_json='not json'"
+if dts_classification_check "$PG" "$T/invalid" 0 > "$T/invalid.log"; then echo 'FAIL invalid evidence passed'; exit 1; else rc=$?; fi
+[[ $rc == 1 ]] || { echo "FAIL invalid evidence made the check unreadable (rc=$rc)"; exit 1; }
+grep -q $'1\tSECRET\tBLOCKED\t.*BLOCKED_INVALID_EVIDENCE' "$T/invalid/screen-classification.tsv"
+echo 'PASS real PG: invalid evidence blocks only that screen'

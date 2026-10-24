@@ -17,8 +17,12 @@ SELECT 'S', s.id,
        regexp_replace(left(coalesce(i.error_message, ''), 300), '[|\r\n\t]', ' ', 'g'),
        regexp_replace(coalesce(s.name, ''), '[|\r\n\t]', ' ', 'g'),
        coalesce(s.classification_snapshot_id, ''), coalesce(s.classification_snapshot_version::text, ''),
-       regexp_replace(coalesce(nullif(s.classification_evidence_json, '')::jsonb ->> 'status', ''),
-                      '[|\r\n\t]', ' ', 'g')
+       -- Evidence the service cannot parse blocks the screen there too; one such row must not make the
+       -- whole check unreadable, so it is reported per screen (IS JSON needs PG 16+; sites run 17.6).
+       CASE WHEN nullif(btrim(coalesce(s.classification_evidence_json, '')), '') IS NULL THEN ''
+            WHEN s.classification_evidence_json IS JSON OBJECT
+            THEN regexp_replace(coalesce(s.classification_evidence_json::jsonb ->> 'status', ''), '[|\r\n\t]', ' ', 'g')
+            ELSE 'BLOCKED_INVALID_EVIDENCE' END
   FROM public.analytics_screen s
   LEFT JOIN LATERAL (
        SELECT it.status, it.error_message
