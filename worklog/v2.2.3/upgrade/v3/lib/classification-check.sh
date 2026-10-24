@@ -89,8 +89,19 @@ dts_classification_check() {
    read=no
   fi
   (( SECONDS + poll <= end )) || break
+  # A FAILED screen migration is retried by analytics every minute; while the services start it mostly
+  # means the platform was not reachable yet. Say so, so the operator does not read it as a failed upgrade.
+  local shown=${status:-unreadable} why
+  if [[ $read == yes && $status == FAILED ]]; then
+   why=$(awk -F '|' '$1 == "R" { print $6 }' "$screens")
+   case $why in
+   *ResourceAccessException*|*'I/O error'*|*'Connection refused'*|*'connect timed out'*) why='platform not reachable yet' ;;
+   *) why=${why:0:100} ;;
+   esac
+   shown="retrying every minute after a failed batch (${why:-no reason recorded})"
+  fi
   printf '  ... screen classification: %s screen(s) without a snapshot, screen migration %s, catalog migration %s; next look in %ss\n' \
-   "${missing:-?}" "${status:-unreadable}" "${cstatus:-unreadable}" "$poll"
+   "${missing:-?}" "$shown" "${cstatus:-unreadable}" "$poll"
   sleep "$poll"
  done
  if [[ $read == no ]]; then

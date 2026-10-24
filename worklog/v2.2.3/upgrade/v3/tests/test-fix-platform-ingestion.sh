@@ -88,8 +88,8 @@ case "$1" in
      pending|retry)
       K=$(( $(cat "$FAKE_STATE/classify" 2>/dev/null || echo 0) + 1 )); echo "$K" > "$FAKE_STATE/classify"
       if ((K < 2)); then
-       R=none; [[ ${FAKE_CLASSIFY:-} != retry ]] || R=FAILED
-       printf 'R|%s|0|0|0|\nS|1|SECRET|f|f|-||ok\n' "$R"
+       R='none|0|0|0|'; [[ ${FAKE_CLASSIFY:-} != retry ]] || R='FAILED|1|0|1|Platform classification contract call failed: ResourceAccessException I/O error on POST request for "http://dts-platform:8081/api/catalog/classifications/consumers/sql-sources"'
+       printf 'R|%s\nS|1|SECRET|f|f|-||ok\n' "$R"
       else printf 'R|APPLY_COMPLETE|1|1|0|\nS|1|SECRET|t|f|APPLIED||ok\n'; fi ;;
      unreadable) exit 3 ;;
     esac; } | awk -F '|' -v OFS='|' '$1 == "S" { print $0, ($4 == "t" ? "snapshot-" $2 : ""), ($4 == "t" ? "1" : ""), ""; next } { print }'
@@ -473,7 +473,10 @@ MOCK
   if grep -q '^STOP classification' "$C/result.log"; then echo "FAIL $CASE: blocked items stopped the run" >&2; exit 1; fi
   [[ -e $RUN/COMPLETE ]] ;;
  classification_retry)
-  grep -q 'screen migration FAILED' "$C/result.log"; [[ -e $RUN/COMPLETE ]] ;;
+  # An early FAILED batch (platform still starting) is shown as a retry, not as a failure.
+  grep -q '^  ... screen classification: 1 screen(s) without a snapshot, screen migration retrying every minute after a failed batch (platform not reachable yet),' "$C/result.log"
+  if grep -q 'screen migration FAILED' "$C/result.log"; then echo "FAIL $CASE: retry shown as FAILED" >&2; exit 1; fi
+  [[ -e $RUN/COMPLETE ]] ;;
  classification_wait_invalid) grep -q '^STOP: invalid --classification-wait' "$C/result.log" ;;
  clearance_unavailable)
   grep -q '^WARN screen-clearance: report unavailable' "$C/result.log"
