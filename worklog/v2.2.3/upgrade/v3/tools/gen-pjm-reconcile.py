@@ -8,7 +8,7 @@ target/catalog.json of the ZIP and writes, next to the other v3 SQL:
   upstream models it needs (dependencies first). lib/pjm-legacy.sh chains these blocks into a query that
   recomputes the model from the ODS tables alone. current_date is replaced by :'asof_<dwd model>' so a
   recomputation can use the date the compared table was built on.
-- sql/pjm-ods-expected.tsv: the column declaration of each ODS model.
+- sql/pjm-ods-expected.tsv: the column declaration of each ODS model (as dts_schema_only checks it).
 
 Usage: python3 -I tools/gen-pjm-reconcile.py PJM_MODEL.zip
 """
@@ -103,14 +103,15 @@ def main(zip_path):
     out = Path(__file__).resolve().parent.parent / "sql"
     (out / "pjm-model-reconcile.sql").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
-    expected = [lines[0].replace("-- ", "# ", 1), "# table\tordinal\tcolumn\ttype\tnullable\tclass"]
+    expected = [lines[0].replace("-- ", "# ", 1), "# table\tordinal\tcolumn\ttype\tnullable\tclass\tidentity\tdefault"]
     for key in sorted(ods, key=lambda k: names[k]):
         config = models[key]["config"]
         keys = set(config.get("dts_primary_keys") or [])
         for index, column in enumerate(config["dts_columns"], 1):
             kind = "k" if column["name"] in keys else "d" if column["name"].startswith("_dts_") else "b"
             expected.append(f"{names[key]}\t{index}\t{column['name']}\t{column['data_type']}\t"
-                            f"{'t' if column['nullable'] else 'f'}\t{kind}")
+                            f"{'t' if column['nullable'] else 'f'}\t{kind}\t{'t' if column.get('identity') else 'f'}\t"
+                            f"{column.get('default') or '-'}")
     (out / "pjm-ods-expected.tsv").write_text("\n".join(expected) + "\n", encoding="utf-8")
     print(f"PASS generated {len(order)} model blocks ({len(timed)} date-dependent) and {len(ods)} ODS declarations")
 

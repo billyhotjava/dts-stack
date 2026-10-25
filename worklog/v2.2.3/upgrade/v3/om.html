@@ -48,7 +48,7 @@ td code { word-break: break-all; }
 </ul></div>
 
 <nav>
-<a href="#s0">0 换工具包</a><a href="#s1">1 检查数据目录</a><a href="#s2">2 只起 PG</a><a href="#s3">3 起其余服务</a><a href="#s4">4 诊断</a><a href="#s5">5 apply</a><a href="#s6">6 通过之后</a><a href="#s7">7 PJM 对账</a><a href="#err">出错怎么办</a><a href="#why">为什么会抢锁</a>
+<a href="#s0">0 换工具包</a><a href="#s1">1 检查数据目录</a><a href="#s2">2 只起 PG</a><a href="#s3">3 起其余服务</a><a href="#s4">4 诊断</a><a href="#s5">5 apply</a><a href="#s6">6 通过之后</a><a href="#s7">7 PJM 对账</a><a href="#s8">8 退役旧 ODS</a><a href="#err">出错怎么办</a><a href="#why">为什么会抢锁</a>
 </nav>
 
 <h2 id="s0"><span class="step">0</span>换上本工具包（已换好可跳过）</h2>
@@ -173,6 +173,24 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <tr><td><code>STOP: the id reference scan could not read every table</code></td><td>引用扫描超时或读表失败</td><td>看 <code>private/references.stderr</code>；超时可加 <code>--timeout=300s</code> 重跑</td></tr>
 </table>
 <p>检查用的 SQL 由 v2.2.3 PJM 模型包生成，汇总行里的 <code>package_sha256</code> 应与现场导入的模型 ZIP 的 <code>sha256sum</code> 一致。check 不是 PASS 时，不要删除、改名或改结构任何 ODS 表。</p>
+
+<h2 id="s8"><span class="step">8</span>退役旧 ODS（会改库，先经用户确认）</h2>
+<p>只在第 7 步 PASS 之后、在第 7 步写的同一个证据目录里做。先只读预览，再停 Airflow 的调度，最后退役：</p>
+<div class="box"><pre><code>P=$E/pjm-check-&lt;第 7 步的时间&gt;
+bash $V3/lib/pjm-legacy.sh preview dts-stack_dts-pg_1 $P
+cd $T &amp;&amp; docker-compose -f docker-compose.legacy.yml stop dts-airflow-scheduler dts-airflow-triggerer
+bash $V3/lib/pjm-legacy.sh retire dts-stack_dts-pg_1 $P --confirm-missing=&lt;第 7 步 REVIEW 行里的值&gt; --yes
+bash $V3/lib/pjm-legacy.sh status dts-stack_dts-pg_1 $P</code></pre></div>
+<table>
+<tr><th>结果</th><th>含义</th><th>怎么办</th></tr>
+<tr><td><code>pjm-legacy-retire: OK retired=…</code></td><td>旧 ODS 及其 06patch stg 视图已删除；删除前的备份已恢复到临时库核对过，大屏用的表没有动</td><td>保留证据目录。下一步在平台上只构建这 10 个 ODS 模型，再把每份原始 Excel 各导入一次</td></tr>
+<tr><td><code>STOP: stop the Airflow scheduler and triggerer first</code></td><td>Airflow 调度还在运行</td><td>执行上面的 <code>stop</code> 命令后重跑；PJM 重建完成后再按第 6 步启动 Airflow</td></tr>
+<tr><td><code>STOP: … ingestion execution(s) are not finished</code> / <code>… build dispatch(es) are in progress</code></td><td>有接入或模型构建正在进行</td><td>等它结束（或在页面上取消），暂停定时接入任务后重跑</td></tr>
+<tr><td><code>STOP: could not lock the PJM tables within 5 seconds</code></td><td>有程序正在写这些表</td><td>什么都没删。找出写入方（接入任务、手工 SQL）停掉后重跑</td></tr>
+<tr><td><code>STOP: PJM objects changed since check</code></td><td>第 7 步之后数据有变化</td><td>重新做第 7 步，用新的证据目录和新的 <code>--confirm-missing</code></td></tr>
+<tr><td><code>STOP: the commit was sent but not confirmed</code></td><td>提交时连接断了，不知道删没删</td><td>执行 <code>status</code>：显示 <code>RETIRED_NO_RECEIPT</code> 就再执行同一条 retire（只补写回执）；表都还在就是没删，直接重跑</td></tr>
+</table>
+<p>需要回退时：大屏数据用 <code>restore --marts --yes</code>（任何时候都可以）；旧 ODS 用 <code>restore --ods --yes</code>（只放回还没被新包重建的表）；只想看旧数据用 <code>restore --to-scratch --yes</code>，看完 <code>--drop-scratch --yes</code>。每条都在同一个证据目录里执行，恢复后自动按退役时的指纹核对。</p>
 
 <h2 id="err">出错怎么办</h2>
 <p>apply 停下时，<code>STOP: ...</code> 和 <code>FAILED stage=...</code> 后面是 <code>== 需要关注</code> 汇总，原因通常就在其中的红色、黄色行里。先按下表处理；表中没有的情况，把 <code>console.log</code> 和 <code>attention.txt</code> 发回。</p>

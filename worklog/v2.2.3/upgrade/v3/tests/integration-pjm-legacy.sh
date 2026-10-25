@@ -108,4 +108,106 @@ run_check lost
 [[ $RC == 0 ]] && grep -q $'^biz_ads_material_delivery_kpi_v2\tads$' "$T/lost/pjm-missing-models.txt" || fail 'a lost table is not listed as missing' lost
 [[ $(grep -o 'missing_sha256=[0-9a-f]*' "$T/lost.log") != "$BASE_MISSING" ]] || fail 'the missing list hash did not change' lost
 echo 'PASS real PG: a lost table changes the confirmed missing list'
-echo 'PASS 6 pjm-legacy check cases on a disposable PG with the copied v4 PJM tables.'
+
+# ---- retire, status and restore (T15) on the same disposable copy, in rehearsal mode ----
+L=$HERE/lib/pjm-legacy.sh
+R=$T/rt
+run() { # NAME COMMAND ARGS… ; sets RC
+ RC=0; bash "$L" "$2" "$PG" "$R" "${@:3}" > "$T/$1.log" 2>&1 || RC=$?
+}
+rt_check() { RC=0; bash "$L" check "$PG" "$R" > "$T/rt-check.log" 2>&1 || RC=$?; }
+rt_check
+[[ $RC == 0 ]] || fail 'check before retire' rt-check
+SHA=$(grep -o 'missing_sha256=[0-9a-f]*' "$T/rt-check.log" | cut -d = -f 2)
+mart_md5() { sql biadmin <<< "SELECT md5(string_agg(md5(t::text), '' ORDER BY md5(t::text))) FROM biz_dws_progress_monthly_v2 t"; }
+BEFORE=$(mart_md5)
+run preview preview
+[[ $RC == 0 ]] && grep -q 'OK retire=10 keep=0' "$T/preview.log" || fail 'preview of the 06patch ODS' preview
+run formal retire --confirm-missing="$SHA" --yes
+[[ $RC == 2 ]] && grep -q 'formal Compose deployment' "$T/formal.log" || fail 'retire outside Compose without --rehearsal was not refused' formal
+run wrongsha retire --confirm-missing=0000000000000000000000000000000000000000000000000000000000000000 --yes --rehearsal
+[[ $RC == 1 ]] && grep -q 'does not match the missing model list' "$T/wrongsha.log" || fail 'a wrong missing-list confirmation was accepted' wrongsha
+echo 'PASS real PG: retire needs the formal PG or --rehearsal, and the exact missing-list hash'
+
+sql dts_platform <<< "CREATE TABLE ingestion_execution(status text); INSERT INTO ingestion_execution VALUES ('running');
+ CREATE TABLE modeling_materialization_dispatch(status text);"
+run busy_ingestion retire --confirm-missing="$SHA" --yes --rehearsal
+[[ $RC == 1 ]] && grep -q 'ingestion execution(s) are not finished' "$T/busy_ingestion.log" || fail 'retire ran during an ingestion' busy_ingestion
+sql dts_platform <<< "UPDATE ingestion_execution SET status = 'success'; INSERT INTO modeling_materialization_dispatch VALUES ('QUEUED');"
+run busy_build retire --confirm-missing="$SHA" --yes --rehearsal
+[[ $RC == 1 ]] && grep -q 'build dispatch(es) are in progress' "$T/busy_build.log" || fail 'retire ran during a model build' busy_build
+sql dts_platform <<< "UPDATE modeling_materialization_dispatch SET status = 'FAILED';"
+echo 'PASS real PG: unfinished ingestion or model builds stop retire'
+
+# A writer holding its lock past lock_timeout: retire gives up without dropping anything.
+docker exec "$PG" psql -X -q -U postgres -d biadmin -c "BEGIN; INSERT INTO ods_material_info_v2(project_no) VALUES ('writer'); SELECT pg_sleep(15);" > /dev/null 2>&1 &
+WRITER=$!
+sleep 2
+run locked retire --confirm-missing="$SHA" --yes --rehearsal
+wait "$WRITER" || true
+[[ $RC == 1 ]] && grep -q 'could not lock the PJM tables' "$T/locked.log" || fail 'retire did not stop on a concurrent writer' locked
+[[ $(sql biadmin <<< "SELECT count(*) FROM pg_class WHERE relname LIKE 'ods\_%\_v2' AND relkind = 'r'") == 10 ]] || fail 'tables were dropped after an aborted retire' locked
+grep -q $'\tRETIRE_ABORTED\t' "$R/pjm-legacy-journal.tsv" || fail 'abort not journaled' locked
+echo 'PASS real PG: a concurrent writer makes retire give up; nothing dropped'
+
+# Data changed after check: retire refuses until check is run again.
+sql biadmin <<< "UPDATE ods_tech_state_v2 SET remark = coalesce(remark, '') || 'x' WHERE id = (SELECT min(id) FROM ods_tech_state_v2)"
+run drifted retire --confirm-missing="$SHA" --yes --rehearsal
+[[ $RC == 1 ]] && grep -q 'changed since check' "$T/drifted.log" || fail 'retire ignored a change after check' drifted
+sql biadmin <<< "UPDATE ods_tech_state_v2 SET remark = nullif(left(remark, length(remark) - 1), '') WHERE id = (SELECT min(id) FROM ods_tech_state_v2)"
+echo 'PASS real PG: a change after check stops retire'
+
+run retired retire --confirm-missing="$SHA" --yes --rehearsal
+[[ $RC == 0 ]] && grep -q 'pjm-legacy-retire: OK retired=' "$T/retired.log" || fail 'retire' retired
+[[ $(sql biadmin <<< "SELECT count(*) FROM pg_class WHERE relname LIKE 'ods\_%\_v2' OR relname LIKE 'stg\_pm\_\_%'") == 0 ]] || fail 'ODS tables or old stg views remain' retired
+[[ $(mart_md5) == "$BEFORE" ]] || fail 'a mart changed during retire' retired
+[[ -s $R/pjm-legacy-retired.json && -s $R/private/pjm-legacy.dump ]] || fail 'no receipt or backup' retired
+[[ $(sql postgres <<< "SELECT count(*) FROM pg_database WHERE datname LIKE 'pjm\_legacy\_verify\_%'") == 0 ]] || fail 'verification database left behind' retired
+# The backup was restored and compared: 10 ODS business, 6 row-number and 6 file fingerprints, two per mart.
+MARTS=$(awk -F '\t' 'NR > 1 && $2 == "r" && $1 !~ /^ods_/' "$R/pjm-inventory.tsv" | wc -l)
+[[ $(ls "$R/private/fingerprints" | wc -l) == $((22 + 2 * MARTS)) && $(wc -l < "$R/private/fingerprints/ods_project_subject_domain_v2.rows.tsv") == 50 ]] || fail 'fingerprints incomplete' retired
+VERIFY=$(ls -d "$R"/private/retire-*/verify-fingerprints | tail -n 1)
+[[ $(ls "$VERIFY" | wc -l) == $((22 + 2 * MARTS)) && -f ${VERIFY%/verify-fingerprints}/verify.diff && ! -s ${VERIFY%/verify-fingerprints}/verify.diff ]] || fail 'the backup was not compared after restoring it' retired
+run again retire --confirm-missing="$SHA" --yes --rehearsal
+[[ $RC == 0 ]] && grep -q 'already retired' "$T/again.log" || fail 'second retire' again
+echo 'PASS real PG: retire dropped 10 ODS tables and 6 old views, marts unchanged, backup verified; rerun is a no-op'
+
+# Receipt lost after the commit: status names it, retire only writes the receipt.
+sed -i '$d' "$R/pjm-legacy-journal.tsv"; rm -f "$R/pjm-legacy-retired.json"
+run status_nr status
+grep -q 'RETIRED_NO_RECEIPT' "$T/status_nr.log" || fail 'status did not show the missing receipt' status_nr
+run receipt retire --confirm-missing="$SHA" --yes --rehearsal
+[[ $RC == 0 ]] && grep -q 'receipt recovered' "$T/receipt.log" && [[ -s $R/pjm-legacy-retired.json ]] || fail 'receipt not recovered' receipt
+echo 'PASS real PG: a lost receipt is recovered without a second backup or drop'
+
+# One ODS rebuilt as the package declares it: it cannot be put back; the others can.
+awk -F '\t' '$1 == "ods_budget_v2" {
+  col = "\"" $3 "\" " $4 ($7 == "t" ? " generated by default as identity" : "") ($8 == "CURRENT_TIMESTAMP" ? " default now()" : "") ($5 == "f" ? " not null" : "")
+  ddl = ddl (ddl == "" ? "" : ", ") col; if ($6 == "k") key = key (key == "" ? "" : ", ") "\"" $3 "\"" }
+  END { printf "CREATE TABLE public.ods_budget_v2 (%s, primary key (%s));\n", ddl, key }' "$HERE/sql/pjm-ods-expected.tsv" | sql biadmin
+run status_rb status
+grep -q 'ods_budget_v2 *REBUILT_EMPTY' "$T/status_rb.log" || fail 'a rebuilt ODS is not REBUILT_EMPTY' status_rb
+run ods_all restore --ods --yes --rehearsal
+[[ $RC == 1 ]] && grep -q 'ods_budget_v2 exists again' "$T/ods_all.log" || fail 'restore over a rebuilt ODS was not refused' ods_all
+OTHERS=$(printf '%s\n' ods_material_info_v2 ods_progress_measure_v2 ods_project_subject_domain_v2 ods_quality_issue_v2 ods_quality_measure_v2 ods_risk_info_v2 ods_risk_measure_v2 ods_tech_state_measure_v2 ods_tech_state_v2 | paste -sd,)
+run ods_some restore --ods --tables="$OTHERS" --yes --rehearsal
+[[ $RC == 0 ]] || fail 'restore of the other ODS tables' ods_some
+[[ $(sql biadmin <<< "SELECT count(*) FROM pg_class WHERE relname LIKE 'stg\_pm\_\_%' AND relkind = 'v'") == 6 ]] || fail 'old stg views not restored' ods_some
+run status_rs status
+grep -q 'ods_material_info_v2 *RESTORED' "$T/status_rs.log" && grep -q 'ods_budget_v2 *REBUILT_EMPTY' "$T/status_rs.log" || fail 'status after a partial restore' status_rs
+echo 'PASS real PG: a rebuilt ODS is never overwritten; the others are restored with matching fingerprints and their views'
+
+# A build from empty ODS: status shows the empty mart, restore --marts brings it back.
+sql biadmin <<< 'TRUNCATE biz_dws_progress_monthly_v2'
+run status_empty status
+grep -q 'biz_dws_progress_monthly_v2 *EMPTY_AFTER_BUILD' "$T/status_empty.log" || fail 'empty mart not shown' status_empty
+run marts restore --marts --tables=biz_dws_progress_monthly_v2 --yes --rehearsal
+[[ $RC == 0 && $(mart_md5) == "$BEFORE" ]] || fail 'restore --marts' marts
+echo 'PASS real PG: restore --marts puts an emptied mart back exactly'
+
+run scratch restore --to-scratch --yes
+[[ $RC == 0 && $(sql pjm_legacy_restore <<< 'SELECT count(*) > 0 FROM ods_project_subject_domain_v2') == t ]] || fail 'restore --to-scratch' scratch
+run scratch_drop restore --drop-scratch --yes
+[[ $RC == 0 && $(sql postgres <<< "SELECT count(*) FROM pg_database WHERE datname = 'pjm_legacy_restore'") == 0 ]] || fail 'restore --drop-scratch' scratch_drop
+echo 'PASS real PG: the backup can be read in a separate scratch database and removed'
+echo 'PASS 16 pjm-legacy cases (check, retire, status, restore) on a disposable PG with the copied v4 PJM tables.'

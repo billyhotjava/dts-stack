@@ -1,407 +1,407 @@
 # generated-from: pjm-dbt-model-20261020-r2-integrated.zip sha256=6870a52309ebd5f43a4cf050b60652610d891cdcd218f9988ca26f7019811395 models=63 ods=10
-# table	ordinal	column	type	nullable	class
-ods_budget_v2	1	id	bigint	f	k
-ods_budget_v2	2	project_no	varchar(500)	t	b
-ods_budget_v2	3	budget_no	varchar(500)	t	b
-ods_budget_v2	4	subtopic	varchar(500)	t	b
-ods_budget_v2	5	research_lab	varchar(500)	t	b
-ods_budget_v2	6	budget_amount_adjusted	varchar(500)	t	b
-ods_budget_v2	7	prepaid_amount	varchar(500)	t	b
-ods_budget_v2	8	book_cost_amount	varchar(500)	t	b
-ods_budget_v2	9	payable_amount	varchar(500)	t	b
-ods_budget_v2	10	snapshot_date	varchar(500)	t	b
-ods_budget_v2	11	_dts_source_system	varchar(200)	t	d
-ods_budget_v2	12	_dts_source_table	varchar(300)	t	d
-ods_budget_v2	13	_dts_import_time	timestamp	t	d
-ods_budget_v2	14	_dts_batch_id	varchar(128)	t	d
-ods_budget_v2	15	_dts_execution_id	varchar(128)	t	d
-ods_budget_v2	16	_dts_task_id	varchar(64)	t	d
-ods_budget_v2	17	_dts_source_file	varchar(500)	t	d
-ods_budget_v2	18	_dts_source_sheet	varchar(200)	t	d
-ods_budget_v2	19	_dts_file_hash	varchar(128)	t	d
-ods_budget_v2	20	_dts_row_number	integer	t	d
-ods_material_info_v2	1	id	bigint	f	k
-ods_material_info_v2	2	project_no	varchar(500)	t	b
-ods_material_info_v2	3	subsystem	varchar(500)	t	b
-ods_material_info_v2	4	pbs_no	varchar(500)	t	b
-ods_material_info_v2	5	pbs_name	varchar(500)	t	b
-ods_material_info_v2	6	self_or_outsource	varchar(500)	t	b
-ods_material_info_v2	7	supplier_name	varchar(500)	t	b
-ods_material_info_v2	8	is_long_cycle	varchar(500)	t	b
-ods_material_info_v2	9	contract_negotiation_date	varchar(500)	t	b
-ods_material_info_v2	10	contract_negotiation_week	varchar(500)	t	b
-ods_material_info_v2	11	contract_delivery_date	varchar(500)	t	b
-ods_material_info_v2	12	contract_delivery_week	varchar(500)	t	b
-ods_material_info_v2	13	actual_delivery_date	varchar(500)	t	b
-ods_material_info_v2	14	actual_delivery_week	varchar(500)	t	b
-ods_material_info_v2	15	plan_inspect_date	varchar(500)	t	b
-ods_material_info_v2	16	plan_inspect_week	varchar(500)	t	b
-ods_material_info_v2	17	complete_inspect_date	varchar(500)	t	b
-ods_material_info_v2	18	complete_inspect_week	varchar(500)	t	b
-ods_material_info_v2	19	install_date	varchar(500)	t	b
-ods_material_info_v2	20	install_week	varchar(500)	t	b
-ods_material_info_v2	21	dept_owner	varchar(500)	t	b
-ods_material_info_v2	22	control_dept_owner	varchar(500)	t	b
-ods_material_info_v2	23	weekly_progress	varchar(500)	t	b
-ods_material_info_v2	24	affects_major_node	varchar(500)	t	b
-ods_material_info_v2	25	risk_level	varchar(500)	t	b
-ods_material_info_v2	26	risk_content	varchar(500)	t	b
-ods_material_info_v2	27	delay_impact	varchar(500)	t	b
-ods_material_info_v2	28	last_update_time	varchar(500)	t	b
-ods_material_info_v2	29	last_update_week	varchar(500)	t	b
-ods_material_info_v2	30	remark	varchar(500)	t	b
-ods_material_info_v2	31	_dts_source_system	varchar(200)	t	d
-ods_material_info_v2	32	_dts_source_table	varchar(300)	t	d
-ods_material_info_v2	33	_dts_import_time	timestamp	t	d
-ods_material_info_v2	34	_dts_batch_id	varchar(128)	t	d
-ods_material_info_v2	35	_dts_execution_id	varchar(128)	t	d
-ods_material_info_v2	36	_dts_task_id	varchar(64)	t	d
-ods_material_info_v2	37	_dts_source_file	varchar(500)	t	d
-ods_material_info_v2	38	_dts_source_sheet	varchar(200)	t	d
-ods_material_info_v2	39	_dts_file_hash	varchar(128)	t	d
-ods_material_info_v2	40	_dts_row_number	integer	t	d
-ods_progress_measure_v2	1	id	bigint	f	k
-ods_progress_measure_v2	2	project_no	varchar(500)	t	b
-ods_progress_measure_v2	3	subsystem	varchar(500)	t	b
-ods_progress_measure_v2	4	node_task	varchar(500)	t	b
-ods_progress_measure_v2	5	plan_date	varchar(500)	t	b
-ods_progress_measure_v2	6	plan_week	varchar(500)	t	b
-ods_progress_measure_v2	7	completion_status	varchar(500)	t	b
-ods_progress_measure_v2	8	measure_category	varchar(500)	t	b
-ods_progress_measure_v2	9	measure_title	varchar(500)	t	b
-ods_progress_measure_v2	10	follow_up_person	varchar(500)	t	b
-ods_progress_measure_v2	11	main_recipient	varchar(500)	t	b
-ods_progress_measure_v2	12	cc_recipient	varchar(500)	t	b
-ods_progress_measure_v2	13	follow_up_date	varchar(500)	t	b
-ods_progress_measure_v2	14	follow_up_week	varchar(500)	t	b
-ods_progress_measure_v2	15	closure_status	varchar(500)	t	b
-ods_progress_measure_v2	16	final_closure_date	varchar(500)	t	b
-ods_progress_measure_v2	17	final_closure_week	varchar(500)	t	b
-ods_progress_measure_v2	18	closure_deliverable_type	varchar(500)	t	b
-ods_progress_measure_v2	19	closure_deliverable	varchar(500)	t	b
-ods_progress_measure_v2	20	risk_content	varchar(500)	t	b
-ods_progress_measure_v2	21	last_update_time	varchar(500)	t	b
-ods_progress_measure_v2	22	last_update_week	varchar(500)	t	b
-ods_progress_measure_v2	23	remark	varchar(500)	t	b
-ods_progress_measure_v2	24	filled_by	varchar(500)	t	b
-ods_progress_measure_v2	25	_dts_source_system	varchar(200)	t	d
-ods_progress_measure_v2	26	_dts_source_table	varchar(300)	t	d
-ods_progress_measure_v2	27	_dts_import_time	timestamp	t	d
-ods_progress_measure_v2	28	_dts_batch_id	varchar(128)	t	d
-ods_progress_measure_v2	29	_dts_execution_id	varchar(128)	t	d
-ods_progress_measure_v2	30	_dts_task_id	varchar(64)	t	d
-ods_progress_measure_v2	31	_dts_source_file	varchar(500)	t	d
-ods_progress_measure_v2	32	_dts_source_sheet	varchar(200)	t	d
-ods_progress_measure_v2	33	_dts_file_hash	varchar(128)	t	d
-ods_progress_measure_v2	34	_dts_row_number	integer	t	d
-ods_project_subject_domain_v2	1	id	bigint	f	k
-ods_project_subject_domain_v2	2	project_no	varchar(500)	t	b
-ods_project_subject_domain_v2	3	subsystem	varchar(500)	t	b
-ods_project_subject_domain_v2	4	node_task	varchar(500)	t	b
-ods_project_subject_domain_v2	5	plan_start_date	varchar(500)	t	b
-ods_project_subject_domain_v2	6	plan_date	varchar(500)	t	b
-ods_project_subject_domain_v2	7	plan_week	varchar(500)	t	b
-ods_project_subject_domain_v2	8	deliverable	varchar(500)	t	b
-ods_project_subject_domain_v2	9	node_type	varchar(500)	t	b
-ods_project_subject_domain_v2	10	owner	varchar(500)	t	b
-ods_project_subject_domain_v2	11	dept	varchar(500)	t	b
-ods_project_subject_domain_v2	12	dept_leader	varchar(500)	t	b
-ods_project_subject_domain_v2	13	completion_status	varchar(500)	t	b
-ods_project_subject_domain_v2	14	collab_dept	varchar(500)	t	b
-ods_project_subject_domain_v2	15	supervisor_dept	varchar(500)	t	b
-ods_project_subject_domain_v2	16	delay_expected_date	varchar(500)	t	b
-ods_project_subject_domain_v2	17	incomplete_reason	varchar(500)	t	b
-ods_project_subject_domain_v2	18	risk_level	varchar(500)	t	b
-ods_project_subject_domain_v2	19	risk_content	varchar(500)	t	b
-ods_project_subject_domain_v2	20	delay_impact	varchar(500)	t	b
-ods_project_subject_domain_v2	21	actual_start_date	varchar(500)	t	b
-ods_project_subject_domain_v2	22	actual_date	varchar(500)	t	b
-ods_project_subject_domain_v2	23	actual_week	varchar(500)	t	b
-ods_project_subject_domain_v2	24	institute_leader	varchar(500)	t	b
-ods_project_subject_domain_v2	25	source	varchar(500)	t	b
-ods_project_subject_domain_v2	26	original_plan_date	varchar(500)	t	b
-ods_project_subject_domain_v2	27	delay_days_changed	varchar(500)	t	b
-ods_project_subject_domain_v2	28	delay_days_unchanged	varchar(500)	t	b
-ods_project_subject_domain_v2	29	delay_applied	varchar(500)	t	b
-ods_project_subject_domain_v2	30	project_manager	varchar(500)	t	b
-ods_project_subject_domain_v2	31	last_update_time	varchar(500)	t	b
-ods_project_subject_domain_v2	32	last_update_week	varchar(500)	t	b
-ods_project_subject_domain_v2	33	filled_by	varchar(500)	t	b
-ods_project_subject_domain_v2	34	highlight	varchar(500)	t	b
-ods_project_subject_domain_v2	35	_dts_source_system	varchar(200)	t	d
-ods_project_subject_domain_v2	36	_dts_source_table	varchar(300)	t	d
-ods_project_subject_domain_v2	37	_dts_import_time	timestamp	t	d
-ods_project_subject_domain_v2	38	_dts_batch_id	varchar(128)	t	d
-ods_project_subject_domain_v2	39	_dts_execution_id	varchar(128)	t	d
-ods_project_subject_domain_v2	40	_dts_task_id	varchar(64)	t	d
-ods_project_subject_domain_v2	41	_dts_source_file	varchar(500)	t	d
-ods_project_subject_domain_v2	42	_dts_source_sheet	varchar(200)	t	d
-ods_project_subject_domain_v2	43	_dts_file_hash	varchar(128)	t	d
-ods_project_subject_domain_v2	44	_dts_row_number	integer	t	d
-ods_quality_issue_v2	1	id	bigint	f	k
-ods_quality_issue_v2	2	project_no	varchar(500)	t	b
-ods_quality_issue_v2	3	subsystem	varchar(500)	t	b
-ods_quality_issue_v2	4	issue_name	varchar(500)	t	b
-ods_quality_issue_v2	5	dept	varchar(500)	t	b
-ods_quality_issue_v2	6	team_leader	varchar(500)	t	b
-ods_quality_issue_v2	7	dept_leader	varchar(500)	t	b
-ods_quality_issue_v2	8	issue_date	varchar(500)	t	b
-ods_quality_issue_v2	9	issue_week	varchar(500)	t	b
-ods_quality_issue_v2	10	issue_summary	varchar(500)	t	b
-ods_quality_issue_v2	11	issue_category	varchar(500)	t	b
-ods_quality_issue_v2	12	zero_plan	varchar(500)	t	b
-ods_quality_issue_v2	13	zero_plan_synced	varchar(500)	t	b
-ods_quality_issue_v2	14	new_plan_count	varchar(500)	t	b
-ods_quality_issue_v2	15	status	varchar(500)	t	b
-ods_quality_issue_v2	16	current_progress	varchar(500)	t	b
-ods_quality_issue_v2	17	zero_complete_date	varchar(500)	t	b
-ods_quality_issue_v2	18	zero_complete_week	varchar(500)	t	b
-ods_quality_issue_v2	19	last_update_time	varchar(500)	t	b
-ods_quality_issue_v2	20	last_update_week	varchar(500)	t	b
-ods_quality_issue_v2	21	project_manager	varchar(500)	t	b
-ods_quality_issue_v2	22	filled_by	varchar(500)	t	b
-ods_quality_issue_v2	23	_dts_source_system	varchar(200)	t	d
-ods_quality_issue_v2	24	_dts_source_table	varchar(300)	t	d
-ods_quality_issue_v2	25	_dts_import_time	timestamp	t	d
-ods_quality_issue_v2	26	_dts_batch_id	varchar(128)	t	d
-ods_quality_issue_v2	27	_dts_execution_id	varchar(128)	t	d
-ods_quality_issue_v2	28	_dts_task_id	varchar(64)	t	d
-ods_quality_issue_v2	29	_dts_source_file	varchar(500)	t	d
-ods_quality_issue_v2	30	_dts_source_sheet	varchar(200)	t	d
-ods_quality_issue_v2	31	_dts_file_hash	varchar(128)	t	d
-ods_quality_issue_v2	32	_dts_row_number	integer	t	d
-ods_quality_measure_v2	1	id	bigint	f	k
-ods_quality_measure_v2	2	project_no	varchar(500)	t	b
-ods_quality_measure_v2	3	subsystem	varchar(500)	t	b
-ods_quality_measure_v2	4	issue_name	varchar(500)	t	b
-ods_quality_measure_v2	5	dept	varchar(500)	t	b
-ods_quality_measure_v2	6	team_leader	varchar(500)	t	b
-ods_quality_measure_v2	7	dept_leader	varchar(500)	t	b
-ods_quality_measure_v2	8	issue_date	varchar(500)	t	b
-ods_quality_measure_v2	9	issue_week	varchar(500)	t	b
-ods_quality_measure_v2	10	issue_summary	varchar(500)	t	b
-ods_quality_measure_v2	11	issue_category	varchar(500)	t	b
-ods_quality_measure_v2	12	zero_plan	varchar(500)	t	b
-ods_quality_measure_v2	13	zero_plan_synced	varchar(500)	t	b
-ods_quality_measure_v2	14	new_plan_count	varchar(500)	t	b
-ods_quality_measure_v2	15	status	varchar(500)	t	b
-ods_quality_measure_v2	16	current_progress	varchar(500)	t	b
-ods_quality_measure_v2	17	project_manager	varchar(500)	t	b
-ods_quality_measure_v2	18	measure_category	varchar(500)	t	b
-ods_quality_measure_v2	19	measure_title	varchar(500)	t	b
-ods_quality_measure_v2	20	follow_up_person	varchar(500)	t	b
-ods_quality_measure_v2	21	main_recipient	varchar(500)	t	b
-ods_quality_measure_v2	22	cc_recipient	varchar(500)	t	b
-ods_quality_measure_v2	23	follow_up_date	varchar(500)	t	b
-ods_quality_measure_v2	24	follow_up_week	varchar(500)	t	b
-ods_quality_measure_v2	25	closure_status	varchar(500)	t	b
-ods_quality_measure_v2	26	final_closure_date	varchar(500)	t	b
-ods_quality_measure_v2	27	final_closure_week	varchar(500)	t	b
-ods_quality_measure_v2	28	closure_deliverable_type	varchar(500)	t	b
-ods_quality_measure_v2	29	closure_deliverable	varchar(500)	t	b
-ods_quality_measure_v2	30	risk_content	varchar(500)	t	b
-ods_quality_measure_v2	31	last_update_time	varchar(500)	t	b
-ods_quality_measure_v2	32	last_update_week	varchar(500)	t	b
-ods_quality_measure_v2	33	remark	varchar(500)	t	b
-ods_quality_measure_v2	34	filled_by	varchar(500)	t	b
-ods_quality_measure_v2	35	_dts_source_system	varchar(200)	t	d
-ods_quality_measure_v2	36	_dts_source_table	varchar(300)	t	d
-ods_quality_measure_v2	37	_dts_import_time	timestamp	t	d
-ods_quality_measure_v2	38	_dts_batch_id	varchar(128)	t	d
-ods_quality_measure_v2	39	_dts_execution_id	varchar(128)	t	d
-ods_quality_measure_v2	40	_dts_task_id	varchar(64)	t	d
-ods_quality_measure_v2	41	_dts_source_file	varchar(500)	t	d
-ods_quality_measure_v2	42	_dts_source_sheet	varchar(200)	t	d
-ods_quality_measure_v2	43	_dts_file_hash	varchar(128)	t	d
-ods_quality_measure_v2	44	_dts_row_number	integer	t	d
-ods_risk_info_v2	1	id	bigint	f	k
-ods_risk_info_v2	2	project_no	varchar(500)	t	b
-ods_risk_info_v2	3	risk_name	varchar(500)	t	b
-ods_risk_info_v2	4	subsystem	varchar(500)	t	b
-ods_risk_info_v2	5	belonging_unit	varchar(500)	t	b
-ods_risk_info_v2	6	risk_description	varchar(500)	t	b
-ods_risk_info_v2	7	risk_submit_time	varchar(500)	t	b
-ods_risk_info_v2	8	risk_submit_week	varchar(500)	t	b
-ods_risk_info_v2	9	risk_phase	varchar(500)	t	b
-ods_risk_info_v2	10	risk_category	varchar(500)	t	b
-ods_risk_info_v2	11	risk_level	varchar(500)	t	b
-ods_risk_info_v2	12	impact_scope	varchar(500)	t	b
-ods_risk_info_v2	13	response_measure	varchar(500)	t	b
-ods_risk_info_v2	14	final_release_time	varchar(500)	t	b
-ods_risk_info_v2	15	final_release_week	varchar(500)	t	b
-ods_risk_info_v2	16	monthly_control_plan	varchar(500)	t	b
-ods_risk_info_v2	17	weekly_release_plan	varchar(500)	t	b
-ods_risk_info_v2	18	release_plan_synced	varchar(500)	t	b
-ods_risk_info_v2	19	new_plan_count	varchar(500)	t	b
-ods_risk_info_v2	20	progress_stat_time	varchar(500)	t	b
-ods_risk_info_v2	21	progress_stat_week	varchar(500)	t	b
-ods_risk_info_v2	22	progress_situation	varchar(500)	t	b
-ods_risk_info_v2	23	response_owner	varchar(500)	t	b
-ods_risk_info_v2	24	control_owner	varchar(500)	t	b
-ods_risk_info_v2	25	dept	varchar(500)	t	b
-ods_risk_info_v2	26	risk_status	varchar(500)	t	b
-ods_risk_info_v2	27	risk_release_date	varchar(500)	t	b
-ods_risk_info_v2	28	risk_release_week	varchar(500)	t	b
-ods_risk_info_v2	29	remark	varchar(500)	t	b
-ods_risk_info_v2	30	last_update_time	varchar(500)	t	b
-ods_risk_info_v2	31	last_update_week	varchar(500)	t	b
-ods_risk_info_v2	32	filled_by	varchar(500)	t	b
-ods_risk_info_v2	33	_dts_source_system	varchar(200)	t	d
-ods_risk_info_v2	34	_dts_source_table	varchar(300)	t	d
-ods_risk_info_v2	35	_dts_import_time	timestamp	t	d
-ods_risk_info_v2	36	_dts_batch_id	varchar(128)	t	d
-ods_risk_info_v2	37	_dts_execution_id	varchar(128)	t	d
-ods_risk_info_v2	38	_dts_task_id	varchar(64)	t	d
-ods_risk_info_v2	39	_dts_source_file	varchar(500)	t	d
-ods_risk_info_v2	40	_dts_source_sheet	varchar(200)	t	d
-ods_risk_info_v2	41	_dts_file_hash	varchar(128)	t	d
-ods_risk_info_v2	42	_dts_row_number	integer	t	d
-ods_risk_measure_v2	1	id	bigint	f	k
-ods_risk_measure_v2	2	project_no	varchar(500)	t	b
-ods_risk_measure_v2	3	risk_name	varchar(500)	t	b
-ods_risk_measure_v2	4	subsystem	varchar(500)	t	b
-ods_risk_measure_v2	5	belonging_unit	varchar(500)	t	b
-ods_risk_measure_v2	6	risk_description	varchar(500)	t	b
-ods_risk_measure_v2	7	risk_submit_time	varchar(500)	t	b
-ods_risk_measure_v2	8	risk_submit_week	varchar(500)	t	b
-ods_risk_measure_v2	9	risk_phase	varchar(500)	t	b
-ods_risk_measure_v2	10	risk_category	varchar(500)	t	b
-ods_risk_measure_v2	11	risk_level	varchar(500)	t	b
-ods_risk_measure_v2	12	impact_scope	varchar(500)	t	b
-ods_risk_measure_v2	13	response_measure	varchar(500)	t	b
-ods_risk_measure_v2	14	final_release_time	varchar(500)	t	b
-ods_risk_measure_v2	15	monthly_control_plan	varchar(500)	t	b
-ods_risk_measure_v2	16	weekly_release_plan	varchar(500)	t	b
-ods_risk_measure_v2	17	release_plan_synced	varchar(500)	t	b
-ods_risk_measure_v2	18	new_plan_count	varchar(500)	t	b
-ods_risk_measure_v2	19	progress_stat_time	varchar(500)	t	b
-ods_risk_measure_v2	20	progress_stat_week	varchar(500)	t	b
-ods_risk_measure_v2	21	progress_situation	varchar(500)	t	b
-ods_risk_measure_v2	22	response_owner	varchar(500)	t	b
-ods_risk_measure_v2	23	control_owner	varchar(500)	t	b
-ods_risk_measure_v2	24	dept	varchar(500)	t	b
-ods_risk_measure_v2	25	risk_status	varchar(500)	t	b
-ods_risk_measure_v2	26	project_manager	varchar(500)	t	b
-ods_risk_measure_v2	27	measure_category	varchar(500)	t	b
-ods_risk_measure_v2	28	measure_title	varchar(500)	t	b
-ods_risk_measure_v2	29	follow_up_person	varchar(500)	t	b
-ods_risk_measure_v2	30	main_recipient	varchar(500)	t	b
-ods_risk_measure_v2	31	cc_recipient	varchar(500)	t	b
-ods_risk_measure_v2	32	follow_up_date	varchar(500)	t	b
-ods_risk_measure_v2	33	follow_up_week	varchar(500)	t	b
-ods_risk_measure_v2	34	closure_status	varchar(500)	t	b
-ods_risk_measure_v2	35	final_closure_date	varchar(500)	t	b
-ods_risk_measure_v2	36	final_closure_week	varchar(500)	t	b
-ods_risk_measure_v2	37	closure_deliverable_type	varchar(500)	t	b
-ods_risk_measure_v2	38	closure_deliverable	varchar(500)	t	b
-ods_risk_measure_v2	39	risk_content	varchar(500)	t	b
-ods_risk_measure_v2	40	last_update_time	varchar(500)	t	b
-ods_risk_measure_v2	41	last_update_week	varchar(500)	t	b
-ods_risk_measure_v2	42	remark	varchar(500)	t	b
-ods_risk_measure_v2	43	filled_by	varchar(500)	t	b
-ods_risk_measure_v2	44	_dts_source_system	varchar(200)	t	d
-ods_risk_measure_v2	45	_dts_source_table	varchar(300)	t	d
-ods_risk_measure_v2	46	_dts_import_time	timestamp	t	d
-ods_risk_measure_v2	47	_dts_batch_id	varchar(128)	t	d
-ods_risk_measure_v2	48	_dts_execution_id	varchar(128)	t	d
-ods_risk_measure_v2	49	_dts_task_id	varchar(64)	t	d
-ods_risk_measure_v2	50	_dts_source_file	varchar(500)	t	d
-ods_risk_measure_v2	51	_dts_source_sheet	varchar(200)	t	d
-ods_risk_measure_v2	52	_dts_file_hash	varchar(128)	t	d
-ods_risk_measure_v2	53	_dts_row_number	integer	t	d
-ods_tech_state_measure_v2	1	id	bigint	f	k
-ods_tech_state_measure_v2	2	project_no	varchar(500)	t	b
-ods_tech_state_measure_v2	3	tech_state_name	varchar(500)	t	b
-ods_tech_state_measure_v2	4	change_item	varchar(500)	t	b
-ods_tech_state_measure_v2	5	owner	varchar(500)	t	b
-ods_tech_state_measure_v2	6	dept	varchar(500)	t	b
-ods_tech_state_measure_v2	7	dept_leader	varchar(500)	t	b
-ods_tech_state_measure_v2	8	change_submit_time	varchar(500)	t	b
-ods_tech_state_measure_v2	9	change_submit_week	varchar(500)	t	b
-ods_tech_state_measure_v2	10	completion_signature	varchar(500)	t	b
-ods_tech_state_measure_v2	11	signature_closure_date	varchar(500)	t	b
-ods_tech_state_measure_v2	12	signature_closure_week	varchar(500)	t	b
-ods_tech_state_measure_v2	13	change_reason	varchar(500)	t	b
-ods_tech_state_measure_v2	14	change_category	varchar(500)	t	b
-ods_tech_state_measure_v2	15	plan_file_closure_date	varchar(500)	t	b
-ods_tech_state_measure_v2	16	plan_file_closure_week	varchar(500)	t	b
-ods_tech_state_measure_v2	17	plan_reform_date	varchar(500)	t	b
-ods_tech_state_measure_v2	18	plan_reform_week	varchar(500)	t	b
-ods_tech_state_measure_v2	19	plan_synced	varchar(500)	t	b
-ods_tech_state_measure_v2	20	new_plan_count	varchar(500)	t	b
-ods_tech_state_measure_v2	21	affected_files	varchar(500)	t	b
-ods_tech_state_measure_v2	22	affected_objects	varchar(500)	t	b
-ods_tech_state_measure_v2	23	file_signature_status	varchar(500)	t	b
-ods_tech_state_measure_v2	24	reform_status	varchar(500)	t	b
-ods_tech_state_measure_v2	25	project_manager	varchar(500)	t	b
-ods_tech_state_measure_v2	26	measure_category	varchar(500)	t	b
-ods_tech_state_measure_v2	27	measure_title	varchar(500)	t	b
-ods_tech_state_measure_v2	28	follow_up_person	varchar(500)	t	b
-ods_tech_state_measure_v2	29	main_recipient	varchar(500)	t	b
-ods_tech_state_measure_v2	30	cc_recipient	varchar(500)	t	b
-ods_tech_state_measure_v2	31	follow_up_date	varchar(500)	t	b
-ods_tech_state_measure_v2	32	follow_up_week	varchar(500)	t	b
-ods_tech_state_measure_v2	33	closure_status	varchar(500)	t	b
-ods_tech_state_measure_v2	34	final_closure_date	varchar(500)	t	b
-ods_tech_state_measure_v2	35	final_closure_week	varchar(500)	t	b
-ods_tech_state_measure_v2	36	closure_deliverable_type	varchar(500)	t	b
-ods_tech_state_measure_v2	37	closure_deliverable	varchar(500)	t	b
-ods_tech_state_measure_v2	38	risk_content	varchar(500)	t	b
-ods_tech_state_measure_v2	39	last_update_time	varchar(500)	t	b
-ods_tech_state_measure_v2	40	last_update_week	varchar(500)	t	b
-ods_tech_state_measure_v2	41	remark	varchar(500)	t	b
-ods_tech_state_measure_v2	42	filled_by	varchar(500)	t	b
-ods_tech_state_measure_v2	43	_dts_source_system	varchar(200)	t	d
-ods_tech_state_measure_v2	44	_dts_source_table	varchar(300)	t	d
-ods_tech_state_measure_v2	45	_dts_import_time	timestamp	t	d
-ods_tech_state_measure_v2	46	_dts_batch_id	varchar(128)	t	d
-ods_tech_state_measure_v2	47	_dts_execution_id	varchar(128)	t	d
-ods_tech_state_measure_v2	48	_dts_task_id	varchar(64)	t	d
-ods_tech_state_measure_v2	49	_dts_source_file	varchar(500)	t	d
-ods_tech_state_measure_v2	50	_dts_source_sheet	varchar(200)	t	d
-ods_tech_state_measure_v2	51	_dts_file_hash	varchar(128)	t	d
-ods_tech_state_measure_v2	52	_dts_row_number	integer	t	d
-ods_tech_state_v2	1	id	bigint	f	k
-ods_tech_state_v2	2	project_no	varchar(500)	t	b
-ods_tech_state_v2	3	tech_state_name	varchar(500)	t	b
-ods_tech_state_v2	4	change_item	varchar(500)	t	b
-ods_tech_state_v2	5	owner	varchar(500)	t	b
-ods_tech_state_v2	6	dept	varchar(500)	t	b
-ods_tech_state_v2	7	dept_leader	varchar(500)	t	b
-ods_tech_state_v2	8	change_submit_time	varchar(500)	t	b
-ods_tech_state_v2	9	change_submit_week	varchar(500)	t	b
-ods_tech_state_v2	10	completion_signature	varchar(500)	t	b
-ods_tech_state_v2	11	signature_closure_date	varchar(500)	t	b
-ods_tech_state_v2	12	signature_closure_week	varchar(500)	t	b
-ods_tech_state_v2	13	change_reason	varchar(500)	t	b
-ods_tech_state_v2	14	change_category	varchar(500)	t	b
-ods_tech_state_v2	15	plan_file_closure_date	varchar(500)	t	b
-ods_tech_state_v2	16	plan_file_closure_week	varchar(500)	t	b
-ods_tech_state_v2	17	plan_reform_date	varchar(500)	t	b
-ods_tech_state_v2	18	plan_reform_week	varchar(500)	t	b
-ods_tech_state_v2	19	plan_synced	varchar(500)	t	b
-ods_tech_state_v2	20	new_plan_count	varchar(500)	t	b
-ods_tech_state_v2	21	review_situation	varchar(500)	t	b
-ods_tech_state_v2	22	affected_files	varchar(500)	t	b
-ods_tech_state_v2	23	affected_objects	varchar(500)	t	b
-ods_tech_state_v2	24	file_signature_status	varchar(500)	t	b
-ods_tech_state_v2	25	file_signature_date	varchar(500)	t	b
-ods_tech_state_v2	26	file_signature_week	varchar(500)	t	b
-ods_tech_state_v2	27	reform_status	varchar(500)	t	b
-ods_tech_state_v2	28	reform_date	varchar(500)	t	b
-ods_tech_state_v2	29	reform_week	varchar(500)	t	b
-ods_tech_state_v2	30	project_manager	varchar(500)	t	b
-ods_tech_state_v2	31	last_update_time	varchar(500)	t	b
-ods_tech_state_v2	32	last_update_week	varchar(500)	t	b
-ods_tech_state_v2	33	filled_by	varchar(500)	t	b
-ods_tech_state_v2	34	remark	varchar(500)	t	b
-ods_tech_state_v2	35	_dts_source_system	varchar(200)	t	d
-ods_tech_state_v2	36	_dts_source_table	varchar(300)	t	d
-ods_tech_state_v2	37	_dts_import_time	timestamp	t	d
-ods_tech_state_v2	38	_dts_batch_id	varchar(128)	t	d
-ods_tech_state_v2	39	_dts_execution_id	varchar(128)	t	d
-ods_tech_state_v2	40	_dts_task_id	varchar(64)	t	d
-ods_tech_state_v2	41	_dts_source_file	varchar(500)	t	d
-ods_tech_state_v2	42	_dts_source_sheet	varchar(200)	t	d
-ods_tech_state_v2	43	_dts_file_hash	varchar(128)	t	d
-ods_tech_state_v2	44	_dts_row_number	integer	t	d
+# table	ordinal	column	type	nullable	class	identity	default
+ods_budget_v2	1	id	bigint	f	k	t	-
+ods_budget_v2	2	project_no	varchar(500)	t	b	f	-
+ods_budget_v2	3	budget_no	varchar(500)	t	b	f	-
+ods_budget_v2	4	subtopic	varchar(500)	t	b	f	-
+ods_budget_v2	5	research_lab	varchar(500)	t	b	f	-
+ods_budget_v2	6	budget_amount_adjusted	varchar(500)	t	b	f	-
+ods_budget_v2	7	prepaid_amount	varchar(500)	t	b	f	-
+ods_budget_v2	8	book_cost_amount	varchar(500)	t	b	f	-
+ods_budget_v2	9	payable_amount	varchar(500)	t	b	f	-
+ods_budget_v2	10	snapshot_date	varchar(500)	t	b	f	-
+ods_budget_v2	11	_dts_source_system	varchar(200)	t	d	f	-
+ods_budget_v2	12	_dts_source_table	varchar(300)	t	d	f	-
+ods_budget_v2	13	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_budget_v2	14	_dts_batch_id	varchar(128)	t	d	f	-
+ods_budget_v2	15	_dts_execution_id	varchar(128)	t	d	f	-
+ods_budget_v2	16	_dts_task_id	varchar(64)	t	d	f	-
+ods_budget_v2	17	_dts_source_file	varchar(500)	t	d	f	-
+ods_budget_v2	18	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_budget_v2	19	_dts_file_hash	varchar(128)	t	d	f	-
+ods_budget_v2	20	_dts_row_number	integer	t	d	f	-
+ods_material_info_v2	1	id	bigint	f	k	t	-
+ods_material_info_v2	2	project_no	varchar(500)	t	b	f	-
+ods_material_info_v2	3	subsystem	varchar(500)	t	b	f	-
+ods_material_info_v2	4	pbs_no	varchar(500)	t	b	f	-
+ods_material_info_v2	5	pbs_name	varchar(500)	t	b	f	-
+ods_material_info_v2	6	self_or_outsource	varchar(500)	t	b	f	-
+ods_material_info_v2	7	supplier_name	varchar(500)	t	b	f	-
+ods_material_info_v2	8	is_long_cycle	varchar(500)	t	b	f	-
+ods_material_info_v2	9	contract_negotiation_date	varchar(500)	t	b	f	-
+ods_material_info_v2	10	contract_negotiation_week	varchar(500)	t	b	f	-
+ods_material_info_v2	11	contract_delivery_date	varchar(500)	t	b	f	-
+ods_material_info_v2	12	contract_delivery_week	varchar(500)	t	b	f	-
+ods_material_info_v2	13	actual_delivery_date	varchar(500)	t	b	f	-
+ods_material_info_v2	14	actual_delivery_week	varchar(500)	t	b	f	-
+ods_material_info_v2	15	plan_inspect_date	varchar(500)	t	b	f	-
+ods_material_info_v2	16	plan_inspect_week	varchar(500)	t	b	f	-
+ods_material_info_v2	17	complete_inspect_date	varchar(500)	t	b	f	-
+ods_material_info_v2	18	complete_inspect_week	varchar(500)	t	b	f	-
+ods_material_info_v2	19	install_date	varchar(500)	t	b	f	-
+ods_material_info_v2	20	install_week	varchar(500)	t	b	f	-
+ods_material_info_v2	21	dept_owner	varchar(500)	t	b	f	-
+ods_material_info_v2	22	control_dept_owner	varchar(500)	t	b	f	-
+ods_material_info_v2	23	weekly_progress	varchar(500)	t	b	f	-
+ods_material_info_v2	24	affects_major_node	varchar(500)	t	b	f	-
+ods_material_info_v2	25	risk_level	varchar(500)	t	b	f	-
+ods_material_info_v2	26	risk_content	varchar(500)	t	b	f	-
+ods_material_info_v2	27	delay_impact	varchar(500)	t	b	f	-
+ods_material_info_v2	28	last_update_time	varchar(500)	t	b	f	-
+ods_material_info_v2	29	last_update_week	varchar(500)	t	b	f	-
+ods_material_info_v2	30	remark	varchar(500)	t	b	f	-
+ods_material_info_v2	31	_dts_source_system	varchar(200)	t	d	f	-
+ods_material_info_v2	32	_dts_source_table	varchar(300)	t	d	f	-
+ods_material_info_v2	33	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_material_info_v2	34	_dts_batch_id	varchar(128)	t	d	f	-
+ods_material_info_v2	35	_dts_execution_id	varchar(128)	t	d	f	-
+ods_material_info_v2	36	_dts_task_id	varchar(64)	t	d	f	-
+ods_material_info_v2	37	_dts_source_file	varchar(500)	t	d	f	-
+ods_material_info_v2	38	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_material_info_v2	39	_dts_file_hash	varchar(128)	t	d	f	-
+ods_material_info_v2	40	_dts_row_number	integer	t	d	f	-
+ods_progress_measure_v2	1	id	bigint	f	k	t	-
+ods_progress_measure_v2	2	project_no	varchar(500)	t	b	f	-
+ods_progress_measure_v2	3	subsystem	varchar(500)	t	b	f	-
+ods_progress_measure_v2	4	node_task	varchar(500)	t	b	f	-
+ods_progress_measure_v2	5	plan_date	varchar(500)	t	b	f	-
+ods_progress_measure_v2	6	plan_week	varchar(500)	t	b	f	-
+ods_progress_measure_v2	7	completion_status	varchar(500)	t	b	f	-
+ods_progress_measure_v2	8	measure_category	varchar(500)	t	b	f	-
+ods_progress_measure_v2	9	measure_title	varchar(500)	t	b	f	-
+ods_progress_measure_v2	10	follow_up_person	varchar(500)	t	b	f	-
+ods_progress_measure_v2	11	main_recipient	varchar(500)	t	b	f	-
+ods_progress_measure_v2	12	cc_recipient	varchar(500)	t	b	f	-
+ods_progress_measure_v2	13	follow_up_date	varchar(500)	t	b	f	-
+ods_progress_measure_v2	14	follow_up_week	varchar(500)	t	b	f	-
+ods_progress_measure_v2	15	closure_status	varchar(500)	t	b	f	-
+ods_progress_measure_v2	16	final_closure_date	varchar(500)	t	b	f	-
+ods_progress_measure_v2	17	final_closure_week	varchar(500)	t	b	f	-
+ods_progress_measure_v2	18	closure_deliverable_type	varchar(500)	t	b	f	-
+ods_progress_measure_v2	19	closure_deliverable	varchar(500)	t	b	f	-
+ods_progress_measure_v2	20	risk_content	varchar(500)	t	b	f	-
+ods_progress_measure_v2	21	last_update_time	varchar(500)	t	b	f	-
+ods_progress_measure_v2	22	last_update_week	varchar(500)	t	b	f	-
+ods_progress_measure_v2	23	remark	varchar(500)	t	b	f	-
+ods_progress_measure_v2	24	filled_by	varchar(500)	t	b	f	-
+ods_progress_measure_v2	25	_dts_source_system	varchar(200)	t	d	f	-
+ods_progress_measure_v2	26	_dts_source_table	varchar(300)	t	d	f	-
+ods_progress_measure_v2	27	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_progress_measure_v2	28	_dts_batch_id	varchar(128)	t	d	f	-
+ods_progress_measure_v2	29	_dts_execution_id	varchar(128)	t	d	f	-
+ods_progress_measure_v2	30	_dts_task_id	varchar(64)	t	d	f	-
+ods_progress_measure_v2	31	_dts_source_file	varchar(500)	t	d	f	-
+ods_progress_measure_v2	32	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_progress_measure_v2	33	_dts_file_hash	varchar(128)	t	d	f	-
+ods_progress_measure_v2	34	_dts_row_number	integer	t	d	f	-
+ods_project_subject_domain_v2	1	id	bigint	f	k	t	-
+ods_project_subject_domain_v2	2	project_no	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	3	subsystem	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	4	node_task	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	5	plan_start_date	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	6	plan_date	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	7	plan_week	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	8	deliverable	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	9	node_type	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	10	owner	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	11	dept	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	12	dept_leader	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	13	completion_status	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	14	collab_dept	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	15	supervisor_dept	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	16	delay_expected_date	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	17	incomplete_reason	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	18	risk_level	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	19	risk_content	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	20	delay_impact	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	21	actual_start_date	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	22	actual_date	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	23	actual_week	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	24	institute_leader	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	25	source	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	26	original_plan_date	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	27	delay_days_changed	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	28	delay_days_unchanged	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	29	delay_applied	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	30	project_manager	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	31	last_update_time	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	32	last_update_week	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	33	filled_by	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	34	highlight	varchar(500)	t	b	f	-
+ods_project_subject_domain_v2	35	_dts_source_system	varchar(200)	t	d	f	-
+ods_project_subject_domain_v2	36	_dts_source_table	varchar(300)	t	d	f	-
+ods_project_subject_domain_v2	37	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_project_subject_domain_v2	38	_dts_batch_id	varchar(128)	t	d	f	-
+ods_project_subject_domain_v2	39	_dts_execution_id	varchar(128)	t	d	f	-
+ods_project_subject_domain_v2	40	_dts_task_id	varchar(64)	t	d	f	-
+ods_project_subject_domain_v2	41	_dts_source_file	varchar(500)	t	d	f	-
+ods_project_subject_domain_v2	42	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_project_subject_domain_v2	43	_dts_file_hash	varchar(128)	t	d	f	-
+ods_project_subject_domain_v2	44	_dts_row_number	integer	t	d	f	-
+ods_quality_issue_v2	1	id	bigint	f	k	t	-
+ods_quality_issue_v2	2	project_no	varchar(500)	t	b	f	-
+ods_quality_issue_v2	3	subsystem	varchar(500)	t	b	f	-
+ods_quality_issue_v2	4	issue_name	varchar(500)	t	b	f	-
+ods_quality_issue_v2	5	dept	varchar(500)	t	b	f	-
+ods_quality_issue_v2	6	team_leader	varchar(500)	t	b	f	-
+ods_quality_issue_v2	7	dept_leader	varchar(500)	t	b	f	-
+ods_quality_issue_v2	8	issue_date	varchar(500)	t	b	f	-
+ods_quality_issue_v2	9	issue_week	varchar(500)	t	b	f	-
+ods_quality_issue_v2	10	issue_summary	varchar(500)	t	b	f	-
+ods_quality_issue_v2	11	issue_category	varchar(500)	t	b	f	-
+ods_quality_issue_v2	12	zero_plan	varchar(500)	t	b	f	-
+ods_quality_issue_v2	13	zero_plan_synced	varchar(500)	t	b	f	-
+ods_quality_issue_v2	14	new_plan_count	varchar(500)	t	b	f	-
+ods_quality_issue_v2	15	status	varchar(500)	t	b	f	-
+ods_quality_issue_v2	16	current_progress	varchar(500)	t	b	f	-
+ods_quality_issue_v2	17	zero_complete_date	varchar(500)	t	b	f	-
+ods_quality_issue_v2	18	zero_complete_week	varchar(500)	t	b	f	-
+ods_quality_issue_v2	19	last_update_time	varchar(500)	t	b	f	-
+ods_quality_issue_v2	20	last_update_week	varchar(500)	t	b	f	-
+ods_quality_issue_v2	21	project_manager	varchar(500)	t	b	f	-
+ods_quality_issue_v2	22	filled_by	varchar(500)	t	b	f	-
+ods_quality_issue_v2	23	_dts_source_system	varchar(200)	t	d	f	-
+ods_quality_issue_v2	24	_dts_source_table	varchar(300)	t	d	f	-
+ods_quality_issue_v2	25	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_quality_issue_v2	26	_dts_batch_id	varchar(128)	t	d	f	-
+ods_quality_issue_v2	27	_dts_execution_id	varchar(128)	t	d	f	-
+ods_quality_issue_v2	28	_dts_task_id	varchar(64)	t	d	f	-
+ods_quality_issue_v2	29	_dts_source_file	varchar(500)	t	d	f	-
+ods_quality_issue_v2	30	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_quality_issue_v2	31	_dts_file_hash	varchar(128)	t	d	f	-
+ods_quality_issue_v2	32	_dts_row_number	integer	t	d	f	-
+ods_quality_measure_v2	1	id	bigint	f	k	t	-
+ods_quality_measure_v2	2	project_no	varchar(500)	t	b	f	-
+ods_quality_measure_v2	3	subsystem	varchar(500)	t	b	f	-
+ods_quality_measure_v2	4	issue_name	varchar(500)	t	b	f	-
+ods_quality_measure_v2	5	dept	varchar(500)	t	b	f	-
+ods_quality_measure_v2	6	team_leader	varchar(500)	t	b	f	-
+ods_quality_measure_v2	7	dept_leader	varchar(500)	t	b	f	-
+ods_quality_measure_v2	8	issue_date	varchar(500)	t	b	f	-
+ods_quality_measure_v2	9	issue_week	varchar(500)	t	b	f	-
+ods_quality_measure_v2	10	issue_summary	varchar(500)	t	b	f	-
+ods_quality_measure_v2	11	issue_category	varchar(500)	t	b	f	-
+ods_quality_measure_v2	12	zero_plan	varchar(500)	t	b	f	-
+ods_quality_measure_v2	13	zero_plan_synced	varchar(500)	t	b	f	-
+ods_quality_measure_v2	14	new_plan_count	varchar(500)	t	b	f	-
+ods_quality_measure_v2	15	status	varchar(500)	t	b	f	-
+ods_quality_measure_v2	16	current_progress	varchar(500)	t	b	f	-
+ods_quality_measure_v2	17	project_manager	varchar(500)	t	b	f	-
+ods_quality_measure_v2	18	measure_category	varchar(500)	t	b	f	-
+ods_quality_measure_v2	19	measure_title	varchar(500)	t	b	f	-
+ods_quality_measure_v2	20	follow_up_person	varchar(500)	t	b	f	-
+ods_quality_measure_v2	21	main_recipient	varchar(500)	t	b	f	-
+ods_quality_measure_v2	22	cc_recipient	varchar(500)	t	b	f	-
+ods_quality_measure_v2	23	follow_up_date	varchar(500)	t	b	f	-
+ods_quality_measure_v2	24	follow_up_week	varchar(500)	t	b	f	-
+ods_quality_measure_v2	25	closure_status	varchar(500)	t	b	f	-
+ods_quality_measure_v2	26	final_closure_date	varchar(500)	t	b	f	-
+ods_quality_measure_v2	27	final_closure_week	varchar(500)	t	b	f	-
+ods_quality_measure_v2	28	closure_deliverable_type	varchar(500)	t	b	f	-
+ods_quality_measure_v2	29	closure_deliverable	varchar(500)	t	b	f	-
+ods_quality_measure_v2	30	risk_content	varchar(500)	t	b	f	-
+ods_quality_measure_v2	31	last_update_time	varchar(500)	t	b	f	-
+ods_quality_measure_v2	32	last_update_week	varchar(500)	t	b	f	-
+ods_quality_measure_v2	33	remark	varchar(500)	t	b	f	-
+ods_quality_measure_v2	34	filled_by	varchar(500)	t	b	f	-
+ods_quality_measure_v2	35	_dts_source_system	varchar(200)	t	d	f	-
+ods_quality_measure_v2	36	_dts_source_table	varchar(300)	t	d	f	-
+ods_quality_measure_v2	37	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_quality_measure_v2	38	_dts_batch_id	varchar(128)	t	d	f	-
+ods_quality_measure_v2	39	_dts_execution_id	varchar(128)	t	d	f	-
+ods_quality_measure_v2	40	_dts_task_id	varchar(64)	t	d	f	-
+ods_quality_measure_v2	41	_dts_source_file	varchar(500)	t	d	f	-
+ods_quality_measure_v2	42	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_quality_measure_v2	43	_dts_file_hash	varchar(128)	t	d	f	-
+ods_quality_measure_v2	44	_dts_row_number	integer	t	d	f	-
+ods_risk_info_v2	1	id	bigint	f	k	t	-
+ods_risk_info_v2	2	project_no	varchar(500)	t	b	f	-
+ods_risk_info_v2	3	risk_name	varchar(500)	t	b	f	-
+ods_risk_info_v2	4	subsystem	varchar(500)	t	b	f	-
+ods_risk_info_v2	5	belonging_unit	varchar(500)	t	b	f	-
+ods_risk_info_v2	6	risk_description	varchar(500)	t	b	f	-
+ods_risk_info_v2	7	risk_submit_time	varchar(500)	t	b	f	-
+ods_risk_info_v2	8	risk_submit_week	varchar(500)	t	b	f	-
+ods_risk_info_v2	9	risk_phase	varchar(500)	t	b	f	-
+ods_risk_info_v2	10	risk_category	varchar(500)	t	b	f	-
+ods_risk_info_v2	11	risk_level	varchar(500)	t	b	f	-
+ods_risk_info_v2	12	impact_scope	varchar(500)	t	b	f	-
+ods_risk_info_v2	13	response_measure	varchar(500)	t	b	f	-
+ods_risk_info_v2	14	final_release_time	varchar(500)	t	b	f	-
+ods_risk_info_v2	15	final_release_week	varchar(500)	t	b	f	-
+ods_risk_info_v2	16	monthly_control_plan	varchar(500)	t	b	f	-
+ods_risk_info_v2	17	weekly_release_plan	varchar(500)	t	b	f	-
+ods_risk_info_v2	18	release_plan_synced	varchar(500)	t	b	f	-
+ods_risk_info_v2	19	new_plan_count	varchar(500)	t	b	f	-
+ods_risk_info_v2	20	progress_stat_time	varchar(500)	t	b	f	-
+ods_risk_info_v2	21	progress_stat_week	varchar(500)	t	b	f	-
+ods_risk_info_v2	22	progress_situation	varchar(500)	t	b	f	-
+ods_risk_info_v2	23	response_owner	varchar(500)	t	b	f	-
+ods_risk_info_v2	24	control_owner	varchar(500)	t	b	f	-
+ods_risk_info_v2	25	dept	varchar(500)	t	b	f	-
+ods_risk_info_v2	26	risk_status	varchar(500)	t	b	f	-
+ods_risk_info_v2	27	risk_release_date	varchar(500)	t	b	f	-
+ods_risk_info_v2	28	risk_release_week	varchar(500)	t	b	f	-
+ods_risk_info_v2	29	remark	varchar(500)	t	b	f	-
+ods_risk_info_v2	30	last_update_time	varchar(500)	t	b	f	-
+ods_risk_info_v2	31	last_update_week	varchar(500)	t	b	f	-
+ods_risk_info_v2	32	filled_by	varchar(500)	t	b	f	-
+ods_risk_info_v2	33	_dts_source_system	varchar(200)	t	d	f	-
+ods_risk_info_v2	34	_dts_source_table	varchar(300)	t	d	f	-
+ods_risk_info_v2	35	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_risk_info_v2	36	_dts_batch_id	varchar(128)	t	d	f	-
+ods_risk_info_v2	37	_dts_execution_id	varchar(128)	t	d	f	-
+ods_risk_info_v2	38	_dts_task_id	varchar(64)	t	d	f	-
+ods_risk_info_v2	39	_dts_source_file	varchar(500)	t	d	f	-
+ods_risk_info_v2	40	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_risk_info_v2	41	_dts_file_hash	varchar(128)	t	d	f	-
+ods_risk_info_v2	42	_dts_row_number	integer	t	d	f	-
+ods_risk_measure_v2	1	id	bigint	f	k	t	-
+ods_risk_measure_v2	2	project_no	varchar(500)	t	b	f	-
+ods_risk_measure_v2	3	risk_name	varchar(500)	t	b	f	-
+ods_risk_measure_v2	4	subsystem	varchar(500)	t	b	f	-
+ods_risk_measure_v2	5	belonging_unit	varchar(500)	t	b	f	-
+ods_risk_measure_v2	6	risk_description	varchar(500)	t	b	f	-
+ods_risk_measure_v2	7	risk_submit_time	varchar(500)	t	b	f	-
+ods_risk_measure_v2	8	risk_submit_week	varchar(500)	t	b	f	-
+ods_risk_measure_v2	9	risk_phase	varchar(500)	t	b	f	-
+ods_risk_measure_v2	10	risk_category	varchar(500)	t	b	f	-
+ods_risk_measure_v2	11	risk_level	varchar(500)	t	b	f	-
+ods_risk_measure_v2	12	impact_scope	varchar(500)	t	b	f	-
+ods_risk_measure_v2	13	response_measure	varchar(500)	t	b	f	-
+ods_risk_measure_v2	14	final_release_time	varchar(500)	t	b	f	-
+ods_risk_measure_v2	15	monthly_control_plan	varchar(500)	t	b	f	-
+ods_risk_measure_v2	16	weekly_release_plan	varchar(500)	t	b	f	-
+ods_risk_measure_v2	17	release_plan_synced	varchar(500)	t	b	f	-
+ods_risk_measure_v2	18	new_plan_count	varchar(500)	t	b	f	-
+ods_risk_measure_v2	19	progress_stat_time	varchar(500)	t	b	f	-
+ods_risk_measure_v2	20	progress_stat_week	varchar(500)	t	b	f	-
+ods_risk_measure_v2	21	progress_situation	varchar(500)	t	b	f	-
+ods_risk_measure_v2	22	response_owner	varchar(500)	t	b	f	-
+ods_risk_measure_v2	23	control_owner	varchar(500)	t	b	f	-
+ods_risk_measure_v2	24	dept	varchar(500)	t	b	f	-
+ods_risk_measure_v2	25	risk_status	varchar(500)	t	b	f	-
+ods_risk_measure_v2	26	project_manager	varchar(500)	t	b	f	-
+ods_risk_measure_v2	27	measure_category	varchar(500)	t	b	f	-
+ods_risk_measure_v2	28	measure_title	varchar(500)	t	b	f	-
+ods_risk_measure_v2	29	follow_up_person	varchar(500)	t	b	f	-
+ods_risk_measure_v2	30	main_recipient	varchar(500)	t	b	f	-
+ods_risk_measure_v2	31	cc_recipient	varchar(500)	t	b	f	-
+ods_risk_measure_v2	32	follow_up_date	varchar(500)	t	b	f	-
+ods_risk_measure_v2	33	follow_up_week	varchar(500)	t	b	f	-
+ods_risk_measure_v2	34	closure_status	varchar(500)	t	b	f	-
+ods_risk_measure_v2	35	final_closure_date	varchar(500)	t	b	f	-
+ods_risk_measure_v2	36	final_closure_week	varchar(500)	t	b	f	-
+ods_risk_measure_v2	37	closure_deliverable_type	varchar(500)	t	b	f	-
+ods_risk_measure_v2	38	closure_deliverable	varchar(500)	t	b	f	-
+ods_risk_measure_v2	39	risk_content	varchar(500)	t	b	f	-
+ods_risk_measure_v2	40	last_update_time	varchar(500)	t	b	f	-
+ods_risk_measure_v2	41	last_update_week	varchar(500)	t	b	f	-
+ods_risk_measure_v2	42	remark	varchar(500)	t	b	f	-
+ods_risk_measure_v2	43	filled_by	varchar(500)	t	b	f	-
+ods_risk_measure_v2	44	_dts_source_system	varchar(200)	t	d	f	-
+ods_risk_measure_v2	45	_dts_source_table	varchar(300)	t	d	f	-
+ods_risk_measure_v2	46	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_risk_measure_v2	47	_dts_batch_id	varchar(128)	t	d	f	-
+ods_risk_measure_v2	48	_dts_execution_id	varchar(128)	t	d	f	-
+ods_risk_measure_v2	49	_dts_task_id	varchar(64)	t	d	f	-
+ods_risk_measure_v2	50	_dts_source_file	varchar(500)	t	d	f	-
+ods_risk_measure_v2	51	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_risk_measure_v2	52	_dts_file_hash	varchar(128)	t	d	f	-
+ods_risk_measure_v2	53	_dts_row_number	integer	t	d	f	-
+ods_tech_state_measure_v2	1	id	bigint	f	k	t	-
+ods_tech_state_measure_v2	2	project_no	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	3	tech_state_name	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	4	change_item	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	5	owner	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	6	dept	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	7	dept_leader	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	8	change_submit_time	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	9	change_submit_week	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	10	completion_signature	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	11	signature_closure_date	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	12	signature_closure_week	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	13	change_reason	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	14	change_category	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	15	plan_file_closure_date	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	16	plan_file_closure_week	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	17	plan_reform_date	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	18	plan_reform_week	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	19	plan_synced	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	20	new_plan_count	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	21	affected_files	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	22	affected_objects	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	23	file_signature_status	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	24	reform_status	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	25	project_manager	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	26	measure_category	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	27	measure_title	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	28	follow_up_person	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	29	main_recipient	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	30	cc_recipient	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	31	follow_up_date	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	32	follow_up_week	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	33	closure_status	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	34	final_closure_date	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	35	final_closure_week	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	36	closure_deliverable_type	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	37	closure_deliverable	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	38	risk_content	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	39	last_update_time	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	40	last_update_week	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	41	remark	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	42	filled_by	varchar(500)	t	b	f	-
+ods_tech_state_measure_v2	43	_dts_source_system	varchar(200)	t	d	f	-
+ods_tech_state_measure_v2	44	_dts_source_table	varchar(300)	t	d	f	-
+ods_tech_state_measure_v2	45	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_tech_state_measure_v2	46	_dts_batch_id	varchar(128)	t	d	f	-
+ods_tech_state_measure_v2	47	_dts_execution_id	varchar(128)	t	d	f	-
+ods_tech_state_measure_v2	48	_dts_task_id	varchar(64)	t	d	f	-
+ods_tech_state_measure_v2	49	_dts_source_file	varchar(500)	t	d	f	-
+ods_tech_state_measure_v2	50	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_tech_state_measure_v2	51	_dts_file_hash	varchar(128)	t	d	f	-
+ods_tech_state_measure_v2	52	_dts_row_number	integer	t	d	f	-
+ods_tech_state_v2	1	id	bigint	f	k	t	-
+ods_tech_state_v2	2	project_no	varchar(500)	t	b	f	-
+ods_tech_state_v2	3	tech_state_name	varchar(500)	t	b	f	-
+ods_tech_state_v2	4	change_item	varchar(500)	t	b	f	-
+ods_tech_state_v2	5	owner	varchar(500)	t	b	f	-
+ods_tech_state_v2	6	dept	varchar(500)	t	b	f	-
+ods_tech_state_v2	7	dept_leader	varchar(500)	t	b	f	-
+ods_tech_state_v2	8	change_submit_time	varchar(500)	t	b	f	-
+ods_tech_state_v2	9	change_submit_week	varchar(500)	t	b	f	-
+ods_tech_state_v2	10	completion_signature	varchar(500)	t	b	f	-
+ods_tech_state_v2	11	signature_closure_date	varchar(500)	t	b	f	-
+ods_tech_state_v2	12	signature_closure_week	varchar(500)	t	b	f	-
+ods_tech_state_v2	13	change_reason	varchar(500)	t	b	f	-
+ods_tech_state_v2	14	change_category	varchar(500)	t	b	f	-
+ods_tech_state_v2	15	plan_file_closure_date	varchar(500)	t	b	f	-
+ods_tech_state_v2	16	plan_file_closure_week	varchar(500)	t	b	f	-
+ods_tech_state_v2	17	plan_reform_date	varchar(500)	t	b	f	-
+ods_tech_state_v2	18	plan_reform_week	varchar(500)	t	b	f	-
+ods_tech_state_v2	19	plan_synced	varchar(500)	t	b	f	-
+ods_tech_state_v2	20	new_plan_count	varchar(500)	t	b	f	-
+ods_tech_state_v2	21	review_situation	varchar(500)	t	b	f	-
+ods_tech_state_v2	22	affected_files	varchar(500)	t	b	f	-
+ods_tech_state_v2	23	affected_objects	varchar(500)	t	b	f	-
+ods_tech_state_v2	24	file_signature_status	varchar(500)	t	b	f	-
+ods_tech_state_v2	25	file_signature_date	varchar(500)	t	b	f	-
+ods_tech_state_v2	26	file_signature_week	varchar(500)	t	b	f	-
+ods_tech_state_v2	27	reform_status	varchar(500)	t	b	f	-
+ods_tech_state_v2	28	reform_date	varchar(500)	t	b	f	-
+ods_tech_state_v2	29	reform_week	varchar(500)	t	b	f	-
+ods_tech_state_v2	30	project_manager	varchar(500)	t	b	f	-
+ods_tech_state_v2	31	last_update_time	varchar(500)	t	b	f	-
+ods_tech_state_v2	32	last_update_week	varchar(500)	t	b	f	-
+ods_tech_state_v2	33	filled_by	varchar(500)	t	b	f	-
+ods_tech_state_v2	34	remark	varchar(500)	t	b	f	-
+ods_tech_state_v2	35	_dts_source_system	varchar(200)	t	d	f	-
+ods_tech_state_v2	36	_dts_source_table	varchar(300)	t	d	f	-
+ods_tech_state_v2	37	_dts_import_time	timestamp	t	d	f	CURRENT_TIMESTAMP
+ods_tech_state_v2	38	_dts_batch_id	varchar(128)	t	d	f	-
+ods_tech_state_v2	39	_dts_execution_id	varchar(128)	t	d	f	-
+ods_tech_state_v2	40	_dts_task_id	varchar(64)	t	d	f	-
+ods_tech_state_v2	41	_dts_source_file	varchar(500)	t	d	f	-
+ods_tech_state_v2	42	_dts_source_sheet	varchar(200)	t	d	f	-
+ods_tech_state_v2	43	_dts_file_hash	varchar(128)	t	d	f	-
+ods_tech_state_v2	44	_dts_row_number	integer	t	d	f	-

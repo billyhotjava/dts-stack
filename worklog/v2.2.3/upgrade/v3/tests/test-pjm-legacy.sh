@@ -27,6 +27,18 @@ expect existing 2 bash "$HERE/lib/pjm-legacy.sh" check pg "$T"
 expect database 2 bash "$HERE/lib/pjm-legacy.sh" check pg 'Bad-DB' "$T/out"
 for value in 0s 601s 600001ms 1m abc; do expect "timeout-$value" 2 bash "$HERE/lib/pjm-legacy.sh" check pg "$T/out" "--timeout=$value"; done
 expect option 2 bash "$HERE/lib/pjm-legacy.sh" check pg "$T/out" --yes
+mkdir -p "$T/ev"; printf 'database=biadmin\n' > "$T/ev/run.meta"
+expect noevidence 2 bash "$HERE/lib/pjm-legacy.sh" preview pg "$T/out"
+expect previewyes 2 bash "$HERE/lib/pjm-legacy.sh" preview pg "$T/ev" --yes
+expect retireconfirm 2 bash "$HERE/lib/pjm-legacy.sh" retire pg "$T/ev" --yes
+expect retireshort 2 bash "$HERE/lib/pjm-legacy.sh" retire pg "$T/ev" --confirm-missing=abc --yes
+expect retireyes 2 bash "$HERE/lib/pjm-legacy.sh" retire pg "$T/ev" --confirm-missing=$(printf '0%.0s' {1..64})
+expect restorewhat 2 bash "$HERE/lib/pjm-legacy.sh" restore pg "$T/ev" --yes
+expect restoretwo 2 bash "$HERE/lib/pjm-legacy.sh" restore pg "$T/ev" --ods --marts --yes
+expect restoretables 2 bash "$HERE/lib/pjm-legacy.sh" restore pg "$T/ev" --to-scratch --tables=a --yes
+expect restorebadtables 2 bash "$HERE/lib/pjm-legacy.sh" restore pg "$T/ev" --marts '--tables=a;b' --yes
+expect restorerehearsal 2 bash "$HERE/lib/pjm-legacy.sh" restore pg "$T/ev" --to-scratch --rehearsal --yes
+expect otherdb 2 bash "$HERE/lib/pjm-legacy.sh" status pg other_db "$T/ev"
 [[ ! -e $T/out ]] || { echo 'FAIL rejected arguments created the evidence directory'; exit 1; }
 
 # A generated file that is not intact is refused before any database is read.
