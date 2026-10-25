@@ -4,7 +4,7 @@
   "assets": [
     {
       "path": "finance/models/dbt_model/README.md",
-      "sha256": "63bf57db83b1c276a05f7e9ac6ef9a1b87c040e2fd01c9b0f8a858a0022bedc5",
+      "sha256": "c2277485165da2d5a16284d2268e6d12504f12615046ead6e9d6e76b0cd029a7",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/README.md"
     },
@@ -225,13 +225,19 @@
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/reverse-modeling-import-guide.md"
     },
     {
+      "path": "finance/models/dbt_model/tests/assert_fin_cycle_parsing.sql",
+      "sha256": "76cf41474c94a359bf6ed598cf852067919d0e7e92a253b38ac5ee4004105146",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/tests/assert_fin_cycle_parsing.sql"
+    },
+    {
       "path": "finance/models/finance-dbt-model-reverse-import.zip",
-      "sha256": "24a68edaedfcb210add36dae513fea8c94a8144a8dfc36d61bcec75f16a3ecff",
+      "sha256": "55936b21ff36f6b17fe204ecbe85c7272b7f45f7896b50cee27f46e04c7d1741",
       "status": "existing-package"
     },
     {
       "path": "finance/testdata/build_test_xlsx.py",
-      "sha256": "d5f9bdb6a22419d2378f50807481e7e15eed212ef4d9fa450d3e64f70769acd2",
+      "sha256": "794024a6ff8de001e1d526cc49422124565ed972063a4fa1284c33a3a846129d",
       "status": "fixture"
     },
     {
@@ -247,13 +253,13 @@
     },
     {
       "path": "finance/testdata/ods_finance_budget.csv",
-      "sha256": "3ab03693ec6839ef1c7710fa74753fcc51c90cea8ead05d561831ccf3f46393a",
+      "sha256": "78a28d4fb3def08f05e2cc0e3e42012cce20ab05e943c1f92c53b9e95db22446",
       "status": "generated",
       "origin": "finance/testdata/ods_finance_budget.xlsx"
     },
     {
       "path": "finance/testdata/ods_finance_budget.xlsx",
-      "sha256": "2492f8b0d34e220e83b2bd4aadd8c25cc7e1456bd235fb0f3bddd802a664b833",
+      "sha256": "69cb6b23c959cd18f89e85d1774f54aa36abe78b7b68dfbe31b49e13da2cc363",
       "status": "fixture"
     },
     {
@@ -269,13 +275,13 @@
     },
     {
       "path": "finance/testdata/ods_finance_research_fund.csv",
-      "sha256": "03bbc199360eada6ffb57e17a2e8645343dc29975e29b8a12ef02f53770b64f1",
+      "sha256": "c2dc8329850d9fde62cc78b1f2f7ec241864c122a67efabeb514276d9a53f393",
       "status": "generated",
       "origin": "finance/testdata/ods_finance_research_fund.xlsx"
     },
     {
       "path": "finance/testdata/ods_finance_research_fund.xlsx",
-      "sha256": "2ddd8f30ba6622b40d9cc8dc19b61114df3df469bf2a124abfc7af5aa564232e",
+      "sha256": "a5360da2bab227292aad47e5b4942e9a29f6543d0adca4e7089d79528db8bb21",
       "status": "fixture"
     },
     {

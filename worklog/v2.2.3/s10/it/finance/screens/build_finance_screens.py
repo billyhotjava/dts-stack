@@ -331,16 +331,22 @@ def personal_balance():
     c += section("fp-detail", "个人借贷明细", *table_box)
     detail = (f"WITH person AS (SELECT d.employee_name, d.employee_dept, SUM(d.debit_balance) AS debit_total, "
               f"SUM(d.credit_balance) AS credit_total, SUM(d.balance) AS net_balance, "
-              f"(ARRAY_AGG(d.attention_label ORDER BY d.attention_sort))[1] AS attention FROM {PERSONAL} d {PERSONAL_WHERE} "
+              f"(ARRAY_AGG(d.attention_label ORDER BY d.attention_sort))[1] AS attention, "
+              f"(ARRAY_AGG(d.attention_code ORDER BY d.attention_sort))[1] AS attention_code FROM {PERSONAL} d {PERSONAL_WHERE} "
               "GROUP BY d.employee_name, d.employee_dept) "
               f'SELECT employee_name AS "职工姓名", employee_dept AS "部门名称", {money("debit_total")} AS "借方余额(元)", '
-              f'{money("credit_total")} AS "贷方余额(元)", {money("net_balance")} AS "净余额(元)", attention AS "财务关注" '
+              f'{money("credit_total")} AS "贷方余额(元)", {money("net_balance")} AS "净余额(元)", '
+              # Subjects are not netted (a loan is still a loan); when the unit also owes the employee, say so for review.
+              "attention || CASE WHEN attention_code IN ('LARGE_LOAN', 'OUTSTANDING') AND credit_total > 0 "
+              f"THEN '；单位另欠' || {money('credit_total')} || '元，可核对抵扣' ELSE '' END AS \"财务关注\" "
               "FROM person ORDER BY debit_total DESC, net_balance, employee_name")
     c.append(table("fp-detail-table", "个人借贷明细", inside(*table_box), detail, b, [
-        ("职工姓名", "center"), ("部门名称", "center"), ("借方余额(元)", "right"), ("贷方余额(元)", "right"),
-        ("净余额(元)", "right"), ("财务关注", "center")], font=15))
+        # source/alias columns take numeric widths as percentages
+        ("职工姓名", "center", 10), ("部门名称", "center", 11), ("借方余额(元)", "right", 12), ("贷方余额(元)", "right", 12),
+        ("净余额(元)", "right", 12), ("财务关注", "left", 43)], font=15))
     return screen("s10-fin-personal-balance", "辅助余额表_个人维度",
-                  "S10DC-197：按科室的借方/贷方/净余额；个人借贷明细与财务关注。金额元，正余额为借方、负余额为贷方。",
+                  "S10DC-197：按科室的借方/贷方/净余额；个人借贷明细与财务关注。金额元，正余额为借方、负余额为贷方。"
+                  "不同科目不轧差；借款待还且单位另欠该职工时，财务关注附注应付金额供核对抵扣。",
                   [variable("filterDept", "部门"), variable("filterEmployee", "职工", "filterDept"), variable("filterSubject", "科目")], c)
 
 

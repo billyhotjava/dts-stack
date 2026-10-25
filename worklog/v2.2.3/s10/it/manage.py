@@ -23,7 +23,8 @@ import ods_package
 IT = Path(__file__).resolve().parent
 REPO = IT.parents[3]
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-# S10DC-195/196/197/198. 研制开始/研制结束 are reserved columns: empty while the Excel only has 研制周期.
+# S10DC-195/196/197/198. FINANCE lists the ODS columns; the Excel carries exactly the Jira headers, so the reserved
+# cycle_start/cycle_end columns (研制开始/研制结束, for a later two-field Excel) are added to the CSV as empty values.
 FINANCE = {
     "ods_finance_budget": ["project_no", "cycle", "cycle_start", "cycle_end", "budget_no", "dept_name", "budget_content", "total_budget", "book_cost", "is_major_project"],
     "ods_finance_research_fund": ["project_model", "channel", "dept_name", "client_unit", "cycle", "cycle_start", "cycle_end", "total_fund", "received_fund", "arrears_fund", "total_spent", "is_major_project"],
@@ -31,11 +32,12 @@ FINANCE = {
     "ods_finance_aux_balance_personal": ["subject_code", "subject_name", "employee_dept", "employee_name", "balance"],
 }
 FINANCE_HEADERS = {
-    "ods_finance_budget": ["项目号", "研制周期", "研制开始", "研制结束", "预算编号", "科室", "采购名称/预算内容", "总预算(万元)", "账面成本(万元)", "是否重大项目"],
-    "ods_finance_research_fund": ["科研事业型号", "渠道", "科室", "甲方单位", "项目研制周期", "研制开始", "研制结束", "总经费(万元)", "累计收款(万元)", "欠拨费用(万元)", "总支出(万元)", "是否重大项目"],
+    "ods_finance_budget": ["项目号", "研制周期", "预算编号", "科室", "采购名称/预算内容", "总预算", "账面成本", "是否重大项目"],
+    "ods_finance_research_fund": ["科研事业型号", "渠道", "科室", "甲方单位", "项目研制周期", "总经费", "累计收款", "欠拨费用", "总支出", "是否重大项目"],
     "ods_finance_contract_balance": ["科目编号", "科目名称", "部门名称", "合同名称", "合同状态", "余额(元)"],
     "ods_finance_aux_balance_personal": ["科目编号", "科目名称", "职工部门", "职工名称", "余额(元)"],
 }
+FINANCE_RESERVED = {"cycle_start", "cycle_end"}
 EQP_HEADERS = {
     "ods_eqp_project_info": ["序号", "父设备编号", "设备编号", "设备名称", "责任单位", "责任人", "科工局形成能力要求时间（项目后墙时间）", "批复金额", "合同金额（万元）", "已付款金额（万元）", "未付款金额", "扣款金额"],
     "ods_eqp_node_plan_import": ["序号", "设备编号", "设备名称", "节点名称", "计划完成时间", "实际完成时间"],
@@ -116,6 +118,10 @@ SEALED = [
 ]
 
 
+def finance_excel_columns(table: str) -> list[str]:
+    return [column for column in FINANCE[table] if column not in FINANCE_RESERVED]
+
+
 def files_under(root: Path, relative: str, readme: bool = True) -> list[str]:
     path = root / relative
     if path.is_file():
@@ -139,7 +145,8 @@ def assemble() -> None:
         stream = io.StringIO(newline="")
         writer = csv.writer(stream)
         writer.writerow(columns)
-        writer.writerows(rows[1:])
+        excel_columns = finance_excel_columns(table)
+        writer.writerows([dict(zip(excel_columns, row)).get(column, "") for column in columns] for row in rows[1:])
         (IT / "finance/testdata" / (table + ".csv")).write_bytes(stream.getvalue().encode("utf-8-sig"))
 
     previous = json.loads((IT / "manifest.json").read_text()) if (IT / "manifest.json").exists() else {"assets": []}
@@ -226,7 +233,13 @@ def check(root: Path = IT) -> dict:
             assert xlsx[0] == FINANCE_HEADERS[table], f"finance Excel header mismatch: {table}"
         expected_header = FINANCE.get(table, xlsx[0])
         assert rows[0] == expected_header, f"header mismatch: {table}"
-        assert rows[1:] == xlsx[1:], f"CSV/XLSX mismatch: {table}"
+        values = rows[1:]
+        if table in FINANCE:
+            kept = [rows[0].index(column) for column in finance_excel_columns(table)]
+            reserved = [rows[0].index(column) for column in FINANCE[table] if column in FINANCE_RESERVED]
+            assert all(row[i] == "" for row in values for i in reserved), f"reserved finance columns must stay empty: {table}"
+            values = [[row[i] for i in kept] for row in values]
+        assert values == xlsx[1:], f"CSV/XLSX mismatch: {table}"
         assert len(rows) - 1 == EXPECTED_ROWS[table], f"unexpected rows: {table}"
         assert all(len(row) == len(rows[0]) for row in rows)
         if table in source_columns:

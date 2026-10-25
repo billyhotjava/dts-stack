@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "s10-fin-personal-balance",
   "name": "辅助余额表_个人维度",
-  "description": "S10DC-197：按科室的借方/贷方/净余额；个人借贷明细与财务关注。金额元，正余额为借方、负余额为贷方。",
+  "description": "S10DC-197：按科室的借方/贷方/净余额；个人借贷明细与财务关注。金额元，正余额为借方、负余额为贷方。不同科目不轧差；借款待还且单位另欠该职工时，财务关注附注应付金额供核对抵扣。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -447,32 +447,38 @@
           {
             "source": "职工姓名",
             "alias": "职工姓名",
-            "align": "center"
+            "align": "center",
+            "width": 10
           },
           {
             "source": "部门名称",
             "alias": "部门名称",
-            "align": "center"
+            "align": "center",
+            "width": 11
           },
           {
             "source": "借方余额(元)",
             "alias": "借方余额(元)",
-            "align": "right"
+            "align": "right",
+            "width": 12
           },
           {
             "source": "贷方余额(元)",
             "alias": "贷方余额(元)",
-            "align": "right"
+            "align": "right",
+            "width": 12
           },
           {
             "source": "净余额(元)",
             "alias": "净余额(元)",
-            "align": "right"
+            "align": "right",
+            "width": 12
           },
           {
             "source": "财务关注",
             "alias": "财务关注",
-            "align": "center"
+            "align": "left",
+            "width": 43
           }
         ]
       },
@@ -480,7 +486,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH person AS (SELECT d.employee_name, d.employee_dept, SUM(d.debit_balance) AS debit_total, SUM(d.credit_balance) AS credit_total, SUM(d.balance) AS net_balance, (ARRAY_AGG(d.attention_label ORDER BY d.attention_sort))[1] AS attention FROM public.biz_dwd_aux_balance_personal d WHERE 1=1 [[ AND d.employee_dept = {{filterDept}} ]] [[ AND d.employee_name = {{filterEmployee}} ]] [[ AND d.subject_category_short_label = {{filterSubject}} ]] GROUP BY d.employee_name, d.employee_dept) SELECT employee_name AS \"职工姓名\", employee_dept AS \"部门名称\", TO_CHAR(debit_total, 'FM999,999,999,990.00') AS \"借方余额(元)\", TO_CHAR(credit_total, 'FM999,999,999,990.00') AS \"贷方余额(元)\", TO_CHAR(net_balance, 'FM999,999,999,990.00') AS \"净余额(元)\", attention AS \"财务关注\" FROM person ORDER BY debit_total DESC, net_balance, employee_name",
+          "query": "WITH person AS (SELECT d.employee_name, d.employee_dept, SUM(d.debit_balance) AS debit_total, SUM(d.credit_balance) AS credit_total, SUM(d.balance) AS net_balance, (ARRAY_AGG(d.attention_label ORDER BY d.attention_sort))[1] AS attention, (ARRAY_AGG(d.attention_code ORDER BY d.attention_sort))[1] AS attention_code FROM public.biz_dwd_aux_balance_personal d WHERE 1=1 [[ AND d.employee_dept = {{filterDept}} ]] [[ AND d.employee_name = {{filterEmployee}} ]] [[ AND d.subject_category_short_label = {{filterSubject}} ]] GROUP BY d.employee_name, d.employee_dept) SELECT employee_name AS \"职工姓名\", employee_dept AS \"部门名称\", TO_CHAR(debit_total, 'FM999,999,999,990.00') AS \"借方余额(元)\", TO_CHAR(credit_total, 'FM999,999,999,990.00') AS \"贷方余额(元)\", TO_CHAR(net_balance, 'FM999,999,999,990.00') AS \"净余额(元)\", attention || CASE WHEN attention_code IN ('LARGE_LOAN', 'OUTSTANDING') AND credit_total > 0 THEN '；单位另欠' || TO_CHAR(credit_total, 'FM999,999,999,990.00') || '元，可核对抵扣' ELSE '' END AS \"财务关注\" FROM person ORDER BY debit_total DESC, net_balance, employee_name",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [

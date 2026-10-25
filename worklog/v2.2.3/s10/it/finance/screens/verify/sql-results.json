@@ -965,7 +965,7 @@
   ],
   "error": null
  },
- "WITH person AS (SELECT d.employee_name, d.employee_dept, SUM(d.debit_balance) AS debit_total, SUM(d.credit_balance) AS credit_total, SUM(d.balance) AS net_balance, (ARRAY_AGG(d.attention_label ORDER BY d.attention_sort))[1] AS attention FROM public.biz_dwd_aux_balance_personal d WHERE 1=1 [[ AND d.employee_dept = {{filterDept}} ]] [[ AND d.employee_name = {{filterEmployee}} ]] [[ AND d.subject_category_short_label = {{filterSubject}} ]] GROUP BY d.employee_name, d.employee_dept) SELECT employee_name AS \"职工姓名\", employee_dept AS \"部门名称\", TO_CHAR(debit_total, 'FM999,999,999,990.00') AS \"借方余额(元)\", TO_CHAR(credit_total, 'FM999,999,999,990.00') AS \"贷方余额(元)\", TO_CHAR(net_balance, 'FM999,999,999,990.00') AS \"净余额(元)\", attention AS \"财务关注\" FROM person ORDER BY debit_total DESC, net_balance, employee_name": {
+ "WITH person AS (SELECT d.employee_name, d.employee_dept, SUM(d.debit_balance) AS debit_total, SUM(d.credit_balance) AS credit_total, SUM(d.balance) AS net_balance, (ARRAY_AGG(d.attention_label ORDER BY d.attention_sort))[1] AS attention, (ARRAY_AGG(d.attention_code ORDER BY d.attention_sort))[1] AS attention_code FROM public.biz_dwd_aux_balance_personal d WHERE 1=1 [[ AND d.employee_dept = {{filterDept}} ]] [[ AND d.employee_name = {{filterEmployee}} ]] [[ AND d.subject_category_short_label = {{filterSubject}} ]] GROUP BY d.employee_name, d.employee_dept) SELECT employee_name AS \"职工姓名\", employee_dept AS \"部门名称\", TO_CHAR(debit_total, 'FM999,999,999,990.00') AS \"借方余额(元)\", TO_CHAR(credit_total, 'FM999,999,999,990.00') AS \"贷方余额(元)\", TO_CHAR(net_balance, 'FM999,999,999,990.00') AS \"净余额(元)\", attention || CASE WHEN attention_code IN ('LARGE_LOAN', 'OUTSTANDING') AND credit_total > 0 THEN '；单位另欠' || TO_CHAR(credit_total, 'FM999,999,999,990.00') || '元，可核对抵扣' ELSE '' END AS \"财务关注\" FROM person ORDER BY debit_total DESC, net_balance, employee_name": {
   "screen": "s10-fin-personal-balance.json",
   "component": "fp-detail-table",
   "cols": [
@@ -983,7 +983,7 @@
     "25,000.00",
     "32,000.00",
     "-7,000.00",
-    "大额借款，督促还款"
+    "大额借款，督促还款；单位另欠32,000.00元，可核对抵扣"
    ],
    [
     "赵青",
@@ -991,7 +991,7 @@
     "18,000.00",
     "18,500.00",
     "-500.00",
-    "借款未还"
+    "借款未还；单位另欠18,500.00元，可核对抵扣"
    ],
    [
     "张明",
@@ -999,7 +999,7 @@
     "12,500.00",
     "12,800.00",
     "-300.00",
-    "借款未还"
+    "借款未还；单位另欠12,800.00元，可核对抵扣"
    ],
    [
     "孙立",
@@ -1007,7 +1007,7 @@
     "9,500.00",
     "9,200.00",
     "300.00",
-    "借款未还"
+    "借款未还；单位另欠9,200.00元，可核对抵扣"
    ],
    [
     "李浩",
@@ -1015,7 +1015,7 @@
     "8,200.00",
     "11,500.00",
     "-3,300.00",
-    "借款未还"
+    "借款未还；单位另欠11,500.00元，可核对抵扣"
    ],
    [
     "王磊",
@@ -1023,7 +1023,7 @@
     "5,600.00",
     "9,800.00",
     "-4,200.00",
-    "借款未还"
+    "借款未还；单位另欠9,800.00元，可核对抵扣"
    ],
    [
     "刘芳",
@@ -1031,7 +1031,7 @@
     "3,200.00",
     "8,600.00",
     "-5,400.00",
-    "借款未还"
+    "借款未还；单位另欠8,600.00元，可核对抵扣"
    ],
    [
     "周凯",
