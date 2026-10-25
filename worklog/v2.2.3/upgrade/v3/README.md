@@ -240,6 +240,21 @@ check 与 apply 的两项提醒（不阻断）：
 2. 完成大屏、用户验收并确认旧 DAG 不会误调度后，执行 apply 在 PASS 后打印的 `cd $T && docker-compose … start <airflow 服务>` 命令，只启动 `airflow.tsv` 中标为 held 的服务。Airflow 运行库导入：`docker exec --user 50000:0 dts-airflow-scheduler python -B -c 'import dts_runtime.dbt_task_factory'`（webserver、triggerer 同样）。
 3. 浏览器（Chrome 95，`Ctrl+F5`）：原账号登录、大屏列表、预览与数据查询。导入后未绑定数据源的大屏，密级迁移记为 FAILED（"未绑定有效数据库"），由有足够密级的创建人在编辑器绑定数据源，后台每 60 秒重试。
 
+## PJM 数据重建前的只读对账（sprint107 F2/T14）
+
+导入 v2.2.3 的 PJM 模型包后，构建会因 06patch 留下的旧 ODS 表结构不同而报 `MODEL_SCHEMA_STRUCTURE_MISMATCH`。在处理旧 ODS 之前，先确认新包能按原样算出现场现有的 PJM 数据（只读，服务运行中也可执行）：
+
+```bash
+bash $V3/lib/pjm-legacy.sh check dts-stack_dts-pg_1 $E/pjm-check-$(date +%Y%m%d-%H%M%S)   # 数仓库默认 biadmin
+```
+
+- 对现场已有的每个 PJM 模型，用新包 SQL 从现有 ODS 链式重算（上游模型作为 CTE，只读 ODS 表），`current_date` 固定为该链路上每张 dwd 表 `etl_time` 的日期，再与现场表逐行比较（只排除 `etl_time`）：`SAME`、`DIFF`（列出不同的列）、`ERROR`（无法重算，原文在 `private/models/<模型>.stderr`）、`MISSING`（现场没有）。结果在 `pjm-model-reconcile.tsv`。
+- `pjm-inventory.tsv` 冻结现场 PJM 对象的行数、列与行指纹；`pjm-missing-models.txt` 列出新包有、现场没有的模型，汇总行给出它的 `missing_sha256`，退役旧 ODS 时须以此确认。
+- `pjm-id-references.tsv`：在 dts_analytics、dts_platform 的内容表和数仓中 PJM 以外的表里查找 `project_node:<数字>` 等明细行 ID；重建会给这些 ID 重新编号，发现即 STOP。
+- 汇总行 `pjm-model-check: PASS|STOP …`；退出码 0 PASS、1 STOP、2 无法运行。STOP 时不要动旧 ODS，发回证据目录。
+
+检查用的 `sql/pjm-model-reconcile.sql` 由 `tools/gen-pjm-reconcile.py <PJM 模型 ZIP>` 在开发目录生成（需要 Python 3，现场不需要），首行记录 ZIP 的 SHA256；模型包更新后须重新生成并提交，离线测试会核对两者一致。
+
 ## 常见问题
 
 | 现象 | 处理 |
@@ -278,9 +293,15 @@ bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行�
 bash tests/integration-migration-locks.sh --run-isolated [旧库独立备份.dump]
 ```
 
-该入口按本机已加载的 `postgres:17.6` Image ID 创建一个无网络、无端口、无宿主挂载的 tmpfs PG，沿用 legacy PG 所需的 seccomp 选项，结束后只删除本次返回的测试容器 ID。验证条件清锁、重连拒绝、SQL 超时、中断索引修复，以及等锁轮询的判断（像 Liquibase 一样轮询的会话被证实为等锁，执行其他 SQL 的会话不会）；提供独立旧库 dump 时，还验证锁未释放不能清理、旧模型已归档且模拟物理数据不受影响。此单库测试不包含位于其他业务库的大屏和用户，仍须完整升级演练验收。不会连接正式库，不会构建/拉取镜像，也不替代容器升级和页面验收。
+PJM 对账在真实 PG 上的验证（从一个装有 v4 PJM 表的 PG 只读导出，例如 84.99 的升级副本；源库不写入）：
 
-测试条件：root；不需要网络、真实 Docker、Python；用伪 Docker/Compose 在 `mktemp` 临时目录（默认 `/tmp`）运行，不碰部署目录和真实容器。测试为离线控制流程验证（真实文件、tar、sha256），不代替真实环境演练。`../simulation/fieldsim-selectors.sql` 只用于演练时制造旧 dbt 选择器数据，**生产不要执行**。用 v2 工具采集的保留清单与本目录采集的清单 SQL 路径不同，不能混用比对。
+```bash
+DTS_RUN_PG_TEST=1 DTS_PJM_SOURCE_PG=dts-stack_dts-pg_1 bash tests/integration-pjm-legacy.sh
+```
+
+上面的锁测试入口按本机已加载的 `postgres:17.6` Image ID 创建一个无网络、无端口、无宿主挂载的 tmpfs PG，沿用 legacy PG 所需的 seccomp 选项，结束后只删除本次返回的测试容器 ID。验证条件清锁、重连拒绝、SQL 超时、中断索引修复，以及等锁轮询的判断（像 Liquibase 一样轮询的会话被证实为等锁，执行其他 SQL 的会话不会）；提供独立旧库 dump 时，还验证锁未释放不能清理、旧模型已归档且模拟物理数据不受影响。此单库测试不包含位于其他业务库的大屏和用户，仍须完整升级演练验收。不会连接正式库，不会构建/拉取镜像，也不替代容器升级和页面验收。
+
+测试条件：root；不需要网络、真实 Docker；Python 3 只在开发目录用于核对生成的 PJM 对账 SQL（工具包内自动跳过）；用伪 Docker/Compose 在 `mktemp` 临时目录（默认 `/tmp`）运行，不碰部署目录和真实容器。测试为离线控制流程验证（真实文件、tar、sha256），不代替真实环境演练。`../simulation/fieldsim-selectors.sql` 只用于演练时制造旧 dbt 选择器数据，**生产不要执行**。用 v2 工具采集的保留清单与本目录采集的清单 SQL 路径不同，不能混用比对。
 
 ## 附：运行 Portainer（可选）
 

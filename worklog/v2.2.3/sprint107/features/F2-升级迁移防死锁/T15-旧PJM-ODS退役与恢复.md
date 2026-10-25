@@ -129,7 +129,7 @@ table	exists	rows	business_columns	dts_columns	dependents	action
 ## 影响范围
 
 - `upgrade/v3/lib/pjm-legacy.sh`：`preview`、`retire`、`status`、`restore` 子命令；
-- `sql/pjm-ods-expected.sql`：由 T14 的生成器产出；
+- `sql/pjm-ods-expected.tsv`：由 T14 的生成器产出；
 - `tests/test-pjm-legacy.sh`、`tests/integration-pjm-legacy.sh`（隔离 PG）；
 - README、om.html。
 

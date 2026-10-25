@@ -1,6 +1,6 @@
 # T14：PJM 旧模型与新模型包只读对账
 
-类型：升级工具开发（只读检查），含替身与隔离 PG 测试；负责人：交付运维（待指派）；状态：**READY**（D26–D28、D31 已由用户 2026-10-25 确认）。
+类型：升级工具开发（只读检查），含替身与隔离 PG 测试；负责人：交付运维（待指派）；状态：**IN_PROGRESS**（源码与测试完成，84.99 旧库只读实测 PASS；待随 T08 出包）。
 优先级：P0；初估：1.5–2 人日。
 需求依据：R32、R34；通用约束见 [F2](README.md)。
 输入依赖：新 PJM 包 `s10/it/pjm/models/pjm-dbt-model-20261020-r2-integrated.zip`（SHA256 记录在同名 `.sha256`）；D26（只处理 PJM）、D28（一致性口径）。
@@ -16,9 +16,9 @@
 
 ### 生成（开发侧，一次性）
 
-- `upgrade/v3/tools/gen-pjm-reconcile.py <zip>` 读 ZIP 内的 `target/manifest.json`，取 `pm_analytics_v3` 的全部模型。生成两个文件，首行都写 `-- generated-from: <zip 文件名> sha256=<…>`；v3 测试核对这个 SHA 与仓库里 `.sha256` 一致：
-  - `sql/pjm-model-reconcile.sql`：对账 SQL；
-  - `sql/pjm-ods-expected.sql`：10 张 ODS 的字段声明，供 T15 使用。
+- `upgrade/v3/tools/gen-pjm-reconcile.py <zip>` 读 ZIP 内的 `target/manifest.json` 与 `target/catalog.json`，取 `pm_analytics_v3` 的全部模型。生成两个文件，首行都写 `generated-from: <zip 文件名> sha256=<…>`；v3 测试核对这个 SHA 与仓库里 `.sha256` 一致，并重新生成逐字节比对：
+  - `sql/pjm-model-reconcile.sql`：每个模型一块（按依赖顺序），含重写后的编译 SQL、上游模型清单、日期参数与列分类，运行时由脚本拼成链式 SQL；
+  - `sql/pjm-ods-expected.tsv`：10 张 ODS 的字段声明，供 T15 使用。
 - **链式 SQL**：每个非 ODS 模型按 manifest 的 `depends_on` 展开到 ODS 为止，上游模型改写成 CTE，只有 ODS 读物理表。这样结果只取决于 ODS 内容和计算日期，不受中间层现有表影响。
 - **固定计算日期**：
   - 编译 SQL 里的 `current_date` 按词边界替换为该 dwd 自己的参数 `(:'asof_<model>')::date`；
@@ -41,12 +41,12 @@ bash lib/pjm-legacy.sh check PG_CONTAINER [DATABASE=biadmin] DIR [--timeout=60s]
 
 1. **冻结清单**，写入 `DIR/pjm-inventory.tsv`：
    - 记录 `biadmin.public` 中所有与 PJM 模型同名的对象，以及 10 张 ODS、6 个旧 stg 视图；
-   - 字段为 `name	kind	rows	columns_sha256	fingerprint_sha256`；
+   - 字段为 `name	kind	rows	columns_md5	fingerprint_md5`（行指纹为各行 `md5(row::text)` 排序后拼接再取 md5），文件本身的 SHA256 写入汇总行；
    - 同时记录每个 dwd 的 `etl_time` 日期（`asof_<model>`）与数据库时区。
-2. **引用检查**：在 `biadmin`、`dts_analytics`、`dts_platform` 中，查找 PJM 模型以外持有 `node_id/issue_id/risk_id/tech_state_id/source_row_id` 列的表，以及引用 `project_node:`、`quality_issue:`、`risk_info:`、`tech_state:` 前缀值的大屏和卡片。发现就 STOP，因为 D31 不保留这些 ID，必须先人工确认。现场外部系统不引用这些 ID 已由用户确认（C74），本检查只覆盖库内引用。
+2. **引用检查**：按值匹配 `\m(project_node|quality_issue|risk_info|tech_state):[0-9]+`，不按列名（EQP 也有自己的 `source_row_id`）。范围：`dts_analytics`、`dts_platform` 中列名像查询、JSON、配置、参数的内容表（排除审计、日志、outbox、trace 等）；数仓中 PJM 模型以外带 `node_id/issue_id/risk_id/tech_state_id` 列的表。结果写入 `pjm-id-references.tsv`，发现即 STOP，读表失败也 STOP，因为 D31 不保留这些 ID，必须先人工确认。现场外部系统不引用这些 ID 已由用户确认（C74），本检查只覆盖库内引用。
 3. **逐模型对账**：每个模型在独立的 `BEGIN READ ONLY … ROLLBACK` 中，用链式 SQL（`asof` 取旧表 `etl_time` 的日期）与现场同名表比较。整行和逐列都转成文本做 `EXCEPT ALL` 多重集比较，只排除 `etl_time`。结果写入 `DIR/pjm-model-reconcile.tsv`：
    ```
-   model	layer	in_inventory	new_rows	old_rows	only_new	only_old	diff_columns	verdict
+   model	layer	new_rows	old_rows	only_new	only_old	diff_columns	verdict
    ```
    `verdict` 取值：
 
@@ -75,7 +75,7 @@ bash lib/pjm-legacy.sh check PG_CONTAINER [DATABASE=biadmin] DIR [--timeout=60s]
 
 新增：
 - `upgrade/v3/lib/pjm-legacy.sh`：本任务实现 `check`，T15/T16 在同一文件中继续增加子命令；
-- `sql/pjm-model-reconcile.sql`、`sql/pjm-ods-expected.sql`（生成文件）；
+- `sql/pjm-model-reconcile.sql`、`sql/pjm-ods-expected.tsv`（生成文件）；
 - `tools/gen-pjm-reconcile.py`；
 - `tests/test-pjm-legacy.sh`。
 
@@ -95,4 +95,6 @@ TC84 通过；v3 测试套件通过；手册写明“check 不是 PASS，以及�
 
 ## 实际结果
 
-尚未实现。2026-10-25 用会话临时脚本在 84.99 做过逐层（非链式、未固定日期）的只读对账，得到 C63 的结论，脚本未入库。
+2026-10-25 实现：`tools/gen-pjm-reconcile.py`、`sql/pjm-model-reconcile.sql`（808 KB，63 个模型块，9 个日期参数）、`sql/pjm-ods-expected.tsv`、`lib/pjm-legacy.sh check`、`tests/test-pjm-legacy.sh`（离线 17 项）、`tests/integration-pjm-legacy.sh`（隔离 PG 6 项：基线 PASS、篡改 ADS 值 → DIFF 并列出列、大屏与表中的明细 ID 引用 → STOP、按 2026-01-15 构建的表今天对账 PASS 而改报另一天 → `as_of_date` DIFF、dwd 缺 `etl_time` → 自身与下游 ERROR、丢一张表 → 缺失清单 SHA 改变）；README 与 om.html 第 7 步。
+
+84.99 旧库只读实测：`PASS same=46 diff=0 error=0 missing=17 references=0`，扫描 analytics 20 张、platform 76 张内容表，约 5 秒。

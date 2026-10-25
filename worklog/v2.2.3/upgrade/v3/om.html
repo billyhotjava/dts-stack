@@ -48,7 +48,7 @@ td code { word-break: break-all; }
 </ul></div>
 
 <nav>
-<a href="#s0">0 换工具包</a><a href="#s1">1 检查数据目录</a><a href="#s2">2 只起 PG</a><a href="#s3">3 起其余服务</a><a href="#s4">4 诊断</a><a href="#s5">5 apply</a><a href="#s6">6 通过之后</a><a href="#err">出错怎么办</a><a href="#why">为什么会抢锁</a>
+<a href="#s0">0 换工具包</a><a href="#s1">1 检查数据目录</a><a href="#s2">2 只起 PG</a><a href="#s3">3 起其余服务</a><a href="#s4">4 诊断</a><a href="#s5">5 apply</a><a href="#s6">6 通过之后</a><a href="#s7">7 PJM 对账</a><a href="#err">出错怎么办</a><a href="#why">为什么会抢锁</a>
 </nav>
 
 <h2 id="s0"><span class="step">0</span>换上本工具包（已换好可跳过）</h2>
@@ -161,6 +161,18 @@ docker-compose -f docker-compose.legacy.yml ps</code></pre></div>
 <li>大屏、用户验收通过、确认旧 DAG 不会误调度后，启动 Airflow：执行 apply 最后打印的那条 <code>cd $T &amp;&amp; docker-compose … start dts-airflow-…</code> 命令（只启动本次开始前在运行的 Airflow 服务，清单在证据目录的 <code>airflow.tsv</code>）。想让 apply 结束时直接启动，可在 apply 命令加 <code>--resume-airflow</code>。</li>
 <li>看结尾的 <code>== 需要关注</code>（或 <code>attention.txt</code>），逐条确认；发回证据目录里的 <code>summary.txt</code>、<code>console.log</code> 和 <code>attention.txt</code>。</li>
 </ol>
+
+<h2 id="s7"><span class="step">7</span>PJM 数据重建前：只读对账</h2>
+<p>导入 v2.2.3 的 PJM 模型包后构建报 <code>MODEL_SCHEMA_STRUCTURE_MISMATCH</code>，是 06patch 留下的旧 ODS 表结构与新包不同。处理旧 ODS 之前，先确认新包能按原样算出现场现有的 PJM 数据。这一步只读，服务运行中也可以执行：</p>
+<div class="box"><pre><code>bash $V3/lib/pjm-legacy.sh check dts-stack_dts-pg_1 $E/pjm-check-$(date +%Y%m%d-%H%M%S)</code></pre></div>
+<table>
+<tr><th>结果</th><th>含义</th><th>怎么办</th></tr>
+<tr><td><code>pjm-model-check: PASS … missing=N</code></td><td>现场每张 PJM 表都能由新包从现有 ODS 按原构建日期逐行算出（只排除 <code>etl_time</code>）；没有找到引用明细行 ID 的大屏、卡片或表</td><td>保留整个证据目录。按 <code>REVIEW</code> 行核对 <code>pjm-missing-models.txt</code>：这些是新包有、现场没有的模型（例如从未接入过数据的预算、风险）。下一步退役旧 ODS 时要用它给出的 <code>--confirm-missing=</code> 值</td></tr>
+<tr><td><code>STOP: … model(s) differ or could not be recomputed</code></td><td>有表与新包算出的结果不同（<code>DIFF</code>，列出不同的列），或无法重算（<code>ERROR</code>，多为现场模型不是 v4、缺列或缺辅助函数）</td><td>不要动旧 ODS。把 <code>pjm-model-reconcile.tsv</code> 和 <code>private/models/&lt;模型&gt;.stderr</code> 发回</td></tr>
+<tr><td><code>STOP: … reference row-derived PJM ids</code></td><td>有大屏、卡片或表保存了 <code>project_node:123</code> 这类明细 ID；重建后这些 ID 会变</td><td>把 <code>pjm-id-references.tsv</code> 发回，确认后再处理</td></tr>
+<tr><td><code>STOP: the id reference scan could not read every table</code></td><td>引用扫描超时或读表失败</td><td>看 <code>private/references.stderr</code>；超时可加 <code>--timeout=300s</code> 重跑</td></tr>
+</table>
+<p>检查用的 SQL 由 v2.2.3 PJM 模型包生成，汇总行里的 <code>package_sha256</code> 应与现场导入的模型 ZIP 的 <code>sha256sum</code> 一致。check 不是 PASS 时，不要删除、改名或改结构任何 ODS 表。</p>
 
 <h2 id="err">出错怎么办</h2>
 <p>apply 停下时，<code>STOP: ...</code> 和 <code>FAILED stage=...</code> 后面是 <code>== 需要关注</code> 汇总，原因通常就在其中的红色、黄色行里。先按下表处理；表中没有的情况，把 <code>console.log</code> 和 <code>attention.txt</code> 发回。</p>
