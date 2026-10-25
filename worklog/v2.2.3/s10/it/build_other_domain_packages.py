@@ -28,7 +28,7 @@ DBT_IMAGE = pjmpack.DBT_IMAGE
 PG_IMAGE = pjmpack.PG_IMAGE
 INPUTS = {
     "finance": {"finance-dbt-model-reverse-import.zip": "55936b21ff36f6b17fe204ecbe85c7272b7f45f7896b50cee27f46e04c7d1741",
-                "ods/finance-ods-model.zip": "57338de8893665585414a4030f63b006e7ea24cf9b424daf6e80d99f6e7005b8"},
+                "ods/finance-ods-model.zip": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513"},
     "patent": {"patent-model-import-20260907.zip": "76bce6f104cc2c69d0902b9d6bf625b33a10c9bf79fb5501d3b5a46c653df3e5"},
 }
 EXPECTED = {"finance": (25, 21), "patent": (1, 1)}

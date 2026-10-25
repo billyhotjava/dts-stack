@@ -1,17 +1,18 @@
 {
-  "sourceCommit": "2699734587c01c32f6b9328240e27ad3079aa541",
   "packages": [
     {
       "domainPackage": "pjm",
       "path": "pjm/models/ods/pjm-ods-model.zip",
       "sha256": "e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f",
-      "models": 13
+      "models": 13,
+      "sourceCommit": "2699734587c01c32f6b9328240e27ad3079aa541"
     },
     {
       "domainPackage": "finance",
       "path": "finance/models/ods/finance-ods-model.zip",
-      "sha256": "57338de8893665585414a4030f63b006e7ea24cf9b424daf6e80d99f6e7005b8",
-      "models": 4
+      "sha256": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513",
+      "models": 4,
+      "sourceCommit": "13230764787e01ce3b0ab2f079ffb259355d1bff"
     }
   ]
 }
