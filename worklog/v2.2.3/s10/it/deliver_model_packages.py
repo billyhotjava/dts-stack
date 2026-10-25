@@ -87,18 +87,23 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--package-date", required=True)
     parser.add_argument("--source-dir", type=Path, required=True, help="directory holding every domain's formal output")
+    parser.add_argument("--domain", choices=DOMAINS, action="append", help="register only these domains (default: all, from one commit)")
     args = parser.parse_args()
     if not re.fullmatch(r"20[0-9]{6}(-r[0-9]+)?", args.package_date):
         raise ValueError("--package-date must be YYYYMMDD, optionally with -rN")
     manifest_path = IT / "delivery-manifest.json"
     manifest = json.loads(manifest_path.read_text())
-    delivered = {domain: deliver(domain, args.package_date, args.source_dir, manifest) for domain in DOMAINS}
+    delivered = {domain: deliver(domain, args.package_date, args.source_dir, manifest) for domain in (args.domain or DOMAINS)}
     commits = {package["sourceCommit"] for package in delivered.values()}
     if len(commits) != 1:
         raise ValueError("One delivery round must come from one source commit: " + ", ".join(sorted(commits)))
     date = args.package_date
     manifest["recordDate"] = f"{date[:4]}-{date[4:6]}-{date[6:8]}"
-    manifest["modelBuildSourceCommit"] = commits.pop()
+    if args.domain:
+        # A partial round keeps the other packages; their own source commits stay in modelPackages.
+        manifest.pop("modelBuildSourceCommit", None)
+    else:
+        manifest["modelBuildSourceCommit"] = commits.pop()
     manifest["purpose"] = "current PJM/EQP/finance/patent IT model packages, exact source snapshots and equipment screen delivery"
     manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps(delivered, ensure_ascii=False, indent=2))

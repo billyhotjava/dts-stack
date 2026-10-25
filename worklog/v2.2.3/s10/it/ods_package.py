@@ -110,7 +110,7 @@ def verify(root: Path) -> dict:
     return {"odsModels": 17, "pjm": 13, "finance": 4, "buildMode": "SCHEMA_ONLY", "writeMode": "existing model target; append only"}
 
 
-def build(root: Path, dbt: str) -> None:
+def build(root: Path, dbt: str, packages: tuple[str, ...] = ("pjm", "finance")) -> None:
     repo = Path(__file__).resolve().parents[4]
     if repo != Path("/opt/prod/s10/v2.2.3"): raise ValueError("formal build requires /opt/prod/s10/v2.2.3")
     if subprocess.check_output(["git", "branch", "--show-current"], cwd=repo, text=True).strip() != "v2.2.3": raise ValueError("formal build requires v2.2.3")
@@ -124,7 +124,7 @@ def build(root: Path, dbt: str) -> None:
         profiles = temp / "profiles"
         profiles.mkdir()
         (profiles / "profiles.yml").write_text("dts:\n  target: parse\n  outputs:\n    parse:\n      type: postgres\n      host: 127.0.0.1\n      port: 5432\n      user: schema_parse\n      password: unused\n      dbname: schema_parse\n      schema: public\n      threads: 1\n")
-        for package in ("pjm", "finance"):
+        for package in packages:
             source = root / package / "models/ods/dbt_model"
             project = temp / package
             shutil.copytree(source, project)
@@ -147,7 +147,12 @@ def build(root: Path, dbt: str) -> None:
         path = root / package / "models/ods" / f"{package}-ods-model.zip"
         path.write_bytes(data)
         path.with_name(path.name + ".sha256").write_text(digest(data) + "  " + path.name + "\n")
-    release = {"sourceCommit": source_sha, "packages": [{"domainPackage": p, "path": f"{p}/models/ods/{p}-ods-model.zip", "sha256": digest(data), "models": 13 if p == "pjm" else 4} for p, data in outputs]}
+    # Each package records its own source commit, so one package can be rebuilt without touching the other's ZIP.
+    previous = json.loads((root / "ods-release.json").read_text()) if (root / "ods-release.json").exists() else {"packages": []}
+    entries = {p["domainPackage"]: {**p, "sourceCommit": p.get("sourceCommit", previous.get("sourceCommit"))} for p in previous["packages"]}
+    for p, data in outputs:
+        entries[p] = {"domainPackage": p, "path": f"{p}/models/ods/{p}-ods-model.zip", "sha256": digest(data), "models": 13 if p == "pjm" else 4, "sourceCommit": source_sha}
+    release = {"packages": [entries[p] for p in ("pjm", "finance") if p in entries]}
     (root / "ods-release.json").write_text(json.dumps(release, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -156,7 +161,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["build", "check"])
     parser.add_argument("--dbt", default="dbt")
+    parser.add_argument("--package", choices=["pjm", "finance"], action="append", help="rebuild only these packages (default: both)")
     args = parser.parse_args()
     root = Path(__file__).resolve().parent
-    if args.command == "build": build(root, args.dbt)
+    if args.command == "build": build(root, args.dbt, tuple(args.package or ("pjm", "finance")))
     else: print(json.dumps(verify(root), ensure_ascii=False, indent=2))
