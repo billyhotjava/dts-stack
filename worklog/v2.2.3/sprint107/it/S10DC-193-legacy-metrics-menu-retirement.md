@@ -62,3 +62,21 @@ Git diff --check 通过。正式构建前须提交并确认工作区干净。
 
 截至本记录：源码与 44 项测试已完成；正式镜像构建、部署和页面验收待执行。
 测试期间 84.99 的 DTS 容器被另一个操作移除，已请求确认环境重建归属，未擅自重建全环境。
+
+## 2026-10-25 正式构建与 84.99 部署
+
+源码 `8f5438245`。部署前，在同一 SHA 上复测上列 8 个测试类，44 项通过（Testcontainers PG 17.4）。
+
+构建与部署：
+
+- 正式入口与 analytics 同包构建；admin 镜像为 `sha256:54fce802875d…`；
+- 在 `/data/dts-stack` 原 Compose 中只重建 admin 与 analytics。
+
+核对结果：
+
+- changeset `20261024-01-retire-legacy-bi-metrics-menu` 于 16:51:06 EXECUTED；
+- `portal_menu` 1052–1056 由 `deleted=f` 变为 `t`，`last_modified_by` 为本次 actor；
+- 无残留 Liquibase 锁；
+- admin 健康检查返回 UP，日志无 ERROR。
+
+菜单树、新入口与旧深链接的页面回归（xiezm、Chrome 95）尚未执行。见 [发布记录](20261025-f2-t13-deployment.md)。

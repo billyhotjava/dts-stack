@@ -24,7 +24,7 @@
 | [F3 Feature 与 Task](features/F3-同一大屏按部门显示数据/README.md) | 同一屏如何按登录人显示部门数据，业务规则、八项任务和兼容边界 |
 | [F3 测试方案](it/f3-test-plan.md) / [方案评审](it/20261024-f3-design-review.md) | 20 个未执行用例、源码缺口、影响及继续实施条件 |
 | [待定：分库](../tbd/README.md) | 推迟的独立数据库方案、推迟原因与重启条件 |
-| [测试方案与用例](it/README.md) | 怎样判断业务效果和异常恢复真的达标（F1：TC01–TC40；F2：TC69–TC83；TC41–TC68 随分库移入 tbd） |
+| [测试方案与用例](it/README.md) | 怎样判断业务效果和异常恢复真的达标（F1：TC01–TC40；F2：TC69–TC92；TC41–TC68 随分库移入 tbd） |
 | [交付验收基线](it/baseline.md) | 本次已验证和未验证的边界 |
 
 核心判断：**必填应按操作阶段和模型类型判断，不应按页面上有多少输入框判断。** 值已经由包或有效的显式映射提供时，展示结果和来源，不要求重复手填。业务归属可暂缺不代表技术定义可以缺失；能导入草稿不代表能编译、执行加工或发布。
@@ -99,7 +99,7 @@
 
 容量不足时减少规模扩展或批次自动拆分候选范围；不取消故障恢复和必要测试，不将未实现项改写为完成。
 
-F2 顺序（见 F2 README §5）：首批大屏恢复——T07 先复现 TC79–TC83 → T09/T10/T12 并行、T11 待 D23 → T07 回归 → T08 首批正式包与现场恢复；第二批防死锁——T01 → T03/T04 与 T02/T05/T06 → T07 回归 → T08。F1/F2 合计 26 个 Task、43.5–76.5 人日（原初估），不是工期承诺。新增 F3 的 8 个 Task 尚未纳入该人日，需另核定容量。
+F2 顺序（见 F2 README §5）：首批大屏恢复——T07 先复现 TC79–TC83 → T09/T10/T12 并行、T11 待 D23 → T07 回归 → T08 首批正式包与现场恢复；第二批防死锁——T01 → T03/T04 与 T02/T05/T06 → T07 回归 → T08；第三条线 PJM 数据重建——T13 → T14 → T15 → T16（T17 推迟 P2）。F1/F2 合计 31 个 Task、51.5–88 人日（F1 30–54、F2 21.5–34，初估），不是工期承诺。新增 F3 的 8 个 Task 尚未纳入该人日，需另核定容量。
 
 ## 5. Context Ledger
 
@@ -183,6 +183,22 @@ C28–C34 为 2026-10-23 本轮 Feature/Task 修订输入，源码观察锚定 `
 | C56 源码事实 | 平台已有行过滤规则接口，但不能据此宣称自动绑定当前部门 | F3/E06 | F3/T02；复用现有权限真相 |
 | C57 数据/规则待确认 | PJM 的部门名称、责任/协作关系和组织编码须映射；旧 ODS 缺列/缺表未解决 | F3 §2/§3；既有项目导入验收记录 | F3/T01/T04/T06 |
 | C58 约束 | 密级、数据范围及大屏权限分别校验，安全回退不得重新开放全量 | F3/R26/R30；F3 评审 RV02/RV07 | F3/T02/T07/T08 |
+| C59 复现事实 | 两次构建（candidate `7aba8df1…`、`ae8854da…`）中 `ods_*_v2` 共 10 个模型在 `dts_schema_only` 宏报 `MODEL_SCHEMA_STRUCTURE_MISMATCH: column count` 或 `: _dts_source_system`，stg/dwd/dws/ads 全部 SKIPPED；platform 记 `MODEL_DBT_BUILD_RESULT_FAILED` | 84.99 `dts-dbt:/opt/dbt/.dts-scoped-runs/<candidate>/target/run_results.json`；platform 日志 2026-10-24 11:21、18:21 | F2/T15 |
+| C60 复现事实 | `biadmin.public` 中 10 张旧 ODS：业务字段的名称、顺序、类型与新包声明完全一致。budget、risk_info、risk_measure、tech_state_measure 4 张没有任何 `_dts_*` 字段，且 0 行；其余 6 张 `_dts_*` 全是 `varchar(500)` 并带 06patch 写入的常量默认值，各 10–50 行，最大值长度 64。宏要求复用表时结构完全一致（`services/dts-dbt/macros/dts_schema_only.sql:47-85`），规范见 `DtsOdsTechnicalColumns.java:79-97` | `biadmin` 只读查询；新包 `target/catalog.json` | F2/T15 |
+| C61 复现事实 | 6 个 06patch 旧视图 `stg_pm__*_v2` 引用旧 ODS 的 `_dts_source_system`、`_dts_import_time`、`_dts_source_table`；改列类型或删表前须先处理这 6 个视图。没有其他对象依赖这 10 张表 | `pg_depend` 只读查询 | F2/T15 |
+| C62 对比事实 | v4（`s10/v4/pjm/dbt_model`）对新包（`s10/it/pjm/models/current`），去掉 config 与注释：53 个 dim/dwd/dws/ads 完全相同；10 个 stg 只把 `source('pm_ods_v2', …)` 改为 `ref('ods_*')`、`parse_date_safe` 改名为 `pjm_parse_date`（宏体逐字节相同）；物化/alias/schema 配置 0 差异；其他宏相同；`dbt_project.yml` 只是 YAML 写法不同；yml 只有测试统一为 WARN。新增 10 个 ODS 模型（`dts_schema_only`） | 本地逐文件归一化比对 | F2/T14 |
+| C63 复现事实 | 旧库 46 个 PJM 对象的列名、顺序、类型与新包 catalog 完全一致（旧库是 v4 构建）。用新包 manifest 中的编译 SQL 在旧库上逐层重算（每层读旧库现有上游，`BEGIN READ ONLY`），与旧表逐行比对：6 stg、18 dim、6 dwd、6 dws、10 ads 行数与内容全部一致，唯一差异是 dwd 的 `etl_time`；另 17 个模型旧库没有 | 84.99 只读对账（临时脚本，未入库；T14 正式化） | F2/T14/T16 |
+| C64 复现事实 | 旧库从未构建出 budget、risk_info、risk_measure、tech_state_measure 四条链（stg 起全无），原因同 C60：旧 ODS 缺追踪字段且为空。“项目总览”大屏引用 `biz_dwd_budget_v2`、`biz_dws_risk_monthly_v2`，所用列在新模型中都存在；这些组件在旧版本里一直为空 | `dts_analytics.analytics_screen.components_json` 只读解析 | F2/T16 |
+| C65 源码事实 | 8 张大屏只读 16 张 `biz_*` 表，不读 ODS/stg；dwd/dws/ads 全部 `materialized='table'`，每次构建从 ODS 全量重算并替换同名表；月份来自 Excel 业务日期（如 `plan_date`、`snapshot_date`），模型不按导入批次去重；10 个 dwd 用 `current_date` | 新包模型 SQL；大屏 JSON | F2/T16/T17 |
+| C66 源码事实 | 文件接入只支持 `full_refresh`；但目标绑定模型时写入方式为 `append_existing_model`（`IngestionTaskService.java:1411-1416`），禁止自定义 `preSql`/`postSql`（`AddaxJobService.java:1465-1476`），全量刷新的旧批次清理被跳过（`AddaxJobService.java:152-153`）。同一份 Excel 导两次，行数翻倍。接入回滚第一级会清空任务目标表（`DataRollbackService.java:149-172`，`POST /api/ingestion/rollback/execute`） | 源码 | F2/T16 |
+| C67 源码事实 | 平台目录 JDBC 同步扫描除系统 schema 外的全部 schema（`JdbcCatalogSyncService.java:1652-1676`）；旧 ODS 在 `dts_platform.catalog_dataset` 已有 51 条登记（`public` 34、`source` 17） | 源码；`dts_platform` 只读查询 | F2/T15 |
+| C68 复现事实 | 构建规划只依据平台自己记录的关系证据（`ModelMaterializationPlanRelationPort`），不识别 06patch 留下的同名物理表；“缺失上游一并构建”会在 ODS 为空时把下游一起算出并替换 | 源码 `ModelMaterializationPlanService.java:92-140` | F2/T17 |
+| C69 复现事实 | analytics 中 06patch 手工导入的“数据仓库 (biadmin)”（id 1，租户为空，`details_json` 带 `platformDataSourceId`，无数据湖标记）使数据湖初始化、语义发布目标与导入分析都报 `ANALYSIS_LEGACY_SOURCE_UNRESOLVED` | 84.99 analytics 日志与 `dts_analytics` 只读查询 | F2/T13 |
+| C70 用户决定 | 现场是 v4，v3 不考虑；只处理 PJM；EQP 是 v2.2.3 新增且现场无数据，忽略；财务等现场重建 | 用户 2026-10-25 | F2/D26 |
+| C71 数据事实 | 仓库 `s10/it/pjm/testdata/project-management/` 的 10 份 Excel 即旧库导入用的文件：抽查 3 份，SHA256 前 12 位与旧 ODS `_dts_file_hash` 一致（`e4ec4c15f7de`、`e9c3a98d2f08`、`5cf1c044a9dc`） | `sha256sum`；`biadmin` 只读查询 | F2/T16 演练 |
+| C72 源码/数据事实 | 新包 stg 把 ODS 自增 `id` 映射为 `source_row_id`、`_dts_import_time` 映射为 `imported_at`；dwd 输出 `source_row_id`、`source_imported_at`、`source_system`、`source_table`，其中 `node_id`、`issue_id`、`risk_id`、`tech_state_id` 是“前缀 + `source_row_id`”（如 `biz_dwd_project_node_v2.sql:44`），其余 ID 由业务字段 md5 生成；dws/ads 不含这些列。重新导入后这些列必然变化；接入回滚第一级用普通 `TRUNCATE`，不重置自增序列。84.99 上大屏、卡片及 `biadmin`/`dts_analytics`/`dts_platform` 中 PJM 模型以外没有任何表或内容引用这些 ID；旧 ODS 的 `_dts_row_number` 全部有值 | 新包模型 SQL；三库只读查询 | F2/T14/T16，D31 |
+| C73 源码/数据事实 | 只有 9 个 dwd 使用 `current_date`（预算 dwd 不用），10 个 dwd 都以 `now() AS etl_time` 记录构建时间；stg/dws/ads 不用日期函数。84.99 旧 dwd 的 `etl_time` 全部是 2026-10-23，库时区 `Asia/Shanghai` | 新包模型 SQL；`biadmin` 只读查询 | F2/T14/T16，D28 |
+| C74 用户确认 | 现场没有外部系统引用 PJM 明细 ID（`node_id`、`issue_id`、`risk_id`、`tech_state_id` 等），重建后取新值可接受 | 用户 2026-10-25 | F2/D31 |
 
 ## 6. 依赖、节奏与责任
 
@@ -223,6 +239,10 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 | R22 | F2 README §2.1 | F2/T11 | TC80 | NOT_RUN |
 | R23 | F2 README §2.1 | F2/T10/T12 | TC81–TC83 | NOT_RUN |
 | R16–R23 | 正式交付 | F2/T08 | TC78 | NOT_RUN |
+| R32 | F2 README §3 | F2/T16 | TC87/TC91 | NOT_RUN |
+| R33 | F2 README §3 | F2/T15/T16 | TC85/TC86/TC87/TC92 | 隔离 PG 通过（TC85 部分、TC86、TC92 主要状态）；84.99 演练 NOT_RUN |
+| R34 | F2 README §3 | F2/T14/T16 | TC84/TC88/TC89 | TC84 84.99 只读 PASS + 隔离 PG；TC88/TC89 仅脚本侧通过 |
+| R35 | F2 README §3 | F2/T13 | TC90 | 84.99 已部署，登记接管通过；大屏查询待页面验收 |
 | R24–R31 | F3 README §2–§6 | F3/T01–T08 | F3-TC01–F3-TC20（it/f3-test-plan.md） | NOT_RUN |
 
 用例列为主要验证条件；完整覆盖按 IT 用例矩阵与 T10 细化结果核对（一个用例可对应多个需求）。
@@ -241,7 +261,7 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 
 ## 9. 完成与本次交付记录
 
-Sprint 结构统计：**3 Feature、34 Task**。F1/F2 共 26 项，状态以原任务单及既有 IT 执行记录为准，本轮不重新判定；F3 新增 8 项：READY=2（T01/T06，仅设计可开始），DRAFT=6，IN_PROGRESS/DONE/BLOCKED=0。不得把早期“未实施”规划说明覆盖到已形成的 F2 运行证据，也不得将 F3 方案写成已实现。
+Sprint 结构统计：**3 Feature、39 Task**。F1/F2 共 31 项（F2 于 2026-10-25 增加 T13–T17），状态以原任务单及既有 IT 执行记录为准，本轮不重新判定；F3 新增 8 项：READY=2（T01/T06，仅设计可开始），DRAFT=6，IN_PROGRESS/DONE/BLOCKED=0。不得把早期“未实施”规划说明覆盖到已形成的 F2 运行证据，也不得将 F3 方案写成已实现。
 
 | 阶段 | 本次结果 |
 |---|---|
@@ -249,6 +269,17 @@ Sprint 结构统计：**3 Feature、34 Task**。F1/F2 共 26 项，状态以原�
 | 正式构建/交付包 | NOT_RUN |
 | 容器部署 | NOT_RUN |
 | 真实页面/业务验收 | NOT_RUN |
+
+**2026-10-25 F2 PJM 数据重建与发布**（源码 `8f5438245`）：
+
+| 阶段 | 结果 |
+|---|---|
+| 源码/测试 | T14–T16 已提交（v3 离线全套、隔离 PG 20 项通过）；T13 analytics 17 项、S10DC-193 admin 44 项在同一 SHA 复测通过 |
+| 正式构建/交付包 | analytics + admin 单镜像交付包，`/data/dts-releases/s107-f2-t13-20261025-162241` |
+| 容器部署 | 84.99 只重建 analytics、admin，均 healthy；T13 登记接管与 S10DC-193 菜单迁移核对通过 |
+| 真实页面/业务验收 | NOT_RUN（菜单树、大屏查询、TC87 演练） |
+
+详见 [发布记录](it/20261025-f2-t13-deployment.md)。
 
 收尾时按真实结果更新：目标差异、未完成原 Task、缺陷及责任、后续时间盒、回顾行动。Task 完成数量不能代替 Feature 验收；旧 Sprint 的代码完成也不能代替本 Sprint 的运行证据。
 
@@ -319,3 +350,10 @@ Sprint 结构统计：**3 Feature、34 Task**。F1/F2 共 26 项，状态以原�
 - 记录部门规则生产/消费未接通、旧 SQL 旁路、聚合粒度、缓存撤权、预热与安全回退的影响；不将已有密级快照等同于部门隔离。
 - 新增 F3-TC01–F3-TC20 测试设计，全部 NOT_RUN；评审记录见 it/20261024-f3-design-review.md。
 - F3 Gate：G0/G1=GAP，G2/G3/G4=PENDING；未改应用/脚本/Compose/模型包，未构建或部署。本次不重新判定 F1/F2 的任务完成状态。
+
+**2026-10-25 F2 第三条线与发布**：
+
+- F2 新增 T13–T17（PJM 数据重建）及 R32–R35、D26–D32；
+- 账本并入 C59–C74，用例并入 TC84–TC92，来自 [复核记录](it/20261025-f2-pjm-model-rebuild-review.md)；
+- §4、§7、§9 与队列同步；
+- T13 与 S10DC-193 已正式构建，并部署到 84.99。

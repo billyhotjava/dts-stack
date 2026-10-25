@@ -91,7 +91,19 @@ T12先做组件/真实数据库，再做外部执行与恢复，详细记录事�
 
 ## 6. F2 测试方案与用例
 
-状态：**F2 升级迁移防死锁的测试条件草案，TC69–TC83 全部 NOT_RUN**（2026-10-23）。原分库用例 TC41–TC68 已随分库 Feature 移入 [tbd](../../tbd/分库-platform与ingestion独立数据库/测试条件.md)，编号不复用。步骤与阈值由 F2/T07 细化；先在隔离环境复现（改造前 RED），再回归（GREEN）。
+状态：**F2 升级迁移防死锁的测试条件草案，TC69–TC83 全部 NOT_RUN**（2026-10-23）。2026-10-25 新增 TC84–TC92（PJM 数据重建，见 [复核记录](20261025-f2-pjm-model-rebuild-review.md) §3）。执行情况：
+
+- 隔离 PG 集成测试 20 项通过，覆盖：
+  - TC84：篡改、外部引用、日期参数、非 v4 构建的表、缺失清单变化。超时只做了参数校验；
+  - TC85 部分：check 后漂移、缺失清单 SHA；
+  - TC86；
+  - TC92 主要状态；
+  - TC88/TC89 的脚本侧：重复导入判 DUPLICATED，空表构建 STOP，`restore --marts`。
+- 84.99 旧库：只读 check PASS（46 SAME、17 MISSING、0 引用），并执行了 preview。
+- TC90：登记接管在 84.99 部署后通过，见 [发布记录](20261025-f2-t13-deployment.md)；大屏查询待页面验收。
+- NOT_RUN：TC87、TC91，以及 TC88/TC89 的平台侧。
+
+原分库用例 TC41–TC68 已随分库 Feature 移入 [tbd](../../tbd/分库-platform与ingestion独立数据库/测试条件.md)，编号不复用。步骤与阈值由 F2/T07 细化；先在隔离环境复现（改造前 RED），再回归（GREEN）。
 
 | 层次 | 验证范围 | 真实/替身边界 | 责任 |
 |---|---|---|---|
@@ -116,6 +128,15 @@ T12先做组件/真实数据库，再做外部执行与恢复，详细记录事�
 | TC81 | P0 | R23 | 升级后 platform 首次启动 | 旧密级迁移自动执行一次，`bi_report_link` 等有旧值的对象转为快照且不降；`BLOCKED_*` 保留并可核对；重复启动不重复执行 | F2/T10 |
 | TC82 | P1 | R23 | 对 `/consumers/derive` 发送上游未定级的请求 | 返回 422 与 `CONSUMER_CLASSIFICATION_SOURCE_MISSING`；analytics 日志和迁移项记录该错误码与原因 | F2/T10/T09 |
 | TC83 | P0 | R23 | 旧包与新包分别用 84.99 复现数据走 v3 升级；替身覆盖有快照/无快照/兜底/补算失败/平台迁移失败 | 旧包：STOP，不写 `COMPLETE`，列出 8 个大屏及原因；新包：PASS，兜底快照与 BLOCKED 项给 WARN；`screen-clearance` 不再把无快照大屏标 OK | F2/T12 |
+| TC84 | P0 | R34 | 84.99 旧库运行 `pjm-legacy.sh check`；替身：篡改一行、改某 dwd 的 `etl_time` 日期、去掉日期替换、制造超时、构造外部表引用 `node_id` | 旧库：链式重算按旧构建日期 46 个 SAME、17 个 MISSING、0 DIFF，PASS，冻结清单与缺失清单 SHA256 入证据；篡改 → DIFF 列出列名，STOP；改日期后固定日期仍 SAME、去掉替换出现 DIFF；超时 → ERROR；外部引用 → STOP；全程只读 | F2/T14 |
+| TC85 | P0 | R33 | 旧库副本运行 `pjm-legacy.sh preview`；替身：多一个依赖视图、业务字段不同、check 之后删掉一张冻结清单中的 ads 表、缺少缺失清单确认 | 列出 10 张表的行数、字段类别与 6 个依赖视图；多出依赖、字段不同、清单漂移 → STOP；retire 缺 `--confirm-missing` 或 SHA 不符 → 拒绝；只读 | F2/T15 |
+| TC86 | P0 | R33 | 隔离 PG 副本：存在运行中的接入执行或进行中的构建派发时运行 `retire`；另一会话持续写一张 ODS 时运行；停写后再运行，然后 `restore --ods` | 前两种 STOP 且库内无变化；第三次成功：持锁期间的指纹、备份恢复到临时库后的指纹三者一致，10 张表与 6 个视图删除，`biz_*`/`dim_*`/EQP/财务指纹前后相同；restore 后结构与数据与退役前一致 | F2/T15 |
+| TC87 | P0 | R32/R33 | 84.99 完整演练：check → 冻结写入 → retire → 只构建 10 个 ODS → 10 份原始 Excel 各导入一次 → verify-import → 构建下游 → verify-build → 大屏页面 | ODS 由 `dts_schema_only` 新建且无 MISMATCH；verify-import：6 张有数据的表业务 SAME、文件哈希相同、`(sheet,row_number)` 一一对应并生成 id 映射，4 张原为空的表为 NEW_CONTENT；verify-build：冻结清单中对象按 2026-10-23 重算业务内容 SAME、按新构建日期构建忠实度 SAME、技术列与新 ODS 对应，17 个新模型有行数；旧目录登记不导致新 ODS 发布或目录冲突；8 张大屏数字与演练前截图一致 | F2/T16 |
+| TC88 | P0 | R34 | 演练中同一份 Excel 导入两次，再用接入回滚第一级清空后重导 | verify-import 报 DUPLICATED 并 STOP；回滚第一级对绑定模型的 ODS 可用；重导后 SAME | F2/T16 |
+| TC89 | P1 | R34 | 演练中在 ODS 为空时构建下游 | verify-build STOP，列出原来有数据、现在 0 行的表；`restore --marts` 恢复这些表后大屏恢复显示 | F2/T15/T16 |
+| TC90 | P0 | R35 | analytics 启动时存在唯一一条手工导入的旧数仓登记；替身：同一数据源两条旧登记 | 数据湖初始化成功，原 id 保留，名称变为“数据湖 (数仓)”并带数据湖标记，绑定它的大屏与卡片照常查询；两条时仍报 `ANALYSIS_LEGACY_SOURCE_UNRESOLVED` | F2/T13 |
+| TC91 | P1 | R21/R32 | 重建完成后运行 v3 diagnose 第 7 段 | 无 STOP；大屏快照只升不降 | F2/T16/T12 |
+| TC92 | P0 | R33/R34 | 隔离副本逐一制造：retire 提交后杀掉脚本（回执未写）；部分表 KEEP、部分 RETIRE；只建出部分新 ODS；只导入部分 Excel；只构建部分下游；分别执行 `status` 与三种 `restore` | `status` 分别给出 RETIRED_NO_RECEIPT、KEEP/RETIRED、REBUILT_EMPTY/RETIRED、NOT_IMPORTED、EMPTY_AFTER_BUILD 及允许的下一步；重跑 retire 只补写回执、不重复备份或删除；`restore --ods` 只恢复仍为 RETIRED 的表，对已重建的表拒绝并提示 `--to-scratch`；`restore --marts --tables` 只恢复指定表 | F2/T15/T16 |
 
 执行需要受测制品、隔离环境和相应授权；QA 记录通过/失败/受阻/未执行，编写用例不计为通过。
 

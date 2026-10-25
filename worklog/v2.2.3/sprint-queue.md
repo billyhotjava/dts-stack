@@ -149,14 +149,21 @@
 | Feature | 产品能力 | Task 数 | 状态 |
 |---|---|---|---|
 | [F1-逆向建模简化与构建稳定性优化](sprint107/features/F1-逆向建模简化与构建稳定性优化/README.md) | DTS-REVERSE-MODELING | 14 | DRAFT |
-| [F2-升级迁移防死锁与升级后大屏恢复](sprint107/features/F2-升级迁移防死锁/README.md) | DTS-UPGRADE-MIGRATION-SAFETY | 12 | DRAFT |
+| [F2-升级迁移防死锁与升级后大屏恢复](sprint107/features/F2-升级迁移防死锁/README.md) | DTS-UPGRADE-MIGRATION-SAFETY | 17 | IN_PROGRESS |
 | [F3-同一大屏按部门显示数据](sprint107/features/F3-同一大屏按部门显示数据/README.md) | DTS-SCREEN-DEPARTMENT-DATA-SCOPE | 8 | DRAFT |
 
-**统计**：3 Feature、34 Task。F1/F2 原台账共 26 项，实际状态见任务单及 IT 报告；F3 新增 8 项，READY=2（T01/T06，设计），DRAFT=6，IN_PROGRESS/DONE/BLOCKED=0。F1/F2 原初估 43.5–76.5 人日不含 F3，F3 待 T01 冻结后另核容量，不能据此承诺工期。
+**统计**：3 Feature、39 Task。F1/F2 原台账共 31 项（F2 于 2026-10-25 新增 T13–T17），实际状态见任务单及 IT 报告；F3 新增 8 项，READY=2（T01/T06，设计），DRAFT=6，IN_PROGRESS/DONE/BLOCKED=0。F1/F2 初估 51.5–88 人日不含 F3，F3 待 T01 冻结后另核容量，不能据此承诺工期。
 **F1 顺序**：既有 T01/T02/T11 → M1 快速修正 → 最早小包集成与恢复 → 规模/故障验证 → 正式交付及 QA/验收。以当前源码消费 S104/S105/S106 能力，不重复建设。
-**F2 顺序**：首批大屏恢复（T07 复现 → T09/T10/T12、T11 → T07 回归 → T08 首批包与现场恢复）；第二批防死锁（T01 → T02–T06 → T07 → T08）。
+**F2 顺序**：首批大屏恢复（T07 复现 → T09/T10/T12、T11 → T07 回归 → T08 首批包与现场恢复）；第二批防死锁（T01 → T02–T06 → T07 → T08）；第三条线 PJM 数据重建（T13 → T14 → T15 → T16，T17 推迟 P2）。
 **关键决策**：D16 分库推迟（tbd）；D22 旧大屏按原密级生成快照、D24 平台旧密级升级后自动迁移（用户已同意）；D23/D25 已同意；D17–D21 为建议，开工前确认。
 **已知风险**：现场大屏不可见，需等首批正式包升级恢复；数仓表从未定级，兜底快照只是过渡，后续需业务定级；卡锁证据尚未取得（F2/T01）；GitNexus 不可用。
 **Gate**：G0/G1=GAP，G2/G3/G4=PENDING。TC69–TC83 为草案且全部 NOT_RUN；正式包、容器部署、页面/业务验收 NOT_RUN；部署/升级/重跑 init 需用户确认。
 
 **2026-10-24 F3 新增范围与评审**：共用项目执行屏和地址，按可信登录人部门授权范围取数；复用平台权限与分析网关，dbt 保留组织编码及业务粒度，Airflow 不按用户拆作业。责任部门口径及动态授权契约未冻结，保持 DRAFT。顺序为 T01/T06 → T02/T04 → T03/T05 → T08 源码集成 → T07 正式包 → T08 正式验收。[F3 评审](sprint107/it/20261024-f3-design-review.md)已把旧 SQL 旁路、规则未接通、缓存撤权、聚合和安全回退纳入范围。[F3 测试](sprint107/it/f3-test-plan.md) 20 项全部 NOT_RUN；G0/G1=GAP，G2–G4=PENDING。本轮仅文档，不覆盖上方 F1/F2 的历史状态；其最新执行证据见 sprint107/it/，历史 GitNexus 不可用描述不能当作当前工具结论。
+
+**2026-10-25 F2 PJM 数据重建与发布**：
+
+- 导入旧库后 10 个 PJM ODS 因结构不符阻断构建。决定：退役旧 ODS，按新包重建，原始 Excel 各导入一次（D26–D32 已确认）。
+- T14–T16 对账、退役、核对命令已提交（隔离 PG 20 项通过）。
+- T13 与 S10DC-193 随 `8f5438245` 出包，84.99 只重建 analytics、admin。
+- 页面验收与 TC87 演练 NOT_RUN。详见 [发布记录](sprint107/it/20261025-f2-t13-deployment.md)。
