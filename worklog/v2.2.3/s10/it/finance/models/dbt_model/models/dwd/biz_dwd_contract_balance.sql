@@ -10,10 +10,10 @@ SELECT
 
   s.subject_code,
   s.subject_name,
-  substring(s.subject_code from 1 for 1) AS subject_first_digit,
+  substr(s.subject_code, 1, 1) AS subject_first_digit,
   bt.code AS balance_type_code,
   bt.label AS balance_type_label,
-  coalesce(nullif(btrim(substring(s.subject_name from '^[^-－—]+[-－—](.+)$')), ''), s.subject_name) AS expense_category,
+  coalesce(nullif(btrim(regexp_replace(s.subject_name, '^[^-－—]+[-－—]', '')), ''), s.subject_name) AS expense_category,
 
   s.dept_name,
   s.contract_name,
@@ -26,5 +26,5 @@ SELECT
   now() AS etl_time
 FROM {{ ref('stg_fin__contract_balance') }} s
 LEFT JOIN {{ ref('dim_contract_balance_type') }} bt
-  ON bt.subject_first_digit = substring(s.subject_code from 1 for 1)
-  OR (bt.code = 'OTHER' AND substring(s.subject_code from 1 for 1) NOT IN ('1', '2'))
+  ON bt.subject_first_digit = substr(s.subject_code, 1, 1)
+  OR (bt.code = 'OTHER' AND substr(s.subject_code, 1, 1) NOT IN ('1', '2'))

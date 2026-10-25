@@ -183,7 +183,7 @@ def budget_execution():
     major = ("SELECT p.project_no, COALESCE(p.time_progress_rate, 0) AS time_progress_rate, "
              "COALESCE(p.execution_rate, 0) AS execution_rate FROM public.biz_ads_budget_project_progress p "
              "WHERE p.is_major_project [[ AND p.project_no = {{projectNo}} ]] "
-             "[[ AND POSITION({{filterDept}} IN p.dept_names) > 0 ]] "
+             "[[ AND EXISTS (SELECT 1 FROM public.biz_dwd_budget b WHERE b.project_no = p.project_no AND b.dept_name = {{filterDept}}) ]] "
              "[[ AND p.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] ORDER BY p.project_no DESC")
     c.append(bar("fb-chart-major", "各项目预算执行（重大项目）", inside(*left), major, b, "project_no",
                  [("序时进度", "time_progress_rate"), ("预算执行率", "execution_rate")], [C["gray"], C["blue"]],

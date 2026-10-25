@@ -528,7 +528,7 @@
       "fieldRoles": {
         "project_no": "KEY",
         "dept_name": "ATTRIBUTE",
-        "dept_names": "ATTRIBUTE",
+        "dept_count": "MEASURE",
         "is_major_project": "ATTRIBUTE",
         "cycle_start_date": "ATTRIBUTE",
         "cycle_end_date": "ATTRIBUTE",
@@ -660,7 +660,7 @@
       "fieldRoles": {
         "project_no": "KEY",
         "dept_name": "ATTRIBUTE",
-        "dept_names": "ATTRIBUTE",
+        "dept_count": "MEASURE",
         "is_major_project": "ATTRIBUTE",
         "cycle_start_date": "ATTRIBUTE",
         "cycle_end_date": "ATTRIBUTE",

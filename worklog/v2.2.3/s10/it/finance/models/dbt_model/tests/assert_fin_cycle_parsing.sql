@@ -15,12 +15,19 @@ WITH cases (label, cycle, start_raw, end_raw, expected_start, expected_end) AS (
     ('单独列优先于周期',   '2020.01-2020.12',         '2026-01-01',       '2027-12-31',       DATE '2026-01-01', DATE '2027-12-31'),
     ('周期缺失',           NULL,                      NULL,               NULL,               CAST(NULL AS date), CAST(NULL AS date))
 ),
-parsed AS (
+parts AS (
   SELECT
     c.*,
-    {{ fin_cycle_start('c.cycle', 'c.start_raw') }} AS actual_start,
-    {{ fin_cycle_end('c.cycle', 'c.end_raw') }} AS actual_end
+    {{ fin_cycle_part('c.cycle', '1') }} AS cycle_text_start,
+    {{ fin_cycle_part('c.cycle', '2') }} AS cycle_text_end
   FROM cases c
+),
+parsed AS (
+  SELECT
+    p.*,
+    {{ fin_cycle_start('p.cycle_text_start', 'p.start_raw') }} AS actual_start,
+    {{ fin_cycle_end('p.cycle_text_end', 'p.end_raw') }} AS actual_end
+  FROM parts p
 )
 SELECT *
 FROM parsed

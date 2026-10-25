@@ -1,12 +1,12 @@
 {{ config(materialized='table', tags=['finance', 'biz', 'dws', 'budget']) }}
 
--- 预算执行项目汇总：一行 = 一个项目号。研制开始取最早、结束取最晚；一个项目跨多个科室时 dept_names 全部列出。
+-- 预算执行项目汇总：一行 = 一个项目号。研制开始取最早、结束取最晚；dept_name 取首个科室，dept_count 为涉及的科室数。
 
 SELECT
   d.project_no,
   min(d.dept_name) AS dept_name,
-  string_agg(DISTINCT d.dept_name, '、') AS dept_names,
-  bool_or(d.is_major_project) AS is_major_project,
+  count(DISTINCT d.dept_name) AS dept_count,
+  max(CASE WHEN d.is_major_project THEN 1 ELSE 0 END) = 1 AS is_major_project,
   min(d.cycle_start_date) AS cycle_start_date,
   max(d.cycle_end_date) AS cycle_end_date,
   count(*) AS budget_line_count,

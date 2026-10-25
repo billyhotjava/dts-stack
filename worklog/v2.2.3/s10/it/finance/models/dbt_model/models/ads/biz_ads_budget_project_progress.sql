@@ -6,7 +6,7 @@
 SELECT
   p.project_no,
   p.dept_name,
-  p.dept_names,
+  p.dept_count,
   p.is_major_project,
   p.cycle_start_date,
   p.cycle_end_date,

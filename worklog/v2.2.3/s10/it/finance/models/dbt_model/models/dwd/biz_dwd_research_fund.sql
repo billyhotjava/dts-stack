@@ -4,6 +4,14 @@
 -- 剩余经费 = 总经费 − 总支出（可为负，表示超支）；待收经费 = 总经费 − 累计收款，不小于 0；欠拨费用取 Excel 原值。
 -- 研制开始/结束优先取单独字段，为空时从“项目研制周期”文本解析（macros/fin_parse.sql）。
 
+WITH cycle_parts AS (
+  SELECT
+    t.*,
+    {{ fin_cycle_part("t.cycle_raw", "1") }} AS cycle_text_start,
+    {{ fin_cycle_part("t.cycle_raw", "2") }} AS cycle_text_end
+  FROM {{ ref('stg_fin__research_fund') }} t
+)
+
 SELECT
   s.source_row_id AS research_fund_id,
   s.source_row_id,
@@ -17,8 +25,8 @@ SELECT
   CASE WHEN coalesce(s.is_major_project, false) THEN '重大项目' ELSE '一般项目' END AS project_attribute,
 
   s.cycle_raw,
-  {{ fin_cycle_start("s.cycle_raw", "s.cycle_start_raw") }} AS cycle_start_date,
-  {{ fin_cycle_end("s.cycle_raw", "s.cycle_end_raw") }} AS cycle_end_date,
+  {{ fin_cycle_start("s.cycle_text_start", "s.cycle_start_raw") }} AS cycle_start_date,
+  {{ fin_cycle_end("s.cycle_text_end", "s.cycle_end_raw") }} AS cycle_end_date,
 
   s.total_fund,
   s.total_spent,
@@ -30,4 +38,4 @@ SELECT
 
   s.imported_at,
   now() AS etl_time
-FROM {{ ref('stg_fin__research_fund') }} s
+FROM cycle_parts s

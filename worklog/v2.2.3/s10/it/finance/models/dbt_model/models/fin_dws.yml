@@ -19,9 +19,9 @@ models:
   - name: dept_name
     description: 主责科室
     data_type: text
-  - name: dept_names
-    description: 涉及科室
-    data_type: text
+  - name: dept_count
+    description: 涉及科室数
+    data_type: bigint
   - name: is_major_project
     description: 是否重大项目
     data_type: boolean

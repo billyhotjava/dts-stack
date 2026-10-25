@@ -48,6 +48,14 @@ dbt_model/
 - **研制周期**：优先用 ODS 预留的“研制开始/研制结束”两列（现在的 Excel 没有，为空），为空时从“研制周期”文本解析，见 `macros/fin_parse.sql`；两条路径由 `tests/assert_fin_cycle_parsing.sql` 覆盖。
 - **金额单位**：预算和经费为万元，合同和个人余额为元。
 
+## 编写约束（平台构建前读表核验）
+
+v2.2.3 平台构建前会核验每个模型读了哪些表，不通过的模型不构建（`MODELING_SOURCE_READ_SET_UNVERIFIABLE`）。改模型时遵守：
+
+- 函数只用白名单：count、sum、min、max、avg、round、coalesce、nullif、btrim/trim、lower/upper、substring/substr（逗号参数，不用 FROM/FOR 写法）、length、regexp_replace、replace、translate、concat、greatest、least、date_trunc、to_date、to_char、now、md5、abs、public.dts_try_to_date 等；不用 string_agg、bool_or、regexp_match、make_date。CAST 只用 numeric、text、integer、bigint、boolean、date、timestamp、varchar、decimal。
+- 宏必须是纯表达式宏：宏文件里只有宏定义（宏之间不能有 Jinja 注释），宏体里没有 {% %} 语句块，调用别的宏时参数只能是字符串字面量或本宏的参数名。所以研制周期先在 CTE 里用 fin_cycle_part 拆成两段，再交给 fin_cycle_start/fin_cycle_end。
+- 允许 CTE、标量子查询、CASE、~ 正则运算和 interval。
+
 ## 运行与打包
 
 ```bash

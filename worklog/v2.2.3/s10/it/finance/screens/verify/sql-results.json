@@ -151,7 +151,7 @@
   ],
   "error": null
  },
- "SELECT p.project_no, COALESCE(p.time_progress_rate, 0) AS time_progress_rate, COALESCE(p.execution_rate, 0) AS execution_rate FROM public.biz_ads_budget_project_progress p WHERE p.is_major_project [[ AND p.project_no = {{projectNo}} ]] [[ AND POSITION({{filterDept}} IN p.dept_names) > 0 ]] [[ AND p.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] ORDER BY p.project_no DESC": {
+ "SELECT p.project_no, COALESCE(p.time_progress_rate, 0) AS time_progress_rate, COALESCE(p.execution_rate, 0) AS execution_rate FROM public.biz_ads_budget_project_progress p WHERE p.is_major_project [[ AND p.project_no = {{projectNo}} ]] [[ AND EXISTS (SELECT 1 FROM public.biz_dwd_budget b WHERE b.project_no = p.project_no AND b.dept_name = {{filterDept}}) ]] [[ AND p.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] ORDER BY p.project_no DESC": {
   "screen": "s10-fin-budget-execution.json",
   "component": "fb-chart-major",
   "cols": [

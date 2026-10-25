@@ -4,7 +4,7 @@
   "assets": [
     {
       "path": "finance/models/dbt_model/README.md",
-      "sha256": "c2277485165da2d5a16284d2268e6d12504f12615046ead6e9d6e76b0cd029a7",
+      "sha256": "b14aa1aa46904036c45d5d5ef3d9478279f6c5f7ce79b75f3b4d322545fd8b02",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/README.md"
     },
@@ -22,7 +22,7 @@
     },
     {
       "path": "finance/models/dbt_model/macros/fin_parse.sql",
-      "sha256": "40e2969e6df1492b2d409a8e1fe0642c35145aaa3a229e4deb5008599e0e1a3f",
+      "sha256": "3a65317163eb1916b18da91522dfed65ead7da3b18793f3d1d1e5faccabca01f",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/macros/fin_parse.sql"
     },
@@ -52,7 +52,7 @@
     },
     {
       "path": "finance/models/dbt_model/models/ads/biz_ads_budget_project_progress.sql",
-      "sha256": "4cba8d38095e628cd01f04b717fc7592afe49ceee92d4d9ff7aa613257993d1b",
+      "sha256": "5964e61451f9a8b2fb39fa6cfef9b2fca3eda5b8db9c47d28f3b7eae4de0e68f",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/ads/biz_ads_budget_project_progress.sql"
     },
@@ -64,25 +64,25 @@
     },
     {
       "path": "finance/models/dbt_model/models/dwd/biz_dwd_aux_balance_personal.sql",
-      "sha256": "8ef4691d66f2764b1492f2365f144bfeab553dd6a56fbff5f211385dd1ae06e1",
+      "sha256": "1a39d9e07a7ebc32649167501460342c5bb0ae5ab722ea6a5a21210a6396d6fb",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_aux_balance_personal.sql"
     },
     {
       "path": "finance/models/dbt_model/models/dwd/biz_dwd_budget.sql",
-      "sha256": "13ebb9fc41fcf378358d31ce9602801ce4b4e12b24555257a22525eeed586167",
+      "sha256": "3f51e71380c3a19ee6a429d081db43e08db4835a3e0a803fed00cc8f88849503",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_budget.sql"
     },
     {
       "path": "finance/models/dbt_model/models/dwd/biz_dwd_contract_balance.sql",
-      "sha256": "2d9a9575198bdbdf350335c8b3c1021f13aabad623f2a8bb97243c6cca67222f",
+      "sha256": "dc5ea606798fedfaa61eaacb3be034891212e1e4501a3599fc92a03afefc88c8",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_contract_balance.sql"
     },
     {
       "path": "finance/models/dbt_model/models/dwd/biz_dwd_research_fund.sql",
-      "sha256": "5fe5799f1f6d83d9dee98697c6e8b917739116a234053320aeb1c20d28b57a43",
+      "sha256": "222c154cd43ee05910e534da1d2f89ea12d0746c74a9adaaac20da0cd5f41d3f",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_research_fund.sql"
     },
@@ -136,7 +136,7 @@
     },
     {
       "path": "finance/models/dbt_model/models/dws/biz_dws_budget_by_project.sql",
-      "sha256": "fbc7aff6a3b51e6e6eedf6d018b6cf30bc0ec87b1dc22f7a38ae1aad83edf43b",
+      "sha256": "29557915a76963d7ac36cf363e43013523f9721671bd4722afae06e02a2d2c61",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_budget_by_project.sql"
     },
@@ -154,7 +154,7 @@
     },
     {
       "path": "finance/models/dbt_model/models/fin_ads.yml",
-      "sha256": "5c7c2ce83f67bd98c2d07ddf5b62cef674d1ecfead63bb1643c001537ed2401e",
+      "sha256": "4b071ac88f73188ec8798d6ab5f02a744f999ef5c0b883f05df7658242240400",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_ads.yml"
     },
@@ -172,7 +172,7 @@
     },
     {
       "path": "finance/models/dbt_model/models/fin_dws.yml",
-      "sha256": "f2675e9ef148476c465429fe754a4cce87cef70242c77776a534d53c0a3a3db2",
+      "sha256": "074425517926d6dbad230337358e5165fda2af26fd995a93b3339d3d57022375",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_dws.yml"
     },
@@ -226,13 +226,13 @@
     },
     {
       "path": "finance/models/dbt_model/tests/assert_fin_cycle_parsing.sql",
-      "sha256": "76cf41474c94a359bf6ed598cf852067919d0e7e92a253b38ac5ee4004105146",
+      "sha256": "12bb3f2e14d115b792b6539a2d850a66a3d2153e9f3da074a5df0bbee5d7e746",
       "status": "fixture",
       "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/tests/assert_fin_cycle_parsing.sql"
     },
     {
       "path": "finance/models/finance-dbt-model-reverse-import.zip",
-      "sha256": "55936b21ff36f6b17fe204ecbe85c7272b7f45f7896b50cee27f46e04c7d1741",
+      "sha256": "bb88be27848f65c648014fc192493a36add263873d910b756ffb1f0b51fae6cb",
       "status": "existing-package"
     },
     {

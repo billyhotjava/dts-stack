@@ -7,11 +7,11 @@
 WITH classified AS (
   SELECT
     s.*,
-    substring(s.subject_code from 1 for 4) AS subject_code_prefix,
+    substr(s.subject_code, 1, 4) AS subject_code_prefix,
     coalesce(p.subject_category_code, 'OTHER') AS subject_category_code
   FROM {{ ref('stg_fin__aux_balance_personal') }} s
   LEFT JOIN {{ ref('dim_personal_subject_code_prefix') }} p
-    ON p.prefix = substring(s.subject_code from 1 for 4)
+    ON p.prefix = substr(s.subject_code, 1, 4)
 ),
 large_loan AS (
   SELECT threshold_amount FROM {{ ref('dim_personal_attention_level') }} WHERE code = 'LARGE_LOAN'
