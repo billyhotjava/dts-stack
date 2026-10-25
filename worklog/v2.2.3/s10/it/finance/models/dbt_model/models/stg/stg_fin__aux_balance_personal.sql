@@ -1,24 +1,16 @@
 {{ config(materialized='view', tags=['finance', 'stg', 'aux-balance-personal']) }}
 
+-- 个人辅助余额 STG：一行 = 科目 × 职工的一条余额，金额单位为元。正数为借方余额，负数为贷方余额。
+
 SELECT
-  md5(
-    coalesce(cast(subject_code as text), '')
-    || '|'
-    || coalesce(cast(subject_name as text), '')
-    || '|'
-    || coalesce(cast(employee_dept as text), '')
-    || '|'
-    || coalesce(cast(employee_name as text), '')
-    || '|'
-    || coalesce(cast(balance as text), '')
-  ) AS source_row_id,
+  o.id::bigint AS source_row_id,
   'ods_finance_aux_balance_personal'::text AS source_table,
+  o._dts_import_time AS imported_at,
 
-  nullif(btrim(cast(subject_code as text)), '') AS subject_code,
-  nullif(btrim(cast(subject_name as text)), '') AS subject_name,
-  nullif(btrim(cast(employee_dept as text)), '') AS employee_dept,
-  nullif(btrim(cast(employee_name as text)), '') AS employee_name,
-
-  cast(balance as numeric(15,2)) AS balance
-FROM {{ source('fin_ods', 'aux_balance_personal') }}
-WHERE nullif(btrim(cast(subject_code as text)), '') IS NOT NULL
+  {{ nullif_placeholder("o.subject_code") }} AS subject_code,
+  {{ nullif_placeholder("o.subject_name") }} AS subject_name,
+  {{ nullif_placeholder("o.employee_dept") }} AS employee_dept,
+  {{ nullif_placeholder("o.employee_name") }} AS employee_name,
+  {{ parse_numeric_safe("o.balance") }}::numeric(18,2) AS balance
+FROM {{ source('fin_ods', 'aux_balance_personal') }} o
+WHERE {{ nullif_placeholder("o.subject_code") }} IS NOT NULL

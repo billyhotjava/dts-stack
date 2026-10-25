@@ -1,0 +1,504 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-fin-personal-balance",
+  "name": "辅助余额表_个人维度",
+  "description": "S10DC-197：按科室的借方/贷方/净余额；个人借贷明细与财务关注。金额元，正余额为借方、负余额为贷方。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [
+    {
+      "key": "filterDept",
+      "label": "部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterEmployee",
+      "label": "职工",
+      "type": "string",
+      "defaultValue": "",
+      "dependsOn": "filterDept"
+    },
+    {
+      "key": "filterSubject",
+      "label": "科目",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "fp-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "fp-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 26,
+      "width": 900,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "辅助余额表_个人维度",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fp-header-subtitle",
+      "type": "title",
+      "name": "英文副标题",
+      "x": 48,
+      "y": 70,
+      "width": 900,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Auxiliary balance dashboard · personal dimension",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fp-header-crumb",
+      "type": "title",
+      "name": "平台路径",
+      "x": 1300,
+      "y": 28,
+      "width": 580,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "BI数据平台 / 个人往来分析",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fp-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1640,
+      "y": 62,
+      "width": 240,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fp-filter-bg",
+      "type": "shape",
+      "name": "筛选栏背景",
+      "x": 20,
+      "y": 120,
+      "width": 1880,
+      "height": 72,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fp-filter-filterDept",
+      "type": "filter-select",
+      "name": "部门筛选",
+      "x": 44,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "部门",
+        "variableKey": "filterDept",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.employee_dept AS label, d.employee_dept AS value FROM public.biz_dwd_aux_balance_personal d WHERE d.employee_dept IS NOT NULL ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "fp-filter-filterEmployee",
+      "type": "filter-select",
+      "name": "职工筛选",
+      "x": 308,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "职工",
+        "variableKey": "filterEmployee",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.employee_name AS label, d.employee_name AS value FROM public.biz_dwd_aux_balance_personal d WHERE d.employee_name IS NOT NULL [[ AND d.employee_dept = {{filterDept}} ]] ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fp-filter-filterSubject",
+      "type": "filter-select",
+      "name": "科目筛选",
+      "x": 572,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "科目",
+        "variableKey": "filterSubject",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT short_label AS label, short_label AS value FROM public.dim_personal_subject_category ORDER BY sort_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "fp-dept-panel",
+      "type": "shape",
+      "name": "各科室借贷柱状图（元）背景",
+      "x": 20,
+      "y": 208,
+      "width": 1880,
+      "height": 420,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fp-dept-title",
+      "type": "title",
+      "name": "各科室借贷柱状图（元）标题",
+      "x": 40,
+      "y": 222,
+      "width": 1840,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "各科室借贷柱状图（元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fp-chart-dept",
+      "type": "bar-chart",
+      "name": "各科室借贷柱状图",
+      "x": 36,
+      "y": 260,
+      "width": 1848,
+      "height": 356,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "employee_dept",
+        "series": [
+          {
+            "name": "借方余额（个人欠款）",
+            "field": "debit_total"
+          },
+          {
+            "name": "贷方余额（应付个人）",
+            "field": "credit_total"
+          },
+          {
+            "name": "净余额",
+            "field": "net_balance"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB",
+          "#2FAE5E",
+          "#E39A2D"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 13,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(d.employee_dept, '未分配') AS employee_dept, SUM(d.debit_balance) AS debit_total, SUM(d.credit_balance) AS credit_total, SUM(d.balance) AS net_balance FROM public.biz_dwd_aux_balance_personal d WHERE 1=1 [[ AND d.employee_dept = {{filterDept}} ]] [[ AND d.employee_name = {{filterEmployee}} ]] [[ AND d.subject_category_short_label = {{filterSubject}} ]] GROUP BY COALESCE(d.employee_dept, '未分配') ORDER BY debit_total DESC, employee_dept",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterEmployee",
+              "variableKey": "filterEmployee"
+            },
+            {
+              "name": "filterSubject",
+              "variableKey": "filterSubject"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fp-detail-panel",
+      "type": "shape",
+      "name": "个人借贷明细背景",
+      "x": 20,
+      "y": 644,
+      "width": 1880,
+      "height": 420,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fp-detail-title",
+      "type": "title",
+      "name": "个人借贷明细标题",
+      "x": 40,
+      "y": 658,
+      "width": 1840,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "个人借贷明细",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fp-detail-table",
+      "type": "table",
+      "name": "个人借贷明细",
+      "x": 36,
+      "y": 696,
+      "width": 1848,
+      "height": 356,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "职工姓名",
+            "alias": "职工姓名",
+            "align": "center"
+          },
+          {
+            "source": "部门名称",
+            "alias": "部门名称",
+            "align": "center"
+          },
+          {
+            "source": "借方余额(元)",
+            "alias": "借方余额(元)",
+            "align": "right"
+          },
+          {
+            "source": "贷方余额(元)",
+            "alias": "贷方余额(元)",
+            "align": "right"
+          },
+          {
+            "source": "净余额(元)",
+            "alias": "净余额(元)",
+            "align": "right"
+          },
+          {
+            "source": "财务关注",
+            "alias": "财务关注",
+            "align": "center"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH person AS (SELECT d.employee_name, d.employee_dept, SUM(d.debit_balance) AS debit_total, SUM(d.credit_balance) AS credit_total, SUM(d.balance) AS net_balance, (ARRAY_AGG(d.attention_label ORDER BY d.attention_sort))[1] AS attention FROM public.biz_dwd_aux_balance_personal d WHERE 1=1 [[ AND d.employee_dept = {{filterDept}} ]] [[ AND d.employee_name = {{filterEmployee}} ]] [[ AND d.subject_category_short_label = {{filterSubject}} ]] GROUP BY d.employee_name, d.employee_dept) SELECT employee_name AS \"职工姓名\", employee_dept AS \"部门名称\", TO_CHAR(debit_total, 'FM999,999,999,990.00') AS \"借方余额(元)\", TO_CHAR(credit_total, 'FM999,999,999,990.00') AS \"贷方余额(元)\", TO_CHAR(net_balance, 'FM999,999,999,990.00') AS \"净余额(元)\", attention AS \"财务关注\" FROM person ORDER BY debit_total DESC, net_balance, employee_name",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterEmployee",
+              "variableKey": "filterEmployee"
+            },
+            {
+              "name": "filterSubject",
+              "variableKey": "filterSubject"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

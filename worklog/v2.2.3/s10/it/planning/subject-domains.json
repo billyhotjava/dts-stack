@@ -45,8 +45,8 @@
       "dataMartCode": "PJM_MART"
     },
     {
-      "code": "FIN_OWN_FUND",
-      "name": "自有资金主题",
+      "code": "FIN_BUDGET",
+      "name": "预算执行主题",
       "dataMartCode": "FINANCE_MART"
     },
     {

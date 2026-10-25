@@ -25,8 +25,8 @@ class IntegrationAssetsTest(unittest.TestCase):
 
     def test_complete_snapshot_works_without_original_directories(self):
         result = manage.check(self.root)
-        self.assertEqual(sum(result["fixtureRows"].values()), 364)
-        self.assertEqual(result["modelCounts"], {"pjmIncludingEqp": 77, "finance": 24, "patent": 1})
+        self.assertEqual(sum(result["fixtureRows"].values()), 384)
+        self.assertEqual(result["modelCounts"], {"pjmIncludingEqp": 77, "finance": 21, "patent": 1})
         self.assertEqual(len(result["screens"]), 15)
 
     def test_file_drift_blocks_check(self):
@@ -36,7 +36,7 @@ class IntegrationAssetsTest(unittest.TestCase):
             manage.check(self.root)
 
     def test_csv_excel_disagreement_blocks_even_with_new_file_hash(self):
-        relative = "finance/testdata/ods_finance_own_fund.csv"
+        relative = "finance/testdata/ods_finance_aux_balance_personal.csv"
         path = self.root / relative
         path.write_text(path.read_text(encoding="utf-8-sig").replace("12500", "99999", 1), encoding="utf-8-sig")
         self.reseal(relative)

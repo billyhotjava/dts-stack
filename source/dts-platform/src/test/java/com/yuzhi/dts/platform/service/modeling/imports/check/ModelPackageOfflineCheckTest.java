@@ -15,7 +15,7 @@ class ModelPackageOfflineCheckTest {
 
     @Test
     void theFixedPjmPackagePassesTheSameRulesTheTrialPlatformAccepted() throws Exception {
-        var report = ModelPackageOfflineCheck.check(archive("worklog/v2.2.3/s10/v4/pjm/pjm-dbt-model.zip"));
+        var report = ModelPackageOfflineCheck.check(archive("worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-v4.zip"));
 
         assertThat(report.models()).isEqualTo(43);
         assertThat(report.findings()).filteredOn(finding -> "MODELING_SOURCE_READ_SET_UNVERIFIABLE".equals(finding.code())).isEmpty();

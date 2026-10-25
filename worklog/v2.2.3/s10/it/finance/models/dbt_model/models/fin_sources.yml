@@ -3,20 +3,20 @@ version: 2
 sources:
   - name: "fin_ods"
     schema: "{{ env_var('DTS_FIN_ODS_SCHEMA', 'public') }}"
-    description: "财务 ODS 源表。ODS 只承载入湖结果与原始口径，业务语义统一经 STG/DWD 收敛。"
+    description: "财务 ODS 源表。业务字段按原始文本落地，类型转换在 STG 完成。"
     tables:
-      - name: "own_fund"
-        identifier: "ods_finance_own_fund"
-        description: "年度基金表（长表结构）。每行 = 年度 × 基金来源(年初/预计增加/预计使用) × 基金类别(事业/职工福利/安全生产)。年末余额由 DWS 派生 = 年初 + 预计增加 − 预计使用。"
+      - name: "budget"
+        identifier: "ods_finance_budget"
+        description: "项目预算执行表（S10DC-195）。每行一条预算明细：项目号、研制周期、预算编号、科室、采购名称/预算内容、总预算、账面成本、是否重大项目。金额单位万元。"
 
-      - name: "project_fund"
-        identifier: "ods_finance_project_fund"
-        description: "项目经费表。含行号、项目编号、研制周期、总经费、是否重大项目、研究室、项目状态、直接/间接口径、已收/待收款项。"
+      - name: "research_fund"
+        identifier: "ods_finance_research_fund"
+        description: "科研项目经费表（S10DC-196）。每行一个科研事业型号：渠道、科室、甲方单位、项目研制周期、总经费、累计收款、欠拨费用、总支出、是否重大项目。金额单位万元。"
 
-      - name: "aux_balance"
-        identifier: "ods_finance_aux_balance"
-        description: "辅助余额表-合同。按科目/部门/合同记录辅助核算余额。"
+      - name: "contract_balance"
+        identifier: "ods_finance_contract_balance"
+        description: "辅助余额表-合同维度（S10DC-198）。按科目/部门/合同记录余额，含合同状态。金额单位元。"
 
       - name: "aux_balance_personal"
         identifier: "ods_finance_aux_balance_personal"
-        description: "辅助余额表-个人维度。按科目/部门/职工记录个人辅助核算余额。"
+        description: "辅助余额表-个人维度（S10DC-197）。按科目/部门/职工记录余额，正数借方、负数贷方。金额单位元。"

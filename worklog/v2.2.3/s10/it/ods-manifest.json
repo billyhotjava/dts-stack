@@ -15,28 +15,28 @@
       "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94"
     },
     {
-      "path": "finance/models/ods/dbt_model/models/ods_finance_aux_balance.sql",
-      "sha256": "e8f26b080705c2d2ac657f1893c1bcd397cc6f42407a6f991f9f1fc521aac075"
-    },
-    {
       "path": "finance/models/ods/dbt_model/models/ods_finance_aux_balance_personal.sql",
       "sha256": "06199b9f84e4c8cdd6f2ab2c617f99569c67b30f10768c6ba65f3e8d2a447940"
     },
     {
-      "path": "finance/models/ods/dbt_model/models/ods_finance_own_fund.sql",
-      "sha256": "bff65e9a4069d3858aa1fa6d5d01fcd2e0299736ed6c64eff2210c9d98be6ecc"
+      "path": "finance/models/ods/dbt_model/models/ods_finance_budget.sql",
+      "sha256": "7c304d267429c4b12cb913d32188aec830d26435eb891e82efc54a3abf27ef16"
     },
     {
-      "path": "finance/models/ods/dbt_model/models/ods_finance_project_fund.sql",
-      "sha256": "d2cd07c3c00bc2d66238287e08b8dd3edf3671f3ed7a092eed0c14761dd60d25"
+      "path": "finance/models/ods/dbt_model/models/ods_finance_contract_balance.sql",
+      "sha256": "658a6cbc2f9a75bcc9ac4fa49b3f05b36fee5d44b51cf8e9ad1deebfcde2065f"
+    },
+    {
+      "path": "finance/models/ods/dbt_model/models/ods_finance_research_fund.sql",
+      "sha256": "6ce44376540f44c7f8f11aa21b233b0b1a66f805262bbb2010a3fc6286b8d9d1"
     },
     {
       "path": "finance/models/ods/dbt_model/models/schema.yml",
-      "sha256": "e75cc9c7b437e413ca830dd55a4c4dc62e328d27d9bfb2b7f46f761a0a9299f4"
+      "sha256": "f0efa27b2da72baeb2235b34f6d35571e05de61aeafa4adb59013e38654ef0a2"
     },
     {
       "path": "finance/models/ods/dbt_model/ods-tables.json",
-      "sha256": "5e89b3d42d625760171fb77a37cb26c396bf4878adb7672145d3dda17021f455"
+      "sha256": "0ac83bd3413b629f8530de6502a7673f2df5d5d2f6bada237b0b2caf0a636770"
     },
     {
       "path": "pjm/models/ods/dbt_model/README.md",

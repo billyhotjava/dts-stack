@@ -1,110 +1,56 @@
 -- ============================================================
--- 财务四张 ODS 源表 DDL（v2.2.3 更新版）
--- 数据库: PostgreSQL
--- 命名规范: ods_finance_ 前缀
--- 说明:  根据客户 5.1-5.4 字段定义更新：
---        - 5.1 年度基金表改为"年度 × 基金来源 × 基金类别"长表
---        - 5.2 项目经费表新增 行号/是否重大项目/研究室/项目状态/
---              直接成本账面支出总额/已收款/待收经费
---        - 5.3 / 5.4 字段保持不变
+-- 财务四张 ODS 源表参考 DDL（2026-10，S10DC-195/196/197/198）
+-- 只用于说明 Excel 字段与 ODS 列的对应关系，不在现场执行。
+-- 现场表由模型包 SOURCE/ODS 模型按接入契约创建：业务列 varchar(500)，
+-- 另含自增 id 与 _dts_* 追溯列；类型转换在 STG 完成。
+-- 研制开始/研制结束为预留列：Excel 暂只有“研制周期”时留空，STG 从周期文本解析。
 -- ============================================================
 
-
--- 5.1 年度基金表
--- 字段: 年度 | 基金来源 | 基金类别 | 金额 | 备注
---   基金来源枚举: 年初 / 预计使用 / 预计增加
---   基金类别枚举: 事业基金 / 职工福利基金 / 安全生产基金
-DROP TABLE IF EXISTS ods_finance_own_fund CASCADE;
-CREATE TABLE ods_finance_own_fund (
-    year_num       INT            NOT NULL,   -- 年度（如 2026、2027）
-    fund_source    VARCHAR(50)    NOT NULL,   -- 基金来源（枚举）
-    fund_category  VARCHAR(50)    NOT NULL,   -- 基金类别（枚举）
-    amount         NUMERIC(15,2),             -- 金额（万元，两位小数）
-    note           VARCHAR(500)               -- 备注
+-- S10DC-195 项目预算执行（金额：万元）
+CREATE TABLE ods_finance_budget (
+    project_no        VARCHAR(500),   -- 项目号
+    cycle             VARCHAR(500),   -- 研制周期，如 2025.01-2026.12
+    cycle_start       VARCHAR(500),   -- 研制开始（预留）
+    cycle_end         VARCHAR(500),   -- 研制结束（预留）
+    budget_no         VARCHAR(500),   -- 预算编号
+    dept_name         VARCHAR(500),   -- 科室
+    budget_content    VARCHAR(500),   -- 采购名称/预算内容
+    total_budget      VARCHAR(500),   -- 总预算
+    book_cost         VARCHAR(500),   -- 账面成本
+    is_major_project  VARCHAR(500)    -- 是否重大项目（是/否）
 );
 
-COMMENT ON TABLE  ods_finance_own_fund                IS '年度基金表';
-COMMENT ON COLUMN ods_finance_own_fund.year_num       IS '年度，如 2026、2027';
-COMMENT ON COLUMN ods_finance_own_fund.fund_source    IS '基金来源（枚举：年初、预计使用、预计增加）';
-COMMENT ON COLUMN ods_finance_own_fund.fund_category  IS '基金类别（枚举：事业基金、职工福利基金、安全生产基金）';
-COMMENT ON COLUMN ods_finance_own_fund.amount         IS '金额（万元，两位小数）';
-COMMENT ON COLUMN ods_finance_own_fund.note           IS '备注';
-
-
--- 5.2 项目经费表
--- 字段: 行号 | 项目编号 | 研制周期 | 总经费 | 是否重大项目 | 研究室 |
---       项目状态 | 直接成本控制数 | 预留间接费用和收益 |
---       直接成本账面支出总额 | 直接成本执行率 |
---       间接费用支出和收益总额 | 已收款 | 待收经费
---   项目状态枚举: 已完成待收款 / 已完成审计 / 在研 / 支出待处理
-DROP TABLE IF EXISTS ods_finance_project_fund CASCADE;
-CREATE TABLE ods_finance_project_fund (
-    row_no              INT,                       -- 行号
-    project_id          VARCHAR(50)    NOT NULL,   -- 项目编号
-    cycle               VARCHAR(50),               -- 研制周期（如 2026.01-2027.06）
-    total_fund          NUMERIC(15,2),             -- 总经费（万元，两位小数）
-    is_major_project    BOOLEAN,                   -- 是否重大项目
-    research_dept       VARCHAR(100),              -- 研究室
-    project_status      VARCHAR(50),               -- 项目状态（枚举）
-    direct_ctrl         NUMERIC(15,2),             -- 直接成本控制数（万元）
-    reserve_indirect    NUMERIC(15,2),             -- 预留间接费用和收益（万元）
-    direct_spent        NUMERIC(15,2),             -- 直接成本账面支出总额（万元）
-    direct_rate         NUMERIC(8,2),              -- 直接成本执行率（%）
-    indirect_spent      NUMERIC(15,2),             -- 间接费用支出和收益总额（万元）
-    received_fund       NUMERIC(15,2),             -- 已收款（万元）
-    receivable_fund     NUMERIC(15,2)              -- 待收经费（万元）
+-- S10DC-196 科研项目经费（金额：万元）
+CREATE TABLE ods_finance_research_fund (
+    project_model     VARCHAR(500),   -- 科研事业型号
+    channel           VARCHAR(500),   -- 渠道
+    dept_name         VARCHAR(500),   -- 科室
+    client_unit       VARCHAR(500),   -- 甲方单位
+    cycle             VARCHAR(500),   -- 项目研制周期
+    cycle_start       VARCHAR(500),   -- 研制开始（预留）
+    cycle_end         VARCHAR(500),   -- 研制结束（预留）
+    total_fund        VARCHAR(500),   -- 总经费
+    received_fund     VARCHAR(500),   -- 累计收款
+    arrears_fund      VARCHAR(500),   -- 欠拨费用
+    total_spent       VARCHAR(500),   -- 总支出
+    is_major_project  VARCHAR(500)    -- 是否重大项目（是/否）
 );
 
-COMMENT ON TABLE  ods_finance_project_fund                    IS '项目经费表';
-COMMENT ON COLUMN ods_finance_project_fund.row_no             IS '行号';
-COMMENT ON COLUMN ods_finance_project_fund.project_id         IS '项目编号';
-COMMENT ON COLUMN ods_finance_project_fund.cycle              IS '研制周期，如 2026.01-2027.06';
-COMMENT ON COLUMN ods_finance_project_fund.total_fund         IS '总经费（万元）';
-COMMENT ON COLUMN ods_finance_project_fund.is_major_project   IS '是否重大项目（true=是，false=否）';
-COMMENT ON COLUMN ods_finance_project_fund.research_dept      IS '研究室';
-COMMENT ON COLUMN ods_finance_project_fund.project_status     IS '项目状态（枚举：已完成待收款、已完成审计、在研、支出待处理）';
-COMMENT ON COLUMN ods_finance_project_fund.direct_ctrl        IS '直接成本控制数（万元）';
-COMMENT ON COLUMN ods_finance_project_fund.reserve_indirect   IS '预留间接费用和收益（万元）';
-COMMENT ON COLUMN ods_finance_project_fund.direct_spent       IS '直接成本账面支出总额（万元）';
-COMMENT ON COLUMN ods_finance_project_fund.direct_rate        IS '直接成本执行率（百分比数值，如 85.3 表示 85.3%）';
-COMMENT ON COLUMN ods_finance_project_fund.indirect_spent     IS '间接费用支出和收益总额（万元）';
-COMMENT ON COLUMN ods_finance_project_fund.received_fund      IS '已收款（万元）';
-COMMENT ON COLUMN ods_finance_project_fund.receivable_fund    IS '待收经费（万元）';
-
-
--- 5.3 辅助余额表-合同
--- 字段: 科目编号 | 科目名称 | 部门名称 | 合同名称 | 余额
-DROP TABLE IF EXISTS ods_finance_aux_balance CASCADE;
-CREATE TABLE ods_finance_aux_balance (
-    subject_code   VARCHAR(20)    NOT NULL,   -- 科目编号（如 5001.01）
-    subject_name   VARCHAR(100),              -- 科目名称（如 "原材料-钢材"）
-    dept_name      VARCHAR(100),              -- 部门名称
-    contract_name  VARCHAR(200),              -- 合同名称（无合同时为 "—"）
-    balance        NUMERIC(15,2)              -- 余额（元）
+-- S10DC-198 辅助余额-合同维度（金额：元）
+CREATE TABLE ods_finance_contract_balance (
+    subject_code      VARCHAR(500),   -- 科目编号，1 开头预付、2 开头应付
+    subject_name      VARCHAR(500),   -- 科目名称，如 预付账款-材料款
+    dept_name         VARCHAR(500),   -- 部门名称
+    contract_name     VARCHAR(500),   -- 合同名称，无合同写“—”
+    contract_status   VARCHAR(500),   -- 合同状态，如 执行中/已完成/暂停
+    balance           VARCHAR(500)    -- 余额
 );
 
-COMMENT ON TABLE  ods_finance_aux_balance                IS '辅助余额表-合同';
-COMMENT ON COLUMN ods_finance_aux_balance.subject_code   IS '科目编号，如 5001.01';
-COMMENT ON COLUMN ods_finance_aux_balance.subject_name   IS '科目名称';
-COMMENT ON COLUMN ods_finance_aux_balance.dept_name      IS '部门名称';
-COMMENT ON COLUMN ods_finance_aux_balance.contract_name  IS '合同名称，无合同时为 —';
-COMMENT ON COLUMN ods_finance_aux_balance.balance        IS '余额（元）';
-
-
--- 5.4 辅助余额表-个人维度
--- 字段: 科目编号 | 科目名称 | 职工部门 | 职工名称 | 余额（元）
-DROP TABLE IF EXISTS ods_finance_aux_balance_personal CASCADE;
+-- S10DC-197 辅助余额-个人维度（金额：元；结构与上一版相同）
 CREATE TABLE ods_finance_aux_balance_personal (
-    subject_code   VARCHAR(20)    NOT NULL,   -- 科目编号（如 1122.01、2211.01）
-    subject_name   VARCHAR(100),              -- 科目名称（如 "备用金"、"工资应付"）
-    employee_dept  VARCHAR(100),              -- 职工部门
-    employee_name  VARCHAR(100),              -- 职工名称
-    balance        NUMERIC(15,2)              -- 余额（元）：正数=借方(应收)，负数=贷方(应付)
+    subject_code      VARCHAR(500),   -- 科目编号，1122 借款、2211 应付职工薪酬
+    subject_name      VARCHAR(500),   -- 科目名称
+    employee_dept     VARCHAR(500),   -- 职工部门
+    employee_name     VARCHAR(500),   -- 职工名称
+    balance           VARCHAR(500)    -- 余额，正数借方、负数贷方
 );
-
-COMMENT ON TABLE  ods_finance_aux_balance_personal                IS '辅助余额表-个人维度';
-COMMENT ON COLUMN ods_finance_aux_balance_personal.subject_code   IS '科目编号，1122.xx=其他应收款，2211.xx=应付职工薪酬';
-COMMENT ON COLUMN ods_finance_aux_balance_personal.subject_name   IS '科目名称';
-COMMENT ON COLUMN ods_finance_aux_balance_personal.employee_dept  IS '职工部门';
-COMMENT ON COLUMN ods_finance_aux_balance_personal.employee_name  IS '职工名称';
-COMMENT ON COLUMN ods_finance_aux_balance_personal.balance        IS '余额（元），正数=借方余额(应收/借款)，负数=贷方余额(应付/代扣)';

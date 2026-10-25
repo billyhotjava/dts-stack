@@ -19,8 +19,8 @@ TABLE_NAMES = {
     "ods_risk_info_v2": "项目风险信息", "ods_risk_measure_v2": "风险跟进措施",
     "ods_material_info_v2": "重要物料信息", "ods_budget_v2": "项目预算快照",
     "ods_eqp_project_info": "设备采购项目基本信息", "ods_eqp_node_plan_import": "设备采购节点计划导入",
-    "ods_eqp_payment_plan": "设备采购付款计划", "ods_finance_own_fund": "年度基金信息",
-    "ods_finance_project_fund": "项目经费信息", "ods_finance_aux_balance": "合同辅助余额",
+    "ods_eqp_payment_plan": "设备采购付款计划", "ods_finance_budget": "项目预算执行",
+    "ods_finance_research_fund": "科研项目经费", "ods_finance_contract_balance": "合同辅助余额",
     "ods_finance_aux_balance_personal": "个人辅助余额",
 }
 TECHNICAL_COLUMNS = ["_dts_source_system", "_dts_source_table", "_dts_import_time", "_dts_batch_id", "_dts_execution_id", "_dts_task_id", "_dts_source_file", "_dts_source_sheet", "_dts_file_hash", "_dts_row_number"]

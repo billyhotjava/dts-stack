@@ -1,0 +1,1422 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-fin-research-fund",
+  "name": "科研项目经费大屏",
+  "description": "S10DC-196：总经费、总支出、剩余、已结题欠拨、已收款、待收；渠道雷达；重大项目经费；欠拨明细；在研明细。金额万元，项目阶段按研制周期推算。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [
+    {
+      "key": "filterYear",
+      "label": "研制周期",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterDept",
+      "label": "研究室",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterMajor",
+      "label": "重大项目",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "fr-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "fr-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 26,
+      "width": 900,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "科研项目经费大屏",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-header-subtitle",
+      "type": "title",
+      "name": "英文副标题",
+      "x": 48,
+      "y": 70,
+      "width": 900,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Project fund dashboard",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-header-crumb",
+      "type": "title",
+      "name": "平台路径",
+      "x": 1300,
+      "y": 28,
+      "width": 580,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "BI数据平台 / 项目预算控制",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fr-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1640,
+      "y": 62,
+      "width": 240,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fr-filter-bg",
+      "type": "shape",
+      "name": "筛选栏背景",
+      "x": 20,
+      "y": 120,
+      "width": 1880,
+      "height": 72,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-filter-filterYear",
+      "type": "filter-select",
+      "name": "研制周期筛选",
+      "x": 44,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "研制周期",
+        "variableKey": "filterYear",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT y::text AS label, y::text AS value FROM (SELECT DISTINCT GENERATE_SERIES(EXTRACT(YEAR FROM d.cycle_start_date)::int, EXTRACT(YEAR FROM d.cycle_end_date)::int) AS y FROM public.biz_ads_research_fund_status d WHERE d.cycle_start_date IS NOT NULL AND d.cycle_end_date IS NOT NULL) years ORDER BY y DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "fr-filter-filterDept",
+      "type": "filter-select",
+      "name": "研究室筛选",
+      "x": 308,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "研究室",
+        "variableKey": "filterDept",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.dept_name AS label, d.dept_name AS value FROM public.biz_ads_research_fund_status d WHERE d.dept_name IS NOT NULL ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "fr-filter-filterMajor",
+      "type": "filter-select",
+      "name": "重大项目筛选",
+      "x": 572,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "重大项目",
+        "variableKey": "filterMajor",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT '重大项目' AS label, 'true' AS value UNION ALL SELECT '一般项目', 'false'",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "fr-kpi-total-bg",
+      "type": "shape",
+      "name": "总经费卡片",
+      "x": 20,
+      "y": 208,
+      "width": 300,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-kpi-total-dot",
+      "type": "title",
+      "name": "总经费标记",
+      "x": 180,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fr-kpi-total",
+      "type": "number-card",
+      "name": "总经费",
+      "x": 28,
+      "y": 216,
+      "width": 284,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "总经费",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "总经费",
+          "definition": "Σ 总经费",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_research_fund_status",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.total_fund), 0) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-kpi-total-caption",
+      "type": "title",
+      "name": "总经费说明",
+      "x": 40,
+      "y": 306,
+      "width": 260,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全部项目经费合计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-kpi-spent-bg",
+      "type": "shape",
+      "name": "总支出卡片",
+      "x": 336,
+      "y": 208,
+      "width": 300,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-kpi-spent-dot",
+      "type": "title",
+      "name": "总支出标记",
+      "x": 496,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fr-kpi-spent",
+      "type": "number-card",
+      "name": "总支出",
+      "x": 344,
+      "y": 216,
+      "width": 284,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "总支出",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "总支出",
+          "definition": "Σ 总支出",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_research_fund_status",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.total_spent), 0) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-kpi-spent-caption",
+      "type": "title",
+      "name": "总支出说明",
+      "x": 356,
+      "y": 306,
+      "width": 260,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按总支出统计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-kpi-remaining-bg",
+      "type": "shape",
+      "name": "剩余经费卡片",
+      "x": 652,
+      "y": 208,
+      "width": 300,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-kpi-remaining-dot",
+      "type": "title",
+      "name": "剩余经费标记",
+      "x": 812,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fr-kpi-remaining",
+      "type": "number-card",
+      "name": "剩余经费",
+      "x": 660,
+      "y": 216,
+      "width": 284,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "剩余经费",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "剩余经费",
+          "definition": "Σ max(总经费 − 总支出, 0)，超支项目不抵减",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_research_fund_status",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(GREATEST(d.remaining_fund, 0)), 0) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-kpi-remaining-caption",
+      "type": "title",
+      "name": "剩余经费说明",
+      "x": 672,
+      "y": 306,
+      "width": 260,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "仅汇总正余额项目",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-kpi-arrears-bg",
+      "type": "shape",
+      "name": "已结题欠拨经费卡片",
+      "x": 968,
+      "y": 208,
+      "width": 300,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-kpi-arrears-dot",
+      "type": "title",
+      "name": "已结题欠拨经费标记",
+      "x": 1128,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#D84B4B",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fr-kpi-arrears",
+      "type": "number-card",
+      "name": "已结题欠拨经费",
+      "x": 976,
+      "y": 216,
+      "width": 284,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已结题欠拨经费",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "已结题欠拨经费",
+          "definition": "研制结束早于本年 1 月 1 日的项目，Σ 欠拨费用",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_research_fund_status",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.arrears_fund) FILTER (WHERE d.project_phase_code = 'CLOSED_PRIOR_YEAR'), 0) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-kpi-arrears-caption",
+      "type": "title",
+      "name": "已结题欠拨经费说明",
+      "x": 988,
+      "y": 306,
+      "width": 260,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "截止上一年度结题项目",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#D84B4B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-kpi-received-bg",
+      "type": "shape",
+      "name": "已收款卡片",
+      "x": 1284,
+      "y": 208,
+      "width": 300,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-kpi-received-dot",
+      "type": "title",
+      "name": "已收款标记",
+      "x": 1444,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fr-kpi-received",
+      "type": "number-card",
+      "name": "已收款",
+      "x": 1292,
+      "y": 216,
+      "width": 284,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已收款",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "已收款",
+          "definition": "Σ 累计收款",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_research_fund_status",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.received_fund), 0) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-kpi-received-caption",
+      "type": "title",
+      "name": "已收款说明",
+      "x": 1304,
+      "y": 306,
+      "width": 260,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "累计收款合计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-kpi-pending-bg",
+      "type": "shape",
+      "name": "待收经费卡片",
+      "x": 1600,
+      "y": 208,
+      "width": 300,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-kpi-pending-dot",
+      "type": "title",
+      "name": "待收经费标记",
+      "x": 1760,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fr-kpi-pending",
+      "type": "number-card",
+      "name": "待收经费",
+      "x": 1608,
+      "y": 216,
+      "width": 284,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "待收经费",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "待收经费",
+          "definition": "Σ max(总经费 − 累计收款, 0)",
+          "unit": "万元",
+          "sourceTable": "public.biz_ads_research_fund_status",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.pending_receipt), 0) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-kpi-pending-caption",
+      "type": "title",
+      "name": "待收经费说明",
+      "x": 1620,
+      "y": 306,
+      "width": 260,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "总经费 − 累计收款",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-channel-panel",
+      "type": "shape",
+      "name": "经费渠道雷达图（总经费，万元）背景",
+      "x": 20,
+      "y": 356,
+      "width": 520,
+      "height": 346,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-channel-title",
+      "type": "title",
+      "name": "经费渠道雷达图（总经费，万元）标题",
+      "x": 40,
+      "y": 370,
+      "width": 480,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "经费渠道雷达图（总经费，万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-chart-channel",
+      "type": "radar-chart",
+      "name": "经费渠道雷达图",
+      "x": 36,
+      "y": 408,
+      "width": 488,
+      "height": 282,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "indicator": [
+          {
+            "name": "—",
+            "max": 1
+          },
+          {
+            "name": "—",
+            "max": 1
+          },
+          {
+            "name": "—",
+            "max": 1
+          }
+        ],
+        "data": [
+          0,
+          0,
+          0
+        ],
+        "seriesColors": [
+          "#3A7BDB"
+        ],
+        "legend": {
+          "show": false
+        },
+        "_fieldMapping": {
+          "dimension": "channel",
+          "measures": [
+            "total_fund"
+          ]
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH ch AS (SELECT COALESCE(d.channel, '未填写') AS channel, SUM(d.total_fund) AS total_fund FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] GROUP BY COALESCE(d.channel, '未填写') ORDER BY total_fund DESC LIMIT 6) SELECT ch.channel, ch.total_fund, ROUND(MAX(ch.total_fund) OVER () * 1.1, 0) AS max FROM ch ORDER BY ch.channel",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-major-panel",
+      "type": "shape",
+      "name": "项目经费与执行（重大项目，万元）背景",
+      "x": 556,
+      "y": 356,
+      "width": 820,
+      "height": 346,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-major-title",
+      "type": "title",
+      "name": "项目经费与执行（重大项目，万元）标题",
+      "x": 576,
+      "y": 370,
+      "width": 780,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "项目经费与执行（重大项目，万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-chart-major",
+      "type": "bar-chart",
+      "name": "项目经费与执行（重大项目）",
+      "x": 572,
+      "y": 408,
+      "width": 788,
+      "height": 282,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "project_model",
+        "series": [
+          {
+            "name": "总经费",
+            "field": "total_fund"
+          },
+          {
+            "name": "总支出",
+            "field": "total_spent"
+          },
+          {
+            "name": "剩余经费",
+            "field": "remaining_fund"
+          }
+        ],
+        "seriesColors": [
+          "#9AAAC0",
+          "#3A7BDB",
+          "#2A9D8F"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 13,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.project_model, d.total_fund, d.total_spent, d.remaining_fund FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.is_major_project ORDER BY d.total_fund DESC, d.project_model",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-arrears-panel",
+      "type": "shape",
+      "name": "截止上一年度结题项目欠拨经费明细背景",
+      "x": 1392,
+      "y": 356,
+      "width": 508,
+      "height": 708,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-arrears-title",
+      "type": "title",
+      "name": "截止上一年度结题项目欠拨经费明细标题",
+      "x": 1412,
+      "y": 370,
+      "width": 468,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "截止上一年度结题项目欠拨经费明细",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-arrears-table",
+      "type": "table",
+      "name": "欠拨经费明细",
+      "x": 1408,
+      "y": 408,
+      "width": 476,
+      "height": 644,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "项目型号",
+            "alias": "项目型号",
+            "align": "left",
+            "width": 120
+          },
+          {
+            "source": "欠拨金额(万)",
+            "alias": "欠拨金额(万)",
+            "align": "right",
+            "width": 110
+          },
+          {
+            "source": "甲方单位",
+            "alias": "甲方单位",
+            "align": "left",
+            "width": 120
+          },
+          {
+            "source": "研制结束",
+            "alias": "研制结束",
+            "align": "center",
+            "width": 80
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.project_model AS \"项目型号\", TO_CHAR(d.arrears_fund, 'FM999,999,999,990.00') AS \"欠拨金额(万)\", d.client_unit AS \"甲方单位\", TO_CHAR(d.cycle_end_date, 'YYYY-MM') AS \"研制结束\" FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.project_phase_code = 'CLOSED_PRIOR_YEAR' AND COALESCE(d.arrears_fund, 0) > 0 ORDER BY d.arrears_fund DESC, d.project_model",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fr-active-panel",
+      "type": "shape",
+      "name": "在研项目经费明细（万元）背景",
+      "x": 20,
+      "y": 718,
+      "width": 1356,
+      "height": 346,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fr-active-title",
+      "type": "title",
+      "name": "在研项目经费明细（万元）标题",
+      "x": 40,
+      "y": 732,
+      "width": 1316,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "在研项目经费明细（万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fr-active-table",
+      "type": "table",
+      "name": "在研项目经费明细",
+      "x": 36,
+      "y": 770,
+      "width": 1324,
+      "height": 282,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "项目型号",
+            "alias": "项目型号",
+            "align": "left",
+            "width": 110
+          },
+          {
+            "source": "研究室",
+            "alias": "研究室",
+            "align": "left",
+            "width": 90
+          },
+          {
+            "source": "渠道",
+            "alias": "渠道",
+            "align": "left",
+            "width": 110
+          },
+          {
+            "source": "研制周期",
+            "alias": "研制周期",
+            "align": "center",
+            "width": 140
+          },
+          {
+            "source": "总经费",
+            "alias": "总经费",
+            "align": "right",
+            "width": 110
+          },
+          {
+            "source": "总支出",
+            "alias": "总支出",
+            "align": "right",
+            "width": 110
+          },
+          {
+            "source": "剩余经费",
+            "alias": "剩余经费",
+            "align": "right",
+            "width": 110
+          },
+          {
+            "source": "已收款",
+            "alias": "已收款",
+            "align": "right",
+            "width": 110
+          },
+          {
+            "source": "待收经费",
+            "alias": "待收经费",
+            "align": "right",
+            "width": 110
+          },
+          {
+            "source": "项目属性",
+            "alias": "项目属性",
+            "align": "center",
+            "width": 96
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.project_model AS \"项目型号\", d.dept_name AS \"研究室\", d.channel AS \"渠道\", TO_CHAR(d.cycle_start_date, 'YYYY.MM') || '-' || TO_CHAR(d.cycle_end_date, 'YYYY.MM') AS \"研制周期\", TO_CHAR(d.total_fund, 'FM999,999,999,990.00') AS \"总经费\", TO_CHAR(d.total_spent, 'FM999,999,999,990.00') AS \"总支出\", TO_CHAR(d.remaining_fund, 'FM999,999,999,990.00') AS \"剩余经费\", TO_CHAR(d.received_fund, 'FM999,999,999,990.00') AS \"已收款\", TO_CHAR(d.pending_receipt, 'FM999,999,999,990.00') AS \"待收经费\", d.project_attribute AS \"项目属性\" FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] AND d.project_phase_code = 'ACTIVE' ORDER BY d.is_major_project DESC, d.total_fund DESC, d.project_model",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

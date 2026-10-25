@@ -4,7 +4,7 @@
 
 这是示例，不是正式交付。正式的设备大屏仍以 `../eqp/screens` 为准。
 
-**财务大屏第一版**：四张财务大屏已经按浅灰商务配色做成可导入 JSON，v2.2.3 和 06patch 通用，SQL 在财务模型包上逐条执行核对过，见 [finance/](finance/README.md)。
+**财务大屏**：浅灰商务第一版已撤下，按 Jira S10DC-195/196/197/198 重做的四张大屏见 [../finance/screens/](../finance/screens/README.md)。
 
 ## 现在的蓝色问题在哪
 
@@ -90,7 +90,7 @@ PLAYWRIGHT_CORE=<playwright-core 目录> CHROME=<Chromium 95> DIST=<webapp dist>
 
 构建身份、入口包哈希、浏览器版本和每张图的脚本错误记录在 [render-report.json](preview/render-report.json)。
 
-设备大屏的预览用脚本内置的样例数据。加上 `FIXTURES=<SQL 执行结果>` 后，每条查询改用真实执行结果应答，财务大屏的预览就是这样生成的，见 [finance/README.md](finance/README.md#重新生成与验证)。
+设备大屏的预览用脚本内置的样例数据。加上 `FIXTURES=<SQL 执行结果>` 后，每条查询改用真实执行结果应答，财务大屏的预览就是这样生成的，见 [../finance/screens/README.md](../finance/screens/README.md#生成与验证)。
 
 ## 已知限制
 

@@ -41,7 +41,7 @@ class PackageContractInventoryTest {
 
     @SuppressWarnings("unchecked")
     private byte[] withWrongCounter(String counter) throws Exception {
-        Path fixture = Path.of("worklog/v2.2.3/s10/v4/pjm/pjm-dbt-model.zip");
+        Path fixture = Path.of("worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-v4.zip");
         if(!Files.exists(fixture)) fixture = Path.of("../..").resolve(fixture);
         var bytes = new ByteArrayOutputStream();
         try(var input = new ZipInputStream(Files.newInputStream(fixture),StandardCharsets.UTF_8);

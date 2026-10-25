@@ -1,2094 +1,1469 @@
 {
-  "version": 1,
-  "sourceCommit": "a118b1739e4fcf182f88f012aaa4a476a53c118f",
+  "version": 2,
   "purpose": "integration-fixtures",
   "assets": [
     {
       "path": "finance/models/dbt_model/README.md",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/README.md",
-      "originSha256": "8736dd21a4e87fff40a2c5b617215db8f379921660d79509ec4db80f8a3eea30",
-      "sha256": "8736dd21a4e87fff40a2c5b617215db8f379921660d79509ec4db80f8a3eea30",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "63bf57db83b1c276a05f7e9ac6ef9a1b87c040e2fd01c9b0f8a858a0022bedc5",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/README.md"
     },
     {
       "path": "finance/models/dbt_model/dbt_project.yml",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/dbt_project.yml",
-      "originSha256": "9dd567ca5230f795e145439df31ae5eba986caac0202e59e7aa2d68ae70a9e7f",
-      "sha256": "9dd567ca5230f795e145439df31ae5eba986caac0202e59e7aa2d68ae70a9e7f",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "f1a98d1a31944c815fc709cee129378dcc4e0e0ce91ac70bfa22c39eb6d5b5a7",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/dbt_project.yml"
+    },
+    {
+      "path": "finance/models/dbt_model/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/macros/ensure_date_helpers.sql"
+    },
+    {
+      "path": "finance/models/dbt_model/macros/fin_parse.sql",
+      "sha256": "40e2969e6df1492b2d409a8e1fe0642c35145aaa3a229e4deb5008599e0e1a3f",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/macros/fin_parse.sql"
+    },
+    {
+      "path": "finance/models/dbt_model/macros/nullif_placeholder.sql",
+      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/macros/nullif_placeholder.sql"
+    },
+    {
+      "path": "finance/models/dbt_model/macros/parse_numeric_safe.sql",
+      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/macros/parse_numeric_safe.sql"
     },
     {
       "path": "finance/models/dbt_model/model-governance.md",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/model-governance.md",
-      "originSha256": "232a70da1b4c2860e5fda0976737de438721605fe51226cb0d16a31e01478ddc",
-      "sha256": "232a70da1b4c2860e5fda0976737de438721605fe51226cb0d16a31e01478ddc",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "d7bdb8f4f471c2558d415af5dac066b01cec9793235c8863325b526f151460c0",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/model-governance.md"
     },
     {
       "path": "finance/models/dbt_model/models.tsv",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models.tsv",
-      "originSha256": "fb6c1e3accd3417c62f088d170e999535d9bd937be4d4c221f08e5f89f78884e",
-      "sha256": "fb6c1e3accd3417c62f088d170e999535d9bd937be4d4c221f08e5f89f78884e",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "2949757acd14d5f7b267bda593414dc2d9bc77e9a9f4efb0c9a17495ab2f2a0c",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models.tsv"
     },
     {
-      "path": "finance/models/dbt_model/models/ads/biz_ads_aux_balance_kpi.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/ads/biz_ads_aux_balance_kpi.sql",
-      "originSha256": "0ca261994c9a903745ab7df0237dcd2611c640e0aa30eb9064370056d2876e63",
-      "sha256": "0ca261994c9a903745ab7df0237dcd2611c640e0aa30eb9064370056d2876e63",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/ads/biz_ads_budget_project_progress.sql",
+      "sha256": "4cba8d38095e628cd01f04b717fc7592afe49ceee92d4d9ff7aa613257993d1b",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/ads/biz_ads_budget_project_progress.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/ads/biz_ads_aux_balance_personal_kpi.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/ads/biz_ads_aux_balance_personal_kpi.sql",
-      "originSha256": "c6e641a4a679d0bb446671af6e95609bca725289b1432d9ceb4ebea5e0a4a589",
-      "sha256": "c6e641a4a679d0bb446671af6e95609bca725289b1432d9ceb4ebea5e0a4a589",
-      "transform": "copy",
-      "status": "fixture"
-    },
-    {
-      "path": "finance/models/dbt_model/models/ads/biz_ads_own_fund_kpi.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/ads/biz_ads_own_fund_kpi.sql",
-      "originSha256": "60182ce37a8765f481711a643697af28edb28cbc6468f029556f1efbbd6f8cbb",
-      "sha256": "60182ce37a8765f481711a643697af28edb28cbc6468f029556f1efbbd6f8cbb",
-      "transform": "copy",
-      "status": "fixture"
-    },
-    {
-      "path": "finance/models/dbt_model/models/ads/biz_ads_project_fund_kpi.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/ads/biz_ads_project_fund_kpi.sql",
-      "originSha256": "b78f736de854e18aa86807f0c8240b5f812dea16f81fad2b8862b7a4326aa14c",
-      "sha256": "b78f736de854e18aa86807f0c8240b5f812dea16f81fad2b8862b7a4326aa14c",
-      "transform": "copy",
-      "status": "fixture"
-    },
-    {
-      "path": "finance/models/dbt_model/models/dwd/biz_dwd_aux_balance.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_aux_balance.sql",
-      "originSha256": "0e4d18d85aafd4e405e40c40ac259012d8a65a29f9c420ee7b55f2e5dcda440e",
-      "sha256": "0e4d18d85aafd4e405e40c40ac259012d8a65a29f9c420ee7b55f2e5dcda440e",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/ads/biz_ads_research_fund_status.sql",
+      "sha256": "6c84ba77e675f208d5a33775aa5b08e6bd489c87a61d0126a341f8ad7d7b6f71",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/ads/biz_ads_research_fund_status.sql"
     },
     {
       "path": "finance/models/dbt_model/models/dwd/biz_dwd_aux_balance_personal.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_aux_balance_personal.sql",
-      "originSha256": "a1ea5dd2826431352222630bdc0a25a7351828f2e9380279ea44bd8a8bf94da1",
-      "sha256": "a1ea5dd2826431352222630bdc0a25a7351828f2e9380279ea44bd8a8bf94da1",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "8ef4691d66f2764b1492f2365f144bfeab553dd6a56fbff5f211385dd1ae06e1",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_aux_balance_personal.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/dwd/biz_dwd_own_fund.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_own_fund.sql",
-      "originSha256": "a7de7167ebdea254dc107f372f842a8af2f4a988322c231c28921c0eadcb79d7",
-      "sha256": "a7de7167ebdea254dc107f372f842a8af2f4a988322c231c28921c0eadcb79d7",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/dwd/biz_dwd_budget.sql",
+      "sha256": "13ebb9fc41fcf378358d31ce9602801ce4b4e12b24555257a22525eeed586167",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_budget.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/dwd/biz_dwd_project_fund.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_project_fund.sql",
-      "originSha256": "e9bc23e26b5bb132b3a813d1029c55bebb66b796449a494812bb3e2aac63e18b",
-      "sha256": "e9bc23e26b5bb132b3a813d1029c55bebb66b796449a494812bb3e2aac63e18b",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/dwd/biz_dwd_contract_balance.sql",
+      "sha256": "2d9a9575198bdbdf350335c8b3c1021f13aabad623f2a8bb97243c6cca67222f",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_contract_balance.sql"
+    },
+    {
+      "path": "finance/models/dbt_model/models/dwd/biz_dwd_research_fund.sql",
+      "sha256": "5fe5799f1f6d83d9dee98697c6e8b917739116a234053320aeb1c20d28b57a43",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/biz_dwd_research_fund.sql"
     },
     {
       "path": "finance/models/dbt_model/models/dwd/dim_balance_direction.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_balance_direction.sql",
-      "originSha256": "d541c5c775d9e9bc13f7e4cff6e146dd917f75c5451018eda7777b38c8c207fa",
       "sha256": "d541c5c775d9e9bc13f7e4cff6e146dd917f75c5451018eda7777b38c8c207fa",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_balance_direction.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/dwd/dim_expense_category.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_expense_category.sql",
-      "originSha256": "05e04a1b7c5e31128441913d51cbf3109df4134967147aaff4946d8f2d2882a3",
-      "sha256": "05e04a1b7c5e31128441913d51cbf3109df4134967147aaff4946d8f2d2882a3",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/dwd/dim_contract_balance_type.sql",
+      "sha256": "fb8da4f542d6b12c4260255b1b50314ff97bd994572032ea084c8aaf809abfd3",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_contract_balance_type.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/dwd/dim_expense_code_prefix.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_expense_code_prefix.sql",
-      "originSha256": "ad6b0aedd8e0e8da65f0592b5f278194fbdd467c7deafdeb2800571ce4eee2fe",
-      "sha256": "ad6b0aedd8e0e8da65f0592b5f278194fbdd467c7deafdeb2800571ce4eee2fe",
-      "transform": "copy",
-      "status": "fixture"
-    },
-    {
-      "path": "finance/models/dbt_model/models/dwd/dim_fund_category.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_fund_category.sql",
-      "originSha256": "e8de3652c135c3cddbc8469970c890c5cc9f6a9ebef08b3eb6656ee7bd1bf96b",
-      "sha256": "e8de3652c135c3cddbc8469970c890c5cc9f6a9ebef08b3eb6656ee7bd1bf96b",
-      "transform": "copy",
-      "status": "fixture"
-    },
-    {
-      "path": "finance/models/dbt_model/models/dwd/dim_fund_source.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_fund_source.sql",
-      "originSha256": "6f849d6c1d5a30f6be72fea704257de163625ab67aef7f95ba4f044954cd540f",
-      "sha256": "6f849d6c1d5a30f6be72fea704257de163625ab67aef7f95ba4f044954cd540f",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/dwd/dim_personal_attention_level.sql",
+      "sha256": "1bfbd6f34bb7825f754c849b3af7ce8934e73f17ad39f732e6d791e07fd0a505",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_personal_attention_level.sql"
     },
     {
       "path": "finance/models/dbt_model/models/dwd/dim_personal_subject_category.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_personal_subject_category.sql",
-      "originSha256": "615f2a1e2cb98b66b61d1decf183f3e921dca75207b287111758fc6772540452",
-      "sha256": "615f2a1e2cb98b66b61d1decf183f3e921dca75207b287111758fc6772540452",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "76d02318df2e543ebc35467f6e749309f90dee51d0d3bcae2466ff00e566f36d",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_personal_subject_category.sql"
     },
     {
       "path": "finance/models/dbt_model/models/dwd/dim_personal_subject_code_prefix.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_personal_subject_code_prefix.sql",
-      "originSha256": "a8790ced5975c2094b294bd3e05274ad59a12449bfa86c3c77fcf299bb64b1fc",
-      "sha256": "a8790ced5975c2094b294bd3e05274ad59a12449bfa86c3c77fcf299bb64b1fc",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "6952a42204096c109b39394556e8a6a6aee7118f755fb0975b3ae9ae6ec11df4",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_personal_subject_code_prefix.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/dwd/dim_project_status.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_project_status.sql",
-      "originSha256": "8b8108d1a13c1e6a6206f414f4dd7de43b02df5e1787415fabc50039c3104d46",
-      "sha256": "8b8108d1a13c1e6a6206f414f4dd7de43b02df5e1787415fabc50039c3104d46",
-      "transform": "copy",
-      "status": "fixture"
-    },
-    {
-      "path": "finance/models/dbt_model/models/dws/biz_dws_aux_balance_by_dept.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_aux_balance_by_dept.sql",
-      "originSha256": "da6547c47bab082b40ad90d3fd3cb4ee5daea965b00ea93f3e7842808cbed423",
-      "sha256": "da6547c47bab082b40ad90d3fd3cb4ee5daea965b00ea93f3e7842808cbed423",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/dwd/dim_research_project_phase.sql",
+      "sha256": "3808e9aa805c962d384724c0be875fca8b3e916e39178d6e2a10345bec1ba2a2",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dwd/dim_research_project_phase.sql"
     },
     {
       "path": "finance/models/dbt_model/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
-      "originSha256": "47d51b55ded91e94d26d45a8b8fe67cd8c3981de94b4715a2d685b59d4fac6d8",
-      "sha256": "47d51b55ded91e94d26d45a8b8fe67cd8c3981de94b4715a2d685b59d4fac6d8",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "cdeacf409293d60d5a96fbb8f8a098d5d002d42ea09a96544e94461f7dc5e0e4",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_aux_balance_personal_by_dept.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/dws/biz_dws_own_fund_yearly.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_own_fund_yearly.sql",
-      "originSha256": "dc17e657fd218ea0cc79a18f6400252dfe92f3ab9382fe546d9d5ff84db129c9",
-      "sha256": "dc17e657fd218ea0cc79a18f6400252dfe92f3ab9382fe546d9d5ff84db129c9",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/dws/biz_dws_budget_by_dept.sql",
+      "sha256": "975802c9f8ba09f0f18506ea4e3419d5c92cc47582e239f6b4e72985c4d13ac3",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_budget_by_dept.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/dws/biz_dws_project_fund_summary.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_project_fund_summary.sql",
-      "originSha256": "4edb3038fcd02a5294d2425a09d4d9519934a710a8f3c70a281fe0292fbdddde",
-      "sha256": "4edb3038fcd02a5294d2425a09d4d9519934a710a8f3c70a281fe0292fbdddde",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/dws/biz_dws_budget_by_project.sql",
+      "sha256": "fbc7aff6a3b51e6e6eedf6d018b6cf30bc0ec87b1dc22f7a38ae1aad83edf43b",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_budget_by_project.sql"
+    },
+    {
+      "path": "finance/models/dbt_model/models/dws/biz_dws_contract_balance_by_dept.sql",
+      "sha256": "c98445140ca13ebc3b12dcf1d434aab5c3a8771af0504cf30c4b90bbc8370ba4",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_contract_balance_by_dept.sql"
+    },
+    {
+      "path": "finance/models/dbt_model/models/dws/biz_dws_research_fund_by_channel.sql",
+      "sha256": "d262bce7bd52b9a46179bd3b67c29fa8cfd8e21c7e2dcccb2aad25ce1026858a",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/dws/biz_dws_research_fund_by_channel.sql"
     },
     {
       "path": "finance/models/dbt_model/models/fin_ads.yml",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_ads.yml",
-      "originSha256": "75f1159d2eb05524a6cb7fe7eb176951d1aea07dcc43adc59762a8f0f554cbe6",
-      "sha256": "75f1159d2eb05524a6cb7fe7eb176951d1aea07dcc43adc59762a8f0f554cbe6",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "5c7c2ce83f67bd98c2d07ddf5b62cef674d1ecfead63bb1643c001537ed2401e",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_ads.yml"
     },
     {
       "path": "finance/models/dbt_model/models/fin_dimensions.yml",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_dimensions.yml",
-      "originSha256": "7bf36f385478c0cba5a1bae23660a71ae12ca8cd2376a88d7302c1e35ff71dff",
-      "sha256": "7bf36f385478c0cba5a1bae23660a71ae12ca8cd2376a88d7302c1e35ff71dff",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "1a103a6bed8f3f77af57b304d620ddacfb305a0bec9c6f465b680dc8d57b5b7f",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_dimensions.yml"
     },
     {
       "path": "finance/models/dbt_model/models/fin_dwd.yml",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_dwd.yml",
-      "originSha256": "d3052d391ebf6962eeb0439aa8d6f1742b33810cdd5b851972d66790d93320bf",
-      "sha256": "d3052d391ebf6962eeb0439aa8d6f1742b33810cdd5b851972d66790d93320bf",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "d5477e5627dca932132bea9ad3c24821e7aa388401c512b93d3420a3b0964551",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_dwd.yml"
     },
     {
       "path": "finance/models/dbt_model/models/fin_dws.yml",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_dws.yml",
-      "originSha256": "633a1ff3fcca7ff34bb3504e9c8f843892275a6990be268a04e488a2a92380e4",
-      "sha256": "633a1ff3fcca7ff34bb3504e9c8f843892275a6990be268a04e488a2a92380e4",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "f2675e9ef148476c465429fe754a4cce87cef70242c77776a534d53c0a3a3db2",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_dws.yml"
     },
     {
       "path": "finance/models/dbt_model/models/fin_sources.yml",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_sources.yml",
-      "originSha256": "b7dcc3f2eef69a5094f0f46e1ad7dee41bb223bdc716c6c4125379402a2cf870",
-      "sha256": "b7dcc3f2eef69a5094f0f46e1ad7dee41bb223bdc716c6c4125379402a2cf870",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "3c7337ad85a1547aa717cedc75b40a9a9f2040d3d3cfa0208dd3e8fc99d7f683",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_sources.yml"
     },
     {
       "path": "finance/models/dbt_model/models/fin_stg.yml",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_stg.yml",
-      "originSha256": "5b7fa430c3468784bd89b780f1a57da5dfbf3fcb946c85096d16604e628d83f7",
-      "sha256": "5b7fa430c3468784bd89b780f1a57da5dfbf3fcb946c85096d16604e628d83f7",
-      "transform": "copy",
-      "status": "fixture"
-    },
-    {
-      "path": "finance/models/dbt_model/models/stg/stg_fin__aux_balance.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/stg/stg_fin__aux_balance.sql",
-      "originSha256": "8c8ba4206d5fa18f2585390143a5fb2475e99795b89e824b442a4683b5a7a62b",
-      "sha256": "8c8ba4206d5fa18f2585390143a5fb2475e99795b89e824b442a4683b5a7a62b",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "7830f2fc1b822783d9495b203fac541d2b740ede604bee2e290130344ae1f92c",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/fin_stg.yml"
     },
     {
       "path": "finance/models/dbt_model/models/stg/stg_fin__aux_balance_personal.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/stg/stg_fin__aux_balance_personal.sql",
-      "originSha256": "5974b58695b3a9b79cf50169521eaa8125d85a6182fd0a679995b807ae13770c",
-      "sha256": "5974b58695b3a9b79cf50169521eaa8125d85a6182fd0a679995b807ae13770c",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "4110d61e74bc55e4542f9ab0021b4a3fbd1764259fa75db5e2cbd9867a95c0cd",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/stg/stg_fin__aux_balance_personal.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/stg/stg_fin__own_fund.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/stg/stg_fin__own_fund.sql",
-      "originSha256": "eb2266b0fb416e56b5e6b865c5e96be22d634d5218e4a9d4e459cbf8527f53b1",
-      "sha256": "eb2266b0fb416e56b5e6b865c5e96be22d634d5218e4a9d4e459cbf8527f53b1",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/stg/stg_fin__budget.sql",
+      "sha256": "dcde87146b16562f63dedddec0ef7aefbd2a528cbac5d82ea0b9f2db70e51fee",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/stg/stg_fin__budget.sql"
     },
     {
-      "path": "finance/models/dbt_model/models/stg/stg_fin__project_fund.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/models/stg/stg_fin__project_fund.sql",
-      "originSha256": "70d37078a599b08d3b52d3cd9a059bd192831f05f47174fcafb20c316078e24d",
-      "sha256": "70d37078a599b08d3b52d3cd9a059bd192831f05f47174fcafb20c316078e24d",
-      "transform": "copy",
-      "status": "fixture"
+      "path": "finance/models/dbt_model/models/stg/stg_fin__contract_balance.sql",
+      "sha256": "5d7d6ca2680bcad2f24dfed352c3cb920b531458ce09f789c8300bcdbb919e3b",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/stg/stg_fin__contract_balance.sql"
+    },
+    {
+      "path": "finance/models/dbt_model/models/stg/stg_fin__research_fund.sql",
+      "sha256": "a13b529c13a876c586cd3451a58647174c14a8221048019ed3b1c40503e5e93c",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/models/stg/stg_fin__research_fund.sql"
     },
     {
       "path": "finance/models/dbt_model/ods_ddl/create_finance_tables.sql",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/ods_ddl/create_finance_tables.sql",
-      "originSha256": "f6c155eae272202bf366187e64ba8d69a49c58b1d02f16ebdd4a984213a319cf",
-      "sha256": "f6c155eae272202bf366187e64ba8d69a49c58b1d02f16ebdd4a984213a319cf",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "463258a2a044a3eef745ad5f22a671c5d80e0bc2e238533db433ff8f2210b7ad",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/ods_ddl/create_finance_tables.sql"
     },
     {
       "path": "finance/models/dbt_model/reverse-modeling-import-guide.md",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip#dbt_model/reverse-modeling-import-guide.md",
-      "originSha256": "d869cd769076ce26208147bda123d7c37fc2630f7ccf2d3be6875874a079d2d8",
-      "sha256": "d869cd769076ce26208147bda123d7c37fc2630f7ccf2d3be6875874a079d2d8",
-      "transform": "copy",
-      "status": "fixture"
+      "sha256": "251fddc59f2469cf557f12e66bd056e60c764a809215ab56b5f79ffb147fdebf",
+      "status": "fixture",
+      "origin": "finance/models/finance-dbt-model-reverse-import.zip#dbt_model/reverse-modeling-import-guide.md"
     },
     {
       "path": "finance/models/finance-dbt-model-reverse-import.zip",
-      "origin": "v4/finance/finance-dbt-model-reverse-import.zip",
-      "originSha256": "745fef27442d95960c6d5df4b7084ed0d20746c2a3e29a29253bc83e2e357b9f",
-      "sha256": "745fef27442d95960c6d5df4b7084ed0d20746c2a3e29a29253bc83e2e357b9f",
-      "transform": "copy",
+      "sha256": "24a68edaedfcb210add36dae513fea8c94a8144a8dfc36d61bcec75f16a3ecff",
       "status": "existing-package"
     },
     {
-      "path": "finance/models/reverse-modeling-import-guide.md",
-      "origin": "v4/finance/dbt_model/reverse-modeling-import-guide.md",
-      "originSha256": "d869cd769076ce26208147bda123d7c37fc2630f7ccf2d3be6875874a079d2d8",
-      "sha256": "d869cd769076ce26208147bda123d7c37fc2630f7ccf2d3be6875874a079d2d8",
-      "transform": "copy",
-      "status": "historical-instructions"
-    },
-    {
-      "path": "finance/testdata/ods_finance_aux_balance.csv",
-      "origin": "v4/finance/test/ods_finance_aux_balance.xlsx",
-      "originSha256": "85d3ee0fc7d1681e92025b990f798d18b9bbba1928d22b59632b8ea5c0b5eeb2",
-      "sha256": "864ab7b65af6ccda6804c926a4b03484f5dbfa05dea35486361360de5824bca2",
-      "transform": "finance-header-mapping",
-      "status": "fixture"
-    },
-    {
-      "path": "finance/testdata/ods_finance_aux_balance.xlsx",
-      "origin": "v4/finance/test/ods_finance_aux_balance.xlsx",
-      "originSha256": "85d3ee0fc7d1681e92025b990f798d18b9bbba1928d22b59632b8ea5c0b5eeb2",
-      "sha256": "85d3ee0fc7d1681e92025b990f798d18b9bbba1928d22b59632b8ea5c0b5eeb2",
-      "transform": "copy",
+      "path": "finance/testdata/build_test_xlsx.py",
+      "sha256": "d5f9bdb6a22419d2378f50807481e7e15eed212ef4d9fa450d3e64f70769acd2",
       "status": "fixture"
     },
     {
       "path": "finance/testdata/ods_finance_aux_balance_personal.csv",
-      "origin": "v4/finance/test/ods_finance_aux_balance_personal.xlsx",
-      "originSha256": "3f58552202ec1829500bc36d37303635732e5099dff9ef17cb19f0f4d9db7688",
-      "sha256": "7804a6fd7c959acca985dd4927f831d9c2625e09e601b771d16f891849e3cb47",
-      "transform": "finance-header-mapping",
-      "status": "fixture"
+      "sha256": "5f4c40785ec834622a4dea99831be643d3d5212f3611c07b1f2518710d9d6e66",
+      "status": "generated",
+      "origin": "finance/testdata/ods_finance_aux_balance_personal.xlsx"
     },
     {
       "path": "finance/testdata/ods_finance_aux_balance_personal.xlsx",
-      "origin": "v4/finance/test/ods_finance_aux_balance_personal.xlsx",
-      "originSha256": "3f58552202ec1829500bc36d37303635732e5099dff9ef17cb19f0f4d9db7688",
-      "sha256": "3f58552202ec1829500bc36d37303635732e5099dff9ef17cb19f0f4d9db7688",
-      "transform": "copy",
+      "sha256": "828e20f4f804474aff642ab0a54d49ecc4cb062d51e0bd8326823a7055af91a5",
       "status": "fixture"
     },
     {
-      "path": "finance/testdata/ods_finance_own_fund.csv",
-      "origin": "v4/finance/test/ods_finance_own_fund.xlsx",
-      "originSha256": "906d2f2005edeca2e7e263cd522adfd37404dbe03eb8a0afbf78e3eaf888ad0f",
-      "sha256": "d43b679c0ccc82bdeaebb712839f8ba1ed0723f546d67b61423021da485387c9",
-      "transform": "finance-header-mapping",
+      "path": "finance/testdata/ods_finance_budget.csv",
+      "sha256": "3ab03693ec6839ef1c7710fa74753fcc51c90cea8ead05d561831ccf3f46393a",
+      "status": "generated",
+      "origin": "finance/testdata/ods_finance_budget.xlsx"
+    },
+    {
+      "path": "finance/testdata/ods_finance_budget.xlsx",
+      "sha256": "2492f8b0d34e220e83b2bd4aadd8c25cc7e1456bd235fb0f3bddd802a664b833",
       "status": "fixture"
     },
     {
-      "path": "finance/testdata/ods_finance_own_fund.xlsx",
-      "origin": "v4/finance/test/ods_finance_own_fund.xlsx",
-      "originSha256": "906d2f2005edeca2e7e263cd522adfd37404dbe03eb8a0afbf78e3eaf888ad0f",
-      "sha256": "906d2f2005edeca2e7e263cd522adfd37404dbe03eb8a0afbf78e3eaf888ad0f",
-      "transform": "copy",
+      "path": "finance/testdata/ods_finance_contract_balance.csv",
+      "sha256": "4d848f3d6c94aa8559e645205341ed0d6fe3aee3244997e178334024b58c50a1",
+      "status": "generated",
+      "origin": "finance/testdata/ods_finance_contract_balance.xlsx"
+    },
+    {
+      "path": "finance/testdata/ods_finance_contract_balance.xlsx",
+      "sha256": "e54d410e6dd946a9b73d28e8d3b84c345a0b5fbda52778644f0082cc0c06ebf3",
       "status": "fixture"
     },
     {
-      "path": "finance/testdata/ods_finance_project_fund.csv",
-      "origin": "v4/finance/test/ods_finance_project_fund.xlsx",
-      "originSha256": "2529ef562d045ef25422a00037918218cf479df1fc4fa1570285265f6323a695",
-      "sha256": "907f96973a92d3b9b5cf42e62c82bc983268345c7b5ab92259b1ba3765b3a15d",
-      "transform": "finance-header-mapping",
-      "status": "fixture"
+      "path": "finance/testdata/ods_finance_research_fund.csv",
+      "sha256": "03bbc199360eada6ffb57e17a2e8645343dc29975e29b8a12ef02f53770b64f1",
+      "status": "generated",
+      "origin": "finance/testdata/ods_finance_research_fund.xlsx"
     },
     {
-      "path": "finance/testdata/ods_finance_project_fund.xlsx",
-      "origin": "v4/finance/test/ods_finance_project_fund.xlsx",
-      "originSha256": "2529ef562d045ef25422a00037918218cf479df1fc4fa1570285265f6323a695",
-      "sha256": "2529ef562d045ef25422a00037918218cf479df1fc4fa1570285265f6323a695",
-      "transform": "copy",
+      "path": "finance/testdata/ods_finance_research_fund.xlsx",
+      "sha256": "2ddd8f30ba6622b40d9cc8dc19b61114df3df469bf2a124abfc7af5aa564232e",
       "status": "fixture"
     },
     {
       "path": "patent/models/dbt_model/README.md",
-      "origin": "v4/patent-model-import-20260907.zip#README.md",
-      "originSha256": "6d747de8470c4f0b55dc6bff326eb85ad28eddd6644ff9d7365196de011dfb66",
       "sha256": "6d747de8470c4f0b55dc6bff326eb85ad28eddd6644ff9d7365196de011dfb66",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "patent/models/patent-model-import-20260907.zip#README.md"
     },
     {
       "path": "patent/models/dbt_model/dbt_project.yml",
-      "origin": "v4/patent-model-import-20260907.zip#dbt_project.yml",
-      "originSha256": "814e297ba2e4a63408609d62eea62a1acef5fe88b5765b30a8f333c682a35e25",
       "sha256": "814e297ba2e4a63408609d62eea62a1acef5fe88b5765b30a8f333c682a35e25",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "patent/models/patent-model-import-20260907.zip#dbt_project.yml"
     },
     {
       "path": "patent/models/dbt_model/models/dim_patent_lifecycle_status.sql",
-      "origin": "v4/patent-model-import-20260907.zip#models/dim_patent_lifecycle_status.sql",
-      "originSha256": "337244a4daaf4667d8b3309bea685af4cf89656ef67be36dc431680477d6485f",
       "sha256": "337244a4daaf4667d8b3309bea685af4cf89656ef67be36dc431680477d6485f",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "patent/models/patent-model-import-20260907.zip#models/dim_patent_lifecycle_status.sql"
     },
     {
       "path": "patent/models/dbt_model/models/patent_models.yml",
-      "origin": "v4/patent-model-import-20260907.zip#models/patent_models.yml",
-      "originSha256": "dd9bb428df4715318e9bcedf2016006736de9bd08e0b9a6613fd97ad7dac8837",
       "sha256": "dd9bb428df4715318e9bcedf2016006736de9bd08e0b9a6613fd97ad7dac8837",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "patent/models/patent-model-import-20260907.zip#models/patent_models.yml"
     },
     {
       "path": "patent/models/dbt_model/target/manifest.json",
-      "origin": "v4/patent-model-import-20260907.zip#target/manifest.json",
-      "originSha256": "70e3f98cfa0e52c3ee75e322badd5693b4520d99ff6eb3c570a6cde6978a492a",
       "sha256": "70e3f98cfa0e52c3ee75e322badd5693b4520d99ff6eb3c570a6cde6978a492a",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "patent/models/patent-model-import-20260907.zip#target/manifest.json"
     },
     {
       "path": "patent/models/patent-model-import-20260907.zip",
-      "origin": "v4/patent-model-import-20260907.zip",
-      "originSha256": "76bce6f104cc2c69d0902b9d6bf625b33a10c9bf79fb5501d3b5a46c653df3e5",
       "sha256": "76bce6f104cc2c69d0902b9d6bf625b33a10c9bf79fb5501d3b5a46c653df3e5",
-      "transform": "copy",
       "status": "existing-package"
     },
     {
       "path": "pjm/models/dbt_model/README.md",
-      "origin": "202610/pjm-dbt-model-20261014.zip#README.md",
-      "originSha256": "84af60fed433d2b175d5002ab30830c53082cb6432de67df5b631e4cc5213ccc",
       "sha256": "84af60fed433d2b175d5002ab30830c53082cb6432de67df5b631e4cc5213ccc",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#README.md"
     },
     {
       "path": "pjm/models/dbt_model/dbt_project.yml",
-      "origin": "202610/pjm-dbt-model-20261014.zip#dbt_project.yml",
-      "originSha256": "5f8e46d5d891f1f52dee15423c34cf4f1bc2c5605f56d3ea778c84a3fc150db5",
       "sha256": "5f8e46d5d891f1f52dee15423c34cf4f1bc2c5605f56d3ea778c84a3fc150db5",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#dbt_project.yml"
     },
     {
       "path": "pjm/models/dbt_model/docs/metric-handbook.md",
-      "origin": "202610/pjm-dbt-model-20261014.zip#docs/metric-handbook.md",
-      "originSha256": "afca0c9515a75f96be769657ebf635ca18fdc042c3ecd80527966fcb844a1ae6",
       "sha256": "afca0c9515a75f96be769657ebf635ca18fdc042c3ecd80527966fcb844a1ae6",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#docs/metric-handbook.md"
     },
     {
       "path": "pjm/models/dbt_model/docs/metric-registry.json",
-      "origin": "202610/pjm-dbt-model-20261014.zip#docs/metric-registry.json",
-      "originSha256": "876c1c83292c04ef1f15c60d10ad97a13d4a03a7212dc459c50db0ab529f81b0",
       "sha256": "876c1c83292c04ef1f15c60d10ad97a13d4a03a7212dc459c50db0ab529f81b0",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#docs/metric-registry.json"
     },
     {
       "path": "pjm/models/dbt_model/macros/ensure_date_helpers.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#macros/ensure_date_helpers.sql",
-      "originSha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
       "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#macros/ensure_date_helpers.sql"
     },
     {
       "path": "pjm/models/dbt_model/macros/eqp_parse_date.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#macros/eqp_parse_date.sql",
-      "originSha256": "748c45c5e2c388b9c8f361a82a22f79b8b1e0f5d35c6a66e647de5b15cc197ce",
       "sha256": "748c45c5e2c388b9c8f361a82a22f79b8b1e0f5d35c6a66e647de5b15cc197ce",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#macros/eqp_parse_date.sql"
     },
     {
       "path": "pjm/models/dbt_model/macros/get_custom_schema.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#macros/get_custom_schema.sql",
-      "originSha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
       "sha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#macros/get_custom_schema.sql"
     },
     {
       "path": "pjm/models/dbt_model/macros/nullif_placeholder.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#macros/nullif_placeholder.sql",
-      "originSha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
       "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#macros/nullif_placeholder.sql"
     },
     {
       "path": "pjm/models/dbt_model/macros/parse_date_safe.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#macros/parse_date_safe.sql",
-      "originSha256": "e5030086db79e05ff696a6a6e2cca98b74f52432bf68b7509677c86329c9ad5b",
       "sha256": "e5030086db79e05ff696a6a6e2cca98b74f52432bf68b7509677c86329c9ad5b",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#macros/parse_date_safe.sql"
     },
     {
       "path": "pjm/models/dbt_model/macros/parse_numeric_safe.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#macros/parse_numeric_safe.sql",
-      "originSha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
       "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#macros/parse_numeric_safe.sql"
     },
     {
       "path": "pjm/models/dbt_model/model-governance.md",
-      "origin": "202610/pjm-dbt-model-20261014.zip#model-governance.md",
-      "originSha256": "0479030df9d345a58198db888404c6acb21d0d81d017156316267f93a591a01f",
       "sha256": "0479030df9d345a58198db888404c6acb21d0d81d017156316267f93a591a01f",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#model-governance.md"
     },
     {
       "path": "pjm/models/dbt_model/models.tsv",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models.tsv",
-      "originSha256": "f87778d7a9eb233cfe2abcc742d8f57174c7f027596041ba387800f0593849ed",
       "sha256": "f87778d7a9eb233cfe2abcc742d8f57174c7f027596041ba387800f0593849ed",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models.tsv"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_budget_derived_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_budget_derived_v2.sql",
-      "originSha256": "11c0c6699483f70d9f3653209e04119c8d9403ad3f0f7704e334b284ae1eed1a",
       "sha256": "11c0c6699483f70d9f3653209e04119c8d9403ad3f0f7704e334b284ae1eed1a",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_budget_derived_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_budget_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_budget_kpi_v2.sql",
-      "originSha256": "ed10466c4cd6f757024fe372e74ebe9f0fe664a688fc34c1471b86bf48e69b99",
       "sha256": "ed10466c4cd6f757024fe372e74ebe9f0fe664a688fc34c1471b86bf48e69b99",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_budget_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_composite_derived_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_composite_derived_v2.sql",
-      "originSha256": "09b77fcc5e5597eefc912d0d4f2d2b6cb557b87484e7e327efb92622c8f0acbf",
       "sha256": "09b77fcc5e5597eefc912d0d4f2d2b6cb557b87484e7e327efb92622c8f0acbf",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_composite_derived_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_eqp_kpi.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_eqp_kpi.sql",
-      "originSha256": "9cb6a5b22856da83969a4e8c630128ebc36ca5e7c9121e177bb6261d97db99af",
       "sha256": "9cb6a5b22856da83969a4e8c630128ebc36ca5e7c9121e177bb6261d97db99af",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_eqp_kpi.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_eqp_tracking_board.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_eqp_tracking_board.sql",
-      "originSha256": "db8548074074f213d54eb11b12c81d3b2ef19b68c895f7b1dae15b39f044106c",
       "sha256": "db8548074074f213d54eb11b12c81d3b2ef19b68c895f7b1dae15b39f044106c",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_eqp_tracking_board.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_material_delivery_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_material_delivery_kpi_v2.sql",
-      "originSha256": "75ff22a861e0bf93b9307d5e4910fe8fa2c66afc34e7130b8ad4404229c9b6d8",
       "sha256": "75ff22a861e0bf93b9307d5e4910fe8fa2c66afc34e7130b8ad4404229c9b6d8",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_material_delivery_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_progress_derived_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_progress_derived_v2.sql",
-      "originSha256": "85735cdae97095254e51b6c41026e8acf6c7c6906d820fa4eb6cdeeeea186400",
       "sha256": "85735cdae97095254e51b6c41026e8acf6c7c6906d820fa4eb6cdeeeea186400",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_progress_derived_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_progress_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_progress_kpi_v2.sql",
-      "originSha256": "236f34b306cb0e1a5f398415d4754a606fcc71f39a221a53def5ced9b6d50f20",
       "sha256": "236f34b306cb0e1a5f398415d4754a606fcc71f39a221a53def5ced9b6d50f20",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_progress_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_project_follow_up_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_project_follow_up_kpi_v2.sql",
-      "originSha256": "f5fbb1388ce43c559dd8a7ee777ec73cb33d395b02e5b9bd87436a93f9bb2930",
       "sha256": "f5fbb1388ce43c559dd8a7ee777ec73cb33d395b02e5b9bd87436a93f9bb2930",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_project_follow_up_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_quality_derived_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_quality_derived_v2.sql",
-      "originSha256": "03ef10f0e61593055ec6b93eabbe97b1b312acc282cc8fda9acdeaab5c3305d2",
       "sha256": "03ef10f0e61593055ec6b93eabbe97b1b312acc282cc8fda9acdeaab5c3305d2",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_quality_derived_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_quality_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_quality_kpi_v2.sql",
-      "originSha256": "88191c65d991a0707e914b6a1428061e0a8079b570343d73541c051ba8912636",
       "sha256": "88191c65d991a0707e914b6a1428061e0a8079b570343d73541c051ba8912636",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_quality_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_quality_measure_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_quality_measure_kpi_v2.sql",
-      "originSha256": "e16e5abbd8436933d75dc146ba6c9ce7779732f6efb781354f5f52d1d31288dc",
       "sha256": "e16e5abbd8436933d75dc146ba6c9ce7779732f6efb781354f5f52d1d31288dc",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_quality_measure_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_risk_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_risk_kpi_v2.sql",
-      "originSha256": "d14aab9b35f72daab5a77a1c62648af74b9c8293c8d8ae8115f9ff98638ae4c6",
       "sha256": "d14aab9b35f72daab5a77a1c62648af74b9c8293c8d8ae8115f9ff98638ae4c6",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_risk_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_risk_measure_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_risk_measure_kpi_v2.sql",
-      "originSha256": "e21e3086a5a204a7ec5927b2ded8574e2c76e997c29239920ee653a1de635fa0",
       "sha256": "e21e3086a5a204a7ec5927b2ded8574e2c76e997c29239920ee653a1de635fa0",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_risk_measure_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_tech_state_derived_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_tech_state_derived_v2.sql",
-      "originSha256": "4d8610a46dd817b81de3d1c9b7b6528b2d02c70757a76c5af17bede09f0bef4a",
       "sha256": "4d8610a46dd817b81de3d1c9b7b6528b2d02c70757a76c5af17bede09f0bef4a",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_tech_state_derived_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_tech_state_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_tech_state_kpi_v2.sql",
-      "originSha256": "441d07384634906552962ee10bddc0cc54bcd91f19ec6425aeb9d3b07b1674d7",
       "sha256": "441d07384634906552962ee10bddc0cc54bcd91f19ec6425aeb9d3b07b1674d7",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_tech_state_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/ads/biz_ads_tech_state_measure_kpi_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/ads/biz_ads_tech_state_measure_kpi_v2.sql",
-      "originSha256": "2abfceb38e03c63f581cce48920ea685c5b717cdfb13c104c9a65603cad0ea3b",
       "sha256": "2abfceb38e03c63f581cce48920ea685c5b717cdfb13c104c9a65603cad0ea3b",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/ads/biz_ads_tech_state_measure_kpi_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_budget_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_budget_v2.sql",
-      "originSha256": "b26801fe30691fc575882c476800dcbea669777fbbc7f5b119104ecadd756eca",
       "sha256": "b26801fe30691fc575882c476800dcbea669777fbbc7f5b119104ecadd756eca",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_budget_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_eqp_device.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_eqp_device.sql",
-      "originSha256": "b63056bb2d73d274184b0b1f4d661a9a53a3073c145ebb7cc2398fed668044c5",
       "sha256": "b63056bb2d73d274184b0b1f4d661a9a53a3073c145ebb7cc2398fed668044c5",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_eqp_device.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_eqp_milestone.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_eqp_milestone.sql",
-      "originSha256": "a7ad3bb3f4fd9d1c4c1c3faf9ab22677d87336a6b07092cc88ed5da23bc17fe0",
       "sha256": "a7ad3bb3f4fd9d1c4c1c3faf9ab22677d87336a6b07092cc88ed5da23bc17fe0",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_eqp_milestone.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_eqp_payment.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_eqp_payment.sql",
-      "originSha256": "b97117e4a366939764ea429390caf166fe5261f38f8dbd0f673225eca328c809",
       "sha256": "b97117e4a366939764ea429390caf166fe5261f38f8dbd0f673225eca328c809",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_eqp_payment.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_material_delivery_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_material_delivery_v2.sql",
-      "originSha256": "cab6f5aae3cd6c8e751be7c64c4d4d6868b04239d72216735d5fbd2745584af1",
       "sha256": "cab6f5aae3cd6c8e751be7c64c4d4d6868b04239d72216735d5fbd2745584af1",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_material_delivery_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_project_follow_up_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_project_follow_up_v2.sql",
-      "originSha256": "c911e3eb1a9cace327ae118fb03fc1928b35dde2a3a44cf321d2eccaee91fb59",
       "sha256": "c911e3eb1a9cace327ae118fb03fc1928b35dde2a3a44cf321d2eccaee91fb59",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_project_follow_up_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_project_node_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_project_node_v2.sql",
-      "originSha256": "f3a4068667bafd4aa4f42a3470e7ea002412ca493f3f455417390635691eca95",
       "sha256": "f3a4068667bafd4aa4f42a3470e7ea002412ca493f3f455417390635691eca95",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_project_node_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_quality_issue_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_quality_issue_v2.sql",
-      "originSha256": "5ba18a88bf070edbb7f2e1cf3ff11abe31bca1b9845cc33dc8538c2358b60bc3",
       "sha256": "5ba18a88bf070edbb7f2e1cf3ff11abe31bca1b9845cc33dc8538c2358b60bc3",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_quality_issue_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_quality_measure_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_quality_measure_v2.sql",
-      "originSha256": "281c2abd29b4704e37eebeb1fe5b367ba272dfb14689be0e8656afb8a8e6b563",
       "sha256": "281c2abd29b4704e37eebeb1fe5b367ba272dfb14689be0e8656afb8a8e6b563",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_quality_measure_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_risk_info_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_risk_info_v2.sql",
-      "originSha256": "b37818b9eb5489bbaa2d274dcbb2e9793e32fe419d8cf66986062d88387be483",
       "sha256": "b37818b9eb5489bbaa2d274dcbb2e9793e32fe419d8cf66986062d88387be483",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_risk_info_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_risk_measure_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_risk_measure_v2.sql",
-      "originSha256": "c52b5cd9e90df83f4c924ac3715f45670703547ead32f2c365c591ae1733d341",
       "sha256": "c52b5cd9e90df83f4c924ac3715f45670703547ead32f2c365c591ae1733d341",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_risk_measure_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_tech_state_measure_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_tech_state_measure_v2.sql",
-      "originSha256": "f286821002cc946d9cf9ecd83468e53731e720adfe07814e83eab8b41c7bace2",
       "sha256": "f286821002cc946d9cf9ecd83468e53731e720adfe07814e83eab8b41c7bace2",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_tech_state_measure_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/biz_dwd_tech_state_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_tech_state_v2.sql",
-      "originSha256": "f39e09c81b225e9f125458ccf096799108630c57477e41dc22f0c38c82309660",
       "sha256": "f39e09c81b225e9f125458ccf096799108630c57477e41dc22f0c38c82309660",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/biz_dwd_tech_state_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_boolean_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_boolean_alias.sql",
-      "originSha256": "58eb676455a4c25278dc686e5e3cf9cb22030e78d773eb83c6f7c71a237ebcd3",
       "sha256": "58eb676455a4c25278dc686e5e3cf9cb22030e78d773eb83c6f7c71a237ebcd3",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_boolean_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_change_category_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_change_category_alias.sql",
-      "originSha256": "94da346d2611d2ff4baac1c9616d97cfcacc54f265427f011a3dd0aa586e4e34",
       "sha256": "94da346d2611d2ff4baac1c9616d97cfcacc54f265427f011a3dd0aa586e4e34",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_change_category_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_change_category_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_change_category_v2.sql",
-      "originSha256": "032737890c74e0c2fb90aed72f3931de66dc2c548928c842df922c40fb1be816",
       "sha256": "032737890c74e0c2fb90aed72f3931de66dc2c548928c842df922c40fb1be816",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_change_category_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_completion_status_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_completion_status_v2.sql",
-      "originSha256": "20edd7960499158f3d4fc15e15e80ddc4b20def07555cfdf03fc712e78e6bb82",
       "sha256": "20edd7960499158f3d4fc15e15e80ddc4b20def07555cfdf03fc712e78e6bb82",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_completion_status_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_eqp_milestone.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_eqp_milestone.sql",
-      "originSha256": "ca603ebdef0087094394920793820d4ffea528bc9793b02cab54b20ddb30740e",
       "sha256": "ca603ebdef0087094394920793820d4ffea528bc9793b02cab54b20ddb30740e",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_eqp_milestone.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_eqp_milestone_status.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_eqp_milestone_status.sql",
-      "originSha256": "ed7c451ff5017f920aa63d2869f203d395bc58d44cfc973eb8c243e13befc40a",
       "sha256": "ed7c451ff5017f920aa63d2869f203d395bc58d44cfc973eb8c243e13befc40a",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_eqp_milestone_status.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_node_type_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_node_type_alias.sql",
-      "originSha256": "17354f87fe8a41197020bfa8829f99ca21a03ae556b21266b2189eecbe02e786",
       "sha256": "17354f87fe8a41197020bfa8829f99ca21a03ae556b21266b2189eecbe02e786",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_node_type_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_node_type_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_node_type_v2.sql",
-      "originSha256": "963f18417c1ccdf62a766cf8109ba397cef8fd268acf431f3e503a026a39082f",
       "sha256": "963f18417c1ccdf62a766cf8109ba397cef8fd268acf431f3e503a026a39082f",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_node_type_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_quality_category_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_quality_category_alias.sql",
-      "originSha256": "5651955c633f15a137ad0564ebbeabd8af2157ce419436165077c220be0bb75b",
       "sha256": "5651955c633f15a137ad0564ebbeabd8af2157ce419436165077c220be0bb75b",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_quality_category_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_quality_category_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_quality_category_v2.sql",
-      "originSha256": "ab854f989efa3a9696d6e2c124d5f420187d574abb1c033820cb00205b37741b",
       "sha256": "ab854f989efa3a9696d6e2c124d5f420187d574abb1c033820cb00205b37741b",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_quality_category_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_quality_status_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_quality_status_alias.sql",
-      "originSha256": "75150341471956ca2e757184dbd253642d207bdd72ebbdd868322658347aa210",
       "sha256": "75150341471956ca2e757184dbd253642d207bdd72ebbdd868322658347aa210",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_quality_status_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_quality_status_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_quality_status_v2.sql",
-      "originSha256": "91c103798bc18b267a36134c4fe645b5bf564cb133f14d2f2c24c07b1f858ff2",
       "sha256": "91c103798bc18b267a36134c4fe645b5bf564cb133f14d2f2c24c07b1f858ff2",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_quality_status_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_reform_status_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_reform_status_alias.sql",
-      "originSha256": "3a61935b75ff94376fa54cdc659a5ed60cac565c9b12651defdec626ffebcbe9",
       "sha256": "3a61935b75ff94376fa54cdc659a5ed60cac565c9b12651defdec626ffebcbe9",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_reform_status_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_risk_category_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_category_alias.sql",
-      "originSha256": "0f86f36d38e7094bc2a52644d5a13b4f9ef728eb0968dcedc75647e4c88a94ac",
       "sha256": "0f86f36d38e7094bc2a52644d5a13b4f9ef728eb0968dcedc75647e4c88a94ac",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_category_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_risk_category_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_category_v2.sql",
-      "originSha256": "79082b6fe532a4e0ab361c5e31589b6d11fbc5119d54b025af360758ccd26434",
       "sha256": "79082b6fe532a4e0ab361c5e31589b6d11fbc5119d54b025af360758ccd26434",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_category_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_risk_level_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_level_alias.sql",
-      "originSha256": "99ac2faf8c7f6d068923a7044957217e3be7b86e68fa31614c927a5b52faf0a7",
       "sha256": "99ac2faf8c7f6d068923a7044957217e3be7b86e68fa31614c927a5b52faf0a7",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_level_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_risk_level_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_level_v2.sql",
-      "originSha256": "857f9b5b059ed8a1b534519d1186a486fff62f974c87956c688cd59e8abadb5e",
       "sha256": "857f9b5b059ed8a1b534519d1186a486fff62f974c87956c688cd59e8abadb5e",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_level_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_risk_status_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_status_alias.sql",
-      "originSha256": "19e339b77d6a02896acf2190fd598c47dec20b7c15c7cd99a296a52683e465df",
       "sha256": "19e339b77d6a02896acf2190fd598c47dec20b7c15c7cd99a296a52683e465df",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_risk_status_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_signature_status_alias.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_signature_status_alias.sql",
-      "originSha256": "db13771efb863d987ee9521ace182606faf0374b49a541259e2e211790b924a3",
       "sha256": "db13771efb863d987ee9521ace182606faf0374b49a541259e2e211790b924a3",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_signature_status_alias.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dwd/dim_signature_status_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dwd/dim_signature_status_v2.sql",
-      "originSha256": "20d7c95645055024b151c885215ae2082f4754b95885ecb5cc63e5f52e84f6d6",
       "sha256": "20d7c95645055024b151c885215ae2082f4754b95885ecb5cc63e5f52e84f6d6",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dwd/dim_signature_status_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_budget_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_budget_v2.sql",
-      "originSha256": "b4506be455cffe82495a93a0750c20f2e4febf885e2bcb362071d8745f59de8e",
       "sha256": "b4506be455cffe82495a93a0750c20f2e4febf885e2bcb362071d8745f59de8e",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_budget_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_eqp_device_monthly.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_eqp_device_monthly.sql",
-      "originSha256": "f4dec4cdcb7e93dbb6f1ae47925b7018a8e9ab96b89a3c48f00107f5c79b8b50",
       "sha256": "f4dec4cdcb7e93dbb6f1ae47925b7018a8e9ab96b89a3c48f00107f5c79b8b50",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_eqp_device_monthly.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_eqp_milestone_progress.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_eqp_milestone_progress.sql",
-      "originSha256": "29aea21ca9bac9f3679ce4533a8aba6284e94b727a7d5addecb7ad417194f16d",
       "sha256": "29aea21ca9bac9f3679ce4533a8aba6284e94b727a7d5addecb7ad417194f16d",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_eqp_milestone_progress.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_eqp_payment_monthly.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_eqp_payment_monthly.sql",
-      "originSha256": "c6d92c7f416e684fda108135081958185047c473d4ecc14f837888cfff5e245e",
       "sha256": "c6d92c7f416e684fda108135081958185047c473d4ecc14f837888cfff5e245e",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_eqp_payment_monthly.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_eqp_task_rollup.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_eqp_task_rollup.sql",
-      "originSha256": "c58088c457262a81f6e5d11989493267c0243a38eae91802c2cf1791577cb909",
       "sha256": "c58088c457262a81f6e5d11989493267c0243a38eae91802c2cf1791577cb909",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_eqp_task_rollup.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_material_delivery_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_material_delivery_monthly_v2.sql",
-      "originSha256": "696f2a22437532427f77ecfbddb5b191a214805ada55ab1c61790a72192ea3b9",
       "sha256": "696f2a22437532427f77ecfbddb5b191a214805ada55ab1c61790a72192ea3b9",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_material_delivery_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_progress_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_progress_monthly_v2.sql",
-      "originSha256": "1378834cd3f038276552544ffdb388805da000f2e817ccc2eec52ba1e48af9bf",
       "sha256": "1378834cd3f038276552544ffdb388805da000f2e817ccc2eec52ba1e48af9bf",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_progress_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_project_follow_up_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_project_follow_up_monthly_v2.sql",
-      "originSha256": "72fe6825974a017a127f9ea3bf3625d42dc4c1790c4dcd7c4bc668503d149600",
       "sha256": "72fe6825974a017a127f9ea3bf3625d42dc4c1790c4dcd7c4bc668503d149600",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_project_follow_up_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_quality_measure_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_quality_measure_monthly_v2.sql",
-      "originSha256": "d9df1f72bd60c50975f85aa2d7edd79a128f0d27f20d30193fdd38238d886899",
       "sha256": "d9df1f72bd60c50975f85aa2d7edd79a128f0d27f20d30193fdd38238d886899",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_quality_measure_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_quality_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_quality_monthly_v2.sql",
-      "originSha256": "55eddcecce87af8f33f7f8717dad55308ea24874f33476b9d78e7e062a23b11e",
       "sha256": "55eddcecce87af8f33f7f8717dad55308ea24874f33476b9d78e7e062a23b11e",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_quality_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_risk_measure_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_risk_measure_monthly_v2.sql",
-      "originSha256": "4cf4a96e8409a4193333f75b4301bc44809865cac180ec5802f3046c9d880123",
       "sha256": "4cf4a96e8409a4193333f75b4301bc44809865cac180ec5802f3046c9d880123",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_risk_measure_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_risk_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_risk_monthly_v2.sql",
-      "originSha256": "f607d6b8fa992a6554361e809f4c81e267e890d2ba0e2ba175013d4021d47568",
       "sha256": "f607d6b8fa992a6554361e809f4c81e267e890d2ba0e2ba175013d4021d47568",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_risk_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
-      "originSha256": "c1b6f9ec6b35af27ea107fc5861e2081ec4bdff0f6f7c0696fa5b7c004c5e075",
       "sha256": "c1b6f9ec6b35af27ea107fc5861e2081ec4bdff0f6f7c0696fa5b7c004c5e075",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_tech_state_measure_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/dws/biz_dws_tech_state_monthly_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/dws/biz_dws_tech_state_monthly_v2.sql",
-      "originSha256": "79d472d1fcc98f875d244194524a67f1e9c507a40876575693e992519f451fac",
       "sha256": "79d472d1fcc98f875d244194524a67f1e9c507a40876575693e992519f451fac",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/dws/biz_dws_tech_state_monthly_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/eqp_schema.yml",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/eqp_schema.yml",
-      "originSha256": "9f8b45dcc0cf9862f5b9aabb861ba7a3b7cf7441c3eec5586297d00177096b56",
       "sha256": "9f8b45dcc0cf9862f5b9aabb861ba7a3b7cf7441c3eec5586297d00177096b56",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/eqp_schema.yml"
     },
     {
       "path": "pjm/models/dbt_model/models/eqp_sources.yml",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/eqp_sources.yml",
-      "originSha256": "9b26619e99781146a53afca347a43009e71740f083e8a21ea8157bb9bc45bb9d",
       "sha256": "9b26619e99781146a53afca347a43009e71740f083e8a21ea8157bb9bc45bb9d",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/eqp_sources.yml"
     },
     {
       "path": "pjm/models/dbt_model/models/eqp_stg.yml",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/eqp_stg.yml",
-      "originSha256": "3ce75d9d30f961504057f36e8b1c2a1628bb02dd5b344cf3c0c75207a2823dc0",
       "sha256": "3ce75d9d30f961504057f36e8b1c2a1628bb02dd5b344cf3c0c75207a2823dc0",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/eqp_stg.yml"
     },
     {
       "path": "pjm/models/dbt_model/models/pm_schema_v2.yml",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/pm_schema_v2.yml",
-      "originSha256": "40afd96aed0f83380fb969d36fdf062a6d58f92133591fadf708cc364faef6cb",
       "sha256": "40afd96aed0f83380fb969d36fdf062a6d58f92133591fadf708cc364faef6cb",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/pm_schema_v2.yml"
     },
     {
       "path": "pjm/models/dbt_model/models/pm_sources_v2.yml",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/pm_sources_v2.yml",
-      "originSha256": "21e96b3446a6b5296d8b39d61e139d8d19a99884135eb977ff610cd186e8bc35",
       "sha256": "21e96b3446a6b5296d8b39d61e139d8d19a99884135eb977ff610cd186e8bc35",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/pm_sources_v2.yml"
     },
     {
       "path": "pjm/models/dbt_model/models/pm_stg_v2.yml",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/pm_stg_v2.yml",
-      "originSha256": "f31829efd957325dcf1cc79bc0971543d6d9c68751fb6c119e3c5fc9e81d6dd5",
       "sha256": "f31829efd957325dcf1cc79bc0971543d6d9c68751fb6c119e3c5fc9e81d6dd5",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/pm_stg_v2.yml"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_eqp__node_plan.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_eqp__node_plan.sql",
-      "originSha256": "d950661be9442679e7f825184f45693644d74564c01cca7b7ade5c119319f847",
       "sha256": "d950661be9442679e7f825184f45693644d74564c01cca7b7ade5c119319f847",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_eqp__node_plan.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_eqp__payment_plan.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_eqp__payment_plan.sql",
-      "originSha256": "08b43a84615be22f5426e8b4940a4aeb0c6769ae97a5475ed32e1869675e35e5",
       "sha256": "08b43a84615be22f5426e8b4940a4aeb0c6769ae97a5475ed32e1869675e35e5",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_eqp__payment_plan.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_eqp__project_info.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_eqp__project_info.sql",
-      "originSha256": "89f342cce3e7a6de90dc18bd9831f7ce56e2de47f530f4c5cbdf1d80a428cc31",
       "sha256": "89f342cce3e7a6de90dc18bd9831f7ce56e2de47f530f4c5cbdf1d80a428cc31",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_eqp__project_info.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__budget_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__budget_v2.sql",
-      "originSha256": "0c0cd8fea9903834eeec375da3a802c92434889b653347acced4c8acdf9e8604",
       "sha256": "0c0cd8fea9903834eeec375da3a802c92434889b653347acced4c8acdf9e8604",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__budget_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__material_info_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__material_info_v2.sql",
-      "originSha256": "da9f545db1716332a84563e98888b4f9396adc1aa1ffb2edc7af7f9feff78b5a",
       "sha256": "da9f545db1716332a84563e98888b4f9396adc1aa1ffb2edc7af7f9feff78b5a",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__material_info_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__progress_measure_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__progress_measure_v2.sql",
-      "originSha256": "fb298018dd9f1c5bf07bd7b866b2956e6167335d4d08f6cd45b8e5cad48caa9a",
       "sha256": "fb298018dd9f1c5bf07bd7b866b2956e6167335d4d08f6cd45b8e5cad48caa9a",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__progress_measure_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__project_subject_domain_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__project_subject_domain_v2.sql",
-      "originSha256": "f14ac8cf61db7ec88b0a9b86ad2ef9d05a55f9c5e18205ef2dade2c7f889bae1",
       "sha256": "f14ac8cf61db7ec88b0a9b86ad2ef9d05a55f9c5e18205ef2dade2c7f889bae1",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__project_subject_domain_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__quality_issue_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__quality_issue_v2.sql",
-      "originSha256": "8c08c5e96fd460237f91e5e106f2879fb1b312b1c8ebb006ab431e2cfbfc45cc",
       "sha256": "8c08c5e96fd460237f91e5e106f2879fb1b312b1c8ebb006ab431e2cfbfc45cc",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__quality_issue_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__quality_measure_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__quality_measure_v2.sql",
-      "originSha256": "f320b2fea4b69207d4aa34c04d7486a680d14820ec1e14e4c7c79ebe9aba1173",
       "sha256": "f320b2fea4b69207d4aa34c04d7486a680d14820ec1e14e4c7c79ebe9aba1173",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__quality_measure_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__risk_info_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__risk_info_v2.sql",
-      "originSha256": "82ca1ba513c915909bd0383dadebcfc6f48dbc10b8b80d13791fccef688e9285",
       "sha256": "82ca1ba513c915909bd0383dadebcfc6f48dbc10b8b80d13791fccef688e9285",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__risk_info_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__risk_measure_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__risk_measure_v2.sql",
-      "originSha256": "c06a3fcdf4611ed8dce010472184e9ea991d57eaf39dfc37c27e93db0c1f577b",
       "sha256": "c06a3fcdf4611ed8dce010472184e9ea991d57eaf39dfc37c27e93db0c1f577b",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__risk_measure_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__tech_state_measure_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__tech_state_measure_v2.sql",
-      "originSha256": "c829290b4ec46708d50373bc5a3eed363cf24313abf140567812d4d752823bb1",
       "sha256": "c829290b4ec46708d50373bc5a3eed363cf24313abf140567812d4d752823bb1",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__tech_state_measure_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/models/stg/stg_pm__tech_state_v2.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#models/stg/stg_pm__tech_state_v2.sql",
-      "originSha256": "44a33e445f21ac34ae311329331490d51653a097a6a89c1e6501a31fd48e57fb",
       "sha256": "44a33e445f21ac34ae311329331490d51653a097a6a89c1e6501a31fd48e57fb",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#models/stg/stg_pm__tech_state_v2.sql"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/mysql/01_create_ods_source_tables.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/mysql/01_create_ods_source_tables.sql",
-      "originSha256": "30e6e9a22ed8593a4053a93be783d86a9d18008218d40833da2fe864f523ff6c",
       "sha256": "30e6e9a22ed8593a4053a93be783d86a9d18008218d40833da2fe864f523ff6c",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/mysql/02_seed_golden.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/mysql/02_seed_golden.sql",
-      "originSha256": "36900210fe5e9fc514602344be09f8e457b16d74db989c4091dc37c2026e54fe",
       "sha256": "36900210fe5e9fc514602344be09f8e457b16d74db989c4091dc37c2026e54fe",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/mysql/03_verify_golden.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/mysql/03_verify_golden.sql",
-      "originSha256": "dd59848071081ec54eaab2de5f97cd47542afa4af251f6750fddfff00b8366c7",
       "sha256": "dd59848071081ec54eaab2de5f97cd47542afa4af251f6750fddfff00b8366c7",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/mysql/04_add_source_security_columns.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/mysql/04_add_source_security_columns.sql",
-      "originSha256": "97ae19bebf9bd432c5e4e53b044d72334d4a7945a1c92e17f9b6d78181eea3af",
       "sha256": "97ae19bebf9bd432c5e4e53b044d72334d4a7945a1c92e17f9b6d78181eea3af",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/mysql/05_backfill_source_security_values.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/mysql/05_backfill_source_security_values.sql",
-      "originSha256": "c692cd3f26c072092de01a53a984aaa2ad166056983490c4a0f51c706e078739",
       "sha256": "c692cd3f26c072092de01a53a984aaa2ad166056983490c4a0f51c706e078739",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/mysql/06_enforce_source_security_columns.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/mysql/06_enforce_source_security_columns.sql",
-      "originSha256": "18592a43a6f35addbdcec093124bdc4a7852eb43c045ed190f556c5e07f6613b",
       "sha256": "18592a43a6f35addbdcec093124bdc4a7852eb43c045ed190f556c5e07f6613b",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/mysql/99_rollback.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/mysql/99_rollback.sql",
-      "originSha256": "f41a706330391e96f0dbf0ba56a5f8d34a04c021da42e284c78de396b5b5aaac",
       "sha256": "f41a706330391e96f0dbf0ba56a5f8d34a04c021da42e284c78de396b5b5aaac",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_budget.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_budget.csv",
-      "originSha256": "fed41726a5cfa6519aad3968cd7c72dc09a694537d345e12e829f2294639a895",
       "sha256": "fed41726a5cfa6519aad3968cd7c72dc09a694537d345e12e829f2294639a895",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_node_plan_import.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_node_plan_import.csv",
-      "originSha256": "86640055d6cdc2e5b4437872b091b85a33b7d63252f56a550c7402615e0ac9a4",
       "sha256": "86640055d6cdc2e5b4437872b091b85a33b7d63252f56a550c7402615e0ac9a4",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_payment_plan.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_payment_plan.csv",
-      "originSha256": "d1dc7ba82f9fd55e6a76ab3bb48db6f3eaf8b382f7c472875852dcf7c623fb78",
       "sha256": "d1dc7ba82f9fd55e6a76ab3bb48db6f3eaf8b382f7c472875852dcf7c623fb78",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_project_info.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_project_info.csv",
-      "originSha256": "c7549fb680d7818f6bb82dca81126078a5128d9c696ae5a9339bbca9b990162e",
       "sha256": "c7549fb680d7818f6bb82dca81126078a5128d9c696ae5a9339bbca9b990162e",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_material_info.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_material_info.csv",
-      "originSha256": "351705e559ebb7c86f4b93d22553dedd956993f244c85efa9ea87cbe017db320",
       "sha256": "351705e559ebb7c86f4b93d22553dedd956993f244c85efa9ea87cbe017db320",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_progress_measure.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_progress_measure.csv",
-      "originSha256": "9824dc6fbed9571eabec5db7faa11fe4df7845aad8345926093736d6e2649dbd",
       "sha256": "9824dc6fbed9571eabec5db7faa11fe4df7845aad8345926093736d6e2649dbd",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_project_subject_domain.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_project_subject_domain.csv",
-      "originSha256": "3bbc95cb92255474a7540c97ad53d8532ef6348a2cf2c7e86fb2d809d0606873",
       "sha256": "3bbc95cb92255474a7540c97ad53d8532ef6348a2cf2c7e86fb2d809d0606873",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_quality_issue.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_quality_issue.csv",
-      "originSha256": "a31db3bb85fa883e825fc4643a25f26ecd13653bd89fbbd09b9a8e197bebc8e9",
       "sha256": "a31db3bb85fa883e825fc4643a25f26ecd13653bd89fbbd09b9a8e197bebc8e9",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_quality_measure.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_quality_measure.csv",
-      "originSha256": "94a262b226cb258fdfbb524b2f6e5ef9d06b5bd00291e14de6f4e76a41a5b58f",
       "sha256": "94a262b226cb258fdfbb524b2f6e5ef9d06b5bd00291e14de6f4e76a41a5b58f",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_risk_info.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_risk_info.csv",
-      "originSha256": "cf4cbe836c68bbc14603d2c27627683d432e8d6d930a8da82a9a3b5fb4a3913e",
       "sha256": "cf4cbe836c68bbc14603d2c27627683d432e8d6d930a8da82a9a3b5fb4a3913e",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_risk_measure.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_risk_measure.csv",
-      "originSha256": "89561085565dc51742f4b60c4af3408e3892fcfede2c33caa989ea69cbedb812",
       "sha256": "89561085565dc51742f4b60c4af3408e3892fcfede2c33caa989ea69cbedb812",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_tech_state.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_tech_state.csv",
-      "originSha256": "cd4c0319b88fbf158e7021781bde9782842f65ae7075b224f1af2ca44b045b5f",
       "sha256": "cd4c0319b88fbf158e7021781bde9782842f65ae7075b224f1af2ca44b045b5f",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_tech_state_measure.csv",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-field-mapping/ods_tech_state_measure.csv",
-      "originSha256": "10f33975efb8bd00507f1090b76e80271eda8a103700abd92f57886c1e646f22",
       "sha256": "10f33975efb8bd00507f1090b76e80271eda8a103700abd92f57886c1e646f22",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/00-进度信息汇总表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/00-进度信息汇总表.md",
-      "originSha256": "59880a0b9859298e897baba6ae5de7208078bf8e947ca645adad8526450617ab",
       "sha256": "59880a0b9859298e897baba6ae5de7208078bf8e947ca645adad8526450617ab",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/01-进度跟进措施表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/01-进度跟进措施表.md",
-      "originSha256": "66fa294591adb74e9a23fd46d1db90329b2189f677d8f49f5a82abc179e2d9c9",
       "sha256": "66fa294591adb74e9a23fd46d1db90329b2189f677d8f49f5a82abc179e2d9c9",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/02-质量信息汇总表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/02-质量信息汇总表.md",
-      "originSha256": "64befca60dbeff05dd5ec19d585473b2bfc004e62ad42fcd8610260d61683343",
       "sha256": "64befca60dbeff05dd5ec19d585473b2bfc004e62ad42fcd8610260d61683343",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/03-质量跟进措施表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/03-质量跟进措施表.md",
-      "originSha256": "f86c485334f632f9be7a51c3035cc3dc39f00dca0de474b0002c53c4e891eb6f",
       "sha256": "f86c485334f632f9be7a51c3035cc3dc39f00dca0de474b0002c53c4e891eb6f",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/04-技术状态信息汇总表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/04-技术状态信息汇总表.md",
-      "originSha256": "0a61805ce0d872b974459849f9c4fd4fb4f7c906b39254fbc1e6a608e17284e0",
       "sha256": "0a61805ce0d872b974459849f9c4fd4fb4f7c906b39254fbc1e6a608e17284e0",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/05-技术状态跟进措施表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/05-技术状态跟进措施表.md",
-      "originSha256": "9fcc918e10e11133694424a9ab6bd6a4f305c015916538517ae7ecce59dfd827",
       "sha256": "9fcc918e10e11133694424a9ab6bd6a4f305c015916538517ae7ecce59dfd827",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/06-风险信息汇总表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/06-风险信息汇总表.md",
-      "originSha256": "0715838fc0c0a08b2cb40e160755eca1901d865aea8fc16703e35383a1ca91df",
       "sha256": "0715838fc0c0a08b2cb40e160755eca1901d865aea8fc16703e35383a1ca91df",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/07-风险跟进措施表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/07-风险跟进措施表.md",
-      "originSha256": "c9a44e305e4f85685d0821cca480eb4d0bdb25893a5d6df3729fe04a27a4f672",
       "sha256": "c9a44e305e4f85685d0821cca480eb4d0bdb25893a5d6df3729fe04a27a4f672",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/08-重要物料信息表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/08-重要物料信息表.md",
-      "originSha256": "5ef5f779649cc6a0413cae02353dc49fc05b85d4f926b0efeb25937d9e5aee4b",
       "sha256": "5ef5f779649cc6a0413cae02353dc49fc05b85d4f926b0efeb25937d9e5aee4b",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods-verify/09-预算执行台账表.md",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods-verify/09-预算执行台账表.md",
-      "originSha256": "c020161b024f200ff7ec3d8c9c556fdf8db2c24ab763a2857262e6a880933031",
       "sha256": "c020161b024f200ff7ec3d8c9c556fdf8db2c24ab763a2857262e6a880933031",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods_create_tables_v2.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods_create_tables_v2.sql",
-      "originSha256": "ceba56384b342ae447228c816084b79cc9c69cd5dc746262029cf9aa10cc75ba",
       "sha256": "ceba56384b342ae447228c816084b79cc9c69cd5dc746262029cf9aa10cc75ba",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/ods_eqp_create_tables.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/ods_eqp_create_tables.sql",
-      "originSha256": "898dd26fcf6664b284a8d3c21d035ac42021519a8e819e6c43b88c4580f0eec6",
       "sha256": "898dd26fcf6664b284a8d3c21d035ac42021519a8e819e6c43b88c4580f0eec6",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/upgrade/09_add_ods_budget_v2.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/upgrade/09_add_ods_budget_v2.sql",
-      "originSha256": "63e16969ace2ee7d264fc703930e77a6ba58b98d7d282f936fb127b74c364426",
       "sha256": "63e16969ace2ee7d264fc703930e77a6ba58b98d7d282f936fb127b74c364426",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/upgrade/10_add_missing_pjm_ods_v2.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/upgrade/10_add_missing_pjm_ods_v2.sql",
-      "originSha256": "00dee39b0b736f6ccb6d1e8f8c308a863d2787db908a837f109ad1696a47458e",
       "sha256": "00dee39b0b736f6ccb6d1e8f8c308a863d2787db908a837f109ad1696a47458e",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/ods_ddl/upgrade/11_add_budget_snapshot_date.sql",
-      "origin": "v4/pjm/dbt_model/ods_ddl/upgrade/11_add_budget_snapshot_date.sql",
-      "originSha256": "78a9d88b6180d75e2882d4d7335e57a93642c3e8ebe92e3c3b0a673b7e549771",
       "sha256": "78a9d88b6180d75e2882d4d7335e57a93642c3e8ebe92e3c3b0a673b7e549771",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/package-contract.yml",
-      "origin": "202610/pjm-dbt-model-20261014.zip#package-contract.yml",
-      "originSha256": "be8526b1387a0061d9f4896526fba686e1f74a37967ab5806c1a34848a803249",
       "sha256": "be8526b1387a0061d9f4896526fba686e1f74a37967ab5806c1a34848a803249",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#package-contract.yml"
     },
     {
       "path": "pjm/models/dbt_model/scripts/build_import_zip.sh",
-      "origin": "v4/pjm/dbt_model/scripts/build_import_zip.sh",
-      "originSha256": "9c709a7596f7cd355aeac904d7f8fd09fed1b4d7de5ec63d10da4417c97e0396",
       "sha256": "9c709a7596f7cd355aeac904d7f8fd09fed1b4d7de5ec63d10da4417c97e0396",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/scripts/sync_eqp_contracts.py",
-      "origin": "v4/pjm/dbt_model/scripts/sync_eqp_contracts.py",
-      "originSha256": "59c641b7c3aa22bc3e147d97de1d36603dda74d63beb151cff97f6754a695fa1",
       "sha256": "59c641b7c3aa22bc3e147d97de1d36603dda74d63beb151cff97f6754a695fa1",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/scripts/sync_schema_contracts.py",
-      "origin": "202610/pjm-dbt-model-20261014.zip#scripts/sync_schema_contracts.py",
-      "originSha256": "5807ddb82bdb9f0af62c3ee2d6ce77e75249d5506e0a6cfc383d4d3ac0cfb402",
       "sha256": "5807ddb82bdb9f0af62c3ee2d6ce77e75249d5506e0a6cfc383d4d3ac0cfb402",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#scripts/sync_schema_contracts.py"
     },
     {
       "path": "pjm/models/dbt_model/scripts/test_progress_monthly.py",
-      "origin": "v4/pjm/dbt_model/scripts/test_progress_monthly.py",
-      "originSha256": "9e6d2814dafb85171fff1fc506c2c2e7a41b6d0d976053cdaeff09ff7e6ece76",
       "sha256": "9e6d2814dafb85171fff1fc506c2c2e7a41b6d0d976053cdaeff09ff7e6ece76",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/dbt_model/target/catalog.json",
-      "origin": "202610/pjm-dbt-model-20261014.zip#target/catalog.json",
-      "originSha256": "4838e3f1ca6d9056779084e7e4f2997360ae7c4161297e713537df29b19576ee",
       "sha256": "4838e3f1ca6d9056779084e7e4f2997360ae7c4161297e713537df29b19576ee",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#target/catalog.json"
     },
     {
       "path": "pjm/models/dbt_model/target/manifest.json",
-      "origin": "202610/pjm-dbt-model-20261014.zip#target/manifest.json",
-      "originSha256": "537ce2bc8929829b5fad923aea6ace84695297eee2905434961da402d8f693a3",
       "sha256": "537ce2bc8929829b5fad923aea6ace84695297eee2905434961da402d8f693a3",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#target/manifest.json"
     },
     {
       "path": "pjm/models/dbt_model/tests/generic/unique_combination.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/generic/unique_combination.sql",
-      "originSha256": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
       "sha256": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/generic/unique_combination.sql"
     },
     {
       "path": "pjm/models/dbt_model/tests/test_biz_dwd_budget_snapshot_key_unique.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/test_biz_dwd_budget_snapshot_key_unique.sql",
-      "originSha256": "baf3975711e070db4116b5b5b8e230b2067a2a5cf1ac8c15a02278be647f19c4",
       "sha256": "baf3975711e070db4116b5b5b8e230b2067a2a5cf1ac8c15a02278be647f19c4",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/test_biz_dwd_budget_snapshot_key_unique.sql"
     },
     {
       "path": "pjm/models/dbt_model/tests/test_eqp_deadline_after_parent.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/test_eqp_deadline_after_parent.sql",
-      "originSha256": "f922b37809ac5666da7cf8a0c129d3b014aec96bab145aadc1d6be13f540a915",
       "sha256": "f922b37809ac5666da7cf8a0c129d3b014aec96bab145aadc1d6be13f540a915",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/test_eqp_deadline_after_parent.sql"
     },
     {
       "path": "pjm/models/dbt_model/tests/test_eqp_milestone_frame_complete.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/test_eqp_milestone_frame_complete.sql",
-      "originSha256": "1ba49d4e4755055f4e5cbe902f4de3f0d4fabac8b74574453bc51b0b3847cbd6",
       "sha256": "1ba49d4e4755055f4e5cbe902f4de3f0d4fabac8b74574453bc51b0b3847cbd6",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/test_eqp_milestone_frame_complete.sql"
     },
     {
       "path": "pjm/models/dbt_model/tests/test_eqp_node_data_error.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/test_eqp_node_data_error.sql",
-      "originSha256": "207ec86d39798ed35a699bf1fbeebd1e093b1ff61db3805d79441bbf7fede628",
       "sha256": "207ec86d39798ed35a699bf1fbeebd1e093b1ff61db3805d79441bbf7fede628",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/test_eqp_node_data_error.sql"
     },
     {
       "path": "pjm/models/dbt_model/tests/test_eqp_node_import_duplicate.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/test_eqp_node_import_duplicate.sql",
-      "originSha256": "c5ef5c6780984c0b43a42e136acc827eb51e61d86098c93dc365fac754a07b46",
       "sha256": "c5ef5c6780984c0b43a42e136acc827eb51e61d86098c93dc365fac754a07b46",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/test_eqp_node_import_duplicate.sql"
     },
     {
       "path": "pjm/models/dbt_model/tests/test_eqp_node_import_orphan_task.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/test_eqp_node_import_orphan_task.sql",
-      "originSha256": "6424358db26b3d0be2cb2028fb956f69c7d620d0201a98c4cac34448e93c97fa",
       "sha256": "6424358db26b3d0be2cb2028fb956f69c7d620d0201a98c4cac34448e93c97fa",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/test_eqp_node_import_orphan_task.sql"
     },
     {
       "path": "pjm/models/dbt_model/tests/test_eqp_node_order_anomaly.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/test_eqp_node_order_anomaly.sql",
-      "originSha256": "d9c63ce30aa1d776b466db19b79090c6b5bf94201855fe855e3546f0b65be1a6",
       "sha256": "d9c63ce30aa1d776b466db19b79090c6b5bf94201855fe855e3546f0b65be1a6",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/test_eqp_node_order_anomaly.sql"
     },
     {
       "path": "pjm/models/dbt_model/tests/test_eqp_rollup_amount_conflict.sql",
-      "origin": "202610/pjm-dbt-model-20261014.zip#tests/test_eqp_rollup_amount_conflict.sql",
-      "originSha256": "9c0205003d6447e882e792f30a1095cbbec108310c1edac6328a39593bd734ab",
       "sha256": "9c0205003d6447e882e792f30a1095cbbec108310c1edac6328a39593bd734ab",
-      "transform": "copy",
-      "status": "fixture"
+      "status": "fixture",
+      "origin": "pjm/models/pjm-dbt-model-20261014.zip#tests/test_eqp_rollup_amount_conflict.sql"
     },
     {
       "path": "pjm/models/metric-handbook.md",
-      "origin": "v4/pjm/metric-handbook.md",
-      "originSha256": "afca0c9515a75f96be769657ebf635ca18fdc042c3ecd80527966fcb844a1ae6",
       "sha256": "afca0c9515a75f96be769657ebf635ca18fdc042c3ecd80527966fcb844a1ae6",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/metric-registry.json",
-      "origin": "v4/pjm/metric-registry.json",
-      "originSha256": "876c1c83292c04ef1f15c60d10ad97a13d4a03a7212dc459c50db0ab529f81b0",
       "sha256": "876c1c83292c04ef1f15c60d10ad97a13d4a03a7212dc459c50db0ab529f81b0",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/models/pjm-dbt-model-20261014.zip",
-      "origin": "202610/pjm-dbt-model-20261014.zip",
-      "originSha256": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
       "sha256": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
-      "transform": "copy",
       "status": "existing-package"
     },
     {
       "path": "pjm/models/pjm-dbt-model-20261014.zip.sha256",
-      "origin": "202610/pjm-dbt-model-20261014.zip.sha256",
-      "originSha256": "64db572387ccee8816524282b1f46d83a8bb0df71d31ba363ccba9a4830409d5",
       "sha256": "64db572387ccee8816524282b1f46d83a8bb0df71d31ba363ccba9a4830409d5",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/screens/candidates/gpmc-strategic-overview-v5-dark.json",
-      "origin": "202610/screen-redesign/gpmc-strategic-overview-v5-dark.json",
-      "originSha256": "b2212a45f410057c0e4ea288e8248c0d12283419903d7f42c8faebd0319c0398",
       "sha256": "b2212a45f410057c0e4ea288e8248c0d12283419903d7f42c8faebd0319c0398",
-      "transform": "copy",
       "status": "candidate"
     },
     {
       "path": "pjm/screens/candidates/gpmc-strategic-overview-v5-light.json",
-      "origin": "202610/screen-redesign/gpmc-strategic-overview-v5-light.json",
-      "originSha256": "1b1506bd019b47a3929acd5e0d67b16d15737327ff358e8fa81b22ad8934a80e",
       "sha256": "1b1506bd019b47a3929acd5e0d67b16d15737327ff358e8fa81b22ad8934a80e",
-      "transform": "copy",
       "status": "candidate"
     },
     {
       "path": "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json",
-      "origin": "202610/screen-instances/gpmc-eqp-tracking-1014.json",
-      "originSha256": "90d969d7b7adeb8305d41a6ba4a8871457701c919e062afc1051ea877ef2eee1",
       "sha256": "90d969d7b7adeb8305d41a6ba4a8871457701c919e062afc1051ea877ef2eee1",
-      "transform": "copy",
       "status": "pending-environment-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-budget-board-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-budget-board-v4.json",
-      "originSha256": "ac59aed7f2651f05399ee09d6cf14c9d860ef222d66c59fc00d106b185ce8137",
       "sha256": "671d66f315923f2c24d73fda9b42c98ef875645ddb3da03fb61797166b29c313",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-budget-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-drill-budget-v4.json",
-      "originSha256": "1359da9d179cfd99ed3f3073b029b8b422c71cb0319b1d63d9c12fccf2d25a41",
       "sha256": "9ec982f0e83a3e9810ef8b82d9b089382c30ac9de8d5a1bc0ee3efd67e98384b",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-execution-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-drill-execution-v4.json",
-      "originSha256": "82f2b6ab26a5c781e0f3dc362668961b9711eae3ca1b1170d56179483e10aaca",
       "sha256": "980205a785cfb8ba5cbb01431b41060580cfc7f99d7a915abe05b815e21478b0",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-quality-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-drill-quality-v4.json",
-      "originSha256": "5bfa2c398c3cc88c8a522270523eb3586dc9ea66a53efa856c64e0b09e24803b",
       "sha256": "075aec86ca57e62ff31d2a6e870d2b5c56eefcd7ba09f0430f960595ae97b4fc",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-risk-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-drill-risk-v4.json",
-      "originSha256": "c7639c6744eb7ab8a6866cc44846bb98041202903074b308f128e4f0281709e7",
       "sha256": "21c6792938d7eb19e6c1726bb678ce59327f2f2ccf56791c0cad5934548c4d46",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-tech-state-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-drill-tech-state-v4.json",
-      "originSha256": "576ff99cd9356fed2b52800a2a04f77a7ed1b4008f7095acdcb19f4040a2dac0",
       "sha256": "2661c1b95a41a4d1b3ae7e0ba68c9493ae7a9585f7bf3308f73fdf9eafe3b055",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-execution-board-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-execution-board-v4.json",
-      "originSha256": "616a36a88fbd28fa46ecc0bbff6d66f301385be74049af205da8e82058ef44d5",
       "sha256": "f1671f3d67060d3364bd9fdcb436777c2c779cf5f8d8b8749a27a4a2d79655e9",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-overview-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-overview-v4.json",
-      "originSha256": "2577fd059920a8413ced75da9adb18e6b0f718eca40d3d27fccbf87f6fb0f413",
       "sha256": "f4ccb0c554d2f07725bce843ae78811f53b0d231f03888738e84750358c73958",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-quality-board-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-quality-board-v4.json",
-      "originSha256": "4a6d605ea7508a9ad24c618d2a0f9c0f6e37a88546c5c8787c630d27e37b9034",
       "sha256": "461e9ef3170788d03a19acc16d138c66e205f70e974a575574bdba5a52705d41",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-risk-board-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-risk-board-v4.json",
-      "originSha256": "7c192e9bdcc5aaca7b44a4e78e32a69527dbd39159ecab4932353c94242df1fc",
       "sha256": "8f73c0b4dca6b92e3d9a2ec31652fc570f0c908519d096e62a30ac03915fee72",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-strategic-overview-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-strategic-overview-v4.json",
-      "originSha256": "2ee441c196174e76621d22d3fbb430cada3edb56d4f96611158576d7738f9760",
       "sha256": "f51d49ddacb09ba0a8a7f13daca03ec20fff47ce3a8ab7541d5e302d9cbe7042",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-tech-state-board-v4.json",
-      "origin": "v4/pjm/screen-instances/gpmc-tech-state-board-v4.json",
-      "originSha256": "b75f54a0038dc0c25c61ef619d27f1c0ac0a1486cfd21dd0326b45bb717ca298",
       "sha256": "2f05d5f1bc93788cc6c6635c311bc2dddb077013f04b6f81471a1b8298f34b10",
-      "transform": "screen-schema-v2",
       "status": "pending-page-acceptance"
     },
     {
       "path": "pjm/screens/prototypes/202610/data.js",
-      "origin": "202610/screen-redesign/html/data.js",
-      "originSha256": "a0e41401148ea8136a73dbb7c4e319770497f3bfe7fd5eef463d576652bac8db",
       "sha256": "a0e41401148ea8136a73dbb7c4e319770497f3bfe7fd5eef463d576652bac8db",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/screens/prototypes/202610/index.html",
-      "origin": "202610/screen-redesign/html/index.html",
-      "originSha256": "3a0e23089427d2eaf74eed9423576382cc98c1149256bb32aaed2f243f4fdda4",
       "sha256": "3a0e23089427d2eaf74eed9423576382cc98c1149256bb32aaed2f243f4fdda4",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/screens/prototypes/202610/preview/eqp.png",
-      "origin": "202610/screen-redesign/html/preview/eqp.png",
-      "originSha256": "b968589259d70478bfab503edc30f3a3336c43a3b9a26d3779b9f511f2e63113",
       "sha256": "b968589259d70478bfab503edc30f3a3336c43a3b9a26d3779b9f511f2e63113",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/screens/prototypes/202610/preview/execution.png",
-      "origin": "202610/screen-redesign/html/preview/execution.png",
-      "originSha256": "3c60649b44927829778e1a7343d68c290cadb8bac07c18989a060f3587c499f2",
       "sha256": "3c60649b44927829778e1a7343d68c290cadb8bac07c18989a060f3587c499f2",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/screens/prototypes/202610/preview/nav.png",
-      "origin": "202610/screen-redesign/html/preview/nav.png",
-      "originSha256": "d019bbc13c215670bcac4535addcdab1e61239a400986b5a2a98297bb9928e68",
       "sha256": "d019bbc13c215670bcac4535addcdab1e61239a400986b5a2a98297bb9928e68",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/screens/prototypes/202610/preview/overview.png",
-      "origin": "202610/screen-redesign/html/preview/overview.png",
-      "originSha256": "ddd82461708c736a810e1cdb5b484465153768649a0452f067fb66859aa8df27",
       "sha256": "ddd82461708c736a810e1cdb5b484465153768649a0452f067fb66859aa8df27",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/screens/prototypes/202610/vendor/echarts.min.js",
-      "origin": "202610/screen-redesign/html/vendor/echarts.min.js",
-      "originSha256": "bf4a223524e40b77c304bec67e1222cf551f14880cf42c69dc046558e11c07b1",
       "sha256": "bf4a223524e40b77c304bec67e1222cf551f14880cf42c69dc046558e11c07b1",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/screens/prototypes/v4/index.html",
-      "origin": "v4/bi/demo/index.html",
-      "originSha256": "dbb2c77e9c450072fd9bd923c5b9e179d381a46084d5f303c9cb48dd7502f159",
       "sha256": "dbb2c77e9c450072fd9bd923c5b9e179d381a46084d5f303c9cb48dd7502f159",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/screens/prototypes/v4/preview1.html",
-      "origin": "v4/pjm/bi/demo/preview1.html",
-      "originSha256": "444796f5d62164c559f0ea7a15c46994649829e52d46eafc69ef129f5cc76cf8",
       "sha256": "444796f5d62164c559f0ea7a15c46994649829e52d46eafc69ef129f5cc76cf8",
-      "transform": "copy",
       "status": "prototype"
     },
     {
       "path": "pjm/testdata/eqp/ods_eqp_node_plan_import.csv",
-      "origin": "202610/test/ods_eqp_node_plan_import.csv",
-      "originSha256": "ffa26cbfb816ac7172f91fbc3c33e05d44f8c53c2c02159d627eb222bbf868ff",
       "sha256": "ffa26cbfb816ac7172f91fbc3c33e05d44f8c53c2c02159d627eb222bbf868ff",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/eqp/ods_eqp_node_plan_import.xlsx",
-      "origin": "202610/test/ods_eqp_node_plan_import.xlsx",
-      "originSha256": "1feea84785bfb7fd6ddb1baa4b6ae4ecf803cc06e29fe7cb7e39312f31678334",
       "sha256": "1feea84785bfb7fd6ddb1baa4b6ae4ecf803cc06e29fe7cb7e39312f31678334",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/eqp/ods_eqp_payment_plan.csv",
-      "origin": "202610/test/ods_eqp_payment_plan.csv",
-      "originSha256": "b1985ff59735e9b8f164b20566b9f7248ad3366dfe783038ef0163da00a09c37",
       "sha256": "b1985ff59735e9b8f164b20566b9f7248ad3366dfe783038ef0163da00a09c37",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/eqp/ods_eqp_payment_plan.xlsx",
-      "origin": "202610/test/ods_eqp_payment_plan.xlsx",
-      "originSha256": "0d438eec77021e9b8cecf09fc06fa5481d5b0844a0d9c91bf5a7fc5abeccdbd0",
       "sha256": "0d438eec77021e9b8cecf09fc06fa5481d5b0844a0d9c91bf5a7fc5abeccdbd0",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/eqp/ods_eqp_project_info.csv",
-      "origin": "202610/test/ods_eqp_project_info.csv",
-      "originSha256": "241391aed4c1b680da2782617bdfc52ba4bc459917333e6c1ade9ae731fb7ecd",
       "sha256": "241391aed4c1b680da2782617bdfc52ba4bc459917333e6c1ade9ae731fb7ecd",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/eqp/ods_eqp_project_info.xlsx",
-      "origin": "202610/test/ods_eqp_project_info.xlsx",
-      "originSha256": "fca7f399ed37f5a2242b2008dcd78d5348d7432460008cf2b1060aafc471347f",
       "sha256": "fca7f399ed37f5a2242b2008dcd78d5348d7432460008cf2b1060aafc471347f",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/eqp/templates/项目1014.xlsx",
-      "origin": "202610/项目1014.xlsx",
-      "originSha256": "4ed2ced4c04f2fe0b3002712a00360caaedced762d9471f7bff991e80d1a6abc",
       "sha256": "4ed2ced4c04f2fe0b3002712a00360caaedced762d9471f7bff991e80d1a6abc",
-      "transform": "copy",
       "status": "customer-template"
     },
     {
       "path": "pjm/testdata/eqp/tools/node-plan/chrome95-evidence/browser-report.json",
-      "origin": "202610/offline-node-plan/chrome95-evidence/browser-report.json",
-      "originSha256": "00cdfdb6b6abcb93e2714383dcf1d850b03f6c290b35ae8b820a89a3777b3df0",
       "sha256": "00cdfdb6b6abcb93e2714383dcf1d850b03f6c290b35ae8b820a89a3777b3df0",
-      "transform": "copy",
       "status": "prior-verification"
     },
     {
       "path": "pjm/testdata/eqp/tools/node-plan/chrome95-evidence/desktop.png",
-      "origin": "202610/offline-node-plan/chrome95-evidence/desktop.png",
-      "originSha256": "9e8060f1d7dadc5a4d09f5f4abac30aecbf42ba3b9b34743380cf210363159bb",
       "sha256": "9e8060f1d7dadc5a4d09f5f4abac30aecbf42ba3b9b34743380cf210363159bb",
-      "transform": "copy",
       "status": "prior-verification"
     },
     {
       "path": "pjm/testdata/eqp/tools/node-plan/chrome95-evidence/mobile.png",
-      "origin": "202610/offline-node-plan/chrome95-evidence/mobile.png",
-      "originSha256": "7266cef2d5c8d1ad278546187fd396448b47f1176cdeab43726ff9d1e79fc727",
       "sha256": "7266cef2d5c8d1ad278546187fd396448b47f1176cdeab43726ff9d1e79fc727",
-      "transform": "copy",
       "status": "prior-verification"
     },
     {
       "path": "pjm/testdata/eqp/tools/node-plan/vendor/LICENSE.sheetjs",
-      "origin": "202610/offline-node-plan/vendor/LICENSE.sheetjs",
-      "originSha256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64",
       "sha256": "4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64",
-      "transform": "copy",
       "status": "prior-verification"
     },
     {
       "path": "pjm/testdata/eqp/tools/node-plan/verification.md",
-      "origin": "202610/offline-node-plan/verification.md",
-      "originSha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037",
       "sha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037",
-      "transform": "copy",
       "status": "prior-verification"
     },
     {
       "path": "pjm/testdata/eqp/tools/node-plan/项目节点计划转换.html",
-      "origin": "202610/项目节点计划转换.html",
-      "originSha256": "45ce5aaf23291e9fb0f8af0492b89be9fbee6e5ec1c4b8e6d2b90c5035d3ad50",
       "sha256": "45ce5aaf23291e9fb0f8af0492b89be9fbee6e5ec1c4b8e6d2b90c5035d3ad50",
-      "transform": "copy",
       "status": "existing-tool"
     },
     {
       "path": "pjm/testdata/eqp/tools/node-plan/项目节点计划转换.html.manifest.json",
-      "origin": "202610/项目节点计划转换.html.manifest.json",
-      "originSha256": "02595843638e3e952e7a006e17bb1f49e8c6fc474f250c28ca1c8c9c727fe3b8",
       "sha256": "02595843638e3e952e7a006e17bb1f49e8c6fc474f250c28ca1c8c9c727fe3b8",
-      "transform": "copy",
       "status": "existing-tool"
     },
     {
       "path": "pjm/testdata/eqp/原始信息表.xlsx",
-      "origin": "202610/test/原始信息表.xlsx",
-      "originSha256": "927d5859e04751324fcecb9534da1d0ae0136b2dc11170de61a22ceec6122cc0",
       "sha256": "927d5859e04751324fcecb9534da1d0ae0136b2dc11170de61a22ceec6122cc0",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_budget_v2.csv",
-      "origin": "v4/pjm/test/ods_budget_v2.csv",
-      "originSha256": "c1c4df4c5285e146ffc07761a16bc7815aec9060c4745c9526b71ef1c7f4319a",
       "sha256": "c1c4df4c5285e146ffc07761a16bc7815aec9060c4745c9526b71ef1c7f4319a",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_budget_v2.xlsx",
-      "origin": "v4/pjm/test/ods_budget_v2.xlsx",
-      "originSha256": "0bb5566c0275ef93be3f9ae407bfaa3b31e7054a6e926964e611b1753ef256c0",
       "sha256": "0bb5566c0275ef93be3f9ae407bfaa3b31e7054a6e926964e611b1753ef256c0",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_material_info_v2.csv",
-      "origin": "v4/pjm/test/ods_material_info_v2.csv",
-      "originSha256": "386c156935a6d02e04d94f34ec5ed2b9347340f9481e8317ab66478332aff752",
       "sha256": "386c156935a6d02e04d94f34ec5ed2b9347340f9481e8317ab66478332aff752",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_material_info_v2.xlsx",
-      "origin": "v4/pjm/test/ods_material_info_v2.xlsx",
-      "originSha256": "e9c3a98d2f0849abaa9251f05fe9a5b71d864232914ae40c7eb0664244263076",
       "sha256": "e9c3a98d2f0849abaa9251f05fe9a5b71d864232914ae40c7eb0664244263076",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_progress_measure_v2.csv",
-      "origin": "v4/pjm/test/ods_progress_measure_v2.csv",
-      "originSha256": "113087b1dd6a66cd6af16cb2ccf31d372124f26ce78aa0a2682104b75fd61176",
       "sha256": "113087b1dd6a66cd6af16cb2ccf31d372124f26ce78aa0a2682104b75fd61176",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_progress_measure_v2.xlsx",
-      "origin": "v4/pjm/test/ods_progress_measure_v2.xlsx",
-      "originSha256": "7f1dc2776653a4a59d4d4ec73b3b0039ebdb0e31991bf5a9f404c40afb485b39",
       "sha256": "7f1dc2776653a4a59d4d4ec73b3b0039ebdb0e31991bf5a9f404c40afb485b39",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_project_subject_domain_v2.csv",
-      "origin": "v4/pjm/test/ods_project_subject_domain_v2.csv",
-      "originSha256": "b0d0bfcf0699b064a552f1e99c7ff3019fcc80613ab250a992f2f2bbe77b37c7",
       "sha256": "b0d0bfcf0699b064a552f1e99c7ff3019fcc80613ab250a992f2f2bbe77b37c7",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_project_subject_domain_v2.xlsx",
-      "origin": "v4/pjm/test/ods_project_subject_domain_v2.xlsx",
-      "originSha256": "e4ec4c15f7de865458116c088acce2b15cb51b1f2b103a972fd35552b03f9cdd",
       "sha256": "e4ec4c15f7de865458116c088acce2b15cb51b1f2b103a972fd35552b03f9cdd",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_quality_issue_v2.csv",
-      "origin": "v4/pjm/test/ods_quality_issue_v2.csv",
-      "originSha256": "38f0aa82d565e5a2359b954c3109ce92acaaa25d6fa49a63faa9f1fef8658155",
       "sha256": "38f0aa82d565e5a2359b954c3109ce92acaaa25d6fa49a63faa9f1fef8658155",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_quality_issue_v2.xlsx",
-      "origin": "v4/pjm/test/ods_quality_issue_v2.xlsx",
-      "originSha256": "252d578c18d787c08e9a86450e945cf4cb91e00808ef2bd63215deda8b9ba83e",
       "sha256": "252d578c18d787c08e9a86450e945cf4cb91e00808ef2bd63215deda8b9ba83e",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_quality_measure_v2.csv",
-      "origin": "v4/pjm/test/ods_quality_measure_v2.csv",
-      "originSha256": "ec3ff74c12eb55d7e861a6a1b218fcf4f35e79cba5b76d8c3b672ba3ab813cdf",
       "sha256": "ec3ff74c12eb55d7e861a6a1b218fcf4f35e79cba5b76d8c3b672ba3ab813cdf",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_quality_measure_v2.xlsx",
-      "origin": "v4/pjm/test/ods_quality_measure_v2.xlsx",
-      "originSha256": "a9aa011ae427dceb2f4c8c34beab3825e507cab5898f7bd2aeade4aa147ac984",
       "sha256": "a9aa011ae427dceb2f4c8c34beab3825e507cab5898f7bd2aeade4aa147ac984",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_risk_info_v2.csv",
-      "origin": "v4/pjm/test/ods_risk_info_v2.csv",
-      "originSha256": "4603534a8fc57fb616f6f5eef799f1e97eee17c534e5ebc201c24a800ca3c7f0",
       "sha256": "4603534a8fc57fb616f6f5eef799f1e97eee17c534e5ebc201c24a800ca3c7f0",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_risk_info_v2.xlsx",
-      "origin": "v4/pjm/test/ods_risk_info_v2.xlsx",
-      "originSha256": "430a8708d1049175f240f5eed97c398014614af30dc18adf2e04a4e920ed83de",
       "sha256": "430a8708d1049175f240f5eed97c398014614af30dc18adf2e04a4e920ed83de",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_risk_measure_v2.csv",
-      "origin": "v4/pjm/test/ods_risk_measure_v2.csv",
-      "originSha256": "220aac436f9b1774a63523dd5810e49352cf22bf63fb83714cafce5145bb70d7",
       "sha256": "220aac436f9b1774a63523dd5810e49352cf22bf63fb83714cafce5145bb70d7",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_risk_measure_v2.xlsx",
-      "origin": "v4/pjm/test/ods_risk_measure_v2.xlsx",
-      "originSha256": "7024f4eb3fc5525acb7ff3e439b3f15b45a8e1d846585d24c921bdbbe9fac5cc",
       "sha256": "7024f4eb3fc5525acb7ff3e439b3f15b45a8e1d846585d24c921bdbbe9fac5cc",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_tech_state_measure_v2.csv",
-      "origin": "v4/pjm/test/ods_tech_state_measure_v2.csv",
-      "originSha256": "465b753cdfdb925d971cc82c05e93fc635106e3409852186a5e92178ca17e320",
       "sha256": "465b753cdfdb925d971cc82c05e93fc635106e3409852186a5e92178ca17e320",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_tech_state_measure_v2.xlsx",
-      "origin": "v4/pjm/test/ods_tech_state_measure_v2.xlsx",
-      "originSha256": "9512a444a087bdd2e047a0b1b51544b82fd69cba02fa4f6406358365be7f343d",
       "sha256": "9512a444a087bdd2e047a0b1b51544b82fd69cba02fa4f6406358365be7f343d",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_tech_state_v2.csv",
-      "origin": "v4/pjm/test/ods_tech_state_v2.csv",
-      "originSha256": "5904fed21a08e6f3a179413c9f6848ba53021e0e34f61d07c4aa1b574a5adf53",
       "sha256": "5904fed21a08e6f3a179413c9f6848ba53021e0e34f61d07c4aa1b574a5adf53",
-      "transform": "copy",
       "status": "fixture"
     },
     {
       "path": "pjm/testdata/project-management/ods_tech_state_v2.xlsx",
-      "origin": "v4/pjm/test/ods_tech_state_v2.xlsx",
-      "originSha256": "5cf1c044a9dceaf98c73d50a659cd159bba2df64fa5a7cf8498d8cadb22eeeb1",
       "sha256": "5cf1c044a9dceaf98c73d50a659cd159bba2df64fa5a7cf8498d8cadb22eeeb1",
-      "transform": "copy",
       "status": "fixture"
     }
   ]

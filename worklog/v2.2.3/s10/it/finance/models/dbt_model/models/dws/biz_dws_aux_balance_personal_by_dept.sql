@@ -1,25 +1,14 @@
 {{ config(materialized='table', tags=['finance', 'biz', 'dws', 'aux-balance-personal']) }}
 
-WITH base AS (
-  SELECT
-    coalesce(employee_dept, '未分配部门') AS employee_dept,
-    employee_name,
-    subject_code,
-    balance,
-    abs_balance,
-    balance_direction
-  FROM {{ ref('biz_dwd_aux_balance_personal') }}
-)
+-- 个人往来科室汇总：一行 = 一个部门。借方合计 = 个人欠单位，贷方合计 = 单位欠个人，净余额 = 借方 − 贷方。
 
 SELECT
-  employee_dept,
-  coalesce(sum(balance), 0)::numeric(15,2) AS net_balance,
-  coalesce(sum(CASE WHEN balance_direction = 'debit' THEN balance ELSE 0 END), 0)::numeric(15,2) AS debit_total,
-  coalesce(sum(CASE WHEN balance_direction = 'credit' THEN abs_balance ELSE 0 END), 0)::numeric(15,2) AS credit_total,
-  coalesce(sum(abs_balance), 0)::numeric(15,2) AS abs_total,
-  count(DISTINCT employee_name) AS employee_count,
-  count(DISTINCT subject_code) AS subject_count,
-  count(*) AS record_count,
+  coalesce(d.employee_dept, '未分配') AS employee_dept,
+  count(DISTINCT d.employee_name) AS employee_count,
+  sum(d.debit_balance) AS debit_total,
+  sum(d.credit_balance) AS credit_total,
+  sum(d.balance) AS net_balance,
+  count(*) FILTER (WHERE d.attention_code IN ('LARGE_LOAN', 'DEBIT_REVIEW')) AS attention_count,
   now() AS etl_time
-FROM base
-GROUP BY employee_dept
+FROM {{ ref('biz_dwd_aux_balance_personal') }} d
+GROUP BY coalesce(d.employee_dept, '未分配')

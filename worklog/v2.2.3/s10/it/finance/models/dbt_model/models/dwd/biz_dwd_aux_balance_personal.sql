@@ -1,54 +1,63 @@
 {{ config(materialized='table', tags=['finance', 'biz', 'dwd', 'aux-balance-personal']) }}
 
-WITH stg AS (
-  SELECT * FROM {{ ref('stg_fin__aux_balance_personal') }}
-),
-normalized AS (
+-- 个人往来余额明细事实：一行 = 科目 × 职工的一条余额。
+-- 源数据只有带符号余额：借方余额 = 正余额，贷方余额 = 负余额的绝对值，净余额 = 原值。
+-- 财务关注按 dim_personal_attention_level 的规则判定。
+
+WITH classified AS (
   SELECT
     s.*,
     substring(s.subject_code from 1 for 4) AS subject_code_prefix,
     coalesce(p.subject_category_code, 'OTHER') AS subject_category_code
-  FROM stg s
+  FROM {{ ref('stg_fin__aux_balance_personal') }} s
   LEFT JOIN {{ ref('dim_personal_subject_code_prefix') }} p
     ON p.prefix = substring(s.subject_code from 1 for 4)
 ),
-derived AS (
+large_loan AS (
+  SELECT threshold_amount FROM {{ ref('dim_personal_attention_level') }} WHERE code = 'LARGE_LOAN'
+),
+judged AS (
   SELECT
-    n.*,
-    abs(n.balance) AS abs_balance,
+    c.*,
     CASE
-      WHEN n.balance > 0 THEN 'debit'
-      WHEN n.balance < 0 THEN 'credit'
-      ELSE 'zero'
-    END AS balance_direction
-  FROM normalized n
+      WHEN coalesce(c.balance, 0) = 0 THEN 'SETTLED'
+      WHEN c.balance < 0 THEN 'CREDIT'
+      WHEN c.subject_category_code = 'RECEIVABLE_LOAN' AND c.balance >= (SELECT threshold_amount FROM large_loan) THEN 'LARGE_LOAN'
+      WHEN c.subject_category_code = 'RECEIVABLE_LOAN' THEN 'OUTSTANDING'
+      ELSE 'DEBIT_REVIEW'
+    END AS attention_code,
+    CASE WHEN c.balance > 0 THEN 'debit' WHEN c.balance < 0 THEN 'credit' ELSE 'zero' END AS balance_direction
+  FROM classified c
 )
 
 SELECT
-  d.source_row_id AS personal_balance_id,
-  d.source_row_id,
-  d.source_table,
+  j.source_row_id AS personal_balance_id,
+  j.source_row_id,
+  j.source_table,
 
-  d.subject_code,
-  d.subject_code_prefix,
-  d.subject_name,
-  d.employee_dept,
-  d.employee_name,
+  j.subject_code,
+  j.subject_code_prefix,
+  j.subject_name,
+  j.subject_category_code,
+  sc.label AS subject_category_label,
+  sc.short_label AS subject_category_short_label,
 
-  d.balance,
-  d.abs_balance,
-  d.balance_direction,
-  bd.balance_direction_id,
+  j.employee_dept,
+  j.employee_name,
+
+  j.balance,
+  greatest(coalesce(j.balance, 0), 0) AS debit_balance,
+  greatest(-coalesce(j.balance, 0), 0) AS credit_balance,
+  j.balance_direction,
   bd.label AS balance_direction_label,
 
-  d.subject_category_code,
-  sc.subject_category_id,
-  sc.label AS subject_category_label,
-  sc.sort_order AS subject_category_sort,
+  j.attention_code,
+  al.label AS attention_label,
+  al.sort_order AS attention_sort,
 
+  j.imported_at,
   now() AS etl_time
-FROM derived d
-LEFT JOIN {{ ref('dim_balance_direction') }} bd
-  ON bd.code = d.balance_direction
-LEFT JOIN {{ ref('dim_personal_subject_category') }} sc
-  ON sc.code = d.subject_category_code
+FROM judged j
+LEFT JOIN {{ ref('dim_personal_subject_category') }} sc ON sc.code = j.subject_category_code
+LEFT JOIN {{ ref('dim_balance_direction') }} bd ON bd.code = j.balance_direction
+LEFT JOIN {{ ref('dim_personal_attention_level') }} al ON al.code = j.attention_code

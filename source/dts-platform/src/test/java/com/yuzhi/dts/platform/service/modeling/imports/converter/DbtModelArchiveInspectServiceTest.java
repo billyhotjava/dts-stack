@@ -282,7 +282,7 @@ class DbtModelArchiveInspectServiceTest {
     void convertsTheUnmodifiedPjmAcceptanceZipWhenRepositoryFixtureIsAvailable() throws Exception {
         Path module = Path.of("").toAbsolutePath().normalize();
         Path repository = module.endsWith(Path.of("source", "dts-platform")) ? module.getParent().getParent() : module;
-        Path fixture = repository.resolve("worklog/v2.2.3/s10/v4/pjm/pjm-dbt-model.zip");
+        Path fixture = repository.resolve("worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-v4.zip");
         assumeTrue(Files.isRegularFile(fixture), "PJM repository fixture is not available in this build context");
 
         var result = service.inspect(
@@ -319,7 +319,7 @@ class DbtModelArchiveInspectServiceTest {
     void convertsTheFinanceImportZipIntoMappableModelsWithoutTechnicalBlockers() throws Exception {
         Path module = Path.of("").toAbsolutePath().normalize();
         Path repository = module.endsWith(Path.of("source", "dts-platform")) ? module.getParent().getParent() : module;
-        Path fixture = repository.resolve("worklog/v2.2.3/s10/v4/finance/finance-dbt-model-reverse-import.zip");
+        Path fixture = repository.resolve("worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-v4.zip");
         assumeTrue(Files.isRegularFile(fixture), "Finance repository fixture is not available in this build context");
 
         var result = service.inspect(

@@ -5,15 +5,9 @@ import { expect, it } from "vitest";
 
 it("ships the device key hierarchy and keeps ancestor/no-plan rows in the authoritative screen", () => {
 	const source = readFileSync(
-		resolve(process.cwd(), "../../worklog/v2.2.3/s10/202610/screen-instances/gpmc-eqp-tracking-1014.json"),
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"),
 		"utf8",
 	);
-	expect(
-		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"),
-			"utf8",
-		),
-	).toBe(source);
 	const screen = JSON.parse(source);
 	const gantt = screen.components.find((c: { id: string }) => c.id === "eqp-gantt");
 	expect(gantt.config.hierarchyMode).toBe("equipment");
@@ -25,7 +19,7 @@ it("ships the device key hierarchy and keeps ancestor/no-plan rows in the author
 
 it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () => {
 	const source = readFileSync(
-		resolve(process.cwd(), "../../worklog/v2.2.3/s10/202610/screen-instances/gpmc-eqp-tracking-1014.json"),
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"),
 		"utf8",
 	);
 	const delivered = readFileSync(

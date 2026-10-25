@@ -27,11 +27,11 @@ SOURCE_CALL = pjmpack.SOURCE_CALL
 DBT_IMAGE = pjmpack.DBT_IMAGE
 PG_IMAGE = pjmpack.PG_IMAGE
 INPUTS = {
-    "finance": {"finance-dbt-model-reverse-import.zip": "745fef27442d95960c6d5df4b7084ed0d20746c2a3e29a29253bc83e2e357b9f",
+    "finance": {"finance-dbt-model-reverse-import.zip": "24a68edaedfcb210add36dae513fea8c94a8144a8dfc36d61bcec75f16a3ecff",
                 "ods/finance-ods-model.zip": "57338de8893665585414a4030f63b006e7ea24cf9b424daf6e80d99f6e7005b8"},
     "patent": {"patent-model-import-20260907.zip": "76bce6f104cc2c69d0902b9d6bf625b33a10c9bf79fb5501d3b5a46c653df3e5"},
 }
-EXPECTED = {"finance": (28, 24), "patent": (1, 1)}
+EXPECTED = {"finance": (25, 21), "patent": (1, 1)}
 
 
 def extract(domain, project):
@@ -148,7 +148,7 @@ for path in sorted(Path('/fixtures').glob('ods_*.csv')):
         actual,ids,timestamps,source,fingerprint=cursor.fetchone()
         assert actual==ids==timestamps==len(rows) and source==name+'.xlsx',name
         results[name]={'rows':actual,'fingerprint':fingerprint}
-assert sum(t['rows'] for t in results.values())==58
+assert sum(t['rows'] for t in results.values())==78
 Path('/qa/fixture-load.json').write_text(json.dumps(results,indent=2))
 connection.close()
 """

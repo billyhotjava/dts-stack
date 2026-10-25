@@ -71,8 +71,8 @@
       "domainPackage": "eqp"
     },
     {
-      "code": "own-fund-accounting",
-      "name": "自有资金核算",
+      "code": "budget-execution",
+      "name": "预算执行核算",
       "dataDomainCode": "FINANCE",
       "domainPackage": "finance"
     },

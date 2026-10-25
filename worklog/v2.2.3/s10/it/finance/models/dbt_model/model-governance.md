@@ -7,7 +7,7 @@
 ```text
 业务分类“研究所业务”
 └── 数据域 FINANCE“财务管理域”
-    ├── 自有资金核算
+    ├── 预算执行核算
     ├── 项目经费核算
     ├── 合同辅助核算
     └── 个人辅助核算
@@ -30,13 +30,13 @@ ODS -> STG -> DWD -> DWS -> ADS
 | `STG` | `view` | 同行字段清洗、直接类型转换、字段改名和来源元数据 |
 | `DWD` | `table` | 维度标准化、业务派生和明细事实沉淀 |
 | `DWS` | `table` | 按稳定粒度沉淀主题汇总 |
-| `ADS` | `table` | 面向应用场景输出 KPI 和消费口径 |
+| `ADS` | `view` | 面向应用场景输出消费口径；序时进度、项目阶段依赖当天日期，用视图按查询时计算 |
 
 ## 3. STG 层约束
 
 允许：
 
-- 使用 PostgreSQL 原生 `cast` / `::type` 做直接类型转换。
+- 使用 PostgreSQL 原生 `cast` / `::type` 做直接类型转换；Excel 文本落地的金额、是否字段用平台宏 `parse_numeric_safe`、`nullif_placeholder` 及 `fin_parse_bool` 转换（与 PJM 包一致）。
 - 使用 `btrim`、`nullif` 收敛空白与空字符串。
 - 字段改名为业务语义名，例如 `金额1` → `total_cost`。
 - 保留 `source_row_id`、`source_table` 等来源元数据。
@@ -46,7 +46,7 @@ ODS -> STG -> DWD -> DWS -> ADS
 - `CASE WHEN`、前缀匹配或枚举映射等业务分类。
 - 月份、年度、季度等跨字段或格式化派生。
 - 复合字符串拆分、跨列算术和业务标签派生。
-- 依赖项目私有宏完成基础解析；逆向导入器必须能静态识别字段和依赖。
+- 在 STG 解析日期区间等格式化文本；研制周期在 STG 保留原文，日期解析放在 DWD（`fin_cycle_start` / `fin_cycle_end`）。
 
 STG 与 ODS 保持一行对一行，只做同位变换，不做值翻译。
 
@@ -60,9 +60,9 @@ STG 与 ODS 保持一行对一行，只做同位变换，不做值翻译。
 
 当前维度/映射模型：
 
-- `dim_fund_source`、`dim_fund_category`、`dim_project_status`
-- `dim_balance_direction`、`dim_expense_category`、`dim_personal_subject_category`
-- `dim_expense_code_prefix`、`dim_personal_subject_code_prefix`
+- `dim_research_project_phase`、`dim_contract_balance_type`
+- `dim_balance_direction`、`dim_personal_subject_category`、`dim_personal_subject_code_prefix`
+- `dim_personal_attention_level`（财务关注规则与大额借款阈值）
 
 ### 4.2 明细事实
 
@@ -70,9 +70,9 @@ STG 与 ODS 保持一行对一行，只做同位变换，不做值翻译。
 stg → normalized（前缀/原始值归一）→ derived（业务派生）→ final（维度关联）
 ```
 
-- `biz_dwd_own_fund` → 自有资金核算
-- `biz_dwd_project_fund` → 项目经费核算
-- `biz_dwd_aux_balance` → 合同辅助核算
+- `biz_dwd_budget` → 预算执行核算
+- `biz_dwd_research_fund` → 项目经费核算
+- `biz_dwd_contract_balance` → 合同辅助核算
 - `biz_dwd_aux_balance_personal` → 个人辅助核算
 
 ## 5. 依赖与命名规则
@@ -82,7 +82,7 @@ stg → normalized（前缀/原始值归一）→ derived（业务派生）→ f
 - `ads/*` 禁止直接 `source(...)` 或 `ref('stg_*')`。
 - DWS/ADS 只消费 `biz_dwd_*` 或 `biz_dws_*`。
 - `xxx_raw` 表示清洗后的源值，`xxx_code` 表示稳定编码，`xxx_id` 表示维度/事实主键，`xxx_label` 表示展示值。
-- 每个模型必须声明完整中文描述、输出列及 `data_type`，并启用 `contract.enforced: true`。
+- 每个模型必须声明完整中文描述、输出列及 `data_type`。
 
 ## 6. 治理原则
 

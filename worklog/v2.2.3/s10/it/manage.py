@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Assemble and verify the S10 integration fixtures; Python standard library only."""
+"""Seal and verify the S10 integration fixtures; Python standard library only.
+
+it/ is the only source: `sync` regenerates the finance CSVs, reseals manifest.json and regenerates the planning
+maps and ODS structures after a deliberate change; `check` verifies hashes and cross-file consistency.
+"""
 from __future__ import annotations
 
 import argparse
@@ -9,7 +13,6 @@ import io
 import json
 import posixpath
 import re
-import subprocess
 import zipfile
 from pathlib import Path
 from xml.etree import ElementTree as ET
@@ -18,19 +21,19 @@ import domain_layout
 import ods_package
 
 IT = Path(__file__).resolve().parent
-S10 = IT.parent
-REPO = S10.parents[2]
+REPO = IT.parents[3]
 NS = {"s": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
+# S10DC-195/196/197/198. 研制开始/研制结束 are reserved columns: empty while the Excel only has 研制周期.
 FINANCE = {
-    "ods_finance_own_fund": ["year_num", "fund_source", "fund_category", "amount", "note"],
-    "ods_finance_project_fund": ["row_no", "project_id", "cycle", "total_fund", "is_major_project", "research_dept", "project_status", "direct_ctrl", "reserve_indirect", "direct_spent", "direct_rate", "indirect_spent", "received_fund", "receivable_fund"],
-    "ods_finance_aux_balance": ["subject_code", "subject_name", "dept_name", "contract_name", "balance"],
+    "ods_finance_budget": ["project_no", "cycle", "cycle_start", "cycle_end", "budget_no", "dept_name", "budget_content", "total_budget", "book_cost", "is_major_project"],
+    "ods_finance_research_fund": ["project_model", "channel", "dept_name", "client_unit", "cycle", "cycle_start", "cycle_end", "total_fund", "received_fund", "arrears_fund", "total_spent", "is_major_project"],
+    "ods_finance_contract_balance": ["subject_code", "subject_name", "dept_name", "contract_name", "contract_status", "balance"],
     "ods_finance_aux_balance_personal": ["subject_code", "subject_name", "employee_dept", "employee_name", "balance"],
 }
 FINANCE_HEADERS = {
-    "ods_finance_own_fund": ["年度", "基金来源", "基金类别", "金额(万元)", "备注"],
-    "ods_finance_project_fund": ["行号", "项目编号", "研制周期", "总经费(万元)", "是否重大项目", "研究室", "项目状态", "直接成本控制数(万元)", "预留间接费用和收益(万元)", "直接成本账面支出总额(万元)", "直接成本执行率(%)", "间接费用支出和收益总额(万元)", "已收款(万元)", "待收经费(万元)"],
-    "ods_finance_aux_balance": ["科目编号", "科目名称", "部门名称", "合同名称", "余额(元)"],
+    "ods_finance_budget": ["项目号", "研制周期", "研制开始", "研制结束", "预算编号", "科室", "采购名称/预算内容", "总预算(万元)", "账面成本(万元)", "是否重大项目"],
+    "ods_finance_research_fund": ["科研事业型号", "渠道", "科室", "甲方单位", "项目研制周期", "研制开始", "研制结束", "总经费(万元)", "累计收款(万元)", "欠拨费用(万元)", "总支出(万元)", "是否重大项目"],
+    "ods_finance_contract_balance": ["科目编号", "科目名称", "部门名称", "合同名称", "合同状态", "余额(元)"],
     "ods_finance_aux_balance_personal": ["科目编号", "科目名称", "职工部门", "职工名称", "余额(元)"],
 }
 EQP_HEADERS = {
@@ -45,8 +48,8 @@ EXPECTED_ROWS = {
     "ods_risk_info_v2": 10, "ods_risk_measure_v2": 10,
     "ods_material_info_v2": 10, "ods_budget_v2": 25,
     "ods_eqp_project_info": 20, "ods_eqp_node_plan_import": 83, "ods_eqp_payment_plan": 48,
-    "ods_finance_own_fund": 18, "ods_finance_project_fund": 8,
-    "ods_finance_aux_balance": 17, "ods_finance_aux_balance_personal": 15,
+    "ods_finance_budget": 29, "ods_finance_research_fund": 14,
+    "ods_finance_contract_balance": 18, "ods_finance_aux_balance_personal": 17,
 }
 
 
@@ -99,154 +102,97 @@ def read_xlsx(path: Path, sheet: str | None = None) -> list[list[str]]:
         return [r + [""] * (width - len(r)) for r in rows]
 
 
-def tracked_sources() -> list[str]:
-    raw = subprocess.check_output(["git", "ls-files", "-z", "--", str(S10)], cwd=REPO)
-    paths = [str((REPO / p.decode()).relative_to(S10)) for p in raw.split(b"\0") if p]
-    return sorted(p for p in paths if p.split("/")[0] in ("v3", "v4", "202610"))
+# Directories whose files also live in a ZIP. pjm/patent keep the original ZIP byte for byte and may carry extra
+# hand-maintained files; the finance ZIP is rebuilt from its directory by build-deploy.sh, so the two must match exactly.
+PACKAGED = [
+    ("pjm/models/dbt_model", "pjm/models/pjm-dbt-model-20261014.zip", "", False),
+    ("finance/models/dbt_model", "finance/models/finance-dbt-model-reverse-import.zip", "dbt_model/", True),
+    ("patent/models/dbt_model", "patent/models/patent-model-import-20260907.zip", "", False),
+]
+SEALED = [
+    "pjm/models/metric-handbook.md", "pjm/models/metric-registry.json", "pjm/models/pjm-dbt-model-20261014.zip.sha256",
+    "pjm/testdata/project-management", "pjm/testdata/eqp", "finance/testdata",
+    "pjm/screens/current", "pjm/screens/candidates", "pjm/screens/prototypes",
+]
+
+
+def files_under(root: Path, relative: str, readme: bool = True) -> list[str]:
+    path = root / relative
+    if path.is_file():
+        return [relative]
+    return sorted(str(p.relative_to(root)) for p in path.rglob("*")
+                  if p.is_file() and (readme or p.name != "README.md") and "__pycache__" not in p.parts)
+
+
+def zip_members(root: Path, package: str, prefix: str) -> dict[str, str]:
+    with zipfile.ZipFile(root / package) as archive:
+        return {name.removeprefix(prefix): name for name in archive.namelist()
+                if not name.endswith("/") and name.startswith(prefix)}
 
 
 def assemble() -> None:
-    if REPO != Path("/opt/prod/s10/v2.2.3"):
-        raise ValueError("sync must run in /opt/prod/s10/v2.2.3")
-    branch = subprocess.check_output(["git", "branch", "--show-current"], cwd=REPO, text=True).strip()
-    if branch != "v2.2.3":
-        raise ValueError("sync requires branch v2.2.3")
-    subprocess.run(["git", "diff", "--exit-code", "HEAD", "--", str(S10 / "v3"), str(S10 / "v4"), str(S10 / "202610")], cwd=REPO, check=True)
-    baseline = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=True).strip()
-    sources = tracked_sources()
-    assets = []
-    previous = json.loads((IT / "manifest.json").read_text()) if (IT / "manifest.json").exists() else {"assets": []}
-    previous_assets = {a["path"]: a for a in previous["assets"]}
-    for old in previous["assets"]:
-        path = IT / old["path"]
-        if path.exists() and sha(path.read_bytes()) != old["sha256"]:
-            raise ValueError(f"manual asset change; review before sync: {path}")
-
-    def emit(dest: str, data: bytes, origin: str, transform: str = "copy", status: str = "fixture") -> None:
-        dest = domain_layout.destination(dest)
-        path = IT / dest
-        if path.exists() and dest not in previous_assets and path.read_bytes() != data:
-            raise ValueError(f"refusing to overwrite unmanaged file: {path}")
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
-        source_file, _, member = origin.partition("#")
-        original = (S10 / source_file).read_bytes()
-        source_bytes = zipfile.ZipFile(io.BytesIO(original)).read(member) if member else original
-        assets.append({"path": dest, "origin": origin, "originSha256": sha(source_bytes), "sha256": sha(data), "transform": transform, "status": status})
-
-    def copy(src: str, dest: str, status: str = "fixture") -> None:
-        if src not in sources:
-            raise ValueError(f"untracked input: {src}")
-        emit(dest, (S10 / src).read_bytes(), src, status=status)
-
-    def project(src: str, dest: str, strip: str = "") -> None:
-        copy(src, str(Path(dest).parent / Path(src).name), "existing-package")
-        with zipfile.ZipFile(S10 / src) as archive:
-            for name in sorted(archive.namelist()):
-                if name.endswith("/"):
-                    continue
-                rel = name.removeprefix(strip)
-                if Path(rel).is_absolute() or ".." in Path(rel).parts:
-                    raise ValueError(f"unsafe ZIP member: {name}")
-                emit(str(Path(dest) / rel), archive.read(name), src + "#" + name)
-
-    project("202610/pjm-dbt-model-20261014.zip", "models/pjm/dbt_model")
-    copy("202610/pjm-dbt-model-20261014.zip.sha256", "models/pjm/pjm-dbt-model-20261014.zip.sha256")
-    for name in ["metric-handbook.md", "metric-registry.json"]:
-        copy("v4/pjm/" + name, "models/pjm/" + name)
-    for src in sources:
-        prefix = "v4/pjm/dbt_model/"
-        rel = src.removeprefix(prefix)
-        if src.startswith(prefix) and (rel.startswith("ods_ddl/") or rel in ["scripts/build_import_zip.sh", "scripts/sync_eqp_contracts.py", "scripts/test_progress_monthly.py"]):
-            copy(src, "models/pjm/dbt_model/" + rel)
-    project("v4/finance/finance-dbt-model-reverse-import.zip", "models/finance/dbt_model", "dbt_model/")
-    copy("v4/finance/dbt_model/reverse-modeling-import-guide.md", "models/finance/reverse-modeling-import-guide.md", "historical-instructions")
-    project("v4/patent-model-import-20260907.zip", "models/patent/dbt_model")
-
-    for domain, prefix in [("pjm", "v4/pjm/test/"), ("eqp", "202610/test/"), ("finance", "v4/finance/test/")]:
-        for src in sources:
-            if src.startswith(prefix) and Path(src).suffix in (".csv", ".xlsx"):
-                copy(src, "testdata/" + domain + "/" + Path(src).name)
-    copy("202610/项目1014.xlsx", "testdata/eqp/templates/项目1014.xlsx", "customer-template")
+    """Regenerate derived files and reseal manifest.json after a deliberate change inside it/."""
     for table, columns in FINANCE.items():
-        src = "v4/finance/test/" + table + ".xlsx"
-        rows = read_xlsx(S10 / src)
+        rows = read_xlsx(IT / "finance/testdata" / (table + ".xlsx"))
         if rows[0] != FINANCE_HEADERS[table]:
             raise ValueError(f"{table}: unexpected XLSX columns")
         stream = io.StringIO(newline="")
         writer = csv.writer(stream)
         writer.writerow(columns)
         writer.writerows(rows[1:])
-        emit("testdata/finance/" + table + ".csv", stream.getvalue().encode("utf-8-sig"), src, "finance-header-mapping")
-    for src in sources:
-        prefix = "202610/offline-node-plan/"
-        if src.startswith(prefix) and ("chrome95-evidence/" in src or Path(src).name in ["verification.md", "LICENSE.sheetjs"]):
-            copy(src, "testdata/eqp/tools/node-plan/" + src.removeprefix(prefix), "prior-verification")
-    for suffix in ["", ".manifest.json"]:
-        copy("202610/项目节点计划转换.html" + suffix, "testdata/eqp/tools/node-plan/项目节点计划转换.html" + suffix, "existing-tool")
+        (IT / "finance/testdata" / (table + ".csv")).write_bytes(stream.getvalue().encode("utf-8-sig"))
 
-    for src in sources:
-        if src.startswith("v4/pjm/screen-instances/") and src.endswith(".json"):
-            screen = json.loads((S10 / src).read_text())
-            screen["schemaVersion"] = 2
-            emit("screens/pjm/" + Path(src).name, encoded(screen), src, "screen-schema-v2", "pending-page-acceptance")
-    copy("202610/screen-instances/gpmc-eqp-tracking-1014.json", "screens/eqp/gpmc-eqp-tracking-1014.json", "pending-environment-acceptance")
-    for src in sources:
-        if src.startswith("202610/screen-redesign/gpmc-") and src.endswith(".json"):
-            copy(src, "screens/candidates/" + Path(src).name, "candidate")
-        if src.startswith("202610/screen-redesign/html/") and Path(src).suffix in (".html", ".js", ".png"):
-            copy(src, "screens/prototypes/202610/" + src.removeprefix("202610/screen-redesign/html/"), "prototype")
-    copy("v4/bi/demo/index.html", "screens/prototypes/v4/index.html", "prototype")
-    copy("v4/pjm/bi/demo/preview1.html", "screens/prototypes/v4/preview1.html", "prototype")
+    previous = json.loads((IT / "manifest.json").read_text()) if (IT / "manifest.json").exists() else {"assets": []}
+    statuses = {a["path"]: a["status"] for a in previous["assets"]}
+    assets = []
 
-    # Remove only previously generated, unchanged assets; preserve unknown/manual files.
-    current = {a["path"] for a in assets}
-    for old in previous["assets"]:
-        path = IT / old["path"]
-        if old["path"] not in current and path.exists():
-            if sha(path.read_bytes()) != old["sha256"]:
-                raise ValueError(f"manual change in obsolete generated asset: {path}")
-            path.unlink()
-    manifest = {"version": 1, "sourceCommit": baseline, "purpose": "integration-fixtures", "assets": sorted(assets, key=lambda a: a["path"])}
-    (IT / "manifest.json").write_bytes(encoded(manifest))
-    selected = {a["origin"].partition("#")[0] for a in assets}
-    inventory = []
-    for src in sources:
-        disposition = "reference"
-        if src in selected:
-            disposition = "selected-input"
-        elif src.startswith("v3/") or src.endswith("pjm-dbt-model.zip") or src.endswith("finance-dbt-model.zip"):
-            disposition = "historical"
-        elif "/target/" in src or "/logs/" in src or Path(src).suffix in (".bak", ".pyc", ".gpickle", ".msgpack"):
-            disposition = "stale-or-runtime-output"
-        elif src.endswith(".test-db1.json"):
-            disposition = "environment-bound"
-        elif Path(src).suffix in (".py", ".sh", ".js", ".cjs"):
-            disposition = "generator-or-test-source"
-        elif src.startswith("v4/pjm/dbt_model/") or src.startswith("v4/finance/dbt_model/"):
-            disposition = "model-source-reference"
-        inventory.append({"path": src, "sha256": sha((S10 / src).read_bytes()), "disposition": disposition})
-    (IT / "source-inventory.json").write_bytes(encoded({"sourceCommit": baseline, "files": inventory}))
+    def seal(path: str, status: str, origin: str | None = None) -> None:
+        asset = {"path": path, "sha256": sha((IT / path).read_bytes()), "status": status}
+        if origin:
+            asset["origin"] = origin
+        assets.append(asset)
+
+    for directory, package, prefix, exact in PACKAGED:
+        members = zip_members(IT, package, prefix)
+        seal(package, "existing-package")
+        local = {path.removeprefix(directory + "/"): path for path in files_under(IT, directory)}
+        missing = members.keys() - local.keys()
+        extra = local.keys() - members.keys()
+        if missing or (exact and extra):
+            raise ValueError(f"{directory} differs from {package}: missing {sorted(missing)}, extra {sorted(extra)}; rerun build-deploy.sh or restore the files")
+        with zipfile.ZipFile(IT / package) as archive:
+            for relative, path in sorted(local.items()):
+                if relative in members:
+                    if archive.read(members[relative]) != (IT / path).read_bytes():
+                        raise ValueError(f"{path} differs from {package}#{members[relative]}")
+                    seal(path, statuses.get(path, "fixture"), package + "#" + members[relative])
+                else:
+                    seal(path, statuses.get(path, "fixture"))
+    for entry in SEALED:
+        for path in files_under(IT, entry, readme=False):
+            if path.startswith("finance/testdata/") and path.endswith(".csv"):
+                seal(path, "generated", path.removesuffix(".csv") + ".xlsx")
+            else:
+                seal(path, statuses.get(path, "fixture"))
+    (IT / "manifest.json").write_bytes(encoded({"version": 2, "purpose": "integration-fixtures", "assets": sorted(assets, key=lambda a: a["path"])}))
     domain_layout.generate(IT)
     ods_package.generate(IT, REPO / "services/dts-dbt/macros/dts_schema_only.sql")
-    print(f"sync: {len(assets)} assets; reviewed {len(inventory)} original files")
+    print(f"sync: sealed {len(assets)} assets")
 
 
-def check(root: Path = IT, origins: bool = False) -> dict:
+def check(root: Path = IT) -> dict:
     manifest = json.loads((root / "manifest.json").read_text())
-    packages = {a["origin"]: root / a["path"] for a in manifest["assets"] if a["status"] == "existing-package"}
     for asset in manifest["assets"]:
         assert sha((root / asset["path"]).read_bytes()) == asset["sha256"], f"asset drift: {asset['path']}"
-        src, _, member = asset["origin"].partition("#")
+        package, _, member = asset.get("origin", "").partition("#")
         if member:
-            with zipfile.ZipFile(packages[src]) as archive:
-                assert sha(archive.read(member)) == asset["originSha256"], f"ZIP member drift: {asset['origin']}"
+            with zipfile.ZipFile(root / package) as archive:
                 assert (root / asset["path"]).read_bytes() == archive.read(member), f"ZIP extraction drift: {asset['path']}"
-        if origins:
-            data = (root.parent / src).read_bytes()
-            if member:
-                data = zipfile.ZipFile(io.BytesIO(data)).read(member)
-            assert sha(data) == asset["originSha256"], f"origin drift: {asset['origin']}"
+    for directory, package, prefix, exact in PACKAGED:
+        local = {path.removeprefix(directory + "/") for path in files_under(root, directory)}
+        members = zip_members(root, package, prefix).keys()
+        assert members <= local, f"ZIP extraction drift: {directory} lacks {sorted(members - local)}"
+        assert not exact or local == members, f"ZIP extraction drift: {package} lacks {sorted(local - members)}; rerun build-deploy.sh"
     pjm = root / "pjm/models/dbt_model"
     parsed = json.loads((pjm / "target/manifest.json").read_text())
     models = {v["name"]: v for v in parsed["nodes"].values() if v["resource_type"] == "model"}
@@ -262,7 +208,7 @@ def check(root: Path = IT, origins: bool = False) -> dict:
     with (pjm / "models.tsv").open() as stream:
         assert {r["name"] for r in csv.DictReader(stream, delimiter="\t")} == models.keys()
     finance = root / "finance/models/dbt_model"
-    assert len(list((finance / "models").rglob("*.sql"))) == 24
+    assert len(list((finance / "models").rglob("*.sql"))) == 21
     assert not (finance / "target").exists(), "placeholder finance target must be excluded"
     assert len(list((root / "patent/models/dbt_model/models").glob("*.sql"))) == 1
     registry = json.loads((root / "pjm/models/metric-registry.json").read_text())["metrics"]
@@ -317,18 +263,14 @@ def check(root: Path = IT, origins: bool = False) -> dict:
     tool = root / "pjm/testdata/eqp/tools/node-plan/项目节点计划转换.html"
     assert sha(tool.read_bytes()) == json.loads(tool.with_name(tool.name + ".manifest.json").read_text())["sha256"]
     assert not list(root.rglob("profiles.yml"))
-    if origins:
-        for source in json.loads((root / "source-inventory.json").read_text())["files"]:
-            assert sha((root.parent / source["path"]).read_bytes()) == source["sha256"], f"inventory drift: {source['path']}"
-    return {"assets": len(manifest["assets"]), "modelCounts": {"pjmIncludingEqp": 77, "finance": 24, "patent": 1}, "metricCount": 93, "fixtureRows": row_counts, "screens": screens, "sqlQueryCount": query_count, "warehousePlanning": domain_layout.verify(root), "odsStructure": ods_package.verify(root), "scope": "static artifact consistency; runtime results are recorded separately"}
+    return {"assets": len(manifest["assets"]), "modelCounts": {"pjmIncludingEqp": 77, "finance": 21, "patent": 1}, "metricCount": 93, "fixtureRows": row_counts, "screens": screens, "sqlQueryCount": query_count, "warehousePlanning": domain_layout.verify(root), "odsStructure": ods_package.verify(root), "scope": "static artifact consistency; runtime results are recorded separately"}
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["sync", "check"])
-    parser.add_argument("--origins", action="store_true", help="also verify original source bytes in s10")
     args = parser.parse_args()
     if args.command == "sync":
         assemble()
     else:
-        print(json.dumps(check(origins=args.origins), ensure_ascii=False, indent=2))
+        print(json.dumps(check(), ensure_ascii=False, indent=2))

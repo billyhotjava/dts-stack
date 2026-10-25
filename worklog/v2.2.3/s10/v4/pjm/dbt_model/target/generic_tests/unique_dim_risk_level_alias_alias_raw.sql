@@ -1,1 +1,0 @@
-{{ test_unique(column_name="alias_raw", model=get_where_subquery(ref('dim_risk_level_alias'))) }}{{ config({"severity":"Warn","tags":[]}) }}

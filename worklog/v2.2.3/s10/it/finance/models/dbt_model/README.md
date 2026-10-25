@@ -1,66 +1,58 @@
 # Finance dbt Model
 
-面向研究所财务管理域的标准 dbt 项目，可独立运行，也可打包后从 DTS“逆向建模”页面导入。
+财务管理域 dbt 项目（2.0.0），对应 Jira S10DC-195/196/197/198 四张大屏。可以独立运行，也可以打包后从 DTS“逆向建模”导入。
 
 ## 目录结构
 
 ```text
 dbt_model/
-├── dbt_project.yml          # dbt 项目配置（profile=dts，数据域=FINANCE）
-├── model-governance.md      # 建模分层、编码与规划关系规则
-├── reverse-modeling-import-guide.md # DTS 逆向建模导入手册
+├── dbt_project.yml          # profile=dts，数据域=FINANCE，on-run-start 创建日期解析函数
+├── macros/                  # 平台宏逐字节副本 + fin_parse.sql（周期/日期/是否解析）
 ├── models/
-│   ├── fin_sources.yml      # ODS 源表声明
-│   ├── fin_stg.yml          # STG 层字段、契约与测试
-│   ├── fin_dimensions.yml   # 维度/映射表字段、契约与测试
-│   ├── fin_dwd.yml          # DWD 事实表字段、契约与测试
-│   ├── fin_dws.yml          # DWS 汇总表字段、契约与测试
-│   ├── fin_ads.yml          # ADS 应用表字段、契约与测试
-│   ├── stg/                 # 标准化层（view）
-│   ├── dwd/                 # 明细事实 + 维度（table）
+│   ├── fin_sources.yml      # 4 张 ODS 源表
+│   ├── fin_stg.yml / fin_dimensions.yml / fin_dwd.yml / fin_dws.yml / fin_ads.yml
+│   ├── stg/                 # 标准化视图
+│   ├── dwd/                 # 维度 + 明细事实（table）
 │   ├── dws/                 # 主题汇总（table）
-│   └── ads/                 # 应用 KPI（table）
-└── ods_ddl/
-    └── create_finance_tables.sql  # ODS 建表 DDL（参考用）
+│   └── ads/                 # 应用视图（按查询当天计算）
+└── ods_ddl/create_finance_tables.sql  # Excel 字段与 ODS 列对照（参考，不执行）
 ```
 
-## 分层约定
+## 模型清单（21 个）
 
-```text
-ODS → STG → DWD → DWS → ADS
-```
+| 主题 | STG | DIM | DWD | DWS | ADS |
+|---|---|---|---|---|---|
+| 预算执行（195） | `stg_fin__budget` | | `biz_dwd_budget` | `biz_dws_budget_by_project`、`biz_dws_budget_by_dept` | `biz_ads_budget_project_progress` |
+| 科研项目经费（196） | `stg_fin__research_fund` | `dim_research_project_phase` | `biz_dwd_research_fund` | `biz_dws_research_fund_by_channel` | `biz_ads_research_fund_status` |
+| 个人往来（197） | `stg_fin__aux_balance_personal` | `dim_balance_direction`、`dim_personal_subject_code_prefix`、`dim_personal_subject_category`、`dim_personal_attention_level` | `biz_dwd_aux_balance_personal` | `biz_dws_aux_balance_personal_by_dept` | |
+| 合同余额（198） | `stg_fin__contract_balance` | `dim_contract_balance_type` | `biz_dwd_contract_balance` | `biz_dws_contract_balance_by_dept` | |
 
-- 所有模型继承 `domain:FINANCE` 标签，逆向建模时映射到“财务管理域”。
-- `dwd/*`、`dws/*`、`ads/*` 禁止直接 `source(...)`，必须经 `stg_fin__*` 进入。
-- 24 个 dbt 模型均启用列级契约；详细规则见 `model-governance.md`。
+逆向建模识别 17 个业务模型；4 个 STG 只保留依赖链路。
 
-## 运行与测试
+## 口径
 
-1. 在目标库执行 `ods_ddl/create_finance_tables.sql`（ODS 已存在时跳过）。
-2. 确认 `~/.dbt/profiles.yml` 中 `dts` profile 指向目标库。
-3. 如 ODS 不在 `public` schema，设置 `DTS_FIN_ODS_SCHEMA`。
-4. 在本目录执行：
+- **预算执行**：
+  - 已执行 = 账面成本；
+  - 执行率 = 账面成本 ÷ 总预算 × 100；
+  - 序时进度 = (当前日期 − 研制开始) ÷ (研制结束 − 研制开始) × 100，限制在 0–100。
+- **科研经费**：
+  - 剩余经费 = 总经费 − 总支出（可为负）；
+  - 待收经费 = 总经费 − 累计收款，不小于 0；
+  - 欠拨费用取 Excel 原值。
+  - Excel 没有项目状态，阶段按研制结束日期推算：早于本年 1 月 1 日为“截止上一年度已结题”，本年内已结束为“本年度已结题”，尚未开始为“未开始”，其余为“在研”。
+- **合同余额**：
+  - 款项类型按科目首位：1 为预付，2 为应付，其余为其他；
+  - 费用类别取科目名称“一级科目-明细”中的明细部分。
+- **个人往来**：源数据只有带符号的余额。借方余额 = 正余额，贷方余额 = 负余额的绝对值，净余额 = 原值。
+  - 财务关注规则见 `dim_personal_attention_level`：借款类余额 ≥ 20000 元为“大额借款”，借款类正余额为“借款未还”，其他科目借方余额为“核实是否多付”，负余额为“单位应付个人”，零为“已结清”。阈值在维度表里调整。
+- **研制周期**：优先用“研制开始/研制结束”两列，为空时从“研制周期”文本解析，见 `macros/fin_parse.sql`。
+- **金额单位**：预算和经费为万元，合同和个人余额为元。
+
+## 运行与打包
 
 ```bash
-export DTS_FIN_ODS_SCHEMA=public
-dbt build --profile dts
+dbt build --profile dts            # ODS 表已存在时；ODS 不在 public 时设置 DTS_FIN_ODS_SCHEMA
+../build-deploy.sh                 # 生成 finance-dbt-model-reverse-import.zip
 ```
 
-## 生成逆向建模导入包
-
-在 `finance/` 目录执行：
-
-```bash
-./build-deploy.sh
-```
-
-输出文件为 `finance-dbt-model-reverse-import.zip`。页面导入步骤及业务过程映射见 `reverse-modeling-import-guide.md`。
-
-## 模型清单
-
-- STG（4）：4 个源表标准化视图；导入时作为技术节点，不生成业务模型。
-- DWD（12）：8 张维度/映射表 + 4 张业务明细事实表。
-- DWS（4）：自有资金年度、项目经费、合同辅助余额、个人辅助余额汇总。
-- ADS（4）：对应四个财务主题的应用 KPI 表。
-
-逆向建模共识别 20 个业务模型；4 个 STG 仅用于保留依赖链路。
+现场使用 `it/finance/models/` 下的一体化包：包里带 ODS 结构模型，先导入、构建，再接入 Excel。

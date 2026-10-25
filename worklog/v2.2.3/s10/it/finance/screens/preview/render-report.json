@@ -1,0 +1,30 @@
+{
+  "browser": "95.0.4638.0",
+  "today": "2026-10-21",
+  "screens": [
+    {
+      "file": "s10-fin-budget-execution.json",
+      "theme": "glacier",
+      "errors": [],
+      "unanswered": []
+    },
+    {
+      "file": "s10-fin-contract-balance.json",
+      "theme": "glacier",
+      "errors": [],
+      "unanswered": []
+    },
+    {
+      "file": "s10-fin-personal-balance.json",
+      "theme": "glacier",
+      "errors": [],
+      "unanswered": []
+    },
+    {
+      "file": "s10-fin-research-fund.json",
+      "theme": "glacier",
+      "errors": [],
+      "unanswered": []
+    }
+  ]
+}

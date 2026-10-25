@@ -6,30 +6,16 @@ import json
 import re
 from pathlib import Path
 
-PREFIXES = {
-    "models/pjm/": "pjm/models/", "models/finance/": "finance/models/", "models/patent/": "patent/models/",
-    "testdata/pjm/": "pjm/testdata/project-management/", "testdata/eqp/": "pjm/testdata/eqp/",
-    "testdata/finance/": "finance/testdata/", "screens/pjm/": "pjm/screens/current/project-management/",
-    "screens/eqp/": "pjm/screens/current/eqp/", "screens/candidates/": "pjm/screens/candidates/",
-    "screens/prototypes/": "pjm/screens/prototypes/",
-}
 CATALOGS = ["business-categories-and-domains", "business-processes", "warehouse-layers", "data-marts", "subject-domains"]
 PROCESS_SUBJECTS = {
     "PRJ_OVERSIGHT": "PJM_OVERVIEW",
     "PRJ_PROGRESS": "PJM_PROGRESS", "PRJ_FOLLOWUP": "PJM_FOLLOWUP", "PRJ_RISK": "PJM_RISK",
     "EQP_PROCUREMENT": "EQP_TRACKING", "QUALITY_ISSUE": "PJM_QUALITY", "QUALITY_MEASURE": "PJM_QUALITY",
     "TECH_CHANGE": "PJM_TECH", "TECH_MEASURE": "PJM_TECH", "MATERIAL_DELIVERY": "PJM_MATERIAL",
-    "PRJ_BUDGET": "PJM_BUDGET", "EQP_PAYMENT": "EQP_PAYMENT", "own-fund-accounting": "FIN_OWN_FUND",
+    "PRJ_BUDGET": "PJM_BUDGET", "EQP_PAYMENT": "EQP_PAYMENT", "budget-execution": "FIN_BUDGET",
     "project-fund-accounting": "FIN_PROJECT_FUND", "contract-aux-accounting": "FIN_CONTRACT_BALANCE",
     "personal-aux-accounting": "FIN_PERSONAL_BALANCE",
 }
-
-
-def destination(path: str) -> str:
-    for old, new in PREFIXES.items():
-        if path.startswith(old):
-            return new + path.removeprefix(old)
-    raise ValueError(f"unclassified integration asset: {path}")
 
 
 def process_for(package: str, name: str) -> str | None:
@@ -38,7 +24,7 @@ def process_for(package: str, name: str) -> str | None:
     if "composite" in name:
         return "PRJ_OVERSIGHT"
     if package == "finance":
-        for part, code in [("aux_balance_personal", "personal-aux-accounting"), ("aux_balance", "contract-aux-accounting"), ("project_fund", "project-fund-accounting"), ("own_fund", "own-fund-accounting")]:
+        for part, code in [("aux_balance_personal", "personal-aux-accounting"), ("contract_balance", "contract-aux-accounting"), ("research_fund", "project-fund-accounting"), ("budget", "budget-execution")]:
             if part in name:
                 return code
     for part, code in [("eqp_payment", "EQP_PAYMENT"), ("eqp_", "EQP_PROCUREMENT"), ("quality_measure", "QUALITY_MEASURE"), ("quality", "QUALITY_ISSUE"), ("tech_state_measure", "TECH_MEASURE"), ("tech_state", "TECH_CHANGE"), ("material", "MATERIAL_DELIVERY"), ("budget", "PRJ_BUDGET"), ("risk", "PRJ_RISK"), ("follow_up", "PRJ_FOLLOWUP"), ("progress_measure", "PRJ_FOLLOWUP"), ("progress", "PRJ_PROGRESS"), ("project_node", "PRJ_PROGRESS"), ("project_subject", "PRJ_PROGRESS")]:
@@ -140,7 +126,7 @@ def verify(root: Path) -> dict:
     for row in subjects.values():
         assert row["dataMartCode"] in marts, "subject mart missing"
     counts = {}
-    for package, expected in [("pjm", 63), ("eqp", 14), ("finance", 24), ("patent", 1)]:
+    for package, expected in [("pjm", 63), ("eqp", 14), ("finance", 21), ("patent", 1)]:
         mapping = json.loads((root / package / "planning/asset-map.json").read_text())
         assert mapping["models"] == models_for(root, package), "model planning map changed or stale"
         assert len(mapping["models"]) == expected

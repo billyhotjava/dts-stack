@@ -1,4 +1,4 @@
-8ca706844b8962d752527003f2258d3575a199bd37ebe8538af58ed131b33471  README.md
+fd4cf552f280514170b746dc229666d9aa13e445963b6e51848a8ee77942df7c  README.md
 b7d4f8e032164fbe30bad75a8d44fb0dfbdf39478dfce1d001c99e6b68aff3bf  VERIFICATION.md
 d4887dd5d0dbc3440064b179b06e0bb196f47a7c50bba59f2a47272d904a579d  check_content.py
 55eb7afccac08ff436c53f54dbb6495e6bd9c14fd5d81482a8bbcdf5cc2518bf  check_screens.cjs
@@ -9,7 +9,7 @@ ece8bd0dd44f255f7946633d65e029c0bd68239808e46b15896703dd35cb56d1  demo/eqp/gpmc-
 9a17249360e96aab9e85f83b3fce4dc8a1e96b71903a450f8fa986a47d07f923  demo/eqp/gpmc-eqp-tracking-demo-3-teal.json
 3fec4fd14e1c91bc299fca062541c19c6e511edf8868635d701f5106838f6218  demo/eqp/gpmc-eqp-tracking-demo-4-light.json
 800814a16ceb8b2c023ece1c843af61261dcaabc2170cd7f3262ef6ecd2096f6  demo/eqp/gpmc-eqp-tracking-demo-5-paper.json
-ea2d55ba3d009f67cc1e9f1feb9d20ae140605e58af9e155224f9531cba8ffea  eqp/README.md
+7b3cada45b39de19cc40552bdbd9aa81959740a2212fd2f4a97e18dae2c6df23  eqp/README.md
 04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3  eqp/models/eqp-dbt-model-20261020-r2-integrated.zip
 a3a2dbf389daa000928115db0043980c917836a2c72a6ef5575f0dc6e176c938  eqp/models/eqp-dbt-model-20261020-r2-integrated.zip.sha256
 90d969d7b7adeb8305d41a6ba4a8871457701c919e062afc1051ea877ef2eee1  eqp/screens/gpmc-eqp-tracking-20261018.json

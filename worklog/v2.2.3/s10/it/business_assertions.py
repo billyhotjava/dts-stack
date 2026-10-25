@@ -35,6 +35,20 @@ def fixture_date(value: str) -> date | None:
     return date(year, month, int(parts[3]) if parts[3] else calendar.monthrange(year, month)[1])
 
 
+def cycle_bound(row: dict, at_end: bool) -> date:
+    """Finance cycle bound: the separate start/end column, else one side of the 研制周期 range text."""
+    value = (row.get("cycle_end" if at_end else "cycle_start") or "").strip()
+    if not value:
+        parts = re.split(r"\s*(?:至|到|~|～|—|–|-(?=\d{4}))\s*", row["cycle"].strip())
+        assert len(parts) == 2, "unsupported QA cycle: " + row["cycle"]
+        value = parts[1 if at_end else 0]
+    found = re.fullmatch(r"(\d{4})[年/.-](\d{1,2})(?:[月/.-](\d{1,2}))?[日月]?", value)
+    assert found, "unsupported QA cycle bound: " + value
+    year, month = int(found[1]), int(found[2])
+    day = int(found[3]) if found[3] else (calendar.monthrange(year, month)[1] if at_end else 1)
+    return date(year, month, day)
+
+
 def verify_business(connection, root: Path, package: str, schema: str) -> dict:
     """Compare database output to source rows, without reading model SQL or downstream totals."""
     assertions = 0
@@ -55,60 +69,92 @@ def verify_business(connection, root: Path, package: str, schema: str) -> dict:
         return (numerator * 100 / denominator).quantize(Decimal(places), rounding=ROUND_HALF_UP) if denominator else Decimal(0)
 
     if package == "finance":
-        funds = read_rows(root, "ods_finance_own_fund")
-        categories = {"事业基金": "PUBLIC_INSTITUTION_FUND", "职工福利基金": "EMPLOYEE_WELFARE_FUND", "安全生产基金": "SAFETY_PRODUCTION_FUND"}
-        grouped = defaultdict(lambda: defaultdict(Decimal))
+        with connection.cursor() as cursor:
+            cursor.execute("select current_date")
+            as_of = cursor.fetchone()[0]
+
+        def major(value):
+            return value.strip() in ("是", "true", "1", "重大", "重大项目")
+
+        budget = read_rows(root, "ods_finance_budget")
+        projects = defaultdict(list)
+        for row in budget:
+            projects[row["project_no"]].append(row)
+        progress = {r["project_no"]: r for r in table("biz_ads_budget_project_progress")}
+        equal(len(progress), len(projects), "budget project grain")
+        for project, rows in projects.items():
+            total = sum((amount(r["total_budget"]) for r in rows), Decimal(0))
+            cost = sum((amount(r["book_cost"]) for r in rows), Decimal(0))
+            starts = [cycle_bound(r, False) for r in rows]
+            ends = [cycle_bound(r, True) for r in rows]
+            start, finish = min(starts), max(ends)
+            output = progress[project]
+            equal(output["total_budget"], total, project + " total budget")
+            equal(output["book_cost"], cost, project + " book cost")
+            equal(output["execution_rate"], rate(cost, total), project + " execution rate")
+            equal(output["is_major_project"], any(major(r["is_major_project"]) for r in rows), project + " major flag")
+            equal((output["cycle_start_date"], output["cycle_end_date"]), (start, finish), project + " cycle")
+            elapsed = min(Decimal(100), max(Decimal(0), Decimal((as_of - start).days) * 100 / Decimal((finish - start).days)))
+            equal(output["time_progress_rate"], elapsed.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP), project + " time progress")
+        evidence["budget"] = {"projects": len(projects), "lines": len(budget), "asOfDate": str(as_of),
+                              "totalBudget": str(sum(amount(r["total_budget"]) for r in budget))}
+
+        funds = read_rows(root, "ods_finance_research_fund")
+        status = {r["project_model"]: r for r in table("biz_ads_research_fund_status")}
+        equal(len(status), len(funds), "research fund grain")
+        phases = Counter()
         for row in funds:
-            for category in (categories[row["fund_category"]], "ALL"):
-                grouped[(int(row["year_num"]), category)][row["fund_source"]] += amount(row["amount"])
-        outputs = table("biz_ads_own_fund_kpi")
-        equal(len(outputs), len(grouped), "fund year/category grain")
+            total, spent, received = amount(row["total_fund"]), amount(row["total_spent"]), amount(row["received_fund"])
+            start, finish = cycle_bound(row, False), cycle_bound(row, True)
+            phase = ("CLOSED_PRIOR_YEAR" if finish < date(as_of.year, 1, 1) else "CLOSED_THIS_YEAR" if finish < as_of
+                     else "NOT_STARTED" if start > as_of else "ACTIVE")
+            phases[phase] += 1
+            output = status[row["project_model"]]
+            label = "research " + row["project_model"]
+            equal(output["remaining_fund"], total - spent, label + " remaining")
+            equal(output["pending_receipt"], max(total - received, Decimal(0)), label + " pending receipt")
+            equal(output["arrears_fund"], amount(row["arrears_fund"]), label + " arrears")
+            equal(output["project_phase_code"], phase, label + " phase")
+        evidence["researchFund"] = {"projects": len(funds), "phases": dict(phases),
+                                    "closedPriorYearArrears": str(sum(amount(r["arrears_fund"]) for r in funds
+                                                                      if status[r["project_model"]]["project_phase_code"] == "CLOSED_PRIOR_YEAR"))}
+
+        contracts = read_rows(root, "ods_finance_contract_balance")
+        expected = defaultdict(lambda: {"PREPAID": Decimal(0), "PAYABLE": Decimal(0), "OTHER": Decimal(0)})
+        for row in contracts:
+            kind = {"1": "PREPAID", "2": "PAYABLE"}.get(row["subject_code"].strip()[:1], "OTHER")
+            expected[row["dept_name"]][kind] += amount(row["balance"])
+        outputs = table("biz_dws_contract_balance_by_dept")
+        equal(len(outputs), len(expected), "contract department grain")
         for row in outputs:
-            expected = grouped[(row["year_num"], row["fund_category_code"])]
-            opening, increase, usage = (expected[key] for key in ("年初", "预计增加", "预计使用"))
-            for field, value in {"opening_amount": opening, "increase_amount": increase, "usage_amount": usage,
-                                 "year_end_balance": opening + increase - usage,
-                                 "usage_rate": rate(usage, opening + increase)}.items():
-                equal(row[field], value, f"fund {row['year_num']}/{row['fund_category_code']} {field}")
-        evidence["annualFundGroups"] = len(outputs)
+            sums = expected[row["dept_name"]]
+            equal((row["prepaid_balance"], row["payable_balance"], row["other_balance"]),
+                  (sums["PREPAID"], sums["PAYABLE"], sums["OTHER"]), "contract " + row["dept_name"])
+        evidence["contractBalance"] = {"rows": len(contracts), "departments": len(expected)}
 
-        projects = read_rows(root, "ods_finance_project_fund")
-        for output in table("biz_ads_project_fund_kpi"):
-            if output["summary_scope"] == "all_projects":
-                selected = projects
-            elif output["summary_scope"] == "by_major":
-                selected = [r for r in projects if (r["is_major_project"] == "true") == (output["scope_key"] == "major")]
-            else:
-                continue  # Status classification is covered by the package's enum tests, not this amount oracle.
-            totals = {field: sum((amount(r[field]) for r in selected), Decimal(0)) for field in
-                      ("total_fund", "direct_ctrl", "reserve_indirect", "direct_spent", "indirect_spent", "received_fund", "receivable_fund")}
-            equal(output["project_count"], len({r["project_id"] for r in selected}), "project distinct count")
-            equal(output["record_count"], len(selected), "project record count")
-            for field, value in totals.items():
-                equal(output["sum_" + field], value, "project " + output["scope_key"] + " " + field)
-            equal(output["sum_total_spent"], totals["direct_spent"] + totals["indirect_spent"], "project spent")
-            balances = [amount(r["total_fund"]) - amount(r["direct_spent"]) - amount(r["indirect_spent"]) for r in selected]
-            equal(output["sum_remaining_fund"], sum(max(v, 0) for v in balances), "positive project balance")
-            equal(output["sum_overspend_amount"], sum(max(-v, 0) for v in balances), "project overspend")
-            equal(output["overall_received_rate"], rate(totals["received_fund"], totals["total_fund"]), "project received ratio")
-        evidence["projectFundRecords"] = len(projects)
-
-        for fixture, model, personal in [("ods_finance_aux_balance", "biz_ads_aux_balance_kpi", False),
-                                         ("ods_finance_aux_balance_personal", "biz_ads_aux_balance_personal_kpi", True)]:
-            rows = read_rows(root, fixture)
-            balances = [amount(r["balance"]) for r in rows]
-            output = table(model)
-            equal(len(output), 1, model + " aggregate grain")
-            expected = {"record_count": len(rows), "subject_count": len({r["subject_code"] for r in rows}),
-                        "net_balance" if personal else "total_balance": sum(balances)}
-            if personal:
-                expected.update(debit_total=sum(v for v in balances if v > 0), credit_total=sum(-v for v in balances if v < 0),
-                                employee_count=len({r["employee_name"] for r in rows}))
-            else:
-                expected.update(total_abs_balance=sum(abs(v) for v in balances), contract_count=len({r["contract_name"].strip() for r in rows if r["contract_name"].strip() not in ("", "—", "-", "/")}))
-            for field, value in expected.items():
-                equal(output[0][field], value, model + " " + field)
-            evidence[model] = {field: str(output[0][field]) for field in expected}
+        people = read_rows(root, "ods_finance_aux_balance_personal")
+        threshold = next(r["threshold_amount"] for r in table("dim_personal_attention_level") if r["code"] == "LARGE_LOAN")
+        attention = Counter()
+        detail = {(r["employee_name"], r["subject_code"]): r for r in table("biz_dwd_aux_balance_personal")}
+        dept_sums = defaultdict(lambda: [Decimal(0), Decimal(0), Decimal(0)])
+        for row in people:
+            value = amount(row["balance"])
+            loan = row["subject_code"][:4] in ("1122", "1221")
+            code = ("SETTLED" if value == 0 else "CREDIT" if value < 0 else "LARGE_LOAN" if loan and value >= threshold
+                    else "OUTSTANDING" if loan else "DEBIT_REVIEW")
+            attention[code] += 1
+            equal(detail[(row["employee_name"], row["subject_code"])]["attention_code"], code,
+                  "personal " + row["employee_name"] + " " + row["subject_code"])
+            sums = dept_sums[row["employee_dept"]]
+            sums[0] += max(value, Decimal(0))
+            sums[1] += max(-value, Decimal(0))
+            sums[2] += value
+        outputs = table("biz_dws_aux_balance_personal_by_dept")
+        equal(len(outputs), len(dept_sums), "personal department grain")
+        for row in outputs:
+            equal([row["debit_total"], row["credit_total"], row["net_balance"]], dept_sums[row["employee_dept"]],
+                  "personal " + row["employee_dept"])
+        evidence["personalBalance"] = {"rows": len(people), "attention": dict(attention)}
     else:
         if package != "eqp":
             budget = read_rows(root, "ods_budget_v2")
@@ -183,4 +229,4 @@ def verify_business(connection, root: Path, package: str, schema: str) -> dict:
                 equal(row["status_code"], status, "node " + row["task_no"] + "/" + row["milestone_label"])
             evidence["equipmentNodes"] = {"asOfDate": str(as_of), "standardNodes": len(nodes), "statuses": dict(Counter(r["status_code"] for r in nodes))}
     return {"status": "PASS", "assertions": assertions, "evidence": evidence,
-            "coverage": "Selected CSV-based monetary totals, grains and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules"}
+            "coverage": "Selected CSV-based monetary totals, grains, finance cycle/phase/attention rules and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules"}

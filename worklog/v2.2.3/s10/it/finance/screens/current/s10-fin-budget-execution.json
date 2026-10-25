@@ -1,0 +1,1047 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-fin-budget-execution",
+  "name": "预算执行看板",
+  "description": "S10DC-195：预算总额、已执行、执行率；重大项目序时进度与执行率；科室执行率；执行率倒数 10 项目；明细。金额万元。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [
+    {
+      "key": "projectNo",
+      "label": "项目号",
+      "type": "string",
+      "defaultValue": "",
+      "dependsOn": "filterDept"
+    },
+    {
+      "key": "filterDept",
+      "label": "科室",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterMajor",
+      "label": "重大项目",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "fb-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "fb-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 26,
+      "width": 900,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "预算执行看板",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-header-subtitle",
+      "type": "title",
+      "name": "英文副标题",
+      "x": 48,
+      "y": 70,
+      "width": 900,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Budget execution dashboard",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-header-crumb",
+      "type": "title",
+      "name": "平台路径",
+      "x": 1300,
+      "y": 28,
+      "width": 580,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "BI数据平台 / 项目预算控制",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fb-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1640,
+      "y": 62,
+      "width": 240,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fb-filter-bg",
+      "type": "shape",
+      "name": "筛选栏背景",
+      "x": 20,
+      "y": 120,
+      "width": 1880,
+      "height": 72,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fb-filter-projectNo",
+      "type": "filter-select",
+      "name": "项目号筛选",
+      "x": 44,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "项目号",
+        "variableKey": "projectNo",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.project_no AS label, d.project_no AS value FROM public.biz_dwd_budget d WHERE d.project_no IS NOT NULL [[ AND d.dept_name = {{filterDept}} ]] ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb-filter-filterDept",
+      "type": "filter-select",
+      "name": "科室筛选",
+      "x": 308,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "科室",
+        "variableKey": "filterDept",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.dept_name AS label, d.dept_name AS value FROM public.biz_dwd_budget d WHERE d.dept_name IS NOT NULL ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "fb-filter-filterMajor",
+      "type": "filter-select",
+      "name": "重大项目筛选",
+      "x": 572,
+      "y": 124,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "重大项目",
+        "variableKey": "filterMajor",
+        "placeholder": "全部",
+        "labelColor": "#1E2833",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT '重大项目' AS label, 'true' AS value UNION ALL SELECT '一般项目', 'false'",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "fb-kpi-budget-bg",
+      "type": "shape",
+      "name": "预算总额卡片",
+      "x": 20,
+      "y": 208,
+      "width": 616,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fb-kpi-budget-dot",
+      "type": "title",
+      "name": "预算总额标记",
+      "x": 496,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fb-kpi-budget",
+      "type": "number-card",
+      "name": "预算总额",
+      "x": 28,
+      "y": 216,
+      "width": 600,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "预算总额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "预算总额",
+          "definition": "Σ 总预算",
+          "unit": "万元",
+          "sourceTable": "public.biz_dwd_budget",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.total_budget), 0) AS value FROM public.biz_dwd_budget d WHERE 1=1 [[ AND d.project_no = {{projectNo}} ]] [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "projectNo",
+              "variableKey": "projectNo"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb-kpi-budget-caption",
+      "type": "title",
+      "name": "预算总额说明",
+      "x": 40,
+      "y": 306,
+      "width": 576,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全部预算明细的总预算合计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-kpi-executed-bg",
+      "type": "shape",
+      "name": "已执行金额卡片",
+      "x": 652,
+      "y": 208,
+      "width": 616,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fb-kpi-executed-dot",
+      "type": "title",
+      "name": "已执行金额标记",
+      "x": 1128,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fb-kpi-executed",
+      "type": "number-card",
+      "name": "已执行金额",
+      "x": 660,
+      "y": 216,
+      "width": 600,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已执行金额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "已执行金额",
+          "definition": "Σ 账面成本",
+          "unit": "万元",
+          "sourceTable": "public.biz_dwd_budget",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.book_cost), 0) AS value FROM public.biz_dwd_budget d WHERE 1=1 [[ AND d.project_no = {{projectNo}} ]] [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "projectNo",
+              "variableKey": "projectNo"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb-kpi-executed-caption",
+      "type": "title",
+      "name": "已执行金额说明",
+      "x": 672,
+      "y": 306,
+      "width": 576,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按账面成本统计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-kpi-rate-bg",
+      "type": "shape",
+      "name": "预算执行率卡片",
+      "x": 1284,
+      "y": 208,
+      "width": 616,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fb-kpi-rate-dot",
+      "type": "title",
+      "name": "预算执行率标记",
+      "x": 1760,
+      "y": 218,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fb-kpi-rate",
+      "type": "number-card",
+      "name": "预算执行率",
+      "x": 1292,
+      "y": 216,
+      "width": 600,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "预算执行率",
+        "value": 0,
+        "suffix": "%",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 34,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "预算执行率",
+          "definition": "Σ 账面成本 ÷ Σ 总预算 × 100",
+          "unit": "%",
+          "sourceTable": "public.biz_dwd_budget",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN COALESCE(SUM(d.total_budget), 0) = 0 THEN 0 ELSE ROUND(SUM(d.book_cost) / SUM(d.total_budget) * 100, 2) END AS value FROM public.biz_dwd_budget d WHERE 1=1 [[ AND d.project_no = {{projectNo}} ]] [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "projectNo",
+              "variableKey": "projectNo"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb-kpi-rate-caption",
+      "type": "title",
+      "name": "预算执行率说明",
+      "x": 1304,
+      "y": 306,
+      "width": 576,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "账面成本 ÷ 总预算",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-major-panel",
+      "type": "shape",
+      "name": "各项目预算执行（重大项目，%）背景",
+      "x": 20,
+      "y": 356,
+      "width": 600,
+      "height": 708,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fb-major-title",
+      "type": "title",
+      "name": "各项目预算执行（重大项目，%）标题",
+      "x": 40,
+      "y": 370,
+      "width": 560,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "各项目预算执行（重大项目，%）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-chart-major",
+      "type": "bar-chart",
+      "name": "各项目预算执行（重大项目）",
+      "x": 36,
+      "y": 408,
+      "width": 568,
+      "height": 644,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "project_no",
+        "series": [
+          {
+            "name": "序时进度",
+            "field": "time_progress_rate"
+          },
+          {
+            "name": "预算执行率",
+            "field": "execution_rate"
+          }
+        ],
+        "seriesColors": [
+          "#9AAAC0",
+          "#3A7BDB"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878",
+          "position": "top"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 13,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "right",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": true,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT p.project_no, COALESCE(p.time_progress_rate, 0) AS time_progress_rate, COALESCE(p.execution_rate, 0) AS execution_rate FROM public.biz_ads_budget_project_progress p WHERE p.is_major_project [[ AND p.project_no = {{projectNo}} ]] [[ AND POSITION({{filterDept}} IN p.dept_names) > 0 ]] [[ AND p.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] ORDER BY p.project_no DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "projectNo",
+              "variableKey": "projectNo"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb-dept-panel",
+      "type": "shape",
+      "name": "各科室预算执行率（%）背景",
+      "x": 636,
+      "y": 356,
+      "width": 640,
+      "height": 330,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fb-dept-title",
+      "type": "title",
+      "name": "各科室预算执行率（%）标题",
+      "x": 656,
+      "y": 370,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "各科室预算执行率（%）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-chart-dept",
+      "type": "bar-chart",
+      "name": "各科室预算执行率",
+      "x": 652,
+      "y": 408,
+      "width": 608,
+      "height": 266,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "dept_name",
+        "series": [
+          {
+            "name": "执行率",
+            "field": "execution_rate"
+          }
+        ],
+        "seriesColors": [
+          "#E39A2D"
+        ],
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 13,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "top",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(d.dept_name, '未分配') AS dept_name, CASE WHEN SUM(d.total_budget) = 0 THEN 0 ELSE ROUND(SUM(d.book_cost) / SUM(d.total_budget) * 100, 2) END AS execution_rate FROM public.biz_dwd_budget d WHERE 1=1 [[ AND d.project_no = {{projectNo}} ]] [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] GROUP BY COALESCE(d.dept_name, '未分配') ORDER BY execution_rate DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "projectNo",
+              "variableKey": "projectNo"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb-low-panel",
+      "type": "shape",
+      "name": "项目执行率（倒数10，万元）背景",
+      "x": 636,
+      "y": 702,
+      "width": 640,
+      "height": 362,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fb-low-title",
+      "type": "title",
+      "name": "项目执行率（倒数10，万元）标题",
+      "x": 656,
+      "y": 716,
+      "width": 600,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "项目执行率（倒数10，万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-chart-low",
+      "type": "bar-chart",
+      "name": "项目执行率倒数10",
+      "x": 652,
+      "y": 754,
+      "width": 608,
+      "height": 298,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "project_no",
+        "series": [
+          {
+            "name": "预算金额",
+            "field": "total_budget"
+          },
+          {
+            "name": "已执行",
+            "field": "book_cost"
+          },
+          {
+            "name": "剩余",
+            "field": "remaining_budget"
+          }
+        ],
+        "seriesColors": [
+          "#9AAAC0",
+          "#3A7BDB",
+          "#2FAE5E"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 13,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 45
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.project_no, SUM(d.total_budget) AS total_budget, SUM(d.book_cost) AS book_cost, SUM(d.remaining_budget) AS remaining_budget FROM public.biz_dwd_budget d WHERE 1=1 [[ AND d.project_no = {{projectNo}} ]] [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] GROUP BY d.project_no ORDER BY CASE WHEN SUM(d.total_budget) = 0 THEN 0 ELSE SUM(d.book_cost) / SUM(d.total_budget) END, d.project_no LIMIT 10",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "projectNo",
+              "variableKey": "projectNo"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "fb-detail-panel",
+      "type": "shape",
+      "name": "预算执行明细列表背景",
+      "x": 1292,
+      "y": 356,
+      "width": 608,
+      "height": 708,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fb-detail-title",
+      "type": "title",
+      "name": "预算执行明细列表标题",
+      "x": 1312,
+      "y": 370,
+      "width": 568,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "预算执行明细列表",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fb-detail-table",
+      "type": "table",
+      "name": "预算执行明细",
+      "x": 1308,
+      "y": 408,
+      "width": 576,
+      "height": 644,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "项目号",
+            "alias": "项目号",
+            "align": "left",
+            "width": 116
+          },
+          {
+            "source": "预算编号",
+            "alias": "预算编号",
+            "align": "left",
+            "width": 176
+          },
+          {
+            "source": "科室",
+            "alias": "科室",
+            "align": "left",
+            "width": 76
+          },
+          {
+            "source": "预算金额(万)",
+            "alias": "预算金额(万)",
+            "align": "right",
+            "width": 112
+          },
+          {
+            "source": "执行率%",
+            "alias": "执行率%",
+            "align": "right",
+            "width": 88
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.project_no AS \"项目号\", d.budget_no AS \"预算编号\", d.dept_name AS \"科室\", TO_CHAR(d.total_budget, 'FM999,999,999,990.00') AS \"预算金额(万)\", COALESCE(d.execution_rate, 0) AS \"执行率%\" FROM public.biz_dwd_budget d WHERE 1=1 [[ AND d.project_no = {{projectNo}} ]] [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] ORDER BY d.project_no, d.budget_no",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "projectNo",
+              "variableKey": "projectNo"
+            },
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            },
+            {
+              "name": "filterMajor",
+              "variableKey": "filterMajor"
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
