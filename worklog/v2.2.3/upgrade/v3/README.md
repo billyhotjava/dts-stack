@@ -240,7 +240,7 @@ check 与 apply 的两项提醒（不阻断）：
 2. 完成大屏、用户验收并确认旧 DAG 不会误调度后，执行 apply 在 PASS 后打印的 `cd $T && docker-compose … start <airflow 服务>` 命令，只启动 `airflow.tsv` 中标为 held 的服务。Airflow 运行库导入：`docker exec --user 50000:0 dts-airflow-scheduler python -B -c 'import dts_runtime.dbt_task_factory'`（webserver、triggerer 同样）。
 3. 浏览器（Chrome 95，`Ctrl+F5`）：原账号登录、大屏列表、预览与数据查询。导入后未绑定数据源的大屏，密级迁移记为 FAILED（"未绑定有效数据库"），由有足够密级的创建人在编辑器绑定数据源，后台每 60 秒重试。
 
-## PJM 数据重建：对账与退役旧 ODS（sprint107 F2/T14、T15）
+## PJM 数据重建：对账、退役旧 ODS 与重建核对（sprint107 F2/T14–T16）
 
 导入 v2.2.3 的 PJM 模型包后，构建会因 06patch 留下的旧 ODS 表结构不同而报 `MODEL_SCHEMA_STRUCTURE_MISMATCH`。在处理旧 ODS 之前，先确认新包能按原样算出现场现有的 PJM 数据（只读，服务运行中也可执行）：
 
@@ -267,6 +267,16 @@ bash $V3/lib/pjm-legacy.sh status dts-stack_dts-pg_1 $P               # 只读�
 - retire 用一个会话对全部 PJM 表持 `EXCLUSIVE` 锁（5 秒拿不到即放弃），在锁内复核清单、留行指纹、`pg_dump` 备份（`private/pjm-legacy.dump`），把备份恢复到临时库重算指纹、与锁内指纹一致后，才删除 RETIRE 的 ODS 及其上的 06patch stg 视图并提交；dwd/dws/ads、EQP、财务不动。日志 `pjm-legacy-journal.tsv`，回执 `pjm-legacy-retired.json`。
 - 提交后回执没写上（连接中断）：`status` 显示 `RETIRED_NO_RECEIPT`，再执行同一条 retire 只补写回执。
 - 回退分级：`restore --marts [--tables=…] --yes` 把备份的大屏表放回（任何时候，如误用空 ODS 构建后）；`restore --ods [--tables=…] --yes` 只放回名称仍空着的旧 ODS 及其视图，已由新包重建的表不回退；`restore --to-scratch --yes` 把备份恢复到独立库 `pjm_legacy_restore` 供查看，`--drop-scratch --yes` 删除。恢复后按退役时的指纹核对。
+
+退役之后在平台上**只构建 10 个 ODS 模型**（不带下游），每份原始 Excel **只导入一次**，然后（均只读）：
+
+```bash
+bash $V3/lib/pjm-legacy.sh verify-import dts-stack_dts-pg_1 $P   # PASS 后再在平台上构建 dwd/dws/ads
+bash $V3/lib/pjm-legacy.sh verify-build  dts-stack_dts-pg_1 $P   # PASS 后做 8 张大屏的页面验收
+```
+
+- verify-import：每张 ODS 的业务行（多重集）与退役时一致（`SAME`；原来为空、现在有数据为 `NEW_CONTENT`），文件哈希相同，每个（sheet, 行号）对应的业务行相同；旧 → 新 id 映射写入 `pjm-id-map/`。`DUPLICATED`（导了不止一次：用接入回滚第一级清空该任务目标表后再导一次）、`NOT_IMPORTED`、`NOT_BUILT`、`FILE_CHANGED`、`DIFF` 均 STOP。
+- verify-build：每个 PJM 模型从新 ODS 重算两次——`current_date` 取旧表构建日期时业务列须与旧表一致（`business_as_before`），取新表构建日期时全部列须与新表一致（`build`，同时证明 `source_row_id`、`source_imported_at` 与由行 id 派生的 ID 来自新 ODS）。原有表丢失（`LOST`）、被构建成空表（`EMPTY_AFTER_BUILD`，可 `restore --marts --tables=…`）或不一致（`DIFF_*`）均 STOP；现场原来没有的模型报 `NEW_MODEL`。
 
 检查用的 `sql/pjm-model-reconcile.sql` 由 `tools/gen-pjm-reconcile.py <PJM 模型 ZIP>` 在开发目录生成（需要 Python 3，现场不需要），首行记录 ZIP 的 SHA256；模型包更新后须重新生成并提交，离线测试会核对两者一致。
 
@@ -308,7 +318,7 @@ bash package.sh /abs/dts-upgrade-v3-<sha>.tar.gz  # 只能在开发目录执行�
 bash tests/integration-migration-locks.sh --run-isolated [旧库独立备份.dump]
 ```
 
-PJM 对账、退役与恢复在真实 PG 上的验证（从一个装有 v4 PJM 表的 PG 只读导出到一次性 PG，例如 84.99 的升级副本；源库不写入，retire/restore 只在一次性 PG 上以 `--rehearsal` 执行）：
+PJM 对账、退役、恢复与重建核对在真实 PG 上的验证（从一个装有 v4 PJM 表的 PG 只读导出到一次性 PG，例如 84.99 的升级副本；源库不写入，retire/restore 只在一次性 PG 上以 `--rehearsal` 执行）：
 
 ```bash
 DTS_RUN_PG_TEST=1 DTS_PJM_SOURCE_PG=dts-stack_dts-pg_1 bash tests/integration-pjm-legacy.sh

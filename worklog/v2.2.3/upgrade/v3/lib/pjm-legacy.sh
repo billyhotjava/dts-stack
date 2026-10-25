@@ -14,6 +14,8 @@ Usage:
   bash lib/pjm-legacy.sh preview PG_CONTAINER [DATABASE] EVIDENCE_DIR
   bash lib/pjm-legacy.sh retire  PG_CONTAINER [DATABASE] EVIDENCE_DIR --confirm-missing=SHA256 --yes [--rehearsal]
   bash lib/pjm-legacy.sh status  PG_CONTAINER [DATABASE] EVIDENCE_DIR
+  bash lib/pjm-legacy.sh verify-import PG_CONTAINER [DATABASE] EVIDENCE_DIR
+  bash lib/pjm-legacy.sh verify-build  PG_CONTAINER [DATABASE] EVIDENCE_DIR
   bash lib/pjm-legacy.sh restore PG_CONTAINER [DATABASE] EVIDENCE_DIR --ods|--marts [--tables=a,b] --yes [--rehearsal]
   bash lib/pjm-legacy.sh restore PG_CONTAINER [DATABASE] EVIDENCE_DIR --to-scratch|--drop-scratch --yes
 
@@ -34,6 +36,15 @@ backup (pg_dump of the ODS, the views and the PJM marts) is restored into a scra
 the same row fingerprints before anything is dropped. --confirm-missing must repeat check's missing_sha256.
 
 status (read-only) shows each table's state from the journal and the database and what may come next.
+verify-import (read-only, after the ODS models were built and each original Excel file imported once)
+compares every ODS table with its retire fingerprints: business rows must be the same multiset (NEW_CONTENT
+when the table was empty before), the file hash the same, and each (sheet, row number) must carry the
+same business row; it maps old to new ids in pjm-id-map/. DUPLICATED, NOT_IMPORTED, FILE_CHANGED or DIFF stop.
+verify-build (read-only, after the downstream build) checks every PJM model: recomputed from the new ODS
+with current_date fixed to the day the old tables were built, its business columns must equal the old
+table's; recomputed with the day the new table was built, all columns must equal the new table (which
+also proves source_row_id, source_imported_at and the row-derived ids follow the new ODS). Old tables
+lost or emptied stop; models the site never had are reported.
 restore --marts puts the backed-up PJM marts back (any time, e.g. after a build from empty ODS);
 --ods puts back retired ODS tables whose name is still free; --to-scratch restores the backup into the
 separate database pjm_legacy_restore for reading, --drop-scratch removes it.
@@ -62,7 +73,7 @@ for ARG in "$@"; do
 done
 case ${#POS[@]} in 1) DIR=${POS[0]};; 2) DB=${POS[0]}; DIR=${POS[1]};; *) usage; exit 2;; esac
 case $MODE in
-check|preview|status)
+check|preview|status|verify-import|verify-build)
  [[ $YES == no && $REHEARSAL == no && -z $CONFIRM$TABLES$WHAT ]] || { printf 'STOP: %s only reads; it takes no --yes, --rehearsal, --confirm-missing, --tables or restore choice\n' "$MODE" >&2; exit 2; };;
 retire)
  [[ -z $TABLES$WHAT ]] || { echo 'STOP: retire takes no --tables or restore choice' >&2; exit 2; }
@@ -72,7 +83,7 @@ restore)
  [[ -z $TABLES || $WHAT == ods || $WHAT == marts ]] || { echo 'STOP: --tables is for --ods or --marts' >&2; exit 2; }
  [[ -z $TABLES || $TABLES =~ ^[a-z_][a-z0-9_]*(,[a-z_][a-z0-9_]*)*$ ]] || { echo 'STOP: --tables is a comma list of table names' >&2; exit 2; }
  [[ $REHEARSAL == no || $WHAT == ods || $WHAT == marts ]] || { echo 'STOP: --rehearsal is for --ods or --marts' >&2; exit 2; };;
-*) echo 'STOP: use check, preview, retire, status or restore' >&2; exit 2;;
+*) echo 'STOP: use check, preview, retire, status, restore, verify-import or verify-build' >&2; exit 2;;
 esac
 [[ $PG =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo 'STOP: invalid PG container name' >&2; exit 2; }
 [[ $DB =~ ^[a-z_][a-z0-9_]{0,62}$ ]] || { echo 'STOP: invalid database name' >&2; exit 2; }
@@ -267,6 +278,7 @@ fingerprint_spec() {
   printf '%s.business.tsv\t%s\tmd5(ROW(%s)::text)\t1\n' "$t" "$t" "$b"
   if grep -q $'^C\t'"$t"$'\t[0-9]*\t_dts_row_number\t' "$RUN/classify.tsv" && grep -q $'^C\t'"$t"$'\t[0-9]*\t_dts_source_sheet\t' "$RUN/classify.tsv"; then
    printf '%s.rows.tsv\t%s\tcoalesce(_dts_source_sheet, '"''"'), coalesce(_dts_row_number::text, '"''"'), md5(ROW(%s)::text)\t1, 2, 3\n' "$t" "$t" "$b"
+   printf '%s.ids.tsv\t%s\tcoalesce(_dts_source_sheet, '"''"'), coalesce(_dts_row_number::text, '"''"'), id::text\t1, 2, 3\n' "$t" "$t"
   fi
   if grep -q $'^C\t'"$t"$'\t[0-9]*\t_dts_file_hash\t' "$RUN/classify.tsv" && grep -q $'^C\t'"$t"$'\t[0-9]*\t_dts_source_file\t' "$RUN/classify.tsv"; then
    printf '%s.files.tsv\t%s\tcoalesce(_dts_file_hash, '"''"'), coalesce(_dts_source_file, '"''"')\t1, 2\n' "$t" "$t"
@@ -306,9 +318,59 @@ toc_for() { # TABLES (space separated) [VIEWS]: TOC entries of the backup for th
   }' "$RUN/toc.txt"
 }
 
+# chain NAME DEPS: the query recomputing NAME from the ODS tables (upstream models as CTEs).
+chain() {
+ printf 'WITH '
+ if [[ $2 != - ]]; then
+  local dep; for dep in ${2//,/ }; do printf '"__pjm_%s" AS (\n' "$dep"; cat "$WORK/$dep.sql"; printf '),\n'; done
+ fi
+ printf '"__pjm_self" AS (\n'; cat "$WORK/$1.sql"; printf ')\nSELECT * FROM "__pjm_self"\n'
+}
+asof_set() { awk -F '\t' '{ printf "\\set asof_%s '\''%s'\''\n", $1, $2 }' "$1"; }
+first_error() { grep -m 1 -o 'ERROR: .*' "$1" 2>/dev/null | tr '\t' ' ' | cut -c1-200 || true; }
+# reconcile_model NAME DEPS COLUMNS ASOF_FILE PREFIX: compares the recomputation (dates from ASOF_FILE)
+# with the current table, etl_time excluded; sets LINE to M|name|new|old|only_new|only_old|columns.
+reconcile_model() {
+ {
+  asof_set "$4"
+  printf "BEGIN READ ONLY;\nSET LOCAL statement_timeout = '%s';\nWITH __pjm_new AS (\n" "$TIMEOUT"
+  chain "$1" "$2"
+  printf '), __pjm_old AS (SELECT * FROM public."%s")\n' "$1"
+  awk -v cols="$3" -v name="$1" 'BEGIN {
+   n = split(cols, all, ","); k = 0
+   for (i = 1; i <= n; i++) { split(all[i], p, ":"); if (p[2] != "x") c[++k] = p[1] }
+   rn = ""; ro = ""; diff = ""
+   for (i = 1; i <= k; i++) {
+    rn = rn (i > 1 ? ", " : "") "n.\"" c[i] "\""; ro = ro (i > 1 ? ", " : "") "o.\"" c[i] "\""
+    diff = diff ",\n CASE WHEN EXISTS (SELECT n.\"" c[i] "\"::text FROM __pjm_new n EXCEPT ALL SELECT o.\"" c[i] "\"::text FROM __pjm_old o) OR EXISTS (SELECT o.\"" c[i] "\"::text FROM __pjm_old o EXCEPT ALL SELECT n.\"" c[i] "\"::text FROM __pjm_new n) THEN '\''" c[i] "'\'' END"
+   }
+   printf "SELECT '\''M'\'', '\''%s'\'', (SELECT count(*) FROM __pjm_new), (SELECT count(*) FROM __pjm_old),\n", name
+   printf " (SELECT count(*) FROM (SELECT ROW(%s)::text FROM __pjm_new n EXCEPT ALL SELECT ROW(%s)::text FROM __pjm_old o) x),\n", rn, ro
+   printf " (SELECT count(*) FROM (SELECT ROW(%s)::text FROM __pjm_old o EXCEPT ALL SELECT ROW(%s)::text FROM __pjm_new n) y),\n", ro, rn
+   printf " concat_ws('\'','\''%s);\n", diff
+  }'
+  printf 'ROLLBACK;\n'
+ } > "$5.check.sql"
+ LINE=''
+ psql_db "$DB" < "$5.check.sql" > "$5.out" 2> "$5.stderr" && LINE=$(grep "^M|$1|" "$5.out")
+}
+# business_fingerprint NAME DEPS COLUMNS ASOF_FILE OUT: md5<TAB>count of the business columns of the recomputation.
+business_fingerprint() {
+ local cols; cols=$(awk -v cols="$3" 'BEGIN { n = split(cols, all, ","); for (i = 1; i <= n; i++) { split(all[i], p, ":"); if (p[2] == "b") printf "%sn.\"%s\"", (k++ ? ", " : ""), p[1] } }')
+ {
+  asof_set "$4"
+  printf "BEGIN READ ONLY;\nSET LOCAL statement_timeout = '%s';\nWITH __pjm_new AS (\n" "$TIMEOUT"
+  chain "$1" "$2"
+  printf ")\nSELECT 'F', md5(ROW(%s)::text), count(*) FROM __pjm_new n GROUP BY 2 ORDER BY 2;\nROLLBACK;\n" "$cols"
+ } > "$5.sql"
+ psql_db "$DB" < "$5.sql" > "$5.out" 2> "$5.stderr" || return 1
+ awk -F '|' '$1 == "F" { print $2 "\t" $3 }' "$5.out" > "$5"
+}
+
 run_check() {
  local OUT=$DIR
- # 1. Inventory: which PJM objects exist, their columns, rows and a row fingerprint; dwd build dates.
+ # 1. Inventory: which PJM objects exist, their columns, rows and a row fingerprint; dwd build dates
+ # (an empty dwd table has no build date and recomputes to no rows on any day; today is used).
  {
   printf "BEGIN READ ONLY;\nSET LOCAL statement_timeout = '%s';\n" "$TIMEOUT"
   printf "SELECT 'Z', current_setting('TimeZone');\n"
@@ -325,7 +387,7 @@ run_check() {
  cp "$OUT/private/inventory.tsv" "$OUT/pjm-inventory.tsv"
  {
   printf "BEGIN READ ONLY;\nSET LOCAL statement_timeout = '%s';\n" "$TIMEOUT"
-  awk -F '\t' '$1 ~ /^biz_dwd_/ && $3 == "t" { printf "SELECT '\''A'\'', '\''%s'\'', min(etl_time)::date, max(etl_time)::date FROM public.\"%s\";\n", $1, $1 }' "$OUT/private/existing.tsv"
+  awk -F '\t' '$1 ~ /^biz_dwd_/ && $3 == "t" { printf "SELECT '\''A'\'', '\''%s'\'', CASE WHEN count(*) = 0 THEN current_date ELSE min(etl_time)::date END, CASE WHEN count(*) = 0 THEN current_date ELSE max(etl_time)::date END FROM public.\"%s\";\n", $1, $1 }' "$OUT/private/existing.tsv"
   printf 'ROLLBACK;\n'
  } > "$OUT/private/asof.sql"
  psql_db "$DB" < "$OUT/private/asof.sql" > "$OUT/private/asof.out" 2>> "$OUT/private/inventory.stderr" || { echo "STOP: cannot read the dwd build dates; see $OUT/private/inventory.stderr" >&2; exit 2; }
@@ -376,37 +438,13 @@ run_check() {
    MISSING=$((MISSING + 1)); printf '%s\t%s\n' "$NAME" "$LAYER" >> "$OUT/pjm-missing-models.txt"
    printf '%s\t%s\t-\t-\t-\t-\t-\tMISSING\n' "$NAME" "$LAYER" >> "$OUT/pjm-model-reconcile.tsv"; continue
   fi
-  SQL=$WORK/$NAME.check.sql
-  {
-   printf "\\\\set ON_ERROR_STOP on\n"
-   awk -F '\t' '{ printf "\\set asof_%s '\''%s'\''\n", $1, $2 }' "$OUT/private/asof.tsv"
-   printf "BEGIN READ ONLY;\nSET LOCAL statement_timeout = '%s';\nWITH __pjm_new AS (\nWITH " "$TIMEOUT"
-   if [[ $DEPS != - ]]; then
-    for DEP in ${DEPS//,/ }; do printf '"__pjm_%s" AS (\n' "$DEP"; cat "$WORK/$DEP.sql"; printf '),\n'; done
-   fi
-   printf '"__pjm_self" AS (\n'; cat "$WORK/$NAME.sql"; printf ')\nSELECT * FROM "__pjm_self"\n), __pjm_old AS (SELECT * FROM public."%s")\n' "$NAME"
-   awk -v cols="$COLUMNS" -v name="$NAME" 'BEGIN {
-    n = split(cols, all, ","); k = 0
-    for (i = 1; i <= n; i++) { split(all[i], p, ":"); if (p[2] != "x") c[++k] = p[1] }
-    rn = ""; ro = ""; diff = ""
-    for (i = 1; i <= k; i++) {
-     rn = rn (i > 1 ? ", " : "") "n.\"" c[i] "\""; ro = ro (i > 1 ? ", " : "") "o.\"" c[i] "\""
-     diff = diff ",\n CASE WHEN EXISTS (SELECT n.\"" c[i] "\"::text FROM __pjm_new n EXCEPT ALL SELECT o.\"" c[i] "\"::text FROM __pjm_old o) OR EXISTS (SELECT o.\"" c[i] "\"::text FROM __pjm_old o EXCEPT ALL SELECT n.\"" c[i] "\"::text FROM __pjm_new n) THEN '\''" c[i] "'\'' END"
-    }
-    printf "SELECT '\''M'\'', '\''%s'\'', (SELECT count(*) FROM __pjm_new), (SELECT count(*) FROM __pjm_old),\n", name
-    printf " (SELECT count(*) FROM (SELECT ROW(%s)::text FROM __pjm_new n EXCEPT ALL SELECT ROW(%s)::text FROM __pjm_old o) x),\n", rn, ro
-    printf " (SELECT count(*) FROM (SELECT ROW(%s)::text FROM __pjm_old o EXCEPT ALL SELECT ROW(%s)::text FROM __pjm_new n) y),\n", ro, rn
-    printf " concat_ws('\'','\''%s);\n", diff
-   }'
-   printf 'ROLLBACK;\n'
-  } > "$SQL"
-  if psql_db "$DB" < "$SQL" > "$WORK/$NAME.out" 2> "$WORK/$NAME.stderr" && LINE=$(grep "^M|$NAME|" "$WORK/$NAME.out"); then
+  if reconcile_model "$NAME" "$DEPS" "$COLUMNS" "$OUT/private/asof.tsv" "$WORK/$NAME"; then
    IFS='|' read -r _ _ NEW OLD ONLY_NEW ONLY_OLD COLS <<< "$LINE"
    if [[ $ONLY_NEW == 0 && $ONLY_OLD == 0 && $NEW == "$OLD" ]]; then VERDICT=SAME; SAME=$((SAME + 1)); else VERDICT=DIFF; DIFF=$((DIFF + 1)); fi
    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$NAME" "$LAYER" "$NEW" "$OLD" "$ONLY_NEW" "$ONLY_OLD" "${COLS:--}" "$VERDICT" >> "$OUT/pjm-model-reconcile.tsv"
   else
    ERROR=$((ERROR + 1))
-   printf '%s\t%s\t-\t-\t-\t-\t%s\tERROR\n' "$NAME" "$LAYER" "$(grep -m 1 -o 'ERROR: .*' "$WORK/$NAME.stderr" | tr '\t' ' ' | cut -c1-200)" >> "$OUT/pjm-model-reconcile.tsv"
+   printf '%s\t%s\t-\t-\t-\t-\t%s\tERROR\n' "$NAME" "$LAYER" "$(first_error "$WORK/$NAME.stderr")" >> "$OUT/pjm-model-reconcile.tsv"
   fi
  done < "$WORK/meta.tsv"
  MISSING_SHA=$(sha256sum "$OUT/pjm-missing-models.txt" | cut -d ' ' -f 1)
@@ -523,10 +561,12 @@ run_retire() {
  local rc=0; freeze || rc=$?
  ((rc == 0)) || exit "$rc"
  local marts; marts=$(awk -F '\t' 'NR > 1 && $2 == "r" && $1 !~ /^ods_/ { printf "%s%s", (n++ ? " " : ""), $1 }' "$DIR/pjm-inventory.tsv")
- local lock="" dumpargs=() bytes avail
- for t in $retire $marts $(awk -F '\t' 'NR > 1 && $7 == "KEEP" { print $1 }' "$RUN/preview.tsv"); do lock+="${lock:+, }public.\"$t\""; done
- for t in $retire $views $marts; do dumpargs+=(-t "public.$t"); done
- bytes=$(printf "SELECT coalesce(sum(pg_total_relation_size(c.oid)), 0) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN (%s);\n" "$(printf '%s\n' $retire $marts | sql_list)" | psql_db "$DB")
+ local lock="" dumpargs=() bytes avail keep
+ keep=$(awk -F '\t' 'NR > 1 && $7 == "KEEP" { printf "%s%s", (n++ ? " " : ""), $1 }' "$RUN/preview.tsv")
+ # KEEP tables are locked, fingerprinted and backed up too, so verify-import can compare them later.
+ for t in $retire $keep $marts; do lock+="${lock:+, }public.\"$t\""; done
+ for t in $retire $keep $views $marts; do dumpargs+=(-t "public.$t"); done
+ bytes=$(printf "SELECT coalesce(sum(pg_total_relation_size(c.oid)), 0) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public' AND c.relname IN (%s);\n" "$(printf '%s\n' $retire $keep $marts | sql_list)" | psql_db "$DB")
  avail=$(df -Pk "$DIR" | awk 'NR == 2 { print $4 }')
  (( avail * 1024 >= bytes * 2 )) || { printf 'STOP: %s needs about %s MB free for the backup; only %s MB available\n' "$DIR" "$((bytes * 2 / 1048576 + 1))" "$((avail / 1024))"; exit 1; }
  journal RETIRE_BEGIN "tables=${retire// /,};check=$MISSING_SHA"
@@ -663,10 +703,135 @@ run_restore() {
  printf 'pjm-legacy-restore: OK %s restored and fingerprints match: %s\n' "$WHAT" "$(tr '\n' ' ' <<< "$selected")"
 }
 
+committed_or_stop() {
+ if [[ -f $JOURNAL ]] && awk -F '\t' '$2 == "RETIRED" { f = 1 } END { exit !f }' "$JOURNAL"; then return 0; fi
+ echo 'STOP: this evidence directory has no committed retire; run retire (or status) first'; exit 1
+}
+
+run_verify_import() {
+ committed_or_stop
+ classify "$RUN/now.tsv" || { echo "STOP: cannot read the ODS tables; see $RUN/classify.stderr" >&2; exit 2; }
+ local t state rows spec=''
+ printf 'table\tstate\n' > "$RUN/states.tsv"
+ while IFS=$'\t' read -r t _ rows _ dts _ action; do
+  if [[ $action == ABSENT ]]; then state=NOT_BUILT; elif [[ $dts == CURRENT ]]; then state=CURRENT; else state=OLD_STRUCTURE; fi
+  printf '%s\t%s\n' "$t" "$state" >> "$RUN/states.tsv"
+  [[ $state != CURRENT ]] || awk -F '\t' -v t="$t" '$2 == t' "$DIR/private/fingerprints.spec" >> "$RUN/ods.spec"
+ done < <(tail -n +2 "$RUN/now.tsv")
+ [[ -s $RUN/ods.spec ]] && { fingerprints "$RUN/ods.spec" "$RUN/fp" "$DB" || { echo "STOP: cannot fingerprint the new ODS tables; see $RUN/fp.stderr" >&2; exit 2; }; }
+ install -d -m 700 "$DIR/pjm-id-map"
+ local old new verdict stop=0 ofile nfile
+ printf 'table\told_rows\tnew_rows\tfile_hash\tbusiness\ttechnical\tverdict\n' > "$DIR/pjm-import-check.tsv"
+ while IFS=$'\t' read -r t state; do
+  [[ $t != table ]] || continue
+  if [[ $state != CURRENT ]]; then
+   printf '%s\t-\t-\t-\t-\t-\t%s\n' "$t" "$state" >> "$DIR/pjm-import-check.tsv"; stop=1; continue
+  fi
+  old=$DIR/private/fingerprints/$t.business.tsv; new=$RUN/fp/$t.business.tsv
+  verdict=$(awk -F '\t' -v oldf="$old" '
+   BEGIN { while ((getline l < oldf) > 0) { split(l, f, "\t"); o[f[1]] = f[2]; on += f[2]; ok++ } }
+   { n[$1] = $2; nn += $2; nk++ }
+   END {
+    if (on == 0 && nn == 0) { print 0 "\t" 0 "\tSAME"; exit }
+    if (on == 0) { print on "\t" nn "\tNEW_CONTENT"; exit }
+    if (nn == 0) { print on "\t" nn "\tNOT_IMPORTED"; exit }
+    same = (ok == nk); k = 0; mult = (ok == nk)
+    for (h in o) { if (!(h in n) || n[h] != o[h]) same = 0; if (!(h in n) || n[h] % o[h]) mult = 0; else if (k == 0) k = n[h] / o[h]; else if (n[h] / o[h] != k) mult = 0 }
+    print on "\t" nn "\t" (same ? "SAME" : (mult && k > 1) ? "DUPLICATED" : "DIFF") }' "$new")
+  local orows=${verdict%%$'\t'*} rest=${verdict#*$'\t'}; local nrows=${rest%%$'\t'*} business=${rest#*$'\t'}
+  local filev=- technical=-
+  ofile=$DIR/private/fingerprints/$t.files.tsv; nfile=$RUN/fp/$t.files.tsv
+  if [[ -s $ofile ]]; then
+   if [[ -s $nfile ]] && cmp -s <(cut -f1 "$ofile" | sort -u) <(cut -f1 "$nfile" | sort -u); then filev=SAME; else filev=FILE_CHANGED; fi
+  fi
+  if [[ -s $DIR/private/fingerprints/$t.rows.tsv ]]; then
+   if cmp -s "$DIR/private/fingerprints/$t.rows.tsv" "$RUN/fp/$t.rows.tsv"; then
+    technical=SAME
+    join -t $'\t' <(awk -F '\t' '{ print $1 "|" $2 "\t" $3 }' "$DIR/private/fingerprints/$t.ids.tsv" | sort) \
+                  <(awk -F '\t' '{ print $1 "|" $2 "\t" $3 }' "$RUN/fp/$t.ids.tsv" | sort) \
+     | awk -F '\t' -v OFS='\t' 'BEGIN { print "sheet", "row_number", "old_id", "new_id" } { split($1, k, "|"); print k[1], k[2], $2, $3 }' > "$DIR/pjm-id-map/$t.tsv"
+   else technical=DIFF; fi
+  fi
+  if [[ $business == SAME && $filev != FILE_CHANGED && $technical != DIFF ]]; then verdict=SAME
+  elif [[ $business == NEW_CONTENT || $business == NOT_IMPORTED || $business == DUPLICATED ]]; then verdict=$business
+  elif [[ $filev == FILE_CHANGED ]]; then verdict=FILE_CHANGED
+  else verdict=DIFF; fi
+  [[ $verdict == SAME || $verdict == NEW_CONTENT ]] || stop=1
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$t" "$orows" "$nrows" "$filev" "$business" "$technical" "$verdict" >> "$DIR/pjm-import-check.tsv"
+ done < "$RUN/states.tsv"
+ column -t -s $'\t' "$DIR/pjm-import-check.tsv" 2>/dev/null || cat "$DIR/pjm-import-check.tsv"
+ local summary
+ summary="pjm-import-check: $( ((stop)) && echo STOP || echo PASS) $(awk -F '\t' 'NR > 1 { c[$7]++ } END { for (v in c) printf "%s=%d ", tolower(v), c[v] }' "$DIR/pjm-import-check.tsv")"
+ printf '%s\n' "$summary" | tee "$DIR/pjm-import-check.txt"
+ journal VERIFY_IMPORT "$summary"
+ if ((stop)); then
+  awk -F '\t' 'NR > 1 {
+   if ($7 == "DUPLICATED") printf "STOP: %s was imported more than once; clear it with the ingestion rollback (level 1) and import its file once\n", $1
+   else if ($7 == "NOT_IMPORTED") printf "STOP: %s had rows before but is empty; import its original Excel file\n", $1
+   else if ($7 == "NOT_BUILT") printf "STOP: %s does not exist; build the ODS model on the platform first\n", $1
+   else if ($7 == "OLD_STRUCTURE") printf "STOP: %s still has the 06patch structure (restored?); it was not rebuilt from the package\n", $1
+   else if ($7 == "FILE_CHANGED") printf "STOP: %s was imported from another file than before; the row-by-row comparison does not apply\n", $1
+   else if ($7 == "DIFF") printf "STOP: %s differs from the rows before retire (same file); compare its fingerprints\n", $1 }' "$DIR/pjm-import-check.tsv"
+  exit 1
+ fi
+ echo 'Next: build the downstream dwd/dws/ads models, then run verify-build.'
+}
+
+run_verify_build() {
+ committed_or_stop
+ # Build dates of the dwd tables now; the old ones are in private/asof.tsv from check.
+ {
+  printf "BEGIN READ ONLY;\n"
+  awk -F '\t' '$3 == "t" { printf "SELECT '\''A'\'', '\''%s'\'', CASE WHEN to_regclass('\''public.\"%s\"'\'') IS NULL THEN NULL ELSE (xpath('\''/row/d/text()'\'', query_to_xml('\''SELECT CASE WHEN count(*) = 0 THEN current_date WHEN min(etl_time)::date = max(etl_time)::date THEN min(etl_time)::date END AS d FROM public.\"%s\"'\'', false, true, '\'''\'')))[1]::text END;\n", $1, $1, $1 }' "$WORK/meta.tsv"
+  awk -F '\t' '{ printf "SELECT '\''E'\'', '\''%s'\'', CASE WHEN to_regclass('\''public.\"%s\"'\'') IS NULL THEN '\''-'\'' ELSE (xpath('\''/row/n/text()'\'', query_to_xml('\''SELECT count(*) AS n FROM public.\"%s\"'\'', false, true, '\'''\'')))[1]::text END;\n", $1, $1, $1 }' "$WORK/meta.tsv"
+  printf 'ROLLBACK;\n'
+ } > "$RUN/now.sql"
+ psql_db "$DB" < "$RUN/now.sql" > "$RUN/now.out" 2> "$RUN/now.stderr" || { echo "STOP: cannot read the PJM tables; see $RUN/now.stderr" >&2; exit 2; }
+ awk -F '|' '$1 == "A" && $3 != "" { print $2 "\t" $3 }' "$RUN/now.out" > "$RUN/asof-now.tsv"
+ local stop=0 name layer timed asof deps columns before now inv fidelity business verdict
+ printf 'model\tlayer\trows_before\trows_now\tbuild\tbusiness_as_before\tverdict\n' > "$DIR/pjm-build-check.tsv"
+ while IFS=$'\t' read -r name layer timed asof deps columns; do
+  now=$(awk -F '|' -v m="$name" '$1 == "E" && $2 == m { print $3 }' "$RUN/now.out")
+  inv=$(awk -F '\t' -v m="$name" '$1 == m { print $2 "\t" $3 }' "$DIR/pjm-inventory.tsv")
+  before=${inv#*$'\t'}; [[ -n $inv ]] || before=-
+  fidelity=-; business=-
+  if [[ $now == - ]]; then
+   if [[ -n $inv ]]; then verdict=LOST; stop=1; else verdict=NOT_BUILT; fi
+  elif [[ -n $inv && $before != 0 && $now == 0 ]]; then verdict=EMPTY_AFTER_BUILD; stop=1
+  else
+   if reconcile_model "$name" "$deps" "$columns" "$RUN/asof-now.tsv" "$RUN/$name.build"; then
+    IFS='|' read -r _ _ n o a b _ <<< "$LINE"; [[ $a == 0 && $b == 0 && $n == "$o" ]] && fidelity=SAME || fidelity=DIFF
+   else fidelity=ERROR; fi
+   if [[ -n $inv && ${inv%%$'\t'*} == r && -f $DIR/private/fingerprints/$name.business.tsv ]]; then
+    if business_fingerprint "$name" "$deps" "$columns" "$DIR/private/asof.tsv" "$RUN/$name.business.tsv"; then
+     cmp -s "$RUN/$name.business.tsv" "$DIR/private/fingerprints/$name.business.tsv" && business=SAME || business=DIFF
+    else business=ERROR; fi
+   fi
+   if [[ $fidelity != SAME ]]; then verdict=DIFF_BUILD; stop=1
+   elif [[ $business == DIFF || $business == ERROR ]]; then verdict=DIFF_BUSINESS; stop=1
+   elif [[ -z $inv ]]; then verdict=NEW_MODEL
+   else verdict=SAME; fi
+  fi
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$name" "$layer" "$before" "$now" "$fidelity" "$business" "$verdict" >> "$DIR/pjm-build-check.tsv"
+ done < "$WORK/meta.tsv"
+ local summary
+ summary="pjm-build-check: $( ((stop)) && echo STOP || echo PASS) $(awk -F '\t' 'NR > 1 { c[$7]++ } END { for (v in c) printf "%s=%d ", tolower(v), c[v] }' "$DIR/pjm-build-check.tsv")"
+ awk -F '\t' 'NR > 1 && $7 != "SAME" && $7 != "NOT_BUILT"' "$DIR/pjm-build-check.tsv" | column -t -s $'\t' 2>/dev/null || true
+ printf '%s\n' "$summary" | tee "$DIR/pjm-build-check.txt"
+ journal VERIFY_BUILD "$summary"
+ if ((stop)); then
+  echo "STOP: see $DIR/pjm-build-check.tsv. LOST/EMPTY_AFTER_BUILD: import the ODS data and rebuild, or put the old table back with restore --marts --tables=<model>. DIFF_*: compare private/verify-build-*/<model>.* before using the screens."
+  exit 1
+ fi
+ echo 'Next: check the 8 screens against the screenshots taken before the rebuild; budget and risk components show data for the first time.'
+}
+
 case $MODE in
 check) run_check;;
 preview) run_preview;;
 retire) run_retire;;
 status) run_status;;
 restore) run_restore;;
+verify-import) run_verify_import;;
+verify-build) run_verify_build;;
 esac

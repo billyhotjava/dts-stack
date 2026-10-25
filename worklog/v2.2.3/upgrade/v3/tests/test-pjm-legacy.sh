@@ -39,6 +39,8 @@ expect restoretables 2 bash "$HERE/lib/pjm-legacy.sh" restore pg "$T/ev" --to-sc
 expect restorebadtables 2 bash "$HERE/lib/pjm-legacy.sh" restore pg "$T/ev" --marts '--tables=a;b' --yes
 expect restorerehearsal 2 bash "$HERE/lib/pjm-legacy.sh" restore pg "$T/ev" --to-scratch --rehearsal --yes
 expect otherdb 2 bash "$HERE/lib/pjm-legacy.sh" status pg other_db "$T/ev"
+expect verifyyes 2 bash "$HERE/lib/pjm-legacy.sh" verify-import pg "$T/ev" --yes
+expect verifytables 2 bash "$HERE/lib/pjm-legacy.sh" verify-build pg "$T/ev" --tables=a
 [[ ! -e $T/out ]] || { echo 'FAIL rejected arguments created the evidence directory'; exit 1; }
 
 # A generated file that is not intact is refused before any database is read.

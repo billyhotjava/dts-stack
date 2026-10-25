@@ -48,7 +48,7 @@ td code { word-break: break-all; }
 </ul></div>
 
 <nav>
-<a href="#s0">0 换工具包</a><a href="#s1">1 检查数据目录</a><a href="#s2">2 只起 PG</a><a href="#s3">3 起其余服务</a><a href="#s4">4 诊断</a><a href="#s5">5 apply</a><a href="#s6">6 通过之后</a><a href="#s7">7 PJM 对账</a><a href="#s8">8 退役旧 ODS</a><a href="#err">出错怎么办</a><a href="#why">为什么会抢锁</a>
+<a href="#s0">0 换工具包</a><a href="#s1">1 检查数据目录</a><a href="#s2">2 只起 PG</a><a href="#s3">3 起其余服务</a><a href="#s4">4 诊断</a><a href="#s5">5 apply</a><a href="#s6">6 通过之后</a><a href="#s7">7 PJM 对账</a><a href="#s8">8 退役旧 ODS</a><a href="#s9">9 重建与核对</a><a href="#err">出错怎么办</a><a href="#why">为什么会抢锁</a>
 </nav>
 
 <h2 id="s0"><span class="step">0</span>换上本工具包（已换好可跳过）</h2>
@@ -190,6 +190,18 @@ bash $V3/lib/pjm-legacy.sh status dts-stack_dts-pg_1 $P</code></pre></div>
 <tr><td><code>STOP: PJM objects changed since check</code></td><td>第 7 步之后数据有变化</td><td>重新做第 7 步，用新的证据目录和新的 <code>--confirm-missing</code></td></tr>
 <tr><td><code>STOP: the commit was sent but not confirmed</code></td><td>提交时连接断了，不知道删没删</td><td>执行 <code>status</code>：显示 <code>RETIRED_NO_RECEIPT</code> 就再执行同一条 retire（只补写回执）；表都还在就是没删，直接重跑</td></tr>
 </table>
+<h2 id="s9"><span class="step">9</span>重新接入与重建核对</h2>
+<ol>
+<li>开始前给 8 张大屏截图，作为验收基线。</li>
+<li>导入 v2.2.3 的 PJM 模型包（已导入可跳过）。</li>
+<li>在构建页面<b>只选这 10 个 ODS 模型</b>构建（不要勾“缺失上游一并构建”下游）。它们建出空表，不应再报 <code>MODEL_SCHEMA_STRUCTURE_MISMATCH</code>。</li>
+<li>为每张 ODS 建绑定模型的文件接入任务，每份原始 Excel <b>只导入一次</b>。导入前 <code>sha256sum</code> 文件，应与 <code>$P/private/fingerprints/&lt;表&gt;.files.tsv</code> 第一列相同。</li>
+<li><code>bash $V3/lib/pjm-legacy.sh verify-import dts-stack_dts-pg_1 $P</code>，PASS 才继续。<code>DUPLICATED</code>：在接入页面对该任务做数据回滚（第一级，清空目标表），再导一次后重跑。</li>
+<li>在构建页面构建下游 dwd/dws/ads。</li>
+<li><code>bash $V3/lib/pjm-legacy.sh verify-build dts-stack_dts-pg_1 $P</code> 与 <code>bash $V3/diagnose.sh</code> 第 7 段，均无 STOP。<code>EMPTY_AFTER_BUILD</code>：先 <code>restore --marts --tables=&lt;表&gt; --yes</code> 让大屏恢复显示，再补导入、重建。</li>
+<li>对照截图逐屏验收；预算、风险等组件是第一次有数据，由业务确认。全部通过后按第 6 步启动 Airflow。</li>
+</ol>
+
 <p>需要回退时：大屏数据用 <code>restore --marts --yes</code>（任何时候都可以）；旧 ODS 用 <code>restore --ods --yes</code>（只放回还没被新包重建的表）；只想看旧数据用 <code>restore --to-scratch --yes</code>，看完 <code>--drop-scratch --yes</code>。每条都在同一个证据目录里执行，恢复后自动按退役时的指纹核对。</p>
 
 <h2 id="err">出错怎么办</h2>

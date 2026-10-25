@@ -173,7 +173,7 @@ TC85、TC86、TC89、TC92 通过；v3 测试套件通过；手册写明以下内
 
 测试：
 - 离线 `tests/test-pjm-legacy.sh` 28 项。
-- 隔离 PG `tests/integration-pjm-legacy.sh` 共 16 项，其中退役与恢复 10 项：
+- 隔离 PG `tests/integration-pjm-legacy.sh`（含 T16 后共 20 项），其中退役与恢复 10 项：
   - 正式 PG 要求，以及缺失清单 SHA 不符时拒绝执行；
   - 有未结束的接入或构建时 STOP；
   - 另一会话持写锁 → 5 秒放弃，库内无变化；
