@@ -87,6 +87,11 @@ def generate(root: Path, macro: Path) -> None:
         write(project / "ods-tables.json", json.dumps({"version": 1, "domainPackage": package, "tables": tables}, ensure_ascii=False, indent=2) + "\n")
         write(project / "README.md", f"# {package.upper()} ODS 结构模型\n\n本工程含 {count} 张 SOURCE/ODS 模型，无外部来源依赖。先导入并构建这些表，再在数据接入中选择“已有模型表”。\n\n建表宏随包交付。重复构建只核验并复用兼容表；字段、类型、主键或自增配置不一致时阻断，不删除数据。业务字段保持文本，类型转换继续由下游 STG 完成。\n\n模型包仅创建结构，不灌测试数据。包含全部 `_dts_*` 追溯列和自增 id。已有旧版数值列/serial 表可能与本结构不同，需要明确处理，不自动改列。\n")
     if all_tables != TABLE_NAMES.keys(): raise ValueError("ODS definition coverage differs from the 17 fixtures")
+    # Remove files the previous run generated and this run did not (renamed or retired tables).
+    current = {f["path"] for f in files}
+    for item in previous["files"]:
+        if item["path"] not in current and (root / item["path"]).exists():
+            (root / item["path"]).unlink()
     (root / "ods-manifest.json").write_text(json.dumps({"version": 1, "runtimeMacroSha256": digest(macro.read_bytes()), "files": sorted(files, key=lambda f: f["path"])}, ensure_ascii=False, indent=2) + "\n")
 
 
@@ -99,6 +104,7 @@ def verify(root: Path) -> dict:
         project = root / package / "models/ods/dbt_model"
         declared = json.loads((project / "ods-tables.json").read_text())["tables"]
         assert len(declared) == count
+        assert sorted(p.stem for p in (project / "models").glob("*.sql")) == sorted(t["name"] for t in declared), "stale ODS model in " + package
         assert digest((project / "macros/dts_schema_only.sql").read_bytes()) == manifest["runtimeMacroSha256"]
         for table in declared:
             assert table["name"] in TABLE_NAMES and table["modelType"] == "SOURCE"
