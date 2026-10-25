@@ -1,5 +1,16 @@
 # 当前交付复核（2026-10-23）
 
+## 2026-10-26 财务一体化包（S10DC-195~198）
+
+- 财务 ODS 包从 `132307647` 用 dbt-core 1.10.22 正式生成（`ods_package.py build --package finance`），PJM ODS 包不变。
+- 第一次正式包（20261025，源 `f2a8c3cbf`）的平台离线包检查有 7 个 `MODELING_SOURCE_READ_SET_UNVERIFIABLE` 错误，平台不会构建这些模型，未交付；修复见 `820d3ff53`。
+- `FileOdsContractTest` 在 `820d3ff53` 上 5 项通过，接入契约来源提交与 HEAD 一致。
+- `build_other_domain_packages.py --domain finance --package-date 20261026` 从干净的 `820d3ff53` 构建：dbt 镜像 `sha256:a2406e76…`、PostgreSQL `sha256:fd0bfa08…`；两次 dbt build 各 73 pass / 26 success，ODS 重跑 5 success，docs generate 通过；业务对账 161 项。ZIP sha256 `59e04a8d…`，证据见 finance/models/finance-integrated-build-evidence-20261026.json。
+- 平台 `ModelPackageOfflineCheckProbe` 检查该 ZIP：21 个模型，0 错误，0 告警。
+- `deliver_model_packages.py --domain finance` 登记交付并替换 finance/models/current/；content-index.json 的财务部分改为新包、78 行 Excel 和 4 张 Jira 屏。CSV 比 Excel 多的预留空列由 check_content.py 的 `csvReservedEmpty` 核对。
+- 未执行：平台导入新包和大屏、真实页面验收。
+
+
 输入为 v2.2.3 已提交源码 `58ad8259e28a16a9d4f5c1631d8d878855df7bca`。模型 ZIP 沿用四份正式 20261020-r2 一体化包，与当前 delivery-manifest.json 的哈希一致；本次没有重新生成模型或构建应用镜像。
 
 - 4 ZIP、17 份导入 Excel、364 行样例、24 张当前/候选/示例屏全部通过 content-index.json 覆盖范围内的来源、哈希、ZIP CRC、模型 ref 闭合、Excel/CSV、表头映射及引用表检查。

@@ -115,90 +115,101 @@
       "modelPackage": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip"
     },
     "finance": {
-      "sqlModels": 28,
-      "fixtureRows": 58,
+      "sqlModels": 25,
+      "fixtureRows": 78,
       "excel": [
-        "finance/testdata/ods_finance_aux_balance.xlsx",
-        "finance/testdata/ods_finance_aux_balance_personal.xlsx",
-        "finance/testdata/ods_finance_own_fund.xlsx",
-        "finance/testdata/ods_finance_project_fund.xlsx"
+        "finance/testdata/ods_finance_budget.xlsx",
+        "finance/testdata/ods_finance_research_fund.xlsx",
+        "finance/testdata/ods_finance_contract_balance.xlsx",
+        "finance/testdata/ods_finance_aux_balance_personal.xlsx"
       ],
       "screens": [
         {
-          "path": "finance/screens/examples/s10-fin-aux-balance-light.json",
-          "status": "example; site acceptance pending"
+          "path": "finance/screens/current/s10-fin-budget-execution.json",
+          "status": "Jira S10DC-195..198; site acceptance pending"
         },
         {
-          "path": "finance/screens/examples/s10-fin-own-fund-light.json",
-          "status": "example; site acceptance pending"
+          "path": "finance/screens/current/s10-fin-research-fund.json",
+          "status": "Jira S10DC-195..198; site acceptance pending"
         },
         {
-          "path": "finance/screens/examples/s10-fin-personal-balance-light.json",
-          "status": "example; site acceptance pending"
+          "path": "finance/screens/current/s10-fin-personal-balance.json",
+          "status": "Jira S10DC-195..198; site acceptance pending"
         },
         {
-          "path": "finance/screens/examples/s10-fin-project-fund-light.json",
-          "status": "example; site acceptance pending"
+          "path": "finance/screens/current/s10-fin-contract-balance.json",
+          "status": "Jira S10DC-195..198; site acceptance pending"
         }
       ],
-      "modelPackage": "finance/models/finance-dbt-model-20261020-r2-integrated.zip",
+      "modelPackage": "finance/models/finance-dbt-model-20261026-integrated.zip",
       "excelColumnMappings": {
-        "ods_finance_own_fund": {
+        "ods_finance_budget": {
           "excel": [
-            "年度",
-            "基金来源",
-            "基金类别",
-            "金额(万元)",
-            "备注"
-          ],
-          "ods": [
-            "year_num",
-            "fund_source",
-            "fund_category",
-            "amount",
-            "note"
-          ]
-        },
-        "ods_finance_project_fund": {
-          "excel": [
-            "行号",
-            "项目编号",
+            "项目号",
             "研制周期",
-            "总经费(万元)",
-            "是否重大项目",
-            "研究室",
-            "项目状态",
-            "直接成本控制数(万元)",
-            "预留间接费用和收益(万元)",
-            "直接成本账面支出总额(万元)",
-            "直接成本执行率(%)",
-            "间接费用支出和收益总额(万元)",
-            "已收款(万元)",
-            "待收经费(万元)"
+            "预算编号",
+            "科室",
+            "采购名称/预算内容",
+            "总预算",
+            "账面成本",
+            "是否重大项目"
           ],
           "ods": [
-            "row_no",
-            "project_id",
+            "project_no",
             "cycle",
-            "total_fund",
-            "is_major_project",
-            "research_dept",
-            "project_status",
-            "direct_ctrl",
-            "reserve_indirect",
-            "direct_spent",
-            "direct_rate",
-            "indirect_spent",
-            "received_fund",
-            "receivable_fund"
+            "cycle_start",
+            "cycle_end",
+            "budget_no",
+            "dept_name",
+            "budget_content",
+            "total_budget",
+            "book_cost",
+            "is_major_project"
+          ],
+          "csvReservedEmpty": [
+            "cycle_start",
+            "cycle_end"
           ]
         },
-        "ods_finance_aux_balance": {
+        "ods_finance_research_fund": {
+          "excel": [
+            "科研事业型号",
+            "渠道",
+            "科室",
+            "甲方单位",
+            "项目研制周期",
+            "总经费",
+            "累计收款",
+            "欠拨费用",
+            "总支出",
+            "是否重大项目"
+          ],
+          "ods": [
+            "project_model",
+            "channel",
+            "dept_name",
+            "client_unit",
+            "cycle",
+            "cycle_start",
+            "cycle_end",
+            "total_fund",
+            "received_fund",
+            "arrears_fund",
+            "total_spent",
+            "is_major_project"
+          ],
+          "csvReservedEmpty": [
+            "cycle_start",
+            "cycle_end"
+          ]
+        },
+        "ods_finance_contract_balance": {
           "excel": [
             "科目编号",
             "科目名称",
             "部门名称",
             "合同名称",
+            "合同状态",
             "余额(元)"
           ],
           "ods": [
@@ -206,6 +217,7 @@
             "subject_name",
             "dept_name",
             "contract_name",
+            "contract_status",
             "balance"
           ]
         },
@@ -225,7 +237,8 @@
             "balance"
           ]
         }
-      }
+      },
+      "sourceCommit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732"
     },
     "patent": {
       "modelPackage": "patent/models/patent-dbt-model-20261020-r2-integrated.zip",
@@ -468,143 +481,138 @@
       }
     },
     {
-      "path": "finance/models/finance-dbt-model-20261020-r2-integrated.zip",
+      "path": "finance/models/finance-dbt-model-20261026-integrated.zip",
       "kind": "model",
-      "sha256": "7c9530b028d574c8e3872806527213fa3b2d1464ae21f33036aca918e817927e",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-20261020-r2-integrated.zip",
-        "sha256": "7c9530b028d574c8e3872806527213fa3b2d1464ae21f33036aca918e817927e"
-      }
+      "sha256": "59e04a8da6e6c0e29ec4ae583b7b6c9c408ea12f60f74af4f87aeb8b1ecf9eee"
     },
     {
-      "path": "finance/models/finance-dbt-model-20261020-r2-integrated.zip.sha256",
+      "path": "finance/models/finance-dbt-model-20261026-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "03cc6bf4538ef18a9bd82ca44d4afbad4e800379c91a293c597d47ce3e789bff",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-20261020-r2-integrated.zip.sha256",
-        "sha256": "03cc6bf4538ef18a9bd82ca44d4afbad4e800379c91a293c597d47ce3e789bff"
-      }
+      "sha256": "3f5888e95f5952cc05a0faeb14b1f15e42c16d24ed71fc75c33802882f941922"
     },
     {
-      "path": "finance/screens/examples/s10-fin-aux-balance-light.json",
+      "path": "finance/models/finance-integrated-build-evidence-20261026.json",
+      "kind": "support",
+      "sha256": "2323338fd5e145711e60905f93ee2067d5c4241931ee601f236a3bf9ce8010c4"
+    },
+    {
+      "path": "finance/screens/current/s10-fin-budget-execution.json",
       "kind": "screen",
-      "sha256": "b8ec11441dc5d98da1cc77e67f142191cb59a48ff9589ea61662ec97ad9fc14e",
+      "sha256": "05034233bc669d59112203c6249e278f88dac2d2665645f66c18e8e558bb6177",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/demo/finance/screens/s10-fin-aux-balance-light.json",
-        "sha256": "b8ec11441dc5d98da1cc77e67f142191cb59a48ff9589ea61662ec97ad9fc14e"
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-budget-execution.json",
+        "sha256": "05034233bc669d59112203c6249e278f88dac2d2665645f66c18e8e558bb6177"
       }
     },
     {
-      "path": "finance/screens/examples/s10-fin-own-fund-light.json",
+      "path": "finance/screens/current/s10-fin-contract-balance.json",
       "kind": "screen",
-      "sha256": "d4b15bc556c321be2cb53d3818bdca26b68ea18af36b931f2c68fb346ab0f40b",
+      "sha256": "9697a79b80c0901b99345c1159d1f00939cc1aec62a98619f8793963311a5dcf",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/demo/finance/screens/s10-fin-own-fund-light.json",
-        "sha256": "d4b15bc556c321be2cb53d3818bdca26b68ea18af36b931f2c68fb346ab0f40b"
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-contract-balance.json",
+        "sha256": "9697a79b80c0901b99345c1159d1f00939cc1aec62a98619f8793963311a5dcf"
       }
     },
     {
-      "path": "finance/screens/examples/s10-fin-personal-balance-light.json",
+      "path": "finance/screens/current/s10-fin-personal-balance.json",
       "kind": "screen",
-      "sha256": "4af7b83d08ef2c120ba829bb6ebc737b3994152a15613bcce5b023dacdc83507",
+      "sha256": "6c01720fa9317911e74fe86df77ff53be62c4084756bfb435f68f6d2b8f265ed",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/demo/finance/screens/s10-fin-personal-balance-light.json",
-        "sha256": "4af7b83d08ef2c120ba829bb6ebc737b3994152a15613bcce5b023dacdc83507"
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-personal-balance.json",
+        "sha256": "6c01720fa9317911e74fe86df77ff53be62c4084756bfb435f68f6d2b8f265ed"
       }
     },
     {
-      "path": "finance/screens/examples/s10-fin-project-fund-light.json",
+      "path": "finance/screens/current/s10-fin-research-fund.json",
       "kind": "screen",
-      "sha256": "81576cc1bbd5499722fe25192f8105fabd98603cdd08fbdceeb7b41ccad90dc4",
+      "sha256": "368d4e73d7bd5db840a27dcf731fbe4bcf5ff38732440a66db570b516ae56703",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/demo/finance/screens/s10-fin-project-fund-light.json",
-        "sha256": "81576cc1bbd5499722fe25192f8105fabd98603cdd08fbdceeb7b41ccad90dc4"
-      }
-    },
-    {
-      "path": "finance/testdata/ods_finance_aux_balance.csv",
-      "kind": "testdata",
-      "sha256": "864ab7b65af6ccda6804c926a4b03484f5dbfa05dea35486361360de5824bca2",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_aux_balance.csv",
-        "sha256": "864ab7b65af6ccda6804c926a4b03484f5dbfa05dea35486361360de5824bca2"
-      }
-    },
-    {
-      "path": "finance/testdata/ods_finance_aux_balance.xlsx",
-      "kind": "testdata",
-      "sha256": "85d3ee0fc7d1681e92025b990f798d18b9bbba1928d22b59632b8ea5c0b5eeb2",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_aux_balance.xlsx",
-        "sha256": "85d3ee0fc7d1681e92025b990f798d18b9bbba1928d22b59632b8ea5c0b5eeb2"
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-research-fund.json",
+        "sha256": "368d4e73d7bd5db840a27dcf731fbe4bcf5ff38732440a66db570b516ae56703"
       }
     },
     {
       "path": "finance/testdata/ods_finance_aux_balance_personal.csv",
       "kind": "testdata",
-      "sha256": "7804a6fd7c959acca985dd4927f831d9c2625e09e601b771d16f891849e3cb47",
+      "sha256": "5f4c40785ec834622a4dea99831be643d3d5212f3611c07b1f2518710d9d6e66",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
         "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_aux_balance_personal.csv",
-        "sha256": "7804a6fd7c959acca985dd4927f831d9c2625e09e601b771d16f891849e3cb47"
+        "sha256": "5f4c40785ec834622a4dea99831be643d3d5212f3611c07b1f2518710d9d6e66"
       }
     },
     {
       "path": "finance/testdata/ods_finance_aux_balance_personal.xlsx",
       "kind": "testdata",
-      "sha256": "3f58552202ec1829500bc36d37303635732e5099dff9ef17cb19f0f4d9db7688",
+      "sha256": "828e20f4f804474aff642ab0a54d49ecc4cb062d51e0bd8326823a7055af91a5",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
         "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_aux_balance_personal.xlsx",
-        "sha256": "3f58552202ec1829500bc36d37303635732e5099dff9ef17cb19f0f4d9db7688"
+        "sha256": "828e20f4f804474aff642ab0a54d49ecc4cb062d51e0bd8326823a7055af91a5"
       }
     },
     {
-      "path": "finance/testdata/ods_finance_own_fund.csv",
+      "path": "finance/testdata/ods_finance_budget.csv",
       "kind": "testdata",
-      "sha256": "d43b679c0ccc82bdeaebb712839f8ba1ed0723f546d67b61423021da485387c9",
+      "sha256": "78a28d4fb3def08f05e2cc0e3e42012cce20ab05e943c1f92c53b9e95db22446",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_own_fund.csv",
-        "sha256": "d43b679c0ccc82bdeaebb712839f8ba1ed0723f546d67b61423021da485387c9"
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_budget.csv",
+        "sha256": "78a28d4fb3def08f05e2cc0e3e42012cce20ab05e943c1f92c53b9e95db22446"
       }
     },
     {
-      "path": "finance/testdata/ods_finance_own_fund.xlsx",
+      "path": "finance/testdata/ods_finance_budget.xlsx",
       "kind": "testdata",
-      "sha256": "906d2f2005edeca2e7e263cd522adfd37404dbe03eb8a0afbf78e3eaf888ad0f",
+      "sha256": "69cb6b23c959cd18f89e85d1774f54aa36abe78b7b68dfbe31b49e13da2cc363",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_own_fund.xlsx",
-        "sha256": "906d2f2005edeca2e7e263cd522adfd37404dbe03eb8a0afbf78e3eaf888ad0f"
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_budget.xlsx",
+        "sha256": "69cb6b23c959cd18f89e85d1774f54aa36abe78b7b68dfbe31b49e13da2cc363"
       }
     },
     {
-      "path": "finance/testdata/ods_finance_project_fund.csv",
+      "path": "finance/testdata/ods_finance_contract_balance.csv",
       "kind": "testdata",
-      "sha256": "907f96973a92d3b9b5cf42e62c82bc983268345c7b5ab92259b1ba3765b3a15d",
+      "sha256": "4d848f3d6c94aa8559e645205341ed0d6fe3aee3244997e178334024b58c50a1",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_project_fund.csv",
-        "sha256": "907f96973a92d3b9b5cf42e62c82bc983268345c7b5ab92259b1ba3765b3a15d"
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_contract_balance.csv",
+        "sha256": "4d848f3d6c94aa8559e645205341ed0d6fe3aee3244997e178334024b58c50a1"
       }
     },
     {
-      "path": "finance/testdata/ods_finance_project_fund.xlsx",
+      "path": "finance/testdata/ods_finance_contract_balance.xlsx",
       "kind": "testdata",
-      "sha256": "2529ef562d045ef25422a00037918218cf479df1fc4fa1570285265f6323a695",
+      "sha256": "e54d410e6dd946a9b73d28e8d3b84c345a0b5fbda52778644f0082cc0c06ebf3",
       "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_project_fund.xlsx",
-        "sha256": "2529ef562d045ef25422a00037918218cf479df1fc4fa1570285265f6323a695"
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_contract_balance.xlsx",
+        "sha256": "e54d410e6dd946a9b73d28e8d3b84c345a0b5fbda52778644f0082cc0c06ebf3"
+      }
+    },
+    {
+      "path": "finance/testdata/ods_finance_research_fund.csv",
+      "kind": "testdata",
+      "sha256": "c2dc8329850d9fde62cc78b1f2f7ec241864c122a67efabeb514276d9a53f393",
+      "origin": {
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_research_fund.csv",
+        "sha256": "c2dc8329850d9fde62cc78b1f2f7ec241864c122a67efabeb514276d9a53f393"
+      }
+    },
+    {
+      "path": "finance/testdata/ods_finance_research_fund.xlsx",
+      "kind": "testdata",
+      "sha256": "a5360da2bab227292aad47e5b4942e9a29f6543d0adca4e7089d79528db8bb21",
+      "origin": {
+        "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+        "path": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_research_fund.xlsx",
+        "sha256": "a5360da2bab227292aad47e5b4942e9a29f6543d0adca4e7089d79528db8bb21"
       }
     },
     {

@@ -111,7 +111,10 @@ def check(root, origins=False):
             mapping = spec.get('excelColumnMappings', {}).get(Path(name).stem)
             if mapping:
                 assert rows[0] == mapping['excel'] and csv_rows[0] == mapping['ods'], 'Header mapping mismatch: ' + name
-                assert rows[1:] == csv_rows[1:], 'Excel/CSV values mismatch: ' + name
+                reserved = [csv_rows[0].index(c) for c in mapping.get('csvReservedEmpty', [])]
+                assert all(row[i] == '' for row in csv_rows[1:] for i in reserved), 'Reserved CSV column not empty: ' + name
+                values = [[v for i, v in enumerate(row) if i not in reserved] for row in csv_rows[1:]]
+                assert rows[1:] == values, 'Excel/CSV values mismatch: ' + name
             else:
                 assert rows == csv_rows, 'Excel/CSV mismatch: ' + name
             fixture_rows[Path(name).stem] = len(rows) - 1

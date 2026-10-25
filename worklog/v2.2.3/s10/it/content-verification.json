@@ -3,11 +3,11 @@
   "status": "PASS",
   "scope": "file hashes, committed origins, ZIP CRC/ref closure, Excel/CSV equality, screen version/model relations; no runtime or browser claims",
   "counts": {
-    "files": 75,
+    "files": 76,
     "workbooks": 17,
-    "fixtureRows": 364,
+    "fixtureRows": 384,
     "screens": 24,
-    "sqlBindings": 290
+    "sqlBindings": 279
   },
   "domains": {
     "pjm": {
@@ -40,16 +40,16 @@
       "sqlBindings": 72
     },
     "finance": {
-      "sqlModels": 28,
+      "sqlModels": 25,
       "excel": 4,
       "fixtureRows": {
-        "ods_finance_aux_balance": 17,
-        "ods_finance_aux_balance_personal": 15,
-        "ods_finance_own_fund": 18,
-        "ods_finance_project_fund": 8
+        "ods_finance_budget": 29,
+        "ods_finance_research_fund": 14,
+        "ods_finance_contract_balance": 18,
+        "ods_finance_aux_balance_personal": 17
       },
       "screens": 4,
-      "sqlBindings": 44
+      "sqlBindings": 33
     },
     "patent": {
       "sqlModels": 1,

@@ -1,0 +1,144 @@
+{
+  "sourceCommit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+  "domain": "finance",
+  "inputPackages": {
+    "finance-dbt-model-reverse-import.zip": "bb88be27848f65c648014fc192493a36add263873d910b756ffb1f0b51fae6cb",
+    "ods/finance-ods-model.zip": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513"
+  },
+  "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
+  "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+  "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection",
+  "commands": [
+    {
+      "command": "dbt parse --no-partial-parse",
+      "exitCode": 0
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 73,
+        "success": 26
+      }
+    },
+    {
+      "command": "dbt build --no-partial-parse",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 73,
+        "success": 26
+      }
+    },
+    {
+      "command": "dbt run --select path:models/ods",
+      "exitCode": 0,
+      "statuses": {
+        "success": 5
+      }
+    },
+    {
+      "command": "dbt docs generate",
+      "exitCode": 0
+    }
+  ],
+  "platformMacroCopies": {
+    "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+    "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+    "macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+    "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
+  },
+  "dbtPackageDependencies": [],
+  "testSeverity": {
+    "policy": "ALL_DATA_TESTS_WARN",
+    "downgraded": 73,
+    "alreadyWarn": 0,
+    "singularTests": 1,
+    "tests": 73
+  },
+  "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
+  "fixtures": {
+    "ods_finance_aux_balance_personal": {
+      "rows": 17,
+      "fingerprint": "c3dd4c833c6a84332dc6609c00d83bdb"
+    },
+    "ods_finance_budget": {
+      "rows": 29,
+      "fingerprint": "422c22f760ed1e296092323172cf024d"
+    },
+    "ods_finance_contract_balance": {
+      "rows": 18,
+      "fingerprint": "d2c0e5c8dd5d427230d78baa1daa3800"
+    },
+    "ods_finance_research_fund": {
+      "rows": 14,
+      "fingerprint": "81305bc6e51279f7d35facf2db460882"
+    }
+  },
+  "fixtureSha256": {
+    "ods_finance_aux_balance_personal.csv": "5f4c40785ec834622a4dea99831be643d3d5212f3611c07b1f2518710d9d6e66",
+    "ods_finance_budget.csv": "78a28d4fb3def08f05e2cc0e3e42012cce20ab05e943c1f92c53b9e95db22446",
+    "ods_finance_contract_balance.csv": "4d848f3d6c94aa8559e645205341ed0d6fe3aee3244997e178334024b58c50a1",
+    "ods_finance_research_fund.csv": "c2dc8329850d9fde62cc78b1f2f7ec241864c122a67efabeb514276d9a53f393"
+  },
+  "semanticContractSha256": "cd53f25a02834cc6c6da2f87fa9dc64a377614fb574d0a70c83d2c0e1bb0708e",
+  "businessOracleSha256": "23d106ac19abb9ed63292036fc82d85afa8a2fca32655d1195a2a7feba05c310",
+  "businessChecks": {
+    "status": "PASS",
+    "assertions": 161,
+    "evidence": {
+      "budget": {
+        "projects": 12,
+        "lines": 29,
+        "asOfDate": "2026-10-25",
+        "totalBudget": "25300.00"
+      },
+      "researchFund": {
+        "projects": 14,
+        "phases": {
+          "CLOSED_PRIOR_YEAR": 5,
+          "CLOSED_THIS_YEAR": 1,
+          "ACTIVE": 7,
+          "NOT_STARTED": 1
+        },
+        "closedPriorYearArrears": "1750"
+      },
+      "contractBalance": {
+        "rows": 18,
+        "departments": 6
+      },
+      "personalBalance": {
+        "rows": 17,
+        "attention": {
+          "OUTSTANDING": 6,
+          "LARGE_LOAN": 1,
+          "CREDIT": 8,
+          "SETTLED": 1,
+          "DEBIT_REVIEW": 1
+        }
+      }
+    },
+    "coverage": "Selected CSV-based monetary totals, grains, finance cycle/phase/attention rules and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
+    "odsRowsPreserved": true
+  },
+  "models": 25,
+  "canonicalModels": 21,
+  "technicalModels": 4,
+  "externalSources": 0,
+  "catalogModels": 25,
+  "modelTypes": {
+    "SOURCE": 4,
+    "DIMENSION": 6,
+    "FACT": 4,
+    "SUMMARY": 5,
+    "APPLICATION": 2
+  },
+  "tests": 73,
+  "dbtVersion": "1.10.22",
+  "sourceRefOnlySqlChanges": [
+    "models/stg/stg_fin__aux_balance_personal.sql",
+    "models/stg/stg_fin__budget.sql",
+    "models/stg/stg_fin__contract_balance.sql",
+    "models/stg/stg_fin__research_fund.sql"
+  ],
+  "originalSqlUnchanged": 17
+}

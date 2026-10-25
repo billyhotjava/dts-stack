@@ -1,227 +1,52 @@
 version: 2
 models:
-- name: biz_dwd_own_fund
-  description: 自有资金核算明细事实：每行代表年度×基金来源×基金类别的金额。
+- name: biz_dwd_budget
+  description: 预算执行明细事实：每行代表一个项目的一条预算明细。
   config:
     contract:
       enforced: true
     meta:
       dts:
-        overrideSource: S10 finance descriptions, declared unique tests and existing
-          aggregation grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
         modelType: FACT
         layer: DWD
         domainCode: FINANCE
         technicalOnly: false
         grain:
-          statement: 自有资金核算明细事实：每行代表年度×基金来源×基金类别的金额。
+          statement: 预算执行明细事实：每行代表一个项目的一条预算明细。
           keys:
-          - own_fund_id
+          - budget_row_id
         fieldRoles:
-          own_fund_id: KEY
+          budget_row_id: KEY
           source_row_id: ATTRIBUTE
           source_table: ATTRIBUTE
-          year_num: ATTRIBUTE
-          fund_source_raw: ATTRIBUTE
-          fund_source: ATTRIBUTE
-          fund_source_id: ATTRIBUTE
-          fund_source_code: ATTRIBUTE
-          fund_source_label: ATTRIBUTE
-          fund_source_sort: ATTRIBUTE
-          is_opening: ATTRIBUTE
-          is_increase: ATTRIBUTE
-          is_usage: ATTRIBUTE
-          fund_category_raw: ATTRIBUTE
-          fund_category: ATTRIBUTE
-          fund_category_id: ATTRIBUTE
-          fund_category_code: ATTRIBUTE
-          fund_category_label: ATTRIBUTE
-          fund_category_sort: ATTRIBUTE
-          is_career: ATTRIBUTE
-          is_welfare: ATTRIBUTE
-          is_safety: ATTRIBUTE
-          amount: MEASURE
-          note: ATTRIBUTE
-          etl_time: ATTRIBUTE
-        consumptionScenarios:
-        - 自有资金核算明细事实：每行代表年度×基金来源×基金类别的金额。
-        sourceRefs:
-        - kind: DBT_MODEL
-          ref: model.finance_analytics.ods_finance_own_fund
-          layer: ODS
-  columns:
-  - name: own_fund_id
-    description: 自有资金事实键
-    data_type: text
-    tests:
-    - unique:
-        config:
-          severity: warn
-    - not_null:
-        config:
-          severity: warn
-  - name: source_row_id
-    description: ODS 行指纹
-    data_type: text
-  - name: source_table
-    description: 来源 ODS 表名
-    data_type: text
-  - name: year_num
-    description: 会计年度
-    data_type: integer
-    tests:
-    - not_null:
-        config:
-          severity: warn
-  - name: fund_source_raw
-    description: 基金来源原始值
-    data_type: text
-  - name: fund_source
-    description: 清洗后基金来源原值
-    data_type: text
-  - name: fund_source_id
-    description: 基金来源维度键
-    data_type: text
-  - name: fund_source_code
-    description: 稳定基金来源编码
-    data_type: text
-    tests:
-    - accepted_values:
-        arguments:
-          values:
-          - OPENING
-          - PLANNED_INCREASE
-          - PLANNED_USAGE
-        config:
-          severity: warn
-  - name: fund_source_label
-    description: 基金来源中文名称
-    data_type: text
-  - name: fund_source_sort
-    description: 基金来源展示顺序
-    data_type: integer
-  - name: is_opening
-    description: 是否年初余额
-    data_type: boolean
-  - name: is_increase
-    description: 是否预计增加
-    data_type: boolean
-  - name: is_usage
-    description: 是否预计使用
-    data_type: boolean
-  - name: fund_category_raw
-    description: 基金类别原始值
-    data_type: text
-  - name: fund_category
-    description: 清洗后基金类别原值
-    data_type: text
-  - name: fund_category_id
-    description: 基金类别维度键
-    data_type: text
-  - name: fund_category_code
-    description: 稳定基金类别编码
-    data_type: text
-    tests:
-    - accepted_values:
-        arguments:
-          values:
-          - PUBLIC_INSTITUTION_FUND
-          - EMPLOYEE_WELFARE_FUND
-          - SAFETY_PRODUCTION_FUND
-        config:
-          severity: warn
-  - name: fund_category_label
-    description: 基金类别中文名称
-    data_type: text
-  - name: fund_category_sort
-    description: 基金类别展示顺序
-    data_type: integer
-  - name: is_career
-    description: 是否事业基金
-    data_type: boolean
-  - name: is_welfare
-    description: 是否职工福利基金
-    data_type: boolean
-  - name: is_safety
-    description: 是否安全生产基金
-    data_type: boolean
-  - name: amount
-    description: 基金金额（万元）
-    data_type: numeric(15,2)
-  - name: note
-    description: 备注
-    data_type: text
-  - name: etl_time
-    description: 模型产出时间
-    data_type: timestamp with time zone
-- name: biz_dwd_project_fund
-  description: 项目经费核算明细事实：每行代表一个项目在一个研制周期的经费记录。
-  config:
-    contract:
-      enforced: true
-    meta:
-      dts:
-        overrideSource: S10 finance descriptions, declared unique tests and existing
-          aggregation grain
-        modelType: FACT
-        layer: DWD
-        domainCode: FINANCE
-        technicalOnly: false
-        grain:
-          statement: 项目经费核算明细事实：每行代表一个项目在一个研制周期的经费记录。
-          keys:
-          - project_fund_id
-        fieldRoles:
-          project_fund_id: KEY
-          source_row_id: ATTRIBUTE
-          source_table: ATTRIBUTE
-          row_no: ATTRIBUTE
-          project_id: ATTRIBUTE
+          project_no: ATTRIBUTE
+          budget_no: ATTRIBUTE
+          dept_name: ATTRIBUTE
+          budget_content: ATTRIBUTE
+          is_major_project: ATTRIBUTE
           cycle_raw: ATTRIBUTE
-          cycle: ATTRIBUTE
           cycle_start_date: ATTRIBUTE
           cycle_end_date: ATTRIBUTE
-          cycle_start_month: ATTRIBUTE
-          cycle_end_month: ATTRIBUTE
-          cycle_month_span: ATTRIBUTE
-          total_fund: MEASURE
-          is_major_project: ATTRIBUTE
-          research_dept: ATTRIBUTE
-          project_status_raw: ATTRIBUTE
-          project_status: ATTRIBUTE
-          project_status_id: ATTRIBUTE
-          project_status_code: ATTRIBUTE
-          project_status_label: ATTRIBUTE
-          project_is_active: ATTRIBUTE
-          project_is_completed: ATTRIBUTE
-          project_is_pending_collection: ATTRIBUTE
-          project_is_audited: ATTRIBUTE
-          project_is_pending_expense: ATTRIBUTE
-          direct_ctrl: MEASURE
-          reserve_indirect: MEASURE
-          direct_spent: MEASURE
-          direct_rate: MEASURE
-          indirect_spent: MEASURE
-          total_spent: MEASURE
-          remaining_fund: MEASURE
-          total_rate: MEASURE
-          indirect_rate: MEASURE
-          received_fund: MEASURE
-          receivable_fund: MEASURE
-          received_rate: MEASURE
-          is_direct_rate_over_100: ATTRIBUTE
-          is_total_rate_over_100: ATTRIBUTE
+          total_budget: MEASURE
+          book_cost: MEASURE
+          remaining_budget: MEASURE
+          overrun_amount: MEASURE
+          execution_rate: MEASURE
+          is_overrun: ATTRIBUTE
+          imported_at: ATTRIBUTE
           etl_time: ATTRIBUTE
         consumptionScenarios:
-        - 项目经费核算明细事实：每行代表一个项目在一个研制周期的经费记录。
+        - 预算执行明细事实：每行代表一个项目的一条预算明细。
         sourceRefs:
         - kind: DBT_MODEL
-          ref: model.finance_analytics.ods_finance_project_fund
+          ref: model.finance_analytics.ods_finance_budget
           layer: ODS
   columns:
-  - name: project_fund_id
-    description: 项目经费事实键
-    data_type: text
+  - name: budget_row_id
+    description: 预算明细键
+    data_type: bigint
     tests:
     - unique:
         config:
@@ -230,183 +55,112 @@ models:
         config:
           severity: warn
   - name: source_row_id
-    description: ODS 行指纹
-    data_type: text
+    description: ODS 行 id
+    data_type: bigint
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
-  - name: row_no
-    description: 源数据行号
-    data_type: integer
-  - name: project_id
-    description: 项目编号
+  - name: project_no
+    description: 项目号
     data_type: text
     tests:
     - not_null:
         config:
           severity: warn
-  - name: cycle_raw
-    description: 研制周期原始值
+  - name: budget_no
+    description: 预算编号
     data_type: text
-  - name: cycle
-    description: 清洗后研制周期
+  - name: dept_name
+    description: 科室
     data_type: text
-  - name: cycle_start_date
-    description: 研制周期开始日期
-    data_type: date
-  - name: cycle_end_date
-    description: 研制周期结束日期
-    data_type: date
-  - name: cycle_start_month
-    description: 研制周期开始月
+  - name: budget_content
+    description: 采购名称/预算内容
     data_type: text
-  - name: cycle_end_month
-    description: 研制周期结束月
-    data_type: text
-  - name: cycle_month_span
-    description: 研制周期月数
-    data_type: integer
-  - name: total_fund
-    description: 项目总经费（万元）
-    data_type: numeric(15,2)
   - name: is_major_project
     description: 是否重大项目
     data_type: boolean
-  - name: research_dept
-    description: 承担研究室
+  - name: cycle_raw
+    description: 研制周期原值
     data_type: text
-  - name: project_status_raw
-    description: 项目状态原始值
-    data_type: text
-  - name: project_status
-    description: 清洗后项目状态原值
-    data_type: text
-  - name: project_status_id
-    description: 项目状态维度键
-    data_type: text
-  - name: project_status_code
-    description: 稳定项目状态编码
-    data_type: text
-    tests:
-    - accepted_values:
-        arguments:
-          values:
-          - IN_PROGRESS
-          - PENDING_EXPENSE
-          - COMPLETED_PENDING_COLLECTION
-          - COMPLETED_AUDIT
-        config:
-          severity: warn
-  - name: project_status_label
-    description: 项目状态中文名称
-    data_type: text
-  - name: project_is_active
-    description: 项目是否活跃
-    data_type: boolean
-  - name: project_is_completed
-    description: 项目是否已完成
-    data_type: boolean
-  - name: project_is_pending_collection
-    description: 项目是否已完成待收款
-    data_type: boolean
-  - name: project_is_audited
-    description: 项目是否已完成审计
-    data_type: boolean
-  - name: project_is_pending_expense
-    description: 项目是否支出待处理
-    data_type: boolean
-  - name: direct_ctrl
-    description: 直接成本控制数（万元）
-    data_type: numeric(15,2)
-  - name: reserve_indirect
-    description: 预留间接费用和收益（万元）
-    data_type: numeric(15,2)
-  - name: direct_spent
-    description: 直接成本账面支出（万元）
-    data_type: numeric(15,2)
-  - name: direct_rate
-    description: 源直接成本执行率
-    data_type: numeric(8,2)
-  - name: indirect_spent
-    description: 间接费用支出和收益总额（万元）
-    data_type: numeric(15,2)
-  - name: total_spent
-    description: 直接与间接支出合计（万元）
-    data_type: numeric(15,2)
-  - name: remaining_fund
-    description: 项目剩余经费，负值表示超支（万元）
-    data_type: numeric(15,2)
-  - name: total_rate
-    description: 总经费执行率
+  - name: cycle_start_date
+    description: 研制开始日期
+    data_type: date
+  - name: cycle_end_date
+    description: 研制结束日期
+    data_type: date
+  - name: total_budget
+    description: 总预算（万元）
     data_type: numeric
-  - name: indirect_rate
-    description: 间接费用执行率
+  - name: book_cost
+    description: 账面成本，即已执行金额（万元）
     data_type: numeric
-  - name: received_fund
-    description: 已收款（万元）
-    data_type: numeric(15,2)
-  - name: receivable_fund
-    description: 待收经费（万元）
-    data_type: numeric(15,2)
-  - name: received_rate
-    description: 已收款占总经费比例
+  - name: remaining_budget
+    description: 剩余预算 = 总预算 − 账面成本（万元）
     data_type: numeric
-  - name: is_direct_rate_over_100
-    description: 直接成本执行率是否超过 100%
+  - name: overrun_amount
+    description: 超支金额（万元）
+    data_type: numeric
+  - name: execution_rate
+    description: 预算执行率（%）= 账面成本 / 总预算 × 100
+    data_type: numeric
+  - name: is_overrun
+    description: 是否超支
     data_type: boolean
-  - name: is_total_rate_over_100
-    description: 总经费执行率是否超过 100%
-    data_type: boolean
+  - name: imported_at
+    description: 接入时间
+    data_type: timestamp
   - name: etl_time
-    description: 模型产出时间
+    description: 加工时间
     data_type: timestamp with time zone
-- name: biz_dwd_aux_balance
-  description: 合同辅助核算余额明细事实：每行代表科目×部门×合同的余额记录。
+- name: biz_dwd_research_fund
+  description: 科研项目经费明细事实：每行代表一个科研事业型号的经费记录。
   config:
     contract:
       enforced: true
     meta:
       dts:
-        overrideSource: S10 finance descriptions, declared unique tests and existing
-          aggregation grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
         modelType: FACT
         layer: DWD
         domainCode: FINANCE
         technicalOnly: false
         grain:
-          statement: 合同辅助核算余额明细事实：每行代表科目×部门×合同的余额记录。
+          statement: 科研项目经费明细事实：每行代表一个科研事业型号的经费记录。
           keys:
-          - aux_balance_id
+          - research_fund_id
         fieldRoles:
-          aux_balance_id: KEY
+          research_fund_id: KEY
           source_row_id: ATTRIBUTE
           source_table: ATTRIBUTE
-          subject_code: ATTRIBUTE
-          subject_code_prefix: ATTRIBUTE
-          subject_name: ATTRIBUTE
+          project_model: ATTRIBUTE
+          channel: ATTRIBUTE
           dept_name: ATTRIBUTE
-          contract_name_raw: ATTRIBUTE
-          contract_name: ATTRIBUTE
-          contract_name_norm: ATTRIBUTE
-          has_contract: ATTRIBUTE
-          balance: MEASURE
-          abs_balance: MEASURE
-          balance_sign: ATTRIBUTE
-          expense_category_code: ATTRIBUTE
-          expense_category_id: ATTRIBUTE
-          expense_category_label: ATTRIBUTE
-          expense_category_sort: ATTRIBUTE
+          client_unit: ATTRIBUTE
+          is_major_project: ATTRIBUTE
+          project_attribute: ATTRIBUTE
+          cycle_raw: ATTRIBUTE
+          cycle_start_date: ATTRIBUTE
+          cycle_end_date: ATTRIBUTE
+          total_fund: MEASURE
+          total_spent: MEASURE
+          received_fund: MEASURE
+          arrears_fund: MEASURE
+          remaining_fund: MEASURE
+          pending_receipt: MEASURE
+          is_overspent: ATTRIBUTE
+          imported_at: ATTRIBUTE
           etl_time: ATTRIBUTE
         consumptionScenarios:
-        - 合同辅助核算余额明细事实：每行代表科目×部门×合同的余额记录。
+        - 科研项目经费明细事实：每行代表一个科研事业型号的经费记录。
         sourceRefs:
         - kind: DBT_MODEL
-          ref: model.finance_analytics.ods_finance_aux_balance
+          ref: model.finance_analytics.ods_finance_research_fund
           layer: ODS
   columns:
-  - name: aux_balance_id
-    description: 合同辅助余额事实键
-    data_type: text
+  - name: research_fund_id
+    description: 经费记录键
+    data_type: bigint
     tests:
     - unique:
         config:
@@ -415,88 +169,192 @@ models:
         config:
           severity: warn
   - name: source_row_id
-    description: ODS 行指纹
+    description: ODS 行 id
+    data_type: bigint
+  - name: source_table
+    description: 来源 ODS 表名
     data_type: text
+  - name: project_model
+    description: 科研事业型号
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: channel
+    description: 经费渠道
+    data_type: text
+  - name: dept_name
+    description: 科室
+    data_type: text
+  - name: client_unit
+    description: 甲方单位
+    data_type: text
+  - name: is_major_project
+    description: 是否重大项目
+    data_type: boolean
+  - name: project_attribute
+    description: 项目属性（重大项目 / 一般项目）
+    data_type: text
+  - name: cycle_raw
+    description: 项目研制周期原值
+    data_type: text
+  - name: cycle_start_date
+    description: 研制开始日期
+    data_type: date
+  - name: cycle_end_date
+    description: 研制结束日期
+    data_type: date
+  - name: total_fund
+    description: 总经费（万元）
+    data_type: numeric
+  - name: total_spent
+    description: 总支出（万元）
+    data_type: numeric
+  - name: received_fund
+    description: 累计收款（万元）
+    data_type: numeric
+  - name: arrears_fund
+    description: 欠拨费用（万元）
+    data_type: numeric
+  - name: remaining_fund
+    description: 剩余经费 = 总经费 − 总支出（万元）
+    data_type: numeric
+  - name: pending_receipt
+    description: 待收经费 = 总经费 − 累计收款，不小于 0（万元）
+    data_type: numeric
+  - name: is_overspent
+    description: 是否超支
+    data_type: boolean
+  - name: imported_at
+    description: 接入时间
+    data_type: timestamp
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone
+- name: biz_dwd_contract_balance
+  description: 合同辅助余额明细事实：每行代表科目×部门×合同的余额记录。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 合同辅助余额明细事实：每行代表科目×部门×合同的余额记录。
+          keys:
+          - contract_balance_id
+        fieldRoles:
+          contract_balance_id: KEY
+          source_row_id: ATTRIBUTE
+          source_table: ATTRIBUTE
+          subject_code: ATTRIBUTE
+          subject_name: ATTRIBUTE
+          subject_first_digit: ATTRIBUTE
+          balance_type_code: ATTRIBUTE
+          balance_type_label: ATTRIBUTE
+          expense_category: ATTRIBUTE
+          dept_name: ATTRIBUTE
+          contract_name: ATTRIBUTE
+          has_contract: ATTRIBUTE
+          contract_status: ATTRIBUTE
+          balance: MEASURE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+        consumptionScenarios:
+        - 合同辅助余额明细事实：每行代表科目×部门×合同的余额记录。
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.finance_analytics.ods_finance_contract_balance
+          layer: ODS
+  columns:
+  - name: contract_balance_id
+    description: 合同余额记录键
+    data_type: bigint
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: source_row_id
+    description: ODS 行 id
+    data_type: bigint
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
   - name: subject_code
-    description: 会计科目编号
-    data_type: text
-  - name: subject_code_prefix
-    description: 会计科目编号前四位
+    description: 科目编号
     data_type: text
   - name: subject_name
-    description: 会计科目名称
+    description: 科目名称
+    data_type: text
+  - name: subject_first_digit
+    description: 科目编号首位
+    data_type: text
+  - name: balance_type_code
+    description: 款项类型编码（PREPAID / PAYABLE / OTHER）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    - accepted_values:
+        arguments:
+          values:
+          - PREPAID
+          - PAYABLE
+          - OTHER
+        config:
+          severity: warn
+  - name: balance_type_label
+    description: 款项类型（预付 / 应付 / 其他）
+    data_type: text
+  - name: expense_category
+    description: 费用类别（科目名称明细部分）
     data_type: text
   - name: dept_name
     description: 部门名称
     data_type: text
-  - name: contract_name_raw
-    description: 合同名称原始值
-    data_type: text
   - name: contract_name
-    description: 清洗后合同名称
-    data_type: text
-  - name: contract_name_norm
-    description: 合同名称标准值
+    description: 合同名称
     data_type: text
   - name: has_contract
-    description: 是否关联合同
+    description: 是否有合同
     data_type: boolean
+  - name: contract_status
+    description: 合同状态，未填写时为“未填写”
+    data_type: text
   - name: balance
-    description: 辅助核算净余额（元）
-    data_type: numeric(15,2)
-  - name: abs_balance
-    description: 辅助核算余额绝对值（元）
-    data_type: numeric(15,2)
-  - name: balance_sign
-    description: 余额正负方向
-    data_type: text
-  - name: expense_category_code
-    description: 稳定费用类别编码
-    data_type: text
-    tests:
-    - accepted_values:
-        arguments:
-          values:
-          - MATERIAL_EQUIPMENT
-          - OUTSOURCING_SERVICE
-          - DEPRECIATION
-          - TESTING
-          - DESIGN_CONSULTING
-          - RENTAL
-          - TRAINING
-          - OTHER
-        config:
-          severity: warn
-  - name: expense_category_id
-    description: 费用类别维度键
-    data_type: text
-  - name: expense_category_label
-    description: 费用类别中文名称
-    data_type: text
-  - name: expense_category_sort
-    description: 费用类别展示顺序
-    data_type: integer
+    description: 余额（元）
+    data_type: numeric
+  - name: imported_at
+    description: 接入时间
+    data_type: timestamp
   - name: etl_time
-    description: 模型产出时间
+    description: 加工时间
     data_type: timestamp with time zone
 - name: biz_dwd_aux_balance_personal
-  description: 个人辅助核算余额明细事实：每行代表科目×部门×职工的余额记录。
+  description: 个人往来余额明细事实：每行代表科目×职工的余额记录。
   config:
     contract:
       enforced: true
     meta:
       dts:
-        overrideSource: S10 finance descriptions, declared unique tests and existing
-          aggregation grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
         modelType: FACT
         layer: DWD
         domainCode: FINANCE
         technicalOnly: false
         grain:
-          statement: 个人辅助核算余额明细事实：每行代表科目×部门×职工的余额记录。
+          statement: 个人往来余额明细事实：每行代表科目×职工的余额记录。
           keys:
           - personal_balance_id
         fieldRoles:
@@ -506,28 +364,31 @@ models:
           subject_code: ATTRIBUTE
           subject_code_prefix: ATTRIBUTE
           subject_name: ATTRIBUTE
+          subject_category_code: ATTRIBUTE
+          subject_category_label: ATTRIBUTE
+          subject_category_short_label: ATTRIBUTE
           employee_dept: ATTRIBUTE
           employee_name: ATTRIBUTE
           balance: MEASURE
-          abs_balance: MEASURE
+          debit_balance: MEASURE
+          credit_balance: MEASURE
           balance_direction: ATTRIBUTE
-          balance_direction_id: ATTRIBUTE
           balance_direction_label: ATTRIBUTE
-          subject_category_code: ATTRIBUTE
-          subject_category_id: ATTRIBUTE
-          subject_category_label: ATTRIBUTE
-          subject_category_sort: ATTRIBUTE
+          attention_code: ATTRIBUTE
+          attention_label: ATTRIBUTE
+          attention_sort: ATTRIBUTE
+          imported_at: ATTRIBUTE
           etl_time: ATTRIBUTE
         consumptionScenarios:
-        - 个人辅助核算余额明细事实：每行代表科目×部门×职工的余额记录。
+        - 个人往来余额明细事实：每行代表科目×职工的余额记录。
         sourceRefs:
         - kind: DBT_MODEL
           ref: model.finance_analytics.ods_finance_aux_balance_personal
           layer: ODS
   columns:
   - name: personal_balance_id
-    description: 个人辅助余额事实键
-    data_type: text
+    description: 个人余额记录键
+    data_type: bigint
     tests:
     - unique:
         config:
@@ -536,71 +397,76 @@ models:
         config:
           severity: warn
   - name: source_row_id
-    description: ODS 行指纹
-    data_type: text
+    description: ODS 行 id
+    data_type: bigint
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
   - name: subject_code
-    description: 会计科目编号
+    description: 科目编号
     data_type: text
   - name: subject_code_prefix
-    description: 会计科目编号前四位
+    description: 科目编号前 4 位
     data_type: text
   - name: subject_name
-    description: 会计科目名称
+    description: 科目名称
+    data_type: text
+  - name: subject_category_code
+    description: 科目类别编码
+    data_type: text
+  - name: subject_category_label
+    description: 科目类别
+    data_type: text
+  - name: subject_category_short_label
+    description: 科目类别简称（借款 / 应付薪酬）
     data_type: text
   - name: employee_dept
     description: 职工部门
     data_type: text
   - name: employee_name
-    description: 职工名称
+    description: 职工姓名
     data_type: text
   - name: balance
-    description: 个人辅助核算净余额（元）
-    data_type: numeric(15,2)
-  - name: abs_balance
-    description: 个人辅助核算余额绝对值（元）
-    data_type: numeric(15,2)
+    description: 净余额（元），原值
+    data_type: numeric
+  - name: debit_balance
+    description: 借方余额（元）= 正余额
+    data_type: numeric
+  - name: credit_balance
+    description: 贷方余额（元）= 负余额的绝对值
+    data_type: numeric
   - name: balance_direction
-    description: 借贷方向稳定编码
-    data_type: text
-    tests:
-    - accepted_values:
-        arguments:
-          values:
-          - debit
-          - credit
-          - zero
-        config:
-          severity: warn
-  - name: balance_direction_id
-    description: 借贷方向维度键
+    description: 借贷方向编码
     data_type: text
   - name: balance_direction_label
-    description: 借贷方向中文名称
+    description: 借贷方向
     data_type: text
-  - name: subject_category_code
-    description: 个人科目类别稳定编码
+  - name: attention_code
+    description: 财务关注编码
     data_type: text
     tests:
+    - not_null:
+        config:
+          severity: warn
     - accepted_values:
         arguments:
           values:
-          - RECEIVABLE_LOAN
-          - PAYROLL_PAYABLE
-          - OTHER
+          - LARGE_LOAN
+          - OUTSTANDING
+          - DEBIT_REVIEW
+          - CREDIT
+          - SETTLED
         config:
           severity: warn
-  - name: subject_category_id
-    description: 个人科目类别维度键
+  - name: attention_label
+    description: 财务关注
     data_type: text
-  - name: subject_category_label
-    description: 个人科目类别中文名称
-    data_type: text
-  - name: subject_category_sort
-    description: 个人科目类别展示顺序
+  - name: attention_sort
+    description: 财务关注排序
     data_type: integer
+  - name: imported_at
+    description: 接入时间
+    data_type: timestamp
   - name: etl_time
-    description: 模型产出时间
+    description: 加工时间
     data_type: timestamp with time zone

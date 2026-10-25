@@ -165,32 +165,32 @@
       "warnings": []
     },
     {
-      "path": "finance/screens/examples/s10-fin-aux-balance-light.json",
-      "components": 27,
+      "path": "finance/screens/current/s10-fin-budget-execution.json",
+      "components": 33,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
       "warnings": []
     },
     {
-      "path": "finance/screens/examples/s10-fin-own-fund-light.json",
-      "components": 27,
+      "path": "finance/screens/current/s10-fin-research-fund.json",
+      "components": 45,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
       "warnings": []
     },
     {
-      "path": "finance/screens/examples/s10-fin-personal-balance-light.json",
-      "components": 29,
+      "path": "finance/screens/current/s10-fin-personal-balance.json",
+      "components": 15,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
       "warnings": []
     },
     {
-      "path": "finance/screens/examples/s10-fin-project-fund-light.json",
-      "components": 27,
+      "path": "finance/screens/current/s10-fin-contract-balance.json",
+      "components": 15,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,

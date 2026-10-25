@@ -1,252 +1,243 @@
 version: 2
 models:
-- name: biz_dws_own_fund_yearly
-  description: 自有资金年度汇总：按年度×基金类别沉淀年初、增加、使用和年末余额口径。
+- name: biz_dws_budget_by_project
+  description: 预算执行项目汇总。
   config:
     contract:
       enforced: true
     meta:
       dts:
-        overrideSource: S10 finance descriptions, declared unique tests and existing
-          aggregation grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
         modelType: SUMMARY
         layer: DWS
         domainCode: FINANCE
         technicalOnly: false
         grain:
-          statement: 自有资金年度汇总：按年度×基金类别沉淀年初、增加、使用和年末余额口径。
+          statement: 预算执行项目汇总。
           keys:
-          - year_num
-          - fund_category_code
+          - project_no
         fieldRoles:
-          year_num: KEY
-          fund_category_code: KEY
-          fund_category_label: ATTRIBUTE
-          fund_category_sort: ATTRIBUTE
-          opening_amount: MEASURE
-          increase_amount: MEASURE
-          usage_amount: MEASURE
-          derived_balance: MEASURE
-          source_count: MEASURE
-          record_count: MEASURE
-          is_complete_sources: ATTRIBUTE
-          usage_rate: MEASURE
-          net_change_rate: MEASURE
-          year_over_year_growth_rate: MEASURE
+          project_no: KEY
+          dept_name: ATTRIBUTE
+          dept_count: MEASURE
+          is_major_project: ATTRIBUTE
+          cycle_start_date: ATTRIBUTE
+          cycle_end_date: ATTRIBUTE
+          budget_line_count: MEASURE
+          total_budget: MEASURE
+          book_cost: MEASURE
+          remaining_budget: MEASURE
+          overrun_amount: MEASURE
+          execution_rate: MEASURE
           etl_time: ATTRIBUTE
         consumptionScenarios:
-        - 自有资金年度汇总：按年度×基金类别沉淀年初、增加、使用和年末余额口径。
+        - 预算执行项目汇总。
         sourceRefs:
         - kind: DBT_MODEL
-          ref: model.finance_analytics.biz_dwd_own_fund
+          ref: model.finance_analytics.biz_dwd_budget
           layer: DWD
   columns:
-  - name: year_num
-    description: 会计年度
-    data_type: integer
+  - name: project_no
+    description: 项目号
+    data_type: text
     tests:
+    - unique:
+        config:
+          severity: warn
     - not_null:
         config:
           severity: warn
-  - name: fund_category_code
-    description: 基金类别稳定编码，ALL 表示年度合计
+  - name: dept_name
+    description: 主责科室
     data_type: text
-  - name: fund_category_label
-    description: 基金类别中文名称
-    data_type: text
-  - name: fund_category_sort
-    description: 基金类别展示顺序
-    data_type: integer
-  - name: opening_amount
-    description: 年初余额（万元）
-    data_type: numeric(15,2)
-  - name: increase_amount
-    description: 预计增加额（万元）
-    data_type: numeric(15,2)
-  - name: usage_amount
-    description: 预计使用额（万元）
-    data_type: numeric(15,2)
-  - name: derived_balance
-    description: 年末派生余额（年初+增加-使用）
-    data_type: numeric(15,2)
-  - name: source_count
-    description: 已覆盖的基金来源类别数
+  - name: dept_count
+    description: 涉及科室数
     data_type: bigint
-  - name: record_count
-    description: 参与汇总的明细记录数
-    data_type: numeric
-  - name: is_complete_sources
-    description: 是否同时具备年初、增加和使用三类数据
+  - name: is_major_project
+    description: 是否重大项目
     data_type: boolean
-  - name: usage_rate
-    description: 基金使用率
+  - name: cycle_start_date
+    description: 研制开始日期
+    data_type: date
+  - name: cycle_end_date
+    description: 研制结束日期
+    data_type: date
+  - name: budget_line_count
+    description: 预算明细条数
+    data_type: bigint
+  - name: total_budget
+    description: 总预算（万元）
     data_type: numeric
-  - name: net_change_rate
-    description: 相对年初余额的净变动率
+  - name: book_cost
+    description: 账面成本（万元）
     data_type: numeric
-  - name: year_over_year_growth_rate
-    description: 年末余额同比增长率
+  - name: remaining_budget
+    description: 剩余预算（万元）
+    data_type: numeric
+  - name: overrun_amount
+    description: 超支金额（万元）
+    data_type: numeric
+  - name: execution_rate
+    description: 预算执行率（%）
     data_type: numeric
   - name: etl_time
-    description: 模型产出时间
+    description: 加工时间
     data_type: timestamp with time zone
-- name: biz_dws_project_fund_summary
-  description: 项目经费汇总：按全部项目、是否重大项目和项目状态产出汇总口径。
+- name: biz_dws_budget_by_dept
+  description: 预算执行科室汇总。
   config:
     contract:
       enforced: true
     meta:
       dts:
-        overrideSource: S10 finance descriptions, declared unique tests and existing
-          aggregation grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
         modelType: SUMMARY
         layer: DWS
         domainCode: FINANCE
         technicalOnly: false
         grain:
-          statement: 项目经费汇总：按全部项目、是否重大项目和项目状态产出汇总口径。
-          keys:
-          - summary_scope
-          - scope_key
-        fieldRoles:
-          summary_scope: KEY
-          scope_key: KEY
-          scope_label: ATTRIBUTE
-          project_count: MEASURE
-          record_count: MEASURE
-          earliest_cycle_start_date: ATTRIBUTE
-          latest_cycle_end_date: ATTRIBUTE
-          avg_cycle_month_span: MEASURE
-          sum_total_fund: MEASURE
-          sum_direct_ctrl: MEASURE
-          sum_reserve_indirect: MEASURE
-          sum_direct_spent: MEASURE
-          sum_indirect_spent: MEASURE
-          sum_total_spent: MEASURE
-          sum_remaining_fund: MEASURE
-          sum_overspend_amount: MEASURE
-          sum_received_fund: MEASURE
-          sum_receivable_fund: MEASURE
-          direct_rate_over_100_count: MEASURE
-          total_rate_over_100_count: MEASURE
-          major_project_count: MEASURE
-          completed_project_count: MEASURE
-          etl_time: ATTRIBUTE
-        consumptionScenarios:
-        - 项目经费汇总：按全部项目、是否重大项目和项目状态产出汇总口径。
-        sourceRefs:
-        - kind: DBT_MODEL
-          ref: model.finance_analytics.biz_dwd_project_fund
-          layer: DWD
-  columns:
-  - name: summary_scope
-    description: 汇总范围类型
-    data_type: text
-    tests:
-    - not_null:
-        config:
-          severity: warn
-  - name: scope_key
-    description: 汇总范围稳定编码
-    data_type: text
-    tests:
-    - not_null:
-        config:
-          severity: warn
-  - name: scope_label
-    description: 汇总范围中文名称
-    data_type: text
-  - name: project_count
-    description: 项目去重数
-    data_type: bigint
-  - name: record_count
-    description: 项目经费记录数
-    data_type: bigint
-  - name: earliest_cycle_start_date
-    description: 最早研制开始日期
-    data_type: date
-  - name: latest_cycle_end_date
-    description: 最晚研制结束日期
-    data_type: date
-  - name: avg_cycle_month_span
-    description: 平均研制周期月数
-    data_type: numeric
-  - name: sum_total_fund
-    description: 总经费合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_direct_ctrl
-    description: 直接成本控制数合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_reserve_indirect
-    description: 预留间接费用和收益合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_direct_spent
-    description: 直接成本支出合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_indirect_spent
-    description: 间接费用支出合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_total_spent
-    description: 项目支出合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_remaining_fund
-    description: 正向剩余经费合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_overspend_amount
-    description: 超支金额合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_received_fund
-    description: 已收款合计（万元）
-    data_type: numeric(15,2)
-  - name: sum_receivable_fund
-    description: 待收经费合计（万元）
-    data_type: numeric(15,2)
-  - name: direct_rate_over_100_count
-    description: 直接成本执行率超过 100% 的项目数
-    data_type: bigint
-  - name: total_rate_over_100_count
-    description: 总经费执行率超过 100% 的项目数
-    data_type: bigint
-  - name: major_project_count
-    description: 重大项目数
-    data_type: bigint
-  - name: completed_project_count
-    description: 已完成项目数
-    data_type: bigint
-  - name: etl_time
-    description: 模型产出时间
-    data_type: timestamp with time zone
-- name: biz_dws_aux_balance_by_dept
-  description: 合同辅助余额部门汇总。
-  config:
-    contract:
-      enforced: true
-    meta:
-      dts:
-        overrideSource: S10 finance descriptions, declared unique tests and existing
-          aggregation grain
-        modelType: SUMMARY
-        layer: DWS
-        domainCode: FINANCE
-        technicalOnly: false
-        grain:
-          statement: 合同辅助余额部门汇总。
+          statement: 预算执行科室汇总。
           keys:
           - dept_name
         fieldRoles:
           dept_name: KEY
-          dept_balance: MEASURE
-          dept_abs_balance: MEASURE
-          subject_count: MEASURE
+          project_count: MEASURE
+          budget_line_count: MEASURE
+          total_budget: MEASURE
+          book_cost: MEASURE
+          remaining_budget: MEASURE
+          execution_rate: MEASURE
+          etl_time: ATTRIBUTE
+        consumptionScenarios:
+        - 预算执行科室汇总。
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.finance_analytics.biz_dwd_budget
+          layer: DWD
+  columns:
+  - name: dept_name
+    description: 科室
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: project_count
+    description: 项目数
+    data_type: bigint
+  - name: budget_line_count
+    description: 预算明细条数
+    data_type: bigint
+  - name: total_budget
+    description: 总预算（万元）
+    data_type: numeric
+  - name: book_cost
+    description: 账面成本（万元）
+    data_type: numeric
+  - name: remaining_budget
+    description: 剩余预算（万元）
+    data_type: numeric
+  - name: execution_rate
+    description: 预算执行率（%）
+    data_type: numeric
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone
+- name: biz_dws_research_fund_by_channel
+  description: 科研经费渠道汇总。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 科研经费渠道汇总。
+          keys:
+          - channel
+        fieldRoles:
+          channel: KEY
+          project_count: MEASURE
+          total_fund: MEASURE
+          total_spent: MEASURE
+          received_fund: MEASURE
+          arrears_fund: MEASURE
+          etl_time: ATTRIBUTE
+        consumptionScenarios:
+        - 科研经费渠道汇总。
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.finance_analytics.biz_dwd_research_fund
+          layer: DWD
+  columns:
+  - name: channel
+    description: 经费渠道
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: project_count
+    description: 项目数
+    data_type: bigint
+  - name: total_fund
+    description: 总经费（万元）
+    data_type: numeric
+  - name: total_spent
+    description: 总支出（万元）
+    data_type: numeric
+  - name: received_fund
+    description: 累计收款（万元）
+    data_type: numeric
+  - name: arrears_fund
+    description: 欠拨费用（万元）
+    data_type: numeric
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone
+- name: biz_dws_contract_balance_by_dept
+  description: 合同余额部门汇总，分预付、应付、其他。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 合同余额部门汇总，分预付、应付、其他。
+          keys:
+          - dept_name
+        fieldRoles:
+          dept_name: KEY
+          prepaid_balance: MEASURE
+          payable_balance: MEASURE
+          other_balance: MEASURE
           contract_count: MEASURE
-          expense_category_count: MEASURE
           record_count: MEASURE
           etl_time: ATTRIBUTE
         consumptionScenarios:
-        - 合同辅助余额部门汇总。
+        - 合同余额部门汇总，分预付、应付、其他。
         sourceRefs:
         - kind: DBT_MODEL
-          ref: model.finance_analytics.biz_dwd_aux_balance
+          ref: model.finance_analytics.biz_dwd_contract_balance
           layer: DWD
   columns:
   - name: dept_name
@@ -259,56 +250,51 @@ models:
     - not_null:
         config:
           severity: warn
-  - name: dept_balance
-    description: 部门净余额（元）
-    data_type: numeric(15,2)
-  - name: dept_abs_balance
-    description: 部门余额绝对值合计（元）
-    data_type: numeric(15,2)
-  - name: subject_count
-    description: 科目去重数
-    data_type: bigint
+  - name: prepaid_balance
+    description: 预付余额（元）
+    data_type: numeric
+  - name: payable_balance
+    description: 应付余额（元）
+    data_type: numeric
+  - name: other_balance
+    description: 其他科目余额（元）
+    data_type: numeric
   - name: contract_count
-    description: 合同去重数
-    data_type: bigint
-  - name: expense_category_count
-    description: 费用类别数
+    description: 合同数
     data_type: bigint
   - name: record_count
-    description: 明细记录数
+    description: 记录数
     data_type: bigint
   - name: etl_time
-    description: 模型产出时间
+    description: 加工时间
     data_type: timestamp with time zone
 - name: biz_dws_aux_balance_personal_by_dept
-  description: 个人辅助余额部门汇总。
+  description: 个人往来部门汇总。
   config:
     contract:
       enforced: true
     meta:
       dts:
-        overrideSource: S10 finance descriptions, declared unique tests and existing
-          aggregation grain
+        overrideSource: S10DC-195/196/197/198 finance screen requirements and declared
+          model grain
         modelType: SUMMARY
         layer: DWS
         domainCode: FINANCE
         technicalOnly: false
         grain:
-          statement: 个人辅助余额部门汇总。
+          statement: 个人往来部门汇总。
           keys:
           - employee_dept
         fieldRoles:
           employee_dept: KEY
-          net_balance: MEASURE
+          employee_count: MEASURE
           debit_total: MEASURE
           credit_total: MEASURE
-          abs_total: MEASURE
-          employee_count: MEASURE
-          subject_count: MEASURE
-          record_count: MEASURE
+          net_balance: MEASURE
+          attention_count: MEASURE
           etl_time: ATTRIBUTE
         consumptionScenarios:
-        - 个人辅助余额部门汇总。
+        - 个人往来部门汇总。
         sourceRefs:
         - kind: DBT_MODEL
           ref: model.finance_analytics.biz_dwd_aux_balance_personal
@@ -324,27 +310,21 @@ models:
     - not_null:
         config:
           severity: warn
-  - name: net_balance
-    description: 部门个人辅助净余额（元）
-    data_type: numeric(15,2)
-  - name: debit_total
-    description: 借方余额合计（元）
-    data_type: numeric(15,2)
-  - name: credit_total
-    description: 贷方余额合计（元）
-    data_type: numeric(15,2)
-  - name: abs_total
-    description: 余额绝对值合计（元）
-    data_type: numeric(15,2)
   - name: employee_count
-    description: 职工去重数
+    description: 职工数
     data_type: bigint
-  - name: subject_count
-    description: 科目去重数
-    data_type: bigint
-  - name: record_count
-    description: 明细记录数
+  - name: debit_total
+    description: 借方余额合计（元），个人欠单位
+    data_type: numeric
+  - name: credit_total
+    description: 贷方余额合计（元），单位欠个人
+    data_type: numeric
+  - name: net_balance
+    description: 净余额（元）
+    data_type: numeric
+  - name: attention_count
+    description: 需关注记录数（大额借款、借方待核实）
     data_type: bigint
   - name: etl_time
-    description: 模型产出时间
+    description: 加工时间
     data_type: timestamp with time zone

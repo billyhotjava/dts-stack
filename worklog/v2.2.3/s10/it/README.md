@@ -21,12 +21,12 @@ it/
 |---|---|---|---|---|
 | 项目管理 | [pjm-dbt-model-20261020-r2-integrated.zip](pjm/models/pjm-dbt-model-20261020-r2-integrated.zip) | 73 / 53 / 10 | [10 份 Excel，155 行](pjm/testdata/project-management/) | [12 张当前屏](pjm/screens/current/project-management/) + [2 张候选](pjm/screens/candidates/) |
 | 独立设备 | [eqp-dbt-model-20261020-r2-integrated.zip](eqp/models/eqp-dbt-model-20261020-r2-integrated.zip) | 17 / 14 / 3 | [3 份 Excel，151 行](eqp/testdata/) | [设备驾驶舱](eqp/screens/gpmc-eqp-tracking-20261018.json) |
-| 财务 | 新包待正式构建，见 [finance](finance/README.md) | 25 / 21 / 4（新源码） | [4 份 Excel，78 行](finance/testdata/) | [4 张 Jira 大屏](finance/screens/README.md) |
+| 财务 | [finance-dbt-model-20261026-integrated.zip](finance/models/finance-dbt-model-20261026-integrated.zip) | 25 / 21 / 4 | [4 份 Excel，78 行](finance/testdata/) | [4 张 Jira 大屏](finance/screens/README.md) |
 | 专利 | [patent-dbt-model-20261020-r2-integrated.zip](patent/models/patent-dbt-model-20261020-r2-integrated.zip) | 1 / 1 / 0 | 静态 VALUES | 无 |
 
 各域 `models/` 下除 r2 外还留有 5 个旧日期 ZIP（eqp 20261017/20261018/20261019、pjm 20261015/20261018）和从退役的 v4 移来的 `pjm-dbt-model-v4.zip`、`finance-dbt-model-v4.zip`，它们是平台 Java 测试和 `test_package_inventory_*.py` 的固定输入；r2 包同样被 `ModelArchiveDeliveredPackagesTest` 按哈希引用，删除或替换前要先改测试。
 
-四个 r2 包来自同一提交 `bee8dacaa`，全部 dbt 数据质量测试为 WARN（与 06patch 一致），ODS 结构检查和 SQL 错误仍会阻止构建。各包的源码快照在 `models/current/`，ZIP 与快照哈希见 [delivery-manifest.json](delivery-manifest.json)。财务重构后要重新走正式构建和交付，之后再更新 `content-index.json`。
+PJM、EQP、专利三个 r2 包来自同一提交 `bee8dacaa`；财务 20261026 包来自 `820d3ff53`（Jira S10DC-195~198 重构）。全部 dbt 数据质量测试为 WARN（与 06patch 一致），ODS 结构检查和 SQL 错误仍会阻止构建。各包的源码快照在 `models/current/`，ZIP 与快照哈希见 [delivery-manifest.json](delivery-manifest.json)。财务的 06patch 版见 06patch 分支 `worklog/06patch/it/finance/`。
 
 ## 使用顺序
 

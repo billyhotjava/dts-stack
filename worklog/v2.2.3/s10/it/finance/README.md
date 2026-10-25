@@ -9,7 +9,7 @@
 | S10DC-197 | 辅助余额表_个人维度 | `ods_finance_aux_balance_personal`（结构不变） | 17 行，元 |
 | S10DC-198 | 辅助余额表_合同维度 | `ods_finance_contract_balance`（新，含合同状态） | 18 行，元 |
 
-- [models](models/README.md)：21 个 dbt 模型，其中 17 个可导入业务模型，加 4 张 ODS 结构模型。源码在 [models/dbt_model/](models/dbt_model/README.md)，口径见那里的 README。
+- [models](models/README.md)：一体化包 [finance-dbt-model-20261026-integrated.zip](models/finance-dbt-model-20261026-integrated.zip)，21 个 dbt 模型（17 个业务模型）加 4 张 ODS 结构模型。源码在 [models/dbt_model/](models/dbt_model/README.md)，口径见那里的 README。
 - [testdata](testdata/README.md)：4 份 Excel 共 78 行，以及对应 CSV。
 - [screens](screens/README.md)：4 张大屏 JSON，加生成脚本、SQL 校验和预览图。
 
