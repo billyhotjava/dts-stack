@@ -139,7 +139,7 @@
 **现场样例**：`s10/v4/pjm/pjm-dbt-model.zip`（用户确认基本满足客户要求），画像见 sprint-106 `assets/PJM样例画像-20261013.md`。
 
 
-## Sprint107：逆向建模、构建稳定性、升级迁移与大屏部门数据隔离
+## Sprint107：逆向建模、构建稳定性、升级迁移、大屏部门数据隔离与部门编码统一
 
 **目录**：[worklog/v2.2.3/sprint107](sprint107/README.md)
 **规划日期**：2026-10-21；**F2 改为升级迁移防死锁**：2026-10-23。远程开发目录 `116.204.84.99:/opt/prod/s10/v2.2.3`，分支 `v2.2.3`；F1 原审查基线 `4fb0cbfda`，F2 依据 `dc4ba4e9c`。
@@ -151,8 +151,9 @@
 | [F1-逆向建模简化与构建稳定性优化](sprint107/features/F1-逆向建模简化与构建稳定性优化/README.md) | DTS-REVERSE-MODELING | 14 | DRAFT |
 | [F2-升级迁移防死锁与升级后大屏恢复](sprint107/features/F2-升级迁移防死锁/README.md) | DTS-UPGRADE-MIGRATION-SAFETY | 17 | IN_PROGRESS |
 | [F3-同一大屏按部门显示数据](sprint107/features/F3-同一大屏按部门显示数据/README.md) | DTS-SCREEN-DEPARTMENT-DATA-SCOPE | 8 | DRAFT |
+| [F4-全平台统一部门编码](sprint107/features/F4-全平台统一部门编码/README.md) | DTS-DEPARTMENT-CODE-UNIFICATION | 8 | DRAFT |
 
-**统计**：3 Feature、39 Task。F1/F2 原台账共 31 项（F2 于 2026-10-25 新增 T13–T17），实际状态见任务单及 IT 报告；F3 新增 8 项，READY=2（T01/T06，设计），DRAFT=6，IN_PROGRESS/DONE/BLOCKED=0。F1/F2 初估 51.5–88 人日不含 F3，F3 待 T01 冻结后另核容量，不能据此承诺工期。
+**统计**：4 Feature、47 Task。F1/F2 原台账共 31 项（F2 于 2026-10-25 新增 T13–T17），实际状态见任务单及 IT 报告；F3 新增 8 项，READY=2（T01/T06，设计），DRAFT=6；F4 新增 8 项，READY=2（T01 只读画像、T07 测试设计），DRAFT=6；F3/F4 均无 IN_PROGRESS/DONE/BLOCKED。F1/F2 初估 51.5–88 人日，不含 F3/F4；F4 初估 30.5–43 人日，T01 后复核；F3 待其 T01 后另核容量。均不能据此承诺工期。
 **F1 顺序**：既有 T01/T02/T11 → M1 快速修正 → 最早小包集成与恢复 → 规模/故障验证 → 正式交付及 QA/验收。以当前源码消费 S104/S105/S106 能力，不重复建设。
 **F2 顺序**：首批大屏恢复（T07 复现 → T09/T10/T12、T11 → T07 回归 → T08 首批包与现场恢复）；第二批防死锁（T01 → T02–T06 → T07 → T08）；第三条线 PJM 数据重建（T13 → T14 → T15 → T16，T17 推迟 P2）。
 **关键决策**：D16 分库推迟（tbd）；D22 旧大屏按原密级生成快照、D24 平台旧密级升级后自动迁移（用户已同意）；D23/D25 已同意；D17–D21 为建议，开工前确认。
@@ -167,3 +168,10 @@
 - T14–T16 对账、退役、核对命令已提交（隔离 PG 20 项通过）。
 - T13 与 S10DC-193 随 `8f5438245` 出包，84.99 只重建 analytics、admin。
 - 页面验收与 TC87 演练 NOT_RUN。详见 [发布记录](sprint107/it/20261025-f2-t13-deployment.md)。
+
+**2026-10-26 F4 全平台统一部门编码**：
+
+- 起因：[F3 草稿复核](sprint107/it/20261025-f3-draft-review.md) 发现部门编码与组织节点 ID 混用（v2.2.1 起各版本都有）；用户决定现场必须接 MDM，DTS 后续在所内提供主数据服务，按完整统一、不留缺陷的方式处理；MDM 范围是集团，DTS 范围是研究所（二级单位）。
+- 范围：admin、platform、Keycloak、analytics、ingestion 只用唯一的 `deptCode`；MDM 节点（本所子树）由 MDM 维护，DTS 可新建本地部门（独立本地编码空间）与本地人员（如实习生），本地人员进入 MDM 后由 MDM 接管；35+4+1 张表及 Keycloak 用户的存量迁移（预览、执行、回滚、人工裁决）；删除全部编码与 ID 混用的兼容代码；强制重新登录；冻结组织主数据契约。
+- 顺序：FR01 身份头伪造修复 → T01 只读画像 + T07 → T02 → T03/T04/T05 → T06 → T08。F3 编码在 F4/T04 之后开始。
+- 状态：R36–R43、D33–D42（D33/D34/D41 已定；D35/D36 原则已定、细则待 T01；D37–D40、D42 待 T01 确认）；F4-TC01–TC20 全部 NOT_RUN；G0/G1=GAP，G2–G4=PENDING。仅文档，未改代码、未构建或部署。
