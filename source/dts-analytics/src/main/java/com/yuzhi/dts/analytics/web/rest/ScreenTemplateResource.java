@@ -533,7 +533,7 @@ public class ScreenTemplateResource {
         screen.setArchived(false);
 
         screen = screenRepository.save(screen);
-        classificationService.deriveScreen(screen);
+        ScreenResource.prepareScreenClassification(classificationService, screen);
         Map<String, Object> createScreenAudit = new LinkedHashMap<>();
         createScreenAudit.put("targetScreenId", screen.getId());
         createScreenAudit.put("targetScreenName", screen.getName());

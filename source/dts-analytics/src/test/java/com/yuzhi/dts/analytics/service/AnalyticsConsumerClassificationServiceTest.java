@@ -271,6 +271,25 @@ class AnalyticsConsumerClassificationServiceTest {
     }
 
     @Test
+    void blocked_source_screen_counts_as_blocked_and_keeps_its_level() throws Exception {
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(31L);
+        screen.setClassification("SECRET");
+        screen.setManualClassificationFloor("SECRET");
+        screen.setComponentsJson("[]");
+        screen.setClassificationSnapshotId("old-snapshot");
+
+        service.markScreenClassificationBlocked(screen, "密级服务暂不可用，请稍后重试");
+
+        JsonNode evidence = objectMapper.readTree(screen.getClassificationEvidenceJson());
+        assertThat(evidence.path("status").asText()).isEqualTo("BLOCKED_SOURCE");
+        assertThat(evidence.path("reason").asText()).contains("密级服务暂不可用");
+        assertThat(screen.getClassification()).isEqualTo("SECRET");
+        assertThat(screen.getClassificationSnapshotId()).isNull();
+        assertThat(service.hasUnresolvedScreenSources(screen)).isTrue();
+    }
+
+    @Test
     void screen_reads_card_from_its_draft_or_published_version() {
         AnalyticsScreen screen = new AnalyticsScreen();
         screen.setId(30L);

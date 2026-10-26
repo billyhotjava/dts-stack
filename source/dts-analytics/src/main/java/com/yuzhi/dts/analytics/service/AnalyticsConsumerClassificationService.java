@@ -349,6 +349,11 @@ public class AnalyticsConsumerClassificationService {
         screenRepository.save(screen);
     }
 
+    /** Keep a screen whose classification cannot be derived as a blocked draft with the reason; export stays refused. */
+    public void markScreenClassificationBlocked(AnalyticsScreen screen, String reason) {
+        saveBlockedScreenDraft(screen, "BLOCKED_SOURCE", Map.of("reason", reason == null ? "" : reason));
+    }
+
     public boolean hasUnresolvedScreenSources(AnalyticsScreen screen) {
         if (screen == null || screen.getId() == null) {
             throw new IllegalArgumentException("Saved screen is required for classification inspection");
@@ -360,9 +365,7 @@ public class AnalyticsConsumerClassificationService {
             return false;
         }
         try {
-            return "BLOCKED_UPSTREAM".equals(
-                objectMapper.readTree(screen.getClassificationEvidenceJson()).path("status").asText()
-            );
+            return objectMapper.readTree(screen.getClassificationEvidenceJson()).path("status").asText("").startsWith("BLOCKED_");
         } catch (Exception ex) {
             throw new IllegalArgumentException("Screen classification evidence cannot be parsed", ex);
         }

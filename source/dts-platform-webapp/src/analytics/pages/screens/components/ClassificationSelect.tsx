@@ -200,7 +200,7 @@ export function ClassificationSelect({
 	if (!ownerCanEdit) {
 		// 非 owner：只读 Tag。null 显示橙色「未设密级」警示。
 		return !effectiveLevel ? (
-			<Tag color="orange" style={{ margin: 0 }} title="该大屏尚未完成密级派生，访问将被阻断">
+			<Tag color="orange" style={{ margin: 0 }} title="该大屏尚未算出密级，导出前需补全">
 				待派生
 			</Tag>
 		) : (
@@ -244,7 +244,7 @@ export function ClassificationSelect({
 				)}
 				{!compact && isUnclassified && !hasDraftChange && (
 					<span style={{ fontSize: 12, color: 'var(--color-warning, #faad14)' }}>
-						请设置人工下限；未完成密级派生时禁止发布
+						请设置人工下限；密级未算出时不能导出
 					</span>
 				)}
 			</div>

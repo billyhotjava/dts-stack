@@ -845,7 +845,7 @@ public class ScreenResource {
         screen.setArchived(false);
 
         screen = screenRepository.save(screen);
-        prepareScreenDraftOrConflict(screen);
+        prepareScreenClassification(classificationService, screen);
 
         AnalyticsUser creator = user.orElseThrow();
         String creatorGranteeId = creator.getPlatformUsername() != null && !creator.getPlatformUsername().isBlank()
@@ -959,7 +959,7 @@ public class ScreenResource {
         }
 
         screenRepository.save(screen);
-        prepareScreenDraftOrConflict(screen);
+        prepareScreenClassification(classificationService, screen);
         AnalyticsScreenVersion currentPublished =
                 screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
         ObjectNode detail = toDetailResponse(screen, null, currentPublished, "draft", permissions);
@@ -1005,7 +1005,7 @@ public class ScreenResource {
             }
             screen.setManualClassificationFloor(upper);
         }
-        deriveScreenOrConflict(screen);
+        prepareScreenClassification(classificationService, screen);
 
         AnalyticsScreenVersion beforePublished =
                 screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
@@ -1074,7 +1074,7 @@ public class ScreenResource {
 
         applyVersionToScreen(targetVersion, screen);
         screenRepository.save(screen);
-        deriveScreenOrConflict(screen);
+        prepareScreenClassification(classificationService, screen);
 
         screenVersionRepository.clearCurrentPublished(screen.getId());
         targetVersion.setCurrentPublished(true);
@@ -1387,12 +1387,6 @@ public class ScreenResource {
             return ResponseEntity.badRequest()
                 .body(Map.of("error", "classification must be PUBLIC, INTERNAL, SECRET, or CONFIDENTIAL"));
         }
-        Integer callerRank = com.yuzhi.dts.common.security.SecurityLevelCatalog.dataRankOrNull(context.classification());
-        if (callerRank == null || callerRank < classificationRank(upper)) {
-            return ResponseEntity.status(403).body(
-                Map.of("error", "requested classification exceeds caller classification")
-            );
-        }
         String before = screen.getClassification();
         String beforeFloor = screen.getManualClassificationFloor();
         if (upper.equals(beforeFloor)) {
@@ -1411,8 +1405,8 @@ public class ScreenResource {
 
         screen.setManualClassificationFloor(upper);
         // A manual floor can be raised while the draft still has unbound sources.
-        // Reuse draft preparation: keep unresolved evidence and prohibit consumption.
-        prepareScreenDraftOrConflict(screen);
+        // Reuse draft preparation: keep unresolved evidence; export stays refused until it resolves.
+        prepareScreenClassification(classificationService, screen);
         String effectiveClassification = screen.getClassification();
 
         Map<String, Object> auditAfter = new LinkedHashMap<>();
@@ -2532,21 +2526,20 @@ public class ScreenResource {
         return ResponseEntity.status(403).contentType(MediaType.TEXT_PLAIN).body("Forbidden");
     }
 
-    private AnalyticsClassificationClient.ClassificationResult deriveScreenOrConflict(
+    /**
+     * Screens ignore classification for access and publishing (D46): when the classification cannot be
+     * derived the screen is still saved, marked blocked with the reason, and export stays refused.
+     */
+    static void prepareScreenClassification(
+        AnalyticsConsumerClassificationService classificationService,
         AnalyticsScreen screen
     ) {
         try {
-            return classificationService.deriveScreen(screen);
-        } catch (RuntimeException ex) {
-            throw screenClassificationFailure(ex);
-        }
-    }
-
-    private void prepareScreenDraftOrConflict(AnalyticsScreen screen) {
-        try {
             classificationService.prepareScreenDraft(screen);
         } catch (RuntimeException ex) {
-            throw screenClassificationFailure(ex);
+            String reason = screenClassificationFailure(ex).getReason();
+            LOG.warn("event=screen_classification_blocked screenId={} reason={}", screen.getId(), reason);
+            classificationService.markScreenClassificationBlocked(screen, reason);
         }
     }
 

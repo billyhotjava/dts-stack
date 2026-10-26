@@ -102,7 +102,8 @@ class ScreenResourceUpdateClassificationTest {
     }
 
     @Test
-    void ownerCanRaiseUnboundSqlDraftAndKeepsConsumptionBlocked() throws Exception {
+    void ownerCanRaiseUnboundSqlDraftAndPublishWhileExportStaysBlocked() throws Exception {
+        when(versions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         var response = resource.updateClassification(3L, mapper.createObjectNode().put("classification", "CONFIDENTIAL"), request);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(((Map<?, ?>) response.getBody()).get("classification")).isEqualTo("CONFIDENTIAL");
@@ -114,9 +115,9 @@ class ScreenResourceUpdateClassificationTest {
         verify(screens).save(screen);
         verify(audit).log(eq(3L), eq(7L), eq("screen.classification.update"), any(), any(), any());
         assertThatThrownBy(() -> classification.requireCurrentScreen(3L)).isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> resource.publish(3L, mapper.createObjectNode(), request))
-            .isInstanceOf(ResponseStatusException.class);
-        verify(versions, never()).save(any());
+        assertThat(resource.publish(3L, mapper.createObjectNode(), request).getStatusCode()).isEqualTo(HttpStatus.OK);
+        verify(versions).save(any());
+        assertThatThrownBy(() -> classification.requireCurrentScreen(3L)).isInstanceOf(IllegalStateException.class);
         verifyNoInteractions(client);
     }
 
@@ -138,15 +139,15 @@ class ScreenResourceUpdateClassificationTest {
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"SECRET", "invalid"})
-    void ownerCannotExceedTheirClearance(String clearance) {
+    void ownerCanSetALevelAboveTheirOwnClearance(String clearance) {
         request.removeHeader("X-DTS-Classification");
         if (clearance != null) request.addHeader("X-DTS-Classification", clearance);
         var response = resource.updateClassification(3L, mapper.createObjectNode().put("classification", "CONFIDENTIAL"), request);
-        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
-        assertThat(screen.getClassification()).isEqualTo("SECRET");
-        assertThat(screen.getManualClassificationFloor()).isEqualTo("SECRET");
-        verify(screens, never()).save(any());
-        verifyNoInteractions(audit, client);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(screen.getClassification()).isEqualTo("CONFIDENTIAL");
+        assertThat(screen.getManualClassificationFloor()).isEqualTo("CONFIDENTIAL");
+        verify(screens).save(screen);
+        verifyNoInteractions(client);
     }
 
     @Test
@@ -176,16 +177,18 @@ class ScreenResourceUpdateClassificationTest {
     }
 
     @Test
-    void unrelatedPlatformFailuresStillBlockTheWrite() {
+    void platformFailureIsRecordedInsteadOfBlockingTheWrite() throws Exception {
         screen.setComponentsJson("[]");
         when(client.derive(anyString(), anyString(), anyString(), anyList(), anyString()))
             .thenThrow(new AnalyticsClassificationClient.ClassificationContractException("unreachable", new ResourceAccessException("refused")));
-        assertThatThrownBy(() -> resource.updateClassification(
-            3L, mapper.createObjectNode().put("classification", "CONFIDENTIAL"), request
-        )).isInstanceOfSatisfying(ResponseStatusException.class, failure ->
-            assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
-        verify(screens, never()).save(any());
-        verifyNoInteractions(audit);
+        var response = resource.updateClassification(3L, mapper.createObjectNode().put("classification", "CONFIDENTIAL"), request);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        var evidence = mapper.readTree(screen.getClassificationEvidenceJson());
+        assertThat(evidence.path("status").asText()).isEqualTo("BLOCKED_SOURCE");
+        assertThat(evidence.path("reason").asText()).contains("密级服务暂不可用");
+        assertThat(screen.getClassificationSnapshotId()).isNull();
+        verify(audit).log(eq(3L), eq(7L), eq("screen.classification.update"), any(), any(), any());
+        assertThatThrownBy(() -> classification.requireCurrentScreen(3L)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test

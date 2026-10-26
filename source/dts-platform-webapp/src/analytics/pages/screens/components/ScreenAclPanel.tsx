@@ -26,8 +26,8 @@ export function ScreenAclPanel({ open, screenId, onClose, isOwner }: Props) {
 					<div style={{ fontSize: 13, fontWeight: 600, marginBottom: 8 }}>大屏密级继承</div>
 					<ClassificationSelect screenId={screenId} isOwner={isOwner} />
 					<div style={{ fontSize: 12, color: 'var(--color-text-secondary, #6b7280)', marginTop: 8 }}>
-						有效密级取所有展示数据的最高密级；人工只能提高下限。共享授权绑定当前密级快照，
-						上游密级升高后旧授权自动失效。
+						有效密级取所有展示数据的最高密级；人工只能提高下限。密级只用于标识和导出，
+						谁能查看只看下面的共享名单。
 					</div>
 				</div>
 			)}
