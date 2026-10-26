@@ -1,5 +1,6 @@
-import { addCollection } from "@iconify/react";
+import { addCollection, addIcon } from "@iconify/react/offline";
 import { parseSVGContent } from "@iconify/utils/lib/svg/parse";
+import bundledIcons from "./bundled-icons.json";
 
 interface IconifyIcon {
 	body: string;
@@ -18,6 +19,12 @@ interface ParsedSVG {
 
 // Cache for icon collection
 let iconCollection: Record<string, IconifyIcon> | null = null;
+const registeredIconNames = new Set(Object.keys(bundledIcons));
+
+/** Keep unknown menu metadata visible without requesting icons from the internet. */
+export function resolveRegisteredIcon(name: string): string {
+	return registeredIconNames.has(name) ? name : "local:ic-menu";
+}
 
 /**
  * Auto import all SVG files to Iconify local collection
@@ -89,18 +96,23 @@ export default async function registerLocalIcons() {
 		}
 	}
 
+	// Register the vendored third-party subset in the same offline store.
+	for (const [name, icon] of Object.entries(bundledIcons)) {
+		addIcon(name, icon);
+	}
+
+	for (const name of Object.keys(icons)) {
+		registeredIconNames.add(`local:${name}`);
+	}
+
 	// Cache the icon collection
 	iconCollection = icons;
 
 	// Add the entire collection at once
-	const result = addCollection({
+	addCollection({
 		prefix: "local",
 		icons,
 		width: 24,
 		height: 24,
 	});
-
-	if (!result) {
-		console.warn("Failed to add icon collection");
-	}
 }

@@ -1,9 +1,10 @@
-import type { IconProps as IconifyIconProps } from "@iconify/react";
-import { Icon as IconifyIcon } from "@iconify/react";
-import type { CSSProperties } from "react";
-import * as lucideIcons from "lucide-react";
+import type { IconProps as IconifyIconProps } from "@iconify/react/offline";
+import { Icon as IconifyIcon } from "@iconify/react/offline";
 import type { LucideIcon as LucideIconComponent } from "lucide-react";
+import * as lucideIcons from "lucide-react";
+import type { CSSProperties } from "react";
 import { cn } from "@/utils";
+import { resolveRegisteredIcon } from "./register-icons";
 
 interface IconProps extends Omit<IconifyIconProps, "icon"> {
 	/**
@@ -34,13 +35,14 @@ const resolveLucideName = (raw: string): string[] => {
 	}
 
 	// Support kebab-case, snake_case or lowercase names by converting to PascalCase
-	const normalized = raw.includes("-") || raw.includes("_")
-		? raw
-				.split(/[-_]/)
-				.filter(Boolean)
-				.map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
-				.join("")
-		: raw;
+	const normalized =
+		raw.includes("-") || raw.includes("_")
+			? raw
+					.split(/[-_]/)
+					.filter(Boolean)
+					.map((segment) => segment.charAt(0).toUpperCase() + segment.slice(1))
+					.join("")
+			: raw;
 
 	// For convenience also try lowercase-first variant (some exports use camelCase)
 	const camelCase = normalized ? normalized.charAt(0).toLowerCase() + normalized.slice(1) : normalized;
@@ -98,13 +100,7 @@ export default function Icon({
 		const LucideIcon = lookupLucideIcon(normalized);
 		if (LucideIcon) {
 			return (
-				<LucideIcon
-					size={size}
-					color={color}
-					className={cn("inline-block", className)}
-					style={style}
-					{...props}
-				/>
+				<LucideIcon size={size} color={color} className={cn("inline-block", className)} style={style} {...props} />
 			);
 		}
 	}
@@ -113,7 +109,7 @@ export default function Icon({
 	// Handle local and third-party icon libraries
 	return (
 		<IconifyIcon
-			icon={normalized}
+			icon={resolveRegisteredIcon(normalized)}
 			width={size}
 			height={size}
 			className={cn("inline-block", className)}
