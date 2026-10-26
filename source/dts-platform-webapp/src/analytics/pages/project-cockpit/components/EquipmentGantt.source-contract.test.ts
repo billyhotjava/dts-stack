@@ -23,7 +23,7 @@ it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () =>
 		"utf8",
 	);
 	const delivered = readFileSync(
-		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026.json"),
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
 		"utf8",
 	);
 	expect(delivered).toBe(source);
@@ -39,7 +39,7 @@ it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () =>
 it("delivers the independent progress and node risk fields required by the equipment colors", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
 			"utf8",
 		),
 	);
@@ -59,7 +59,7 @@ it("delivers the independent progress and node risk fields required by the equip
 it("supplies the customer's completion dates and the existing derived planned start without an independent baseline", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
 			"utf8",
 		),
 	);
@@ -73,7 +73,7 @@ it("supplies the customer's completion dates and the existing derived planned st
 it("ships the S10DC-190 layout: folded gantt, unfiltered node execution and emphasised overdue days", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
 			"utf8",
 		),
 	);
@@ -89,4 +89,31 @@ it("ships the S10DC-190 layout: folded gantt, unfiltered node execution and emph
 	expect(component("eqp-kpi-contract").config.title).toBe("设备合同金额");
 	for (const id of ["eqp-kpi-contract-total", "eqp-kpi-contract-infra"])
 		expect(component(id).dataSource.sqlConfig.query).toBe("SELECT CAST(NULL AS numeric) AS v");
+});
+
+it("lays the gantt across the middle and opens the contract detail popup from the device contract card", () => {
+	const screen = JSON.parse(
+		readFileSync(
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
+			"utf8",
+		),
+	);
+	const component = (id: string) => screen.components.find((c: { id: string }) => c.id === id);
+	expect(component("eqp-gantt")).toMatchObject({ x: 52, width: 1816 });
+	expect(component("eqp-panel-overdue").y).toBe(component("eqp-panel-milestone").y);
+	const open = component("eqp-kpi-contract").actions[0];
+	expect(open).toMatchObject({ type: "set-variable" });
+	expect(open.mappings[0]).toMatchObject({ variableKey: "contractDetail", fallbackValue: "设备合同金额" });
+	const popup = screen.components.filter(
+		(c: { parentContainerId?: string }) => c.parentContainerId === "eqp-contract-popup",
+	);
+	expect(popup.map((c: { id: string }) => c.id)).toContain("eqp-contract-table");
+	for (const c of [component("eqp-contract-popup"), ...popup])
+		expect(c.config).toMatchObject({
+			visibilityRuleEnabled: true,
+			visibilityVariableKey: "contractDetail",
+			visibilityMatchValues: ["设备合同金额"],
+		});
+	expect(component("eqp-contract-close").actions[0].mappings[0].fallbackValue).toBe("0");
+	expect(component("eqp-contract-table").dataSource.sqlConfig.query).toContain("s.task_path LIKE b.task_path");
 });

@@ -1,5 +1,18 @@
 # 当前交付复核（2026-10-23）
 
+## 2026-10-26 设备跟踪大屏 r2（S10DC-190 需求 2 与新布局）
+
+- **新大屏** `eqp/screens/gpmc-eqp-tracking-20261026-r2.json`（39 个组件、15 条 SQL）替换同日 20261026 版，兼容路径同步。
+  - 按客户草图重排：甘特横跨中部，三块分析面板移到底部一行；
+  - 点“设备合同金额”弹出按设备层级缩进的合同金额明细；
+  - 说明见 [eqp/screens/README.md](eqp/screens/README.md)。
+- **弹窗明细 SQL**：在 84.99 和 25.38 的已构建设备数据上只读执行，不带筛选 20 行；按一级设备加责任单位筛选后，只剩命中设备和它们的上级。
+- **正规化**：本分支 `normalizeScreenConfig` / `buildScreenPayload` 保留点击动作、容器归属和按变量显示规则，校验无错误、无告警。
+- **校验**：
+  - 前端大屏测试 6 项通过；
+  - `manage.py check`、31 项回归测试、`check_screens.cjs`（25 张屏）、`check_content.py --origins`、`sha256sum -c` 通过。
+- **未执行**：页面实际点击弹窗。要等前端重新构建部署，见下一步部署记录。
+
 ## 2026-10-26 设备风险大屏（S10DC-191）
 
 第一版，用于和客户讨论。口径见 [eqp/models/risk/README.md](eqp/models/risk/README.md)，大屏说明见 [eqp/screens/README.md](eqp/screens/README.md)。

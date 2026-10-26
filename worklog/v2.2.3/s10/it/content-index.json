@@ -89,7 +89,7 @@
       ],
       "screens": [
         {
-          "path": "eqp/screens/gpmc-eqp-tracking-20261026.json",
+          "path": "eqp/screens/gpmc-eqp-tracking-20261026-r2.json",
           "status": "current"
         },
         {
@@ -368,9 +368,9 @@
       "sha256": "43a0721b9ec47a43a62d73318c2f5b4d6a60f718c1bbbbd4339bd88781966039"
     },
     {
-      "path": "eqp/screens/gpmc-eqp-tracking-20261026.json",
+      "path": "eqp/screens/gpmc-eqp-tracking-20261026-r2.json",
       "kind": "screen",
-      "sha256": "52b4cf292334756ebf9c9ef931682057dcf2ef6a17531f87b728579ace938895"
+      "sha256": "d0f1535d0e4a18c15d071d1de53095680a4ff260da5354c9ab2795074a97646e"
     },
     {
       "path": "eqp/testdata/ods_eqp_node_plan_import.csv",

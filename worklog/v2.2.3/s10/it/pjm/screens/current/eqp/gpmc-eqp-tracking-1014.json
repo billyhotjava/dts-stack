@@ -629,7 +629,54 @@
             }
           ]
         }
-      }
+      },
+      "actions": [
+        {
+          "type": "set-variable",
+          "label": "查看设备合同金额明细",
+          "mappings": [
+            {
+              "variableKey": "contractDetail",
+              "sourcePath": "contractDetailAction",
+              "transform": "raw",
+              "fallbackValue": "设备合同金额"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eqp-kpi-contract-hint",
+      "type": "title",
+      "name": "合同金额明细入口",
+      "x": 1194,
+      "y": 226,
+      "width": 218,
+      "height": 20,
+      "zIndex": 31,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "点击查看明细 ›",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "#9fd0ff",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "set-variable",
+          "label": "查看设备合同金额明细",
+          "mappings": [
+            {
+              "variableKey": "contractDetail",
+              "sourcePath": "contractDetailAction",
+              "transform": "raw",
+              "fallbackValue": "设备合同金额"
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "eqp-kpi-contract-infra",
@@ -746,9 +793,9 @@
       "type": "shape",
       "name": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
       "x": 36,
-      "y": 284,
-      "width": 1300,
-      "height": 772,
+      "y": 274,
+      "width": 1848,
+      "height": 400,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -765,8 +812,8 @@
       "type": "title",
       "name": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
       "x": 56,
-      "y": 304,
-      "width": 1260,
+      "y": 294,
+      "width": 1808,
       "height": 28,
       "zIndex": 10,
       "locked": false,
@@ -784,9 +831,9 @@
       "type": "gantt-chart",
       "name": "设备采购甘特",
       "x": 52,
-      "y": 344,
-      "width": 1268,
-      "height": 696,
+      "y": 330,
+      "width": 1816,
+      "height": 330,
       "zIndex": 30,
       "locked": false,
       "visible": true,
@@ -837,10 +884,10 @@
       "id": "eqp-panel-overdue",
       "type": "shape",
       "name": "逾期任务详情",
-      "x": 1352,
-      "y": 284,
-      "width": 532,
-      "height": 300,
+      "x": 36,
+      "y": 690,
+      "width": 605,
+      "height": 366,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -856,9 +903,9 @@
       "id": "eqp-panel-overdue-title",
       "type": "title",
       "name": "逾期任务详情",
-      "x": 1372,
-      "y": 304,
-      "width": 492,
+      "x": 56,
+      "y": 710,
+      "width": 565,
       "height": 28,
       "zIndex": 10,
       "locked": false,
@@ -875,10 +922,10 @@
       "id": "eqp-overdue-table",
       "type": "table",
       "name": "逾期任务详情",
-      "x": 1368,
-      "y": 344,
-      "width": 500,
-      "height": 224,
+      "x": 52,
+      "y": 750,
+      "width": 573,
+      "height": 290,
       "zIndex": 30,
       "locked": false,
       "visible": true,
@@ -904,28 +951,28 @@
           {
             "source": "设备",
             "alias": "设备",
-            "width": 148
+            "width": 170
           },
           {
             "source": "逾期事项",
             "alias": "逾期事项",
-            "width": 108
+            "width": 120
           },
           {
             "source": "应完成",
             "alias": "应完成",
-            "width": 92
+            "width": 100
           },
           {
             "source": "逾期天数",
             "alias": "逾期天数",
-            "width": 76,
+            "width": 90,
             "align": "center"
           },
           {
             "source": "责任单位",
             "alias": "责任单位",
-            "width": 76
+            "width": 93
           }
         ],
         "pageSize": 5,
@@ -986,10 +1033,10 @@
       "id": "eqp-panel-funding",
       "type": "shape",
       "name": "资金计划与执行（万元）",
-      "x": 1352,
-      "y": 600,
-      "width": 532,
-      "height": 164,
+      "x": 657,
+      "y": 690,
+      "width": 606,
+      "height": 366,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -1005,9 +1052,9 @@
       "id": "eqp-panel-funding-title",
       "type": "title",
       "name": "资金计划与执行（万元）",
-      "x": 1372,
-      "y": 620,
-      "width": 492,
+      "x": 677,
+      "y": 710,
+      "width": 566,
       "height": 28,
       "zIndex": 10,
       "locked": false,
@@ -1024,9 +1071,9 @@
       "id": "eqp-funding-note",
       "type": "title",
       "name": "资金数据说明",
-      "x": 1612,
-      "y": 622,
-      "width": 252,
+      "x": 957,
+      "y": 712,
+      "width": 286,
       "height": 24,
       "zIndex": 10,
       "locked": false,
@@ -1043,10 +1090,10 @@
       "id": "eqp-funding-bar",
       "type": "bar-chart",
       "name": "资金计划与执行",
-      "x": 1368,
-      "y": 650,
-      "width": 500,
-      "height": 106,
+      "x": 673,
+      "y": 746,
+      "width": 574,
+      "height": 294,
       "zIndex": 30,
       "locked": false,
       "visible": true,
@@ -1116,10 +1163,10 @@
       "id": "eqp-panel-milestone",
       "type": "shape",
       "name": "节点执行情况（全部设备）",
-      "x": 1352,
-      "y": 780,
-      "width": 532,
-      "height": 276,
+      "x": 1279,
+      "y": 690,
+      "width": 605,
+      "height": 366,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -1135,9 +1182,9 @@
       "id": "eqp-panel-milestone-title",
       "type": "title",
       "name": "节点执行情况（全部设备）",
-      "x": 1372,
-      "y": 800,
-      "width": 492,
+      "x": 1299,
+      "y": 710,
+      "width": 565,
       "height": 28,
       "zIndex": 10,
       "locked": false,
@@ -1154,10 +1201,10 @@
       "id": "eqp-milestone-bar",
       "type": "bar-chart",
       "name": "节点执行情况",
-      "x": 1368,
-      "y": 836,
-      "width": 500,
-      "height": 212,
+      "x": 1295,
+      "y": 746,
+      "width": 573,
+      "height": 294,
       "zIndex": 30,
       "locked": false,
       "visible": true,
@@ -1199,7 +1246,7 @@
         "seriesLabelPosition": "none",
         "xAxisLabelRotate": 0,
         "xAxisLabelMaxLength": 0,
-        "chartPaddingTop": 8,
+        "chartPaddingTop": 32,
         "chartPaddingBottom": 28,
         "chartPaddingLeft": 12,
         "chartPaddingRight": 16,
@@ -1221,6 +1268,383 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "eqp-contract-popup",
+      "type": "container",
+      "name": "合同金额明细弹窗",
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "zIndex": 900,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleColor": "#ffffff",
+        "backgroundColor": "transparent",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0,
+        "padding": 0,
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "contractDetail",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "设备合同金额"
+        ]
+      }
+    },
+    {
+      "id": "eqp-contract-mask",
+      "type": "shape",
+      "name": "明细遮罩（点击关闭）",
+      "x": 0,
+      "y": 0,
+      "width": 1920,
+      "height": 1080,
+      "zIndex": 901,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(3, 14, 36, 0.78)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0,
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "contractDetail",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "设备合同金额"
+        ]
+      },
+      "parentContainerId": "eqp-contract-popup",
+      "actions": [
+        {
+          "type": "set-variable",
+          "label": "关闭明细",
+          "mappings": [
+            {
+              "variableKey": "contractDetail",
+              "sourcePath": "contractDetailAction",
+              "transform": "raw",
+              "fallbackValue": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eqp-contract-panel",
+      "type": "shape",
+      "name": "明细面板",
+      "x": 240,
+      "y": 80,
+      "width": 1440,
+      "height": 940,
+      "zIndex": 902,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0b2a5c",
+        "borderColor": "rgba(39, 216, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 18,
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "contractDetail",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "设备合同金额"
+        ]
+      },
+      "parentContainerId": "eqp-contract-popup"
+    },
+    {
+      "id": "eqp-contract-title",
+      "type": "title",
+      "name": "明细标题",
+      "x": 272,
+      "y": 104,
+      "width": 1000,
+      "height": 36,
+      "zIndex": 903,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "设备合同金额明细（万元）",
+        "fontSize": 24,
+        "fontWeight": "800",
+        "color": "#ffffff",
+        "textAlign": "flex-start",
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "contractDetail",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "设备合同金额"
+        ]
+      },
+      "parentContainerId": "eqp-contract-popup"
+    },
+    {
+      "id": "eqp-contract-note",
+      "type": "title",
+      "name": "明细说明",
+      "x": 272,
+      "y": 144,
+      "width": 1240,
+      "height": 24,
+      "zIndex": 903,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按设备层级逐级汇总，上级行是下级合计；随一级设备、责任单位、健康状态筛选，命中设备的上级一并列出",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#c6e3ff",
+        "textAlign": "flex-start",
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "contractDetail",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "设备合同金额"
+        ]
+      },
+      "parentContainerId": "eqp-contract-popup"
+    },
+    {
+      "id": "eqp-contract-close-bg",
+      "type": "shape",
+      "name": "关闭按钮底色",
+      "x": 1534,
+      "y": 100,
+      "width": 114,
+      "height": 42,
+      "zIndex": 903,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(88, 180, 255, 0.22)",
+        "borderColor": "rgba(39, 216, 255, 0.55)",
+        "borderWidth": 1,
+        "radius": 8,
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "contractDetail",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "设备合同金额"
+        ]
+      },
+      "parentContainerId": "eqp-contract-popup",
+      "actions": [
+        {
+          "type": "set-variable",
+          "label": "关闭明细",
+          "mappings": [
+            {
+              "variableKey": "contractDetail",
+              "sourcePath": "contractDetailAction",
+              "transform": "raw",
+              "fallbackValue": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eqp-contract-close",
+      "type": "title",
+      "name": "关闭按钮",
+      "x": 1534,
+      "y": 100,
+      "width": 114,
+      "height": 42,
+      "zIndex": 904,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "关闭 ✕",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#ffffff",
+        "textAlign": "center",
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "contractDetail",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "设备合同金额"
+        ]
+      },
+      "parentContainerId": "eqp-contract-popup",
+      "actions": [
+        {
+          "type": "set-variable",
+          "label": "关闭明细",
+          "mappings": [
+            {
+              "variableKey": "contractDetail",
+              "sourcePath": "contractDetailAction",
+              "transform": "raw",
+              "fallbackValue": "0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "eqp-contract-table",
+      "type": "table",
+      "name": "设备合同金额明细",
+      "x": 272,
+      "y": 180,
+      "width": 1376,
+      "height": 810,
+      "zIndex": 903,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "pageSize": 20,
+        "headerBackground": "#0f2a55",
+        "headerColor": "#ffffff",
+        "bodyColor": "#ffffff",
+        "backgroundColor": "rgba(9,36,90,0.50)",
+        "stripeColor": "rgba(72, 170, 255, 0.30)",
+        "bodyBackground": "rgba(72, 170, 255, 0.18)",
+        "oddRowBackground": "rgba(72, 170, 255, 0.18)",
+        "evenRowBackground": "rgba(72, 170, 255, 0.30)",
+        "rowHoverBackground": "rgba(96, 190, 255, 0.45)",
+        "borderColor": "rgba(88, 180, 255, 0.20)",
+        "minColumnWidth": 48,
+        "titleFontSize": 0,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "columns": [
+          {
+            "source": "设备",
+            "alias": "设备",
+            "width": 470,
+            "align": "left"
+          },
+          {
+            "source": "责任单位",
+            "alias": "责任单位",
+            "width": 140,
+            "align": "left"
+          },
+          {
+            "source": "责任人",
+            "alias": "责任人",
+            "width": 96,
+            "align": "left"
+          },
+          {
+            "source": "批复金额",
+            "alias": "批复金额",
+            "width": 110,
+            "align": "right"
+          },
+          {
+            "source": "合同金额",
+            "alias": "合同金额",
+            "width": 110,
+            "align": "right"
+          },
+          {
+            "source": "已付款",
+            "alias": "已付款",
+            "width": 110,
+            "align": "right"
+          },
+          {
+            "source": "未付款",
+            "alias": "未付款",
+            "width": 110,
+            "align": "right"
+          },
+          {
+            "source": "付款进度",
+            "alias": "付款进度",
+            "width": 100,
+            "align": "right"
+          },
+          {
+            "source": "合同签署",
+            "alias": "合同签署",
+            "width": 130,
+            "align": "center"
+          }
+        ],
+        "conditionalRules": [
+          {
+            "columnKey": "合同签署",
+            "operator": "==",
+            "value": "逾期未完成",
+            "color": "#ff8a80",
+            "fontWeight": 700
+          },
+          {
+            "columnKey": "合同签署",
+            "operator": "==",
+            "value": "临期未完成",
+            "color": "#ffd666",
+            "fontWeight": 700
+          }
+        ],
+        "columnNotes": {
+          "合同金额": {
+            "displayName": "合同金额",
+            "definition": "设备合同金额，上级为下级合计（下级有值取下级之和，下级都没值取本级填报值）",
+            "unit": "万元"
+          },
+          "付款进度": {
+            "displayName": "付款进度",
+            "definition": "已付款 ÷ 合同金额 × 100%",
+            "unit": "%"
+          },
+          "合同签署": {
+            "displayName": "合同签署",
+            "definition": "合同签署节点的完成情况；没有排合同签署节点的设备不显示"
+          }
+        },
+        "visibilityRuleEnabled": true,
+        "visibilityVariableKey": "contractDetail",
+        "visibilityMatchMode": "equals",
+        "visibilityMatchValues": [
+          "设备合同金额"
+        ]
+      },
+      "parentContainerId": "eqp-contract-popup",
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT concat(repeat('　', greatest(b.level_no - 1, 0)), COALESCE(b.seq_no || ' ', ''), b.task_name) AS \"设备\", b.resp_unit AS \"责任单位\", b.resp_person AS \"责任人\", to_char(b.approved_amount, 'FM999,999,990.0') AS \"批复金额\", to_char(b.contract_amount, 'FM999,999,990.0') AS \"合同金额\", to_char(b.paid_amount, 'FM999,999,990.0') AS \"已付款\", to_char(b.unpaid_amount, 'FM999,999,990.0') AS \"未付款\", CASE WHEN b.payment_rate IS NULL THEN NULL ELSE concat(round(b.payment_rate, 1), '%') END AS \"付款进度\", CASE WHEN b.contract_status = '不需要' THEN NULL ELSE b.contract_status END AS \"合同签署\" FROM public.biz_ads_eqp_tracking_board b WHERE EXISTS (SELECT 1 FROM public.biz_ads_eqp_tracking_board s WHERE s.task_path LIKE b.task_path || '%' [[AND s.root_task_no = {{rootDeviceNo}}]] [[AND s.resp_unit = {{respUnit}}]] [[AND s.health_label = {{healthLabel}}]]) ORDER BY b.display_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": [
+            {
+              "name": "rootDeviceNo",
+              "variableKey": "rootDeviceNo"
+            },
+            {
+              "name": "respUnit",
+              "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
+            }
+          ]
         }
       }
     }

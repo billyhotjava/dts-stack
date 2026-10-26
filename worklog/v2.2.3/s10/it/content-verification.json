@@ -7,7 +7,7 @@
     "workbooks": 18,
     "fixtureRows": 420,
     "screens": 25,
-    "sqlBindings": 294
+    "sqlBindings": 295
   },
   "domains": {
     "pjm": {
@@ -38,7 +38,7 @@
         "ods_eqp_risk": 36
       },
       "screens": 7,
-      "sqlBindings": 87
+      "sqlBindings": 88
     },
     "finance": {
       "sqlModels": 25,
