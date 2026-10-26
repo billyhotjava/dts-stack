@@ -3,6 +3,7 @@
 
 Values are literal (no formulas). Text cells use the shared string table like files saved by Excel;
 numbers are numeric cells so the ingestion reads them the same way as a customer workbook.
+An empty value is still written as a blank cell: 06patch Addax drops missing cells and shifts the row left.
 The personal-balance workbook (S10DC-197) keeps its original columns and 15 rows, plus a zero balance and
 a debit payroll balance so every attention rule has a sample.
 """
@@ -125,6 +126,7 @@ def write_xlsx(path: Path, sheet: str, rows: list[list]) -> None:
         for c, value in enumerate(row):
             ref = f"{column(c)}{r}"
             if value == "" or value is None:
+                cells.append(f'<c r="{ref}"/>')
                 continue
             if isinstance(value, (int, float)) and not isinstance(value, bool):
                 cells.append(f'<c r="{ref}"><v>{number(value)}</v></c>')
