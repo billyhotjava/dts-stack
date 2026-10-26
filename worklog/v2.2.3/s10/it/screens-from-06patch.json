@@ -1,7 +1,7 @@
 {
   "source": {
     "branch": "06patch",
-    "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
+    "commit": "218dfd33830defdf8bfb94147b592637133be319",
     "root": "worklog/06patch/it"
   },
   "rule": "edit the screens in 06patch only; this directory holds byte-for-byte copies",
@@ -38,7 +38,7 @@
     },
     "finance/screens/current/s10-fin-research-fund.json": {
       "source": "worklog/06patch/it/finance/screens/s10-fin-research-fund.json",
-      "sha256": "390a2ae038d08a87711ab3b34d5cd36020578d19a154e8a8176d47ab4ecc4893",
+      "sha256": "dfb82b1819a161c4aae4e6081726a90790d95ca0f9a4b17a6502549c41e91964",
       "schemaVersion": 1
     },
     "pjm/screens/current/project-management/gpmc-budget-board-v4.json": {

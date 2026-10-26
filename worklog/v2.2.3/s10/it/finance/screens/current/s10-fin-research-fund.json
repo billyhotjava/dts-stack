@@ -904,7 +904,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "经费渠道雷达图（总经费占比，%）",
+        "text": "经费渠道雷达图（总经费 / 已到账，万元）",
         "fontSize": 19,
         "fontWeight": "700",
         "color": "#1E2833",
@@ -945,24 +945,27 @@
           0
         ],
         "seriesColors": [
+          "#9AAAC0",
           "#3A7BDB"
         ],
-        "valueSuffix": "%",
         "legend": {
-          "show": false
+          "show": true,
+          "color": "#5A6878"
         },
         "_fieldMapping": {
           "dimension": "channel",
           "measures": [
-            "fund_share_pct"
+            "总经费",
+            "已到账"
           ]
-        }
+        },
+        "legendFontSize": 13
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH ch AS (SELECT COALESCE(d.channel, '未填写') AS channel, COALESCE(SUM(d.total_fund), 0) AS total_fund FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] GROUP BY COALESCE(d.channel, '未填写')) SELECT ch.channel, ROUND(COALESCE(100.0 * ch.total_fund / NULLIF(SUM(ch.total_fund) OVER (), 0), 0), 2) AS fund_share_pct, 100 AS max FROM ch ORDER BY ch.channel",
+          "query": "WITH ch AS (SELECT COALESCE(d.channel, '未填写') AS channel, COALESCE(SUM(d.total_fund), 0) AS total_fund, COALESCE(SUM(d.received_fund), 0) AS received_fund FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] GROUP BY COALESCE(d.channel, '未填写')) SELECT ch.channel, ch.total_fund AS \"总经费\", ch.received_fund AS \"已到账\", GREATEST(ROUND(MAX(ch.total_fund) OVER () * 1.1, 0), 1) AS max FROM ch ORDER BY ch.total_fund DESC, ch.channel",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [
