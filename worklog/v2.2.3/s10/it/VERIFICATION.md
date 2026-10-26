@@ -1,5 +1,26 @@
 # 当前交付复核（2026-10-23）
 
+## 2026-10-26 设备风险大屏（S10DC-191）
+
+第一版，用于和客户讨论。口径见 [eqp/models/risk/README.md](eqp/models/risk/README.md)，大屏说明见 [eqp/screens/README.md](eqp/screens/README.md)。
+
+- **测试数据**：`eqp/testdata/build_risk_xlsx.py` 按客户模板的 12 列生成 36 条风险，人名写成王某某、李某。Excel 用中文表头，CSV 用 ODS 列名。`manage.py check` 核对 Excel 与 CSV 一致、两份副本一致。
+- **源码与接入落地 SQL**：
+  - 源码在提交 `0cbbf39b9`；
+  - PJM/EQP ODS 结构包在提交 `1c2d2f171` 重建为 14 张表，sha256 `a8c926f3…`；
+  - FileOdsContractTest 在 `1c2d2f171` 上 5 项通过，落地 SQL 覆盖 18 张表。
+- **正式构建** `eqp-dbt-model-20261026-integrated.zip`，sha256 `4b06badc…`：
+  - 23 个模型，其中 19 个可导入，ODS 4 张；
+  - 两次 dbt build 各为 PASS 82 / WARN 3，3 个 WARN 是原有的设备数据告警；
+  - 业务核对 675 项，包括 36 条风险的状态、逾期天数、一级设备和按月数量；
+  - 平台 ModelPackageOfflineCheckProbe：19 个模型，0 错误，0 告警（r2 包的基准同样是 0 错误）。
+  - 用 `deliver_model_packages.py --domain eqp` 登记；r2 包保留为测试的固定输入。
+- **大屏** `eqp/screens/gpmc-eqp-risk-20261026.json` 由 `build_risk_screen.py` 生成，31 个组件、13 条 SQL：
+  - 在隔离 PostgreSQL 上按交付包构建后，13 条 SQL 不带筛选、带筛选各执行一次，全部成功；
+  - `check_screens.cjs` 25 张屏通过。
+- **资产校验**：`manage.py check`、31 项回归测试、`check_content.py --origins`（81 个文件）、`sha256sum -c CONTENT-SHA256SUMS` 都通过。
+- **未执行**：平台导入新包和大屏、真实页面验收。
+
 ## 2026-10-26 设备大屏优化（S10DC-190）
 
 需求 1、3~9 已处理，逐条说明见 [eqp/screens/README.md](eqp/screens/README.md)；需求 2（合同金额树形明细）待客户确认。基建合同金额来自单独的 Excel，尚未接入，两张新金额卡暂时显示“暂无数据”。

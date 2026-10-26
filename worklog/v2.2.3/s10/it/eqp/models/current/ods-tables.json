@@ -382,10 +382,157 @@
       ],
       "fixtureRows": 20,
       "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
+    },
+    {
+      "name": "ods_eqp_risk",
+      "displayName": "设备风险数据",
+      "domainPackage": "eqp",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true
+        },
+        {
+          "name": "seq_no",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "project_no",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "project_name",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "risk_name",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "risk_desc",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "risk_category",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "control_finish_date",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "actual_finish_date",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "lead_leader",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "lead_dept",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "resp_person",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "risk_level",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "default": "CURRENT_TIMESTAMP"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true
+        }
+      ],
+      "businessColumns": [
+        "seq_no",
+        "project_no",
+        "project_name",
+        "risk_name",
+        "risk_desc",
+        "risk_category",
+        "control_finish_date",
+        "actual_finish_date",
+        "lead_leader",
+        "lead_dept",
+        "resp_person",
+        "risk_level"
+      ],
+      "fixtureRows": 36,
+      "note": "业务字段按原始文本落地；数值、日期和布尔转换由既有 STG 处理。接入绑定模型表后只追加，不改变结构。"
     }
   ],
   "fileLandingContract": {
-    "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
+    "sourceCommit": "1c2d2f171942fecaedf8e2943e5c0bdd017c99ac",
     "generatedBy": "FileOdsContractTest",
     "sourceHashes": {
       "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fe1321a333887598dfe162f3370abc82a55e43addfe69a68a0ed430eaa249f11",

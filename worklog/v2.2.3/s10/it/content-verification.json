@@ -3,11 +3,11 @@
   "status": "PASS",
   "scope": "file hashes, committed origins, ZIP CRC/ref closure, Excel/CSV equality, screen version/model relations; no runtime or browser claims",
   "counts": {
-    "files": 77,
-    "workbooks": 17,
-    "fixtureRows": 384,
-    "screens": 24,
-    "sqlBindings": 281
+    "files": 81,
+    "workbooks": 18,
+    "fixtureRows": 420,
+    "screens": 25,
+    "sqlBindings": 294
   },
   "domains": {
     "pjm": {
@@ -29,15 +29,16 @@
       "sqlBindings": 174
     },
     "eqp": {
-      "sqlModels": 17,
-      "excel": 3,
+      "sqlModels": 23,
+      "excel": 4,
       "fixtureRows": {
         "ods_eqp_node_plan_import": 83,
         "ods_eqp_payment_plan": 48,
-        "ods_eqp_project_info": 20
+        "ods_eqp_project_info": 20,
+        "ods_eqp_risk": 36
       },
-      "screens": 6,
-      "sqlBindings": 74
+      "screens": 7,
+      "sqlBindings": 87
     },
     "finance": {
       "sqlModels": 25,

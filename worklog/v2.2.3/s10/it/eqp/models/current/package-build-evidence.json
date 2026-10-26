@@ -1,10 +1,10 @@
 {
-  "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
+  "sourceCommit": "1c2d2f171942fecaedf8e2943e5c0bdd017c99ac",
   "domainPackage": "eqp",
   "projectName": "eqp_analytics_v1",
   "inputs": {
     "pjm-dbt-model-20261014.zip": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
-    "ods/pjm-ods-model.zip": "e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f"
+    "ods/pjm-ods-model.zip": "a8c926f3d33798d92521e6a910faa670d37a8b958b58de7b7ca1dc46493b4558"
   },
   "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
   "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
@@ -36,21 +36,30 @@
     "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
   },
   "dbtPackageDependencies": [],
+  "extensionSources": {
+    "eqp/models/risk/README.md": "b57f15c54a81b4708f482b6069cebd51979ba63d31a523dc514d5adf0c4afc58",
+    "eqp/models/risk/models/ads/biz_ads_eqp_risk_board.sql": "c5cea0f3d280e693c9d8b111af3c4b48d240651feaaeb761111c0b56ce619866",
+    "eqp/models/risk/models/dwd/biz_dwd_eqp_risk.sql": "bb496d4bbcf114733f852c6e272775ff44c9f51339ee2f49c2a459aa5e719195",
+    "eqp/models/risk/models/dwd/dim_eqp_risk_status.sql": "d96fd77c88647aa5212cf4c4e3b79acac2ef476148876759537b9a444049a867",
+    "eqp/models/risk/models/dws/biz_dws_eqp_risk_monthly.sql": "3c53ddd069a71e293070db3d63d865fb71219b7d9203cc5028a9d710a3d1eb1b",
+    "eqp/models/risk/models/eqp_risk.yml": "48468fce7d6f50cba92ab5fdccf12ce83ccc51968dacbfe42a9a9f1bd38ce065",
+    "eqp/models/risk/models/stg/stg_eqp__risk.sql": "4bfb047214739932c6ba5c0472fee7bdb3c5120452abda6f4f3632478b23c865"
+  },
   "testSeverity": {
     "policy": "ALL_DATA_TESTS_WARN",
-    "downgraded": 11,
-    "alreadyWarn": 36,
+    "downgraded": 13,
+    "alreadyWarn": 48,
     "singularTests": 7,
-    "tests": 47
+    "tests": 61
   },
   "buildResults": {
-    "pass": 44,
-    "success": 18,
+    "pass": 58,
+    "success": 24,
     "warn": 3
   },
   "businessChecks": {
     "status": "PASS",
-    "assertions": 528,
+    "assertions": 675,
     "evidence": {
       "equipmentAmounts": {
         "approved_amount": "5724",
@@ -60,7 +69,7 @@
         "deduction_amount": "15.5"
       },
       "equipmentNodes": {
-        "asOfDate": "2026-10-19",
+        "asOfDate": "2026-10-26",
         "standardNodes": 140,
         "statuses": {
           "NOT_REQUIRED": 57,
@@ -71,30 +80,47 @@
           "OVERDUE": 2,
           "DATA_ERROR": 1
         }
+      },
+      "equipmentRisks": {
+        "asOfDate": "2026-10-26",
+        "risks": 36,
+        "statuses": {
+          "OVERDUE": 6,
+          "DUE_SOON": 5,
+          "DONE_ON_TIME": 9,
+          "PENDING": 10,
+          "DONE_LATE": 4,
+          "NO_PLAN": 1,
+          "DONE_UNPLANNED": 1
+        }
       }
     },
-    "coverage": "Selected CSV-based monetary totals, grains and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
+    "coverage": "Selected CSV-based monetary totals, grains, finance cycle/phase/attention rules and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
     "odsRowsPreserved": true
   },
   "fixtures": {
     "ods_eqp_node_plan_import": {
       "rows": 83,
-      "fingerprint": "9e5d5cb3b528ac428e68106dd69a7811"
+      "fingerprint": "d198c638537a4062a3fdfd61d2e09d1a"
     },
     "ods_eqp_payment_plan": {
       "rows": 48,
-      "fingerprint": "10bd28c60289fdd81a6f68b55c1fe61b"
+      "fingerprint": "414f11a61ecda7cb0138fcb054201925"
     },
     "ods_eqp_project_info": {
       "rows": 20,
-      "fingerprint": "206a731829c2733f3f9960ffda44fcd3"
+      "fingerprint": "a026351daa310d1fa5db5b9b5bb4849c"
+    },
+    "ods_eqp_risk": {
+      "rows": 36,
+      "fingerprint": "c44c1bb889ff524e5c10dd0f7749fde2"
     }
   },
-  "models": 17,
-  "canonicalModels": 14,
-  "technicalModels": 3,
+  "models": 23,
+  "canonicalModels": 19,
+  "technicalModels": 4,
   "externalSources": 0,
-  "catalogModels": 17,
+  "catalogModels": 23,
   "commands": [
     {
       "command": "dbt parse --no-partial-parse",

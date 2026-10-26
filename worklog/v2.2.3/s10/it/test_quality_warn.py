@@ -22,7 +22,7 @@ class QualityWarnTest(unittest.TestCase):
         builder = module("pjm_package_warn_test", ROOT / "pjm/models/build_integrated_package.py")
         other = module("other_package_warn_test", ROOT / "build_other_domain_packages.py")
         # Tests that already warned in the 2026-10-20 packages are left as they were.
-        expected = {"pjm": (73, 82), "eqp": (11, 36), "finance": (73, 0), "patent": (5, 0)}
+        expected = {"pjm": (73, 82), "eqp": (13, 48), "finance": (73, 0), "patent": (5, 0)}
         for domain, (downgraded, already) in expected.items():
             with self.subTest(domain=domain), tempfile.TemporaryDirectory() as work:
                 project = Path(work)

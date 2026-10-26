@@ -118,7 +118,7 @@ class EquipmentSeparationTest(unittest.TestCase):
     def test_planning_separates_all_downstream_models(self):
         pjm = domain_layout.models_for(ROOT, "pjm")
         eqp = domain_layout.models_for(ROOT, "eqp")
-        self.assertEqual((len(pjm), len(eqp)), (63, 14))
+        self.assertEqual((len(pjm), len(eqp)), (63, 19))
         self.assertTrue(all("eqp" not in x["name"] for x in pjm))
         self.assertTrue(all(x["dataDomainCode"] == "EQP" for x in eqp))
         self.assertTrue(all(x["dataMartCode"] == "EQP_MART" for x in eqp if x["modelType"] == "APPLICATION"))

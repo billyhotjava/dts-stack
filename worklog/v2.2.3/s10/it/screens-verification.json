@@ -125,6 +125,14 @@
       "warnings": []
     },
     {
+      "path": "eqp/screens/gpmc-eqp-risk-20261026.json",
+      "components": 31,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": []
+    },
+    {
       "path": "demo/eqp/gpmc-eqp-tracking-demo-1-navy.json",
       "components": 28,
       "errors": [],

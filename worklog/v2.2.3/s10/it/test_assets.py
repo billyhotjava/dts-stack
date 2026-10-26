@@ -25,7 +25,7 @@ class IntegrationAssetsTest(unittest.TestCase):
 
     def test_complete_snapshot_works_without_original_directories(self):
         result = manage.check(self.root)
-        self.assertEqual(sum(result["fixtureRows"].values()), 384)
+        self.assertEqual(sum(result["fixtureRows"].values()), 420)
         self.assertEqual(result["modelCounts"], {"pjmIncludingEqp": 77, "finance": 21, "patent": 1})
         self.assertEqual(len(result["screens"]), 15)
 

@@ -33,21 +33,21 @@
       "dbtPackageDependencies": []
     },
     "eqp": {
-      "package": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
-      "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
-      "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
+      "package": "eqp/models/eqp-dbt-model-20261026-integrated.zip",
+      "sha256": "4b06badcdbef865534b052a65983cbf569e0de04e58bf2f6be58a8306a89904a",
+      "sourceCommit": "1c2d2f171942fecaedf8e2943e5c0bdd017c99ac",
       "currentSourceDirectory": "eqp/models/current",
-      "sourceFiles": 41,
+      "sourceFiles": 48,
       "sourceSnapshot": "byte-for-byte formal ZIP source; target metadata remains inside ZIP",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
-      "models": 17,
-      "canonicalModels": 14,
-      "technicalModels": 3,
-      "odsModels": 3,
+      "models": 23,
+      "canonicalModels": 19,
+      "technicalModels": 4,
+      "odsModels": 4,
       "externalSources": 0,
-      "buildEvidence": "eqp/models/eqp-integrated-build-evidence-20261020-r2.json",
+      "buildEvidence": "eqp/models/eqp-integrated-build-evidence-20261026.json",
       "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
@@ -599,211 +599,6 @@
       "origin": "pjm/models/pjm-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
     },
     {
-      "file": "eqp/models/current/README.md",
-      "sha256": "3090f2773d17b625d7a433fce3bd029a8f4c2e251ff0e42d0bb606fe7c3e02be",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#README.md"
-    },
-    {
-      "file": "eqp/models/current/dbt_project.yml",
-      "sha256": "ba9d0876c44da1a2b8343af1af4af34e5d421115f5ab073ca3571cd52ce1f877",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#dbt_project.yml"
-    },
-    {
-      "file": "eqp/models/current/docs/metric-registry.json",
-      "sha256": "afb65cd1a1960e081c138e716f311b1a6f9bc0d6dc6c4dbd0bf611cf74c2afcf",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#docs/metric-registry.json"
-    },
-    {
-      "file": "eqp/models/current/file-ods-contract.json",
-      "sha256": "64a1a2839fa2f25447bdd9bf70689942450cf10d17a7e8d9de2937848a179d43",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#file-ods-contract.json"
-    },
-    {
-      "file": "eqp/models/current/macros/dts_schema_only.sql",
-      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#macros/dts_schema_only.sql"
-    },
-    {
-      "file": "eqp/models/current/macros/ensure_date_helpers.sql",
-      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#macros/ensure_date_helpers.sql"
-    },
-    {
-      "file": "eqp/models/current/macros/eqp_parse_date.sql",
-      "sha256": "748c45c5e2c388b9c8f361a82a22f79b8b1e0f5d35c6a66e647de5b15cc197ce",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#macros/eqp_parse_date.sql"
-    },
-    {
-      "file": "eqp/models/current/macros/get_custom_schema.sql",
-      "sha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#macros/get_custom_schema.sql"
-    },
-    {
-      "file": "eqp/models/current/macros/nullif_placeholder.sql",
-      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#macros/nullif_placeholder.sql"
-    },
-    {
-      "file": "eqp/models/current/macros/parse_numeric_safe.sql",
-      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#macros/parse_numeric_safe.sql"
-    },
-    {
-      "file": "eqp/models/current/models/ads/biz_ads_eqp_kpi.sql",
-      "sha256": "da1c1a10f50dd22d626938c22bb6d572cf2f364920ed10a0ebdfe7add03a0adc",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/ads/biz_ads_eqp_kpi.sql"
-    },
-    {
-      "file": "eqp/models/current/models/ads/biz_ads_eqp_tracking_board.sql",
-      "sha256": "69f0216ffa7d7befbc929c2b744c122e6638d3818874484b8114bcc5449834f3",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/ads/biz_ads_eqp_tracking_board.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dwd/biz_dwd_eqp_device.sql",
-      "sha256": "f1f848f5ba7bb2ef7d16eb821dd4e5ac7dc8e0de1041261fc88033e13414e3a1",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dwd/biz_dwd_eqp_device.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dwd/biz_dwd_eqp_milestone.sql",
-      "sha256": "7a7c016da29d20b8fdbbb0f4f22ea8634f75b427dc838fa5435448e483973dd5",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dwd/biz_dwd_eqp_milestone.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dwd/biz_dwd_eqp_payment.sql",
-      "sha256": "b1fae86898e099b80e6873fd948b9341cb9bc120b0cc902c9609d0e978afb44f",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dwd/biz_dwd_eqp_payment.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dwd/dim_eqp_milestone.sql",
-      "sha256": "1fdf63ea5228a6804ace600ff835d84bfaa10da31e79b52c278b447c6e1d4a1e",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dwd/dim_eqp_milestone.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dwd/dim_eqp_milestone_status.sql",
-      "sha256": "d6ec673dff7bd5374f145955d5d658771227e55d916a3ca9964d2c7868501eb7",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dwd/dim_eqp_milestone_status.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dws/biz_dws_eqp_device_monthly.sql",
-      "sha256": "def404bd07cb8910ff104f7f3f567e9bba4163252251cdacb9408682058c710d",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dws/biz_dws_eqp_device_monthly.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dws/biz_dws_eqp_milestone_progress.sql",
-      "sha256": "21cfedf210fa6952dcf062fd9da9fc231d0920468c45bd0da812320dc94a53f3",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dws/biz_dws_eqp_milestone_progress.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dws/biz_dws_eqp_payment_monthly.sql",
-      "sha256": "0637789a6f174fe83b6e2ca25a6488635a42379c6f6b2ada96b5047f0daefbdf",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dws/biz_dws_eqp_payment_monthly.sql"
-    },
-    {
-      "file": "eqp/models/current/models/dws/biz_dws_eqp_task_rollup.sql",
-      "sha256": "6976a1b6bc727c7ce0177d9db94c524494d419500fb1aba093e52859d970a3eb",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/dws/biz_dws_eqp_task_rollup.sql"
-    },
-    {
-      "file": "eqp/models/current/models/eqp_schema.yml",
-      "sha256": "924b8568f4c4bcd96a4f04d2126c488183d95905b0d5a434a54a67fd2c5d3b8a",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/eqp_schema.yml"
-    },
-    {
-      "file": "eqp/models/current/models/eqp_stg.yml",
-      "sha256": "bdfeac04be4c4b69c42455c27c6fedc7893faf2bae792587559d33188c6f2909",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/eqp_stg.yml"
-    },
-    {
-      "file": "eqp/models/current/models/ods/ods_eqp_node_plan_import.sql",
-      "sha256": "9b63fcdbdddfbc5ff67880cc5977f7c942d14acd079a61072e26070c39e2024e",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/ods/ods_eqp_node_plan_import.sql"
-    },
-    {
-      "file": "eqp/models/current/models/ods/ods_eqp_payment_plan.sql",
-      "sha256": "f6e1f4eb5a74619ae01cfeb0a591ccb38b12da84f1a2062c3b05419bf8d4fc85",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/ods/ods_eqp_payment_plan.sql"
-    },
-    {
-      "file": "eqp/models/current/models/ods/ods_eqp_project_info.sql",
-      "sha256": "dde4d4e1630f1cd22dd97a461c1a8ad8ad61ba273ad61e2cef80f2c794bade34",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/ods/ods_eqp_project_info.sql"
-    },
-    {
-      "file": "eqp/models/current/models/ods/schema.yml",
-      "sha256": "0c7bea2422560a68806c08cb3fd81d18cdb563e445548f970132da2b0f72c8a6",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/ods/schema.yml"
-    },
-    {
-      "file": "eqp/models/current/models/stg/stg_eqp__node_plan.sql",
-      "sha256": "37aa746e0d0da2d3ebd2aa0d46e2b47817175de5445948b08a127fa82e04a429",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/stg/stg_eqp__node_plan.sql"
-    },
-    {
-      "file": "eqp/models/current/models/stg/stg_eqp__payment_plan.sql",
-      "sha256": "a362f4aa0d5cc7b8c34f29c112820716a329daeeb0f10736bd44418d38689203",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/stg/stg_eqp__payment_plan.sql"
-    },
-    {
-      "file": "eqp/models/current/models/stg/stg_eqp__project_info.sql",
-      "sha256": "5e2599caa781d8de0621867bd8c8f0c8739c4a7de0e95a7d4806f29f2203d401",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#models/stg/stg_eqp__project_info.sql"
-    },
-    {
-      "file": "eqp/models/current/ods-tables.json",
-      "sha256": "fbddff81a52ef4b413986de8b36878fb6efff2cfedafab04c46b8175682e5b56",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#ods-tables.json"
-    },
-    {
-      "file": "eqp/models/current/package-build-evidence.json",
-      "sha256": "9b481a6d49354788f99c2d8519d0d2238184e1be8f74900ab6a3e816169f9ac0",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
-    },
-    {
-      "file": "eqp/models/current/package-contract.yml",
-      "sha256": "34d5f0ef7dfbcf00670b8ea18deb829f70ba4b20797f9dbb9f09ac65fe768b20",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#package-contract.yml"
-    },
-    {
-      "file": "eqp/models/current/tests/generic/unique_combination.sql",
-      "sha256": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#tests/generic/unique_combination.sql"
-    },
-    {
-      "file": "eqp/models/current/tests/test_eqp_deadline_after_parent.sql",
-      "sha256": "f922b37809ac5666da7cf8a0c129d3b014aec96bab145aadc1d6be13f540a915",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#tests/test_eqp_deadline_after_parent.sql"
-    },
-    {
-      "file": "eqp/models/current/tests/test_eqp_milestone_frame_complete.sql",
-      "sha256": "6a139cc28bb1a40578418baf8c7d341428223e71fa8caec26cc67b0f3405cc5d",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#tests/test_eqp_milestone_frame_complete.sql"
-    },
-    {
-      "file": "eqp/models/current/tests/test_eqp_node_data_error.sql",
-      "sha256": "207ec86d39798ed35a699bf1fbeebd1e093b1ff61db3805d79441bbf7fede628",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#tests/test_eqp_node_data_error.sql"
-    },
-    {
-      "file": "eqp/models/current/tests/test_eqp_node_import_duplicate.sql",
-      "sha256": "c5ef5c6780984c0b43a42e136acc827eb51e61d86098c93dc365fac754a07b46",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#tests/test_eqp_node_import_duplicate.sql"
-    },
-    {
-      "file": "eqp/models/current/tests/test_eqp_node_import_orphan_task.sql",
-      "sha256": "6424358db26b3d0be2cb2028fb956f69c7d620d0201a98c4cac34448e93c97fa",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#tests/test_eqp_node_import_orphan_task.sql"
-    },
-    {
-      "file": "eqp/models/current/tests/test_eqp_node_order_anomaly.sql",
-      "sha256": "d9c63ce30aa1d776b466db19b79090c6b5bf94201855fe855e3546f0b65be1a6",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#tests/test_eqp_node_order_anomaly.sql"
-    },
-    {
-      "file": "eqp/models/current/tests/test_eqp_rollup_amount_conflict.sql",
-      "sha256": "9c0205003d6447e882e792f30a1095cbbec108310c1edac6328a39593bd734ab",
-      "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip#tests/test_eqp_rollup_amount_conflict.sql"
-    },
-    {
       "file": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
       "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
       "origin": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip"
@@ -1077,6 +872,279 @@
       "file": "finance/models/finance-integrated-build-evidence-20261026.json",
       "sha256": "2323338fd5e145711e60905f93ee2067d5c4241931ee601f236a3bf9ce8010c4",
       "origin": "finance/models/finance-dbt-model-20261026-integrated.zip#package-build-evidence.json"
+    },
+    {
+      "file": "eqp/models/current/README.md",
+      "sha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#README.md"
+    },
+    {
+      "file": "eqp/models/current/dbt_project.yml",
+      "sha256": "ba9d0876c44da1a2b8343af1af4af34e5d421115f5ab073ca3571cd52ce1f877",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#dbt_project.yml"
+    },
+    {
+      "file": "eqp/models/current/docs/metric-registry.json",
+      "sha256": "afb65cd1a1960e081c138e716f311b1a6f9bc0d6dc6c4dbd0bf611cf74c2afcf",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#docs/metric-registry.json"
+    },
+    {
+      "file": "eqp/models/current/file-ods-contract.json",
+      "sha256": "41b5461f0df985d4991a7aa44c43bb80bb1ccb19e651ebe1c384dae7dfcf7371",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#file-ods-contract.json"
+    },
+    {
+      "file": "eqp/models/current/macros/dts_schema_only.sql",
+      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#macros/dts_schema_only.sql"
+    },
+    {
+      "file": "eqp/models/current/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#macros/ensure_date_helpers.sql"
+    },
+    {
+      "file": "eqp/models/current/macros/eqp_parse_date.sql",
+      "sha256": "748c45c5e2c388b9c8f361a82a22f79b8b1e0f5d35c6a66e647de5b15cc197ce",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#macros/eqp_parse_date.sql"
+    },
+    {
+      "file": "eqp/models/current/macros/get_custom_schema.sql",
+      "sha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#macros/get_custom_schema.sql"
+    },
+    {
+      "file": "eqp/models/current/macros/nullif_placeholder.sql",
+      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#macros/nullif_placeholder.sql"
+    },
+    {
+      "file": "eqp/models/current/macros/parse_numeric_safe.sql",
+      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#macros/parse_numeric_safe.sql"
+    },
+    {
+      "file": "eqp/models/current/models/ads/biz_ads_eqp_kpi.sql",
+      "sha256": "da1c1a10f50dd22d626938c22bb6d572cf2f364920ed10a0ebdfe7add03a0adc",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/ads/biz_ads_eqp_kpi.sql"
+    },
+    {
+      "file": "eqp/models/current/models/ads/biz_ads_eqp_risk_board.sql",
+      "sha256": "c5cea0f3d280e693c9d8b111af3c4b48d240651feaaeb761111c0b56ce619866",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/ads/biz_ads_eqp_risk_board.sql"
+    },
+    {
+      "file": "eqp/models/current/models/ads/biz_ads_eqp_tracking_board.sql",
+      "sha256": "69f0216ffa7d7befbc929c2b744c122e6638d3818874484b8114bcc5449834f3",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/ads/biz_ads_eqp_tracking_board.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dwd/biz_dwd_eqp_device.sql",
+      "sha256": "f1f848f5ba7bb2ef7d16eb821dd4e5ac7dc8e0de1041261fc88033e13414e3a1",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dwd/biz_dwd_eqp_device.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dwd/biz_dwd_eqp_milestone.sql",
+      "sha256": "7a7c016da29d20b8fdbbb0f4f22ea8634f75b427dc838fa5435448e483973dd5",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dwd/biz_dwd_eqp_milestone.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dwd/biz_dwd_eqp_payment.sql",
+      "sha256": "b1fae86898e099b80e6873fd948b9341cb9bc120b0cc902c9609d0e978afb44f",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dwd/biz_dwd_eqp_payment.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dwd/biz_dwd_eqp_risk.sql",
+      "sha256": "bb496d4bbcf114733f852c6e272775ff44c9f51339ee2f49c2a459aa5e719195",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dwd/biz_dwd_eqp_risk.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dwd/dim_eqp_milestone.sql",
+      "sha256": "1fdf63ea5228a6804ace600ff835d84bfaa10da31e79b52c278b447c6e1d4a1e",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dwd/dim_eqp_milestone.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dwd/dim_eqp_milestone_status.sql",
+      "sha256": "d6ec673dff7bd5374f145955d5d658771227e55d916a3ca9964d2c7868501eb7",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dwd/dim_eqp_milestone_status.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dwd/dim_eqp_risk_status.sql",
+      "sha256": "d96fd77c88647aa5212cf4c4e3b79acac2ef476148876759537b9a444049a867",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dwd/dim_eqp_risk_status.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dws/biz_dws_eqp_device_monthly.sql",
+      "sha256": "def404bd07cb8910ff104f7f3f567e9bba4163252251cdacb9408682058c710d",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dws/biz_dws_eqp_device_monthly.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dws/biz_dws_eqp_milestone_progress.sql",
+      "sha256": "21cfedf210fa6952dcf062fd9da9fc231d0920468c45bd0da812320dc94a53f3",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dws/biz_dws_eqp_milestone_progress.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dws/biz_dws_eqp_payment_monthly.sql",
+      "sha256": "0637789a6f174fe83b6e2ca25a6488635a42379c6f6b2ada96b5047f0daefbdf",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dws/biz_dws_eqp_payment_monthly.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dws/biz_dws_eqp_risk_monthly.sql",
+      "sha256": "3c53ddd069a71e293070db3d63d865fb71219b7d9203cc5028a9d710a3d1eb1b",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dws/biz_dws_eqp_risk_monthly.sql"
+    },
+    {
+      "file": "eqp/models/current/models/dws/biz_dws_eqp_task_rollup.sql",
+      "sha256": "6976a1b6bc727c7ce0177d9db94c524494d419500fb1aba093e52859d970a3eb",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/dws/biz_dws_eqp_task_rollup.sql"
+    },
+    {
+      "file": "eqp/models/current/models/eqp_risk.yml",
+      "sha256": "48468fce7d6f50cba92ab5fdccf12ce83ccc51968dacbfe42a9a9f1bd38ce065",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/eqp_risk.yml"
+    },
+    {
+      "file": "eqp/models/current/models/eqp_schema.yml",
+      "sha256": "924b8568f4c4bcd96a4f04d2126c488183d95905b0d5a434a54a67fd2c5d3b8a",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/eqp_schema.yml"
+    },
+    {
+      "file": "eqp/models/current/models/eqp_stg.yml",
+      "sha256": "bdfeac04be4c4b69c42455c27c6fedc7893faf2bae792587559d33188c6f2909",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/eqp_stg.yml"
+    },
+    {
+      "file": "eqp/models/current/models/ods/ods_eqp_node_plan_import.sql",
+      "sha256": "9b63fcdbdddfbc5ff67880cc5977f7c942d14acd079a61072e26070c39e2024e",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/ods/ods_eqp_node_plan_import.sql"
+    },
+    {
+      "file": "eqp/models/current/models/ods/ods_eqp_payment_plan.sql",
+      "sha256": "f6e1f4eb5a74619ae01cfeb0a591ccb38b12da84f1a2062c3b05419bf8d4fc85",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/ods/ods_eqp_payment_plan.sql"
+    },
+    {
+      "file": "eqp/models/current/models/ods/ods_eqp_project_info.sql",
+      "sha256": "dde4d4e1630f1cd22dd97a461c1a8ad8ad61ba273ad61e2cef80f2c794bade34",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/ods/ods_eqp_project_info.sql"
+    },
+    {
+      "file": "eqp/models/current/models/ods/ods_eqp_risk.sql",
+      "sha256": "55c74a73d7dee7cf1dc15cf069df8631efa9bf938e2494516f341a1fff48a89e",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/ods/ods_eqp_risk.sql"
+    },
+    {
+      "file": "eqp/models/current/models/ods/schema.yml",
+      "sha256": "051438afe811367ab4b50101ca9a6b5dbf8107517c99824539bfcfc2a131645d",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/ods/schema.yml"
+    },
+    {
+      "file": "eqp/models/current/models/stg/stg_eqp__node_plan.sql",
+      "sha256": "37aa746e0d0da2d3ebd2aa0d46e2b47817175de5445948b08a127fa82e04a429",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/stg/stg_eqp__node_plan.sql"
+    },
+    {
+      "file": "eqp/models/current/models/stg/stg_eqp__payment_plan.sql",
+      "sha256": "a362f4aa0d5cc7b8c34f29c112820716a329daeeb0f10736bd44418d38689203",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/stg/stg_eqp__payment_plan.sql"
+    },
+    {
+      "file": "eqp/models/current/models/stg/stg_eqp__project_info.sql",
+      "sha256": "5e2599caa781d8de0621867bd8c8f0c8739c4a7de0e95a7d4806f29f2203d401",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/stg/stg_eqp__project_info.sql"
+    },
+    {
+      "file": "eqp/models/current/models/stg/stg_eqp__risk.sql",
+      "sha256": "4bfb047214739932c6ba5c0472fee7bdb3c5120452abda6f4f3632478b23c865",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#models/stg/stg_eqp__risk.sql"
+    },
+    {
+      "file": "eqp/models/current/ods-tables.json",
+      "sha256": "551a6f57f9fdf52ffa64db666c36c110eccf5692c1c91bf5bbe03e8f343488a5",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#ods-tables.json"
+    },
+    {
+      "file": "eqp/models/current/package-build-evidence.json",
+      "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#package-build-evidence.json"
+    },
+    {
+      "file": "eqp/models/current/package-contract.yml",
+      "sha256": "c190f53b92198b0bbe0d4051d4903a4a0605d046695a59acb952514cb612861c",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#package-contract.yml"
+    },
+    {
+      "file": "eqp/models/current/tests/generic/unique_combination.sql",
+      "sha256": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#tests/generic/unique_combination.sql"
+    },
+    {
+      "file": "eqp/models/current/tests/test_eqp_deadline_after_parent.sql",
+      "sha256": "f922b37809ac5666da7cf8a0c129d3b014aec96bab145aadc1d6be13f540a915",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#tests/test_eqp_deadline_after_parent.sql"
+    },
+    {
+      "file": "eqp/models/current/tests/test_eqp_milestone_frame_complete.sql",
+      "sha256": "6a139cc28bb1a40578418baf8c7d341428223e71fa8caec26cc67b0f3405cc5d",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#tests/test_eqp_milestone_frame_complete.sql"
+    },
+    {
+      "file": "eqp/models/current/tests/test_eqp_node_data_error.sql",
+      "sha256": "207ec86d39798ed35a699bf1fbeebd1e093b1ff61db3805d79441bbf7fede628",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#tests/test_eqp_node_data_error.sql"
+    },
+    {
+      "file": "eqp/models/current/tests/test_eqp_node_import_duplicate.sql",
+      "sha256": "c5ef5c6780984c0b43a42e136acc827eb51e61d86098c93dc365fac754a07b46",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#tests/test_eqp_node_import_duplicate.sql"
+    },
+    {
+      "file": "eqp/models/current/tests/test_eqp_node_import_orphan_task.sql",
+      "sha256": "6424358db26b3d0be2cb2028fb956f69c7d620d0201a98c4cac34448e93c97fa",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#tests/test_eqp_node_import_orphan_task.sql"
+    },
+    {
+      "file": "eqp/models/current/tests/test_eqp_node_order_anomaly.sql",
+      "sha256": "d9c63ce30aa1d776b466db19b79090c6b5bf94201855fe855e3546f0b65be1a6",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#tests/test_eqp_node_order_anomaly.sql"
+    },
+    {
+      "file": "eqp/models/current/tests/test_eqp_rollup_amount_conflict.sql",
+      "sha256": "9c0205003d6447e882e792f30a1095cbbec108310c1edac6328a39593bd734ab",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#tests/test_eqp_rollup_amount_conflict.sql"
+    },
+    {
+      "file": "eqp/models/eqp-dbt-model-20261026-integrated.zip",
+      "sha256": "4b06badcdbef865534b052a65983cbf569e0de04e58bf2f6be58a8306a89904a",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip"
+    },
+    {
+      "file": "eqp/models/eqp-dbt-model-20261026-integrated.zip.sha256",
+      "sha256": "1b0acfcef625b726ebccd14632f6f1fa7bffde4a91af0ca3d9693f3b62ddc820",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "eqp/models/eqp-integrated-build-evidence-20261026.json",
+      "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648",
+      "origin": "eqp/models/eqp-dbt-model-20261026-integrated.zip#package-build-evidence.json"
+    },
+    {
+      "file": "eqp/screens/gpmc-eqp-risk-20261026.json",
+      "sha256": "43a0721b9ec47a43a62d73318c2f5b4d6a60f718c1bbbbd4339bd88781966039",
+      "origin": "eqp/screens/build_risk_screen.py"
+    },
+    {
+      "file": "eqp/screens/gpmc-eqp-risk-20261026.json.sha256",
+      "sha256": "73b3bd58346484583b1a5f2c9ea66cf705a71f227cf7ea0e811dcde59c359786",
+      "origin": "delivery-checksum"
     }
-  ]
+  ],
+  "equipmentRiskScreen": {
+    "file": "eqp/screens/gpmc-eqp-risk-20261026.json",
+    "sha256": "43a0721b9ec47a43a62d73318c2f5b4d6a60f718c1bbbbd4339bd88781966039",
+    "generator": "eqp/screens/build_risk_screen.py",
+    "databaseBinding": "{{DATABASE_ID}}",
+    "requiredModelPackage": "eqp/models/eqp-dbt-model-20261026-integrated.zip",
+    "note": "S10DC-191 first version for customer discussion"
+  }
 }

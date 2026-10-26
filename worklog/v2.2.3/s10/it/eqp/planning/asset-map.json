@@ -399,6 +399,19 @@
       ],
       "dataMartCode": "EQP_MART",
       "status": "PENDING_PAGE_ACCEPTANCE"
+    },
+    {
+      "name": "设备采购风险管控驾驶舱",
+      "file": "eqp/screens/gpmc-eqp-risk-20261026.json",
+      "modelNames": [
+        "biz_ads_eqp_risk_board",
+        "biz_dws_eqp_risk_monthly"
+      ],
+      "dataDomainCodes": [
+        "EQP"
+      ],
+      "dataMartCode": "EQP_MART",
+      "status": "PENDING_PAGE_ACCEPTANCE"
     }
   ]
 }

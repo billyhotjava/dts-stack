@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
+  "sourceCommit": "1c2d2f171942fecaedf8e2943e5c0bdd017c99ac",
   "businessStringType": "varchar(500)",
   "technicalColumns": [
     {
@@ -195,6 +195,57 @@
       ],
       "postSql": [
         "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_eqp_project_info\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_eqp_project_info\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
+      ]
+    },
+    "ods_eqp_risk": {
+      "preSql": [
+        "create table \"public\".\"ods_eqp_risk\" (\"id\" bigserial primary key, \"seq_no\" varchar(500), \"project_no\" varchar(500), \"project_name\" varchar(500), \"risk_name\" varchar(500), \"risk_desc\" varchar(500), \"risk_category\" varchar(500), \"control_finish_date\" varchar(500), \"actual_finish_date\" varchar(500), \"lead_leader\" varchar(500), \"lead_dept\" varchar(500), \"resp_person\" varchar(500), \"risk_level\" varchar(500), \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
+        "CREATE TABLE IF NOT EXISTS \"ods_eqp_risk\" (\"id\" bigserial primary key, \"seq_no\" varchar(500), \"project_no\" varchar(500), \"project_name\" varchar(500), \"risk_name\" varchar(500), \"risk_desc\" varchar(500), \"risk_category\" varchar(500), \"control_finish_date\" varchar(500), \"actual_finish_date\" varchar(500), \"lead_leader\" varchar(500), \"lead_dept\" varchar(500), \"resp_person\" varchar(500), \"risk_level\" varchar(500), \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_eqp_risk.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_eqp_risk.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_eqp_risk.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_eqp_risk.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_eqp_risk.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_eqp_risk.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_eqp_risk.xlsx', \"_dts_row_number\" INTEGER)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"id\" bigserial",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"seq_no\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"project_no\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"project_name\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"risk_name\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"risk_desc\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"risk_category\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"control_finish_date\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"actual_finish_date\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"lead_leader\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"lead_dept\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"resp_person\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"risk_level\" varchar(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_source_system\" SET DEFAULT 'ods_eqp_risk.xlsx'",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_source_table\" SET DEFAULT 'ods_eqp_risk.xlsx'",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_import_time\" SET DEFAULT timezone('Asia/Shanghai', now())",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_batch_id\" SET DEFAULT 'ods_eqp_risk.xlsx'",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_execution_id\" SET DEFAULT 'package-fixture'",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_task_id\" SET DEFAULT 'ods_eqp_risk.xlsx'",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_source_file\" SET DEFAULT 'ods_eqp_risk.xlsx'",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_source_sheet\" SET DEFAULT 'ods_eqp_risk.xlsx'",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_eqp_risk\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_eqp_risk.xlsx'",
+        "ALTER TABLE \"ods_eqp_risk\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
+      ],
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_eqp_risk\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_eqp_risk\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
       ]
     }
   },

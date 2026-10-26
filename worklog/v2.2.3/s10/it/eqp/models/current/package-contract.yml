@@ -5,26 +5,26 @@ package:
   dbtProjectVersion: 2.3.0
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
   rootEntry: dbt_project.yml
-  sourceCommit: bee8dacaa1631fd81229114afa49a85be199e870
+  sourceCommit: 1c2d2f171942fecaedf8e2943e5c0bdd017c99ac
   purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
   inputPackages:
     pjm-dbt-model-20261014.zip: 0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7
-    ods/pjm-ods-model.zip: e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f
+    ods/pjm-ods-model.zip: a8c926f3d33798d92521e6a910faa670d37a8b958b58de7b7ca1dc46493b4558
 inventory:
   sources: 0
   sourceColumns: 0
-  models: 17
-  modelColumns: 409
-  dbtTests: 47
+  models: 23
+  modelColumns: 542
+  dbtTests: 61
   technicalNodes:
-    total: 3
+    total: 4
   businessModels:
-    dimensions: 2
-    facts: 3
-    summaries: 4
-    applications: 2
-    total: 11
-  odsModels: 3
+    dimensions: 3
+    facts: 4
+    summaries: 5
+    applications: 3
+    total: 15
+  odsModels: 4
 requiredEntries:
 - dbt_project.yml
 - models/
@@ -44,8 +44,8 @@ forbiddenEntries:
 - target/run_results.json
 - target/partial_parse.msgpack
 reverseModeling:
-  modelSpecs: 14
-  technicalNodes: 3
+  modelSpecs: 19
+  technicalNodes: 4
   targetPlanningMappings:
   - dataDomain
   - businessProcess

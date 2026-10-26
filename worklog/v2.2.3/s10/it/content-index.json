@@ -79,16 +79,21 @@
       "modelPackage": "pjm/models/pjm-dbt-model-20261020-r2-integrated.zip"
     },
     "eqp": {
-      "sqlModels": 17,
-      "fixtureRows": 151,
+      "sqlModels": 23,
+      "fixtureRows": 187,
       "excel": [
         "eqp/testdata/ods_eqp_node_plan_import.xlsx",
         "eqp/testdata/ods_eqp_payment_plan.xlsx",
-        "eqp/testdata/ods_eqp_project_info.xlsx"
+        "eqp/testdata/ods_eqp_project_info.xlsx",
+        "eqp/testdata/ods_eqp_risk.xlsx"
       ],
       "screens": [
         {
           "path": "eqp/screens/gpmc-eqp-tracking-20261026.json",
+          "status": "current"
+        },
+        {
+          "path": "eqp/screens/gpmc-eqp-risk-20261026.json",
           "status": "current"
         },
         {
@@ -112,7 +117,39 @@
           "status": "colour example"
         }
       ],
-      "modelPackage": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip"
+      "modelPackage": "eqp/models/eqp-dbt-model-20261026-integrated.zip",
+      "excelColumnMappings": {
+        "ods_eqp_risk": {
+          "excel": [
+            "序号",
+            "项目编号",
+            "项目名称",
+            "风险名称",
+            "风险描述",
+            "风险分类",
+            "管控完成时间",
+            "实际完成时间",
+            "牵头领导",
+            "牵头部门",
+            "责任人",
+            "风险级别"
+          ],
+          "ods": [
+            "seq_no",
+            "project_no",
+            "project_name",
+            "risk_name",
+            "risk_desc",
+            "risk_category",
+            "control_finish_date",
+            "actual_finish_date",
+            "lead_leader",
+            "lead_dept",
+            "resp_person",
+            "risk_level"
+          ]
+        }
+      }
     },
     "finance": {
       "sqlModels": 25,
@@ -311,24 +348,24 @@
       }
     },
     {
-      "path": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
+      "path": "eqp/models/eqp-dbt-model-20261026-integrated.zip",
       "kind": "model",
-      "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
-        "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3"
-      }
+      "sha256": "4b06badcdbef865534b052a65983cbf569e0de04e58bf2f6be58a8306a89904a"
     },
     {
-      "path": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip.sha256",
+      "path": "eqp/models/eqp-dbt-model-20261026-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "a3a2dbf389daa000928115db0043980c917836a2c72a6ef5575f0dc6e176c938",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip.sha256",
-        "sha256": "a3a2dbf389daa000928115db0043980c917836a2c72a6ef5575f0dc6e176c938"
-      }
+      "sha256": "1b0acfcef625b726ebccd14632f6f1fa7bffde4a91af0ca3d9693f3b62ddc820"
+    },
+    {
+      "path": "eqp/models/eqp-integrated-build-evidence-20261026.json",
+      "kind": "support",
+      "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648"
+    },
+    {
+      "path": "eqp/screens/gpmc-eqp-risk-20261026.json",
+      "kind": "screen",
+      "sha256": "43a0721b9ec47a43a62d73318c2f5b4d6a60f718c1bbbbd4339bd88781966039"
     },
     {
       "path": "eqp/screens/gpmc-eqp-tracking-20261026.json",
@@ -394,6 +431,16 @@
         "path": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_project_info.xlsx",
         "sha256": "fca7f399ed37f5a2242b2008dcd78d5348d7432460008cf2b1060aafc471347f"
       }
+    },
+    {
+      "path": "eqp/testdata/ods_eqp_risk.csv",
+      "kind": "testdata",
+      "sha256": "1c9ea94ea1d90ce2be083c7f3a83da3634c40448d8d355b35abe354a36a8daa7"
+    },
+    {
+      "path": "eqp/testdata/ods_eqp_risk.xlsx",
+      "kind": "testdata",
+      "sha256": "4e41df6afffa11ca0d53ea2b4abf1574d4efc3e31e4280b84202b98fd635ab39"
     },
     {
       "path": "eqp/testdata/templates/项目1014.xlsx",

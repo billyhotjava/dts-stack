@@ -296,3 +296,115 @@ models:
   - name: _dts_row_number
     description: _dts_row_number
     data_type: integer
+- name: ods_eqp_risk
+  description: 设备风险数据
+  meta:
+    dts:
+      modelType: SOURCE
+      layer: ODS
+      grain:
+        statement: 每行一条原始接入记录，按批次保留
+        keys:
+        - id
+      fieldRoles:
+        id: KEY
+        seq_no: ATTRIBUTE
+        project_no: ATTRIBUTE
+        project_name: ATTRIBUTE
+        risk_name: ATTRIBUTE
+        risk_desc: ATTRIBUTE
+        risk_category: ATTRIBUTE
+        control_finish_date: ATTRIBUTE
+        actual_finish_date: ATTRIBUTE
+        lead_leader: ATTRIBUTE
+        lead_dept: ATTRIBUTE
+        resp_person: ATTRIBUTE
+        risk_level: ATTRIBUTE
+        _dts_source_system: ATTRIBUTE
+        _dts_source_table: ATTRIBUTE
+        _dts_import_time: ATTRIBUTE
+        _dts_batch_id: ATTRIBUTE
+        _dts_execution_id: ATTRIBUTE
+        _dts_task_id: ATTRIBUTE
+        _dts_source_file: ATTRIBUTE
+        _dts_source_sheet: ATTRIBUTE
+        _dts_file_hash: ATTRIBUTE
+        _dts_row_number: ATTRIBUTE
+      technicalOnly: false
+  columns:
+  - name: id
+    description: id
+    data_type: bigint
+    tests:
+    - not_null:
+        config:
+          severity: warn
+    - unique:
+        config:
+          severity: warn
+  - name: seq_no
+    description: seq_no
+    data_type: varchar(500)
+  - name: project_no
+    description: project_no
+    data_type: varchar(500)
+  - name: project_name
+    description: project_name
+    data_type: varchar(500)
+  - name: risk_name
+    description: risk_name
+    data_type: varchar(500)
+  - name: risk_desc
+    description: risk_desc
+    data_type: varchar(500)
+  - name: risk_category
+    description: risk_category
+    data_type: varchar(500)
+  - name: control_finish_date
+    description: control_finish_date
+    data_type: varchar(500)
+  - name: actual_finish_date
+    description: actual_finish_date
+    data_type: varchar(500)
+  - name: lead_leader
+    description: lead_leader
+    data_type: varchar(500)
+  - name: lead_dept
+    description: lead_dept
+    data_type: varchar(500)
+  - name: resp_person
+    description: resp_person
+    data_type: varchar(500)
+  - name: risk_level
+    description: risk_level
+    data_type: varchar(500)
+  - name: _dts_source_system
+    description: _dts_source_system
+    data_type: varchar(200)
+  - name: _dts_source_table
+    description: _dts_source_table
+    data_type: varchar(300)
+  - name: _dts_import_time
+    description: _dts_import_time
+    data_type: timestamp
+  - name: _dts_batch_id
+    description: _dts_batch_id
+    data_type: varchar(128)
+  - name: _dts_execution_id
+    description: _dts_execution_id
+    data_type: varchar(128)
+  - name: _dts_task_id
+    description: _dts_task_id
+    data_type: varchar(64)
+  - name: _dts_source_file
+    description: _dts_source_file
+    data_type: varchar(500)
+  - name: _dts_source_sheet
+    description: _dts_source_sheet
+    data_type: varchar(200)
+  - name: _dts_file_hash
+    description: _dts_file_hash
+    data_type: varchar(128)
+  - name: _dts_row_number
+    description: _dts_row_number
+    data_type: integer
