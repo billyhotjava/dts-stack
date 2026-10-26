@@ -247,6 +247,22 @@ it("keeps every device expanded without the default-folded setting", () => {
 	expect(document.querySelectorAll("[data-equipment-id]")).toHaveLength(7);
 });
 
+it("puts the zoom buttons, expand/collapse buttons and colour legend on one toolbar row", () => {
+	document.body.innerHTML = renderToStaticMarkup(tree());
+	const gantt = document.querySelector('[role="treegrid"]');
+	const toolbar = gantt?.firstElementChild;
+	expect(gantt?.children).toHaveLength(2);
+	expect([...(toolbar?.querySelectorAll("button") ?? [])].map((b) => b.textContent)).toEqual([
+		"日",
+		"周",
+		"月",
+		"季度",
+		"全部展开",
+		"全部收起",
+	]);
+	expect(toolbar?.querySelector('[aria-label="甘特条颜色说明"]')).not.toBeNull();
+});
+
 it("shows 延期时间 instead of the summed delay and no milestone rate in the equipment detail", async () => {
 	const source = data([row("LEAF", null, "1", "逾期设备", 1), row("LEAF", null, "1", "逾期设备", 1)]);
 	source.cols.push(...["is_overdue_open", "delay_days"].map((name) => ({ name, base_type: "type/Text" })));

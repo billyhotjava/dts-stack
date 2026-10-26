@@ -193,6 +193,7 @@ export function GanttZoomToolbar({
 	fontSize: fontSizeOverride,
 	fitOption,
 	actions,
+	extra,
 }: {
 	zoom: GanttZoom;
 	setZoom: (z: GanttZoom) => void;
@@ -204,6 +205,8 @@ export function GanttZoomToolbar({
 	fitOption?: boolean;
 	/** Extra controls shown after the zoom buttons. */
 	actions?: ReactNode;
+	/** Right-aligned content before meta, kept on the same row (the equipment gantt's colour legend). */
+	extra?: ReactNode;
 }) {
 	const fontSize = fontSizeOverride ?? (largeText ? 14 : undefined);
 	const options: GanttZoom[] = fitOption
@@ -253,6 +256,7 @@ export function GanttZoomToolbar({
 				</div>
 				{actions}
 			</div>
+			{extra ? <div style={{ marginLeft: "auto", minWidth: 0 }}>{extra}</div> : null}
 			{meta ? (
 				<span className={`text-[11px] ${dark ? "text-white/45" : "text-[#64748b]"}`} style={{ fontSize }}>
 					{meta}

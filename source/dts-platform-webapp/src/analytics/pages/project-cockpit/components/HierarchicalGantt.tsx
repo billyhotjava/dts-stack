@@ -151,53 +151,46 @@ export function HierarchicalGantt({
 				meta={meta}
 				largeText={equipment}
 				fontSize={scaledFontSize(fontScale, equipment ? 14 : undefined, 12)}
+				actions={
+					equipment ? (
+						<div style={{ display: "flex", gap: 12, marginLeft: 12 }}>
+							<button
+								type="button"
+								style={{
+									padding: "4px 10px",
+									border: "1px solid #64748b",
+									borderRadius: 4,
+									fontSize: scaledFontSize(fontScale, 14, 14),
+								}}
+								onClick={expandAll}
+							>
+								全部展开
+							</button>
+							<button
+								type="button"
+								style={{
+									padding: "4px 10px",
+									border: "1px solid #64748b",
+									borderRadius: 4,
+									fontSize: scaledFontSize(fontScale, 14, 14),
+								}}
+								onClick={collapseAll}
+							>
+								全部收起
+							</button>
+						</div>
+					) : undefined
+				}
+				extra={
+					equipment ? (
+						<GanttRiskLegend
+							dark={dark}
+							toneColors={styleOptions?.toneColors}
+							fontSize={scaledFontSize(fontScale, 14, 14)}
+						/>
+					) : undefined
+				}
 			/>
-			{equipment ? (
-				<div
-					style={{
-						display: "flex",
-						flexWrap: "wrap",
-						alignItems: "center",
-						justifyContent: "space-between",
-						gap: "8px 16px",
-						paddingBottom: 8,
-						fontSize: scaledFontSize(fontScale, 14, 14),
-						flexShrink: 0,
-					}}
-				>
-					<div style={{ display: "flex", gap: 12 }}>
-						<button
-							type="button"
-							style={{
-								padding: "4px 10px",
-								border: "1px solid #64748b",
-								borderRadius: 4,
-								fontSize: scaledFontSize(fontScale, 14, 14),
-							}}
-							onClick={expandAll}
-						>
-							全部展开
-						</button>
-						<button
-							type="button"
-							style={{
-								padding: "4px 10px",
-								border: "1px solid #64748b",
-								borderRadius: 4,
-								fontSize: scaledFontSize(fontScale, 14, 14),
-							}}
-							onClick={collapseAll}
-						>
-							全部收起
-						</button>
-					</div>
-					<GanttRiskLegend
-						dark={dark}
-						toneColors={styleOptions?.toneColors}
-						fontSize={scaledFontSize(fontScale, 14, 14)}
-					/>
-				</div>
-			) : null}
 			<div
 				className="rounded-xl overflow-auto border"
 				style={{
