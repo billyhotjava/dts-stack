@@ -111,21 +111,21 @@
     }
   },
   "equipmentScreen": {
-    "file": "eqp/screens/gpmc-eqp-tracking-20261026-r2.json",
-    "sha256": "d0f1535d0e4a18c15d071d1de53095680a4ff260da5354c9ab2795074a97646e",
+    "file": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
+    "sha256": "8aecd39f773abb7d9b288a47d770d51eb49dcce0496e4a8f6f18e7ef8c94b450",
     "canonicalCompatibilityFile": "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json",
     "databaseBinding": "{{DATABASE_ID}}",
     "requiredFrontendSourceCommit": "3a8c2bd21181488709b261efd83edff8e26e848d"
   },
   "files": [
     {
-      "file": "eqp/screens/gpmc-eqp-tracking-20261026-r2.json",
-      "sha256": "d0f1535d0e4a18c15d071d1de53095680a4ff260da5354c9ab2795074a97646e",
+      "file": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
+      "sha256": "8aecd39f773abb7d9b288a47d770d51eb49dcce0496e4a8f6f18e7ef8c94b450",
       "origin": "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"
     },
     {
-      "file": "eqp/screens/gpmc-eqp-tracking-20261026-r2.json.sha256",
-      "sha256": "2a059845e8f5f7f04f39267235f184a51d982346f400a452ae4e3353d86b8877",
+      "file": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json.sha256",
+      "sha256": "7802fd3953cebf6cb711faf8faffd5740d283ae85eadb8ba4eb72d3333fc2518",
       "origin": "delivery-checksum"
     },
     {

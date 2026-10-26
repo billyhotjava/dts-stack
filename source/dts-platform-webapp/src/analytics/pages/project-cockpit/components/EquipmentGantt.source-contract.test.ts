@@ -23,7 +23,7 @@ it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () =>
 		"utf8",
 	);
 	const delivered = readFileSync(
-		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
 		"utf8",
 	);
 	expect(delivered).toBe(source);
@@ -39,7 +39,7 @@ it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () =>
 it("delivers the independent progress and node risk fields required by the equipment colors", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
 			"utf8",
 		),
 	);
@@ -59,7 +59,7 @@ it("delivers the independent progress and node risk fields required by the equip
 it("supplies the customer's completion dates and the existing derived planned start without an independent baseline", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
 			"utf8",
 		),
 	);
@@ -73,7 +73,7 @@ it("supplies the customer's completion dates and the existing derived planned st
 it("ships the S10DC-190 layout: folded gantt, unfiltered node execution and emphasised overdue days", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
 			"utf8",
 		),
 	);
@@ -94,7 +94,7 @@ it("ships the S10DC-190 layout: folded gantt, unfiltered node execution and emph
 it("lays the gantt across the middle and opens the contract detail popup from the device contract card", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r2.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
 			"utf8",
 		),
 	);

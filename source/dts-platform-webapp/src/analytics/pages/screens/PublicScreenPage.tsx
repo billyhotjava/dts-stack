@@ -6,6 +6,7 @@ import { GlobalVariablePanel } from './components/GlobalVariablePanel';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
 import { ScreenRuntimeProvider } from './ScreenRuntimeContext';
+import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import type { ScreenConfig, ScreenTheme } from './types';
 import { resolveScreenTheme } from './screenThemes';
 import { applyThemeCssVariables } from './themes/screenCssVariables';
@@ -486,6 +487,7 @@ export default function PublicScreenPage() {
 							>
 								{visibleSortedComponents
 									.map((component) => (
+										<RuntimeVisibilityGate key={component.id} component={component}>
 										<div
 											key={component.id}
 											data-component-id={component.id}
@@ -510,6 +512,7 @@ export default function PublicScreenPage() {
 												fontFamily={screenFontFamily}
 											/>
 										</div>
+										</RuntimeVisibilityGate>
 									))}
 							</div>
 							</div>

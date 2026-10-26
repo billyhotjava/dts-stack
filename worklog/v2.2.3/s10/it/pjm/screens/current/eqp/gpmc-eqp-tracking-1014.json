@@ -646,39 +646,6 @@
       ]
     },
     {
-      "id": "eqp-kpi-contract-hint",
-      "type": "title",
-      "name": "合同金额明细入口",
-      "x": 1194,
-      "y": 226,
-      "width": 218,
-      "height": 20,
-      "zIndex": 31,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "点击查看明细 ›",
-        "fontSize": 13,
-        "fontWeight": "400",
-        "color": "#9fd0ff",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "set-variable",
-          "label": "查看设备合同金额明细",
-          "mappings": [
-            {
-              "variableKey": "contractDetail",
-              "sourcePath": "contractDetailAction",
-              "transform": "raw",
-              "fallbackValue": "设备合同金额"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "eqp-kpi-contract-infra",
       "type": "number-card",
       "name": "基建合同金额",

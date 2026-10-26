@@ -20,7 +20,7 @@ it/
 | 业务 | 模型 ZIP | SQL 节点 / 可导入模型 / ODS | 测试数据 | 大屏 |
 |---|---|---|---|---|
 | 项目管理 | [pjm-dbt-model-20261020-r2-integrated.zip](pjm/models/pjm-dbt-model-20261020-r2-integrated.zip) | 73 / 53 / 10 | [10 份 Excel，155 行](pjm/testdata/project-management/) | [12 张当前屏](pjm/screens/current/project-management/) + [2 张候选](pjm/screens/candidates/) |
-| 独立设备 | [eqp-dbt-model-20261026-integrated.zip](eqp/models/eqp-dbt-model-20261026-integrated.zip) | 23 / 19 / 4 | [4 份 Excel，187 行](eqp/testdata/) | [设备跟踪](eqp/screens/gpmc-eqp-tracking-20261026-r2.json)、[设备风险](eqp/screens/gpmc-eqp-risk-20261026.json) |
+| 独立设备 | [eqp-dbt-model-20261026-integrated.zip](eqp/models/eqp-dbt-model-20261026-integrated.zip) | 23 / 19 / 4 | [4 份 Excel，187 行](eqp/testdata/) | [设备跟踪](eqp/screens/gpmc-eqp-tracking-20261026-r3.json)、[设备风险](eqp/screens/gpmc-eqp-risk-20261026.json) |
 | 财务 | [finance-dbt-model-20261026-integrated.zip](finance/models/finance-dbt-model-20261026-integrated.zip) | 25 / 21 / 4 | [4 份 Excel，78 行](finance/testdata/) | [4 张 Jira 大屏](finance/screens/README.md) |
 | 专利 | [patent-dbt-model-20261020-r2-integrated.zip](patent/models/patent-dbt-model-20261020-r2-integrated.zip) | 1 / 1 / 0 | 静态 VALUES | 无 |
 

@@ -5,6 +5,7 @@ import { ComponentRenderer } from './components/ComponentRenderer';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
 import { ScreenRuntimeProvider } from './ScreenRuntimeContext';
+import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import { SharedStoreProvider } from './hooks/useSharedStore';
 import type { ScreenConfig, ScreenTheme } from './types';
 import { resolveScreenTheme } from './screenThemes';
@@ -506,6 +507,7 @@ export default function ScreenPreviewPage() {
 						fontFamily: screenFontFamily,
 					}}>
 						{visibleSortedComponents.map((comp) => (
+							<RuntimeVisibilityGate key={comp.id} component={comp}>
 							<div key={comp.id} style={{ position: 'absolute', left: comp.x, top: comp.y, width: comp.width, height: comp.height, zIndex: comp.zIndex, fontFamily: screenFontFamily, ...resolveEntryAnimationStyle(comp.config), ...resolveComponentAppearanceStyle(comp.config) }}>
 								<ComponentRenderer
 									component={comp}
@@ -515,6 +517,7 @@ export default function ScreenPreviewPage() {
 									fontFamily={screenFontFamily}
 								/>
 							</div>
+							</RuntimeVisibilityGate>
 						))}
 					</div>
 				</ScaleAdapter>
@@ -542,6 +545,7 @@ export default function ScreenPreviewPage() {
 							{visibleSortedComponents
 								.slice(0, visibleCount)
 								.map((component) => (
+									<RuntimeVisibilityGate key={component.id} component={component}>
 									<div
 										key={component.id}
 										data-component-id={component.id}
@@ -567,6 +571,7 @@ export default function ScreenPreviewPage() {
 											fontFamily={screenFontFamily}
 										/>
 									</div>
+									</RuntimeVisibilityGate>
 								))}
 
 							{visibleCount < visibleSortedComponents.length && (

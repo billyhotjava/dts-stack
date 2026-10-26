@@ -414,9 +414,17 @@ function HierGanttRow({
 					: undefined
 			}
 		>
-			{/* Sticky left grid cell */}
+			{/* Sticky left grid cell: on a device with children a click folds/unfolds it; the timeline opens details */}
 			<div
 				className="sticky left-0 z-10 flex-shrink-0 grid gap-3 items-center px-4"
+				onClick={
+					treeRow?.hasChildren
+						? (event) => {
+								event.stopPropagation();
+								onToggle?.(project.equipmentId);
+							}
+						: undefined
+				}
 				style={{
 					width: leftWidth,
 					left: 0,

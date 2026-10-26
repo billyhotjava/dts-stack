@@ -6,6 +6,7 @@ import { analyticsApi, HttpError } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
 import { ScreenRuntimeProvider } from './ScreenRuntimeContext';
+import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import type { DeviceMode } from './deviceMode';
 import { isVisibleForDevice, resolveDeviceModeByViewport } from './deviceMode';
 import { normalizeScreenConfig, buildScreenPayload } from './screenSpec';
@@ -738,6 +739,7 @@ export default function ScreenExportPage() {
 							}}
 							>
 								{components.map((component) => (
+									<RuntimeVisibilityGate key={component.id} component={component}>
 									<div
 										key={component.id}
 										data-component-id={component.id}
@@ -762,6 +764,7 @@ export default function ScreenExportPage() {
 											fontFamily={screenFontFamily}
 										/>
 									</div>
+									</RuntimeVisibilityGate>
 								))}
 							{watermark.enabled && watermark.text && (
 								<div className="absolute inset-0 pointer-events-none z-[99999] overflow-hidden" style={{ opacity: 0.16 }}>

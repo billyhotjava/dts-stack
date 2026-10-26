@@ -117,8 +117,8 @@
       "warnings": []
     },
     {
-      "path": "eqp/screens/gpmc-eqp-tracking-20261026-r2.json",
-      "components": 39,
+      "path": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
+      "components": 38,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
