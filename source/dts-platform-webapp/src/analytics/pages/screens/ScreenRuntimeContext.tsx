@@ -25,6 +25,14 @@ export interface RuntimeVariableEvent {
 export interface ScreenRuntimeMeta {
     accessMode?: 'private' | 'public';
     publicScreenUuid?: string;
+    /** Screen being shown; card widgets send it so their cards follow the screen's access. */
+    screenId?: number;
+}
+
+/** Runtime meta for a signed-in screen page; undefined when the route id is not a saved screen. */
+export function screenRuntimeMetaFor(routeId?: string): ScreenRuntimeMeta | undefined {
+    const screenId = Number(routeId);
+    return Number.isInteger(screenId) && screenId > 0 ? { screenId } : undefined;
 }
 
 interface ScreenRuntimeContextValue {

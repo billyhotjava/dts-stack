@@ -5,7 +5,7 @@ import { useLocation, useNavigate, useParams } from 'react-router';
 import { toast } from 'sonner';
 import { ConfigProvider, theme as antdTheme } from 'antd';
 import { ScreenProvider, useScreen } from './ScreenContext';
-import { ScreenRuntimeProvider } from './ScreenRuntimeContext';
+import { ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
 import { analyticsApi } from '../../api/analyticsApi';
 import { resolveScreenTheme } from './screenThemes';
 import { normalizeScreenConfig } from './screenSpec';
@@ -37,6 +37,7 @@ import './ScreenDesigner.css';
 
 function ScreenDesignerContent() {
     const { id } = useParams<{ id: string }>();
+    const runtimeMeta = useMemo(() => screenRuntimeMetaFor(id), [id]);
     const location = useLocation();
     const navigate = useNavigate();
     const {
@@ -471,7 +472,7 @@ function ScreenDesignerContent() {
 
     return (
         <>
-        <ScreenRuntimeProvider definitions={state.config.globalVariables}>
+        <ScreenRuntimeProvider definitions={state.config.globalVariables} runtimeMeta={runtimeMeta}>
             {/* screen-designer kept for CSS variable scope used by non-migrated children */}
             <div
                 data-testid="analytics-screen-designer"

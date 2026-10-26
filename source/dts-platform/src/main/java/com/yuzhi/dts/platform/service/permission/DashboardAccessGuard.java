@@ -34,6 +34,8 @@ import org.springframework.stereotype.Service;
  * institutePrivileged 仅豁免 dept 维度，不豁免 role 维度。
  * 同步自 analytics 的 screen-* 大屏不再使用 roleCodes/deptCodes 做非公开放行；
  * 它们统一读取 platform asset_grant 的 SCREEN:{id} 授权。
+ * 大屏不看密级（与 06patch 一致）：不要求密级已定，也不比较人员密级，
+ * 超管、创建人、持有共享或公开大屏即可查看，上面第 1、5、6 步只用于其他报表。
  *
  * canManage：owner / superAdmin / 持有 MANAGE grant。
  * canGrant：策略 1（不传递）—— 授 MANAGE 仅 owner / superAdmin；授 VIEW 任何 manager。
@@ -71,6 +73,9 @@ public class DashboardAccessGuard {
     public AccessDecision canView(BiReportLink report, Caller caller) {
         if (caller == null || report == null) {
             return AccessDecision.deny("DENY_INVALID_INPUT");
+        }
+        if (isScreenReport(report)) {
+            return canViewScreen(report, caller);
         }
         String classification = SecurityLevelCatalog.normalizeDataCode(report.getClassification());
         if (classification == null) {
@@ -119,6 +124,26 @@ public class DashboardAccessGuard {
             return AccessDecision.allowOverride("OVERRIDE_USED");
         }
         return AccessDecision.deny("DENY_LEVEL_BLOCKED");
+    }
+
+    private AccessDecision canViewScreen(BiReportLink report, Caller caller) {
+        if (caller.superAdmin()) {
+            return AccessDecision.allowOverride("SUPER_ADMIN_OVERRIDE");
+        }
+        if (isOwner(report, caller)) {
+            return AccessDecision.allow("OWNER");
+        }
+        List<AssetGrant> grants = activeUserGrants(report, caller);
+        if (hasManageGrant(grants)) {
+            return AccessDecision.allow("MANAGE_GRANT");
+        }
+        if (hasViewGrant(grants)) {
+            return AccessDecision.allow("VIEW_GRANT");
+        }
+        if (isPublicClassification(SecurityLevelCatalog.normalizeDataCode(report.getClassification()))) {
+            return AccessDecision.allow("PUBLIC");
+        }
+        return AccessDecision.deny("DENY_NO_BASE_ACCESS");
     }
 
     public boolean canManage(BiReportLink report, Caller caller) {
@@ -184,6 +209,7 @@ public class DashboardAccessGuard {
     private List<AssetGrant> currentClassificationGrants(BiReportLink report, List<AssetGrant> grants) {
         if (
             grants.isEmpty() ||
+            isScreenReport(report) ||
             report.getQueryDatasetId() == null ||
             consumerClassificationService == null
         ) {

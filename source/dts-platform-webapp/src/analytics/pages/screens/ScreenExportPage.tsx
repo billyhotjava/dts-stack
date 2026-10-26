@@ -5,7 +5,7 @@ import { resolveRouteForOpen } from '../../helpers/resolveAnalyticsUrl';
 import { analyticsApi, HttpError } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
-import { ScreenRuntimeProvider } from './ScreenRuntimeContext';
+import { ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import type { DeviceMode } from './deviceMode';
 import { isVisibleForDevice, resolveDeviceModeByViewport } from './deviceMode';
@@ -154,6 +154,7 @@ function resolveExportViewport(screen: ScreenConfig | null): { width: number; he
 
 export default function ScreenExportPage() {
 	const { id } = useParams<{ id: string }>();
+	const runtimeMeta = useMemo(() => screenRuntimeMetaFor(id), [id]);
 	const [screen, setScreen] = useState<ScreenConfig | null>(null);
 	const [runtimePageId, setRuntimePageId] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -547,6 +548,7 @@ export default function ScreenExportPage() {
 	return (
 		<ScreenRuntimeProvider
 			definitions={screen?.globalVariables ?? []}
+			runtimeMeta={runtimeMeta}
 			onDrillViewChange={setRuntimePageId}
 		>
 			<div

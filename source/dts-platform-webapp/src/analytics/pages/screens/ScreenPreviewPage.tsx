@@ -4,7 +4,7 @@ import { analyticsApi } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
-import { ScreenRuntimeProvider } from './ScreenRuntimeContext';
+import { ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import { SharedStoreProvider } from './hooks/useSharedStore';
 import type { ScreenConfig, ScreenTheme } from './types';
@@ -160,6 +160,7 @@ function previewStateMessageColor(isDark: boolean): string {
 
 export default function ScreenPreviewPage() {
 	const { id } = useParams<{ id: string }>();
+	const runtimeMeta = useMemo(() => screenRuntimeMetaFor(id), [id]);
 	const [runtimeParams] = useSearchParams();
 	const previewMode = runtimeParams.get('mode') === 'published' ? 'published' : 'draft';
 	const isEmbedded = runtimeParams.get('embed') === '1';
@@ -488,6 +489,7 @@ export default function ScreenPreviewPage() {
 	return (
 		<ScreenRuntimeProvider
 			definitions={runtimeDefinitions}
+			runtimeMeta={runtimeMeta}
 			onDrillViewChange={handleDrillViewChange}
 		>
 		<SharedStoreProvider>

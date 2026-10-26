@@ -260,9 +260,6 @@ public class ScreenResource {
         }
 
         boolean usePublished = "published".equalsIgnoreCase(mode) || "preview".equalsIgnoreCase(mode);
-        if (usePublished) {
-            requireCurrentScreenOrConflict(screen.getId());
-        }
         PlatformContext context = PlatformContext.from(request);
         ScreenPermissionService.PermissionSnapshot permissions = screenPermissionService.snapshot(screen, user.orElseThrow(), context);
         if (!permissions.canRead()) {
@@ -295,7 +292,6 @@ public class ScreenResource {
             return ResponseEntity.notFound().build();
         }
 
-        requireCurrentScreenOrConflict(screen.getId());
         PlatformContext context = PlatformContext.from(request);
         if (!screenPermissionService.snapshot(screen, user.orElseThrow(), context).canRead()) {
             return forbidden();
@@ -347,7 +343,6 @@ public class ScreenResource {
             return ResponseEntity.notFound().build();
         }
 
-        requireCurrentScreenOrConflict(screen.getId());
         PlatformContext context = PlatformContext.from(request);
         if (!screenPermissionService.snapshot(screen, user.orElseThrow(), context).isOwner()) {
             return forbidden();

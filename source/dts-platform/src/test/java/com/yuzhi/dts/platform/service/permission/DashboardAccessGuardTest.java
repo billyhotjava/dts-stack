@@ -287,7 +287,36 @@ class DashboardAccessGuardTest {
         AccessDecision decision = guard.canView(report, ptrdemo);
 
         assertThat(decision.allow()).isTrue();
-        assertThat(decision.reason()).isEqualTo("BASE_ACCESS_PLUS_LEVEL");
+        assertThat(decision.reason()).isEqualTo("VIEW_GRANT");
+    }
+
+    @Test
+    @DisplayName("同步大屏不看人员密级：GENERAL 人员持 READ 授权可看机密大屏")
+    void syncedScreenGrant_ignoresPersonnelLevel() {
+        BiReportLink report = screenReport("CONFIDENTIAL", null, null, "xiezm");
+        Caller ptrdemo = caller("ptrdemo", GENERAL_LEVELS, Set.of("ROLE_PTR"), "DEPT_A");
+        AssetGrant grant = grant("READ", false);
+        grant.setAssetType("SCREEN");
+        grant.setAssetId("7");
+        when(grantRepository.findActiveGrantsForUser(eq("SCREEN"), eq("7"), eq("ptrdemo"), any(), eq("DEPT_A"), any(Instant.class)))
+            .thenReturn(List.of(grant));
+
+        AccessDecision decision = guard.canView(report, ptrdemo);
+
+        assertThat(decision.allow()).isTrue();
+        assertThat(decision.reason()).isEqualTo("VIEW_GRANT");
+    }
+
+    @Test
+    @DisplayName("同步大屏密级未定也不拦创建人")
+    void syncedScreenWithoutClassification_ownerCanView() {
+        BiReportLink report = screenReport(null, null, null, "xiezm");
+        Caller xiezm = caller("xiezm", Set.of("PUBLIC"), Set.of("ROLE_PTR"), "DEPT_A");
+
+        AccessDecision decision = guard.canView(report, xiezm);
+
+        assertThat(decision.allow()).isTrue();
+        assertThat(decision.reason()).isEqualTo("OWNER");
     }
 
     // ---------------------------------------------------------------------

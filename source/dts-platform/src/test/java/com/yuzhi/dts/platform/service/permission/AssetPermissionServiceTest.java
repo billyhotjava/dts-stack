@@ -386,7 +386,7 @@ class AssetPermissionServiceTest {
     }
 
     @Test
-    void screenInternalViewerGrant_shouldRequireClassification() {
+    void screenInternalViewerGrant_ignoresPersonnelLevel() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
         when(reportLinkRepository.findEnabledScreenByCode("screen-10")).thenReturn(Optional.of(screenLink("screen-10", "INTERNAL")));
         AssetGrant grant = new AssetGrant();
@@ -397,12 +397,45 @@ class AssetPermissionServiceTest {
 
         PermissionResult result = screenService.check("ptrdemo", List.of("ROLE_PTR"), "D01", "SCREEN", "10", "PUBLIC", null);
 
-        assertThat(result.allowed()).isFalse();
-        assertThat(result.reason()).isEqualTo("classification_denied");
+        assertThat(result.allowed()).isTrue();
+        assertThat(result.permission()).isEqualTo("READ");
+        assertThat(result.reason()).isEqualTo("explicit_grant");
     }
 
     @Test
-    void screenViewerLevelOverride_shouldAllowReadAcrossClassification() {
+    void screenGrant_doesNotNeedScreenClassification() {
+        AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
+        when(reportLinkRepository.findEnabledScreenByCode("screen-12")).thenReturn(Optional.empty());
+        AssetGrant grant = new AssetGrant();
+        grant.setPermission("READ");
+        when(grantRepository.findActiveGrantsForUser(eq("SCREEN"), eq("12"), eq("ptrdemo"), anyList(), eq("D01"), any(Instant.class)))
+            .thenReturn(List.of(grant));
+
+        PermissionResult result = screenService.check("ptrdemo", List.of("ROLE_PTR"), "D01", "SCREEN", "12", "SECRET", null);
+
+        assertThat(result.allowed()).isTrue();
+        assertThat(result.reason()).isEqualTo("explicit_grant");
+    }
+
+    @Test
+    void checkAction_screenSkipsClassificationDecision() {
+        AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
+        when(reportLinkRepository.findEnabledScreenByCode("screen-10")).thenReturn(Optional.of(screenLink("screen-10", "CONFIDENTIAL")));
+        AssetGrant grant = new AssetGrant();
+        grant.setPermission("READ");
+        when(grantRepository.findActiveGrantsForUser(eq("SCREEN"), eq("10"), eq("emp"), anyList(), eq("DEPT_A"), any(Instant.class)))
+            .thenReturn(List.of(grant));
+
+        PermissionDecision result = screenService.checkAction(
+            new PermissionCheckCommand("emp", List.of("ROLE_EMPLOYEE"), "DEPT_A", "PUBLIC", "SCREEN", "10", null, "READ", "CONFIDENTIAL")
+        );
+
+        assertThat(result.allowed()).isTrue();
+        assertThat(result.classificationDecision()).isEqualTo("NOT_APPLIED");
+    }
+
+    @Test
+    void screenViewerGrant_readsAcrossClassification() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
         when(reportLinkRepository.findEnabledScreenByCode("screen-10")).thenReturn(Optional.of(screenLink("screen-10", "CONFIDENTIAL")));
         AssetGrant grant = new AssetGrant();
@@ -415,11 +448,11 @@ class AssetPermissionServiceTest {
 
         assertThat(result.allowed()).isTrue();
         assertThat(result.permission()).isEqualTo("READ");
-        assertThat(result.reason()).isEqualTo("level_override");
+        assertThat(result.reason()).isEqualTo("explicit_grant");
     }
 
     @Test
-    void screenManageGrant_doesNotBypassPersonnelClassification() {
+    void screenManageGrant_ignoresPersonnelLevel() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
         when(reportLinkRepository.findEnabledScreenByCode("screen-10"))
             .thenReturn(Optional.of(screenLink("screen-10", "CONFIDENTIAL")));
@@ -444,16 +477,14 @@ class AssetPermissionServiceTest {
             null
         );
 
-        assertThat(result.allowed()).isFalse();
-        assertThat(result.reason()).isEqualTo("classification_denied");
+        assertThat(result.allowed()).isTrue();
+        assertThat(result.permission()).isEqualTo("MANAGE");
+        assertThat(result.reason()).isEqualTo("explicit_grant");
     }
 
     @Test
-    void screenSuperuserOverride_isExplicitAndCannotBypassMissingClassification() {
+    void screenSuperuserOverride_isExplicitEvenWithoutClassification() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreenByCode("screen-10"))
-            .thenReturn(Optional.of(screenLink("screen-10", "CONFIDENTIAL")));
-        when(reportLinkRepository.findEnabledScreenByCode("screen-11")).thenReturn(Optional.empty());
 
         PermissionResult classified = screenService.check(
             "admin",
@@ -477,16 +508,13 @@ class AssetPermissionServiceTest {
         assertThat(classified.allowed()).isTrue();
         assertThat(classified.permission()).isEqualTo("MANAGE");
         assertThat(classified.reason()).isEqualTo("superuser_override");
-        assertThat(missing.allowed()).isFalse();
-        assertThat(missing.reason()).isEqualTo("classification_required");
+        assertThat(missing.allowed()).isTrue();
+        assertThat(missing.reason()).isEqualTo("superuser_override");
     }
 
     @Test
     void screenBatchCheck_doesNotUseGenericSuperuserShortCircuit() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreenByCode("screen-10"))
-            .thenReturn(Optional.of(screenLink("screen-10", "SECRET")));
-        when(reportLinkRepository.findEnabledScreenByCode("screen-11")).thenReturn(Optional.empty());
 
         Map<String, PermissionResult> results = screenService.batchCheck(
             "admin",
@@ -497,7 +525,7 @@ class AssetPermissionServiceTest {
         );
 
         assertThat(results.get("SCREEN:10").reason()).isEqualTo("superuser_override");
-        assertThat(results.get("SCREEN:11").reason()).isEqualTo("classification_required");
+        assertThat(results.get("SCREEN:11").reason()).isEqualTo("superuser_override");
     }
 
     @Test

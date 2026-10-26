@@ -149,11 +149,11 @@
 | Feature | 产品能力 | Task 数 | 状态 |
 |---|---|---|---|
 | [F1-逆向建模简化与构建稳定性优化](sprint107/features/F1-逆向建模简化与构建稳定性优化/README.md) | DTS-REVERSE-MODELING | 14 | DRAFT |
-| [F2-升级迁移防死锁与升级后大屏恢复](sprint107/features/F2-升级迁移防死锁/README.md) | DTS-UPGRADE-MIGRATION-SAFETY | 17 | IN_PROGRESS |
+| [F2-升级迁移防死锁与升级后大屏恢复](sprint107/features/F2-升级迁移防死锁/README.md) | DTS-UPGRADE-MIGRATION-SAFETY | 18 | IN_PROGRESS |
 | [F3-同一大屏按部门显示数据](sprint107/features/F3-同一大屏按部门显示数据/README.md) | DTS-SCREEN-DEPARTMENT-DATA-SCOPE | 8 | DRAFT |
 | [F4-全平台统一部门编码](sprint107/features/F4-全平台统一部门编码/README.md) | DTS-DEPARTMENT-CODE-UNIFICATION | 7 | DRAFT |
 
-**统计**：4 Feature、46 Task。F1/F2 原台账共 31 项（F2 于 2026-10-25 新增 T13–T17），实际状态见任务单及 IT 报告；F3 新增 8 项，READY=2（T01/T06，设计），DRAFT=6；F4 新增 7 项，READY=2（T01 只读画像、T06 测试设计），DRAFT=5；F3/F4 均无 IN_PROGRESS/DONE/BLOCKED。F1/F2 初估 51.5–88 人日，不含 F3/F4；F4 初估 20.5–28.5 人日，T01 后复核；F3 待其 T01 后另核容量。均不能据此承诺工期。
+**统计**：4 Feature、47 Task。F1/F2 原台账共 32 项（F2 于 2026-10-25 新增 T13–T17，2026-10-26 新增 T18），实际状态见任务单及 IT 报告；F3 新增 8 项，READY=2（T01/T06，设计），DRAFT=6；F4 新增 7 项，READY=2（T01 只读画像、T06 测试设计），DRAFT=5；F3/F4 均无 IN_PROGRESS/DONE/BLOCKED。F1/F2 初估 52.5–89.5 人日，不含 F3/F4；F4 初估 20.5–28.5 人日，T01 后复核；F3 待其 T01 后另核容量。均不能据此承诺工期。
 **F1 顺序**：既有 T01/T02/T11 → M1 快速修正 → 最早小包集成与恢复 → 规模/故障验证 → 正式交付及 QA/验收。以当前源码消费 S104/S105/S106 能力，不重复建设。
 **F2 顺序**：首批大屏恢复（T07 复现 → T09/T10/T12、T11 → T07 回归 → T08 首批包与现场恢复）；第二批防死锁（T01 → T02–T06 → T07 → T08）；第三条线 PJM 数据重建（T13 → T14 → T15 → T16，T17 推迟 P2）。
 **关键决策**：D16 分库推迟（tbd）；D22 旧大屏按原密级生成快照、D24 平台旧密级升级后自动迁移（用户已同意）；D23/D25 已同意；D17–D21 为建议，开工前确认。

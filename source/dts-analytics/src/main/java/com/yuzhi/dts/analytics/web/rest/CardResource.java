@@ -22,6 +22,7 @@ import com.yuzhi.dts.analytics.service.QueryMetricsService;
 import com.yuzhi.dts.analytics.service.QueryTraceService;
 import com.yuzhi.dts.analytics.service.AssetListFilterService;
 import com.yuzhi.dts.analytics.service.RevisionService;
+import com.yuzhi.dts.analytics.service.ScreenCardAccessService;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQueryGateway;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisQuerySpec;
 import com.yuzhi.dts.analytics.service.analysis.AnalysisRequestContext;
@@ -77,6 +78,7 @@ public class CardResource {
     private final ObjectMapper objectMapper;
     private final AnalyticsAssetAccessRegistrar assetAccessRegistrar;
     private final AnalysisQueryGateway analysisQueryGateway;
+    private final ScreenCardAccessService screenCardAccessService;
 
     public CardResource(
             AnalyticsSessionService sessionService,
@@ -96,7 +98,8 @@ public class CardResource {
             AnalyticsConsumerClassificationService classificationService,
             ObjectMapper objectMapper,
             AnalyticsAssetAccessRegistrar assetAccessRegistrar,
-            AnalysisQueryGateway analysisQueryGateway) {
+            AnalysisQueryGateway analysisQueryGateway,
+            ScreenCardAccessService screenCardAccessService) {
         this.sessionService = sessionService;
         this.cardRepository = cardRepository;
         this.bookmarkRepository = bookmarkRepository;
@@ -115,6 +118,7 @@ public class CardResource {
         this.objectMapper = objectMapper;
         this.assetAccessRegistrar = assetAccessRegistrar;
         this.analysisQueryGateway = analysisQueryGateway;
+        this.screenCardAccessService = screenCardAccessService;
     }
 
     @GetMapping(produces = MediaType.APPLICATION_JSON_VALUE)
@@ -317,7 +321,8 @@ public class CardResource {
                 metricResult = "rejected";
                 return auth.get();
             }
-            actorUserId = MetabaseAuth.currentUser(sessionService, request).map(AnalyticsUser::getId).orElse(null);
+            AnalyticsUser caller = MetabaseAuth.currentUser(sessionService, request).orElse(null);
+            actorUserId = caller == null ? null : caller.getId();
 
             AnalyticsCard card = cardRepository.findById(cardId).orElse(null);
             if (card == null) {
@@ -326,7 +331,10 @@ public class CardResource {
                 return ResponseEntity.notFound().build();
             }
             try {
-                classificationService.requireCardPersonnelClearance(cardId, ctx.classification());
+                // A widget of a screen the caller can open follows the screen, which ignores personnel level.
+                if (!screenCardAccessService.readsCardInsideOpenScreen(body, cardId, caller, ctx)) {
+                    classificationService.requireCardPersonnelClearance(cardId, ctx.classification());
+                }
             } catch (AnalyticsConsumerClassificationService.PersonnelClassificationDeniedException ex) {
                 metricCode = "PERSONNEL_CLASSIFICATION_BLOCKED";
                 metricResult = "rejected";

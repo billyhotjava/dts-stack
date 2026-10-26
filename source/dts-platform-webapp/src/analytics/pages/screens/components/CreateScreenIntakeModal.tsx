@@ -43,9 +43,9 @@ export interface CreateScreenIntakeModalProps {
 
 const LEVEL_OPTIONS: Array<{ label: string; value: CreateScreenIntakePayload["classification"] }> = [
 	{ label: "公开 (PUBLIC) — 全体登录用户可见", value: "PUBLIC" },
-	{ label: "内部 (INTERNAL) — 内部员工可见", value: "INTERNAL" },
-	{ label: "秘密 (SECRET) — 持秘密及以上人员密级可见", value: "SECRET" },
-	{ label: "机密 (CONFIDENTIAL) — 持机密人员密级可见", value: "CONFIDENTIAL" },
+	{ label: "内部 (INTERNAL) — 共享给的人可见", value: "INTERNAL" },
+	{ label: "秘密 (SECRET) — 共享给的人可见", value: "SECRET" },
+	{ label: "机密 (CONFIDENTIAL) — 共享给的人可见", value: "CONFIDENTIAL" },
 ];
 
 const UNASSIGNED_DOMAIN_KEY = "__UNASSIGNED__";

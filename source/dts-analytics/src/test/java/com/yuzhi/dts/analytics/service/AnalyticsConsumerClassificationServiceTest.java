@@ -14,6 +14,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.domain.AnalyticsCard;
 import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
+import com.yuzhi.dts.analytics.domain.AnalyticsScreenVersion;
 import com.yuzhi.dts.analytics.domain.AnalyticsSemanticModel;
 import com.yuzhi.dts.analytics.domain.AnalyticsTable;
 import com.yuzhi.dts.analytics.repository.AnalyticsCardRepository;
@@ -267,6 +268,24 @@ class AnalyticsConsumerClassificationServiceTest {
 
         assertThatThrownBy(() -> service.prepareScreenDraft(screen)).isSameAs(failure);
         verify(screenRepository, never()).save(screen);
+    }
+
+    @Test
+    void screen_reads_card_from_its_draft_or_published_version() {
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(30L);
+        screen.setComponentsJson("""
+            [{"id": "c1", "type": "bar", "dataSource": {"type": "card", "cardConfig": {"cardId": 7}}}]
+            """);
+        AnalyticsScreenVersion published = new AnalyticsScreenVersion();
+        published.setComponentsJson("""
+            [{"id": "c2", "type": "kpi", "dataSource": {"type": "metric", "metricConfig": {"cardId": 8, "metricId": 3}}}]
+            """);
+
+        assertThat(service.screenReadsCard(screen, null, 7L)).isTrue();
+        assertThat(service.screenReadsCard(screen, null, 8L)).isFalse();
+        assertThat(service.screenReadsCard(screen, published, 8L)).isTrue();
+        assertThat(service.screenReadsCard(screen, published, 9L)).isFalse();
     }
 
     @Test

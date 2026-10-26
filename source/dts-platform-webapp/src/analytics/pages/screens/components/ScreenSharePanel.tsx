@@ -41,8 +41,6 @@ export function ScreenSharePanel({ open, screenId, onClose, isOwner = false }: S
 	const [searching, setSearching] = useState(false);
 	const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
 	const [addPerm, setAddPerm] = useState<'READ' | 'MANAGE'>('READ');
-	// 大屏密级越级共享 — 仅对 READ（VIEWER）grant 有意义。
-	const [addLevelOverride, setAddLevelOverride] = useState(false);
 	const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
 	// Share link state
@@ -181,22 +179,18 @@ export function ScreenSharePanel({ open, screenId, onClose, isOwner = false }: S
 		setError(null);
 		try {
 			const backendPerm = addPerm === 'MANAGE' ? 'MANAGER' : 'VIEWER';
-			// 越级标记仅对 READ grant 有意义，service 层会再次兜底
-			const levelOverride = addPerm === 'READ' && addLevelOverride;
 			for (const uid of selectedUserIds) {
 				await analyticsApi.addScreenGrant(screenId, {
 					granteeType: 'USER',
 					granteeId: uid,
 					permission: backendPerm,
-					levelOverride,
 				});
 			}
 			await reloadEntries();
 			setSelectedUserIds(new Set());
 			setSearchQuery('');
 			setSearchResults([]);
-			setAddLevelOverride(false);
-			message.success(`已添加 ${selectedUserIds.size} 位用户${levelOverride ? '（含密级越级）' : ''}`);
+			message.success(`已添加 ${selectedUserIds.size} 位用户`);
 		} catch (e) {
 			setError(e instanceof Error ? e.message : '添加用户失败');
 		} finally {
@@ -325,7 +319,7 @@ export function ScreenSharePanel({ open, screenId, onClose, isOwner = false }: S
 					</span>
 					<ClassificationTag value={classification || null} />
 					<span style={{ fontSize: 12, color: 'var(--color-text-tertiary, #9ca3af)' }}>
-						仅高于或等于此密级的用户可访问；改密级请到「权限管理」面板。
+						能否查看只看共享名单，不看人员密级；改密级请到「权限管理」面板。
 					</span>
 				</div>
 			)}
@@ -533,11 +527,7 @@ export function ScreenSharePanel({ open, screenId, onClose, isOwner = false }: S
 						</span>
 						<Select
 							value={addPerm}
-							onChange={(val) => {
-								setAddPerm(val);
-								// 切到 MANAGE 时清空越级标记 — 后端只允许 VIEWER + override
-								if (val !== 'READ') setAddLevelOverride(false);
-							}}
+							onChange={(val) => setAddPerm(val)}
 							size="small"
 							style={{ width: 100 }}
 							options={availablePerms}
@@ -552,42 +542,6 @@ export function ScreenSharePanel({ open, screenId, onClose, isOwner = false }: S
 							添加选中用户 {selectedUserIds.size > 0 ? `(${selectedUserIds.size})` : ''}
 						</Button>
 					</div>
-					{/*
-						仅当授予 READ（查看者）时才允许"密级越级"。
-						勾选后被分享人即便密级低于大屏密级也能看到，请确认其工作需要。
-						后端仍会校验：MANAGE/OWNER 跟 levelOverride 组合时直接 400。
-					*/}
-					{addPerm === 'READ' && (
-						<div
-							style={{
-								marginTop: 8,
-								padding: '6px 10px',
-								borderRadius: 4,
-								backgroundColor: 'var(--color-warning-bg, rgba(250,173,20,0.08))',
-								border: '1px dashed var(--color-warning, rgba(250,173,20,0.4))',
-								display: 'flex',
-								alignItems: 'flex-start',
-								gap: 8,
-							}}
-						>
-							<input
-								type="checkbox"
-								id="screen-share-level-override"
-								checked={addLevelOverride}
-								onChange={(e) => setAddLevelOverride(e.target.checked)}
-								style={{ marginTop: 3 }}
-							/>
-							<label
-								htmlFor="screen-share-level-override"
-								style={{ fontSize: 12, lineHeight: 1.5, cursor: 'pointer' }}
-							>
-								<strong style={{ color: 'var(--color-warning, #faad14)' }}>密级越级共享</strong>
-								<span style={{ color: 'var(--color-text-secondary, #9ca3af)', marginLeft: 6 }}>
-									被分享人即便人员密级低于大屏密级也可访问，请确认其工作需要。每次越级访问都会写审计。
-								</span>
-							</label>
-						</div>
-					)}
 				</div>
 			)}
 

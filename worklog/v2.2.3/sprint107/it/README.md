@@ -137,6 +137,7 @@ T12先做组件/真实数据库，再做外部执行与恢复，详细记录事�
 | TC90 | P0 | R35 | analytics 启动时存在唯一一条手工导入的旧数仓登记；替身：同一数据源两条旧登记 | 数据湖初始化成功，原 id 保留，名称变为“数据湖 (数仓)”并带数据湖标记，绑定它的大屏与卡片照常查询；两条时仍报 `ANALYSIS_LEGACY_SOURCE_UNRESOLVED` | F2/T13 |
 | TC91 | P1 | R21/R32 | 重建完成后运行 v3 diagnose 第 7 段 | 无 STOP；大屏快照只升不降 | F2/T16/T12 |
 | TC92 | P0 | R33/R34 | 隔离副本逐一制造：retire 提交后杀掉脚本（回执未写）；部分表 KEEP、部分 RETIRE；只建出部分新 ODS；只导入部分 Excel；只构建部分下游；分别执行 `status` 与三种 `restore` | `status` 分别给出 RETIRED_NO_RECEIPT、KEEP/RETIRED、REBUILT_EMPTY/RETIRED、NOT_IMPORTED、EMPTY_AFTER_BUILD 及允许的下一步；重跑 retire 只补写回执、不重复备份或删除；`restore --ods` 只恢复仍为 RETIRED 的表，对已重建的表拒绝并提示 `--to-scratch`；`restore --marts --tables` 只恢复指定表 | F2/T15/T16 |
+| TC93 | P0 | R45 | 84.99 部署含 T18 的正式包后：gaoxin 把大屏 2（机密、快照为空、`BLOCKED_UPSTREAM`）以只读共享给 xiezm（GENERAL）；xiezm 登录打开大屏管理列表、数据门户与预览，查看卡片组件；再用未被共享的 test1 登录对照；xiezm 尝试导出 | xiezm 在列表和门户都能看到并预览大屏 2，卡片组件正常出数；test1 看不到；导出仍按原规则提示密级未算出 | F2/T18 |
 
 执行需要受测制品、隔离环境和相应授权；QA 记录通过/失败/受阻/未执行，编写用例不计为通过。
 

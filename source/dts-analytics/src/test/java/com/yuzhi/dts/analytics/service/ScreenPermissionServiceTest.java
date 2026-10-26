@@ -290,7 +290,7 @@ class ScreenPermissionServiceTest {
     }
 
     @Test
-    void platform_mode_creator_does_not_bypass_personnel_classification() {
+    void platform_denial_is_final_without_local_fallback() {
         PlatformPermissionClient client = Mockito.mock(PlatformPermissionClient.class);
         ScreenPermissionService platformService = new ScreenPermissionService(repo, screenRepository, client, true, false);
         AnalyticsUser u = user(44L, false);
@@ -399,19 +399,20 @@ class ScreenPermissionServiceTest {
     }
 
     @Test
-    void viewer_with_insufficient_clearance_no_override_returns_none() {
+    void viewer_below_screen_level_can_still_read() {
         AnalyticsUser u = user(12L, false);
         when(repo.findGrantsForUser(eq(10L), eq("12"), any()))
             .thenReturn(List.of(viewerAccess(10L, "12", false)));
 
         PermissionSnapshot snap = service.snapshot(screenWithLevel(10L, "CONFIDENTIAL"), u, ctx("INTERNAL"));
 
-        assertThat(snap.canRead()).isFalse();
+        assertThat(snap.canRead()).isTrue();
+        assertThat(snap.canEdit()).isFalse();
         assertThat(snap.overrideUsed()).isFalse();
     }
 
     @Test
-    void viewer_with_insufficient_clearance_but_override_grant_returns_readOnlyOverride() {
+    void old_level_override_grant_reads_like_any_viewer_grant() {
         AnalyticsUser u = user(13L, false);
         when(repo.findGrantsForUser(eq(10L), eq("13"), any()))
             .thenReturn(List.of(viewerAccess(10L, "13", true)));
@@ -421,41 +422,30 @@ class ScreenPermissionServiceTest {
         assertThat(snap.canRead()).isTrue();
         assertThat(snap.canEdit()).isFalse();
         assertThat(snap.isOwner()).isFalse();
-        assertThat(snap.overrideUsed()).isTrue();
+        assertThat(snap.overrideUsed()).isFalse();
     }
 
     @Test
-    void screen_classification_null_denies_viewer() {
+    void viewer_can_read_screen_without_classification() {
         AnalyticsUser u = user(14L, false);
         when(repo.findGrantsForUser(eq(10L), eq("14"), any()))
             .thenReturn(List.of(viewerAccess(10L, "14", false)));
 
         PermissionSnapshot snap = service.snapshot(screenWithLevel(10L, null), u, ctx(null));
 
-        assertThat(snap.canRead()).isFalse();
+        assertThat(snap.canRead()).isTrue();
         assertThat(snap.overrideUsed()).isFalse();
     }
 
     @Test
-    void caller_classification_null_with_screen_classified_denies_viewer() {
+    void viewer_without_personnel_level_can_read() {
         AnalyticsUser u = user(15L, false);
         when(repo.findGrantsForUser(eq(10L), eq("15"), any()))
             .thenReturn(List.of(viewerAccess(10L, "15", false)));
 
         PermissionSnapshot snap = service.snapshot(screenWithLevel(10L, "SECRET"), u, ctx(null));
 
-        assertThat(snap.canRead()).isFalse();
-    }
-
-    @Test
-    void clearance_below_one_step_denies() {
-        AnalyticsUser u = user(16L, false);
-        when(repo.findGrantsForUser(eq(10L), eq("16"), any()))
-            .thenReturn(List.of(viewerAccess(10L, "16", false)));
-
-        PermissionSnapshot snap = service.snapshot(screenWithLevel(10L, "SECRET"), u, ctx("INTERNAL"));
-
-        assertThat(snap.canRead()).isFalse();
+        assertThat(snap.canRead()).isTrue();
     }
 
     @Test
@@ -470,130 +460,54 @@ class ScreenPermissionServiceTest {
     }
 
     @Test
-    void owner_grant_does_not_bypass_classification_gate() {
+    void owner_grant_below_screen_level_keeps_full_access() {
         AnalyticsUser u = user(18L, false);
         when(repo.findGrantsForUser(eq(10L), eq("18"), any()))
             .thenReturn(List.of(access(10L, "USER", "18", "OWNER")));
 
         PermissionSnapshot snap = service.snapshot(screenWithLevel(10L, "CONFIDENTIAL"), u, ctx("PUBLIC"));
 
-        assertThat(snap.canRead()).isFalse();
-        assertThat(snap.canEdit()).isFalse();
-        assertThat(snap.isOwner()).isFalse();
+        assertThat(snap.canRead()).isTrue();
+        assertThat(snap.canEdit()).isTrue();
+        assertThat(snap.isOwner()).isTrue();
         assertThat(snap.overrideUsed()).isFalse();
     }
 
     @Test
-    void manager_grant_does_not_bypass_classification_gate() {
+    void manager_grant_below_screen_level_keeps_management() {
         AnalyticsUser u = user(19L, false);
         when(repo.findGrantsForUser(eq(10L), eq("19"), any()))
             .thenReturn(List.of(access(10L, "USER", "19", "MANAGER")));
 
         PermissionSnapshot snap = service.snapshot(screenWithLevel(10L, "CONFIDENTIAL"), u, ctx("PUBLIC"));
 
-        assertThat(snap.canRead()).isFalse();
-        assertThat(snap.canEdit()).isFalse();
+        assertThat(snap.canRead()).isTrue();
+        assertThat(snap.canEdit()).isTrue();
+        assertThat(snap.isOwner()).isTrue();
         assertThat(snap.overrideUsed()).isFalse();
     }
 
     @Test
-    void creator_does_not_bypass_classification_gate() {
+    void creator_below_screen_level_keeps_full_access() {
         AnalyticsUser u = user(20L, false);
         AnalyticsScreen s = screenWithLevel(10L, "CONFIDENTIAL");
         s.setCreatorId(20L);
 
         PermissionSnapshot snap = service.snapshot(s, u, ctx("PUBLIC"));
 
-        assertThat(snap.canRead()).isFalse();
-        assertThat(snap.isOwner()).isFalse();
-        Mockito.verifyNoInteractions(repo);
-    }
-
-    @Test
-    void unresolved_draft_creator_with_clearance_can_continue_editing() {
-        AnalyticsConsumerClassificationService classificationService =
-            Mockito.mock(AnalyticsConsumerClassificationService.class);
-        ScreenPermissionService guardedService =
-            new ScreenPermissionService(
-                repo,
-                screenRepository,
-                null,
-                false,
-                true,
-                null,
-                classificationService
-            );
-        AnalyticsUser u = user(20L, false);
-        AnalyticsScreen s = screenWithLevel(10L, "CONFIDENTIAL");
-        s.setCreatorId(20L);
-        when(classificationService.requireCurrentScreen(10L))
-            .thenThrow(new IllegalStateException("classification snapshot missing"));
-        when(classificationService.hasUnresolvedScreenSources(s)).thenReturn(true);
-
-        PermissionSnapshot snap = guardedService.snapshot(s, u, ctx("CONFIDENTIAL"));
-
         assertThat(snap.canRead()).isTrue();
         assertThat(snap.canEdit()).isTrue();
         assertThat(snap.isOwner()).isTrue();
-        assertThat(snap.overrideUsed()).isFalse();
         Mockito.verifyNoInteractions(repo);
     }
 
     @Test
-    void unresolved_draft_does_not_admit_non_creator() {
-        AnalyticsConsumerClassificationService classificationService =
-            Mockito.mock(AnalyticsConsumerClassificationService.class);
-        ScreenPermissionService guardedService =
-            new ScreenPermissionService(
-                repo,
-                screenRepository,
-                null,
-                false,
-                true,
-                null,
-                classificationService
-            );
-        AnalyticsUser u = user(21L, false);
-        AnalyticsScreen s = screenWithLevel(10L, "CONFIDENTIAL");
-        s.setCreatorId(20L);
-        when(classificationService.requireCurrentScreen(10L))
-            .thenThrow(new IllegalStateException("classification snapshot missing"));
-        when(classificationService.hasUnresolvedScreenSources(s)).thenReturn(true);
+    void classified_screen_without_grant_stays_hidden() {
+        AnalyticsUser u = user(23L, false);
+        when(repo.findGrantsForUser(eq(10L), eq("23"), any())).thenReturn(List.of());
 
-        PermissionSnapshot snap = guardedService.snapshot(s, u, ctx("CONFIDENTIAL"));
+        PermissionSnapshot snap = service.snapshot(screenWithLevel(10L, "SECRET"), u, ctx("CONFIDENTIAL"));
 
         assertThat(snap.canRead()).isFalse();
-        assertThat(snap.canEdit()).isFalse();
-        assertThat(snap.isOwner()).isFalse();
-        Mockito.verifyNoInteractions(repo);
-    }
-
-    @Test
-    void unresolved_draft_creator_does_not_bypass_personnel_classification() {
-        AnalyticsConsumerClassificationService classificationService =
-            Mockito.mock(AnalyticsConsumerClassificationService.class);
-        ScreenPermissionService guardedService =
-            new ScreenPermissionService(
-                repo,
-                screenRepository,
-                null,
-                false,
-                true,
-                null,
-                classificationService
-            );
-        AnalyticsUser u = user(20L, false);
-        AnalyticsScreen s = screenWithLevel(10L, "CONFIDENTIAL");
-        s.setCreatorId(20L);
-        when(classificationService.requireCurrentScreen(10L))
-            .thenThrow(new IllegalStateException("classification snapshot missing"));
-        when(classificationService.hasUnresolvedScreenSources(s)).thenReturn(true);
-
-        PermissionSnapshot snap = guardedService.snapshot(s, u, ctx("INTERNAL"));
-
-        assertThat(snap.canRead()).isFalse();
-        assertThat(snap.canEdit()).isFalse();
-        assertThat(snap.isOwner()).isFalse();
-        Mockito.verifyNoInteractions(repo);
     }
 }

@@ -7,6 +7,7 @@ import com.yuzhi.dts.analytics.domain.AnalyticsDashboardCard;
 import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
 import com.yuzhi.dts.analytics.domain.AnalyticsMetric;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
+import com.yuzhi.dts.analytics.domain.AnalyticsScreenVersion;
 import com.yuzhi.dts.analytics.domain.AnalyticsSemanticModel;
 import com.yuzhi.dts.analytics.domain.AnalyticsTable;
 import com.yuzhi.dts.analytics.repository.AnalyticsCardRepository;
@@ -365,6 +366,31 @@ public class AnalyticsConsumerClassificationService {
         } catch (Exception ex) {
             throw new IllegalArgumentException("Screen classification evidence cannot be parsed", ex);
         }
+    }
+
+    /** Whether the screen draft or its published version reads the card (card and metric widgets both carry its id). */
+    public boolean screenReadsCard(AnalyticsScreen screen, AnalyticsScreenVersion published, long cardId) {
+        if (screen == null || cardId <= 0) {
+            return false;
+        }
+        ScreenSourceCollector collector = new ScreenSourceCollector();
+        try {
+            collectScreenJson(collector, screen.getComponentsJson(), "components");
+            collectScreenJson(collector, screen.getPagesJson(), "pages");
+            collectScreenJson(collector, screen.getV2SpecJson(), "v2Spec");
+            collectScreenJson(collector, screen.getVariablesJson(), "globalVariables");
+            collectScreenJson(collector, screen.getCarouselJson(), "carouselConfig");
+            if (published != null) {
+                collectScreenJson(collector, published.getComponentsJson(), "published.components");
+                collectScreenJson(collector, published.getPagesJson(), "published.pages");
+                collectScreenJson(collector, published.getV2SpecJson(), "published.v2Spec");
+                collectScreenJson(collector, published.getVariablesJson(), "published.globalVariables");
+                collectScreenJson(collector, published.getCarouselJson(), "published.carouselConfig");
+            }
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+        return collector.snapshot().cardIds().contains(cardId);
     }
 
     public AnalyticsClassificationClient.ClassificationResult deriveScreen(long screenId) {

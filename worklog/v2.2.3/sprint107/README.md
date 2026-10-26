@@ -70,6 +70,7 @@
 | R21 升级后旧大屏可用（F2） | 有原密级的旧大屏升级后都有当前快照，密级不低于原密级；上游定级后只上调 |
 | R22 无快照的大屏可被处理（F2） | 创建者/管理员在管理页看到“密级待处理”并可编辑、重定级；消费仍拒绝 |
 | R23 升级保留平台旧密级并如实报告（F2） | 平台旧密级自动转为快照，不丢不降；v3 有问题时不写 `COMPLETE` |
+| R45 被共享的大屏升级后照常可见（F2） | 在共享名单里（或创建人、公开）就能在列表、门户、预览中打开，卡片组件正常出数；不看人员密级与大屏密级状态；导出仍按原规则 |
 | R24–R31（F3） | 同屏按可信身份授权范围取数；部门编码、资源/密级同时校验、所有读取入口、指标/缓存/撤权、存量转换与回退要求见 F3 |
 | R36 部门唯一键（F4） | 各服务的库表、Keycloak、令牌、请求头和接口中的部门值都是 MDM `deptCode`；组织节点 ID 只作 dts-admin 内部外键 |
 | R37 组织按来源维护（F4） | MDM 推送的本所组织，其编码、名称、上级只由 MDM 维护；DTS 可新建本地部门，只能位于本所根之下（可多层），使用 `DTS-` 本地编码；MDM 同步不影响本地部门；所有编码不可修改、不可复用 |
@@ -111,7 +112,7 @@
 
 容量不足时减少规模扩展或批次自动拆分候选范围；不取消故障恢复和必要测试，不将未实现项改写为完成。
 
-F2 顺序（见 F2 README §5）：首批大屏恢复——T07 先复现 TC79–TC83 → T09/T10/T12 并行、T11 待 D23 → T07 回归 → T08 首批正式包与现场恢复；第二批防死锁——T01 → T03/T04 与 T02/T05/T06 → T07 回归 → T08；第三条线 PJM 数据重建——T13 → T14 → T15 → T16（T17 推迟 P2）。F1/F2 合计 31 个 Task、51.5–88 人日（F1 30–54、F2 21.5–34，初估），不是工期承诺。新增 F3 的 8 个 Task 尚未纳入该人日，需另核定容量。F4 的 7 个 Task 初估 20.5–28.5 人日，同样不计入上述合计；顺序为 FR01 修复 → T01 + T06 → T02 → T03/T04 → T05 → T07，F3 的 T02 及之后的编码在 F4/T04 完成后开始。
+F2 顺序（见 F2 README §5）：首批大屏恢复——T07 先复现 TC79–TC83 → T09/T10/T12 并行、T11 待 D23 → T07 回归 → T08 首批正式包与现场恢复；第二批防死锁——T01 → T03/T04 与 T02/T05/T06 → T07 回归 → T08；第三条线 PJM 数据重建——T13 → T14 → T15 → T16（T17 推迟 P2）。F1/F2 合计 32 个 Task、52.5–89.5 人日（F1 30–54、F2 22.5–35.5，初估），不是工期承诺。新增 F3 的 8 个 Task 尚未纳入该人日，需另核定容量。F4 的 7 个 Task 初估 20.5–28.5 人日，同样不计入上述合计；顺序为 FR01 修复 → T01 + T06 → T02 → T03/T04 → T05 → T07，F3 的 T02 及之后的编码在 F4/T04 完成后开始。
 
 ## 5. Context Ledger
 
@@ -234,6 +235,8 @@ C28–C34 为 2026-10-23 本轮 Feature/Task 修订输入，源码观察锚定 `
 | C90 用户决定 / 源码事实 | 用户 2026-10-26 答复：本地部门只在本所根下（可多层）；返聘人员在 MDM 停用期间部门由 DTS 维护；用户名即人员 ID，本地用户名与 MDM ID 分开、转正时手动关联；MDM 只推送本所数据；`DTS-` 前缀不冲突。源码：MDM 新建账号先禁用，MDM 状态只同步到 `mdm_enabled`、不决定登录；`person_profile.last_source_type` 只有 setter、无写入点；按用户存放的归属与授权列 admin 约 8 张表、platform 约 28 张、analytics 约 12 张（Liquibase 扫描，不含创建人等历史列） | 用户答复；`KeycloakUserProvisioningService.java:113-115`；`PersonnelImportService.java:520-536`；`PersonProfile.java:206`；各服务 `config/liquibase` | F4/D35/D36/D42/D43；F4/T03/T09 |
 | C91 源码事实 / 用户决定 | Codex 复核 F4 后核对（2026-10-26）：① Keycloak 登录名由 `KeycloakUsernameAllocator` 从人员编码生成，现场约定只差大小写的 `userCode` 是两个账号，撞名者加 `.<36 进制>` 后缀；占用者没有人员编码时直接认领，带后缀的账号不能用原编码登录；`admin_keycloak_user.username`、`person_code` 均为 `varchar(64)`。② platform 只按 `portal_sessions` 校验令牌，会话默认 30 分钟滑动续期；会话带 Keycloak 刷新令牌时续期失败才会失效，不带时一直续期。③ realm `editUsernameAllowed=false`。④ `asset_grant` 唯一约束 `uq_asset_grant_asset_grantee_perm(asset_type, asset_id, grantee_type, grantee_id, permission)`。⑤ 下游部门列长度不一：多数为 `varchar(64)`，部分为 128，`organization_node.dept_code` 为 128。⑥ 现有 `syncFromMdm` 只新增和更新，不停用推送中未出现的组织。用户决定：D43 改为按人员 ID 判断同名；推送中未出现的组织只报告、不停用 | `KeycloakUsernameAllocator.java:61-79`、提交 `db17adfda`、`b5ad4f860`；`AdminKeycloakUser.java:29/58`；`PortalOpaqueTokenIntrospector.java:29`、`PortalSessionRegistry.java:34-39`、`KeycloakAuthResource.java:806-808`；`services/dts-keycloak/realm-dts.json`；platform liquibase `asset_grant`；各服务实体 `@Column`；`OrganizationService.java:99`；用户 2026-10-26 | F4/D38/D42/D43；F4/T02/T03/T05/T06/T09 |
 | C92 用户决定 / 源码事实 | 2026-10-26：① 用户同意精简 F4：去掉本地人员关联转移（原 T09）、本地用户名规则和通用迁移框架，存量迁移用升级脚本加备份表（D44）；实习生转正、返聘属小概率事件，由管理员手工处理。② F3/F4 不修改 PKI 登录；生产只用证书登录，口令登录（`PLATFORM_WEBAPP_PASSWORD_LOGIN_ENABLED` / `ADMIN_WEBAPP_PASSWORD_LOGIN_ENABLED`）只在测试环境开启（D45）。③ 只差大小写的 `userCode` 是两个人，更正 `db17adfda` 与 C91 中“标记部门变更”的说法；Keycloak 26.3.4 用户名转小写保存、查找不区分大小写；PKI 登录取证书 CN 交给 Keycloak 换令牌，若 CN 区分大小写，第二个人会登录成第一个人，记为已知风险，F3/F4 不处理。④ DTS 部署在研究所，`ROLE_INST_LEADER` 为研究所领导、`ROLE_INST_DATA_OWNER` 为研究所数据管理员，平台资产权限已按全所授权。⑤ 返聘时管理员在 dts-admin 把 MDM 中为禁用的人设为可用；用户管理已有“账号状态 + 院级状态”筛选 | 用户 2026-10-26；84.99 容器内 `keycloak-model-jpa-26.3.4.jar`（`UserAdapter`、`JpaUserProvider`）与 Keycloak 库只读查询；`KeycloakApiResource.java:3420-3455`；`AssetPermissionService.java:118-129`；`KpiRow.tsx:13-15`；`user-management.tsx`（`595b18d3a`） | F4/D36/D41/D43–D45；F3 |
+| C93 复现事实 | 06patch 共享正常：25.38 上 xiezm 把大屏 21 以“可管理”共享给 gaoxin 后 gaoxin 能修改和打开（审计 2026-10-26 14:09–14:21）。v2.2.3 收紧三处：密级快照不是最新的大屏只有创建人可见；所有共享与创建人都要人员密级 ≥ 大屏密级；大屏内卡片取数要人员密级 ≥ 卡片密级。84.99 大屏 2、4 升级时按老密级保留，编辑保存后变为 `BLOCKED_UPSTREAM`、快照为空 | `dts_admin.audit_entry`；`asset_grant`；`analytics_classification_migration_item`；`ScreenPermissionService.java:203-224`、`AnalyticsConsumerClassificationService.prepareScreenDraft` | F2/T18 |
+| C94 用户决定 | 大屏访问不受人员密级限制，与 06patch 一致；卡片组件只在大屏内放开；导出保持现状 | 用户 2026-10-26 | F2/D46 |
 
 ## 6. 依赖、节奏与责任
 
@@ -283,6 +286,7 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 | R33 | F2 README §3 | F2/T15/T16 | TC85/TC86/TC87/TC92 | 隔离 PG 通过（TC85 部分、TC86、TC92 主要状态）；84.99 演练 NOT_RUN |
 | R34 | F2 README §3 | F2/T14/T16 | TC84/TC88/TC89 | TC84 84.99 只读 PASS + 隔离 PG；TC88/TC89 仅脚本侧通过 |
 | R35 | F2 README §3 | F2/T13 | TC90 | 84.99 已部署，登记接管通过；大屏查询待页面验收 |
+| R45 | F2 README §3 | F2/T18 | TC93 | 源码与单测通过（analytics 89 项、platform 90 项）；出包、部署与页面验收 NOT_RUN |
 | R24–R31 | F3 README §2–§6 | F3/T01–T08 | F3-TC01–F3-TC25（it/f3-test-plan.md） | NOT_RUN |
 | R36 | F4 README §2–§4 | F4/T02–T05 | F4-TC08/TC09/TC11/TC13（it/f4-test-plan.md） | NOT_RUN |
 | R37 | F4 README §2/§4/§5 | F4/T02 | F4-TC01–TC03、TC20 | NOT_RUN |
@@ -310,7 +314,7 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 
 ## 9. 完成与本次交付记录
 
-Sprint 结构统计：**4 Feature、46 Task**。F1/F2 共 31 项（F2 于 2026-10-25 增加 T13–T17），状态以原任务单及既有 IT 执行记录为准，本轮不重新判定；F3 新增 8 项：READY=2（T01/T06，仅设计可开始），DRAFT=6，IN_PROGRESS/DONE/BLOCKED=0；F4 新增 7 项：READY=2（T01 只读画像、T06 测试设计），DRAFT=5，IN_PROGRESS/DONE/BLOCKED=0。不得把早期“未实施”规划说明覆盖到已形成的 F2 运行证据，也不得将 F3 方案写成已实现。
+Sprint 结构统计：**4 Feature、47 Task**。F1/F2 共 32 项（F2 于 2026-10-25 增加 T13–T17，2026-10-26 增加 T18），状态以原任务单及既有 IT 执行记录为准，本轮不重新判定；F3 新增 8 项：READY=2（T01/T06，仅设计可开始），DRAFT=6，IN_PROGRESS/DONE/BLOCKED=0；F4 新增 7 项：READY=2（T01 只读画像、T06 测试设计），DRAFT=5，IN_PROGRESS/DONE/BLOCKED=0。不得把早期“未实施”规划说明覆盖到已形成的 F2 运行证据，也不得将 F3 方案写成已实现。
 
 | 阶段 | 本次结果 |
 |---|---|
@@ -428,3 +432,9 @@ Sprint 结构统计：**4 Feature、46 Task**。F1/F2 共 31 项（F2 于 2026-1
   - F3 新增 D-F3-08：受限账号只执行已发布大屏里保存的查询，不按数据库连接整体拒绝（现有大屏都绑同一个查询数据库，整体拒绝会让部门员工打不开其他大屏）；放行的数据集按编码登记，不写现场 ID；身份核对改读 admin 库人员快照、不调 Keycloak，按用户名缓存 1 分钟。
   - F4 迁移改为在升级停机期间执行（关闭对外入口、停 platform/analytics/ingestion/前端），不在 admin 加窗口开关；重跑按备份表跳过已处理的行，不另写完成标记和 Keycloak 状态；处理清单由 `report` 预填并附便于判断的列；`asset_grant` 重复时比较 `valid_from`、`valid_to`、`level_override`；`/platform/orgs/sync` 更正为“建未分配根节点并记审计”，与 MDM 无关；T03 补上 admin 后端两处按 ID 查部门的回退（`resolveOrganizationNames`、`PlatformDirectoryResource.summarizeUsers`）。
 - 保留精简边界：无账号转移、无通用迁移框架、不改 PKI；任务数量与状态不变。F4 的 20.5–28.5 人日仍待画像后复核；F3 待查询与驾驶舱清单后估算。应用测试、构建、部署和页面验收未执行。
+
+**2026-10-26 F2 新增 T18（大屏访问不看密级）**：
+
+- 用户反馈升级后看不到别人共享的大屏；核对 06patch 与 v2.2.3 的差异（C93），用户决定大屏访问不再看密级（C94、D46）。
+- 新增 R45、TC93、T18；D23 的可见与预览部分由 D46 取代；T11 的可见性部分由 T18 覆盖。
+- 源码与单测已完成；正式构建、部署与页面验收未执行。

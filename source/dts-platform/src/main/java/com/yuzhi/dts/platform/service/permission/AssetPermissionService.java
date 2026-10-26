@@ -104,7 +104,7 @@ public class AssetPermissionService {
     ) {
         String normalizedAssetType = normalizeAssetType(assetType);
         if (SCREEN_ASSET_TYPE.equals(normalizedAssetType)) {
-            return checkScreen(username, roles, deptCode, assetId, userClassification, assetClassification);
+            return checkScreen(username, roles, deptCode, assetId, assetClassification);
         }
 
         // 1. Superuser roles → MANAGE all (applies to every asset type)
@@ -203,6 +203,7 @@ public class AssetPermissionService {
             command.assetClassification()
         );
         String classificationDecision = classificationDecision(
+            assetType,
             command.userRoles(),
             base.reason(),
             command.userClassification(),
@@ -409,7 +410,7 @@ public class AssetPermissionService {
     ) {
         String normalizedAssetType = normalizeAssetType(assetType);
         if (SCREEN_ASSET_TYPE.equals(normalizedAssetType)) {
-            return listAccessibleScreenIds(username, roles, deptCode, pageable, userClassification);
+            return listAccessibleScreenIds(username, roles, deptCode, pageable);
         }
 
         boolean explicitOnly = EXPLICIT_GRANT_ONLY_TYPES.contains(normalizedAssetType);
@@ -528,21 +529,21 @@ public class AssetPermissionService {
         return grants.size();
     }
 
+    /**
+     * Screens ignore classification, as in 06patch: neither the caller's personnel level nor the
+     * screen's own classification decides access; superuser, PUBLIC or an active grant does.
+     */
     private PermissionResult checkScreen(
         String username,
         List<String> roles,
         String deptCode,
         String assetId,
-        String userClassification,
         String assetClassification
     ) {
-        String classification = screenClassification(assetId, assetClassification);
-        if (classificationRank(classification) < 0) {
-            return PermissionResult.denied("classification_required");
-        }
         if (hasAny(roles, SUPERUSER_ROLES)) {
             return PermissionResult.allowed("MANAGE", "superuser_override");
         }
+        String classification = screenClassification(assetId, assetClassification);
         if (isPublic(classification)) {
             return PermissionResult.allowed("READ", "public");
         }
@@ -563,35 +564,26 @@ public class AssetPermissionService {
             .map(AssetGrant::getPermission)
             .max(Comparator.comparingInt(p -> PERMISSION_RANK.getOrDefault(p, 0)))
             .orElse("READ");
-        if (isClassificationAllowed(userClassification, classification)) {
-            return PermissionResult.allowed(highestPermission, "explicit_grant");
-        }
-        boolean hasLevelOverride = grants.stream()
-            .anyMatch(g -> "READ".equalsIgnoreCase(g.getPermission()) && Boolean.TRUE.equals(g.isLevelOverride()));
-        if (hasLevelOverride) {
-            return PermissionResult.allowed("READ", "level_override");
-        }
-        return PermissionResult.denied("classification_denied");
+        return PermissionResult.allowed(highestPermission, "explicit_grant");
     }
 
     private AccessibleAssetsResult listAccessibleScreenIds(
         String username,
         List<String> roles,
         String deptCode,
-        Pageable pageable,
-        String userClassification
+        Pageable pageable
     ) {
         if (hasAny(roles, SUPERUSER_ROLES)) {
-            Set<String> classifiedIds = new LinkedHashSet<>();
+            Set<String> screenIds = new LinkedHashSet<>();
             if (reportLinkRepository != null) {
                 for (BiReportLink link : reportLinkRepository.findEnabledScreensForPermission()) {
                     String id = screenAssetIdFromCode(link.getCode());
-                    if (id != null && classificationRank(link.getClassification()) >= 0) {
-                        classifiedIds.add(id);
+                    if (id != null) {
+                        screenIds.add(id);
                     }
                 }
             }
-            return paginateScreenIds(classifiedIds, pageable, "SUPERUSER_OVERRIDE");
+            return paginateScreenIds(screenIds, pageable, "SUPERUSER_OVERRIDE");
         }
 
         Set<String> assetIds = new LinkedHashSet<>();
@@ -615,7 +607,7 @@ public class AssetPermissionService {
             Instant.now()
         );
         for (String id : grantedIds) {
-            PermissionResult result = checkScreen(username, roles, deptCode, id, userClassification, null);
+            PermissionResult result = checkScreen(username, roles, deptCode, id, null);
             if (result.allowed()) {
                 assetIds.add(id);
             }
@@ -735,7 +727,16 @@ public class AssetPermissionService {
         return PERMISSION_RANK.getOrDefault(grantedPermission, 0) >= PERMISSION_RANK.getOrDefault(requiredPermission, 0);
     }
 
-    private String classificationDecision(List<String> roles, String grantSource, String userClassification, String assetClassification) {
+    private String classificationDecision(
+        String assetType,
+        List<String> roles,
+        String grantSource,
+        String userClassification,
+        String assetClassification
+    ) {
+        if (SCREEN_ASSET_TYPE.equals(assetType)) {
+            return "NOT_APPLIED";
+        }
         if (hasAny(roles, SUPERUSER_ROLES)) {
             return "SUPERUSER";
         }

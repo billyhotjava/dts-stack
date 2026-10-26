@@ -34,17 +34,10 @@ import org.springframework.stereotype.Service;
  *   <li>non-PUBLIC screen without grant → {@link PermissionSnapshot#none()}</li>
  * </ul>
  *
- * <p>Superuser bypass remains available only after the current classification snapshot
- * is verified and is always returned as {@code overrideUsed=true} plus a strong audit
- * event. Creator, OWNER and MANAGER identities provide base access/management only;
- * they never bypass personnel classification clearance.
- *
- * <p>classification gate: all non-superuser callers need their personnel-level clearance
- * ≥ {@code screen.classification}. The clearance ladder is
- * PUBLIC &lt; INTERNAL &lt; SECRET &lt; CONFIDENTIAL, sourced from the X-DTS-Classification
- * header (see PlatformContext). When clearance is insufficient, only a VIEWER grant with
- * {@code level_override=true} can still let the caller in — that case is reflected via
- * {@link PermissionSnapshot#overrideUsed()} so callers can write a separate audit entry.
+ * <p>Screens ignore classification, as in 06patch: neither the caller's personnel level nor
+ * the screen's own classification (or whether it has been derived yet) decides who may open,
+ * edit or share a screen. The classification stays a label for display and export marking.
+ * Superuser access is still returned as {@code overrideUsed=true} plus a strong audit event.
  */
 @Service
 public class ScreenPermissionService {
@@ -61,14 +54,9 @@ public class ScreenPermissionService {
      */
     private static final String NO_ROLE_PLACEHOLDER = "__NO_ROLE__";
 
-    /** Classification ladder, low → high. Sourced from the canonical catalog. */
-    private static final List<String> CLASSIFICATION_LADDER =
-            com.yuzhi.dts.common.security.SecurityLevelCatalog.dataCodesInOrder();
-
     private final AnalyticsScreenAccessRepository accessRepository;
     private final AnalyticsScreenRepository screenRepository;
     private final PlatformPermissionClient platformClient;
-    private final AnalyticsConsumerClassificationService classificationService;
     private final ScreenAuditService auditService;
     private final boolean platformSourceEnabled;
     private final boolean localFallbackEnabled;
@@ -76,7 +64,7 @@ public class ScreenPermissionService {
     public ScreenPermissionService(
             AnalyticsScreenAccessRepository accessRepository,
             AnalyticsScreenRepository screenRepository) {
-        this(accessRepository, screenRepository, null, false, true, null, null);
+        this(accessRepository, screenRepository, null, false, true, null);
     }
 
     public ScreenPermissionService(
@@ -85,17 +73,7 @@ public class ScreenPermissionService {
             PlatformPermissionClient platformClient,
             boolean platformSourceEnabled,
             boolean localFallbackEnabled) {
-        this(accessRepository, screenRepository, platformClient, platformSourceEnabled, localFallbackEnabled, null, null);
-    }
-
-    public ScreenPermissionService(
-            AnalyticsScreenAccessRepository accessRepository,
-            AnalyticsScreenRepository screenRepository,
-            PlatformPermissionClient platformClient,
-            boolean platformSourceEnabled,
-            boolean localFallbackEnabled,
-            ScreenAuditService auditService) {
-        this(accessRepository, screenRepository, platformClient, platformSourceEnabled, localFallbackEnabled, auditService, null);
+        this(accessRepository, screenRepository, platformClient, platformSourceEnabled, localFallbackEnabled, null);
     }
 
     @Autowired
@@ -105,12 +83,10 @@ public class ScreenPermissionService {
             PlatformPermissionClient platformClient,
             @Value("${dts.analytics.screen-permission.platform-source-enabled:true}") boolean platformSourceEnabled,
             @Value("${dts.analytics.screen-permission.local-fallback-enabled:true}") boolean localFallbackEnabled,
-            ScreenAuditService auditService,
-            AnalyticsConsumerClassificationService classificationService) {
+            ScreenAuditService auditService) {
         this.accessRepository = accessRepository;
         this.screenRepository = screenRepository;
         this.platformClient = platformClient;
-        this.classificationService = classificationService;
         this.auditService = auditService;
         this.platformSourceEnabled = platformSourceEnabled;
         this.localFallbackEnabled = localFallbackEnabled;
@@ -159,10 +135,6 @@ public class ScreenPermissionService {
     /**
      * Build a permission snapshot through platform first, with local fallback when enabled.
      *
-     * <p>This overload has no caller personnel-level. For classified screens,
-     * callers should use the {@link PlatformContext} overload so VIEWER grants
-     * can pass the classification gate.
-     *
      * @param roles list of role names from X-DTS-Roles header; may be empty
      */
     public PermissionSnapshot snapshot(AnalyticsScreen screen, AnalyticsUser user, List<String> roles) {
@@ -200,32 +172,6 @@ public class ScreenPermissionService {
         if (screen == null || user == null) {
             return PermissionSnapshot.none();
         }
-        if (classificationService != null) {
-            try {
-                classificationService.requireCurrentScreen(screen.getId());
-            } catch (RuntimeException ex) {
-                PermissionSnapshot unresolvedDraftSnapshot =
-                    unresolvedDraftCreatorSnapshot(screen, user, callerClassification);
-                if (unresolvedDraftSnapshot.canRead()) {
-                    LOG.warn(
-                        "event=screen_classification_guard_deferred screenId={} user={} reason=unresolved_draft",
-                        screen.getId(),
-                        resolveUserId(user)
-                    );
-                    return unresolvedDraftSnapshot;
-                }
-                LOG.warn(
-                    "event=screen_classification_guard_denied screenId={} user={} reason={}",
-                    screen.getId(),
-                    resolveUserId(user),
-                    ex.getMessage()
-                );
-                return PermissionSnapshot.none();
-            }
-        }
-        if (ladderRank(screen.getClassification()) < 0) {
-            return PermissionSnapshot.none();
-        }
         if (user.isSuperuser()) {
             auditSuperuserOverride(screen, user);
             return PermissionSnapshot.allOverride();
@@ -252,7 +198,7 @@ public class ScreenPermissionService {
             if (!localFallbackEnabled) {
                 return PermissionSnapshot.none();
             }
-            PermissionSnapshot fallback = localSnapshot(screen, user, roles, callerClassification);
+            PermissionSnapshot fallback = localSnapshot(screen, user, roles);
             if (fallback.canRead()) {
                 LOG.warn(
                     "event=analytics_permission_fallback action=snapshot screenId={} user={} platformReason={} fallback=local",
@@ -264,44 +210,12 @@ public class ScreenPermissionService {
             return fallback;
         }
 
-        return localSnapshot(screen, user, roles, callerClassification);
+        return localSnapshot(screen, user, roles);
     }
 
-    private PermissionSnapshot unresolvedDraftCreatorSnapshot(
-            AnalyticsScreen screen,
-            AnalyticsUser user,
-            String callerClassification) {
-        if (
-            screen.getCreatorId() == null ||
-            !screen.getCreatorId().equals(user.getId()) ||
-            !isClassificationAllowed(callerClassification, screen.getClassification())
-        ) {
-            return PermissionSnapshot.none();
-        }
-        try {
-            return classificationService.hasUnresolvedScreenSources(screen)
-                ? PermissionSnapshot.all()
-                : PermissionSnapshot.none();
-        } catch (RuntimeException ex) {
-            LOG.warn(
-                "event=screen_unresolved_draft_guard_denied screenId={} user={} reason={}",
-                screen.getId(),
-                resolveUserId(user),
-                ex.getMessage()
-            );
-            return PermissionSnapshot.none();
-        }
-    }
-
-    private PermissionSnapshot localSnapshot(
-            AnalyticsScreen screen,
-            AnalyticsUser user,
-            List<String> roles,
-            String callerClassification) {
-        boolean classificationAllowed =
-            isClassificationAllowed(callerClassification, screen.getClassification());
+    private PermissionSnapshot localSnapshot(AnalyticsScreen screen, AnalyticsUser user, List<String> roles) {
         if (screen.getCreatorId() != null && screen.getCreatorId().equals(user.getId())) {
-            return classificationAllowed ? PermissionSnapshot.all() : PermissionSnapshot.none();
+            return PermissionSnapshot.all();
         }
 
         String userId = resolveUserId(user);
@@ -313,61 +227,17 @@ public class ScreenPermissionService {
         // Highest permission wins: OWNER > MANAGER > VIEWER
         boolean hasOwner = grants.stream().anyMatch(g -> "OWNER".equalsIgnoreCase(g.getPermission()));
         if (hasOwner) {
-            return classificationAllowed ? PermissionSnapshot.all() : PermissionSnapshot.none();
+            return PermissionSnapshot.all();
         }
         boolean hasManager = grants.stream().anyMatch(g -> "MANAGER".equalsIgnoreCase(g.getPermission()));
         if (hasManager) {
-            return classificationAllowed ? PermissionSnapshot.managerOnly() : PermissionSnapshot.none();
+            return PermissionSnapshot.managerOnly();
         }
         boolean hasViewer = grants.stream().anyMatch(g -> "VIEWER".equalsIgnoreCase(g.getPermission()));
-        if (!hasViewer) {
-            return isPublic(screen.getClassification()) ? PermissionSnapshot.readOnly() : PermissionSnapshot.none();
-        }
-
-        // VIEWER path → classification gate applies.
-        if (classificationAllowed) {
+        if (hasViewer || isPublic(screen.getClassification())) {
             return PermissionSnapshot.readOnly();
         }
-        // Clearance insufficient — only level_override VIEWER grant lets the caller in.
-        boolean hasLevelOverride = grants
-                .stream()
-                .anyMatch(g -> "VIEWER".equalsIgnoreCase(g.getPermission()) && g.isLevelOverride());
-        if (hasLevelOverride) {
-            return PermissionSnapshot.readOnlyOverride();
-        }
         return PermissionSnapshot.none();
-    }
-
-    /**
-     * Compare caller's clearance to the screen's classification on the
-     * PUBLIC &lt; INTERNAL &lt; SECRET &lt; CONFIDENTIAL ladder.
-     *
-     * <ul>
-     *   <li>screen has no classification (null/blank/unknown) → deny; missing classification must be remediated in platform.</li>
-     *   <li>caller has no classification (null/blank/unknown) → conservative deny.</li>
-     *   <li>both recognized → caller_rank ≥ screen_rank.</li>
-     * </ul>
-     */
-    private boolean isClassificationAllowed(String callerLevel, String screenLevel) {
-        int screenRank = ladderRank(screenLevel);
-        if (screenRank < 0) {
-            return false;
-        }
-        if (screenRank == 0) {
-            return true;
-        }
-        int callerRank = ladderRank(callerLevel);
-        if (callerRank < 0) {
-            return false; // unknown caller clearance → conservative deny
-        }
-        return callerRank >= screenRank;
-    }
-
-    private int ladderRank(String level) {
-        if (level == null) return -1;
-        String upper = level.trim().toUpperCase(Locale.ROOT);
-        if (upper.isEmpty()) return -1;
-        return CLASSIFICATION_LADDER.indexOf(upper);
     }
 
     private void auditSuperuserOverride(AnalyticsScreen screen, AnalyticsUser user) {
