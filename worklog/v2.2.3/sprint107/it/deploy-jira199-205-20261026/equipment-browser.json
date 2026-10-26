@@ -1,0 +1,56 @@
+{
+  "branch": "v223",
+  "status": "PASS",
+  "browser": "95.0.4638.0",
+  "site": "https://bi.test.yuzhicloud.com",
+  "temporaryScreenCleanup": 204,
+  "sql": {
+    "status": "completed",
+    "columns": [
+      "设备",
+      "逾期事项",
+      "应完成",
+      "逾期天数",
+      "责任单位",
+      "责任人"
+    ],
+    "rowCount": 2,
+    "overdueDays": [
+      56,
+      26
+    ],
+    "responsiblePersonPresent": true
+  },
+  "layout": {
+    "gantt": {
+      "x": 52,
+      "y": 330,
+      "width": 1816,
+      "height": 330
+    },
+    "nodes": {
+      "x": 673,
+      "y": 746,
+      "width": 574,
+      "height": 294
+    },
+    "funds": {
+      "x": 1295,
+      "y": 746,
+      "width": 573,
+      "height": 294
+    },
+    "noEquipmentCount": true
+  },
+  "popup": {
+    "delay": "56d",
+    "hasRisk": true
+  },
+  "modelPresence": [
+    null,
+    "biz_dwd_eqp_milestone"
+  ],
+  "externalIconRequests": [],
+  "pageErrors": [],
+  "datasetErrors": []
+}

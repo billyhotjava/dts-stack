@@ -1,0 +1,22 @@
+{
+  "verifiedAt": "2026-10-26T14:43:40.810188Z",
+  "services": [
+    {
+      "service": "dts-admin",
+      "containerId": "7fcd5b0e3077f8ccbea9a165e5b656b91094cf963dc01c242ad192d363a79e80",
+      "imageId": "sha256:175a8a388be37177c165c19a2971b689ea31259701af88fbf179b621a90a0d92",
+      "status": "running",
+      "health": "healthy"
+    },
+    {
+      "service": "dts-platform-webapp",
+      "containerId": "b46852aa3841243b0f7ca325a389d3e0c3f82541639124f1ce7f4843f59b6cc8",
+      "imageId": "sha256:c1c009bb8ce304646dc94fcf5271ee1c264b9a09024b91a22002e6ca74a4be78",
+      "status": "running",
+      "health": null
+    }
+  ],
+  "unselectedContainersUnchanged": true,
+  "mountsPreserved": true,
+  "deploymentConfigUnchanged": true
+}

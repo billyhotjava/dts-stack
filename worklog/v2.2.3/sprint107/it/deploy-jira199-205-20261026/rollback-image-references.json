@@ -1,0 +1,12 @@
+[
+  {
+    "service": "dts-platform-webapp",
+    "previousImageId": "sha256:e22dbfc7cffd698dcc9ae41b1b711fac90dd8df6bd6a2be2baa6f9024e0aa6cb",
+    "imageStillAvailable": true
+  },
+  {
+    "service": "dts-admin",
+    "previousImageId": "sha256:54fce802875dc410aef86864158c492d35bcc311cf92417bf9ab46c20d2eeba4",
+    "imageStillAvailable": true
+  }
+]

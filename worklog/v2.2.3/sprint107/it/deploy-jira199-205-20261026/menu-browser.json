@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "branch": "v223",
+  "site": "https://bi.test.yuzhicloud.com",
+  "browser": "95.0.4638.0",
+  "reports": [
+    {
+      "width": 1366,
+      "mobileMenuOpened": false,
+      "screenManagerVisible": true,
+      "menuLabelPresent": true,
+      "visibleSvgCount": 17,
+      "drawnSvgCount": 17
+    },
+    {
+      "width": 375,
+      "mobileMenuOpened": true,
+      "screenManagerVisible": true,
+      "menuLabelPresent": true,
+      "visibleSvgCount": 17,
+      "drawnSvgCount": 17
+    }
+  ],
+  "externalIconRequests": [],
+  "pageErrors": []
+}

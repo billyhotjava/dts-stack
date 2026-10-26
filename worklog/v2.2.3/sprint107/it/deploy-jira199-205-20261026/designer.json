@@ -1,0 +1,89 @@
+{
+  "status": "PASS",
+  "browser": "95.0.4638.0",
+  "site": "https://bi.test.yuzhicloud.com",
+  "screenId": 10,
+  "temporaryScreen": true,
+  "viewport": "1366x768",
+  "checks": [
+    "ordinary multi-select",
+    "group resize",
+    "relative proportions",
+    "one-step undo",
+    "group move",
+    "no page errors"
+  ],
+  "initial": [
+    {
+      "id": "qa-a",
+      "x": 100,
+      "y": 100,
+      "width": 160,
+      "height": 90,
+      "selected": "false"
+    },
+    {
+      "id": "qa-b",
+      "x": 350,
+      "y": 250,
+      "width": 120,
+      "height": 110,
+      "selected": "false"
+    }
+  ],
+  "resized": [
+    {
+      "id": "qa-a",
+      "x": 100,
+      "y": 100,
+      "width": 184,
+      "height": 104,
+      "selected": "true"
+    },
+    {
+      "id": "qa-b",
+      "x": 387,
+      "y": 274,
+      "width": 138,
+      "height": 127,
+      "selected": "true"
+    }
+  ],
+  "restored": [
+    {
+      "id": "qa-a",
+      "x": 100,
+      "y": 100,
+      "width": 160,
+      "height": 90,
+      "selected": "true"
+    },
+    {
+      "id": "qa-b",
+      "x": 350,
+      "y": 250,
+      "width": 120,
+      "height": 110,
+      "selected": "true"
+    }
+  ],
+  "moved": [
+    {
+      "id": "qa-a",
+      "x": 128,
+      "y": 114,
+      "width": 160,
+      "height": 90,
+      "selected": "true"
+    },
+    {
+      "id": "qa-b",
+      "x": 378,
+      "y": 264,
+      "width": 120,
+      "height": 110,
+      "selected": "true"
+    }
+  ],
+  "pageErrors": []
+}

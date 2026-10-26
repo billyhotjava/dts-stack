@@ -1,0 +1,34 @@
+{
+  "verifiedAt": "2026-10-26T14:36:28.899125Z",
+  "source": {
+    "commit": "2e96db9394145d0e75a203323ffc1d1fd8b2588f",
+    "branch": "v2.2.3",
+    "imgversionSha256": "927b9f71ea24e9fa1058c91fc4967fd572b37bf15ff1c49122dea4fe7c2886e2"
+  },
+  "buildManifest": "/opt/prod/s10/v2.2.3/builds/legacy-dist/build-manifest-20261026223120.conf",
+  "images": [
+    {
+      "service": "dts-admin",
+      "tag": "dts-admin:1.0.0",
+      "imageId": "sha256:175a8a388be37177c165c19a2971b689ea31259701af88fbf179b621a90a0d92",
+      "architecture": "linux/arm64",
+      "sourceCommit": "2e96db9394145d0e75a203323ffc1d1fd8b2588f",
+      "ociRevision": "2e96db9394145d0e75a203323ffc1d1fd8b2588f",
+      "created": "2026-10-26T14:32:37.326985637Z",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-admin_1.0.0-20261026223120.tar",
+      "archiveSha256": "ddde47ba90a10c411be37af384f8d61e4047c53613274854d5721ccfb9d8fb5a"
+    },
+    {
+      "service": "dts-platform-webapp",
+      "tag": "dts-platform-webapp:1.0.0",
+      "imageId": "sha256:c1c009bb8ce304646dc94fcf5271ee1c264b9a09024b91a22002e6ca74a4be78",
+      "architecture": "linux/arm64",
+      "sourceCommit": "2e96db9394145d0e75a203323ffc1d1fd8b2588f",
+      "ociRevision": "2e96db9394145d0e75a203323ffc1d1fd8b2588f",
+      "created": "2026-10-26T14:34:57.394702649Z",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform-webapp_1.0.0-20261026223120.tar",
+      "archiveSha256": "8388ef48cbd8f1d1cf53dd1e18932420265c6dcc87ec318fa5bcfebd59cca383"
+    }
+  ],
+  "oldScriptNote": null
+}
