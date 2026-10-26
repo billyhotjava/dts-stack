@@ -1,146 +1,175 @@
 # F3：同一大屏按部门显示数据
 
-产品能力：DTS-SCREEN-DEPARTMENT-DATA-SCOPE；版本：v2.2.3；规划日期：2026-10-24。
-状态：**DRAFT**；优先级：P1（本 Feature 内越权防护为 P0）；负责人、时间盒和容量待指派。
-基线：远程 root@116.204.84.99:/opt/prod/s10/v2.2.3，分支 v2.2.3，提交 97c295a402b978219f594efc8cfa0739f2caa412；开始时工作区干净。
+产品能力：DTS-SCREEN-DEPARTMENT-DATA-SCOPE；版本：v2.2.3；规划日期：2026-10-24；修订：2026-10-26。
+状态：**DRAFT**；优先级：P1（越权防护为 P0）；负责人、时间盒和容量待指派。
+基线：草稿锚定 `97c295a402b978219f594efc8cfa0739f2caa412`；2026-10-26 修订按本地同步副本核对，引用的源码文件在 `068792092` 上未变。
 
-需求依据：用户提出“不同部门的人，怎么能在同一张大屏上看不同部门的数据”，随后要求写入 Sprint107 Feature3 并评审。本轮授权为规划与评审；不包含应用编码、业务库写入、构建或部署。
+需求：用户提出“不同部门的人，怎么能在同一张大屏上看不同部门的数据”。2026-10-26 按 [F3 草稿复核](../../it/20261025-f3-draft-review.md)（FR01–FR09）和此后的用户决定修订：首批范围收窄，部门键统一由 F4 完成，数据范围按角色确定。
 
-## 1. 用户目标与交付切片
+## 1. 目标与首批范围
 
-用户共用大屏布局和访问地址，分别登录后，指标、图表、明细及导出自动按各自授权范围展示。大屏资源的查看权、业务数据范围和密级是三个独立条件，查询必须同时满足。
+大家共用同一块大屏和同一个地址，各自登录后，指标、图表和明细只显示自己有权看的数据。大屏访问权、业务数据范围、密级是三个独立条件，同时满足才返回数据。
 
-首个切片选择已有“项目执行”屏，先实现两个部门人员按责任部门查看本部门数据。责任部门口径为建议，须经 T01 业务确认；不得未经确认扩展为“参与项目的所有数据”。首次真实集成即覆盖同址双账号、后台查询及导出，不能只做前端部门筛选。
+**首批只做现场的“项目执行”屏**（7 号屏，38 个组件、13 个查询）和与它同源的项目驾驶舱接口：
 
-本期范围：
+- 13 个查询改为服务端持有的数据集，浏览器只提交数据集引用和合法筛选，不再提交 SQL；
+- 驾驶舱接口（`/bi/api/project-cockpit/*` 及其公开链接版本）按同一份部门范围过滤；
+- 受限账号访问受保护的数据来源时，原生 SQL、MBQL、旧 Card、导出、预热一律拒绝，以后逐项开放；
+- 责任部门按“任务的责任部门”计算，T01 请业务确认；不扩大为“参与项目的所有数据”。
 
-- 复用现有大屏、分析查询网关、目录权限和组织身份；补齐部门编码映射、服务端查询约束、缓存、存量转换及真实验收。
-- 部门受限账号的其他查询入口同步受控；不能从同一数据源的直接 SQL、Card、API、下钻或导出旁路取出全量。
-- 现有页面显示当前数据范围以及空、无权和查询失败状态；不新增菜单或独立权限产品。
-- 已有客户大屏内容、布局、标题、原密级和授权保留；仅经确认转换目标屏的数据绑定。
-- 模型仍由 dbt 加工共享数仓，Airflow 负责公共加工调度；不按登录人建库、复制模型或生成一套 DAG。
+不按登录人建库、复制模型或生成 DAG；模型仍由 dbt 加工，Airflow 负责公共调度。
 
-后续候选（不计入本期完成）：部门树继承、跨部门项目授权、院级多部门汇总，以及其他大屏逐批转换。首批不能遗漏的是这些候选不得成为现有账号获取未授权数据的入口。匿名同一链接无法识别不同观看者，本期受部门限制的数据必须使用已认证访问；部门专用匿名令牌另行设计。
+后续候选（不在本期）：部门树继承、跨部门授权（含给本地部门指定可看的 MDM 部门）、其他大屏的逐个转换。
 
-## 2. 概念与业务规则
+## 2. 决策与规则
 
-| 概念 | 定义与约束 |
+| ID | 决策 | 状态 |
+|---|---|---|
+| D-F3-01 | 部门数据范围以 dts-admin 主数据为准（组织、人员所在部门、角色）；platform、analytics、dbt 只使用，不另建一份 | 用户已定（2026-10-25） |
+| D-F3-02 | 各服务统一用 `deptCode` 表示部门，由 F4 完成 | 用户已定（2026-10-25） |
+| D-F3-03 | 数据范围按角色确定，见下表 | 用户同意（2026-10-26，随精简方案） |
+| D-F3-04 | 本地部门（`DTS-` 编码）的人员：业务数据里没有这个部门时，大屏显示“本部门暂无数据”；业务系统确有该部门时，T04 的部门名称对照可以指向本地编码 | 用户同意（2026-10-26，方案 A+B，随精简方案） |
+| D-F3-05 | 人员的部门或密级变了，立即撤销此人在 platform 和 analytics 的会话，下一次请求按新部门 | 用户同意（2026-10-26，随精简方案） |
+| D-F3-06 | F3 编码在 F4/T04 之后开始；现场启用以 F4 升级写 `DEPT_CODE_UNIFIED=COMPLETE` 为前提；F4 回滚时 F3 的受限大屏同时停用 | 自检结论（2026-10-26） |
+| D-F3-07 | 不修改 PKI 登录（同 F4/D45）；生产环境只用证书登录 | 用户已定（2026-10-26） |
+
+数据范围（D-F3-03）：
+
+| 账号 | 能看的业务数据 |
 |---|---|
-| 大屏访问权 | 能否打开、编辑、发布或导出大屏资源；授予访问权不自动授予其所有来源数据 |
-| 登录所属部门 | 从认证和组织体系获得的人员部门，不能使用浏览器提交的部门替代 |
-| 数据责任部门 | 一条业务记录所属部门；不同于模型创建部门、公共层归属、数据域和密级 |
-| 有效数据范围 | 平台根据账号、授权和策略算出的可读部门集合；前端筛选只能进一步缩小 |
-| 部门编码 | 与组织目录稳定标识对应的编码；名称、简称和历史名称仅参与映射，不作权限主键 |
-| 项目权限 | 项目与参与部门的业务关系；不得与责任部门自动取并集，是否扩展由后续业务规则决定 |
+| 研究所领导（`ROLE_INST_LEADER`）、研究所数据管理员（`ROLE_INST_DATA_OWNER`） | 全所，含本地部门 |
+| 部门领导、员工 | 本部门 |
+| 没有部门的账号（三员、服务账号等） | 不返回业务数据 |
 
-| ID | 本期要求 | 可观察结果 |
+这与平台现有的资产权限一致：研究所领导可读全部资产、研究所数据管理员可管理全部资产（E14）。范围只按上表的角色确定，不按职务名称推断。
+
+| ID | 要求 | 可观察结果 |
 |---|---|---|
-| R24 | 同一大屏按登录人授权范围展示 | A/B 访问同一 screenId 与地址，各自仅看到授权数据 |
-| R25 | 身份和部门映射由服务端确认 | 伪造参数、请求头或未知部门不能扩大范围；无映射不按全量返回 |
-| R26 | 数据范围、资源权限和密级同时检查 | 有大屏权限但来源无权/密级不足仍拒绝；技术管理员的数据例外须沿现有明确策略评审和审计 |
-| R27 | 先限制记录，再计算指标；所有取数入口一致 | 数量、完成率、下钻、导出与筛选选项不包含其他部门；多重授权不重复计数 |
-| R28 | 缓存及撤权遵守当前有效范围 | 缓存命中前确认有效授权；撤权提交后的下一次受控请求不能继续返回已撤销数据 |
-| R29 | 旧屏按清单转换、保留客户内容和原密级 | 不批量覆盖 components_json；未转换或不支持的数据源不能被标记为已隔离 |
-| R30 | 正式交付、升级和回退仍保持数据隔离 | 同 SHA 包、镜像和配置可核对；回退不能恢复受限账号的全量查询入口 |
-| R31 | 共享/公开/后台任务沿同一授权边界 | 本期受限屏匿名消费拒绝；预热和已有导出任务不借创建者或服务账号扩大范围 |
+| R24 | 同一大屏按登录人的范围展示 | A、B 打开同一 screenId 和地址，各自只看到自己范围内的数据 |
+| R25 | 身份和部门由服务端确认 | 伪造参数、请求头或未知部门不能扩大范围；没有部门或部门无法识别时不返回业务数据 |
+| R26 | 数据范围、大屏权限和密级同时检查 | 有大屏权限但来源无权或密级不足仍拒绝 |
+| R27 | 先限制记录，再计算指标；首批开放的入口结果一致 | 数量、完成率、下钻、筛选选项都不含其他部门；多重授权不重复计数 |
+| R28 | 缓存和权限变化遵守当前范围 | 部门或权限变化后，下一次请求不再返回旧范围的数据 |
+| R29 | 旧屏按清单转换，保留客户内容和原密级 | 只改获准的数据绑定，不整体覆盖 `components_json` |
+| R30 | 正式交付、升级和回退仍保持隔离 | 回退不能恢复受限账号的全量查询 |
+| R31 | 公开链接按真实观看者授权 | 受限屏的公开链接要求登录，并按观看者本人的范围和大屏权限返回数据 |
 
-业务判断待 T01 冻结：责任部门含义、一个人多部门时的有效身份、组织变更生效方式、历史部门映射，以及管理员的业务数据例外。没有明确授权不将领导职务或角色名称解释为全院可见。
+已知风险（不在 F3 处理）：只差大小写的两个 MDM 人员是两个人，如果证书 CN 区分大小写，第二个人用证书登录会进入第一个人的账号，看到第一个人部门的数据（F4 账本 C92）。F4/T01 统计现场有几对。
 
-## 3. 当前架构证据与缺口
+## 3. 现状证据与缺口
 
-以下是上述 SHA 上的源码事实，不是已完成的运行验收：
+以下是源码事实，不是运行验收：
 
-| 证据 | 当前行为与差距 | 位置 |
+| 证据 | 现状与缺口 | 位置 |
 |---|---|---|
-| E01 | forward-auth 从身份提取 dept_code，分析请求上下文可读取部门；须核验代理覆盖客户端同名头和旧令牌语义 | [ForwardAuthResource](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ForwardAuthResource.java#L114)、[PlatformContext](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/support/PlatformContext.java#L10) |
-| E02 | AnalysisPolicyPlanner 识别 rls:department:字段，仅生成单部门 EQ 条件 | [AnalysisPolicyPlanner](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisPolicyPlanner.java#L35) |
-| E03 | 发布端 policyRefs 实际写入密级上游 snapshotId，未产生上述部门规则；不能把 UUID 直接改写或当作部门规则 | [QueryDatasetContractSnapshotAssembler](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/sql/QueryDatasetContractSnapshotAssembler.java#L428) |
-| E04 | 旧屏 SQL/dataset 在浏览器构造请求，经 /bi/api/dataset 到 executePrepared；该重载仅生成 legacyPolicyHash，不执行部门策略规划 | [useCardDataSource](../../../../../source/dts-platform-webapp/src/analytics/pages/screens/hooks/useCardDataSource.ts#L548)、[DatasetResource](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/DatasetResource.java#L126)、[AnalysisQueryGateway](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisQueryGateway.java#L126) |
-| E05 | 统一网关缓存已有 actor、部门、角色及查询 hash 基础；部门 EQ 和旧路径 hash 不等于实时授权/撤权校验 | [AnalysisQueryGateway](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisQueryGateway.java#L183)、[AnalysisPolicyPlanner](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisPolicyPlanner.java#L44) |
-| E06 | 平台已有行过滤规则与服务间 policy 接口；当前按角色取 expression，尚不能据此宣称自动把登录部门绑定为查询参数 | [AssetPermissionInternalResource](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/AssetPermissionInternalResource.java#L137)、[PlatformPermissionClient](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/PlatformPermissionClient.java#L71) |
-| E07 | 编译器可在汇总前组合参数化条件，但过滤对象是 baseSql 的结果；若 baseSql 已丢失部门或预先混合汇总，外层过滤不能恢复明细归属 | [AnalysisSqlCompiler](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisSqlCompiler.java#L94) |
-| E08 | 预热可直接 runNative；前端请求键本身未显式包含账号，登出清理与其他缓存需实测核对，不把风险推断写成已证实串数 | [ScreenWarmupService](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/ScreenWarmupService.java#L152)、[useCardDataSource](../../../../../source/dts-platform-webapp/src/analytics/pages/screens/hooks/useCardDataSource.ts#L180) |
+| E01 | forward-auth 只覆盖 `X-DTS-Dept-Code` 等七个头；`PlatformContext` 却优先读不在覆盖列表中的 `X-DTS-Dept`、`X-DTS-Classification`，浏览器可以伪造（FR01，现存 P0，F2 的密级校验同样受影响） | [traefik-dynamic.yml](../../../../../services/dts-proxy/dynamic/traefik-dynamic.yml#L29)、[PlatformContext](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/support/PlatformContext.java#L15) |
+| E02 | analytics 识别 `rls:department:字段`，只生成单部门等值条件；没有部门时直接拒绝 | [AnalysisPolicyPlanner](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisPolicyPlanner.java#L35) |
+| E03 | 发布端 `policyRefs` 写入的是密级快照 UUID，全仓没有生成 `rls:department:` 的代码 | [QueryDatasetContractSnapshotAssembler](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/sql/QueryDatasetContractSnapshotAssembler.java#L428) |
+| E04 | 旧屏的 SQL 由浏览器提交，经 `/bi/api/dataset` 到 `executePrepared`，只生成旧版 hash，不做部门过滤 | [useCardDataSource](../../../../../source/dts-platform-webapp/src/analytics/pages/screens/hooks/useCardDataSource.ts#L548)、[DatasetResource](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/DatasetResource.java#L126)、[AnalysisQueryGateway](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisQueryGateway.java#L126) |
+| E05 | 统一网关缓存按账号分区，键中含部门和角色 | [AnalysisQueryGateway](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisQueryGateway.java#L183) |
+| E06 | 平台行过滤规则是按角色匹配的自由 SQL 字符串；拒绝时返回 `authorized=true` 加 `"1 = 0"`；analytics 中唯一的使用者是驾驶舱的“有规则即拒绝”（FR04） | [AssetPermissionInternalResource](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/AssetPermissionInternalResource.java#L163) |
+| E07 | 编译器能在汇总前加参数化条件，但过滤的是 baseSql 的结果；baseSql 已丢失部门或已汇总时无法补救 | [AnalysisSqlCompiler](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/analysis/AnalysisSqlCompiler.java#L94) |
+| E08 | 预热直接调用 `runNative`，写入调用者自己的缓存 | [ScreenWarmupService](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/ScreenWarmupService.java#L152) |
+| E09 | 驾驶舱接口整表读取 `biz_dwd_project_node_v2` 等 PJM 表，再按浏览器传入的 `deptId` 与业务部门名称在内存中比较（FR02） | [ProjectCockpitResource](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/ProjectCockpitResource.java#L185)、[ProjectCockpitService](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/ProjectCockpitService.java#L1490) |
+| E10 | 公开链接接口已要求登录；屏数据接口检查大屏读权限，驾驶舱公开接口没有检查（FR08） | [PublicResource](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/PublicResource.java#L216)、[L229](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/web/rest/PublicResource.java#L229) |
+| E11 | 驾驶舱服务是单例，节点数据存在共享字段中，每次请求重写；改成按人加载时会互相覆盖（FR03） | [ProjectCockpitService](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/ProjectCockpitService.java#L46)、[L488](../../../../../source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/service/ProjectCockpitService.java#L488) |
+| E12 | platform 会话在登录时固定部门和人员密级，续期时不更新；会话 30 分钟滑动续期，人一直在用，旧部门就一直有效 | [PortalOpaqueTokenIntrospector](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/security/session/PortalOpaqueTokenIntrospector.java#L51)、[PortalSessionRegistry](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/security/session/PortalSessionRegistry.java#L100) |
+| E13 | 部门键是编码和节点 ID 混用，由 F4 统一（FR06） | [F4](../F4-全平台统一部门编码/README.md) |
+| E14 | 平台资产权限中，研究所领导可读全部资产，研究所数据管理员可管理全部资产；工作台对研究所领导的说明是“所内大屏 / 全所” | [AssetPermissionService](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/permission/AssetPermissionService.java#L118)、[KpiRow](../../../../../source/dts-platform-webapp/src/pages/workbench/components/KpiRow.tsx#L13) |
 
-PJM 包已包含 dept、collab_dept、supervisor_dept 等业务名称，部分 DWS 保留 project_no × dept × month 粒度；未证明全部模型都有可用组织编码。模型归属信息部不能用作所有业务记录的部门值。模型包和已有构建失败事实见 [前端与导入验收记录](../../it/20261024-project-frontend-and-pjm-import.md)；F3 不能将旧 ODS 缺列、缺表等前提当作已经解决。
+PJM 包含 `dept`、`collab_dept`、`supervisor_dept` 等业务部门名称，部分 DWS 保留“项目 × 部门 × 月”粒度；还没有证明所有模型都能得到部门编码。模型的归属部门（信息部）不能当作业务记录的部门。模型包和已有构建问题见 [前端与导入验收记录](../../it/20261024-project-frontend-and-pjm-import.md)。
 
-## 4. 架构方案与关键接口
+## 4. 架构方案
 
-职责：组织与认证体系提供可信账号及组织信息；dts-platform 维护统一数据授权；dts-analytics 强制执行过滤、指标计算、缓存和审计；dbt 保留业务粒度及部门编码；Airflow 不参与用户请求授权。
+职责（D-F3-01）：
 
-正常流程：认证身份 → 大屏及来源授权 → 求有效部门集合 → 与用户筛选取交集 → 参数化编译查询 → 按有效范围查缓存或执行 → 返回结果和可展示范围 → 同范围下钻/导出。身份、来源、映射或权限服务不可核验时拒绝或显示需要处理，不返回全量作为兜底。
+| 层 | 职责 |
+|---|---|
+| dts-admin | 组织、人员所在部门、角色的唯一来源（F4 保证全是编码） |
+| dts-platform | 读取 dts-admin 的数据，算出某人对某个数据来源的有效范围，通过内部接口提供 |
+| dts-analytics | 执行：数据集查询、驾驶舱接口都按这份范围过滤，并负责缓存与审计 |
+| dbt | 使用 dts-admin 的组织树；只维护一张“PJM 部门名称 → `deptCode`”对照表，不另建组织字典 |
 
-关键设计要求（T01/T02 冻结后进入编码）：
+查询流程：登录身份 → 大屏权限 → 向 platform 取有效范围 → 与用户筛选取交集 → 参数化编译 → 按范围查缓存或执行 → 返回结果和“当前范围”的显示名称。任何一步无法确认时拒绝，不返回全量。
 
-1. 复用平台现有资产标识和权限服务，扩展现有内部 policy 契约。部门授权不另建一套 analytics 权限真相，也不借 classification 或 policyRefs 中的快照 UUID 存部门列表。
-2. 已发布数据集固定的是结构、SQL 和版本，不固定人员的旧授权。查询时取得当前有效授权结果，包含确定的允许/拒绝、有效范围和策略版本；服务间契约需要版本兼容，字段名、更新通知和组织变更语义在 T02 明确。
-3. 部门规则的安全列必须来自服务端数据集声明和实际字段校验。客户端只提交既有 dataset/card 引用和合法业务筛选；不能提交任意受信列、部门集合或改写服务器认可的 SQL。
-4. 首批使用能保留部门编码的受管数据集/Card，逐个转换目标组件的数据绑定。受限账号对保护来源的原生 SQL、MBQL、旧 Card、任意 API、导出及预热必须同样执行规则，或在暂不支持时拒绝；不采用字符串追加 WHERE 处理任意多表 SQL。自定义 API 的提供方需证明使用真实观看者执行同等限制；无法核验的外部 API 不作为受限屏来源。控制范围是 DTS 管理的读取入口，不能把外部系统独立授权视为已经完成。
-5. 编译时将合法用户筛选与部门限制以 AND 组合；多部门集合为空时直接拒绝或生成恒假查询，不省略条件。多来源 JOIN/UNION 的每个受限来源均需受控；无法证明时不开放该查询。
-6. dbt 建立来源部门名称/别名到组织编码的可追溯映射；无法映射的记录进入待处理范围，不能归为公共数据。汇总保留必要的部门/项目粒度；完成率保留分子分母，过滤后重算，不平均部门百分比。已有全局聚合不直接套外层过滤。
-7. 缓存键复用当前基础并覆盖有效范围、策略版本、数据集/查询版本和筛选；所有命中前先验证当前权限。登出/换人清除浏览器旧数据；预热只写入同等有效范围的缓存，不能共享创建者全量结果。
-8. 不改变 F2 的原密级兜底及防死锁语义；有可用密级快照不代表已有部门行过滤。每次返回和导出仍检查当前密级。错误、空数据和权限拒绝分别展示，不用模板数字掩盖。
-9. 原模型维护权、来源资产读取权与大屏消费权不混为一项；受限查看者无需获得任意 SQL 执行能力。
+**范围接口**：扩展现有的平台内部接口 `/api/internal/asset-permission/policy`，返回结构化结果，不再返回 SQL 字符串，也不用 `rls:` 字符串：
 
-数据范围契约的候选内容：可信 actor 标识、资产/来源标识、动作、允许/拒绝状态、适用安全字段、允许部门集合或受支持的类型化条件、策略版本/有效性信息。不得直接把客户端 JSON 转成 SQL；动态参数使用绑定值。超大范围采用既有授权关系查询或服务端集合表示，禁止无限 IN 或逐行查权限；具体上限依真实画像在 T01 冻结。
+| 字段 | 含义 |
+|---|---|
+| `decision` | `ALLOW` / `DENY` |
+| `scope` | `ALL`（全所）/ `DEPTS`（部门编码列表）/ `NONE` |
+| `deptCodes` | `scope=DEPTS` 时的编码列表 |
+| `securityField` | 数据集上声明的部门字段 |
+| `policyVersion` | 范围的版本，进入缓存键 |
+| `reason` | 拒绝原因 |
 
-## 5. 交互、兼容、发布与回退
+只有平台能调用这个接口，浏览器不能指定别人的账号来查范围。`policyRefs` 只保留密级快照，不再承担部门规则。
 
-沿现有项目执行屏：展示“数据范围：本部门”及组织目录中的名称；无本部门数据是空态，无权是权限反馈，来源不可用是查询失败；三者不混用。部门切换如后续开放，只列授权范围。保留布局和业务名称；兼容客户 Chrome95。
+关键要求：
 
-存量转换必须先形成 screenId/componentId/来源/查询版本/安全字段/原密级/原授权及内容 hash 清单。以读取版本或内容 hash 比较后只更新获准的数据绑定，遇到用户编辑冲突停止该项，不整体写回旧 components_json。重复执行不新增重复资产；绑定回退也需比较当前版本，不能覆盖其后用户修改。
+1. 部门字段由服务端在数据集上声明并校验实际存在，客户端不能指定。
+2. 范围条件与用户筛选用 AND 组合；`NONE` 时直接拒绝，不省略条件。
+3. 多来源 JOIN/UNION 时，每个受保护的来源都要受限；无法证明时拒绝。不用字符串追加 WHERE 改写任意 SQL。
+4. dbt 保留明细的责任部门和项目编号；汇总保留部门、项目、时间粒度；完成率保留分子和分母，过滤后重算，不平均百分比。
+5. 缓存键包含有效范围和 `policyVersion`；命中前先确认当前权限；不同范围不共用结果。
+6. 驾驶舱按请求加载的数据只能存在单次请求内，不能写回单例字段（E11）。
+7. 部门或密级变更时，dts-admin 通知 platform 和 analytics 撤销此人的会话（D-F3-05），此人用证书重新登录后按新部门取数。组织目录缓存最多 5 分钟：停用的部门最多 5 分钟后失效（F4/T04）。
+8. 不改变 F2 的密级规则；每次返回仍检查当前密级。错误、无数据、无权分别显示，不用模板数字掩盖。
 
-首批启用前，相关后端、前端、数据集版本和规则必须一致；旧客户端仍可调用的端点必须已经受控。缺少能力时阻止启用受限屏，不能自动降级成不带过滤的旧查询。匿名链接对受限屏关闭消费；已认证链接继续通过真实观看者授权。
+## 5. 页面、兼容、发布与回退
 
-本轮规划工作只定义交付与升级方案，不生成或执行迁移脚本。T07 产出正式包、应用前预览、差异回执和恢复步骤；不改已发布 changeset，不清库、不覆盖 PGDATA、不重新执行 v3 旧模型清理。现场已有 .env、MDM、组织映射和密钥配置按清单保留，新字段通过正式交付配置合并。
+在现有项目执行屏上显示“数据范围：本部门（名称）”或“数据范围：全所”。三种状态分开显示：无数据（如本地部门）显示“本部门暂无数据”；无权显示权限提示；来源不可用显示查询失败。不新增菜单，兼容 Chrome 95。
 
-失败回退优先恢复受支持的数据绑定/策略配置或使用仍具备同等隔离能力的版本。若只能回退到不支持隔离的旧应用，先停止受限屏及保护来源对受限账号的消费；不允许通过关闭过滤开关恢复全量可见。镜像标签来自正式 imgversion.conf，同标签以 Image ID、源码 SHA、归档校验和保存回退依据。部署和数据变更另行核对用户授权。
+存量转换先列清单：screenId、componentId、来源、查询版本、安全字段、原密级、原授权和内容 hash。只更新获准的数据绑定；遇到用户编辑冲突时停止该项；可重复执行；回退也比较版本，不覆盖之后的用户修改。
 
-## 6. 非功能与运行约束
+启用顺序：服务端能力先上线并核对版本一致，再启用目标屏；旧客户端仍能调用的接口必须已受控。缺少能力时不启用受限屏，不自动退回不带过滤的旧查询。现场启用以 F4 升级完成为前提（D-F3-06）。
 
-| 项目 | 计划约束和可执行验证 | 责任 |
+回退：优先回到仍有隔离能力的版本；只能回到不支持隔离的旧版本时，先停止受限屏和受保护来源对受限账号的服务，不能用关闭过滤开关的方式恢复全量。镜像标签取自正式 `imgversion.conf`，记录 Image ID、源码 SHA 和包校验和。部署和数据变更另行取得用户授权。
+
+## 6. 非功能约束
+
+| 项目 | 约束与验证 | Task |
 |---|---|---|
-| 隔离正确性 | 两部门同查询、并发、缓存、参数篡改及全部已开放入口均不得返回越权行或聚合值；用固定种子逐项比对 | T03/T06/T08 |
-| 撤权 | 策略更新提交后的下一次受控请求不复用旧数据；在途请求、旧 JWT、已有导出文件的生效边界由 T01 冻结并测试，未明确不开放该分支 | T01/T02/T03/T08 |
-| 查询预算 | 沿用统一查询网关现有超时/行数/并发预算，不因 F3 放大；单次受控查询的授权解析次数不随返回行数增长；基线与部门/角色规模在 T01 记录 | T01/T03/T08 |
-| 大屏负载 | 记录目标屏组件数量、一次刷新查询数、权限调用数、延迟分布、索引计划与命中率；性能增量阈值待 T01 实测冻结，不编造 SLO | T01/T03/T04/T08 |
-| 失败处理 | 权限服务不可用不返回旧全量缓存；缺映射/不支持查询给出明确原因；审计含 actor、screen/card/dataset、有效范围摘要、策略版本和关联 ID，不记录令牌 | T02/T03/T08 |
-| 离线/兼容 | 正式 ARM64 包包含声明配置及依赖，不联网补装；Chrome95 真实登录、刷新、错误态、下钻/导出与换账号回归 | T05/T07/T08 |
+| 隔离正确性 | 两个部门同一查询、并发、缓存、参数篡改，均不返回越权的行或汇总值；用固定种子逐项比对 | T03/T06/T08 |
+| 变更生效 | 部门或权限变更后的下一次请求不再返回旧数据；在途请求的边界由 T01 写明 | T02/T03/T08 |
+| 查询预算 | 沿用统一网关现有的超时、行数和并发上限；一次查询的权限调用次数不随结果行数增长；基线由 T01 记录 | T01/T03/T08 |
+| 失败处理 | 权限服务不可用时不返回旧的全量缓存；审计含账号、屏、数据集、范围摘要和 `policyVersion`，不记令牌 | T02/T03/T08 |
+| 离线与兼容 | 正式 ARM64 包不联网补装；Chrome 95 真实登录（证书）、刷新、换账号回归 | T05/T07/T08 |
 
-## 7. Task 与协作顺序
+## 7. Task 与顺序
 
-所有负责人待指派。F3 估算、人员容量和排期待 T01 后确认；不能把 F1/F2 既有估算当作 F3 容量。以下输入依赖表示开工前需满足的条件，不表示已经取得。
+| Task | 产出 | 依赖 | 状态 |
+|---|---|---|---|
+| [T01](T01-确定业务范围与实施基线.md) | 业务口径确认、13 个查询与驾驶舱入口清单、基线数据 | 无 | READY |
+| [T02](T02-统一平台部门授权与查询接口.md) | 范围接口（§4）与角色规则、部门变更时撤销会话 | T01；F4/T04 | DRAFT |
+| [T03](T03-查询执行缓存与旁路防护.md) | 数据集与驾驶舱按范围过滤、缓存、其他入口拒绝 | T01、T02 | DRAFT |
+| [T04](T04-部门编码映射与数仓粒度适配.md) | PJM 部门名称对照表与模型粒度 | T01；F4/T02 | DRAFT |
+| [T05](T05-共用大屏接入与存量绑定转换.md) | 项目执行屏改用服务端数据集、范围显示、存量转换 | T01、T02；联调需 T03、T04 | DRAFT |
+| [T06](T06-设计跨部门测试与可重复数据.md) | 测试用例与种子 | 本文档 | READY |
+| [T07](T07-正式交付升级与安全回退.md) | 正式包、启用前提、回退 | T02–T05；T08 源码集成 | DRAFT |
+| [T08](T08-执行集成浏览器与业务验收.md) | 真实集成、页面与业务验收 | T06；T02–T05；T07 | DRAFT |
 
-| Task | 类型/目标产出 | 输入依赖 | 验证 | 状态 |
-|---|---|---|---|---|
-| [T01](T01-冻结业务范围与实施基线.md) | 设计/只读核对：范围、组织映射、入口清单及契约设计 | 用户需求、现有源码/证据 | 业务决策、基线、影响图可供开发与测试消费 | READY |
-| [T02](T02-统一平台部门授权与查询契约.md) | platform/analytics 契约与策略开发，含自身单测 | T01 已冻结 | 身份、范围、撤权和跨版本契约测试 | DRAFT |
-| [T03](T03-查询执行缓存与旁路防护.md) | 统一执行过滤、缓存及所有已开放旁路防护 | T01/T02 | 真实查询与接口绕过、缓存和故障测试 | DRAFT |
-| [T04](T04-部门编码映射与数仓粒度适配.md) | 共享模型和组织映射开发，含 dbt 校验 | T01、来源数据画像 | 两部门可计算样例、映射与聚合验证 | DRAFT |
-| [T05](T05-共用大屏接入与存量绑定转换.md) | 现有屏取数和范围展示、转换预览/版本保护 | T01/T02；联调需 T03/T04 | 保留布局、冲突不覆盖、空/无权/失败状态 | DRAFT |
-| [T06](T06-设计跨部门测试与可重复数据.md) | 测试设计：用例、种子和预期；不直接改现场 | 需求和本 Feature 草案 | F3 用例预期可独立计算；未决项标出 | READY |
-| [T07](T07-正式交付升级与安全回退.md) | 正式包、升级/回退及兼容说明 | T02–T05；T08 源码集成通过 | 包/镜像/配置身份、离线与恢复回执 | DRAFT |
-| [T08](T08-执行集成浏览器与业务验收.md) | 真实集成、QA、缺陷确认与验收支持 | T06；源码集成需 T02–T05，发布验收需 T07 | 同屏双账号、全入口、安全回退、Chrome95 证据 | DRAFT |
+统计：8 Task，READY=2（T01、T06），DRAFT=6。估算在 T01 列出 13 个查询的来源与改造量后给出。
 
-统计：8 Task，READY=2（T01/T06），DRAFT=6，IN_PROGRESS/DONE/BLOCKED=0。READY 仅表示可开始设计；本轮未实施这些任务。
-
-顺序：T01 与 T06 测试设计 → 冻结范围和契约 → T02、T04，T03/T05 按契约协作 → T08 首条真实集成及 QA → T07 正式交付 → T08 正式包页面、离线、恢复与业务验收。T07/T08 按阶段推进，不存在“全任务完成才首次联调”的依赖环。
+顺序：FR01 修复 → F4（T04 完成后 F3 可以编码）→ T01 + T06 → 按收窄后的范围估算 → T02、T04 → T03、T05 → T08 首次真实集成 → T07 正式交付 → T08 正式包验收。现场启用在 F4 升级完成之后。
 
 ## 8. 验收与完成标准
 
-完整用例见 [F3 测试方案](../../it/f3-test-plan.md)，F3-TC01–F3-TC20 当前全部 **NOT_RUN**。
+用例见 [F3 测试方案](../../it/f3-test-plan.md)，F3-TC01–F3-TC24 全部 **NOT_RUN**。
 
-首条验证使用同一个 screenId 和 URL，A 有 10 条任务/完成 4 条/金额 100，B 有 6 条/完成 3 条/金额 90；A 完成率 40%，B 为 50%。只有明确授权两部门的测试身份才可见 16 条/完成 7 条/金额 190，完成率 43.75%；该身份用于安全对照，不代表本期交付院级管理功能。测试数据来自独立种子，不硬编码到产品页面。
+首条验证使用同一个 screenId 和地址：A 部门 10 条任务、完成 4 条、金额 100，完成率 40%；B 部门 6 条、完成 3 条、金额 90，完成率 50%；研究所领导看到 16 条、完成 7 条、金额 190，完成率 43.75%。测试数据来自独立种子，不写进产品页面。
 
-Feature DONE 需 R24–R31 对应的已开放路径全部通过；布局/密级/授权无意外变化；实际测试与遗留问题可追溯；正式制品、部署和真实页面证据分别记录。只有在同一正式包上执行过的验证才能作为交付证据，代码覆盖率或单个查询通过不能替代越权及存量回归。
+Feature 完成需要：R24–R31 对应的首批路径全部通过；布局、密级、授权没有意外变化；只认同一正式包上的验证结果；源码与测试、正式包、部署、页面四类结果分别记录。
 
-| Gate | 当前状态 | 证据与缺口 |
+| Gate | 状态 | 缺口 |
 |---|---|---|
-| G0 领域与交付基线 | GAP | 源码事实已列；两个部门身份、组织映射、业务口径和真实可运行模型待 T01 |
-| G1 设计与容量 | GAP | 本草案、任务及测试矩阵已形成；T01/T02 仍需冻结接口、生效边界和预算 |
-| G2 实现与开发验证 | PENDING | 未编码，未执行功能测试 |
-| G3 正式制品与恢复 | PENDING | 未构建、打包或部署 F3 |
-| G4 QA/业务验收 | PENDING | 未执行真实双账号、Chrome95 或业务验收 |
+| G0 领域与交付基线 | GAP | 两个部门的测试身份、PJM 部门名称对照、业务口径和可运行模型待 T01；FR01 与 F4 是前置 |
+| G1 设计与容量 | GAP | 范围接口已定方向，字段细节与估算待 T01/T02 |
+| G2 实现与开发验证 | PENDING | 未编码 |
+| G3 正式制品与恢复 | PENDING | 未构建 |
+| G4 QA/业务验收 | PENDING | 未执行 |
 
-## 9. 设计评审与本轮结果
+## 9. 评审记录
 
-评审记录：[F3 方案评审](../../it/20261024-f3-design-review.md)。评审指出的查询旁路、两端规则未接通、聚合粒度、撤权缓存和安全回退均已补入设计与 Task，**产品实现缺口尚未修复**。本 Feature 保持 DRAFT，允许继续设计与测试设计，不表示编码或发布 Ready。
+- [F3 方案评审](../../it/20261024-f3-design-review.md)（2026-10-24）
+- [F3 草稿复核](../../it/20261025-f3-draft-review.md)（2026-10-25，FR01–FR09）；本次修订已落实其中第 5 节的修订清单，FR01 与 FR06（F4）作为前置单独处理。
