@@ -30,7 +30,7 @@ admin、platform、Keycloak、analytics、ingestion 中**所有部门引用都�
 | D38 | MDM 编码按原值保存（去除首尾空白）；比较不区分大小写，仅大小写不同的两个编码不能并存；编码长度不超过 64（下游多数部门列为 `varchar(64)`）；所有编码不可修改、不可复用；MDM 停用的组织保留编码 | 建议，T01 确认 | C79；C91 |
 | D39 | 审计与日志类表保留原始值，不改写。迁移时保留一份“旧 ID → 编码”对照表，供排查使用；本期日志页面不做换算显示 | 建议，T01 确认 | 审计不可改写 |
 | D40 | 迁移完成后强制全部用户重新登录，让所有会话都带编码；之后入口不再接受 ID | 建议，T01 确认 | D34 |
-| D44 | 存量迁移用升级脚本加备份表完成：先出只读报告，有无法换算的值就停下等人工处理；每个库在一个事务里改完，改前把涉及的行存入备份表，回滚从备份表恢复。不建通用迁移框架、台账表和重试接口。前提是 T01 证明需要迁移的量不大；量大时再评估 | 用户同意精简方案（2026-10-26） | C92 |
+| D44 | 存量迁移用升级脚本加备份表完成：先出只读报告，有无法换算的值、或换算后重复但授权内容不同的行，就停下等人工处理。迁移在升级停机期间执行：关闭对外入口，停 platform、analytics、ingestion 和前端，admin、PG、Keycloak 只在内部网络可用；不在 admin 里加窗口开关（原“迁移窗口”已去掉，C92）。每个库在一个事务里改完；重跑时按备份表跳过已处理的行，不另写完成标记；回滚只恢复迁移过的列，保住升级后的业务编辑。不建通用迁移框架、台账表和重试接口。前提是 T01 证明需要迁移的量不大；量大时再评估 | 用户同意精简方案（2026-10-26）；复核后改为停机执行 | C92 |
 | D45 | F4 不修改 PKI 登录（admin `PkiChallengeService`、`PkiVerificationService`、`KeycloakApiResource` 的 `pki-login`，platform `PkiSessionTicketService`、`SecurityPkiService`、`/pki-session`，两个前端的 `koalPkiClient.ts` 与登录页证书部分），也不改 `security_pki_binding`。生产环境只用证书登录，口令登录只在测试环境开启，所以 F4 不修改任何现有账号的登录名 | 用户已定（2026-10-26） | 用户指示 |
 
 ## 3. 现状与影响面
@@ -73,8 +73,8 @@ admin、platform、Keycloak、analytics、ingestion 中**所有部门引用都�
 | 登录入口 | forward-auth 输出 `X-DTS-Dept-Code` | 只输出组织目录中存在且启用的编码；其他情况不输出该头，并记审计 `DEPT_CODE_UNRESOLVED`。目录缓存中找不到时先重新读取一次再判断。`PlatformContext` 只读该头（依赖 FR01） |
 | 写入校验 | platform / analytics / ingestion | 客户端提交的部门值必须是目录中的有效编码，否则 422 `DEPT_CODE_UNKNOWN`；能从登录上下文取得部门的，由服务端取值 |
 | 迁移脚本 | 并入 `bin/dts-upgrade` | 子命令 `report`（只读报告）、`apply`（执行）、`rollback`（从备份恢复）；规则见 T05 |
-| 迁移数据 | 各库新增 `f4_dept_code_backup(table_name, row_key, row_data jsonb, action, migrated_at)` 与 `f4_dept_code_legacy_map(old_value, dept_code)` | 备份表保存被改写或删除的整行，回滚用；对照表永久保留（D39） |
-| 人工处理清单 | `dept-code-resolutions.csv` | 只用于报告中无法自动处理的值：列 `value, action(MAP/CLEAR), target_dept_code, decided_by, note`；人员来源无法判断的账号：`username, person_source` |
+| 迁移数据 | 各库新增 `f4_dept_code_backup(run_id, table_name, row_key, row_data jsonb, after_values jsonb, action, migrated_at)` 与 `f4_dept_code_legacy_map(old_value, dept_code)` | `row_data` 保存整行原值；`after_values` 只记改写的列及新值，回滚按这些列比较并恢复，不整行覆盖业务数据。`(run_id, table_name, row_key)` 唯一，已有就不再写，重跑不会覆盖第一次的原值。Keycloak 用户也记在 admin 库的这张表里（`table_name` 写 `keycloak_user`，T05）。不另写完成标记或状态；对照表永久保留（D39） |
+| 人工处理清单 | `dept-code-resolutions.csv` | 由 `report` 生成：已填好 `table_name,column_name,row_key,element_key,old_value`，并附名称、创建人、创建时间等便于判断的只读列；业务只填 `action(MAP/CLEAR),target_dept_code,decided_by,note`。`row_key` 为 T01 确定的主键，列表中的值再用固定位置或键 `element_key` 定位，普通列留空。执行时必须同时对上记录位置和原值，不按 `old_value` 全局替换；同一个数字在不同记录里可以分别处理。`CLEAR` 只用于 T01 确认清空后不会扩大权限的可空业务列，部门授权键和组织编码不能清空。人员来源清单仍为 `username,person_source` |
 
 换算规则（T05），按顺序判断，命中即停：
 
@@ -83,7 +83,7 @@ admin、platform、Keycloak、analytics、ingestion 中**所有部门引用都�
 3. 等于某个组织 ID → 换成该组织的编码；
 4. 其他 → 人工处理。
 
-改写后与同表已有行在唯一约束上重复（如 `asset_grant` 的 `uq_asset_grant_asset_grantee_perm`）时，保留已有行，删除改写行，整行存入备份表。迁移完成后的复检只要求“每个值都是有效编码”。
+改写后与同表已有行在唯一约束上重复时，先比较影响授权效果的字段：`asset_grant` 比较 `valid_from`、`valid_to`、`level_override`（权限本身已在唯一键 `uq_asset_grant_asset_grantee_perm` 内）；其他有唯一约束的表由 T01 逐表写明要比较的字段。字段都相同，才保留已有行、备份后删除改写行；有差异时列出两行及差异并阻止 `apply`，由业务经现有授权管理流程处理后重跑报告，不能按“已有行优先”悄悄丢掉有效授权。完成后的复检不再用旧 ID 猜测编码，只校验有效编码、无待处理项及 T05 的完成条件。
 
 ## 5. UI/UX 规格
 
@@ -98,7 +98,7 @@ admin、platform、Keycloak、analytics、ingestion 中**所有部门引用都�
 
 操作走查：
 
-- **现场升级**：执行 `report` → 查看报告中需人工处理的项 → 业务填写 `dept-code-resolutions.csv` → 再次 `report` 确认可以执行 → `apply` → 强制重新登录 → 收紧 → 抽查 admin 组织页、用户管理和 platform 资产归属页。
+- **现场升级**：执行只读 `report` → 业务在生成的清单中按行处理，并处理授权差异 → 再次 `report` → 升级停机：关闭对外入口，停 platform、analytics、ingestion 和前端 → `apply`（中断后重跑，跳过已处理的行）→ 强制重新登录 → 重启 dts-admin 收紧约束并检查 → 复检写 COMPLETE → 启动各服务、打开对外入口，在 admin 手工触发一次 MDM 拉取 → 抽查页面。脚本在 `apply`/`rollback` 前检查容器状态，不满足停机条件时拒绝执行。
 - **日常**：在本所根下新建本地部门，再在其下新建一层 → 新建一名实习生并选择该部门 → 实习生用证书登录，在 platform 中新建资产，其归属部门为该本地编码。
 
 浏览器兼容 Chrome 95，现场用麒麟浏览器打开 `om.html`。生产环境验收用证书登录。
@@ -109,13 +109,13 @@ admin、platform、Keycloak、analytics、ingestion 中**所有部门引用都�
 |---|---|---|---|---|
 | [T01](T01-现场部门数据画像与规则确定.md) | 只读摸底：存量规模（决定 D44 是否成立）、D38–D40 确认、编码格式与长度、人员来源回填规则、库表与唯一约束清单、只差大小写的人员数 | 授权的只读访问 | 1.5–2 | READY |
 | [T02](T02-组织编码与维护权.md) | admin 组织：按来源区分维护权、本地部门规则与本地编码、MDM 前缀拦截、一致性报告、停用处理、保留节点、组属性、组织页 | T01 | 3–4 | DRAFT |
-| [T03](T03-人员部门与Keycloak属性只写编码.md) | admin 用户与 Keycloak 只写编码；人员来源标记；MDM 停用期间部门由 DTS 维护；同名冲突只报告不接管；删除按 ID 回显的旧逻辑 | T01、T02 | 3–4 | DRAFT |
-| [T04](T04-登录入口与全部写入口只认编码.md) | forward-auth 校验、`PlatformContext`、删除四处兼容代码、客户端部门值校验 | T01、T02；FR01 | 5–7 | DRAFT |
+| [T03](T03-人员部门与Keycloak属性只写编码.md) | admin 用户与 Keycloak 只写编码；人员来源标记；MDM 停用期间部门由 DTS 维护；同名冲突只报告不接管；删除前后端按 ID 查部门、按 ID 回显的旧逻辑 | T01、T02 | 3–4 | DRAFT |
+| [T04](T04-登录入口与全部写入口只认编码.md) | forward-auth 校验、`PlatformContext`、清理目录 ID 补值及既有兼容代码、客户端部门值校验 | T01、T02；FR01 | 5–7 | DRAFT |
 | [T05](T05-存量迁移升级与回退.md) | 迁移脚本（报告、执行、回滚）、备份表与对照表、Keycloak 属性改写、升级顺序、强制重新登录、收紧约束 | T01–T04 | 4–6.5 | DRAFT |
-| [T06](T06-测试设计与混合数据样本.md) | F4-TC01–F4-TC21 与混合数据样本 | 本文档 | 1.5–2 | READY |
+| [T06](T06-测试设计与混合数据样本.md) | F4-TC01–F4-TC23 与混合数据样本 | 本文档 | 1.5–2 | READY |
 | [T07](T07-集成页面与升级演练验收.md) | 运行实例集成、页面验收、84.99 备份副本升级演练与回退 | T02–T06 | 2.5–3 | DRAFT |
 
-合计 20.5–28.5 人日，不含业务方人工处理和现场窗口的等待时间。READY 的只有 T01（执行需要用户授权访问）和 T06。T05 的做法以 T01 测得的存量规模为前提（D44）。
+合计 20.5–28.5 人日，仍为初步预算，不含业务方人工处理和现场窗口的等待时间。READY 的只有 T01（执行需要用户授权访问）和 T06。T05 以 T01 证明迁移量小、升级停机可行为前提（D44）；按行处理清单、授权差异检查和中断后重跑都在 T01 后复核估算，去掉通用框架不等于这些已验证。
 
 顺序：FR01 修复 → T01 + T06 → T02 → T03、T04 并行 → T05 → T07。F3 的 T02 及之后的编码以本 Feature 的接口约定和写入校验为准，在 T04 完成前不得开始；F3 在现场启用的前提是 F4 升级已写 `DEPT_CODE_UNIFIED=COMPLETE`。
 
@@ -132,7 +132,7 @@ admin、platform、Keycloak、analytics、ingestion 中**所有部门引用都�
 ## 8. 完成标准
 
 - R36–R44 对应用例（[F4 测试方案](../../it/f4-test-plan.md)）在同一正式包上通过；
-- 迁移后所有非日志表中的部门值都是有效编码；同名冲突已处理；
+- 迁移后登记列中的非空部门值都是有效编码；只有 T01 明确允许为空的业务字段可保留空值，空值不代表全所授权；同名冲突已处理；
 - 全仓检索不到“编码或 ID 都认”的匹配逻辑（检索方式见 T04）；F4 的改动不包含 D45 列出的 PKI 文件；
 - 84.99 备份副本完成升级演练和回滚；
 - 源码与测试、正式交付包、容器部署、页面验收四类结果分别记录。

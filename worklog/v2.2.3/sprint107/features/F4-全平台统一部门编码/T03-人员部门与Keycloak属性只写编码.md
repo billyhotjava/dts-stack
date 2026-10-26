@@ -31,6 +31,9 @@
   - 按上表判断部门维护权；
   - `refreshUserGroups` 只做读取时的格式整理，不再生成 ID 值；
   - `mirrorDepartment`（C80）删除“按 ID 再查一次”的分支，未识别的值记为待处理。
+- **读取与回显**：另有两处后端在按编码查不到时改按组织 ID 查，一并删除，只按编码查；查不到的显示原值并标为未识别：
+  - `AdminUserService.resolveOrganizationNames`（约第 716–726 行，把纯数字的部门值当作组织 ID 查名称）；
+  - `PlatformDirectoryResource.summarizeUsers`（约第 155–170 行，platform 目录接口回显部门名称）。
 - **同名冲突**（D43，`KeycloakUsernameAllocator.allocate`，由 `PersonnelImportService.java:239` 调用）：
   - 分配规则不变：同一人员编码沿用已有登录名；登录名空闲时用小写 ID；只差大小写的两个 MDM 人员是两个人，后一个加后缀（C92）。
   - 只改一处：登录名被占用、占用者没有人员编码时，现在会直接认领（`KeycloakUsernameAllocator.java:73-75`）。改为占用者 `person_source='MDM'` 才认领，并补写人员编码；占用者是本地人员或来源未回填时，不认领，返回冲突。`ensureFree` 中的同类逻辑一并修改。
@@ -50,7 +53,7 @@
 
 ## 影响范围
 
-`dts-admin`：`AdminUserService`（新建、更新、审批、快照同步）、`KeycloakUsernameAllocator`、`KeycloakUserProvisioningService`、`KeycloakUserAttributesMapper`、`PersonnelImportService`、`AdminKeycloakUser`、Liquibase 新 changelog（列与审计资源字典登记）、`AdminApiResource` 中输出 `scopeOrgId` 的接口。`dts-admin-webapp`：`user-management.tsx`、`user-management.modal.tsx`、`user-detail.tsx`、`types/keycloak.ts`。修改前对 `ensureDeptCodeAttribute`、`mirrorDepartment`、`refreshUserGroups`、`KeycloakUsernameAllocator.allocate`、MDM 人员同步入口运行 GitNexus impact；这些方法处在用户审批与同步主流程上，预计为高风险，需先向用户报告。`KeycloakUsernameAllocatorTest` 中“占用者没有编码时可被认领”一项按新规则改写，并把注释和测试中“只差大小写用于标记部门变更”的说法更正为“两个人”（C92）。
+`dts-admin`：`AdminUserService`（新建、更新、审批、快照同步、部门名称回显）、`PlatformDirectoryResource`、`KeycloakUsernameAllocator`、`KeycloakUserProvisioningService`、`KeycloakUserAttributesMapper`、`PersonnelImportService`、`AdminKeycloakUser`、Liquibase 新 changelog（列与审计资源字典登记）、`AdminApiResource` 中输出 `scopeOrgId` 的接口。`dts-admin-webapp`：`user-management.tsx`、`user-management.modal.tsx`、`user-detail.tsx`、`types/keycloak.ts`。修改前对 `ensureDeptCodeAttribute`、`mirrorDepartment`、`refreshUserGroups`、`KeycloakUsernameAllocator.allocate`、MDM 人员同步入口运行 GitNexus impact；这些方法处在用户审批与同步主流程上，预计为高风险，需先向用户报告。`KeycloakUsernameAllocatorTest` 中“占用者没有编码时可被认领”一项按新规则改写，并把注释和测试中“只差大小写用于标记部门变更”的说法更正为“两个人”（C92）。
 
 ## 验证
 
