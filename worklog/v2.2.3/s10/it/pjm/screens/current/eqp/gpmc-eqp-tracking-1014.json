@@ -271,7 +271,7 @@
       "name": "采购设备数",
       "x": 44,
       "y": 140,
-      "width": 294,
+      "width": 218,
       "height": 110,
       "zIndex": 30,
       "locked": false,
@@ -332,9 +332,9 @@
       "id": "eqp-kpi-sign-rate",
       "type": "number-card",
       "name": "合同签署率",
-      "x": 352,
+      "x": 274,
       "y": 140,
-      "width": 294,
+      "width": 218,
       "height": 110,
       "zIndex": 30,
       "locked": false,
@@ -395,9 +395,9 @@
       "id": "eqp-kpi-progress",
       "type": "number-card",
       "name": "节点完成率",
-      "x": 660,
+      "x": 504,
       "y": 140,
-      "width": 294,
+      "width": 218,
       "height": 110,
       "zIndex": 30,
       "locked": false,
@@ -458,9 +458,9 @@
       "id": "eqp-kpi-overdue",
       "type": "number-card",
       "name": "逾期未完成节点",
-      "x": 968,
+      "x": 734,
       "y": 140,
-      "width": 294,
+      "width": 218,
       "height": 110,
       "zIndex": 30,
       "locked": false,
@@ -522,18 +522,65 @@
       }
     },
     {
-      "id": "eqp-kpi-contract",
+      "id": "eqp-kpi-contract-total",
       "type": "number-card",
-      "name": "合同金额",
-      "x": 1276,
+      "name": "总合同金额",
+      "x": 964,
       "y": 140,
-      "width": 294,
+      "width": 218,
       "height": 110,
       "zIndex": 30,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "合同金额",
+        "title": "总合同金额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 1,
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#ffffff",
+        "valueColor": "#ffffff",
+        "backgroundColor": "transparent",
+        "valueField": "v",
+        "metricNote": {
+          "displayName": "总合同金额",
+          "domain": "设备采购",
+          "category": "基础",
+          "unit": "万元",
+          "direction": "NEUTRAL",
+          "definition": "设备合同金额与基建合同金额之和",
+          "formula": "设备合同金额 + 基建合同金额",
+          "scope": "基建合同金额来自单独的基建合同 Excel，尚未接入（是否与设备 Excel 合并待定）；接入前显示暂无数据",
+          "sourceTable": "基建合同 Excel（待接入）",
+          "frequency": "随入湖批次刷新（当日基准）",
+          "thresholds": null
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CAST(NULL AS numeric) AS v",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "eqp-kpi-contract",
+      "type": "number-card",
+      "name": "设备合同金额",
+      "x": 1194,
+      "y": 140,
+      "width": 218,
+      "height": 110,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "设备合同金额",
         "value": 0,
         "suffix": "万元",
         "precision": 1,
@@ -545,12 +592,12 @@
         "valueField": "v",
         "metricNote": {
           "code": "pjm_eqp_contract_amount",
-          "displayName": "合同金额",
+          "displayName": "设备合同金额",
           "domain": "设备采购",
           "category": "基础",
           "unit": "万元",
           "direction": "NEUTRAL",
-          "definition": "合同金额逐级汇总值",
+          "definition": "设备合同金额逐级汇总值",
           "formula": "Σ 合同金额，从最小节点开始累加到上级（下级有值取下级之和，下级都没值取本节点填报值）",
           "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
@@ -585,12 +632,59 @@
       }
     },
     {
+      "id": "eqp-kpi-contract-infra",
+      "type": "number-card",
+      "name": "基建合同金额",
+      "x": 1424,
+      "y": 140,
+      "width": 218,
+      "height": 110,
+      "zIndex": 30,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "基建合同金额",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 1,
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#ffffff",
+        "valueColor": "#ffffff",
+        "backgroundColor": "transparent",
+        "valueField": "v",
+        "metricNote": {
+          "displayName": "基建合同金额",
+          "domain": "设备采购",
+          "category": "基础",
+          "unit": "万元",
+          "direction": "NEUTRAL",
+          "definition": "基建合同金额合计",
+          "formula": "Σ 基建合同金额",
+          "scope": "基建合同金额来自单独的基建合同 Excel，尚未接入（是否与设备 Excel 合并待定）；接入前显示暂无数据",
+          "sourceTable": "基建合同 Excel（待接入）",
+          "frequency": "随入湖批次刷新（当日基准）",
+          "thresholds": null
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CAST(NULL AS numeric) AS v",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2000,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
       "id": "eqp-kpi-pay-rate",
       "type": "number-card",
       "name": "付款进度",
-      "x": 1584,
+      "x": 1654,
       "y": 140,
-      "width": 294,
+      "width": 218,
       "height": 110,
       "zIndex": 30,
       "locked": false,
@@ -653,7 +747,7 @@
       "name": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
       "x": 36,
       "y": 284,
-      "width": 1240,
+      "width": 1300,
       "height": 772,
       "zIndex": 1,
       "locked": false,
@@ -672,7 +766,7 @@
       "name": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
       "x": 56,
       "y": 304,
-      "width": 1200,
+      "width": 1260,
       "height": 28,
       "zIndex": 10,
       "locked": false,
@@ -691,7 +785,7 @@
       "name": "设备采购甘特",
       "x": 52,
       "y": 344,
-      "width": 1208,
+      "width": 1268,
       "height": 696,
       "zIndex": 30,
       "locked": false,
@@ -711,7 +805,9 @@
         "backgroundColor": "transparent",
         "titleColor": "#ffffff",
         "tasks": [],
-        "hierarchyMode": "equipment"
+        "hierarchyMode": "equipment",
+        "ganttLeftWidth": 600,
+        "ganttDefaultCollapsed": true
       },
       "dataSource": {
         "type": "sql",
@@ -741,9 +837,9 @@
       "id": "eqp-panel-overdue",
       "type": "shape",
       "name": "逾期任务详情",
-      "x": 1292,
+      "x": 1352,
       "y": 284,
-      "width": 592,
+      "width": 532,
       "height": 300,
       "zIndex": 1,
       "locked": false,
@@ -760,9 +856,9 @@
       "id": "eqp-panel-overdue-title",
       "type": "title",
       "name": "逾期任务详情",
-      "x": 1312,
+      "x": 1372,
       "y": 304,
-      "width": 552,
+      "width": 492,
       "height": 28,
       "zIndex": 10,
       "locked": false,
@@ -779,9 +875,9 @@
       "id": "eqp-overdue-table",
       "type": "table",
       "name": "逾期任务详情",
-      "x": 1308,
+      "x": 1368,
       "y": 344,
-      "width": 560,
+      "width": 500,
       "height": 224,
       "zIndex": 30,
       "locked": false,
@@ -808,27 +904,28 @@
           {
             "source": "设备",
             "alias": "设备",
-            "width": 176
+            "width": 148
           },
           {
             "source": "逾期事项",
             "alias": "逾期事项",
-            "width": 120
+            "width": 108
           },
           {
             "source": "应完成",
             "alias": "应完成",
-            "width": 100
+            "width": 92
           },
           {
             "source": "逾期天数",
             "alias": "逾期天数",
-            "width": 76
+            "width": 76,
+            "align": "center"
           },
           {
             "source": "责任单位",
             "alias": "责任单位",
-            "width": 88
+            "width": 76
           }
         ],
         "pageSize": 5,
@@ -839,7 +936,10 @@
             "columnKey": "逾期天数",
             "operator": ">=",
             "value": 1,
-            "color": "#ffd2d2"
+            "color": "#ffffff",
+            "background": "#d9363e",
+            "fontWeight": 700,
+            "fontSize": 17
           }
         ],
         "columnNotes": {
@@ -886,9 +986,9 @@
       "id": "eqp-panel-funding",
       "type": "shape",
       "name": "资金计划与执行（万元）",
-      "x": 1292,
+      "x": 1352,
       "y": 600,
-      "width": 592,
+      "width": 532,
       "height": 164,
       "zIndex": 1,
       "locked": false,
@@ -905,9 +1005,9 @@
       "id": "eqp-panel-funding-title",
       "type": "title",
       "name": "资金计划与执行（万元）",
-      "x": 1312,
+      "x": 1372,
       "y": 620,
-      "width": 552,
+      "width": 492,
       "height": 28,
       "zIndex": 10,
       "locked": false,
@@ -924,9 +1024,9 @@
       "id": "eqp-funding-note",
       "type": "title",
       "name": "资金数据说明",
-      "x": 1552,
+      "x": 1612,
       "y": 622,
-      "width": 312,
+      "width": 252,
       "height": 24,
       "zIndex": 10,
       "locked": false,
@@ -943,9 +1043,9 @@
       "id": "eqp-funding-bar",
       "type": "bar-chart",
       "name": "资金计划与执行",
-      "x": 1308,
+      "x": 1368,
       "y": 650,
-      "width": 560,
+      "width": 500,
       "height": 106,
       "zIndex": 30,
       "locked": false,
@@ -1015,10 +1115,10 @@
     {
       "id": "eqp-panel-milestone",
       "type": "shape",
-      "name": "节点执行情况",
-      "x": 1292,
+      "name": "节点执行情况（全部设备）",
+      "x": 1352,
       "y": 780,
-      "width": 592,
+      "width": 532,
       "height": 276,
       "zIndex": 1,
       "locked": false,
@@ -1034,16 +1134,16 @@
     {
       "id": "eqp-panel-milestone-title",
       "type": "title",
-      "name": "节点执行情况",
-      "x": 1312,
+      "name": "节点执行情况（全部设备）",
+      "x": 1372,
       "y": 800,
-      "width": 552,
+      "width": 492,
       "height": 28,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "节点执行情况",
+        "text": "节点执行情况（全部设备）",
         "fontSize": 20,
         "fontWeight": "700",
         "color": "#ffffff",
@@ -1054,9 +1154,9 @@
       "id": "eqp-milestone-bar",
       "type": "bar-chart",
       "name": "节点执行情况",
-      "x": 1308,
+      "x": 1368,
       "y": 836,
-      "width": 560,
+      "width": 500,
       "height": 212,
       "zIndex": 30,
       "locked": false,
@@ -1108,7 +1208,7 @@
         "metricNote": {
           "displayName": "节点执行情况",
           "definition": "7 个标准节点各自的完成与逾期构成",
-          "scope": "受一级设备/责任单位筛选控制；设备即任务，设备数只计叶子；金额从最小节点逐级累加（筛选后按各任务贡献值求和）",
+          "scope": "不受页面筛选影响，始终统计全部设备",
           "sourceTable": "设备采购项目跟踪表（项目1014）",
           "frequency": "随入湖批次刷新（当日基准）"
         }
@@ -1117,19 +1217,10 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT p.milestone_label AS \"节点\", sum(p.on_time_cnt) AS \"按期完成\", sum(p.done_late_cnt) AS \"逾期完成\", sum(p.overdue_open_cnt) AS \"逾期未完成\", sum(p.due_soon_cnt + p.pending_cnt) AS \"待完成\" FROM public.biz_dws_eqp_milestone_progress p WHERE 1=1 [[AND p.root_task_no = {{rootDeviceNo}}]] [[AND p.resp_unit = {{respUnit}}]] GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq DESC",
+          "query": "SELECT p.milestone_label AS \"节点\", sum(p.on_time_cnt) AS \"按期完成\", sum(p.done_late_cnt) AS \"逾期完成\", sum(p.overdue_open_cnt) AS \"逾期未完成\", sum(p.due_soon_cnt + p.pending_cnt) AS \"待完成\" FROM public.biz_dws_eqp_milestone_progress p GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq DESC",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
-          "parameterBindings": [
-            {
-              "name": "rootDeviceNo",
-              "variableKey": "rootDeviceNo"
-            },
-            {
-              "name": "respUnit",
-              "variableKey": "respUnit"
-            }
-          ]
+          "parameterBindings": []
         }
       }
     }

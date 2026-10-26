@@ -4,7 +4,7 @@
 
 - [模型](models/README.md)：[eqp-dbt-model-20261020-r2-integrated.zip](models/eqp-dbt-model-20261020-r2-integrated.zip)，[当前源码](models/current/)。
 - [测试数据](testdata/README.md)：Excel、CSV、客户原始工作簿、空模板和离线节点转换工具。
-- [大屏](screens/README.md)：[gpmc-eqp-tracking-20261018.json](screens/gpmc-eqp-tracking-20261018.json)。
+- [大屏](screens/README.md)：[gpmc-eqp-tracking-20261026.json](screens/gpmc-eqp-tracking-20261026.json)。
 - [规划映射](planning/asset-map.json)：建议数据域 EQP、集市 EQP_MART、主题 EQP_TRACKING / EQP_PAYMENT，均为包外建议，不写入 dbt。
 
 `../pjm/testdata/eqp/` 和 `../pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json` 是历史兼容路径，内容与本目录逐字节一致，由 `manage.py check` 和前端测试 `EquipmentGantt.source-contract.test.ts` 读取，不表示设备归属项目管理。

@@ -1,5 +1,27 @@
 # 当前交付复核（2026-10-23）
 
+## 2026-10-26 设备大屏优化（S10DC-190）
+
+需求 1、3~9 已处理，逐条说明见 [eqp/screens/README.md](eqp/screens/README.md)；需求 2（合同金额树形明细）待客户确认。基建合同金额来自单独的 Excel，尚未接入，两张新金额卡暂时显示“暂无数据”。
+
+- 前端（提交 `3a8c2bd21`）：
+  - 甘特默认收起配置 `ganttDefaultCollapsed`；
+  - 左侧表格低于 720 像素时收窄三列固定列；
+  - 图例改“滞后”；
+  - 设备弹窗去掉里程碑，累计延期改为延期时间：叶子设备取当前节点的延期天数，父设备取下级叶子的最大值；
+  - 表格条件样式支持 `fontWeight`/`fontSize`。
+  - 验证（node:22-alpine）：vitest project-cockpit 71 项通过（新增 6 项）；tableUtils `node:test` 16 项通过（esbuild 打包后运行）；`tsc --noEmit` 0 错误；改动文件的 biome 诊断与 HEAD 相同。
+- 大屏：
+  - `eqp/screens/gpmc-eqp-tracking-20261026.json`（30 个组件、14 条 SQL）替换 20261018 版，兼容路径 `pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json` 同步；
+  - 20261018 版原样移到 `demo/eqp/source/`，作为配色示例的生成输入；`build_theme_demos.py --check` 通过，五套示例未变。
+- 资产校验全部通过：
+  - `manage.py check`，263 项资产；
+  - 31 项回归测试；
+  - `check_screens.cjs`，24 张屏；
+  - `check_content.py --origins`，77 个文件；
+  - `sha256sum -c CONTENT-SHA256SUMS`。
+- 未执行：正式应用构建、部署、平台导入、真实页面验收。
+
 ## 2026-10-26 财务一体化包（S10DC-195~198）
 
 - 财务 ODS 包从 `132307647` 用 dbt-core 1.10.22 正式生成（`ods_package.py build --package finance`），PJM ODS 包不变。

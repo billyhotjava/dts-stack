@@ -1,8 +1,8 @@
 # 大屏配色示例（以设备采购驾驶舱为例）
 
-`s10/it` 下的大屏目前都是整屏饱和蓝。这里以[设备采购项目跟踪驾驶舱](../eqp/screens/gpmc-eqp-tracking-20261018.json)为例，整理了五套配色，可以直接导入平台对比。五套只改颜色，布局、字号、SQL、变量和数据源都和原大屏相同。
+`s10/it` 下的大屏目前都是整屏饱和蓝。这里以 2026-10-18 版[设备采购项目跟踪驾驶舱](eqp/source/gpmc-eqp-tracking-20261018.json)为例，整理了五套配色，可以直接导入平台对比。五套只改颜色，布局、字号、SQL、变量和数据源都和原大屏相同。
 
-这是示例，不是正式交付。正式的设备大屏仍以 `../eqp/screens` 为准。
+这是示例，不是正式交付。正式的设备大屏仍以 `../eqp/screens` 为准；2026-10-26 按 S10DC-190 调整了布局和指标卡，五套示例没有跟随，原版留在 `eqp/source/` 作为生成输入。
 
 **财务大屏**：浅灰商务第一版已撤下，按 Jira S10DC-195/196/197/198 重做的四张大屏见 [../finance/screens/](../finance/screens/README.md)。
 
@@ -85,7 +85,7 @@ python3 build_theme_demos.py           # 写 eqp/*.json 和 eqp/SHA256SUMS
 
 ```bash
 PLAYWRIGHT_CORE=<playwright-core 目录> CHROME=<Chromium 95> DIST=<webapp dist> \
-  node preview/render_previews.cjs preview ../eqp/screens/gpmc-eqp-tracking-20261018.json eqp/*.json
+  node preview/render_previews.cjs preview eqp/source/gpmc-eqp-tracking-20261018.json eqp/gpmc-eqp-tracking-demo-*.json
 ```
 
 构建身份、入口包哈希、浏览器版本和每张图的脚本错误记录在 [render-report.json](preview/render-report.json)。

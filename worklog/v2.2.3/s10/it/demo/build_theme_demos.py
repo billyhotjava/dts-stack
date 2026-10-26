@@ -1,4 +1,5 @@
-"""Derive five colour schemes of the EQP tracking screen from the delivered blue screen.
+"""Derive five colour schemes of the EQP tracking screen from the blue screen delivered on 2026-10-18
+(frozen copy in eqp/source/; the S10DC-190 layout of 2026-10-26 is not carried into the examples).
 
 Only colours, panel borders and one chart margin change: 节点执行情况 gets a 32px top margin so its legend no longer
 covers the first node. Layout, SQL, variables, data sources and font sizes stay as in the delivered file, so a demo can be imported next to the original and compared. Each scheme picks the built-in
@@ -17,7 +18,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-SOURCE = HERE.parent / "eqp" / "screens" / "gpmc-eqp-tracking-20261018.json"
+SOURCE = HERE / "eqp" / "source" / "gpmc-eqp-tracking-20261018.json"
 OUTPUT = HERE / "eqp"
 
 # Text on panels must reach 4.5:1; status colours (bars, red KPI) must reach 3:1 against the panel they sit on.

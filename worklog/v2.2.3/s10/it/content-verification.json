@@ -3,11 +3,11 @@
   "status": "PASS",
   "scope": "file hashes, committed origins, ZIP CRC/ref closure, Excel/CSV equality, screen version/model relations; no runtime or browser claims",
   "counts": {
-    "files": 76,
+    "files": 77,
     "workbooks": 17,
     "fixtureRows": 384,
     "screens": 24,
-    "sqlBindings": 279
+    "sqlBindings": 281
   },
   "domains": {
     "pjm": {
@@ -37,7 +37,7 @@
         "ods_eqp_project_info": 20
       },
       "screens": 6,
-      "sqlBindings": 72
+      "sqlBindings": 74
     },
     "finance": {
       "sqlModels": 25,

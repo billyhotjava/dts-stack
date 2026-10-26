@@ -88,7 +88,7 @@
       ],
       "screens": [
         {
-          "path": "eqp/screens/gpmc-eqp-tracking-20261018.json",
+          "path": "eqp/screens/gpmc-eqp-tracking-20261026.json",
           "status": "current"
         },
         {
@@ -301,6 +301,16 @@
       }
     },
     {
+      "path": "demo/eqp/source/gpmc-eqp-tracking-20261018.json",
+      "kind": "screen",
+      "sha256": "90d969d7b7adeb8305d41a6ba4a8871457701c919e062afc1051ea877ef2eee1",
+      "origin": {
+        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
+        "path": "worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261018.json",
+        "sha256": "90d969d7b7adeb8305d41a6ba4a8871457701c919e062afc1051ea877ef2eee1"
+      }
+    },
+    {
       "path": "eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
       "kind": "model",
       "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
@@ -321,14 +331,9 @@
       }
     },
     {
-      "path": "eqp/screens/gpmc-eqp-tracking-20261018.json",
+      "path": "eqp/screens/gpmc-eqp-tracking-20261026.json",
       "kind": "screen",
-      "sha256": "90d969d7b7adeb8305d41a6ba4a8871457701c919e062afc1051ea877ef2eee1",
-      "origin": {
-        "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
-        "path": "worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261018.json",
-        "sha256": "90d969d7b7adeb8305d41a6ba4a8871457701c919e062afc1051ea877ef2eee1"
-      }
+      "sha256": "52b4cf292334756ebf9c9ef931682057dcf2ef6a17531f87b728579ace938895"
     },
     {
       "path": "eqp/testdata/ods_eqp_node_plan_import.csv",
