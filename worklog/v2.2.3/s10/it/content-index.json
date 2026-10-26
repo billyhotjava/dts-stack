@@ -368,7 +368,7 @@
       "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/eqp/screens/eqp-risk-06patch-20261026.json",
         "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0"
       },
@@ -377,13 +377,13 @@
     {
       "path": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
       "kind": "screen",
-      "sha256": "1e10df1d6bd8c2716c51e8977b82f5e46ebc47a953d583f6c788e85890c30f09",
+      "sha256": "4afa186e59df5587844111323f16f53784aece2c5773d35aaf705ea37428f0d4",
       "transform": "copied byte for byte from 06patch (single source since 2026-10-26)",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/eqp/screens/eqp-tracking-06patch-20261026-r3.json",
-        "sha256": "1e10df1d6bd8c2716c51e8977b82f5e46ebc47a953d583f6c788e85890c30f09"
+        "sha256": "4afa186e59df5587844111323f16f53784aece2c5773d35aaf705ea37428f0d4"
       }
     },
     {
@@ -564,48 +564,48 @@
     {
       "path": "finance/screens/current/s10-fin-budget-execution.json",
       "kind": "screen",
-      "sha256": "f044b2b8ef2df0958216b386e0acccb16f3b4da427770f05eb3beacde5c858e1",
+      "sha256": "e5bbe617107fd504a491b93398874a5d732cc8a5180b6025b4344c557d1d7ab9",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/finance/screens/s10-fin-budget-execution.json",
-        "sha256": "f044b2b8ef2df0958216b386e0acccb16f3b4da427770f05eb3beacde5c858e1"
+        "sha256": "e5bbe617107fd504a491b93398874a5d732cc8a5180b6025b4344c557d1d7ab9"
       },
       "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
     },
     {
       "path": "finance/screens/current/s10-fin-contract-balance.json",
       "kind": "screen",
-      "sha256": "475a538bccf452fabc7e030a3c0f8428e501ebb6fc88641273125facaa02645d",
+      "sha256": "26a138845b105528cfa8dc38883c8c5d73980415d5944aa7d952436a1451de19",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/finance/screens/s10-fin-contract-balance.json",
-        "sha256": "475a538bccf452fabc7e030a3c0f8428e501ebb6fc88641273125facaa02645d"
+        "sha256": "26a138845b105528cfa8dc38883c8c5d73980415d5944aa7d952436a1451de19"
       },
       "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
     },
     {
       "path": "finance/screens/current/s10-fin-personal-balance.json",
       "kind": "screen",
-      "sha256": "b85dca7124e59d0468fd0d44d1ee908fe248e9251420a6d5b278a6ccdc4dafd2",
+      "sha256": "f2f62a2e838ac69e886330f5f6a42541b68b8a5c0a1d93b162677a58d6a2d080",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/finance/screens/s10-fin-personal-balance.json",
-        "sha256": "b85dca7124e59d0468fd0d44d1ee908fe248e9251420a6d5b278a6ccdc4dafd2"
+        "sha256": "f2f62a2e838ac69e886330f5f6a42541b68b8a5c0a1d93b162677a58d6a2d080"
       },
       "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
     },
     {
       "path": "finance/screens/current/s10-fin-research-fund.json",
       "kind": "screen",
-      "sha256": "ff0bd08fae884e9cba5e7212f8c3ec8f225c7cece0c83b4dd9e321a6a53418bc",
+      "sha256": "390a2ae038d08a87711ab3b34d5cd36020578d19a154e8a8176d47ab4ecc4893",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/finance/screens/s10-fin-research-fund.json",
-        "sha256": "ff0bd08fae884e9cba5e7212f8c3ec8f225c7cece0c83b4dd9e321a6a53418bc"
+        "sha256": "390a2ae038d08a87711ab3b34d5cd36020578d19a154e8a8176d47ab4ecc4893"
       },
       "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
     },
@@ -755,7 +755,7 @@
       "sha256": "a6dda499cb099345812d30154b8fb3bbd79f8e78f3bb19f1ce22527bfe4d6fe7",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-budget-board-v4.json",
         "sha256": "a6dda499cb099345812d30154b8fb3bbd79f8e78f3bb19f1ce22527bfe4d6fe7"
       },
@@ -767,7 +767,7 @@
       "sha256": "f90e3ecb7b9c35f90079b94da21723a1128296b99926dafe5d10a152e772e762",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-budget-v4.json",
         "sha256": "f90e3ecb7b9c35f90079b94da21723a1128296b99926dafe5d10a152e772e762"
       },
@@ -779,7 +779,7 @@
       "sha256": "ab2963338533a9bf884630e278997dfc99a127dba6a879f52c9b3917f0de2e36",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-execution-v4.json",
         "sha256": "ab2963338533a9bf884630e278997dfc99a127dba6a879f52c9b3917f0de2e36"
       },
@@ -791,7 +791,7 @@
       "sha256": "ddf811bd394a06065b0018c0c347da9ab998f119cbba947d4c77875987739c0c",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-quality-v4.json",
         "sha256": "ddf811bd394a06065b0018c0c347da9ab998f119cbba947d4c77875987739c0c"
       },
@@ -803,7 +803,7 @@
       "sha256": "eab64d92e2595ab0f3e4c2723538137ac3830df387cf8870a82cc64b8798373c",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-risk-v4.json",
         "sha256": "eab64d92e2595ab0f3e4c2723538137ac3830df387cf8870a82cc64b8798373c"
       },
@@ -815,7 +815,7 @@
       "sha256": "01910dea8f8e543aa0e02cb48ef4ece658c58df81907f5105913a83e8bee601a",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-tech-state-v4.json",
         "sha256": "01910dea8f8e543aa0e02cb48ef4ece658c58df81907f5105913a83e8bee601a"
       },
@@ -827,7 +827,7 @@
       "sha256": "338d923305de9f32780aa793daa0dc61028abe8f9f26ab2ec525764fc3223029",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-execution-board-v4.json",
         "sha256": "338d923305de9f32780aa793daa0dc61028abe8f9f26ab2ec525764fc3223029"
       },
@@ -839,7 +839,7 @@
       "sha256": "953dbcac23cca96f6a8e09c30d9141eae9e8ef8e6677d11c1f9d99d0b8b975ad",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-overview-v4.json",
         "sha256": "953dbcac23cca96f6a8e09c30d9141eae9e8ef8e6677d11c1f9d99d0b8b975ad"
       },
@@ -851,7 +851,7 @@
       "sha256": "f036c6bc46a8be0030494ed2ed3b765040a91f4c438aa02375bb3f75d25255dc",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-quality-board-v4.json",
         "sha256": "f036c6bc46a8be0030494ed2ed3b765040a91f4c438aa02375bb3f75d25255dc"
       },
@@ -863,7 +863,7 @@
       "sha256": "e9990191b84555b577c71e2f94c762864704d62fa755eb1004c96a89b87a6958",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-risk-board-v4.json",
         "sha256": "e9990191b84555b577c71e2f94c762864704d62fa755eb1004c96a89b87a6958"
       },
@@ -875,7 +875,7 @@
       "sha256": "768aa79b28ea85d63ce76d9777f352d8992beddb5d0f9157a6e6287124cc4cf1",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-strategic-overview-v4.json",
         "sha256": "768aa79b28ea85d63ce76d9777f352d8992beddb5d0f9157a6e6287124cc4cf1"
       },
@@ -887,7 +887,7 @@
       "sha256": "c0abc2d8c5490bdfa60a14fa4803d200e5eafb798a15cf4a525f115eef307a9b",
       "origin": {
         "branch": "06patch",
-        "commit": "b7a31e1cbf820c7998b826a1065d8a9bce896979",
+        "commit": "a0987fde7bbebf37a02c6985c96f023391f69db9",
         "path": "worklog/06patch/it/pjm/screens/gpmc-tech-state-board-v4.json",
         "sha256": "c0abc2d8c5490bdfa60a14fa4803d200e5eafb798a15cf4a525f115eef307a9b"
       },
@@ -1106,7 +1106,7 @@
     {
       "path": "screens-from-06patch.json",
       "kind": "support",
-      "sha256": "f0cca3fd9722bc8dc69accca61ca739757346569da74d0cea0ecf60b16907dc2"
+      "sha256": "0182c91afc594f226578e6dce77334b2b48ae3a26c6eab17b32a6f7ee79c2e10"
     },
     {
       "path": "sync_screens_from_06patch.py",
