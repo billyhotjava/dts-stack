@@ -23,7 +23,7 @@ it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () =>
 		"utf8",
 	);
 	const delivered = readFileSync(
-		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261018.json"),
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026.json"),
 		"utf8",
 	);
 	expect(delivered).toBe(source);
@@ -39,7 +39,7 @@ it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () =>
 it("delivers the independent progress and node risk fields required by the equipment colors", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261018.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026.json"),
 			"utf8",
 		),
 	);
@@ -59,7 +59,7 @@ it("delivers the independent progress and node risk fields required by the equip
 it("supplies the customer's completion dates and the existing derived planned start without an independent baseline", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261018.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026.json"),
 			"utf8",
 		),
 	);
@@ -68,4 +68,25 @@ it("supplies the customer's completion dates and the existing derived planned st
 	for (const field of ["m.plan_start_date", "m.plan_finish_date", "m.actual_finish_date"])
 		expect(query).toContain(field);
 	expect(query).not.toMatch(/baseline_/);
+});
+
+it("ships the S10DC-190 layout: folded gantt, unfiltered node execution and emphasised overdue days", () => {
+	const screen = JSON.parse(
+		readFileSync(
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026.json"),
+			"utf8",
+		),
+	);
+	const component = (id: string) => screen.components.find((c: { id: string }) => c.id === id);
+	expect(component("eqp-gantt").config).toMatchObject({ ganttDefaultCollapsed: true, ganttLeftWidth: 600 });
+	const milestone = component("eqp-milestone-bar").dataSource.sqlConfig;
+	expect(milestone.query).not.toContain("{{");
+	expect(milestone.parameterBindings).toEqual([]);
+	expect(component("eqp-overdue-table").config.conditionalRules[0]).toMatchObject({
+		columnKey: "逾期天数",
+		fontWeight: 700,
+	});
+	expect(component("eqp-kpi-contract").config.title).toBe("设备合同金额");
+	for (const id of ["eqp-kpi-contract-total", "eqp-kpi-contract-infra"])
+		expect(component(id).dataSource.sqlConfig.query).toBe("SELECT CAST(NULL AS numeric) AS v");
 });

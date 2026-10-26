@@ -153,3 +153,23 @@ it("does not merge equal legacy names or invent identities from display labels",
 		["C", "C"],
 	]);
 });
+
+it("takes 延期时间 from each leaf's current node and the largest leaf delay for parents", () => {
+	const input = {
+		cols: ["device_no", "parent_device_no", "milestone_label", "is_completed", "is_overdue_open", "delay_days"].map(
+			(name) => ({ name }),
+		),
+		rows: [
+			["ROOT", null, null, null, null, null],
+			["MID", "ROOT", "父级自身节点", false, true, 99],
+			["A", "MID", "发布公示", true, false, 4],
+			["A", "MID", "完成招标", false, true, 12],
+			["A", "MID", "合同签署", false, true, 3],
+			["B", "MID", "发布公示", false, false, 0],
+			["B", "MID", "完成招标", false, true, 30],
+			["C", "ROOT", "发布公示", true, false, 0],
+		],
+	} as never;
+	const delays = Object.fromEntries(buildEquipmentGanttProjects(input).map((p) => [p.equipmentId, p.kpi?.delayDays]));
+	expect(delays).toEqual({ ROOT: 12, MID: 12, A: 12, B: 0, C: 0 });
+});

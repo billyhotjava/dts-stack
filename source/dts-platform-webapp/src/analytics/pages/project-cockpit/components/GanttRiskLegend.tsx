@@ -27,11 +27,7 @@ export function GanttRiskLegend({
 			{[
 				{ tone: "normal", label: "正常", description: "节点按计划推进，或已按期完成。" },
 				{ tone: "warn", label: "关注", description: "有临期节点、延期记录或逾期完成节点。" },
-				{
-					tone: "high",
-					label: "逾期 / 高风险",
-					description: "有逾期未完成或高风险未完成节点。父设备采用本级及下级中的最高风险颜色。",
-				},
+				{ tone: "high", label: "滞后", description: "有逾期未完成节点。父设备采用本级及下级中的最高风险颜色。" },
 			].map(({ tone, label, description }) => (
 				<span
 					key={tone}

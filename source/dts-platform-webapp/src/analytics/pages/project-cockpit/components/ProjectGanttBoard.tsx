@@ -68,6 +68,8 @@ type Props = {
 	flatColumns?: GanttFlatColumnMode;
 	/** Hierarchical mode only: screen-configured colors and sizes. */
 	styleOptions?: GanttStyleOptions;
+	/** Hierarchical equipment mode only: every device starts folded. */
+	defaultCollapsed?: boolean;
 };
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -123,6 +125,7 @@ export function ProjectGanttBoard(props: Props) {
 				sideTextColor={props.sideTextColor}
 				defaultZoom={props.defaultZoom}
 				styleOptions={props.styleOptions}
+				defaultCollapsed={props.defaultCollapsed}
 			/>
 		);
 	}

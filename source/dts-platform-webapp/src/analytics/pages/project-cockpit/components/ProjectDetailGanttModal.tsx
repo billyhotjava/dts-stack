@@ -48,6 +48,7 @@ export function BoardHierarchicalGanttWithModal({
 	defaultZoom,
 	detail,
 	styleOptions,
+	defaultCollapsed,
 }: {
 	cardData: CardData | null | undefined;
 	hierarchyMode?: "equipment";
@@ -55,6 +56,7 @@ export function BoardHierarchicalGanttWithModal({
 	dark?: boolean;
 	sideTextColor?: string;
 	defaultZoom?: "day" | "week" | "month" | "quarter";
+	defaultCollapsed?: boolean;
 	detail?: GanttDetailOptions;
 	styleOptions?: GanttStyleOptions;
 }) {
@@ -81,6 +83,7 @@ export function BoardHierarchicalGanttWithModal({
 				sideTextColor={sideTextColor}
 				defaultZoom={defaultZoom}
 				styleOptions={styleOptions}
+				defaultCollapsed={defaultCollapsed}
 				onProjectClick={setActiveProject}
 			/>
 			<ProjectDetailGanttModal
@@ -348,13 +351,13 @@ function ModalSidebar({
 				<h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">关键指标</h3>
 				<div className="grid grid-cols-2 gap-2">
 					<KpiMini label="完成率" value={project.kpi?.completionRate ?? 0} suffix="%" />
-					{!hideEmpty || milestoneRatePct != null ? (
+					{!equipment && (!hideEmpty || milestoneRatePct != null) ? (
 						<KpiMini label="里程碑" value={milestoneRatePct ?? "--"} suffix={milestoneRatePct != null ? "%" : ""} />
 					) : null}
 					{!hideEmpty || project.kpi?.highRiskCount != null ? (
 						<KpiMini label="高风险" value={project.kpi?.highRiskCount ?? 0} suffix="项" />
 					) : null}
-					<KpiMini label="累计延期" value={project.kpi?.delayDays ?? 0} suffix="d" />
+					<KpiMini label={equipment ? "延期时间" : "累计延期"} value={project.kpi?.delayDays ?? 0} suffix="d" />
 				</div>
 			</section>
 

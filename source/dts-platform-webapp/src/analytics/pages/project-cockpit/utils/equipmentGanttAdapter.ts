@@ -59,7 +59,10 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 	const number = (value: unknown) =>
 		value == null || value === "" || !Number.isFinite(Number(value)) ? undefined : Number(value);
 	const priority = { normal: 0, warn: 1, high: 2 };
-	const grouped = new Map<string, { model: EquipmentGanttProject; nodes: FlatProjectNodeRow[] }>();
+	const grouped = new Map<
+		string,
+		{ model: EquipmentGanttProject; nodes: FlatProjectNodeRow[]; currentDelay?: number }
+	>();
 	for (const row of cardData.rows ?? []) {
 		const id = str(pick(row, "device_no", "task_no", "设备编号"));
 		if (!id) continue;
@@ -100,6 +103,9 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 					: "normal";
 		const node = str(pick(row, "milestone_label", "任务"));
 		if (!node) continue; // LEFT JOIN placeholders keep equipment visible without inventing milestones.
+		// Rows arrive in node order, so the first unfinished one is the device's current node. Its delay_days is
+		// as-of date − planned finish once overdue and 0 before that.
+		if (!completed && group.currentDelay === undefined) group.currentDelay = Math.max(0, delay);
 		if (priority[tone] > priority[group.model.equipmentTone]) group.model.equipmentTone = tone;
 		group.nodes.push({
 			重大项目: id,
@@ -177,6 +183,18 @@ export function buildEquipmentGanttProjects(cardData: CardData): EquipmentGanttP
 			parent.equipmentPlanStart = p.equipmentPlanStart;
 		if (p.equipmentPlanEnd && (!parent.equipmentPlanEnd || p.equipmentPlanEnd > parent.equipmentPlanEnd))
 			parent.equipmentPlanEnd = p.equipmentPlanEnd;
+	}
+	// 延期时间 (S10DC-190): a leaf takes its current node's delay, a parent the largest delay among its leaves; nodes
+	// a parent row carries itself do not count.
+	const parents = new Set(projects.map((p) => p.parentEquipmentId).filter(Boolean));
+	const delays = new Map<string, number>();
+	for (const p of [...ordered].reverse()) {
+		const delay = parents.has(p.equipmentId)
+			? (delays.get(p.equipmentId) ?? 0)
+			: (grouped.get(p.equipmentId)?.currentDelay ?? 0);
+		delays.set(p.equipmentId, delay);
+		if (p.parentEquipmentId) delays.set(p.parentEquipmentId, Math.max(delays.get(p.parentEquipmentId) ?? 0, delay));
+		p.kpi = { ...p.kpi, delayDays: delay };
 	}
 	return projects;
 }

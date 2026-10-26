@@ -34,6 +34,7 @@ export function HierarchicalGantt({
 	sideTextColor,
 	defaultZoom,
 	styleOptions,
+	defaultCollapsed,
 }: {
 	equipment?: boolean;
 	majorProjects: MajorProject[];
@@ -43,19 +44,32 @@ export function HierarchicalGantt({
 	sideTextColor?: string;
 	defaultZoom?: ZoomLevel;
 	styleOptions?: GanttStyleOptions;
+	/** Equipment mode: every device starts folded (gantt-chart config ganttDefaultCollapsed). */
+	defaultCollapsed?: boolean;
 }) {
-	const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
+	// Devices the user folded or unfolded away from the default, so rows a new filter brings in follow the default.
+	const [flipped, setFlipped] = useState<Set<string>>(() => new Set());
+	const deviceIds = useMemo(
+		() => (majorProjects as EquipmentGanttProject[]).map((p) => p.equipmentId),
+		[majorProjects],
+	);
+	const collapsed = useMemo(
+		() => (defaultCollapsed ? new Set(deviceIds.filter((id) => !flipped.has(id))) : flipped),
+		[defaultCollapsed, deviceIds, flipped],
+	);
 	const equipmentRows = useMemo(
 		() => (equipment ? flattenEquipmentProjects(majorProjects as EquipmentGanttProject[], collapsed) : []),
 		[equipment, majorProjects, collapsed],
 	);
 	const toggle = (id: string) =>
-		setCollapsed((previous) => {
+		setFlipped((previous) => {
 			const next = new Set(previous);
 			if (next.has(id)) next.delete(id);
 			else next.add(id);
 			return next;
 		});
+	const expandAll = () => setFlipped(new Set(defaultCollapsed ? deviceIds : []));
+	const collapseAll = () => setFlipped(new Set(defaultCollapsed ? [] : deviceIds));
 	const viewportRef = useRef<HTMLDivElement>(null);
 	const [viewportWidth, setViewportWidth] = useState(1200);
 	useEffect(() => {
@@ -161,7 +175,7 @@ export function HierarchicalGantt({
 								borderRadius: 4,
 								fontSize: scaledFontSize(fontScale, 14, 14),
 							}}
-							onClick={() => setCollapsed(new Set())}
+							onClick={expandAll}
 						>
 							全部展开
 						</button>
@@ -173,7 +187,7 @@ export function HierarchicalGantt({
 								borderRadius: 4,
 								fontSize: scaledFontSize(fontScale, 14, 14),
 							}}
-							onClick={() => setCollapsed(new Set(majorProjects.map((p) => p.equipmentId)))}
+							onClick={collapseAll}
 						>
 							全部收起
 						</button>
@@ -250,6 +264,12 @@ export function HierarchicalGantt({
 	);
 }
 
+/** Equipment left grid: name, unit / person, completion, back-wall date. A grid narrowed below the built-in
+ * 720px (ganttLeftWidth) shrinks the three fixed columns so the device name keeps most of the room. */
+function equipmentGridColumns(leftWidth: number): string {
+	return leftWidth < 720 ? "minmax(0, 1fr) 128px 72px 100px" : "minmax(0, 1fr) 156px 84px 104px";
+}
+
 function HierGridHeader({
 	compact,
 	leftWidth,
@@ -281,7 +301,7 @@ function HierGridHeader({
 				gridTemplateColumns: equipment
 					? compact
 						? "minmax(0, 1fr) 60px"
-						: "minmax(0, 1fr) 156px 84px 104px"
+						: equipmentGridColumns(leftWidth)
 					: "1.5fr 1fr 0.7fr 0.8fr",
 				background: headerBg,
 				borderRight: `1px solid ${lineColor}`,
@@ -405,7 +425,7 @@ function HierGanttRow({
 					gridTemplateColumns: treeRow
 						? compact
 							? "minmax(0, 1fr) 60px"
-							: "minmax(0, 1fr) 156px 84px 104px"
+							: equipmentGridColumns(leftWidth)
 						: "1.5fr 1fr 0.7fr 0.8fr",
 					background: treeRow && dark ? rowBg : effectiveBg,
 					borderRight: `1px solid ${lineColor}`,

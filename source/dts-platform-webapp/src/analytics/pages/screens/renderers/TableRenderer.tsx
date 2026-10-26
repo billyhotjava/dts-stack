@@ -575,7 +575,8 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                                 key={colIndex}
                                                 title={cellText || undefined}
                                                 style={{
-                                                fontSize,
+                                                fontSize: conditional.fontSize || rowConditional.fontSize || fontSize,
+                                                fontWeight: conditional.fontWeight || rowConditional.fontWeight,
                                                 color: conditional.color || rowConditional.color || bodyColor,
                                                 background: cellBackground,
                                                 borderBottom: '1px solid ' + borderColor,

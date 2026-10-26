@@ -241,6 +241,7 @@ const ganttChartSchema: ComponentConfigSchema = {
         { key: 'ganttRowHeight',   label: '行高',         type: 'number', group: 'layout', min: 40,  max: 160,  step: 2,  placeholder: '自动', showIf: isHierarchicalGantt },
         { key: 'ganttBarHeight',   label: '条形高度',     type: 'number', group: 'layout', min: 8,   max: 60,   step: 1,  placeholder: '自动', showIf: isHierarchicalGantt },
         { key: 'ganttFontScale',   label: '字号缩放',     type: 'number', group: 'layout', min: 0.6, max: 2,    step: 0.05, placeholder: '1', unit: '倍', showIf: isHierarchicalGantt },
+        { key: 'ganttDefaultCollapsed', label: '默认全部收起', type: 'boolean', group: 'chart', defaultValue: false, showIf: (config) => isHierarchicalGantt(config) && config.hierarchyMode === 'equipment' },
         { key: 'detailLegend',  label: '明细图例',   type: 'json',   group: 'advanced' },
         { key: 'tasks',         label: '任务数据',   type: 'json',   group: 'advanced' },
     ],

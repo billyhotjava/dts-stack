@@ -270,3 +270,18 @@ test('resolveTableColumnResizePreview shrinks table min width down to the resiza
         tableMinWidth: 260,
     });
 });
+
+test('resolveTableConditionalStyle adds font emphasis only when the rule sets it', () => {
+    const rule = { columnKey: '逾期天数', operator: '>=', value: 1, color: '#fff', background: '#d9363e' };
+    const meta = { key: '逾期天数', title: '逾期天数' };
+    assert.deepEqual(resolveTableConditionalStyle([{ ...rule, fontWeight: 700, fontSize: 17 }], 0, 12, meta), {
+        color: '#fff',
+        background: '#d9363e',
+        fontWeight: 700,
+        fontSize: 17,
+    });
+    assert.deepEqual(resolveTableConditionalStyle([{ ...rule, fontSize: 'large' }], 0, 12, meta), {
+        color: '#fff',
+        background: '#d9363e',
+    });
+});

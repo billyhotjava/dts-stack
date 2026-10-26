@@ -190,12 +190,15 @@ export function estimateTablePlaceholderRowCount({
     return Math.max(0, estimatedVisibleRows - safeCurrentRowCount);
 }
 
+/** Cell style of a matched conditional rule; fontWeight / fontSize are present only when the rule sets them. */
+export type TableConditionalStyle = { color?: string; background?: string; fontWeight?: number | string; fontSize?: number };
+
 export function resolveTableConditionalStyle(
     rules: unknown,
     columnIndex: number,
     raw: unknown,
     columnMeta?: { key?: string; title?: string },
-): { color?: string; background?: string } {
+): TableConditionalStyle {
     if (!Array.isArray(rules)) {
         return {};
     }
@@ -213,7 +216,7 @@ export function resolveTableRowConditionalStyle(
     rules: unknown,
     row: unknown[],
     columnMeta: Array<{ key?: string; title?: string }>,
-): { color?: string; background?: string } {
+): TableConditionalStyle {
     if (!Array.isArray(rules)) {
         return {};
     }
@@ -257,7 +260,7 @@ function resolveMatchedConditionalRule(
     columnIndex: number,
     raw: unknown,
     columnMeta?: { key?: string; title?: string },
-): { color?: string; background?: string } | null {
+): TableConditionalStyle | null {
     const normalizedCurrentKey = String(columnMeta?.key ?? '').trim().toLowerCase();
     const normalizedCurrentTitle = String(columnMeta?.title ?? '').trim().toLowerCase();
     const ruleColumnKey = String(rule.columnKey ?? '').trim().toLowerCase();
@@ -307,9 +310,12 @@ function resolveMatchedConditionalRule(
         if (operator === '!=' || operator === '<>') matched = text !== String(target ?? '');
     }
     if (!matched) return null;
+    const fontSize = Number(rule.fontSize);
     return {
         color: typeof rule.color === 'string' ? rule.color : undefined,
         background: typeof rule.background === 'string' ? rule.background : undefined,
+        ...(typeof rule.fontWeight === 'number' || typeof rule.fontWeight === 'string' ? { fontWeight: rule.fontWeight } : {}),
+        ...(Number.isFinite(fontSize) && fontSize > 0 ? { fontSize } : {}),
     };
 }
 

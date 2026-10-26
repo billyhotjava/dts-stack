@@ -58,3 +58,11 @@ it("exposes the zoom and look fields in the editor only for the board renderings
 		Object.values(resolveGanttStyleOptions({ ...configured, ganttFontScale: 1.5 })).every((v) => v !== undefined),
 	).toBe(true);
 });
+
+it("offers default folding in the editor only for the equipment hierarchy", () => {
+	const field = COMPONENT_CONFIG_SCHEMAS["gantt-chart"]?.fields.find((f) => f.key === "ganttDefaultCollapsed");
+	expect(field?.type).toBe("boolean");
+	expect(field?.showIf?.({ renderMode: "board-hierarchical", hierarchyMode: "equipment" })).toBe(true);
+	expect(field?.showIf?.({ renderMode: "board-hierarchical" })).toBe(false);
+	expect(field?.showIf?.({ renderMode: "board", hierarchyMode: "equipment" })).toBe(false);
+});

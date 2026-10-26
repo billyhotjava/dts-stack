@@ -148,7 +148,8 @@ it("shows an explicit risk legend and colors rows from their nodes rather than c
 	const legend = document.querySelector('[aria-label="甘特条颜色说明"]');
 	expect(legend?.textContent).toContain("正常");
 	expect(legend?.textContent).toContain("关注");
-	expect(legend?.textContent).toContain("逾期 / 高风险");
+	expect(legend?.textContent).toContain("滞后");
+	expect(legend?.textContent).not.toContain("高风险");
 	expect(legend?.textContent).toContain("今日（竖线）");
 	for (const [id, tone] of [
 		["NORMAL", "normal"],
@@ -208,4 +209,63 @@ it("applies screen-configured bar colors, backgrounds and sizes, and keeps the b
 	expect(swatches()[2]).toContain("background:#123456");
 	expect(swatches()[0]).toContain("linear-gradient(90deg, #2f8cff, #1c74ff)");
 	expect(document.querySelector('[role="treegrid"]')?.innerHTML).toContain("background:#010203");
+});
+
+it("starts folded when the screen asks for it and still expands one branch or everything on demand", async () => {
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	const ids = () => [...host.querySelectorAll("[data-equipment-id]")].map((n) => n.getAttribute("data-equipment-id"));
+	const button = (label: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === label);
+	try {
+		await act(async () => {
+			root.render(<BoardHierarchicalGanttWithModal cardData={data(rows)} hierarchyMode="equipment" defaultCollapsed />);
+		});
+		expect(ids()).toEqual(["EQP-01", "EQP-02"]);
+		await act(async () => {
+			host.querySelector<HTMLButtonElement>('[data-equipment-id="EQP-01"] button[aria-expanded]')?.click();
+		});
+		expect(ids()).toEqual(["EQP-01", "EQP-01-01", "EQP-02"]);
+		await act(async () => button("全部展开")?.click());
+		expect(ids()).toHaveLength(7);
+		await act(async () => button("全部收起")?.click());
+		expect(ids()).toEqual(["EQP-01", "EQP-02"]);
+	} finally {
+		await act(async () => {
+			root.unmount();
+		});
+	}
+});
+
+it("keeps every device expanded without the default-folded setting", () => {
+	document.body.innerHTML = renderToStaticMarkup(tree());
+	expect(document.querySelectorAll("[data-equipment-id]")).toHaveLength(7);
+});
+
+it("shows 延期时间 instead of the summed delay and no milestone rate in the equipment detail", async () => {
+	const source = data([row("LEAF", null, "1", "逾期设备", 1), row("LEAF", null, "1", "逾期设备", 1)]);
+	source.cols.push(...["is_overdue_open", "delay_days"].map((name) => ({ name, base_type: "type/Text" })));
+	source.rows[0].push(true, 12);
+	source.rows[1][5] = "完成招标";
+	source.rows[1].push(true, 3);
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	try {
+		await act(async () => {
+			root.render(<BoardHierarchicalGanttWithModal cardData={source} hierarchyMode="equipment" />);
+		});
+		await act(async () => {
+			host.querySelector<HTMLElement>('[data-equipment-id="LEAF"]')?.click();
+		});
+		const labels = [...document.querySelectorAll(".pgm-modal-window aside div")];
+		const tile = labels.find((element) => element.textContent === "延期时间");
+		expect(tile?.nextElementSibling?.textContent).toBe("12d");
+		expect(labels.some((element) => element.textContent === "累计延期")).toBe(false);
+		expect(labels.some((element) => element.textContent === "里程碑")).toBe(false);
+	} finally {
+		await act(async () => {
+			root.unmount();
+		});
+	}
 });
