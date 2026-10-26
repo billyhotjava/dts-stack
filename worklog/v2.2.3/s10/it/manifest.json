@@ -237,7 +237,7 @@
     },
     {
       "path": "finance/testdata/build_test_xlsx.py",
-      "sha256": "794024a6ff8de001e1d526cc49422124565ed972063a4fa1284c33a3a846129d",
+      "sha256": "27efa208def4d8e813ad4659d975ab39745c3a509000543dde7c2e294b1d73a8",
       "status": "fixture"
     },
     {
@@ -270,7 +270,7 @@
     },
     {
       "path": "finance/testdata/ods_finance_contract_balance.xlsx",
-      "sha256": "e54d410e6dd946a9b73d28e8d3b84c345a0b5fbda52778644f0082cc0c06ebf3",
+      "sha256": "43117bc3d6cd7464ea18e8f9f9f755625527b2929970f516f6d55e31d4cd9a7b",
       "status": "fixture"
     },
     {
