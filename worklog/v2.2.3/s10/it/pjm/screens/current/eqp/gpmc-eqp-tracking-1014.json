@@ -775,7 +775,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
+        "text": "设备采购层级甘特",
         "fontSize": 20,
         "fontWeight": "700",
         "color": "#ffffff",

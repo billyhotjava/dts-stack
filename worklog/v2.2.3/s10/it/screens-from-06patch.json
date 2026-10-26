@@ -1,19 +1,19 @@
 {
   "source": {
     "branch": "06patch",
-    "commit": "218dfd33830defdf8bfb94147b592637133be319",
+    "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
     "root": "worklog/06patch/it"
   },
   "rule": "edit the screens in 06patch only; this directory holds byte-for-byte copies",
   "files": {
     "eqp/screens/gpmc-eqp-tracking-20261026-r3.json": {
       "source": "worklog/06patch/it/eqp/screens/eqp-tracking-06patch-20261026-r3.json",
-      "sha256": "4afa186e59df5587844111323f16f53784aece2c5773d35aaf705ea37428f0d4",
+      "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9",
       "schemaVersion": 1
     },
     "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json": {
       "source": "worklog/06patch/it/eqp/screens/eqp-tracking-06patch-20261026-r3.json",
-      "sha256": "4afa186e59df5587844111323f16f53784aece2c5773d35aaf705ea37428f0d4",
+      "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9",
       "schemaVersion": 1
     },
     "eqp/screens/gpmc-eqp-risk-20261026.json": {
