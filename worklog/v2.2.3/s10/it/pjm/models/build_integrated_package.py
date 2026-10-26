@@ -22,7 +22,7 @@ from refresh_integrated_inventory import refresh_contract
 
 INPUTS = {
     "pjm-dbt-model-20261014.zip": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
-    "ods/pjm-ods-model.zip": "e17b017da378e7183743c3693a56e49b4d537637c949f65526ad6d21dd42886f",
+    "ods/pjm-ods-model.zip": "a8c926f3d33798d92521e6a910faa670d37a8b958b58de7b7ca1dc46493b4558",
 }
 # Formally built ARM64 dts-dbt:1.10.0 (dbt 1.10.22) deployed on the Kunpeng environment on 2026-10-19; the earlier
 # pinned image 75f1a4cd1f4d was replaced by that rebuild.
