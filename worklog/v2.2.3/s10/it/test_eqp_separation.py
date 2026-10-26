@@ -28,7 +28,7 @@ class EquipmentSeparationTest(unittest.TestCase):
         return project
 
     def test_split_projects_have_closed_model_dependencies(self):
-        for scope, count, namespace in [("pjm", 73, "pm_analytics_v3"), ("eqp", 17, "eqp_analytics_v1")]:
+        for scope, count, namespace in [("pjm", 73, "pm_analytics_v3"), ("eqp", 23, "eqp_analytics_v1")]:
             with self.subTest(scope=scope):
                 project = self.prepare(scope)
                 names = {p.stem for p in (project / "models").rglob("*.sql")}
@@ -43,11 +43,15 @@ class EquipmentSeparationTest(unittest.TestCase):
     def test_device_source_names_and_business_calculations_are_preserved(self):
         project = self.prepare("eqp")
         self.assertEqual({p.stem for p in (project / "models/ods").glob("*.sql")},
-            {"ods_eqp_project_info", "ods_eqp_node_plan_import", "ods_eqp_payment_plan"})
+            {"ods_eqp_project_info", "ods_eqp_node_plan_import", "ods_eqp_payment_plan", "ods_eqp_risk"})
+        extension = ROOT / builder.EXTENSIONS["eqp"]
+        added = {p.relative_to(extension).as_posix() for p in extension.rglob("*.sql")}
         with zipfile.ZipFile(BASE / "pjm-dbt-model-20261014.zip") as original:
             for path in (project / "models").rglob("*.sql"):
                 relative = path.relative_to(project).as_posix()
-                if relative.startswith(("models/dwd/", "models/dws/", "models/ads/")):
+                if relative in added:
+                    self.assertEqual(path.read_bytes(), (extension / relative).read_bytes())
+                elif relative.startswith(("models/dwd/", "models/dws/", "models/ads/")):
                     self.assertEqual(path.read_bytes(), original.read(relative).replace(b"\'project-management-v3\'", b"\'equipment-v1\'"))
 
     def test_no_domain_or_target_bindings_are_embedded_in_either_project(self):

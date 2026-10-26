@@ -40,7 +40,7 @@
     },
     {
       "path": "pjm/models/ods/dbt_model/README.md",
-      "sha256": "aa0c4a98875e038a8b94fc7e5031cddab86edf9fc04468b984dc967fc128b9a3"
+      "sha256": "3536772eadc865c9c34054156a858068117d157add3a342dbaa481a529403196"
     },
     {
       "path": "pjm/models/ods/dbt_model/dbt_project.yml",
@@ -65,6 +65,10 @@
     {
       "path": "pjm/models/ods/dbt_model/models/ods_eqp_project_info.sql",
       "sha256": "bc645ad0e044ffe79a54143593f54ae79a71d9ef3f14dff2f60168fbf951e9a1"
+    },
+    {
+      "path": "pjm/models/ods/dbt_model/models/ods_eqp_risk.sql",
+      "sha256": "b287390afc2192d2ec4140c19e9956e8a4f676601af1d84411f79500478bc4e9"
     },
     {
       "path": "pjm/models/ods/dbt_model/models/ods_material_info_v2.sql",
@@ -104,11 +108,11 @@
     },
     {
       "path": "pjm/models/ods/dbt_model/models/schema.yml",
-      "sha256": "bda92f456e1c4646938c9dd95a037949f0e0435a1a94101aa903d6a80b71f41d"
+      "sha256": "e09969a673cf3ee2a80a4e86644a7e19b7d90177ab29a268c02348287a2b0802"
     },
     {
       "path": "pjm/models/ods/dbt_model/ods-tables.json",
-      "sha256": "5b0ac87417c533532c2f9819765bed45317b7832e64f87f61ef8399e27a42958"
+      "sha256": "abb24399e287927da6a2317e3ee0f82d21cc3d15fa05bc251a2d6f1640847fdd"
     }
   ]
 }

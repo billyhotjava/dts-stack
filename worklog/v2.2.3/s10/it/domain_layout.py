@@ -6,6 +6,8 @@ import json
 import re
 from pathlib import Path
 
+import yaml
+
 CATALOGS = ["business-categories-and-domains", "business-processes", "warehouse-layers", "data-marts", "subject-domains"]
 PROCESS_SUBJECTS = {
     "PRJ_OVERSIGHT": "PJM_OVERVIEW",
@@ -65,6 +67,13 @@ def models_for(root: Path, package: str) -> list[dict]:
         nodes = [{"name": p.stem, "original_file_path": str(p.relative_to(project)), "meta": {}} for p in sorted((project / "models").rglob("*.sql"))]
     if package in {"pjm", "eqp"}:
         nodes = [node for node in nodes if ("eqp" in node["name"]) == (package == "eqp")]
+    if package == "eqp":
+        # S10DC-191 risk models are editable source next to the EQP delivery; the integrated builder adds them.
+        extension = root / "eqp/models/risk"
+        metas = {m["name"]: m.get("meta", {}) for p in sorted(extension.rglob("*.yml")) for m in yaml.safe_load(p.read_text())["models"]}
+        for path in sorted((extension / "models").rglob("*.sql")):
+            nodes.append({"name": path.stem, "original_file_path": str(path.relative_to(extension)), "meta": metas.get(path.stem, {}),
+                          "file": str(path.relative_to(root))})
     records = []
     for node in sorted(nodes, key=lambda n: n["name"]):
         name = node["name"]
@@ -76,7 +85,7 @@ def models_for(root: Path, package: str) -> list[dict]:
         domain = domain_for(package, name, meta.get("domainCode"))
         mart = {"pjm": "PJM_MART", "eqp": "EQP_MART", "finance": "FINANCE_MART"}.get(package) if model_type == "APPLICATION" else None
         subject = (PROCESS_SUBJECTS.get(process) or "PJM_OVERVIEW") if mart else None
-        records.append({"name": name, "file": str((project / node["original_file_path"]).relative_to(root)), "businessCategoryCode": "S10_PRJ", "dataDomainCode": domain, "authoredDomainCode": meta.get("domainCode"), "warehouseLayerCode": layer, "modelType": model_type, "technicalOnly": bool(technical), "businessProcessCode": process, "dataMartCode": mart, "subjectDomainCode": subject, "planningStatus": "TEST_BASELINE_NOT_APPLIED", "semanticEvidence": "package-meta.dts" if meta else "source-path-and-governance-guide"})
+        records.append({"name": name, "file": node.get("file") or str((project / node["original_file_path"]).relative_to(root)), "businessCategoryCode": "S10_PRJ", "dataDomainCode": domain, "authoredDomainCode": meta.get("domainCode"), "warehouseLayerCode": layer, "modelType": model_type, "technicalOnly": bool(technical), "businessProcessCode": process, "dataMartCode": mart, "subjectDomainCode": subject, "planningStatus": "TEST_BASELINE_NOT_APPLIED", "semanticEvidence": "package-meta.dts" if meta else "source-path-and-governance-guide"})
     return records
 
 
@@ -94,7 +103,8 @@ def generate(root: Path) -> None:
         screens = []
         by_name = {r["name"]: r for r in records}
         screen_root = root / ("pjm/screens/current/eqp" if package == "eqp" else package + "/screens")
-        for path in sorted(screen_root.rglob("gpmc-*.json")):
+        extra = sorted((root / "eqp/screens").glob("gpmc-eqp-risk-*.json")) if package == "eqp" else []
+        for path in sorted(screen_root.rglob("gpmc-*.json")) + extra:
             if package == "pjm" and "eqp" in path.relative_to(root / "pjm/screens").parts:
                 continue
             screen = json.loads(path.read_text())
@@ -126,7 +136,7 @@ def verify(root: Path) -> dict:
     for row in subjects.values():
         assert row["dataMartCode"] in marts, "subject mart missing"
     counts = {}
-    for package, expected in [("pjm", 63), ("eqp", 14), ("finance", 21), ("patent", 1)]:
+    for package, expected in [("pjm", 63), ("eqp", 19), ("finance", 21), ("patent", 1)]:
         mapping = json.loads((root / package / "planning/asset-map.json").read_text())
         assert mapping["models"] == models_for(root, package), "model planning map changed or stale"
         assert len(mapping["models"]) == expected
@@ -145,5 +155,5 @@ def verify(root: Path) -> dict:
         for row in mapping["screens"]:
             assert all(n in {m["name"] for p in ("pjm", "eqp", "finance", "patent") for m in models_for(root, p)} for n in row["modelNames"]), "unknown screen model"
         counts[package] = {"models": len(mapping["models"]), "odsTables": len(mapping["odsTables"]), "screens": len(mapping["screens"])}
-    assert sum(r["odsTables"] for r in counts.values()) == 17
+    assert sum(r["odsTables"] for r in counts.values()) == 18
     return {"menus": 5, "dataDomains": len(domains), "businessProcesses": len(processes), "dataMarts": len(marts), "subjectDomains": len(subjects), "packages": counts}

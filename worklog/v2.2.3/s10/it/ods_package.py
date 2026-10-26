@@ -1,4 +1,4 @@
-"""Generate all 17 ODS structure models and build their offline dbt import ZIPs."""
+"""Generate all 18 ODS structure models and build their offline dbt import ZIPs."""
 from __future__ import annotations
 
 import csv
@@ -19,7 +19,7 @@ TABLE_NAMES = {
     "ods_risk_info_v2": "项目风险信息", "ods_risk_measure_v2": "风险跟进措施",
     "ods_material_info_v2": "重要物料信息", "ods_budget_v2": "项目预算快照",
     "ods_eqp_project_info": "设备采购项目基本信息", "ods_eqp_node_plan_import": "设备采购节点计划导入",
-    "ods_eqp_payment_plan": "设备采购付款计划", "ods_finance_budget": "项目预算执行",
+    "ods_eqp_payment_plan": "设备采购付款计划", "ods_eqp_risk": "设备风险数据", "ods_finance_budget": "项目预算执行",
     "ods_finance_research_fund": "科研项目经费", "ods_finance_contract_balance": "合同辅助余额",
     "ods_finance_aux_balance_personal": "个人辅助余额",
 }
@@ -62,7 +62,7 @@ def generate(root: Path, macro: Path) -> None:
         path.write_bytes(data)
         files.append({"path": str(path.relative_to(root)), "sha256": digest(data)})
 
-    for package, count in [("pjm", 13), ("finance", 4)]:
+    for package, count in [("pjm", 14), ("finance", 4)]:
         project = root / package / "models/ods/dbt_model"
         tables = [declaration(package, p) for p in sorted((root / package / "testdata").rglob("ods_*.csv"))]
         if len(tables) != count: raise ValueError(f"{package}: expected {count} ODS tables")
@@ -86,7 +86,7 @@ def generate(root: Path, macro: Path) -> None:
         write(project / "models/schema.yml", json.dumps(schema, ensure_ascii=False, indent=2) + "\n")
         write(project / "ods-tables.json", json.dumps({"version": 1, "domainPackage": package, "tables": tables}, ensure_ascii=False, indent=2) + "\n")
         write(project / "README.md", f"# {package.upper()} ODS 结构模型\n\n本工程含 {count} 张 SOURCE/ODS 模型，无外部来源依赖。先导入并构建这些表，再在数据接入中选择“已有模型表”。\n\n建表宏随包交付。重复构建只核验并复用兼容表；字段、类型、主键或自增配置不一致时阻断，不删除数据。业务字段保持文本，类型转换继续由下游 STG 完成。\n\n模型包仅创建结构，不灌测试数据。包含全部 `_dts_*` 追溯列和自增 id。已有旧版数值列/serial 表可能与本结构不同，需要明确处理，不自动改列。\n")
-    if all_tables != TABLE_NAMES.keys(): raise ValueError("ODS definition coverage differs from the 17 fixtures")
+    if all_tables != TABLE_NAMES.keys(): raise ValueError("ODS definition coverage differs from the 18 fixtures")
     # Remove files the previous run generated and this run did not (renamed or retired tables).
     current = {f["path"] for f in files}
     for item in previous["files"]:
@@ -100,7 +100,7 @@ def verify(root: Path) -> dict:
     for item in manifest["files"]:
         assert digest((root / item["path"]).read_bytes()) == item["sha256"], "ODS generated file drift: " + item["path"]
     tables = []
-    for package, count in [("pjm", 13), ("finance", 4)]:
+    for package, count in [("pjm", 14), ("finance", 4)]:
         project = root / package / "models/ods/dbt_model"
         declared = json.loads((project / "ods-tables.json").read_text())["tables"]
         assert len(declared) == count
@@ -112,8 +112,8 @@ def verify(root: Path) -> dict:
             assert {c["name"] for c in table["columns"]} == set(table["businessColumns"]) | set(TECHNICAL_COLUMNS) | {"id"}
             assert all(c["data_type"] == "text" for c in table["columns"] if c["name"] in table["businessColumns"])
             tables.append(table["name"])
-    assert len(tables) == len(set(tables)) == 17
-    return {"odsModels": 17, "pjm": 13, "finance": 4, "buildMode": "SCHEMA_ONLY", "writeMode": "existing model target; append only"}
+    assert len(tables) == len(set(tables)) == 18
+    return {"odsModels": 18, "pjm": 14, "finance": 4, "buildMode": "SCHEMA_ONLY", "writeMode": "existing model target; append only"}
 
 
 def build(root: Path, dbt: str, packages: tuple[str, ...] = ("pjm", "finance")) -> None:
@@ -137,7 +137,7 @@ def build(root: Path, dbt: str, packages: tuple[str, ...] = ("pjm", "finance")) 
             subprocess.run([dbt, "parse", "--project-dir", str(project), "--profiles-dir", str(profiles), "--no-partial-parse", "--no-use-colors"], check=True)
             manifest = json.loads((project / "target/manifest.json").read_text())
             assert manifest["metadata"]["dbt_version"] == "1.10.22", "formal ODS packages require dbt-core 1.10.22"
-            expected = 13 if package == "pjm" else 4
+            expected = 14 if package == "pjm" else 4
             assert sum(n["resource_type"] == "model" for n in manifest["nodes"].values()) == expected
             assert not manifest["sources"]
             (project / "package-contract.json").write_text(json.dumps({"version": 1, "sourceCommit": source_sha, "models": expected, "sources": 0, "buildMode": "SCHEMA_ONLY", "dbtVersion": manifest["metadata"]["dbt_version"], "runtimeMacroSha256": digest((source / "macros/dts_schema_only.sql").read_bytes())}, indent=2) + "\n")
@@ -157,7 +157,7 @@ def build(root: Path, dbt: str, packages: tuple[str, ...] = ("pjm", "finance")) 
     previous = json.loads((root / "ods-release.json").read_text()) if (root / "ods-release.json").exists() else {"packages": []}
     entries = {p["domainPackage"]: {**p, "sourceCommit": p.get("sourceCommit", previous.get("sourceCommit"))} for p in previous["packages"]}
     for p, data in outputs:
-        entries[p] = {"domainPackage": p, "path": f"{p}/models/ods/{p}-ods-model.zip", "sha256": digest(data), "models": 13 if p == "pjm" else 4, "sourceCommit": source_sha}
+        entries[p] = {"domainPackage": p, "path": f"{p}/models/ods/{p}-ods-model.zip", "sha256": digest(data), "models": 14 if p == "pjm" else 4, "sourceCommit": source_sha}
     release = {"packages": [entries[p] for p in ("pjm", "finance") if p in entries]}
     (root / "ods-release.json").write_text(json.dumps(release, ensure_ascii=False, indent=2) + "\n")
 

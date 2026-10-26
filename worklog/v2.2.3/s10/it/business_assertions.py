@@ -228,5 +228,37 @@ def verify_business(connection, root: Path, package: str, schema: str) -> dict:
                     "OVERDUE" if planned < as_of else "DUE_SOON" if planned <= as_of + timedelta(days=30) else "PENDING")
                 equal(row["status_code"], status, "node " + row["task_no"] + "/" + row["milestone_label"])
             evidence["equipmentNodes"] = {"asOfDate": str(as_of), "standardNodes": len(nodes), "statuses": dict(Counter(r["status_code"] for r in nodes))}
+
+            # S10DC-191: 项目编号 is the device number; completion status and overdue days follow the same as-of date.
+            def root_of(key):
+                while key in tasks and tasks[key]["parent_device_no"]:
+                    key = tasks[key]["parent_device_no"]
+                return key if key in tasks else None
+
+            risks = read_rows(root, "ods_eqp_risk")
+            board = {(r["device_no"], r["risk_name"]): r for r in table("biz_ads_eqp_risk_board")}
+            equal(len(board), len(risks), "one risk board row per risk")
+            statuses = Counter()
+            for row in risks:
+                control, actual = fixture_date(row["control_finish_date"]), fixture_date(row["actual_finish_date"])
+                status = (("DONE_UNPLANNED" if not control else "DONE_ON_TIME" if actual <= control else "DONE_LATE") if actual else
+                          "NO_PLAN" if not control else "OVERDUE" if control < as_of else
+                          "DUE_SOON" if control <= as_of + timedelta(days=30) else "PENDING")
+                overdue = (as_of - control).days if status == "OVERDUE" else (actual - control).days if status == "DONE_LATE" else 0
+                output = board[(row["project_no"], row["risk_name"])]
+                label = "risk " + row["project_no"] + "/" + row["risk_name"]
+                equal(output["status_code"], status, label + " status")
+                equal(output["overdue_days"], overdue, label + " overdue days")
+                equal(output["root_task_no"], root_of(row["project_no"]), label + " root device")
+                equal(output["risk_level"], row["risk_level"], label + " level")
+                statuses[status] += 1
+            monthly = table("biz_dws_eqp_risk_monthly")
+            for field, column in [("due_cnt", "control_finish_date"), ("done_cnt", "actual_finish_date")]:
+                observed = Counter()
+                for row in monthly:
+                    observed[row["stat_month"]] += row[field]
+                expected = Counter(fixture_date(r[column]).strftime("%Y-%m") for r in risks if fixture_date(r[column]))
+                equal({k: v for k, v in observed.items() if v}, dict(expected), "risks by month " + field)
+            evidence["equipmentRisks"] = {"asOfDate": str(as_of), "risks": len(risks), "statuses": dict(statuses)}
     return {"status": "PASS", "assertions": assertions, "evidence": evidence,
             "coverage": "Selected CSV-based monetary totals, grains, finance cycle/phase/attention rules and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules"}

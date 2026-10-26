@@ -32,7 +32,7 @@ class IntegratedFixtureTest(unittest.TestCase):
                 return REAL_PATH(value)
 
             def verify(connection, root, package, schema):
-                tables = ["ods_eqp_project_info", "ods_eqp_node_plan_import", "ods_eqp_payment_plan"] if package == "eqp" else ["ods_budget_v2"]
+                tables = ["ods_eqp_project_info", "ods_eqp_node_plan_import", "ods_eqp_payment_plan", "ods_eqp_risk"] if package == "eqp" else ["ods_budget_v2"]
                 for table in tables:
                     self.assertTrue(business_assertions.read_rows(root, table), table)
                 observed.append(package)

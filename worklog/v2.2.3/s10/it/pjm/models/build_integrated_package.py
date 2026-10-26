@@ -1,4 +1,4 @@
-"""Build independent PJM and EQP integrated projects from immutable source ZIPs."""
+"""Build independent PJM and EQP integrated projects from immutable source ZIPs plus the editable EQP risk models."""
 from __future__ import annotations
 
 import ast
@@ -30,7 +30,9 @@ DBT_IMAGE = "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe3
 PG_IMAGE = "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608"
 SOURCE_CALL = re.compile(r"\{\{\s*source\(\s*(['\"])([^'\"]+)\1\s*,\s*(['\"])([^'\"]+)\3\s*\)\s*\}\}")
 PROJECTS = {"pjm": "pm_analytics_v3", "eqp": "eqp_analytics_v1"}
-MODEL_COUNTS = {"pjm": (73, 53, 10), "eqp": (17, 14, 3)}
+MODEL_COUNTS = {"pjm": (73, 53, 10), "eqp": (23, 19, 4)}
+# Editable model source added to a scope after the split (S10DC-191 equipment risk); it may ref the split models and ODS.
+EXTENSIONS = {"eqp": "eqp/models/risk"}
 # Business macros must not reuse a platform macro name (platform_macros.py). PJM keeps the identical
 # parse_date_safe body under a business prefix; EQP never called it, so its copy is dropped.
 RENAMED_MACROS = {"pjm": {"parse_date_safe": "pjm_parse_date"}, "eqp": {}}
@@ -165,8 +167,23 @@ def prepare_project(base: Path, project: Path, scope: str):
                 continue
             dest.parent.mkdir(parents=True, exist_ok=True); dest.write_bytes(data)
         contract = rewrite_refs(yaml.safe_load(business.read("package-contract.yml")), source_map, project_name)
+    if scope in EXTENSIONS:
+        source = base.parents[1] / EXTENSIONS[scope] / "models"
+        for path in sorted(p for p in source.rglob("*") if p.is_file()):
+            dest = project / "models" / path.relative_to(source)
+            if dest.exists():
+                raise ValueError("Extension would overwrite a split file: " + str(dest.relative_to(project)))
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(path.read_bytes())
     normalize_ods_project(project)
     return original, contract, changed_sql, renamed_macro_files
+
+
+def extension_files(base: Path, scope: str) -> dict:
+    if scope not in EXTENSIONS:
+        return {}
+    root = base.parents[1]
+    return {str(p.relative_to(root)): sha(p.read_bytes()) for p in sorted((root / EXTENSIONS[scope]).rglob("*")) if p.is_file()}
 
 
 def fixture_qa(pg_name, project, work, scope, verify=False):
@@ -247,6 +264,7 @@ def build(scope="pjm", output_dir=None, package_date=None):
                     "databaseIsolation": "temporary network-none PostgreSQL; no deployment database connection", "changedBusinessSql": changed_sql, "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
                     "renamedBusinessMacros": RENAMED_MACROS[scope], "renamedMacroFiles": renamed_macro_files,
                     "platformMacroCopies": platform_copies, "dbtPackageDependencies": [],
+                    "extensionSources": extension_files(base, scope),
                     "testSeverity": dict(policy="ALL_DATA_TESTS_WARN", **severity)}
         try:
             run("docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE, stdout=subprocess.DEVNULL)
@@ -281,7 +299,8 @@ def build(scope="pjm", output_dir=None, package_date=None):
             evidence["testSeverity"]["tests"] = quality_warn.require_warn(manifest)
             assert len(models) == expected_models and len(canonical) == expected_canonical and not manifest["sources"]
             assert set(models) == set(catalog["nodes"]) and not catalog["sources"]
-            assert {node["name"] for node in models.values()} == {node["name"] for node in original["nodes"].values() if node["resource_type"] == "model" and ("eqp" in node["name"]) == (scope == "eqp")} | {table["name"] for table in json.loads((project / "ods-tables.json").read_text())["tables"]}
+            extension_models = {Path(p).stem for p in extension_files(base, scope) if p.endswith(".sql")}
+            assert {node["name"] for node in models.values()} == {node["name"] for node in original["nodes"].values() if node["resource_type"] == "model" and ("eqp" in node["name"]) == (scope == "eqp")} | {table["name"] for table in json.loads((project / "ods-tables.json").read_text())["tables"]} | extension_models
             assert all(key.startswith("model." + project_name + ".") for key in models)
             assert all(not (BINDING_KEYS & set(node.get("meta", {}).get("dts", {}))) for node in models.values())
             assert all(not node["config"].get("schema") and not node["config"].get("database") for node in models.values())
@@ -296,7 +315,7 @@ def build(scope="pjm", output_dir=None, package_date=None):
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2) + "\n")
             title = "独立设备领域 EQP" if scope == "eqp" else "项目管理 PJM"
-            (project / "README.md").write_text(f"# {title} 一体化模型包\n\n包含 {expected_models} 个 SQL 节点、{expected_canonical} 个可导入模型和 {expected_ods} 张 SOURCE/ODS 结构表。dbt 项目为 `{project_name}`；没有外部 source() 或跨业务包 ref()，可独立导入和构建。\n\n设备属于独立业务领域，设备编号和任务层级不关联项目管理主数据；三张 ods_eqp_* 表名及业务字段不变。dbt 模型不写数据域、数据集市、过程、主题等目标归属；按目标环境可选配置，发布密级由操作者显式确认。\n\n业务 SQL 计算口径和稳定指标编码沿用已核验基线。ODS 字段与平台文件接入生成的结构一致；启用自动 ID，来源文件、批次及执行信息由接入任务写入。推荐先通过页面接入 Excel，再导入本包并构建。包内 file-ods-contract.json 记录真实程序 DDL 与校验来源。ODS 首次构建创建空表，后续构建只核验兼容结构并保留已接入的数据。测试数据用于隔离 PostgreSQL 验证，不会自动写入客户环境。\n\n数据质量检查：全部 dbt 测试为 WARN（与 06patch 一致），数据异常记录告警并继续构建；ODS 结构检查和 SQL 执行错误仍会阻止构建。降级不会修正数据，重复编号、缺失父级或非标准取值仍会影响下游统计。\n\n宏与依赖包：本包不声明 dbt 依赖包，也不携带 dbt_packages/。macros/ 中与平台同名的宏（dts_schema_only、ensure_date_helpers、get_custom_schema、nullif_placeholder、parse_numeric_safe）与平台运行时逐字节一致，只供包自身的隔离构建使用；dbt_project.yml 的 on-run-start 同样只在隔离构建中生效，平台运行时由自身的同名钩子创建 public.dts_try_to_date。业务宏一律带业务前缀，不与平台宏重名。\n\n详见 package-contract.yml、package-build-evidence.json 及 docs/metric-registry.json。历史合包只能用于来源追溯；线上已有 EQP 模型归属迁移需要另行预览，不能直接删除旧模型或复用两个项目去覆盖同名物理表。\n")
+            (project / "README.md").write_text(f"# {title} 一体化模型包\n\n包含 {expected_models} 个 SQL 节点、{expected_canonical} 个可导入模型和 {expected_ods} 张 SOURCE/ODS 结构表。dbt 项目为 `{project_name}`；没有外部 source() 或跨业务包 ref()，可独立导入和构建。\n\n设备属于独立业务领域，设备编号和任务层级不关联项目管理主数据；ods_eqp_* 表名及业务字段与平台接入一致，设备风险台账 ods_eqp_risk 的项目编号即设备编号（S10DC-191）。dbt 模型不写数据域、数据集市、过程、主题等目标归属；按目标环境可选配置，发布密级由操作者显式确认。\n\n业务 SQL 计算口径和稳定指标编码沿用已核验基线。ODS 字段与平台文件接入生成的结构一致；启用自动 ID，来源文件、批次及执行信息由接入任务写入。推荐先通过页面接入 Excel，再导入本包并构建。包内 file-ods-contract.json 记录真实程序 DDL 与校验来源。ODS 首次构建创建空表，后续构建只核验兼容结构并保留已接入的数据。测试数据用于隔离 PostgreSQL 验证，不会自动写入客户环境。\n\n数据质量检查：全部 dbt 测试为 WARN（与 06patch 一致），数据异常记录告警并继续构建；ODS 结构检查和 SQL 执行错误仍会阻止构建。降级不会修正数据，重复编号、缺失父级或非标准取值仍会影响下游统计。\n\n宏与依赖包：本包不声明 dbt 依赖包，也不携带 dbt_packages/。macros/ 中与平台同名的宏（dts_schema_only、ensure_date_helpers、get_custom_schema、nullif_placeholder、parse_numeric_safe）与平台运行时逐字节一致，只供包自身的隔离构建使用；dbt_project.yml 的 on-run-start 同样只在隔离构建中生效，平台运行时由自身的同名钩子创建 public.dts_try_to_date。业务宏一律带业务前缀，不与平台宏重名。\n\n详见 package-contract.yml、package-build-evidence.json 及 docs/metric-registry.json。历史合包只能用于来源追溯；线上已有 EQP 模型归属迁移需要另行预览，不能直接删除旧模型或复用两个项目去覆盖同名物理表。\n")
             output_dir = Path(output_dir) if output_dir else repo / "builds/offline/model-packages/file-ods-alignment-20261018"
             output_dir.mkdir(parents=True, exist_ok=True)
             output = output_dir / (scope + "-dbt-model-" + package_date + "-integrated.zip")

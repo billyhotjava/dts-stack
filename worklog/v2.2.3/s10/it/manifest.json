@@ -1328,6 +1328,16 @@
       "status": "fixture"
     },
     {
+      "path": "pjm/testdata/eqp/ods_eqp_risk.csv",
+      "sha256": "1c9ea94ea1d90ce2be083c7f3a83da3634c40448d8d355b35abe354a36a8daa7",
+      "status": "fixture"
+    },
+    {
+      "path": "pjm/testdata/eqp/ods_eqp_risk.xlsx",
+      "sha256": "4e41df6afffa11ca0d53ea2b4abf1574d4efc3e31e4280b84202b98fd635ab39",
+      "status": "fixture"
+    },
+    {
       "path": "pjm/testdata/eqp/templates/项目1014.xlsx",
       "sha256": "4ed2ced4c04f2fe0b3002712a00360caaedced762d9471f7bff991e80d1a6abc",
       "status": "customer-template"

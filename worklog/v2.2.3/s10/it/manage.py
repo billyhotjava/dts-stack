@@ -43,13 +43,17 @@ EQP_HEADERS = {
     "ods_eqp_node_plan_import": ["序号", "设备编号", "设备名称", "节点名称", "计划完成时间", "实际完成时间"],
     "ods_eqp_payment_plan": ["序号", "设备编号", "设备名称", "付款节点名称", "付款条件", "付款比例", "计划付款日期", "实际付款日期"],
 }
+# S10DC-191: the risk workbook carries the 12 columns of the customer's template 设备风险数据.xlsx; the CSV and ODS use
+# these names. Both files come from eqp/testdata/build_risk_xlsx.py and live in pjm/testdata/eqp and eqp/testdata.
+EQP_RISK = ["seq_no", "project_no", "project_name", "risk_name", "risk_desc", "risk_category", "control_finish_date", "actual_finish_date", "lead_leader", "lead_dept", "resp_person", "risk_level"]
+EQP_RISK_HEADER = ["序号", "项目编号", "项目名称", "风险名称", "风险描述", "风险分类", "管控完成时间", "实际完成时间", "牵头领导", "牵头部门", "责任人", "风险级别"]
 EXPECTED_ROWS = {
     "ods_project_subject_domain_v2": 50, "ods_progress_measure_v2": 10,
     "ods_quality_issue_v2": 10, "ods_quality_measure_v2": 10,
     "ods_tech_state_v2": 10, "ods_tech_state_measure_v2": 10,
     "ods_risk_info_v2": 10, "ods_risk_measure_v2": 10,
     "ods_material_info_v2": 10, "ods_budget_v2": 25,
-    "ods_eqp_project_info": 20, "ods_eqp_node_plan_import": 83, "ods_eqp_payment_plan": 48,
+    "ods_eqp_project_info": 20, "ods_eqp_node_plan_import": 83, "ods_eqp_payment_plan": 48, "ods_eqp_risk": 36,
     "ods_finance_budget": 29, "ods_finance_research_fund": 14,
     "ods_finance_contract_balance": 18, "ods_finance_aux_balance_personal": 17,
 }
@@ -231,7 +235,9 @@ def check(root: Path = IT) -> dict:
         xlsx = read_xlsx(csv_path.with_suffix(".xlsx"))
         if table in FINANCE_HEADERS:
             assert xlsx[0] == FINANCE_HEADERS[table], f"finance Excel header mismatch: {table}"
-        expected_header = FINANCE.get(table, xlsx[0])
+        if table == "ods_eqp_risk":
+            assert xlsx[0] == EQP_RISK_HEADER, "risk Excel header mismatch"
+        expected_header = EQP_RISK if table == "ods_eqp_risk" else FINANCE.get(table, xlsx[0])
         assert rows[0] == expected_header, f"header mismatch: {table}"
         values = rows[1:]
         if table in FINANCE:
@@ -255,6 +261,8 @@ def check(root: Path = IT) -> dict:
         customer = read_xlsx(root / "pjm/testdata/eqp/原始信息表.xlsx", sheet)
         assert customer[0] == EQP_HEADERS[table], f"customer sheet header mismatch: {sheet}"
         assert customer[1:] == read_xlsx(root / f"pjm/testdata/eqp/{table}.xlsx")[1:], f"customer sheet data mismatch: {sheet}"
+    for name in ("ods_eqp_risk.xlsx", "ods_eqp_risk.csv"):
+        assert (root / "eqp/testdata" / name).read_bytes() == (root / "pjm/testdata/eqp" / name).read_bytes(), f"equipment copy differs: {name}"
 
     screens = []
     query_count = 0

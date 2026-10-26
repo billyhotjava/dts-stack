@@ -26,6 +26,21 @@
       "semanticEvidence": "package-meta.dts"
     },
     {
+      "name": "biz_ads_eqp_risk_board",
+      "file": "eqp/models/risk/models/ads/biz_ads_eqp_risk_board.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "EQP",
+      "authoredDomainCode": null,
+      "warehouseLayerCode": "ADS",
+      "modelType": "APPLICATION",
+      "technicalOnly": false,
+      "businessProcessCode": "EQP_PROCUREMENT",
+      "dataMartCode": "EQP_MART",
+      "subjectDomainCode": "EQP_TRACKING",
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
       "name": "biz_ads_eqp_tracking_board",
       "file": "pjm/models/dbt_model/models/ads/biz_ads_eqp_tracking_board.sql",
       "businessCategoryCode": "S10_PRJ",
@@ -86,6 +101,21 @@
       "semanticEvidence": "package-meta.dts"
     },
     {
+      "name": "biz_dwd_eqp_risk",
+      "file": "eqp/models/risk/models/dwd/biz_dwd_eqp_risk.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "EQP",
+      "authoredDomainCode": null,
+      "warehouseLayerCode": "DWD",
+      "modelType": "FACT",
+      "technicalOnly": false,
+      "businessProcessCode": "EQP_PROCUREMENT",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
       "name": "biz_dws_eqp_device_monthly",
       "file": "pjm/models/dbt_model/models/dws/biz_dws_eqp_device_monthly.sql",
       "businessCategoryCode": "S10_PRJ",
@@ -125,6 +155,21 @@
       "modelType": "SUMMARY",
       "technicalOnly": false,
       "businessProcessCode": "EQP_PAYMENT",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "biz_dws_eqp_risk_monthly",
+      "file": "eqp/models/risk/models/dws/biz_dws_eqp_risk_monthly.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "EQP",
+      "authoredDomainCode": null,
+      "warehouseLayerCode": "DWS",
+      "modelType": "SUMMARY",
+      "technicalOnly": false,
+      "businessProcessCode": "EQP_PROCUREMENT",
       "dataMartCode": null,
       "subjectDomainCode": null,
       "planningStatus": "TEST_BASELINE_NOT_APPLIED",
@@ -176,6 +221,21 @@
       "semanticEvidence": "package-meta.dts"
     },
     {
+      "name": "dim_eqp_risk_status",
+      "file": "eqp/models/risk/models/dwd/dim_eqp_risk_status.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "EQP",
+      "authoredDomainCode": null,
+      "warehouseLayerCode": "DWD",
+      "modelType": "DIMENSION",
+      "technicalOnly": false,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
       "name": "stg_eqp__node_plan",
       "file": "pjm/models/dbt_model/models/stg/stg_eqp__node_plan.sql",
       "businessCategoryCode": "S10_PRJ",
@@ -208,6 +268,21 @@
     {
       "name": "stg_eqp__project_info",
       "file": "pjm/models/dbt_model/models/stg/stg_eqp__project_info.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "EQP",
+      "authoredDomainCode": null,
+      "warehouseLayerCode": "STG",
+      "modelType": "STG",
+      "technicalOnly": true,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "stg_eqp__risk",
+      "file": "eqp/models/risk/models/stg/stg_eqp__risk.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "EQP",
       "authoredDomainCode": null,
@@ -278,6 +353,30 @@
         "paid_amount",
         "unpaid_amount",
         "deduction_amount"
+      ],
+      "warehouseLayerCode": "ODS_RAW",
+      "modelType": "SOURCE",
+      "dataDomainCode": "EQP",
+      "businessProcessCode": "EQP_PROCUREMENT"
+    },
+    {
+      "table": "ods_eqp_risk",
+      "file": "pjm/testdata/eqp/ods_eqp_risk.csv",
+      "excelFile": "pjm/testdata/eqp/ods_eqp_risk.xlsx",
+      "rows": 36,
+      "columns": [
+        "seq_no",
+        "project_no",
+        "project_name",
+        "risk_name",
+        "risk_desc",
+        "risk_category",
+        "control_finish_date",
+        "actual_finish_date",
+        "lead_leader",
+        "lead_dept",
+        "resp_person",
+        "risk_level"
       ],
       "warehouseLayerCode": "ODS_RAW",
       "modelType": "SOURCE",

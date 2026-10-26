@@ -134,7 +134,7 @@ class FileOdsContractTest {
                 }
             }
         }
-        assertThat(landing.size()).isEqualTo(17);
+        assertThat(landing.size()).isEqualTo(18);
         var hashes = contract.putObject("sourceHashes");
         for (String name : List.of("AddaxJobService", "DtsOdsTechnicalColumns", "TargetTableProvisioner")) {
             String path = "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/" + name + ".java";
