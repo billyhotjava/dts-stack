@@ -1,34 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "s10-fin-budget-execution",
   "name": "预算执行看板",
   "description": "S10DC-195：预算总额、已执行、执行率；重大项目序时进度与执行率；科室执行率；执行率倒数 10 项目；明细。金额万元。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
   "theme": "glacier",
-  "globalVariables": [
-    {
-      "key": "projectNo",
-      "label": "项目号",
-      "type": "string",
-      "defaultValue": "",
-      "dependsOn": "filterDept"
-    },
-    {
-      "key": "filterDept",
-      "label": "科室",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "filterMajor",
-      "label": "重大项目",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "fb-header-bg",
@@ -145,7 +124,8 @@
               "variableKey": "filterDept"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -183,7 +163,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -221,7 +202,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -313,7 +295,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -424,7 +407,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -535,7 +519,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -662,7 +647,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -764,7 +750,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -876,7 +863,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1002,8 +990,29 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "projectNo",
+      "label": "项目号",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterDept",
+      "label": "科室",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterMajor",
+      "label": "重大项目",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

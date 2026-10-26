@@ -1,33 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "gpmc-budget-board-v4",
   "name": "经费预算执行中心",
   "description": "经费预算执行大屏：预算总额/已执行(三本账)/执行率/剩余/超支预警，按研究室·项目·子课题拆解。当前快照口径。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#115AAD",
   "theme": "dark-command",
-  "globalVariables": [
-    {
-      "key": "deptId",
-      "label": "研究室",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "projectNo",
-      "label": "项目号",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "subtopic",
-      "label": "所属子课题",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "gpmc-budget-top",
@@ -432,11 +412,12 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.research_lab AS label, d.research_lab AS value FROM public.biz_dwd_budget_v2 d WHERE d.research_lab IS NOT NULL AND d.research_lab != '' ORDER BY d.research_lab",
+          "query": "SELECT DISTINCT d.research_lab AS label, d.research_lab AS value FROM biz_dwd_budget_v2 d WHERE d.research_lab IS NOT NULL AND d.research_lab != '' ORDER BY d.research_lab",
           "queryTimeoutSeconds": 10,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -469,11 +450,12 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.project_no AS label, d.project_no AS value FROM public.biz_dwd_budget_v2 d WHERE d.project_no IS NOT NULL AND d.project_no != '' ORDER BY d.project_no",
+          "query": "SELECT DISTINCT d.project_no AS label, d.project_no AS value FROM biz_dwd_budget_v2 d WHERE d.project_no IS NOT NULL AND d.project_no != '' ORDER BY d.project_no",
           "queryTimeoutSeconds": 10,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -506,11 +488,12 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.subtopic AS label, d.subtopic AS value FROM public.biz_dwd_budget_v2 d WHERE d.subtopic IS NOT NULL AND d.subtopic != '' ORDER BY d.subtopic",
+          "query": "SELECT DISTINCT d.subtopic AS label, d.subtopic AS value FROM biz_dwd_budget_v2 d WHERE d.subtopic IS NOT NULL AND d.subtopic != '' ORDER BY d.subtopic",
           "queryTimeoutSeconds": 10,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -555,7 +538,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(d.budget_amount),0) AS v FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
+          "query": "SELECT COALESCE(SUM(d.budget_amount),0) AS v FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -572,7 +555,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -617,7 +601,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(d.executed_amount),0) AS v FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
+          "query": "SELECT COALESCE(SUM(d.executed_amount),0) AS v FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -634,7 +618,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -671,8 +656,8 @@
           "sourceTable": "预算执行台账表",
           "frequency": "随入湖批次刷新(时点快照)",
           "thresholds": {
-            "warning": 90.0,
-            "critical": 100.0,
+            "warning": 90,
+            "critical": 100,
             "rule": ">"
           },
           "excelRef": "(预算台账)派生:执行率"
@@ -683,7 +668,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN COALESCE(SUM(d.budget_amount),0)=0 THEN 0 ELSE ROUND(SUM(d.executed_amount)::numeric/NULLIF(SUM(d.budget_amount),0)::numeric*100,2) END AS v FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
+          "query": "SELECT CASE WHEN COALESCE(SUM(d.budget_amount),0)=0 THEN 0 ELSE ROUND(SUM(d.executed_amount)::numeric/NULLIF(SUM(d.budget_amount),0)::numeric*100,2) END AS v FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -700,7 +685,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -745,7 +731,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(d.remaining_amount),0) AS v FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
+          "query": "SELECT COALESCE(SUM(d.remaining_amount),0) AS v FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -762,7 +748,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -799,8 +786,8 @@
           "sourceTable": "预算执行台账表",
           "frequency": "随入湖批次刷新(时点快照)",
           "thresholds": {
-            "warning": 70.0,
-            "critical": 50.0,
+            "warning": 70,
+            "critical": 50,
             "rule": "<"
           },
           "excelRef": "(预算台账)派生:健康分"
@@ -811,7 +798,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT ROUND( (100-LEAST(100, CASE WHEN COALESCE(SUM(d.budget_amount),0)=0 THEN 0 ELSE SUM(d.overrun_amount)::numeric/NULLIF(SUM(d.budget_amount),0)::numeric*100 END))*0.7 + (100-LEAST(100, CASE WHEN COALESCE(SUM(d.executed_amount),0)=0 THEN 0 ELSE SUM(d.payable_amount)::numeric/NULLIF(SUM(d.executed_amount),0)::numeric*100 END))*0.3 ,2) AS v FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
+          "query": "SELECT ROUND( (100-LEAST(100, CASE WHEN COALESCE(SUM(d.budget_amount),0)=0 THEN 0 ELSE SUM(d.overrun_amount)::numeric/NULLIF(SUM(d.budget_amount),0)::numeric*100 END))*0.7 + (100-LEAST(100, CASE WHEN COALESCE(SUM(d.executed_amount),0)=0 THEN 0 ELSE SUM(d.payable_amount)::numeric/NULLIF(SUM(d.executed_amount),0)::numeric*100 END))*0.3 ,2) AS v FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -828,7 +815,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -866,17 +854,20 @@
           {
             "name": "预算金额",
             "dataKey": "预算金额",
-            "color": "#8fa7c4"
+            "color": "#8fa7c4",
+            "field": "预算金额"
           },
           {
             "name": "已执行",
             "dataKey": "已执行",
-            "color": "#27d8ff"
+            "color": "#27d8ff",
+            "field": "已执行"
           },
           {
             "name": "剩余",
             "dataKey": "剩余",
-            "color": "#2ee6a6"
+            "color": "#2ee6a6",
+            "field": "剩余"
           }
         ],
         "titleFontSize": 0,
@@ -911,13 +902,20 @@
               "unit": "万元"
             }
           ]
-        }
+        },
+        "xAxisField": "研究室",
+        "seriesColors": [
+          "#8fa7c4",
+          "#27d8ff",
+          "#2ee6a6"
+        ],
+        "horizontal": true
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(d.research_lab,'未分配') AS \"研究室\", SUM(d.budget_amount) AS \"预算金额\", SUM(d.executed_amount) AS \"已执行\", SUM(d.remaining_amount) AS \"剩余\" FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] GROUP BY COALESCE(d.research_lab,'未分配') ORDER BY SUM(d.budget_amount) DESC LIMIT 12",
+          "query": "SELECT COALESCE(d.research_lab,'未分配') AS \"研究室\", SUM(d.budget_amount) AS \"预算金额\", SUM(d.executed_amount) AS \"已执行\", SUM(d.remaining_amount) AS \"剩余\" FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] GROUP BY COALESCE(d.research_lab,'未分配') ORDER BY SUM(d.budget_amount) DESC LIMIT 12",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -934,7 +932,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -973,22 +972,26 @@
           {
             "name": "预算金额",
             "dataKey": "预算金额",
-            "color": "#8fa7c4"
+            "color": "#8fa7c4",
+            "field": "预算金额"
           },
           {
             "name": "已执行",
             "dataKey": "已执行",
-            "color": "#27d8ff"
+            "color": "#27d8ff",
+            "field": "已执行"
           },
           {
             "name": "剩余",
             "dataKey": "剩余",
-            "color": "#2ee6a6"
+            "color": "#2ee6a6",
+            "field": "剩余"
           },
           {
             "name": "超支",
             "dataKey": "超支",
-            "color": "#ff5d5d"
+            "color": "#ff5d5d",
+            "field": "超支"
           }
         ],
         "titleFontSize": 0,
@@ -1030,13 +1033,21 @@
               "unit": "万元"
             }
           ]
-        }
+        },
+        "xAxisField": "项目号",
+        "seriesColors": [
+          "#8fa7c4",
+          "#27d8ff",
+          "#2ee6a6",
+          "#ff5d5d"
+        ],
+        "horizontal": true
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_no AS \"项目号\", SUM(d.budget_amount) AS \"预算金额\", SUM(d.executed_amount) AS \"已执行\", SUM(d.remaining_amount) AS \"剩余\", SUM(d.overrun_amount) AS \"超支\" FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] GROUP BY d.project_no ORDER BY SUM(d.budget_amount) DESC LIMIT 12",
+          "query": "SELECT d.project_no AS \"项目号\", SUM(d.budget_amount) AS \"预算金额\", SUM(d.executed_amount) AS \"已执行\", SUM(d.remaining_amount) AS \"剩余\", SUM(d.overrun_amount) AS \"超支\" FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] GROUP BY d.project_no ORDER BY SUM(d.budget_amount) DESC LIMIT 12",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1053,7 +1064,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1116,7 +1128,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT '预付账款' AS \"构成\", COALESCE(SUM(d.prepaid_amount),0) AS \"金额\" FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] UNION ALL SELECT '账面成本', COALESCE(SUM(d.book_cost_amount),0) FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] UNION ALL SELECT '应付账款', COALESCE(SUM(d.payable_amount),0) FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
+          "query": "SELECT '预付账款' AS \"构成\", COALESCE(SUM(d.prepaid_amount),0) AS \"金额\" FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] UNION ALL SELECT '账面成本', COALESCE(SUM(d.book_cost_amount),0) FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] UNION ALL SELECT '应付账款', COALESCE(SUM(d.payable_amount),0) FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1157,7 +1169,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1193,7 +1206,8 @@
           {
             "name": "执行率",
             "dataKey": "执行率",
-            "color": "#ffc645"
+            "color": "#ffc645",
+            "field": "执行率"
           }
         ],
         "titleFontSize": 0,
@@ -1214,13 +1228,18 @@
               "unit": "%"
             }
           ]
-        }
+        },
+        "xAxisField": "子课题",
+        "seriesColors": [
+          "#ffc645"
+        ],
+        "horizontal": false
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(d.subtopic,'未分类') AS \"子课题\", CASE WHEN SUM(d.budget_amount)=0 THEN 0 ELSE ROUND(SUM(d.executed_amount)::numeric/NULLIF(SUM(d.budget_amount),0)::numeric*100,2) END AS \"执行率\" FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] GROUP BY COALESCE(d.subtopic,'未分类') ORDER BY \"执行率\" DESC LIMIT 15",
+          "query": "SELECT COALESCE(d.subtopic,'未分类') AS \"子课题\", CASE WHEN SUM(d.budget_amount)=0 THEN 0 ELSE ROUND(SUM(d.executed_amount)::numeric/NULLIF(SUM(d.budget_amount),0)::numeric*100,2) END AS \"执行率\" FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] GROUP BY COALESCE(d.subtopic,'未分类') ORDER BY \"执行率\" DESC LIMIT 15",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1237,7 +1256,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1338,8 +1358,8 @@
             "sourceTable": "预算执行台账表",
             "frequency": "随入湖批次刷新(时点快照)",
             "thresholds": {
-              "warning": 90.0,
-              "critical": 100.0,
+              "warning": 90,
+              "critical": 100,
               "rule": ">"
             },
             "excelRef": "(预算台账)派生:执行率"
@@ -1379,13 +1399,16 @@
             "note": "已执行=预付+账面+应付"
           }
         },
-        "headerBackground": "#0f2a55"
+        "headerBackground": "#0f2a55",
+        "bodyBackground": "rgba(9,36,90,0.50)",
+        "oddRowBackground": "rgba(9,36,90,0.50)",
+        "evenRowBackground": "rgba(88,180,255,0.08)"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_no AS \"项目号\", COALESCE(d.budget_no,'-') AS \"预算编号\", COALESCE(d.subtopic,'-') AS \"所属子课题\", COALESCE(d.research_lab,'-') AS \"研究室\", d.budget_amount AS \"预算金额\", d.prepaid_amount AS \"预付账款\", d.book_cost_amount AS \"账面成本\", d.payable_amount AS \"应付账款\", d.executed_amount AS \"已执行\", d.remaining_amount AS \"剩余\", COALESCE(d.execution_rate_line,0) AS \"执行率%\", CASE WHEN d.is_overrun THEN '超支' ELSE '正常' END AS \"状态\" FROM public.biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] ORDER BY d.overrun_amount DESC, d.budget_amount DESC LIMIT 500",
+          "query": "SELECT d.project_no AS \"项目号\", COALESCE(d.budget_no,'-') AS \"预算编号\", COALESCE(d.subtopic,'-') AS \"所属子课题\", COALESCE(d.research_lab,'-') AS \"研究室\", d.budget_amount AS \"预算金额\", d.prepaid_amount AS \"预付账款\", d.book_cost_amount AS \"账面成本\", d.payable_amount AS \"应付账款\", d.executed_amount AS \"已执行\", d.remaining_amount AS \"剩余\", COALESCE(d.execution_rate_line,0) AS \"执行率%\", CASE WHEN d.is_overrun THEN '超支' ELSE '正常' END AS \"状态\" FROM biz_dwd_budget_v2 d WHERE 1=1 [[AND d.research_lab = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] [[AND d.subtopic = {{subtopic}}]] ORDER BY d.overrun_amount DESC, d.budget_amount DESC LIMIT 500",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1402,7 +1425,8 @@
               "variableKey": "subtopic"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1537,6 +1561,26 @@
         "color": "#ffffff",
         "textAlign": "flex-start"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "deptId",
+      "label": "研究室",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "projectNo",
+      "label": "项目号",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "subtopic",
+      "label": "所属子课题",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

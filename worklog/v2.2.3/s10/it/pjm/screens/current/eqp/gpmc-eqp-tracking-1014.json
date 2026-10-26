@@ -1,34 +1,13 @@
 {
-  "schemaVersion": 2,
-  "id": "gpmc-eqp-tracking-1014",
-  "name": "设备采购项目跟踪驾驶舱",
-  "description": "独立设备采购跟踪：加高设备层级甘特，展示逾期任务、资金计划与执行、节点执行情况。金额单位万元，状态以当日为基准。",
-  "classification": "INTERNAL",
+  "schemaVersion": 1,
+  "id": "",
+  "name": "设备采购跟踪驾驶舱",
+  "description": "独立设备领域；按设备编号和父设备编号展示五级层级，支持展开收起、节点明细与风险颜色说明。",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#115AAD",
   "theme": "dark-command",
-  "globalVariables": [
-    {
-      "key": "rootDeviceNo",
-      "label": "一级设备",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "respUnit",
-      "label": "责任单位",
-      "type": "string",
-      "defaultValue": "",
-      "dependsOn": "rootDeviceNo"
-    },
-    {
-      "key": "healthLabel",
-      "label": "健康状态",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "eqp-header-bg",
@@ -80,7 +59,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "设备层级 × 7 个采购节点 ｜ 金额单位：万元 ｜ 状态以当日为基准",
+        "text": "独立设备领域 | 7 个采购节点 | 金额单位：万元 | 状态以当日为准",
         "fontSize": 17,
         "fontWeight": "400",
         "color": "#c6e3ff",
@@ -139,7 +118,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -182,7 +162,8 @@
               "variableKey": "rootDeviceNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -325,7 +306,8 @@
               "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -388,7 +370,8 @@
               "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -451,7 +434,8 @@
               "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -518,7 +502,8 @@
               "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -565,7 +550,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -628,7 +614,8 @@
               "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       },
       "actions": [
         {
@@ -689,7 +676,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -752,13 +740,14 @@
               "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
       "id": "eqp-panel-gantt",
       "type": "shape",
-      "name": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
+      "name": "设备采购甘特（按设备层级顺序，点击查看节点明细）",
       "x": 36,
       "y": 274,
       "width": 1848,
@@ -777,7 +766,7 @@
     {
       "id": "eqp-panel-gantt-title",
       "type": "title",
-      "name": "设备采购层级甘特（展开查看子设备，点击查看节点明细）",
+      "name": "设备采购甘特（按设备层级顺序，点击查看节点明细）",
       "x": 56,
       "y": 294,
       "width": 1808,
@@ -809,25 +798,25 @@
         "renderMode": "board-hierarchical",
         "defaultZoom": "month",
         "sideTextColor": "#ffffff",
+        "backgroundColor": "transparent",
+        "titleColor": "#ffffff",
+        "tasks": [],
+        "hierarchyMode": "equipment",
+        "ganttLeftWidth": 600,
+        "ganttDefaultCollapsed": true,
         "detailColumns": "planRange",
         "detailLegend": [
           "plan",
           "actual",
           "today"
         ],
-        "detailHideEmptyInfo": true,
-        "backgroundColor": "transparent",
-        "titleColor": "#ffffff",
-        "tasks": [],
-        "hierarchyMode": "equipment",
-        "ganttLeftWidth": 600,
-        "ganttDefaultCollapsed": true
+        "detailHideEmptyInfo": true
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH RECURSIVE selected AS (SELECT b.task_no FROM public.biz_ads_eqp_tracking_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]), scope AS (SELECT task_no FROM selected UNION SELECT b.parent_task_no FROM public.biz_ads_eqp_tracking_board b JOIN scope s ON s.task_no = b.task_no WHERE b.parent_task_no IS NOT NULL) SELECT b.task_no AS device_no, b.parent_task_no AS parent_device_no, b.seq_no, b.task_name AS device_name, b.display_order, b.resp_unit, b.resp_person, to_char(b.capability_deadline, 'YYYY-MM-DD') AS capability_deadline, b.milestone_progress_rate, m.stage_label, m.milestone_label, to_char(m.plan_start_date, 'YYYY-MM-DD') AS plan_start_date, to_char(m.plan_finish_date, 'YYYY-MM-DD') AS plan_finish_date, to_char(m.actual_start_date, 'YYYY-MM-DD') AS actual_start_date, to_char(m.actual_finish_date, 'YYYY-MM-DD') AS actual_finish_date, m.is_completed, m.is_overdue_completed, m.is_overdue_open, m.delay_days, CASE m.status_code WHEN 'OVERDUE' THEN '高' WHEN 'DUE_SOON' THEN '中' ELSE '低' END AS risk_level, m.status_label FROM public.biz_ads_eqp_tracking_board b LEFT JOIN public.biz_dwd_eqp_milestone m ON m.task_no = b.task_no AND m.is_required WHERE b.task_no IN (SELECT task_no FROM scope) ORDER BY b.display_order, m.milestone_seq",
+          "query": "WITH selected AS (\n  SELECT b.task_no, b.task_path FROM public.biz_ads_eqp_tracking_board b WHERE 1=1\n  [[AND b.root_task_no = {{rootDeviceNo}}]]\n  [[AND b.resp_unit = {{respUnit}}]]\n  [[AND b.health_label = {{healthLabel}}]]\n), scope AS (\n  SELECT b.* FROM public.biz_ads_eqp_tracking_board b\n  WHERE EXISTS (SELECT 1 FROM selected s WHERE s.task_path LIKE b.task_path || '%')\n)\nSELECT\n  repeat('│', greatest(b.level_no - 1, 0)) || coalesce(b.seq_no || ' ', '') || b.task_name || ' [' || b.task_no || ']' AS \"重大项目\",\n  m.task_name || ' [' || m.task_no || ']' AS \"子项目\",\n  m.milestone_label AS \"任务\", '里程碑节点' AS \"类型\",\n  to_char(m.plan_start_date, 'YYYY-MM-DD') AS \"计划开始日期\",\n  to_char(m.plan_finish_date, 'YYYY-MM-DD') AS \"计划完成日期\",\n  to_char(m.actual_start_date, 'YYYY-MM-DD') AS \"实际开始日期\",\n  to_char(m.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成日期\",\n  m.is_completed AS \"是否完成\", m.is_overdue_completed AS \"是否超期完成\",\n  m.is_overdue_open AS \"是否未完成\", m.delay_days AS \"延期天数\",\n  CASE m.status_code WHEN 'OVERDUE' THEN '高' WHEN 'DUE_SOON' THEN '中' ELSE '低' END AS \"风险等级\",\n  m.status_label AS \"完成情况\", b.resp_unit AS \"责任科室\", b.resp_person AS \"责任人\",\n  b.resp_person AS \"项目经理\", NULL::text AS \"所领导\",\n  b.task_no AS device_no, b.parent_task_no AS parent_device_no,\n  b.level_no, b.display_order, b.task_name_path AS device_path\nFROM scope b\nLEFT JOIN public.biz_dwd_eqp_milestone m ON m.task_path LIKE b.task_path || '%' AND m.is_required\n  AND EXISTS (SELECT 1 FROM selected s WHERE s.task_no = m.task_no)\nORDER BY b.display_order, b.task_no, m.display_order, m.milestone_seq",
           "queryTimeoutSeconds": 30,
           "maxRows": 5000,
           "parameterBindings": [
@@ -844,7 +833,8 @@
               "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -998,7 +988,8 @@
               "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1115,7 +1106,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT f.period_month AS \"月份\", sum(f.plan_amount) AS \"计划付款\", sum(f.actual_amount) AS \"实际付款\" FROM public.biz_dws_eqp_payment_monthly f WHERE 1=1 [[AND f.root_task_no = {{rootDeviceNo}}]] [[AND f.resp_unit = {{respUnit}}]] GROUP BY f.period_month ORDER BY f.period_month",
+          "query": "WITH flows AS (\n SELECT task_no, plan_payment_month AS period_month, plan_payment_amount AS plan_amount, 0::numeric AS actual_amount\n FROM public.biz_dwd_eqp_payment WHERE plan_payment_month IS NOT NULL\n UNION ALL\n SELECT task_no, actual_payment_month, 0::numeric, actual_payment_amount\n FROM public.biz_dwd_eqp_payment WHERE actual_payment_month IS NOT NULL\n)\nSELECT f.period_month AS \"月份\", sum(f.plan_amount) AS \"计划付款\", sum(f.actual_amount) AS \"实际付款\"\nFROM flows f JOIN public.biz_ads_eqp_tracking_board b ON b.task_no=f.task_no WHERE 1=1\n[[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.resp_unit = {{respUnit}}]] [[AND b.health_label = {{healthLabel}}]]\nGROUP BY f.period_month ORDER BY f.period_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1126,9 +1117,14 @@
             {
               "name": "respUnit",
               "variableKey": "respUnit"
+            },
+            {
+              "name": "healthLabel",
+              "variableKey": "healthLabel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1236,11 +1232,12 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT p.milestone_label AS \"节点\", sum(p.on_time_cnt) AS \"按期完成\", sum(p.done_late_cnt) AS \"逾期完成\", sum(p.overdue_open_cnt) AS \"逾期未完成\", sum(p.due_soon_cnt + p.pending_cnt) AS \"待完成\" FROM public.biz_dws_eqp_milestone_progress p GROUP BY p.milestone_label, p.milestone_seq ORDER BY p.milestone_seq DESC",
+          "query": "SELECT m.milestone_label AS \"节点\",\nsum(CASE WHEN m.status_code='DONE_ON_TIME' THEN 1 ELSE 0 END) AS \"按期完成\",\nsum(CASE WHEN m.status_code='DONE_LATE' THEN 1 ELSE 0 END) AS \"逾期完成\",\nsum(CASE WHEN m.status_code='OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\",\nsum(CASE WHEN m.status_code IN ('DUE_SOON','PENDING') THEN 1 ELSE 0 END) AS \"待完成\"\nFROM public.biz_dwd_eqp_milestone m JOIN public.biz_ads_eqp_tracking_board b ON b.task_no=m.task_no WHERE m.is_required\nGROUP BY m.milestone_label,m.milestone_seq ORDER BY m.milestone_seq DESC",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1619,6 +1616,26 @@
           ]
         }
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "rootDeviceNo",
+      "label": "一级设备",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "respUnit",
+      "label": "责任单位",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "healthLabel",
+      "label": "健康状态",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

@@ -112,7 +112,7 @@
   },
   "equipmentScreen": {
     "file": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
-    "sha256": "5b37e8964a5701d8a2f89d221e86a74d67f1f46029cbdb6722a9d3c2e2306fb2",
+    "sha256": "1e10df1d6bd8c2716c51e8977b82f5e46ebc47a953d583f6c788e85890c30f09",
     "canonicalCompatibilityFile": "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json",
     "databaseBinding": "{{DATABASE_ID}}",
     "requiredFrontendSourceCommit": "3a8c2bd21181488709b261efd83edff8e26e848d"
@@ -120,7 +120,7 @@
   "files": [
     {
       "file": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
-      "sha256": "5b37e8964a5701d8a2f89d221e86a74d67f1f46029cbdb6722a9d3c2e2306fb2",
+      "sha256": "1e10df1d6bd8c2716c51e8977b82f5e46ebc47a953d583f6c788e85890c30f09",
       "origin": "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"
     },
     {
@@ -1130,7 +1130,7 @@
     },
     {
       "file": "eqp/screens/gpmc-eqp-risk-20261026.json",
-      "sha256": "43a0721b9ec47a43a62d73318c2f5b4d6a60f718c1bbbbd4339bd88781966039",
+      "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0",
       "origin": "eqp/screens/build_risk_screen.py"
     },
     {
@@ -1141,7 +1141,7 @@
   ],
   "equipmentRiskScreen": {
     "file": "eqp/screens/gpmc-eqp-risk-20261026.json",
-    "sha256": "43a0721b9ec47a43a62d73318c2f5b4d6a60f718c1bbbbd4339bd88781966039",
+    "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0",
     "generator": "eqp/screens/build_risk_screen.py",
     "databaseBinding": "{{DATABASE_ID}}",
     "requiredModelPackage": "eqp/models/eqp-dbt-model-20261026-integrated.zip",

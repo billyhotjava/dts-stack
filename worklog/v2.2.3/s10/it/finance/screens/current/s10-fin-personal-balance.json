@@ -1,34 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "s10-fin-personal-balance",
   "name": "辅助余额表_个人维度",
   "description": "S10DC-197：按科室的借方/贷方/净余额；个人借贷明细与财务关注。金额元，正余额为借方、负余额为贷方。不同科目不轧差；借款待还且单位另欠该职工时，财务关注附注应付金额供核对抵扣。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
   "theme": "glacier",
-  "globalVariables": [
-    {
-      "key": "filterDept",
-      "label": "部门",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "filterEmployee",
-      "label": "职工",
-      "type": "string",
-      "defaultValue": "",
-      "dependsOn": "filterDept"
-    },
-    {
-      "key": "filterSubject",
-      "label": "科目",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "fp-header-bg",
@@ -140,7 +119,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -183,7 +163,8 @@
               "variableKey": "filterDept"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -221,7 +202,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -333,7 +315,8 @@
               "variableKey": "filterSubject"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -465,8 +448,29 @@
               "variableKey": "filterSubject"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "filterDept",
+      "label": "部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterEmployee",
+      "label": "职工",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterSubject",
+      "label": "科目",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

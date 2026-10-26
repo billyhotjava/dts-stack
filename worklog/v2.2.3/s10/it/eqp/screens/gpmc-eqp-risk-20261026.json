@@ -1,39 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "gpmc-eqp-risk",
   "name": "设备采购风险管控驾驶舱",
   "description": "设备风险台账：按一级设备、牵头部门、风险级别和完成情况查看风险数量、逾期未完成和临期风险、分类分布与按月到期完成情况。项目编号即设备编号，状态以当日为基准。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#115AAD",
   "theme": "dark-command",
-  "globalVariables": [
-    {
-      "key": "rootDeviceNo",
-      "label": "一级设备",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "leadDept",
-      "label": "牵头部门",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "riskLevel",
-      "label": "风险级别",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "doneGroup",
-      "label": "完成情况",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "risk-header-bg",
@@ -144,7 +118,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -182,7 +157,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -364,7 +340,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -428,7 +405,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -492,7 +470,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -556,7 +535,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -620,7 +600,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -684,7 +665,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -813,7 +795,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -942,7 +925,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1066,7 +1050,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1267,7 +1252,8 @@
               "variableKey": "doneGroup"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1387,8 +1373,35 @@
               "variableKey": "riskLevel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "rootDeviceNo",
+      "label": "一级设备",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "leadDept",
+      "label": "牵头部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "riskLevel",
+      "label": "风险级别",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "doneGroup",
+      "label": "完成情况",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

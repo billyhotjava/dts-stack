@@ -28,6 +28,10 @@ it/
 
 PJM、专利两个 r2 包来自同一提交 `bee8dacaa`；EQP 20261026 包来自 `1c2d2f171`（S10DC-191 加入设备风险台账）；财务 20261026 包来自 `820d3ff53`（Jira S10DC-195~198 重构）。全部 dbt 数据质量测试为 WARN（与 06patch 一致），ODS 结构检查和 SQL 错误仍会阻止构建。各包的源码快照在 `models/current/`，ZIP 与快照哈希见 [delivery-manifest.json](delivery-manifest.json)。财务的 06patch 版见 06patch 分支 `worklog/06patch/it/finance/`。
 
+## 大屏以 06patch 为准
+
+现场导入的是 06patch 的大屏，升级后也保留这批。2026-10-26 起，项目管理 12 张、设备 2 张、财务 4 张大屏只在 06patch 的 `worklog/06patch/it/` 修改，本目录用 [sync_screens_from_06patch.py](sync_screens_from_06patch.py) `--commit <06patch 提交>` 逐字节复制，来源和校验和记在 [screens-from-06patch.json](screens-from-06patch.json)。这些文件保持 schema v1，本分支导入流程照常接受；检查脚本发现它们在这里被改动会报错。设备风险屏的生成脚本 `eqp/screens/build_risk_screen.py` 只作历史保留，不再用来写交付文件。
+
 ## 使用顺序
 
 1. 导入对应业务的一体化 ZIP。每个包自带 ODS 结构模型，没有外部 `source()`，包之间互不依赖。

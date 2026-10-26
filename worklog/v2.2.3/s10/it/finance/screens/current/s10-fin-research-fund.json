@@ -1,33 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "s10-fin-research-fund",
   "name": "科研项目经费大屏",
   "description": "S10DC-196：总经费、总支出、剩余、已结题欠拨、已收款、待收；渠道雷达；重大项目经费；欠拨明细；在研明细。金额万元，项目阶段按研制周期推算。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
   "theme": "glacier",
-  "globalVariables": [
-    {
-      "key": "filterYear",
-      "label": "研制周期",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "filterDept",
-      "label": "研究室",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "filterMajor",
-      "label": "重大项目",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "fr-header-bg",
@@ -139,7 +119,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -177,7 +158,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -215,7 +197,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -307,7 +290,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -418,7 +402,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -529,7 +514,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -640,7 +626,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -751,7 +738,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -862,7 +850,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -990,7 +979,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1102,7 +1092,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1222,7 +1213,8 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1378,8 +1370,29 @@
               "variableKey": "filterMajor"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "filterYear",
+      "label": "研制周期",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterDept",
+      "label": "研究室",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterMajor",
+      "label": "重大项目",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

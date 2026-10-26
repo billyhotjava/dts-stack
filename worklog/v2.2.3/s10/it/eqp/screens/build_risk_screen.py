@@ -5,6 +5,9 @@ Same look as the equipment tracking screen. Every query reads biz_ads_eqp_risk_b
 the EQP package. The customer has no "release" concept, so status is about completion: 已完成 / 未完成, with 逾期未完成
 (past 管控完成时间), 临期未完成 (due within 30 days), 未到期 and 未定管控时间. The four stacked series keep fixed colours.
 
+Kept for history: since 2026-10-26 the delivered screen is maintained in 06patch and copied here by
+../../sync_screens_from_06patch.py; do not overwrite eqp/screens/gpmc-eqp-risk-20261026.json with this script.
+
 Usage: python3 build_risk_screen.py <output.json>
 """
 import json

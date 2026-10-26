@@ -13,11 +13,12 @@ it("ships the device key hierarchy and keeps ancestor/no-plan rows in the author
 	expect(gantt.config.hierarchyMode).toBe("equipment");
 	expect(gantt.dataSource.sqlConfig.query).toContain("AS parent_device_no");
 	expect(gantt.dataSource.sqlConfig.query).toContain("LEFT JOIN public.biz_dwd_eqp_milestone");
-	expect(gantt.dataSource.sqlConfig.query).toContain("WITH RECURSIVE");
-	expect(gantt.dataSource.sqlConfig.query).toContain("ORDER BY b.display_order, m.milestone_seq");
+	// The 06patch screen keeps the filtered devices' ancestors through task_path prefixes instead of a recursive CTE.
+	expect(gantt.dataSource.sqlConfig.query).toContain("s.task_path LIKE b.task_path || '%'");
+	expect(gantt.dataSource.sqlConfig.query).toContain("ORDER BY b.display_order");
 });
 
-it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () => {
+it("keeps the dated EQP delivery equal to the 06patch screen in equipment tree mode", () => {
 	const source = readFileSync(
 		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"),
 		"utf8",
@@ -29,14 +30,18 @@ it("keeps the dated v2.2.3 EQP delivery in schema v2 equipment tree mode", () =>
 	expect(delivered).toBe(source);
 	const screen = JSON.parse(delivered);
 	const gantt = screen.components.find((component: { id: string }) => component.id === "eqp-gantt");
-	expect(screen.schemaVersion).toBe(2);
+	// Copied byte for byte from 06patch (sync_screens_from_06patch.py), which keeps schema v1.
+	expect(screen.schemaVersion).toBe(1);
 	expect(gantt.config.hierarchyMode).toBe("equipment");
-	expect(gantt.config.detailColumns).toBe("planRange");
+	expect(gantt.config).toMatchObject({
+		detailColumns: "planRange",
+		detailLegend: ["plan", "actual", "today"],
+		detailHideEmptyInfo: true,
+	});
 	expect(gantt.dataSource.sqlConfig.query).toContain("AS parent_device_no");
-	expect(gantt.dataSource.sqlConfig.query).toContain("WITH RECURSIVE");
 });
 
-it("delivers the independent progress and node risk fields required by the equipment colors", () => {
+it("delivers the node status fields the equipment colors read, under the 06patch column names", () => {
 	const screen = JSON.parse(
 		readFileSync(
 			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
@@ -45,15 +50,14 @@ it("delivers the independent progress and node risk fields required by the equip
 	);
 	const query = screen.components.find((c: { id: string }) => c.id === "eqp-gantt").dataSource.sqlConfig.query;
 	for (const field of [
-		"b.milestone_progress_rate",
-		"m.is_completed",
-		"m.is_overdue_completed",
-		"m.is_overdue_open",
-		"m.delay_days",
-		"AS risk_level",
+		'm.is_completed AS "是否完成"',
+		'm.is_overdue_completed AS "是否超期完成"',
+		'm.is_overdue_open AS "是否未完成"',
+		'm.delay_days AS "延期天数"',
+		'AS "风险等级"',
 	])
 		expect(query).toContain(field);
-	expect(query).toContain("m.task_no = b.task_no");
+	expect(query).toContain("m.task_path LIKE b.task_path || '%'");
 });
 
 it("supplies the customer's completion dates and the existing derived planned start without an independent baseline", () => {

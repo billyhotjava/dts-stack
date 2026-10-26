@@ -1,33 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "s10-fin-contract-balance",
   "name": "辅助余额表_合同维度",
   "description": "S10DC-198：各科室预付（科目 1 开头）与应付（科目 2 开头）余额；辅助余额明细。金额元。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
   "theme": "glacier",
-  "globalVariables": [
-    {
-      "key": "filterDept",
-      "label": "部门",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "filterCategory",
-      "label": "费用类别",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "filterStatus",
-      "label": "合同状态",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "fc-header-bg",
@@ -139,7 +119,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -177,7 +158,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -215,7 +197,8 @@
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -322,7 +305,8 @@
               "variableKey": "filterStatus"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -448,8 +432,29 @@
               "variableKey": "filterStatus"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "filterDept",
+      "label": "部门",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterCategory",
+      "label": "费用类别",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterStatus",
+      "label": "合同状态",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

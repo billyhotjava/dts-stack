@@ -15,12 +15,15 @@ m.paths = Module._nodeModulePaths(path.dirname(filename));
 m._compile(typescript.transpileModule(fs.readFileSync(filename, 'utf8'), {compilerOptions:{module:typescript.ModuleKind.CommonJS, target:typescript.ScriptTarget.ES2020}}).outputText, filename);
 const api = m.exports;
 const index = JSON.parse(fs.readFileSync(path.join(root, 'content-index.json')));
+// Screens copied from 06patch (sync_screens_from_06patch.py) keep that branch's schema version.
+const syncedPath = path.join(root, 'screens-from-06patch.json');
+const synced = fs.existsSync(syncedPath) ? JSON.parse(fs.readFileSync(syncedPath)).files : {};
 let results=[];
 for(const domain of Object.values(index.domains)) for(const item of domain.screens){
   const input=JSON.parse(fs.readFileSync(path.join(root,item.path)));
   const {config,warnings}=api.normalizeScreenConfig(input);
   const after=api.validateScreenPayload(api.buildScreenPayload(config));
-  assert.equal(input.schemaVersion, index.screenSchemaVersion, item.path);
+  assert.equal(input.schemaVersion, synced[item.path] ? synced[item.path].schemaVersion : index.screenSchemaVersion, item.path);
   assert.deepEqual(after.errors, [], item.path);
   assert.deepEqual(config.components.map(c=>c.id), input.components.map(c=>c.id));
   for(let i=0;i<input.components.length;i++) {

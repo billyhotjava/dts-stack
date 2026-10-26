@@ -386,13 +386,12 @@
   ],
   "screens": [
     {
-      "name": "设备采购项目跟踪驾驶舱",
+      "name": "设备采购跟踪驾驶舱",
       "file": "pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json",
       "modelNames": [
         "biz_ads_eqp_tracking_board",
         "biz_dwd_eqp_milestone",
-        "biz_dws_eqp_milestone_progress",
-        "biz_dws_eqp_payment_monthly"
+        "biz_dwd_eqp_payment"
       ],
       "dataDomainCodes": [
         "EQP"

@@ -193,6 +193,8 @@ def assemble() -> None:
 
 def check(root: Path = IT) -> dict:
     manifest = json.loads((root / "manifest.json").read_text())
+    record = root / "screens-from-06patch.json"
+    synced = json.loads(record.read_text())["files"] if record.is_file() else {}
     for asset in manifest["assets"]:
         assert sha((root / asset["path"]).read_bytes()) == asset["sha256"], f"asset drift: {asset['path']}"
         package, _, member = asset.get("origin", "").partition("#")
@@ -268,7 +270,9 @@ def check(root: Path = IT) -> dict:
     query_count = 0
     for path in sorted((root / "pjm/screens").rglob("gpmc-*.json")):
         spec = json.loads(path.read_text())
-        assert spec["schemaVersion"] == 2, f"unsupported schema: {path}"
+        # screens copied from 06patch (sync_screens_from_06patch.py) keep its schema version 1
+        expected = synced.get(path.relative_to(root).as_posix(), {}).get("schemaVersion", 2)
+        assert spec["schemaVersion"] == expected, f"unsupported schema: {path}"
         ids = [c["id"] for c in spec["components"]]
         assert len(ids) == len(set(ids)), f"duplicate component ids: {path}"
         relations = set()

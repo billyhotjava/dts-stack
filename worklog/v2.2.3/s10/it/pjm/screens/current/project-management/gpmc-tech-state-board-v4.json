@@ -1,45 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "gpmc-tech-state-board-v4",
   "name": "GPMC 技术状态与跟进",
   "description": "管控层技术状态看板模板，覆盖技术状态变更、签署完成率和措施闭环。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#115AAD",
   "theme": "dark-command",
-  "globalVariables": [
-    {
-      "key": "dateFrom",
-      "label": "开始日期",
-      "type": "date",
-      "defaultValue": "2024-01-01"
-    },
-    {
-      "key": "dateTo",
-      "label": "结束日期",
-      "type": "date",
-      "defaultValue": "2026-12-31"
-    },
-    {
-      "key": "deptId",
-      "label": "事业部/科室",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "projectNo",
-      "label": "项目编号/项目名称",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "riskLevel",
-      "label": "风险等级",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "gpmc-tech-top",
@@ -413,7 +381,9 @@
         "labelColor": "#ffffff",
         "inputBackground": "rgba(88, 180, 255, 0.20)",
         "inputBorderColor": "rgba(39, 216, 255, 0.18)",
-        "inputTextColor": "#ffffff"
+        "inputTextColor": "#ffffff",
+        "startVariableKey": "dateFrom",
+        "endVariableKey": "dateTo"
       }
     },
     {
@@ -446,10 +416,11 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.dept AS label, d.dept AS value FROM public.biz_dwd_project_node_v2 d WHERE d.dept IS NOT NULL AND d.dept != '' ORDER BY d.dept",
+          "query": "SELECT DISTINCT d.dept AS label, d.dept AS value FROM biz_dwd_project_node_v2 d WHERE d.dept IS NOT NULL AND d.dept != '' ORDER BY d.dept",
           "queryTimeoutSeconds": 10,
           "maxRows": 200
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -482,10 +453,11 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.project_no AS label, d.project_no AS value FROM public.biz_dwd_project_node_v2 d WHERE d.project_no IS NOT NULL AND d.project_no != '' ORDER BY d.project_no",
+          "query": "SELECT DISTINCT d.project_no AS label, d.project_no AS value FROM biz_dwd_project_node_v2 d WHERE d.project_no IS NOT NULL AND d.project_no != '' ORDER BY d.project_no",
           "queryTimeoutSeconds": 10,
           "maxRows": 500
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -558,7 +530,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.total_change_cnt),0) AS v FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "SELECT COALESCE(SUM(s.total_change_cnt),0) AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -579,7 +551,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -624,7 +597,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.order_unsigned_cat_i)+SUM(s.order_unsigned_cat_ii)+SUM(s.order_unsigned_cat_iii),0) AS v FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "SELECT COALESCE(SUM(s.order_unsigned_cat_i)+SUM(s.order_unsigned_cat_ii)+SUM(s.order_unsigned_cat_iii),0) AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -645,7 +618,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -682,8 +656,8 @@
           "sourceTable": "技术状态信息汇总表",
           "frequency": "每日 01:00 刷新",
           "thresholds": {
-            "warning": 80.0,
-            "critical": 70.0,
+            "warning": 80,
+            "critical": 70,
             "rule": "<"
           },
           "excelRef": "二次指标 #12 pjm_tech_signature_rate"
@@ -694,7 +668,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN SUM(s.total_change_cnt)=0 THEN 0 ELSE ROUND(SUM(s.order_signed_cnt)::numeric/NULLIF(SUM(s.total_change_cnt),0)::numeric*100,2) END AS v FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "SELECT CASE WHEN SUM(s.total_change_cnt)=0 THEN 0 ELSE ROUND(SUM(s.order_signed_cnt)::numeric/NULLIF(SUM(s.total_change_cnt),0)::numeric*100,2) END AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -715,7 +689,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -760,7 +735,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(s.reform_pending_i_ii),0) AS v FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "SELECT COALESCE(SUM(s.reform_pending_i_ii),0) AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -781,7 +756,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -818,8 +794,8 @@
           "sourceTable": "技术状态信息汇总表",
           "frequency": "每日 01:00 刷新",
           "thresholds": {
-            "warning": 80.0,
-            "critical": 70.0,
+            "warning": 80,
+            "critical": 70,
             "rule": "<"
           },
           "excelRef": "二次指标 #13 pjm_tech_reform_rate"
@@ -830,7 +806,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN (SUM(s.reform_pending_i_ii)+SUM(s.reform_done_i_ii))=0 THEN 0 ELSE ROUND(SUM(s.reform_done_i_ii)::numeric/NULLIF(SUM(s.reform_pending_i_ii)+SUM(s.reform_done_i_ii),0)::numeric*100,2) END AS v FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
+          "query": "SELECT CASE WHEN (SUM(s.reform_pending_i_ii)+SUM(s.reform_done_i_ii))=0 THEN 0 ELSE ROUND(SUM(s.reform_done_i_ii)::numeric/NULLIF(SUM(s.reform_pending_i_ii)+SUM(s.reform_done_i_ii),0)::numeric*100,2) END AS v FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -851,7 +827,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -889,17 +866,20 @@
           {
             "name": "变更总数",
             "dataKey": "变更总数",
-            "color": "#8fa7c4"
+            "color": "#8fa7c4",
+            "field": "变更总数"
           },
           {
             "name": "未签署",
             "dataKey": "未签署",
-            "color": "#ffc645"
+            "color": "#ffc645",
+            "field": "未签署"
           },
           {
             "name": "已签署",
             "dataKey": "已签署",
-            "color": "#2ee6a6"
+            "color": "#2ee6a6",
+            "field": "已签署"
           }
         ],
         "titleFontSize": 0,
@@ -934,13 +914,20 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "xAxisField": "项目编号",
+        "seriesColors": [
+          "#8fa7c4",
+          "#ffc645",
+          "#2ee6a6"
+        ],
+        "horizontal": false
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT s.project_no AS \"项目编号\", SUM(s.total_change_cnt) AS \"变更总数\", SUM(s.order_unsigned_cat_i)+SUM(s.order_unsigned_cat_ii)+SUM(s.order_unsigned_cat_iii) AS \"未签署\", SUM(s.order_signed_cnt) AS \"已签署\" FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]] GROUP BY s.project_no ORDER BY SUM(s.total_change_cnt) DESC LIMIT 12",
+          "query": "SELECT s.project_no AS \"项目编号\", SUM(s.total_change_cnt) AS \"变更总数\", SUM(s.order_unsigned_cat_i)+SUM(s.order_unsigned_cat_ii)+SUM(s.order_unsigned_cat_iii) AS \"未签署\", SUM(s.order_signed_cnt) AS \"已签署\" FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]] GROUP BY s.project_no ORDER BY SUM(s.total_change_cnt) DESC LIMIT 12",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -961,7 +948,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -997,7 +985,8 @@
           {
             "name": "未闭环变更数",
             "dataKey": "未闭环变更数",
-            "color": "#ff5d73"
+            "color": "#ff5d73",
+            "field": "未闭环变更数"
           }
         ],
         "titleFontSize": 0,
@@ -1018,13 +1007,18 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "xAxisField": "项目编号",
+        "seriesColors": [
+          "#ff5d73"
+        ],
+        "horizontal": false
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT x.\"项目编号\", x.\"未闭环变更数\" FROM (SELECT s.project_no AS \"项目编号\", COALESCE(SUM(s.order_unsigned_cat_i),0)+COALESCE(SUM(s.order_unsigned_cat_ii),0)+COALESCE(SUM(s.order_unsigned_cat_iii),0) AS \"未闭环变更数\" FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]] GROUP BY s.project_no) x WHERE x.\"未闭环变更数\" > 0 ORDER BY x.\"未闭环变更数\" DESC LIMIT 12",
+          "query": "SELECT x.\"项目编号\", x.\"未闭环变更数\" FROM (SELECT s.project_no AS \"项目编号\", COALESCE(SUM(s.order_unsigned_cat_i),0)+COALESCE(SUM(s.order_unsigned_cat_ii),0)+COALESCE(SUM(s.order_unsigned_cat_iii),0) AS \"未闭环变更数\" FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]] GROUP BY s.project_no) x WHERE x.\"未闭环变更数\" > 0 ORDER BY x.\"未闭环变更数\" DESC LIMIT 12",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1045,7 +1039,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1084,22 +1079,26 @@
           {
             "name": "已提出",
             "dataKey": "已提出",
-            "color": "#45a4ff"
+            "color": "#45a4ff",
+            "field": "已提出"
           },
           {
             "name": "未提出",
             "dataKey": "未提出",
-            "color": "#ffc645"
+            "color": "#ffc645",
+            "field": "未提出"
           },
           {
             "name": "已评估评审",
             "dataKey": "已评估评审",
-            "color": "#2ee6a6"
+            "color": "#2ee6a6",
+            "field": "已评估评审"
           },
           {
             "name": "未评估评审",
             "dataKey": "未评估评审",
-            "color": "#ff5d73"
+            "color": "#ff5d73",
+            "field": "未评估评审"
           }
         ],
         "titleFontSize": 0,
@@ -1112,13 +1111,21 @@
           "sourceTable": "见各系列",
           "frequency": "每日 01:00 刷新",
           "seriesNotes": null
-        }
+        },
+        "xAxisField": "责任科室",
+        "seriesColors": [
+          "#45a4ff",
+          "#ffc645",
+          "#2ee6a6",
+          "#ff5d73"
+        ],
+        "horizontal": false
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT s.dept AS \"责任科室\", SUM(s.requirement_submitted_cnt) AS \"已提出\", SUM(s.requirement_not_submitted_cnt) AS \"未提出\", SUM(s.review_done_cnt) AS \"已评估评审\", SUM(s.review_pending_cnt) AS \"未评估评审\" FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.project_no = {{projectNo}}]] AND s.dept IS NOT NULL GROUP BY s.dept ORDER BY SUM(s.total_change_cnt) DESC LIMIT 12",
+          "query": "SELECT s.dept AS \"责任科室\", SUM(s.requirement_submitted_cnt) AS \"已提出\", SUM(s.requirement_not_submitted_cnt) AS \"未提出\", SUM(s.review_done_cnt) AS \"已评估评审\", SUM(s.review_pending_cnt) AS \"未评估评审\" FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.project_no = {{projectNo}}]] AND s.dept IS NOT NULL GROUP BY s.dept ORDER BY SUM(s.total_change_cnt) DESC LIMIT 12",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1135,7 +1142,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1172,17 +1180,20 @@
           {
             "name": "变更总数",
             "dataKey": "变更总数",
-            "color": "#45a4ff"
+            "color": "#45a4ff",
+            "field": "变更总数"
           },
           {
             "name": "已签署",
             "dataKey": "已签署",
-            "color": "#2ee6a6"
+            "color": "#2ee6a6",
+            "field": "已签署"
           },
           {
             "name": "未签署",
             "dataKey": "未签署",
-            "color": "#ff5d73"
+            "color": "#ff5d73",
+            "field": "未签署"
           }
         ],
         "titleFontSize": 0,
@@ -1217,13 +1228,19 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "xAxisField": "月份",
+        "seriesColors": [
+          "#45a4ff",
+          "#2ee6a6",
+          "#ff5d73"
+        ]
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT s.period_month AS \"月份\", SUM(s.total_change_cnt) AS \"变更总数\", SUM(s.order_signed_cnt) AS \"已签署\", SUM(s.order_unsigned_cat_i)+SUM(s.order_unsigned_cat_ii)+SUM(s.order_unsigned_cat_iii) AS \"未签署\" FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]] GROUP BY s.period_month ORDER BY s.period_month",
+          "query": "SELECT s.period_month AS \"月份\", SUM(s.total_change_cnt) AS \"变更总数\", SUM(s.order_signed_cnt) AS \"已签署\", SUM(s.order_unsigned_cat_i)+SUM(s.order_unsigned_cat_ii)+SUM(s.order_unsigned_cat_iii) AS \"未签署\" FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]] GROUP BY s.period_month ORDER BY s.period_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1244,7 +1261,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1280,7 +1298,8 @@
           {
             "name": "变更次数",
             "dataKey": "变更次数",
-            "color": "#45a4ff"
+            "color": "#45a4ff",
+            "field": "变更次数"
           }
         ],
         "titleFontSize": 0,
@@ -1293,13 +1312,18 @@
           "sourceTable": "见各系列",
           "frequency": "每日 01:00 刷新",
           "seriesNotes": null
-        }
+        },
+        "xAxisField": "项目编号",
+        "seriesColors": [
+          "#45a4ff"
+        ],
+        "horizontal": false
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT s.project_no AS \"项目编号\", SUM(s.total_change_cnt) AS \"变更次数\" FROM public.biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]] GROUP BY s.project_no ORDER BY SUM(s.total_change_cnt) DESC LIMIT 12",
+          "query": "SELECT s.project_no AS \"项目编号\", SUM(s.total_change_cnt) AS \"变更次数\" FROM biz_dws_tech_state_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND s.dept = {{deptId}}]] [[AND s.project_no = {{projectNo}}]] GROUP BY s.project_no ORDER BY SUM(s.total_change_cnt) DESC LIMIT 12",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1320,7 +1344,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1457,13 +1482,16 @@
             "note": "数据规范化: '已完成'/'完成' 归为'已落实整改';'无' 归为'不涉及'"
           }
         },
-        "headerBackground": "#0f2a55"
+        "headerBackground": "#0f2a55",
+        "bodyBackground": "rgba(9,36,90,0.50)",
+        "oddRowBackground": "rgba(9,36,90,0.50)",
+        "evenRowBackground": "rgba(88,180,255,0.08)"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_no AS \"项目编号\", COALESCE(d.tech_state_name,'-') AS \"变更单号\", COALESCE(d.change_item,'-') AS \"变更内容\", COALESCE(d.owner,'-') AS \"责任人\", d.dept AS \"责任科室\", to_char(d.change_submit_time,'YYYY-MM-DD') AS \"发起时间\", CASE WHEN d.is_signature_completed THEN '已签署' ELSE '未签署' END AS \"签署状态\", to_char(d.signature_closure_date,'YYYY-MM-DD') AS \"签署完成时间\", COALESCE(d.reform_status,'-') AS \"整改状态\", to_char(d.reform_date,'YYYY-MM-DD') AS \"整改完成时间\" FROM public.biz_dwd_tech_state_v2 d WHERE to_char(d.change_submit_time,'YYYY-MM') >= to_char({{dateFrom}}::date,'YYYY-MM') AND to_char(d.change_submit_time,'YYYY-MM') <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] ORDER BY d.change_submit_time DESC LIMIT 500",
+          "query": "SELECT d.project_no AS \"项目编号\", COALESCE(d.tech_state_name,'-') AS \"变更单号\", COALESCE(d.change_item,'-') AS \"变更内容\", COALESCE(d.owner,'-') AS \"责任人\", d.dept AS \"责任科室\", to_char(d.change_submit_time,'YYYY-MM-DD') AS \"发起时间\", CASE WHEN d.is_signature_completed THEN '已签署' ELSE '未签署' END AS \"签署状态\", to_char(d.signature_closure_date,'YYYY-MM-DD') AS \"签署完成时间\", COALESCE(d.reform_status,'-') AS \"整改状态\", to_char(d.reform_date,'YYYY-MM-DD') AS \"整改完成时间\" FROM biz_dwd_tech_state_v2 d WHERE to_char(d.change_submit_time,'YYYY-MM') >= to_char({{dateFrom}}::date,'YYYY-MM') AND to_char(d.change_submit_time,'YYYY-MM') <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] ORDER BY d.change_submit_time DESC LIMIT 500",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1484,7 +1512,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1657,6 +1686,38 @@
         "color": "#ffffff",
         "textAlign": "flex-start"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "dateFrom",
+      "label": "开始日期",
+      "type": "date",
+      "defaultValue": "2024-01-01"
+    },
+    {
+      "key": "dateTo",
+      "label": "结束日期",
+      "type": "date",
+      "defaultValue": "2026-12-31"
+    },
+    {
+      "key": "deptId",
+      "label": "事业部/科室",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "projectNo",
+      "label": "项目编号/项目名称",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "riskLevel",
+      "label": "风险等级",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

@@ -89,6 +89,11 @@ def model_info(path):
 
 def check(root, origins=False):
     index = json.loads((root / 'content-index.json').read_text())
+    # Screens copied from 06patch (sync_screens_from_06patch.py): byte-for-byte copies that keep its schema version.
+    record = root / 'screens-from-06patch.json'
+    synced = json.loads(record.read_text())['files'] if record.is_file() else {}
+    for path, entry in synced.items():
+        assert sha((root / path).read_bytes()) == entry['sha256'], 'Screen edited here instead of in 06patch: ' + path
     repo = Path(subprocess.check_output(['git', '-C', str(root), 'rev-parse', '--show-toplevel'], universal_newlines=True).strip())
     counts = {'files': len(index['files']), 'workbooks': 0, 'fixtureRows': 0, 'screens': 0, 'sqlBindings': 0}
     for item in index['files']:
@@ -122,7 +127,8 @@ def check(root, origins=False):
         queries = 0
         for screen in spec['screens']:
             config = json.loads((root / screen['path']).read_text())
-            assert config['schemaVersion'] == index['screenSchemaVersion'], 'Wrong screen version: ' + screen['path']
+            expected = synced[screen['path']]['schemaVersion'] if screen['path'] in synced else index['screenSchemaVersion']
+            assert config['schemaVersion'] == expected, 'Wrong screen version: ' + screen['path']
             ids = [c['id'] for c in config['components']]
             assert len(ids) == len(set(ids)), 'Duplicate component ID'
             for comp in config['components']:

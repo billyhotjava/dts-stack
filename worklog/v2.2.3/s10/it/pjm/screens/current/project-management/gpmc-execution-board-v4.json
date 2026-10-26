@@ -1,45 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "gpmc-execution-board-v4",
   "name": "GPMC 项目执行监控",
   "description": "管控层项目执行监控模板，覆盖进度、里程碑、甘特和延期项目。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#115AAD",
   "theme": "dark-command",
-  "globalVariables": [
-    {
-      "key": "dateFrom",
-      "label": "开始日期",
-      "type": "date",
-      "defaultValue": "2024-01-01"
-    },
-    {
-      "key": "dateTo",
-      "label": "结束日期",
-      "type": "date",
-      "defaultValue": "2026-12-31"
-    },
-    {
-      "key": "deptId",
-      "label": "事业部/科室",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "projectNo",
-      "label": "项目编号/项目名称",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "riskLevel",
-      "label": "风险等级",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "gpmc-execution-top",
@@ -432,7 +400,9 @@
         "labelColor": "#ffffff",
         "inputBackground": "rgba(88, 180, 255, 0.20)",
         "inputBorderColor": "rgba(39, 216, 255, 0.18)",
-        "inputTextColor": "#ffffff"
+        "inputTextColor": "#ffffff",
+        "startVariableKey": "dateFrom",
+        "endVariableKey": "dateTo"
       }
     },
     {
@@ -465,10 +435,11 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.dept AS label, d.dept AS value FROM public.biz_dwd_project_node_v2 d WHERE d.dept IS NOT NULL AND d.dept != '' ORDER BY d.dept",
+          "query": "SELECT DISTINCT d.dept AS label, d.dept AS value FROM biz_dwd_project_node_v2 d WHERE d.dept IS NOT NULL AND d.dept != '' ORDER BY d.dept",
           "queryTimeoutSeconds": 10,
           "maxRows": 200
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -501,10 +472,11 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.project_no AS label, d.project_no AS value FROM public.biz_dwd_project_node_v2 d WHERE d.project_no IS NOT NULL AND d.project_no != '' ORDER BY d.project_no",
+          "query": "SELECT DISTINCT d.project_no AS label, d.project_no AS value FROM biz_dwd_project_node_v2 d WHERE d.project_no IS NOT NULL AND d.project_no != '' ORDER BY d.project_no",
           "queryTimeoutSeconds": 10,
           "maxRows": 500
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -571,27 +543,32 @@
           {
             "name": "按时完成",
             "dataKey": "按时完成",
-            "color": "#2ee6a6"
+            "color": "#2ee6a6",
+            "field": "按时完成"
           },
           {
             "name": "超期完成",
             "dataKey": "超期完成",
-            "color": "#ffc645"
+            "color": "#ffc645",
+            "field": "超期完成"
           },
           {
             "name": "正常待完成",
             "dataKey": "正常待完成",
-            "color": "#45a4ff"
+            "color": "#45a4ff",
+            "field": "正常待完成"
           },
           {
             "name": "超期未完成",
             "dataKey": "超期未完成",
-            "color": "#ff5d73"
+            "color": "#ff5d73",
+            "field": "超期未完成"
           },
           {
             "name": "高风险未完成",
             "dataKey": "高风险未完成",
-            "color": "#a978ff"
+            "color": "#a978ff",
+            "field": "高风险未完成"
           }
         ],
         "titleFontSize": 0,
@@ -640,13 +617,21 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "xAxisField": "月份",
+        "seriesColors": [
+          "#2ee6a6",
+          "#ffc645",
+          "#45a4ff",
+          "#ff5d73",
+          "#a978ff"
+        ]
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.plan_month AS \"月份\", SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN (d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node THEN 1 ELSE 0 END) AS \"超期未完成\", SUM(CASE WHEN d.is_incomplete AND d.is_high_risk THEN 1 ELSE 0 END) AS \"高风险未完成\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] GROUP BY d.plan_month ORDER BY d.plan_month",
+          "query": "SELECT d.plan_month AS \"月份\", SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN (d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node THEN 1 ELSE 0 END) AS \"超期未完成\", SUM(CASE WHEN d.is_incomplete AND d.is_high_risk THEN 1 ELSE 0 END) AS \"高风险未完成\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] GROUP BY d.plan_month ORDER BY d.plan_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -667,7 +652,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -707,27 +693,32 @@
           {
             "name": "总节点数",
             "dataKey": "总节点数",
-            "color": "#8fa7c4"
+            "color": "#8fa7c4",
+            "field": "总节点数"
           },
           {
             "name": "按时完成",
             "dataKey": "按时完成",
-            "color": "#2ee6a6"
+            "color": "#2ee6a6",
+            "field": "按时完成"
           },
           {
             "name": "超期完成",
             "dataKey": "超期完成",
-            "color": "#ffc645"
+            "color": "#ffc645",
+            "field": "超期完成"
           },
           {
             "name": "正常待完成",
             "dataKey": "正常待完成",
-            "color": "#45a4ff"
+            "color": "#45a4ff",
+            "field": "正常待完成"
           },
           {
             "name": "超期未完成",
             "dataKey": "超期未完成",
-            "color": "#ff5d73"
+            "color": "#ff5d73",
+            "field": "超期未完成"
           }
         ],
         "categoryKey": "项目编号",
@@ -770,13 +761,23 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "xAxisField": "项目编号",
+        "seriesColors": [
+          "#8fa7c4",
+          "#2ee6a6",
+          "#ffc645",
+          "#45a4ff",
+          "#ff5d73"
+        ],
+        "horizontal": true,
+        "stackMode": "stack"
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_no AS \"项目编号\", COUNT(*) AS \"总节点数\", SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN (d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node THEN 1 ELSE 0 END) AS \"超期未完成\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] GROUP BY d.project_no ORDER BY COUNT(*) DESC LIMIT 12",
+          "query": "SELECT d.project_no AS \"项目编号\", COUNT(*) AS \"总节点数\", SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN (d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node THEN 1 ELSE 0 END) AS \"超期未完成\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] GROUP BY d.project_no ORDER BY COUNT(*) DESC LIMIT 12",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -797,7 +798,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -948,7 +950,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_no AS \"项目编号\", COALESCE(d.node_task,'') AS \"节点任务及目标\", d.node_type AS \"节点类型\", d.risk_level AS \"风险等级\", d.owner AS \"责任人\", COALESCE(d.delay_days,0) AS \"超期天数\", CASE WHEN COALESCE(d.delay_days,0) >= 90 THEN '超3个月' WHEN COALESCE(d.delay_days,0) >= 30 THEN '1-3个月' ELSE '1个月以内' END AS \"超期时长\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') AND d.is_incomplete = true AND d.is_high_risk = true AND COALESCE(d.delay_days,0) > 0 [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] ORDER BY COALESCE(d.delay_days,0) DESC, d.plan_date ASC LIMIT 20",
+          "query": "SELECT d.project_no AS \"项目编号\", COALESCE(d.node_task,'') AS \"节点任务及目标\", d.node_type AS \"节点类型\", d.risk_level AS \"风险等级\", d.owner AS \"责任人\", COALESCE(d.delay_days,0) AS \"超期天数\", CASE WHEN COALESCE(d.delay_days,0) >= 90 THEN '超3个月' WHEN COALESCE(d.delay_days,0) >= 30 THEN '1-3个月' ELSE '1个月以内' END AS \"超期时长\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') AND d.is_incomplete = true AND d.is_high_risk = true AND COALESCE(d.delay_days,0) > 0 [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] ORDER BY COALESCE(d.delay_days,0) DESC, d.plan_date ASC LIMIT 20",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -969,7 +971,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1014,7 +1017,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END),0) AS \"未完成数\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT COALESCE(SUM(CASE WHEN d.is_incomplete THEN 1 ELSE 0 END),0) AS \"未完成数\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1035,7 +1038,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1111,7 +1115,8 @@
               "variableKey": "riskLevel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1160,7 +1165,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END)=0 THEN 0 ELSE ROUND(SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END)::numeric/NULLIF(SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END),0)::numeric*100,2) END AS \"里程碑达标率\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT CASE WHEN SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END)=0 THEN 0 ELSE ROUND(SUM(CASE WHEN d.is_milestone_node AND d.is_on_time THEN 1 ELSE 0 END)::numeric/NULLIF(SUM(CASE WHEN d.is_milestone_node THEN 1 ELSE 0 END),0)::numeric*100,2) END AS \"里程碑达标率\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1181,7 +1186,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1230,7 +1236,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN SUM(CASE WHEN d.is_due THEN 1 ELSE 0 END)=0 THEN 0 ELSE ROUND(SUM(CASE WHEN d.is_overdue_completed OR ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN 1 ELSE 0 END)::numeric/NULLIF(SUM(CASE WHEN d.is_due THEN 1 ELSE 0 END),0)::numeric*100,2) END AS \"节点超期率\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT CASE WHEN SUM(CASE WHEN d.is_due THEN 1 ELSE 0 END)=0 THEN 0 ELSE ROUND(SUM(CASE WHEN d.is_overdue_completed OR ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN 1 ELSE 0 END)::numeric/NULLIF(SUM(CASE WHEN d.is_due THEN 1 ELSE 0 END),0)::numeric*100,2) END AS \"节点超期率\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1251,7 +1257,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1300,7 +1307,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT CASE WHEN SUM(CASE WHEN d.is_completed THEN 1 ELSE 0 END)=0 THEN 0 ELSE ROUND(SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END)::numeric/NULLIF(SUM(CASE WHEN d.is_completed THEN 1 ELSE 0 END),0)::numeric*100,2) END AS \"超期完成率\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT CASE WHEN SUM(CASE WHEN d.is_completed THEN 1 ELSE 0 END)=0 THEN 0 ELSE ROUND(SUM(CASE WHEN d.is_overdue_completed THEN 1 ELSE 0 END)::numeric/NULLIF(SUM(CASE WHEN d.is_completed THEN 1 ELSE 0 END),0)::numeric*100,2) END AS \"超期完成率\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1321,7 +1328,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1366,7 +1374,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(CASE WHEN d.is_overdue_completed OR ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN 1 ELSE 0 END),0) AS \"超期任务数\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT COALESCE(SUM(CASE WHEN d.is_overdue_completed OR ((d.is_overdue_unchanged OR d.is_overdue_changed) AND NOT d.is_general_node) THEN 1 ELSE 0 END),0) AS \"超期任务数\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1387,7 +1395,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1432,7 +1441,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(CASE WHEN d.is_incomplete AND d.is_high_risk THEN 1 ELSE 0 END),0) AS \"高风险未完成\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
+          "query": "SELECT COALESCE(SUM(CASE WHEN d.is_incomplete AND d.is_high_risk THEN 1 ELSE 0 END),0) AS \"高风险未完成\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1453,7 +1462,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1496,7 +1506,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH active_projects AS (SELECT project_no FROM public.biz_dwd_project_node_v2 WHERE plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]] GROUP BY project_no HAVING SUM(CASE WHEN is_incomplete THEN 1 ELSE 0 END) > 0) SELECT d.project_no AS \"重大项目\", COALESCE(d.subsystem, '(无子项目)') AS \"子项目\", d.node_task AS \"任务\", d.node_type AS \"类型\", to_char(d.plan_start_date, 'YYYY-MM-DD') AS \"计划开始日期\", to_char(d.plan_date, 'YYYY-MM-DD') AS \"计划完成日期\", to_char(COALESCE(d.actual_start_date, d.plan_start_date), 'YYYY-MM-DD') AS \"实际开始日期\", to_char(d.actual_date, 'YYYY-MM-DD') AS \"实际完成日期\", d.is_completed AS \"是否完成\", d.is_overdue_completed AS \"是否超期完成\", d.is_incomplete AS \"是否未完成\", COALESCE(d.delay_days, 0) AS \"延期天数\", d.risk_level AS \"风险等级\", d.completion_status AS \"完成情况\", d.dept AS \"责任科室\", d.owner AS \"责任人\", d.project_manager AS \"项目经理\" FROM public.biz_dwd_project_node_v2 d INNER JOIN active_projects ap ON ap.project_no = d.project_no WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] ORDER BY d.project_no, d.subsystem NULLS LAST, d.plan_date",
+          "query": "WITH active_projects AS (SELECT project_no FROM biz_dwd_project_node_v2 WHERE plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]] GROUP BY project_no HAVING SUM(CASE WHEN is_incomplete THEN 1 ELSE 0 END) > 0) SELECT d.project_no AS \"重大项目\", COALESCE(d.subsystem, '(无子项目)') AS \"子项目\", d.node_task AS \"任务\", d.node_type AS \"类型\", to_char(d.plan_start_date, 'YYYY-MM-DD') AS \"计划开始日期\", to_char(d.plan_date, 'YYYY-MM-DD') AS \"计划完成日期\", to_char(COALESCE(d.actual_start_date, d.plan_start_date), 'YYYY-MM-DD') AS \"实际开始日期\", to_char(d.actual_date, 'YYYY-MM-DD') AS \"实际完成日期\", d.is_completed AS \"是否完成\", d.is_overdue_completed AS \"是否超期完成\", d.is_incomplete AS \"是否未完成\", COALESCE(d.delay_days, 0) AS \"延期天数\", d.risk_level AS \"风险等级\", d.completion_status AS \"完成情况\", d.dept AS \"责任科室\", d.owner AS \"责任人\", d.project_manager AS \"项目经理\" FROM biz_dwd_project_node_v2 d INNER JOIN active_projects ap ON ap.project_no = d.project_no WHERE d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND d.dept = {{deptId}}]] [[AND d.project_no = {{projectNo}}]] ORDER BY d.project_no, d.subsystem NULLS LAST, d.plan_date",
           "queryTimeoutSeconds": 30,
           "maxRows": 5000,
           "parameterBindings": [
@@ -1517,7 +1527,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1595,6 +1606,38 @@
         "color": "#ffffff",
         "textAlign": "flex-start"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "dateFrom",
+      "label": "开始日期",
+      "type": "date",
+      "defaultValue": "2024-01-01"
+    },
+    {
+      "key": "dateTo",
+      "label": "结束日期",
+      "type": "date",
+      "defaultValue": "2026-12-31"
+    },
+    {
+      "key": "deptId",
+      "label": "事业部/科室",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "projectNo",
+      "label": "项目编号/项目名称",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "riskLevel",
+      "label": "风险等级",
+      "type": "string",
+      "defaultValue": ""
     }
   ]
 }

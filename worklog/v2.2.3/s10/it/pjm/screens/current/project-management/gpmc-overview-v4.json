@@ -1,45 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "gpmc-overview-v4",
   "name": "项目综合看板",
   "description": "一级看板：项目综合态势总览，进度为主轴 + 异常标红，核心维度：项目 + 科室。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#115AAD",
   "theme": "dark-command",
-  "globalVariables": [
-    {
-      "key": "dateFrom",
-      "label": "开始日期",
-      "type": "date",
-      "defaultValue": "2024-01-01"
-    },
-    {
-      "key": "dateTo",
-      "label": "结束日期",
-      "type": "date",
-      "defaultValue": "2026-12-31"
-    },
-    {
-      "key": "deptId",
-      "label": "事业部/科室",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "projectNo",
-      "label": "项目编号/项目名称",
-      "type": "string",
-      "defaultValue": ""
-    },
-    {
-      "key": "riskLevel",
-      "label": "风险等级",
-      "type": "string",
-      "defaultValue": ""
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "ov4-header-clock",
@@ -175,7 +143,7 @@
       "x": 24,
       "y": 28,
       "width": 340,
-      "height": 18,
+      "height": 120,
       "zIndex": 60,
       "locked": false,
       "visible": true,
@@ -382,7 +350,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH progress AS (SELECT COUNT(DISTINCT s.project_no) AS project_total, COUNT(DISTINCT CASE WHEN s.incomplete_cnt > 0 THEN s.project_no END) AS project_active, SUM(s.completed_total_cnt) AS completed_sum, SUM(s.due_cnt + s.outside_completed_cnt) AS due_sum FROM public.biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM')), quality AS (SELECT SUM(q.open_issue_cnt) AS open_quality_issues FROM public.biz_dws_quality_monthly_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), tech AS (SELECT SUM(t.reform_pending_i_ii) AS pending_reform_cnt FROM public.biz_dws_tech_state_monthly_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), risk AS (SELECT SUM(r.high_cnt) AS high_risk_cnt FROM public.biz_dws_risk_monthly_v2 r WHERE r.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND r.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT p.project_total AS \"项目总数\", p.project_active AS \"进行中项目\", CASE WHEN p.due_sum = 0 THEN 0 ELSE ROUND(p.completed_sum::numeric / p.due_sum::numeric * 100, 1) END AS \"项目完成率\", COALESCE(q.open_quality_issues, 0) AS \"未闭环质量问题数\", COALESCE(t.pending_reform_cnt, 0) AS \"未整改落实技术更改单数\", COALESCE(r.high_risk_cnt, 0) AS \"高风险数量\" FROM progress p, quality q, tech t, risk r",
+          "query": "WITH progress AS (SELECT COUNT(DISTINCT s.project_no) AS project_total, COUNT(DISTINCT CASE WHEN s.incomplete_cnt > 0 THEN s.project_no END) AS project_active, SUM(s.completed_total_cnt) AS completed_sum, SUM(s.due_cnt + s.outside_completed_cnt) AS due_sum FROM biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM')), quality AS (SELECT SUM(q.open_issue_cnt) AS open_quality_issues FROM biz_dws_quality_monthly_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), tech AS (SELECT SUM(t.reform_pending_i_ii) AS pending_reform_cnt FROM biz_dws_tech_state_monthly_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), risk AS (SELECT SUM(r.high_cnt) AS high_risk_cnt FROM biz_dws_risk_monthly_v2 r WHERE r.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND r.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT p.project_total AS \"项目总数\", p.project_active AS \"进行中项目\", CASE WHEN p.due_sum = 0 THEN 0 ELSE ROUND(p.completed_sum::numeric / p.due_sum::numeric * 100, 1) END AS \"项目完成率\", COALESCE(q.open_quality_issues, 0) AS \"未闭环质量问题数\", COALESCE(t.pending_reform_cnt, 0) AS \"未整改落实技术更改单数\", COALESCE(r.high_risk_cnt, 0) AS \"高风险数量\" FROM progress p, quality q, tech t, risk r",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -395,7 +363,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -433,8 +402,8 @@
           "sourceTable": "项目节点明细表",
           "frequency": "每日 01:00 刷新",
           "thresholds": {
-            "warning": 85.0,
-            "critical": 75.0,
+            "warning": 85,
+            "critical": 75,
             "rule": "<"
           },
           "excelRef": "原始指标 #9 节点完成百分比"
@@ -471,7 +440,8 @@
               "variableKey": "riskLevel"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -517,7 +487,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH progress AS (SELECT COUNT(DISTINCT s.project_no) AS project_total, COUNT(DISTINCT CASE WHEN s.incomplete_cnt > 0 THEN s.project_no END) AS project_active, SUM(s.completed_total_cnt) AS completed_sum, SUM(s.due_cnt + s.outside_completed_cnt) AS due_sum FROM public.biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM')), quality AS (SELECT SUM(q.open_issue_cnt) AS open_quality_issues FROM public.biz_dws_quality_monthly_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), tech AS (SELECT SUM(t.reform_pending_i_ii) AS pending_reform_cnt FROM public.biz_dws_tech_state_monthly_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), risk AS (SELECT SUM(r.high_cnt) AS high_risk_cnt FROM public.biz_dws_risk_monthly_v2 r WHERE r.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND r.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT p.project_total AS \"项目总数\", p.project_active AS \"进行中项目\", CASE WHEN p.due_sum = 0 THEN 0 ELSE ROUND(p.completed_sum::numeric / p.due_sum::numeric * 100, 1) END AS \"项目完成率\", COALESCE(q.open_quality_issues, 0) AS \"未闭环质量问题数\", COALESCE(t.pending_reform_cnt, 0) AS \"未整改落实技术更改单数\", COALESCE(r.high_risk_cnt, 0) AS \"高风险数量\" FROM progress p, quality q, tech t, risk r",
+          "query": "WITH progress AS (SELECT COUNT(DISTINCT s.project_no) AS project_total, COUNT(DISTINCT CASE WHEN s.incomplete_cnt > 0 THEN s.project_no END) AS project_active, SUM(s.completed_total_cnt) AS completed_sum, SUM(s.due_cnt + s.outside_completed_cnt) AS due_sum FROM biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM')), quality AS (SELECT SUM(q.open_issue_cnt) AS open_quality_issues FROM biz_dws_quality_monthly_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), tech AS (SELECT SUM(t.reform_pending_i_ii) AS pending_reform_cnt FROM biz_dws_tech_state_monthly_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), risk AS (SELECT SUM(r.high_cnt) AS high_risk_cnt FROM biz_dws_risk_monthly_v2 r WHERE r.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND r.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT p.project_total AS \"项目总数\", p.project_active AS \"进行中项目\", CASE WHEN p.due_sum = 0 THEN 0 ELSE ROUND(p.completed_sum::numeric / p.due_sum::numeric * 100, 1) END AS \"项目完成率\", COALESCE(q.open_quality_issues, 0) AS \"未闭环质量问题数\", COALESCE(t.pending_reform_cnt, 0) AS \"未整改落实技术更改单数\", COALESCE(r.high_risk_cnt, 0) AS \"高风险数量\" FROM progress p, quality q, tech t, risk r",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -530,7 +500,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -576,7 +547,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH progress AS (SELECT COUNT(DISTINCT s.project_no) AS project_total, COUNT(DISTINCT CASE WHEN s.incomplete_cnt > 0 THEN s.project_no END) AS project_active, SUM(s.completed_total_cnt) AS completed_sum, SUM(s.due_cnt + s.outside_completed_cnt) AS due_sum FROM public.biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM')), quality AS (SELECT SUM(q.open_issue_cnt) AS open_quality_issues FROM public.biz_dws_quality_monthly_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), tech AS (SELECT SUM(t.reform_pending_i_ii) AS pending_reform_cnt FROM public.biz_dws_tech_state_monthly_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), risk AS (SELECT SUM(r.high_cnt) AS high_risk_cnt FROM public.biz_dws_risk_monthly_v2 r WHERE r.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND r.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT p.project_total AS \"项目总数\", p.project_active AS \"进行中项目\", CASE WHEN p.due_sum = 0 THEN 0 ELSE ROUND(p.completed_sum::numeric / p.due_sum::numeric * 100, 1) END AS \"项目完成率\", COALESCE(q.open_quality_issues, 0) AS \"未闭环质量问题数\", COALESCE(t.pending_reform_cnt, 0) AS \"未整改落实技术更改单数\", COALESCE(r.high_risk_cnt, 0) AS \"高风险数量\" FROM progress p, quality q, tech t, risk r",
+          "query": "WITH progress AS (SELECT COUNT(DISTINCT s.project_no) AS project_total, COUNT(DISTINCT CASE WHEN s.incomplete_cnt > 0 THEN s.project_no END) AS project_active, SUM(s.completed_total_cnt) AS completed_sum, SUM(s.due_cnt + s.outside_completed_cnt) AS due_sum FROM biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM')), quality AS (SELECT SUM(q.open_issue_cnt) AS open_quality_issues FROM biz_dws_quality_monthly_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), tech AS (SELECT SUM(t.reform_pending_i_ii) AS pending_reform_cnt FROM biz_dws_tech_state_monthly_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), risk AS (SELECT SUM(r.high_cnt) AS high_risk_cnt FROM biz_dws_risk_monthly_v2 r WHERE r.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND r.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT p.project_total AS \"项目总数\", p.project_active AS \"进行中项目\", CASE WHEN p.due_sum = 0 THEN 0 ELSE ROUND(p.completed_sum::numeric / p.due_sum::numeric * 100, 1) END AS \"项目完成率\", COALESCE(q.open_quality_issues, 0) AS \"未闭环质量问题数\", COALESCE(t.pending_reform_cnt, 0) AS \"未整改落实技术更改单数\", COALESCE(r.high_risk_cnt, 0) AS \"高风险数量\" FROM progress p, quality q, tech t, risk r",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -589,7 +560,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -635,7 +607,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH progress AS (SELECT COUNT(DISTINCT s.project_no) AS project_total, COUNT(DISTINCT CASE WHEN s.incomplete_cnt > 0 THEN s.project_no END) AS project_active, SUM(s.completed_total_cnt) AS completed_sum, SUM(s.due_cnt + s.outside_completed_cnt) AS due_sum FROM public.biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM')), quality AS (SELECT SUM(q.open_issue_cnt) AS open_quality_issues FROM public.biz_dws_quality_monthly_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), tech AS (SELECT SUM(t.reform_pending_i_ii) AS pending_reform_cnt FROM public.biz_dws_tech_state_monthly_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), risk AS (SELECT SUM(r.high_cnt) AS high_risk_cnt FROM public.biz_dws_risk_monthly_v2 r WHERE r.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND r.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT p.project_total AS \"项目总数\", p.project_active AS \"进行中项目\", CASE WHEN p.due_sum = 0 THEN 0 ELSE ROUND(p.completed_sum::numeric / p.due_sum::numeric * 100, 1) END AS \"项目完成率\", COALESCE(q.open_quality_issues, 0) AS \"未闭环质量问题数\", COALESCE(t.pending_reform_cnt, 0) AS \"未整改落实技术更改单数\", COALESCE(r.high_risk_cnt, 0) AS \"高风险数量\" FROM progress p, quality q, tech t, risk r",
+          "query": "WITH progress AS (SELECT COUNT(DISTINCT s.project_no) AS project_total, COUNT(DISTINCT CASE WHEN s.incomplete_cnt > 0 THEN s.project_no END) AS project_active, SUM(s.completed_total_cnt) AS completed_sum, SUM(s.due_cnt + s.outside_completed_cnt) AS due_sum FROM biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM')), quality AS (SELECT SUM(q.open_issue_cnt) AS open_quality_issues FROM biz_dws_quality_monthly_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), tech AS (SELECT SUM(t.reform_pending_i_ii) AS pending_reform_cnt FROM biz_dws_tech_state_monthly_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')), risk AS (SELECT SUM(r.high_cnt) AS high_risk_cnt FROM biz_dws_risk_monthly_v2 r WHERE r.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND r.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT p.project_total AS \"项目总数\", p.project_active AS \"进行中项目\", CASE WHEN p.due_sum = 0 THEN 0 ELSE ROUND(p.completed_sum::numeric / p.due_sum::numeric * 100, 1) END AS \"项目完成率\", COALESCE(q.open_quality_issues, 0) AS \"未闭环质量问题数\", COALESCE(t.pending_reform_cnt, 0) AS \"未整改落实技术更改单数\", COALESCE(r.high_risk_cnt, 0) AS \"高风险数量\" FROM progress p, quality q, tech t, risk r",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -648,7 +620,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -749,7 +722,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT s.project_no AS \"项目\", SUM(s.on_time_cnt_v2) AS \"按时完成\", SUM(s.pending_normal_cnt_v2) AS \"正常待完成\", SUM(s.overdue_completed_effective_cnt) AS \"超期完成\", SUM(s.overdue_incomplete_effective_cnt) AS \"超期未完成\" FROM public.biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') GROUP BY s.project_no ORDER BY SUM(s.total_cnt) DESC LIMIT 10",
+          "query": "SELECT s.project_no AS \"项目\", SUM(s.on_time_cnt_v2) AS \"按时完成\", SUM(s.pending_normal_cnt_v2) AS \"正常待完成\", SUM(s.overdue_completed_effective_cnt) AS \"超期完成\", SUM(s.overdue_incomplete_effective_cnt) AS \"超期未完成\" FROM biz_dws_progress_monthly_v2 s WHERE s.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') GROUP BY s.project_no ORDER BY SUM(s.total_cnt) DESC LIMIT 10",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -762,7 +735,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -859,7 +833,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(d.dept,'未填') AS \"科室\", SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN d.is_overdue_completed_effective THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_overdue_incomplete_effective THEN 1 ELSE 0 END) AS \"超期未完成\" FROM public.biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') GROUP BY d.dept ORDER BY COUNT(*) DESC LIMIT 12",
+          "query": "SELECT COALESCE(d.dept,'未填') AS \"科室\", SUM(CASE WHEN d.is_on_time THEN 1 ELSE 0 END) AS \"按时完成\", SUM(CASE WHEN d.is_pending_normal THEN 1 ELSE 0 END) AS \"正常待完成\", SUM(CASE WHEN d.is_overdue_completed_effective THEN 1 ELSE 0 END) AS \"超期完成\", SUM(CASE WHEN d.is_overdue_incomplete_effective THEN 1 ELSE 0 END) AS \"超期未完成\" FROM biz_dwd_project_node_v2 d WHERE d.plan_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date,'YYYY-MM') GROUP BY d.dept ORDER BY COUNT(*) DESC LIMIT 12",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -872,7 +846,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -903,7 +878,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(q.new_issue_cnt), 0) AS \"质量问题总数\" FROM public.biz_ads_quality_kpi_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')",
+          "query": "SELECT COALESCE(SUM(q.new_issue_cnt), 0) AS \"质量问题总数\" FROM biz_ads_quality_kpi_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -916,7 +891,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -947,7 +923,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH latest_month AS (SELECT MAX(q.period_month) AS period_month FROM public.biz_ads_quality_kpi_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT COALESCE(SUM(q.new_issue_cnt), 0) AS \"当月新增\" FROM latest_month lm LEFT JOIN public.biz_ads_quality_kpi_v2 q ON q.period_month = lm.period_month",
+          "query": "WITH latest_month AS (SELECT MAX(q.period_month) AS period_month FROM biz_ads_quality_kpi_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT COALESCE(SUM(q.new_issue_cnt), 0) AS \"当月新增\" FROM latest_month lm LEFT JOIN biz_ads_quality_kpi_v2 q ON q.period_month = lm.period_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -960,7 +936,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -991,7 +968,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH latest_month AS (SELECT MAX(q.period_month) AS period_month FROM public.biz_ads_quality_kpi_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT COALESCE(SUM(q.open_issue_cnt), 0) AS \"未归零\" FROM latest_month lm LEFT JOIN public.biz_ads_quality_kpi_v2 q ON q.period_month = lm.period_month",
+          "query": "WITH latest_month AS (SELECT MAX(q.period_month) AS period_month FROM biz_ads_quality_kpi_v2 q WHERE q.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND q.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT COALESCE(SUM(q.open_issue_cnt), 0) AS \"未归零\" FROM latest_month lm LEFT JOIN biz_ads_quality_kpi_v2 q ON q.period_month = lm.period_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -1004,7 +981,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1035,7 +1013,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(SUM(t.total_change_cnt), 0) AS \"技术状态变更总数\" FROM public.biz_ads_tech_state_kpi_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')",
+          "query": "SELECT COALESCE(SUM(t.total_change_cnt), 0) AS \"技术状态变更总数\" FROM biz_ads_tech_state_kpi_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -1048,7 +1026,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1079,7 +1058,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH latest_month AS (SELECT MAX(t.period_month) AS period_month FROM public.biz_ads_tech_state_kpi_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT COALESCE(SUM(COALESCE(t.file_unsigned_i_ii, 0) + COALESCE(t.file_unsigned_iii, 0)), 0) AS \"未签署\" FROM latest_month lm LEFT JOIN public.biz_ads_tech_state_kpi_v2 t ON t.period_month = lm.period_month",
+          "query": "WITH latest_month AS (SELECT MAX(t.period_month) AS period_month FROM biz_ads_tech_state_kpi_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT COALESCE(SUM(COALESCE(t.file_unsigned_i_ii, 0) + COALESCE(t.file_unsigned_iii, 0)), 0) AS \"未签署\" FROM latest_month lm LEFT JOIN biz_ads_tech_state_kpi_v2 t ON t.period_month = lm.period_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -1092,7 +1071,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1123,7 +1103,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH latest_month AS (SELECT MAX(t.period_month) AS period_month FROM public.biz_ads_tech_state_kpi_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT COALESCE(SUM(t.reform_pending_i_ii), 0) AS \"未落实整改\" FROM latest_month lm LEFT JOIN public.biz_ads_tech_state_kpi_v2 t ON t.period_month = lm.period_month",
+          "query": "WITH latest_month AS (SELECT MAX(t.period_month) AS period_month FROM biz_ads_tech_state_kpi_v2 t WHERE t.period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND t.period_month <= to_char({{dateTo}}::date, 'YYYY-MM')) SELECT COALESCE(SUM(t.reform_pending_i_ii), 0) AS \"未落实整改\" FROM latest_month lm LEFT JOIN biz_ads_tech_state_kpi_v2 t ON t.period_month = lm.period_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -1136,7 +1116,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1245,7 +1226,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT s.project_no AS \"项目\", SUM(s.high_cnt) AS \"高风险\", SUM(s.mid_cnt) AS \"中风险\", SUM(s.low_cnt) AS \"低风险\" FROM public.biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') GROUP BY s.project_no ORDER BY SUM(s.total_risk_cnt) DESC LIMIT 10",
+          "query": "SELECT s.project_no AS \"项目\", SUM(s.high_cnt) AS \"高风险\", SUM(s.mid_cnt) AS \"中风险\", SUM(s.low_cnt) AS \"低风险\" FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM') GROUP BY s.project_no ORDER BY SUM(s.total_risk_cnt) DESC LIMIT 10",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1258,7 +1239,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1317,7 +1299,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT v.\"风险类型\", v.\"数量\" FROM (\nSELECT '技术' AS \"风险类型\", SUM(s.cat_technical_cnt) AS \"数量\" FROM public.biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '进度', SUM(s.cat_schedule_cnt)  FROM public.biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '成本', SUM(s.cat_cost_cnt)      FROM public.biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '设计', SUM(s.cat_design_cnt)    FROM public.biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '质量', SUM(s.cat_quality_cnt)   FROM public.biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '其他', SUM(s.cat_other_cnt)     FROM public.biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\n) v WHERE v.\"数量\" > 0",
+          "query": "SELECT v.\"风险类型\", v.\"数量\" FROM (\nSELECT '技术' AS \"风险类型\", SUM(s.cat_technical_cnt) AS \"数量\" FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '进度', SUM(s.cat_schedule_cnt)  FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '成本', SUM(s.cat_cost_cnt)      FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '设计', SUM(s.cat_design_cnt)    FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '质量', SUM(s.cat_quality_cnt)   FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\nUNION ALL SELECT '其他', SUM(s.cat_other_cnt)     FROM biz_dws_risk_monthly_v2 s WHERE s.period_month >= to_char({{dateFrom}}::date,'YYYY-MM') AND s.period_month <= to_char({{dateTo}}::date,'YYYY-MM')\n) v WHERE v.\"数量\" > 0",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1330,7 +1312,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1694,7 +1677,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH project_rollup AS (SELECT d.project_no, MAX(NULLIF(btrim(d.project_manager), '')) AS project_manager, MAX(NULLIF(btrim(d.institute_leader), '')) AS institute_leader, COUNT(*) AS node_cnt FROM public.biz_dwd_project_node_v2 d WHERE d.project_no IS NOT NULL AND d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') GROUP BY d.project_no) SELECT r.project_no AS \"项目名称\", COALESCE(NULLIF(concat_ws(' / ', r.project_manager, r.institute_leader), ''), '--') AS \"项目两总\", '--' AS \"项目经费(万)\" FROM project_rollup r ORDER BY r.node_cnt DESC, r.project_no LIMIT 8",
+          "query": "WITH project_rollup AS (SELECT d.project_no, MAX(NULLIF(btrim(d.project_manager), '')) AS project_manager, MAX(NULLIF(btrim(d.institute_leader), '')) AS institute_leader, COUNT(*) AS node_cnt FROM biz_dwd_project_node_v2 d WHERE d.project_no IS NOT NULL AND d.plan_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND d.plan_month <= to_char({{dateTo}}::date, 'YYYY-MM') GROUP BY d.project_no) SELECT r.project_no AS \"项目名称\", COALESCE(NULLIF(concat_ws(' / ', r.project_manager, r.institute_leader), ''), '--') AS \"项目两总\", '--' AS \"项目经费(万)\" FROM project_rollup r ORDER BY r.node_cnt DESC, r.project_no LIMIT 8",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1707,7 +1690,8 @@
               "variableKey": "dateTo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -2121,7 +2105,8 @@
           "frequency": "待定",
           "thresholds": null,
           "excelRef": "(待定)"
-        }
+        },
+        "xAxisField": "科室"
       }
     },
     {
@@ -2201,13 +2186,45 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT COALESCE(d.research_lab,'未分配') AS \"研究室\", SUM(d.executed_amount) AS \"已执行\", GREATEST(0, SUM(d.remaining_amount)) AS \"剩余可用\" FROM public.biz_dwd_budget_v2 d GROUP BY COALESCE(d.research_lab,'未分配') ORDER BY SUM(d.budget_amount) DESC LIMIT 10",
+          "query": "SELECT COALESCE(d.research_lab,'未分配') AS \"研究室\", SUM(d.executed_amount) AS \"已执行\", GREATEST(0, SUM(d.remaining_amount)) AS \"剩余可用\" FROM biz_dwd_budget_v2 d GROUP BY COALESCE(d.research_lab,'未分配') ORDER BY SUM(d.budget_amount) DESC LIMIT 10",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []
-        }
+        },
+        "sourceType": "sql"
       }
     }
   ],
-  "autoHeight": false
+  "globalVariables": [
+    {
+      "key": "dateFrom",
+      "label": "开始日期",
+      "type": "date",
+      "defaultValue": "2024-01-01"
+    },
+    {
+      "key": "dateTo",
+      "label": "结束日期",
+      "type": "date",
+      "defaultValue": "2026-12-31"
+    },
+    {
+      "key": "deptId",
+      "label": "事业部/科室",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "projectNo",
+      "label": "项目编号/项目名称",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "riskLevel",
+      "label": "风险等级",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ]
 }

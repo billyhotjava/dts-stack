@@ -1,42 +1,13 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 1,
   "id": "gpmc-drill-quality-v4",
   "name": "执行层-质量问题与跟进明细",
   "description": "质量问题钻取页面，分区展示质量问题全量清单、闭环指标摘要及未归零问题跟进表。",
-  "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#115AAD",
   "theme": "dark-command",
-  "globalVariables": [
-    {
-      "key": "dateFrom",
-      "label": "开始日期",
-      "type": "date",
-      "defaultValue": "2024-01-01"
-    },
-    {
-      "key": "dateTo",
-      "label": "结束日期",
-      "type": "date",
-      "defaultValue": "2026-12-31"
-    },
-    {
-      "key": "projectNo",
-      "label": "项目编号",
-      "type": "string"
-    },
-    {
-      "key": "deptId",
-      "label": "事业部/科室",
-      "type": "string"
-    },
-    {
-      "key": "riskLevel",
-      "label": "风险等级",
-      "type": "string"
-    }
-  ],
+  "classification": "INTERNAL",
   "components": [
     {
       "id": "drill-quality-header-bar",
@@ -177,13 +148,16 @@
           },
           "excelRef": "二次指标 #7 pjm_qual_zero_rate"
         },
-        "metricCode": "pjm_qual_zero_rate"
+        "metricCode": "pjm_qual_zero_rate",
+        "suffix": "%",
+        "valueFontSize": 36,
+        "componentBorderRadius": 12
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH agg AS (SELECT SUM(new_issue_cnt) AS new_issue_cnt, SUM(zero_completed_cnt) AS zero_completed_cnt, SUM(open_issue_cnt) AS open_issue_cnt, SUM(no_zero_plan_cnt) AS no_zero_plan_cnt FROM public.biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(zero_completed_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"归零率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(open_issue_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"现存率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND((new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100,2) END AS \"计划提交率\", ROUND((CASE WHEN new_issue_cnt=0 THEN 0 ELSE zero_completed_cnt::numeric/new_issue_cnt::numeric*100 END)*0.5 + (CASE WHEN new_issue_cnt=0 THEN 0 ELSE (new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100 END)*0.3 + (100 - CASE WHEN new_issue_cnt=0 THEN 0 ELSE open_issue_cnt::numeric/new_issue_cnt::numeric*100 END)*0.2, 2) AS \"质量健康度\" FROM agg",
+          "query": "WITH agg AS (SELECT SUM(new_issue_cnt) AS new_issue_cnt, SUM(zero_completed_cnt) AS zero_completed_cnt, SUM(open_issue_cnt) AS open_issue_cnt, SUM(no_zero_plan_cnt) AS no_zero_plan_cnt FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(zero_completed_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"归零率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(open_issue_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"现存率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND((new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100,2) END AS \"计划提交率\", ROUND((CASE WHEN new_issue_cnt=0 THEN 0 ELSE zero_completed_cnt::numeric/new_issue_cnt::numeric*100 END)*0.5 + (CASE WHEN new_issue_cnt=0 THEN 0 ELSE (new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100 END)*0.3 + (100 - CASE WHEN new_issue_cnt=0 THEN 0 ELSE open_issue_cnt::numeric/new_issue_cnt::numeric*100 END)*0.2, 2) AS \"质量健康度\" FROM agg",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -204,7 +178,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -247,13 +222,16 @@
           },
           "excelRef": "二次指标 #8 pjm_qual_remaining_ratio"
         },
-        "metricCode": "pjm_qual_remaining_ratio"
+        "metricCode": "pjm_qual_remaining_ratio",
+        "suffix": "%",
+        "valueFontSize": 36,
+        "componentBorderRadius": 12
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH agg AS (SELECT SUM(new_issue_cnt) AS new_issue_cnt, SUM(zero_completed_cnt) AS zero_completed_cnt, SUM(open_issue_cnt) AS open_issue_cnt, SUM(no_zero_plan_cnt) AS no_zero_plan_cnt FROM public.biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(zero_completed_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"归零率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(open_issue_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"现存率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND((new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100,2) END AS \"计划提交率\", ROUND((CASE WHEN new_issue_cnt=0 THEN 0 ELSE zero_completed_cnt::numeric/new_issue_cnt::numeric*100 END)*0.5 + (CASE WHEN new_issue_cnt=0 THEN 0 ELSE (new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100 END)*0.3 + (100 - CASE WHEN new_issue_cnt=0 THEN 0 ELSE open_issue_cnt::numeric/new_issue_cnt::numeric*100 END)*0.2, 2) AS \"质量健康度\" FROM agg",
+          "query": "WITH agg AS (SELECT SUM(new_issue_cnt) AS new_issue_cnt, SUM(zero_completed_cnt) AS zero_completed_cnt, SUM(open_issue_cnt) AS open_issue_cnt, SUM(no_zero_plan_cnt) AS no_zero_plan_cnt FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(zero_completed_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"归零率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(open_issue_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"现存率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND((new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100,2) END AS \"计划提交率\", ROUND((CASE WHEN new_issue_cnt=0 THEN 0 ELSE zero_completed_cnt::numeric/new_issue_cnt::numeric*100 END)*0.5 + (CASE WHEN new_issue_cnt=0 THEN 0 ELSE (new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100 END)*0.3 + (100 - CASE WHEN new_issue_cnt=0 THEN 0 ELSE open_issue_cnt::numeric/new_issue_cnt::numeric*100 END)*0.2, 2) AS \"质量健康度\" FROM agg",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -274,7 +252,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -317,13 +296,16 @@
           },
           "excelRef": "二次指标 #9 pjm_qual_plan_submit_rate"
         },
-        "metricCode": "pjm_qual_plan_submit_rate"
+        "metricCode": "pjm_qual_plan_submit_rate",
+        "suffix": "%",
+        "valueFontSize": 36,
+        "componentBorderRadius": 12
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH agg AS (SELECT SUM(new_issue_cnt) AS new_issue_cnt, SUM(zero_completed_cnt) AS zero_completed_cnt, SUM(open_issue_cnt) AS open_issue_cnt, SUM(no_zero_plan_cnt) AS no_zero_plan_cnt FROM public.biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(zero_completed_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"归零率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(open_issue_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"现存率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND((new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100,2) END AS \"计划提交率\", ROUND((CASE WHEN new_issue_cnt=0 THEN 0 ELSE zero_completed_cnt::numeric/new_issue_cnt::numeric*100 END)*0.5 + (CASE WHEN new_issue_cnt=0 THEN 0 ELSE (new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100 END)*0.3 + (100 - CASE WHEN new_issue_cnt=0 THEN 0 ELSE open_issue_cnt::numeric/new_issue_cnt::numeric*100 END)*0.2, 2) AS \"质量健康度\" FROM agg",
+          "query": "WITH agg AS (SELECT SUM(new_issue_cnt) AS new_issue_cnt, SUM(zero_completed_cnt) AS zero_completed_cnt, SUM(open_issue_cnt) AS open_issue_cnt, SUM(no_zero_plan_cnt) AS no_zero_plan_cnt FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(zero_completed_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"归零率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(open_issue_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"现存率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND((new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100,2) END AS \"计划提交率\", ROUND((CASE WHEN new_issue_cnt=0 THEN 0 ELSE zero_completed_cnt::numeric/new_issue_cnt::numeric*100 END)*0.5 + (CASE WHEN new_issue_cnt=0 THEN 0 ELSE (new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100 END)*0.3 + (100 - CASE WHEN new_issue_cnt=0 THEN 0 ELSE open_issue_cnt::numeric/new_issue_cnt::numeric*100 END)*0.2, 2) AS \"质量健康度\" FROM agg",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -344,7 +326,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -387,13 +370,15 @@
           },
           "excelRef": "二次指标 #11 pjm_qual_health_score"
         },
-        "metricCode": "pjm_qual_health_score"
+        "metricCode": "pjm_qual_health_score",
+        "valueFontSize": 36,
+        "componentBorderRadius": 12
       },
       "dataSource": {
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH agg AS (SELECT SUM(new_issue_cnt) AS new_issue_cnt, SUM(zero_completed_cnt) AS zero_completed_cnt, SUM(open_issue_cnt) AS open_issue_cnt, SUM(no_zero_plan_cnt) AS no_zero_plan_cnt FROM public.biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(zero_completed_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"归零率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(open_issue_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"现存率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND((new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100,2) END AS \"计划提交率\", ROUND((CASE WHEN new_issue_cnt=0 THEN 0 ELSE zero_completed_cnt::numeric/new_issue_cnt::numeric*100 END)*0.5 + (CASE WHEN new_issue_cnt=0 THEN 0 ELSE (new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100 END)*0.3 + (100 - CASE WHEN new_issue_cnt=0 THEN 0 ELSE open_issue_cnt::numeric/new_issue_cnt::numeric*100 END)*0.2, 2) AS \"质量健康度\" FROM agg",
+          "query": "WITH agg AS (SELECT SUM(new_issue_cnt) AS new_issue_cnt, SUM(zero_completed_cnt) AS zero_completed_cnt, SUM(open_issue_cnt) AS open_issue_cnt, SUM(no_zero_plan_cnt) AS no_zero_plan_cnt FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(zero_completed_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"归零率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND(open_issue_cnt::numeric/new_issue_cnt::numeric*100,2) END AS \"现存率\", CASE WHEN new_issue_cnt=0 THEN 0 ELSE ROUND((new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100,2) END AS \"计划提交率\", ROUND((CASE WHEN new_issue_cnt=0 THEN 0 ELSE zero_completed_cnt::numeric/new_issue_cnt::numeric*100 END)*0.5 + (CASE WHEN new_issue_cnt=0 THEN 0 ELSE (new_issue_cnt-no_zero_plan_cnt)::numeric/new_issue_cnt::numeric*100 END)*0.3 + (100 - CASE WHEN new_issue_cnt=0 THEN 0 ELSE open_issue_cnt::numeric/new_issue_cnt::numeric*100 END)*0.2, 2) AS \"质量健康度\" FROM agg",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -414,7 +399,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -592,7 +578,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT project_no AS \"项目编号\", subsystem AS \"分系统\", issue_name AS \"问题名称\", dept AS \"责任科室\", issue_category AS \"问题分类\", zero_plan AS \"归零计划\", status AS \"状态\", current_progress AS \"当前进展\", issue_date AS \"问题日期\", zero_complete_date AS \"归零完成日期\", pending_days AS \"滞留天数\" FROM public.biz_dwd_quality_issue_v2 WHERE issue_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND issue_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]] ORDER BY pending_days DESC NULLS LAST",
+          "query": "SELECT project_no AS \"项目编号\", subsystem AS \"分系统\", issue_name AS \"问题名称\", dept AS \"责任科室\", issue_category AS \"问题分类\", zero_plan AS \"归零计划\", status AS \"状态\", current_progress AS \"当前进展\", issue_date AS \"问题日期\", zero_complete_date AS \"归零完成日期\", pending_days AS \"滞留天数\" FROM biz_dwd_quality_issue_v2 WHERE issue_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND issue_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]] ORDER BY pending_days DESC NULLS LAST",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -613,7 +599,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -767,7 +754,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH agg AS (SELECT COALESCE(SUM(new_issue_cnt),0)::numeric AS new_issue_cnt, COALESCE(SUM(open_issue_cnt),0)::numeric AS open_issue_cnt, COALESCE(SUM(zero_completed_cnt),0)::numeric AS zero_completed_cnt, COALESCE(SUM(no_zero_plan_cnt),0)::numeric AS no_zero_plan_cnt, COALESCE(SUM(tech_zero_cnt),0)::numeric AS tech_zero_cnt, COALESCE(SUM(mgmt_zero_cnt),0)::numeric AS mgmt_zero_cnt, COALESCE(SUM(both_zero_cnt),0)::numeric AS both_zero_cnt FROM public.biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT v.metric AS \"指标\", v.value AS \"数值\", v.note AS \"说明\" FROM agg CROSS JOIN LATERAL (VALUES ('新增质量问题', agg.new_issue_cnt, '统计周期内新增质量问题数量'), ('现存质量问题', agg.open_issue_cnt, '截至统计周期仍未归零的问题数量'), ('已归零数', agg.zero_completed_cnt, '统计周期内完成归零闭环的问题数量'), ('未提交归零计划', agg.no_zero_plan_cnt, '尚未形成归零计划的问题数量'), ('技术归零', agg.tech_zero_cnt, '按技术归零方式闭环的问题数量'), ('管理归零', agg.mgmt_zero_cnt, '按管理归零方式闭环的问题数量'), ('双归零', agg.both_zero_cnt, '同时完成技术与管理归零的问题数量')) AS v(metric,value,note)",
+          "query": "WITH agg AS (SELECT COALESCE(SUM(new_issue_cnt),0)::numeric AS new_issue_cnt, COALESCE(SUM(open_issue_cnt),0)::numeric AS open_issue_cnt, COALESCE(SUM(zero_completed_cnt),0)::numeric AS zero_completed_cnt, COALESCE(SUM(no_zero_plan_cnt),0)::numeric AS no_zero_plan_cnt, COALESCE(SUM(tech_zero_cnt),0)::numeric AS tech_zero_cnt, COALESCE(SUM(mgmt_zero_cnt),0)::numeric AS mgmt_zero_cnt, COALESCE(SUM(both_zero_cnt),0)::numeric AS both_zero_cnt FROM biz_dws_quality_monthly_v2 WHERE period_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND period_month <= to_char({{dateTo}}::date, 'YYYY-MM') [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]]) SELECT v.metric AS \"指标\", v.value AS \"数值\", v.note AS \"说明\" FROM agg CROSS JOIN LATERAL (VALUES ('新增质量问题', agg.new_issue_cnt, '统计周期内新增质量问题数量'), ('现存质量问题', agg.open_issue_cnt, '截至统计周期仍未归零的问题数量'), ('已归零数', agg.zero_completed_cnt, '统计周期内完成归零闭环的问题数量'), ('未提交归零计划', agg.no_zero_plan_cnt, '尚未形成归零计划的问题数量'), ('技术归零', agg.tech_zero_cnt, '按技术归零方式闭环的问题数量'), ('管理归零', agg.mgmt_zero_cnt, '按管理归零方式闭环的问题数量'), ('双归零', agg.both_zero_cnt, '同时完成技术与管理归零的问题数量')) AS v(metric,value,note)",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -788,7 +775,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -965,7 +953,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT project_no AS \"项目编号\", subsystem AS \"分系统\", issue_name AS \"问题名称\", dept AS \"责任科室\", issue_category AS \"问题分类\", zero_plan AS \"归零计划\", status AS \"状态\", current_progress AS \"当前进展\", issue_date AS \"问题日期\", pending_days AS \"滞留天数\" FROM public.biz_dwd_quality_issue_v2 WHERE issue_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND issue_month <= to_char({{dateTo}}::date, 'YYYY-MM') AND COALESCE(is_zero_completed,false) = false [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]] ORDER BY pending_days DESC NULLS LAST, issue_date ASC",
+          "query": "SELECT project_no AS \"项目编号\", subsystem AS \"分系统\", issue_name AS \"问题名称\", dept AS \"责任科室\", issue_category AS \"问题分类\", zero_plan AS \"归零计划\", status AS \"状态\", current_progress AS \"当前进展\", issue_date AS \"问题日期\", pending_days AS \"滞留天数\" FROM biz_dwd_quality_issue_v2 WHERE issue_month >= to_char({{dateFrom}}::date, 'YYYY-MM') AND issue_month <= to_char({{dateTo}}::date, 'YYYY-MM') AND COALESCE(is_zero_completed,false) = false [[AND dept = {{deptId}}]] [[AND project_no = {{projectNo}}]] ORDER BY pending_days DESC NULLS LAST, issue_date ASC",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -986,7 +974,8 @@
               "variableKey": "projectNo"
             }
           ]
-        }
+        },
+        "sourceType": "sql"
       }
     },
     {
@@ -1159,6 +1148,35 @@
         "color": "#b9e7ff",
         "textAlign": "flex-start"
       }
+    }
+  ],
+  "globalVariables": [
+    {
+      "key": "dateFrom",
+      "label": "开始日期",
+      "type": "date",
+      "defaultValue": "2024-01-01"
+    },
+    {
+      "key": "dateTo",
+      "label": "结束日期",
+      "type": "date",
+      "defaultValue": "2026-12-31"
+    },
+    {
+      "key": "projectNo",
+      "label": "项目编号",
+      "type": "string"
+    },
+    {
+      "key": "deptId",
+      "label": "事业部/科室",
+      "type": "string"
+    },
+    {
+      "key": "riskLevel",
+      "label": "风险等级",
+      "type": "string"
     }
   ]
 }
