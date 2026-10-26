@@ -286,7 +286,7 @@ F1 关键路径：T01/T02 → T05/T06 的其余实现 + T03 其余部分 → T07
 | R33 | F2 README §3 | F2/T15/T16 | TC85/TC86/TC87/TC92 | 隔离 PG 通过（TC85 部分、TC86、TC92 主要状态）；84.99 演练 NOT_RUN |
 | R34 | F2 README §3 | F2/T14/T16 | TC84/TC88/TC89 | TC84 84.99 只读 PASS + 隔离 PG；TC88/TC89 仅脚本侧通过 |
 | R35 | F2 README §3 | F2/T13 | TC90 | 84.99 已部署，登记接管通过；大屏查询待页面验收 |
-| R45 | F2 README §3 | F2/T18 | TC93 | 源码与单测通过（analytics 89 项、platform 90 项）；出包、部署与页面验收 NOT_RUN |
+| R45 | F2 README §3 | F2/T18 | TC93 | 源码与单测通过；`27735cb71` 已出包并部署 84.99，接口冒烟通过；页面验收 NOT_RUN |
 | R24–R31 | F3 README §2–§6 | F3/T01–T08 | F3-TC01–F3-TC25（it/f3-test-plan.md） | NOT_RUN |
 | R36 | F4 README §2–§4 | F4/T02–T05 | F4-TC08/TC09/TC11/TC13（it/f4-test-plan.md） | NOT_RUN |
 | R37 | F4 README §2/§4/§5 | F4/T02 | F4-TC01–TC03、TC20 | NOT_RUN |
