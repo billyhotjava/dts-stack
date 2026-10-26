@@ -107,12 +107,12 @@ class PortalMenuSeedDefaultsContractTest {
             .filter(node -> "screens".equals(node.get("key")))
             .findFirst()
             .orElse(null);
-        assertNotNull(screens, "大屏管理 must be a root peer of 数据分析与服务");
+        assertNotNull(screens, "数据大屏 must be a root peer of 数据分析与服务");
         assertEquals("bi/screens", screens.get("path"));
         assertEquals("sys.nav.portal.biScreens", screens.get("titleKey"));
-        assertEquals("大屏管理", screens.get("title"));
+        assertEquals("数据大屏", screens.get("title"));
         assertEquals("/bi/screens", screens.get("externalLink"));
-        assertEquals(roots.indexOf(consumptionRoot) + 1, roots.indexOf(screens), "大屏管理 must follow 数据分析与服务");
+        assertEquals(roots.indexOf(consumptionRoot) + 1, roots.indexOf(screens), "数据大屏 must follow 数据分析与服务");
         Map<String, Object> biAppsRoot = listOfMaps(consumptionRoot.get("children"))
             .stream()
             .filter(node -> "sys.nav.portal.businessIntelligenceApps".equals(node.get("titleKey")))
@@ -147,10 +147,10 @@ class PortalMenuSeedDefaultsContractTest {
             .filter(rule -> "sys.nav.portal.biScreens".equals(rule.get("code")))
             .findFirst()
             .orElse(null);
-        assertNotNull(screensDefault, "大屏管理 role default entry must stay documented");
-        assertEquals("大屏管理", screensDefault.get("title"));
+        assertNotNull(screensDefault, "数据大屏 role default entry must stay documented");
+        assertEquals("数据大屏", screensDefault.get("title"));
         assertEquals("/bi/screens", screensDefault.get("route"));
-        assertTrue(((List<?>) screensDefault.get("requiredRoles")).isEmpty(), "大屏管理 seed must not add default role bindings");
+        assertTrue(((List<?>) screensDefault.get("requiredRoles")).isEmpty(), "数据大屏 seed must not add default role bindings");
 
         Map<String, Object> portalDefault = defaults
             .stream()

@@ -133,9 +133,8 @@ export function HierarchicalGantt({
 	const rowHoverBg = dark ? (equipment ? "#347bb7" : "rgba(59,130,246,0.1)") : "rgba(37,99,235,0.05)";
 	const lineColor = dark ? "rgba(148,163,184,0.16)" : "rgba(148,163,184,0.22)";
 
-	const meta = compact
-		? `${majorProjects.length} 台设备`
-		: `${majorProjects.length} ${equipment ? "台设备" : "个重大项目"} · ${formatDateShort(scale.start)} ~ ${formatDateShort(scale.end)}`;
+	const dateRange = `${formatDateShort(scale.start)} ~ ${formatDateShort(scale.end)}`;
+	const meta = equipment ? (compact ? "" : dateRange) : `${majorProjects.length} 个重大项目 · ${dateRange}`;
 
 	return (
 		<div

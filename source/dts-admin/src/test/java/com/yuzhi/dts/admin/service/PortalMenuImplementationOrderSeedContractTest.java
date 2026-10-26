@@ -42,7 +42,7 @@ class PortalMenuImplementationOrderSeedContractTest {
         assertThat(screens)
             .containsEntry("path", "bi/screens")
             .containsEntry("titleKey", "sys.nav.portal.biScreens")
-            .containsEntry("title", "大屏管理")
+            .containsEntry("title", "数据大屏")
             .containsEntry("externalLink", "/bi/screens");
         assertThat(screens.get("children")).isNull();
     }
@@ -87,7 +87,13 @@ class PortalMenuImplementationOrderSeedContractTest {
         Matcher matcher = Pattern.compile("seed_hash CONSTANT TEXT := '([0-9a-f]{64})'").matcher(xml);
 
         assertThat(matcher.find()).isTrue();
-        assertThat(matcher.group(1)).isEqualTo(sha256(SEED));
+        // The published order migration keeps its original checksum. Reconstruct its seed bytes by
+        // reversing the later S10DC-199 label-only change; all other seed changes still fail this contract.
+        String historicalSeed = new ClassPathResource(SEED)
+            .getContentAsString(StandardCharsets.UTF_8)
+            .replace("\"title\": \"数据大屏\"", "\"title\": \"大屏管理\"");
+        assertThat(matcher.group(1))
+            .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(historicalSeed.getBytes(StandardCharsets.UTF_8))));
     }
 
     @Test

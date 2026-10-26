@@ -174,7 +174,7 @@
     },
     {
       "path": "finance/screens/current/s10-fin-budget-execution.json",
-      "components": 33,
+      "components": 31,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
@@ -182,7 +182,7 @@
     },
     {
       "path": "finance/screens/current/s10-fin-research-fund.json",
-      "components": 45,
+      "components": 43,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
@@ -190,7 +190,7 @@
     },
     {
       "path": "finance/screens/current/s10-fin-personal-balance.json",
-      "components": 15,
+      "components": 13,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
@@ -198,7 +198,7 @@
     },
     {
       "path": "finance/screens/current/s10-fin-contract-balance.json",
-      "components": 15,
+      "components": 13,
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,

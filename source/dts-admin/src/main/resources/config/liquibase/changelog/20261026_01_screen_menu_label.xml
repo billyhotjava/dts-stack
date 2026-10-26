@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+    <changeSet id="20261026-01-screen-menu-label" author="xiezm" dbms="postgresql">
+        <preConditions onFail="HALT" onError="HALT">
+            <tableExists tableName="portal_menu"/>
+            <columnExists tableName="portal_menu" columnName="metadata"/>
+            <columnExists tableName="portal_menu" columnName="last_modified_by"/>
+        </preConditions>
+        <comment>S10DC-199: align the built-in screen menu label with 06patch; keep identity, routes and authorization.</comment>
+        <sql><![CDATA[
+            UPDATE portal_menu
+               SET metadata = jsonb_set(metadata::jsonb, '{title}', '"数据大屏"'::jsonb)::text,
+                   last_modified_by = '20261026-screen-menu-label',
+                   last_modified_date = now()
+             WHERE deleted = FALSE
+               AND name = 'sys.nav.portal.biScreens'
+               AND CASE WHEN name = 'sys.nav.portal.biScreens'
+                        THEN metadata::jsonb ->> 'title' END = '大屏管理';
+        ]]></sql>
+        <rollback>
+            <sql><![CDATA[
+                UPDATE portal_menu
+                   SET metadata = jsonb_set(metadata::jsonb, '{title}', '"大屏管理"'::jsonb)::text,
+                       last_modified_by = '20261026-screen-menu-label-rollback',
+                       last_modified_date = now()
+                 WHERE deleted = FALSE
+                   AND name = 'sys.nav.portal.biScreens'
+                   AND last_modified_by = '20261026-screen-menu-label'
+                   AND metadata::jsonb ->> 'title' = '数据大屏';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

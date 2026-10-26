@@ -1,4 +1,5 @@
 // @ts-nocheck — migrated from analytics-webapp, pending unused-import cleanup
+import { formatRadarPercentage } from "./radarPercentage";
 import type { ReactNode } from 'react';
 import { ProjectGanttBoard, type ProjectGanttTask } from '../../../project-cockpit/components/ProjectGanttBoard';
 import { BoardHierarchicalGanttWithModal } from '../../../project-cockpit/components/ProjectDetailGanttModal';
@@ -236,10 +237,15 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
                 title: chartTitleLayout.titleOption,
                 legend: legendConfig,
+                ...(c.valueSuffix === "%" ? { tooltip: {
+                    trigger: "item", renderMode: "richText",
+                    formatter: (params) => formatRadarPercentage(c.indicator ?? [], params.value),
+                }} : {}),
                 radar: {
                     indicator: c.indicator as Array<{ name: string; max: number }>,
                     center: [plotCenterX, plotCenterY],
                     radius: radarRadius,
+                    ...(c.valueSuffix === "%" ? { axisLabel: { show: true, formatter: "{value}%" } } : {}),
                     axisName: { color: t.radar.axisNameColor, fontSize: 12 },
                     axisLine: { lineStyle: { color: t.radar.splitLineColor } },
                     splitLine: { lineStyle: { color: t.radar.splitLineColor } },

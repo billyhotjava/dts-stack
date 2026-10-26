@@ -2,7 +2,7 @@
 import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardData } from "../../screens/types";
 import { BoardHierarchicalGanttWithModal } from "./ProjectDetailGanttModal";
 
@@ -48,7 +48,9 @@ const rows = [
 	row("EQP-02", null, "二", "测控系统设备", 7),
 ];
 const tree = (source = data(rows)) => <BoardHierarchicalGanttWithModal cardData={source} hierarchyMode="equipment" />;
+beforeEach(() => { vi.spyOn(Date, "now").mockReturnValue(new Date(2026, 9, 26, 12).getTime()); });
 afterEach(() => {
+ vi.restoreAllMocks();
 	document.body.innerHTML = "";
 });
 
@@ -143,7 +145,9 @@ it("shows an explicit risk legend and colors rows from their nodes rather than c
 	);
 	source.rows[0].push(99, "低", false);
 	source.rows[1].push(50, "中", false);
+ source.rows[1][8] = "2026-11-10";
 	source.rows[2].push(90, "高", true);
+ source.rows[2][8] = "2026-10-20";
 	document.body.innerHTML = renderToStaticMarkup(tree(source));
 	const legend = document.querySelector('[aria-label="甘特条颜色说明"]');
 	expect(legend?.textContent).toContain("正常");
@@ -169,6 +173,7 @@ it("applies screen-configured bar colors, backgrounds and sizes, and keeps the b
 	);
 	source.rows[0].push(99, "低", false);
 	source.rows[1].push(90, "高", true);
+ source.rows[1][8] = "2026-10-20";
 	const style = (selector: string) => document.querySelector(selector)?.getAttribute("style") ?? "";
 	const bar = (id: string) => style(`[data-equipment-id="${id}"] [data-gantt-tone]`);
 	const swatches = () =>
@@ -245,9 +250,11 @@ it("keeps every device expanded without the default-folded setting", () => {
 it("shows 延期时间 instead of the summed delay and no milestone rate in the equipment detail", async () => {
 	const source = data([row("LEAF", null, "1", "逾期设备", 1), row("LEAF", null, "1", "逾期设备", 1)]);
 	source.cols.push(...["is_overdue_open", "delay_days"].map((name) => ({ name, base_type: "type/Text" })));
-	source.rows[0].push(true, 12);
+	source.rows[0].push(true, 999);
+ source.rows[0][8] = "2026-10-14";
 	source.rows[1][5] = "完成招标";
-	source.rows[1].push(true, 3);
+	source.rows[1].push(true, 999);
+ source.rows[1][8] = "2026-10-23";
 	const host = document.createElement("div");
 	document.body.append(host);
 	const root = createRoot(host);

@@ -4,6 +4,7 @@ import { ComponentRenderer } from './ComponentRenderer';
 import type { ScreenComponent, ScreenCustomTheme, ScreenTheme } from '../types';
 import { collectContainerSubtreeIds } from '../componentHierarchy';
 import { resolveComponentAppearanceStyle } from '../componentAppearance';
+import { resizeSelection } from './selectionResize';
 import { resolveInteractionScale, resolveScaledPointerDelta } from '../canvasInteraction';
 import { useScreenDataFeedbackDispatch, type ComponentDataFeedback } from '../ScreenDataFeedbackContext';
 
@@ -278,8 +279,13 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
         const groupedIds = component.groupId
             ? config.components.filter((item) => item.groupId === component.groupId).map((item) => item.id)
             : [];
-        const seedIds = groupedIds.length > 1 ? groupedIds : [component.id];
+        const seedIds = selectedIds.includes(component.id) && selectedIds.length > 1
+            ? selectedIds : groupedIds.length > 1 ? groupedIds : [component.id];
         const resizeIds = collectContainerSubtreeIds(config.components, seedIds);
+        if (config.components.some(item => resizeIds.includes(item.id) && item.locked)) {
+            endPointerCapture();
+            return;
+        }
         if (resizeIds.length > 1) {
             selectComponents(resizeIds);
         }
@@ -289,20 +295,7 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
         startPos.current = { x: e.clientX, y: e.clientY };
         startSize.current = { width: component.width, height: component.height };
         startCompPos.current = { x: component.x, y: component.y };
-        const startRects = new Map(
-            resizeIds.map((id) => {
-                const target = config.components.find((item) => item.id === id);
-                return [
-                    id,
-                    {
-                        x: target?.x ?? 0,
-                        y: target?.y ?? 0,
-                        width: Math.max(1, target?.width ?? 1),
-                        height: Math.max(1, target?.height ?? 1),
-                    },
-                ] as const;
-            }),
-        );
+
 
         const handlePointerMove = (moveEvent: PointerEvent) => {
             if (moveEvent.pointerId !== activePointerId.current) return;
@@ -317,37 +310,9 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
             const dir = resizeDirection.current;
 
             if (resizeIds.length > 1) {
-                const rects = resizeIds
-                    .map((id) => ({ id, ...(startRects.get(id) ?? { x: 0, y: 0, width: 1, height: 1 }) }));
-                const left0 = Math.min(...rects.map((item) => item.x));
-                const top0 = Math.min(...rects.map((item) => item.y));
-                const right0 = Math.max(...rects.map((item) => item.x + item.width));
-                const bottom0 = Math.max(...rects.map((item) => item.y + item.height));
-
-                let left = left0;
-                let top = top0;
-                let right = right0;
-                let bottom = bottom0;
-
-                if (dir?.includes('e')) right = Math.max(left + 50, right0 + deltaX);
-                if (dir?.includes('w')) left = Math.min(right - 50, left0 + deltaX);
-                if (dir?.includes('s')) bottom = Math.max(top + 50, bottom0 + deltaY);
-                if (dir?.includes('n')) top = Math.min(bottom - 50, top0 + deltaY);
-
-                const baseWidth = Math.max(1, right0 - left0);
-                const baseHeight = Math.max(1, bottom0 - top0);
-                const scaleX = (right - left) / baseWidth;
-                const scaleY = (bottom - top) / baseHeight;
-
                 dispatch({
                     type: 'TRANSFORM_COMPONENTS',
-                    payload: rects.map((item) => ({
-                        id: item.id,
-                        x: Math.round(left + (item.x - left0) * scaleX),
-                        y: Math.round(top + (item.y - top0) * scaleY),
-                        width: Math.max(20, Math.round(item.width * scaleX)),
-                        height: Math.max(20, Math.round(item.height * scaleY)),
-                    })),
+                    payload: resizeSelection(config.components, resizeIds, dir ?? 'se', deltaX, deltaY, config.width, config.height),
                 });
                 return;
             }
@@ -418,7 +383,7 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
         document.addEventListener('pointermove', handlePointerMove, { passive: false });
         document.addEventListener('pointerup', handlePointerEnd);
         document.addEventListener('pointercancel', handlePointerEnd);
-    }, [clearSnapGuides, component.groupId, component.id, component.locked, component.width, component.height, component.x, component.y, config.components, dispatch, editorReadonly, endPointerCapture, selectComponents, snapshotTransform]);
+    }, [clearSnapGuides, component.groupId, component.id, component.locked, component.width, component.height, component.x, component.y, config.components, config.width, config.height, dispatch, editorReadonly, endPointerCapture, selectedIds, selectComponents, snapshotTransform]);
 
     // Stable ref for config to avoid recreating callback on every config change
     const configRef = useRef(component.config);

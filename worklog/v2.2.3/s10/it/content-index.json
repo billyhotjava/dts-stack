@@ -370,7 +370,8 @@
     {
       "path": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
       "kind": "screen",
-      "sha256": "8aecd39f773abb7d9b288a47d770d51eb49dcce0496e4a8f6f18e7ef8c94b450"
+      "sha256": "5b37e8964a5701d8a2f89d221e86a74d67f1f46029cbdb6722a9d3c2e2306fb2",
+      "transform": "; S10DC-201/202: symmetric responsible-person UNION columns, CURRENT_DATE overdue calculation, nodes/funds layout swap; source tracking is preserved."
     },
     {
       "path": "eqp/testdata/ods_eqp_node_plan_import.csv",
@@ -550,42 +551,46 @@
     {
       "path": "finance/screens/current/s10-fin-budget-execution.json",
       "kind": "screen",
-      "sha256": "05034233bc669d59112203c6249e278f88dac2d2665645f66c18e8e558bb6177",
+      "sha256": "48133f46ea22c1cc15bdcd21a16f5d0d5e641c4bf64d15c0f8db721ec0dc3655",
       "origin": {
         "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
         "path": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-budget-execution.json",
         "sha256": "05034233bc669d59112203c6249e278f88dac2d2665645f66c18e8e558bb6177"
-      }
+      },
+      "transform": "S10DC-204/205: right-aligned header filters; research funding radar uses all-channel percentage in the filtered scope; other queries preserved."
     },
     {
       "path": "finance/screens/current/s10-fin-contract-balance.json",
       "kind": "screen",
-      "sha256": "9697a79b80c0901b99345c1159d1f00939cc1aec62a98619f8793963311a5dcf",
+      "sha256": "23a66c1003b7dd0e9cd3518d96c9b0d94a52a2f7a44a6a7738d3a08fd95c085f",
       "origin": {
         "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
         "path": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-contract-balance.json",
         "sha256": "9697a79b80c0901b99345c1159d1f00939cc1aec62a98619f8793963311a5dcf"
-      }
+      },
+      "transform": "S10DC-204/205: right-aligned header filters; research funding radar uses all-channel percentage in the filtered scope; other queries preserved."
     },
     {
       "path": "finance/screens/current/s10-fin-personal-balance.json",
       "kind": "screen",
-      "sha256": "6c01720fa9317911e74fe86df77ff53be62c4084756bfb435f68f6d2b8f265ed",
+      "sha256": "67c05cd10aa98bd9f38e19d3d5362fbbe40c8932083be4eede41a85ce0008d3d",
       "origin": {
         "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
         "path": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-personal-balance.json",
         "sha256": "6c01720fa9317911e74fe86df77ff53be62c4084756bfb435f68f6d2b8f265ed"
-      }
+      },
+      "transform": "S10DC-204/205: right-aligned header filters; research funding radar uses all-channel percentage in the filtered scope; other queries preserved."
     },
     {
       "path": "finance/screens/current/s10-fin-research-fund.json",
       "kind": "screen",
-      "sha256": "368d4e73d7bd5db840a27dcf731fbe4bcf5ff38732440a66db570b516ae56703",
+      "sha256": "3b8b815f0082337af6851d6c8d9dc03b03d92c5a5935723b117cd5745af8cda5",
       "origin": {
         "commit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
         "path": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-research-fund.json",
         "sha256": "368d4e73d7bd5db840a27dcf731fbe4bcf5ff38732440a66db570b516ae56703"
-      }
+      },
+      "transform": "S10DC-204/205: right-aligned header filters; research funding radar uses all-channel percentage in the filtered scope; other queries preserved."
     },
     {
       "path": "finance/testdata/ods_finance_aux_balance_personal.csv",
@@ -1046,6 +1051,16 @@
         "path": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_tech_state_v2.xlsx",
         "sha256": "5cf1c044a9dceaf98c73d50a659cd159bba2df64fa5a7cf8498d8cadb22eeeb1"
       }
+    },
+    {
+      "path": "eqp/screens/overdue-tasks.sql",
+      "kind": "support",
+      "sha256": "22aa5eb994c28cafb379c181cfececffb9cc5a956a2153ec0dfaaac252844530"
+    },
+    {
+      "path": "verify_jira201205_assets.py",
+      "kind": "support",
+      "sha256": "5ce6d98aa41f07dc7c7e62231a1f2694d125ecd2f711d97225c7b7adcb06e39e"
     }
   ],
   "scope": "Current import files; historical packages/prototypes are retained outside this index. No new application images or model builds."

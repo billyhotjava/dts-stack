@@ -54,7 +54,7 @@
       "name": "大屏标题",
       "x": 48,
       "y": 26,
-      "width": 900,
+      "width": 620,
       "height": 44,
       "zIndex": 10,
       "locked": false,
@@ -73,7 +73,7 @@
       "name": "英文副标题",
       "x": 48,
       "y": 70,
-      "width": 900,
+      "width": 620,
       "height": 26,
       "zIndex": 10,
       "locked": false,
@@ -87,31 +87,12 @@
       }
     },
     {
-      "id": "fr-header-crumb",
-      "type": "title",
-      "name": "平台路径",
-      "x": 1300,
-      "y": 28,
-      "width": 580,
-      "height": 28,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "BI数据平台 / 项目预算控制",
-        "fontSize": 17,
-        "fontWeight": "700",
-        "color": "#FFFFFF",
-        "textAlign": "flex-end"
-      }
-    },
-    {
       "id": "fr-header-date",
       "type": "datetime",
       "name": "当前日期",
-      "x": 1640,
+      "x": 1700,
       "y": 62,
-      "width": 240,
+      "width": 180,
       "height": 30,
       "zIndex": 10,
       "locked": false,
@@ -124,30 +105,11 @@
       }
     },
     {
-      "id": "fr-filter-bg",
-      "type": "shape",
-      "name": "筛选栏背景",
-      "x": 20,
-      "y": 120,
-      "width": 1880,
-      "height": 72,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE4EE",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
       "id": "fr-filter-filterYear",
       "type": "filter-select",
       "name": "研制周期筛选",
-      "x": 44,
-      "y": 124,
+      "x": 932,
+      "y": 24,
       "width": 240,
       "height": 64,
       "zIndex": 20,
@@ -157,7 +119,7 @@
         "label": "研制周期",
         "variableKey": "filterYear",
         "placeholder": "全部",
-        "labelColor": "#1E2833",
+        "labelColor": "#FFFFFF",
         "labelFontSize": 15,
         "inputBackground": "#EAF2FD",
         "inputBorderColor": "#C9DCF5",
@@ -184,8 +146,8 @@
       "id": "fr-filter-filterDept",
       "type": "filter-select",
       "name": "研究室筛选",
-      "x": 308,
-      "y": 124,
+      "x": 1188,
+      "y": 24,
       "width": 240,
       "height": 64,
       "zIndex": 20,
@@ -195,7 +157,7 @@
         "label": "研究室",
         "variableKey": "filterDept",
         "placeholder": "全部",
-        "labelColor": "#1E2833",
+        "labelColor": "#FFFFFF",
         "labelFontSize": 15,
         "inputBackground": "#EAF2FD",
         "inputBorderColor": "#C9DCF5",
@@ -222,8 +184,8 @@
       "id": "fr-filter-filterMajor",
       "type": "filter-select",
       "name": "重大项目筛选",
-      "x": 572,
-      "y": 124,
+      "x": 1444,
+      "y": 24,
       "width": 240,
       "height": 64,
       "zIndex": 20,
@@ -233,7 +195,7 @@
         "label": "重大项目",
         "variableKey": "filterMajor",
         "placeholder": "全部",
-        "labelColor": "#1E2833",
+        "labelColor": "#FFFFFF",
         "labelFontSize": 15,
         "inputBackground": "#EAF2FD",
         "inputBorderColor": "#C9DCF5",
@@ -925,7 +887,7 @@
     {
       "id": "fr-channel-panel",
       "type": "shape",
-      "name": "经费渠道雷达图（总经费，万元）背景",
+      "name": "经费渠道雷达图（总经费占比，%）背景",
       "x": 20,
       "y": 356,
       "width": 520,
@@ -944,7 +906,7 @@
     {
       "id": "fr-channel-title",
       "type": "title",
-      "name": "经费渠道雷达图（总经费，万元）标题",
+      "name": "经费渠道雷达图（总经费占比，%）标题",
       "x": 40,
       "y": 370,
       "width": 480,
@@ -953,7 +915,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "经费渠道雷达图（总经费，万元）",
+        "text": "经费渠道雷达图（总经费占比，%）",
         "fontSize": 19,
         "fontWeight": "700",
         "color": "#1E2833",
@@ -963,7 +925,7 @@
     {
       "id": "fr-chart-channel",
       "type": "radar-chart",
-      "name": "经费渠道雷达图",
+      "name": "各渠道总经费占比",
       "x": 36,
       "y": 408,
       "width": 488,
@@ -996,13 +958,14 @@
         "seriesColors": [
           "#3A7BDB"
         ],
+        "valueSuffix": "%",
         "legend": {
           "show": false
         },
         "_fieldMapping": {
           "dimension": "channel",
           "measures": [
-            "total_fund"
+            "fund_share_pct"
           ]
         }
       },
@@ -1010,7 +973,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "WITH ch AS (SELECT COALESCE(d.channel, '未填写') AS channel, SUM(d.total_fund) AS total_fund FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] GROUP BY COALESCE(d.channel, '未填写') ORDER BY total_fund DESC LIMIT 6) SELECT ch.channel, ch.total_fund, ROUND(MAX(ch.total_fund) OVER () * 1.1, 0) AS max FROM ch ORDER BY ch.channel",
+          "query": "WITH ch AS (SELECT COALESCE(d.channel, '未填写') AS channel, COALESCE(SUM(d.total_fund), 0) AS total_fund FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]] GROUP BY COALESCE(d.channel, '未填写')) SELECT ch.channel, ROUND(COALESCE(100.0 * ch.total_fund / NULLIF(SUM(ch.total_fund) OVER (), 0), 0), 2) AS fund_share_pct, 100 AS max FROM ch ORDER BY ch.channel",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [

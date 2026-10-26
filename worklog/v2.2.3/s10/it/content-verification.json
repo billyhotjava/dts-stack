@@ -3,7 +3,7 @@
   "status": "PASS",
   "scope": "file hashes, committed origins, ZIP CRC/ref closure, Excel/CSV equality, screen version/model relations; no runtime or browser claims",
   "counts": {
-    "files": 81,
+    "files": 83,
     "workbooks": 18,
     "fixtureRows": 420,
     "screens": 25,

@@ -1,0 +1,23 @@
+{
+  "browser": "95.0.4638.0",
+  "scope": "Original CanvasComponent in isolated source-level browser harness; screen data context and inner content mocked; no deployed-route acceptance",
+  "reports": [
+    {
+      "viewport": "1366x768",
+      "resize": "PASS",
+      "move": "PASS",
+      "singleUndoSnapshot": "PASS",
+      "locked": "PASS",
+      "readonly": "PASS"
+    },
+    {
+      "viewport": "375x768",
+      "resize": "PASS",
+      "move": "PASS",
+      "singleUndoSnapshot": "PASS",
+      "locked": "PASS",
+      "readonly": "PASS"
+    }
+  ],
+  "pageErrors": []
+}

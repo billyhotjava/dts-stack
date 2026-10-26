@@ -666,7 +666,7 @@
       "path": "bi/screens",
       "icon": "solar:monitor-bold-duotone",
       "titleKey": "sys.nav.portal.biScreens",
-      "title": "大屏管理",
+      "title": "数据大屏",
       "externalLink": "/bi/screens"
     }
   ]

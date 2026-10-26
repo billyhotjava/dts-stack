@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import type { CardData, MajorProject, MajorProjectRisk } from "../../screens/types";
+import { useEquipmentDay } from "../utils/useEquipmentDay";
 import { buildEquipmentGanttProjects } from "../utils/equipmentGanttAdapter";
 import { aggregateMajorProjects, type FlatProjectNodeRow } from "../utils/majorProjectAggregator";
 import { EquipmentDateLegend } from "./EquipmentGanttDates";
@@ -61,13 +62,14 @@ export function BoardHierarchicalGanttWithModal({
 	styleOptions?: GanttStyleOptions;
 }) {
 	const [activeProject, setActiveProject] = useState<MajorProject | null>(null);
+	const equipmentDay = useEquipmentDay(hierarchyMode === "equipment");
 
 	const majorProjects = useMemo(() => {
 		if (!cardData?.rows?.length || !cardData.cols?.length) return [];
 		if (hierarchyMode === "equipment") return buildEquipmentGanttProjects(cardData);
 		const flatRows = buildFlatRowsFromCardData(cardData);
 		return aggregateMajorProjects(flatRows);
-	}, [cardData, hierarchyMode]);
+	}, [cardData, hierarchyMode, equipmentDay]);
 
 	// Stable identity so child useEffect deps don't churn on each parent re-render
 	const handleClose = useCallback(() => setActiveProject(null), []);
@@ -87,7 +89,7 @@ export function BoardHierarchicalGanttWithModal({
 				onProjectClick={setActiveProject}
 			/>
 			<ProjectDetailGanttModal
-				project={activeProject}
+				project={hierarchyMode === "equipment" && activeProject ? majorProjects.find(project => project.equipmentId === activeProject.equipmentId) ?? null : activeProject}
 				onClose={handleClose}
 				detail={{ ...detail, entity: hierarchyMode }}
 			/>

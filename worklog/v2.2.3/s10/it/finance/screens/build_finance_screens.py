@@ -1,6 +1,6 @@
 """Build the four finance screens of S10DC-195/196/197/198 as importable JSON.
 
-Layout and wording follow the Jira mockups: a blue gradient header, a white filter bar, white cards on a light
+Layout and wording follow the Jira mockups: a blue gradient header, filters in the blue header, white cards on a light
 background. Only standard components are used, so the same file renders on any front end that has them; the header
 gradient is a CSS background on a shape. Every query reads the finance package models (biz_dwd_* / biz_dws_* /
 biz_ads_*), and every filter is an optional [[ ... ]] block, so an empty filter means 全部.
@@ -52,26 +52,25 @@ def text(cid, name, x, y, w, h, value, size, color, weight="400", align="flex-st
 
 def header(prefix, title, subtitle, crumb):
     return [shape(f"{prefix}-header-bg", "标题栏背景", GUTTER, 16, W - 2 * GUTTER, 92, C["header"], radius=18),
-            text(f"{prefix}-header-title", "大屏标题", 48, 26, 900, 44, title, 30, C["white"], "700"),
-            text(f"{prefix}-header-subtitle", "英文副标题", 48, 70, 900, 26, subtitle, 15, C["headerNote"]),
-            text(f"{prefix}-header-crumb", "平台路径", 1300, 28, 580, 28, crumb, 17, C["white"], "700", "flex-end"),
-            component(f"{prefix}-header-date", "datetime", "当前日期", 1640, 62, 240, 30, 10,
+            text(f"{prefix}-header-title", "大屏标题", 48, 26, 620, 44, title, 30, C["white"], "700"),
+            text(f"{prefix}-header-subtitle", "英文副标题", 48, 70, 620, 26, subtitle, 15, C["headerNote"]),
+            component(f"{prefix}-header-date", "datetime", "当前日期", 1700, 62, 180, 30, 10,
                       {"color": C["headerNote"], "fontSize": 15, "format": "YYYY-MM-DD", "textAlign": "flex-end"})]
 
 
 def filter_bar(prefix, filters):
-    """White bar under the header with one select per filter, like the mockup's filter chips."""
-    items = [shape(f"{prefix}-filter-bg", "筛选栏背景", GUTTER, 120, W - 2 * GUTTER, 72, C["panel"], C["border"], 1)]
-    x = 44
+    """Right-aligned header filters; keep query bindings and component IDs stable."""
+    items = []
+    x = 1684 - sum(spec.get("width", 240) for spec in filters) - 16 * (len(filters) - 1)
     for spec in filters:
         config = {"label": spec["label"], "variableKey": spec["var"], "placeholder": "全部",
-                  "labelColor": C["text"], "labelFontSize": 15, "inputBackground": C["chip"],
+                  "labelColor": C["white"], "labelFontSize": 15, "inputBackground": C["chip"],
                   "inputBorderColor": C["chipBorder"], "inputTextColor": C["text"],
                   "optionSourceMode": "data", "dataOptionLabelField": "label", "dataOptionValueField": "value",
                   "dataOptionMax": 200, "optionBackground": C["panel"], "optionTextColor": C["text"]}
-        items.append(component(f"{prefix}-filter-{spec['var']}", "filter-select", f"{spec['label']}筛选", x, 124,
+        items.append(component(f"{prefix}-filter-{spec['var']}", "filter-select", f"{spec['label']}筛选", x, 24,
                                spec.get("width", 240), 64, 20, config, spec["sql"], spec.get("bindings", ()), 200))
-        x += spec.get("width", 240) + 24
+        x += spec.get("width", 240) + 16
     return items
 
 
@@ -110,7 +109,7 @@ def bar(cid, name, box, sql, bindings, x_field, series, colors, **extra):
 def radar(cid, name, box, sql, bindings, dimension, measure, color):
     # Placeholder axes until the query returns: ECharts throws on an empty radar indicator list.
     config = {"title": "", "titleFontSize": 0, "indicator": [{"name": "—", "max": 1}] * 3, "data": [0, 0, 0],
-              "seriesColors": [color],
+              "seriesColors": [color], "valueSuffix": "%",
               "legend": {"show": False}, "_fieldMapping": {"dimension": dimension, "measures": [measure]}}
     return component(cid, "radar-chart", name, *box, 20, config, sql, bindings)
 
@@ -258,11 +257,12 @@ def research_fund():
 
     top, split, bottom = 356, 702, H - 16
     radar_box = (GUTTER, top, 520, split - top)
-    c += section("fr-channel", "经费渠道雷达图（总经费，万元）", *radar_box)
-    channel = (f"WITH ch AS (SELECT COALESCE(d.channel, '未填写') AS channel, SUM(d.total_fund) AS total_fund FROM {FUND} d "
-               f"{FUND_WHERE} GROUP BY COALESCE(d.channel, '未填写') ORDER BY total_fund DESC LIMIT 6) "
-               "SELECT ch.channel, ch.total_fund, ROUND(MAX(ch.total_fund) OVER () * 1.1, 0) AS max FROM ch ORDER BY ch.channel")
-    c.append(radar("fr-chart-channel", "经费渠道雷达图", inside(*radar_box), channel, b, "channel", "total_fund", C["blue"]))
+    c += section("fr-channel", "经费渠道雷达图（总经费占比，%）", *radar_box)
+    channel = (f"WITH ch AS (SELECT COALESCE(d.channel, '未填写') AS channel, COALESCE(SUM(d.total_fund), 0) AS total_fund FROM {FUND} d "
+               f"{FUND_WHERE} GROUP BY COALESCE(d.channel, '未填写')) "
+               "SELECT ch.channel, ROUND(COALESCE(100.0 * ch.total_fund / NULLIF(SUM(ch.total_fund) OVER (), 0), 0), 2) "
+               "AS fund_share_pct, 100 AS max FROM ch ORDER BY ch.channel")
+    c.append(radar("fr-chart-channel", "各渠道总经费占比", inside(*radar_box), channel, b, "channel", "fund_share_pct", C["blue"]))
 
     major_box = (GUTTER + 520 + 16, top, 820, split - top)
     c += section("fr-major", "项目经费与执行（重大项目，万元）", *major_box)
