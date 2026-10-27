@@ -1,15 +1,15 @@
 #!/bin/sh
 set -eu
 
-MANIFEST="${DBT_MANIFEST_PATH:-/opt/dbt/target/manifest.json}"
-RUN_RESULTS="${DBT_RUN_RESULTS_PATH:-/opt/dbt/target/run_results.json}"
-CATALOG="${DBT_CATALOG_PATH:-/opt/dbt/target/catalog.json}"
+ARTIFACT_DIR="${DBT_ARTIFACT_DIR:-/opt/dbt/target}"
+MANIFEST="${DBT_MANIFEST_PATH:-${ARTIFACT_DIR}/manifest.json}"
+RUN_RESULTS="${DBT_RUN_RESULTS_PATH:-${ARTIFACT_DIR}/run_results.json}"
+CATALOG="${DBT_CATALOG_PATH:-${ARTIFACT_DIR}/catalog.json}"
 CONFIG_SRC="/opt/openmetadata/ingestion/dbt.yml"
-CONFIG_TMP="/tmp/openmetadata-dbt.yml"
-export CONFIG_SRC CONFIG_TMP
+export CONFIG_SRC
 FORBIDDEN_DATABASES="${OPENMETADATA_FORBIDDEN_DATABASES:-dts_platform,dts-platform,dts_admin,dts-admin,dts_common,dts-common,dts_analytics,dts-analytics,dts_keycloak,dts-keycloak,openmetadata_db,openmetadata,airflow,dts_ranger,dts-ranger}"
 ALLOW_NO_AUTH="${OPENMETADATA_ALLOW_NO_AUTH:-false}"
-export ALLOW_NO_AUTH FORBIDDEN_DATABASES MANIFEST CATALOG
+export ALLOW_NO_AUTH FORBIDDEN_DATABASES MANIFEST RUN_RESULTS CATALOG
 
 # Missing artifacts are optional; inaccessible artifacts are a failed ingestion.
 python3 - "${MANIFEST}" "${RUN_RESULTS}" "${CATALOG}" <<'PY_ARTIFACT_ACCESS'
@@ -42,6 +42,27 @@ import os
 import re
 import sys
 from pathlib import Path
+
+# Preserve the producer's run identity; test failures are valid evidence.
+try:
+    manifest = json.loads(Path(os.environ["MANIFEST"]).read_text(encoding="utf-8"))
+    run_results = json.loads(Path(os.environ["RUN_RESULTS"]).read_text(encoding="utf-8"))
+except (OSError, json.JSONDecodeError):
+    print("[openmetadata-ingestion] status=failed reason=dbt_artifact_invalid", file=sys.stderr)
+    sys.exit(2)
+if not isinstance(manifest, dict) or not isinstance(run_results, dict):
+    print("[openmetadata-ingestion] status=failed reason=dbt_artifact_invalid", file=sys.stderr)
+    sys.exit(2)
+manifest_metadata = manifest.get("metadata")
+results_metadata = run_results.get("metadata")
+manifest_invocation = manifest_metadata.get("invocation_id") if isinstance(manifest_metadata, dict) else None
+results_invocation = results_metadata.get("invocation_id") if isinstance(results_metadata, dict) else None
+if not manifest_invocation or manifest_invocation != results_invocation:
+    print("[openmetadata-ingestion] status=failed reason=dbt_invocation_mismatch", file=sys.stderr)
+    sys.exit(2)
+if not isinstance(run_results.get("results"), list):
+    print("[openmetadata-ingestion] status=failed reason=dbt_run_results_invalid", file=sys.stderr)
+    sys.exit(2)
 
 forbidden = {
     item.strip().lower()
@@ -117,13 +138,24 @@ else
   echo "[openmetadata-ingestion] auth_mode=token" >&2
 fi
 
+umask 077
+CONFIG_TMP="$(mktemp "${TMPDIR:-/tmp}/openmetadata-dbt.XXXXXX")"
+export CONFIG_TMP
+trap 'rm -f "$CONFIG_TMP"' 0
+
 python3 - <<'PY'
+import json
 import os
 from pathlib import Path
 
 src = Path(os.environ.get("CONFIG_SRC", "/opt/openmetadata/ingestion/dbt.yml"))
 out = Path(os.environ.get("CONFIG_TMP", "/tmp/openmetadata-dbt.yml"))
 
+# JSON scalars are valid YAML and preserve spaces, quotes and optional nulls.
+os.environ["DBT_MANIFEST_PATH_JSON"] = json.dumps(os.environ["MANIFEST"])
+os.environ["DBT_RUN_RESULTS_PATH_JSON"] = json.dumps(os.environ["RUN_RESULTS"])
+catalog = os.environ["CATALOG"]
+os.environ["DBT_CATALOG_PATH_JSON"] = json.dumps(catalog) if Path(catalog).is_file() else "null"
 text = src.read_text(encoding="utf-8")
 text = os.path.expandvars(text)
 
@@ -145,3 +177,4 @@ print(f"[openmetadata-ingestion] Using config: {out}")
 PY
 
 metadata ingest -c "${CONFIG_TMP}"
+echo "[openmetadata-ingestion] status=completed"

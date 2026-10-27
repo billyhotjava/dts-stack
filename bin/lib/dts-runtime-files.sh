@@ -8,6 +8,7 @@ dts_managed_runtime_file() {
     services/dts-airflow/extra/*.py|services/dts-airflow/extra/*.sh|services/dts-airflow/extra/*.j2|services/dts-airflow/extra/*.html|services/dts-airflow/plugins/*.py) return 0 ;;
     services/dts-airflow/dags/dts_release_build_*.py) return 0 ;;
     services/dts-dbt/*.sh|services/dts-dbt/macros/*.sql) return 0 ;;
+    services/dts-openmetadata/ingestion/run-dbt-ingestion.sh|services/dts-openmetadata/ingestion/dbt.yml) return 0 ;;
     services/dts-dbt/dbt_project.yml|services/dts-dbt/dbt_model/models/*) return 0 ;;
     services/dts-dbt/packages.yml|services/dts-dbt/dbt_packages.sha256|services/dts-dbt/dbt_packages/*) return 0 ;;
     *) return 1 ;;

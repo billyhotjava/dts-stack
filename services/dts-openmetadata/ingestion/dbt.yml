@@ -6,9 +6,9 @@ source:
       type: DBT
       dbtConfigSource:
         dbtConfigType: local
-        dbtManifestFilePath: /opt/dbt/target/manifest.json
-        dbtRunResultsFilePath: /opt/dbt/target/run_results.json
-        dbtCatalogFilePath: /opt/dbt/target/catalog.json
+        dbtManifestFilePath: ${DBT_MANIFEST_PATH_JSON}
+        dbtRunResultsFilePath: ${DBT_RUN_RESULTS_PATH_JSON}
+        dbtCatalogFilePath: ${DBT_CATALOG_PATH_JSON}
 sink:
   type: metadata-rest
   config: {}

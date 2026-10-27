@@ -17,6 +17,7 @@ TESTS=(
   test_dbt_runtime_profile_preflight.sh
   test_dts_runtime_files.sh
   test_dts_runtime_permissions.sh
+  test_openmetadata_dbt_ingestion.sh
   test_dts_image_versioning.sh
   test_dts_build_pack_contents.sh
   test_platform_tests_compiled.sh
