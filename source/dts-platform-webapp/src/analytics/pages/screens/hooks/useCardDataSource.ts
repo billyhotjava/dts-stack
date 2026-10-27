@@ -569,7 +569,7 @@ export function useCardDataSource(
                             if (result.error) {
                                 throw new Error(String(result.error));
                             }
-                            return normalizeTabularData(result.data ?? result);
+                            return { ...normalizeTabularData(result.data ?? result), databaseId, ...(contextKey !== 'null' ? { queryContext: JSON.parse(contextKey) } : {}) };
                         }
 
                         if (sourceType === 'dataset') {

@@ -9,6 +9,9 @@ import { buildTimeScale } from "./GanttTimeline";
 import { BoardHierarchicalGanttWithModal } from "./ProjectDetailGanttModal";
 import { ProjectGanttBoard } from "./ProjectGanttBoard";
 
+
+vi.mock("../utils/useEquipmentDay", async (original) => ({ ...(await original<typeof import("../utils/useEquipmentDay")>()), useEquipmentDay: () => ({ now: new Date(2026, 9, 18, 12).getTime() }) }));
+
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const today = new Date(2026, 9, 18, 17).getTime();
 afterEach(() => {

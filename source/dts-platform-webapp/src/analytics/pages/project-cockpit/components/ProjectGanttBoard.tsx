@@ -1,6 +1,7 @@
 // @ts-nocheck — migrated from analytics-webapp, pending unused-import cleanup
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { MajorProject } from "../../screens/types";
+import { EquipmentDateContext } from "../utils/equipmentDateContext";
 import {
 	defaultEquipmentFullGrid,
 	EQUIPMENT_DETAIL_GRID,
@@ -476,7 +477,7 @@ const FlatGanttRow = memo(function FlatGanttRow({
 	const planWidthPx = scale.widthPx(planStart, planEnd);
 	const actLeftPx = hasActualStart ? scale.toPx(actualStart!) : planLeftPx;
 	const actWidthPx = hasActualStart ? scale.widthPx(actualStart!, Math.max(actualStart!, actual)) : 0;
-	const todayPx = scale.toPx(Date.now());
+	const todayPx = scale.toPx(useContext(EquipmentDateContext) ?? Date.now());
 	const showToday = todayPx >= 0 && todayPx <= scale.totalPx;
 
 	const tone = task.riskLevel === "高" ? "high" : task.delayDays ? "warn" : "normal";

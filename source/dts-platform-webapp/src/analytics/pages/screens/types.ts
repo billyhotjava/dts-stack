@@ -308,6 +308,8 @@ export interface DataSourceConfig {
 }
 
 export interface CardData {
+	databaseId?: number;
+	queryContext?: Record<string, unknown>;
 	rows: unknown[][];
 	cols: Array<{ name: string; display_name: string; base_type: string }>;
 }

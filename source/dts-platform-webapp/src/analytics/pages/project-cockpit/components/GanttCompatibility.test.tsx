@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { ProjectGanttBoard } from "./ProjectGanttBoard";
 import { BoardHierarchicalGanttWithModal } from "./ProjectDetailGanttModal";
 import { resolveGanttViewOptions } from "./projectGanttBoard.helpers";
+vi.mock("../utils/useEquipmentDay", async (original) => ({ ...(await original<typeof import("../utils/useEquipmentDay")>()), useEquipmentDay: () => ({ now: new Date(2026, 9, 27, 12).getTime() }) }));
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 afterEach(() => {
 	vi.restoreAllMocks();

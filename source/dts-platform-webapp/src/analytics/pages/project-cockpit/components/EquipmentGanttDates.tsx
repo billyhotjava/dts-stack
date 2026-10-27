@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import { type CSSProperties, useContext } from "react";
+import { EquipmentDateContext } from "../utils/equipmentDateContext";
 import { type EquipmentTaskDates, resolveEquipmentTaskDates } from "./equipmentGanttDates.helpers";
 import type { TimeScale } from "./GanttTimeline";
 
@@ -28,7 +29,7 @@ export function EquipmentDateHeaders({ compact }: { compact?: boolean }) {
 }
 
 export function EquipmentDateCells({ task, compact }: { task: EquipmentTaskDates; compact?: boolean }) {
-	const dates = resolveEquipmentTaskDates(task);
+	const dates = resolveEquipmentTaskDates(task, useContext(EquipmentDateContext));
 	const cell: CSSProperties = { fontSize: 14, whiteSpace: "nowrap", color: "#334155" };
 	return (
 		<>
@@ -71,7 +72,7 @@ export function EquipmentDateTrack({
 	scale: TimeScale;
 	highlighted?: boolean;
 }) {
-	const dates = resolveEquipmentTaskDates(task);
+	const dates = resolveEquipmentTaskDates(task, useContext(EquipmentDateContext));
 	const startPx = dates.start == null ? null : scale.toPx(dates.start);
 	const finishPx = dates.finish == null ? null : scale.toPx(dates.finish);
 	const actualPx = dates.actual == null ? null : scale.toPx(dates.actual);

@@ -1,4 +1,5 @@
-import { type ReactNode, useMemo, useState } from "react";
+import { type ReactNode, useContext, useMemo, useState } from "react";
+import { EquipmentDateContext } from "../utils/equipmentDateContext";
 
 export type ZoomLevel = "day" | "week" | "month" | "quarter";
 /** "fit" spreads the whole range over the visible track width instead of a fixed px/day. */
@@ -73,10 +74,10 @@ function tickZoomFor(pxPerDay: number): ZoomLevel {
  * `fitPx` squeezes or stretches the whole range into that track width (the "适应" zoom); the
  * ticks then follow the resulting density instead of `zoom`.
  */
-export function buildTimeScale(allDates: number[], zoom: ZoomLevel, fitPx?: number): TimeScale | null {
+export function buildTimeScale(allDates: number[], zoom: ZoomLevel, fitPx?: number, now = Date.now()): TimeScale | null {
 	if (allDates.length === 0) return null;
 	const { min: rawStart, max: rawMax } = minMax(allDates);
-	const rawEnd = Math.max(rawMax, Date.now());
+	const rawEnd = Math.max(rawMax, now);
 	// Snap to day boundaries so ticks align cleanly
 	const startDate = new Date(rawStart);
 	startDate.setHours(0, 0, 0, 0);
@@ -141,6 +142,7 @@ export function buildTimeScale(allDates: number[], zoom: ZoomLevel, fitPx?: numb
 
 /** `fitPx` is the measured track width; until it is known a "fit" zoom falls back to the automatic level. */
 export function useGanttTimeScale(allDates: number[], defaultZoom?: GanttZoom, fitPx?: number) {
+	const now = useContext(EquipmentDateContext);
 	const totalDays = useMemo(() => {
 		if (allDates.length === 0) return 30;
 		const { min, max } = minMax(allDates);
@@ -149,8 +151,8 @@ export function useGanttTimeScale(allDates: number[], defaultZoom?: GanttZoom, f
 	const [zoom, setZoom] = useState<GanttZoom>(() => defaultZoom ?? pickDefaultZoom(totalDays));
 	const fitted = zoom === "fit" && fitPx != null && fitPx > 0;
 	const scale = useMemo(
-		() => buildTimeScale(allDates, zoom === "fit" ? pickDefaultZoom(totalDays) : zoom, fitted ? fitPx : undefined),
-		[allDates, zoom, totalDays, fitted, fitPx],
+		() => buildTimeScale(allDates, zoom === "fit" ? pickDefaultZoom(totalDays) : zoom, fitted ? fitPx : undefined, now),
+		[allDates, zoom, totalDays, fitted, fitPx, now],
 	);
 	return { zoom, setZoom, scale };
 }

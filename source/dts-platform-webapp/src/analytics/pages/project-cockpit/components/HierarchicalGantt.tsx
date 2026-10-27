@@ -1,5 +1,6 @@
 // @ts-nocheck — shared with the existing project gantt presentation.
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { EquipmentDateContext } from "../utils/equipmentDateContext";
 import { GanttRiskLegend } from "./GanttRiskLegend";
 import type { MajorProject } from "../../screens/types";
 import {
@@ -434,6 +435,7 @@ function HierGanttRow({
 	grid: HierGridLayout;
 	view: GanttViewOptions;
 }) {
+	const today = useContext(EquipmentDateContext);
 	const font = (px: number | undefined, classPx: number) => scaledFontSize(fontScale, px, classPx);
 	const allTasks = project.subprojects.flatMap((sp) => sp.tasks);
 	const dates = (
@@ -468,7 +470,7 @@ function HierGanttRow({
 		hasBar = true;
 	}
 
-	const todayPx = scale.toPx(Date.now());
+	const todayPx = scale.toPx(today ?? Date.now());
 	const showToday = !view.hideToday && todayPx >= 0 && todayPx <= scale.totalPx;
 	const indent = view.indent ?? 16;
 	const countLabel =

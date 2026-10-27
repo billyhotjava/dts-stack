@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import type { CardData, MajorProject, MajorProjectRisk } from "../../screens/types";
-import { useEquipmentDay } from "../utils/useEquipmentDay";
+import { EquipmentDateContext, useEquipmentDay } from "../utils/useEquipmentDay";
 import { buildEquipmentGanttProjects } from "../utils/equipmentGanttAdapter";
 import { aggregateMajorProjects, type FlatProjectNodeRow } from "../utils/majorProjectAggregator";
 import { EquipmentDateLegend } from "./EquipmentGanttDates";
@@ -66,20 +66,24 @@ export function BoardHierarchicalGanttWithModal({
 	viewOptions?: GanttViewOptions;
 }) {
 	const [activeProject, setActiveProject] = useState<MajorProject | null>(null);
-	const equipmentDay = useEquipmentDay(hierarchyMode === "equipment");
+	const equipmentClock = useEquipmentDay(hierarchyMode === "equipment", cardData);
 
 	const majorProjects = useMemo(() => {
 		if (!cardData?.rows?.length || !cardData.cols?.length) return [];
-		if (hierarchyMode === "equipment") return buildEquipmentGanttProjects(cardData);
+		if (hierarchyMode === "equipment") return equipmentClock.now == null ? [] : buildEquipmentGanttProjects(cardData, equipmentClock.now);
 		const flatRows = buildFlatRowsFromCardData(cardData);
 		return aggregateMajorProjects(flatRows);
-	}, [cardData, hierarchyMode, equipmentDay]);
+	}, [cardData, hierarchyMode, equipmentClock.now]);
 
 	// Stable identity so child useEffect deps don't churn on each parent re-render
 	const handleClose = useCallback(() => setActiveProject(null), []);
 
+	if (hierarchyMode === "equipment" && cardData?.rows?.length && equipmentClock.now == null) {
+		return <div role={equipmentClock.error ? "alert" : "status"} style={{ padding: 16 }}>{equipmentClock.error ?? "正在读取数据源当前日期…"}</div>;
+	}
+
 	return (
-		<>
+		<EquipmentDateContext.Provider value={hierarchyMode === "equipment" ? equipmentClock.now : undefined}>
 			<ProjectGanttBoard
 				renderMode="hierarchical"
 				hierarchyMode={hierarchyMode}
@@ -98,7 +102,7 @@ export function BoardHierarchicalGanttWithModal({
 				onClose={handleClose}
 				detail={{ ...detail, entity: hierarchyMode }}
 			/>
-		</>
+		</EquipmentDateContext.Provider>
 	);
 }
 
