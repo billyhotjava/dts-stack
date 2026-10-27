@@ -42,9 +42,9 @@ public class ConsumerSqlSourceResolver {
         String sql = PLACEHOLDER.matcher(rawSql.replace("[[", "").replace("]]", "")).replaceAll("NULL");
         Set<String> tables;
         try {
-            tables = QualitySqlScopeValidator.modelingReadTables(sql);
+            tables = QualitySqlScopeValidator.consumerReadTables(sql);
         } catch (IllegalArgumentException unparsable) {
-            throw new SqlSourceException(SQL_SOURCE_INVALID, sourceIndex, null, "SQL 无法解析为单条只读查询，无法确定数据来源");
+            throw new SqlSourceException(SQL_SOURCE_INVALID, sourceIndex, null, "SQL 无法解析为单条只读查询，无法确定数据来源：" + unparsable.getMessage());
         }
         var subjects = new LinkedHashSet<SubjectRef>();
         for (String table : tables) {

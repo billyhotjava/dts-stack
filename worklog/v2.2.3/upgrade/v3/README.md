@@ -370,3 +370,11 @@ docker run -d --name portainer --restart=always \
 - Portainer 不属于 `dts-stack` 项目，`stop.sh`、`inplace-upgrade.sh` 停栈和备份都不包含它。只用它查看状态和日志；dts-stack 容器仍用 `start.sh` / `stop.sh` 管理，不要在 Portainer 里重建容器、改配置或进容器改文件。
 - 停用：`docker rm -f portainer`；确认不再需要其数据后再 `docker volume rm portainer_data`。
 - 未在 Docker 18.09 上验证过。
+
+### 密级迁移队列、SQL 来源校验或导入数据库占位符导致失败
+
+已完成数据库升级、仅密级检查失败时，使用正式修复包和
+[密级检查失败后的修复与收尾](classification-recovery.md) 中的流程：
+`screen-bindings.py preview/apply/rollback` 提供明确数据库映射的受控修复；
+`recover-classification.sh` 只复查和收尾，不重跑数据准备、旧模型清理或 init。
+所有生产修改和发布仍须按现场确认执行，保留原失败证据；不要手写 `COMPLETE`。

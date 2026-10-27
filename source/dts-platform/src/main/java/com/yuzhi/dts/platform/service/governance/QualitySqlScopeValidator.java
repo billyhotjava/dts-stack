@@ -184,6 +184,28 @@ public final class QualitySqlScopeValidator {
         }
     }
 
+    /** Consumer queries reuse the same AST guard, with narrowly scoped PostgreSQL built-ins. */
+    public static Set<String> consumerReadTables(String sql) {
+        try {
+            Statements statements = CCJSqlParserUtil.parseStatements(sql, parser ->
+                configureParser(parser, IdentifierDialect.HIVE, PARSE_TIMEOUT_MILLIS)
+            );
+            if (statements.size() != 1 || !(statements.get(0) instanceof Select)) {
+                throw new IllegalArgumentException("只允许一条 SELECT 查询");
+            }
+            SecurityTablesFinder finder = new SecurityTablesFinder(IdentifierDialect.HIVE, false, true);
+            Set<String> tables = finder.getTables(statements.get(0));
+            if (finder.rejected()) {
+                throw new IllegalArgumentException("SQL 来源校验拒绝：" + finder.detail());
+            }
+            return Set.copyOf(tables);
+        } catch (IllegalArgumentException rejected) {
+            throw rejected;
+        } catch (Exception parseFailure) {
+            throw new IllegalArgumentException("SQL 语法无法解析或解析超时", parseFailure);
+        }
+    }
+
     private static void configureParser(CCJSqlParser parser, IdentifierDialect identifierDialect) {
         configureParser(parser, identifierDialect, PARSE_TIMEOUT_MILLIS);
     }
@@ -291,6 +313,7 @@ public final class QualitySqlScopeValidator {
 
         private final IdentifierDialect identifierDialect;
         private final boolean qualityPolicy;
+        private final boolean consumerPolicy;
         private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series", "now", "md5", "concat_ws", "chr", "regexp_replace", "translate", "replace", "repeat");
         /** Helpers created by the platform dbt runtime itself (on-run-start ensure_date_helpers); packages cannot redefine them. */
         private static final Set<List<String>> MODEL_PLATFORM_FUNCTIONS = Set.of(List.of("public", "dts_try_to_date"));
@@ -302,8 +325,13 @@ public final class QualitySqlScopeValidator {
         }
 
         private SecurityTablesFinder(IdentifierDialect identifierDialect, boolean qualityPolicy) {
+            this(identifierDialect, qualityPolicy, false);
+        }
+
+        private SecurityTablesFinder(IdentifierDialect identifierDialect, boolean qualityPolicy, boolean consumerPolicy) {
             this.identifierDialect = identifierDialect;
             this.qualityPolicy = qualityPolicy;
+            this.consumerPolicy = consumerPolicy;
         }
 
         boolean rejected() {
@@ -504,6 +532,21 @@ public final class QualitySqlScopeValidator {
         public <S> Void visit(Function function, S context) {
             List<String> nameParts = function.getMultipartName();
             String name = nameParts != null && nameParts.size() == 1 ? nameParts.get(0) : null;
+            if (consumerPolicy && name != null && Set.of("make_date", "array_agg").contains(name.toLowerCase(Locale.ROOT))) {
+                boolean aggregate = "array_agg".equalsIgnoreCase(name);
+                int arguments = function.getParameters() == null ? 0 : function.getParameters().size();
+                if (arguments != (aggregate ? 1 : 3) || function.getNamedParameters() != null ||
+                    function.getAttribute() != null || function.getHavingClause() != null || function.getKeep() != null ||
+                    function.getLimit() != null || (!aggregate && function.getOrderByElements() != null && !function.getOrderByElements().isEmpty())) {
+                    rejectSyntax("函数 " + name.toLowerCase(Locale.ROOT) + " 的参数或子句不受支持");
+                }
+                // Visit every argument and aggregate ORDER BY: nested tables/functions must be checked too.
+                inspectExpression(function.getParameters(), context);
+                if (function.getOrderByElements() != null) {
+                    function.getOrderByElements().forEach(order -> inspectExpression(order.getExpression(), context));
+                }
+                return null;
+            }
             if (!qualityPolicy && nameParts != null && MODEL_PLATFORM_FUNCTIONS.contains(nameParts.stream().map(part -> part.toLowerCase(Locale.ROOT)).toList())) {
                 if (
                     function.getParameters() == null || function.getParameters().size() != 1 || function.getNamedParameters() != null ||

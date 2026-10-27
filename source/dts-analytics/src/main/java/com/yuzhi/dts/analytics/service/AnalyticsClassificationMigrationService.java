@@ -86,7 +86,7 @@ public class AnalyticsClassificationMigrationService {
                 )
             )
         );
-        screenRepository.findAll().forEach(screen ->
+        screenRepository.findAll().stream().filter(screen -> !screen.isArchived()).forEach(screen ->
             seeds.add(
                 new ItemSeed(
                     "SCREEN",
@@ -130,7 +130,7 @@ public class AnalyticsClassificationMigrationService {
         return get(runId);
     }
 
-    public RunView applyBatch(UUID runId, int requestedBatchSize, String actor) {
+    public synchronized RunView applyBatch(UUID runId, int requestedBatchSize, String actor) {
         RunView run = get(runId);
         if ("PAUSED".equals(run.status())) {
             throw new IllegalStateException("Analytics classification migration is paused");
@@ -143,7 +143,7 @@ public class AnalyticsClassificationMigrationService {
             "update analytics_classification_migration_run set status='APPLY_RUNNING', completed_at=null where id=?",
             runId
         );
-        List<ItemView> items = listPending(runId, batchSize);
+        List<ItemView> items = listPending(runId, batchSize, run.cursorPosition());
         long cursor = run.cursorPosition();
         for (ItemView item : items) {
             try {
@@ -159,7 +159,8 @@ public class AnalyticsClassificationMigrationService {
                     item.id()
                 );
             }
-            cursor = Math.max(cursor, item.sequenceNo() + 1);
+            // Persist the last attempt, including a wrap, so FAILED items beyond a bad first batch get a turn.
+            cursor = item.sequenceNo() + 1;
         }
         jdbcTemplate.update(
             """
@@ -296,6 +297,16 @@ public class AnalyticsClassificationMigrationService {
             );
             return;
         }
+        var screen = "SCREEN".equals(item.entityType())
+            ? screenRepository.findById(item.entityId()).orElseThrow(() -> new IllegalArgumentException("Screen not found"))
+            : null;
+        if (screen != null && screen.isArchived()) {
+            jdbcTemplate.update(
+                "update analytics_classification_migration_item set status='SKIPPED', decision='SKIPPED_ARCHIVED', error_message=null where id=?",
+                item.id()
+            );
+            return;
+        }
         String decision = item.decision();
         AnalyticsClassificationClient.ClassificationResult result = switch (item.entityType()) {
             case "CARD" -> classificationService.deriveCard(
@@ -305,9 +316,6 @@ public class AnalyticsClassificationMigrationService {
                 metricRepository.findById(item.entityId()).orElseThrow(() -> new IllegalArgumentException("Metric not found"))
             );
             case "SCREEN" -> {
-                var screen = screenRepository
-                    .findById(item.entityId())
-                    .orElseThrow(() -> new IllegalArgumentException("Screen not found"));
                 if (!StringUtils.hasText(screen.getManualClassificationFloor())) {
                     screen.setManualClassificationFloor(item.legacyLevel());
                 }
@@ -341,7 +349,7 @@ public class AnalyticsClassificationMigrationService {
         );
     }
 
-    private List<ItemView> listPending(UUID runId, int limit) {
+    private List<ItemView> listPending(UUID runId, int limit, long cursor) {
         return jdbcTemplate.query(
             """
             select id, sequence_no, entity_type, entity_id, legacy_level, decision,
@@ -349,10 +357,12 @@ public class AnalyticsClassificationMigrationService {
                    error_message, applied_at
               from analytics_classification_migration_item
              where run_id=? and status in ('PENDING','FAILED')
-             order by case when status='PENDING' then 0 else 1 end, sequence_no limit ?
+             order by case when status='PENDING' then 0 else 1 end,
+                      case when sequence_no >= ? then 0 else 1 end, sequence_no limit ?
             """,
             (rs, rowNum) -> itemView(rs),
             runId,
+            cursor,
             limit
         );
     }

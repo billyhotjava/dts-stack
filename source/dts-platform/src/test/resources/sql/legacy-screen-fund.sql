@@ -1,0 +1,1 @@
+SELECT COALESCE(SUM(d.total_fund), 0) AS value FROM public.biz_ads_research_fund_status d WHERE 1=1 [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] [[ AND d.cycle_start_date <= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 12, 31) AND d.cycle_end_date >= MAKE_DATE(CAST({{filterYear}} AS INTEGER), 1, 1) ]]
