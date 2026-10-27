@@ -62,13 +62,19 @@ ROLLBACK;" 2>/dev/null) || return 1
 # DTS_CLASSIFY_POLL_SECONDS, default 30) while the background migrations can still make progress, then
 # writes DIR/screen-classification.tsv (id, level, CURRENT|LEVEL_06PATCH|MISSING|STALE|BLOCKED, item status, reason, name)
 # and prints the verdict; WARN/STOP lines also go to DIR/advisories.txt.
-# Returns 0 when every screen has a usable current snapshot and catalog migration is complete (or there
-# are no legacy levels to migrate), 1 when not ready, 2 when the databases cannot be read.
+# Optional fourth argument continue-unresolved is only for the upgrade controllers: a FAILED screen
+# without a snapshot and with a known unresolved-source configuration error is deferred to its own
+# failure inventory. It stays inaccessible. Strict checks (diagnose/recovery) remain the default.
+# Returns 0 when checks pass (with explicit configuration exceptions in upgrade mode), 1 when
+# system/migration checks are not ready, 2 when the databases cannot be read or arguments are invalid.
 dts_classification_check() {
- local pg=$1 dir=$2 wait=$3 poll=${DTS_CLASSIFY_POLL_SECONDS:-30} end read=no missing status cstatus total floor legacy
+ local pg=$1 dir=$2 wait=$3 policy=${4:-strict} poll=${DTS_CLASSIFY_POLL_SECONDS:-30} end read=no missing status cstatus total floor legacy
+ local deferred=0 blocking run_failed=0 screens_ready run_ready
  local screens=$dir/private/classification-screens.txt catalog=$dir/private/classification-catalog.txt line rc=0
  [[ $wait =~ ^[0-9]{1,5}$ && $poll =~ ^[1-9][0-9]{0,3}$ ]] || { echo 'STOP classification: invalid wait' >&2; return 2; }
+ case "$policy" in strict|continue-unresolved) ;; *) echo 'STOP classification: invalid screen failure policy'; return 2 ;; esac
  mkdir -p "$dir/private"
+ : > "$dir/screen-classification-failures.tsv"
  end=$((SECONDS + wait))
  while :; do
   if dts_classification_read "$pg" "$dir"; then
@@ -77,14 +83,40 @@ dts_classification_check() {
    status=$(awk -F '|' '$1 == "R" { print $2 }' "$screens")
    cstatus=$(awk -F '|' '$1 == "P" { print $2 }' "$catalog")
    legacy=$(awk -F '|' '$1 == "L" { n += $3 } END { print n+0 }' "$catalog")
-   # Analytics retries FAILED every minute. An old failure is not a reason to skip this wait budget.
+   deferred=0
+   run_failed=$(awk -F '|' '$1 == "R" { print $5+0 }' "$screens")
+   if [[ $policy == continue-unresolved && $status == FAILED ]]; then
+    # Allow only this per-screen input failure. Generic contract/network errors, stale snapshots,
+    # invalid evidence and failures in other consumer types must not become upgrade successes.
+    deferred=$(awk -F '|' '$1 == "S" && $12 == "MISSING" && $6 == "FAILED" &&
+      $7 ~ /^Screen contains data sources without classification identity:/ { n++ } END { print n+0 }' "$screens")
+   fi
+   blocking=$((missing - deferred))
+   run_ready=yes
+   if [[ $policy == continue-unresolved ]]; then
+    case "$status" in
+     none|APPLY_COMPLETE) ;;
+     FAILED) ((deferred > 0 && run_failed == deferred)) || run_ready=no ;;
+     *) run_ready=no ;;
+    esac
+   fi
+   screens_ready=no
+   if ((blocking == 0)) && [[ $run_ready == yes ]]; then screens_ready=yes; fi
+   [[ $status != PAUSED ]] || break
+   if [[ $policy == continue-unresolved ]]; then
+    case "$status" in
+     none|DRY_RUN_RUNNING|DRY_RUN_COMPLETE|APPLY_RUNNING|APPLY_COMPLETE|FAILED) ;;
+     *) break ;;
+    esac
+   fi
+   # Retry startup/system failures while other work can progress; known screen configuration
+   # exceptions do not consume the wait budget once catalog migration has completed.
    case "$cstatus" in
-    APPLY_COMPLETE|RECONCILIATION_FAILED) ((missing == 0)) && break ;;
-    none) ((missing == 0 && legacy == 0)) && break ;;
+    APPLY_COMPLETE|RECONCILIATION_FAILED) [[ $screens_ready == yes ]] && break ;;
+    none) [[ $screens_ready == yes ]] && ((legacy == 0)) && break ;;
     DRY_RUN_RUNNING|DRY_RUN_COMPLETE|APPLY_RUNNING) : ;;
     *) break ;; # PAUSED/FAILED/unknown require an operator; none is accepted only with no old levels.
    esac
-   [[ $status != PAUSED ]] || break
   else
    read=no
   fi
@@ -99,6 +131,9 @@ dts_classification_check() {
    *) why=${why:0:100} ;;
    esac
    shown="retrying every minute after a failed batch (${why:-no reason recorded})"
+  fi
+  if ((deferred)); then
+   shown="$deferred screen configuration failure(s) deferred; waiting for remaining work"
   fi
   printf '  ... screen classification: %s screen(s) without a snapshot, screen migration %s, catalog migration %s; next look in %ss\n' \
    "${missing:-?}" "$shown" "${cstatus:-unreadable}" "$poll"
@@ -115,7 +150,33 @@ dts_classification_check() {
    print $2, $3, state, $6, reason, $8 }' "$screens" > "$dir/screen-classification.tsv"
  total=$(wc -l < "$dir/screen-classification.tsv")
  floor=$(awk -F '\t' '$3 == "LEVEL_06PATCH"' "$dir/screen-classification.tsv" | wc -l)
- if ((missing)); then
+ if ((deferred)); then
+  awk -F '\t' '$3 == "MISSING" && $4 == "FAILED" &&
+    $5 ~ /^Screen contains data sources without classification identity:/' "$dir/screen-classification.tsv" \
+    > "$dir/screen-classification-failures.tsv"
+  printf 'WARN classification: %s screen(s) with unresolved source configuration deferred for individual repair; these screens stay unavailable. See %s/screen-classification-failures.tsv.\n' \
+   "$deferred" "$dir" | tee -a "$dir/advisories.txt"
+  printf 'classification: %s of %s screen(s) ready; %s deferred for individual repair.\n' "$((total - missing))" "$total" "$deferred"
+  awk -F '\t' '{ if (++n <= 20) printf "  deferred screen %s %s (%s): %s\n", $1, $6, $2, $5 } END { if (n > 20) printf "  ... and %d more\n", n - 20 }' "$dir/screen-classification-failures.tsv"
+ fi
+ if [[ $status == PAUSED ]]; then
+  rc=1
+  printf 'STOP classification: the screen migration is PAUSED; resume it before completing the upgrade.\n' | tee -a "$dir/advisories.txt"
+ fi
+ if [[ $policy == continue-unresolved ]]; then
+  case "$status" in
+   none|APPLY_COMPLETE|PAUSED) ;;
+   FAILED)
+    if ((deferred == 0 || run_failed != deferred)); then
+     rc=1
+     printf 'STOP classification: the screen/consumer migration FAILED outside recognized per-screen configuration exceptions.\n' | tee -a "$dir/advisories.txt"
+    fi ;;
+   *)
+    rc=1
+    printf 'STOP classification: the screen migration is not complete (status=%s).\n' "$status" | tee -a "$dir/advisories.txt" ;;
+  esac
+ fi
+ if ((missing > deferred)); then
   rc=1
   printf 'STOP classification: %s of %s screen(s) have no current classification snapshot; v2.2.3 blocks their consumption (screen migration %s). See %s/screen-classification.tsv.\n' \
    "$missing" "$total" "$status" "$dir" | tee -a "$dir/advisories.txt"
@@ -123,7 +184,7 @@ dts_classification_check() {
   if grep -Eq 'classification is missing|SOURCE_MISSING' "$dir/screen-classification.tsv"; then
    printf '  cause: the warehouse tables these screens read have no classification on the platform, and this build derives screen snapshots only from them. Upgrade to a build that falls back to the 06patch screen level (sprint107 F2/T09); do not edit the databases by hand.\n'
   fi
- elif ((total)); then
+ elif ((total && missing == 0)); then
   printf 'classification: all %s screen(s) have a classification snapshot.\n' "$total"
  fi
  if ((floor)); then

@@ -31,8 +31,9 @@ Recovery commands do not rerun retirement, init, stop/start or start Airflow. No
                         the last Liquibase progress, so a long first migration is shown, not cut off
   --classification-wait SECONDS
                         After the services started, wait up to this long (default 600, 0..3600) for
-                        v2.2.3 to give every screen a classification snapshot; without one a screen
-                        is hidden from everyone, its creator included, and apply does not complete
+                        v2.2.3 to give screens classification snapshots. Known unresolved-source
+                        configuration failures are listed for individual repair; apply continues
+                        while those screens stay unavailable. System failures still stop apply.
   --hold-airflow        Keep Airflow stopped after apply (default)
   --resume-airflow      Explicitly resume only Airflow services that were running before apply
   --yes                 Required for apply
@@ -839,12 +840,16 @@ else
  printf 'WARN preservation: with the services running, screens, users or identities no longer match the backup (or could not be read); check %s/comparison-startup.log and after-startup.log during the acceptance.\n' "$OUT" | tee -a "$OUT/advisories.txt"
  note "preservation after startup: DIFFERENT or unreadable, see comparison-startup.log"
 fi
-# v2.2.3 hides a screen from everyone, its creator included, until it has a classification snapshot;
-# the services derive them in the background, so the run completes only once every screen has one.
+# Services derive screen snapshots in the background. Defer known per-screen source-configuration
+# failures without granting access; infrastructure, stale snapshots and catalog failures still stop.
 STAGE=classification-check; LOGF=$OUT/private/classification.stderr
 printf '[8/9] Screen classification snapshots (waits up to %ss for the v2.2.3 background migration).\n' "$CLASS_WAIT"
-if dts_classification_check "$PG" "$OUT" "$CLASS_WAIT"; then
- note "classification: every screen has a snapshot"
+if dts_classification_check "$PG" "$OUT" "$CLASS_WAIT" continue-unresolved; then
+ if [[ -s "$OUT/screen-classification-failures.tsv" ]]; then
+  note "classification: completed with screen exceptions; see screen-classification-failures.tsv"
+ else
+  note "classification: every screen has a snapshot"
+ fi
 else
  note "classification: NOT READY, see screen-classification.tsv"
  printf 'STOP: the services run and the databases are upgraded, but screens are hidden (see above); Airflow stays stopped and COMPLETE is not written. Look again later with diagnose.sh (section 7); a build with the legacy-screen fix derives them on start.\n' >&2

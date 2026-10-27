@@ -10,8 +10,9 @@ services run and whether what platform/ingestion need is ready, the old-model pr
 clearance and secret advisories, the Liquibase lock and the clients of dts_platform, free disk space.
 Makes a new run directory <output>/fix-platform-ingestion-steps-<time>-<pid> and prints the next step.
 Warnings do not stop this step; steps 02 and later stop on them before changing anything.
---classification-wait (default 600, 0..3600): how long step 09 waits for v2.2.3 to give every screen a
-classification snapshot; without one a screen is hidden from everyone, its creator included.
+--classification-wait (default 600, 0..3600): how long step 09 waits for background classification.
+Known per-screen source-configuration failures are listed for individual repair without blocking
+the upgrade; these screens stay unavailable. System failures still stop step 09.
 The options are kept in the run directory for the later steps (--timeout, --drop-old-models and the
 Airflow choice included); 10-airflow.sh can still be told --resume-airflow later.
 Steps: 01-check 02-stop 03-backup 04-prepare 05-compare 06-resume 07-start 08-verify 09-dependents

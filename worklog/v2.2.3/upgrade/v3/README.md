@@ -229,7 +229,8 @@ apply 依次执行：
 
 check 与 apply 的两项提醒（不阻断）：
 
-- `STOP classification`（服务启动后）：apply（分步为 09）等待 `--classification-wait` 秒（默认 600，0 表示只检查一次），给后台补算及平台旧密级迁移留出时间。analytics 旧运行的 `FAILED` 项仍每分钟重试，脚本会等待，不能据此判断永久失败。等待结束后，大屏须有与 platform 一致的快照 ID、版本和密级，平台消费者状态须为 `CURRENT`、上游快照不能过期；否则报告 `MISSING`、`STALE` 或 `BLOCKED`，列入 `screen-classification.tsv`，不写 `COMPLETE`。平台迁移仍在运行、暂停、状态未知或失败，以及有旧密级但尚未开始迁移，同样不能报完成。**不要手改数据库**；先看具体原因和应用日志，部署含修复的正式包后用 `diagnose.sh` 第 7 段复查。
+- 单张大屏的来源配置失败：`apply` 和分步 `09-dependents.sh` 遇到“数据源缺少密级身份”（例如数据库仍是 `{{DATABASE_ID}}`）时，按张记录、继续处理。`screen-classification.tsv` 保留真实状态（仍是 `MISSING`），`screen-classification-failures.tsv` 单独列出待修复大屏的编号、密级、状态、原因和名称；终端汇总“可用数量 / 总数量、待修复数量”。当其余检查通过时，升级流程可完成并写 `COMPLETE`，但这些大屏仍不可访问，不能据此认定全部大屏验收通过。修复来源绑定后可单独重跑分步 09，成功后待修复清单自动清空。
+- `STOP classification`（服务启动后）：对未处理完的记录、平台暂不可达等情况，apply（分步为 09）仍等待 `--classification-wait` 秒（默认 600，0 表示只检查一次）。通用接口错误、数据库不可读、快照 `STALE` / `BLOCKED`、迁移暂停或失败、旧密级降低均继续阻断，不写 `COMPLETE`。仅明确的单张来源配置失败可以按上一项继续；不把网络/服务错误视为配置失败。`diagnose.sh` 和 `recover-classification.sh` 仍采用严格检查，所有大屏的快照 ID、版本、密级及上游有效性均须符合要求。**不要手改数据库或绕过密级访问控制**。
 - `WARN classification`：旧大屏按 06patch 原密级生成了有效快照，或平台迁移留下无可信旧密级的 `BLOCKED_*` 对象。前者仍按现有用户权限访问；上游定级后后台轮转重算、只升不降。后者不阻断其他对象迁移，后续在平台处理。快照检查通过后仍须做浏览器验收，不能代替数据源连通、查询和页面显示验证。
 - `WARN screen-clearance`：v2.2.3 要求创建人或授权用户的人员密级覆盖大屏密级（06patch 对创建人不检查）。这一项升级前只比较人员密级与大屏密级，`OK` 不代表大屏可见，可见与否以服务启动后的 `STOP/WARN classification` 为准。按 `screen-clearance.tsv` 处理 BLOCKED / LEVEL_MISSING：提高人员密级或降低大屏密级；人员密级改动后用户必须**重新登录**才生效。REVIEW 为角色/部门授权，需人工核对。
 - `WARN secrets`：platform 有数据源密钥解密失败，说明站点密钥未迁入（方式一）。

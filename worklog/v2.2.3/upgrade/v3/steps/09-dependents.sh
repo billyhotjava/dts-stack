@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Step 09: start the services that wait on ingestion/platform (e.g. dts-platform-webapp), compare once more,
-# and wait until every screen has a classification snapshot.
+# and check screen snapshots, deferring known per-screen source-configuration failures.
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then
  cat <<'HELP'
 Usage: bash steps/09-dependents.sh --run DIR
@@ -8,9 +8,10 @@ Starts, in dependency order, the services that wait on dts-ingestion/dts-platfor
 10-airflow.sh) and waits until each is ready. Then compares the preservation inventories with the
 step 03 baseline once more; with everything running, users and background jobs may have changed
 screens or users, so a difference is a WARN for the acceptance, not a failure. Last, it waits up to
---classification-wait (step 01, default 600s) for v2.2.3 to give every screen a classification
-snapshot: without one a screen is hidden from everyone, its creator included, so the step fails and
-lists the screens and why. Can be rerun.
+--classification-wait (step 01, default 600s) for v2.2.3 to derive screen snapshots. Known per-screen
+unresolved-source configuration failures are listed in screen-classification-failures.tsv for
+individual repair; the step continues while these screens stay unavailable. System failures, stale
+snapshots and unfinished catalog migrations still stop the step. Can be rerun.
 HELP
  exit 0
 fi
@@ -67,8 +68,12 @@ else
 fi
 STAGE=classification-check; LOGF=$RUN/private/classification.stderr
 printf '[09] Screen classification snapshots (waits up to %ss for the v2.2.3 background migration).\n' "${CLASS_WAIT:-600}"
-if dts_classification_check "$PG" "$RUN" "${CLASS_WAIT:-600}"; then
- note "classification: every screen has a snapshot"
+if dts_classification_check "$PG" "$RUN" "${CLASS_WAIT:-600}" continue-unresolved; then
+ if [[ -s "$RUN/screen-classification-failures.tsv" ]]; then
+  note "classification: completed with screen exceptions; see screen-classification-failures.tsv"
+ else
+  note "classification: every screen has a snapshot"
+ fi
 else
  note "classification: NOT READY, see screen-classification.tsv"
  echo "STOP: the services run and the databases are upgraded, but screens are hidden (see above). Rerun this step once a build with the legacy-screen fix runs, or record a decision with mark-done.sh." >&2

@@ -54,7 +54,7 @@ ok() { step "$@"; [[ $RC == 0 ]] || fail "step $1 exited $RC"; [[ -f $RUN/steps/
 through() { local s; for s in "$@"; do case $s in 02-stop|04-prepare) ok "$s" --yes ;; *) ok "$s" ;; esac; done; }
 line() { grep -n -m1 -E -- "$1" "$FAKE_CALLS" | cut -d: -f1; }
 N=0; N_RUNS=0
-for CASE in full_run order yes_required prepare_rerun manual_done note_required stop_rerun backup_again start_skips_healthy platform_fixed airflow_later project_lock space_short dependency_unhealthy status_output check_failure screens_hidden; do
+for CASE in full_run order yes_required prepare_rerun manual_done note_required stop_rerun backup_again start_skips_healthy platform_fixed airflow_later project_lock space_short dependency_unhealthy status_output check_failure screens_hidden screens_unresolved; do
  setup
  case $CASE in
  full_run)
@@ -152,6 +152,19 @@ for CASE in full_run order yes_required prepare_rerun manual_done note_required 
   step status --output "$C/output"
   [[ $RC == 0 ]] || fail "status exited $RC"
   grep -q '03-backup      done' "$LAST" && grep -q '04-prepare     not run' "$LAST" && grep -q "bash $P/steps/04-prepare.sh --run $RUN --yes" "$LAST" || fail 'status lines' ;;
+ screens_unresolved)
+  ok 01-check --classification-wait 5
+  through 02-stop 03-backup 04-prepare 05-compare 06-resume 07-start 08-verify
+  export FAKE_CLASSIFY=unresolved
+  through 09-dependents 10-airflow
+  [[ -f $RUN/COMPLETE ]] || fail 'configuration failure blocked later steps'
+  grep -q '^WARN classification: 1 screen(s).*deferred' "$C"/out-09-dependents-*.log || fail 'no exception warning'
+  grep -q 'classification: completed with screen exceptions' "$RUN/summary.txt" || fail 'no exception summary'
+  grep -q $'^2\tCONFIDENTIAL\tMISSING\tFAILED\t.*\tdevice$' "$RUN/screen-classification-failures.tsv" || fail 'no failed screen inventory'
+  absent '^compose .* start .*dts-airflow-'
+  unset FAKE_CLASSIFY
+  ok 09-dependents
+  [[ ! -s $RUN/screen-classification-failures.tsv ]] || fail 'old exceptions remained after the screen was repaired' ;;
  screens_hidden)
   # Step 09 fails while a screen has no classification snapshot; it passes on a rerun once it has one.
   ok 01-check --classification-wait 0
