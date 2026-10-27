@@ -14,6 +14,7 @@ export type FieldType =
   | 'gradient'
   | 'boolean'
   | 'select'
+  | 'multi-select'
   | 'radio'
   | 'icon-select'
   | 'font-family'

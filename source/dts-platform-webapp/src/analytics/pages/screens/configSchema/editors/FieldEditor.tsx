@@ -389,6 +389,21 @@ const FieldEditor: React.FC<FieldEditorProps> = ({ field, value, onChange, theme
         />
       );
 
+    case 'multi-select':
+      // 清空后写回 undefined(未设置),组件按自身默认显示
+      return (
+        <Select
+          size="small"
+          mode="multiple"
+          style={{ width: '100%' }}
+          value={Array.isArray(value) ? (value as Array<string | number>) : []}
+          onChange={(v: Array<string | number>) => onChange(v.length > 0 ? v : undefined)}
+          allowClear
+          placeholder={placeholder}
+          options={field.options?.map((o) => ({ label: o.label, value: o.value }))}
+        />
+      );
+
     case 'radio':
       return (
         <Radio.Group size="small" value={value} onChange={(e) => onChange(e.target.value)}>

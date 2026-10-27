@@ -3,7 +3,7 @@ import { formatRadarPercentage } from "./radarPercentage";
 import type { ReactNode } from 'react';
 import { ProjectGanttBoard, type ProjectGanttTask } from '../../../project-cockpit/components/ProjectGanttBoard';
 import { BoardHierarchicalGanttWithModal } from '../../../project-cockpit/components/ProjectDetailGanttModal';
-import { type GanttLegendKey, resolveGanttStyleOptions } from '../../../project-cockpit/components/projectGanttBoard.helpers';
+import { type GanttLegendKey, resolveGanttStyleOptions, resolveGanttViewOptions } from '../../../project-cockpit/components/projectGanttBoard.helpers';
 import { isLightColor, SCREEN_UI_FONT_FAMILY } from './optionBuilders';
 import type { EChartsRendererProps } from './types';
 
@@ -34,6 +34,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 ? (defaultZoomRaw as 'day' | 'week' | 'month' | 'quarter')
                 : undefined;
             if (ganttRenderMode === 'board-hierarchical') {
+                // 适应 (fit) needs the measured track of the hierarchical board; the plain board keeps the automatic level.
                 return (
                     <BoardHierarchicalGanttWithModal
                         cardData={cardData ?? null}
@@ -42,13 +43,14 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         maxHeight={height}
                         sideTextColor={typeof c.sideTextColor === 'string' ? c.sideTextColor : undefined}
                         dark={isLightColor(t.textPrimary)}
-                        defaultZoom={defaultZoom}
+                        defaultZoom={defaultZoomRaw === 'fit' ? 'fit' : defaultZoom}
                         detail={{
                             columns: c.detailColumns === 'planRange' ? 'planRange' : undefined,
                             legend: Array.isArray(c.detailLegend) ? (c.detailLegend as GanttLegendKey[]) : undefined,
                             hideEmptyInfo: c.detailHideEmptyInfo === true,
                         }}
                         styleOptions={resolveGanttStyleOptions(c)}
+                        viewOptions={resolveGanttViewOptions(c)}
                     />
                 );
             }

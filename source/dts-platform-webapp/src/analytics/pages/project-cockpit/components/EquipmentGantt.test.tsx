@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardData } from "../../screens/types";
 import { BoardHierarchicalGanttWithModal } from "./ProjectDetailGanttModal";
+import { resolveGanttViewOptions } from "./projectGanttBoard.helpers";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -286,6 +287,103 @@ it("shows 延期时间 instead of the summed delay and no milestone rate in the 
 		expect(tile?.nextElementSibling?.textContent).toBe("12d");
 		expect(labels.some((element) => element.textContent === "累计延期")).toBe(false);
 		expect(labels.some((element) => element.textContent === "里程碑")).toBe(false);
+	} finally {
+		await act(async () => {
+			root.unmount();
+		});
+	}
+});
+
+it("follows the screen's grid columns, toolbar parts and wording, and keeps the built-in grid without them", () => {
+	const source = data([row("A", null, "1", "接收设备", 1), row("B", null, "2", "待补设备", 2, false)]);
+	const headers = () =>
+		[...(document.querySelector('[role="treegrid"] .z-30')?.children ?? [])].map((cell) => cell.textContent);
+	const template = (selector: string) =>
+		/grid-template-columns:([^;]+)/.exec(document.querySelector(selector)?.getAttribute("style") ?? "")?.[1];
+
+	document.body.innerHTML = renderToStaticMarkup(tree(source));
+	expect(headers()).toEqual(["设备层级 / 序号", "责任单位 / 责任人", "完成率", "后墙时间"]);
+	expect(template('[data-equipment-id="A"] > div')).toBe("minmax(0, 1fr) 156px 84px 104px");
+	expect(document.querySelector('[data-equipment-id="A"]')?.textContent).toContain("A · 1 节点");
+	expect(document.querySelectorAll('[class*="bg-red-500"]').length).toBeGreaterThan(0);
+
+	document.body.innerHTML = renderToStaticMarkup(
+		<BoardHierarchicalGanttWithModal
+			cardData={source}
+			hierarchyMode="equipment"
+			viewOptions={resolveGanttViewOptions({
+				ganttNameHeader: "设备名称",
+				ganttUnitHeader: "单位",
+				ganttHideRateColumn: true,
+				ganttDateColumnWidth: 120,
+				ganttHideSubline: true,
+				ganttHideZoom: true,
+				ganttHideExpandButtons: true,
+				ganttLegendTitle: "颜色",
+				ganttHighLabel: "逾期",
+				ganttHideToday: true,
+				ganttBarLabel: "name",
+				ganttNoPlanText: "未排计划",
+			})}
+		/>,
+	);
+	expect(headers()).toEqual(["设备名称", "单位", "后墙时间"]);
+	expect(template('[role="treegrid"] .z-30')).toBe("minmax(0, 1fr) 156px 120px");
+	expect(template('[data-equipment-id="A"] > div')).toBe("minmax(0, 1fr) 156px 120px");
+	const deviceA = document.querySelector('[data-equipment-id="A"]');
+	expect(deviceA?.textContent).not.toContain("A · 1 节点");
+	expect(deviceA?.querySelector("[data-gantt-tone]")?.textContent).toBe("接收设备");
+	expect(deviceA?.querySelectorAll("span[hidden]")).toHaveLength(1);
+	expect(document.querySelector('[data-equipment-id="B"]')?.textContent).toContain("未排计划");
+	const toolbar = document.querySelector('[role="treegrid"]')?.firstElementChild;
+	expect(toolbar?.querySelectorAll("button")).toHaveLength(0);
+	// Title, the three tones and no today entry.
+	expect(toolbar?.querySelector('[aria-label="甘特条颜色说明"]')?.textContent).toBe("颜色正常关注逾期");
+	expect(toolbar?.textContent).toMatch(/\d{4}-\d{2}-\d{2} ~ \d{4}-\d{2}-\d{2}/);
+	expect(document.querySelectorAll('[class*="bg-red-500"]')).toHaveLength(0);
+});
+
+it("applies the screen's header, grid text, line, bar text, today and toolbar colors", () => {
+	const style = (selector: string) => document.querySelector(selector)?.getAttribute("style") ?? "";
+	document.body.innerHTML = renderToStaticMarkup(
+		<BoardHierarchicalGanttWithModal
+			cardData={data(rows)}
+			hierarchyMode="equipment"
+			viewOptions={resolveGanttViewOptions({
+				ganttHeaderTextColor: "#111111",
+				ganttTextColor: "#222222",
+				ganttLineColor: "#333333",
+				ganttBarTextColor: "#444444",
+				ganttTodayColor: "#555555",
+				ganttToolbarTextColor: "#666666",
+			})}
+		/>,
+	);
+	expect(style('[role="treegrid"] .z-30')).toContain("color:#111111");
+	expect(style('[data-equipment-id="EQP-02"] strong')).toContain("color:#222222");
+	// Completion and date take the grid text color while 侧边文字色 is unset.
+	expect(style('[data-equipment-id="EQP-02"] .font-bold')).toContain("color:#222222");
+	expect(style('[data-equipment-id="EQP-02"]')).toContain("border-bottom:1px solid #333333");
+	expect(style('[data-equipment-id="EQP-02"] [data-gantt-tone]')).toContain("color:#444444");
+	expect(style('[data-equipment-id="EQP-02"] [class*="bg-red-500"]')).toContain("background:#555555");
+	expect(style('[aria-label="甘特条颜色说明"]')).toContain("color:#666666");
+	const swatches = [...document.querySelectorAll('[aria-label="甘特条颜色说明"] [aria-hidden="true"]')];
+	expect(swatches[3]?.getAttribute("style")).toContain("background:#555555");
+});
+
+it("fits the whole range into the visible track when the screen's default zoom is 适应", async () => {
+	vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(1722);
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	try {
+		await act(async () => {
+			root.render(<BoardHierarchicalGanttWithModal cardData={data(rows)} hierarchyMode="equipment" defaultZoom="fit" />);
+		});
+		const fit = [...host.querySelectorAll("button")].find((button) => button.textContent === "适应");
+		expect(fit?.getAttribute("aria-pressed")).toBe("true");
+		// 1722px scroll area - 720px grid - 2px = a 1000px track.
+		expect(host.querySelector<HTMLElement>('[role="treegrid"] > div:nth-child(2) > div')?.style.width).toBe("1720px");
 	} finally {
 		await act(async () => {
 			root.unmount();

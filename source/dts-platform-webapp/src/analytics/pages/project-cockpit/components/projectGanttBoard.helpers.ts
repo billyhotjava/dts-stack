@@ -82,6 +82,99 @@ export function resolveGanttStyleOptions(config: Record<string, unknown>): Gantt
 	};
 }
 
+/** Left-grid columns of the hierarchical gantt after the name column. */
+export type GanttGridColumnKey = "unit" | "rate" | "date";
+
+export type GanttLegendLabelKey = "title" | GanttTone | "today";
+
+/**
+ * Screen-editable toolbar, left grid, wording and line colors of the hierarchical gantt (the other gantt-chart
+ * config gantt* keys). Like GanttStyleOptions, an omitted field keeps the built-in behaviour.
+ */
+export type GanttViewOptions = {
+	hideZoom?: boolean;
+	zoomLabel?: string;
+	hideExpandButtons?: boolean;
+	hideLegend?: boolean;
+	hideDateRange?: boolean;
+	nameHeader?: string;
+	/** A width is in px; the name column takes the rest. */
+	columns: Partial<Record<GanttGridColumnKey, { header?: string; hidden?: boolean; width?: number }>>;
+	hideSubline?: boolean;
+	indent?: number;
+	barLabel?: "name" | "none";
+	hideToday?: boolean;
+	colors: {
+		headerText?: string;
+		text?: string;
+		hoverBg?: string;
+		line?: string;
+		today?: string;
+		barText?: string;
+		toolbarText?: string;
+	};
+	legendLabels: Partial<Record<GanttLegendLabelKey, string>>;
+	emptyText?: string;
+	noPlanText?: string;
+};
+
+const configFlag = (value: unknown): true | undefined => (value === true ? true : undefined);
+
+/** Drops unset entries, so an untouched config resolves to empty groups. */
+function definedOnly<T extends Record<string, unknown>>(entries: T): Partial<T> {
+	return Object.fromEntries(Object.entries(entries).filter(([, value]) => value !== undefined)) as Partial<T>;
+}
+
+export function resolveGanttViewOptions(config: Record<string, unknown>): GanttViewOptions {
+	const columns: GanttViewOptions["columns"] = {};
+	for (const [column, headerKey, hideKey, widthKey] of [
+		["unit", "ganttUnitHeader", "ganttHideUnitColumn", "ganttUnitColumnWidth"],
+		["rate", "ganttRateHeader", "ganttHideRateColumn", "ganttRateColumnWidth"],
+		["date", "ganttDateHeader", "ganttHideDateColumn", "ganttDateColumnWidth"],
+	] as const) {
+		const options = definedOnly({
+			header: configText(config[headerKey]),
+			hidden: configFlag(config[hideKey]),
+			width: configNumber(config[widthKey], 40, 400),
+		});
+		if (Object.keys(options).length) columns[column] = options;
+	}
+	const barLabel = config.ganttBarLabel;
+	return {
+		...definedOnly({
+			hideZoom: configFlag(config.ganttHideZoom),
+			zoomLabel: configText(config.ganttZoomLabel),
+			hideExpandButtons: configFlag(config.ganttHideExpandButtons),
+			hideLegend: configFlag(config.ganttHideLegend),
+			hideDateRange: configFlag(config.ganttHideDateRange),
+			nameHeader: configText(config.ganttNameHeader),
+			hideSubline: configFlag(config.ganttHideSubline),
+			indent: configNumber(config.ganttIndent, 0, 60),
+			barLabel: barLabel === "name" || barLabel === "none" ? barLabel : undefined,
+			hideToday: configFlag(config.ganttHideToday),
+			emptyText: configText(config.ganttEmptyText),
+			noPlanText: configText(config.ganttNoPlanText),
+		}),
+		columns,
+		colors: definedOnly({
+			headerText: configText(config.ganttHeaderTextColor),
+			text: configText(config.ganttTextColor),
+			hoverBg: configText(config.ganttHoverBg),
+			line: configText(config.ganttLineColor),
+			today: configText(config.ganttTodayColor),
+			barText: configText(config.ganttBarTextColor),
+			toolbarText: configText(config.ganttToolbarTextColor),
+		}),
+		legendLabels: definedOnly({
+			title: configText(config.ganttLegendTitle),
+			normal: configText(config.ganttNormalLabel),
+			warn: configText(config.ganttWarnLabel),
+			high: configText(config.ganttHighLabel),
+			today: configText(config.ganttTodayLabel),
+		}),
+	};
+}
+
 /**
  * Left-grid columns of the flat (detail) gantt. "default" keeps the PJM layout every existing screen uses;
  * "planRange" shows 计划开始 / 计划完成 / 实际完成 for screens whose nodes only carry those three dates.

@@ -194,6 +194,9 @@ export function GanttZoomToolbar({
 	fitOption,
 	actions,
 	extra,
+	hideZoom,
+	zoomLabel,
+	textColor,
 }: {
 	zoom: GanttZoom;
 	setZoom: (z: GanttZoom) => void;
@@ -207,6 +210,12 @@ export function GanttZoomToolbar({
 	actions?: ReactNode;
 	/** Right-aligned content before meta, kept on the same row (the equipment gantt's colour legend). */
 	extra?: ReactNode;
+	/** Leaves out the zoom label and buttons (gantt-chart config ganttHideZoom); actions, extra and meta stay. */
+	hideZoom?: boolean;
+	/** Replaces the "时间粒度" label. */
+	zoomLabel?: string;
+	/** One color for every toolbar text (gantt-chart config ganttToolbarTextColor). */
+	textColor?: string;
 }) {
 	const fontSize = fontSizeOverride ?? (largeText ? 14 : undefined);
 	const options: GanttZoom[] = fitOption
@@ -224,41 +233,51 @@ export function GanttZoomToolbar({
 			style={{ gap: 16, padding: "0 4px 8px", flexWrap: "wrap" }}
 		>
 			<div className="flex items-center gap-2" style={{ gap: 8 }}>
-				<span className={`text-xs ${dark ? "text-white/60" : "text-[#475569]"}`} style={{ fontSize }}>
-					时间粒度
-				</span>
-				<div className="inline-flex -space-x-px">
-					{options.map((k, idx) => {
-						const isActive = zoom === k;
-						const round = idx === 0 ? "rounded-l-md" : idx === options.length - 1 ? "rounded-r-md" : "";
-						return (
-							<button
-								key={k}
-								type="button"
-								onClick={() => setZoom(k)}
-								title={k === "fit" ? "整段时间铺满可视宽度" : undefined}
-								aria-pressed={isActive}
-								style={{
-									padding: "4px 10px",
-									fontSize,
-									borderWidth: 1,
-									borderStyle: "solid",
-									borderColor: isActive ? "#60a5fa" : "#64748b",
-									background: isActive ? "rgba(59,130,246,0.22)" : "transparent",
-									color: dark ? "#dbeafe" : "#334155",
-								}}
-								className={`px-2.5 py-1 text-xs border transition-colors ${isActive ? activeCls : idleCls} ${round}`}
-							>
-								{ZOOM_LABEL[k]}
-							</button>
-						);
-					})}
-				</div>
+				{hideZoom ? null : (
+					<>
+						<span
+							className={`text-xs ${dark ? "text-white/60" : "text-[#475569]"}`}
+							style={{ fontSize, color: textColor }}
+						>
+							{zoomLabel ?? "时间粒度"}
+						</span>
+						<div className="inline-flex -space-x-px">
+							{options.map((k, idx) => {
+								const isActive = zoom === k;
+								const round = idx === 0 ? "rounded-l-md" : idx === options.length - 1 ? "rounded-r-md" : "";
+								return (
+									<button
+										key={k}
+										type="button"
+										onClick={() => setZoom(k)}
+										title={k === "fit" ? "整段时间铺满可视宽度" : undefined}
+										aria-pressed={isActive}
+										style={{
+											padding: "4px 10px",
+											fontSize,
+											borderWidth: 1,
+											borderStyle: "solid",
+											borderColor: isActive ? "#60a5fa" : "#64748b",
+											background: isActive ? "rgba(59,130,246,0.22)" : "transparent",
+											color: textColor ?? (dark ? "#dbeafe" : "#334155"),
+										}}
+										className={`px-2.5 py-1 text-xs border transition-colors ${isActive ? activeCls : idleCls} ${round}`}
+									>
+										{ZOOM_LABEL[k]}
+									</button>
+								);
+							})}
+						</div>
+					</>
+				)}
 				{actions}
 			</div>
 			{extra ? <div style={{ marginLeft: "auto", minWidth: 0 }}>{extra}</div> : null}
 			{meta ? (
-				<span className={`text-[11px] ${dark ? "text-white/45" : "text-[#64748b]"}`} style={{ fontSize }}>
+				<span
+					className={`text-[11px] ${dark ? "text-white/45" : "text-[#64748b]"}`}
+					style={{ fontSize, color: textColor }}
+				>
 					{meta}
 				</span>
 			) : null}
@@ -271,16 +290,21 @@ export function GanttTimelineHeader({
 	dark,
 	largeText,
 	fontSize: fontSizeOverride,
+	textColor,
+	lineColor: lineColorOverride,
 }: {
 	scale: TimeScale;
 	dark?: boolean;
 	largeText?: boolean;
 	fontSize?: number;
+	/** Screen-configured tick label and guide colors; unset keeps the theme colors. */
+	textColor?: string;
+	lineColor?: string;
 }) {
 	const fontSize = fontSizeOverride ?? (largeText ? 14 : undefined);
-	const majorColor = dark ? "rgba(255,255,255,0.9)" : "rgba(15,23,42,0.85)";
-	const minorColor = dark ? "rgba(255,255,255,0.5)" : "rgba(71,85,105,0.6)";
-	const lineColor = dark ? "rgba(148,163,184,0.18)" : "rgba(148,163,184,0.22)";
+	const majorColor = textColor ?? (dark ? "rgba(255,255,255,0.9)" : "rgba(15,23,42,0.85)");
+	const minorColor = textColor ?? (dark ? "rgba(255,255,255,0.5)" : "rgba(71,85,105,0.6)");
+	const lineColor = lineColorOverride ?? (dark ? "rgba(148,163,184,0.18)" : "rgba(148,163,184,0.22)");
 	return (
 		<div
 			className="relative flex-shrink-0"
@@ -319,9 +343,18 @@ export function GanttTimelineHeader({
  * Background track rendered behind task bars. Draws vertical tick guides
  * at every timeline tick so rows visually align with the header.
  */
-export function GanttTrackGrid({ scale, dark }: { scale: TimeScale; dark?: boolean }) {
-	const lineColor = dark ? "rgba(148,163,184,0.10)" : "rgba(148,163,184,0.14)";
-	const majorLine = dark ? "rgba(148,163,184,0.18)" : "rgba(148,163,184,0.22)";
+export function GanttTrackGrid({
+	scale,
+	dark,
+	lineColor: lineColorOverride,
+}: {
+	scale: TimeScale;
+	dark?: boolean;
+	/** One screen-configured color for every guide. */
+	lineColor?: string;
+}) {
+	const lineColor = lineColorOverride ?? (dark ? "rgba(148,163,184,0.10)" : "rgba(148,163,184,0.14)");
+	const majorLine = lineColorOverride ?? (dark ? "rgba(148,163,184,0.18)" : "rgba(148,163,184,0.22)");
 	return (
 		<>
 			{scale.ticks.map((tick, i) => (

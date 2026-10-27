@@ -7,7 +7,13 @@ import {
 	type EquipmentGanttProject,
 	type EquipmentGanttRow,
 } from "../utils/equipmentGanttAdapter";
-import { type GanttStyleOptions, resolveGanttSideTextStyle } from "./projectGanttBoard.helpers";
+import {
+	type GanttGridColumnKey,
+	type GanttStyleOptions,
+	type GanttViewOptions,
+	resolveGanttSideTextStyle,
+	resolveGanttViewOptions,
+} from "./projectGanttBoard.helpers";
 import {
 	LEFT_GRID_WIDTH_HIER,
 	HEADER_HEIGHT,
@@ -22,9 +28,12 @@ import {
 	GanttTrackGrid,
 	formatDateShort,
 	EmptyShell,
-	type ZoomLevel,
+	type GanttZoom,
 	type TimeScale,
 } from "./GanttTimeline";
+
+const BUILT_IN_VIEW = resolveGanttViewOptions({});
+
 export function HierarchicalGantt({
 	equipment,
 	majorProjects,
@@ -35,6 +44,7 @@ export function HierarchicalGantt({
 	defaultZoom,
 	styleOptions,
 	defaultCollapsed,
+	viewOptions,
 }: {
 	equipment?: boolean;
 	majorProjects: MajorProject[];
@@ -42,10 +52,13 @@ export function HierarchicalGantt({
 	maxHeight?: number;
 	dark?: boolean;
 	sideTextColor?: string;
-	defaultZoom?: ZoomLevel;
+	/** "fit" (适应) spreads the whole range over the visible track and adds that button to the toolbar. */
+	defaultZoom?: GanttZoom;
 	styleOptions?: GanttStyleOptions;
 	/** Equipment mode: every device starts folded (gantt-chart config ganttDefaultCollapsed). */
 	defaultCollapsed?: boolean;
+	/** Screen-configured toolbar, grid columns, wording and line colors (see resolveGanttViewOptions). */
+	viewOptions?: GanttViewOptions;
 }) {
 	// Devices the user folded or unfolded away from the default, so rows a new filter brings in follow the default.
 	const [flipped, setFlipped] = useState<Set<string>>(() => new Set());
@@ -89,10 +102,31 @@ export function HierarchicalGantt({
 	const leftWidth = compact
 		? Math.min(280, Math.max(180, Math.floor(viewportWidth * 0.65)))
 		: (styleOptions?.leftWidth ?? (equipment ? 720 : LEFT_GRID_WIDTH_HIER));
-	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor);
+	const view = viewOptions ?? BUILT_IN_VIEW;
+	// Completion and date follow 侧边文字色 when it is set, otherwise the grid text color.
+	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor) ?? resolveGanttSideTextStyle(view.colors.text);
 	const fontScale = styleOptions?.fontScale ?? 1;
 	const rowHeight = styleOptions?.rowHeight ?? (equipment ? 72 : HIER_ROW_HEIGHT);
 	const barHeight = Math.min(styleOptions?.barHeight ?? 28, rowHeight - 4);
+	const grid = hierGridLayout(equipment, compact, leftWidth, view);
+
+	const fitZoom = defaultZoom === "fit";
+	const [scrollEl, setScrollEl] = useState<HTMLDivElement | null>(null);
+	const [scrollWidth, setScrollWidth] = useState(0);
+	useEffect(() => {
+		if (!fitZoom || !scrollEl) return;
+		const update = () => setScrollWidth(scrollEl.clientWidth);
+		update();
+		if (typeof ResizeObserver !== "undefined") {
+			const observer = new ResizeObserver(update);
+			observer.observe(scrollEl);
+			return () => observer.disconnect();
+		}
+		window.addEventListener("resize", update);
+		return () => window.removeEventListener("resize", update);
+	}, [fitZoom, scrollEl]);
+	// The fitted track stays 2px inside the scroll area so rounding never brings back a horizontal scrollbar.
+	const fitPx = fitZoom && scrollWidth > leftWidth ? scrollWidth - leftWidth - 2 : undefined;
 
 	const projectDates = useMemo(
 		() =>
@@ -119,10 +153,15 @@ export function HierarchicalGantt({
 		return projectDates.length || ranges.length ? [...projectDates, ...ranges] : [Date.now()];
 	}, [equipment, majorProjects, projectDates]);
 
-	const { zoom, setZoom, scale } = useGanttTimeScale(allDates, defaultZoom);
+	const { zoom, setZoom, scale } = useGanttTimeScale(allDates, defaultZoom, fitPx);
 
 	if (majorProjects.length === 0) {
-		return <EmptyShell dark={dark} message={equipment ? "当前筛选范围暂无设备。" : "当前筛选范围暂无重大项目。"} />;
+		return (
+			<EmptyShell
+				dark={dark}
+				message={view.emptyText ?? (equipment ? "当前筛选范围暂无设备。" : "当前筛选范围暂无重大项目。")}
+			/>
+		);
 	}
 	if (!scale) {
 		return <EmptyShell dark={dark} message="缺少计划日期，无法渲染甘特视图。" />;
@@ -130,11 +169,44 @@ export function HierarchicalGantt({
 
 	const headerBg = styleOptions?.headerBg ?? (dark ? (equipment ? "#1c4e85" : "rgba(15,23,36,0.95)") : "#f8fafc");
 	const rowBg = styleOptions?.rowBg ?? (dark ? (equipment ? "#285f96" : "rgba(15,23,36,0.6)") : "#ffffff");
-	const rowHoverBg = dark ? (equipment ? "#347bb7" : "rgba(59,130,246,0.1)") : "rgba(37,99,235,0.05)";
-	const lineColor = dark ? "rgba(148,163,184,0.16)" : "rgba(148,163,184,0.22)";
+	const rowHoverBg =
+		view.colors.hoverBg ?? (dark ? (equipment ? "#347bb7" : "rgba(59,130,246,0.1)") : "rgba(37,99,235,0.05)");
+	const lineColor = view.colors.line ?? (dark ? "rgba(148,163,184,0.16)" : "rgba(148,163,184,0.22)");
 
 	const dateRange = `${formatDateShort(scale.start)} ~ ${formatDateShort(scale.end)}`;
-	const meta = equipment ? (compact ? "" : dateRange) : `${majorProjects.length} 个重大项目 · ${dateRange}`;
+	// compact only happens in equipment mode, which shows the bare range.
+	const meta =
+		view.hideDateRange || compact ? "" : equipment ? dateRange : `${majorProjects.length} 个重大项目 · ${dateRange}`;
+	const toolbarButtonStyle = {
+		padding: "4px 10px",
+		border: "1px solid #64748b",
+		borderRadius: 4,
+		fontSize: scaledFontSize(fontScale, 14, 14),
+		color: view.colors.toolbarText,
+	};
+	const expandButtons =
+		equipment && !view.hideExpandButtons ? (
+			<div style={{ display: "flex", gap: 12, marginLeft: 12 }}>
+				<button type="button" style={toolbarButtonStyle} onClick={expandAll}>
+					全部展开
+				</button>
+				<button type="button" style={toolbarButtonStyle} onClick={collapseAll}>
+					全部收起
+				</button>
+			</div>
+		) : undefined;
+	const legend =
+		equipment && !view.hideLegend ? (
+			<GanttRiskLegend
+				dark={dark}
+				toneColors={styleOptions?.toneColors}
+				fontSize={scaledFontSize(fontScale, 14, 14)}
+				labels={view.legendLabels}
+				textColor={view.colors.toolbarText}
+				todayColor={view.colors.today}
+				hideToday={view.hideToday}
+			/>
+		) : undefined;
 
 	return (
 		<div
@@ -144,54 +216,24 @@ export function HierarchicalGantt({
 			role={equipment ? "treegrid" : undefined}
 			aria-label={equipment ? "设备采购层级甘特图" : undefined}
 		>
-			<GanttZoomToolbar
-				zoom={zoom}
-				setZoom={setZoom}
-				dark={dark}
-				meta={meta}
-				largeText={equipment}
-				fontSize={scaledFontSize(fontScale, equipment ? 14 : undefined, 12)}
-				actions={
-					equipment ? (
-						<div style={{ display: "flex", gap: 12, marginLeft: 12 }}>
-							<button
-								type="button"
-								style={{
-									padding: "4px 10px",
-									border: "1px solid #64748b",
-									borderRadius: 4,
-									fontSize: scaledFontSize(fontScale, 14, 14),
-								}}
-								onClick={expandAll}
-							>
-								全部展开
-							</button>
-							<button
-								type="button"
-								style={{
-									padding: "4px 10px",
-									border: "1px solid #64748b",
-									borderRadius: 4,
-									fontSize: scaledFontSize(fontScale, 14, 14),
-								}}
-								onClick={collapseAll}
-							>
-								全部收起
-							</button>
-						</div>
-					) : undefined
-				}
-				extra={
-					equipment ? (
-						<GanttRiskLegend
-							dark={dark}
-							toneColors={styleOptions?.toneColors}
-							fontSize={scaledFontSize(fontScale, 14, 14)}
-						/>
-					) : undefined
-				}
-			/>
+			{view.hideZoom && !expandButtons && !legend && !meta ? null : (
+				<GanttZoomToolbar
+					zoom={zoom}
+					setZoom={setZoom}
+					dark={dark}
+					meta={meta}
+					largeText={equipment}
+					fontSize={scaledFontSize(fontScale, equipment ? 14 : undefined, 12)}
+					fitOption={fitZoom}
+					hideZoom={view.hideZoom}
+					zoomLabel={view.zoomLabel}
+					textColor={view.colors.toolbarText}
+					actions={expandButtons}
+					extra={legend}
+				/>
+			)}
 			<div
+				ref={setScrollEl}
 				className="rounded-xl overflow-auto border"
 				style={{
 					maxHeight: equipment ? undefined : (maxHeight ?? 520),
@@ -220,12 +262,16 @@ export function HierarchicalGantt({
 							headerBg={headerBg}
 							lineColor={lineColor}
 							fontScale={fontScale}
+							grid={grid}
+							textColor={view.colors.headerText}
 						/>
 						<GanttTimelineHeader
 							scale={scale}
 							dark={dark}
 							largeText={equipment}
 							fontSize={scaledFontSize(fontScale, equipment ? 14 : undefined, 11)}
+							textColor={view.colors.headerText}
+							lineColor={view.colors.line}
 						/>
 					</div>
 
@@ -248,6 +294,8 @@ export function HierarchicalGantt({
 							barHeight={barHeight}
 							fontScale={fontScale}
 							toneColors={styleOptions?.toneColors}
+							grid={grid}
+							view={view}
 						/>
 					))}
 				</div>
@@ -256,10 +304,49 @@ export function HierarchicalGantt({
 	);
 }
 
-/** Equipment left grid: name, unit / person, completion, back-wall date. A grid narrowed below the built-in
- * 720px (ganttLeftWidth) shrinks the three fixed columns so the device name keeps most of the room. */
-function equipmentGridColumns(leftWidth: number): string {
-	return leftWidth < 720 ? "minmax(0, 1fr) 128px 72px 100px" : "minmax(0, 1fr) 156px 84px 104px";
+type HierGridLayout = {
+	template: string;
+	show: Record<GanttGridColumnKey, boolean>;
+	headers: Record<"name" | GanttGridColumnKey, string>;
+};
+
+/**
+ * Left grid: name, unit / person, completion, date. The equipment name takes the remaining room, and a grid
+ * narrowed below the built-in 720px (ganttLeftWidth) shrinks the three fixed columns; the compact (narrow
+ * viewport) equipment grid keeps only the name and completion. Screen config can rename, hide or size the last three.
+ */
+function hierGridLayout(
+	equipment: boolean | undefined,
+	compact: boolean | undefined,
+	leftWidth: number,
+	view: GanttViewOptions,
+): HierGridLayout {
+	const builtIn: Record<GanttGridColumnKey, string | null> = !equipment
+		? { unit: "1fr", rate: "0.7fr", date: "0.8fr" }
+		: compact
+			? { unit: null, rate: "60px", date: null }
+			: leftWidth < 720
+				? { unit: "128px", rate: "72px", date: "100px" }
+				: { unit: "156px", rate: "84px", date: "104px" };
+	const tracks = [equipment ? "minmax(0, 1fr)" : "1.5fr"];
+	const show = {} as Record<GanttGridColumnKey, boolean>;
+	for (const key of ["unit", "rate", "date"] as const) {
+		const column = view.columns[key];
+		const track = builtIn[key];
+		show[key] = track != null && !column?.hidden;
+		if (track == null || !show[key]) continue;
+		tracks.push(column?.width != null && !compact ? `${column.width}px` : track);
+	}
+	return {
+		template: tracks.join(" "),
+		show,
+		headers: {
+			name: view.nameHeader ?? (equipment ? "设备层级 / 序号" : "重大项目"),
+			unit: view.columns.unit?.header ?? (equipment ? "责任单位 / 责任人" : "责任科室 / 经理"),
+			rate: view.columns.rate?.header ?? "完成率",
+			date: view.columns.date?.header ?? (equipment ? "后墙时间" : "交付日期"),
+		},
+	};
 }
 
 function HierGridHeader({
@@ -270,6 +357,8 @@ function HierGridHeader({
 	headerBg,
 	lineColor,
 	fontScale,
+	grid,
+	textColor,
 }: {
 	compact?: boolean;
 	leftWidth: number;
@@ -278,6 +367,8 @@ function HierGridHeader({
 	headerBg: string;
 	lineColor: string;
 	fontScale: number;
+	grid: HierGridLayout;
+	textColor?: string;
 }) {
 	const text = dark ? "text-white/70" : "text-[#475569]";
 	return (
@@ -290,19 +381,16 @@ function HierGridHeader({
 				padding: "0 16px",
 				height: HEADER_HEIGHT,
 				fontSize: scaledFontSize(fontScale, equipment ? (compact ? 14 : 16) : undefined, 12),
-				gridTemplateColumns: equipment
-					? compact
-						? "minmax(0, 1fr) 60px"
-						: equipmentGridColumns(leftWidth)
-					: "1.5fr 1fr 0.7fr 0.8fr",
+				gridTemplateColumns: grid.template,
 				background: headerBg,
 				borderRight: `1px solid ${lineColor}`,
+				color: textColor,
 			}}
 		>
-			<span>{equipment ? "设备层级 / 序号" : "重大项目"}</span>
-			{!compact ? <span>{equipment ? "责任单位 / 责任人" : "责任科室 / 经理"}</span> : null}
-			<span className="text-right">完成率</span>
-			{!compact ? <span className="text-right">{equipment ? "后墙时间" : "交付日期"}</span> : null}
+			<span>{grid.headers.name}</span>
+			{grid.show.unit ? <span>{grid.headers.unit}</span> : null}
+			{grid.show.rate ? <span className="text-right">{grid.headers.rate}</span> : null}
+			{grid.show.date ? <span className="text-right">{grid.headers.date}</span> : null}
 		</div>
 	);
 }
@@ -324,6 +412,8 @@ function HierGanttRow({
 	barHeight,
 	fontScale,
 	toneColors,
+	grid,
+	view,
 }: {
 	compact?: boolean;
 	leftWidth: number;
@@ -341,6 +431,8 @@ function HierGanttRow({
 	barHeight: number;
 	fontScale: number;
 	toneColors?: GanttStyleOptions["toneColors"];
+	grid: HierGridLayout;
+	view: GanttViewOptions;
 }) {
 	const font = (px: number | undefined, classPx: number) => scaledFontSize(fontScale, px, classPx);
 	const allTasks = project.subprojects.flatMap((sp) => sp.tasks);
@@ -377,7 +469,18 @@ function HierGanttRow({
 	}
 
 	const todayPx = scale.toPx(Date.now());
-	const showToday = todayPx >= 0 && todayPx <= scale.totalPx;
+	const showToday = !view.hideToday && todayPx >= 0 && todayPx <= scale.totalPx;
+	const indent = view.indent ?? 16;
+	const countLabel =
+		widthPx > 120
+			? treeRow
+				? `${allTasks.length} 节点`
+				: `${project.subprojects.length} 子项目 · ${allTasks.length} 任务`
+			: widthPx > 48
+				? `${allTasks.length} ${treeRow ? "节点" : "任务"}`
+				: "";
+	const barText =
+		view.barLabel === "none" ? "" : view.barLabel === "name" ? (widthPx > 48 ? project.name : "") : countLabel;
 
 	return (
 		<div
@@ -422,22 +525,18 @@ function HierGanttRow({
 					left: 0,
 					gap: 12,
 					padding: "0 16px",
-					gridTemplateColumns: treeRow
-						? compact
-							? "minmax(0, 1fr) 60px"
-							: equipmentGridColumns(leftWidth)
-						: "1.5fr 1fr 0.7fr 0.8fr",
+					gridTemplateColumns: grid.template,
 					background: treeRow && dark ? rowBg : effectiveBg,
 					borderRight: `1px solid ${lineColor}`,
 				}}
 			>
 				<div
 					className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
-					style={{ fontSize: font(treeRow ? 14 : undefined, 12) }}
+					style={{ fontSize: font(treeRow ? 14 : undefined, 12), color: view.colors.text }}
 				>
 					<div
 						className="flex items-center min-w-0"
-						style={treeRow ? { paddingLeft: treeRow.depth * (compact ? 10 : 16) } : undefined}
+						style={treeRow ? { paddingLeft: treeRow.depth * (compact ? Math.min(10, indent) : indent) } : undefined}
 					>
 						{treeRow ? (
 							treeRow.hasChildren ? (
@@ -461,34 +560,37 @@ function HierGanttRow({
 						{treeRow ? <span className="mr-1.5 flex-shrink-0">{project.seqNo}</span> : null}
 						<strong
 							className={`truncate text-[14px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`}
-							style={{ fontSize: font(treeRow ? (compact ? 16 : 18) : undefined, 14) }}
+							style={{ fontSize: font(treeRow ? (compact ? 16 : 18) : undefined, 14), color: view.colors.text }}
 							title={project.name}
 						>
 							{project.name}
 						</strong>
 					</div>
-					<span className="truncate">
-						{treeRow
-							? `${project.equipmentId} · ${allTasks.length} 节点`
-							: `${project.subprojects.length} 子项目 · ${allTasks.length} 任务`}
-					</span>
+					{view.hideSubline ? null : (
+						<span className="truncate">
+							{treeRow
+								? `${project.equipmentId} · ${allTasks.length} 节点`
+								: `${project.subprojects.length} 子项目 · ${allTasks.length} 任务`}
+						</span>
+					)}
 				</div>
 				<span
-					hidden={compact}
+					hidden={!grid.show.unit}
 					className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
-					style={{ fontSize: font(treeRow ? 16 : undefined, 12) }}
+					style={{ fontSize: font(treeRow ? 16 : undefined, 12), color: view.colors.text }}
 				>
 					{project.responsibleDept ?? ""}
 					{project.manager ? ` · ${project.manager}` : ""}
 				</span>
 				<span
+					hidden={!grid.show.rate}
 					className="text-right text-[18px] font-bold"
 					style={{ ...sideTextStyle, fontSize: font(treeRow ? (compact ? 18 : 20) : undefined, 18) }}
 				>
 					{treeRow && project.kpi?.completionRate == null ? "—" : `${project.kpi?.completionRate ?? 0}%`}
 				</span>
 				<span
-					hidden={compact}
+					hidden={!grid.show.date}
 					className="text-right text-xs"
 					style={{ ...sideTextStyle, fontSize: font(treeRow ? 16 : undefined, 12) }}
 				>
@@ -498,7 +600,7 @@ function HierGanttRow({
 
 			{/* Right side: timeline track */}
 			<div className="relative flex-shrink-0" style={{ width: scale.totalPx, background: effectiveBg }}>
-				<GanttTrackGrid scale={scale} dark={dark} />
+				<GanttTrackGrid scale={scale} dark={dark} lineColor={view.colors.line} />
 				{hasBar ? (
 					<div
 						data-gantt-tone={treeRow ? tone : undefined}
@@ -511,28 +613,23 @@ function HierGanttRow({
 							height: barHeight,
 							background: resolveToneBackground(tone, toneColors),
 							borderRadius: treeRow ? barHeight / 2 : undefined,
+							color: view.colors.barText,
 						}}
 					>
-						{widthPx > 120
-							? treeRow
-								? `${allTasks.length} 节点`
-								: `${project.subprojects.length} 子项目 · ${allTasks.length} 任务`
-							: widthPx > 48
-								? `${allTasks.length} ${treeRow ? "节点" : "任务"}`
-								: ""}
+						{barText}
 					</div>
 				) : treeRow ? (
 					<span
 						className="absolute left-4 text-xs opacity-60"
 						style={{ top: "50%", transform: "translateY(-50%)", fontSize: font(14, 14) }}
 					>
-						暂无节点计划
+						{view.noPlanText ?? "暂无节点计划"}
 					</span>
 				) : null}
 				{showToday ? (
 					<div
 						className="absolute top-0 bottom-0 w-0.5 bg-red-500/60 pointer-events-none z-[4]"
-						style={{ left: todayPx }}
+						style={{ left: todayPx, background: view.colors.today }}
 					/>
 				) : null}
 			</div>

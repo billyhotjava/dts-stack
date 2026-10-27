@@ -10,7 +10,7 @@ import {
 	EquipmentDateTrack,
 } from "./EquipmentGanttDates";
 import { equipmentDateValue } from "./equipmentGanttDates.helpers";
-import type { TimeScale, ZoomLevel } from "./GanttTimeline";
+import type { GanttZoom, TimeScale } from "./GanttTimeline";
 import {
 	EmptyShell,
 	FLAT_ROW_HEIGHT,
@@ -26,7 +26,12 @@ import {
 	useGanttTimeScale,
 } from "./GanttTimeline";
 import { HierarchicalGantt } from "./HierarchicalGantt";
-import type { GanttFlatColumnLayout, GanttFlatColumnMode, GanttStyleOptions } from "./projectGanttBoard.helpers";
+import type {
+	GanttFlatColumnLayout,
+	GanttFlatColumnMode,
+	GanttStyleOptions,
+	GanttViewOptions,
+} from "./projectGanttBoard.helpers";
 import {
 	getGanttOwnerLabelPlacement,
 	resolveGanttBaselineRange,
@@ -63,13 +68,15 @@ type Props = {
 	maxHeight?: number;
 	sideTextColor?: string;
 	dark?: boolean;
-	defaultZoom?: ZoomLevel;
+	defaultZoom?: GanttZoom;
 	/** Flat mode only: left-grid columns; omitted keeps the default PJM layout. */
 	flatColumns?: GanttFlatColumnMode;
 	/** Hierarchical mode only: screen-configured colors and sizes. */
 	styleOptions?: GanttStyleOptions;
 	/** Hierarchical equipment mode only: every device starts folded. */
 	defaultCollapsed?: boolean;
+	/** Hierarchical mode only: screen-configured toolbar, grid columns, wording and line colors. */
+	viewOptions?: GanttViewOptions;
 };
 
 // ──────────────────────────────────────────────────────────────────────────
@@ -126,6 +133,7 @@ export function ProjectGanttBoard(props: Props) {
 				defaultZoom={props.defaultZoom}
 				styleOptions={props.styleOptions}
 				defaultCollapsed={props.defaultCollapsed}
+				viewOptions={props.viewOptions}
 			/>
 		);
 	}
@@ -167,7 +175,7 @@ function FlatGantt({
 	sideTextColor?: string;
 	dark?: boolean;
 	highlightedTaskName?: string;
-	defaultZoom?: ZoomLevel;
+	defaultZoom?: GanttZoom;
 }) {
 	// Equipment details measure the board so the grid and a fitted timeline share its width.
 	const [boardEl, setBoardEl] = useState<HTMLDivElement | null>(null);

@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, expect, it, vi } from "vitest";
 import { ProjectGanttBoard } from "./ProjectGanttBoard";
 import { BoardHierarchicalGanttWithModal } from "./ProjectDetailGanttModal";
+import { resolveGanttViewOptions } from "./projectGanttBoard.helpers";
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -147,4 +148,44 @@ it("keeps the existing flat task board and its task-detail callback", async () =
 	} finally {
 		await act(async () => root.unmount());
 	}
+});
+
+it("lets a project screen rename, hide and size the left-grid columns and change the wording", () => {
+	const header = () => document.querySelector(".z-30");
+	const headerTexts = () => [...(header()?.children ?? [])].map((cell) => cell.textContent);
+	const subprojectMentions = () => (document.body.textContent ?? "").split("子项目").length - 1;
+	document.body.innerHTML = renderToStaticMarkup(
+		<ProjectGanttBoard renderMode="hierarchical" majorProjects={[project("原项目A")]} />,
+	);
+	expect(headerTexts()).toEqual(["重大项目", "责任科室 / 经理", "完成率", "交付日期"]);
+	expect(header()?.getAttribute("style")).toContain("grid-template-columns:1.5fr 1fr 0.7fr 0.8fr");
+	expect(document.body.textContent).toContain("1 个重大项目");
+	expect(subprojectMentions()).toBe(2);
+
+	document.body.innerHTML = renderToStaticMarkup(
+		<ProjectGanttBoard
+			renderMode="hierarchical"
+			majorProjects={[project("原项目A")]}
+			viewOptions={resolveGanttViewOptions({
+				ganttNameHeader: "项目",
+				ganttHideUnitColumn: true,
+				ganttRateColumnWidth: 90,
+				ganttHideDateRange: true,
+				ganttBarLabel: "none",
+			})}
+		/>,
+	);
+	expect(headerTexts()).toEqual(["项目", "完成率", "交付日期"]);
+	expect(header()?.getAttribute("style")).toContain("grid-template-columns:1.5fr 90px 0.8fr");
+	expect(document.body.textContent).not.toContain("个重大项目");
+	expect(subprojectMentions()).toBe(1);
+	expect(
+		renderToStaticMarkup(
+			<ProjectGanttBoard
+				renderMode="hierarchical"
+				majorProjects={[]}
+				viewOptions={resolveGanttViewOptions({ ganttEmptyText: "暂无项目数据" })}
+			/>,
+		),
+	).toContain("暂无项目数据");
 });

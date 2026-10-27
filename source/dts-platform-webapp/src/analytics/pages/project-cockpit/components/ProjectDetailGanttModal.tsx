@@ -6,11 +6,13 @@ import { useEquipmentDay } from "../utils/useEquipmentDay";
 import { buildEquipmentGanttProjects } from "../utils/equipmentGanttAdapter";
 import { aggregateMajorProjects, type FlatProjectNodeRow } from "../utils/majorProjectAggregator";
 import { EquipmentDateLegend } from "./EquipmentGanttDates";
+import type { GanttZoom } from "./GanttTimeline";
 import { ProjectGanttBoard, type ProjectGanttTask } from "./ProjectGanttBoard";
 import {
 	type GanttFlatColumnMode,
 	type GanttLegendKey,
 	type GanttStyleOptions,
+	type GanttViewOptions,
 	resolveGanttLegend,
 } from "./projectGanttBoard.helpers";
 import "./ProjectDetailGanttModal.css";
@@ -50,16 +52,18 @@ export function BoardHierarchicalGanttWithModal({
 	detail,
 	styleOptions,
 	defaultCollapsed,
+	viewOptions,
 }: {
 	cardData: CardData | null | undefined;
 	hierarchyMode?: "equipment";
 	maxHeight?: number;
 	dark?: boolean;
 	sideTextColor?: string;
-	defaultZoom?: "day" | "week" | "month" | "quarter";
+	defaultZoom?: GanttZoom;
 	defaultCollapsed?: boolean;
 	detail?: GanttDetailOptions;
 	styleOptions?: GanttStyleOptions;
+	viewOptions?: GanttViewOptions;
 }) {
 	const [activeProject, setActiveProject] = useState<MajorProject | null>(null);
 	const equipmentDay = useEquipmentDay(hierarchyMode === "equipment");
@@ -86,6 +90,7 @@ export function BoardHierarchicalGanttWithModal({
 				defaultZoom={defaultZoom}
 				styleOptions={styleOptions}
 				defaultCollapsed={defaultCollapsed}
+				viewOptions={viewOptions}
 				onProjectClick={setActiveProject}
 			/>
 			<ProjectDetailGanttModal

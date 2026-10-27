@@ -1,4 +1,4 @@
-import type { ComponentConfigSchema } from '../types';
+import type { ComponentConfigSchema, ConfigField, ConfigGroup } from '../types';
 import { STANDARD_GROUPS } from '../types';
 import { ECHARTS_COMMON_FIELDS, AXIS_CHART_FIELDS } from './common';
 
@@ -206,10 +206,35 @@ const waterfallChartSchema: ComponentConfigSchema = {
 const isGanttBoard = (config: Record<string, unknown>) =>
     config.renderMode === 'board' || config.renderMode === 'board-hierarchical';
 const isHierarchicalGantt = (config: Record<string, unknown>) => config.renderMode === 'board-hierarchical';
+const isEquipmentGantt = (config: Record<string, unknown>) =>
+    isHierarchicalGantt(config) && config.hierarchyMode === 'equipment';
+// The equipment detail draws its own date columns and legend, so these two only reach the project detail.
+const isProjectGantt = (config: Record<string, unknown>) =>
+    isHierarchicalGantt(config) && config.hierarchyMode !== 'equipment';
+const isEquipmentLegend = (config: Record<string, unknown>) => isEquipmentGantt(config) && config.ganttHideLegend !== true;
+
+// Hierarchical board sections, closed by default to keep the panel short. resolveGanttViewOptions reads
+// their gantt* keys, and an empty value keeps the built-in look.
+const GANTT_TOOLBAR_GROUP: ConfigGroup = { key: 'ganttToolbar', label: '工具栏', defaultOpen: false };
+const GANTT_GRID_GROUP: ConfigGroup = { key: 'ganttGrid', label: '左侧表格', defaultOpen: false };
+const GANTT_TEXT_GROUP: ConfigGroup = { key: 'ganttText', label: '文字', defaultOpen: false };
+const GANTT_DETAIL_GROUP: ConfigGroup = { key: 'ganttDetail', label: '明细弹窗', defaultOpen: false };
+const KEEP_DEFAULT = '留空保持默认';
+
+/** Header text, hide switch and width of one left-grid column after the name. */
+const ganttGridColumnFields = (name: string, label: string): ConfigField[] => [
+    { key: `gantt${name}Header`, label: `${label}列标题`, type: 'text', group: 'ganttGrid', placeholder: KEEP_DEFAULT, showIf: isHierarchicalGantt },
+    { key: `ganttHide${name}Column`, label: `隐藏${label}列`, type: 'boolean', group: 'ganttGrid', showIf: isHierarchicalGantt },
+    { key: `gantt${name}ColumnWidth`, label: `${label}列宽度`, type: 'number', group: 'ganttGrid', min: 40, max: 400, step: 4, placeholder: '自动',
+        showIf: (config) => isHierarchicalGantt(config) && config[`ganttHide${name}Column`] !== true },
+];
 
 const ganttChartSchema: ComponentConfigSchema = {
     type: 'gantt-chart',
-    groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.advanced],
+    groups: [
+        STANDARD_GROUPS.content, STANDARD_GROUPS.chart, GANTT_TOOLBAR_GROUP, GANTT_GRID_GROUP, STANDARD_GROUPS.appearance,
+        GANTT_TEXT_GROUP, STANDARD_GROUPS.layout, GANTT_DETAIL_GROUP, STANDARD_GROUPS.advanced,
+    ],
     fields: [
         { key: 'title',         label: '标题',       type: 'text',   group: 'content' },
         { key: 'renderMode',    label: '渲染模式',   type: 'select', group: 'chart', options: [
@@ -217,19 +242,34 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '看板',             value: 'board' },
             { label: '详细看板',         value: 'board-hierarchical' },
         ], defaultValue: '' },
-        { key: 'hierarchyMode', label: '层级方式', type: 'select', group: 'chart', options: [{ label: '项目汇总', value: '' }, { label: '设备父子层级', value: 'equipment' }], defaultValue: '' },
-        { key: 'detailColumns', label: '明细列',     type: 'select', group: 'chart', options: [
-            { label: '默认（计划 / 实际）',               value: '' },
-            { label: '计划开始 / 计划完成 / 实际完成',    value: 'planRange' },
-        ], defaultValue: '' },
-        { key: 'detailHideEmptyInfo', label: '明细隐藏无数据项', type: 'boolean', group: 'chart', defaultValue: false },
+        { key: 'hierarchyMode', label: '层级方式', type: 'select', group: 'chart', options: [{ label: '项目汇总', value: '' }, { label: '设备父子层级', value: 'equipment' }], defaultValue: '', showIf: isHierarchicalGantt },
         { key: 'defaultZoom',   label: '默认时间粒度', type: 'select', group: 'chart', options: [
             { label: '自动', value: '' },
+            { label: '适应宽度（详细看板）', value: 'fit' },
             { label: '日',   value: 'day' },
             { label: '周',   value: 'week' },
             { label: '月',   value: 'month' },
             { label: '季度', value: 'quarter' },
         ], defaultValue: '', showIf: isGanttBoard },
+        { key: 'ganttDefaultCollapsed', label: '默认全部收起', type: 'boolean', group: 'chart', defaultValue: false, showIf: isEquipmentGantt },
+
+        // Toolbar
+        { key: 'ganttHideZoom',          label: '隐藏时间粒度', type: 'boolean', group: 'ganttToolbar', showIf: isHierarchicalGantt },
+        { key: 'ganttZoomLabel',         label: '时间粒度文字', type: 'text',    group: 'ganttToolbar', placeholder: '时间粒度',
+            showIf: (config) => isHierarchicalGantt(config) && config.ganttHideZoom !== true },
+        { key: 'ganttHideExpandButtons', label: '隐藏展开/收起', type: 'boolean', group: 'ganttToolbar', showIf: isEquipmentGantt },
+        { key: 'ganttHideLegend',        label: '隐藏颜色说明', type: 'boolean', group: 'ganttToolbar', showIf: isEquipmentGantt },
+        { key: 'ganttHideDateRange',     label: '隐藏日期范围', type: 'boolean', group: 'ganttToolbar', showIf: isHierarchicalGantt },
+        { key: 'ganttToolbarTextColor',  label: '工具栏文字色', type: 'color',   group: 'ganttToolbar', showIf: isHierarchicalGantt },
+
+        // Left grid
+        { key: 'ganttNameHeader',  label: '名称列标题', type: 'text',    group: 'ganttGrid', placeholder: KEEP_DEFAULT, showIf: isHierarchicalGantt },
+        { key: 'ganttHideSubline', label: '隐藏编号行', type: 'boolean', group: 'ganttGrid', showIf: isHierarchicalGantt },
+        { key: 'ganttIndent',      label: '每级缩进',   type: 'number',  group: 'ganttGrid', min: 0, max: 60, step: 2, placeholder: '16', unit: 'px', showIf: isEquipmentGantt },
+        ...ganttGridColumnFields('Unit', '责任'),
+        ...ganttGridColumnFields('Rate', '完成率'),
+        ...ganttGridColumnFields('Date', '日期'),
+
         { key: 'sideTextColor', label: '侧边文字色', type: 'color',  group: 'appearance' },
         // Hierarchical board look — unset keeps the built-in colors and sizes (see resolveGanttStyleOptions).
         { key: 'ganttNormalColor', label: '正常条形色',      type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
@@ -237,12 +277,48 @@ const ganttChartSchema: ComponentConfigSchema = {
         { key: 'ganttHighColor',   label: '逾期/高风险条形色', type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
         { key: 'ganttHeaderBg',    label: '表头背景色',      type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
         { key: 'ganttRowBg',       label: '行背景色',        type: 'color', group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttHeaderTextColor', label: '表头文字色', type: 'color',   group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttTextColor',       label: '表格文字色', type: 'color',   group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttHoverBg',         label: '悬停背景色', type: 'color',   group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttLineColor',       label: '网格线颜色', type: 'color',   group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttBarTextColor',    label: '条形文字色', type: 'color',   group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttHideToday',       label: '隐藏今日线', type: 'boolean', group: 'appearance', showIf: isHierarchicalGantt },
+        { key: 'ganttTodayColor',      label: '今日线颜色', type: 'color',   group: 'appearance',
+            showIf: (config) => isHierarchicalGantt(config) && config.ganttHideToday !== true },
+
+        // Wording
+        { key: 'ganttBarLabel', label: '条形文字', type: 'select', group: 'ganttText', options: [
+            { label: '节点数 / 任务数', value: '' },
+            { label: '名称',            value: 'name' },
+            { label: '不显示',          value: 'none' },
+        ], defaultValue: '', showIf: isHierarchicalGantt },
+        { key: 'ganttLegendTitle', label: '颜色说明标题', type: 'text', group: 'ganttText', placeholder: '条形颜色：', showIf: isEquipmentLegend },
+        { key: 'ganttNormalLabel', label: '“正常”文字',   type: 'text', group: 'ganttText', placeholder: '正常', showIf: isEquipmentLegend },
+        { key: 'ganttWarnLabel',   label: '“关注”文字',   type: 'text', group: 'ganttText', placeholder: '关注', showIf: isEquipmentLegend },
+        { key: 'ganttHighLabel',   label: '“滞后”文字',   type: 'text', group: 'ganttText', placeholder: '滞后', showIf: isEquipmentLegend },
+        { key: 'ganttTodayLabel',  label: '“今日”文字',   type: 'text', group: 'ganttText', placeholder: '今日（竖线）',
+            showIf: (config) => isEquipmentLegend(config) && config.ganttHideToday !== true },
+        { key: 'ganttEmptyText',   label: '无数据提示',   type: 'text', group: 'ganttText', placeholder: KEEP_DEFAULT, showIf: isHierarchicalGantt },
+        { key: 'ganttNoPlanText',  label: '无计划提示',   type: 'text', group: 'ganttText', placeholder: '暂无节点计划', showIf: isEquipmentGantt },
+
         { key: 'ganttLeftWidth',   label: '左侧表格宽度', type: 'number', group: 'layout', min: 200, max: 1600, step: 10, placeholder: '自动', showIf: isHierarchicalGantt },
         { key: 'ganttRowHeight',   label: '行高',         type: 'number', group: 'layout', min: 40,  max: 160,  step: 2,  placeholder: '自动', showIf: isHierarchicalGantt },
         { key: 'ganttBarHeight',   label: '条形高度',     type: 'number', group: 'layout', min: 8,   max: 60,   step: 1,  placeholder: '自动', showIf: isHierarchicalGantt },
         { key: 'ganttFontScale',   label: '字号缩放',     type: 'number', group: 'layout', min: 0.6, max: 2,    step: 0.05, placeholder: '1', unit: '倍', showIf: isHierarchicalGantt },
-        { key: 'ganttDefaultCollapsed', label: '默认全部收起', type: 'boolean', group: 'chart', defaultValue: false, showIf: (config) => isHierarchicalGantt(config) && config.hierarchyMode === 'equipment' },
-        { key: 'detailLegend',  label: '明细图例',   type: 'json',   group: 'advanced' },
+
+        // Detail popup
+        { key: 'detailColumns', label: '明细列',     type: 'select', group: 'ganttDetail', options: [
+            { label: '默认（计划 / 实际）',               value: '' },
+            { label: '计划开始 / 计划完成 / 实际完成',    value: 'planRange' },
+        ], defaultValue: '', showIf: isProjectGantt },
+        { key: 'detailHideEmptyInfo', label: '明细隐藏无数据项', type: 'boolean', group: 'ganttDetail', defaultValue: false, showIf: isHierarchicalGantt },
+        { key: 'detailLegend',  label: '明细图例',   type: 'multi-select', group: 'ganttDetail', placeholder: '全部显示', options: [
+            { label: '计划',   value: 'plan' },
+            { label: '实际',   value: 'actual' },
+            { label: '基线',   value: 'baseline' },
+            { label: '里程碑', value: 'milestone' },
+            { label: '今日',   value: 'today' },
+        ], showIf: isProjectGantt },
         { key: 'tasks',         label: '任务数据',   type: 'json',   group: 'advanced' },
     ],
 };
