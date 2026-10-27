@@ -287,7 +287,7 @@ it("shows 延期时间 instead of the summed delay and no milestone rate in the 
 		});
 		const labels = [...document.querySelectorAll(".pgm-modal-window aside div")];
 		const tile = labels.find((element) => element.textContent === "延期时间");
-		expect(tile?.nextElementSibling?.textContent).toBe("12d");
+		expect(tile?.nextElementSibling?.textContent).toBe("12天");
 		expect(labels.some((element) => element.textContent === "累计延期")).toBe(false);
 		expect(labels.some((element) => element.textContent === "里程碑")).toBe(false);
 	} finally {
