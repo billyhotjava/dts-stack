@@ -287,5 +287,11 @@ bash $V3/lib/pjm-legacy.sh status dts-stack_dts-pg_1 $P</code></pre></div>
   }
 })();
 </script>
+<section><h2>大屏绑定修复与分类复查（宿主机无需 Python）</h2>
+<p>载入 dts-upgrade.vars 后，使用同一入口。先核对数据库与预览，冻结相关大屏编辑后应用；已修复的大屏不要重复应用。不会重跑 init、旧模型退役或服务重启。</p>
+<pre>bash "$V3/fix-platform-ingestion.sh" bindings preview --target "$T" --screen 32 --screen 40 --screen 47 --database-id 1 --output "$E/binding-preview"
+bash "$V3/fix-platform-ingestion.sh" bindings apply --target "$T" --from-evidence "$E/binding-preview" --output "$E/binding-apply" --yes
+bash "$V3/fix-platform-ingestion.sh" recover-classification --target "$T" --from-evidence "$E/&lt;原失败apply目录&gt;" --output "$E/recovery-check" --classification-wait 600</pre>
+<p>需要重新发布的版本须在平台点击发布；历史内容不覆盖。完整事务、审计、回滚与收尾说明见随包 classification-recovery.md。所有 JSON 和数据库操作在现有 PG 容器内执行，无 Python/jq/psql 宿主机依赖，不安装新依赖。</p></section>
 </body>
 </html>

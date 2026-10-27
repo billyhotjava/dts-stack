@@ -18,7 +18,8 @@ Does NOT deploy images, prepare/retire old models, run init, clear locks, edit D
 Checks official image tags, running image IDs/revisions, health, retirement migrations, snapshots and
 published database placeholders. Keeps old evidence intact. When original fingerprints differ, review
 NEW_DIR/comparison/*.diff; completion requires their exact printed digest, never a generic bypass.
-The bundle's SOURCE_COMMIT is the expected source unless --source-sha is supplied from a source checkout.
+CLASSIFICATION_IMAGE_COMMIT pins the formal repair images; SOURCE_COMMIT records this tool release.
+No host Python, jq or psql is needed; database probes execute inside the existing PostgreSQL container.
 A completed recovery is technical verification; browser/permission acceptance is still required.
 HELP
 }
@@ -44,8 +45,11 @@ done
 [[ -z $ACCEPT || $ACCEPT =~ ^[a-f0-9]{64}$ ]] || exit 2
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$HERE/lib/classification-check.sh"
+TOOL_SHA=source-checkout
 if [[ -f $HERE/SOURCE_COMMIT ]]; then
- BUNDLE_SHA=$(cat "$HERE/SOURCE_COMMIT")
+ TOOL_SHA=$(cat "$HERE/SOURCE_COMMIT")
+ BUNDLE_SHA=$TOOL_SHA
+ if [[ -f $HERE/CLASSIFICATION_IMAGE_COMMIT ]]; then BUNDLE_SHA=$(cat "$HERE/CLASSIFICATION_IMAGE_COMMIT"); fi
  [[ -z $EXPECTED || $EXPECTED == "$BUNDLE_SHA" ]] || { echo 'STOP: expected SHA differs from the formal tool bundle' >&2; exit 2; }
  EXPECTED=$BUNDLE_SHA
 fi
@@ -66,7 +70,8 @@ grep -Fq 'FAILED stage=classification-check' "$FROM/console.log" || { echo 'STOP
 install -d -m 700 "$OUT" "$OUT/private"
 exec > >(tee "$OUT/console.log") 2>&1
 trap 'RC=$?; if ((RC)); then printf "FAILED recovery exit=%s; original evidence unchanged; no COMPLETE.\n" "$RC"; fi' EXIT
-printf 'source_sha=%s\ntarget=%s\nproject=%s\noriginal_evidence=%s\n' "$EXPECTED" "$TARGET" "$PROJECT" "$FROM" > "$OUT/run.meta"
+printf 'image_source_sha=%s\ntarget=%s\nproject=%s\noriginal_evidence=%s\n' "$EXPECTED" "$TARGET" "$PROJECT" "$FROM" > "$OUT/run.meta"
+printf 'tool_source_sha=%s\n' "$TOOL_SHA" >> "$OUT/run.meta"
 sha256sum "$FROM/run.meta" "$FROM/console.log" "$FROM/before/SHA256SUMS" > "$OUT/original.sha256"
 COMPOSE=(docker-compose)
 if ! command -v docker-compose >/dev/null; then COMPOSE=(docker compose); fi
@@ -112,16 +117,8 @@ SQL
 awk -F '|' 'NF!=2 || ($2!="EXECUTED" && $2!="RERAN") {bad=1} {seen[$1]++;n++} END{if(n!=3)bad=1;for(k in seen)if(seen[k]!=1)bad=1;exit bad}' "$OUT/migrations.tsv" || { echo 'STOP: retirement migrations are not all executed'; exit 1; }
 dts_classification_check "$PG" "$OUT" "$WAIT" || { echo 'STOP: classification is not ready'; exit 1; }
 # A fixed draft does not silently rewrite immutable published versions. Require the normal publish flow.
-python3 -B - "$PG" "$HERE" > "$OUT/published-bindings.tsv" <<'PY'
-import importlib.util,json,subprocess,sys
-from pathlib import Path
-spec=importlib.util.spec_from_file_location('screen_bindings',Path(sys.argv[2])/'screen-bindings.py')
-module=importlib.util.module_from_spec(spec); spec.loader.exec_module(module)
-rows=module.query(sys.argv[1],"SELECT COALESCE(jsonb_agg(to_jsonb(v)),'[]'::jsonb) FROM analytics_screen_version v JOIN analytics_screen s ON s.id=v.screen_id WHERE v.current_published AND NOT s.archived;")
-for row in rows:
-    _,paths=module.patched_fields(row,1)
-    if paths: print(str(row['screen_id'])+'\t'+str(row['id'])+'\t'+str(len(paths)))
-PY
+timeout 60 docker exec -i "$PG" sh -c 'exec psql -X -qAt -F "	" -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d dts_analytics' \
+ < "$HERE/sql/screen-published-bindings.sql" > "$OUT/published-bindings.tsv"
 [[ ! -s $OUT/published-bindings.tsv ]] || { echo 'STOP: current published versions still have database placeholders; publish repaired drafts through the application'; cat "$OUT/published-bindings.tsv"; exit 1; }
 # The completion assertion includes a maintenance freeze. Checks alone make only a diagnostic capture.
 CAPTURE_ARGS=(); [[ $YES != yes ]] || CAPTURE_ARGS=(--writes-frozen)

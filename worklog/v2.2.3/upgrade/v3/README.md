@@ -64,7 +64,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | `site-secrets.sh` | 方式一：把老节点 `.env` 里与库绑定的 6 个密钥迁入新节点 |
 | `om.html` | 现场操作手册，浏览器打开 `file://$V3/om.html`：从恢复的 PG 数据到 PASS 的每一步命令、两个服务为什么抢锁、各种 STOP 怎么处理 |
 | `diagnose.sh` | 只读排查：容器状态、platform/ingestion 镜像里装的是不是对应程序（标签与容器是否一致）、第一次和最后一次启动失败的原因（失败的 changeset、拦截信息/锁持有者/SQL 错误、最内层 Caused by）及类型（锁未释放 / checksum 不符 / 退役拦截 / SQL 报错）、各退役 changeset 卡住的行数、外键、视图与明细、Liquibase 锁被哪个容器（含本项目以外的，如 k8s）持有以及它是在迁移、被阻塞还是已残留、连接 dts_platform 的全部客户端（标出不属于本项目的）、数据库连接与等待、证据中的失败行，全部输出到屏幕 |
-| `fix-platform-ingestion.sh` | 两种方式共用：处理 ingestion/platform 的退役迁移，`check` / `apply` |
+| `fix-platform-ingestion.sh` | 两种方式共用：退役迁移 `check` / `apply`；分类失败后用 `bindings preview/apply/rollback` 修复明确的大屏数据库占位符，`recover-classification` 只复查收尾（均无宿主机 Python 依赖） |
 | `lib/` | 共用锁状态判定、需要关注的行（着色与结尾汇总）、旧建模归档、保留清单采集与比对；必须完整保留 |
 | `sql/` | 保留清单、迁移探测、带条件的残留锁释放和中断索引修复；必须完整保留 |
 | `tests/` | 离线测试，`bash tests/run-tests.sh` 全部执行 |
@@ -375,6 +375,25 @@ docker run -d --name portainer --restart=always \
 
 已完成数据库升级、仅密级检查失败时，使用正式修复包和
 [密级检查失败后的修复与收尾](classification-recovery.md) 中的流程：
-`screen-bindings.py preview/apply/rollback` 提供明确数据库映射的受控修复；
+`fix-platform-ingestion.sh bindings preview/apply/rollback` 提供明确数据库映射的受控修复；
 `recover-classification.sh` 只复查和收尾，不重跑数据准备、旧模型清理或 init。
 所有生产修改和发布仍须按现场确认执行，保留原失败证据；不要手写 `COMPLETE`。
+
+### 大屏数据库绑定与分类失败后的恢复（不重跑退役清理）
+
+沿用已载入的 `$V3`、`$T`、`$E`。完整步骤见 [classification-recovery.md](classification-recovery.md)。
+下列为修复前现场的预览和应用；数据库 ID 必须由业务确认，不能自动猜测。
+
+```bash
+bash "$V3/fix-platform-ingestion.sh" bindings preview --target "$T" \
+  --screen 32 --screen 40 --screen 47 --database-id 1 --output "$E/binding-preview"
+bash "$V3/fix-platform-ingestion.sh" bindings apply --target "$T" \
+  --from-evidence "$E/binding-preview" --output "$E/binding-apply" --yes
+bash "$V3/fix-platform-ingestion.sh" recover-classification --target "$T" \
+  --from-evidence "$E/<原失败apply完整目录>" --output "$E/recovery-check" --classification-wait 600
+```
+
+`--output` 必须为新目录。预览确认后冻结大屏编辑，再执行 apply；仅替换数据库键值的精确占位符。
+需要重新发布的历史版本走平台发布流程。PG JSON 处理不依赖宿主机 Python/jq/psql，也不启动临时应用或联网补装。
+`SOURCE_COMMIT` 标记工具提交；`CLASSIFICATION_IMAGE_COMMIT` 标记配套正式 platform/analytics 镜像的提交。
+更新工具不重建其他容器、不改镜像标签；复查仍逐项核对实际镜像 ID、架构和修复提交。

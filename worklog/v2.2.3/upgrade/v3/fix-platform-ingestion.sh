@@ -3,9 +3,21 @@
 set -euo pipefail
 umask 077
 export LC_ALL=C
+# Recovery commands stay in this operator entry point; never rerun the retirement apply for bindings.
+case ${1:-} in
+ bindings|recover-classification)
+  COMMAND=$1; shift
+  ENTRY_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+  if [[ $COMMAND == bindings ]]; then exec bash "$ENTRY_DIR/screen-bindings.sh" "$@";
+  else exec bash "$ENTRY_DIR/recover-classification.sh" "$@"; fi
+  ;;
+esac
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then
  cat <<'HELP'
 Usage: bash fix-platform-ingestion.sh [check|apply] [options]
+       bash fix-platform-ingestion.sh bindings <preview|apply|rollback> [options]
+       bash fix-platform-ingestion.sh recover-classification [options]
+Recovery commands do not rerun retirement, init, stop/start or start Airflow. No host Python/jq/psql.
   --target DIR          Existing v2.2.3 deployment (default /data/dts-stack)
   --project NAME        Existing Compose project (default target directory name)
   --compose-file FILE   Relative Compose file; repeat for overrides

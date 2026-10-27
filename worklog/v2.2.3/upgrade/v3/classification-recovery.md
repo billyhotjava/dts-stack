@@ -20,15 +20,18 @@
 
 ## 明确修复导入占位符
 
-`screen-bindings.py` 只将选定大屏 JSON 中 **键为 `databaseId` / `database_id` 且值恰为
+`fix-platform-ingestion.sh bindings` 只将选定大屏 JSON 中 **键为 `databaseId` / `database_id` 且值恰为
 `{{DATABASE_ID}}`** 的位置改为明确指定的数据库 ID。不会修改 SQL 字符串、现有数值绑定、
 密级、用户权限或历史版本。目标数据库必须有平台数据源身份；数据库映射不会自动猜测。
+
+宿主机只需原 v3 的 Bash/GNU 命令、Docker/Compose，不需要 Python、jq 或 psql。
+递归 JSON 处理、预览、事务和审计均在现有正式 PG 容器中执行；不增加容器或联网安装依赖。
 
 先核实数据库及其平台数据源，再对照预览中的大屏 ID、组件路径和绑定数量。
 所有命令都在远程鲲鹏服务器执行；`V3` 指向正式发布的完整工具目录，`E` 在部署目录之外：
 
 ```bash
-python3 "$V3/screen-bindings.py" preview --target /data/dts-stack \
+bash "$V3/fix-platform-ingestion.sh" bindings preview --target /data/dts-stack \
   --screen 32 --screen 40 --screen 47 --database-id <已核实的数据库ID> \
   --output "$E/binding-preview"
 ```
@@ -38,7 +41,7 @@ python3 "$V3/screen-bindings.py" preview --target /data/dts-stack \
 确认计划并冻结大屏编辑后，执行：
 
 ```bash
-python3 "$V3/screen-bindings.py" apply --target /data/dts-stack \
+bash "$V3/fix-platform-ingestion.sh" bindings apply --target /data/dts-stack \
   --from-evidence "$E/binding-preview" --output "$E/binding-apply" --yes
 ```
 
@@ -50,7 +53,7 @@ python3 "$V3/screen-bindings.py" apply --target /data/dts-stack \
 在内容未被后续编辑时，可按批次回退：
 
 ```bash
-python3 "$V3/screen-bindings.py" rollback --target /data/dts-stack \
+bash "$V3/fix-platform-ingestion.sh" bindings rollback --target /data/dts-stack \
   --from-evidence "$E/binding-apply" --output "$E/binding-rollback" --yes
 ```
 
@@ -62,10 +65,11 @@ python3 "$V3/screen-bindings.py" rollback --target /data/dts-stack \
 
 新入口 `recover-classification.sh` 不部署、不启动/停止服务、不改库、不重做数据准备。
 需要原 apply 完整证据、有效备份和保留清单；新输出目录不能与部署或原证据重叠。
-正式工具包中的 `SOURCE_COMMIT` 必须与两个修复镜像的 revision 一致。
+正式工具包中的 `CLASSIFICATION_IMAGE_COMMIT` 必须与两个修复镜像的 revision 一致；
+`SOURCE_COMMIT` 记录工具自身提交，允许只更新运维工具而继续使用已验证的正式修复镜像。
 
 ```bash
-bash "$V3/recover-classification.sh" \
+bash "$V3/fix-platform-ingestion.sh" recover-classification \
   --target /data/dts-stack --from-evidence "$OLD_EVIDENCE" \
   --output "$E/recovery-check" --classification-wait 600
 ```
@@ -79,7 +83,7 @@ PG/platform/analytics/ingestion 健康状态、已执行的退役迁移、全部
 目录中的 `preservation-review.sha256` 是稳定差异摘要。冻结编辑、核实差异后才能收尾：
 
 ```bash
-bash "$V3/recover-classification.sh" \
+bash "$V3/fix-platform-ingestion.sh" recover-classification \
   --target /data/dts-stack --from-evidence "$OLD_EVIDENCE" \
   --output "$E/recovery-complete" --classification-wait 600 \
   --complete --yes --accept-preservation-sha256 <已审查的差异摘要>

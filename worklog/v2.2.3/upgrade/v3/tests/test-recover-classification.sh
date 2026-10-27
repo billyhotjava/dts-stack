@@ -5,7 +5,7 @@ HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 T=$(mktemp -d); trap 'RC=$?; if ((RC)); then tail -n 12 "$T"/*.log 2>/dev/null || true; fi; rm -rf -- "$T"' EXIT
 mkdir -p "$T/bin" "$T/deploy" "$T/original/before"
 : > "$T/deploy/docker-compose.legacy.yml"
-export RECOVERY_TARGET=$T/deploy RECOVERY_CALLS=$T/calls RECOVERY_SHA=1111111111111111111111111111111111111111
+export RECOVERY_TARGET=$T/deploy RECOVERY_CALLS=$T/calls RECOVERY_SHA=$(cat "$HERE/CLASSIFICATION_IMAGE_COMMIT")
 export RECOVERY_SCENARIO=ok
 cat > "$T/bin/docker-compose" <<'MOCK'
 #!/usr/bin/env bash
@@ -50,8 +50,8 @@ case "$1" in
    printf 'P|RECONCILIATION_FAILED|541|1|540|1|0|0|\nC|screen:1|CURRENT|snapshot-1|1|SECRET|t\nZ|classification-check-v1\n'
   elif [[ $SQL == *'SELECT id,exectype'* ]]; then
    printf '20260801-03-retire-ingestion-task-direct-dbt|EXECUTED\n20260801-05-retire-modeling-plan-version-review|EXECUTED\n20260801-07-retire-legacy-modeling-plan-sql-model|EXECUTED\n'
-  elif [[ $SQL == *'jsonb_agg(to_jsonb(v))'* ]]; then
-   if [[ $RECOVERY_SCENARIO == published ]]; then printf '[{"id":9,"screen_id":40,"components_json":"[{\"databaseId\":\"{{DATABASE_ID}}\"}]"}]\n'; else echo '[]'; fi
+  elif [[ $SQL == *'WITH RECURSIVE documents'* ]]; then
+   if [[ $RECOVERY_SCENARIO == published ]]; then printf '40\t9\t1\n'; fi
   else
    N=0; [[ $RECOVERY_SCENARIO != drift ]] || N=1
    printf 'COUNT\tfixture\t%s\n' "$N"
@@ -59,6 +59,13 @@ case "$1" in
  *) exit 98 ;;
 esac
 MOCK
+for TOOL in python python3 jq; do
+ cat > "$T/bin/$TOOL" <<'BLOCK'
+#!/usr/bin/env bash
+printf 'FORBIDDEN host dependency %s\n' "$0" >> "$RECOVERY_CALLS"
+exit 99
+BLOCK
+done
 chmod +x "$T/bin/"*
 export PATH="$T/bin:$PATH"
 printf 'IMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_ANALYTICS=dts-analytics:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\n' > "$T/deploy/imgversion.conf"
@@ -88,5 +95,6 @@ bash "$HERE/recover-classification.sh" "${BASE[@]}" --output "$T/reviewed" --com
 [[ -f $T/reviewed/COMPLETE ]]
 # Recovery may inspect/query/configure only; no start, stop, build, tagging or SQL writes.
 ! grep -Eq 'compose .* (start|stop|up|down)|docker (run|build|tag|stop)|UPDATE analytics_|pg_dumpall' "$RECOVERY_CALLS"
+! grep -q 'FORBIDDEN host dependency' "$RECOVERY_CALLS"
 grep -q 'FAILED stage=classification-check' "$T/original/console.log"
 printf 'PASS classification recovery checks, failures and reviewed differences\n'
