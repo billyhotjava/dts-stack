@@ -9,6 +9,9 @@ dts_managed_runtime_file services/dts-airflow/extra/openmetadata_managed_apis/re
 dts_managed_runtime_file services/dts-dbt/dbt_project.yml
 dts_managed_runtime_file services/dts-dbt/dbt_model/models/stg/static.sql
 dts_managed_runtime_file services/dts-dbt/packages.yml
+dts_managed_runtime_file services/dts-openmetadata/ingestion/run-dbt-ingestion.sh
+dts_managed_runtime_file services/dts-openmetadata/ingestion/dbt.yml
+if dts_managed_runtime_file services/dts-openmetadata/ingestion/site.yml; then exit 1; fi
 dts_managed_runtime_file services/dts-dbt/dbt_packages.sha256
 dts_managed_runtime_file services/dts-dbt/dbt_packages/dbt_utils/macros/generic_tests/accepted_range.sql
 if dts_managed_runtime_file services/dts-dbt/models/site_generated.sql; then exit 1; fi
@@ -18,6 +21,8 @@ PACKAGE_ROOT="${TMP_DIR}/package"
 SOURCE_ROOT="${PACKAGE_ROOT}/dts-stack"
 EXTRA_DIR="${PACKAGE_ROOT}/extra"
 TARGET_DIR="${TMP_DIR}/installed"
+OM_REL="services/dts-openmetadata/ingestion/run-dbt-ingestion.sh"
+OM_CONFIG_REL="services/dts-openmetadata/ingestion/dbt.yml"
 RUNTIME_REL="services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
 NEW_REL="services/dts-airflow/dags/dts_release_build_postgres_primary.py"
 SITE_REL="services/dts-airflow/config/site.cfg"
@@ -25,6 +30,11 @@ mkdir -p "${PACKAGE_ROOT}/images" "${EXTRA_DIR}" \
   "$(dirname "${SOURCE_ROOT}/${RUNTIME_REL}")" "$(dirname "${TARGET_DIR}/${RUNTIME_REL}")" \
   "$(dirname "${SOURCE_ROOT}/${NEW_REL}")" \
   "$(dirname "${SOURCE_ROOT}/${SITE_REL}")" "$(dirname "${TARGET_DIR}/${SITE_REL}")"
+mkdir -p "$(dirname "${SOURCE_ROOT}/${OM_REL}")" "$(dirname "${TARGET_DIR}/${OM_REL}")"
+printf "new ingestion\n" > "${SOURCE_ROOT}/${OM_REL}"
+printf "old ingestion\n" > "${TARGET_DIR}/${OM_REL}"
+printf "new template\n" > "${SOURCE_ROOT}/${OM_CONFIG_REL}"
+printf "old template\n" > "${TARGET_DIR}/${OM_CONFIG_REL}"
 printf 'new factory\n' > "${SOURCE_ROOT}/${RUNTIME_REL}"
 printf 'old factory\n' > "${TARGET_DIR}/${RUNTIME_REL}"
 printf 'release DAG\n' > "${SOURCE_ROOT}/${NEW_REL}"
@@ -74,10 +84,14 @@ upgrade_init_backup_state "${TARGET_DIR}" "${UPGRADE_TIMESTAMP}"
 upgrade_sync_new_files "${SOURCE_ROOT}" "${TARGET_DIR}"
 upgrade_write_rollback_manifests "${EXTRA_DIR}"
 cmp "${SOURCE_ROOT}/${RUNTIME_REL}" "${TARGET_DIR}/${RUNTIME_REL}"
+cmp "${SOURCE_ROOT}/${OM_REL}" "${TARGET_DIR}/${OM_REL}"
+cmp "${SOURCE_ROOT}/${OM_CONFIG_REL}" "${TARGET_DIR}/${OM_CONFIG_REL}"
 grep -Fq 'site config' "${TARGET_DIR}/${SITE_REL}"
 test -f "${TARGET_DIR}/${NEW_REL}"
 dts_verify_package_files "${SOURCE_ROOT}" "${EXTRA_DIR}"
 upgrade_restore_backed_up_files "${TARGET_DIR}" "${UPGRADE_BACKUP_DIR}" "${UPGRADE_BACKUP_DIR}/rollback-manifest.json"
+grep -Fq "old ingestion" "${TARGET_DIR}/${OM_REL}"
+grep -Fq "old template" "${TARGET_DIR}/${OM_CONFIG_REL}"
 grep -Fq 'old factory' "${TARGET_DIR}/${RUNTIME_REL}"
 test ! -e "${TARGET_DIR}/${NEW_REL}"
 grep -Fq 'site config' "${TARGET_DIR}/${SITE_REL}"
