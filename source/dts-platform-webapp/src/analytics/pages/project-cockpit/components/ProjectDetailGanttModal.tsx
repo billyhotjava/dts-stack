@@ -368,7 +368,7 @@ function ModalSidebar({
 					{!hideEmpty || project.kpi?.highRiskCount != null ? (
 						<KpiMini label="高风险" value={project.kpi?.highRiskCount ?? 0} suffix="项" />
 					) : null}
-					<KpiMini label={equipment ? "延期时间" : "累计延期"} value={project.kpi?.delayDays ?? 0} suffix="d" />
+					<KpiMini label={equipment ? "延期时间" : "累计延期"} value={project.kpi?.delayDays ?? 0} suffix="天" />
 				</div>
 			</section>
 
@@ -394,7 +394,7 @@ function ModalSidebar({
 								}}
 							>
 								<span>{risk.level === "high" ? "🔴" : "🟡"}</span>
-								<span className="flex-1 min-w-0 truncate text-slate-700">{risk.label}</span>
+								<span className="flex-1 min-w-0 truncate text-slate-700">{risk.label.replace(/\((\d+)d\)$/, "($1天)")}</span>
 							</li>
 						))
 					)}

@@ -53,28 +53,28 @@ it("keeps the table dates, sidebar delay, risks and today marker on the database
 			root.render(<BoardHierarchicalGanttWithModal cardData={cardData} hierarchyMode="equipment" />),
 		);
 		await act(async () => host.querySelector<HTMLElement>('[data-equipment-id="A"]')!.click());
-		expect(delay()).toBe("57d");
+		expect(delay()).toBe("57天");
 		let modal = document.querySelector(".pgm-modal-window")!;
 		expect(modal.textContent).toContain("逾期57天");
 		expect(modal.textContent).toContain("逾期27天");
-		expect(modal.textContent).toContain("(57d)");
+		expect(modal.textContent).toContain("(57天)");
 		expect(modal.textContent).toContain("延期20天");
 		const todayLeft = modal.querySelector<HTMLElement>('[data-equipment-date="today"]')!.style.left;
 		vi.setSystemTime(new Date(2030, 0, 1, 12));
 		await act(async () => {
 			window.dispatchEvent(new Event("focus"));
 		});
-		expect(delay()).toBe("57d");
+		expect(delay()).toBe("57天");
 		expect(modal.querySelector<HTMLElement>('[data-equipment-date="today"]')!.style.left).toBe(todayLeft);
 		databaseDay = "2026-10-28";
 		await act(async () => {
 			vi.advanceTimersByTime(30000);
 		});
-		expect(delay()).toBe("58d");
+		expect(delay()).toBe("58天");
 		modal = document.querySelector(".pgm-modal-window")!;
 		expect(modal.textContent).toContain("逾期58天");
 		expect(modal.textContent).toContain("逾期28天");
-		expect(modal.textContent).toContain("(58d)");
+		expect(modal.textContent).toContain("(58天)");
 		expect(modal.textContent).toContain("延期20天");
 		expect(analyticsApi.runDatasetQuery).toHaveBeenCalledWith(
 			expect.objectContaining({
