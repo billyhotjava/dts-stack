@@ -1,0 +1,250 @@
+# Sprint108：大屏导入新版不丢现场调整、编辑器补齐配置、甘特图按配置工作
+
+版本：`v2.2.3`；规划日期：2026-10-28；状态：**DRAFT**（只有文档，没有改代码，也没有构建或部署）。
+
+目标：现场导入新版大屏 JSON 时，现场在编辑器里做过的调整自动保留，两边都改过的地方逐条确认；大屏 ID、授权、公开链接、菜单跳转都不变，人工设置的最低密级保留，实际密级按合并后的数据来源重新计算。编辑器表单里没有的配置项，现场可以直接改组件配置。甘特图用哪些列、状态怎么判、明细显示什么，都在编辑器里配置，不再靠改前端代码；所有甘特图的今日线、延期天数和明细弹窗都按数据库当天日期计算，不用电脑时间。
+
+## 背景
+
+现场是离线环境。现在每导入一次新版大屏 JSON，都要到现场用大屏编辑器重新调整。编辑器缺的功能只能回到外面生成新 JSON 再导入，之前在现场调好的大屏就作废了，重复劳动很多。原因有三个（证据见 §5）：
+
+1. **导入只能新建大屏。** 列表页导入只允许“创建为新大屏”（L1、L2）。系统不记录大屏是从哪个文件导入的，也就不知道现场改了什么。新建以后，授权、公开链接、菜单跳转都要重做。
+2. **现场改动回不到源头。** 大屏 JSON 是开发侧用脚本生成的，现场改的只存在现场库里，下一版还是从旧源头生成（L25–L27）。
+3. **甘特图的取数和规则写在代码里。** 列名、状态规则、明细字段都写在前端（L11–L14）。编辑器只能改显示开关、颜色、列宽和文字（L10）。
+
+用户决定（2026-10-28）：06patch 会退役，现在以 v2.2.3 为主。本 Sprint 只在 v2.2.3 实施，不移植 06patch。
+
+本 Sprint 有四个 Feature：
+
+- **F0-基线与大屏来源**：证明能验收；导入→保存→导出不丢内容；大屏 JSON 改回 v2.2.3 `it/` 维护，并保证组件 ID 稳定。
+- **F1-导入新版保留现场调整**：用三份配置比较后合并；导入记录可以撤回；列表页能认出同一来源的大屏；导入时一次选好查询数据库。
+- **F2-组件配置直接编辑与跨大屏复制**：直接编辑组件配置 JSON 和全局变量 JSON；组件可以跨大屏复制，也可以粘贴 JSON 片段。
+- **F3-甘特图按配置取数与显示**：字段对应、状态规则、明细弹窗字段可配置；所有甘特图改用数据库当天日期；现有大屏不改配置时，显示不变。
+
+## 1. 阅读入口
+
+| 文档 | 回答的问题 |
+|---|---|
+| [合并规则与示例](assets/01-合并规则与示例.md) | 三份配置怎么比较，什么情况自动合并，什么情况要人工确认，默认怎么选；双方新增同一 ID、连续撤回、底稿清理、并发保存、密级怎么处理 |
+| [非功能预算](assets/nfr-budget.md) | 大小上限、耗时、保留条数、浏览器兼容、并发和撤回怎么验证 |
+| [F0 Feature 与 Task](features/F0-基线与大屏来源/README.md) | 验收前提、往返不丢内容、大屏源头切换 |
+| [F1 Feature 与 Task](features/F1-导入新版保留现场调整/README.md) | 接口、表、界面、走查步骤、7 个任务 |
+| [F2 Feature 与 Task](features/F2-组件配置直接编辑与跨大屏复制/README.md) | 直接编辑配置和跨大屏复制的界面与规则 |
+| [F3 Feature 与 Task](features/F3-甘特图按配置取数与显示/README.md) | 甘特图的逻辑字段、配置项、兼容规则 |
+| [测试计划](it/README.md) / [交付基线](it/baseline.md) | TC01–TC34 与验收环境 |
+
+## 2. 基线与范围
+
+- 代码基线：`origin/v2.2.3` `8a454ab02`（2026-10-28）。
+- 开发与构建目录：84.99 `/opt/prod/s10/v2.2.3`；部署目录：`/data/dts-stack`。按项目 CLAUDE.md 走正式构建和发布，部署、升级前须用户确认。
+- 范围内：
+  - `source/dts-platform-webapp/src/analytics/pages/screens/`、`.../project-cockpit/`；
+  - `source/dts-analytics` 的 `ScreenResource` 和新表 `analytics_screen_import`；
+  - `worklog/v2.2.3/s10/it/` 的大屏交付文件与检查脚本（D15 开始前，大屏 JSON 先改 06patch `it/` 再同步，F3-T07 按此执行）。
+- 范围外：见 §13。
+
+## 3. 需求与业务结果
+
+| # | 需求 | 业务结果 |
+|---|---|---|
+| R1 | 导入新版时保留现场调整 | 现场没改的地方用新版；现场改过、新版没改的保留现场；两边都改的逐条选 |
+| R2 | 导入新版不换大屏 | 同一个大屏 ID，授权、公开链接、菜单跳转都不变；人工最低密级保留，实际密级按新数据来源重新计算，可能变化 |
+| R3 | 合并可以撤回 | 导入后发现不对，可以一键回到导入前的草稿；连续导入过多次时，可以从最新一次起逐次撤回 |
+| R4 | 现场已有的老大屏也能合并 | 没有存过底稿时，可以另选上一版 JSON 当底稿，或者逐项确认 |
+| R5 | 导入时一次选好查询数据库 | 不再逐个组件绑定 `{{DATABASE_ID}}` |
+| R6 | 表单里没有的配置项现场也能改 | 直接编辑组件配置 JSON，改完能撤销 |
+| R7 | 组件能跨大屏复制 | 开发侧只带一个组件的 JSON 片段到现场即可 |
+| R8 | 甘特图取数、状态、明细可配置 | 编辑器里配置；现有大屏不配置时显示不变；所有甘特图按数据库当天日期，不用电脑时间 |
+| R9 | 交付侧前提 | 大屏 JSON 在 v2.2.3 `it/` 维护；生成脚本保持组件 ID 稳定；导入→保存→导出不丢内容 |
+
+## 4. 时间盒与容量
+
+人员和时间盒待排期。以下是初步估算，不能据此承诺工期：
+
+| Feature | 初估（人日） | 说明 |
+|---|---|---|
+| F0 | 3–5 | 不含现场收集画像的时间 |
+| F1 | 17–24 | 含联调、QA、正式交付；含 D18 的边界处理（行锁、`_conflict` 补三项、双方新增同一 ID、连续撤回） |
+| F2 | 4.5–6 | 纯前端 |
+| F3 | 10–15 | 前端为主，另改一张交付大屏的 SQL（T07，D21）；含 D19 的日期处理和 D20 所有甘特改用数据库日期（T06）；T05 只做评估 |
+| 合计 | 35–50.5 | F2、F3 可以和 F1 并行 |
+
+## 5. 现状勘察账本 (Context Ledger)
+
+勘察日期 2026-10-28，基线 `8a454ab02`。前端路径相对于 `source/dts-platform-webapp/src/analytics/pages/`，后端路径相对于 `source/dts-analytics/src/main/java/com/yuzhi/dts/analytics/`。下游任务直接引用 `L#`，不要重复勘察；需要新事实时追加到表尾。
+
+| # | 事实 | 证据(文件:行) |
+|---|---|---|
+| L1 | 导入弹窗有三种动作：`replace`/`create-screen`/`register-template`。编辑器模式定义了“替换当前大屏”，但没有任何调用方用编辑器模式 | `screens/components/ImportPreviewModal.tsx:5,43-56`；调用方只有 `screens/ScreensPage.tsx:1507-1519`（`mode="list"`）和 `screens/components/TemplateGallery.tsx:997`（`mode="marketplace"`） |
+| L2 | 列表页导入确认只接受 `create-screen`，其他动作直接报错 | `screens/ScreensPage.tsx:807-829` |
+| L3 | `normalizeScreenConfig` 保留 JSON 里的组件 `id`，缺失时生成 `comp_autogen_*` | `screens/screenSpec.ts:444`、`:177`（normalizeComponent）、`:192` |
+| L4 | 全局变量规范化只保留 key/label/type/defaultValue/description，会丢掉类型里定义的 `dependsOn`（已知缺陷） | `screens/screenSpec.ts:159-175`；`screens/types.ts:32` |
+| L5 | 两方比较 `diffScreenConfigs` 按组件 id、变量 key 建表，再逐属性比较；跳过 `_` 开头的键和 `id`；数组超过 50 项只记整体变化 | `screens/screenConfigDiff.ts:141`、`:53-55`、`:72-85` |
+| L6 | 编辑器剪贴板是页面内存状态，换页面就没了；粘贴时生成新 id，并偏移 20px | `screens/ScreenContext.tsx:8`（generateId）、`:229`（DUPLICATE）、`:256-280`（PASTE）、`:431,460,533-536` |
+| L7 | 编辑器有 `baselineConfig`，由 `MARK_BASELINE` 在加载和保存后更新 | `screens/ScreenContext.tsx:52,145,152-155,549` |
+| L8 | 属性面板里能直接写 JSON 的只有少数字段（tooltip、markLines、轮播内容等）；插件字段用 `window.prompt` 改 JSON | `screens/configSchema/schemas/common.ts:15-16`、`basic.ts:156,174`、`datav.ts:52-53,69,101,126-127`；`screens/components/propertyPanel/PluginSchemaFieldsSection.tsx:143-176` |
+| L9 | 甘特图渲染入口：`renderMode=board-hierarchical` 时走 `BoardHierarchicalGanttWithModal`；`detailColumns` 只认 `planRange` | `screens/renderers/echarts/specialCharts.tsx:28-57`、`:48` |
+| L10 | 甘特图配置表单：`hierarchyMode` 只有“项目汇总/设备父子层级”；分为工具栏、左侧表格、文字、明细弹窗四组；配置项都是显示开关、颜色、列宽、文字 | `screens/configSchema/schemas/charts.ts:206-214,218-221,245,254-299,310` |
+| L11 | 设备模式的取数列名写死在 `pick(row, ...)` 候选列表里（device_no/task_no/设备编号、parent_device_no/父设备编号、plan_finish_date/计划完成日期等）；明细弹窗字段名（子项目、类型、计划开始日期……完成情况）也在这里拼装 | `project-cockpit/utils/equipmentGanttAdapter.ts:53,59-62,71-134` |
+| L12 | 设备状态规则写死：30 天临期，风险分高/中/低，5 种状态文字；按数据源当天日期计算 | `project-cockpit/utils/equipmentRuntimeStatus.ts:4-28` |
+| L13 | 项目模式的取数列名写死在 `firstIndex(...)` 里；层级按 major_project/subproject 汇总 | `screens/hooks/cardDataMapper.ts:162-207`；`project-cockpit/utils/majorProjectAggregator.ts` |
+| L14 | 两种模式在弹窗组件里分支；`HierarchicalGantt` 用 `equipment` 开关决定左宽 720、行高 72、颜色等默认值 | `project-cockpit/components/ProjectDetailGanttModal.tsx:58,69-76,101-103`；`project-cockpit/components/HierarchicalGantt.tsx:50,102-112,171-172` |
+| L15 | 甘特外观和视图选项的解析函数 | `project-cockpit/components/projectGanttBoard.helpers.ts:64`（resolveGanttStyleOptions）、`:128`（resolveGanttViewOptions） |
+| L16 | 已超过 800 行的文件：`ComponentRenderer.tsx` 1745、`ScreensPage.tsx` 1523、`componentLibrary.ts` 1575、`screenHeader/ScreenHeader.tsx` 1170；接近上限的：`ProjectGanttBoard.tsx` 701、`PropertyPanel.tsx` 687、`charts.ts` 651、`HierarchicalGantt.tsx` 640 | `wc -l` |
+| L17 | 大屏接口前缀 `/api/screens`。POST 创建：`:793`，`validateForWrite` 在 `:799`，强制密级在 `:806-819`，审计在 `:871`。PUT 保存：`:876`，编辑锁检查在 `:896`。另有发布 `:973`、回滚 `:1040`（审计 `screen.rollback`，`:1089`）、版本列表 `:283`、版本比较 `:305` | `web/rest/ScreenResource.java:70` 等 |
+| L18 | 只有发布和回滚时写版本（`screenVersionRepository.save` 只在 `:1025`、`:1082`），创建、导入、保存草稿都不写版本 | `web/rest/ScreenResource.java` |
+| L19 | 表 `analytics_screen` 以 text 存 `components_json`/`variables_json`/`pages_json`/`carousel_json`/`v2_spec_json`，另有 classification、domain_id、owner_dept_code、updated_at。`analytics_screen_version` 结构相同，另加 version_no、status | `domain/AnalyticsScreen.java:18`；`domain/AnalyticsScreenVersion.java:14` |
+| L20 | 本模块 Liquibase 用四位序号命名：最新是 `0055_audit_outbox.xml`，`master.xml` 有 55 个 include | `src/main/resources/config/liquibase/` |
+| L21 | 后端写入校验 | `service/ScreenSpecValidator.java`（validateForWrite） |
+| L22 | 审计写法：`screenAuditService.log(screenId, userId, action, before, after, requestId)`；已有动作包括 `screen.create`、`screen.migrate`、`screen.rollback`。在 dts-admin 资源中没有搜到 `screen.*` 的登记 | `web/rest/ScreenResource.java:871,1089` |
+| L23 | 交付 JSON 用 `"databaseId": "{{DATABASE_ID}}"` 占位（设备跟踪屏有 15 处）；前端没有批量替换；后端遇到未替换的占位不会悄悄丢掉 SQL；交付步骤写的是“导入大屏，把 `{{DATABASE_ID}}` 绑定到实际查询数据库” | `worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json`；`service/AnalyticsConsumerClassificationService.java:758`；`worklog/v2.2.3/s10/it/README.md:39` |
+| L24 | 交付大屏共 19 个 JSON（PJM 12 张 + 旧设备屏 1 张、EQP 2 张、财务 4 张），每张 13–66 个组件，组件 id 全部是固定英文名，没有自动生成的 id。顶层 `id` 除两个设备跟踪屏为空外都有值（如 `gpmc-overview-v4`、`s10-fin-research-fund`），全部是 schemaVersion 1。最大的文件 86,856 字节（`gpmc-strategic-overview-v4.json`） | `worklog/v2.2.3/s10/it/{pjm,eqp,finance}/screens/` |
+| L25 | `it/README.md` 目前写着“大屏以 06patch 为准”：由 `sync_screens_from_06patch.py` 逐字节复制，`check_content.py` 发现复制件被改会报错 | `worklog/v2.2.3/s10/it/README.md:31-33` |
+| L26 | `check_screens.cjs` 用本分支前端的导入流程校验大屏 JSON | `worklog/v2.2.3/s10/it/README.md:53` |
+| L27 | 生成脚本：`finance/screens/build_finance_screens.py`；`eqp/screens/build_risk_screen.py` 只作历史保留 | `worklog/v2.2.3/s10/it/` |
+| L28 | 可复用的前端部件：`components/DatabaseIdPicker.tsx`、`components/CreateScreenIntakeModal.tsx`、`components/VersionHistoryPanel.tsx`（512 行）、`components/GlobalVariableManager.tsx`；配置表单的自定义编辑器 `configSchema/editors/`（AxisConfigEditor、LegendConfigEditor、ColumnStyleEditor、`columnStyleSourceColumns.ts`） | `screens/` 下对应文件 |
+| L29 | 大屏密级分两层：`manual_classification_floor` 是人工设置的最低密级；`classification` 是实际密级，按大屏引用的数据来源向平台重新计算，不低于人工最低密级。创建、PUT 保存、回滚后都调用 `prepareScreenClassification` → `prepareScreenDraft`。来源没识别出来（如 `{{DATABASE_ID}}` 未绑定）记为 `BLOCKED_UNRESOLVED`，上游来源密级未定记为 `BLOCKED_UPSTREAM`，其他失败记为 `BLOCKED_SOURCE`；这时实际密级取“原实际密级”和“人工最低密级”中较高的，快照清空，导出被拒，预览和消费要求快照有效。编辑器里的密级只表示人工最低密级，走 `PATCH /{id}/classification`，后端拒绝降到实际密级以下。PUT 请求体里的 `classification` 不会被读取 | `web/rest/ScreenResource.java:806-819,962,1366-1409,2533-2547`；`service/AnalyticsConsumerClassificationService.java:245,291-355,407`；前端 `screens/components/screenHeader/ScreenHeader.tsx:581-600` |
+| L30 | 并发保存现状：编辑锁按用户判断（`currentBlockingLock(screenId, userId)`），同一用户在另一个标签页不受限。编辑器保存总带 `_conflict`（基线的 `updatedAt`、组件、变量、画布属性）；后端发现大屏的 `updatedAt` 晚于基线时，按组件做三方合并（组件增删也能正确处理），改到同一组件或同一属性时返回 409 `SCREEN_UPDATE_CONFLICT`。这套检查只覆盖组件、全局变量和画布的 7 个属性；`pages`、`carouselConfig`、`v2Spec`、`domainId` 不在内，旧基线保存时直接用请求体里的值。`ScreenResource` 类上有 `@Transactional`，但实体没有 `@Version`，保存时也不锁行 | `web/rest/ScreenResource.java:71,893-905,1868-1960,2041-2075`；`domain/AnalyticsScreen.java:19`；前端 `screens/components/screenHeader/ScreenHeader.tsx:568-572`、`screenHeader/helpers.ts:30-49` |
+| L31 | 设备甘特按数据库当天日期工作：`useEquipmentDay` 对同一个查询数据库、同一个查询上下文执行 `SELECT CURRENT_DATE AS equipment_today`，每 30 秒和窗口获得焦点时刷新；读不到时显示“无法读取数据源当前日期”，不退回电脑时间。日期通过 `EquipmentDateContext` 传给今日线、`resolveEquipmentTaskDates`（逾期/延期/提前天数）和明细弹窗。查询结果有计划完成、实际完成两列时，适配器按数据库当天重算状态，覆盖模型列 `delay_days`、`is_overdue_open` 等；没有这两列时才读模型列 | `project-cockpit/utils/useEquipmentDay.ts:10-60`；`project-cockpit/components/ProjectDetailGanttModal.tsx:69-86`；`project-cockpit/components/equipmentGanttDates.helpers.ts:17-40`；`project-cockpit/utils/equipmentGanttAdapter.ts:54-57,98-110` |
+| L32 | 除设备方式外，甘特图都在用电脑时间：项目汇总方式和 `renderMode=board` 的实际条“至今”终点、今日线用 `Date.now()`，时间轴也会拉到电脑当天；普通甘特图（不设 `renderMode`）用 `new Date()` 和 `Date.now()`。`resolveEquipmentTaskDates`、`buildEquipmentGanttProjects` 的 `now` 参数默认值是 `Date.now()`，漏传时会悄悄用电脑时间。只有数据库数据源的查询结果带 `databaseId`；组件库默认甘特是写在配置里的静态任务，项目管理指挥中心模板的甘特用接口数据源，两者都没有数据库可查日期。三张交付大屏的甘特都是数据库数据源，每屏一个。`specialCharts.tsx` 已有 787 行 | `project-cockpit/components/ProjectGanttBoard.tsx:471,480`；`HierarchicalGantt.tsx:154,473`；`GanttTimeline.tsx:77,145`；`equipmentGanttDates.helpers.ts:17`；`equipmentGanttAdapter.ts:52`；`screens/renderers/echarts/specialCharts.tsx:57-77,91,106-107`；`screens/hooks/useCardDataSource.ts:572`；`screens/componentLibrary.ts:67-78`；`screens/projectManagementCommandCenterTemplate.ts:636-643` |
+| L33 | 项目汇总甘特的延期天数取自模型列，前端不重算：交付屏 SQL 取 `COALESCE(d.delay_days, 0) AS "延期天数"`。`biz_dwd_project_node_v2` 是物化表，`delay_days` 在构建时算：已完成为“实际完成 − 计划完成”；未完成且计划日已过时为 `COALESCE(last_update_time, current_date) − plan_date`。没填过更新时间的未完成节点，延期天数停在构建那天 | `worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-execution-board-v4.json`（甘特 SQL）；`.../it/pjm/models/current/models/dwd/biz_dwd_project_node_v2.sql:1,32-39` |
+| L34 | 还有别的组件读建模当天的 `delay_days`、`is_due`：执行看板屏的逾期排行表 `gpmc-execution-top-overdue`（`delay_days`）、逾期率卡 `gpmc-execution-kpi-overdue-rate`（`is_due`）；战略总览屏 5 个组件；执行下钻屏 4 个组件。模型里的是否完成、是否超期完成、是否未完成来自完成情况字典，不依赖日期。执行看板屏现在的源头是 06patch `it/pjm/screens/gpmc-execution-board-v4.json` | `.../it/pjm/screens/current/project-management/gpmc-execution-board-v4.json`、`gpmc-strategic-overview-v4.json`、`gpmc-drill-execution-v4.json`；`biz_dwd_project_node_v2.sql:72-83`；`.../it/screens-from-06patch.json:74-75` |
+
+**开放问题**（勘察没有定论，需要用户或实施期确认）：
+
+- **Q1** 现场能否把导出的大屏 JSON 带出来？这决定 F0-T02 怎么做。
+- **Q2** D15“大屏源头改回 v2.2.3”从什么时候开始？是不是现场升级到 v2.2.3 后就停用 `sync_screens_from_06patch.py`？
+- **Q3** 现场现在怎么绑定 `{{DATABASE_ID}}`：逐个组件选，还是导入前改文件？只影响 F1-T06 的说明和培训，不影响实现。
+- **Q4** 甘特图状态现在由前端按数据源当天日期算（L12）。新屏改成由模型输出状态列（F3-T03 的 `column` 方式）、老屏继续用内置规则，是否接受？不管答复如何，今日线、延期天数和明细弹窗都按数据库当天日期计算（D19，已定）；Q4 只决定状态文字和颜色从哪里来。
+- **Q5** 分析服务的 `screen.*` 审计动作要不要在 dts-admin 审计字典登记（不变量 D2）？勘察没在 dts-admin 找到现有登记，实施前先确认现有 `screen.*` 审计是怎么分类的。
+- **Q6** 现场什么时候升级到 v2.2.3？这决定 F1-T07 的现场验证时间。
+- **Q7**（2026-10-28 已答复：按建议做，见 D21、F3-T07）项目汇总甘特的延期天数是构建那天的值（L33），不符合 D19。
+
+## 6. 架构决策 (ADR)
+
+状态：“建议”表示开工前需要用户确认，“已定”表示用户已经决定。
+
+| # | 决策 | 选择 | 理由 | 影响 | 状态 |
+|---|---|---|---|---|---|
+| D1 | 导入新版的方式 | 合并到当前大屏，更新同一个大屏 ID，不新建 | 新建会丢掉现场调整、授权、公开链接和跳转引用（L1、L2） | F1 全部 | 建议 |
+| D2 | 比较什么 | 三份配置：**底稿**（上次导入的原始 JSON，未绑定数据库）、**现场版**（当前草稿）、**新版**（这次导入的 JSON）。组件按 id、变量按 key、页面按 id 对应；组件内部按属性路径比较；数组当作一个整体值 | 组件 id 稳定（L24）；数组逐项合并容易出错，而且组件里的数组都很短 | F1-T01 | 建议 |
+| D3 | 合并在哪里算 | 前端算，复用 `screenConfigDiff.ts` 里的组件表和变量表工具，新文件 `screenConfigMerge.ts`。后端只保存底稿，并按现有写入校验保存合并结果，一个事务完成 | 规范化和比较代码都在前端（L3、L5），不再另写一套比较引擎（A4） | F1-T01/T02 | 建议 |
+| D4 | 底稿存在哪里 | 新表 `analytics_screen_import`，每次导入一行，最新一行就是当前底稿；不复用 `analytics_screen_version` | 版本表只记发布和回滚（L18），混进去会让发布历史和回滚列表出现没发布过的内容。导入记录描述的是“上游给了什么”，和版本不是同一件事，不算另造一套版本系统 | F1-T02 | 建议 |
+| D5 | 合并结果写到哪里 | 写入草稿，不自动发布；发布照常走现有发布门禁。导入记录同时保存导入前的草稿，用于撤回 | 现场要先看效果再发布；撤回不能依赖发布版本 | F1-T02/T05 | 建议 |
+| D6 | 怎么认出同一来源 | 用 JSON 顶层 `id` 作为来源标识 `sourceKey`（ASCII，`^[a-z0-9][a-z0-9._-]{0,127}$`）；两个设备跟踪屏补上 `gpmc-eqp-tracking`；`revision` 取文件名去掉扩展名 | 18 张已有顶层 id（L24）；不往 JSON 里加新字段，避免被规范化丢掉 | F0-T03、F1-T02/T04 | 建议 |
+| D7 | 老大屏没有底稿怎么办 | 可以另选“上一版 JSON”当底稿；也没有时按两方比较，所有不同之处都要确认，并提供按类别批量选择。默认值：位置大小、外观文字、其他用现场；数据与 SQL、交互用新版 | 现场已有大屏都是在本功能之前导入的。默认值按“开发侧主要改数据，现场主要改外观”设定，F0-T02 有画像后再复核 | F1-T01/T03 | 建议 |
+| D8 | 密级 | 分两层处理（L29）：**人工最低密级**不参与合并，保留现场值，文件里的 `classification` 不写入，合并和撤回都不会降低它。**实际密级**不承诺不变：合并或撤回保存后，和 PUT 一样按新的数据来源重新计算并校验，可能升高，也可能降低（不低于人工最低密级）；来源识别不了或上游密级未定时，大屏进入“密级受阻”，导出被拒，直到补齐。抽屉事先提示“合并后会重新计算实际密级”；保存后显示前后对比，受阻时显示原因；导入记录和审计记下前后值。新版文件标注的密级高于人工最低密级时，提示到现有密级入口提高，不自动改 | 用户 2026-10-28 规则：“保留人工设置的最低密级，但新数据来源仍须重新派生、校验，不能承诺实际密级始终不变”；密级是独立的合规控制（不变量 D1） | F1-T01/T02/T03/T05 | 已定 |
+| D9 | 数据库占位 | 已有组件按普通规则处理（底稿和新版都是占位、现场已绑定时，自然保留现场值）。新增组件的占位：本屏只用一个数据库时自动用它，用了多个就让用户选。新建导入时统一选一次数据库 | 现在 15 处占位要逐个绑定（L23） | F1-T01/T06 | 建议 |
+| D10 | 编辑原始配置 | 属性面板加“编辑配置 JSON”：id 和 type 只读；应用前跑前端规范化并显示差异；走现有更新组件的操作，可以撤销；不加新页面 | 表单没有的配置项不必回外面生成整屏（L8） | F2-T01 | 建议 |
+| D11 | 跨大屏复制 | 复制时同时写本浏览器 `localStorage`，系统剪贴板能用时也写；在另一张大屏粘贴时读 `localStorage`；另提供“粘贴组件 JSON”文本框。粘贴总是生成新 id | 现在的剪贴板是页面内存（L6）；现场若是 HTTP，Chrome 95 的系统剪贴板接口不能用，只能当增强 | F2-T03 | 建议 |
+| D12 | 甘特图取数列 | 保留“项目汇总/设备父子层级”两种方式作为预设；新增“字段对应”配置 `ganttFields`（逻辑字段 → 列名）。不配置时按现有候选列名取，老大屏显示不变 | 先解决“列名写死”（L11、L13），不在本 Sprint 重写层级结构 | F3-T01/T02 | 建议 |
+| D13 | 甘特图状态 | 新增 `ganttStatusMode`：`builtin`（默认，现有规则，临期天数可配 `ganttDueSoonDays`，默认 30）或 `column`（读 SQL 输出的状态列，按“值 → 颜色/文字”表上色）。`column` 方式只决定状态文字和颜色，时间相关的计算见 D19 | 业务规则放进模型，改规则不必改前端（L12） | F3-T03 | 建议（Q4） |
+| D14 | 明细弹窗字段 | 新增 `ganttDetailFields`（有序列表：列名 + 显示名）；不配置时用现有固定字段 | 弹窗字段现在写死（L11） | F3-T04 | 建议 |
+| D15 | 大屏 JSON 的源头 | 改回 v2.2.3 `it/` 维护，停用 06patch 单向复制和复制件禁改检查 | 用户 2026-10-28：“现场06patch会退役，现在以v2.2.3为主” | F0-T03 | 已定方向，开始时间待 Q2 |
+| D16 | 分支 | 只在 v2.2.3 做，不移植 06patch | 同上 | 全部 | 已定 |
+| D17 | 组件 ID 稳定 | 生成脚本里组件 id 固定，不按序号生成；`check_screens.cjs` 和上一交付版比较组件 id，删除或改名的组件必须写进交付说明 | 合并靠组件 id 对应，id 一变就会被当成“删一个、加一个” | F0-T03 | 建议 |
+| D18 | 合并与撤回的边界 | 按[合并规则 §10](assets/01-合并规则与示例.md#10-边界情况) 处理四类边界：① 底稿没有、现场和新版都有同一 ID：内容相同当作一个；类型相同就逐属性比较、差异都要确认；类型不同必须人工选，没有默认值。② 连续撤回：只能撤回“当前底稿”那一条，撤回后上一条成为当前底稿，可以继续撤回，每一步都要核对草稿没再改过；不支持“撤回的撤回”，要重新应用就再导入一次。③ 历史底稿清理：只按没撤回的记录计数，最近 20 条保留两段 JSON，第 21 条额外保留原始文件，已撤回的记录清空两段 JSON，保证连续撤回到底时底稿还在；底稿仍然缺失时按“没有底稿”处理。④ 并发保存：合并、撤回、PUT 共用一个写入步骤，先锁大屏这一行再检查和写入；合并核对 `updatedAt` 和底稿，撤回核对草稿内容 sha256；合并或撤回后编辑器重新加载并重置基线；其他标签页的旧基线保存交给现有 `_conflict` 机制，并把它补到页面、轮播、v2 扩展三项（L30 的缺口），否则旧标签页一保存就会把新版的页面改回去 | 用户 2026-10-28 规则：“补齐双方独立新增同一 ID、连续撤回、历史底稿被清理、并发保存等边界” | F1-T01/T02/T03/T05 | 规则已定，做法建议 |
+| D19 | 甘特图时间 | 今日线、逾期/延期天数、临期判断、明细弹窗里的偏差，一律按数据库当天日期计算（复用 `useEquipmentDay`，L31），不读模型里构建当天算好的延期列，也不退回电脑时间；读不到数据库日期时和现在一样显示提示。改用状态列（D13 的 `column`）后也不例外 | 用户 2026-10-28 规则：“即使改为读取状态列，今日线、延期和弹窗仍须保持数据库时间口径” | F3-T03/T04 | 已定 |
+| D20 | 其他甘特图的日期 | 所有甘特图都改用数据库当天日期：项目汇总方式、`renderMode=board`、普通甘特图和设备方式一样复用 `useEquipmentDay`（L31），今日线、实际条“至今”的终点、时间轴右端都用它，不再用电脑时间（L32）。读日期时和读不到时的表现和设备方式一样。数据源不是数据库（静态任务、接口数据源）时没有数据库日期可读：不画今日线，进行中的任务不画到“今天”，也不用电脑时间。数据库数据源的甘特在电脑日期和数据库日期相同时显示不变。项目汇总方式的延期天数见 D21 | 用户 2026-10-28 决定“都改用数据库日期”；现场电脑时间可能不准，同一张屏上不能有两个“今天” | F3-T06 | 已定 |
+| D21 | 项目汇总的延期天数 | 交付屏 SQL 用模型里的同一个公式在查询时算：已完成为“实际完成 − 计划完成”；未完成且计划日已过为 `COALESCE(last_update_time, CURRENT_DATE) − plan_date`。只把建模时的 `current_date` 换成查询时的 `CURRENT_DATE`，“填过更新时间的按更新时间截止”不变；前端不重算，模型不改。同一张执行看板屏上的逾期排行表、逾期率卡也读建模当天的值（L34），一并改。战略总览屏、执行下钻屏不在本 Sprint | 用户 2026-10-28 同意 Q7 的建议；符合 D19；同一张屏上只有一个“今天” | F3-T07 | 已定 |
+
+## 7. 端到端接口约定
+
+主流程：编辑器“导入新版” → 前端合并 → 后端保存草稿和导入记录。
+
+| 层 | 位置 | 要点 |
+|---|---|---|
+| UI 入口 | 大屏编辑器顶部“更多 → 导入新版”；列表页“导入”发现同来源时提示合并；版本历史面板加“导入记录”页签 | 不加菜单，不加页面（B1） |
+| 前端计算 | `screens/screenConfigMerge.ts`：`mergeScreenConfigs(base, local, incoming)` → `MergeResult`；`applyMergeChoices(result, choices)` → `ScreenConfig` | 见 [合并规则](assets/01-合并规则与示例.md) |
+| API | `GET /api/screens/{id}/imports/latest`、`GET /api/screens/{id}/imports`、`POST /api/screens/{id}/imports`、`POST /api/screens/{id}/imports/{importId}/revert`、`GET /api/screens/import-sources/{sourceKey}`；`POST /api/screens` 增加可选 `importSource` | 请求和响应字段见 [F1 README](features/F1-导入新版保留现场调整/README.md#接口约定) |
+| Service | `service/ScreenImportService`（新）；把 PUT 的写入步骤抽成可共用的方法，PUT、导入合并、撤回都用它，不复制 | 先锁大屏这一行，再做编辑锁、`updatedAt`/内容 sha256 检查、`validateForWrite`；保存后按新数据来源重新计算实际密级（L29、D8）；边界见 D18 |
+| 数据 | `analytics_screen_import` | `idx(screen_id, id desc)`、`idx(source_key)`；外键关联 `analytics_screen(id)` |
+| 迁移 | `0056_screen_import.xml`，加入 `master.xml` | 只建新表，不改已有表 |
+| 审计 | `screen.import.create`、`screen.import.merge`、`screen.import.revert` | 是否要在 dts-admin 登记见 Q5 |
+
+F2、F3 只改前端，保存走现有 PUT，不加接口。
+
+## 8. Gate Registry
+
+| Gate | 项目 | 状态 | 证据 | 未过则关联 Task |
+|---|---|---|---|---|
+| G0 | 交付基线 | GAP | [it/baseline.md](it/baseline.md) | F0-T01 |
+| G0 | 领域与数据画像（现场实际改了什么） | GAP | `assets/domain-profile.md`（待建） | F0-T02 |
+| G0 | 领域不变量自检 | PASS | §9 | - |
+| G1 | 接口约定贯通 | PASS | §7、F1 README | - |
+| G1 | 非功能预算 | GAP | [assets/nfr-budget.md](assets/nfr-budget.md)，已写，验证待 F1-T07 | F1-T07 |
+| G3 | 发布安全 | PENDING | `assets/release-plan.md`（F1-T07 产出） | F1-T07 |
+| G4 | 可运维性 | PENDING | `assets/runbook.md`（F1-T07 产出：导入合并操作说明与撤回） | F1-T07 |
+| G4 | DoD 验收 | PENDING | `it/` | F1-T07 |
+
+## 9. 领域不变量自检
+
+| 不变量 | 本 Sprint 的做法 |
+|---|---|
+| A1 改符号前跑 `gitnexus_impact` | 各任务单列出要分析的符号。GitNexus 在 84.99 不可用（Sprint107 已知风险）；实施时工具若仍不可用，就用 grep 调用点清单代替，并在提交说明里写明 |
+| A4 不造平行实现 | 合并复用 `screenConfigDiff.ts` 的组件表和变量表工具（D3）；保存复用 PUT 的写入步骤；底稿表的理由见 D4 |
+| A5 提交前 `gitnexus_detect_changes` | 同 A1 |
+| B1 不加菜单和页面 | 入口放在编辑器“更多”菜单、列表页导入弹窗、版本历史面板 |
+| B4 分页 | 导入记录列表每页 10 条 |
+| B5 单文件不超过 800 行 | `ComponentRenderer.tsx`、`ScreensPage.tsx`、`ScreenHeader.tsx` 已经超标（L16），本 Sprint 不让它们继续增长，新逻辑放新文件 |
+| B6 Chrome 95 | 系统剪贴板只作增强（D11）；sha256 由后端计算，不依赖 `crypto.subtle`（HTTP 下不能用） |
+| B7 同步 `*.source-contract.test.ts` | 改到 ScreensPage、ImportPreviewModal、PropertyPanel 时同步更新对应的 source 测试 |
+| C1/C5/C6 迁移命名、索引、ASCII 编码 | 沿用本模块的四位序号命名（L20）；建表时写明索引；`sourceKey` 校验 ASCII |
+| D1 密级与业务标签分离 | 人工最低密级不参与合并；实际密级只由现有密级计算得出，合并和撤回不直接写它（D8） |
+| D2 审计登记 | 新增三个审计动作，登记方式见 Q5 |
+| D4 权限粒度 | 沿用 read/write/export：读导入记录要 read，导入合并和撤回要 write（即现有 `canEdit`） |
+| E3/E4 查询与批量 | 导入记录列表分页；新版 JSON 大小上限 2 MB |
+
+## 10. Feature 列表
+
+| ID | Feature | Task 数 | 优先级 | 状态 |
+|---|---|---|---|---|
+| [F0](features/F0-基线与大屏来源/README.md) | 基线与大屏来源 | 3 | P0 | DRAFT（T01 READY） |
+| [F1](features/F1-导入新版保留现场调整/README.md) | 导入新版保留现场调整 | 7 | P0 | DRAFT（T01–T06 READY） |
+| [F2](features/F2-组件配置直接编辑与跨大屏复制/README.md) | 组件配置直接编辑与跨大屏复制 | 3 | P1 | DRAFT（T01–T03 READY） |
+| [F3](features/F3-甘特图按配置取数与显示/README.md) | 甘特图按配置取数与显示 | 7 | P1 | DRAFT（T01/T02/T04/T06/T07 READY） |
+
+**顺序**：F0-T01 → F1-T01、F1-T02 并行 → F1-T03 → F1-T04/T05/T06 → F1-T07 集中交付。F2 可以和 F1-T03 并行（F2-T02 等 F0-T01 修好 dependsOn）。F3 独立，可以和 F1 并行。F0-T02、F0-T03 等 Q1、Q2 有答复再开始。
+
+## 11. 追溯矩阵
+
+| 需求 | Feature | 关键 Task | 测试 | 证据位置 |
+|---|---|---|---|---|
+| R1 | F1 | T01、T03 | TC05–TC10、TC16、TC28、TC31 | `it/` |
+| R2 | F1 | T02、T03 | TC11、TC26、TC27 | `it/` |
+| R3 | F1 | T02、T05 | TC13、TC26、TC29、TC30 | `it/` |
+| R4 | F1 | T01、T03 | TC07、TC16 | `it/` |
+| R5 | F1 | T06 | TC08、TC18 | `it/` |
+| R6 | F2 | T01、T02 | TC19、TC20 | `it/` |
+| R7 | F2 | T03 | TC21 | `it/` |
+| R8 | F3 | T01–T04、T06、T07 | TC22–TC25、TC32–TC34 | `it/` |
+| R9 | F0 | T01、T03 | TC01–TC04 | `it/` |
+
+## 12. 完成标准
+
+按项目 CLAUDE.md，分四项报告：源码/测试、正式构建/交付包、容器部署、真实页面验收。没做的阶段不能说完成。
+
+- [ ] 源码/测试：TC01–TC15、TC22、TC24、TC27–TC30 的单元和后端测试通过，TC31–TC33 的单元和后端部分通过，TC34 的 SQL 核对通过；`check_screens.cjs` 对 19 张屏通过往返和组件 ID 检查。
+- [ ] 正式构建/交付包：从干净工作区、已推送的提交构建；记录提交 SHA、镜像 ID 和包的校验和。
+- [ ] 容器部署：84.99 按正式流程部署（须用户确认），`0056` 迁移在已有库上执行成功。
+- [ ] 真实页面验收：在 Chrome 95 完成 TC16–TC21、TC23、TC25、TC26 的走查，以及 TC31–TC34 的页面部分，截图存入 `it/`；TC26 证明合并后公开链接和授权不变、人工最低密级不变、实际密级已重新计算，并且可以撤回。
+
+## 13. 非目标
+
+- 不做多人同时编辑时的实时合并。
+- 不做组件内部数组的逐项合并。
+- 不移植 06patch。
+- 不新增菜单和页面，不改发布门禁，不改 PKI 登录。
+- 不支持在配置里写脚本（例如在 JSON 里写 JS 函数）。
+- 本 Sprint 只改甘特图；其他写死的组件（如 finance-kit 插件）按现场需要往后排。
+- 甘特图“项目汇总改用父 ID 树”只做评估（F3-T05），不实施。
+- 战略总览屏、执行下钻屏里的延期数仍是建模当天的值（L34），本 Sprint 不改。
+
+## 14. 修订记录
+
+| 日期 | 修订 |
+|---|---|
+| 2026-10-28 | 建立。依据当天讨论：现场离线，导入新版就要重新调整，甘特图等组件写死；用户确认 06patch 退役、以 v2.2.3 为主。只有文档。 |
+| 2026-10-28 | 按用户给的三条规则修订：① 密级只保留人工最低密级，实际密级合并后重新计算（D8 改为已定，L29）；② 补齐双方新增同一 ID、连续撤回、历史底稿清理、并发保存四类边界（D18，合并规则 §10，L30）；③ 甘特图改用状态列后，今日线、延期和弹窗仍按数据库当天日期（D19 已定，D20 建议，L31、L32）。新增 TC27–TC32。 |
+| 2026-10-28 | 用户确认 D20“都改用数据库日期”：D20 改为已定，范围扩大到项目汇总方式、`renderMode=board`、普通甘特图；数据源不是数据库时不画今日线。拆出 F3-T06，F3-T03 不再等 D20。补充 L32，新增 L33、Q7（项目汇总的延期天数是构建那天的值）、TC33。初估改为 34–49 人日。 |
+| 2026-10-28 | 用户同意 Q7 的建议：新增 D21（已定）和 F3-T07，执行看板屏的甘特、逾期排行表、逾期率卡在查询时按数据库当天算延期天数和是否到期，模型不改。新增 L34、TC34。初估改为 35–50.5 人日。 |
