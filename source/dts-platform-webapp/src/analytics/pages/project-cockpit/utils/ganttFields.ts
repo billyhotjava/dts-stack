@@ -122,6 +122,52 @@ export const GANTT_FIELD_DEFAULTS: Record<GanttPreset, Partial<Record<GanttField
 	},
 };
 
+/** Display names for the editor's "字段对应" group and the import merge drawer. */
+export const GANTT_FIELD_LABELS: Record<GanttFieldKey, string> = {
+	id: "编号",
+	parentId: "上级编号",
+	name: "名称",
+	seqNo: "序号",
+	displayOrder: "排序",
+	unit: "责任单位",
+	owner: "责任人",
+	manager: "项目经理",
+	leader: "所领导",
+	deadline: "后墙时间",
+	progress: "完成率",
+	planStart: "计划开始",
+	planEnd: "计划完成",
+	actualStart: "实际开始",
+	actualEnd: "实际完成",
+	baselineStart: "基线开始",
+	baselineEnd: "基线结束",
+	planDate: "计划日期",
+	actualDate: "实际日期",
+	baselineDate: "基线日期",
+	completed: "是否完成",
+	overdueOpen: "逾期未完成",
+	overdueCompleted: "超期完成",
+	incomplete: "未完成",
+	delayDays: "延期天数",
+	risk: "风险等级",
+	riskContent: "风险内容",
+	delayImpact: "延期影响",
+	statusLabel: "状态文字",
+	node: "节点名称",
+	stage: "阶段/类型",
+	level: "行层级",
+	majorProjectId: "重大项目编号",
+	majorProjectName: "重大项目",
+	subprojectId: "子项目编号",
+	subprojectName: "子项目",
+};
+
+/** Which reader a gantt component's config goes through. */
+export function ganttPresetOf(config: Record<string, unknown>): GanttPreset {
+	if (config.renderMode !== "board-hierarchical") return "tasks";
+	return config.hierarchyMode === "equipment" ? "equipment" : "project";
+}
+
 /** The equipment adapter used a Map of column names, so a repeated name resolved to its last column. */
 const LAST_COLUMN_WINS: Record<GanttPreset, boolean> = { equipment: true, project: false, tasks: false };
 

@@ -1,3 +1,4 @@
+import { GANTT_FIELD_LABELS, type GanttFieldKey } from "../project-cockpit/utils/ganttFields";
 import { COMPONENT_CONFIG_SCHEMAS } from "./configSchema/schemas";
 import type { MergeCategory, MergeItem } from "./screenConfigMerge";
 import type { ComponentType } from "./types";
@@ -77,7 +78,10 @@ export function mergeItemLabel(item: MergeItem, componentType?: string): string 
 	if (item.scope === "canvas") name = CANVAS_KEYS[item.path];
 	else if (item.scope === "variable") name = VARIABLE_KEYS[item.path];
 	else if (item.scope === "page") name = PAGE_KEYS[item.path];
-	else if (item.path.startsWith("config.")) name = configLabel(componentType, item.path.slice("config.".length));
+	else if (item.path.startsWith("config.ganttFields.")) {
+		const field = item.path.slice("config.ganttFields.".length) as GanttFieldKey;
+		name = `字段对应·${GANTT_FIELD_LABELS[field] ?? field}`;
+	} else if (item.path.startsWith("config.")) name = configLabel(componentType, item.path.slice("config.".length));
 	else name = COMPONENT_KEYS[item.path] ?? COMPONENT_KEYS[item.path.split(".")[0]];
 	return `${CATEGORY_LABELS[item.category]}·${name ?? item.path}`;
 }

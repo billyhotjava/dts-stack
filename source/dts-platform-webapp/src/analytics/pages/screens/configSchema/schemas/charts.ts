@@ -219,6 +219,8 @@ const GANTT_TOOLBAR_GROUP: ConfigGroup = { key: 'ganttToolbar', label: '工具�
 const GANTT_GRID_GROUP: ConfigGroup = { key: 'ganttGrid', label: '左侧表格', defaultOpen: false };
 const GANTT_TEXT_GROUP: ConfigGroup = { key: 'ganttText', label: '文字', defaultOpen: false };
 const GANTT_DETAIL_GROUP: ConfigGroup = { key: 'ganttDetail', label: '明细弹窗', defaultOpen: false };
+// Sprint108 F3-T02: which query column feeds each field; works for every render mode (see ganttFields.ts).
+const GANTT_FIELDS_GROUP: ConfigGroup = { key: 'ganttFields', label: '字段对应', defaultOpen: false };
 const KEEP_DEFAULT = '留空保持默认';
 
 /** Header text, hide switch and width of one left-grid column after the name. */
@@ -232,7 +234,7 @@ const ganttGridColumnFields = (name: string, label: string): ConfigField[] => [
 const ganttChartSchema: ComponentConfigSchema = {
     type: 'gantt-chart',
     groups: [
-        STANDARD_GROUPS.content, STANDARD_GROUPS.chart, GANTT_TOOLBAR_GROUP, GANTT_GRID_GROUP, STANDARD_GROUPS.appearance,
+        STANDARD_GROUPS.content, STANDARD_GROUPS.chart, GANTT_FIELDS_GROUP, GANTT_TOOLBAR_GROUP, GANTT_GRID_GROUP, STANDARD_GROUPS.appearance,
         GANTT_TEXT_GROUP, STANDARD_GROUPS.layout, GANTT_DETAIL_GROUP, STANDARD_GROUPS.advanced,
     ],
     fields: [
@@ -252,6 +254,7 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '季度', value: 'quarter' },
         ], defaultValue: '', showIf: isGanttBoard },
         { key: 'ganttDefaultCollapsed', label: '默认全部收起', type: 'boolean', group: 'chart', defaultValue: false, showIf: isEquipmentGantt },
+        { key: 'ganttFields', label: '字段对应', type: 'gantt-field-map', group: 'ganttFields' },
 
         // Toolbar
         { key: 'ganttHideZoom',          label: '隐藏时间粒度', type: 'boolean', group: 'ganttToolbar', showIf: isHierarchicalGantt },
