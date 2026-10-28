@@ -5,7 +5,7 @@
  * Displays a timeline of published versions with change summaries,
  * per-version diff details, and integrated rollback.
  */
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, type ReactNode } from 'react';
 import type { ScreenVersion, ScreenVersionDiff } from '../../../api/analyticsApi';
 import {
 	diffScreenConfigs,
@@ -30,6 +30,8 @@ interface VersionHistoryPanelProps {
 	onCompare: (fromVersionId: string, toVersionId: string) => void | Promise<void>;
 	/** Server-side diff result (from backend compareScreenVersions) */
 	serverDiff?: ScreenVersionDiff | null;
+	/** Sprint108 F1-T05: content of the "导入记录" tab; no tab bar without it. */
+	importRecords?: ReactNode;
 }
 
 type DiffTab = 'components' | 'canvas' | 'variables';
@@ -246,7 +248,9 @@ export function VersionHistoryPanel({
 	onClose,
 	onRollback,
 	onCompare,
+	importRecords,
 }: VersionHistoryPanelProps) {
+	const [view, setView] = useState<'versions' | 'imports'>('versions');
 	const [selectedVersionId, setSelectedVersionId] = useState<string>('');
 	const [compareFromId, setCompareFromId] = useState<string>('');
 	const [compareToId, setCompareToId] = useState<string>('');
@@ -339,6 +343,29 @@ export function VersionHistoryPanel({
 				</div>
 			</div>
 
+			{importRecords && (
+				<div className="flex gap-1 px-4 border-b border-white/10">
+					{(['versions', 'imports'] as const).map(key => (
+						<button
+							key={key}
+							type="button"
+							onClick={() => setView(key)}
+							className="bg-transparent border-none px-3 py-1.5 text-xs cursor-pointer"
+							style={{
+								borderBottom: view === key ? '2px solid var(--color-primary, #3b82f6)' : '2px solid transparent',
+								color: view === key ? 'var(--color-primary, #3b82f6)' : 'inherit',
+								fontWeight: view === key ? 600 : 400,
+							}}
+						>
+							{key === 'versions' ? '发布版本' : '导入记录'}
+						</button>
+					))}
+				</div>
+			)}
+			{importRecords && view === 'imports' ? (
+				<div className="flex-1 overflow-y-auto p-3">{importRecords}</div>
+			) : (
+				<>
 			{/* Diff mode hint */}
 			{diffMode && (
 				<div className="px-4 py-2 bg-brand/10 border-b border-white/5 text-[11px] flex items-center gap-2">
@@ -506,6 +533,8 @@ export function VersionHistoryPanel({
 						</div>
 					)}
 				</div>
+			)}
+				</>
 			)}
 		</div>
 	);

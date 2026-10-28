@@ -37,6 +37,7 @@ import { ScreenHeaderNotices } from './ScreenHeaderNotices';
 import { getScreenClassificationErrorMessage } from './screenClassificationError';
 import { ScreenHeaderPanels } from './ScreenHeaderPanels';
 import { ImportNewRevisionAction, type ImportNewRevisionHandle } from './ImportNewRevisionAction';
+import { ImportRecordsTab } from '../ImportRecordsTab';
 import { useScreenExportActions } from './useScreenExportActions';
 import {
     VERSION_ACTION_STORAGE_KEY,
@@ -1173,6 +1174,14 @@ export function ScreenHeader({
                 onConfirmVersionRollback={handleConfirmVersionRollback}
                 showVersionHistoryPanel={showVersionHistoryPanel}
                 onCloseVersionHistoryPanel={() => setShowVersionHistoryPanel(false)}
+                importRecords={id ? (
+                    <ImportRecordsTab
+                        screenId={id}
+                        hasUnsavedChanges={hasUnsavedChanges}
+                        onSave={handleSave}
+                        onLoadScreen={applyScreenDetail}
+                    />
+                ) : undefined}
                 showLinkageGraph={showLinkageGraph}
                 onCloseLinkageGraph={() => setShowLinkageGraph(false)}
             />

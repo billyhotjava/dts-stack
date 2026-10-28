@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { ScreenVersion, ScreenVersionDiff } from '../../../../api/analyticsApi';
 import type { ScreenConfig, ScreenGlobalVariable } from '../../types';
 import { GlobalVariableManager } from '../GlobalVariableManager';
@@ -40,6 +41,8 @@ interface ScreenHeaderPanelsProps {
     onConfirmVersionRollback: (versionId: string) => void | Promise<void>;
     showVersionHistoryPanel: boolean;
     onCloseVersionHistoryPanel: () => void;
+    /** Sprint108 F1-T05: the version history's "导入记录" tab. */
+    importRecords?: ReactNode;
     showLinkageGraph: boolean;
     onCloseLinkageGraph: () => void;
 }
@@ -74,6 +77,7 @@ export function ScreenHeaderPanels({
     onConfirmVersionRollback,
     showVersionHistoryPanel,
     onCloseVersionHistoryPanel,
+    importRecords,
     showLinkageGraph,
     onCloseLinkageGraph,
 }: ScreenHeaderPanelsProps) {
@@ -133,6 +137,7 @@ export function ScreenHeaderPanels({
                 onClose={onCloseVersionHistoryPanel}
                 onRollback={onConfirmVersionRollback}
                 onCompare={onConfirmVersionCompare}
+                importRecords={importRecords}
             />
 
             {showLinkageGraph ? (
