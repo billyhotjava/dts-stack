@@ -27,6 +27,9 @@ export interface ScreenUpdateConflictMeta {
 	};
 	baseComponents: ScreenUpdateConflictComponentSnapshot[];
 	baseVariables: ScreenGlobalVariable[];
+	/** Sprint108: compared as whole values, so an older tab cannot silently put back pages or carousel. */
+	basePages?: ScreenPage[];
+	baseCarouselConfig?: CarouselConfig | null;
 }
 
 export type ScreenWriteComponent = ScreenComponent;

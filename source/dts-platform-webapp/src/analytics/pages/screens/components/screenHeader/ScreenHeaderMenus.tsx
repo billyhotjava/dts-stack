@@ -73,6 +73,8 @@ interface ScreenHeaderMenusProps {
     onOpenIssuePanel?: () => void;
     onExportPng: () => void | Promise<void>;
     onExportPdf: () => void | Promise<void>;
+    /** Sprint108 F1: merge a new revision of this screen's JSON over the on-site draft. */
+    onImportNewRevision?: () => void;
 }
 
 const MENU_SECTION_CLASS = 'grid gap-1.5 py-1 pb-2 border-b border-[var(--color-border)] last:border-b-0 last:pb-1';
@@ -199,6 +201,7 @@ export function ScreenHeaderMenus({
     onOpenIssuePanel,
     onExportPng,
     onExportPdf,
+    onImportNewRevision,
 }: ScreenHeaderMenusProps) {
     return (
         <div className="flex items-center gap-2 shrink-0" ref={menuContainerRef}>
@@ -377,6 +380,17 @@ export function ScreenHeaderMenus({
                         JSON 导入/导出请前往「大屏列表」。
                     </div>
                 </MenuSection>
+                {onImportNewRevision && (
+                    <MenuSection title="导入新版">
+                        <MenuButton
+                            onClick={() => executeMenuAction(onImportNewRevision)}
+                            disabled={!id || !permissions.canEdit || lockedByOther}
+                            title={lockedByOther ? lockOwnerText : '导入这张大屏的新版 JSON，保留现场的调整'}
+                        >
+                            导入新版…
+                        </MenuButton>
+                    </MenuSection>
+                )}
             </HeaderMenu>
 
             <HeaderMenu

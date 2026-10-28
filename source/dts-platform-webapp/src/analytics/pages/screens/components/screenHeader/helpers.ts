@@ -46,5 +46,7 @@ export function buildComponentConflictMeta(baseline: ScreenConfig): ScreenUpdate
         },
         baseComponents,
         baseVariables: baseline.globalVariables ?? [],
+        basePages: baseline.pages ?? [],
+        baseCarouselConfig: baseline.carouselConfig ?? null,
     };
 }

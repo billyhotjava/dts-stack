@@ -36,6 +36,7 @@ import {
 import { ScreenHeaderNotices } from './ScreenHeaderNotices';
 import { getScreenClassificationErrorMessage } from './screenClassificationError';
 import { ScreenHeaderPanels } from './ScreenHeaderPanels';
+import { ImportNewRevisionAction, type ImportNewRevisionHandle } from './ImportNewRevisionAction';
 import { useScreenExportActions } from './useScreenExportActions';
 import {
     VERSION_ACTION_STORAGE_KEY,
@@ -101,6 +102,7 @@ export function ScreenHeader({
         [config.id, id],
     );
     const recoveryPromptedKeyRef = useRef<string | null>(null);
+    const importNewRevisionRef = useRef<ImportNewRevisionHandle>(null);
     const [isEditingName, setIsEditingName] = useState(false);
     const [nameValue, setNameValue] = useState(config.name);
     const [isPublishing, setIsPublishing] = useState(false);
@@ -1066,6 +1068,7 @@ export function ScreenHeader({
                         onPreview={handlePreview}
                         onPublish={handlePublish}
                         onSave={handleSave}
+                        onImportNewRevision={() => importNewRevisionRef.current?.open()}
                         onThemeChange={handleToolbarThemeChange}
                         onApplyThemeToAllComponents={applyThemeToAllComponents}
                         onExportThemePack={handleExportThemePack}
@@ -1128,6 +1131,14 @@ export function ScreenHeader({
                 onRetrySave={handleSave}
             />
 
+            <ImportNewRevisionAction
+                ref={importNewRevisionRef}
+                screenId={id}
+                config={persistedConfig}
+                hasUnsavedChanges={hasUnsavedChanges}
+                onSave={handleSave}
+                onLoadScreen={applyScreenDetail}
+            />
             <ScreenHeaderPanels
                 config={config}
                 selectedIds={selectedIds}

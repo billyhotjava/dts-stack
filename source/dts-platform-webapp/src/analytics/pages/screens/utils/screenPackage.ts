@@ -267,7 +267,7 @@ function readTemplateMeta(payload: Record<string, unknown>): ScreenImportFileRes
 	};
 }
 
-function readScreenSource(payload: Record<string, unknown>): Record<string, unknown> {
+export function readScreenSource(payload: Record<string, unknown>): Record<string, unknown> {
 	const source = payload.screenSpec || payload;
 	if (!isRecord(source)) {
 		throw new Error("screen package does not contain a valid screen spec");

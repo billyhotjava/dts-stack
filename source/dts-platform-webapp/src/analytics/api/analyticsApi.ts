@@ -673,6 +673,57 @@ export type ScreenListItem = {
 	ownerDeptCode?: string | null;
 };
 
+/** Sprint108 F1: classification before and after an import write; the manual floor never changes. */
+export type ScreenImportClassificationSummary = {
+	manualFloor?: string | null;
+	effectiveBefore?: string | null;
+	effectiveAfter?: string | null;
+	/** OK, or BLOCKED_UNRESOLVED / BLOCKED_UPSTREAM / BLOCKED_SOURCE */
+	status: string;
+	reason?: string | null;
+};
+
+export type ScreenImportRecord = {
+	id: number;
+	screenId: number;
+	sourceKey?: string | null;
+	revision?: string | null;
+	fileName: string;
+	packageSha256: string;
+	baseSource: "create" | "stored" | "file" | "none";
+	baseImportId?: number | null;
+	importedAt: string;
+	importedBy: { id: number; name: string };
+	summary?: {
+		takeIncoming?: number;
+		keepLocal?: number;
+		conflicts?: number;
+		added?: number;
+		removedIncoming?: number;
+		localOnly?: number;
+		classification?: ScreenImportClassificationSummary;
+	} | null;
+	packageAvailable: boolean;
+	revertedAt?: string | null;
+	revertedBy?: { id: number; name: string } | null;
+	revertible: boolean;
+	revertClassification?: ScreenImportClassificationSummary;
+};
+
+export type ScreenLatestImport = ScreenImportRecord & { packageText: string | null };
+
+export type MergeScreenImportRequest = {
+	fileName: string;
+	packageText: string;
+	baseImportId: number | null;
+	baseSource: "stored" | "file" | "none";
+	expectedUpdatedAt: string;
+	mergedConfig: ScreenWritePayload;
+	summary: Record<string, unknown>;
+};
+
+export type ScreenImportResult = { import: ScreenImportRecord; screen: ScreenDetail };
+
 export type ScreenDetail = ScreenListItem & {
 	schemaVersion?: number;
 	backgroundColor?: string;
@@ -2446,6 +2497,24 @@ export const analyticsApi = {
 		),
 	updateScreen: (id: string | number, body: ScreenWritePayload) =>
 		requestJson<ScreenDetail>(`/bi/api/screens/${encodeURIComponent(String(id))}`, "PUT", body),
+	/** Sprint108 F1: the file imported last time, the base the next import merges against. 404 NO_IMPORT when none. */
+	getLatestScreenImport: (id: string | number) =>
+		fetchJson<ScreenLatestImport>(`/bi/api/screens/${encodeURIComponent(String(id))}/imports/latest`),
+	listScreenImports: (id: string | number, page = 0, size = 10) =>
+		fetchJson<{ items: ScreenImportRecord[]; total: number }>(
+			`/bi/api/screens/${encodeURIComponent(String(id))}/imports?page=${page}&size=${size}`,
+		),
+	mergeScreenImport: (id: string | number, body: MergeScreenImportRequest) =>
+		sendJson<ScreenImportResult>(`/bi/api/screens/${encodeURIComponent(String(id))}/imports`, body),
+	revertScreenImport: (id: string | number, importId: string | number) =>
+		sendJson<ScreenImportResult>(
+			`/bi/api/screens/${encodeURIComponent(String(id))}/imports/${encodeURIComponent(String(importId))}/revert`,
+			{},
+		),
+	findScreenImportSources: (sourceKey: string) =>
+		fetchJson<Array<{ screenId: number; screenName: string; revision?: string | null; importedAt: string }>>(
+			`/bi/api/screens/import-sources/${encodeURIComponent(sourceKey)}`,
+		),
 	updateScreenDomain: (id: string | number, domainId?: string | null) =>
 		requestJson<ScreenDetail>(`/bi/api/screens/${encodeURIComponent(String(id))}`, "PUT", { domainId: domainId || null }),
 	deleteScreen: (id: string | number) =>
