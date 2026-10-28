@@ -1,8 +1,10 @@
 import { Modal } from "antd";
-import { forwardRef, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { toast } from "sonner";
 import { analyticsApi, type ScreenDetail } from "../../../../api/analyticsApi";
 import { describeImportClassification, useImportNewRevision } from "../../hooks/useImportNewRevision";
+import { takePendingImport } from "../../importSameSource";
 import type { ScreenConfig } from "../../types";
 import { ImportMergeDrawer } from "../ImportMergeDrawer";
 
@@ -51,10 +53,10 @@ export const ImportNewRevisionAction = forwardRef<ImportNewRevisionHandle, Impor
 			},
 		});
 
-		const start = () => {
+		const start = (): Promise<void> => {
 			flow.open();
-			if (!screenId) return;
-			void analyticsApi
+			if (!screenId) return Promise.resolve();
+			return analyticsApi
 				.getScreen(screenId)
 				.then((screen) => {
 					const floor = screen.manualClassificationFloor || screen.classification || null;
@@ -63,6 +65,27 @@ export const ImportNewRevisionAction = forwardRef<ImportNewRevisionHandle, Impor
 				})
 				.catch(() => undefined);
 		};
+
+		// F1-T04: the list page handed a file over (?import=pending); start once this screen's draft is loaded.
+		const [searchParams, setSearchParams] = useSearchParams();
+		const pendingTaken = useRef(false);
+		// biome-ignore lint/correctness/useExhaustiveDependencies: runs once per hand-over; start and flow are new every render
+		useEffect(() => {
+			if (pendingTaken.current || !screenId || searchParams.get("import") !== "pending") return;
+			if (String(config.id) !== String(screenId) || !config.updatedAt) return;
+			pendingTaken.current = true;
+			const next = new URLSearchParams(searchParams);
+			next.delete("import");
+			setSearchParams(next, { replace: true });
+			const pending = takePendingImport(screenId);
+			void start().then(() => {
+				if (pending) {
+					void flow.chooseFile(new File([pending.text], pending.fileName, { type: "application/json" }));
+				} else {
+					toast.warning("没有拿到列表页选择的文件，请重新选择文件");
+				}
+			});
+		}, [config.id, config.updatedAt, screenId, searchParams]);
 
 		useImperativeHandle(ref, () => ({
 			open: () => {

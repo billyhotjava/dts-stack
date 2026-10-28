@@ -39,6 +39,12 @@ export async function readScreenImportFile(file: File): Promise<ParsedScreenImpo
 	};
 }
 
+/** {{DATABASE_ID}} count of a chosen file, for the create dialog; never uploads a package's images. */
+export async function countFilePlaceholders(file: File): Promise<number> {
+	const raw = await parseScreenImportFile(file, { uploadImage: async () => "" });
+	return countDatabasePlaceholders(raw.source);
+}
+
 /** The stored base text of the last import, normalized like a fresh file. */
 export function normalizeImportText(text: string): ScreenConfig {
 	const payload = JSON.parse(text) as Record<string, unknown>;

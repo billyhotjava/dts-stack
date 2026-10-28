@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Modal } from 'antd';
+import type { SameSourceScreen } from '../importSameSource';
 import type { ScreenConfig } from '../types';
 
 type ImportAction = 'replace' | 'create-screen' | 'register-template';
@@ -24,6 +25,10 @@ export type ImportPreviewModalProps = {
 	mode: 'editor' | 'marketplace' | 'list';
 	onConfirm: (action: ImportAction) => void;
 	allowedActions?: ImportAction[];
+	/** Sprint108 F1-T04: on-site screens whose last import came from the same file id. */
+	sameSourceScreens?: SameSourceScreen[];
+	sameSourceLoading?: boolean;
+	onMergeInto?: (screenId: number) => void;
 };
 
 export function ImportPreviewModal({
@@ -39,6 +44,9 @@ export function ImportPreviewModal({
 	mode,
 	onConfirm,
 	allowedActions,
+	sameSourceScreens = [],
+	sameSourceLoading = false,
+	onMergeInto,
 }: ImportPreviewModalProps) {
 	const defaultActions: Array<{ value: ImportAction; label: string; description: string }> =
 		mode === 'editor'
@@ -135,6 +143,38 @@ export function ImportPreviewModal({
 						</div>
 					)}
 				</div>
+
+				{!hasErrors && onMergeInto && (sameSourceLoading || sameSourceScreens.length > 0) && (
+					<div
+						className="rounded-md"
+						style={{ padding: '12px 16px', border: '1px solid var(--color-brand)', background: 'rgba(59,130,246,0.04)' }}
+						data-testid="same-source-screens"
+					>
+						<div className="font-semibold" style={{ marginBottom: 8 }}>现场已有同来源大屏</div>
+						{sameSourceLoading ? (
+							<div className="text-sm text-secondary">正在查找同来源大屏…</div>
+						) : (
+							sameSourceScreens.map((screen) => (
+								<div key={screen.screenId} className="flex items-center justify-between text-sm" style={{ gap: 8, padding: '4px 0' }}>
+									<span>
+										{screen.screenName}（上次导入 {screen.revision || '-'}，{(screen.importedAt || '').slice(0, 10)}）
+									</span>
+									<button
+										type="button"
+										className="rounded-md"
+										style={{ padding: '2px 10px', border: '1px solid var(--color-brand)', background: 'transparent', cursor: 'pointer' }}
+										onClick={() => onMergeInto(screen.screenId)}
+									>
+										合并到该大屏
+									</button>
+								</div>
+							))
+						)}
+						<div className="text-xs text-secondary" style={{ marginTop: 6 }}>
+							合并会保留现场在编辑器里做过的调整；也可以继续选下面的“创建为新大屏”。
+						</div>
+					</div>
+				)}
 
 				{!hasErrors && (
 					<div>

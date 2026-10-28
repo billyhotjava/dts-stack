@@ -461,7 +461,8 @@ function componentsWithPlaceholder(config: ScreenConfig): string[] {
 		.map((component) => component.id);
 }
 
-function bindPlaceholders(config: ScreenConfig, databaseId: number | string) {
+/** Replace every {{DATABASE_ID}} of the screen, page components included; structured, never on text (§6, F1-T06). */
+export function bindDatabasePlaceholders(config: ScreenConfig, databaseId: number | string) {
 	visitDatabaseIds(allComponents(config), (holder) => {
 		if (holder.databaseId === DATABASE_PLACEHOLDER) holder.databaseId = databaseId;
 	});
@@ -589,7 +590,7 @@ export function applyMergeChoices(
 		(item) => choices[item.key] ?? item.defaultChoice ?? "local",
 	);
 	const database = databaseId ?? result.autoDatabaseBinding?.databaseId;
-	if (database !== undefined && database !== "") bindPlaceholders(merged, database);
+	if (database !== undefined && database !== "") bindDatabasePlaceholders(merged, database);
 	const unbound = componentsWithPlaceholder(merged);
 	if (unbound.length > 0) {
 		throw new MergeInputError(`这些组件还没有选择查询数据库：${unbound.join("、")}`);

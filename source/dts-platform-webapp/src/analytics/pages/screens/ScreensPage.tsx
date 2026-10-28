@@ -19,7 +19,10 @@ import { UnclassifiedScreensModal } from "./components/UnclassifiedScreensModal"
 import { createConfigFromTemplate } from "./screenTemplates";
 import { buildScreenPayload, normalizeScreenConfig, validateScreenPayload } from "./screenSpec";
 import type { ScreenConfig } from "./types";
-import { buildScreenPackageZip, parseScreenImportFile } from "./utils/screenPackage";
+import { buildScreenPackageZip } from "./utils/screenPackage";
+import { bindDatabasePlaceholders } from "./screenConfigMerge";
+import { readScreenImportFile } from "./screenImportFile";
+import { findSameSourceScreens, type SameSourceScreen, savePendingImport } from "./importSameSource";
 const SCREEN_LIST_PREF_KEY = "dts.analytics.screens.listPref.v1";
 const UNASSIGNED_DOMAIN_KEY = "__UNASSIGNED__";
 
@@ -178,6 +181,10 @@ export default function ScreensPage() {
 		domainId?: string;
 		importName?: string;
 		file?: File;
+		/** Sprint108 F1: the file text, kept as the base of the next import; and screens of the same source. */
+		packageText?: string;
+		sameSource?: SameSourceScreen[];
+		sameSourceLoading?: boolean;
 	} | null>(null);
 	const [isImporting, setIsImporting] = useState(false);
 	const [importIntakeOpen, setImportIntakeOpen] = useState(false);
@@ -728,7 +735,8 @@ export default function ScreensPage() {
 		const file = payload.file;
 		if (!file) return;
 		try {
-			const imported = await parseScreenImportFile(file);
+			const parsed = await readScreenImportFile(file);
+			const imported = parsed.raw;
 			const source = imported.source;
 			const templateMeta = imported.templateMeta;
 			const normalized = normalizeScreenConfig(
@@ -742,6 +750,8 @@ export default function ScreensPage() {
 			if (normalized.warnings.length > 0) {
 				console.warn("[screens-import] normalized warnings:", normalized.warnings);
 			}
+			// Sprint108 F1-T06: one database for every {{DATABASE_ID}}; the stored base keeps the placeholders.
+			if (payload.databaseId) bindDatabasePlaceholders(normalized.config, payload.databaseId);
 			const validation = validateScreenPayload(buildScreenPayload(normalized.config));
 			const validationWithPackageWarnings = {
 				...validation,
@@ -759,8 +769,17 @@ export default function ScreensPage() {
 				domainId: payload.domainId,
 				importName: payload.name,
 				file: payload.file,
+				packageText: parsed.text,
+				sameSourceLoading: !!parsed.sourceKey,
 			});
 			setImportIntakeOpen(false);
+			if (parsed.sourceKey) {
+				void findSameSourceScreens(parsed.sourceKey).then((sameSource) =>
+					setImportPreview((current) =>
+						current && current.file === payload.file ? { ...current, sameSource, sameSourceLoading: false } : current,
+					),
+				);
+			}
 			if (imported.restoredResourceCount > 0) {
 				toast.success(`已恢复 ${imported.restoredResourceCount} 个大屏资源`);
 			}
@@ -790,7 +809,11 @@ export default function ScreensPage() {
 					name: trimmedName || importPreview.templateMeta?.name || parsedSpec.name || "导入大屏",
 					description: importPreview.templateMeta?.description || parsedSpec.description || "",
 				});
-				const created = await analyticsApi.createScreen(spec);
+				const created = await analyticsApi.createScreen(
+					importPreview.packageText
+						? { ...spec, importSource: { fileName: importPreview.fileName, packageText: importPreview.packageText } }
+						: spec,
+				);
 				setImportPreview(null);
 				toast.success("已导入大屏草稿");
 				navigate(`/bi/screens/${created.id}/edit`);
@@ -1516,6 +1539,16 @@ export default function ScreensPage() {
 					restoredResourceCount={importPreview.restoredResourceCount}
 					mode="list"
 					onConfirm={handleImportConfirm}
+					sameSourceScreens={importPreview.sameSource}
+					sameSourceLoading={importPreview.sameSourceLoading}
+					onMergeInto={(screenId) => {
+						const handedOver =
+							!!importPreview.packageText &&
+							savePendingImport({ screenId: String(screenId), fileName: importPreview.fileName, text: importPreview.packageText });
+						if (!handedOver) toast.warning("请在编辑器里重新选择文件：更多 → 导入新版");
+						setImportPreview(null);
+						navigate(`/bi/screens/${screenId}/edit${handedOver ? "?import=pending" : ""}`);
+					}}
 				/>
 			)}
 		</ScreenListPreview>

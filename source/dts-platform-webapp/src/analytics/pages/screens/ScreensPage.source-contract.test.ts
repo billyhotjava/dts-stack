@@ -113,7 +113,12 @@ test("ScreensPage exports and imports portable screen zip packages", async () =>
 	const source = await readFile(screensPagePath, "utf8");
 
 	assert.match(source, /buildScreenPackageZip/);
-	assert.match(source, /parseScreenImportFile/);
+	// Sprint108 F1: the page reads files through readScreenImportFile, which wraps the package parser.
+	assert.match(source, /readScreenImportFile/);
+	assert.match(
+		await readFile(new URL("./screenImportFile.ts", import.meta.url), "utf8"),
+		/parseScreenImportFile\(file/,
+	);
 	assert.match(source, /handleExportScreenPackage/);
 	assert.match(source, /\.zip`/);
 	assert.match(source, /导出大屏/);

@@ -55,4 +55,6 @@ export interface ScreenWritePayload extends Record<string, unknown> {
 	classification?: "PUBLIC" | "INTERNAL" | "SECRET" | "CONFIDENTIAL";
 	domainId?: string;
 	_conflict?: ScreenUpdateConflictMeta;
+	/** Sprint108 F1: POST /api/screens from a file keeps the file as the base of the next import. */
+	importSource?: { fileName: string; packageText: string };
 }

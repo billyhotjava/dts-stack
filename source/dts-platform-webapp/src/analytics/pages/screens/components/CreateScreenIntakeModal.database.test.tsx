@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { CreateScreenIntakeModal } from "./CreateScreenIntakeModal";
+
+vi.mock("./DatabaseIdPicker", () => ({
+	DatabaseIdPicker: ({ onChange }: { onChange: (id: number) => void }) =>
+		createElement("button", { type: "button", "data-testid": "pick-db", onClick: () => onChange(7) }, "选库"),
+}));
+
+Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+beforeAll(() => {
+	Object.defineProperty(window, "matchMedia", {
+		configurable: true,
+		value: () => ({
+			matches: false,
+			addListener() {},
+			removeListener() {},
+			addEventListener() {},
+			removeEventListener() {},
+		}),
+	});
+});
+
+let root: Root | null = null;
+afterEach(() => {
+	act(() => root?.unmount());
+	root = null;
+	document.body.innerHTML = "";
+});
+
+const component = (id: string, databaseId: number | string) => ({
+	id,
+	type: "table",
+	dataSource: { type: "sql", sqlConfig: { databaseId, query: "q" } },
+});
+
+async function chooseFile(content: unknown) {
+	const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+	const file = new File([JSON.stringify(content)], "r3.json", { type: "application/json" });
+	Object.defineProperty(input, "files", { configurable: true, value: [file] });
+	await act(async () => {
+		input.dispatchEvent(new Event("change", { bubbles: true }));
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	});
+}
+
+const okButton = () =>
+	[...document.querySelectorAll("button")].find(
+		(button) => button.textContent?.replace(/\s/g, "") === "确认导入",
+	) as HTMLButtonElement;
+
+describe("CreateScreenIntakeModal query database (F1-T06)", () => {
+	it("asks for one database when the file has placeholders and passes it on", async () => {
+		const onSubmit = vi.fn();
+		root = createRoot(document.body.appendChild(document.createElement("div")));
+		act(() =>
+			root?.render(
+				createElement(CreateScreenIntakeModal, {
+					open: true,
+					mode: "import",
+					defaultName: "设备跟踪",
+					okText: "确认导入",
+					onCancel: vi.fn(),
+					onSubmit,
+				}),
+			),
+		);
+		await chooseFile({ components: [component("a", "{{DATABASE_ID}}"), component("b", "{{DATABASE_ID}}")] });
+		expect(document.body.textContent).toContain("文件里有 2 处数据源需要绑定数据库，将全部使用此数据库。");
+
+		expect(okButton().disabled).toBe(true);
+
+		// Pick 内部 in the classification select (the last select of the dialog).
+		const selectors = document.querySelectorAll(".ant-select-selector");
+		await act(async () => {
+			selectors[selectors.length - 1].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		});
+		const internal = [...document.querySelectorAll(".ant-select-item-option")].find((option) =>
+			option.textContent?.startsWith("内部"),
+		) as HTMLElement;
+		await act(async () => {
+			internal.click();
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		});
+		expect(okButton().disabled).toBe(true);
+
+		act(() => (document.querySelector('[data-testid="pick-db"]') as HTMLElement).click());
+		expect(okButton().disabled).toBe(false);
+		await act(async () => {
+			okButton().click();
+		});
+		expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ classification: "INTERNAL", databaseId: 7 }));
+	});
+
+	it("looks exactly as before for a file without placeholders", async () => {
+		root = createRoot(document.body.appendChild(document.createElement("div")));
+		act(() =>
+			root?.render(
+				createElement(CreateScreenIntakeModal, {
+					open: true,
+					mode: "import",
+					onCancel: vi.fn(),
+					onSubmit: vi.fn(),
+				}),
+			),
+		);
+		await chooseFile({ components: [component("a", 7)] });
+		expect(document.querySelector('[data-testid="import-database"]')).toBeNull();
+	});
+});

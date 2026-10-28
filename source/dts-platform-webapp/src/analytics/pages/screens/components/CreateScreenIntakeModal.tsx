@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Input, Select } from "antd";
+import { countFilePlaceholders } from "../screenImportFile";
+import { DatabaseIdPicker } from "./DatabaseIdPicker";
 
 /**
  * 新建大屏入口对话框（Sprint-24 F3/T01-T02）
@@ -23,6 +25,8 @@ export interface CreateScreenIntakePayload {
 	classification: "PUBLIC" | "INTERNAL" | "SECRET" | "CONFIDENTIAL";
 	domainId?: string;
 	file?: File;
+	/** Sprint108 F1-T06: replaces every {{DATABASE_ID}} of the imported file. */
+	databaseId?: number;
 }
 
 export interface CreateScreenIntakeModalProps {
@@ -68,6 +72,8 @@ export function CreateScreenIntakeModal({
 	);
 	const [domainId, setDomainId] = useState<string | undefined>(defaultDomainId);
 	const [file, setFile] = useState<File | undefined>(undefined);
+	const [placeholderCount, setPlaceholderCount] = useState(0);
+	const [databaseId, setDatabaseId] = useState<number | undefined>(undefined);
 	const [submitting, setSubmitting] = useState(false);
 
 	// 每次打开时复位 — 上次的密级选择不在新建间持续，避免盲点确认。
@@ -77,6 +83,8 @@ export function CreateScreenIntakeModal({
 			setClassification(undefined);
 			setDomainId(defaultDomainId);
 			setFile(undefined);
+			setPlaceholderCount(0);
+			setDatabaseId(undefined);
 			setSubmitting(false);
 		}
 	}, [open, defaultName, defaultDomainId]);
@@ -86,7 +94,22 @@ export function CreateScreenIntakeModal({
 		() => [{ label: "未归类", value: UNASSIGNED_DOMAIN_KEY }, ...domainOptions],
 		[domainOptions],
 	);
-	const okDisabled = !trimmedName || !classification || (mode === "import" && !file) || submitting;
+	const okDisabled =
+		!trimmedName ||
+		!classification ||
+		(mode === "import" && !file) ||
+		(placeholderCount > 0 && !databaseId) ||
+		submitting;
+
+	const chooseFile = (next: File | undefined) => {
+		setFile(next);
+		setPlaceholderCount(0);
+		setDatabaseId(undefined);
+		if (!next) return;
+		void countFilePlaceholders(next)
+			.then(setPlaceholderCount)
+			.catch(() => setPlaceholderCount(0));
+	};
 
 	const handleOk = async () => {
 		if (okDisabled || !classification) return;
@@ -97,6 +120,7 @@ export function CreateScreenIntakeModal({
 				classification,
 				domainId,
 				...(file ? { file } : {}),
+				...(placeholderCount > 0 && databaseId ? { databaseId } : {}),
 			});
 		} finally {
 			setSubmitting(false);
@@ -153,11 +177,22 @@ export function CreateScreenIntakeModal({
 						<Input
 							type="file"
 							accept="application/json, application/zip, .json, .zip"
-							onChange={(e) => setFile(e.target.files?.[0])}
+							onChange={(e) => chooseFile(e.target.files?.[0])}
 							status={file ? undefined : "warning"}
 						/>
 						<div style={{ fontSize: 12, color: "var(--color-text-tertiary, #6b7280)", marginTop: 6 }}>
 							{file ? `已选择：${file.name}` : "请选择大屏包 (.zip) 或旧版 JSON 文件"}
+						</div>
+					</div>
+				)}
+				{mode === "import" && placeholderCount > 0 && (
+					<div data-testid="import-database">
+						<div style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}>
+							查询数据库 <span style={{ color: "#ff4d4f" }}>*</span>
+						</div>
+						<DatabaseIdPicker value={databaseId ?? 0} onChange={setDatabaseId} />
+						<div style={{ fontSize: 12, color: "var(--color-text-tertiary, #6b7280)", marginTop: 6 }}>
+							文件里有 {placeholderCount} 处数据源需要绑定数据库，将全部使用此数据库。
 						</div>
 					</div>
 				)}
