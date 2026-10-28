@@ -16,6 +16,7 @@ import {
     resolveExplainCardId,
 } from './helpers';
 import { renderActionConfig, renderInteractionConfig } from './BehaviorConfigSection';
+import { ComponentJsonEditor } from './ComponentJsonEditor';
 import { renderDrillDownConfig } from './DrillDownConfigSection';
 import { renderDataSourceConfig } from './DataSourceConfigSection';
 import { renderPluginSchemaFields } from './PluginSchemaFieldsSection';
@@ -681,6 +682,15 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
                     toggleSection,
                     onlyGroups: ['advanced'],
                 })}
+
+                {/* Sprint108 F2-T01: settings the form does not offer, edited as JSON */}
+                {isAdvancedTab && (
+                    <ComponentJsonEditor
+                        component={selectedComponent}
+                        readonly={editorReadonly}
+                        onApply={(updates) => updateComponent(selectedComponent.id, updates)}
+                    />
+                )}
             </div>
         </div>
     );

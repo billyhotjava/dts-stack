@@ -176,7 +176,7 @@ function normalizeGlobalVariables(input: unknown): ScreenGlobalVariable[] {
 	}, []);
 }
 
-function normalizeComponent(input: unknown, index: number, warnings: string[]): ScreenComponent | null {
+export function normalizeComponent(input: unknown, index: number, warnings: string[]): ScreenComponent | null {
 	if (!input || typeof input !== "object") {
 		warnings.push(`components[${index}] is not an object`);
 		return null;
