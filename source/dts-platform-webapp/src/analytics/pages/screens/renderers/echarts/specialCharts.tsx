@@ -3,7 +3,7 @@ import { formatRadarPercentage } from "./radarPercentage";
 import type { ReactNode } from 'react';
 import { ProjectGanttBoard, type ProjectGanttTask } from '../../../project-cockpit/components/ProjectGanttBoard';
 import { BoardHierarchicalGanttWithModal } from '../../../project-cockpit/components/ProjectDetailGanttModal';
-import { readGanttFieldOverrides } from '../../../project-cockpit/utils/ganttFields';
+import { readGanttDetailFields, readGanttFieldOverrides } from '../../../project-cockpit/utils/ganttFields';
 import { GanttDatabaseDay } from '../../../project-cockpit/components/GanttDatabaseDay';
 import { PlainGanttChart } from './PlainGanttChart';
 import { type GanttLegendKey, resolveGanttStyleOptions, resolveGanttViewOptions } from '../../../project-cockpit/components/projectGanttBoard.helpers';
@@ -55,6 +55,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         styleOptions={resolveGanttStyleOptions(c)}
                         viewOptions={resolveGanttViewOptions(c)}
                         fieldOverrides={readGanttFieldOverrides(c)}
+                        detailFields={readGanttDetailFields(c)}
                     />
                 );
             }

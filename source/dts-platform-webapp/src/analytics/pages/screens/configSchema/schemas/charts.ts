@@ -315,6 +315,8 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '计划开始 / 计划完成 / 实际完成',    value: 'planRange' },
         ], defaultValue: '', showIf: isProjectGantt },
         { key: 'detailHideEmptyInfo', label: '明细隐藏无数据项', type: 'boolean', group: 'ganttDetail', defaultValue: false, showIf: isHierarchicalGantt },
+        // Sprint108 F3-T04: equipment node columns / project info rows; unset keeps the built-in ones.
+        { key: 'ganttDetailFields', label: '显示字段', type: 'gantt-detail-fields', group: 'ganttDetail', showIf: isHierarchicalGantt },
         { key: 'detailLegend',  label: '明细图例',   type: 'multi-select', group: 'ganttDetail', placeholder: '全部显示', options: [
             { label: '计划',   value: 'plan' },
             { label: '实际',   value: 'actual' },

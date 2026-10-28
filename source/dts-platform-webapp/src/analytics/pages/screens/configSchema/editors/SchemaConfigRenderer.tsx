@@ -13,6 +13,7 @@ import AxisConfigEditor from './AxisConfigEditor';
 import LegendConfigEditor from './LegendConfigEditor';
 import ColumnStyleEditor from './ColumnStyleEditor';
 import { resolveColumnStyleSourceColumns } from './columnStyleSourceColumns';
+import { GanttDetailFieldsEditor } from './GanttDetailFieldsEditor';
 import { GanttFieldMapEditor } from './GanttFieldMapEditor';
 
 import type { AxisConfig } from './AxisConfigEditor';
@@ -208,6 +209,14 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
             onChange={(v) => onChange(field.key, v)}
             sourceColumns={sourceColumns}
           />
+        </FieldRow>
+      );
+    }
+
+    if (field.type === 'gantt-detail-fields') {
+      return (
+        <FieldRow key={field.key} label={field.label} fullWidth>
+          <GanttDetailFieldsEditor config={config} onChange={(v) => onChange(field.key, v)} />
         </FieldRow>
       );
     }

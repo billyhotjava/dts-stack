@@ -27,6 +27,8 @@ export interface FlatProjectNodeRow {
     所领导?: string | null;
     风险内容?: string | null;
     延期影响?: string | null;
+    /** Sprint108 F3-T04: the query row by column name, only when ganttDetailFields is set. */
+    raw?: Record<string, unknown>;
 }
 
 function rowToTask(r: FlatProjectNodeRow): ProjectGanttTask {
@@ -58,6 +60,7 @@ function rowToTask(r: FlatProjectNodeRow): ProjectGanttTask {
         isCompleted,
         isOverdue,
         isIncomplete: r.是否未完成 === true,
+        ...(r.raw ? { raw: r.raw } : {}),
     } as ProjectGanttTask;
 }
 
@@ -172,6 +175,7 @@ export function aggregateMajorProjects(rows: FlatProjectNodeRow[]): MajorProject
             kpi: aggregateKpi(projectRows),
             risks: aggregateRisks(projectRows),
             subprojects,
+            ...(projectRows[0].raw ? { raw: projectRows[0].raw } : {}),
         });
     }
     return result;

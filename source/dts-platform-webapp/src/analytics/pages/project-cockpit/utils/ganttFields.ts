@@ -217,3 +217,62 @@ export function readGanttFieldOverrides(
 	}
 	return out;
 }
+
+/* ---------- detail popup fields (sprint108 F3-T04) ---------- */
+
+/** `config.ganttDetailFields`: query columns shown in the detail popup, in order. */
+export interface GanttDetailField {
+	column: string;
+	label?: string;
+}
+
+/** Built-in field: the equipment deviation against the database day (逾期N天/延期N天/提前N天/按期). */
+export const DEVIATION_FIELD = "@deviation";
+
+/** What the popup shows when ganttDetailFields is not set: equipment node columns, project info rows. */
+export const DEFAULT_DETAIL_FIELDS: Record<"equipment" | "project", readonly string[]> = {
+	equipment: ["计划开始", "计划完成", "实际完成", "完成偏差"],
+	project: ["责任部门", "项目经理", "所领导", "启动", "计划交付", "阶段"],
+};
+
+export interface ResolvedDetailField {
+	column: string;
+	label: string;
+	/** Time fields are computed from the plan/actual dates and the database day, never read from the row (D19). */
+	kind: "raw" | "deviation" | "delayDays" | "overdueOpen" | "overdueCompleted";
+}
+
+export function readGanttDetailFields(config: Record<string, unknown> | undefined): GanttDetailField[] {
+	const raw = config?.ganttDetailFields;
+	if (!Array.isArray(raw)) return [];
+	return raw.flatMap((item) => {
+		if (!item || typeof item !== "object") return [];
+		const column = (item as { column?: unknown }).column;
+		const label = (item as { label?: unknown }).label;
+		if (typeof column !== "string" || !column.trim()) return [];
+		return [{ column: column.trim(), ...(typeof label === "string" && label.trim() ? { label: label.trim() } : {}) }];
+	});
+}
+
+const TIME_FIELDS = ["delayDays", "overdueOpen", "overdueCompleted"] as const;
+
+export function resolveDetailFields(
+	fields: GanttDetailField[],
+	columns: ResolvedGanttColumns,
+	preset: GanttPreset,
+): ResolvedDetailField[] {
+	const runtimeDates =
+		preset === "equipment" && columns.index.planEnd !== undefined && columns.index.actualEnd !== undefined;
+	return fields.map(({ column, label }) => {
+		if (column === DEVIATION_FIELD) return { column, label: label || "偏差（按今日）", kind: "deviation" };
+		const timeField = runtimeDates ? TIME_FIELDS.find((field) => columns.name[field] === column) : undefined;
+		if (timeField) return { column, label: `${label || column}（按今日）`, kind: timeField };
+		return { column, label: label || column, kind: "raw" };
+	});
+}
+
+export function formatDetailValue(value: unknown): string {
+	if (value == null || value === "") return "--";
+	if (typeof value === "boolean") return value ? "是" : "否";
+	return String(value);
+}

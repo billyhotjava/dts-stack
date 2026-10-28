@@ -55,6 +55,8 @@ export function buildEquipmentGanttProjects(
 	/** The database day; the caller waits for it, the PC clock is never used (sprint108 D19). */
 	now: number,
 	fieldOverrides: Partial<Record<GanttFieldKey, string>> = {},
+	/** Keep each node's query row for the configured detail columns (F3-T04). */
+	keepRaw = false,
 ): EquipmentGanttProject[] {
 	const columnNames = (cardData.cols ?? []).map((c) => c.name);
 	const columns = resolveGanttColumns(columnNames, "equipment", fieldOverrides);
@@ -141,6 +143,7 @@ export function buildEquipmentGanttProjects(
 			完成情况: runtime?.label ?? str(pick(row, "statusLabel")),
 			责任科室: group.model.responsibleDept,
 			责任人: group.model.manager,
+			...(keepRaw ? { raw: Object.fromEntries(columnNames.map((name, i) => [name, row[i]])) } : {}),
 		});
 	}
 	const projects = [...grouped.values()]

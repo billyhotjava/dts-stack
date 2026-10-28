@@ -442,4 +442,6 @@ export interface MajorProject {
 	kpi?: MajorProjectKPI;
 	risks?: MajorProjectRisk[];
 	subprojects: SubProject[];
+	/** Sprint108 F3-T04: the first query row of the project, kept only when ganttDetailFields is set. */
+	raw?: Record<string, unknown>;
 }

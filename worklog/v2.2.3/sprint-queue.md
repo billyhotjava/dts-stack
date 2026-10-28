@@ -182,18 +182,18 @@
 ## Sprint108：大屏导入新版不丢现场调整、编辑器补齐配置、甘特图按配置工作（202610）
 
 **目录**：[worklog/v2.2.3/sprint108](sprint108/README.md)
-**状态**：规划 DRAFT（2026-10-28），只有文档，未改代码、未构建或部署。
+**状态**：IN_PROGRESS（2026-10-28 开始编码；源码/测试进度见 [it/README.md](sprint108/it/README.md)；未正式构建、部署，页面未验收）。
 **目标**：现场导入新版大屏 JSON 时，自动保留现场在编辑器里做的调整，两边都改的逐条确认，大屏 ID、授权、公开链接不变；表单没有的配置项能直接改组件 JSON，组件能跨大屏复制；甘特图的取数列、状态规则、明细字段在编辑器里配置。
 **依赖**：复用 `screenConfigDiff.ts`、`normalizeScreenConfig`、`ScreenResource` 的 PUT 写入步骤和编辑锁、`DatabaseIdPicker`、版本历史面板；只在 v2.2.3 实施（用户 2026-10-28：06patch 退役，以 v2.2.3 为主）。
 
 | Feature | 优先级 | Task 数 | 状态 |
 |---|---|---|---|
-| [F0-基线与大屏来源](sprint108/features/F0-基线与大屏来源/README.md) | P0 | 3 | DRAFT |
-| [F1-导入新版保留现场调整](sprint108/features/F1-导入新版保留现场调整/README.md) | P0 | 7 | DRAFT |
-| [F2-组件配置直接编辑与跨大屏复制](sprint108/features/F2-组件配置直接编辑与跨大屏复制/README.md) | P1 | 3 | DRAFT |
-| [F3-甘特图按配置取数与显示](sprint108/features/F3-甘特图按配置取数与显示/README.md) | P1 | 7 | DRAFT |
+| [F0-基线与大屏来源](sprint108/features/F0-基线与大屏来源/README.md) | P0 | 3 | IN_PROGRESS |
+| [F1-导入新版保留现场调整](sprint108/features/F1-导入新版保留现场调整/README.md) | P0 | 7 | IN_PROGRESS |
+| [F2-组件配置直接编辑与跨大屏复制](sprint108/features/F2-组件配置直接编辑与跨大屏复制/README.md) | P1 | 3 | IN_PROGRESS |
+| [F3-甘特图按配置取数与显示](sprint108/features/F3-甘特图按配置取数与显示/README.md) | P1 | 7 | IN_PROGRESS |
 
-**统计**：4 Feature、20 Task；READY=15（F0-T01、F1-T01–T06、F2-T01–T03、F3-T01/T02/T04/T06/T07），DRAFT=5，IN_PROGRESS/DONE/BLOCKED=0。初估 35–50.5 人日，不能据此承诺工期。
+**统计**（2026-10-28）：4 Feature、20 Task；DONE=3（F1-T01、F1-T02、F3-T01，源码/测试阶段），IN_PROGRESS=11（F0-T01、F1-T03–T06、F2-T01–T03、F3-T02/T04/T06，源码完成、等部署和页面验收），READY=1（F3-T07），DRAFT=5，BLOCKED=0。初估 35–50.5 人日，不能据此承诺工期。
 **执行顺序**：F0-T01 → F1-T01、F1-T02 并行 → F1-T03 → F1-T04/T05/T06 → F1-T07 集中交付；F2、F3 可以和 F1 并行。
 **关键决策**：D1 导入新版合并到同一大屏，不新建；D2–D4 三份配置比较，在前端算，底稿存新表 `analytics_screen_import`；D8（已定）保留人工最低密级，实际密级合并后按新数据来源重新计算，不承诺不变；D18 双方新增同一 ID、连续撤回、历史底稿清理、并发保存四类边界；D12–D14 甘特图保留两种预设，新增字段对应、状态规则、明细字段配置；D19（已定）改用状态列后今日线、延期和弹窗仍按数据库当天日期；D20（已定）所有甘特图都改用数据库当天日期，数据源不是数据库时不画今日线；D21（已定）执行看板屏的延期天数在查询时按数据库当天算，模型不改；D15 大屏 JSON 改回 v2.2.3 `it/` 维护（开始时间待确认）。
 **已知风险**：现场调整画像未取得（Q1）；现场升级到 v2.2.3 的时间未定（Q6）；战略总览屏、执行下钻屏的延期数仍是建模当天的值（L34），本 Sprint 不改；`screen.*` 审计登记方式待确认（Q5）；GitNexus 在 84.99 不可用。

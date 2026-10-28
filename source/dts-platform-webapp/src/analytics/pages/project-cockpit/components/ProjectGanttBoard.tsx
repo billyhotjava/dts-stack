@@ -2,6 +2,7 @@
 import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import type { MajorProject } from "../../screens/types";
 import { EquipmentDateContext } from "../utils/equipmentDateContext";
+import type { ResolvedDetailField } from "../utils/ganttFields";
 import {
 	defaultEquipmentFullGrid,
 	EQUIPMENT_DETAIL_GRID,
@@ -11,6 +12,7 @@ import {
 	EquipmentDateTrack,
 } from "./EquipmentGanttDates";
 import { equipmentDateValue } from "./equipmentGanttDates.helpers";
+import { DetailFieldCells, DetailFieldHeaders, detailFieldsGrid } from "./GanttDetailFieldCells";
 import type { GanttZoom, TimeScale } from "./GanttTimeline";
 import {
 	EmptyShell,
@@ -56,6 +58,8 @@ export type ProjectGanttTask = {
 	owner?: string;
 	majorProjectName?: string;
 	subprojectName?: string;
+	/** Sprint108 F3-T04: the node's query row by column name, kept only when ganttDetailFields is set. */
+	raw?: Record<string, unknown>;
 };
 
 type Props = {
@@ -72,6 +76,8 @@ type Props = {
 	defaultZoom?: GanttZoom;
 	/** Flat mode only: left-grid columns; omitted keeps the default PJM layout. */
 	flatColumns?: GanttFlatColumnMode;
+	/** Flat equipment detail only: configured columns replace the date columns (sprint108 F3-T04). */
+	detailFields?: ResolvedDetailField[];
 	/** Hierarchical mode only: screen-configured colors and sizes. */
 	styleOptions?: GanttStyleOptions;
 	/** Hierarchical equipment mode only: every device starts folded. */
@@ -149,6 +155,7 @@ export function ProjectGanttBoard(props: Props) {
 			highlightedTaskName={props.highlightedTaskName}
 			defaultZoom={props.defaultZoom}
 			columns={resolveGanttFlatColumns(props.flatColumns)}
+			detailFields={props.detailFields}
 		/>
 	);
 }
@@ -167,9 +174,11 @@ function FlatGantt({
 	highlightedTaskName,
 	defaultZoom,
 	columns,
+	detailFields,
 }: {
 	equipment?: boolean;
 	columns: GanttFlatColumnLayout;
+	detailFields?: ResolvedDetailField[];
 	tasks: ProjectGanttTask[];
 	maxHeight?: number;
 	onTaskClick?: (task: ProjectGanttTask) => void;
@@ -195,7 +204,11 @@ function FlatGantt({
 	}, [equipment, boardEl]);
 	const [fullGridChoice, setFullGridChoice] = useState<boolean | null>(null);
 	const fullGrid = fullGridChoice ?? defaultEquipmentFullGrid(boardWidth);
-	const equipmentGrid = fullGrid ? EQUIPMENT_DETAIL_GRID.full : EQUIPMENT_DETAIL_GRID.compact;
+	const equipmentGrid = detailFields?.length
+		? detailFieldsGrid(detailFields.length, !fullGrid)
+		: fullGrid
+			? EQUIPMENT_DETAIL_GRID.full
+			: EQUIPMENT_DETAIL_GRID.compact;
 	const compactGrid = equipment && !fullGrid;
 	const gridWidth = equipment ? equipmentGrid.width : columns.width;
 	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor);
@@ -299,6 +312,7 @@ function FlatGantt({
 						<FlatGridHeader
 							equipment={equipment}
 							equipmentGrid={equipmentGrid}
+							detailFields={detailFields}
 							compact={compactGrid}
 							dark={dark}
 							headerBg={headerBg}
@@ -337,6 +351,7 @@ function FlatGantt({
 												<FlatGanttRow
 													equipment={equipment}
 													equipmentGrid={equipmentGrid}
+													detailFields={detailFields}
 													compact={compactGrid}
 													key={task.id ?? task.name}
 													task={task}
@@ -358,6 +373,7 @@ function FlatGantt({
 								<FlatGanttRow
 									equipment={equipment}
 									equipmentGrid={equipmentGrid}
+									detailFields={detailFields}
 									compact={compactGrid}
 									key={task.id ?? task.name}
 									task={task}
@@ -381,6 +397,7 @@ function FlatGantt({
 function FlatGridHeader({
 	equipment,
 	equipmentGrid,
+	detailFields,
 	compact,
 	dark,
 	headerBg,
@@ -389,6 +406,7 @@ function FlatGridHeader({
 }: {
 	equipment?: boolean;
 	equipmentGrid: { width: number; template: string };
+	detailFields?: ResolvedDetailField[];
 	compact?: boolean;
 	columns: GanttFlatColumnLayout;
 	dark?: boolean;
@@ -413,7 +431,11 @@ function FlatGridHeader({
 				<>
 					<span>任务</span>
 					{compact ? null : <span>责任人</span>}
-					<EquipmentDateHeaders compact={compact} />
+					{detailFields?.length ? (
+						<DetailFieldHeaders fields={detailFields} />
+					) : (
+						<EquipmentDateHeaders compact={compact} />
+					)}
 				</>
 			) : (
 				<>
@@ -431,6 +453,7 @@ function FlatGridHeader({
 const FlatGanttRow = memo(function FlatGanttRow({
 	equipment,
 	equipmentGrid,
+	detailFields,
 	compact,
 	task,
 	scale,
@@ -445,6 +468,7 @@ const FlatGanttRow = memo(function FlatGanttRow({
 }: {
 	equipment?: boolean;
 	equipmentGrid: { width: number; template: string };
+	detailFields?: ResolvedDetailField[];
 	compact?: boolean;
 	columns: GanttFlatColumnLayout;
 	task: ProjectGanttTask;
@@ -584,7 +608,11 @@ const FlatGanttRow = memo(function FlatGanttRow({
 					</span>
 				)}
 				{equipment ? (
-					<EquipmentDateCells task={task} compact={compact} />
+					detailFields?.length ? (
+						<DetailFieldCells task={task} fields={detailFields} />
+					) : (
+						<EquipmentDateCells task={task} compact={compact} />
+					)
 				) : (
 					<>
 						{columns.columns.some((column) => column.key === "planStart") ? (

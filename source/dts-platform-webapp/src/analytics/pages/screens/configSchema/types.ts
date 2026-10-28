@@ -26,6 +26,7 @@ export type FieldType =
   | 'legend-config'
   | 'column-style'
   | 'gantt-field-map'
+  | 'gantt-detail-fields'
   // Complex editors (v1 JSON fallback)
   | 'tooltip-config'
   | 'series-config'

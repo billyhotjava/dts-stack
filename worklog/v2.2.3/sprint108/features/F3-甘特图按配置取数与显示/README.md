@@ -1,7 +1,7 @@
 # F3：甘特图按配置取数与显示
 
 **优先级**：P1
-**状态**：IN_PROGRESS（T01 DONE；T02、T06 源码完成；T04/T07 READY；T03 等 Q4；T05 只做评估）
+**状态**：IN_PROGRESS（T01 DONE；T02、T04、T06 源码完成；T07 READY；T03 等 Q4；T05 只做评估）
 
 ## 目标
 
@@ -76,7 +76,7 @@
 | `ganttStatusMode` | `'builtin' \| 'column'` | `'builtin'` | T03。`column` 只决定状态文字和颜色；时间相关的计算不变（D19） |
 | `ganttDueSoonDays` | number（1–365） | 30 | 只用于 `builtin` 方式，替换 `equipmentRuntimeStatus.ts` 里写死的 30 天 |
 | `ganttStatusRules` | `Array<{ value: string; tone: 'normal' \| 'warn' \| 'high'; label?: string; color?: string }>` | 不设置 | 只用于 `column` 方式：`statusLabel` 列的值等于 `value` 时用这个颜色等级 |
-| `ganttDetailFields` | `Array<{ column: string; label?: string }>` | 不设置 | T04；设置后优先于 `detailColumns` |
+| `ganttDetailFields` | `Array<{ column: string; label?: string }>` | 不设置 | T04。设备方式换节点明细表的列，项目汇总方式换信息区；`detailColumns` 管项目汇总甘特区的任务日期列，两者都保留（2026-10-28 实施时更正） |
 
 ## UI/UX 规格
 
@@ -132,7 +132,7 @@
 | [T01](T01-字段对应表与默认列名.md) | 字段对应表与默认列名 | P1 | DONE | - | 2–3 |
 | [T02](T02-编辑器字段对应分组.md) | 编辑器字段对应分组 | P1 | IN_PROGRESS | T01 | 1.5–2 |
 | [T03](T03-状态规则可配置.md) | 状态规则可配置 | P1 | DRAFT | T01、Q4；项目汇总部分依赖 T06 | 2–3 |
-| [T04](T04-明细弹窗字段可配置.md) | 明细弹窗字段可配置 | P1 | READY | T01 | 1.5–2 |
+| [T04](T04-明细弹窗字段可配置.md) | 明细弹窗字段可配置 | P1 | IN_PROGRESS | T01 | 1.5–2 |
 | [T05](T05-评估项目汇总改用父ID树.md) | 评估项目汇总改用父 ID 树 | P2 | DRAFT | T01 | 0.5–1 |
 | [T06](T06-所有甘特图改用数据库日期.md) | 所有甘特图改用数据库日期 | P1 | IN_PROGRESS | - | 1.5–2.5 |
 | [T07](T07-项目汇总延期天数按查询当天计算.md) | 项目汇总延期天数按查询当天计算 | P1 | READY | - | 1–1.5 |

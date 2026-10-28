@@ -154,7 +154,8 @@ it("shows the hierarchical board settings in the editor only where they take eff
 });
 
 it("reads every gantt-chart editor field in the gantt renderer", () => {
-	const reader = ["../../screens/renderers/echarts/specialCharts.tsx", "./projectGanttBoard.helpers.ts"]
+	// ganttFields / ganttDetailFields are read in utils/ganttFields.ts (sprint108 F3-T01/T04).
+	const reader = ["../../screens/renderers/echarts/specialCharts.tsx", "./projectGanttBoard.helpers.ts", "../utils/ganttFields.ts"]
 		.map((path) => readFileSync(new URL(path, import.meta.url), "utf8"))
 		.join("\n");
 	// The title goes through the shared chart title in ComponentRenderer.

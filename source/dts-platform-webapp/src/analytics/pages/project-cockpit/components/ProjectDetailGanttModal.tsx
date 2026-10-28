@@ -4,7 +4,14 @@ import ReactDOM from "react-dom";
 import type { CardData, MajorProject, MajorProjectRisk } from "../../screens/types";
 import { EquipmentDateContext, useEquipmentDay } from "../utils/useEquipmentDay";
 import { buildEquipmentGanttProjects } from "../utils/equipmentGanttAdapter";
-import type { GanttFieldKey } from "../utils/ganttFields";
+import {
+	formatDetailValue,
+	type GanttDetailField,
+	type GanttFieldKey,
+	type ResolvedDetailField,
+	resolveDetailFields,
+	resolveGanttColumns,
+} from "../utils/ganttFields";
 import { aggregateMajorProjects } from "../utils/majorProjectAggregator";
 import { buildFlatRowsFromCardData } from "../utils/projectGanttRows";
 import { EquipmentDateLegend } from "./EquipmentGanttDates";
@@ -28,6 +35,8 @@ export interface GanttDetailOptions {
 	columns?: GanttFlatColumnMode;
 	legend?: GanttLegendKey[];
 	hideEmptyInfo?: boolean;
+	/** Sprint108 F3-T04: equipment node columns or project info rows, from ganttDetailFields. */
+	fields?: ResolvedDetailField[];
 }
 
 interface Props {
@@ -56,6 +65,7 @@ export function BoardHierarchicalGanttWithModal({
 	defaultCollapsed,
 	viewOptions,
 	fieldOverrides,
+	detailFields,
 }: {
 	cardData: CardData | null | undefined;
 	hierarchyMode?: "equipment";
@@ -69,6 +79,8 @@ export function BoardHierarchicalGanttWithModal({
 	viewOptions?: GanttViewOptions;
 	/** Sprint108 F3-T01: config.ganttFields, logical field → column name. */
 	fieldOverrides?: Partial<Record<GanttFieldKey, string>>;
+	/** Sprint108 F3-T04: config.ganttDetailFields. */
+	detailFields?: GanttDetailField[];
 }) {
 	const [activeProject, setActiveProject] = useState<MajorProject | null>(null);
 	// Both modes use the database day (sprint108 D20); the project summary has none when its source is not a database.
@@ -76,13 +88,26 @@ export function BoardHierarchicalGanttWithModal({
 
 	// A fresh overrides object arrives on every render; compare it by content.
 	const overridesKey = JSON.stringify(fieldOverrides ?? {});
+	const detailKey = JSON.stringify(detailFields ?? []);
+	const resolvedDetail = useMemo(() => {
+		const fields = JSON.parse(detailKey) as GanttDetailField[];
+		if (fields.length === 0) return undefined;
+		const preset = hierarchyMode === "equipment" ? "equipment" : "project";
+		const columns = resolveGanttColumns(
+			(cardData?.cols ?? []).map((c) => c.name),
+			preset,
+			JSON.parse(overridesKey) as Partial<Record<GanttFieldKey, string>>,
+		);
+		return resolveDetailFields(fields, columns, preset);
+	}, [cardData?.cols, detailKey, hierarchyMode, overridesKey]);
+	const keepRaw = !!resolvedDetail;
 	const majorProjects = useMemo(() => {
 		if (!cardData?.rows?.length || !cardData.cols?.length) return [];
 		const overrides = JSON.parse(overridesKey) as Partial<Record<GanttFieldKey, string>>;
-		if (hierarchyMode === "equipment") return equipmentClock.now == null ? [] : buildEquipmentGanttProjects(cardData, equipmentClock.now, overrides);
-		const flatRows = buildFlatRowsFromCardData(cardData, overrides);
+		if (hierarchyMode === "equipment") return equipmentClock.now == null ? [] : buildEquipmentGanttProjects(cardData, equipmentClock.now, overrides, keepRaw);
+		const flatRows = buildFlatRowsFromCardData(cardData, overrides, keepRaw);
 		return aggregateMajorProjects(flatRows);
-	}, [cardData, hierarchyMode, equipmentClock.now, overridesKey]);
+	}, [cardData, hierarchyMode, equipmentClock.now, overridesKey, keepRaw]);
 
 	// Stable identity so child useEffect deps don't churn on each parent re-render
 	const handleClose = useCallback(() => setActiveProject(null), []);
@@ -110,7 +135,7 @@ export function BoardHierarchicalGanttWithModal({
 			<ProjectDetailGanttModal
 				project={hierarchyMode === "equipment" && activeProject ? majorProjects.find(project => project.equipmentId === activeProject.equipmentId) ?? null : activeProject}
 				onClose={handleClose}
-				detail={{ ...detail, entity: hierarchyMode }}
+				detail={{ ...detail, entity: hierarchyMode, fields: resolvedDetail }}
 			/>
 		</EquipmentDateContext.Provider>
 	);
@@ -195,6 +220,7 @@ export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 						project={project}
 						onRiskClick={handleRiskClick}
 						hideEmpty={detail?.hideEmptyInfo === true}
+						fields={detail?.entity === "equipment" ? undefined : detail?.fields}
 					/>
 					<ModalGanttArea
 						equipment={detail?.entity === "equipment"}
@@ -204,6 +230,7 @@ export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 						onSubChange={setActiveSub}
 						highlightedTaskName={highlightedTask}
 						columns={detail?.columns}
+						detailFields={detail?.entity === "equipment" ? detail?.fields : undefined}
 					/>
 				</div>
 				{detail?.entity === "equipment" ? (
@@ -244,11 +271,13 @@ function ModalSidebar({
 	project,
 	onRiskClick,
 	hideEmpty,
+	fields,
 }: {
 	equipment?: boolean;
 	project: MajorProject;
 	onRiskClick: (taskRef: string | undefined) => void;
 	hideEmpty?: boolean;
+	fields?: ResolvedDetailField[];
 }) {
 	const milestoneRatePct = project.kpi?.milestoneRate != null ? Math.round(project.kpi.milestoneRate * 100) : undefined;
 	return (
@@ -260,14 +289,16 @@ function ModalSidebar({
 				</h3>
 				<dl className="grid grid-cols-[80px_1fr] gap-y-1.5 text-xs">
 					{(
-						[
+						(fields
+							? fields.map((field) => [field.label, field.kind === "raw" ? formatDetailValue(project.raw?.[field.column]) : undefined])
+							: [
 							[equipment ? "责任单位" : "责任部门", project.responsibleDept],
 							[equipment ? "责任人" : "项目经理", project.manager],
 							["所领导", project.instituteLeader],
 							[equipment ? "计划开始" : "启动", project.startDate],
 							[equipment ? "后墙时间" : "计划交付", project.plannedDeliveryDate],
 							["阶段", project.stage],
-						] as Array<[string, string | undefined]>
+						]) as Array<[string, string | undefined]>
 					)
 						.filter(([, value]) => !hideEmpty || (value != null && String(value).trim() !== ""))
 						.map(([label, value]) => (
@@ -352,9 +383,11 @@ function ModalGanttArea({
 	onSubChange,
 	highlightedTaskName,
 	columns,
+	detailFields,
 }: {
 	equipment?: boolean;
 	project: MajorProject;
+	detailFields?: ResolvedDetailField[];
 	visibleTasks: ProjectGanttTask[];
 	activeSub: string;
 	onSubChange: (sub: string) => void;
@@ -388,6 +421,7 @@ function ModalGanttArea({
 					highlightedTaskName={highlightedTaskName}
 					dark={false}
 					flatColumns={columns}
+					detailFields={detailFields}
 				/>
 			</div>
 		</div>

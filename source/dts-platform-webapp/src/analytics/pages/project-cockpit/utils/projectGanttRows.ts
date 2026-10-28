@@ -11,6 +11,8 @@ import type { FlatProjectNodeRow } from "./majorProjectAggregator";
 export function buildFlatRowsFromCardData(
 	cardData: CardData,
 	fieldOverrides: Partial<Record<GanttFieldKey, string>> = {},
+	/** Keep each row by column name for the configured detail fields (F3-T04). */
+	keepRaw = false,
 ): FlatProjectNodeRow[] {
 	const columns = resolveGanttColumns(
 		(cardData.cols ?? []).map((c) => c.name),
@@ -97,6 +99,7 @@ export function buildFlatRowsFromCardData(
 			所领导: pickStr(row, indices.所领导),
 			风险内容: pickStr(row, indices.风险内容),
 			延期影响: pickStr(row, indices.延期影响),
+			...(keepRaw ? { raw: Object.fromEntries((cardData.cols ?? []).map((col, i) => [col.name, row[i]])) } : {}),
 		}),
 	);
 }
