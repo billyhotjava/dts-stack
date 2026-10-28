@@ -1,7 +1,7 @@
 # F2：组件配置直接编辑与跨大屏复制
 
 **优先级**：P1
-**状态**：IN_PROGRESS（T01 源码完成；T02、T03 READY）
+**状态**：IN_PROGRESS（T01、T02 源码完成；T03 READY）
 
 ## 目标
 
@@ -78,7 +78,7 @@
 | ID | Task | 优先级 | 状态 | 依赖 | 初估 |
 |---|---|---|---|---|---|
 | [T01](T01-编辑组件配置JSON.md) | 编辑组件配置 JSON | P1 | IN_PROGRESS | - | 2–2.5 |
-| [T02](T02-编辑全局变量JSON.md) | 编辑全局变量 JSON | P2 | READY | F0-T01（dependsOn 修复） | 0.5–1 |
+| [T02](T02-编辑全局变量JSON.md) | 编辑全局变量 JSON | P2 | IN_PROGRESS | F0-T01（dependsOn 修复） | 0.5–1 |
 | [T03](T03-跨大屏复制粘贴组件.md) | 跨大屏复制粘贴组件 | P1 | READY | - | 2–2.5 |
 
 ## Definition of Ready

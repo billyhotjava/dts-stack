@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Modal } from 'antd';
-import type { ScreenGlobalVariable } from '../types';
+import type { ScreenComponent, ScreenGlobalVariable } from '../types';
+import { GlobalVariableJsonTab } from './GlobalVariableJsonTab';
 
 interface GlobalVariableManagerProps {
     open: boolean;
@@ -8,6 +9,8 @@ interface GlobalVariableManagerProps {
     cycleWarnings?: string[];
     onClose: () => void;
     onChange: (next: ScreenGlobalVariable[]) => void;
+    /** Sprint108 F2-T02: for the JSON tab's "still referenced" check. */
+    components?: ScreenComponent[];
 }
 
 function makeVariable(index: number): ScreenGlobalVariable {
@@ -19,7 +22,8 @@ function makeVariable(index: number): ScreenGlobalVariable {
     };
 }
 
-export function GlobalVariableManager({ open, variables, cycleWarnings, onClose, onChange }: GlobalVariableManagerProps) {
+export function GlobalVariableManager({ open, variables, cycleWarnings, onClose, onChange, components = [] }: GlobalVariableManagerProps) {
+    const [view, setView] = useState<'form' | 'json'>('form');
     const keySet = useMemo(() => {
         const out = new Set<string>();
         for (const item of variables) {
@@ -74,6 +78,24 @@ export function GlobalVariableManager({ open, variables, cycleWarnings, onClose,
                 </div>
             )}
 
+            <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
+                {(['form', 'json'] as const).map((key) => (
+                    <button
+                        key={key}
+                        type="button"
+                        className="header-btn"
+                        onClick={() => setView(key)}
+                        style={view === key ? { borderColor: 'var(--color-primary)', color: 'var(--color-primary)' } : undefined}
+                    >
+                        {key === 'form' ? '表单' : 'JSON'}
+                    </button>
+                ))}
+            </div>
+
+            {view === 'json' ? (
+                <GlobalVariableJsonTab variables={variables} components={components} onApply={onChange} />
+            ) : (
+            <>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 120px 1fr 48px', gap: 8, fontSize: 12, marginBottom: 8 }}>
                 <div>变量Key</div>
                 <div>显示名称</div>
@@ -131,6 +153,8 @@ export function GlobalVariableManager({ open, variables, cycleWarnings, onClose,
             <div style={{ marginTop: 8, display: 'flex', gap: 8 }}>
                 <button type="button" className="header-btn" onClick={addOne}>+ 添加变量</button>
             </div>
+            </>
+            )}
         </Modal>
     );
 }

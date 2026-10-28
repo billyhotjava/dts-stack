@@ -96,7 +96,7 @@ const THEMES = new Set<ScreenTheme>([
 ]);
 const DATA_SOURCE_TYPES = new Set(["static", "api", "card", "sql", "dataset", "metric", "database"]);
 const VARIABLE_TYPES = new Set(["string", "number", "date"]);
-const VARIABLE_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_:\.-]{0,63}$/;
+export const VARIABLE_KEY_PATTERN = /^[A-Za-z_][A-Za-z0-9_:\.-]{0,63}$/;
 const VISIBILITY_MATCH_MODES = new Set([
 	"equals",
 	"not-equals",
@@ -156,7 +156,7 @@ function validateVisibilityRuleConfig(config: Record<string, unknown> | undefine
 	}
 }
 
-function normalizeGlobalVariables(input: unknown): ScreenGlobalVariable[] {
+export function normalizeGlobalVariables(input: unknown): ScreenGlobalVariable[] {
 	if (!Array.isArray(input)) return [];
 	return input.reduce<ScreenGlobalVariable[]>((acc, item) => {
 		if (!item || typeof item !== "object") return acc;

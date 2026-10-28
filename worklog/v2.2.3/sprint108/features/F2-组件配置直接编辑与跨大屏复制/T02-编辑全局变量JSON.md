@@ -1,7 +1,7 @@
 # T02：编辑全局变量 JSON
 
 **优先级**：P2
-**状态**：READY
+**状态**：IN_PROGRESS（源码/测试已完成，见 [记录](../../it/20261028-F2-T02-编辑全局变量JSON.md)；TC20 等部署）
 **依赖**：F0-T01（`normalizeGlobalVariables` 保留 `dependsOn`）
 
 ## 目标

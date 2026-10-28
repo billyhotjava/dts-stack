@@ -89,6 +89,7 @@ export function ScreenHeaderPanels({
                 cycleWarnings={cycleWarnings}
                 onClose={onCloseVariableManager}
                 onChange={onChangeVariables}
+                components={config.components}
             />
 
             <PublishResultModal
