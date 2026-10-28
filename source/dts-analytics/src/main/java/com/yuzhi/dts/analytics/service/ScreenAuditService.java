@@ -239,6 +239,9 @@ public class ScreenAuditService {
             case "screen.publish" -> "SCREEN_PUBLISH";
             case "screen.rollback" -> "SCREEN_ROLLBACK";
             case "screen.migrate" -> "SCREEN_MIGRATE";
+            case "screen.import.create" -> "SCREEN_IMPORT_CREATE";
+            case "screen.import.merge" -> "SCREEN_IMPORT_MERGE";
+            case "screen.import.revert" -> "SCREEN_IMPORT_REVERT";
             case "screen.export.prepare" -> "SCREEN_EXPORT_PREPARE";
             case "screen.export.denied" -> "SCREEN_EXPORT_DENIED";
             case "screen.export.success" -> "SCREEN_EXPORT_SUCCESS";

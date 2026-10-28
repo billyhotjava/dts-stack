@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <!--
+      Sprint108 F1-T02: one row per screen JSON import, so a new revision can be merged over the on-site
+      changes and reverted. Expand only; no existing table is touched.
+    -->
+    <changeSet id="0056-01-screen-import" author="claude">
+        <createTable tableName="analytics_screen_import">
+            <column name="id" type="bigint" autoIncrement="true">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="screen_id" type="bigint">
+                <constraints nullable="false" foreignKeyName="fk_screen_import_screen" referencedTableName="analytics_screen" referencedColumnNames="id"/>
+            </column>
+            <column name="source_key" type="varchar(128)"/>
+            <column name="revision" type="varchar(255)"/>
+            <column name="file_name" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="package_sha256" type="char(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="package_text" type="text"/>
+            <column name="before_config_json" type="text"/>
+            <column name="base_import_id" type="bigint"/>
+            <column name="base_source" type="varchar(16)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="summary_json" type="text"/>
+            <column name="after_config_sha256" type="char(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="imported_by" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="imported_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reverted_by" type="bigint"/>
+            <column name="reverted_at" type="timestamp with time zone"/>
+        </createTable>
+
+        <sql>ALTER TABLE analytics_screen_import ADD CONSTRAINT ck_screen_import_base_source CHECK (base_source IN ('create', 'stored', 'file', 'none'))</sql>
+
+        <createIndex tableName="analytics_screen_import" indexName="idx_screen_import_screen">
+            <column name="screen_id"/>
+            <column name="id" descending="true"/>
+        </createIndex>
+
+        <createIndex tableName="analytics_screen_import" indexName="idx_screen_import_source">
+            <column name="source_key"/>
+        </createIndex>
+    </changeSet>
+
+</databaseChangeLog>

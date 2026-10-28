@@ -60,4 +60,5 @@
     <include file="config/liquibase/changelog/0053_data_portal.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0054_platform_database_registration.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0055_audit_outbox.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/0056_screen_import.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

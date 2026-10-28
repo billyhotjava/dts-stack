@@ -21,6 +21,7 @@ import com.yuzhi.dts.analytics.repository.AnalyticsDashboardCardRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsMetricRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenAccessRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsScreenImportRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenVersionRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsSemanticModelRepository;
@@ -34,6 +35,7 @@ import com.yuzhi.dts.analytics.service.ScreenAiGenerationService;
 import com.yuzhi.dts.analytics.service.ScreenAuditService;
 import com.yuzhi.dts.analytics.service.ScreenComplianceService;
 import com.yuzhi.dts.analytics.service.ScreenEditLockService;
+import com.yuzhi.dts.analytics.service.ScreenImportService;
 import com.yuzhi.dts.analytics.service.ScreenOwnershipService;
 import com.yuzhi.dts.analytics.service.ScreenPermissionService;
 import com.yuzhi.dts.analytics.service.ScreenServerRenderExportService;
@@ -97,7 +99,8 @@ class ScreenResourceUpdateClassificationTest {
             audit, mock(ScreenEditLockService.class), mock(ScreenWarmupService.class),
             mock(ScreenAiGenerationService.class), mock(ScreenComplianceService.class),
             mock(ScreenServerRenderExportService.class), mock(ScreenSpecValidator.class),
-            mock(PublicLinkService.class), classification, mapper
+            mock(PublicLinkService.class), classification,
+            new ScreenImportService(mock(AnalyticsScreenImportRepository.class), mapper), mapper
         );
     }
 

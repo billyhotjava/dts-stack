@@ -3,6 +3,7 @@ package com.yuzhi.dts.analytics.web.rest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.NullNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.analytics.domain.AnalyticsPublicLink;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
@@ -12,6 +13,7 @@ import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenAccessRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenVersionRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsScreenImportRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
 import com.yuzhi.dts.analytics.service.AnalyticsClassificationClient;
 import com.yuzhi.dts.analytics.service.AnalyticsConsumerClassificationService;
@@ -19,6 +21,7 @@ import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.PublicLinkService;
 import com.yuzhi.dts.analytics.service.ScreenAuditService;
 import com.yuzhi.dts.analytics.service.ScreenEditLockService;
+import com.yuzhi.dts.analytics.service.ScreenImportService;
 import com.yuzhi.dts.analytics.service.ScreenWarmupService;
 import com.yuzhi.dts.analytics.service.ScreenAiGenerationService;
 import com.yuzhi.dts.analytics.service.ScreenComplianceService;
@@ -43,6 +46,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -90,6 +94,7 @@ public class ScreenResource {
     private final ScreenSpecValidator screenSpecValidator;
     private final PublicLinkService publicLinkService;
     private final AnalyticsConsumerClassificationService classificationService;
+    private final ScreenImportService screenImportService;
     private final ObjectMapper objectMapper;
 
     public ScreenResource(
@@ -109,6 +114,7 @@ public class ScreenResource {
             ScreenSpecValidator screenSpecValidator,
             PublicLinkService publicLinkService,
             AnalyticsConsumerClassificationService classificationService,
+            ScreenImportService screenImportService,
             ObjectMapper objectMapper) {
         this.sessionService = sessionService;
         this.screenRepository = screenRepository;
@@ -126,6 +132,7 @@ public class ScreenResource {
         this.screenSpecValidator = screenSpecValidator;
         this.publicLinkService = publicLinkService;
         this.classificationService = classificationService;
+        this.screenImportService = screenImportService;
         this.objectMapper = objectMapper;
     }
 
@@ -812,6 +819,15 @@ public class ScreenResource {
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
         }
+        // Sprint108 F1: a screen created from a JSON file keeps that file as the base for its next "import new revision".
+        ScreenImportService.ImportFile importFile = null;
+        if (body != null && body.has("importSource") && !body.path("importSource").isNull()) {
+            try {
+                importFile = screenImportService.readImportFile(body.path("importSource"));
+            } catch (ScreenImportService.ImportRejected ex) {
+                return importRejected(ex);
+            }
+        }
 
         AnalyticsScreen screen = new AnalyticsScreen();
         screen.setName(name);
@@ -869,6 +885,11 @@ public class ScreenResource {
             auditDetail.put("schemaVersionTo", 2);
         }
         screenAuditService.log(screen.getId(), user.orElseThrow().getId(), createAction, null, auditDetail, requestIdFrom(request));
+        if (importFile != null) {
+            ObjectNode importRecord =
+                    screenImportService.recordCreate(screen, importFile, user.orElseThrow().getId(), this::userName);
+            logImportAudit(screen, user.orElseThrow(), "screen.import.create", importRecord, request);
+        }
 
         return ResponseEntity.ok(detail);
     }
@@ -882,34 +903,97 @@ public class ScreenResource {
         if (user.isEmpty()) {
             return unauthorized();
         }
+        DraftWrite write = writeDraft(id, user.orElseThrow(), request, false, screen -> {
+            ConflictResolution resolution = resolveUpdateConflict(screen, body);
+            if (resolution.conflictPayload != null) {
+                return DraftBody.reject(
+                        ResponseEntity.status(409).contentType(MediaType.APPLICATION_JSON).body(resolution.conflictPayload));
+            }
+            return DraftBody.of(resolution.mergedBody == null ? body : resolution.mergedBody);
+        }, "screen.update");
+        return write.rejection() != null ? write.rejection() : ResponseEntity.ok(write.detail());
+    }
 
-        AnalyticsScreen screen = screenRepository.findById(id).orElse(null);
+    /** What the shared write step stores, or the response that stops it before anything is written. */
+    private record DraftBody(JsonNode body, ResponseEntity<?> rejection) {
+        static DraftBody of(JsonNode body) {
+            return new DraftBody(body, null);
+        }
+
+        static DraftBody reject(ResponseEntity<?> rejection) {
+            return new DraftBody(null, rejection);
+        }
+    }
+
+    /** Outcome of the shared write step; {@code rejection} is set when nothing was written. */
+    private record DraftWrite(
+            ResponseEntity<?> rejection,
+            AnalyticsScreen screen,
+            ObjectNode detail,
+            String classificationBefore,
+            String contentBefore) {
+        static DraftWrite rejected(ResponseEntity<?> rejection) {
+            return new DraftWrite(rejection, null, null, null, null);
+        }
+    }
+
+    /**
+     * The one draft write step of PUT, import merge and import revert (sprint108 merge rules §10.4). It locks the
+     * screen row first, so the three run one at a time; then checks permission and the edit lock, lets the caller
+     * check its own preconditions under the lock, writes the body and re-derives the effective classification from
+     * the new data sources. The body's classification is never read: only PATCH /{id}/classification sets the floor.
+     */
+    private DraftWrite writeDraft(
+            long id,
+            AnalyticsUser user,
+            HttpServletRequest request,
+            boolean captureContent,
+            Function<AnalyticsScreen, DraftBody> prepare,
+            String auditAction) {
+        AnalyticsScreen screen = screenRepository.findByIdForUpdate(id).orElse(null);
         if (screen == null || screen.isArchived()) {
-            return ResponseEntity.notFound().build();
+            return DraftWrite.rejected(ResponseEntity.notFound().build());
         }
 
         PlatformContext context = PlatformContext.from(request);
-        ScreenPermissionService.PermissionSnapshot permissions = screenPermissionService.snapshot(screen, user.orElseThrow(), context);
+        ScreenPermissionService.PermissionSnapshot permissions = screenPermissionService.snapshot(screen, user, context);
         if (!permissions.canEdit()) {
-            return forbidden();
+            return DraftWrite.rejected(forbidden());
         }
         ScreenEditLockService.LockSnapshot blockingLock =
-                screenEditLockService.currentBlockingLock(screen.getId(), user.orElseThrow().getId());
+                screenEditLockService.currentBlockingLock(screen.getId(), user.getId());
         if (blockingLock != null) {
-            return lockConflict(blockingLock);
+            return DraftWrite.rejected(lockConflict(blockingLock));
         }
 
-        ConflictResolution resolution = resolveUpdateConflict(screen, body);
-        if (resolution.conflictPayload != null) {
-            return ResponseEntity.status(409).contentType(MediaType.APPLICATION_JSON).body(resolution.conflictPayload);
+        DraftBody prepared = prepare.apply(screen);
+        if (prepared.rejection() != null) {
+            return DraftWrite.rejected(prepared.rejection());
         }
-        JsonNode effectiveBody = resolution.mergedBody == null ? body : resolution.mergedBody;
+        JsonNode effectiveBody = prepared.body();
         ScreenSpecValidator.ValidationResult specValidation = screenSpecValidator.validateForWrite(effectiveBody);
 
         AnalyticsScreenVersion beforePublished =
                 screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
         ObjectNode before = toAuditScreenSnapshot(screen, beforePublished);
+        String classificationBefore = screen.getClassification();
+        String contentBefore = captureContent ? screenImportService.contentSnapshot(screen) : null;
 
+        applyDraftBody(screen, effectiveBody);
+        screenRepository.save(screen);
+        prepareScreenClassification(classificationService, screen);
+        AnalyticsScreenVersion currentPublished =
+                screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
+        ObjectNode detail = toDetailResponse(screen, null, currentPublished, "draft", permissions);
+        applySpecWarnings(detail, specValidation.warnings());
+
+        if (auditAction != null) {
+            screenAuditService.log(screen.getId(), user.getId(), auditAction, before, detail, requestIdFrom(request));
+        }
+        return new DraftWrite(null, screen, detail, classificationBefore, contentBefore);
+    }
+
+    private static void applyDraftBody(AnalyticsScreen screen, JsonNode effectiveBody) {
         if (effectiveBody != null && effectiveBody.has("name")) {
             String name = trimToNull(effectiveBody.path("name").asText(null));
             if (name != null) {
@@ -957,17 +1041,158 @@ public class ScreenResource {
                     ? effectiveBody.path("v2Spec").toString()
                     : null);
         }
+    }
 
-        screenRepository.save(screen);
-        prepareScreenClassification(classificationService, screen);
-        AnalyticsScreenVersion currentPublished =
-                screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(screen.getId()).orElse(null);
-        ObjectNode detail = toDetailResponse(screen, null, currentPublished, "draft", permissions);
-        applySpecWarnings(detail, specValidation.warnings());
+    @GetMapping(path = "/{id}/imports/latest", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> latestImport(@PathVariable("id") long id, HttpServletRequest request) {
+        return withReadableScreen(id, request, screen -> ResponseEntity.ok(screenImportService.latest(screen, this::userName)));
+    }
 
-        screenAuditService.log(screen.getId(), user.orElseThrow().getId(), "screen.update", before, detail, requestIdFrom(request));
+    @GetMapping(path = "/{id}/imports", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> listImports(
+            @PathVariable("id") long id,
+            @RequestParam(value = "page", required = false, defaultValue = "0") int page,
+            @RequestParam(value = "size", required = false, defaultValue = "10") int size,
+            HttpServletRequest request) {
+        return withReadableScreen(
+                id, request, screen -> ResponseEntity.ok(screenImportService.list(screen, page, size, this::userName)));
+    }
 
-        return ResponseEntity.ok(detail);
+    /** Sprint108 F1: merge a new revision of the screen's JSON over the on-site draft (merge rules §10). */
+    @PostMapping(path = "/{id}/imports", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> mergeImport(
+            @PathVariable("id") long id,
+            @RequestBody(required = false) JsonNode body,
+            HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) {
+            return unauthorized();
+        }
+        try {
+            ScreenImportService.MergeRequest merge = screenImportService.readMergeRequest(body);
+            DraftWrite write = writeDraft(id, user.orElseThrow(), request, true, screen -> {
+                screenImportService.checkMerge(screen, merge);
+                return DraftBody.of(merge.mergedConfig());
+            }, null);
+            if (write.rejection() != null) {
+                return write.rejection();
+            }
+            ObjectNode record = screenImportService.recordMerge(
+                    write.screen(), merge, write.contentBefore(), write.classificationBefore(), user.orElseThrow().getId(),
+                    this::userName);
+            logImportAudit(write.screen(), user.orElseThrow(), "screen.import.merge", record, request);
+            return ResponseEntity.ok(importResponse(record, write.detail()));
+        } catch (ScreenImportService.ImportRejected ex) {
+            return importRejected(ex);
+        }
+    }
+
+    /** Sprint108 F1: put back the draft from before the latest import (merge rules §10.2). */
+    @PostMapping(path = "/{id}/imports/{importId}/revert", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> revertImport(
+            @PathVariable("id") long id,
+            @PathVariable("importId") long importId,
+            HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) {
+            return unauthorized();
+        }
+        try {
+            DraftWrite write = writeDraft(id, user.orElseThrow(), request, false,
+                    screen -> DraftBody.of(screenImportService.planRevert(screen, importId)), null);
+            if (write.rejection() != null) {
+                return write.rejection();
+            }
+            ObjectNode record = screenImportService.markReverted(
+                    write.screen(), importId, write.classificationBefore(), user.orElseThrow().getId(), this::userName);
+            logImportAudit(write.screen(), user.orElseThrow(), "screen.import.revert", record, request);
+            return ResponseEntity.ok(importResponse(record, write.detail()));
+        } catch (ScreenImportService.ImportRejected ex) {
+            return importRejected(ex);
+        }
+    }
+
+    /** Readable screens whose current base came from this JSON top-level id, so the list page can offer a merge. */
+    @GetMapping(path = "/import-sources/{sourceKey}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> importSources(@PathVariable("sourceKey") String sourceKey, HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) {
+            return unauthorized();
+        }
+        try {
+            PlatformContext context = PlatformContext.from(request);
+            ArrayNode out = objectMapper.createArrayNode();
+            for (AnalyticsScreenImportRepository.Summary base : screenImportService.currentBasesForSource(sourceKey)) {
+                AnalyticsScreen screen = screenRepository.findById(base.screenId()).orElse(null);
+                if (screen == null || screen.isArchived()
+                        || !screenPermissionService.snapshot(screen, user.orElseThrow(), context).canRead()) {
+                    continue;
+                }
+                ObjectNode item = out.addObject();
+                item.put("screenId", screen.getId());
+                item.put("screenName", screen.getName());
+                item.put("revision", base.revision());
+                item.putPOJO("importedAt", base.importedAt());
+            }
+            return ResponseEntity.ok(out);
+        } catch (ScreenImportService.ImportRejected ex) {
+            return importRejected(ex);
+        }
+    }
+
+    private ResponseEntity<?> withReadableScreen(
+            long id, HttpServletRequest request, Function<AnalyticsScreen, ResponseEntity<?>> action) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) {
+            return unauthorized();
+        }
+        AnalyticsScreen screen = screenRepository.findById(id).orElse(null);
+        if (screen == null || screen.isArchived()) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!screenPermissionService.snapshot(screen, user.orElseThrow(), PlatformContext.from(request)).canRead()) {
+            return forbidden();
+        }
+        try {
+            return action.apply(screen);
+        } catch (ScreenImportService.ImportRejected ex) {
+            return importRejected(ex);
+        }
+    }
+
+    private ObjectNode importResponse(ObjectNode record, ObjectNode screenDetail) {
+        ObjectNode out = objectMapper.createObjectNode();
+        out.set("import", record);
+        out.set("screen", screenDetail);
+        return out;
+    }
+
+    private ResponseEntity<ObjectNode> importRejected(ScreenImportService.ImportRejected ex) {
+        ObjectNode body = objectMapper.createObjectNode();
+        body.put("code", ex.getCode());
+        body.put("message", ex.getMessage());
+        if (ex.getReason() != null) {
+            body.put("reason", ex.getReason());
+        }
+        return ResponseEntity.status(ex.getStatus()).contentType(MediaType.APPLICATION_JSON).body(body);
+    }
+
+    /** Import audit keeps the record summary only, never the JSON texts (sprint108 F1-T02). */
+    private void logImportAudit(
+            AnalyticsScreen screen, AnalyticsUser user, String action, ObjectNode record, HttpServletRequest request) {
+        ObjectNode after = objectMapper.createObjectNode();
+        after.set("importId", record.path("id"));
+        for (String field : List.of("sourceKey", "revision", "packageSha256", "summary", "revertClassification")) {
+            if (record.has(field)) {
+                after.set(field, record.path(field));
+            }
+        }
+        screenAuditService.log(screen.getId(), user.getId(), action, null, after, requestIdFrom(request));
+    }
+
+    private String userName(Long userId) {
+        AnalyticsUser user = userId == null ? null : userRepository.findById(userId).orElse(null);
+        return displayName(user, userId);
     }
 
     @PostMapping(path = "/{id}/publish", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -1568,17 +1793,21 @@ public class ScreenResource {
             node.putNull("creatorName");
             return;
         }
-        String creatorName = creator == null ? null : trimToNull(creator.getPlatformUsername());
-        String firstName = creator == null ? null : trimToNull(creator.getFirstName());
-        String lastName = creator == null ? null : trimToNull(creator.getLastName());
+        node.put("creatorName", displayName(creator, creatorId));
+    }
+
+    private static String displayName(AnalyticsUser user, Long userId) {
+        String name = user == null ? null : trimToNull(user.getPlatformUsername());
+        String firstName = user == null ? null : trimToNull(user.getFirstName());
+        String lastName = user == null ? null : trimToNull(user.getLastName());
         String fullName = ((firstName == null ? "" : firstName) + " " + (lastName == null ? "" : lastName)).trim();
-        if (creatorName == null) {
-            creatorName = trimToNull(fullName);
+        if (name == null) {
+            name = trimToNull(fullName);
         }
-        if (creatorName == null && creator != null) {
-            creatorName = trimToNull(creator.getEmail());
+        if (name == null && user != null) {
+            name = trimToNull(user.getEmail());
         }
-        node.put("creatorName", creatorName == null ? "用户 " + creatorId : creatorName);
+        return name == null ? "用户 " + userId : name;
     }
 
     private ObjectNode toVersionResponse(AnalyticsScreenVersion version) {
@@ -1909,6 +2138,15 @@ public class ScreenResource {
         boolean varsRemoteChanged = !jsonEquals(currentVars, baseVars);
         boolean varsLocalChanged = !jsonEquals(incomingVars, baseVars);
         boolean varsConflict = varsRemoteChanged && varsLocalChanged && !jsonEquals(currentVars, incomingVars);
+        // Sprint108 §10.4: pages, carousel and the v2 extension are whole values, handled like globalVariables. An
+        // editor that does not send their base yet keeps the old behaviour (its body is written as is).
+        Map<String, JsonNode> wholeValues = new LinkedHashMap<>();
+        List<String> wholeConflicts = new ArrayList<>();
+        mergeWholeValue("pages", "basePages", parsePages(screen.getPagesJson()), body, conflict, wholeValues, wholeConflicts);
+        mergeWholeValue("carouselConfig", "baseCarouselConfig", parseCarouselConfig(screen.getCarouselJson()), body,
+                conflict, wholeValues, wholeConflicts);
+        mergeWholeValue("v2Spec", "baseV2Spec", parseV2Spec(screen.getV2SpecJson()), body, conflict, wholeValues,
+                wholeConflicts);
 
         JsonNode baseScreen = conflict.path("baseScreen");
         List<String> scalarConflicts = new ArrayList<>();
@@ -1946,18 +2184,22 @@ public class ScreenResource {
             allConflicts.add("globalVariables");
         }
         allConflicts.addAll(scalarConflicts);
+        allConflicts.addAll(wholeConflicts);
         if (!allConflicts.isEmpty()) {
+            List<String> fields = mergeConflictFields(scalarConflicts, varsConflict);
+            fields.addAll(wholeConflicts);
             return ConflictResolution.blocked(buildConflictPayload(
                     "SCREEN_UPDATE_CONFLICT",
                     "Concurrent edits conflict on overlapping fields/components",
                     componentMerge.conflictComponentIds,
-                    mergeConflictFields(scalarConflicts, varsConflict)));
+                    fields));
         }
 
         ObjectNode mergedBody = body.deepCopy();
         mergedBody.remove("_conflict");
         mergedBody.set("components", componentMerge.mergedComponents);
         mergedBody.set("globalVariables", varsLocalChanged ? incomingVars.deepCopy() : currentVars.deepCopy());
+        wholeValues.forEach(mergedBody::set);
         mergedBody.put("name", nameMerged.textValue == null ? "" : nameMerged.textValue);
         if (descriptionMerged.textValue == null) {
             mergedBody.putNull("description");
@@ -1982,6 +2224,33 @@ public class ScreenResource {
             mergedBody.put("theme", themeMerged.textValue);
         }
         return ConflictResolution.pass(mergedBody);
+    }
+
+    /**
+     * Server changed it and the body did not: keep the server's. Body changed it and the server did not: take the body.
+     * Both changed it differently: conflict. {@code current} is the server value; null and missing are the same.
+     */
+    private static void mergeWholeValue(
+            String field,
+            String baseField,
+            JsonNode current,
+            JsonNode body,
+            JsonNode conflict,
+            Map<String, JsonNode> merged,
+            List<String> conflicts) {
+        if (!conflict.has(baseField)) {
+            return;
+        }
+        JsonNode base = conflict.path(baseField);
+        JsonNode incoming = body.has(field) ? body.path(field) : current;
+        boolean remoteChanged = !jsonEquals(current, base);
+        boolean localChanged = !jsonEquals(incoming, base);
+        if (remoteChanged && localChanged && !jsonEquals(current, incoming)) {
+            conflicts.add(field);
+            return;
+        }
+        JsonNode chosen = localChanged ? incoming : current;
+        merged.put(field, chosen == null ? NullNode.getInstance() : chosen.deepCopy());
     }
 
     private static List<String> mergeConflictFields(List<String> scalarConflicts, boolean varsConflict) {

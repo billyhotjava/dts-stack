@@ -1,15 +1,23 @@
 package com.yuzhi.dts.analytics.repository;
 
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
+import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.transaction.annotation.Transactional;
 
 public interface AnalyticsScreenRepository extends JpaRepository<AnalyticsScreen, Long> {
+    /** The shared draft write step locks the screen row first, so PUT, import merge and revert run one at a time. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM AnalyticsScreen s WHERE s.id = :id")
+    Optional<AnalyticsScreen> findByIdForUpdate(@Param("id") Long id);
+
     /**
      * Background HTTP calls run outside a transaction; never merge their detached screen content.
      * updated_at is only the guard: a derived classification is not an edit, so it neither changes the

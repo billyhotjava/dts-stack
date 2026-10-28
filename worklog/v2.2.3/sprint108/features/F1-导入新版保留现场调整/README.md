@@ -1,7 +1,7 @@
 # F1：导入新版保留现场调整
 
 **优先级**：P0
-**状态**：IN_PROGRESS（T01 DONE；T02–T06 READY，T07 DRAFT）
+**状态**：IN_PROGRESS（T01、T02 DONE；T03–T06 READY，T07 DRAFT）
 
 ## 目标
 
@@ -45,10 +45,10 @@
 
 | 接口 | 权限 | 请求 | 响应 | 错误 |
 |---|---|---|---|---|
-| `GET /{id}/imports/latest` | read | - | 当前底稿的 `ImportRecord` + `packageText`（原始文件已清理时为 null，`packageAvailable=false`） | 404：没有导入记录，或全部已撤回 |
+| `GET /{id}/imports/latest` | read | - | 当前底稿的 `ImportRecord` + `packageText`（原始文件已清理时为 null，`packageAvailable=false`） | 404 `NO_IMPORT`：没有导入记录，或全部已撤回 |
 | `GET /{id}/imports?page=0&size=10` | read | - | `{ items: ImportRecord[], total }`（不含两段 JSON） | - |
-| `POST /{id}/imports` | write | `MergeImportRequest` | `{ import: ImportRecord, screen: 与 GET /{id} 相同 }` | 400 JSON 无效或校验失败（格式同 PUT）；403；404；409 `SCREEN_CHANGED`/`BASE_CHANGED`/`EDIT_LOCKED`；413 超过 2 MB |
-| `POST /{id}/imports/{importId}/revert` | write | - | `{ import, screen }` | 409 `NOT_LATEST`（不是当前底稿或已撤回）/`SCREEN_CHANGED`（草稿改过）/`NOT_REVERTIBLE`（新建记录或导入前草稿已清理，响应带 `reason`）/`EDIT_LOCKED` |
+| `POST /{id}/imports` | write | `MergeImportRequest` | `{ import: ImportRecord, screen: 与 GET /{id} 相同 }` | 400 JSON 无效或校验失败（格式同 PUT）；403；404；409 `SCREEN_CHANGED`/`BASE_CHANGED`/`SCREEN_EDIT_LOCKED`；413 超过 2 MB |
+| `POST /{id}/imports/{importId}/revert` | write | - | `{ import, screen }`；`import.revertClassification` 是撤回前后的密级 | 409 `NOT_LATEST`（不是当前底稿或已撤回）/`SCREEN_CHANGED`（草稿改过）/`NOT_REVERTIBLE`（新建记录或导入前草稿已清理，响应带 `reason`）/`EDIT_LOCKED` |
 | `GET /import-sources/{sourceKey}` | read（逐屏过滤） | - | `[{ screenId, screenName, revision, importedAt }]`，最多 20 条 | 400 sourceKey 不合规 |
 | `POST /`（已有，扩展） | 同现有 | 现有请求体加可选 `importSource: { fileName, packageText }` | 同现有 | 同现有；`importSource` 无效时 400 |
 
@@ -181,7 +181,7 @@ Chrome 95；抽屉在 1366 宽的屏幕上不出现横向滚动。
 | ID | Task | 优先级 | 状态 | 依赖 | 初估 |
 |---|---|---|---|---|---|
 | [T01](T01-三份配置比较合并函数.md) | 三份配置比较合并函数 | P0 | DONE | F0-T01（规范化稳定） | 3–4 |
-| [T02](T02-导入记录表与接口.md) | 导入记录表与接口 | P0 | READY | - | 4–5.5 |
+| [T02](T02-导入记录表与接口.md) | 导入记录表与接口 | P0 | DONE | - | 4–5.5 |
 | [T03](T03-编辑器导入新版与冲突确认.md) | 编辑器导入新版与冲突确认 | P0 | READY | T01、T02 | 4–5.5 |
 | [T04](T04-列表页按来源提示合并.md) | 列表页按来源提示合并 | P1 | READY | T02、T03 | 1–1.5 |
 | [T05](T05-导入记录与撤回.md) | 导入记录与撤回 | P1 | READY | T02 | 1–1.5 |
