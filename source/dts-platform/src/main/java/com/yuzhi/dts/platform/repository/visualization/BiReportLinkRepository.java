@@ -108,23 +108,6 @@ public interface BiReportLinkRepository extends JpaRepository<BiReportLink, UUID
     );
 
     /**
-     * Counts distinct report ids that a given user has visited in the
-     * last 30 days (used as the {@code MINE} scope's reportsTotal
-     * proxy). Implemented as a sub-query against {@code BiReportVisit}.
-     */
-    @Query(
-        "select count(distinct v.reportId) from BiReportVisit v " +
-        "where v.userLogin = :userLogin " +
-        "  and (cast(:createdFrom as java.time.Instant) is null or v.visitedAt >= :createdFrom) " +
-        "  and (cast(:createdTo as java.time.Instant) is null or v.visitedAt < :createdTo)"
-    )
-    long countDistinctReportsVisitedByUser(
-        @Param("userLogin") String userLogin,
-        @Param("createdFrom") Instant createdFrom,
-        @Param("createdTo") Instant createdTo
-    );
-
-    /**
      * P0-10: SQL-pushdown candidate query backing {@code listPublished}
      * and {@code listAll}. Filters that we can safely express in JPQL
      * (enabled / queryDatasetId / bizDomain / reportType /

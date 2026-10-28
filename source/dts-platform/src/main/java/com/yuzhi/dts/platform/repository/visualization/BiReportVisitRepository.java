@@ -31,6 +31,22 @@ public interface BiReportVisitRepository extends JpaRepository<BiReportVisit, UU
         @Param("end") Instant end
     );
 
+    /**
+     * Distinct reports a user visited in the window (MINE "我常用的大屏").
+     * The workbench checks each one against the caller's current access
+     * before counting it, so a report whose access was revoked drops out.
+     */
+    @Query(
+        "select distinct v.reportId from BiReportVisit v " +
+        "where v.userLogin = :userLogin " +
+        "  and v.visitedAt >= :start and v.visitedAt < :end"
+    )
+    List<UUID> findDistinctReportIdsVisitedByUser(
+        @Param("userLogin") String userLogin,
+        @Param("start") Instant start,
+        @Param("end") Instant end
+    );
+
     /** Visits in window for a specific department, optionally filtered by biz domain. */
     @Query(
         "select count(v) from BiReportVisit v " +

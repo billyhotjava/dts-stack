@@ -24,12 +24,17 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -55,6 +60,9 @@ public class WorkbenchLeaderOverviewService {
 
     /** Defense-in-depth: reject deptCode containing LIKE wildcards or other injection chars. */
     private static final Pattern DEPT_CODE_ALLOWLIST = Pattern.compile("^[A-Za-z0-9._-]{1,64}$");
+
+    /** Upper bound on visit-ranking pages read while skipping reports the caller cannot open. */
+    private static final int TOP_REPORTS_MAX_SCAN_PAGES = 10;
 
     private final WorkbenchRoleResolver roleResolver;
     private final BiReportLinkRepository reportRepo;
@@ -107,8 +115,9 @@ public class WorkbenchLeaderOverviewService {
         String range = normalizeTimeRange(timeRange);
         TimeWindow window = windowOf(range);
 
-        Kpis kpis = computeKpis(scope, effectiveDept, bizDomain, window, userLogin);
-        List<TopReport> topReports = computeTopReports(scope, effectiveDept, bizDomain, window, userLogin);
+        ViewableReports viewable = new ViewableReports();
+        Kpis kpis = computeKpis(scope, effectiveDept, bizDomain, window, userLogin, viewable);
+        List<TopReport> topReports = computeTopReports(scope, effectiveDept, bizDomain, window, userLogin, viewable);
         List<TopAsset> topAssets = computeTopAssets(scope, effectiveDept, bizDomain, userLogin);
         List<DomainCell> domainMatrix = computeDomainMatrix(scope, effectiveDept, bizDomain, window);
 
@@ -128,7 +137,14 @@ public class WorkbenchLeaderOverviewService {
     // T03: KPI aggregation
     // =============================================================================================
 
-    Kpis computeKpis(String scope, String effectiveDept, String bizDomain, TimeWindow w, String userLogin) {
+    Kpis computeKpis(
+        String scope,
+        String effectiveDept,
+        String bizDomain,
+        TimeWindow w,
+        String userLogin,
+        ViewableReports viewable
+    ) {
         long reportsTotal;
         long reportsNewInPeriod;
         long visitsInPeriod;
@@ -137,8 +153,9 @@ public class WorkbenchLeaderOverviewService {
         switch (scope) {
             case "MINE" -> {
                 Instant lookback = w.end().minusSeconds(props.getMineReportsLookbackDays() * 86400L);
-                reportsTotal = reportRepo.countDistinctReportsVisitedByUser(userLogin, lookback, w.end());
-                reportsNewInPeriod = reportRepo.countDistinctReportsVisitedByUser(userLogin, w.start(), w.end());
+                // Count only the reports the caller can still open (see ViewableReports).
+                reportsTotal = viewable.count(visitRepo.findDistinctReportIdsVisitedByUser(userLogin, lookback, w.end()));
+                reportsNewInPeriod = viewable.count(visitRepo.findDistinctReportIdsVisitedByUser(userLogin, w.start(), w.end()));
                 visitsInPeriod = visitRepo.countVisitsForUser(userLogin, w.start(), w.end());
                 visitsPrev = visitRepo.countVisitsForUser(userLogin, w.prevStart(), w.prevEnd());
             }
@@ -223,20 +240,30 @@ public class WorkbenchLeaderOverviewService {
         String effectiveDept,
         String bizDomain,
         TimeWindow w,
-        String userLogin
+        String userLogin,
+        ViewableReports viewable
     ) {
         List<ReportVisitAggregateRow> rows = switch (scope) {
-            case "MINE" -> visitRepo.findTopRecentByUser(
-                userLogin,
-                w.end().minusSeconds(props.getMineTopReportsLookbackDays() * 86400L),
-                topNPageable()
+            case "MINE" -> viewableTopRows(
+                page -> visitRepo.findTopRecentByUser(
+                    userLogin,
+                    w.end().minusSeconds(props.getMineTopReportsLookbackDays() * 86400L),
+                    page
+                ),
+                viewable
             );
             case "DEPT" -> hasText(effectiveDept)
-                ? visitRepo.aggregateTopReportsForDept(effectiveDept, bizDomain, w.start(), w.end(), topNPageable())
+                ? viewableTopRows(
+                    page -> visitRepo.aggregateTopReportsForDept(effectiveDept, bizDomain, w.start(), w.end(), page),
+                    viewable
+                )
                 : List.<ReportVisitAggregateRow>of();
             case "ALL" -> hasText(effectiveDept)
-                ? visitRepo.aggregateTopReportsForDept(effectiveDept, bizDomain, w.start(), w.end(), topNPageable())
-                : visitRepo.aggregateTopReportsAll(bizDomain, w.start(), w.end(), topNPageable());
+                ? viewableTopRows(
+                    page -> visitRepo.aggregateTopReportsForDept(effectiveDept, bizDomain, w.start(), w.end(), page),
+                    viewable
+                )
+                : viewableTopRows(page -> visitRepo.aggregateTopReportsAll(bizDomain, w.start(), w.end(), page), viewable);
             default -> List.<ReportVisitAggregateRow>of();
         };
 
@@ -255,6 +282,7 @@ public class WorkbenchLeaderOverviewService {
             .toList();
 
         // Sprint-17 hotfix: when MINE-scope has no visit history yet (typical first-time user),
+        // or none of the visited reports can still be opened,
         // fall back to reconcile-synced screens so "我常用的大屏" is not permanently empty.
         // visits is reported as 0 to signal "not yet visited" — UI shows the relativeTime as "—".
         // The fallback runs in its own REQUIRES_NEW sub-transaction (TopReportsFallbackService),
@@ -271,7 +299,7 @@ public class WorkbenchLeaderOverviewService {
                 );
                 return fallback
                     .stream()
-                    .filter(this::canCurrentUserViewFallbackReport)
+                    .filter(viewable::canView)
                     .map(link -> new TopReport(
                         link.getId() != null ? link.getId().toString() : null,
                         link.getTitle(),
@@ -291,9 +319,79 @@ public class WorkbenchLeaderOverviewService {
         return mapped;
     }
 
-    private boolean canCurrentUserViewFallbackReport(BiReportLink link) {
-        DashboardAccessGuard.Caller caller = dashboardCallerResolver.current();
-        return dashboardAccessGuard.canView(link, caller).allow();
+    /**
+     * Pages through a visit ranking until {@code topN} rows the caller can still
+     * open are found, reading at most {@link #TOP_REPORTS_MAX_SCAN_PAGES} pages.
+     */
+    private List<ReportVisitAggregateRow> viewableTopRows(
+        Function<Pageable, List<ReportVisitAggregateRow>> query,
+        ViewableReports viewable
+    ) {
+        int topN = props.getTopN();
+        List<ReportVisitAggregateRow> out = new ArrayList<>();
+        for (int page = 0; page < TOP_REPORTS_MAX_SCAN_PAGES && out.size() < topN; page++) {
+            List<ReportVisitAggregateRow> rows = query.apply(PageRequest.of(page, topN));
+            viewable.load(rows.stream().map(ReportVisitAggregateRow::reportId).toList());
+            for (ReportVisitAggregateRow row : rows) {
+                if (out.size() < topN && viewable.canViewById(row.reportId())) {
+                    out.add(row);
+                }
+            }
+            if (rows.size() < topN) {
+                break;
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Whether the current caller can still open a report, decided once per report
+     * per request with the same {@link DashboardAccessGuard#canView} used when the
+     * report is opened. Visit rows outlive the access that produced them: a revoked
+     * share, a lowered personnel level, an archived or expired report all leave old
+     * visits behind, and the workbench must not offer reports that then refuse to open.
+     */
+    private final class ViewableReports {
+
+        private final Instant now = Instant.now();
+        /** Reports loaded so far; a null value means no report exists for that id. */
+        private final Map<UUID, BiReportLink> links = new HashMap<>();
+        private final Map<UUID, Boolean> decisions = new HashMap<>();
+        private DashboardAccessGuard.Caller caller;
+
+        long count(Collection<UUID> reportIds) {
+            load(reportIds);
+            return reportIds.stream().distinct().filter(this::canViewById).count();
+        }
+
+        void load(Collection<UUID> reportIds) {
+            List<UUID> missing = reportIds.stream().filter(id -> id != null && !links.containsKey(id)).distinct().toList();
+            if (missing.isEmpty()) {
+                return;
+            }
+            missing.forEach(id -> links.put(id, null));
+            reportRepo.findAllById(missing).forEach(link -> links.put(link.getId(), link));
+        }
+
+        boolean canViewById(UUID reportId) {
+            BiReportLink link = reportId == null ? null : links.get(reportId);
+            return link != null && canView(link);
+        }
+
+        boolean canView(BiReportLink link) {
+            return decisions.computeIfAbsent(link.getId(), id -> isOpen(link) && dashboardAccessGuard.canView(link, caller()).allow());
+        }
+
+        private boolean isOpen(BiReportLink link) {
+            return link.isEnabled() && (link.getExpiresAt() == null || !link.getExpiresAt().isBefore(now));
+        }
+
+        private DashboardAccessGuard.Caller caller() {
+            if (caller == null) {
+                caller = dashboardCallerResolver.current();
+            }
+            return caller;
+        }
     }
 
     // =============================================================================================

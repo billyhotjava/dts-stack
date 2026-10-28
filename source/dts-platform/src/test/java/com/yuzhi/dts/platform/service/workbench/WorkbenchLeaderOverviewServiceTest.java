@@ -36,6 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.PageRequest;
 
 @ExtendWith(MockitoExtension.class)
 class WorkbenchLeaderOverviewServiceTest {
@@ -48,17 +49,19 @@ class WorkbenchLeaderOverviewServiceTest {
     @Mock DashboardAccessGuard dashboardAccessGuard;
     @Mock DashboardCallerResolver dashboardCallerResolver;
 
+    private WorkbenchLeaderOverviewProperties props;
     private WorkbenchLeaderOverviewService service;
 
     @BeforeEach
     void setUp() {
+        props = new WorkbenchLeaderOverviewProperties();
         service = new WorkbenchLeaderOverviewService(
             new WorkbenchRoleResolver(),
             reportRepo,
             visitRepo,
             datasetRepo,
             catalogDomainVisibilityService,
-            new WorkbenchLeaderOverviewProperties(),
+            props,
             fallbackService,
             dashboardAccessGuard,
             dashboardCallerResolver
@@ -67,7 +70,7 @@ class WorkbenchLeaderOverviewServiceTest {
         // still work when downstream queries return defaults.
         lenient().when(reportRepo.countForAll(any(), any(), any())).thenReturn(0L);
         lenient().when(reportRepo.countForDept(any(), any(), any(), any())).thenReturn(0L);
-        lenient().when(reportRepo.countDistinctReportsVisitedByUser(any(), any(), any())).thenReturn(0L);
+        lenient().when(visitRepo.findDistinctReportIdsVisitedByUser(any(), any(), any())).thenReturn(List.of());
         lenient().when(visitRepo.countVisitsForAll(any(), any(), any(), any())).thenReturn(0L);
         lenient().when(visitRepo.countVisitsForDept(any(), any(), any(), any())).thenReturn(0L);
         lenient().when(visitRepo.countVisitsForUser(any(), any(), any())).thenReturn(0L);
@@ -282,7 +285,11 @@ class WorkbenchLeaderOverviewServiceTest {
 
     @Test
     void computeTopReports_MINE_uses_findTopRecentByUser() {
-        UUID rid = UUID.randomUUID();
+        BiReportLink link = reportLink("Monthly Report", "TOP_SECRET");
+        UUID rid = link.getId();
+        when(reportRepo.findAllById(any())).thenReturn(List.of(link));
+        Caller caller = stubCaller("alice");
+        when(dashboardAccessGuard.canView(link, caller)).thenReturn(AccessDecision.allow("VIEW_GRANT"));
         when(visitRepo.findTopRecentByUser(eq("alice"), any(), any()))
             .thenReturn(List.of(new ReportVisitAggregateRow(
                 rid, "Monthly Report", 5L, "finance", "TOP_SECRET", Instant.parse("2026-04-01T00:00:00Z"),
@@ -339,6 +346,91 @@ class WorkbenchLeaderOverviewServiceTest {
         assertThat(res.topReports()).hasSize(1);
         assertThat(res.topReports().get(0).title()).isEqualTo("公开大屏");
         assertThat(res.topReports().get(0).classification()).isEqualTo("S4");
+    }
+
+    @Test
+    void computeTopReports_MINE_skips_screens_whose_access_was_revoked() {
+        BiReportLink revoked = reportLink("已收回大屏", "INTERNAL");
+        BiReportLink granted = reportLink("仍可查看大屏", "INTERNAL");
+        when(visitRepo.findTopRecentByUser(eq("alice"), any(), any()))
+            .thenReturn(List.of(visitRow(revoked, 9L), visitRow(granted, 3L)));
+        when(reportRepo.findAllById(any())).thenReturn(List.of(revoked, granted));
+        Caller caller = stubCaller("alice");
+        when(dashboardAccessGuard.canView(revoked, caller)).thenReturn(AccessDecision.deny("DENY_NO_BASE_ACCESS"));
+        when(dashboardAccessGuard.canView(granted, caller)).thenReturn(AccessDecision.allow("VIEW_GRANT"));
+
+        LeaderOverviewResponse res = service.build(
+            "alice", List.of("ROLE_EMPLOYEE"), "D001", null, null, null, "MONTH"
+        );
+
+        assertThat(res.topReports()).extracting(LeaderOverviewResponse.TopReport::title).containsExactly("仍可查看大屏");
+        verify(fallbackService, never()).tryFetchFallback(any(), any());
+    }
+
+    @Test
+    void computeTopReports_MINE_skips_archived_and_expired_reports() {
+        BiReportLink archived = reportLink("已归档大屏", "PUBLIC");
+        archived.setEnabled(false);
+        BiReportLink expired = reportLink("已过期报表", "PUBLIC");
+        expired.setExpiresAt(Instant.now().minusSeconds(60));
+        when(visitRepo.findTopRecentByUser(eq("alice"), any(), any()))
+            .thenReturn(List.of(visitRow(archived, 2L), visitRow(expired, 1L)));
+        when(reportRepo.findAllById(any())).thenReturn(List.of(archived, expired));
+
+        LeaderOverviewResponse res = service.build(
+            "alice", List.of("ROLE_EMPLOYEE"), "D001", null, null, null, "MONTH"
+        );
+
+        assertThat(res.topReports()).isEmpty();
+        verify(dashboardAccessGuard, never()).canView(any(), any());
+    }
+
+    @Test
+    void computeTopReports_DEPT_reads_further_pages_when_top_rows_cannot_be_opened() {
+        props.setTopN(2);
+        BiReportLink hiddenA = reportLink("未授权大屏A", "INTERNAL");
+        BiReportLink hiddenB = reportLink("未授权大屏B", "INTERNAL");
+        BiReportLink shown = reportLink("已授权大屏", "INTERNAL");
+        when(visitRepo.aggregateTopReportsForDept(eq("D001"), any(), any(), any(), eq(PageRequest.of(0, 2))))
+            .thenReturn(List.of(visitRow(hiddenA, 30L), visitRow(hiddenB, 20L)));
+        when(visitRepo.aggregateTopReportsForDept(eq("D001"), any(), any(), any(), eq(PageRequest.of(1, 2))))
+            .thenReturn(List.of(visitRow(shown, 10L)));
+        when(reportRepo.findAllById(any())).thenReturn(List.of(hiddenA, hiddenB), List.of(shown));
+        Caller caller = stubCaller("bob");
+        when(dashboardAccessGuard.canView(hiddenA, caller)).thenReturn(AccessDecision.deny("DENY_NO_BASE_ACCESS"));
+        when(dashboardAccessGuard.canView(hiddenB, caller)).thenReturn(AccessDecision.deny("DENY_NO_BASE_ACCESS"));
+        when(dashboardAccessGuard.canView(shown, caller)).thenReturn(AccessDecision.allow("VIEW_GRANT"));
+
+        LeaderOverviewResponse res = service.build(
+            "bob", List.of("ROLE_DEPT_LEADER"), "D001", "DEPT", null, null, "MONTH"
+        );
+
+        assertThat(res.topReports()).extracting(LeaderOverviewResponse.TopReport::title).containsExactly("已授权大屏");
+        verify(visitRepo, times(2)).aggregateTopReportsForDept(eq("D001"), any(), any(), any(), any());
+    }
+
+    @Test
+    void computeKpis_MINE_counts_only_reports_the_caller_can_still_open() {
+        BiReportLink granted = reportLink("仍可查看大屏", "INTERNAL");
+        BiReportLink revoked = reportLink("已收回大屏", "INTERNAL");
+        UUID deleted = UUID.randomUUID();
+        when(visitRepo.findDistinctReportIdsVisitedByUser(eq("alice"), any(), any()))
+            .thenReturn(List.of(granted.getId(), revoked.getId(), deleted));
+        when(reportRepo.findAllById(any())).thenReturn(List.of(granted, revoked));
+        Caller caller = stubCaller("alice");
+        when(dashboardAccessGuard.canView(granted, caller)).thenReturn(AccessDecision.allow("VIEW_GRANT"));
+        when(dashboardAccessGuard.canView(revoked, caller)).thenReturn(AccessDecision.deny("DENY_NO_BASE_ACCESS"));
+
+        LeaderOverviewResponse res = service.build(
+            "alice", List.of("ROLE_EMPLOYEE"), "D001", null, null, null, "MONTH"
+        );
+
+        assertThat(res.kpis().reportsTotal()).isEqualTo(1L);
+        assertThat(res.kpis().reportsNewInPeriod()).isEqualTo(1L);
+        // Both counts share one lookup and one access check per report.
+        verify(reportRepo, times(1)).findAllById(any());
+        verify(dashboardAccessGuard, times(1)).canView(granted, caller);
+        verify(dashboardAccessGuard, times(1)).canView(revoked, caller);
     }
 
     // =========================================================== T05: TOP assets
@@ -459,6 +551,19 @@ class WorkbenchLeaderOverviewServiceTest {
             "dan", List.of("ROLE_INST_LEADER"), "D001", "ALL", null, null, "MONTH"
         );
         assertThat(res.domainMatrix().get(0).domainName()).isEqualTo("财务");
+    }
+
+    private Caller stubCaller(String login) {
+        Caller caller = Caller.of(login, Set.of("PUBLIC"), Set.of("ROLE_EMPLOYEE"), "D001");
+        when(dashboardCallerResolver.current()).thenReturn(caller);
+        return caller;
+    }
+
+    private ReportVisitAggregateRow visitRow(BiReportLink link, long visits) {
+        return new ReportVisitAggregateRow(
+            link.getId(), link.getTitle(), visits, "finance", link.getClassification(),
+            Instant.parse("2026-04-01T00:00:00Z"), link.getUrl(), link.getEngine()
+        );
     }
 
     private BiReportLink reportLink(String title, String classification) {
