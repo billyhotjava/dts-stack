@@ -2,7 +2,7 @@
   "status": "PASS",
   "schemaVersion": 1,
   "validator": "/opt/prod/s10/v2.2.3/source/dts-platform-webapp/src/analytics/pages/screens/screenSpec.ts",
-  "validatorSha256": "e1b3a655f3a2519972c80d0c561000ddc7eac8c78dcae359819010aaac253b11",
+  "validatorSha256": "b67b84a49a4fa367378d50884d258e72974866270646ca7b6e2cce4e0fb29484",
   "screens": [
     {
       "path": "pjm/screens/current/project-management/gpmc-budget-board-v4.json",
@@ -10,7 +10,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-budget-v4.json",
@@ -18,7 +25,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-execution-v4.json",
@@ -26,7 +40,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-quality-v4.json",
@@ -34,7 +55,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-risk-v4.json",
@@ -42,7 +70,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-drill-tech-state-v4.json",
@@ -50,7 +85,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-execution-board-v4.json",
@@ -58,7 +100,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-overview-v4.json",
@@ -66,7 +115,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-quality-board-v4.json",
@@ -74,7 +130,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-risk-board-v4.json",
@@ -82,7 +145,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-strategic-overview-v4.json",
@@ -90,7 +160,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/current/project-management/gpmc-tech-state-board-v4.json",
@@ -98,7 +175,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/candidates/gpmc-strategic-overview-v5-dark.json",
@@ -106,7 +190,19 @@
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].config.endVariableKey",
+          "added $.components[].config.smooth",
+          "added $.components[].config.startVariableKey",
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "pjm/screens/candidates/gpmc-strategic-overview-v5-light.json",
@@ -114,7 +210,19 @@
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].config.endVariableKey",
+          "added $.components[].config.smooth",
+          "added $.components[].config.startVariableKey",
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
@@ -122,7 +230,15 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "eqp/screens/gpmc-eqp-risk-20261026.json",
@@ -130,7 +246,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "demo/eqp/gpmc-eqp-tracking-demo-1-navy.json",
@@ -138,7 +261,16 @@
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "demo/eqp/gpmc-eqp-tracking-demo-2-graphite.json",
@@ -146,7 +278,16 @@
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "demo/eqp/gpmc-eqp-tracking-demo-3-teal.json",
@@ -154,7 +295,16 @@
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "demo/eqp/gpmc-eqp-tracking-demo-4-light.json",
@@ -162,7 +312,16 @@
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "demo/eqp/gpmc-eqp-tracking-demo-5-paper.json",
@@ -170,7 +329,16 @@
       "errors": [],
       "inputSchemaVersion": 2,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "added $.pages",
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "finance/screens/current/s10-fin-budget-execution.json",
@@ -178,7 +346,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "finance/screens/current/s10-fin-research-fund.json",
@@ -186,7 +361,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "finance/screens/current/s10-fin-personal-balance.json",
@@ -194,7 +376,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     },
     {
       "path": "finance/screens/current/s10-fin-contract-balance.json",
@@ -202,7 +391,14 @@
       "errors": [],
       "inputSchemaVersion": 1,
       "normalizedSchemaVersion": 1,
-      "warnings": []
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.pages",
+          "removed $.id"
+        ]
+      }
     }
   ]
 }

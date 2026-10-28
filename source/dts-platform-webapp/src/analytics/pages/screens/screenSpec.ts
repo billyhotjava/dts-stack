@@ -163,12 +163,14 @@ function normalizeGlobalVariables(input: unknown): ScreenGlobalVariable[] {
 		const row = item as Record<string, unknown>;
 		const key = asTrimmedString(row.key);
 		if (!key) return acc;
+		const dependsOn = asTrimmedString(row.dependsOn);
 		acc.push({
 			key,
 			label: asString(row.label) || key,
 			type: row.type === "number" || row.type === "date" ? row.type : "string",
 			defaultValue: asString(row.defaultValue),
 			description: asString(row.description),
+			...(dependsOn ? { dependsOn } : {}),
 		});
 		return acc;
 	}, []);
