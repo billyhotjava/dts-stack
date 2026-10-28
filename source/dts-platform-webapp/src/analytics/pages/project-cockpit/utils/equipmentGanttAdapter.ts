@@ -52,7 +52,8 @@ function equipmentSequenceParts(value: string): number[] | undefined {
 /** Device identity comes from source keys, never display names or sequence labels. */
 export function buildEquipmentGanttProjects(
 	cardData: CardData,
-	now = Date.now(),
+	/** The database day; the caller waits for it, the PC clock is never used (sprint108 D19). */
+	now: number,
 	fieldOverrides: Partial<Record<GanttFieldKey, string>> = {},
 ): EquipmentGanttProject[] {
 	const columnNames = (cardData.cols ?? []).map((c) => c.name);

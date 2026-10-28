@@ -467,8 +467,11 @@ const FlatGanttRow = memo(function FlatGanttRow({
 	const hasActualEnd = actualEnd != null;
 	const isOngoing = hasActualStart && !hasActualEnd;
 	const isUnstarted = !hasActualStart;
-	// Effective actual bar: [actualStart, actualEnd || today]
-	const actual = hasActualEnd ? actualEnd! : hasActualStart ? Date.now() : planStart;
+	// Effective actual bar: [actualStart, actualEnd || today], today being the database day (sprint108 D20). Without
+	// one an open task is drawn up to its plan end, or one day when that is missing or earlier.
+	const today = useContext(EquipmentDateContext);
+	const openEnd = today ?? Math.max(planEnd, (actualStart ?? planStart) + 86_400_000);
+	const actual = hasActualEnd ? actualEnd! : hasActualStart ? openEnd : planStart;
 	const isMilestone = task.type === "里程碑节点";
 	const isHighlighted = !!highlightedTaskName && highlightedTaskName === task.name;
 
@@ -477,8 +480,8 @@ const FlatGanttRow = memo(function FlatGanttRow({
 	const planWidthPx = scale.widthPx(planStart, planEnd);
 	const actLeftPx = hasActualStart ? scale.toPx(actualStart!) : planLeftPx;
 	const actWidthPx = hasActualStart ? scale.widthPx(actualStart!, Math.max(actualStart!, actual)) : 0;
-	const todayPx = scale.toPx(useContext(EquipmentDateContext) ?? Date.now());
-	const showToday = todayPx >= 0 && todayPx <= scale.totalPx;
+	const todayPx = today == null ? null : scale.toPx(today);
+	const showToday = todayPx != null && todayPx >= 0 && todayPx <= scale.totalPx;
 
 	const tone = task.riskLevel === "高" ? "high" : task.delayDays ? "warn" : "normal";
 	const owner = String(task.owner ?? "").trim();

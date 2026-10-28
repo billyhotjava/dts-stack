@@ -74,10 +74,11 @@ function tickZoomFor(pxPerDay: number): ZoomLevel {
  * `fitPx` squeezes or stretches the whole range into that track width (the "适应" zoom); the
  * ticks then follow the resulting density instead of `zoom`.
  */
-export function buildTimeScale(allDates: number[], zoom: ZoomLevel, fitPx?: number, now = Date.now()): TimeScale | null {
+export function buildTimeScale(allDates: number[], zoom: ZoomLevel, fitPx?: number, now?: number): TimeScale | null {
 	if (allDates.length === 0) return null;
 	const { min: rawStart, max: rawMax } = minMax(allDates);
-	const rawEnd = Math.max(rawMax, now);
+	// Without a database day the axis covers the tasks only; it never reaches out to the PC clock (D20).
+	const rawEnd = now == null ? rawMax : Math.max(rawMax, now);
 	// Snap to day boundaries so ticks align cleanly
 	const startDate = new Date(rawStart);
 	startDate.setHours(0, 0, 0, 0);

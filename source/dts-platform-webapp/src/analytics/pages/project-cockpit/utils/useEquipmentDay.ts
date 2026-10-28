@@ -7,7 +7,10 @@ export { EquipmentDateContext } from "./equipmentDateContext";
 
 type ClockState = { key: string; now?: number; error?: string };
 
-/** Read the same database day as the overdue table. Never substitute the PC clock. */
+/**
+ * Read the same database day as the overdue table. Never substitute the PC clock. Since sprint108 D20 every gantt
+ * with a database source uses it, not only the equipment one (the name stays to avoid a second hook).
+ */
 export function useEquipmentDay(enabled: boolean, cardData?: CardData | null) {
 	const databaseId = cardData?.databaseId;
 	const hasRows = !!cardData?.rows?.length;

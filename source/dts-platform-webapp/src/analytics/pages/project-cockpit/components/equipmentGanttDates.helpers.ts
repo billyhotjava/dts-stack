@@ -14,18 +14,19 @@ export function equipmentDateValue(value?: string): number | null {
 	return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value ? timestamp : null;
 }
 
-export function resolveEquipmentTaskDates(task: EquipmentTaskDates, now = Date.now()) {
-	const today = new Date(now);
-	const todayDate = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+/** `now` is the database day (sprint108 D19/D20); without one nothing is judged against "today". */
+export function resolveEquipmentTaskDates(task: EquipmentTaskDates, now: number | undefined) {
+	const today = now == null ? null : new Date(now);
+	const todayDate = today == null ? null : Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
 	const start = equipmentDateValue(task.planStartDate ?? task.planDate);
 	const finish = equipmentDateValue(task.planEndDate);
 	const actual = equipmentDateValue(task.actualDate);
 	const invalidActual = !!task.actualDate && actual == null;
-	const overdue = !invalidActual && actual == null && finish != null && finish < todayDate;
+	const overdue = todayDate != null && !invalidActual && actual == null && finish != null && finish < todayDate;
 	const deviation =
 		finish != null && actual != null
 			? Math.round((actual - finish) / DAY_MS)
-			: overdue
+			: overdue && todayDate != null
 				? Math.round((todayDate - finish!) / DAY_MS)
 				: null;
 	const deviationLabel =

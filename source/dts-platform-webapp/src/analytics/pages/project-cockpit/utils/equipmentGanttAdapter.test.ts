@@ -2,6 +2,9 @@
 import { expect, it } from "vitest";
 import { buildEquipmentGanttProjects, flattenEquipmentProjects } from "./equipmentGanttAdapter";
 
+/** The database day the gantt reads (sprint108 D19); the adapter never falls back to the PC clock. */
+const NOW = new Date(2026, 9, 28, 12).getTime();
+
 it("sorts missing source row numbers by Chinese and dotted numeric sequence labels", () => {
 	const input = {
 		cols: ["device_no", "parent_device_no", "seq_no", "device_name", "display_order"].map((name) => ({ name })),
@@ -15,7 +18,7 @@ it("sorts missing source row numbers by Chinese and dotted numeric sequence labe
 		],
 	} as never;
 	expect(
-		flattenEquipmentProjects(buildEquipmentGanttProjects(input), new Set()).map((row) => row.project.equipmentId),
+		flattenEquipmentProjects(buildEquipmentGanttProjects(input, NOW), new Set()).map((row) => row.project.equipmentId),
 	).toEqual(["R1", "C2", "C10", "R2", "S1", "S2"]);
 });
 it("preserves explicitly supplied source row order even with unusual sequence labels", () => {
@@ -26,7 +29,7 @@ it("preserves explicitly supplied source row order even with unusual sequence la
 			["B", "二", 1],
 		],
 	} as never;
-	expect(buildEquipmentGanttProjects(input).map((p) => p.equipmentId)).toEqual(["B", "A"]);
+	expect(buildEquipmentGanttProjects(input, NOW).map((p) => p.equipmentId)).toEqual(["B", "A"]);
 });
 it("keeps unknown sequence labels deterministic and interprets textual booleans correctly", () => {
 	const input = {
@@ -37,7 +40,7 @@ it("keeps unknown sequence labels deterministic and interprets textual booleans 
 			["EQP-3", "十一", "节点", false],
 		],
 	} as never;
-	const result = buildEquipmentGanttProjects(input);
+	const result = buildEquipmentGanttProjects(input, NOW);
 	expect(result.map((p) => p.equipmentId)).toEqual(["EQP-2", "EQP-3", "EQP-10"]);
 	expect(result[0].kpi?.completionRate).toBe(100);
 	expect(result[2].kpi?.completionRate).toBe(0);
@@ -56,7 +59,7 @@ it("preserves node risk statistics when the device supplies its completion rate"
 		].map((name) => ({ name })),
 		rows: [["L", "合同签署", 42.9, false, true, "高", 18]],
 	} as never;
-	const [device] = buildEquipmentGanttProjects(input);
+	const [device] = buildEquipmentGanttProjects(input, NOW);
 	expect(device.kpi?.completionRate).toBe(42.9);
 	expect(device.kpi?.highRiskCount).toBe(1);
 	expect(device.kpi?.delayDays).toBe(18);
@@ -82,7 +85,7 @@ it("rolls the highest descendant risk up without copying or duplicating procurem
 			["DONE-LATE", null, "延期完成节点", true, false, "低", 5],
 		],
 	} as never;
-	const devices = new Map(buildEquipmentGanttProjects(input).map((p) => [p.equipmentId, p]));
+	const devices = new Map(buildEquipmentGanttProjects(input, NOW).map((p) => [p.equipmentId, p]));
 	expect(devices.get("ROOT")?.equipmentTone).toBe("high");
 	expect(devices.get("WARN")?.equipmentTone).toBe("high");
 	expect(devices.get("HIGH")?.equipmentTone).toBe("high");
@@ -102,7 +105,7 @@ it("shows due-soon and explicitly late-completed nodes as attention even without
 			["DONE", "已逾期完成", true, "低", true],
 		],
 	} as never;
-	expect(buildEquipmentGanttProjects(input).map((p) => p.equipmentTone)).toEqual(["warn", "warn"]);
+	expect(buildEquipmentGanttProjects(input, NOW).map((p) => p.equipmentTone)).toEqual(["warn", "warn"]);
 });
 
 it("reads preserved 06patch display labels while keeping source-key hierarchy", () => {
@@ -114,7 +117,7 @@ it("reads preserved 06patch display labels while keeping source-key hierarchy", 
 			["EQP-01-01-01", "EQP-01-01", "││ 高精度测量雷达 [EQP-01-01-01]", 3],
 		],
 	} as never;
-	const projects = buildEquipmentGanttProjects(input);
+	const projects = buildEquipmentGanttProjects(input, NOW);
 	expect(projects.map((p) => p.name)).toEqual(["一 XX测控系统设备", "(一) 测量分系统", "高精度测量雷达"]);
 	expect(flattenEquipmentProjects(projects, new Set()).map((row) => row.depth)).toEqual([0, 1, 2]);
 	expect(flattenEquipmentProjects(projects, new Set(["EQP-01"]))).toHaveLength(1);
@@ -129,7 +132,7 @@ it("prefers explicit equipment names and removes only the exact legacy identity 
 			["C", "", "设备 [其他编号]"],
 		],
 	} as never;
-	expect(buildEquipmentGanttProjects(input).map((p) => p.name)).toEqual([
+	expect(buildEquipmentGanttProjects(input, NOW).map((p) => p.name)).toEqual([
 		"新版名称",
 		"设备 [专用]",
 		"设备 [其他编号]",
@@ -146,7 +149,7 @@ it("does not merge equal legacy names or invent identities from display labels",
 			[null, "没有稳定编号"],
 		],
 	} as never;
-	const projects = buildEquipmentGanttProjects(input);
+	const projects = buildEquipmentGanttProjects(input, NOW);
 	expect(projects.map((p) => [p.equipmentId, p.name])).toEqual([
 		["A", "同名设备"],
 		["B", "同名设备"],
@@ -170,6 +173,6 @@ it("takes 延期时间 from each leaf's current node and the largest leaf delay 
 			["C", "ROOT", "发布公示", true, false, 0],
 		],
 	} as never;
-	const delays = Object.fromEntries(buildEquipmentGanttProjects(input).map((p) => [p.equipmentId, p.kpi?.delayDays]));
+	const delays = Object.fromEntries(buildEquipmentGanttProjects(input, NOW).map((p) => [p.equipmentId, p.kpi?.delayDays]));
 	expect(delays).toEqual({ ROOT: 12, MID: 12, A: 12, B: 0, C: 0 });
 });

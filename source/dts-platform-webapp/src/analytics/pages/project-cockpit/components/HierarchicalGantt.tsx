@@ -146,13 +146,15 @@ export function HierarchicalGantt({
 		[majorProjects],
 	);
 
+	const databaseDay = useContext(EquipmentDateContext);
 	const allDates = useMemo(() => {
 		if (!equipment) return projectDates;
 		const ranges = majorProjects
 			.flatMap((p) => [toDateValue(p.equipmentPlanStart), toDateValue(p.equipmentPlanEnd)])
 			.filter((v) => v != null);
-		return projectDates.length || ranges.length ? [...projectDates, ...ranges] : [Date.now()];
-	}, [equipment, majorProjects, projectDates]);
+		if (projectDates.length || ranges.length) return [...projectDates, ...ranges];
+		return databaseDay == null ? [] : [databaseDay];
+	}, [equipment, majorProjects, projectDates, databaseDay]);
 
 	const { zoom, setZoom, scale } = useGanttTimeScale(allDates, defaultZoom, fitPx);
 
@@ -470,8 +472,8 @@ function HierGanttRow({
 		hasBar = true;
 	}
 
-	const todayPx = scale.toPx(today ?? Date.now());
-	const showToday = !view.hideToday && todayPx >= 0 && todayPx <= scale.totalPx;
+	const todayPx = today == null ? null : scale.toPx(today);
+	const showToday = !view.hideToday && todayPx != null && todayPx >= 0 && todayPx <= scale.totalPx;
 	const indent = view.indent ?? 16;
 	const countLabel =
 		widthPx > 120

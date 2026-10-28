@@ -71,7 +71,8 @@ export function BoardHierarchicalGanttWithModal({
 	fieldOverrides?: Partial<Record<GanttFieldKey, string>>;
 }) {
 	const [activeProject, setActiveProject] = useState<MajorProject | null>(null);
-	const equipmentClock = useEquipmentDay(hierarchyMode === "equipment", cardData);
+	// Both modes use the database day (sprint108 D20); the project summary has none when its source is not a database.
+	const equipmentClock = useEquipmentDay(hierarchyMode === "equipment" || !!cardData?.databaseId, cardData);
 
 	// A fresh overrides object arrives on every render; compare it by content.
 	const overridesKey = JSON.stringify(fieldOverrides ?? {});
@@ -86,12 +87,13 @@ export function BoardHierarchicalGanttWithModal({
 	// Stable identity so child useEffect deps don't churn on each parent re-render
 	const handleClose = useCallback(() => setActiveProject(null), []);
 
-	if (hierarchyMode === "equipment" && cardData?.rows?.length && equipmentClock.now == null) {
+	const needsDay = hierarchyMode === "equipment" || !!cardData?.databaseId;
+	if (needsDay && cardData?.rows?.length && equipmentClock.now == null) {
 		return <div role={equipmentClock.error ? "alert" : "status"} style={{ padding: 16 }}>{equipmentClock.error ?? "正在读取数据源当前日期…"}</div>;
 	}
 
 	return (
-		<EquipmentDateContext.Provider value={hierarchyMode === "equipment" ? equipmentClock.now : undefined}>
+		<EquipmentDateContext.Provider value={equipmentClock.now}>
 			<ProjectGanttBoard
 				renderMode="hierarchical"
 				hierarchyMode={hierarchyMode}
