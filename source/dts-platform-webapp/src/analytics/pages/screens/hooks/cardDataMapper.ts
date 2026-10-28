@@ -1,3 +1,4 @@
+import { type GanttFieldKey, readGanttFieldOverrides, resolveGanttColumns } from '../../project-cockpit/utils/ganttFields';
 import type { CardData, ComponentType } from '../types';
 
 type TableColumnBinding = {
@@ -160,28 +161,29 @@ export function mapCardDataToConfig(
             };
 
         case 'gantt-chart': {
-            const colIndex = (name: string) => cols.findIndex((c) => c.name === name);
-            const firstIndex = (...names: string[]) => names.map(colIndex).find((idx) => idx >= 0) ?? -1;
-            const levelIdx = firstIndex('level');
-            const idIdx = firstIndex('id', 'node_id');
-            const nameIdx = firstIndex('node_task', 'task_name', 'name');
-            const typeIdx = firstIndex('node_type', 'task_type', 'type');
-            const planIdx = firstIndex('plan_date', 'plan_start', 'start_date', 'planDate');
-            const baselineStartIdx = firstIndex('baseline_start_date', 'baselineStartDate');
-            const baselineEndIdx = firstIndex('baseline_end_date', 'baselineEndDate');
-            const actualIdx = firstIndex('actual_date', 'actual_end', 'end_date', 'actualDate');
-            const completedIdx = firstIndex('is_completed');
-            const overdueIdx = firstIndex('is_overdue_completed', 'is_overdue');
-            const incompleteIdx = firstIndex('is_incomplete');
-            const delayIdx = firstIndex('delay_days', 'delayDays');
-            const riskIdx = firstIndex('risk_level', 'riskLevel');
-            const ownerIdx = firstIndex('owner', 'owner_dept', 'owner_user');
-            const deptIdx = firstIndex('dept', 'ownerDept', 'owner_dept');
-            const majorProjectIdIdx = firstIndex('major_project_id', 'majorProjectId');
-            const majorProjectIdx = firstIndex('major_project_name', 'majorProjectName');
-            const subprojectIdIdx = firstIndex('subproject_id', 'subprojectId');
-            const subprojectIdx = firstIndex('subproject_name', 'subprojectName');
-            const statusIdx = firstIndex('completion_status', 'status');
+            // Sprint108 F3-T01: column names come from ganttFields.ts; config.ganttFields can rename them.
+            const columns = resolveGanttColumns(cols.map((c) => c.name), 'tasks', readGanttFieldOverrides(config));
+            const at = (field: GanttFieldKey) => columns.index[field] ?? -1;
+            const levelIdx = at('level');
+            const idIdx = at('id');
+            const nameIdx = at('name');
+            const typeIdx = at('stage');
+            const planIdx = at('planDate');
+            const baselineStartIdx = at('baselineStart');
+            const baselineEndIdx = at('baselineEnd');
+            const actualIdx = at('actualDate');
+            const completedIdx = at('completed');
+            const overdueIdx = at('overdueCompleted');
+            const incompleteIdx = at('incomplete');
+            const delayIdx = at('delayDays');
+            const riskIdx = at('risk');
+            const ownerIdx = at('owner');
+            const deptIdx = at('unit');
+            const majorProjectIdIdx = at('majorProjectId');
+            const majorProjectIdx = at('majorProjectName');
+            const subprojectIdIdx = at('subprojectId');
+            const subprojectIdx = at('subprojectName');
+            const statusIdx = at('statusLabel');
             // When a 'level' column exists (hierarchical SQL), only keep leaf 'node' rows
             // to avoid rendering summary rows (project/subsystem) as gantt bars.
             const effectiveRows = levelIdx >= 0

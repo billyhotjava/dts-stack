@@ -1,6 +1,7 @@
 import type { CardData, MajorProject } from "../../screens/types";
 import { aggregateMajorProjects, type FlatProjectNodeRow } from "./majorProjectAggregator";
 import { equipmentRuntimeStatus } from "./equipmentRuntimeStatus";
+import { type GanttFieldKey, resolveGanttColumns } from "./ganttFields";
 
 export type EquipmentGanttProject = MajorProject & {
 	equipmentId: string;
@@ -49,15 +50,20 @@ function equipmentSequenceParts(value: string): number[] | undefined {
 }
 
 /** Device identity comes from source keys, never display names or sequence labels. */
-export function buildEquipmentGanttProjects(cardData: CardData, now = Date.now()): EquipmentGanttProject[] {
-	const indices = new Map((cardData.cols ?? []).map((c, i) => [c.name, i]));
-	const hasRuntimeDates =
-		["plan_finish_date", "计划完成日期"].some((name) => indices.has(name)) &&
-		["actual_finish_date", "实际完成日期"].some((name) => indices.has(name));
-	const pick = (row: unknown[], ...names: string[]) => {
-		const index = names.map((name) => indices.get(name)).find((i) => i !== undefined);
+export function buildEquipmentGanttProjects(
+	cardData: CardData,
+	now = Date.now(),
+	fieldOverrides: Partial<Record<GanttFieldKey, string>> = {},
+): EquipmentGanttProject[] {
+	const columnNames = (cardData.cols ?? []).map((c) => c.name);
+	const columns = resolveGanttColumns(columnNames, "equipment", fieldOverrides);
+	const hasRuntimeDates = columns.index.planEnd !== undefined && columns.index.actualEnd !== undefined;
+	const pick = (row: unknown[], field: GanttFieldKey) => {
+		const index = columns.index[field];
 		return index === undefined ? undefined : row[index];
 	};
+	// Older equipment SQL put "name [id]" into 重大项目; that column is read as it was, not configurable.
+	const legacyIndex = columnNames.lastIndexOf("重大项目");
 	const str = (value: unknown) => (value == null ? "" : String(value).trim());
 	const bool = (value: unknown) => [true, 1, "true", "t", "1", "yes"].includes(value as never);
 	const number = (value: unknown) =>
@@ -68,27 +74,27 @@ export function buildEquipmentGanttProjects(cardData: CardData, now = Date.now()
 		{ model: EquipmentGanttProject; nodes: FlatProjectNodeRow[]; currentDelay?: number }
 	>();
 	for (const row of cardData.rows ?? []) {
-		const id = str(pick(row, "device_no", "task_no", "设备编号"));
+		const id = str(pick(row, "id"));
 		if (!id) continue;
 		let group = grouped.get(id);
 		if (!group) {
-			const rate = number(pick(row, "milestone_progress_rate", "completion_rate"));
-			const legacyLabel = str(pick(row, "重大项目")).replace(/^[│\s]+/u, "");
+			const rate = number(pick(row, "progress"));
+			const legacyLabel = str((legacyIndex < 0 ? undefined : row[legacyIndex])).replace(/^[│\s]+/u, "");
 			const legacySuffix = `[${id}]`;
 			const legacyName = legacyLabel.endsWith(legacySuffix)
 				? legacyLabel.slice(0, -legacySuffix.length).trim()
 				: legacyLabel;
 			group = {
 				model: {
-					name: str(pick(row, "device_name", "task_name", "设备名称")) || legacyName || id,
+					name: str(pick(row, "name")) || legacyName || id,
 					equipmentId: id,
 					equipmentTone: "normal",
-					parentEquipmentId: str(pick(row, "parent_device_no", "parent_task_no", "父设备编号")),
-					seqNo: str(pick(row, "seq_no", "序号")),
-					displayOrder: number(pick(row, "display_order")) ?? Number.MAX_SAFE_INTEGER,
-					responsibleDept: str(pick(row, "resp_unit", "责任科室", "责任单位")),
-					manager: str(pick(row, "resp_person", "责任人")),
-					plannedDeliveryDate: str(pick(row, "capability_deadline", "后墙时间")) || undefined,
+					parentEquipmentId: str(pick(row, "parentId")),
+					seqNo: str(pick(row, "seqNo")),
+					displayOrder: number(pick(row, "displayOrder")) ?? Number.MAX_SAFE_INTEGER,
+					responsibleDept: str(pick(row, "unit")),
+					manager: str(pick(row, "owner")),
+					plannedDeliveryDate: str(pick(row, "deadline")) || undefined,
 					kpi: rate == null ? undefined : { completionRate: rate },
 					subprojects: [],
 				},
@@ -98,20 +104,20 @@ export function buildEquipmentGanttProjects(cardData: CardData, now = Date.now()
 		}
 		const runtime = hasRuntimeDates
 			? equipmentRuntimeStatus(
-				str(pick(row, "plan_finish_date", "计划完成日期")),
-				str(pick(row, "actual_finish_date", "实际完成日期")),
+				str(pick(row, "planEnd")),
+				str(pick(row, "actualEnd")),
 				now,
 			)
 			: undefined;
-		const completed = runtime?.completed ?? bool(pick(row, "is_completed", "是否完成"));
-		const risk = runtime?.risk ?? str(pick(row, "risk_level", "风险等级"));
-		const delay = runtime?.delay ?? number(pick(row, "delay_days", "延期天数")) ?? 0;
-		const overdue = runtime?.overdue ?? bool(pick(row, "is_overdue_open", "是否未完成"));
-		const completedLate = runtime?.completedLate ?? bool(pick(row, "is_overdue_completed", "是否超期完成"));
+		const completed = runtime?.completed ?? bool(pick(row, "completed"));
+		const risk = runtime?.risk ?? str(pick(row, "risk"));
+		const delay = runtime?.delay ?? number(pick(row, "delayDays")) ?? 0;
+		const overdue = runtime?.overdue ?? bool(pick(row, "overdueOpen"));
+		const completedLate = runtime?.completedLate ?? bool(pick(row, "overdueCompleted"));
 		const tone =
 			!completed && (overdue || risk === "高") ? "high"
 				: (!completed && risk === "中") || delay > 0 || completedLate ? "warn" : "normal";
-		const node = str(pick(row, "milestone_label", "任务"));
+		const node = str(pick(row, "node"));
 		if (!node) continue; // LEFT JOIN placeholders keep equipment visible without inventing milestones.
 		// Rows arrive in node order, so the first unfinished one is the device's current node. Its delay_days is
 		// viewing day − planned finish once overdue and 0 before that.
@@ -119,19 +125,19 @@ export function buildEquipmentGanttProjects(cardData: CardData, now = Date.now()
 		if (priority[tone] > priority[group.model.equipmentTone]) group.model.equipmentTone = tone;
 		group.nodes.push({
 			重大项目: id,
-			子项目: str(pick(row, "stage_label", "子项目")) || "采购节点",
+			子项目: str(pick(row, "subprojectName")) || "采购节点",
 			任务: node,
-			类型: str(pick(row, "stage_label", "类型")),
-			计划开始日期: str(pick(row, "plan_start_date", "计划开始日期")) || null,
-			计划完成日期: str(pick(row, "plan_finish_date", "计划完成日期")) || null,
-			实际开始日期: str(pick(row, "actual_start_date", "实际开始日期")) || null,
-			实际完成日期: str(pick(row, "actual_finish_date", "实际完成日期")) || null,
+			类型: str(pick(row, "stage")),
+			计划开始日期: str(pick(row, "planStart")) || null,
+			计划完成日期: str(pick(row, "planEnd")) || null,
+			实际开始日期: str(pick(row, "actualStart")) || null,
+			实际完成日期: str(pick(row, "actualEnd")) || null,
 			是否完成: completed,
 			是否超期完成: completedLate,
 			是否未完成: overdue,
 			延期天数: delay,
 			风险等级: risk,
-			完成情况: runtime?.label ?? str(pick(row, "status_label", "完成情况")),
+			完成情况: runtime?.label ?? str(pick(row, "statusLabel")),
 			责任科室: group.model.responsibleDept,
 			责任人: group.model.manager,
 		});

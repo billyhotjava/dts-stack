@@ -1,0 +1,823 @@
+{
+  "equipmentEnglish": [
+    {
+      "name": "主设备",
+      "responsibleDept": "一室",
+      "manager": "张三",
+      "startDate": "2026-01-01",
+      "plannedDeliveryDate": "2026-12-31",
+      "stage": "已完成",
+      "kpi": {
+        "completionRate": 40,
+        "highRiskCount": 1,
+        "delayDays": 0
+      },
+      "risks": [
+        {
+          "level": "high",
+          "label": "到货 (149d)",
+          "taskRef": "到货"
+        }
+      ],
+      "subprojects": [
+        {
+          "name": "采购",
+          "tasks": [
+            {
+              "name": "合同签订",
+              "type": "采购",
+              "planDate": "2026-01-01",
+              "planEndDate": "2026-03-01",
+              "planStartDate": "2026-01-01",
+              "baselineStartDate": "2026-01-01",
+              "baselineEndDate": "2026-03-01",
+              "actualStartDate": "2026-01-05",
+              "actualDate": "2026-02-20",
+              "delayDays": 0,
+              "riskLevel": "低",
+              "owner": "张三",
+              "majorProjectName": "E1",
+              "subprojectName": "采购",
+              "status": "已完成",
+              "isCompleted": true,
+              "isOverdue": false,
+              "isIncomplete": false
+            }
+          ]
+        },
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "到货",
+              "type": "交付",
+              "planDate": "2026-03-01",
+              "planEndDate": "2026-06-01",
+              "planStartDate": "2026-03-01",
+              "baselineStartDate": "2026-03-01",
+              "baselineEndDate": "2026-06-01",
+              "actualStartDate": "2026-03-10",
+              "delayDays": 149,
+              "riskLevel": "高",
+              "owner": "张三",
+              "majorProjectName": "E1",
+              "subprojectName": "交付",
+              "status": "逾期未完成",
+              "isCompleted": false,
+              "isOverdue": true,
+              "isIncomplete": true
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E1",
+      "equipmentTone": "high",
+      "parentEquipmentId": "",
+      "seqNo": "一",
+      "displayOrder": 1,
+      "equipmentPlanStart": "2026-01-01",
+      "equipmentPlanEnd": "2026-11-30"
+    },
+    {
+      "name": "子设备",
+      "responsibleDept": "二室",
+      "manager": "李四",
+      "startDate": "2026-05-01",
+      "plannedDeliveryDate": "2026-11-30",
+      "stage": "未完成",
+      "kpi": {
+        "completionRate": 0,
+        "highRiskCount": 0,
+        "delayDays": 0
+      },
+      "risks": [],
+      "subprojects": [
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "验收",
+              "type": "交付",
+              "planDate": "2026-05-01",
+              "planEndDate": "2026-11-30",
+              "planStartDate": "2026-05-01",
+              "baselineStartDate": "2026-05-01",
+              "baselineEndDate": "2026-11-30",
+              "delayDays": 0,
+              "riskLevel": "低",
+              "owner": "李四",
+              "majorProjectName": "E2",
+              "subprojectName": "交付",
+              "status": "未完成",
+              "isCompleted": false,
+              "isOverdue": false,
+              "isIncomplete": false
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E2",
+      "equipmentTone": "normal",
+      "parentEquipmentId": "E1",
+      "seqNo": "1.1",
+      "displayOrder": 2,
+      "equipmentPlanStart": "2026-05-01",
+      "equipmentPlanEnd": "2026-11-30"
+    },
+    {
+      "name": "子设备B",
+      "responsibleDept": "二室",
+      "manager": "李四",
+      "startDate": "2026-02-01",
+      "plannedDeliveryDate": "2026-04-01",
+      "stage": "逾期完成",
+      "kpi": {
+        "completionRate": 100,
+        "highRiskCount": 0,
+        "delayDays": 0
+      },
+      "risks": [
+        {
+          "level": "warn",
+          "label": "安装 (19d)",
+          "taskRef": "安装"
+        }
+      ],
+      "subprojects": [
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "安装",
+              "type": "交付",
+              "planDate": "2026-02-01",
+              "planEndDate": "2026-04-01",
+              "planStartDate": "2026-02-01",
+              "baselineStartDate": "2026-02-01",
+              "baselineEndDate": "2026-04-01",
+              "actualStartDate": "2026-02-01",
+              "actualDate": "2026-04-20",
+              "delayDays": 19,
+              "riskLevel": "低",
+              "owner": "李四",
+              "majorProjectName": "E3",
+              "subprojectName": "交付",
+              "status": "逾期完成",
+              "isCompleted": true,
+              "isOverdue": true,
+              "isIncomplete": false
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E3",
+      "equipmentTone": "warn",
+      "parentEquipmentId": "E1",
+      "seqNo": "1.2",
+      "displayOrder": 3,
+      "equipmentPlanStart": "2026-02-01",
+      "equipmentPlanEnd": "2026-04-01"
+    },
+    {
+      "name": "空设备",
+      "equipmentId": "E4",
+      "equipmentTone": "normal",
+      "parentEquipmentId": "",
+      "seqNo": "二",
+      "displayOrder": 4,
+      "responsibleDept": "",
+      "manager": "",
+      "kpi": {
+        "delayDays": 0
+      },
+      "subprojects": []
+    }
+  ],
+  "equipmentModelColumns": [
+    {
+      "name": "主设备",
+      "responsibleDept": "一室",
+      "manager": "张三",
+      "startDate": "2026-01-01",
+      "plannedDeliveryDate": "2026-12-31",
+      "stage": "按期",
+      "kpi": {
+        "completionRate": 40,
+        "highRiskCount": 1,
+        "delayDays": 0
+      },
+      "risks": [
+        {
+          "level": "high",
+          "label": "到货 (30d)",
+          "taskRef": "到货"
+        }
+      ],
+      "subprojects": [
+        {
+          "name": "采购",
+          "tasks": [
+            {
+              "name": "合同签订",
+              "type": "采购",
+              "planDate": "2026-01-01",
+              "planStartDate": "2026-01-01",
+              "baselineStartDate": "2026-01-01",
+              "actualStartDate": "2026-01-05",
+              "delayDays": 0,
+              "riskLevel": "低",
+              "owner": "张三",
+              "majorProjectName": "E1",
+              "subprojectName": "采购",
+              "status": "按期",
+              "isCompleted": true,
+              "isOverdue": false,
+              "isIncomplete": false
+            }
+          ]
+        },
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "到货",
+              "type": "交付",
+              "planDate": "2026-03-01",
+              "planStartDate": "2026-03-01",
+              "baselineStartDate": "2026-03-01",
+              "actualStartDate": "2026-03-10",
+              "delayDays": 30,
+              "riskLevel": "高",
+              "owner": "张三",
+              "majorProjectName": "E1",
+              "subprojectName": "交付",
+              "status": "滞后",
+              "isCompleted": false,
+              "isOverdue": true,
+              "isIncomplete": true
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E1",
+      "equipmentTone": "high",
+      "parentEquipmentId": "",
+      "seqNo": "一",
+      "displayOrder": 1,
+      "equipmentPlanStart": "2026-01-01",
+      "equipmentPlanEnd": "2026-05-01"
+    },
+    {
+      "name": "子设备",
+      "responsibleDept": "二室",
+      "manager": "李四",
+      "startDate": "2026-05-01",
+      "stage": "正常",
+      "kpi": {
+        "completionRate": 0,
+        "highRiskCount": 0,
+        "delayDays": 0
+      },
+      "risks": [],
+      "subprojects": [
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "验收",
+              "type": "交付",
+              "planDate": "2026-05-01",
+              "planStartDate": "2026-05-01",
+              "baselineStartDate": "2026-05-01",
+              "delayDays": 0,
+              "riskLevel": "中",
+              "owner": "李四",
+              "majorProjectName": "E2",
+              "subprojectName": "交付",
+              "status": "正常",
+              "isCompleted": false,
+              "isOverdue": false,
+              "isIncomplete": false
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E2",
+      "equipmentTone": "warn",
+      "parentEquipmentId": "E1",
+      "seqNo": "1.1",
+      "displayOrder": 2,
+      "equipmentPlanStart": "2026-05-01",
+      "equipmentPlanEnd": "2026-05-01"
+    },
+    {
+      "name": "子设备B",
+      "responsibleDept": "二室",
+      "manager": "李四",
+      "startDate": "2026-02-01",
+      "stage": "超期完成",
+      "kpi": {
+        "completionRate": 100,
+        "highRiskCount": 0,
+        "delayDays": 0
+      },
+      "risks": [
+        {
+          "level": "warn",
+          "label": "安装 (19d)",
+          "taskRef": "安装"
+        }
+      ],
+      "subprojects": [
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "安装",
+              "type": "交付",
+              "planDate": "2026-02-01",
+              "planStartDate": "2026-02-01",
+              "baselineStartDate": "2026-02-01",
+              "actualStartDate": "2026-02-01",
+              "delayDays": 19,
+              "riskLevel": "低",
+              "owner": "李四",
+              "majorProjectName": "E3",
+              "subprojectName": "交付",
+              "status": "超期完成",
+              "isCompleted": true,
+              "isOverdue": true,
+              "isIncomplete": false
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E3",
+      "equipmentTone": "warn",
+      "parentEquipmentId": "E1",
+      "seqNo": "1.2",
+      "displayOrder": 3,
+      "equipmentPlanStart": "2026-02-01",
+      "equipmentPlanEnd": "2026-02-01"
+    },
+    {
+      "name": "空设备",
+      "equipmentId": "E4",
+      "equipmentTone": "normal",
+      "parentEquipmentId": "",
+      "seqNo": "二",
+      "displayOrder": 4,
+      "responsibleDept": "",
+      "manager": "",
+      "kpi": {
+        "delayDays": 0
+      },
+      "subprojects": []
+    }
+  ],
+  "equipmentChinese": [
+    {
+      "name": "主设备",
+      "responsibleDept": "一室",
+      "manager": "张三",
+      "startDate": "2026-01-01",
+      "plannedDeliveryDate": "2026-12-31",
+      "stage": "已完成",
+      "kpi": {
+        "completionRate": 40,
+        "highRiskCount": 1,
+        "delayDays": 0
+      },
+      "risks": [
+        {
+          "level": "high",
+          "label": "到货 (149d)",
+          "taskRef": "到货"
+        }
+      ],
+      "subprojects": [
+        {
+          "name": "采购",
+          "tasks": [
+            {
+              "name": "合同签订",
+              "type": "",
+              "planDate": "2026-01-01",
+              "planEndDate": "2026-03-01",
+              "planStartDate": "2026-01-01",
+              "baselineStartDate": "2026-01-01",
+              "baselineEndDate": "2026-03-01",
+              "actualStartDate": "2026-01-05",
+              "actualDate": "2026-02-20",
+              "delayDays": 0,
+              "riskLevel": "低",
+              "owner": "张三",
+              "majorProjectName": "E1",
+              "subprojectName": "采购",
+              "status": "已完成",
+              "isCompleted": true,
+              "isOverdue": false,
+              "isIncomplete": false
+            }
+          ]
+        },
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "到货",
+              "type": "",
+              "planDate": "2026-03-01",
+              "planEndDate": "2026-06-01",
+              "planStartDate": "2026-03-01",
+              "baselineStartDate": "2026-03-01",
+              "baselineEndDate": "2026-06-01",
+              "actualStartDate": "2026-03-10",
+              "delayDays": 149,
+              "riskLevel": "高",
+              "owner": "张三",
+              "majorProjectName": "E1",
+              "subprojectName": "交付",
+              "status": "逾期未完成",
+              "isCompleted": false,
+              "isOverdue": true,
+              "isIncomplete": true
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E1",
+      "equipmentTone": "high",
+      "parentEquipmentId": "",
+      "seqNo": "一",
+      "displayOrder": 1,
+      "equipmentPlanStart": "2026-01-01",
+      "equipmentPlanEnd": "2026-11-30"
+    },
+    {
+      "name": "子设备",
+      "responsibleDept": "二室",
+      "manager": "李四",
+      "startDate": "2026-05-01",
+      "plannedDeliveryDate": "2026-11-30",
+      "stage": "未完成",
+      "kpi": {
+        "completionRate": 0,
+        "highRiskCount": 0,
+        "delayDays": 0
+      },
+      "risks": [],
+      "subprojects": [
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "验收",
+              "type": "",
+              "planDate": "2026-05-01",
+              "planEndDate": "2026-11-30",
+              "planStartDate": "2026-05-01",
+              "baselineStartDate": "2026-05-01",
+              "baselineEndDate": "2026-11-30",
+              "delayDays": 0,
+              "riskLevel": "低",
+              "owner": "李四",
+              "majorProjectName": "E2",
+              "subprojectName": "交付",
+              "status": "未完成",
+              "isCompleted": false,
+              "isOverdue": false,
+              "isIncomplete": false
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E2",
+      "equipmentTone": "normal",
+      "parentEquipmentId": "E1",
+      "seqNo": "1.1",
+      "displayOrder": 2,
+      "equipmentPlanStart": "2026-05-01",
+      "equipmentPlanEnd": "2026-11-30"
+    },
+    {
+      "name": "子设备B",
+      "responsibleDept": "二室",
+      "manager": "李四",
+      "startDate": "2026-02-01",
+      "plannedDeliveryDate": "2026-04-01",
+      "stage": "逾期完成",
+      "kpi": {
+        "completionRate": 100,
+        "highRiskCount": 0,
+        "delayDays": 0
+      },
+      "risks": [
+        {
+          "level": "warn",
+          "label": "安装 (19d)",
+          "taskRef": "安装"
+        }
+      ],
+      "subprojects": [
+        {
+          "name": "交付",
+          "tasks": [
+            {
+              "name": "安装",
+              "type": "",
+              "planDate": "2026-02-01",
+              "planEndDate": "2026-04-01",
+              "planStartDate": "2026-02-01",
+              "baselineStartDate": "2026-02-01",
+              "baselineEndDate": "2026-04-01",
+              "actualStartDate": "2026-02-01",
+              "actualDate": "2026-04-20",
+              "delayDays": 19,
+              "riskLevel": "低",
+              "owner": "李四",
+              "majorProjectName": "E3",
+              "subprojectName": "交付",
+              "status": "逾期完成",
+              "isCompleted": true,
+              "isOverdue": true,
+              "isIncomplete": false
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E3",
+      "equipmentTone": "warn",
+      "parentEquipmentId": "E1",
+      "seqNo": "1.2",
+      "displayOrder": 3,
+      "equipmentPlanStart": "2026-02-01",
+      "equipmentPlanEnd": "2026-04-01"
+    },
+    {
+      "name": "空设备",
+      "equipmentId": "E4",
+      "equipmentTone": "normal",
+      "parentEquipmentId": "",
+      "seqNo": "二",
+      "displayOrder": 4,
+      "responsibleDept": "",
+      "manager": "",
+      "kpi": {
+        "delayDays": 0
+      },
+      "subprojects": []
+    }
+  ],
+  "equipmentLegacyName": [
+    {
+      "name": "主设备",
+      "responsibleDept": "",
+      "manager": "",
+      "stage": "进行中",
+      "kpi": {
+        "completionRate": 0,
+        "highRiskCount": 0,
+        "delayDays": 0
+      },
+      "risks": [],
+      "subprojects": [
+        {
+          "name": "采购节点",
+          "tasks": [
+            {
+              "name": "到货",
+              "type": "交付",
+              "delayDays": 0,
+              "riskLevel": "",
+              "owner": "",
+              "majorProjectName": "E1",
+              "subprojectName": "采购节点",
+              "status": "",
+              "isCompleted": false,
+              "isOverdue": false,
+              "isIncomplete": false
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E1",
+      "equipmentTone": "normal",
+      "parentEquipmentId": "",
+      "seqNo": "",
+      "displayOrder": 9007199254740991
+    },
+    {
+      "name": "子设备",
+      "responsibleDept": "",
+      "manager": "",
+      "stage": "进行中",
+      "kpi": {
+        "completionRate": 0,
+        "highRiskCount": 0,
+        "delayDays": 0
+      },
+      "risks": [],
+      "subprojects": [
+        {
+          "name": "采购节点",
+          "tasks": [
+            {
+              "name": "验收",
+              "type": "交付",
+              "delayDays": 0,
+              "riskLevel": "",
+              "owner": "",
+              "majorProjectName": "E2",
+              "subprojectName": "采购节点",
+              "status": "",
+              "isCompleted": false,
+              "isOverdue": false,
+              "isIncomplete": false
+            }
+          ]
+        }
+      ],
+      "equipmentId": "E2",
+      "equipmentTone": "normal",
+      "parentEquipmentId": "",
+      "seqNo": "",
+      "displayOrder": 9007199254740991
+    }
+  ],
+  "project": [
+    {
+      "重大项目": "P1",
+      "子项目": "子一",
+      "任务": "任务A",
+      "类型": "一般节点",
+      "计划开始日期": "2026-01-01",
+      "计划完成日期": "2026-03-01",
+      "实际开始日期": "2026-01-02",
+      "实际完成日期": "2026-03-05",
+      "基线开始日期": "2025-12-01",
+      "基线结束日期": "2026-02-20",
+      "计划日期": null,
+      "实际日期": null,
+      "基线日期": null,
+      "是否完成": true,
+      "是否超期完成": true,
+      "是否未完成": false,
+      "延期天数": 4,
+      "风险等级": "低",
+      "完成情况": "超期完成",
+      "责任科室": "一室",
+      "责任人": "张三",
+      "项目经理": "王经理",
+      "所领导": "赵所长",
+      "风险内容": "无",
+      "延期影响": "轻微"
+    },
+    {
+      "重大项目": "P1",
+      "子项目": "子二",
+      "任务": "任务B",
+      "类型": "里程碑节点",
+      "计划开始日期": "2026-04-01",
+      "计划完成日期": "2026-09-01",
+      "实际开始日期": "2026-04-03",
+      "实际完成日期": null,
+      "基线开始日期": null,
+      "基线结束日期": null,
+      "计划日期": null,
+      "实际日期": null,
+      "基线日期": null,
+      "是否完成": false,
+      "是否超期完成": false,
+      "是否未完成": true,
+      "延期天数": 12,
+      "风险等级": "高",
+      "完成情况": "滞后",
+      "责任科室": "二室",
+      "责任人": "李四",
+      "项目经理": "王经理",
+      "所领导": null,
+      "风险内容": "供货晚",
+      "延期影响": "影响交付"
+    },
+    {
+      "重大项目": "P2",
+      "子项目": null,
+      "任务": "任务C",
+      "类型": null,
+      "计划开始日期": null,
+      "计划完成日期": null,
+      "实际开始日期": null,
+      "实际完成日期": null,
+      "基线开始日期": null,
+      "基线结束日期": null,
+      "计划日期": "2026-05-01",
+      "实际日期": "2026-05-03",
+      "基线日期": "2026-04-28",
+      "是否完成": false,
+      "是否超期完成": null,
+      "是否未完成": true,
+      "延期天数": null,
+      "风险等级": null,
+      "完成情况": null,
+      "责任科室": null,
+      "责任人": null,
+      "项目经理": null,
+      "所领导": null,
+      "风险内容": null,
+      "延期影响": null
+    }
+  ],
+  "tasks": {
+    "tasks": [
+      {
+        "id": "N1",
+        "name": "任务A",
+        "type": "一般节点",
+        "planDate": "2026-01-01",
+        "baselineStartDate": "2025-12-01",
+        "baselineEndDate": "2026-02-01",
+        "actualDate": "2026-01-20",
+        "isCompleted": true,
+        "isOverdue": false,
+        "isIncomplete": false,
+        "delayDays": 0,
+        "riskLevel": "低",
+        "owner": "张三",
+        "dept": "一室",
+        "majorProjectId": "P1",
+        "majorProjectName": "项目一",
+        "subprojectId": "S1",
+        "subprojectName": "子一",
+        "status": "按期"
+      },
+      {
+        "id": "N2",
+        "name": "任务B",
+        "type": "里程碑节点",
+        "planDate": "2026-03-01",
+        "baselineStartDate": "",
+        "baselineEndDate": "",
+        "actualDate": "",
+        "isCompleted": false,
+        "isOverdue": true,
+        "isIncomplete": true,
+        "delayDays": 9,
+        "riskLevel": "高",
+        "owner": "李四",
+        "dept": "二室",
+        "majorProjectId": "P1",
+        "majorProjectName": "项目一",
+        "subprojectId": "S2",
+        "subprojectName": "子二",
+        "status": "滞后"
+      }
+    ]
+  },
+  "tasksAlternativeNames": {
+    "tasks": [
+      {
+        "id": "N1",
+        "name": "任务A",
+        "type": "一般节点",
+        "planDate": "2026-01-01",
+        "baselineStartDate": "",
+        "baselineEndDate": "",
+        "actualDate": "",
+        "isCompleted": false,
+        "isOverdue": true,
+        "isIncomplete": false,
+        "delayDays": 5,
+        "riskLevel": "中",
+        "owner": "王五",
+        "dept": "三室",
+        "majorProjectId": "P9",
+        "majorProjectName": "项目九",
+        "subprojectId": "S9",
+        "subprojectName": "子九",
+        "status": "滞后"
+      },
+      {
+        "id": "N2",
+        "name": "任务B",
+        "type": "",
+        "planDate": "2026-02-01",
+        "baselineStartDate": "",
+        "baselineEndDate": "",
+        "actualDate": "2026-02-09",
+        "isCompleted": false,
+        "isOverdue": false,
+        "isIncomplete": false,
+        "delayDays": 0,
+        "riskLevel": "低",
+        "owner": "",
+        "dept": "",
+        "majorProjectId": "P9",
+        "majorProjectName": "项目九",
+        "subprojectId": "",
+        "subprojectName": "",
+        "status": "按期"
+      }
+    ]
+  }
+}
