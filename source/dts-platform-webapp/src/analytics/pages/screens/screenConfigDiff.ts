@@ -111,7 +111,7 @@ function deepDiff(oldVal: unknown, newVal: unknown, prefix: string, out: Propert
 /**
  * Build a lookup map of components by id.
  */
-function buildComponentMap(components: ScreenComponent[]): Map<string, ScreenComponent> {
+export function buildComponentMap(components: ScreenComponent[]): Map<string, ScreenComponent> {
     const map = new Map<string, ScreenComponent>();
     for (const c of components) {
         map.set(c.id, c);
@@ -122,7 +122,7 @@ function buildComponentMap(components: ScreenComponent[]): Map<string, ScreenCom
 /**
  * Build a lookup map of global variables by key.
  */
-function buildVariableMap(variables: ScreenGlobalVariable[]): Map<string, ScreenGlobalVariable> {
+export function buildVariableMap(variables: ScreenGlobalVariable[]): Map<string, ScreenGlobalVariable> {
     const map = new Map<string, ScreenGlobalVariable>();
     for (const v of variables) {
         map.set(v.key, v);
