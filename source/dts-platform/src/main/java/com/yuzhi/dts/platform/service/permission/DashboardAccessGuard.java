@@ -4,6 +4,7 @@ import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.platform.domain.permission.AssetGrant;
 import com.yuzhi.dts.platform.domain.visualization.BiReportLink;
 import com.yuzhi.dts.platform.repository.permission.AssetGrantRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.catalog.CatalogConsumerClassificationService;
 import java.time.Instant;
 import java.util.HashSet;
@@ -36,6 +37,8 @@ import org.springframework.stereotype.Service;
  * 它们统一读取 platform asset_grant 的 SCREEN:{id} 授权。
  * 大屏不看密级（与 06patch 一致）：不要求密级已定，也不比较人员密级，
  * 超管、创建人、持有共享或公开大屏即可查看，上面第 1、5、6 步只用于其他报表。
+ * 大屏的超管只认 ROLE_ADMIN / ROLE_OP_ADMIN，与打开大屏的 AssetPermissionService.checkScreen
+ * 一致；数据管理员和领导虽然 superAdmin=true，也要是创建人或有共享才能看。
  *
  * canManage：owner / superAdmin / 持有 MANAGE grant。
  * canGrant：策略 1（不传递）—— 授 MANAGE 仅 owner / superAdmin；授 VIEW 任何 manager。
@@ -53,6 +56,8 @@ public class DashboardAccessGuard {
     public static final String GRANTEE_USER = "USER";
     private static final String SCREEN_CODE_PREFIX = "screen-";
     private static final String NO_ROLE_PLACEHOLDER = "__NO_ROLE__";
+    /** 与打开大屏时的 AssetPermissionService.checkScreen 一致：只有这两个角色能看全部大屏。 */
+    private static final Set<String> SCREEN_SUPERUSER_ROLES = Set.of(AuthoritiesConstants.ADMIN, AuthoritiesConstants.OP_ADMIN);
 
     private final AssetGrantRepository grantRepository;
     private final CatalogConsumerClassificationService consumerClassificationService;
@@ -127,7 +132,7 @@ public class DashboardAccessGuard {
     }
 
     private AccessDecision canViewScreen(BiReportLink report, Caller caller) {
-        if (caller.superAdmin()) {
+        if (isScreenSuperuser(caller)) {
             return AccessDecision.allowOverride("SUPER_ADMIN_OVERRIDE");
         }
         if (isOwner(report, caller)) {
@@ -187,6 +192,14 @@ public class DashboardAccessGuard {
             && !creator.isBlank()
             && caller.username() != null
             && creator.trim().equalsIgnoreCase(caller.username().trim());
+    }
+
+    /**
+     * superAdmin 还包括数据管理员和领导；用在大屏上会让工作台、访问记录和链接列表
+     * 放出用户打不开的大屏，所以大屏只认 {@link #SCREEN_SUPERUSER_ROLES}。
+     */
+    private boolean isScreenSuperuser(Caller caller) {
+        return caller.superAdmin() && caller.roles().stream().anyMatch(SCREEN_SUPERUSER_ROLES::contains);
     }
 
     private List<AssetGrant> activeUserGrants(BiReportLink report, Caller caller) {

@@ -482,6 +482,37 @@ class DashboardAccessGuardTest {
     // 工具
     // ---------------------------------------------------------------------
 
+    @Test
+    @DisplayName("同步大屏：数据管理员、领导没有共享也看不到（与打开大屏一致）")
+    void syncedScreen_dataOwnerOrLeaderWithoutGrant_denied() {
+        BiReportLink report = screenReport("INTERNAL", null, null, "xiezm");
+        Caller dataOwner = new Caller("test1", GENERAL_LEVELS, Set.of("ROLE_INST_DATA_OWNER"), "1202", true, true);
+        Caller leader = new Caller("lead1", GENERAL_LEVELS, Set.of("ROLE_DEPT_LEADER"), "1202", false, true);
+        when(grantRepository.findActiveGrantsForUser(eq("SCREEN"), eq("7"), any(), any(), any(), any(Instant.class)))
+            .thenReturn(List.of());
+
+        AccessDecision ownerDecision = guard.canView(report, dataOwner);
+        AccessDecision leaderDecision = guard.canView(report, leader);
+
+        assertThat(ownerDecision.allow()).isFalse();
+        assertThat(ownerDecision.reason()).isEqualTo("DENY_NO_BASE_ACCESS");
+        assertThat(leaderDecision.allow()).isFalse();
+        assertThat(leaderDecision.reason()).isEqualTo("DENY_NO_BASE_ACCESS");
+    }
+
+    @Test
+    @DisplayName("同步大屏：ROLE_ADMIN / ROLE_OP_ADMIN 仍可查看全部大屏")
+    void syncedScreen_adminRole_canViewWithoutGrant() {
+        BiReportLink report = screenReport("INTERNAL", null, null, "xiezm");
+        Caller opAdmin = new Caller("opadmin", GENERAL_LEVELS, Set.of("ROLE_OP_ADMIN"), null, true, true);
+
+        AccessDecision decision = guard.canView(report, opAdmin);
+
+        assertThat(decision.allow()).isTrue();
+        assertThat(decision.reason()).isEqualTo("SUPER_ADMIN_OVERRIDE");
+        verifyNoInteractions(grantRepository);
+    }
+
     private BiReportLink report(String classification, String roleCodes, String deptCodes, String createdBy) {
         BiReportLink r = new BiReportLink();
         r.setCode(CODE);
