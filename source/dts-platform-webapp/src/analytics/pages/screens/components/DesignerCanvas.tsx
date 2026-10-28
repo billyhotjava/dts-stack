@@ -11,6 +11,8 @@ import { applyThemeCssVariables } from '../themes/screenCssVariables';
 import { resolveScreenTheme, getThemeTokens, applyThemeToComponents } from '../screenThemes';
 import { resolveScreenFontFamily } from '../screenTypography';
 import { useScreenFontFaces } from '../hooks/useScreenFontFaces';
+import { hasScreenClipboard } from '../screenClipboard';
+import { PasteComponentJsonModal } from './PasteComponentJsonModal';
 
 type ContextMenuState = {
     x: number;
@@ -19,7 +21,7 @@ type ContextMenuState = {
 } | null;
 
 export function DesignerCanvas() {
-    const { state, addComponent, selectComponents, snapGuides, dispatch, deleteComponents, copyComponents, pasteComponents, duplicateSelected, undo, redo, clipboard, editorReadonly } = useScreen();
+    const { state, addComponent, selectComponents, snapGuides, dispatch, deleteComponents, copyComponents, pasteComponents, duplicateSelected, undo, redo, clipboard, editorReadonly, setPasteDialog } = useScreen();
     const { config, selectedIds, zoom, showGrid } = state;
     const containerRef = useRef<HTMLDivElement>(null);
     const canvasRef = useRef<HTMLDivElement>(null);
@@ -555,8 +557,11 @@ export function DesignerCanvas() {
                         </>
                     ) : (
                         <>
-                            <button type="button" className="ctx-menu-item" onClick={() => { pasteComponents(); closeMenu(); }} disabled={!clipboard?.length || editorReadonly}>
+                            <button type="button" className="ctx-menu-item" onClick={() => { pasteComponents(); closeMenu(); }} disabled={(!clipboard?.length && !hasScreenClipboard()) || editorReadonly}>
                                 粘贴 (Ctrl+V)
+                            </button>
+                            <button type="button" className="ctx-menu-item" onClick={() => { setPasteDialog({ snippet: null }); closeMenu(); }} disabled={editorReadonly}>
+                                粘贴组件 JSON…
                             </button>
                             <div className="ctx-menu-divider" />
                             <button type="button" className="ctx-menu-item" onClick={() => { undo(); closeMenu(); }} disabled={editorReadonly}>
@@ -573,6 +578,7 @@ export function DesignerCanvas() {
                     )}
                 </div>
             )}
+            <PasteComponentJsonModal />
         </div>
     );
 }

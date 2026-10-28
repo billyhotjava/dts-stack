@@ -1,8 +1,10 @@
-import { createContext, useContext, useReducer, ReactNode, useCallback, useState, useMemo } from 'react';
+import { createContext, useContext, useReducer, ReactNode, useCallback, useState, useMemo, useRef } from 'react';
 import type { ScreenState, ScreenAction, ScreenConfig, ScreenComponent } from './types';
 import { SCREEN_SCHEMA_VERSION } from './screenSpec';
 import { sanitizeParentContainerIds, wouldCreateParentCycle } from './componentHierarchy';
 import { ScreenDataFeedbackProvider } from './ScreenDataFeedbackContext';
+import type { ComponentSnippet } from './crossScreenPaste';
+import { buildScreenClipboard, readScreenClipboard, type ScreenClipboard, writeScreenClipboard } from './screenClipboard';
 
 // ── ID generation (crypto.randomUUID for collision-resistance) ──────────────
 export function generateId(prefix = 'comp'): string {
@@ -431,6 +433,9 @@ interface ScreenContextValue {
     clipboard: ScreenComponent[];
     copyComponents: () => void;
     pasteComponents: () => void;
+    /** Sprint108 F2-T03: the paste dialog; snippet null = waiting for pasted JSON. */
+    pasteDialog: { snippet: ComponentSnippet | null } | null;
+    setPasteDialog: (dialog: { snippet: ComponentSnippet | null } | null) => void;
     // Format painter
     formatSource: Record<string, unknown> | null;
     pickFormatSource: () => void;
@@ -458,6 +463,8 @@ const ScreenContext = createContext<ScreenContextValue | null>(null);
 export function ScreenProvider({ children }: { children: ReactNode }) {
     const [state, dispatch] = useReducer(screenReducer, initialState);
     const [clipboard, setClipboard] = useState<ScreenComponent[]>([]);
+    const [pasteDialog, setPasteDialog] = useState<{ snippet: ComponentSnippet | null } | null>(null);
+    const lastCopyRef = useRef<ScreenClipboard | null>(null);
     const [formatSource, setFormatSource] = useState<Record<string, unknown> | null>(null);
     const [editorReadonly, setEditorReadonly] = useState(false);
 
@@ -525,15 +532,30 @@ export function ScreenProvider({ children }: { children: ReactNode }) {
         const selectedComps = state.config.components.filter(c => state.selectedIds.includes(c.id));
         if (selectedComps.length > 0) {
             setClipboard(selectedComps);
+            // Sprint108 F2-T03: also kept in localStorage so another screen can paste it.
+            lastCopyRef.current = buildScreenClipboard(state.config, selectedComps);
+            writeScreenClipboard(lastCopyRef.current);
         }
-    }, [state.config.components, state.selectedIds]);
+    }, [state.config, state.selectedIds]);
 
     const pasteComponents = useCallback(() => {
         if (editorReadonly) return;
-        if (clipboard.length > 0) {
-            dispatch({ type: 'PASTE_COMPONENTS', payload: { components: clipboard } });
+        // The newest copy wins, whether made in this tab or another one.
+        const mine = lastCopyRef.current;
+        const stored = readScreenClipboard();
+        const copied = !mine ? stored : !stored || stored.copiedAt <= mine.copiedAt ? mine : stored;
+        if (!copied || copied.components.length === 0) {
+            if (clipboard.length > 0) dispatch({ type: 'PASTE_COMPONENTS', payload: { components: clipboard } });
+            return;
         }
-    }, [clipboard, editorReadonly]);
+        if (copied.sourceScreenId === String(state.config.id)) {
+            dispatch({ type: 'PASTE_COMPONENTS', payload: { components: copied.components } });
+            return;
+        }
+        setPasteDialog({
+            snippet: { components: copied.components, variables: copied.variables, sourceScreenName: copied.sourceScreenName },
+        });
+    }, [clipboard, editorReadonly, state.config.id]);
 
     const loadConfig = useCallback((config: ScreenConfig) => {
         dispatch({ type: 'LOAD_CONFIG', payload: config });
@@ -696,6 +718,8 @@ export function ScreenProvider({ children }: { children: ReactNode }) {
         clipboard,
         copyComponents,
         pasteComponents,
+        pasteDialog,
+        setPasteDialog,
         formatSource,
         pickFormatSource,
         applyFormatToSelected,
@@ -715,7 +739,7 @@ export function ScreenProvider({ children }: { children: ReactNode }) {
         isSaving,
         setIsSaving,
     }), [
-        state, canUndo, canRedo, clipboard, formatSource, snapGuides, isSaving, editorReadonly,
+        state, canUndo, canRedo, clipboard, pasteDialog, formatSource, snapGuides, isSaving, editorReadonly,
         // useCallback refs are stable and won't trigger extra renders
         addComponent, updateComponent, deleteComponents, selectComponents,
         undo, redo, copyComponents, pasteComponents, pickFormatSource, applyFormatToSelected, loadConfig,

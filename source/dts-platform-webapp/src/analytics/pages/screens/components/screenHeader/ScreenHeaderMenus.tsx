@@ -75,6 +75,8 @@ interface ScreenHeaderMenusProps {
     onExportPdf: () => void | Promise<void>;
     /** Sprint108 F1: merge a new revision of this screen's JSON over the on-site draft. */
     onImportNewRevision?: () => void;
+    /** Sprint108 F2-T03: paste a component JSON snippet. */
+    onOpenPasteJson?: () => void;
 }
 
 const MENU_SECTION_CLASS = 'grid gap-1.5 py-1 pb-2 border-b border-[var(--color-border)] last:border-b-0 last:pb-1';
@@ -202,6 +204,7 @@ export function ScreenHeaderMenus({
     onExportPng,
     onExportPdf,
     onImportNewRevision,
+    onOpenPasteJson,
 }: ScreenHeaderMenusProps) {
     return (
         <div className="flex items-center gap-2 shrink-0" ref={menuContainerRef}>
@@ -319,6 +322,17 @@ export function ScreenHeaderMenus({
                         变量管理
                     </MenuButton>
                 </MenuSection>
+                {onOpenPasteJson && (
+                    <MenuSection title="组件">
+                        <MenuButton
+                            onClick={() => executeMenuAction(onOpenPasteJson)}
+                            disabled={!permissions.canEdit || lockedByOther}
+                            title="粘贴开发侧带来的组件 JSON 片段"
+                        >
+                            粘贴组件 JSON…
+                        </MenuButton>
+                    </MenuSection>
+                )}
             </HeaderMenu>
 
             <HeaderMenu

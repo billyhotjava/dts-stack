@@ -34,6 +34,7 @@ import { PageManagerPanel } from './components/PageManagerPanel';
 import { ScreenIssuePanel } from './components/ScreenIssuePanel';
 import type { ScreenPage } from './types';
 import './ScreenDesigner.css';
+import { hasScreenClipboard } from './screenClipboard';
 
 function ScreenDesignerContent() {
     const { id } = useParams<{ id: string }>();
@@ -378,7 +379,7 @@ function ScreenDesignerContent() {
                 copyComponents();
             }
             // Ctrl/Cmd+V: Paste
-            if (hotkey && e.key.toLowerCase() === 'v' && clipboard.length > 0) {
+            if (hotkey && e.key.toLowerCase() === 'v' && (clipboard.length > 0 || hasScreenClipboard())) {
                 e.preventDefault();
                 if (editorReadonly) return;
                 pasteComponents();

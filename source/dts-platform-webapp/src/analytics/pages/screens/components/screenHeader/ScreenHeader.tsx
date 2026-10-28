@@ -84,6 +84,7 @@ export function ScreenHeader({
         isSaving,
         setIsSaving,
         setEditorReadonly,
+        setPasteDialog,
     } = useScreen();
     const { config } = state;
     const persistedConfig = useMemo(
@@ -1070,6 +1071,7 @@ export function ScreenHeader({
                         onPublish={handlePublish}
                         onSave={handleSave}
                         onImportNewRevision={() => importNewRevisionRef.current?.open()}
+                        onOpenPasteJson={() => setPasteDialog({ snippet: null })}
                         onThemeChange={handleToolbarThemeChange}
                         onApplyThemeToAllComponents={applyThemeToAllComponents}
                         onExportThemePack={handleExportThemePack}
