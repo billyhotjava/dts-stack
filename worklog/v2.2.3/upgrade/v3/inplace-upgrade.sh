@@ -10,9 +10,9 @@ usage() {
 Usage:
   bash inplace-upgrade.sh backup   --target DIR --backup NEW_DIR [--project NAME] --yes
   bash inplace-upgrade.sh plan     --target DIR --backup DIR --package DIR --plan NEW_DIR
-  bash inplace-upgrade.sh apply    --plan DIR --images DIR --yes
+  bash inplace-upgrade.sh apply    --plan DIR --images DIR [--image-catalog FILE] --yes
   bash inplace-upgrade.sh rollback --backup DIR --yes
-backup   Stops the project (compose down, volumes kept), saves every image it references by tag,
+backup   Stops the project (compose down, volumes kept), saves the actual container image IDs and their original tag mappings,
          cold-copies the deployment directory and its named volumes, and verifies the copies.
 plan     Read-only. Verifies the extracted v2.2.3 package (dts-stack/ + extra/), lists the product
          files to add or replace (config/ and services/certs/ stay as on site), the old Airflow
@@ -55,13 +55,13 @@ aeskey() { head -c 32 /dev/urandom | base64 -w0; }
 (( BASH_VERSINFO[0] > 4 || (BASH_VERSINFO[0] == 4 && BASH_VERSINFO[1] >= 4) )) || die 'Bash 4.4+ required'
 MODE=${1:-}
 case "$MODE" in -h|--help|'') usage; exit 0 ;; backup|plan|apply|rollback) shift ;; *) usage >&2; exit 2 ;; esac
-TARGET=''; BACKUP=''; PROJECT=''; PACKAGE=''; PLAN=''; IMAGES=''; YES=no
+TARGET=''; BACKUP=''; PROJECT=''; PACKAGE=''; PLAN=''; IMAGES=''; CATALOG=''; YES=no
 while (( $# )); do
  case "$1" in
  --yes) YES=yes; shift ;;
- --target|--backup|--project|--package|--plan|--images)
+ --target|--backup|--project|--package|--plan|--images|--image-catalog)
   [[ $# -ge 2 && -n $2 && $2 != --* ]] || die "missing value for $1"
-  case "$1" in --target) TARGET=$2;; --backup) BACKUP=$2;; --project) PROJECT=$2;; --package) PACKAGE=$2;; --plan) PLAN=$2;; --images) IMAGES=$2;; esac
+  case "$1" in --target) TARGET=$2;; --backup) BACKUP=$2;; --project) PROJECT=$2;; --package) PACKAGE=$2;; --plan) PLAN=$2;; --images) IMAGES=$2;; --image-catalog) CATALOG=$2;; esac
   shift 2 ;;
  *) die "unknown option: $1" ;;
  esac
@@ -102,30 +102,69 @@ do_backup() {
   docker inspect "$ID" --format '{{range .Mounts}}{{if eq .Type "volume"}}{{.Name}}{{"\n"}}{{end}}{{end}}' >> "$BACKUP/private/volumes.raw"
  done < <(docker ps -a --no-trunc -q --filter "label=com.docker.compose.project=$PROJECT")
  [[ -s $BACKUP/containers.tsv ]] || die "project $PROJECT has no containers; check --project"
+ # A build/docker load may already have moved a tag while its old container still exists.
+ # Keep the actual container IDs; two distinct originals behind one tag cannot be rolled back unambiguously.
+ compose config > "$BACKUP/private/compose.before.yml" 2> "$BACKUP/private/compose.before.stderr" || die 'cannot resolve the original Compose images'
+ awk '/^services:$/ {s=1;next} s&&/^[^ ]/{s=0} s&&/^  [A-Za-z0-9_.-]+:$/ {svc=$0;sub(/^  /,"",svc);sub(/:$/,"",svc)} s&&/^    image: / {r=$0;sub(/^    image: /,"",r);gsub(/["\047]/,"",r);print svc "\t" r}' "$BACKUP/private/compose.before.yml" > "$BACKUP/private/service-images.tsv"
+ declare -A ORIGINAL_IDS=()
+ local CNAME CSERVICE CID CREF CSTATE DECLARED ALIAS
+ while IFS=$'\t' read -r CNAME CSERVICE CID CREF CSTATE; do
+  [[ -n $CID && -n $CREF && $CREF != *@* ]] || die "unsupported original image reference: $CREF"
+  DECLARED=$(awk -F '\t' -v svc="$CSERVICE" '$1==svc{print $2}' "$BACKUP/private/service-images.tsv")
+  [[ $DECLARED != *$'\n'* && $DECLARED != *'${'* && $DECLARED != *@* ]] || die "unsupported Compose reference for $CSERVICE"
+  # A container created from an ID/older alias still needs its actual image restored under the
+  # service reference which the saved Compose will use when the old deployment is started again.
+  for ALIAS in "$CREF" "$DECLARED"; do
+   [[ -n $ALIAS ]] || continue
+   [[ -z ${ORIGINAL_IDS[$ALIAS]-} || ${ORIGINAL_IDS[$ALIAS]} == "$CID" ]] || die "multiple container image IDs use $ALIAS; review before backup"
+   ORIGINAL_IDS[$ALIAS]=$CID
+  done
+ done < "$BACKUP/containers.tsv"
  # Compose named volumes only; anonymous volumes are not reattached after down.
  { grep -E "^${PROJECT}_[A-Za-z0-9_.-]+$" "$BACKUP/private/volumes.raw" || true; } | sort -u > "$BACKUP/volumes.txt"
+ { grep -vE "^(${PROJECT}_[A-Za-z0-9_.-]+)?$" "$BACKUP/private/volumes.raw" || true; } | sort -u > "$BACKUP/private/anonymous-volumes.txt"
+ while IFS= read -r VOL; do
+  [[ $VOL =~ ^[0-9a-f]{64}$ ]] || die "external volume requires a separate recovery plan: $VOL"
+ done < "$BACKUP/private/anonymous-volumes.txt"
  { cut -f4 "$BACKUP/containers.tsv"
+   printf '%s\n' "${!ORIGINAL_IDS[@]}"
    for FILE in "$TARGET/imgversion.conf" "$TARGET/.env"; do [[ ! -f $FILE ]] || awk -F= '/^IMAGE_[A-Z0-9_]+=/{v=substr($0,length($1)+2);gsub(/^["\047]|["\047]$/,"",v);if(v!="")print v}' "$FILE"; done
  } | sort -u > "$BACKUP/private/image-refs.txt"
  : > "$BACKUP/images.tsv"
  while IFS= read -r REF; do
-  if ID=$(docker image inspect "$REF" --format '{{.Id}}' 2>/dev/null); then printf '%s\t%s\n' "$REF" "$ID" >> "$BACKUP/images.tsv"; fi
+  if [[ -n ${ORIGINAL_IDS[$REF]-} ]]; then
+   ID=${ORIGINAL_IDS[$REF]}
+   [[ $(docker image inspect "$ID" --format '{{.Id}}') == "$ID" ]] || die "original container image is unavailable: $REF ($ID)"
+   printf '%s\t%s\n' "$REF" "$ID" >> "$BACKUP/images.tsv"
+  elif ID=$(docker image inspect "$REF" --format '{{.Id}}' 2>/dev/null); then
+   printf '%s\t%s\n' "$REF" "$ID" >> "$BACKUP/images.tsv"
+  fi
  done < "$BACKUP/private/image-refs.txt"
  # The images, a full copy of the deployment (PG data included) and the named volumes all go to $BACKUP.
  # Shared image layers are counted once per image, so the estimate errs on the safe side.
  NEED=$(du -sb -- "$TARGET" | cut -f1)
- while IFS=$'\t' read -r REF _; do NEED=$((NEED + $(docker image inspect "$REF" --format '{{.Size}}'))); done < "$BACKUP/images.tsv"
+ while IFS=$'\t' read -r REF ID; do NEED=$((NEED + $(docker image inspect "$ID" --format '{{.Size}}'))); done < "$BACKUP/images.tsv"
  while IFS= read -r VOL; do NEED=$((NEED + $(du -sb -- "$(docker volume inspect "$VOL" --format '{{.Mountpoint}}')" | cut -f1))); done < "$BACKUP/volumes.txt"
  # Only the inventory exists yet and the project still runs; remove this run's own new directory so a
  # retry can use the same path.
  ( need_space "$BACKUP" "$NEED" 'the backup' ) || { rm -rf -- "$BACKUP"; exit 2; }
  echo "[2/5] Save $(wc -l < "$BACKUP/images.tsv") image tags (same tags are overwritten by the new version)"
- mapfile -t REFS < <(cut -f1 "$BACKUP/images.tsv")
+ mapfile -t REFS < <(cut -f2 "$BACKUP/images.tsv" | sort -u)
  docker save -o "$BACKUP/images/images.tar" "${REFS[@]}"
  [[ -s $BACKUP/images/images.tar ]] || fail 'image archive is empty'
  echo "[3/5] Stop project $PROJECT (compose down; named volumes are kept)"
  # PostgreSQL needs time for its shutdown checkpoint; the default 10 s ends a large cluster with SIGKILL.
- compose down -t 120 > "$BACKUP/private/stop.log" 2>&1 || fail "compose down failed; see $BACKUP/private/stop.log"
+ # Preserve container definitions until empty anonymous volumes are verified with all writers stopped.
+ compose stop -t 120 > "$BACKUP/private/stop.log" 2>&1 || fail "compose stop failed; see $BACKUP/private/stop.log"
+ [[ -z $(running) ]] || fail 'project containers are still running after stop'
+ while IFS= read -r VOL; do
+  local MOUNT ENTRY
+  MOUNT=$(docker volume inspect "$VOL" --format '{{.Mountpoint}}') || die "cannot inspect anonymous volume: $VOL"
+  [[ -d $MOUNT ]] || die "anonymous volume path is unavailable: $VOL"
+  ENTRY=$(find "$MOUNT" -mindepth 1 -maxdepth 1 -print -quit) || die "cannot read anonymous volume: $VOL"
+  [[ -z $ENTRY ]] || die "nonempty anonymous volume $VOL: original containers kept stopped; review before down/upgrade"
+ done < "$BACKUP/private/anonymous-volumes.txt"
+ compose down -t 120 >> "$BACKUP/private/stop.log" 2>&1 || fail "compose down failed; see $BACKUP/private/stop.log"
  [[ -z $(running) ]] || fail 'project containers are still running after down'
  [[ -z $(find "$TARGET/services/dts-pg/data" -name postmaster.pid 2>/dev/null) ]] || fail 'PostgreSQL did not shut down cleanly (postmaster.pid present): start dts-pg alone, wait until it is healthy, stop it with "docker-compose -f docker-compose.legacy.yml stop -t 300 dts-pg", then run backup again with a new --backup directory'
  echo "[4/5] Cold copy of $TARGET"
@@ -304,6 +343,11 @@ do_apply() {
  while IFS= read -r TAR; do
   docker load -i "$IMAGES/$TAR" > /dev/null || fail "docker load failed: $TAR"
  done < <(awk '$2 ~ /\.tar$/ {print $2}' "$IMAGES/SHA256SUMS")
+ if [[ -n $CATALOG ]]; then
+  canon "$CATALOG" && [[ -f $CATALOG && ! -L $CATALOG ]] || die 'image catalog must be a canonical regular file'
+  source "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib/release-images.sh"
+  release_verify_loaded "$CATALOG"
+ fi
  : > "$PLAN/images-after.tsv"
  local KEY REF ARCH
  while IFS= read -r KEY; do
@@ -382,6 +426,12 @@ do_rollback() {
  echo "[3/4] Restore old images"
  docker load -i "$BACKUP/images/images.tar" > /dev/null
  while IFS=$'\t' read -r REF ID; do
+  [[ $(docker image inspect "$ID" --format '{{.Id}}') == "$ID" ]] || fail "original image ID not restored: $ID"
+  # Only restore the original references recorded before the outage; no new release tags are invented.
+  if [[ $(docker image inspect "$REF" --format '{{.Id}}' 2>/dev/null || true) != "$ID" ]]; then
+   case $REF in sha256:*|*@*) fail "immutable original reference was not restored: $REF";; esac
+   docker tag "$ID" "$REF" || fail "cannot restore original image reference: $REF"
+  fi
   [[ $(docker image inspect "$REF" --format '{{.Id}}') == "$ID" ]] || fail "image tag not restored: $REF"
  done < "$BACKUP/images.tsv"
  echo "[4/4] Restore named volumes"

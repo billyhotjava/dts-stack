@@ -46,7 +46,9 @@ case $1 in
   case ${*: -1} in
   *Mounts*)
    if [[ ${FAKE_OUTSIDE:-} == bind ]]; then printf 'bind\t/outside/customer-data\t/customer-data\ttrue\t\n'
-   elif [[ ${FAKE_OUTSIDE:-} == volume ]]; then printf 'volume\t/var/lib/docker/volumes/customer-data/_data\t/data\ttrue\tcustomer-data\n'; fi ;;
+   elif [[ ${FAKE_OUTSIDE:-} == volume ]]; then printf 'volume\t/var/lib/docker/volumes/customer-data/_data\t/data\ttrue\tcustomer-data\n'
+   elif [[ ${FAKE_OUTSIDE:-} == timezone ]]; then printf 'bind\t/usr/share/zoneinfo/Asia/Shanghai\t/etc/localtime\tfalse\t\n'
+   elif [[ ${FAKE_OUTSIDE:-} == empty_anonymous ]]; then printf 'volume\t%s\t/etc/kafka/secrets\ttrue\t%064d\n' "$FAKE_STATE/empty-volume" 2; fi ;;
   *project.working_dir*) echo "$FAKE_TARGET" ;;
   *com.docker.compose.project*) echo "${FAKE_PROJECT:-fixture}" ;;
   *com.docker.compose.service*) [[ $2 != cid-pg ]] && echo dts-platform || echo dts-pg ;;
@@ -61,7 +63,7 @@ case $1 in
   row=$(awk -F '\t' -v ref="$3" '$1==ref || $2==ref {print;exit}' "$FAKE_STATE/images")
   [[ -n $row ]] || exit 1
   IFS=$'\t' read -r ref id arch revision <<< "$row"
-  case ${*: -1} in *Architecture*) echo "$arch";; *revision*) echo "$revision";; *Size*) echo 1000;; *) echo "$id";; esac ;;
+  case ${*: -1} in *Architecture*) echo "$arch";; *'{{.Os}}'*) echo linux;; *revision*) echo "$revision";; *Size*) echo 1000;; *) echo "$id";; esac ;;
  load)
   manifest=$(tar -xOf "$3" manifest.json)
   config=$(grep -oE '"Config"[[:space:]]*:[[:space:]]*"[^"]+"' <<< "$manifest" | cut -d'"' -f4)
@@ -81,7 +83,9 @@ printf 'compose %s\n' "$*" >> "$FAKE_CALLS"
 while (($#)); do case $1 in -p|--project-directory|-f|--env-file) shift 2;; *) break;; esac; done
 case ${1:-} in
  version) echo 1.29.2 ;;
- config) if [[ ${2:-} == --services ]]; then printf 'dts-pg\ndts-ingestion\ndts-platform\ndts-platform-webapp\n'; else cat "$FAKE_TARGET/docker-compose.legacy.yml"; fi ;;
+ config) if [[ ${2:-} == --services ]]; then printf 'dts-pg\ndts-ingestion\ndts-platform\ndts-platform-webapp\n'; else
+   awk -F= 'FNR==NR{v[$1]=substr($0,length($1)+2);next} {line=$0;for(k in v)gsub("\\$\\{" k "\\}",v[k],line);if(ENVIRON["FAKE_COMPOSE_SWAP"]=="1" && line=="    image: dts-platform:1.0.0")line="    image: dts-ingestion:1.0.0";print line}' "$FAKE_TARGET/imgversion.conf" "$FAKE_TARGET/docker-compose.legacy.yml"
+  fi ;;
  ps) echo "cid-${*: -1}" ;;
  up|start) ;;
  *) echo "unexpected Compose operation: $*" >&2; exit 99 ;;
@@ -126,6 +130,7 @@ echo script > "$run/steps/$step.done"
 MOCK
  done
  chmod +x "$W/bin/"* "$TOOLS/steps/"*.sh
+ (cd "$TOOLS"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
  PATH=$W/bin:$ORIGINAL_PATH; export PATH
 }
 ORIGINAL_PATH=$PATH
@@ -133,13 +138,15 @@ run() { set +e; bash "$TOOLS/upgrade-all.sh" "$@" > "$W/out" 2>&1; RC=$?; set -e
 expect() { [[ $RC == "$1" ]] || fail "exit=$RC expected=$1"; }
 find_run() { RUN=$(find "$B/evidence" -maxdepth 1 -type d -name 'upgrade-all-*' | sort | tail -1); [[ -n $RUN ]] || fail 'no run directory'; }
 N=0
-for CASE in help needs_yes host_only check bad_checksum wrong_revision wrong_arch unknown_tag missing_dts checksum_omits package_tampered config_digest external_bind external_volume project_mismatch apply backup_failure compose_review load_drift resume resume_drift partial_install status rollback rollback_needs_yes drop_models exceptions; do
- unset FAKE_OUTSIDE FAKE_PROJECT FAKE_FAIL FAKE_LOAD_DRIFT FAKE_PARTIAL_INSTALL FAKE_EXCEPTIONS
+for CASE in help needs_yes host_only host_timezone host_empty_anonymous check bad_checksum wrong_revision wrong_arch unknown_tag missing_dts checksum_omits package_tampered config_digest external_bind external_volume project_mismatch apply tool_tamper compose_swap backup_failure compose_review load_drift resume resume_drift partial_install status rollback rollback_needs_yes drop_models exceptions; do
+ unset FAKE_OUTSIDE FAKE_PROJECT FAKE_FAIL FAKE_LOAD_DRIFT FAKE_PARTIAL_INSTALL FAKE_EXCEPTIONS FAKE_COMPOSE_SWAP
  setup
  case $CASE in
  help) run --help; expect 0 ;;
  needs_yes) run apply --target "$TARGET" --bundle "$B"; expect 2; ! grep -q '^phase ' "$FAKE_CALLS" || fail 'changed without confirmation' ;;
  host_only) run check --target "$TARGET" --host-only; expect 0; ! grep -q '^phase ' "$FAKE_CALLS" || fail 'host-only mutated deployment' ;;
+ host_timezone) export FAKE_OUTSIDE=timezone; run check --target "$TARGET" --host-only; expect 0 ;;
+ host_empty_anonymous) export FAKE_OUTSIDE=empty_anonymous; mkdir -p "$FAKE_STATE/empty-volume"; run check --target "$TARGET" --host-only; expect 0 ;;
  check) run check --target "$TARGET" --bundle "$B"; expect 0; ! grep -q '^phase ' "$FAKE_CALLS" || fail 'check mutated deployment' ;;
  bad_checksum) echo corruption >> "$B/images/platform.tar" ;;
  wrong_revision) archive dts-platform:1.0.0 platform.tar bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb; (cd "$B/images"; sha256sum *.tar > SHA256SUMS) ;;
@@ -148,7 +155,7 @@ for CASE in help needs_yes host_only check bad_checksum wrong_revision wrong_arc
  missing_dts) rm "$B/images/ingestion.tar"; (cd "$B/images"; sha256sum *.tar > SHA256SUMS) ;;
  checksum_omits) sed -i '/platform.tar/d' "$B/images/SHA256SUMS" ;;
  package_tampered) echo tampered >> "$B/pkg/dts-stack/imgversion.conf" ;;
- config_digest) mkdir -p "$W/bad"; tar -xf "$B/images/platform.tar" -C "$W/bad"; echo corrupt >> "$W/bad/"*.json; tar -cf "$B/images/platform.tar" -C "$W/bad" .; (cd "$B/images"; sha256sum *.tar > SHA256SUMS) ;;
+ config_digest) mkdir -p "$W/bad"; tar -xf "$B/images/platform.tar" -C "$W/bad"; config=$(find "$W/bad" -type f -name '*.json' ! -name manifest.json | head -1); echo corrupt >> "$config"; tar -cf "$B/images/platform.tar" -C "$W/bad" manifest.json "$(basename "$config")"; (cd "$B/images"; sha256sum *.tar > SHA256SUMS) ;;
  external_bind) export FAKE_OUTSIDE=bind ;;
  external_volume) export FAKE_OUTSIDE=volume ;;
  project_mismatch) export FAKE_PROJECT=another ;;
@@ -162,6 +169,8 @@ for CASE in help needs_yes host_only check bad_checksum wrong_revision wrong_arc
   ! grep -q 'compose .*up.*dts-platform' "$FAKE_CALLS" || fail 'dependency startup started platform early'
   [[ $CASE != drop_models ]] || grep -q '^step 01-check .*--drop-old-models' "$FAKE_CALLS" || fail 'model-retirement choice lost'
   [[ $CASE != exceptions ]] || grep -q 'exception' "$W/out" || fail 'screen exceptions hidden' ;;
+ tool_tamper) echo changed >> "$TOOLS/lib/release-images.sh"; run check --target "$TARGET" --bundle "$B"; [[ $RC != 0 ]] || fail 'changed formal tool checksum ignored'; grep -q 'v3 tool fails its formal checksums' "$W/out" || fail 'changed code was executed before tool checksum verification' ;;
+ compose_swap) export FAKE_COMPOSE_SWAP=1; run apply --target "$TARGET" --bundle "$B" --accept-compose --yes; [[ $RC != 0 ]] || fail 'Compose service mapped to a different official image'; ! grep -q '^step ' "$FAKE_CALLS" || fail 'migration started with swapped Compose service images' ;;
  backup_failure) export FAKE_FAIL=backup; run apply --target "$TARGET" --bundle "$B" --accept-compose --yes; [[ $RC != 0 ]] || fail 'backup error ignored'; ! grep -q '^phase apply$' "$FAKE_CALLS" || fail 'installed after failed backup' ;;
  compose_review) run apply --target "$TARGET" --bundle "$B" --yes; [[ $RC != 0 ]] || fail 'unreviewed Compose installed'; ! grep -q '^phase apply$' "$FAKE_CALLS" || fail 'installed before Compose review' ;;
  load_drift) export FAKE_LOAD_DRIFT=1; run apply --target "$TARGET" --bundle "$B" --accept-compose --yes; [[ $RC != 0 ]] || fail 'loaded image drift accepted'; ! grep -q '^step ' "$FAKE_CALLS" || fail 'migration started with wrong image' ;;

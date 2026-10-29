@@ -10,6 +10,8 @@ SCRIPT=$HERE/inplace-upgrade.sh
 if [[ -n ${DTS_PKG:-} ]]; then
  HELPER=$DTS_PKG/dts-stack/bin/lib/dts-runtime-files.sh
  [[ -f $HELPER ]] || { echo "DTS_PKG has no dts-stack/bin/lib/dts-runtime-files.sh: $DTS_PKG"; exit 2; }
+elif [[ -f $HERE/tests/fixtures/dts-runtime-files.sh ]]; then
+ HELPER=$HERE/tests/fixtures/dts-runtime-files.sh
 else
  ROOT=$(cd -- "$HERE/../../../.." && pwd)
  HELPER=$ROOT/bin/lib/dts-runtime-files.sh
@@ -53,7 +55,7 @@ case "$1" in
   LINE=$(awk -F "|" -v ref="$3" '$1==ref || $2==ref {print;exit}' "$S/images")
   [[ -n $LINE ]] || exit 1
   IFS='|' read -r REF IID ARCH <<< "$LINE"
-  case "${@: -1}" in *Architecture*) echo "$ARCH" ;; *Size*) echo 1000 ;; *) echo "$IID" ;; esac ;;
+  case "${@: -1}" in *Architecture*) echo "$ARCH" ;; *'{{.Os}}'*) echo linux ;; *Size*) echo 1000 ;; *) echo "$IID" ;; esac ;;
  save)
   OUT=$3; shift 3; : > "$OUT"
   for REF in "$@"; do awk -F "|" -v ref="$REF" '$1==ref || $2==ref {print "image " $0;exit}' "$S/images" >> "$OUT"; done ;;
@@ -96,6 +98,8 @@ P=''
 while (( $# )); do case "$1" in -p) P=$2; shift 2;; --project-directory|-f) shift 2;; *) break;; esac; done
 case "${1:-}" in
  version) echo 'docker-compose version 1.29.2' ;;
+ config) printf 'services:\n  dts-pg:\n    image: postgres:17.6\n  dts-platform:\n    image: dts-platform:0.9\n  dts-kafka:\n    image: apache/kafka:4\n' ;;
+ stop) sed -i 's/|running|/|exited|/g' "$FAKE_STATE/containers" ;;
  down) [[ ${FAKE_DOWN_FAILS:-0} == 0 ]] || exit 4; grep -vE "^[^|]*\|$P\|" "$FAKE_STATE/containers" > "$FAKE_STATE/c.tmp" || true; mv "$FAKE_STATE/c.tmp" "$FAKE_STATE/containers" ;;
  *) exit 97 ;;
 esac
@@ -106,7 +110,7 @@ fail() { echo "FAIL $CASE: $*" >&2; exit 1; }
 # Fixture: a 06patch-like deployment, its project containers and a v2.2.3-like package.
 setup() {
  W=$T0/$CASE; TGT=$W/target; PK=$W/pkg; S=$W/state
- mkdir -p "$TGT" "$PK/dts-stack" "$PK/extra" "$S/vols/fixture_dts-kafka-data" "$W/images"
+ mkdir -p "$TGT" "$PK/dts-stack" "$PK/extra" "$S/vols/fixture_dts-kafka-data" "$S/vols/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" "$W/images"
  export FAKE_STATE=$S FAKE_CALLS=$W/calls; : > "$FAKE_CALLS"
  { printf 'LEGACY_STACK=true\nEXISTING_A=alpha\nIMAGE_DTS_PLATFORM=dts-platform:0.9\nSITE_ONLY=keep me\nPG_PWD_BIADMIN=pgsecret\n'
    printf 'DTS_PLATFORM_TO_ADMIN_TOKEN=shortpass1\nDTS_INBOUND_FROM_INGESTION=shortpass1\nDTS_INGESTION_TO_PLATFORM=shortpass1\n'
@@ -184,16 +188,17 @@ backup() { run bash "$SCRIPT" backup --target "$TGT" --backup "$W/backup" --yes;
 plan() { run bash "$SCRIPT" plan --target "$TGT" --backup "$W/backup" --package "$PK" --plan "$W/plan"; }
 apply() { run bash "$SCRIPT" apply --plan "$W/plan" --images "$W/images" --yes; }
 N=0
-for CASE in help backup_needs_yes backup backup_no_space backup_output_exists backup_tag_drift rollback_tag_drift backup_ambiguous plan plan_unknown_rule plan_running apply apply_drift apply_missing_image rollback rollback_corrupt; do
+for CASE in help backup_needs_yes backup backup_no_space backup_output_exists backup_tag_drift rollback_tag_drift backup_container_id_ref backup_ambiguous backup_anonymous_data plan plan_unknown_rule plan_running apply apply_drift apply_catalog_drift apply_missing_image rollback rollback_corrupt; do
  unset EXTRA_RULE EXTRA_KEY SKIP_DBT_IMAGE FAKE_DOWN_FAILS
  case "$CASE" in plan_unknown_rule) export EXTRA_RULE='  : "${NEW_WEIRD:=$(curl -s x)}"' EXTRA_KEY=NEW_WEIRD ;; apply_missing_image) export SKIP_DBT_IMAGE=1 ;; esac
  setup
- if [[ $CASE == backup_tag_drift || $CASE == rollback_tag_drift ]]; then
+ if [[ $CASE == backup_tag_drift || $CASE == rollback_tag_drift || $CASE == backup_container_id_ref ]]; then
   # A build/load moved the tag, but the existing container still uses the old image.
   sed -i 's/^dts-platform:0.9|.*/dts-platform:0.9|sha256:loaded-new|arm64/' "$S/images"
   printf 'sha256:old|sha256:old|arm64\n' >> "$S/images"
  fi
  [[ $CASE != backup_ambiguous ]] || printf 'plat-old|fixture|dts-platform|sha256:another|dts-platform:0.9|exited||%s\n' "$TGT" >> "$S/containers"
+ [[ $CASE != backup_container_id_ref ]] || sed -i 's/|dts-platform:0.9|/|sha256:old|/' "$S/containers"
  case "$CASE" in
  help) run bash "$SCRIPT" --help; expect_rc 0; grep -q 'rollback --backup' "$W/out" ;;
  backup_needs_yes)
@@ -209,7 +214,12 @@ for CASE in help backup_needs_yes backup backup_no_space backup_output_exists ba
   [[ $(cat "$W/backup/volumes.txt") == fixture_dts-kafka-data ]] || fail 'named volumes wrong (anonymous must be skipped)'
   tar -tf "$W/backup/volumes/fixture_dts-kafka-data.tar" | grep -q topic.txt || fail 'volume content missing'
   (cd "$W/backup" && sha256sum --quiet -c SHA256SUMS) || fail 'SHA256SUMS' ;;
- backup_tag_drift|rollback_tag_drift)
+ backup_anonymous_data)
+  echo must-keep > "$S/vols/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef/important"
+  backup; expect_rc 2
+  ! grep -q '^compose .*down' "$FAKE_CALLS" || fail 'removed containers with nonempty anonymous data'
+  [[ -s $S/containers ]] || fail 'original container definitions lost' ;;
+ backup_tag_drift|rollback_tag_drift|backup_container_id_ref)
   backup; expect_rc 0
   grep -qx $'dts-platform:0.9\tsha256:old' "$W/backup/images.tsv" || fail 'backup followed the moved tag instead of the container image'
   grep -q '|sha256:old|arm64' "$W/backup/images/images.tar" || fail 'actual old image absent from archive'
@@ -229,7 +239,7 @@ for CASE in help backup_needs_yes backup backup_no_space backup_output_exists ba
  backup_output_exists)
   mkdir "$W/backup"; backup; expect_rc 2
   grep -q running "$S/containers" || fail 'stopped despite refusal' ;;
- plan|plan_unknown_rule|plan_running|apply|apply_drift|apply_missing_image|rollback|rollback_corrupt)
+ plan|plan_unknown_rule|plan_running|apply|apply_drift|apply_catalog_drift|apply_missing_image|rollback|rollback_corrupt)
   backup; expect_rc 0
   [[ $CASE != plan_running ]] || { echo "pg|fixture|dts-pg|sha256:pg|postgres:17.6|running||$TGT" >> "$S/containers"; plan; expect_rc 2; continue_case=1; }
   if [[ $CASE == plan_running ]]; then N=$((N+1)); printf 'PASS %s\n' "$CASE"; continue; fi
@@ -278,6 +288,12 @@ for CASE in help backup_needs_yes backup backup_no_space backup_output_exists ba
   apply_drift)
    echo 'DRIFT=1' >> "$TGT/.env"; apply; expect_rc 2
    grep -q 'echo old' "$TGT/start.sh" || fail 'files changed despite drift' ;;
+  apply_catalog_drift)
+   printf 'IMAGE_DTS_PLATFORM\tdts-platform:1.0.0\tsha256:wrong\t-\tplatform.tar\n' > "$W/catalog.tsv"
+   run bash "$SCRIPT" apply --plan "$W/plan" --images "$W/images" --image-catalog "$W/catalog.tsv" --yes
+   expect_rc 2
+   grep -q 'loaded image ID/architecture differs' "$W/out" || fail 'catalog ID mismatch was not detected'
+   grep -q 'echo old' "$TGT/start.sh" && [[ -f $TGT/services/dts-airflow/dags/dwh/old_dbt_manual.py ]] || fail 'product files changed before catalog validation' ;;
   apply_missing_image)
    apply; expect_rc 1; grep -q 'dts-dbt:1.10.0' "$W/out" || fail 'missing image not named'
    grep -q 'echo old' "$TGT/start.sh" && [[ -f $TGT/services/dts-airflow/dags/dwh/old_dbt_manual.py ]] || fail 'target changed before images were verified' ;;

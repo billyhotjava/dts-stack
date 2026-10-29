@@ -2,6 +2,8 @@
 
 只保留两种升级方式实际用到的脚本，目录自包含；不依赖 v1/v2 的编号步骤、设置文件或完成标记。
 
+原地升级推荐使用新增总入口 **`upgrade-all.sh`**，一条命令串联预检、实际镜像 ID 备份、冷备、安装、迁移与技术验收；支持状态、续跑和回滚。完整目录与命令见 [一条命令升级](ONE-COMMAND.md)。新入口不需要 source 下面的变量文件，以下手工入口继续保留。
+
 ## 全局变量（现场只改 `dts-upgrade.vars`）
 
 本次升级的文件全部放在 `/data/dtsbackup/<日期>` 下，部署目录不变。变量统一写在本目录的 `dts-upgrade.vars`：现场只改其中的 `DAY`（与日期目录同名），部署目录不是 `/data/dts-stack` 时再改 `T`；下文命令原样执行。
@@ -58,6 +60,7 @@ E=$B/evidence                   # 各脚本的备份、计划与证据输出
 | 文件 | 作用 |
 | --- | --- |
 | `dts-upgrade.vars` | 全局变量；现场只改 `DAY`（必要时 `T`），每个终端先 `source`；不在包内 `SHA256SUMS` 中 |
+| `upgrade-all.sh` | 原地升级总入口：check / apply / resume / status / rollback；操作说明见 ONE-COMMAND.md |
 | `inplace-upgrade.sh` | 方式二：`backup` / `plan` / `apply` / `rollback` |
 | `images.sh` | 单独备份、恢复会被 v2.2.3 覆盖的 8 个镜像标签：`backup` / `restore` |
 | `pg-data.sh` | 方式一：老节点 `export`、新节点 `import` PG 数据目录 |
@@ -127,7 +130,7 @@ bash $V3/inplace-upgrade.sh apply  --plan $E/plan --images $IMG --yes
 
 然后按下文"退役迁移与验收"执行：先启动其余服务，dts-platform、dts-ingestion 由 apply 启动；不要用 `start.sh`。
 
-- backup：停项目（`compose down`，保留卷），按标签保存部署引用的全部镜像，冷备整个部署目录并逐文件比对，备份 Kafka/ES 命名卷。服务保持停止。
+- backup：先按容器实际镜像 ID 保存原版本和原始标签映射，再停项目（`compose down`，保留卷），冷备整个部署目录并逐文件比对，备份 Kafka/ES 命名卷。服务保持停止。
 - plan（只读）须审核：
   - `env-plan.tsv`：补齐 v2.2.3 新增的 `.env` 键；按 `init.sh` 规则轮换服务令牌（06patch 用的是 10 位安装密码，v2.2.3 要求不少于 32 位），出站令牌与对端入站令牌一致；`COMPOSE_PROJECT_NAME` 取现有项目名；`IMAGE_*` 取新版本。只列键名与来源，不含值。
   - `files.tsv`：新增或替换的产品文件；`config/`（MDM 等）、`services/certs/`、`services/*/data` 保持现场版本，不同时新包版本放 `site-diff/` 对照。
@@ -143,11 +146,11 @@ bash $V3/inplace-upgrade.sh rollback --backup $E/backup --yes
 cd $T && ./start.sh legacy
 ```
 
-回滚恢复部署目录、原镜像标签和命名卷；升级后的目录改名保留为 `$T.rollback-时间`。验收前不要 `docker image prune`。部署目录是独立挂载点时脚本拒绝改名，需人工恢复。
+回滚恢复部署目录、容器原始镜像 ID 对应的标签和命名卷；升级后的目录改名保留为 `$T.rollback-时间`。验收前不要 `docker image prune`。部署目录是独立挂载点时脚本拒绝改名，需人工恢复。
 
 ## 单独备份、恢复 8 个镜像（可选）
 
-v2.2.3 沿用 06patch 的 8 个标签，加载新镜像后这些标签即指向新版本：dts-admin、dts-admin-webapp、dts-platform、dts-platform-webapp、dts-analytics、dts-ingestion（均为 1.0.0）、dts-airflow-om:2.9.3-om、dts-addax:6.0.8。`inplace-upgrade.sh backup` 已按标签保存部署引用的全部镜像（含这 8 个）；需要另留一份时：
+v2.2.3 沿用 06patch 的 8 个标签，加载新镜像后这些标签即指向新版本：dts-admin、dts-admin-webapp、dts-platform、dts-platform-webapp、dts-analytics、dts-ingestion（均为 1.0.0）、dts-airflow-om:2.9.3-om、dts-addax:6.0.8。`inplace-upgrade.sh backup` 已按实际容器 ID 和原始引用映射保存部署引用的全部镜像（含这 8 个）；需要另留一份时：
 
 ```bash
 bash $V3/images.sh --help

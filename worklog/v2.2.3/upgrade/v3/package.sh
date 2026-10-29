@@ -15,6 +15,9 @@ git -C "$ROOT" archive "$SHA" -- "$REL" | tar -xf - -C "$TMP"
 mv -- "$TMP/$REL" "$TMP/dts-upgrade-v3"
 B=$TMP/dts-upgrade-v3
 printf '%s\n' "$SHA" > "$B/SOURCE_COMMIT"
+# Ship the exact committed helper used by the offline in-place tests, so the attachment tests do not skip.
+mkdir -p "$B/tests/fixtures"
+git -C "$ROOT" show "$SHA:bin/lib/dts-runtime-files.sh" > "$B/tests/fixtures/dts-runtime-files.sh"
 find "$B" -type d -exec chmod 0755 -- {} +
 find "$B" -type f -name '*.sh' -exec chmod 0755 -- {} +
 find "$B" -type f ! -name '*.sh' -exec chmod 0644 -- {} +
