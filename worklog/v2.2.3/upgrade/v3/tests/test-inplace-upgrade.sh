@@ -50,12 +50,18 @@ case "$1" in
   *.Name*) printf '/%s\t%s\t%s\t%s\t%s\n' "$ID" "$SVC" "$IID" "$REF" "$ST" ;;
   esac ;;
  image)
-  LINE=$(grep -E "^$3\|" "$S/images") || exit 1
+  LINE=$(awk -F "|" -v ref="$3" '$1==ref || $2==ref {print;exit}' "$S/images")
+  [[ -n $LINE ]] || exit 1
   IFS='|' read -r REF IID ARCH <<< "$LINE"
   case "${@: -1}" in *Architecture*) echo "$ARCH" ;; *Size*) echo 1000 ;; *) echo "$IID" ;; esac ;;
  save)
   OUT=$3; shift 3; : > "$OUT"
-  for REF in "$@"; do grep -E "^$REF\|" "$S/images" | sed 's/^/image /' >> "$OUT"; done ;;
+  for REF in "$@"; do awk -F "|" -v ref="$REF" '$1==ref || $2==ref {print "image " $0;exit}' "$S/images" >> "$OUT"; done ;;
+ tag)
+  LINE=$(awk -F "|" -v ref="$2" '$1==ref || $2==ref {print;exit}' "$S/images"); [[ -n $LINE ]] || exit 1
+  IFS="|" read -r _ IID ARCH <<< "$LINE"
+  awk -F "|" -v ref="$3" '$1!=ref' "$S/images" > "$S/images.tmp"
+  printf "%s|%s|%s\n" "$3" "$IID" "$ARCH" >> "$S/images.tmp"; mv "$S/images.tmp" "$S/images" ;;
  load)
   while read -r KIND REST; do
    [[ $KIND == image ]] || continue
@@ -178,10 +184,16 @@ backup() { run bash "$SCRIPT" backup --target "$TGT" --backup "$W/backup" --yes;
 plan() { run bash "$SCRIPT" plan --target "$TGT" --backup "$W/backup" --package "$PK" --plan "$W/plan"; }
 apply() { run bash "$SCRIPT" apply --plan "$W/plan" --images "$W/images" --yes; }
 N=0
-for CASE in help backup_needs_yes backup backup_no_space backup_output_exists plan plan_unknown_rule plan_running apply apply_drift apply_missing_image rollback rollback_corrupt; do
+for CASE in help backup_needs_yes backup backup_no_space backup_output_exists backup_tag_drift rollback_tag_drift backup_ambiguous plan plan_unknown_rule plan_running apply apply_drift apply_missing_image rollback rollback_corrupt; do
  unset EXTRA_RULE EXTRA_KEY SKIP_DBT_IMAGE FAKE_DOWN_FAILS
  case "$CASE" in plan_unknown_rule) export EXTRA_RULE='  : "${NEW_WEIRD:=$(curl -s x)}"' EXTRA_KEY=NEW_WEIRD ;; apply_missing_image) export SKIP_DBT_IMAGE=1 ;; esac
  setup
+ if [[ $CASE == backup_tag_drift || $CASE == rollback_tag_drift ]]; then
+  # A build/load moved the tag, but the existing container still uses the old image.
+  sed -i 's/^dts-platform:0.9|.*/dts-platform:0.9|sha256:loaded-new|arm64/' "$S/images"
+  printf 'sha256:old|sha256:old|arm64\n' >> "$S/images"
+ fi
+ [[ $CASE != backup_ambiguous ]] || printf 'plat-old|fixture|dts-platform|sha256:another|dts-platform:0.9|exited||%s\n' "$TGT" >> "$S/containers"
  case "$CASE" in
  help) run bash "$SCRIPT" --help; expect_rc 0; grep -q 'rollback --backup' "$W/out" ;;
  backup_needs_yes)
@@ -197,6 +209,17 @@ for CASE in help backup_needs_yes backup backup_no_space backup_output_exists pl
   [[ $(cat "$W/backup/volumes.txt") == fixture_dts-kafka-data ]] || fail 'named volumes wrong (anonymous must be skipped)'
   tar -tf "$W/backup/volumes/fixture_dts-kafka-data.tar" | grep -q topic.txt || fail 'volume content missing'
   (cd "$W/backup" && sha256sum --quiet -c SHA256SUMS) || fail 'SHA256SUMS' ;;
+ backup_tag_drift|rollback_tag_drift)
+  backup; expect_rc 0
+  grep -qx $'dts-platform:0.9\tsha256:old' "$W/backup/images.tsv" || fail 'backup followed the moved tag instead of the container image'
+  grep -q '|sha256:old|arm64' "$W/backup/images/images.tar" || fail 'actual old image absent from archive'
+  if [[ $CASE == rollback_tag_drift ]]; then
+   run bash "$SCRIPT" rollback --backup "$W/backup" --yes; expect_rc 0
+   grep -qx 'dts-platform:0.9|sha256:old|arm64' "$S/images" || fail 'rollback did not restore the original tag to the container image'
+  fi ;;
+ backup_ambiguous)
+  backup; expect_rc 2
+  ! grep -q '^compose .*down' "$FAKE_CALLS" || fail 'ambiguous original images stopped the project' ;;
  backup_no_space)
   # A (sparse) 10 TiB file in the deployment: the copy would not fit. Stops before stopping anything.
   truncate -s 10T "$TGT/huge.bin"; backup; expect_rc 2
