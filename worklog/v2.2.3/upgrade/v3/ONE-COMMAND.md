@@ -123,3 +123,22 @@ bash worklog/v2.2.3/upgrade/v3/tests/run-tests.sh
 GitNexus 未索引这些 Shell 函数，符号影响为 UNKNOWN，以入口调用链、Git 文件范围和上述运行测试补证；
 全量索引刷新成功，但已有全文检索存在 Invalid UTF-8 降级，不将图谱空结果当成无影响。
 真实整栈升级、真实数据库回滚和浏览器验收未执行，均为待验证项，不能由模拟通过替代。
+
+## 从 node1 收集正式交付物并备份 node2
+
+在 node2 的工具目录运行 `bash prepare-node.sh 192.168.0.87`。
+标准 OpenSSH 在终端提示主机指纹及 root 密码；已有免密登录时不再询问密码。
+脚本不保存密码。使用 SSH 连接复用完成后续传输。
+node1 必须先准备好同日期目录的正式 `pkg/`、`images/` 和完整工具包。
+`--source-bundle /绝对路径` 可以指定 node1 上其他已核验正式交付目录。
+
+脚本首先保存 node2 当前正在运行的 DTS Compose 项目镜像至 `rollback/`，按实际镜像 ID 导出，
+保留 containers.tsv、images.tsv 原始标签映射及 SHA256SUMS；不备份其他项目（如 Portainer），
+不停止容器、不加载新镜像。已有完整 rollback 只校验并保留，绝不覆盖。
+单独备份当前运行镜像可执行 `bash prepare-node.sh --backup-only`。
+这只是镜像回退点；完整数据库/配置回滚仍需升级时生成的冷备。
+
+随后 node1 在开发构建目录导出正式交付清单中的镜像，核对标签、实际 ID、源码 SHA、
+架构和导出结果；传输后先校验归档和文件路径，再将 pkg/images 发布到 node2 日期目录。
+任一错误保留临时目录供排查，不把不完整交付物标记为准备完成；不会直接开始升级。
+node1 的工具及源交付物先由新鲲鹏统一正式构建、打包和发布；混合提交镜像会被拒绝。

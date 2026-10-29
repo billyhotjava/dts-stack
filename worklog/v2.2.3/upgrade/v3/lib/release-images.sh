@@ -16,7 +16,7 @@ release_inventory() {
   ref=$(awk -F= -v k="$key" '$1==k{v=substr($0,length(k)+2);n++}END{if(n!=1)exit 1;print v}' "$package/dts-stack/imgversion.conf") || die "missing or duplicate official image key $key"
   [[ $ref =~ ^[A-Za-z0-9][A-Za-z0-9._:/-]+$ && $ref == *:* ]] || die "invalid official image reference for $key"
   printf '%s\t%s\n' "$key" "$ref" >> "$out/expected.tsv"
- done < <(grep -oE '\$\{IMAGE_[A-Z0-9_]+' "$package/dts-stack/docker-compose.legacy.yml" | cut -c3- | sort -u)
+ done < <({ grep -oE '\$\{IMAGE_[A-Z0-9_]+' "$package/dts-stack/docker-compose.legacy.yml" | cut -c3-; if grep -q '^IMAGE_ADDAX=' "$package/dts-stack/imgversion.conf"; then echo IMAGE_ADDAX; fi; } | sort -u)
  [[ -s $out/expected.tsv ]] || die 'package Compose has no image keys'
  while IFS= read -r file; do
   [[ $file =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.tar$ && -f $images/$file && ! -L $images/$file ]] || die "unsafe image archive name: $file"
