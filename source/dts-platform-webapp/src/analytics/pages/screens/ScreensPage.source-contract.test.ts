@@ -22,11 +22,14 @@ test("ScreensPage opens editor in a new window from the management list", async 
 	);
 });
 
-test("ScreensPage previews screen names in one shared side panel from the management list", async () => {
+test("ScreensPage previews screen names in a new window using the action button handler", async () => {
 	const source = await readFile(screensPagePath, "utf8");
-	assert.match(source, /<ScreenListPreview>/);
+	assert.match(source, /<ScreenListPreview onPreview=\{handlePreview\}>/);
 	assert.match(source, /<ScreenPreviewName screen=\{screen\}/);
-	assert.doesNotMatch(source, /href=\{resolveRouteForOpen\(`\/bi\/screens\/\$\{screen\.id\}\/preview`\)\}/);
+	assert.match(
+		source,
+		/window\.open\(resolveRouteForOpen\(`\/bi\/screens\/\$\{id\}\/preview`\), ["']_blank["'], ["']noopener,noreferrer["']\)/,
+	);
 });
 
 test("ScreensPage hides management actions when row permissions do not allow them", async () => {

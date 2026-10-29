@@ -1025,7 +1025,7 @@ export default function ScreensPage() {
 	];
 
 	return (
-		<ScreenListPreview>
+		<ScreenListPreview onPreview={handlePreview}>
 			<div className="space-y-4" data-testid="analytics-screens-page">
 				<div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
 					<h1 className="m-0 text-xl font-semibold text-text-primary">大屏管理</h1>
