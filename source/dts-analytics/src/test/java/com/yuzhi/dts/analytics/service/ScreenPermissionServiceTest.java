@@ -183,18 +183,6 @@ class ScreenPermissionServiceTest {
     }
 
     @Test
-    void public_screen_without_grant_is_read_only() {
-        AnalyticsUser u = user(62L, false);
-        when(repo.findGrantsForUser(eq(10L), eq("62"), any())).thenReturn(List.of());
-
-        PermissionSnapshot snap = service.snapshot(screenWithLevel(10L, "PUBLIC"), u, ctx(null));
-
-        assertThat(snap.canRead()).isTrue();
-        assertThat(snap.canEdit()).isFalse();
-        assertThat(snap.isOwner()).isFalse();
-    }
-
-    @Test
     void platform_context_roles_are_parsed_before_permission_lookup() {
         AnalyticsUser u = user(8L, false);
         when(repo.findGrantsForUser(eq(10L), eq("8"), eq(List.of("ROLE_ANALYST", "ROLE_OWNER")))).thenReturn(
@@ -227,18 +215,6 @@ class ScreenPermissionServiceTest {
         List<Long> ids = service.listAccessibleScreenIds(u, List.of());
 
         assertThat(ids).containsExactly(101L, 202L);
-    }
-
-    @Test
-    void list_accessible_includes_public_screens_even_without_grant() {
-        AnalyticsUser u = user(21L, false);
-        when(screenRepository.findIdsByCreatorIdAndArchivedFalse(21L)).thenReturn(List.of());
-        when(screenRepository.findPublicIds()).thenReturn(List.of(303L));
-        when(repo.findAccessibleScreenIds(eq("21"), eq(List.of("__NO_ROLE__")))).thenReturn(List.of());
-
-        List<Long> ids = service.listAccessibleScreenIds(u, List.of());
-
-        assertThat(ids).containsExactly(303L);
     }
 
     @Test

@@ -34,9 +34,9 @@ import org.springframework.stereotype.Service;
  * 可以无共享全员可见；内部及以上密级仍必须有 role/dept 约束命中或显式 VIEW grant。
  * institutePrivileged 仅豁免 dept 维度，不豁免 role 维度。
  * 同步自 analytics 的 screen-* 大屏不再使用 roleCodes/deptCodes 做非公开放行；
- * 它们统一读取 platform asset_grant 的 SCREEN:{id} 授权。
+ * 它们仅允许创建人、系统管理员或 platform asset_grant 的 SCREEN:{id} 显式授权访问；PUBLIC 不自动授权。
  * 大屏不看密级（与 06patch 一致）：不要求密级已定，也不比较人员密级，
- * 超管、创建人、持有共享或公开大屏即可查看，上面第 1、5、6 步只用于其他报表。
+ * 系统管理员、创建人或持有显式共享即可查看，上面第 1、5、6 步只用于其他报表。
  * 大屏的超管只认 ROLE_ADMIN / ROLE_OP_ADMIN，与打开大屏的 AssetPermissionService.checkScreen
  * 一致；数据管理员和领导虽然 superAdmin=true，也要是创建人或有共享才能看。
  *
@@ -144,9 +144,6 @@ public class DashboardAccessGuard {
         }
         if (hasViewGrant(grants)) {
             return AccessDecision.allow("VIEW_GRANT");
-        }
-        if (isPublicClassification(SecurityLevelCatalog.normalizeDataCode(report.getClassification()))) {
-            return AccessDecision.allow("PUBLIC");
         }
         return AccessDecision.deny("DENY_NO_BASE_ACCESS");
     }

@@ -238,20 +238,6 @@ class DashboardAccessGuardTest {
     }
 
     @Test
-    @DisplayName("同步大屏公开密级无需授权即可查看")
-    void syncedScreenPublic_canViewWithoutGrant() {
-        BiReportLink report = screenReport("PUBLIC", "ROLE_PTR", "DEPT_A", "xiezm");
-        Caller ptrdemo = caller("ptrdemo", Set.of("PUBLIC"), Set.of("ROLE_OTHER"), "DEPT_B");
-        when(grantRepository.findActiveGrantsForUser(eq("SCREEN"), eq("7"), eq("ptrdemo"), any(), any(), any(Instant.class)))
-            .thenReturn(List.of());
-
-        AccessDecision decision = guard.canView(report, ptrdemo);
-
-        assertThat(decision.allow()).isTrue();
-        assertThat(decision.reason()).isEqualTo("PUBLIC");
-    }
-
-    @Test
     @DisplayName("同步大屏内部密级不再靠 roleCodes/deptCodes 放行，必须有 SCREEN grant")
     void syncedScreenInternal_requiresPlatformGrant() {
         BiReportLink report = screenReport("INTERNAL", "ROLE_PTR", "DEPT_A", "xiezm");

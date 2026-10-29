@@ -372,23 +372,8 @@ class AssetPermissionServiceTest {
     }
 
     @Test
-    void screenPublic_shouldAllowReadWithoutGrant() {
-        AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreenByCode("screen-10")).thenReturn(Optional.of(screenLink("screen-10", "PUBLIC")));
-
-        PermissionResult result = screenService.check("ptrdemo", List.of(), null, "SCREEN", "10", null, null);
-
-        assertThat(result.allowed()).isTrue();
-        assertThat(result.permission()).isEqualTo("READ");
-        assertThat(result.reason()).isEqualTo("public");
-        verifyNoInteractions(ownershipRepository);
-        verifyNoMoreInteractions(grantRepository);
-    }
-
-    @Test
     void screenInternalViewerGrant_ignoresPersonnelLevel() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreenByCode("screen-10")).thenReturn(Optional.of(screenLink("screen-10", "INTERNAL")));
         AssetGrant grant = new AssetGrant();
         grant.setPermission("READ");
         grant.setLevelOverride(false);
@@ -405,7 +390,6 @@ class AssetPermissionServiceTest {
     @Test
     void screenGrant_doesNotNeedScreenClassification() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreenByCode("screen-12")).thenReturn(Optional.empty());
         AssetGrant grant = new AssetGrant();
         grant.setPermission("READ");
         when(grantRepository.findActiveGrantsForUser(eq("SCREEN"), eq("12"), eq("ptrdemo"), anyList(), eq("D01"), any(Instant.class)))
@@ -420,7 +404,6 @@ class AssetPermissionServiceTest {
     @Test
     void checkAction_screenSkipsClassificationDecision() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreenByCode("screen-10")).thenReturn(Optional.of(screenLink("screen-10", "CONFIDENTIAL")));
         AssetGrant grant = new AssetGrant();
         grant.setPermission("READ");
         when(grantRepository.findActiveGrantsForUser(eq("SCREEN"), eq("10"), eq("emp"), anyList(), eq("DEPT_A"), any(Instant.class)))
@@ -437,7 +420,6 @@ class AssetPermissionServiceTest {
     @Test
     void screenViewerGrant_readsAcrossClassification() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreenByCode("screen-10")).thenReturn(Optional.of(screenLink("screen-10", "CONFIDENTIAL")));
         AssetGrant grant = new AssetGrant();
         grant.setPermission("READ");
         grant.setLevelOverride(true);
@@ -454,8 +436,6 @@ class AssetPermissionServiceTest {
     @Test
     void screenManageGrant_ignoresPersonnelLevel() {
         AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreenByCode("screen-10"))
-            .thenReturn(Optional.of(screenLink("screen-10", "CONFIDENTIAL")));
         AssetGrant grant = new AssetGrant();
         grant.setPermission("MANAGE");
         when(grantRepository.findActiveGrantsForUser(
@@ -526,29 +506,6 @@ class AssetPermissionServiceTest {
 
         assertThat(results.get("SCREEN:10").reason()).isEqualTo("superuser_override");
         assertThat(results.get("SCREEN:11").reason()).isEqualTo("superuser_override");
-    }
-
-    @Test
-    void screenAccessibleIds_shouldIncludePublicAndAllowedExplicitGrants() {
-        AssetPermissionService screenService = new AssetPermissionService(ownershipRepository, grantRepository, reportLinkRepository);
-        when(reportLinkRepository.findEnabledScreensForPermission()).thenReturn(List.of(
-            screenLink("screen-10", "PUBLIC"),
-            screenLink("screen-11", "INTERNAL")
-        ));
-        when(reportLinkRepository.findEnabledScreenByCode("screen-11")).thenReturn(Optional.of(screenLink("screen-11", "INTERNAL")));
-        when(grantRepository.findAccessibleAssetIdsByGrant(eq("SCREEN"), eq("ptrdemo"), anyList(), eq("D01"), any(Instant.class)))
-            .thenReturn(List.of("11"));
-        AssetGrant grant = new AssetGrant();
-        grant.setPermission("READ");
-        when(grantRepository.findActiveGrantsForUser(eq("SCREEN"), eq("11"), eq("ptrdemo"), anyList(), eq("D01"), any(Instant.class)))
-            .thenReturn(List.of(grant));
-
-        AccessibleAssetsResult result = screenService.listAccessibleAssetIds(
-            "ptrdemo", List.of("ROLE_PTR"), "D01", "SCREEN", PageRequest.of(0, 100), "INTERNAL"
-        );
-
-        assertThat(result.assetIds()).containsExactly("10", "11");
-        assertThat(result.total()).isEqualTo(2);
     }
 
     // --- Null / edge cases ---

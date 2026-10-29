@@ -46,10 +46,10 @@ export interface CreateScreenIntakeModalProps {
 }
 
 const LEVEL_OPTIONS: Array<{ label: string; value: CreateScreenIntakePayload["classification"] }> = [
-	{ label: "公开 (PUBLIC) — 全体登录用户可见", value: "PUBLIC" },
-	{ label: "内部 (INTERNAL) — 共享给的人可见", value: "INTERNAL" },
-	{ label: "秘密 (SECRET) — 共享给的人可见", value: "SECRET" },
-	{ label: "机密 (CONFIDENTIAL) — 共享给的人可见", value: "CONFIDENTIAL" },
+	{ label: "公开 (PUBLIC)", value: "PUBLIC" },
+	{ label: "内部 (INTERNAL)", value: "INTERNAL" },
+	{ label: "秘密 (SECRET)", value: "SECRET" },
+	{ label: "机密 (CONFIDENTIAL)", value: "CONFIDENTIAL" },
 ];
 
 const UNASSIGNED_DOMAIN_KEY = "__UNASSIGNED__";
@@ -209,7 +209,7 @@ export function CreateScreenIntakeModal({
 						status={classification ? undefined : "warning"}
 					/>
 					<div style={{ fontSize: 12, color: "var(--color-text-tertiary, #6b7280)", marginTop: 6 }}>
-						密级必填：决定哪些人员可访问本大屏；可在编辑器属性面板随时调整。
+						密级不会自动授予查看权限。未共享的大屏仅创建人和系统管理员可查看。
 					</div>
 				</div>
 			</div>

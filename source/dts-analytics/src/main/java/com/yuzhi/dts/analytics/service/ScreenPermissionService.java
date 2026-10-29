@@ -30,8 +30,8 @@ import org.springframework.stereotype.Service;
  *   <li>MANAGER → {@link PermissionSnapshot#managerOnly()} (canRead + canEdit + isOwner; granted manager,
  *       structurally identical to OWNER but tracked separately in the grant table)</li>
  *   <li>VIEWER  → {@link PermissionSnapshot#readOnly()} (canRead only)</li>
- *   <li>PUBLIC screen without grant → {@link PermissionSnapshot#readOnly()} (canRead only)</li>
- *   <li>non-PUBLIC screen without grant → {@link PermissionSnapshot#none()}</li>
+ *   <li>PUBLIC screen without grant → {@link PermissionSnapshot#none()}</li>
+ *   <li>Other unshared screens → {@link PermissionSnapshot#none()}</li>
  * </ul>
  *
  * <p>Screens ignore classification, as in 06patch: neither the caller's personnel level nor
@@ -234,7 +234,7 @@ public class ScreenPermissionService {
             return PermissionSnapshot.managerOnly();
         }
         boolean hasViewer = grants.stream().anyMatch(g -> "VIEWER".equalsIgnoreCase(g.getPermission()));
-        if (hasViewer || isPublic(screen.getClassification())) {
+        if (hasViewer) {
             return PermissionSnapshot.readOnly();
         }
         return PermissionSnapshot.none();
@@ -347,7 +347,6 @@ public class ScreenPermissionService {
         if (user.getId() != null) {
             ids.addAll(screenRepository.findIdsByCreatorIdAndArchivedFalse(user.getId()));
         }
-        ids.addAll(screenRepository.findPublicIds());
         ids.addAll(accessRepository.findAccessibleScreenIds(userId, safeRoles));
         return ids.isEmpty() ? Collections.emptyList() : List.copyOf(ids);
     }

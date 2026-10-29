@@ -531,7 +531,7 @@ public class AssetPermissionService {
 
     /**
      * Screens ignore classification, as in 06patch: neither the caller's personnel level nor the
-     * screen's own classification decides access; superuser, PUBLIC or an active grant does.
+     * screen's own classification decides access; superuser or an active grant does; PUBLIC does not grant access.
      */
     private PermissionResult checkScreen(
         String username,
@@ -542,10 +542,6 @@ public class AssetPermissionService {
     ) {
         if (hasAny(roles, SUPERUSER_ROLES)) {
             return PermissionResult.allowed("MANAGE", "superuser_override");
-        }
-        String classification = screenClassification(assetId, assetClassification);
-        if (isPublic(classification)) {
-            return PermissionResult.allowed("READ", "public");
         }
 
         List<AssetGrant> grants = grantRepository.findActiveGrantsForUser(
@@ -587,17 +583,6 @@ public class AssetPermissionService {
         }
 
         Set<String> assetIds = new LinkedHashSet<>();
-        if (reportLinkRepository != null) {
-            for (BiReportLink link : reportLinkRepository.findEnabledScreensForPermission()) {
-                String id = screenAssetIdFromCode(link.getCode());
-                if (id == null) {
-                    continue;
-                }
-                if (isPublic(link.getClassification())) {
-                    assetIds.add(id);
-                }
-            }
-        }
 
         List<String> grantedIds = grantRepository.findAccessibleAssetIdsByGrant(
             SCREEN_ASSET_TYPE,
