@@ -1,13 +1,19 @@
 package com.yuzhi.dts.ingestion.service.etl;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.util.StringUtils;
 
 final class FileSourceColumnNames {
+
+    private static final Pattern TARGET_IDENTIFIER = Pattern.compile("[A-Za-z_][A-Za-z0-9_]*");
 
     private FileSourceColumnNames() {}
 
@@ -54,6 +60,55 @@ final class FileSourceColumnNames {
             name = normalizeText(column.get("label"));
         }
         return name;
+    }
+
+    /**
+     * Same rule as the access wizard (fileTargetSchemaMapping.validateFileTargetColumns): target field
+     * names are unquoted SQL identifiers, unique ignoring case. The DDL quotes every name, so without
+     * this check a name such as {@code dept_name"} lands as a column no model can read.
+     * Returns null when every name is valid.
+     */
+    static String describeInvalidTargetNames(List<String> names) {
+        List<String> invalid = new ArrayList<>();
+        List<String> duplicates = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (String raw : names) {
+            String name = raw == null ? "" : raw.trim();
+            if (!TARGET_IDENTIFIER.matcher(name).matches()) {
+                invalid.add(name.isEmpty() ? "（空）" : name);
+            } else if (!seen.add(name.toLowerCase(Locale.ROOT))) {
+                duplicates.add(name);
+            }
+        }
+        List<String> problems = new ArrayList<>();
+        if (!invalid.isEmpty()) {
+            problems.add("目标字段名只能包含字母、数字和下划线，且不能以数字开头：" + String.join("、", invalid));
+        }
+        if (!duplicates.isEmpty()) {
+            problems.add("目标字段名不能重复：" + String.join("、", duplicates));
+        }
+        return problems.isEmpty() ? null : String.join("；", problems);
+    }
+
+    static List<String> targetNames(JsonNode fileColumns) {
+        List<String> names = new ArrayList<>();
+        if (fileColumns != null && fileColumns.isArray()) {
+            fileColumns.forEach(column -> names.add(resolveName(column)));
+        }
+        return names;
+    }
+
+    @SuppressWarnings("unchecked")
+    static List<String> targetNames(List<?> fileColumns) {
+        List<String> names = new ArrayList<>();
+        if (fileColumns != null) {
+            for (Object column : fileColumns) {
+                if (column instanceof Map<?, ?> map) {
+                    names.add(resolveName((Map<String, Object>) map));
+                }
+            }
+        }
+        return names;
     }
 
     static String uniqueColumnName(String rawName, Set<String> usedNames) {

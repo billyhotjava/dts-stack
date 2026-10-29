@@ -137,6 +137,7 @@ public class IngestionTaskService {
     private IngestionRequiresNewExecutor requiresNewExecutor;
     private RollbackRecoveryService rollbackRecoveryService;
     private JdbcMetadataService jdbcMetadataService;
+    private com.yuzhi.dts.ingestion.service.etl.ManagedFileLandingGuard managedFileLandingGuard;
     private PostIngestionQualityWorkflowService postIngestionQualityWorkflowService;
 
     public IngestionTaskService(
@@ -227,6 +228,11 @@ public class IngestionTaskService {
         this.jdbcMetadataService = jdbcMetadataService;
     }
 
+    @Autowired
+    void setManagedFileLandingGuard(com.yuzhi.dts.ingestion.service.etl.ManagedFileLandingGuard managedFileLandingGuard) {
+        this.managedFileLandingGuard = managedFileLandingGuard;
+    }
+
     /**
      * 创建新任务
      * 审计信息会自动填充（createdBy, createdDate）
@@ -266,6 +272,9 @@ public class IngestionTaskService {
             }
         } catch (Exception ex) {
             log.warn("Draft saved without runtime artifact generation; source resolution failed: {}", ex.getMessage());
+        }
+        if (managedFileLandingGuard != null) {
+            managedFileLandingGuard.validate(task, null);
         }
 
         IngestionTask savedTask = taskRepository.save(task);
@@ -449,6 +458,9 @@ public class IngestionTaskService {
                 boolean planChanged = planConfigChanged(basePlan, candidate)
                     || qualityEnabledOverride != null
                     || StringUtils.hasText(dto.getQualityPolicyRef());
+                if (managedFileLandingGuard != null && (planChanged || !activeOrPaused)) {
+                    managedFileLandingGuard.validate(candidate, existingTask.getId());
+                }
                 String requestedStatus = StringUtils.hasText(dto.getStatus()) ? dto.getStatus().trim().toLowerCase(java.util.Locale.ROOT) : null;
 
                 if (activeOrPaused && planChanged) {

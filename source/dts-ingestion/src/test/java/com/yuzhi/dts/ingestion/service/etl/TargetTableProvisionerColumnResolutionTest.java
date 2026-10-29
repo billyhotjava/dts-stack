@@ -13,6 +13,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yuzhi.dts.ingestion.domain.IngestionSchemaSnapshot;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
@@ -277,12 +278,13 @@ class TargetTableProvisionerColumnResolutionTest {
         TargetTableProvisioner provisioner = new TargetTableProvisioner(
             metadataService,
             objectMapper,
-            mock(IngestionSchemaSnapshotService.class),
+            snapshotsOwning(7L, "public", "ods_orders"),
             mock(IngestionSourceResolver.class)
         );
         Connection targetConnection = targetConnection(metadataService, true);
         Statement statement = targetConnection.createStatement();
         IngestionTask task = managedFileTask("create_new", true);
+        task.setId(7L);
 
         provisioner.ensureTargetTables(task);
 
@@ -303,7 +305,7 @@ class TargetTableProvisionerColumnResolutionTest {
         TargetTableProvisioner provisioner = new TargetTableProvisioner(
             metadataService,
             objectMapper,
-            mock(IngestionSchemaSnapshotService.class),
+            snapshotsOwning(7L, "public", "ods_orders"),
             mock(IngestionSourceResolver.class)
         );
         Connection targetConnection = targetConnection(metadataService, true);
@@ -311,14 +313,81 @@ class TargetTableProvisionerColumnResolutionTest {
         doThrow(new java.sql.SQLException("replacement create failed"))
             .when(statement)
             .execute(org.mockito.ArgumentMatchers.startsWith("create table"));
+        IngestionTask task = managedFileTask("create_new", true);
+        task.setId(7L);
 
-        assertThatThrownBy(() -> provisioner.ensureTargetTables(managedFileTask("create_new", true)))
+        assertThatThrownBy(() -> provisioner.ensureTargetTables(task))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("replacement create failed");
 
         verify(statement).execute("DROP TABLE \"public\".\"ods_orders\"");
         verify(targetConnection).rollback();
         verify(targetConnection, never()).commit();
+    }
+
+    @Test
+    void shouldRefuseCreateNewOverExistingTableThisTaskDidNotLand() throws Exception {
+        JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            metadataService,
+            objectMapper,
+            snapshotsOwning(7L, "public", "ods_customers"),
+            mock(IngestionSourceResolver.class)
+        );
+        Connection targetConnection = targetConnection(metadataService, true);
+        Statement statement = targetConnection.createStatement();
+        IngestionTask task = managedFileTask("create_new", false);
+        task.setId(7L);
+
+        assertThatThrownBy(() -> provisioner.ensureTargetTables(task))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("目标表 public.ods_orders 已存在，且不是本任务建的");
+
+        verify(statement, never()).execute(org.mockito.ArgumentMatchers.startsWith("DROP TABLE"));
+        verify(targetConnection).rollback();
+        verify(targetConnection, never()).commit();
+    }
+
+    @Test
+    void shouldReportExistingCreateNewTargetAtSaveTimeUnlessThisTaskLandedIt() throws Exception {
+        JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            metadataService,
+            objectMapper,
+            snapshotsOwning(7L, "public", "ods_orders"),
+            mock(IngestionSourceResolver.class)
+        );
+        targetConnection(metadataService, true);
+        IngestionTask owner = managedFileTask("create_new", false);
+        owner.setId(7L);
+
+        assertThat(provisioner.findForeignCreateNewTarget(managedFileTask("create_new", false))).isEqualTo("public.ods_orders");
+        assertThat(provisioner.findForeignCreateNewTarget(owner)).isNull();
+        assertThat(provisioner.findForeignCreateNewTarget(managedFileTask("recreate_existing", true))).isNull();
+    }
+
+    @Test
+    void shouldRejectManagedFileTargetNamesThatAreNotPlainIdentifiers() throws Exception {
+        JdbcMetadataService metadataService = mock(JdbcMetadataService.class);
+        TargetTableProvisioner provisioner = new TargetTableProvisioner(
+            metadataService,
+            objectMapper,
+            mock(IngestionSchemaSnapshotService.class),
+            mock(IngestionSourceResolver.class)
+        );
+        IngestionTask task = managedFileTask("create_new", false);
+        ((ObjectNode) task.getSourceConfig()).set("_fileColumns", objectMapper.valueToTree(List.of(
+            Map.of("name", "dept_name\"", "type", "string"),
+            Map.of("name", "Amount", "type", "string"),
+            Map.of("name", "amount", "type", "string")
+        )));
+
+        assertThatThrownBy(() -> provisioner.ensureTargetTables(task))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("不能以数字开头：dept_name\"")
+            .hasMessageContaining("目标字段名不能重复：amount");
+
+        verify(metadataService, never()).openConnection(any());
     }
 
     @Test
@@ -468,6 +537,15 @@ class TargetTableProvisionerColumnResolutionTest {
         verify(snapshotService, never()).saveSnapshot(
             any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any(), any()
         );
+    }
+
+    private IngestionSchemaSnapshotService snapshotsOwning(Long taskId, String schema, String table) {
+        IngestionSchemaSnapshotService snapshots = mock(IngestionSchemaSnapshotService.class);
+        IngestionSchemaSnapshot snapshot = new IngestionSchemaSnapshot();
+        snapshot.setOdsSchema(schema);
+        snapshot.setOdsTable(table);
+        when(snapshots.findByTask(taskId)).thenReturn(List.of(snapshot));
+        return snapshots;
     }
 
     private Connection targetConnection(JdbcMetadataService metadataService, boolean exists) throws Exception {

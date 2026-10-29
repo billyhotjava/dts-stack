@@ -102,6 +102,9 @@ public class TargetTableProvisioner {
         if (fileLandingPolicy != null && !fullRefresh) {
             throw new IllegalStateException("文件落地仅支持全量导入");
         }
+        if (fileLandingPolicy != null) {
+            requireValidFileTargetNames(readerConfig);
+        }
         try (Connection connection = metadataService.openConnection(targetInfo)) {
             List<ProvisioningPlan> plans = new ArrayList<>();
             for (TableMapping mapping : mappings) {
@@ -163,6 +166,9 @@ public class TargetTableProvisioner {
                         LOG.info("Auto-created table {} for task {}", plan.target().qualifiedName(), task.getId());
                     } else if ("create_new".equals(fileLandingPolicy.landingMode())) {
                         if (exists) {
+                            if (!ownsLandingTable(task, plan.target())) {
+                                throw new IllegalStateException(foreignCreateNewTargetMessage(displayName(plan.target())));
+                            }
                             dropTable(connection, plan.target());
                         }
                         createTable(connection, plan.target(), plan.odsColumns(), false, fileAutoId);
@@ -213,6 +219,68 @@ public class TargetTableProvisioner {
         } catch (Exception ex) {
             throw new IllegalStateException("自动建表失败: " + ex.getMessage(), ex);
         }
+    }
+
+    /**
+     * Save-time check for a "新建目标表" plan: returns the target when it already exists and this task
+     * did not create it, otherwise null. An unreadable plan or an unreachable target returns null,
+     * because {@link #ensureTargetTables} checks again before any DDL.
+     */
+    public String findForeignCreateNewTarget(IngestionTask task) {
+        if (task == null || ModelTargetGuard.isBound(task)) {
+            return null;
+        }
+        try {
+            Map<String, Object> readerConfig = jsonNodeToMap(task.getSourceConfig());
+            Map<String, Object> writerConfig = jsonNodeToMap(task.getDestinationConfig());
+            JdbcMetadataService.JdbcConnectionInfo targetInfo = resolveTargetConnectionInfo(writerConfig);
+            if (!StringUtils.hasText(targetInfo.jdbcUrl())) {
+                return null;
+            }
+            FileLandingPolicy policy = resolveFileLandingPolicy(readerConfig, writerConfig, targetInfo.jdbcUrl());
+            if (policy == null || !"create_new".equals(policy.landingMode())) {
+                return null;
+            }
+            try (Connection connection = metadataService.openConnection(targetInfo)) {
+                TableId target = policy.targetTable();
+                return tableExists(connection, target) && !ownsLandingTable(task, target) ? displayName(target) : null;
+            }
+        } catch (Exception ex) {
+            LOG.warn("Skip save-time landing target check for task {}: {}", task.getId(), ex.getMessage());
+            return null;
+        }
+    }
+
+    static String foreignCreateNewTargetMessage(String table) {
+        return "目标表 " + table + " 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。"
+            + "请换一个表名，或改用“全量重建原表”并确认";
+    }
+
+    private void requireValidFileTargetNames(Map<String, Object> readerConfig) {
+        Object fileColumns = readerConfig == null ? null : readerConfig.get("_fileColumns");
+        if (!(fileColumns instanceof List<?> columns)) {
+            return;
+        }
+        String problem = FileSourceColumnNames.describeInvalidTargetNames(FileSourceColumnNames.targetNames(columns));
+        if (problem != null) {
+            throw new IllegalStateException(problem);
+        }
+    }
+
+    /**
+     * A "新建目标表" plan may replace only a table this task landed before. The schema snapshot saved
+     * after each successful provisioning is that record; any other existing table needs the explicit
+     * "全量重建原表" choice.
+     */
+    private boolean ownsLandingTable(IngestionTask task, TableId target) {
+        if (task == null || task.getId() == null || target == null || schemaSnapshotService == null) {
+            return false;
+        }
+        String schema = StringUtils.hasText(target.schema()) ? target.schema() : "public";
+        return schemaSnapshotService.findByTask(task.getId()).stream().anyMatch(snapshot ->
+            target.table().equalsIgnoreCase(snapshot.getOdsTable())
+                && schema.equalsIgnoreCase(StringUtils.hasText(snapshot.getOdsSchema()) ? snapshot.getOdsSchema() : "public")
+        );
     }
 
     private boolean isFullRefreshMode(String syncMode) {

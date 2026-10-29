@@ -198,3 +198,56 @@ test("uploadTransformFileWithAdmission passes classification and restores admitt
 	assert.equal(result.columns[0].name, "ods_identity_no");
 	assert.equal(result.fieldClassifications?.ods_identity_no, "CONFIDENTIAL");
 });
+
+test("uploadTransformFileWithAdmission keeps typed target names when the file is replaced", async () => {
+	const classificationSeal = {
+		sealId: "11111111-2222-3333-4444-555555555555",
+		subjectType: "FILE",
+		subjectKey: "external-exchange-file:file-002",
+		effectiveLevel: "SECRET",
+		snapshotVersion: 1,
+		checksum: "0123456789abcdef0123456789abcdef",
+		sealedAt: "2026-10-28T08:00:00Z",
+	};
+	const result = await uploadTransformFileWithAdmission({
+		file: new File(["科室,渠道,研制周期"], "fund.csv"),
+		classification: "SECRET",
+		previewLimit: 20,
+		previousFile: {
+			hostPath: "/old/fund.csv",
+			containerPath: "/old/fund.csv",
+			fileType: "csv",
+			columns: [
+				{ name: "dept_name", label: "科室", type: "string", _odsMatched: false },
+				{ name: "channel", label: "渠道", type: "string", _odsMatched: true },
+				{ name: 'cycle"', label: "研制周期", type: "string", _odsMatched: false },
+			],
+			originalName: "fund.csv",
+			classification: "SECRET",
+			classificationSeal,
+		},
+		preserveSavedMapping: true,
+		uploadAndParse: async () => ({
+			hostPath: "/tmp/fund.csv",
+			containerPath: "/data/fund.csv",
+			fileType: "csv",
+			columns: [
+				{ name: "ke_shi", label: "科室", type: "string" },
+				{ name: "qu_dao", label: "渠道", type: "string" },
+				{ name: "yan_zhi_zhou_qi", label: "研制周期", type: "string" },
+			],
+			originalName: "fund.csv",
+			classification: "SECRET",
+			classificationSeal,
+		}),
+	});
+
+	assert.deepEqual(
+		result.columns.map((column) => column.name),
+		["dept_name", "channel", "yan_zhi_zhou_qi"],
+	);
+	assert.deepEqual(
+		result.columns.map((column) => Boolean((column as Record<string, unknown>)._odsMatched)),
+		[false, true, false],
+	);
+});

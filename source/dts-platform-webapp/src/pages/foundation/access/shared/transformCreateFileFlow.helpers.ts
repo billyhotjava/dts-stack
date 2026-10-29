@@ -3,6 +3,7 @@ import type { ClassificationLevel } from "@/utils/classification";
 import { normalizeClassification } from "@/utils/classification";
 import { normalizeText } from "@/utils/textUtils";
 import { mergeFileClassificationAdmission } from "./fileClassificationAdmission.helpers.ts";
+import { isTargetFieldIdentifier } from "./fileTargetSchemaMapping.ts";
 
 type ParsedFileColumn = {
 	name: string;
@@ -185,10 +186,13 @@ export async function uploadTransformFileWithAdmission({
 		const label = normalizeText(column.label).toLowerCase();
 		if (label) previousByLabel.set(label, column);
 	}
+	// Typed names count as much as template matches: dropping them here would regenerate names from
+	// the headers, and the next run would rebuild the landing table with those names.
 	const columns = uploaded.columns.map((column) => {
 		const previous = previousByLabel.get(normalizeText(column.label || column.name).toLowerCase());
-		return previous?.name && (previous as Record<string, any>)._odsMatched
-			? { ...column, name: previous.name, _odsMatched: true }
+		const previousName = previous?.name?.trim();
+		return previousName && isTargetFieldIdentifier(previousName)
+			? { ...column, name: previousName, _odsMatched: Boolean((previous as Record<string, any>)._odsMatched) }
 			: column;
 	});
 	return mergeFileClassificationAdmission({ ...uploaded, columns }, previousFile);

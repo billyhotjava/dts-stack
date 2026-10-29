@@ -34,6 +34,8 @@ export type FileTargetColumnValidationIssue = {
 
 const TARGET_IDENTIFIER_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
+export const isTargetFieldIdentifier = (value: string): boolean => TARGET_IDENTIFIER_PATTERN.test(value.trim());
+
 export const normalizeTargetFieldKey = (value: string): string =>
 	value
 		.trim()
