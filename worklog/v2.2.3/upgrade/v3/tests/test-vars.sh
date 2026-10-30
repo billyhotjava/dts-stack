@@ -40,9 +40,9 @@ for CASE in source executed wrong_day no_target readme_sync; do
   layout "$W" "$DAY"; rm "$W/data/dts-stack/.env"; run bash -c 'source "$1"' _ "$F"
   grep -q 'WARN T=' "$T/out" || fail 'no target warning' ;;
  readme_sync)
-  while IFS= read -r L; do grep -qF -- "$L" "$HERE/README.md" || fail "README lacks: $L"; done \
+  while IFS= read -r L; do grep -qF -- "$L" "$HERE/MANUAL.md" || fail "manual reference lacks: $L"; done \
    < <(grep -E '^[A-Z0-9]+=' "$HERE/dts-upgrade.vars" | grep -vE '^(DAY|T)=' | sed 's/[[:space:]]*#.*//') ;;
  esac
  N=$((N+1)); printf 'PASS %s\n' "$CASE"
 done
-printf 'PASS %s vars cases; sourced in a child bash under a temp root; README in sync.\n' "$N"
+printf 'PASS %s vars cases; sourced in a child bash under a temp root; manual reference in sync.\n' "$N"

@@ -5,33 +5,40 @@ umask 077
 export LC_ALL=C
 usage() {
  cat <<'HELP'
-Usage:
-  bash upgrade-all.sh check --target DIR [--bundle DIR | --host-only]
-  bash upgrade-all.sh apply --target DIR --bundle DIR [--output DIR] --yes [--accept-compose]
-  bash upgrade-all.sh resume --run DIR --yes [--accept-compose]
-  bash upgrade-all.sh status --run DIR
-  bash upgrade-all.sh rollback --run DIR --yes
-Bundle layout: pkg/dts-stack/ + pkg/extra/ (formal no-images package), images/*.tar + SHA256SUMS.
-Options: --project NAME, --timeout SECONDS (600), --classification-wait SECONDS (600),
-         --drop-old-models (explicitly archive/clear all old modeling metadata; default off).
-check is read-only (temporary files only); --host-only checks the host and existing deployment,
-not release readiness. apply checks everything BEFORE downtime, then saves the actual old image
-IDs, stops/cold-backs up the old deployment and volumes, plans/installs the formal release,
-starts prerequisites, and runs v3 steps 01..10. Airflow stays stopped for page/user acceptance.
---accept-compose acknowledges the product Compose replacement after reviewing the site settings.
-Without it, an actual Compose difference stops at the saved plan before installation.
-resume keeps the original backup, validates unchanged inputs, and continues at the failed step.
-A partially installed product tree requires review/rollback, never blind replay.
---yes confirms the maintenance outage, frozen external writes and unused legacy modeling workflows.
-No pull/build/init, image cleanup, automatic database rollback, host Python/jq or secret output.
+06patch → v2.2.3：在解压后的 dts-upgrade-v3 目录执行。
+
+正常升级：
+  bash upgrade-all.sh check
+  bash upgrade-all.sh apply --accept-compose --yes
+  bash upgrade-all.sh status
+
+中断后继续（保留首次备份，不重新执行 apply）：
+  bash upgrade-all.sh resume --accept-compose --yes
+
+需要回滚时，先用 status 核对升级记录，再执行：
+  bash upgrade-all.sh rollback --yes
+回滚会恢复升级前的整套冷备（含 PostgreSQL 数据），冷备后的新写入不会保留。
+
+默认部署目录：/data/dts-stack。
+默认交付目录：本脚本所在目录的上一级，包含 pkg/dts-stack、pkg/extra 和 images。
+默认记录：交付目录 evidence/LATEST_RUN；status/resume/rollback 自动读取。
+不需要修改或 source dts-upgrade.vars；不依赖宿主机 Python3、jq、psql。
+
+特殊现场才需要：--target DIR、--bundle DIR、--output DIR、--project NAME。
+指定历史记录：--run DIR；仅检查主机：check --host-only。
+等待时间：--timeout 600、--classification-wait 600。
+--yes 确认停机、外部停写及旧建模流程已停用；--accept-compose 确认正式 Compose 替换。
+--drop-old-models 仅用于明确要求归档并清空全部旧模型的场景，默认不启用。
+升级结束后 Airflow 保持停止，完成页面、数据和权限验收后再恢复。
+详细说明见 ONE-COMMAND.md；手工排障见 MANUAL.md。
 HELP
 }
 die() { printf 'STOP: %s\n' "$*" >&2; exit 2; }
 canonical() { [[ $1 == /* && $1 != / && $1 != *$'\n'* && $1 != *$'\t'* && $(readlink -m -- "$1") == "$1" ]]; }
 apart() { [[ $1 != "$2" && $1 != "$2"/* && $2 != "$1"/* ]]; }
 ((BASH_VERSINFO[0]>4 || (BASH_VERSINFO[0]==4 && BASH_VERSINFO[1]>=4))) || die 'Bash 4.4+ is required'
-MODE=${1:-check}
-case $MODE in -h|--help) usage; exit 0;; check|apply|resume|status|rollback) (($#==0)) || shift;; *) usage >&2; exit 2;; esac
+MODE=${1:-help}
+case $MODE in -h|--help|help) usage; exit 0;; check|apply|resume|status|rollback) shift;; *) usage >&2; exit 2;; esac
 TARGET=/data/dts-stack; BUNDLE=''; OUTPUT=''; RUN=''; PROJECT=''; YES=no; ACCEPT=no; DROP=no; HOST_ONLY=no; WAIT=600; CLASS_WAIT=600
 while (($#)); do
  case $1 in
@@ -47,8 +54,9 @@ done
 [[ $WAIT =~ ^[1-9][0-9]{0,5}$ && $CLASS_WAIT =~ ^[0-9]{1,4}$ ]] && ((CLASS_WAIT<=3600)) || die 'invalid timeout/classification-wait'
 case $MODE in apply|resume|rollback) [[ $YES == yes ]] || die "$MODE changes the deployment; add --yes";; esac
 [[ $HOST_ONLY == no || $MODE == check ]] || die '--host-only is only available for check'
-for tool in docker bash awk sed grep sort sha256sum tar find readlink install stat du df cp ln date cut cmp timeout tee diff xargs wc sleep; do command -v "$tool" >/dev/null || die "missing offline command: $tool"; done
+for tool in docker bash awk sed grep sort sha256sum tar find readlink install stat du df cp ln mv date cut cmp timeout tee diff xargs wc sleep; do command -v "$tool" >/dev/null || die "missing offline command: $tool"; done
 HERE=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
+BUNDLE=${BUNDLE:-$(dirname -- "$HERE")}
 [[ -f $HERE/lib/release-images.sh ]] || die 'incomplete v3 directory: lib/release-images.sh'
 if [[ -f $HERE/SHA256SUMS ]]; then
  (cd "$HERE"; sha256sum --quiet -c SHA256SUMS) || die 'v3 tool fails its formal checksums'
@@ -129,6 +137,29 @@ load_run() {
  [[ $accept_argument != yes ]] || ACCEPT=yes
 }
 
+select_run() {
+ if [[ -n $RUN ]]; then load_run; return; fi
+ local base=${OUTPUT:-$BUNDLE/evidence} pointer expected_target=$TARGET expected_bundle=$BUNDLE
+ canonical "$BUNDLE" && [[ -d $BUNDLE ]] || die 'invalid release bundle; specify --bundle'
+ canonical "$base" && apart "$TARGET" "$base" || die 'invalid evidence directory; specify --output or --run'
+ pointer=$base/LATEST_RUN
+ if [[ ! -e $pointer && ! -L $pointer ]]; then
+  if [[ $MODE == status ]]; then printf '尚无升级记录。先执行 check，通过后再执行 apply；历史记录可用 --run 指定。\n'; exit 0; fi
+  die '找不到最近升级记录；请用 --run 指定原运行目录，不要重新执行 apply'
+ fi
+ [[ -f $pointer && ! -L $pointer ]] && [[ $(wc -l < "$pointer") == 1 ]] || die 'invalid LATEST_RUN; specify the original --run directory'
+ IFS= read -r RUN < "$pointer"
+ load_run
+ [[ $TARGET == "$expected_target" && $BUNDLE == "$expected_bundle" ]] || die '最近记录属于其他部署或交付目录；请核对后用 --run 明确指定'
+ printf '使用升级记录：%s\n' "$RUN"
+}
+
+remember_run() {
+ local pointer=$OUTPUT/.LATEST_RUN.$$
+ printf '%s\n' "$RUN" > "$pointer"
+ mv -fT -- "$pointer" "$OUTPUT/LATEST_RUN"
+}
+
 TMP=$(mktemp -d)
 LOCK=''; TEE=''; PHASE=preflight; STEP=''; LOGGING=no
 finish() {
@@ -172,32 +203,39 @@ if [[ $MODE == apply ]]; then
  } | sort -zu | xargs -0 sha256sum > "$RUN/inputs.sha256"
  sha256sum "$TARGET/.env" "$TARGET/imgversion.conf" "$TARGET/docker-compose.legacy.yml" > "$RUN/target-before.sha256"
 else
- load_run
+ select_run
 fi
 if [[ $MODE == status ]]; then
  printf 'Run: %s\nTarget: %s\nSource: %s\n' "$RUN" "$TARGET" "$RELEASE_SHA"
  for stage in backup plan install prerequisites migration; do [[ ! -f $RUN/done/$stage ]] || printf 'DONE %s\n' "$stage"; done
+ if [[ -f $RUN/ROLLED_BACK ]]; then printf 'ROLLED BACK：已恢复旧版本，服务保持停止；核对后按旧版本启动方式启动。\n'; exit 0; fi
  [[ ! -f $RUN/FAILED ]] || cat "$RUN/FAILED"
  [[ ! -f $RUN/COMPLETE ]] || printf 'TECHNICAL COMPLETE; browser/user acceptance is separate.\n'
  exit 0
+fi
+if [[ -f $RUN/ROLLED_BACK ]]; then
+ [[ $MODE == rollback ]] || die '该记录已回滚，不能 resume；请先核对旧版本运行状态'
+ printf 'ROLLED BACK：该记录已回滚，不重复恢复。\n'; exit 0
 fi
 LOCK_PARENT=/data/dts-upgrade-evidence/upgrade-all-locks
 install -d -m 700 "$LOCK_PARENT"
 candidate=$LOCK_PARENT/$(printf '%s\n%s\n' "$TARGET" "$PROJECT" | sha256sum | cut -d' ' -f1)
 mkdir -- "$candidate" 2>/dev/null || die "another/interrupted upgrade owns $candidate"
 LOCK=$candidate
+[[ $MODE != apply ]] || remember_run
 exec 3>&1 4>&2
 exec > >(trap '' INT; tee -a "$RUN/console.log") 2>&1
 TEE=$!; LOGGING=yes
 if [[ $MODE == rollback ]]; then
  PHASE=rollback
  bash "$HERE/inplace-upgrade.sh" rollback --backup "$RUN/backup" --yes
- printf 'ROLLED BACK. Services stay stopped; start the restored old version through its original Compose/start.sh.\n'
+ printf '%s\n' "$(date -Iseconds)" > "$RUN/ROLLED_BACK"
+ printf 'ROLLED BACK：已恢复整套冷备（含 PostgreSQL 数据）。服务保持停止，核对后按旧版本方式启动。\n'
  exit 0
 fi
 sha256sum --quiet -c "$RUN/inputs.sha256" || die 'tools/package/images changed since this run; restore the original inputs before resume'
 if [[ -f $RUN/COMPLETE ]]; then printf 'TECHNICAL COMPLETE: %s (no upgrade steps repeated).\n' "$RUN"; exit 0; fi
-printf 'Run %s; release source %s. Airflow remains stopped; no automatic database rollback.\n' "$RUN" "$RELEASE_SHA"
+printf 'Run %s; release source %s. Airflow remains stopped; failures require explicit recovery or rollback.\n' "$RUN" "$RELEASE_SHA"
 for phase in backup plan install; do
  PHASE=$phase
  [[ ! -f $RUN/done/$phase ]] || continue
@@ -317,6 +355,7 @@ cp "$RUN/catalog.tsv" "$RUN/images-after.tsv"
 printf 'technical-complete\n' > "$RUN/COMPLETE"
 rm -f "$RUN/FAILED"
 printf 'TECHNICAL COMPLETE: %s; migration evidence: %s\n' "$RUN" "$MIGRATION"
+printf '升级技术检查完成。请继续验收页面、数据和用户权限；Airflow 仍保持停止。\n'
 if [[ -s $MIGRATION/screen-classification-failures.tsv ]]; then printf 'ATTENTION: screen configuration exceptions remain; review %s/screen-classification-failures.tsv.\n' "$MIGRATION"; fi
 printf 'Airflow stays stopped. Browser/data/permission acceptance is still required.\n'
 printf 'Original Airflow services to consider after acceptance:\n'
