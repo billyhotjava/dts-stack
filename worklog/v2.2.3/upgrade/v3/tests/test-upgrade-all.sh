@@ -129,6 +129,13 @@ echo script > "$run/steps/$step.done"
 [[ $step != 10-airflow ]] || echo complete > "$run/COMPLETE"
 MOCK
  done
+ for tool in python python3 jq; do
+  cat > "$W/bin/$tool" <<'MOCK'
+#!/usr/bin/env bash
+printf 'forbidden-host-tool %s\n' "$0" >> "$FAKE_CALLS"
+exit 127
+MOCK
+ done
  chmod +x "$W/bin/"* "$TOOLS/steps/"*.sh
  (cd "$TOOLS"; find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum > SHA256SUMS)
  PATH=$W/bin:$ORIGINAL_PATH; export PATH
@@ -138,11 +145,63 @@ run() { set +e; bash "$TOOLS/upgrade-all.sh" "$@" > "$W/out" 2>&1; RC=$?; set -e
 expect() { [[ $RC == "$1" ]] || fail "exit=$RC expected=$1"; }
 find_run() { RUN=$(find "$B/evidence" -maxdepth 1 -type d -name 'upgrade-all-*' | sort | tail -1); [[ -n $RUN ]] || fail 'no run directory'; }
 N=0
-for CASE in help needs_yes host_only host_timezone host_empty_anonymous check bad_checksum wrong_revision wrong_arch unknown_tag missing_dts checksum_omits package_tampered config_digest external_bind external_volume project_mismatch apply tool_tamper compose_swap backup_failure compose_review load_drift resume resume_drift partial_install status rollback rollback_needs_yes drop_models exceptions; do
+for CASE in help default_bundle no_args_help default_apply latest_status_empty latest_resume_empty latest_resume latest_status latest_rollback latest_invalid latest_target_mismatch latest_bundle_mismatch latest_custom_output rolled_back_resume needs_yes host_only host_timezone host_empty_anonymous check bad_checksum wrong_revision wrong_arch unknown_tag missing_dts checksum_omits package_tampered config_digest external_bind external_volume project_mismatch apply tool_tamper compose_swap backup_failure compose_review load_drift resume resume_drift partial_install status rollback rollback_needs_yes drop_models exceptions; do
  unset FAKE_OUTSIDE FAKE_PROJECT FAKE_FAIL FAKE_LOAD_DRIFT FAKE_PARTIAL_INSTALL FAKE_EXCEPTIONS FAKE_COMPOSE_SWAP
  setup
  case $CASE in
  help) run --help; expect 0 ;;
+ no_args_help) run; expect 0; grep -q 'apply' "$W/out" || fail 'no-argument invocation lacks operator help' ;;
+ default_bundle)
+  run check --target "$TARGET"; expect 0
+  [[ ! -e $B/evidence ]] || fail 'read-only check created evidence or a latest-run pointer' ;;
+ default_apply)
+  run apply --target "$TARGET" --accept-compose --yes; expect 0; find_run
+  [[ $(cat "$B/evidence/LATEST_RUN") == "$RUN" ]] || fail 'latest run was not recorded'
+  [[ $(stat -c %a "$B/evidence/LATEST_RUN") == 600 ]] || fail 'latest pointer is not private'
+  [[ -f $RUN/COMPLETE ]] || fail 'default bundle upgrade incomplete' ;;
+ latest_status_empty)
+  run status --target "$TARGET"; expect 0
+  [[ ! -e $B/evidence ]] || fail 'status created an evidence directory'
+  grep -q '尚无升级记录' "$W/out" || fail 'empty status lacks a clear explanation' ;;
+ latest_resume_empty)
+  run resume --target "$TARGET" --yes; expect 2
+  ! grep -q '^phase ' "$FAKE_CALLS" || fail 'resume without a run changed state' ;;
+ latest_custom_output)
+  run apply --target "$TARGET" --output "$W/custom-evidence" --accept-compose --yes; expect 0
+  [[ -f $W/custom-evidence/LATEST_RUN ]] || fail 'custom output lacks latest pointer'
+  run status --target "$TARGET" --output "$W/custom-evidence"; expect 0
+  grep -q 'TECHNICAL COMPLETE' "$W/out" || fail 'custom-output status cannot find its run' ;;
+ latest_resume|latest_status|latest_rollback|latest_invalid|latest_target_mismatch|latest_bundle_mismatch|rolled_back_resume)
+  export FAKE_FAIL=07-start
+  run apply --target "$TARGET" --accept-compose --yes; [[ $RC != 0 ]] || fail 'failure injection ineffective'; find_run
+  case $CASE in
+   latest_resume)
+    run resume --target "$TARGET" --yes; expect 0
+    [[ -f $RUN/COMPLETE ]] || fail 'automatic resume did not complete'
+    [[ $(grep -c '^phase backup$' "$FAKE_CALLS") == 1 ]] || fail 'automatic resume repeated the original backup' ;;
+   latest_status)
+    run status --target "$TARGET"; expect 0; grep -q '07-start' "$W/out" || fail 'automatic status missed the failed step' ;;
+   latest_rollback)
+    run rollback --target "$TARGET" --yes; expect 0
+    [[ -f $FAKE_STATE/rolled-back && -f $RUN/ROLLED_BACK ]] || fail 'automatic rollback lacks its completion record'
+    run status --target "$TARGET"; expect 0; grep -q 'ROLLED BACK' "$W/out" || fail 'status misreports a rolled-back run' ;;
+   latest_invalid)
+    printf '../wrong-run\n' > "$B/evidence/LATEST_RUN"
+    run resume --target "$TARGET" --yes; expect 2 ;;
+   latest_target_mismatch)
+    run rollback --target "$W/another-target" --yes; expect 2
+    [[ ! -f $FAKE_STATE/rolled-back ]] || fail 'latest pointer selected a different deployment' ;;
+   latest_bundle_mismatch)
+    mkdir -p "$W/another-bundle/evidence"
+    cp "$B/evidence/LATEST_RUN" "$W/another-bundle/evidence/"
+    run rollback --target "$TARGET" --bundle "$W/another-bundle" --yes; expect 2
+    [[ ! -f $FAKE_STATE/rolled-back ]] || fail 'latest pointer selected a different release bundle' ;;
+   rolled_back_resume)
+    run rollback --target "$TARGET" --yes; expect 0
+    before=$(wc -l < "$FAKE_CALLS")
+    run resume --target "$TARGET" --yes; expect 2
+    [[ $(wc -l < "$FAKE_CALLS") == "$before" ]] || fail 'resume re-entered a rolled-back deployment' ;;
+  esac ;;
  needs_yes) run apply --target "$TARGET" --bundle "$B"; expect 2; ! grep -q '^phase ' "$FAKE_CALLS" || fail 'changed without confirmation' ;;
  host_only) run check --target "$TARGET" --host-only; expect 0; ! grep -q '^phase ' "$FAKE_CALLS" || fail 'host-only mutated deployment' ;;
  host_timezone) export FAKE_OUTSIDE=timezone; run check --target "$TARGET" --host-only; expect 0 ;;
@@ -194,6 +253,7 @@ for CASE in help needs_yes host_only host_timezone host_empty_anonymous check ba
   ! grep -qE '^phase |^docker (load|run|stop|tag|pull)' "$FAKE_CALLS" || fail 'invalid/check preflight changed state' ;;
  esac
  ! grep -q 'must-not-print' "$W/out" || fail 'site secret leaked'
+ ! grep -q '^forbidden-host-tool ' "$FAKE_CALLS" || fail 'controller requires host Python or jq'
  ! grep -qE '^docker (pull|build|commit|cp)|prune|compose .*down' "$FAKE_CALLS" || fail 'controller performed an unexpected operation'
  N=$((N+1))
 done
