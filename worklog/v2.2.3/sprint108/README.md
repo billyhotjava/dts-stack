@@ -1,8 +1,10 @@
-# Sprint108：大屏导入新版不丢现场调整、编辑器补齐配置、甘特图按配置工作
+# Sprint108：大屏导入与配置完善、甘特图改进、门户分层浏览
 
 版本：`v2.2.3`；规划日期：2026-10-28；状态：**IN_PROGRESS**（2026-10-28 开始编码；源码/测试进度见 [it/README.md](it/README.md)；还没有正式构建、部署和页面验收）。
 
 目标：现场导入新版大屏 JSON 时，现场在编辑器里做过的调整自动保留，两边都改过的地方逐条确认；大屏 ID、授权、公开链接、菜单跳转都不变，人工设置的最低密级保留，实际密级按合并后的数据来源重新计算。编辑器表单里没有的配置项，现场可以直接改组件配置。甘特图用哪些列、状态怎么判、明细显示什么，都在编辑器里配置，不再靠改前端代码；所有甘特图的今日线、延期天数和明细弹窗都按数据库当天日期计算，不用电脑时间。
+
+2026-10-31 范围补充：新增 F4“数据门户分层浏览与领导首页”，让领导先看总览、再进入部门和业务明细；保留数据域归类、已有门户与大屏身份。F4 尚未编码，不改变 F0–F3 的历史完成记录。
 
 ## 背景
 
@@ -14,12 +16,14 @@
 
 用户决定（2026-10-28）：06patch 会退役，现在以 v2.2.3 为主。本 Sprint 只在 v2.2.3 实施，不移植 06patch。
 
-本 Sprint 有四个 Feature：
+本 Sprint 有五个 Feature：
 
 - **F0-基线与大屏来源**：证明能验收；导入→保存→导出不丢内容；大屏 JSON 改回 v2.2.3 `it/` 维护，并保证组件 ID 稳定。
 - **F1-导入新版保留现场调整**：用三份配置比较后合并；导入记录可以撤回；列表页能认出同一来源的大屏；导入时一次选好查询数据库。
 - **F2-组件配置直接编辑与跨大屏复制**：直接编辑组件配置 JSON 和全局变量 JSON；组件可以跨大屏复制，也可以粘贴 JSON 片段。
 - **F3-甘特图按配置取数与显示**：字段对应、状态规则、明细弹窗字段可配置；所有甘特图改用数据库当天日期；现有大屏不改配置时，显示不变。
+
+- **F4-数据门户分层浏览与领导首页**：在已有门户上增强三级浏览、角色首页、别名排序、跨屏条件和返回路径，目录不扩大内容权限。
 
 ## 1. 阅读入口
 
@@ -31,7 +35,9 @@
 | [F1 Feature 与 Task](features/F1-导入新版保留现场调整/README.md) | 接口、表、界面、走查步骤、7 个任务 |
 | [F2 Feature 与 Task](features/F2-组件配置直接编辑与跨大屏复制/README.md) | 直接编辑配置和跨大屏复制的界面与规则 |
 | [F3 Feature 与 Task](features/F3-甘特图按配置取数与显示/README.md) | 甘特图的逻辑字段、配置项、兼容规则 |
-| [测试计划](it/README.md) / [交付基线](it/baseline.md) | TC01–TC34 与验收环境 |
+| [F4 Feature 与 Task](features/F4-数据门户分层浏览与领导首页/README.md) | 门户浏览范围、十个任务、实施顺序和验收 |
+| [门户分层浏览设计](assets/02-数据门户分层浏览设计.md) | 已有门户复用、默认规则、接口／数据、安全和异常协作 |
+| [测试计划](it/README.md) / [交付基线](it/baseline.md) | TC01–TC58 与验收环境；F4 细节见 [门户验收计划](it/F4-门户浏览验收.md) |
 
 ## 2. 基线与范围
 
@@ -39,7 +45,8 @@
 - 开发与构建目录：84.99 `/opt/prod/s10/v2.2.3`；部署目录：`/data/dts-stack`。按项目 CLAUDE.md 走正式构建和发布，部署、升级前须用户确认。
 - 范围内：
   - `source/dts-platform-webapp/src/analytics/pages/screens/`、`.../project-cockpit/`；
-  - `source/dts-analytics` 的 `ScreenResource` 和新表 `analytics_screen_import`；
+  - `source/dts-analytics` 的 `ScreenResource` 和新表 `analytics_screen_import`；F4 扩展已有 `DataPortalService/Resource`、门户目录／绑定及最小设置存储；
+  - F4 复用前端 `DataPortalPage`、编排抽屉和运行时；必要的菜单可达性／审计登记走 dts-admin 现有事实源，不直接改部署库；
   - `worklog/v2.2.3/s10/it/` 的大屏交付文件与检查脚本（D15 开始前，大屏 JSON 先改 06patch `it/` 再同步，F3-T07 按此执行）。
 - 范围外：见 §13。
 
@@ -56,6 +63,12 @@
 | R7 | 组件能跨大屏复制 | 开发侧只带一个组件的 JSON 片段到现场即可 |
 | R8 | 甘特图取数、状态、明细可配置 | 编辑器里配置；现有大屏不配置时显示不变；所有甘特图按数据库当天日期，不用电脑时间 |
 | R9 | 交付侧前提 | 大屏 JSON 在 v2.2.3 `it/` 维护；生成脚本保持组件 ID 稳定；导入→保存→导出不丢内容 |
+| R10 | 门户分层浏览 | 数据域归类保留，按总览／部门／明细组织可复用内容，不强制每条目录三层 |
+| R11 | 领导默认首页 | 服务端按角色／部门、门户默认和合法首项选择，显式链接先验证目标 |
+| R12 | 业务可维护导航 | 目录、别名、层级、顺序、默认页可编排，原内容不复制，写入冲突不覆盖 |
+| R13 | 门户不扩大权限 | 只呈现已发布可读内容，未共享屏仅创建人和系统管理员可查，撤销后移除入口 |
+| R14 | 三级下钻与恢复 | 受控传递年度／部门／项目，返回和刷新保留合法上下文，后端限制数据范围 |
+| R15 | 存量与交付兼容 | 目录／绑定／大屏ID和ACL不变，兼容F1、旧链接、Chrome95和离线升级回退 |
 
 ## 4. 时间盒与容量
 
@@ -67,7 +80,8 @@
 | F1 | 17–24 | 含联调、QA、正式交付；含 D18 的边界处理（行锁、`_conflict` 补三项、双方新增同一 ID、连续撤回） |
 | F2 | 4.5–6 | 纯前端 |
 | F3 | 10–15 | 前端为主，另改一张交付大屏的 SQL（T07，D21）；含 D19 的日期处理和 D20 所有甘特改用数据库日期（T06）；T05 只做评估 |
-| 合计 | 35–50.5 | F2、F3 可以和 F1 并行 |
+| F4 | 24–37 | 复用已有门户，含设计、开发测试、兼容、联调、QA与交付支持；不含Sprint107-F3/F4安全前置实现；待T01核容量 |
+| 合计 | 59–87.5 | 原F0–F3为35–50.5，新增F4为24–37；未锁定人员和日期，不能沿用旧交付承诺 |
 
 ## 5. 现状勘察账本 (Context Ledger)
 
@@ -109,6 +123,14 @@
 | L32 | 除设备方式外，甘特图都在用电脑时间：项目汇总方式和 `renderMode=board` 的实际条“至今”终点、今日线用 `Date.now()`，时间轴也会拉到电脑当天；普通甘特图（不设 `renderMode`）用 `new Date()` 和 `Date.now()`。`resolveEquipmentTaskDates`、`buildEquipmentGanttProjects` 的 `now` 参数默认值是 `Date.now()`，漏传时会悄悄用电脑时间。只有数据库数据源的查询结果带 `databaseId`；组件库默认甘特是写在配置里的静态任务，项目管理指挥中心模板的甘特用接口数据源，两者都没有数据库可查日期。三张交付大屏的甘特都是数据库数据源，每屏一个。`specialCharts.tsx` 已有 787 行 | `project-cockpit/components/ProjectGanttBoard.tsx:471,480`；`HierarchicalGantt.tsx:154,473`；`GanttTimeline.tsx:77,145`；`equipmentGanttDates.helpers.ts:17`；`equipmentGanttAdapter.ts:52`；`screens/renderers/echarts/specialCharts.tsx:57-77,91,106-107`；`screens/hooks/useCardDataSource.ts:572`；`screens/componentLibrary.ts:67-78`；`screens/projectManagementCommandCenterTemplate.ts:636-643` |
 | L33 | 项目汇总甘特的延期天数取自模型列，前端不重算：交付屏 SQL 取 `COALESCE(d.delay_days, 0) AS "延期天数"`。`biz_dwd_project_node_v2` 是物化表，`delay_days` 在构建时算：已完成为“实际完成 − 计划完成”；未完成且计划日已过时为 `COALESCE(last_update_time, current_date) − plan_date`。没填过更新时间的未完成节点，延期天数停在构建那天 | `worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-execution-board-v4.json`（甘特 SQL）；`.../it/pjm/models/current/models/dwd/biz_dwd_project_node_v2.sql:1,32-39` |
 | L34 | 还有别的组件读建模当天的 `delay_days`、`is_due`：执行看板屏的逾期排行表 `gpmc-execution-top-overdue`（`delay_days`）、逾期率卡 `gpmc-execution-kpi-overdue-rate`（`is_due`）；战略总览屏 5 个组件；执行下钻屏 4 个组件。模型里的是否完成、是否超期完成、是否未完成来自完成情况字典，不依赖日期。执行看板屏现在的源头是 06patch `it/pjm/screens/gpmc-execution-board-v4.json` | `.../it/pjm/screens/current/project-management/gpmc-execution-board-v4.json`、`gpmc-strategic-overview-v4.json`、`gpmc-drill-execution-v4.json`；`biz_dwd_project_node_v2.sql:72-83`；`.../it/screens-from-06patch.json:74-75` |
+| L35 | 2026-10-31 F4调查基线为 `f00edb66e`，与L1–L34的历史基线分开。GitNexus CLI可启动，但门户query未给出可用执行流；本轮逐项读源码，未修改产品符号 | 84.99 `/opt/prod/s10/v2.2.3`；根AGENTS；F4共享设计§1 |
+| L36 | 大屏管理仍按domainId筛选；门户已有左侧目录、右侧已发布内容和全屏容器 | `screens/ScreensPage.tsx`、`DataPortalPage.tsx`、`PortalPreviewFrame.tsx` |
+| L37 | 已有门户目录和内容绑定实体／表，0053迁移和/api/data-portal CRUD；深度6、200目录、1000绑定为现有上限 | `domain/AnalyticsDataPortalDirectory.java`、`AnalyticsDataPortalItem.java`；`service/DataPortalService.java`、`web/rest/DataPortalResource.java` |
+| L38 | 已有门户编排抽屉、树构建和兼容路由；别名、角色首页和显式排序UI需补齐，未指定目标不自动选角色首页 | `screens/DataPortalEditorDrawer.tsx`、`dataPortalTree.ts`、`DataPortalPage.tsx`；前端 `routes/sections/dashboard/static-routes.tsx` |
+| L39 | 门户GET当前返回原始snapshot，前端与已发布可读内容求交；需补服务端过滤、统一首页／深链和撤销处理 | `DataPortalResource.get`、`DataPortalService.snapshot`、`buildDataPortalTree` |
+| L40 | 大屏与门户菜单有既有分离迁移；必须保留菜单ID和可见性；已有跨屏选择和内部视图钻取可复用 | admin `20260830-01_separate_screen_management_and_data_portal.xml`；`ScreenJumpPicker.tsx`、`ScreenRuntimeContext.tsx` |
+| L41 | 本会话已确认未共享屏仅创建人和系统管理员可查；导航首页／目录不能自动授权；F1同ID合并是门户引用的兼容前提 | 用户共享规则；`ScreenPermissionService`；本Sprint R2、D1、F4设计§3 |
+| L42 | 部门数据隔离与唯一deptCode已有Sprint107-F3/F4规划，台账仍DRAFT；F3首批只覆盖项目执行屏与同源驾驶舱，F4不能假设全部屏已有部门隔离 | [Sprint107-F3](../sprint107/features/F3-同一大屏按部门显示数据/README.md)、[Sprint107-F4](../sprint107/features/F4-全平台统一部门编码/README.md)；F4共享设计§1.1 |
 
 **开放问题**（勘察没有定论，需要用户或实施期确认）：
 
@@ -147,6 +169,11 @@
 | D19 | 甘特图时间 | 今日线、逾期/延期天数、临期判断、明细弹窗里的偏差，一律按数据库当天日期计算（复用 `useEquipmentDay`，L31），不读模型里构建当天算好的延期列，也不退回电脑时间；读不到数据库日期时和现在一样显示提示。改用状态列（D13 的 `column`）后也不例外 | 用户 2026-10-28 规则：“即使改为读取状态列，今日线、延期和弹窗仍须保持数据库时间口径” | F3-T03/T04 | 已定 |
 | D20 | 其他甘特图的日期 | 所有甘特图都改用数据库当天日期：项目汇总方式、`renderMode=board`、普通甘特图和设备方式一样复用 `useEquipmentDay`（L31），今日线、实际条“至今”的终点、时间轴右端都用它，不再用电脑时间（L32）。读日期时和读不到时的表现和设备方式一样。数据源不是数据库（静态任务、接口数据源）时没有数据库日期可读：不画今日线，进行中的任务不画到“今天”，也不用电脑时间。数据库数据源的甘特在电脑日期和数据库日期相同时显示不变。项目汇总方式的延期天数见 D21 | 用户 2026-10-28 决定“都改用数据库日期”；现场电脑时间可能不准，同一张屏上不能有两个“今天” | F3-T06 | 已定 |
 | D21 | 项目汇总的延期天数 | 交付屏 SQL 用模型里的同一个公式在查询时算：已完成为“实际完成 − 计划完成”；未完成且计划日已过为 `COALESCE(last_update_time, CURRENT_DATE) − plan_date`。只把建模时的 `current_date` 换成查询时的 `CURRENT_DATE`，“填过更新时间的按更新时间截止”不变；前端不重算，模型不改。同一张执行看板屏上的逾期排行表、逾期率卡也读建模当天的值（L34），一并改。战略总览屏、执行下钻屏不在本 Sprint | 用户 2026-10-28 同意 Q7 的建议；符合 D19；同一张屏上只有一个“今天” | F3-T07 | 已定 |
+| D22 | 门户业务分层 | 数据域保留，采用总览→部门→明细默认阅读路径，允许专题少一层；不复制部门／项目屏 | 用户2026-10-31认可分析并要求新增Feature | F4全部 | 已定方向 |
+| D23 | 入口与复用 | 大屏入口双视图复用已有DataPortalPage业务；保留旧/bi/portal路径、菜单ID与受众，不增加第三套门户 | L36–L40，兼顾领导入口与既有菜单分离 | F4-T01/T05 | 实现方案待T01冻结 |
+| D24 | 首页与下钻 | 按合法角色／部门首页、门户默认、首个可读项选择；显式目标先验权；受控传参、面包屑与历史恢复 | R11/R14；参数不能变成权限来源 | F4-T01/T03/T04/T07 | 详细规则建议，见共享设计 |
+| D25 | 门户权限 | 复用原ACL、发布态、密级和数据范围；编排不授权；未共享只允许创建人／系统管理员；撤销后台即时拒绝，浏览器≤60秒清理 | 用户既定共享规则，L39/L41 | F4-T04/T05/T09 | 权限原则已定；刷新预算待实测 |
+| D26 | 存储与版本 | 扩展原目录／绑定和最小首页设置，保持ID；配置按现有保存方式生效，不新增门户发布／资产登记引擎 | L37，A3/A4；F1更新仍用同一屏 | F4-T01/T03/T08 | 复用原则已定；物理字段待T01 |
 
 ## 7. 端到端接口约定
 
@@ -164,6 +191,8 @@
 
 F2、F3 只改前端，保存走现有 PUT，不加接口。
 
+F4复用 `/api/data-portal`，扩展运行态／管理态、编排和首页规则；完整草案、前后端数据职责和参数安全见[门户分层浏览设计](assets/02-数据门户分层浏览设计.md#4-页面数据与接口草案)，编码前由F4-T01冻结。不能将下面F1的G1通过状态扩展解释为F4接口已通过。
+
 ## 8. Gate Registry
 
 | Gate | 项目 | 状态 | 证据 | 未过则关联 Task |
@@ -176,15 +205,20 @@ F2、F3 只改前端，保存走现有 PUT，不加接口。
 | G3 | 发布安全 | PENDING | `assets/release-plan.md`（F1-T07 产出） | F1-T07 |
 | G4 | 可运维性 | PENDING | `assets/runbook.md`（F1-T07 产出：导入合并操作说明与撤回） | F1-T07 |
 | G4 | DoD 验收 | PENDING | `it/` | F1-T07 |
+| G0 | F4角色、实例、三层屏及存量门户样本 | GAP | [F4基线](it/baseline.md#f4-增量基线2026-10-31) | F4-T02 |
+| G1 | F4详细设计／接口／测试与预算 | GAP | [共享设计](assets/02-数据门户分层浏览设计.md)、[F4验收](it/F4-门户浏览验收.md) | F4-T01/T02 |
+| G2 | F4实现、开发验证和评审 | PENDING | 尚未实现 | F4-T03–T09 |
+| G3 | F4正式交付与恢复演练 | PENDING | 尚未构建／演练 | F4-T08/T10 |
+| G4 | F4 QA、页面／业务验收及运维 | PENDING | TC35–TC58全部NOT_RUN | F4-T10 |
 
 ## 9. 领域不变量自检
 
 | 不变量 | 本 Sprint 的做法 |
 |---|---|
-| A1 改符号前跑 `gitnexus_impact` | 各任务单列出要分析的符号。GitNexus 在 84.99 不可用（Sprint107 已知风险）；实施时工具若仍不可用，就用 grep 调用点清单代替，并在提交说明里写明 |
+| A1 改符号前跑 `gitnexus_impact` | 各任务列出要分析的符号；编码前必须执行upstream impact，HIGH/CRITICAL先报告，过期索引先更新。F0–F3历史工具记录保留；F4当前CLI可启动但定位有盲区（L35），补源码调用证据，不豁免工具要求或宣称零影响 |
 | A4 不造平行实现 | 合并复用 `screenConfigDiff.ts` 的组件表和变量表工具（D3）；保存复用 PUT 的写入步骤；底稿表的理由见 D4 |
-| A5 提交前 `gitnexus_detect_changes` | 同 A1 |
-| B1 不加菜单和页面 | 入口放在编辑器“更多”菜单、列表页导入弹窗、版本历史面板 |
+| A5 提交前 `gitnexus_detect_changes` | 每次提交前检查staged范围；F4仅文档也须执行，不用历史工具限制豁免 |
+| B1 复用既有入口 | F0–F3仍用编辑器／列表／版本面板；F4以共享组件支持大屏双视图并保留旧门户路由，不新增全局菜单或重复门户，必要可达性变更走admin事实源 |
 | B4 分页 | 导入记录列表每页 10 条 |
 | B5 单文件不超过 800 行 | `ComponentRenderer.tsx`、`ScreensPage.tsx`、`ScreenHeader.tsx` 已经超标（L16），本 Sprint 不让它们继续增长，新逻辑放新文件 |
 | B6 Chrome 95 | 系统剪贴板只作增强（D11）；sha256 由后端计算，不依赖 `crypto.subtle`（HTTP 下不能用） |
@@ -203,8 +237,13 @@ F2、F3 只改前端，保存走现有 PUT，不加接口。
 | [F1](features/F1-导入新版保留现场调整/README.md) | 导入新版保留现场调整 | 7 | P0 | IN_PROGRESS（T01、T02 DONE；T03–T06 源码完成；T07 DRAFT） |
 | [F2](features/F2-组件配置直接编辑与跨大屏复制/README.md) | 组件配置直接编辑与跨大屏复制 | 3 | P1 | IN_PROGRESS（T01–T03 源码完成） |
 | [F3](features/F3-甘特图按配置取数与显示/README.md) | 甘特图按配置取数与显示 | 7 | P1 | IN_PROGRESS（T01 DONE；T02、T04、T06 源码完成；T07 READY；T03 等 Q4；T05 只做评估） |
+| [F4](features/F4-数据门户分层浏览与领导首页/README.md) | 数据门户分层浏览与领导首页 | 10 | P1 | DRAFT（T01/T02设计READY；其余8项DRAFT，未编码） |
 
 **顺序**：F0-T01 → F1-T01、F1-T02 并行 → F1-T03 → F1-T04/T05/T06 → F1-T07 集中交付。F2 可以和 F1-T03 并行（F2-T02 等 F0-T01 修好 dependsOn）。F3 独立，可以和 F1 并行。F0-T02、F0-T03 等 Q1、Q2 有答复再开始。
+
+**F4顺序**：T01与T02并行开展设计 → T03/T04接口与权限 → T05/T06最小配置到浏览路径 → T07跨屏下钻；T08方案提前写、真实演练等实现 → T09开发联调 → T10独立QA／业务验收／正式交付。不能等全部下钻完成才首次集成。部门参数复用依赖Sprint107-F3/F4实际交付与启用证明（L42）；前置未满足时禁用受限路径，完整F4不能DONE。
+
+**统计（2026-10-31）**：5 Feature、30 Task；DONE=3、IN_PROGRESS=11、READY=3（原F3-T07及新增F4-T01/T02）、DRAFT=13、BLOCKED=0。F0–F3状态沿用原记录；F4增加10项且未进入编码。
 
 ## 11. 追溯矩阵
 
@@ -219,6 +258,12 @@ F2、F3 只改前端，保存走现有 PUT，不加接口。
 | R7 | F2 | T03 | TC21 | `it/` |
 | R8 | F3 | T01–T04、T06、T07 | TC22–TC25、TC32–TC34 | `it/` |
 | R9 | F0 | T01、T03 | TC01–TC04 | `it/` |
+| R10 | F4 | T01、T05、T06 | TC35、TC38、TC52 | `it/F4-门户浏览验收.md`，全部NOT_RUN |
+| R11 | F4 | T01、T03–T05 | TC35–TC37、TC47 | 同上 |
+| R12 | F4 | T03、T06 | TC38–TC40、TC54 | 同上 |
+| R13 | F4 | T04、T05 | TC40–TC44、TC47、TC51 | 同上 |
+| R14 | F4 | T01、T04、T07 | TC48–TC50 | 同上 |
+| R15 | F4 | T08–T10 | TC45、TC46、TC51–TC58 | 同上 |
 
 ## 12. 完成标准
 
@@ -229,14 +274,16 @@ F2、F3 只改前端，保存走现有 PUT，不加接口。
 - [ ] 容器部署：84.99 按正式流程部署（须用户确认），`0056` 迁移在已有库上执行成功。
 - [ ] 真实页面验收：在 Chrome 95 完成 TC16–TC21、TC23、TC25、TC26 的走查，以及 TC31–TC34 的页面部分，截图存入 `it/`；TC26 证明合并后公开链接和授权不变、人工最低密级不变、实际密级已重新计算，并且可以撤回。
 
+- [ ] F4：TC35–TC58按[验收计划](it/F4-门户浏览验收.md)分层执行；领导首页→部门→明细→返回、权限撤销、旧门户／F1兼容均验收；正式包、容器部署、真实页面／业务分别留证，未执行不得借用F0–F3结果。
+
 ## 13. 非目标
 
 - 不做多人同时编辑时的实时合并。
 - 不做组件内部数组的逐项合并。
 - 不移植 06patch。
-- 不新增菜单和页面，不改发布门禁，不改 PKI 登录。
+- 不新增全局菜单或重复门户；F4复用现有页面业务补双视图，保留原路由／菜单ID；不改内容发布门禁，不改PKI登录。
 - 不支持在配置里写脚本（例如在 JSON 里写 JS 函数）。
-- 本 Sprint 只改甘特图；其他写死的组件（如 finance-kit 插件）按现场需要往后排。
+- 图表组件专项只改甘特图；F4做门户编排和浏览，不重写图表渲染器；其他写死的组件（如finance-kit插件）按现场需要往后排。
 - 甘特图“项目汇总改用父 ID 树”只做评估（F3-T05），不实施。
 - 战略总览屏、执行下钻屏里的延期数仍是建模当天的值（L34），本 Sprint 不改。
 
@@ -248,3 +295,4 @@ F2、F3 只改前端，保存走现有 PUT，不加接口。
 | 2026-10-28 | 按用户给的三条规则修订：① 密级只保留人工最低密级，实际密级合并后重新计算（D8 改为已定，L29）；② 补齐双方新增同一 ID、连续撤回、历史底稿清理、并发保存四类边界（D18，合并规则 §10，L30）；③ 甘特图改用状态列后，今日线、延期和弹窗仍按数据库当天日期（D19 已定，D20 建议，L31、L32）。新增 TC27–TC32。 |
 | 2026-10-28 | 用户确认 D20“都改用数据库日期”：D20 改为已定，范围扩大到项目汇总方式、`renderMode=board`、普通甘特图；数据源不是数据库时不画今日线。拆出 F3-T06，F3-T03 不再等 D20。补充 L32，新增 L33、Q7（项目汇总的延期天数是构建那天的值）、TC33。初估改为 34–49 人日。 |
 | 2026-10-28 | 用户同意 Q7 的建议：新增 D21（已定）和 F3-T07，执行看板屏的甘特、逾期排行表、逾期率卡在查询时按数据库当天算延期天数和是否到期，模型不改。新增 L34、TC34。初估改为 35–50.5 人日。 |
+| 2026-10-31 | 用户要求把三级大屏／数据门户分析落入新Feature。新增F4、十个任务、共享设计、TC35–TC58与F4基线／预算；补L35–L42、R10–R15、D22–D26和依赖／容量。复用已存在门户，不新增并行实现；仅文档，未编码、构建、部署或业务验收。 |
