@@ -76,3 +76,7 @@ def normalize_ods_project(project):
     contract = dict(contract)
     contract["landingSql"] = {name: contract["landingSql"][name] for name in shapes}
     (project / "file-ods-contract.json").write_text(json.dumps(contract, ensure_ascii=False, indent=2) + "\n")
+    # New packages use the reviewed runtime macro, not the immutable source archive's old copy.
+    (project / "macros").mkdir(exist_ok=True)
+    (project / "macros/dts_schema_only.sql").write_bytes(
+        (ROOT / "services/dts-dbt/macros/dts_schema_only.sql").read_bytes())

@@ -6,6 +6,22 @@
   {{ return('double precision' if normalized == 'doubleprecision' else normalized) }}
 {% endmacro %}
 
+{# Legacy file landing used varchar(500) for metadata. Reuse its larger capacity, never shrink it.
+   Business columns and non-ODS schema-only models retain exact physical type validation. #}
+{% macro dts_schema_existing_type_matches(name, expected_type, actual_type, ods_landing=false) %}
+  {% set expected = dts_schema_physical_type(expected_type) %}
+  {% set actual = dts_schema_physical_type(actual_type) %}
+  {% if expected == actual %}{{ return(true) }}{% endif %}
+  {% set technical_strings = ['_dts_source_system', '_dts_source_table', '_dts_batch_id',
+      '_dts_execution_id', '_dts_task_id', '_dts_source_file', '_dts_source_sheet', '_dts_file_hash'] %}
+  {% if ods_landing != true or name not in technical_strings %}{{ return(false) }}{% endif %}
+  {% set required = modules.re.fullmatch('varchar[(]([1-9][0-9]*)[)]', expected) %}
+  {% if required is none %}{{ return(false) }}{% endif %}
+  {% if actual in ['text', 'varchar'] %}{{ return(true) }}{% endif %}
+  {% set available = modules.re.fullmatch('varchar[(]([1-9][0-9]*)[)]', actual) %}
+  {{ return(available is not none and available.group(1) | int >= required.group(1) | int) }}
+{% endmacro %}
+
 {% materialization dts_schema_only, adapter='postgres' %}
   {% set target_relation = this.incorporate(type='table') %}
   {% set existing = adapter.get_relation(database=this.database, schema=this.schema, identifier=this.identifier) %}
@@ -62,8 +78,8 @@
     {% if actual | length != columns | length %}{{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: column count') }}{% endif %}
     {% for column in columns %}
       {% set row = actual.get(column['name']) %}
-      {% if row is none or dts_schema_physical_type(row[1]) != dts_schema_physical_type(column['data_type']) or row[2] == column['nullable'] %}
-        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: ' ~ column['name']) }}
+      {% if row is none or not dts_schema_existing_type_matches(column['name'], column['data_type'], row[1], config.get('dts_ods_landing', false)) or row[2] == column['nullable'] %}
+        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: ' ~ column['name'] ~ ' (expected type=' ~ column['data_type'] ~ ', nullable=' ~ column['nullable'] ~ '; actual type=' ~ (row[1] if row is not none else 'MISSING') ~ ', nullable=' ~ (not row[2] if row is not none else 'MISSING') ~ ')') }}
       {% endif %}
       {% if column.get('identity', false) and not row[3] %}
         {{ exceptions.raise_compiler_error('MODEL_SCHEMA_IDENTITY_MISMATCH: ' ~ column['name']) }}

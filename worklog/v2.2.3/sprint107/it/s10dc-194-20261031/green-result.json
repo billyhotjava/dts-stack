@@ -1,0 +1,28 @@
+{
+  "caseCount": 19,
+  "dbtExit": 1,
+  "sourceRowsAndStructureUnchanged": true,
+  "scope": "disposable PostgreSQL, no live deployment access",
+  "failures": [],
+  "results": {
+    "bounded_for_text": "error",
+    "business_wider": "error",
+    "legacy_dts_batch_id": "success",
+    "exact": "success",
+    "legacy_dts_file_hash": "success",
+    "legacy_dts_execution_id": "success",
+    "legacy_dts_source_sheet": "success",
+    "legacy_dts_source_file": "success",
+    "legacy_dts_source_table": "success",
+    "legacy_dts_task_id": "success",
+    "legacy_text": "success",
+    "legacy_unbounded": "success",
+    "legacy_wider": "success",
+    "non_landing": "error",
+    "nullability": "error",
+    "reserved_unknown": "error",
+    "technical_narrower": "error",
+    "technical_wrong_type": "error",
+    "downstream": "success"
+  }
+}
