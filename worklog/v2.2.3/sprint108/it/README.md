@@ -81,3 +81,7 @@
 - `it/fixtures/`：r4 等测试用文件（不进入 `s10/it` 正式交付）。
 - `it/YYYYMMDD-<内容>.md`：每次执行的记录，写明提交 SHA、命令、输出摘要、截图链接。
 - 截图放在 `it/screenshots/`，文件名带 TC 编号。
+
+## F4 HTML交互原型（独立记录）
+
+2026-10-31新增[离线原型](../features/F4-数据门户分层浏览与领导首页/demo/README.md)与[原型验证记录](../features/F4-数据门户分层浏览与领导首页/demo/verification.md)：目录版和单文件版分别通过16项模拟交互检查。这里的PR场景不代替真实API、数据库、产品Chrome95或业务验收；TC35–TC58仍全部NOT_RUN，F4与各产品Task状态不变。

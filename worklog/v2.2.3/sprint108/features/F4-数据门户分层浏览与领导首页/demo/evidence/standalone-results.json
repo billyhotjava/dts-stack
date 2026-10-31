@@ -1,0 +1,27 @@
+{
+  "browser": "Chrome/156.0.8078.73",
+  "protocol": "1.3",
+  "source": "Remote Kunpeng source copied with SHA256 verification; local file:// browser consumer",
+  "url": "file:///tmp/sprint108-f4-prototype-20261031/browser-source/demo/standalone.html",
+  "passed": [
+    "PR01 leader default overview and computed sample KPIs",
+    "PR02 year and department survive drill and back",
+    "PR03 browser reload and history restore context",
+    "PR04 department role home and hidden unauthorized menus",
+    "PR05 private screen owner/system administrator only",
+    "PR06 alias edit persists; source name and ID remain unchanged",
+    "PR07 same-screen aliases, menu sorting and role homepage",
+    "PR08 add group and binding, choose default; reject duplicate",
+    "PR09 concurrent save rejects stale revision and preserves input",
+    "PR10 revoke removes all aliases of current content and clears active view",
+    "PR11 explicit unauthorized link and forged parameter rejected",
+    "PR12 empty/error/loading scenes and retry",
+    "PR13 Feature and all ten Task originals readable offline",
+    "PR14 no authorized content reveals no hidden project or screen name",
+    "PR15 desktop 1366x768 and mobile 390x844 have no document overflow",
+    "PR16 document structure, console and same-origin-only assets"
+  ],
+  "errors": [],
+  "network": [],
+  "chrome95": "Static compatibility review only; actual Chrome 95 not executed."
+}

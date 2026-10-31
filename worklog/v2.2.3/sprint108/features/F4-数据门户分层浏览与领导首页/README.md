@@ -137,3 +137,7 @@
 ## 9. 本次规划记录
 
 2026-10-31：按用户指令建立 F4 和十个任务，补充共享设计、测试计划、Sprint 范围与队列。仅文档；未修改产品源码、SQL、镜像配置和部署目录。
+
+## 10. HTML交互原型
+
+2026-10-31按用户要求新增[demo目录](demo/README.md)，打开[HTML原型](demo/index.html)即可体验默认首页、三级浏览、门户编排、角色切换与异常状态，并在页面内阅读Feature和T01–T10全文。所有数据、权限与保存均为本地模拟，不连接真实DTS接口；F4和各产品Task状态不因此变为DONE，TC35–TC58仍为NOT_RUN。原型验证单独记录在[demo/verification.md](demo/verification.md)。
