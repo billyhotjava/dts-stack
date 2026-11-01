@@ -1,0 +1,37 @@
+{
+  "sourceCommit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
+  "sourceAndTests": {
+    "patentAssets": 6,
+    "fileOdsContract": 5,
+    "platformArchiveImport": 1,
+    "existingItRegressions": 31,
+    "status": "PASS"
+  },
+  "formalBuild": {
+    "package": "patent/models/patent-dbt-model-20261101-r2-integrated.zip",
+    "sha256": "3ab204f059685db59868b54a763dd1f5561455fc7df9cb18098bccb6719c1841",
+    "sqlModels": 7,
+    "importableModels": 6,
+    "dbtTests": {
+      "pass": 18,
+      "expectedWarn": 1
+    },
+    "sqlOracleChecksPerFormalRun": 4560,
+    "status": "PASS"
+  },
+  "jsonImportSave": {
+    "components": 51,
+    "queries": 15,
+    "warnings": 0,
+    "roundTripStable": true
+  },
+  "deployment": {
+    "executed": false
+  },
+  "realPageAcceptance": {
+    "executed": false
+  },
+  "browserPreview": {
+    "executed": false
+  }
+}

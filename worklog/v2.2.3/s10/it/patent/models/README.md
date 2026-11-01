@@ -1,5 +1,7 @@
 # 专利模型
 
+当前正式包：[patent-dbt-model-20261101-r2-integrated.zip](patent-dbt-model-20261101-r2-integrated.zip)（[SHA256](patent-dbt-model-20261101-r2-integrated.zip.sha256)、[构建证据](patent-integrated-build-evidence-20261101-r2.json)）。源码提交 5998ce9811cff556c9862659682b0c8e54b3ddaa，正式 ARM64 工具镜像 dts-dbt:1.10.0 / postgres:17.6。
+
 [models/current/](current/) 是本次基于正式 Excel 的模型源码，含 7 个 SQL 节点、6 个可导入模型：SOURCE 1、DIMENSION 2、FACT 1、SUMMARY 1、APPLICATION 1，另有 1 个 STG 技术视图。原项目名和已有生命周期维度定义编码保持不变。
 
 正式构建入口（仓库根目录）：

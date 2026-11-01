@@ -1,0 +1,114 @@
+{
+  "sourceCommit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
+  "businessStringType": "varchar(500)",
+  "technicalColumns": [
+    {
+      "name": "_dts_source_system",
+      "data_type": "varchar(200)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_table",
+      "data_type": "varchar(300)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_import_time",
+      "data_type": "timestamp",
+      "nullable": true
+    },
+    {
+      "name": "_dts_batch_id",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_execution_id",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_task_id",
+      "data_type": "varchar(64)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_file",
+      "data_type": "varchar(500)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_sheet",
+      "data_type": "varchar(200)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_file_hash",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_row_number",
+      "data_type": "integer",
+      "nullable": true
+    }
+  ],
+  "landingSql": {
+    "ods_patent_register": {
+      "preSql": [
+        "create table \"public\".\"ods_patent_register\" (\"id\" bigserial primary key, \"seq_no\" varchar(500), \"patent_name\" varchar(500), \"patent_type\" varchar(500), \"patent_no\" varchar(500), \"application_date\" varchar(500), \"authorization_date\" varchar(500), \"first_publication_date\" varchar(500), \"patentee\" varchar(500), \"inventors\" varchar(500), \"department_name\" varchar(500), \"agency_name\" varchar(500), \"patent_status\" varchar(500), \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
+        "CREATE TABLE IF NOT EXISTS \"ods_patent_register\" (\"id\" bigserial primary key, \"seq_no\" varchar(500), \"patent_name\" varchar(500), \"patent_type\" varchar(500), \"patent_no\" varchar(500), \"application_date\" varchar(500), \"authorization_date\" varchar(500), \"first_publication_date\" varchar(500), \"patentee\" varchar(500), \"inventors\" varchar(500), \"department_name\" varchar(500), \"agency_name\" varchar(500), \"patent_status\" varchar(500), \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_patent_register.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_patent_register.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_patent_register.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_patent_register.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_patent_register.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_patent_register.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_patent_register.xlsx', \"_dts_row_number\" INTEGER)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"id\" bigserial",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"seq_no\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"patent_name\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"patent_type\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"patent_no\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"application_date\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"authorization_date\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"first_publication_date\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"patentee\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"inventors\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"department_name\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"agency_name\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"patent_status\" varchar(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_source_system\" SET DEFAULT 'ods_patent_register.xlsx'",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_source_table\" SET DEFAULT 'ods_patent_register.xlsx'",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_import_time\" SET DEFAULT timezone('Asia/Shanghai', now())",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_batch_id\" SET DEFAULT 'ods_patent_register.xlsx'",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_execution_id\" SET DEFAULT 'package-fixture'",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_task_id\" SET DEFAULT 'ods_patent_register.xlsx'",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_source_file\" SET DEFAULT 'ods_patent_register.xlsx'",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_source_sheet\" SET DEFAULT 'ods_patent_register.xlsx'",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_patent_register.xlsx'",
+        "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
+      ],
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_patent_register\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_patent_register\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
+      ]
+    }
+  },
+  "sourceHashes": {
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fe1321a333887598dfe162f3370abc82a55e43addfe69a68a0ed430eaa249f11",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "fd08cf295cba71bf4c15b860ad1383222f8d15a5b4a48d3244e37cc5b6261410"
+  }
+}
