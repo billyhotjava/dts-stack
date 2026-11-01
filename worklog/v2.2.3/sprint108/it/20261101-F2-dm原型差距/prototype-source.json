@@ -1,0 +1,33 @@
+{
+  "branch": "v2.2.3",
+  "investigationHead": "2aefe871862ac3dde0b5cc52fe36b2fea5c77f33",
+  "prototypeLastChange": "466f78ee28fa9aaf355c316b2fa62a199faacb10",
+  "files": [
+    {
+      "path": "worklog/prototype/dm/dataworks-kimball/index.html",
+      "sha256": "ee3f903dfacf9bae524e4eef8dc913689e935a09c5db2ccbadd678aade64bc6c",
+      "gitBlob": "63a7a8bdf19fc9bce41ec114e50782e0877687ec"
+    },
+    {
+      "path": "worklog/prototype/dm/dataworks-kimball/app.js",
+      "sha256": "3e390bf4100d01efa3675d0eb929a84a957d99cbb4b72737d2f09a12a1fc2d2c",
+      "gitBlob": "d1e2dd3118013573faf9243cec03d49153c97b3c"
+    },
+    {
+      "path": "worklog/prototype/dm/dataworks-kimball/styles.css",
+      "sha256": "9655b1309cd339c57ea47f2f467b72751cc1044e21a42e383089254d13911377",
+      "gitBlob": "578147dd8f7748830276344531e20d6adf0ee942"
+    },
+    {
+      "path": "worklog/prototype/dm/dataworks-kimball/prototype-data.js",
+      "sha256": "b72f1c4623b9068ebdc705a9f467cb8a20a76130b076117a0fee98571aff58d2",
+      "gitBlob": "47a70c22317c7526a859f6397dec3f22b7584fc6"
+    },
+    {
+      "path": "worklog/prototype/dm/dataworks-kimball/README.md",
+      "sha256": "649a27dea884cf7aae733edf476aa1db8c8752a3336522ee18346eec20789971",
+      "gitBlob": "cf5b181c12da43831bcbccdeefb583b77123551c"
+    }
+  ],
+  "note": "Reference files read only; no claim about unprovided Windows-local modifications."
+}
