@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+	initializeModelSpecCreationContext: vi.fn(),
 	createWarehousePlan: vi.fn(),
 	getWarehousePlanSources: vi.fn(),
 	saveWarehousePlanSources: vi.fn(),
@@ -17,6 +18,8 @@ vi.mock("@/api/warehousePlanApi", () => ({
 	getWarehousePlanSources: mocks.getWarehousePlanSources,
 	saveWarehousePlanSources: mocks.saveWarehousePlanSources,
 }));
+
+vi.mock("@/api/modelSpecApi", () => ({ initializeModelSpecCreationContext: mocks.initializeModelSpecCreationContext }));
 
 vi.mock("@/api/platformApi", () => ({
 	listCatalogAssetsV2: mocks.listCatalogAssetsV2,
@@ -53,6 +56,11 @@ beforeEach(() => {
 		version: 1,
 		etag: "sources:1",
 		checkedAt: "2026-08-12T00:00:00Z",
+	});
+	mocks.initializeModelSpecCreationContext.mockResolvedValue({
+		planId: "plan-created",
+		departmentCode: "1204",
+		writable: true,
 	});
 	mocks.createWarehousePlan.mockResolvedValue({
 		planId: "plan-created",
@@ -199,7 +207,7 @@ describe("ModelSourceInventoryDialog", () => {
 		expect(onSourcesChanged).toHaveBeenCalledWith([confirmedSource], "plan-1");
 	});
 
-	it("creates a source-driven modeling context when the first physical source is registered", async () => {
+	it("initializes the department public layer and confirms an existing first-source candidate", async () => {
 		const candidateSource = {
 			...confirmedSource,
 			confirmationStatus: "CANDIDATE" as const,
@@ -242,13 +250,8 @@ describe("ModelSourceInventoryDialog", () => {
 		});
 		await act(async () => undefined);
 
-		expect(mocks.createWarehousePlan).toHaveBeenCalledWith(
-			expect.objectContaining({
-				name: "ODS 项目计划",
-				onboardingMode: "ASSET_FIRST",
-				initialSourceRefs: [{ sourceType: "CATALOG_TABLE", sourceId: "asset-1" }],
-			}),
-		);
+		expect(mocks.initializeModelSpecCreationContext).toHaveBeenCalledOnce();
+		expect(mocks.createWarehousePlan).not.toHaveBeenCalled();
 		expect(mocks.saveWarehousePlanSources).toHaveBeenCalledWith("plan-created", 1, [
 			{
 				bindingId: "binding-1",
