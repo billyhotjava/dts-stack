@@ -1,0 +1,20 @@
+[
+  {
+    "service": "dts-platform",
+    "containerId": "4681dbb34be6",
+    "state": "running",
+    "imageTag": "dts-platform:1.0.0",
+    "imageId": "sha256:4f8488e7aeabe3687ff0f202952608aa53d45441c54f99566fc57b8e4f1ee731",
+    "revision": "5a4b023f0a576b72349b648f96ab3bb467e90f19",
+    "created": "2026-10-29T08:16:30.37541188Z"
+  },
+  {
+    "service": "dts-platform-webapp",
+    "containerId": "a3f889888738",
+    "state": "running",
+    "imageTag": "dts-platform-webapp:1.0.0",
+    "imageId": "sha256:dc757396370a1bcbae985323ec0db50b4db154dcfb21f10db876abbd391e340a",
+    "revision": "90fb74ddf8b65bb002c159c41deb454b22d01cda",
+    "created": "2026-10-29T15:38:12.085302538Z"
+  }
+]

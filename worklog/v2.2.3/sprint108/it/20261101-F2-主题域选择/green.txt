@@ -1,0 +1,13 @@
+ RUN  v4.1.0 /opt/prod/s10/v2.2.3/source/dts-platform-webapp
+ ✓ src/pages/data-modeling/prototype/ReverseImportSubjectDomains.test.tsx (3 tests) 562ms
+   ✓ explains the same empty state in per-model application settings without creating a fake selectable subject  504ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx (5 tests) 1646ms
+   ✓ filters provenance and sets/restores the entire 500-model result rather than its mounted page  1035ms
+ ✓ src/pages/data-modeling/prototype/ReverseModelingPlanning.test.tsx (1 test) 1041ms
+   ✓ retains business process and both application mappings and clears preview blockers  1040ms
+ ✓ src/api/services/modelingImportContextService.planning.test.ts (3 tests) 7ms
+ ✓ src/pages/data-modeling/prototype/ReverseModelingPage.layout.source-contract.test.ts (7 tests) 8ms
+ Test Files  5 passed (5)
+      Tests  19 passed (19)
+   Start at  17:12:37
+   Duration  14.04s (transform 599ms, setup 0ms, import 7.70s, tests 3.26s, environment 2.55s)

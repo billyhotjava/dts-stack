@@ -1,0 +1,51 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/v2.2.3/source/dts-platform-webapp
+
+ ❯ src/pages/data-modeling/prototype/ReverseImportSubjectDomains.test.tsx (3 tests | 2 failed) 479ms
+   × distinguishes an unselected mart from a mart with no confirmed subject and explains how to make drafts selectable 36ms
+   ✓ offers only subjects of the selected mart without an empty-state warning 8ms
+   × explains the same empty state in per-model application settings without creating a fake selectable subject 434ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportSubjectDomains.test.tsx > distinguishes an unselected mart from a mart with no confirmed subject and explains how to make drafts selectable
+AssertionError: expected '请选择主题域' to be '请先选择数据集市' // Object.is equality
+
+Expected: "请先选择数据集市"
+Received: "请选择主题域"
+
+ ❯ src/pages/data-modeling/prototype/ReverseImportSubjectDomains.test.tsx:59:40
+     57|  let select = await batch("");
+     58|  expect(select.disabled).toBe(true);
+     59|  expect(select.options[0].textContent).toBe("请先选择数据集市");
+       |                                        ^
+     60|  expect(host.querySelector("a")).toBeNull();
+     61|  select = await batch("mart");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportSubjectDomains.test.tsx > explains the same empty state in per-model application settings without creating a fake selectable subject
+AssertionError: expected '主题域该数据集市无已确认主题域尚未设置' to contain '草稿'
+
+Expected: "草稿"
+Received: "主题域该数据集市无已确认主题域尚未设置"
+
+ ❯ expectMaintenanceHelp src/pages/data-modeling/prototype/ReverseImportSubjectDomains.test.tsx:47:30
+     45| }
+     46| function expectMaintenanceHelp(element: Element) {
+     47|  expect(element.textContent).toContain("草稿");
+       |                              ^
+     48|  expect(element.textContent).toContain("确认发布");
+     49|  expect(element.textContent).toContain("重新进入导入页面");
+ ❯ src/pages/data-modeling/prototype/ReverseImportSubjectDomains.test.tsx:86:2
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  17:09:26
+   Duration  5.75s (transform 304ms, setup 0ms, import 3.88s, tests 479ms, environment 1.25s)
+

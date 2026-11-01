@@ -1,0 +1,20 @@
+{
+  "url": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/reverse",
+  "options": [
+    {
+      "value": "",
+      "text": "请选择主题域"
+    },
+    {
+      "value": "f521619d-871d-428f-96b3-d3475495e371",
+      "text": "专利主题域 · DATA_DOMAIN_PATENT"
+    },
+    {
+      "value": "6974bf4d-fb07-45ed-8667-4db7b592c55f",
+      "text": "项目管理进度主题域 · DATA_DOMAIN_PROJECT_PROGRESS"
+    }
+  ],
+  "selected": "f521619d-871d-428f-96b3-d3475495e371",
+  "applicationSelected": "f521619d-871d-428f-96b3-d3475495e371",
+  "responses": []
+}

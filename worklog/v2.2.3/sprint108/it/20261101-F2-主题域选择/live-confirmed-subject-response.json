@@ -1,0 +1,35 @@
+{
+  "url": "https://bi.test.yuzhicloud.com/api/modeling/subject-domains?status=CURRENT&offset=0&limit=100",
+  "status": 200,
+  "body": {
+    "status": 200,
+    "message": "OK",
+    "code": null,
+    "data": [
+      {
+        "id": "f521619d-871d-428f-96b3-d3475495e371",
+        "code": "DATA_DOMAIN_PATENT",
+        "name": "专利主题域",
+        "purpose": "专利测试",
+        "martId": "553a8d41-48a5-45d9-a7f5-127b87a97a1e",
+        "status": "CURRENT",
+        "revision": 2,
+        "checksum": "f5a3a62e4dc911fa90881ab321878487574075e1edb085c6e8a614b24940bc81",
+        "createdAt": "2026-11-01T08:28:09.563719Z",
+        "updatedAt": "2026-11-01T09:04:32.943774Z"
+      },
+      {
+        "id": "6974bf4d-fb07-45ed-8667-4db7b592c55f",
+        "code": "DATA_DOMAIN_PROJECT_PROGRESS",
+        "name": "项目管理进度主题域",
+        "purpose": "This is a test",
+        "martId": "553a8d41-48a5-45d9-a7f5-127b87a97a1e",
+        "status": "CURRENT",
+        "revision": 2,
+        "checksum": "5eab88281070d9a3e21f12bf4fa26554a10da5bc230a1f77dcd94a582b7392bb",
+        "createdAt": "2026-11-01T01:45:00.218741Z",
+        "updatedAt": "2026-11-01T09:04:40.495054Z"
+      }
+    ]
+  }
+}
