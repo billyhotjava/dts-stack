@@ -573,6 +573,8 @@ models:
         layer: ADS
         technicalOnly: false
         modelType: APPLICATION
+        consumptionScenarios:
+        - 专利全流程监控与明细查询
         grain:
           statement: 每件专利一行的大屏查询数据
           keys:
