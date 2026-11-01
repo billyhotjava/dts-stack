@@ -18,7 +18,7 @@ import yaml
 
 IT = Path(__file__).resolve().parent
 DOMAINS = ("pjm", "eqp", "finance", "patent")
-SNAPSHOT_DOMAINS = ("pjm", "eqp", "finance")
+SNAPSHOT_DOMAINS = ("pjm", "eqp", "finance", "patent")
 SNAPSHOT = "byte-for-byte formal ZIP source; target metadata remains inside ZIP"
 
 

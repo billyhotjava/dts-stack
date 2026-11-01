@@ -10,7 +10,7 @@ import yaml
 
 CATALOGS = ["business-categories-and-domains", "business-processes", "warehouse-layers", "data-marts", "subject-domains"]
 PROCESS_SUBJECTS = {
-    "PRJ_OVERSIGHT": "PJM_OVERVIEW",
+    "PRJ_OVERSIGHT": "PJM_OVERVIEW", "PATENT_REGISTER": "PATENT_OVERVIEW",
     "PRJ_PROGRESS": "PJM_PROGRESS", "PRJ_FOLLOWUP": "PJM_FOLLOWUP", "PRJ_RISK": "PJM_RISK",
     "EQP_PROCUREMENT": "EQP_TRACKING", "QUALITY_ISSUE": "PJM_QUALITY", "QUALITY_MEASURE": "PJM_QUALITY",
     "TECH_CHANGE": "PJM_TECH", "TECH_MEASURE": "PJM_TECH", "MATERIAL_DELIVERY": "PJM_MATERIAL",
@@ -21,8 +21,10 @@ PROCESS_SUBJECTS = {
 
 
 def process_for(package: str, name: str) -> str | None:
-    if name.startswith("dim_") or package == "patent":
+    if name.startswith("dim_"):
         return None
+    if package == "patent":
+        return "PATENT_REGISTER"
     if "composite" in name:
         return "PRJ_OVERSIGHT"
     if package == "finance":
@@ -59,12 +61,16 @@ def domain_for(package: str, name: str, authored: str | None) -> str:
 def models_for(root: Path, package: str) -> list[dict]:
     # Immutable combined source snapshot; delivered projects are split by the integrated builder.
     project = root / ("pjm" if package == "eqp" else package) / "models/dbt_model"
+    if package == "patent" and (root / "patent/models/current").is_dir():
+        project = root / "patent/models/current"
     manifest_path = project / "target/manifest.json"
     manifest = json.loads(manifest_path.read_text()) if manifest_path.exists() else None
     if manifest:
         nodes = [v for v in manifest["nodes"].values() if v["resource_type"] == "model"]
     else:
-        nodes = [{"name": p.stem, "original_file_path": str(p.relative_to(project)), "meta": {}} for p in sorted((project / "models").rglob("*.sql"))]
+        metadata = {m["name"]: m.get("config", {}).get("meta", m.get("meta", {}))
+                    for y in (project / "models").rglob("*.yml") for m in (yaml.safe_load(y.read_text()) or {}).get("models", [])}
+        nodes = [{"name": p.stem, "original_file_path": str(p.relative_to(project)), "meta": metadata.get(p.stem, {})} for p in sorted((project / "models").rglob("*.sql"))]
     if package in {"pjm", "eqp"}:
         nodes = [node for node in nodes if ("eqp" in node["name"]) == (package == "eqp")]
     if package == "eqp":
@@ -83,9 +89,9 @@ def models_for(root: Path, package: str) -> list[dict]:
         model_type = meta.get("modelType") or ("TECHNICAL" if technical else "DIMENSION" if name.startswith("dim_") else {"DWD": "FACT", "DWS": "SUMMARY", "ADS": "APPLICATION"}[layer])
         process = process_for(package, name) if model_type in ("FACT", "SUMMARY", "APPLICATION") else None
         domain = domain_for(package, name, meta.get("domainCode"))
-        mart = {"pjm": "PJM_MART", "eqp": "EQP_MART", "finance": "FINANCE_MART"}.get(package) if model_type == "APPLICATION" else None
+        mart = {"pjm": "PJM_MART", "eqp": "EQP_MART", "finance": "FINANCE_MART", "patent": "PATENT_MART"}.get(package) if model_type == "APPLICATION" else None
         subject = (PROCESS_SUBJECTS.get(process) or "PJM_OVERVIEW") if mart else None
-        records.append({"name": name, "file": node.get("file") or str((project / node["original_file_path"]).relative_to(root)), "businessCategoryCode": "S10_PRJ", "dataDomainCode": domain, "authoredDomainCode": meta.get("domainCode"), "warehouseLayerCode": layer, "modelType": model_type, "technicalOnly": bool(technical), "businessProcessCode": process, "dataMartCode": mart, "subjectDomainCode": subject, "planningStatus": "TEST_BASELINE_NOT_APPLIED", "semanticEvidence": "package-meta.dts" if meta else "source-path-and-governance-guide"})
+        records.append({"name": name, "file": node.get("file") or str((project / node["original_file_path"]).relative_to(root)), "businessCategoryCode": "S10_PRJ", "dataDomainCode": domain, "authoredDomainCode": meta.get("domainCode"), "warehouseLayerCode": "ODS_RAW" if model_type == "SOURCE" and layer == "ODS" else layer, "modelType": model_type, "technicalOnly": bool(technical), "businessProcessCode": process, "dataMartCode": mart, "subjectDomainCode": subject, "planningStatus": "TEST_BASELINE_NOT_APPLIED", "semanticEvidence": "package-meta.dts" if meta else "source-path-and-governance-guide"})
     return records
 
 
@@ -104,7 +110,8 @@ def generate(root: Path) -> None:
         by_name = {r["name"]: r for r in records}
         screen_root = root / ("pjm/screens/current/eqp" if package == "eqp" else package + "/screens")
         extra = sorted((root / "eqp/screens").glob("gpmc-eqp-risk-*.json")) if package == "eqp" else []
-        for path in sorted(screen_root.rglob("gpmc-*.json")) + extra:
+        pattern = "s10-patent-*.json" if package == "patent" else "gpmc-*.json"
+        for path in sorted(screen_root.rglob(pattern)) + extra:
             if package == "pjm" and "eqp" in path.relative_to(root / "pjm/screens").parts:
                 continue
             screen = json.loads(path.read_text())
@@ -112,7 +119,7 @@ def generate(root: Path) -> None:
             for component in screen["components"]:
                 query = component.get("dataSource", {}).get("sqlConfig", {}).get("query", "")
                 refs.update(re.findall(r"\b(?:FROM|JOIN)\s+(?:public\.)?((?:biz_|dim_|stg_)[a-z0-9_]+)", query, re.I))
-            screens.append({"name": screen["name"], "file": str(path.relative_to(root)), "modelNames": sorted(refs), "dataDomainCodes": sorted({by_name[n]["dataDomainCode"] for n in refs if n in by_name}), "dataMartCode": "EQP_MART" if package == "eqp" else "PJM_MART", "status": "CANDIDATE" if "candidates" in path.parts else "PENDING_PAGE_ACCEPTANCE"})
+            screens.append({"name": screen["name"], "file": str(path.relative_to(root)), "modelNames": sorted(refs), "dataDomainCodes": sorted({by_name[n]["dataDomainCode"] for n in refs if n in by_name}), "dataMartCode": "EQP_MART" if package == "eqp" else "PATENT_MART" if package == "patent" else "PJM_MART", "status": "CANDIDATE" if "candidates" in path.parts else "PENDING_PAGE_ACCEPTANCE"})
         target = root / package / "planning"
         target.mkdir(parents=True, exist_ok=True)
         payload = {"version": 1, "domainPackage": package, "status": "TEST_BASELINE_NOT_APPLIED", "catalogs": [f"../../planning/{c}.json" for c in CATALOGS], "models": records, "odsTables": fixtures, "screens": screens}
@@ -136,7 +143,7 @@ def verify(root: Path) -> dict:
     for row in subjects.values():
         assert row["dataMartCode"] in marts, "subject mart missing"
     counts = {}
-    for package, expected in [("pjm", 63), ("eqp", 19), ("finance", 21), ("patent", 1)]:
+    for package, expected in [("pjm", 63), ("eqp", 19), ("finance", 21), ("patent", 7)]:
         mapping = json.loads((root / package / "planning/asset-map.json").read_text())
         assert mapping["models"] == models_for(root, package), "model planning map changed or stale"
         assert len(mapping["models"]) == expected
@@ -155,5 +162,5 @@ def verify(root: Path) -> dict:
         for row in mapping["screens"]:
             assert all(n in {m["name"] for p in ("pjm", "eqp", "finance", "patent") for m in models_for(root, p)} for n in row["modelNames"]), "unknown screen model"
         counts[package] = {"models": len(mapping["models"]), "odsTables": len(mapping["odsTables"]), "screens": len(mapping["screens"])}
-    assert sum(r["odsTables"] for r in counts.values()) == 18
+    assert sum(r["odsTables"] for r in counts.values()) == 19
     return {"menus": 5, "dataDomains": len(domains), "businessProcesses": len(processes), "dataMarts": len(marts), "subjectDomains": len(subjects), "packages": counts}

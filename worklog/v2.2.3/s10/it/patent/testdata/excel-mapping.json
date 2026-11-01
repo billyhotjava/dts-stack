@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "fileName": "9259_专利测试数据_20260204.xlsx",
+  "sha256": "c08778ba818f074620d3f2ed782bb5ff0f214885236406807b28b80752bafce4",
+  "sheetName": "Sheet1",
+  "headerRow": 1,
+  "targetTable": "ods_patent_register",
+  "autoId": true,
+  "loadMode": "APPEND",
+  "rowCount": 100,
+  "columns": [
+    {
+      "source": "序号",
+      "target": "seq_no",
+      "type": "string"
+    },
+    {
+      "source": "专利名称（中文）",
+      "target": "patent_name",
+      "type": "string"
+    },
+    {
+      "source": "专利类型",
+      "target": "patent_type",
+      "type": "string"
+    },
+    {
+      "source": "专利号",
+      "target": "patent_no",
+      "type": "string"
+    },
+    {
+      "source": "申请日",
+      "target": "application_date",
+      "type": "string"
+    },
+    {
+      "source": "授权日",
+      "target": "authorization_date",
+      "type": "string"
+    },
+    {
+      "source": "首次公开日",
+      "target": "first_publication_date",
+      "type": "string"
+    },
+    {
+      "source": "专利权人",
+      "target": "patentee",
+      "type": "string"
+    },
+    {
+      "source": "发明人",
+      "target": "inventors",
+      "type": "string"
+    },
+    {
+      "source": "部门",
+      "target": "department_name",
+      "type": "string"
+    },
+    {
+      "source": "代理公司",
+      "target": "agency_name",
+      "type": "string"
+    },
+    {
+      "source": "状态",
+      "target": "patent_status",
+      "type": "string"
+    }
+  ],
+  "excludedSheets": [
+    "Sheet2"
+  ],
+  "note": "保留原始文本；Sheet2 无业务表头，不重复接入。"
+}

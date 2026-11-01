@@ -99,6 +99,12 @@
       "name": "项目综合统筹",
       "dataDomainCode": "Domain_Prj",
       "domainPackage": "pjm"
+    },
+    {
+      "code": "PATENT_REGISTER",
+      "name": "专利台账管理",
+      "dataDomainCode": "PATENT",
+      "domainPackage": "patent"
     }
   ],
   "note": "财务四个过程沿用原导入手册编码，其余为本次测试规划编码；需在目标环境按编码映射真实 ID。维度与技术节点不强制绑定过程。"

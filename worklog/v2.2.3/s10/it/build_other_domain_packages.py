@@ -178,6 +178,11 @@ connection.close()
 
 
 def validate_and_package(domain, repo, source_commit, output_dir, package_date):
+    if domain == "patent":
+        spec = importlib.util.spec_from_file_location("patent_package", ROOT / "patent/models/build_integrated_package.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.build_patent_package(repo, source_commit, output_dir, package_date)
     base = ROOT / domain / "models"
     if domain == "finance": require_contract(source_commit)
     inputs = {name: sha((base / name).read_bytes()) for name in INPUTS[domain]}

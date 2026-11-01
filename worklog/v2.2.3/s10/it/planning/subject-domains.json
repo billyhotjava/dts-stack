@@ -73,6 +73,11 @@
       "code": "EQP_PAYMENT",
       "name": "设备付款主题",
       "dataMartCode": "EQP_MART"
+    },
+    {
+      "code": "PATENT_OVERVIEW",
+      "name": "专利分析主题",
+      "dataMartCode": "PATENT_MART"
     }
   ]
 }

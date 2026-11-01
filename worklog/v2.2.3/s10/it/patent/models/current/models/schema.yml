@@ -1,0 +1,704 @@
+version: 2
+models:
+- name: dim_patent_lifecycle_status
+  description: 专利生命周期状态维度：每个稳定状态编码一行，覆盖申请、受理、审查、授权、维持和失效。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: PATENT
+        grain:
+          statement: 每个专利生命周期状态编码一行
+          keys:
+          - patent_status_code
+        fieldRoles:
+          patent_status_code: KEY
+          patent_status_name: ATTRIBUTE
+          status_stage_order: ATTRIBUTE
+          is_active_status: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_89b157adafb64a4cb64f179207530243
+        dimensionDefinition:
+          name: 专利生命周期状态
+          abbreviation: 专利状态
+          definition: 统一描述专利从申请、审查、授权到失效的生命周期状态及其稳定编码。
+          attributes:
+          - code: PATENT_STATUS_CODE
+            name: 专利状态编码
+            definition: 跨系统稳定且唯一的专利生命周期状态编码。
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: PATENT_STATUS_NAME
+            name: 专利状态名称
+            definition: 专利生命周期状态的业务显示名称。
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: STATUS_STAGE_ORDER
+            name: 状态阶段顺序
+            definition: 专利生命周期状态的业务排序序号。
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: IS_ACTIVE_STATUS
+            name: 有效状态标识
+            definition: 标识该状态是否代表有效专利权。
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+  columns:
+  - name: patent_status_code
+    description: 专利状态稳定英文编码
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PATENT_STATUS_CODE
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: patent_status_name
+    description: 专利状态中文名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PATENT_STATUS_NAME
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: status_stage_order
+    description: 专利生命周期阶段排序
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: STATUS_STAGE_ORDER
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: is_active_status
+    description: 是否代表有效专利权状态
+    data_type: boolean
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: IS_ACTIVE_STATUS
+    data_tests:
+    - not_null:
+        config:
+          severity: warn
+- name: ods_patent_register
+  description: 专利离线 Excel 原始接入表
+  config:
+    meta:
+      dts:
+        domainCode: PATENT
+        layer: ODS
+        technicalOnly: false
+        modelType: SOURCE
+        grain:
+          statement: 每行一条文件接入记录，保留原始批次
+          keys:
+          - id
+        fieldRoles:
+          id: KEY
+          seq_no: ATTRIBUTE
+          patent_name: ATTRIBUTE
+          patent_type: ATTRIBUTE
+          patent_no: ATTRIBUTE
+          application_date: ATTRIBUTE
+          authorization_date: ATTRIBUTE
+          first_publication_date: ATTRIBUTE
+          patentee: ATTRIBUTE
+          inventors: ATTRIBUTE
+          department_name: ATTRIBUTE
+          agency_name: ATTRIBUTE
+          patent_status: ATTRIBUTE
+          _dts_source_system: ATTRIBUTE
+          _dts_source_table: ATTRIBUTE
+          _dts_import_time: ATTRIBUTE
+          _dts_batch_id: ATTRIBUTE
+          _dts_execution_id: ATTRIBUTE
+          _dts_task_id: ATTRIBUTE
+          _dts_source_file: ATTRIBUTE
+          _dts_source_sheet: ATTRIBUTE
+          _dts_file_hash: ATTRIBUTE
+          _dts_row_number: ATTRIBUTE
+  columns:
+  - name: id
+    data_type: bigint
+    nullable: false
+    identity: true
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: seq_no
+    data_type: varchar(500)
+    nullable: true
+  - name: patent_name
+    data_type: varchar(500)
+    nullable: true
+  - name: patent_type
+    data_type: varchar(500)
+    nullable: true
+  - name: patent_no
+    data_type: varchar(500)
+    nullable: true
+  - name: application_date
+    data_type: varchar(500)
+    nullable: true
+  - name: authorization_date
+    data_type: varchar(500)
+    nullable: true
+  - name: first_publication_date
+    data_type: varchar(500)
+    nullable: true
+  - name: patentee
+    data_type: varchar(500)
+    nullable: true
+  - name: inventors
+    data_type: varchar(500)
+    nullable: true
+  - name: department_name
+    data_type: varchar(500)
+    nullable: true
+  - name: agency_name
+    data_type: varchar(500)
+    nullable: true
+  - name: patent_status
+    data_type: varchar(500)
+    nullable: true
+  - name: _dts_source_system
+    data_type: varchar(200)
+    nullable: true
+  - name: _dts_source_table
+    data_type: varchar(300)
+    nullable: true
+  - name: _dts_import_time
+    data_type: timestamp
+    nullable: true
+    default: CURRENT_TIMESTAMP
+  - name: _dts_batch_id
+    data_type: varchar(128)
+    nullable: true
+  - name: _dts_execution_id
+    data_type: varchar(128)
+    nullable: true
+  - name: _dts_task_id
+    data_type: varchar(64)
+    nullable: true
+  - name: _dts_source_file
+    data_type: varchar(500)
+    nullable: true
+  - name: _dts_source_sheet
+    data_type: varchar(200)
+    nullable: true
+  - name: _dts_file_hash
+    data_type: varchar(128)
+    nullable: true
+  - name: _dts_row_number
+    data_type: integer
+    nullable: true
+- name: stg_patent__register
+  description: 专利文本与日期清洗，保留原值
+  config:
+    meta:
+      dts:
+        domainCode: PATENT
+        layer: STG
+        technicalOnly: true
+  columns:
+  - name: ods_id
+    data_type: bigint
+    description: 原始接入记录 ID
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: seq_no
+    data_type: text
+    description: 序号
+  - name: patent_name
+    data_type: text
+    description: 专利名称（中文）
+  - name: patent_type
+    data_type: text
+    description: 专利类型
+  - name: patent_no
+    data_type: text
+    description: 专利号
+  - name: patentee
+    data_type: text
+    description: 专利权人
+  - name: inventors
+    data_type: text
+    description: 发明人
+  - name: department_name
+    data_type: text
+    description: 部门
+  - name: agency_name
+    data_type: text
+    description: 代理公司
+  - name: patent_status
+    data_type: text
+    description: 状态
+  - name: application_date_raw
+    data_type: text
+    description: 申请日原始值
+  - name: authorization_date_raw
+    data_type: text
+    description: 授权日原始值
+  - name: first_publication_date_raw
+    data_type: text
+    description: 首次公开日原始值
+  - name: application_date
+    data_type: date
+    description: 申请日
+  - name: authorization_date
+    data_type: date
+    description: 授权日
+  - name: first_publication_date
+    data_type: date
+    description: 首次公开日
+  - name: import_time
+    data_type: timestamp
+    description: 接入时间
+  - name: source_file
+    data_type: text
+    description: 来源文件
+  - name: source_sheet
+    data_type: text
+    description: 来源工作表
+- name: dim_patent_type
+  description: 专利类型：按原表四类分别统计
+  config:
+    meta:
+      dts:
+        domainCode: PATENT
+        layer: DWD
+        technicalOnly: false
+        modelType: DIMENSION
+        grain:
+          statement: 每个专利类型稳定编码一行
+          keys:
+          - patent_type_code
+        fieldRoles:
+          patent_type_code: KEY
+          patent_type_name: ATTRIBUTE
+          source_value: ATTRIBUTE
+          type_order: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_35b35955bb1136c781c4783a68b0c9cf
+        dimensionDefinition:
+          name: 专利类型
+          abbreviation: 专利类型
+          definition: 按正式 Excel 原表四类分别统计，不推断合并。
+          attributes:
+          - code: PATENT_TYPE_CODE
+            name: 专利类型稳定编码
+            definition: 专利类型稳定编码
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: PATENT_TYPE_NAME
+            name: 原表类型显示名称
+            definition: 原表类型显示名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: SOURCE_VALUE
+            name: 原始类型映射值
+            definition: 原始类型映射值
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: TYPE_ORDER
+            name: 类型显示顺序
+            definition: 类型显示顺序
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+  columns:
+  - name: patent_type_code
+    data_type: text
+    description: 专利类型稳定编码
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PATENT_TYPE_CODE
+  - name: patent_type_name
+    data_type: text
+    description: 原表类型显示名称
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PATENT_TYPE_NAME
+  - name: source_value
+    data_type: text
+    description: 原始类型映射值
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SOURCE_VALUE
+  - name: type_order
+    data_type: integer
+    description: 类型显示顺序
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TYPE_ORDER
+- name: biz_dwd_patent_register
+  description: 专利最新台账与待核对事项
+  config:
+    meta:
+      dts:
+        domainCode: PATENT
+        layer: DWD
+        technicalOnly: false
+        modelType: FACT
+        grain:
+          statement: 每个专利号保留最新接入记录；缺号记录独立保留并提示
+          keys:
+          - patent_key
+        fieldRoles:
+          patent_key: KEY
+          ods_id: ATTRIBUTE
+          patent_no: ATTRIBUTE
+          patent_name: ATTRIBUTE
+          patent_type_code: ATTRIBUTE
+          patent_type_name: ATTRIBUTE
+          patent_type_raw: ATTRIBUTE
+          patent_status_code: ATTRIBUTE
+          patent_status_name: ATTRIBUTE
+          patent_status_raw: ATTRIBUTE
+          department_name: ATTRIBUTE
+          patentee: ATTRIBUTE
+          inventors: ATTRIBUTE
+          agency_name: ATTRIBUTE
+          application_date: ATTRIBUTE
+          authorization_date: ATTRIBUTE
+          first_publication_date: ATTRIBUTE
+          is_authorized: ATTRIBUTE
+          is_accepted_pending: ATTRIBUTE
+          is_quality_issue: ATTRIBUTE
+          quality_issue: ATTRIBUTE
+          source_record_count: MEASURE
+          import_time: ATTRIBUTE
+          source_file: ATTRIBUTE
+          source_sheet: ATTRIBUTE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.patent_reverse_model.ods_patent_register
+          layer: ODS
+  columns:
+  - name: patent_key
+    data_type: text
+    description: 专利稳定键
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: ods_id
+    data_type: bigint
+    description: 最新原始记录 ID
+  - name: patent_no
+    data_type: text
+    description: 专利号
+  - name: patent_name
+    data_type: text
+    description: 专利名称
+  - name: patent_type_code
+    data_type: text
+    description: 专利类型稳定编码
+  - name: patent_type_name
+    data_type: text
+    description: 专利类型名称
+  - name: patent_type_raw
+    data_type: text
+    description: 原始专利类型
+  - name: patent_status_code
+    data_type: text
+    description: 生命周期状态稳定编码
+  - name: patent_status_name
+    data_type: text
+    description: 生命周期状态名称
+  - name: patent_status_raw
+    data_type: text
+    description: 原始专利状态
+  - name: department_name
+    data_type: text
+    description: 部门
+  - name: patentee
+    data_type: text
+    description: 专利权人
+  - name: inventors
+    data_type: text
+    description: 发明人原始名单
+  - name: agency_name
+    data_type: text
+    description: 代理公司
+  - name: application_date
+    data_type: date
+    description: 申请日
+  - name: authorization_date
+    data_type: date
+    description: 授权日
+  - name: first_publication_date
+    data_type: date
+    description: 首次公开日
+  - name: is_authorized
+    data_type: boolean
+    description: 授权日有效且非空
+  - name: is_accepted_pending
+    data_type: boolean
+    description: 当前已受理且未填授权日
+  - name: is_quality_issue
+    data_type: boolean
+    description: 是否存在待核对事项
+  - name: quality_issue
+    data_type: text
+    description: 待核对事项说明
+  - name: source_record_count
+    data_type: bigint
+    description: 同专利号原始记录数
+  - name: import_time
+    data_type: timestamp
+    description: 接入时间
+  - name: source_file
+    data_type: text
+    description: 来源文件
+  - name: source_sheet
+    data_type: text
+    description: 来源工作表
+- name: biz_dws_patent_monthly
+  description: 按实际事件日期汇总申请、授权和首次公开数量
+  config:
+    meta:
+      dts:
+        domainCode: PATENT
+        layer: DWS
+        technicalOnly: false
+        modelType: SUMMARY
+        grain:
+          statement: 每月、申请年度、部门、专利类型一行
+          keys:
+          - patent_month_key
+        fieldRoles:
+          patent_month_key: KEY
+          event_month: ATTRIBUTE
+          application_year: ATTRIBUTE
+          department_name: ATTRIBUTE
+          patent_type_code: ATTRIBUTE
+          application_count: MEASURE
+          authorization_count: MEASURE
+          publication_count: MEASURE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.patent_reverse_model.biz_dwd_patent_register
+          layer: DWD
+  columns:
+  - name: patent_month_key
+    data_type: text
+    description: 月度汇总稳定键
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: event_month
+    data_type: date
+    description: 事件月份
+  - name: application_year
+    data_type: integer
+    description: 申请年度
+  - name: department_name
+    data_type: text
+    description: 部门
+  - name: patent_type_code
+    data_type: text
+    description: 专利类型编码
+  - name: application_count
+    data_type: bigint
+    description: 当月申请数量
+  - name: authorization_count
+    data_type: bigint
+    description: 当月授权数量
+  - name: publication_count
+    data_type: bigint
+    description: 当月首次公开日期数量
+- name: biz_ads_patent_board
+  description: 专利大屏查询明细；年度表示申请年度，不表示历史状态快照
+  config:
+    meta:
+      dts:
+        domainCode: PATENT
+        layer: ADS
+        technicalOnly: false
+        modelType: APPLICATION
+        grain:
+          statement: 每件专利一行的大屏查询数据
+          keys:
+          - patent_key
+        fieldRoles:
+          patent_key: KEY
+          ods_id: ATTRIBUTE
+          patent_no: ATTRIBUTE
+          patent_name: ATTRIBUTE
+          patent_type_code: ATTRIBUTE
+          patent_type_name: ATTRIBUTE
+          patent_type_raw: ATTRIBUTE
+          patent_status_code: ATTRIBUTE
+          patent_status_name: ATTRIBUTE
+          patent_status_raw: ATTRIBUTE
+          department_name: ATTRIBUTE
+          patentee: ATTRIBUTE
+          inventors: ATTRIBUTE
+          agency_name: ATTRIBUTE
+          application_date: ATTRIBUTE
+          authorization_date: ATTRIBUTE
+          first_publication_date: ATTRIBUTE
+          is_authorized: ATTRIBUTE
+          is_accepted_pending: ATTRIBUTE
+          is_quality_issue: ATTRIBUTE
+          quality_issue: ATTRIBUTE
+          source_record_count: MEASURE
+          import_time: ATTRIBUTE
+          source_file: ATTRIBUTE
+          source_sheet: ATTRIBUTE
+          application_year: ATTRIBUTE
+          authorization_year: ATTRIBUTE
+          publication_year: ATTRIBUTE
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.patent_reverse_model.biz_dwd_patent_register
+          layer: DWD
+  columns:
+  - name: patent_key
+    data_type: text
+    description: 专利稳定键
+    data_tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: ods_id
+    data_type: bigint
+    description: 最新原始记录 ID
+  - name: patent_no
+    data_type: text
+    description: 专利号
+  - name: patent_name
+    data_type: text
+    description: 专利名称
+  - name: patent_type_code
+    data_type: text
+    description: 专利类型稳定编码
+  - name: patent_type_name
+    data_type: text
+    description: 专利类型名称
+  - name: patent_type_raw
+    data_type: text
+    description: 原始专利类型
+  - name: patent_status_code
+    data_type: text
+    description: 生命周期状态稳定编码
+  - name: patent_status_name
+    data_type: text
+    description: 生命周期状态名称
+  - name: patent_status_raw
+    data_type: text
+    description: 原始专利状态
+  - name: department_name
+    data_type: text
+    description: 部门
+  - name: patentee
+    data_type: text
+    description: 专利权人
+  - name: inventors
+    data_type: text
+    description: 发明人原始名单
+  - name: agency_name
+    data_type: text
+    description: 代理公司
+  - name: application_date
+    data_type: date
+    description: 申请日
+  - name: authorization_date
+    data_type: date
+    description: 授权日
+  - name: first_publication_date
+    data_type: date
+    description: 首次公开日
+  - name: is_authorized
+    data_type: boolean
+    description: 授权日有效且非空
+  - name: is_accepted_pending
+    data_type: boolean
+    description: 当前已受理且未填授权日
+  - name: is_quality_issue
+    data_type: boolean
+    description: 是否存在待核对事项
+  - name: quality_issue
+    data_type: text
+    description: 待核对事项说明
+  - name: source_record_count
+    data_type: bigint
+    description: 同专利号原始记录数
+  - name: import_time
+    data_type: timestamp
+    description: 接入时间
+  - name: source_file
+    data_type: text
+    description: 来源文件
+  - name: source_sheet
+    data_type: text
+    description: 来源工作表
+  - name: application_year
+    data_type: integer
+    description: 申请年度
+  - name: authorization_year
+    data_type: integer
+    description: 授权年度
+  - name: publication_year
+    data_type: integer
+    description: 首次公开年度

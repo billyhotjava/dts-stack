@@ -11,8 +11,53 @@
   ],
   "models": [
     {
+      "name": "biz_ads_patent_board",
+      "file": "patent/models/current/models/ads/biz_ads_patent_board.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "PATENT",
+      "authoredDomainCode": "PATENT",
+      "warehouseLayerCode": "ADS",
+      "modelType": "APPLICATION",
+      "technicalOnly": false,
+      "businessProcessCode": "PATENT_REGISTER",
+      "dataMartCode": "PATENT_MART",
+      "subjectDomainCode": "PATENT_OVERVIEW",
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "biz_dwd_patent_register",
+      "file": "patent/models/current/models/dwd/biz_dwd_patent_register.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "PATENT",
+      "authoredDomainCode": "PATENT",
+      "warehouseLayerCode": "DWD",
+      "modelType": "FACT",
+      "technicalOnly": false,
+      "businessProcessCode": "PATENT_REGISTER",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "biz_dws_patent_monthly",
+      "file": "patent/models/current/models/dws/biz_dws_patent_monthly.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "PATENT",
+      "authoredDomainCode": "PATENT",
+      "warehouseLayerCode": "DWS",
+      "modelType": "SUMMARY",
+      "technicalOnly": false,
+      "businessProcessCode": "PATENT_REGISTER",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
       "name": "dim_patent_lifecycle_status",
-      "file": "patent/models/dbt_model/models/dim_patent_lifecycle_status.sql",
+      "file": "patent/models/current/models/dim/dim_patent_lifecycle_status.sql",
       "businessCategoryCode": "S10_PRJ",
       "dataDomainCode": "PATENT",
       "authoredDomainCode": "PATENT",
@@ -24,8 +69,93 @@
       "subjectDomainCode": null,
       "planningStatus": "TEST_BASELINE_NOT_APPLIED",
       "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "dim_patent_type",
+      "file": "patent/models/current/models/dim/dim_patent_type.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "PATENT",
+      "authoredDomainCode": "PATENT",
+      "warehouseLayerCode": "DWD",
+      "modelType": "DIMENSION",
+      "technicalOnly": false,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "ods_patent_register",
+      "file": "patent/models/current/models/ods/ods_patent_register.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "PATENT",
+      "authoredDomainCode": "PATENT",
+      "warehouseLayerCode": "ODS_RAW",
+      "modelType": "SOURCE",
+      "technicalOnly": false,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
+    },
+    {
+      "name": "stg_patent__register",
+      "file": "patent/models/current/models/stg/stg_patent__register.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "PATENT",
+      "authoredDomainCode": "PATENT",
+      "warehouseLayerCode": "STG",
+      "modelType": "TECHNICAL",
+      "technicalOnly": true,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "package-meta.dts"
     }
   ],
-  "odsTables": [],
-  "screens": []
+  "odsTables": [
+    {
+      "table": "ods_patent_register",
+      "file": "patent/testdata/ods_patent_register.csv",
+      "excelFile": "patent/testdata/ods_patent_register.xlsx",
+      "rows": 100,
+      "columns": [
+        "seq_no",
+        "patent_name",
+        "patent_type",
+        "patent_no",
+        "application_date",
+        "authorization_date",
+        "first_publication_date",
+        "patentee",
+        "inventors",
+        "department_name",
+        "agency_name",
+        "patent_status"
+      ],
+      "warehouseLayerCode": "ODS_RAW",
+      "modelType": "SOURCE",
+      "dataDomainCode": "PATENT",
+      "businessProcessCode": "PATENT_REGISTER"
+    }
+  ],
+  "screens": [
+    {
+      "name": "专利数据中心",
+      "file": "patent/screens/current/s10-patent-overview.json",
+      "modelNames": [
+        "biz_ads_patent_board",
+        "biz_dws_patent_monthly",
+        "dim_patent_type"
+      ],
+      "dataDomainCodes": [
+        "PATENT"
+      ],
+      "dataMartCode": "PATENT_MART",
+      "status": "PENDING_PAGE_ACCEPTANCE"
+    }
+  ]
 }

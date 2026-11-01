@@ -36,6 +36,17 @@
       "domainPackages": [
         "finance"
       ]
+    },
+    {
+      "code": "PATENT_MART",
+      "name": "专利管理集市",
+      "businessCategoryCodes": [
+        "S10_PRJ"
+      ],
+      "purpose": "专利申请、授权、部门与类型分析及台账核对",
+      "domainPackages": [
+        "patent"
+      ]
     }
   ],
   "note": "数据集市关联业务分类，主题域归属集市；不将数据集市直接绑定为单一数据域。专利仅静态维度，无应用模型，不新增空集市。"
