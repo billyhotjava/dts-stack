@@ -1769,24 +1769,7 @@ public class KeycloakApiResource {
     }
 
     private boolean isAuditSuppressed() {
-        try {
-            RequestAttributes attrs = RequestContextHolder.getRequestAttributes();
-            if (attrs instanceof ServletRequestAttributes servletAttrs) {
-                HttpServletRequest request = servletAttrs.getRequest();
-                if (request != null) {
-                    String header = request.getHeader("X-Audit-Silent");
-                    if (header != null && header.trim().equalsIgnoreCase("true")) {
-                        return true;
-                    }
-                    String param = request.getParameter("auditSilent");
-                    if (param != null && param.trim().equalsIgnoreCase("true")) {
-                        return true;
-                    }
-                }
-            }
-        } catch (Exception ex) {
-            LOG.debug("Audit suppression check failed: {}", ex.getMessage());
-        }
+        // Background refresh policies belong on the server, never in caller-supplied headers.
         return false;
     }
 

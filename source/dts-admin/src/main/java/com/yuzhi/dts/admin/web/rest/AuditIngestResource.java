@@ -333,7 +333,8 @@ public class AuditIngestResource {
             List<String> actorRoles = extractStringList(
                 sanitizedBody.get("actorRoles"),
                 sanitizedBody.get("operatorRoles"),
-                sanitizedBody.get("roles")
+                sanitizedBody.get("roles"),
+                sanitizedBody.get("actorRole")
             );
 
             String operationCodeCandidate = text(sanitizedBody.get("operationCode"));
@@ -616,7 +617,7 @@ public class AuditIngestResource {
                     normalized.equals("_system:scheduler") ||
                     normalized.equals("_system:ingestion")
                 )) {
-                    return new ActorResolution(normalized, normalized);
+                    return new ActorResolution(normalized, com.yuzhi.dts.admin.service.audit.AuditActorIdentity.displayName(normalized));
                 }
             }
             return null;

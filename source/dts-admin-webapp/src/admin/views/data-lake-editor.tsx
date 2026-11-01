@@ -222,9 +222,10 @@ export default function DataLakeEditorView() {
 	const [testing, setTesting] = useState(false);
 	const [krb5FileName, setKrb5FileName] = useState<string>("");
 
-	const { data: dataLakes = [], isFetching: dataLakesLoading } = useQuery({
-		queryKey: ["admin", "data-lakes"],
-		queryFn: adminApi.listDataLakes,
+	const { data: editingLake, isFetching: dataLakesLoading } = useQuery({
+		queryKey: ["admin", "data-lake", id],
+		queryFn: () => adminApi.getDataLake(id ?? ""),
+		enabled: Boolean(id),
 	});
 
 	const { data: jdbcDrivers = [], isFetching: jdbcDriversLoading } = useQuery({
@@ -232,7 +233,7 @@ export default function DataLakeEditorView() {
 		queryFn: adminApi.getDataLakeJdbcDrivers,
 	});
 
-	const editingLake = useMemo(() => dataLakes.find((lake) => lake.id && lake.id === id), [dataLakes, id]);
+
 	const isEditing = Boolean(editingLake);
 	const editingType = normalizeLakeType(editingLake?.type);
 

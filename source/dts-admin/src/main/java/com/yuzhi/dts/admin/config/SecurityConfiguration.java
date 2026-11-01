@@ -49,7 +49,8 @@ public class SecurityConfiguration {
     public SecurityFilterChain filterChain(
         HttpSecurity http,
         MvcRequestMatcher.Builder mvc,
-        SessionInactivityFilter sessionInactivityFilter
+        SessionInactivityFilter sessionInactivityFilter,
+        com.yuzhi.dts.admin.web.filter.AdminAuditRequestFilter adminAuditRequestFilter
     ) throws Exception {
         http
             .csrf(csrf -> csrf.disable())
@@ -123,7 +124,17 @@ public class SecurityConfiguration {
             .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(authenticationConverter())))
             .oauth2Client(withDefaults());
         http.addFilterAfter(sessionInactivityFilter, AnonymousAuthenticationFilter.class);
+        http.addFilterBefore(adminAuditRequestFilter, SessionInactivityFilter.class);
         return http.build();
+    }
+
+    @Bean
+    org.springframework.boot.web.servlet.FilterRegistrationBean<com.yuzhi.dts.admin.web.filter.AdminAuditRequestFilter> adminAuditFilterRegistration(
+        com.yuzhi.dts.admin.web.filter.AdminAuditRequestFilter filter
+    ) {
+        var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+        registration.setEnabled(false); // Run only inside the authenticated security chain.
+        return registration;
     }
 
     @Bean

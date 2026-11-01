@@ -7518,21 +7518,7 @@ public class AdminApiResource {
     }
 
     private boolean isAuditSuppressed(HttpServletRequest request) {
-        if (request == null) {
-            return false;
-        }
-        try {
-            String header = request.getHeader("X-Audit-Silent");
-            if (header != null && header.trim().equalsIgnoreCase("true")) {
-                return true;
-            }
-            String param = request.getParameter("auditSilent");
-            if (param != null && param.trim().equalsIgnoreCase("true")) {
-                return true;
-            }
-        } catch (Exception ex) {
-            log.debug("Audit suppression detection failed: {}", ex.getMessage());
-        }
+        // Background refresh policies belong on the server, never in caller-supplied headers.
         return false;
     }
 

@@ -139,6 +139,11 @@ public class WorkflowConfigResource {
         return ResponseEntity.ok(ApiResponse.ok(null));
     }
 
+    @org.springframework.web.bind.annotation.ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ApiResponse<Void>> invalidTemplate(IllegalArgumentException failure) {
+        return ResponseEntity.badRequest().body(ApiResponse.error("请检查审批类型、名称和审批节点"));
+    }
+
     private Map<String, Object> requestMeta(String workflowType, boolean enabledOnly) {
         Map<String, Object> meta = new LinkedHashMap<>();
         meta.put("workflowType", workflowType);
@@ -200,8 +205,10 @@ public class WorkflowConfigResource {
             }
 
             auditV2Service.record(builder.build());
-        } catch (Exception ignored) {
-            // audit failure must not break business calls
+        } catch (Exception auditFailure) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).error(
+                "event=admin_domain_audit_failed action={} failureType={}", buttonCode, auditFailure.getClass().getSimpleName());
+            // The request audit filter retries an unrecorded operation without discarding its result.
         }
     }
 

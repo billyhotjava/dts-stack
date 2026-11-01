@@ -146,6 +146,10 @@ public class AuthAuditListener {
     }
 
     private boolean shouldRecordLogin(Authentication authentication, String username) {
+        // Validating a bearer token for a business request is not a new interactive login.
+        if (authentication instanceof org.springframework.security.oauth2.server.resource.authentication.AbstractOAuth2TokenAuthenticationToken<?>) {
+            return false;
+        }
         if (!markSessionFlag()) {
             return false;
         }

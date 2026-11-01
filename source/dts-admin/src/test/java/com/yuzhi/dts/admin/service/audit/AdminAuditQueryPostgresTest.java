@@ -1,0 +1,118 @@
+package com.yuzhi.dts.admin.service.audit;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
+import com.yuzhi.dts.admin.domain.audit.AuditEntry;
+import com.yuzhi.dts.admin.repository.audit.*;
+import jakarta.persistence.EntityManagerFactory;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import javax.sql.DataSource;
+import org.junit.jupiter.api.*;
+import org.springframework.context.annotation.*;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.orm.jpa.*;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.EnableTransactionManagement;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+
+@Testcontainers
+class AdminAuditQueryPostgresTest {
+    @Container
+    static final PostgreSQLContainer<?> POSTGRES = postgres();
+    private static AnnotationConfigApplicationContext context;
+    private AuditEntryRepository entries;
+    private AuditEntryQueryService query;
+
+    private static PostgreSQLContainer<?> postgres() {
+        var pg = new PostgreSQLContainer<>(System.getProperty("dts.test.postgres.image", "postgres:17.6"));
+        if (Boolean.getBoolean("dts.test.postgres.unrestricted")) {
+            pg.withCreateContainerCmdModifier(command -> command.getHostConfig().withSecurityOpts(List.of("seccomp=unconfined")));
+        }
+        return pg;
+    }
+
+    @BeforeAll static void open() { context = new AnnotationConfigApplicationContext(Config.class); }
+    @AfterAll static void close() { if (context != null) context.close(); }
+    @BeforeEach void seed() {
+        entries = context.getBean(AuditEntryRepository.class);
+        query = context.getBean(AuditEntryQueryService.class);
+        entries.deleteAll();
+        entry("_system:scheduler");
+        entry("user_100%\\account");
+        entry("userA100Baccount");
+    }
+
+    @Test
+    void literalUnderscorePercentAndBackslashMatchTheirOwnAccounts() {
+        assertThat(search("_system:scheduler", null, Set.of(), Set.of())).containsExactly("_system:scheduler");
+        assertThat(search("user_100%\\account", null, Set.of(), Set.of())).containsExactly("user_100%\\account");
+        assertThat(search("scheduler", null, Set.of(), Set.of())).containsExactly("_system:scheduler");
+    }
+
+    @Test
+    void actorTypeFiltersKeepTheTriadVisibilityRestrictions() {
+        assertThat(search(null, "SYSTEM", Set.of(), Set.of())).containsExactly("_system:scheduler");
+        assertThat(search(null, "HUMAN", Set.of(), Set.of())).containsExactlyInAnyOrder("user_100%\\account", "userA100Baccount");
+        assertThat(search(null, "SYSTEM", Set.of("userA100Baccount"), Set.of())).isEmpty();
+        assertThat(search(null, "SYSTEM", Set.of(), Set.of("_system:scheduler"))).isEmpty();
+    }
+
+    @Test
+    void forwardCatalogMigrationIsIdempotentAndPreservesExistingClassification() throws Exception {
+        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(context.getBean(DataSource.class));
+        jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS admin_audit_test_action_key ON audit_action_catalog(source_system, action_code)");
+        jdbc.update("INSERT INTO audit_action_catalog(source_system,action_code,module_key,module_name,operation_code,operation_name,operation_kind,allow_empty_targets,enabled,version,updated_at) VALUES ('admin','ADMIN_ROLE_LIST','existing.roles','角色管理','ROLE_LIST','查看角色','QUERY',true,true,'existing',CURRENT_TIMESTAMP)");
+        var input = getClass().getClassLoader().getResourceAsStream("config/liquibase/changelog/20261101-01_admin_audit_coverage.xml");
+        assertThat(input).isNotNull();
+        String xml;
+        try (input) { xml = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+        String sql = xml.substring(xml.indexOf("<![CDATA[") + 9, xml.indexOf("]]>"));
+        jdbc.execute(sql);
+        jdbc.execute(sql);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_action_catalog WHERE action_code='ADMIN_AUDIT_LOG_VIEW'", Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT module_key FROM audit_action_catalog WHERE action_code='ADMIN_ROLE_LIST'", String.class)).isEqualTo("existing.roles");
+        assertThat(jdbc.queryForObject("SELECT operation_kind FROM audit_action_catalog WHERE action_code='ADMIN_MODEL_GOVERNANCE_POLICY_VIEW'", String.class)).isEqualTo("QUERY");
+    }
+
+    private List<String> search(String actor, String type, Set<String> allowed, Set<String> excluded) {
+        var criteria = new AuditSearchCriteria(actor, null, null, null, null, null, null, null, null, null, null,
+            null, null, allowed, excluded, false, null, null, type);
+        return query.search(criteria, PageRequest.of(0, 20)).getContent().stream().map(AuditEntryView::actorId).toList();
+    }
+
+    private void entry(String actor) {
+        var entry = new AuditEntry();
+        entry.setOccurredAt(Instant.now()); entry.setSourceSystem("admin"); entry.setModuleKey("system-admin");
+        entry.setOperationKind("QUERY"); entry.setResult("SUCCESS"); entry.setActorId(actor); entry.setActorName(actor);
+        entries.save(entry);
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    @EnableTransactionManagement
+    @EnableJpaRepositories(basePackageClasses = AuditEntryRepository.class)
+    static class Config {
+        @Bean DataSource dataSource() {
+            return new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
+        }
+        @Bean LocalContainerEntityManagerFactoryBean entityManagerFactory(DataSource ds) {
+            var factory = new LocalContainerEntityManagerFactoryBean();
+            factory.setDataSource(ds); factory.setPackagesToScan("com.yuzhi.dts.admin.domain.audit");
+            factory.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+            factory.setJpaPropertyMap(Map.of("hibernate.hbm2ddl.auto", "create-drop", "hibernate.jdbc.time_zone", "UTC"));
+            return factory;
+        }
+        @Bean PlatformTransactionManager transactionManager(EntityManagerFactory emf) { return new JpaTransactionManager(emf); }
+        @Bean AuditEntryQueryService query(AuditEntryRepository repository) {
+            return new AuditEntryQueryService(repository, mock(AuditResourceDictionaryService.class),
+                mock(AuditModuleCatalogRepository.class), mock(AuditActionCatalogRepository.class));
+        }
+    }
+}

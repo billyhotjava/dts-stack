@@ -60,6 +60,10 @@ public class AuditEntryViewMapper {
         map.put("eventClass", "AUDIT_ENTRY");
         map.put("eventType", view.operationKind() != null ? view.operationKind().code() : "OTHER");
 
+        boolean systemActor = AuditActorIdentity.isSystem(view.actorId());
+        map.put("actorType", systemActor ? "SYSTEM" : "HUMAN");
+        map.put("actorTypeText", systemActor ? "系统任务" : "用户操作");
+        if (systemActor) map.put("logTypeText", "系统任务审计");
         map.put("actor", view.actorId());
         map.put("actorName", view.actorName());
         map.put("actorRoles", view.actorRoles());

@@ -95,6 +95,8 @@ export type MenuTree = Menu & {
 
 // 审计日志相关类型
 export interface AuditLog {
+	actorType?: "HUMAN" | "SYSTEM";
+	actorTypeText?: string;
 	id: number;
 	eventId?: string;
 	occurredAt: string;

@@ -279,6 +279,16 @@ public class AdminInfraResource {
         return ResponseEntity.ok(ApiResponse.ok(list));
     }
 
+    @GetMapping("/data-lakes/{id}")
+    @PreAuthorize(SYS_ADMIN_ONLY)
+    public ResponseEntity<ApiResponse<InfraDataSourceDto>> getDataLake(@PathVariable UUID id, HttpServletRequest request) {
+        return infraAdminService.getDataSource(id).map(dto -> {
+            recordDataSourceAudit("ADMIN_DATA_SOURCE_VIEW", "查看数据湖详情", null, null, null,
+                id.toString(), dto.getName(), AuditResultStatus.SUCCESS, request);
+            return ResponseEntity.ok(ApiResponse.ok(dto));
+        }).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
     @PostMapping("/data-lakes")
     @PreAuthorize(SYS_ADMIN_ONLY)
     public ResponseEntity<ApiResponse<InfraDataSourceDto>> createDataLake(
@@ -491,8 +501,10 @@ public class AdminInfraResource {
             }
 
             auditV2Service.record(builder.build());
-        } catch (Exception ignored) {
-            // audit failure must not break business calls
+        } catch (Exception auditFailure) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).error(
+                "event=admin_domain_audit_failed action={} failureType={}", buttonCode, auditFailure.getClass().getSimpleName());
+            // The request audit filter retries an unrecorded operation without discarding its result.
         }
     }
 
@@ -536,8 +548,10 @@ public class AdminInfraResource {
             }
 
             auditV2Service.record(builder.build());
-        } catch (Exception ignored) {
-            // audit failure must not break business calls
+        } catch (Exception auditFailure) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).error(
+                "event=admin_domain_audit_failed action={} failureType={}", buttonCode, auditFailure.getClass().getSimpleName());
+            // The request audit filter retries an unrecorded operation without discarding its result.
         }
     }
 

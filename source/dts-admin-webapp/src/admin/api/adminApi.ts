@@ -199,6 +199,11 @@ export const adminApi = {
 			url: "/admin/infra/data-lakes",
 		}),
 
+	getDataLake: (id: string) =>
+		apiClient.get<InfraDataSource>({
+			url: `/admin/infra/data-lakes/${encodeURIComponent(id)}`,
+		}),
+
 	createDataLake: (payload: UpsertInfraDataSourcePayload) =>
 		apiClient.post<InfraDataSource>({
 			url: "/admin/infra/data-lakes",

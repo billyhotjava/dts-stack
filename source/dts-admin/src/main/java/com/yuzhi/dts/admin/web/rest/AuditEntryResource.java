@@ -119,7 +119,7 @@ public class AuditEntryResource {
             actor, module, operationType, actionCode, operationGroup, sourceSystem, result,
             targetTable, targetId, clientIp, keyword, fromDate, toDate,
             scope.allowedActors(), scope.excludedActors(), false,
-            changeRequestRef, hasChangeRequest
+            changeRequestRef, hasChangeRequest, request != null ? request.getParameter("actorType") : null
         );
         Page<AuditEntryView> resultPage = auditQueryService.search(criteria, pageable);
         List<AuditEntryView> views = resultPage.getContent();
@@ -160,8 +160,8 @@ public class AuditEntryResource {
         // it should also gate on triad role. PreAuthorize already restricts to the triad; here we additionally
         // refuse synthetic actors so a "system" cron call cannot accidentally drop the audit table.
         requireAuthenticatedActor();
-        long removed = auditQueryService.purgeAll();
-        return ResponseEntity.ok(ApiResponse.ok(Map.of("removed", removed)));
+        throw new ResponseStatusException(HttpStatus.METHOD_NOT_ALLOWED,
+            "审计日志不支持在线清空，请通过保留策略归档清理");
     }
 
     // produces 必须与前端 Accept: text/csv 及实际响应 Content-Type 一致,
@@ -194,7 +194,7 @@ public class AuditEntryResource {
             actor, module, operationType, actionCode, operationGroup, sourceSystem, result,
             targetTable, targetId, clientIp, keyword, fromDate, toDate,
             scope.allowedActors(), scope.excludedActors(), true,
-            changeRequestRef, hasChangeRequest
+            changeRequestRef, hasChangeRequest, request != null ? request.getParameter("actorType") : null
         );
         Page<AuditEntryView> exportPage = auditQueryService.search(criteria, Pageable.unpaged());
         List<AuditEntryView> views = exportPage.getContent();
@@ -207,7 +207,7 @@ public class AuditEntryResource {
         }
         StringBuilder sb = new StringBuilder();
         sb.append(
-            "id,occurred_at,source_system,module,action,actor,result,result_text,summary,target_table,target_id,operation_type,operation_content,client_ip,client_agent\n"
+            "id,occurred_at,source_system,module,action,actor,result,result_text,summary,target_table,target_id,operation_type,operation_content,client_ip,client_agent,actor_name,actor_type\n"
         );
         for (Map<String, Object> record : records) {
             sb
@@ -225,7 +225,9 @@ public class AuditEntryResource {
                 .append(escapeCsv(record.get("operationType"))).append(',')
                 .append(escapeCsv(record.get("operationContent"))).append(',')
                 .append(escapeCsv(record.get("clientIp"))).append(',')
-                .append(escapeCsv(record.get("clientAgent")))
+                .append(escapeCsv(record.get("clientAgent"))).append(',')
+                .append(escapeCsv(record.get("actorName"))).append(',')
+                .append(escapeCsv(record.get("actorType")))
                 .append('\n');
         }
         actionRecorder.record(ButtonCodes.AUDIT_LOG_EXPORT, criteria, Pageable.unpaged(), exportPage.getTotalElements(), records.size(), request);
@@ -580,6 +582,10 @@ public class AuditEntryResource {
             if (!org.springframework.util.StringUtils.hasText(actorId)) {
                 continue;
             }
+            if (com.yuzhi.dts.admin.service.audit.AuditActorIdentity.isSystem(actorId)) {
+                overrides.put(actorId.toLowerCase(Locale.ROOT), com.yuzhi.dts.admin.service.audit.AuditActorIdentity.displayName(actorId));
+                continue;
+            }
             encountered.add(actorId);
             String actorName = safeTrim(view.actorName());
             String normalizedId = actorId.toLowerCase(Locale.ROOT);
@@ -651,11 +657,7 @@ public class AuditEntryResource {
         }
         return StringUtils.firstNonBlank(
             valueAsString(view.metadata(), "actorName"),
-            valueAsString(view.extraAttributes(), "actorName"),
-            valueAsString(view.metadata(), "targetName"),
-            valueAsString(view.extraAttributes(), "targetName"),
-            valueAsString(view.metadata(), "resourceName"),
-            valueAsString(view.extraAttributes(), "resourceName")
+            valueAsString(view.extraAttributes(), "actorName")
         );
     }
 

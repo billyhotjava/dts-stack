@@ -27,6 +27,7 @@ import {
 } from "@/admin/utils/menu-change-parser";
 
 interface FilterState {
+	actorType?: string;
 	from?: string;
 	to?: string;
 	sourceSystem?: string;
@@ -638,6 +639,16 @@ export default function AuditCenterView() {
 									options={groupOptions}
 								/>
 							)}
+							<SelectField
+								label="操作主体"
+								value={filters.actorType || ""}
+								onChange={(value) => setFilters((prev) => ({ ...prev, actorType: value || undefined }))}
+								options={[
+									{ value: "", label: "全部主体" },
+									{ value: "HUMAN", label: "用户操作" },
+									{ value: "SYSTEM", label: "系统任务" },
+								]}
+							/>
 							<InputField
 								label="操作者"
 								placeholder="如 系统管理员 或 sysadmin"
@@ -739,6 +750,9 @@ function buildQuery(filters: FilterState): Record<string, string> {
 	}
 	if (filters.operationGroup) {
 		params.operationGroup = filters.operationGroup;
+	}
+	if (filters.actorType) {
+		params.actorType = filters.actorType;
 	}
 	if (filters.actor) {
 		params.actor = filters.actor;

@@ -65,6 +65,7 @@ public class AuditRecorder {
                     audit.requestUri()
                 );
             }
+            markRequestRecorded(audit);
             return null;
         }
         AuditEntry entry = new AuditEntry();
@@ -98,7 +99,14 @@ public class AuditRecorder {
             entry.addDetail(new AuditEntryDetail(detailIndex++, detail.key(), detail.value()));
         }
 
-        AuditEntry saved = repository.save(entry);
+        AuditEntry saved;
+        try {
+            saved = repository.save(entry);
+        } catch (RuntimeException failure) {
+            recentQueryFingerprints.remove(dedupKey(audit));
+            throw failure;
+        }
+        markRequestRecorded(audit);
         if (log.isDebugEnabled()) {
             log.debug(
                 "Recorded audit entry id={} actor={} module={} operation={} targets={}",
@@ -134,7 +142,7 @@ public class AuditRecorder {
         if (audit.metadata().containsKey("ingestEventId")) {
             return false;
         }
-        if (audit.operationKind() != AuditOperationKind.QUERY) {
+        if (audit.operationKind() != AuditOperationKind.QUERY || audit.result() != AuditResultStatus.SUCCESS) {
             return false;
         }
         Instant occurredAt = audit.occurredAt();
@@ -176,7 +184,33 @@ public class AuditRecorder {
         sb.append(safeString(audit.requestUri())).append('|');
         sb.append(safeString(audit.summary())).append('|');
         sb.append(audit.clientIp() != null ? audit.clientIp().getHostAddress() : "");
+        try {
+            Map<String, Object> context = new java.util.TreeMap<>();
+            context.put("metadata", audit.metadata());
+            context.put("details", audit.details());
+            context.put("targets", audit.targets());
+            var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+            if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servlet) {
+                context.put("parameters", new java.util.TreeMap<>(servlet.getRequest().getParameterMap()));
+            }
+            byte[] bytes = objectMapper.writer().with(com.fasterxml.jackson.databind.SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+                .writeValueAsBytes(context);
+            sb.append('|').append(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(bytes)));
+        } catch (Exception failure) {
+            // If fingerprinting fails, record the event rather than risk discarding different queries.
+            sb.append('|').append(java.util.UUID.randomUUID());
+        }
         return sb.toString();
+    }
+
+    private void markRequestRecorded(ResolvedAudit audit) {
+        if (!"admin".equals(audit.sourceSystem()) || audit.operationKind() == AuditOperationKind.LOGIN
+            || audit.operationKind() == AuditOperationKind.LOGOUT) return;
+        var attrs = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (attrs instanceof org.springframework.web.context.request.ServletRequestAttributes servlet
+            && Objects.equals(audit.requestUri(), servlet.getRequest().getRequestURI())) {
+            servlet.getRequest().setAttribute(AdminAuditRequestState.RECORDED_RESULT, audit.result().code());
+        }
     }
 
     private String safeString(String value) {

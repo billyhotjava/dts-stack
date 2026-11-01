@@ -33,9 +33,11 @@ public record AuditSearchCriteria(
      * (i.e. ChangeRequest-mediated actions); {@code false} = only entries without one
      * (i.e. direct/un-approved actions — useful for spotting un-gated high-risk operations).
      */
-    Boolean hasChangeRequest
+    Boolean hasChangeRequest,
+    String actorType
 ) {
     public AuditSearchCriteria {
+        actorType = AuditActorIdentity.normalizeFilter(actorType);
         allowedActors = sanitize(allowedActors);
         excludedActors = sanitize(excludedActors);
     }
@@ -65,6 +67,15 @@ public record AuditSearchCriteria(
         this(actor, module, operationKind, action, operationGroup, sourceSystem, result,
             targetTable, targetId, clientIp, keyword, from, to, allowedActors, excludedActors, export,
             null, null);
+    }
+
+    public AuditSearchCriteria(
+        String actor, String module, String operationKind, String action, String operationGroup, String sourceSystem,
+        String result, String targetTable, String targetId, String clientIp, String keyword, Instant from, Instant to,
+        Set<String> allowedActors, Set<String> excludedActors, boolean export, String changeRequestRef, Boolean hasChangeRequest
+    ) {
+        this(actor, module, operationKind, action, operationGroup, sourceSystem, result, targetTable, targetId, clientIp,
+            keyword, from, to, allowedActors, excludedActors, export, changeRequestRef, hasChangeRequest, null);
     }
 
     private static Set<String> sanitize(Set<String> values) {

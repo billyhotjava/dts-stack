@@ -1,0 +1,258 @@
+{
+  "captured_at": "2026-11-01T15:14:57.795950+08:00",
+  "review_source_commit": "b2a2d62f54755a673e81e5954539c49747992d51",
+  "head_at_capture": "b2a2d62f54755a673e81e5954539c49747992d51",
+  "branch": "v2.2.3",
+  "remote": "116.204.84.99",
+  "repo": "/opt/prod/s10/v2.2.3",
+  "pdf": {
+    "path": "docs/req/dts.pdf",
+    "pages_visually_read": 18,
+    "sha256": "4146fa231e6b272a77bbd2760c20cce18d799d6effaeea5f5894d53f286f7176",
+    "extraction": "Scanned pages; pdftotext yielded no text. Rendered locally from the remote original for visual review; no external OCR/web upload."
+  },
+  "method": {
+    "runtime": "read-only inspect and selected SELECT queries",
+    "product_tests_executed": false,
+    "build_performed": false,
+    "deployment_changed": false,
+    "browser_acceptance_executed": false,
+    "gitnexus": "status up-to-date at initial baseline; query/context partly succeeded, subsequent native exit 139; no empty graph result used as sole absence evidence"
+  },
+  "other_inflight_paths": [
+    "M source/dts-admin-webapp/src/admin/api/adminApi.ts",
+    " M source/dts-admin-webapp/src/admin/views/audit-center.tsx",
+    " M source/dts-admin-webapp/src/admin/views/data-lake-editor.tsx",
+    " M source/dts-admin-webapp/src/types/entity.ts",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/config/SecurityConfiguration.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/security/AuthAuditListener.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditEntryQueryService.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditEntryViewMapper.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditRecorder.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditSearchCriteria.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminApiResource.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminInfraResource.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AuditEntryResource.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AuditIngestResource.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/KeycloakApiResource.java",
+    " M source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/WorkflowConfigResource.java",
+    " M source/dts-admin/src/main/resources/config/liquibase/master.xml",
+    "?? source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AdminAuditRequestState.java",
+    "?? source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AdminAuditRouteCatalog.java",
+    "?? source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditActorIdentity.java",
+    "?? source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/filter/AdminAuditRequestFilter.java",
+    "?? source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminAuditResponseAdvice.java",
+    "?? source/dts-admin/src/main/resources/config/liquibase/changelog/20261101-01_admin_audit_coverage.xml",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/config/AdminAuditSecurityChainTest.java",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/security/AuthAuditResourceTokenRegressionTest.java",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/AdminAuditActorIdentityTest.java",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/AdminAuditQueryPostgresTest.java",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/AdminAuditRecorderRegressionTest.java",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/filter/AdminAuditRequestFilterTest.java",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/rest/AdminAuditDisplayAndExportTest.java",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/rest/AdminAuditIdentityRegressionTest.java",
+    "?? source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/rest/AuditEntryPurgeRegressionTest.java",
+    "?? worklog/v2.2.3/s10/it/patent/testdata/9259_专利测试数据_20260204.xlsx"
+  ],
+  "selected_images": [
+    {
+      "container": "dts-stack_dts-platform_1",
+      "declared_image": "dts-platform:1.0.0",
+      "running_image_id": "sha256:4f8488e7aeabe3687ff0f202952608aa53d45441c54f99566fc57b8e4f1ee731",
+      "arch": "arm64",
+      "os": "linux",
+      "source_revision": "5a4b023f0a576b72349b648f96ab3bb467e90f19",
+      "compose_project": "dts-stack",
+      "compose_files": "docker-compose.legacy.yml",
+      "compose_workdir": "/data/dts-stack"
+    },
+    {
+      "container": "dts-stack_dts-ingestion_1",
+      "declared_image": "dts-ingestion:1.0.0",
+      "running_image_id": "sha256:370307dfce5b004a7d181fc4636d4b1e7ba6c84ecd28e42a2f999c424c4b5630",
+      "arch": "arm64",
+      "os": "linux",
+      "source_revision": "777a875ed5fd3be3c024f2a294b4df10f367ee53",
+      "compose_project": "dts-stack",
+      "compose_files": "docker-compose.legacy.yml",
+      "compose_workdir": "/data/dts-stack"
+    },
+    {
+      "container": "dts-dbt",
+      "declared_image": "dts-dbt:1.10.0",
+      "running_image_id": "sha256:7cfbc3e1b190e11a8897ee7e8bfbca0bba78cf0c252ae806e917c08fa60dc546",
+      "arch": "arm64",
+      "os": "linux",
+      "source_revision": "8a454ab024dcc1616aee24c8a4228aedb788b845",
+      "compose_project": "dts-stack",
+      "compose_files": "docker-compose.legacy.yml",
+      "compose_workdir": "/data/dts-stack"
+    }
+  ],
+  "keycloak_runtime": {
+    "password_policy": {
+      "exit_code": 0,
+      "stdout": "S10|<empty>",
+      "stderr": ""
+    },
+    "failure_protection": {
+      "exit_code": 0,
+      "stdout": "bruteForceProtected|false\nfailureFactor|30\npermanentLockout|false",
+      "stderr": ""
+    }
+  },
+  "keycloak_seed": {
+    "realm": "S10",
+    "passwordPolicy": "<absent>",
+    "bruteForceProtected": false,
+    "permanentLockout": false,
+    "failureFactor": 30
+  },
+  "spec_bodies": [
+    {
+      "path": "worklog/v2.2.3/spec/01-需求规格说明书/正文.md",
+      "lines": 120,
+      "non_heading_nonblank_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/02-设计方案/正文.md",
+      "lines": 113,
+      "non_heading_nonblank_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/03-测试报告/正文.md",
+      "lines": 89,
+      "non_heading_nonblank_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/04-集成接口说明/正文.md",
+      "lines": 111,
+      "non_heading_nonblank_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/05-安装部署手册/正文.md",
+      "lines": 88,
+      "non_heading_nonblank_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/06-用户使用手册/正文.md",
+      "lines": 105,
+      "non_heading_nonblank_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/07-三员操作及系统维护手册/正文.md",
+      "lines": 115,
+      "non_heading_nonblank_lines": 0
+    },
+    {
+      "path": "worklog/v2.2.3/spec/08-培训计划和培训材料/正文.md",
+      "lines": 117,
+      "non_heading_nonblank_lines": 0
+    }
+  ],
+  "compose": [
+    {
+      "path": "/opt/prod/s10/v2.2.3/docker-compose-app.yml",
+      "service_count": 22,
+      "selected": {
+        "dts-airflow-scheduler": {
+          "image": "${IMAGE_AIRFLOW}",
+          "replicas": null,
+          "executor": "LocalExecutor",
+          "kafka_quorum": null
+        },
+        "dts-kafka": {
+          "image": "${IMAGE_KAFKA:-apache/kafka:4.1.2}",
+          "replicas": null,
+          "executor": null,
+          "kafka_quorum": "1@dts-kafka:9093"
+        },
+        "dts-pg": {
+          "image": "${IMAGE_POSTGRES}",
+          "replicas": null,
+          "executor": null,
+          "kafka_quorum": null
+        },
+        "dts-trino": {
+          "image": "${IMAGE_TRINO:-trinodb/trino:451}",
+          "replicas": null,
+          "executor": null,
+          "kafka_quorum": null
+        },
+        "dts-proxy": {
+          "image": "${IMAGE_TRAEFIK}",
+          "replicas": null,
+          "executor": null,
+          "kafka_quorum": null
+        }
+      }
+    },
+    {
+      "path": "/data/dts-stack/docker-compose.legacy.yml",
+      "service_count": 20,
+      "selected": {
+        "dts-proxy": {
+          "image": "${IMAGE_TRAEFIK}",
+          "replicas": null,
+          "executor": null,
+          "kafka_quorum": null
+        },
+        "dts-kafka": {
+          "image": "${IMAGE_KAFKA:-apache/kafka:4.1.2}",
+          "replicas": null,
+          "executor": null,
+          "kafka_quorum": "1@dts-kafka:9093"
+        },
+        "dts-pg": {
+          "image": "${IMAGE_POSTGRES}",
+          "replicas": null,
+          "executor": null,
+          "kafka_quorum": null
+        },
+        "dts-airflow-scheduler": {
+          "image": "${IMAGE_AIRFLOW}",
+          "replicas": null,
+          "executor": "LocalExecutor",
+          "kafka_quorum": null
+        }
+      }
+    }
+  ],
+  "matrix_counts": {
+    "功能": {
+      "total": 37,
+      "by_status": {
+        "部分实现": 19,
+        "明确缺口": 1,
+        "基础实现": 12,
+        "待验收": 5
+      }
+    },
+    "其他要求": {
+      "total": 24,
+      "by_status": {
+        "待外部证据": 4,
+        "基础实现": 4,
+        "部分实现": 10,
+        "待验收": 4,
+        "待确认": 1,
+        "明确缺口": 1
+      }
+    },
+    "交付文件": {
+      "total": 12,
+      "by_status": {
+        "待外部证据": 4,
+        "部分实现": 8
+      }
+    },
+    "实施与验收": {
+      "total": 12,
+      "by_status": {
+        "待验收": 4,
+        "待外部证据": 7,
+        "部分实现": 1
+      }
+    }
+  }
+}

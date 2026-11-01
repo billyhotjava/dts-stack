@@ -192,30 +192,30 @@ public class AuditEntryQueryService {
 
             if (hasText(criteria.actor())) {
                 String pattern = likePattern(criteria.actor());
-                Predicate byId = cb.like(cb.lower(root.get("actorId")), pattern);
-                Predicate byName = cb.like(cb.lower(root.get("actorName")), pattern);
+                Predicate byId = cb.like(cb.lower(root.get("actorId")), pattern, '\\');
+                Predicate byName = cb.like(cb.lower(root.get("actorName")), pattern, '\\');
                 predicates.add(cb.or(byId, byName));
             }
             if (hasText(criteria.module())) {
-                predicates.add(cb.like(cb.lower(root.get("moduleKey")), likePattern(criteria.module())));
+                predicates.add(cb.like(cb.lower(root.get("moduleKey")), likePattern(criteria.module()), '\\'));
             }
             if (hasText(criteria.operationKind())) {
-                predicates.add(cb.like(cb.lower(root.get("operationKind")), likePattern(criteria.operationKind())));
+                predicates.add(cb.like(cb.lower(root.get("operationKind")), likePattern(criteria.operationKind()), '\\'));
             }
             if (hasText(criteria.action())) {
-                Predicate byOpName = cb.like(cb.lower(root.get("operationName")), likePattern(criteria.action()));
-                Predicate byOpCode = cb.like(cb.lower(root.get("operationCode")), likePattern(criteria.action()));
-                Predicate bySummary = cb.like(cb.lower(root.get("summary")), likePattern(criteria.action()));
+                Predicate byOpName = cb.like(cb.lower(root.get("operationName")), likePattern(criteria.action()), '\\');
+                Predicate byOpCode = cb.like(cb.lower(root.get("operationCode")), likePattern(criteria.action()), '\\');
+                Predicate bySummary = cb.like(cb.lower(root.get("summary")), likePattern(criteria.action()), '\\');
                 predicates.add(cb.or(byOpName, byOpCode, bySummary));
             }
             if (hasText(criteria.operationGroup())) {
-                predicates.add(cb.like(cb.lower(root.get("moduleKey")), likePattern(criteria.operationGroup())));
+                predicates.add(cb.like(cb.lower(root.get("moduleKey")), likePattern(criteria.operationGroup()), '\\'));
             }
             if (hasText(criteria.sourceSystem())) {
-                predicates.add(cb.like(cb.lower(root.get("sourceSystem")), likePattern(criteria.sourceSystem())));
+                predicates.add(cb.like(cb.lower(root.get("sourceSystem")), likePattern(criteria.sourceSystem()), '\\'));
             }
             if (hasText(criteria.result())) {
-                predicates.add(cb.like(cb.lower(root.get("result")), likePattern(criteria.result())));
+                predicates.add(cb.like(cb.lower(root.get("result")), likePattern(criteria.result()), '\\'));
             }
             if (criteria.from() != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("occurredAt"), criteria.from()));
@@ -225,21 +225,21 @@ public class AuditEntryQueryService {
             }
             if (hasText(criteria.keyword())) {
                 String pattern = likePattern(criteria.keyword());
-                Predicate inSummary = cb.like(cb.lower(root.get("summary")), pattern);
-                Predicate inOperation = cb.like(cb.lower(root.get("operationName")), pattern);
-                Predicate inRequest = cb.like(cb.lower(root.get("requestUri")), pattern);
+                Predicate inSummary = cb.like(cb.lower(root.get("summary")), pattern, '\\');
+                Predicate inOperation = cb.like(cb.lower(root.get("operationName")), pattern, '\\');
+                Predicate inRequest = cb.like(cb.lower(root.get("requestUri")), pattern, '\\');
                 predicates.add(cb.or(inSummary, inOperation, inRequest));
             }
             if (hasText(criteria.clientIp())) {
-                predicates.add(cb.like(ipAsText(root.get("clientIp"), cb), likePattern(criteria.clientIp())));
+                predicates.add(cb.like(ipAsText(root.get("clientIp"), cb), likePattern(criteria.clientIp()), '\\'));
             }
             if (hasText(criteria.targetTable()) || hasText(criteria.targetId())) {
                 Join<AuditEntry, AuditEntryTarget> targetJoin = root.join("targets", JoinType.LEFT);
                 if (hasText(criteria.targetTable())) {
-                    predicates.add(cb.like(cb.lower(targetJoin.get("targetTable")), likePattern(criteria.targetTable())));
+                    predicates.add(cb.like(cb.lower(targetJoin.get("targetTable")), likePattern(criteria.targetTable()), '\\'));
                 }
                 if (hasText(criteria.targetId())) {
-                    predicates.add(cb.like(cb.lower(targetJoin.get("targetId")), likePattern(criteria.targetId())));
+                    predicates.add(cb.like(cb.lower(targetJoin.get("targetId")), likePattern(criteria.targetId()), '\\'));
                 }
             }
             if (hasText(criteria.changeRequestRef())) {
@@ -251,6 +251,17 @@ public class AuditEntryQueryService {
                 } else {
                     predicates.add(cb.isNull(root.get("changeRequestRef")));
                 }
+            }
+            if (hasText(criteria.actorType())) {
+                Expression<String> actorId = cb.lower(root.get("actorId"));
+                List<Predicate> machinePatterns = new ArrayList<>();
+                for (String prefix : AuditActorIdentity.MACHINE_PREFIXES) {
+                    String escaped = likePattern(prefix);
+                    machinePatterns.add(cb.like(actorId, escaped.substring(1), '\\'));
+                }
+                machinePatterns.add(actorId.in("system", "liquibase"));
+                Predicate machine = cb.or(machinePatterns.toArray(Predicate[]::new));
+                predicates.add("SYSTEM".equals(criteria.actorType()) ? machine : cb.not(machine));
             }
             Set<String> allowed = criteria.allowedActors();
             if (!allowed.isEmpty()) {
