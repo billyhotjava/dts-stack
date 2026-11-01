@@ -8,108 +8,132 @@
       "code": "PRJ_PROGRESS",
       "name": "项目进度管理",
       "dataDomainCode": "Domain_Prj",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "prj_progress"
     },
     {
       "code": "PRJ_FOLLOWUP",
       "name": "项目跟进闭环",
       "dataDomainCode": "Domain_Prj",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "prj_followup"
     },
     {
       "code": "PRJ_RISK",
       "name": "项目风险管理",
       "dataDomainCode": "Domain_Prj",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "prj_risk"
     },
     {
       "code": "EQP_PROCUREMENT",
       "name": "设备采购跟踪",
       "dataDomainCode": "EQP",
       "domainPackage": "eqp",
-      "description": "设备采购任务、七个标准节点、层级汇总及设备风险管控；设备风险沿用该过程，当前不新增无模型映射的独立过程。"
+      "description": "设备采购任务、七个标准节点、层级汇总及设备风险管控；设备风险沿用该过程，当前不新增无模型映射的独立过程。",
+      "processId": "eqp_procurement"
     },
     {
       "code": "QUALITY_ISSUE",
       "name": "质量问题归零",
       "dataDomainCode": "QUALITY",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "quality_issue"
     },
     {
       "code": "QUALITY_MEASURE",
       "name": "质量跟进闭环",
       "dataDomainCode": "QUALITY",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "quality_measure"
     },
     {
       "code": "TECH_CHANGE",
       "name": "技术状态更改",
       "dataDomainCode": "PRODUCT_TECH",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "tech_change"
     },
     {
       "code": "TECH_MEASURE",
       "name": "技术状态跟进",
       "dataDomainCode": "PRODUCT_TECH",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "tech_measure"
     },
     {
       "code": "MATERIAL_DELIVERY",
       "name": "重要物料交付",
       "dataDomainCode": "MATERIAL_SUPPLY",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "material_delivery"
     },
     {
       "code": "PRJ_BUDGET",
       "name": "项目预算执行",
       "dataDomainCode": "FINANCE",
       "domainPackage": "pjm",
-      "description": "项目预算执行：预付金额 + 账面成本 + 应付金额；与财务预算执行核算口径分别维护。"
+      "description": "项目预算执行：预付金额 + 账面成本 + 应付金额；与财务预算执行核算口径分别维护。",
+      "processId": "prj_budget"
     },
     {
       "code": "EQP_PAYMENT",
       "name": "设备采购付款",
       "dataDomainCode": "EQP",
-      "domainPackage": "eqp"
+      "domainPackage": "eqp",
+      "processId": "eqp_payment"
     },
     {
       "code": "budget-execution",
       "name": "预算执行核算",
       "dataDomainCode": "FINANCE",
       "domainPackage": "finance",
-      "description": "财务预算执行核算：已执行金额按账面成本计算，不复用项目预算执行公式。"
+      "description": "财务预算执行核算：已执行金额按账面成本计算，不复用项目预算执行公式。",
+      "processId": "budget-execution"
     },
     {
       "code": "project-fund-accounting",
       "name": "项目经费核算",
       "dataDomainCode": "FINANCE",
-      "domainPackage": "finance"
+      "domainPackage": "finance",
+      "processId": "project-fund-accounting"
     },
     {
       "code": "contract-aux-accounting",
       "name": "合同辅助核算",
       "dataDomainCode": "FINANCE",
-      "domainPackage": "finance"
+      "domainPackage": "finance",
+      "processId": "contract-aux-accounting"
     },
     {
       "code": "personal-aux-accounting",
       "name": "个人辅助核算",
       "dataDomainCode": "FINANCE",
-      "domainPackage": "finance"
+      "domainPackage": "finance",
+      "processId": "personal-aux-accounting"
     },
     {
       "code": "PRJ_OVERSIGHT",
       "name": "项目综合统筹",
       "dataDomainCode": "Domain_Prj",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "processId": "prj_oversight"
     },
     {
       "code": "PATENT_REGISTER",
       "name": "专利台账管理",
       "dataDomainCode": "PATENT",
       "domainPackage": "patent",
-      "description": "专利原始台账、去重明细、月度统计和应用查询；当前不具备受理超期所需的受理日与期限规则。"
+      "description": "专利原始台账、去重明细、月度统计和应用查询；当前不具备受理超期所需的受理日与期限规则。",
+      "processId": "patent_register"
     }
   ],
-  "note": "共 17 个规划过程。保留全部既有编码与归属；财务四个过程沿用原导入手册编码。FACT 需确认业务过程，维度与技术节点不强制绑定过程；规划编码须映射为现场真实记录 ID。设备风险沿用 EQP_PROCUREMENT，完整治理说明见 index.html。"
+  "note": "共 17 个规划过程。code 保留既有包外规划键，processId 为可在页面填写的英文缩写（列表称过程编码），保存时转小写，长度 2-64，首位为字母或数字，其余允许字母、数字、下划线和连字符。财务四个过程保留原连字符形式。已有过程的英文缩写和数据域不可在编辑表单直接修改；先核对已有记录再创建，不按名称重复创建。FACT 需确认业务过程，维度与技术节点不强制绑定过程；设备风险沿用 eqp_procurement。本清单尚未应用到现场。",
+  "fieldMapping": {
+    "code": "包外规划键，保留既有编码，供模型归属建议引用",
+    "processId": "新建页面的英文缩写，也是列表中的过程编码；服务端保存为小写",
+    "name": "新建页面的中文名称",
+    "dataDomainCode": "选择对应数据域；接口需使用现场 domainId，而不是直接传本字段",
+    "description": "业务定义（可选）"
+  }
 }
