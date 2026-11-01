@@ -1,0 +1,124 @@
+{
+  "kind": "production-static-preview-with-mocked-API",
+  "browser": "156.0.8078.79",
+  "scenarios": [
+    {
+      "name": "legacy ODS-named plan displays as selected department public layer and downloads with original ID",
+      "result": "PASS"
+    },
+    {
+      "name": "narrow screen",
+      "result": "PASS",
+      "widths": {
+        "viewport": 768,
+        "document": 768
+      }
+    },
+    {
+      "name": "department without a public layer cannot fall back to planning department",
+      "result": "PASS"
+    },
+    {
+      "name": "explicit initialization keeps finance scope and exposes finance offline kit",
+      "result": "PASS"
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/menu/tree",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/creation-context",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/warehouse-plans/planning-public",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/offline-kit",
+      "query": "?planId=planning-public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/tree",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/creation-context",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "query": ""
+    },
+    {
+      "method": "POST",
+      "path": "/api/modeling/model-specs/creation-context",
+      "query": "",
+      "body": {
+        "departmentCode": "1202"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/creation-context",
+      "query": "?departmentCode=1202"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/warehouse-plans/finance-public",
+      "query": ""
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "query": ""
+    }
+  ],
+  "errors": [],
+  "failedRequests": [],
+  "result": "PASS"
+}

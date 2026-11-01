@@ -1,0 +1,19 @@
+Changes: 5 files, 7 symbols
+Affected processes: 3
+Risk level: medium
+
+Changed symbols:
+  Function listModelingImportContexts → source/dts-platform-webapp/src/api/services/modelingImportContextService.ts
+  Function resolveDefaultModelingContextId → source/dts-platform-webapp/src/api/services/modelingImportContextService.ts
+  TypeAlias SourcePageLoader → source/dts-platform-webapp/src/api/services/modelingImportContextService.ts
+  Function ModelSourceInventoryDialog → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx
+  Function register → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx
+  Function ReverseImportOfflineKit → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportOfflineKit.tsx
+  Function download → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportOfflineKit.tsx
+
+Affected execution flows:
+  • ReverseModelingPage → WithModelingRequestTimeout (5 steps) — changed: listModelingImportContexts
+  • ReverseModelingPage → ApiGet (5 steps) — changed: listModelingImportContexts
+  • ReverseModelingPage → Get (5 steps) — changed: listModelingImportContexts
+
+  GitNexus Detect Changes (1.6.12)

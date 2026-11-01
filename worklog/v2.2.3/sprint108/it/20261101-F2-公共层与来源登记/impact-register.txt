@@ -1,0 +1,119 @@
+
+  GitNexus Impact (1.6.12)
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx:ModelSourceInventoryDialog.register@169:1",
+    "name": "register",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx"
+  },
+  "direction": "upstream",
+  "impactedCount": 7,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "lower-bound",
+  "boundaries": [
+    "25 call sites invoking `register` were dropped at index time because the receiver's type could not be established (e.g. an unresolved constructor, factory or chained expression). Those callers are absent from this result — actual impact may be higher."
+  ],
+  "causes": {
+    "scopeExtractionFiles": 0,
+    "receiverTyping": 25,
+    "dispatchBoundary": 0,
+    "externalBoundary": 0,
+    "undecidedSatisfaction": 0,
+    "callableValueReferences": 0
+  },
+  "summary": {
+    "direct": 1,
+    "processes_affected": 0,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 1,
+    "2": 3,
+    "3": 3
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Prototype",
+      "hits": 6,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx:ModelSourceInventoryDialog",
+        "name": "ModelSourceInventoryDialog",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.8,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "File:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.test.tsx",
+        "name": "ModelSourceInventoryDialog.test.tsx",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelSourceInventoryDialog.test.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx:FieldsPanel",
+        "name": "FieldsPanel",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx:ModelImplementationBindingFields",
+        "name": "ModelImplementationBindingFields",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationBindingFields.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx:CompatibilityDraftForm",
+        "name": "CompatibilityDraftForm",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx:DimensionDraftForm",
+        "name": "DimensionDraftForm",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx:ModelImplementationForm",
+        "name": "ModelImplementationForm",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelImplementationForm.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

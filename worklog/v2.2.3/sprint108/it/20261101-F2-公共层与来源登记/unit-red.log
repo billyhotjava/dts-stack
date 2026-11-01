@@ -1,0 +1,884 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/v2.2.3/source/dts-platform-webapp
+
+ ❯ src/pages/data-modeling/prototype/ModelSourceInventoryDialog.test.tsx (7 tests | 1 failed) 598ms
+     ✓ renders source confirmation and freshness in customer-facing Chinese  401ms
+     ✓ explains when every physical table in the selected dataset is already registered 41ms
+     ✓ explains when the selected dataset has no readable physical tables 28ms
+     ✓ registers and confirms a catalog table through the warehouse source command boundary 35ms
+     × initializes the department public layer and confirms an existing first-source candidate 39ms
+     ✓ repairs a confirmed source whose version baseline is missing 27ms
+     ✓ reconfirms a stale source with the observed versions advertised by the server 26ms
+ ❯ src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx (4 tests | 4 failed) 614ms
+   × initializes the department public layer before independently registering its first ODS source 477ms
+   × preserves other sources when initialization returns an existing department public layer 54ms
+   × does not register an ODS source into a read-only department public layer 41ms
+   × reuses the initialized public layer after source registration fails instead of creating another context 40ms
+ ❯ src/pages/data-modeling/prototype/ReverseImportOfflineKit.test.tsx (2 tests | 2 failed) 473ms
+   × labels the offline kit's scope as a department public layer 436ms
+   × replaces a stale local choice when the available department context changes 36ms
+ ❯ src/pages/data-modeling/prototype/PublicLayerScope.source-contract.test.ts (2 tests | 2 failed) 25ms
+   × keeps department initialization separate from source registration 16ms
+   × exposes the offline kit scope as a department public layer 8ms
+stdout | src/api/services/modelingImportContextService.department.test.ts
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+ ❯ src/api/services/modelingImportContextService.department.test.ts (6 tests | 6 failed) 17ms
+   × uses the selected department context and names the public layer independently of its first source table 10ms
+   × keeps an uninitialized department empty instead of adopting another department's legacy context 2ms
+   × propagates a context lookup failure without silently falling back to the first readable plan 1ms
+   × does not offer a read-only department context for importing drafts 1ms
+   × rejects mismatched public-layer ownership instead of labelling a foreign plan as the current department 1ms
+   × does not offer a public layer archived between context lookup and header lookup 1ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 15 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/api/services/modelingImportContextService.department.test.ts > uses the selected department context and names the public layer independently of its first source table
+AssertionError: expected [ …(2) ] to deeply equal [ { id: 'finance-public', …(2) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "code": "wp_finance",
++     "code": undefined,
++     "id": "planning-public",
++     "name": "ods_progress_measure_v2",
++   },
++   {
++     "code": undefined,
+      "id": "finance-public",
+-     "name": "财务部公共层",
++     "name": "ods_finance_budget",
+    },
+  ]
+
+ ❯ src/api/services/modelingImportContextService.department.test.ts:45:43
+     43| });
+     44| it("uses the selected department context and names the public layer in…
+     45|  await expect(listModelingImportContexts()).resolves.toEqual([
+       |                                           ^
+     46|   { id: "finance-public", code: "wp_finance", name: "财务部公共层" },
+     47|  ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/15]⎯
+
+ FAIL  src/api/services/modelingImportContextService.department.test.ts > keeps an uninitialized department empty instead of adopting another department's legacy context
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "code": undefined,
++     "id": "planning-public",
++     "name": "ods_progress_measure_v2",
++   },
++   {
++     "code": undefined,
++     "id": "finance-public",
++     "name": "ods_finance_budget",
++   },
++ ]
+
+ ❯ src/api/services/modelingImportContextService.department.test.ts:54:43
+     52| it("keeps an uninitialized department empty instead of adopting anothe…
+     53|  mocks.context.mockResolvedValue({ planId: null, departmentCode: "1202…
+     54|  await expect(listModelingImportContexts()).resolves.toEqual([]);
+       |                                           ^
+     55|  expect(mocks.list).not.toHaveBeenCalled();
+     56|  expect(mocks.plan).not.toHaveBeenCalled();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/15]⎯
+
+ FAIL  src/api/services/modelingImportContextService.department.test.ts > propagates a context lookup failure without silently falling back to the first readable plan
+AssertionError: promise resolved "[ …(2) ]" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+[
+  {
+    "code": undefined,
+    "id": "planning-public",
+    "name": "ods_progress_measure_v2",
+  },
+  {
+    "code": undefined,
+    "id": "finance-public",
+    "name": "ods_finance_budget",
+  },
+]
+
+ ❯ src/api/services/modelingImportContextService.department.test.ts:61:43
+     59|  const denied = new Error("department lookup denied");
+     60|  mocks.context.mockRejectedValue(denied);
+     61|  await expect(listModelingImportContexts()).rejects.toBe(denied);
+       |                                           ^
+     62|  expect(mocks.list).not.toHaveBeenCalled();
+     63| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/15]⎯
+
+ FAIL  src/api/services/modelingImportContextService.department.test.ts > does not offer a read-only department context for importing drafts
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "code": undefined,
++     "id": "planning-public",
++     "name": "ods_progress_measure_v2",
++   },
++   {
++     "code": undefined,
++     "id": "finance-public",
++     "name": "ods_finance_budget",
++   },
++ ]
+
+ ❯ src/api/services/modelingImportContextService.department.test.ts:66:43
+     64| it("does not offer a read-only department context for importing drafts…
+     65|  mocks.context.mockResolvedValue({ planId: "finance-public", departmen…
+     66|  await expect(listModelingImportContexts()).resolves.toEqual([]);
+       |                                           ^
+     67|  expect(mocks.plan).not.toHaveBeenCalled();
+     68| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/15]⎯
+
+ FAIL  src/api/services/modelingImportContextService.department.test.ts > rejects mismatched public-layer ownership instead of labelling a foreign plan as the current department
+AssertionError: promise resolved "[ …(2) ]" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+[
+  {
+    "code": undefined,
+    "id": "planning-public",
+    "name": "ods_progress_measure_v2",
+  },
+  {
+    "code": undefined,
+    "id": "finance-public",
+    "name": "ods_finance_budget",
+  },
+]
+
+ ❯ src/api/services/modelingImportContextService.department.test.ts:76:43
+     74|   lifecycleStatus: "DRAFT",
+     75|  });
+     76|  await expect(listModelingImportContexts()).rejects.toThrow("部门公共层归属不一…
+       |                                           ^
+     77| });
+     78| it("does not offer a public layer archived between context lookup and …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/15]⎯
+
+ FAIL  src/api/services/modelingImportContextService.department.test.ts > does not offer a public layer archived between context lookup and header lookup
+AssertionError: expected [ …(2) ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "code": undefined,
++     "id": "planning-public",
++     "name": "ods_progress_measure_v2",
++   },
++   {
++     "code": undefined,
++     "id": "finance-public",
++     "name": "ods_finance_budget",
++   },
++ ]
+
+ ❯ src/api/services/modelingImportContextService.department.test.ts:85:43
+     83|   lifecycleStatus: "ARCHIVED",
+     84|  });
+     85|  await expect(listModelingImportContexts()).resolves.toEqual([]);
+       |                                           ^
+     86| });
+     87|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx > initializes the department public layer before independently registering its first ODS source
+AssertionError: expected "vi.fn()" to be called once, but got 0 times
+ ❯ src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx:84:27
+     82|  await pickSource();
+     83|  await register();
+     84|  expect(mocks.initialize).toHaveBeenCalledOnce();
+       |                           ^
+     85|  expect(mocks.create).not.toHaveBeenCalled();
+     86|  expect(mocks.save).toHaveBeenCalledWith("planning-public", 7, [
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx > preserves other sources when initialization returns an existing department public layer
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'planning-public', 12, [ …(2) ] ]
+
+Number of calls: 0
+
+ ❯ src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx:101:21
+     99|  await pickSource();
+    100|  await register();
+    101|  expect(mocks.save).toHaveBeenCalledWith("planning-public", 12, [
+       |                     ^
+    102|   { bindingId: "other", confirmationStatus: "CONFIRMED", exclusionReas…
+    103|   {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx > does not register an ODS source into a read-only department public layer
+AssertionError: expected '登记输入源表从资产目录登记模型直接读取的输入源表；已登记源表可在当前建模规…' to contain '部门公共层当前不可写'
+
+Expected: "部门公共层当前不可写"
+Received: "登记输入源表从资产目录登记模型直接读取的输入源表；已登记源表可在当前建模规划内复用，并按已确认结构版本校验。来源数据集（筛选范围）请选择来源数据集项目ODS可登记物理表请选择物理表ods_progress_measure_v2登记并确认已登记输入源表当前尚未登记输入源表。关 闭"
+
+ ❯ src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx:118:27
+    116|  expect(mocks.save).not.toHaveBeenCalled();
+    117|  expect(changed).not.toHaveBeenCalled();
+    118|  expect(host.textContent).toContain("部门公共层当前不可写");
+       |                           ^
+    119| });
+    120| it("reuses the initialized public layer after source registration fail…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx > reuses the initialized public layer after source registration fails instead of creating another context
+AssertionError: expected '登记输入源表从资产目录登记模型直接读取的输入源表；已登记源表可在当前建模规…' to contain 'source version conflict'
+
+Expected: "source version conflict"
+Received: "登记输入源表从资产目录登记模型直接读取的输入源表；已登记源表可在当前建模规划内复用，并按已确认结构版本校验。来源数据集（筛选范围）请选择来源数据集项目ODS可登记物理表请选择物理表ods_progress_measure_v2登记并确认已登记输入源表当前尚未登记输入源表。关 闭"
+
+ ❯ src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx:124:27
+    122|  await pickSource();
+    123|  await register();
+    124|  expect(host.textContent).toContain("source version conflict");
+       |                           ^
+    125|  await register();
+    126|  expect(mocks.initialize).toHaveBeenCalledOnce();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ModelSourceInventoryDialog.test.tsx > ModelSourceInventoryDialog > initializes the department public layer and confirms an existing first-source candidate
+AssertionError: expected "vi.fn()" to be called once, but got 0 times
+ ❯ src/pages/data-modeling/prototype/ModelSourceInventoryDialog.test.tsx:253:52
+    251|   await act(async () => undefined);
+    252|
+    253|   expect(mocks.initializeModelSpecCreationContext).toHaveBeenCalledOnc…
+       |                                                    ^
+    254|   expect(mocks.createWarehousePlan).not.toHaveBeenCalled();
+    255|   expect(mocks.saveWarehousePlanSources).toHaveBeenCalledWith("plan-cr…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/PublicLayerScope.source-contract.test.ts > keeps department initialization separate from source registration
+AssertionError: expected 'import { useCallback, useEffect, useM…' to contain 'initializeModelSpecCreationContext'
+
+- Expected
++ Received
+
+- initializeModelSpecCreationContext
++ import { useCallback, useEffect, useMemo, useState } from "react";
++ import { listCatalogAssetsV2, listTablesByDataset } from "@/api/platformApi";
++ import {
++ 	createWarehousePlan,
++ 	getWarehousePlanSources,
++ 	saveWarehousePlanSources,
++ 	type WarehousePlanConfirmationStatus,
++ 	type WarehousePlanSourceBindingInput,
++ 	type WarehousePlanSourceBindingView,
++ 	type WarehousePlanSourceFreshness,
++ 	type WarehousePlanSourceInventoryView,
++ } from "@/api/warehousePlanApi";
++ import { Button, Modal, RequestState, Status } from "./PrototypePrimitives";
++
++ type Option = { value: string; label: string };
++
++ const CONFIRMATION_STATUS_LABELS: Record<WarehousePlanConfirmationStatus, string> = {
++ 	CANDIDATE: "待确认",
++ 	CONFIRMED: "已确认",
++ 	EXCLUDED: "已排除",
++ };
++
++ const SOURCE_FRESHNESS_LABELS: Record<WarehousePlanSourceFreshness, string> = {
++ 	CURRENT: "结构一致",
++ 	STALE: "结构已变化",
++ 	UNKNOWN: "结构待核验",
++ };
++
++ type Props = {
++ 	planId: string;
++ 	onClose: () => void;
++ 	onSourcesChanged: (sources: WarehousePlanSourceBindingView[], planId: string) => void;
++ };
++
++ const retainedBinding = (binding: WarehousePlanSourceBindingView): WarehousePlanSourceBindingInput => ({
++ 	bindingId: binding.bindingId,
++ 	confirmationStatus: binding.confirmationStatus,
++ 	exclusionReason: binding.exclusionReason || null,
++ });
++
++ const currentConfirmedSources = (bindings: WarehousePlanSourceBindingView[]) =>
++ 	bindings.filter(
++ 		(binding) =>
++ 			binding.confirmationStatus === "CONFIRMED" &&
++ 			binding.resolutionStatus === "AVAILABLE" &&
++ 			binding.freshness === "CURRENT",
++ 	);
++
++ const failureMessage = (error: unknown, fallback: string) => {
++ 	if (!error || typeof error !== "object") return fallback;
++ 	const record = error as Record<string, any>;
++ 	return String(record?.response?.data?.message || record?.response?.data?.error || record.message || fallback);
++ };
++
++ export function ModelSourceInventoryDialog({ planId, onClose, onSourcesChanged }: Props) {
++ 	const [inventory, setInventory] = useState<WarehousePlanSourceInventoryView | null>(null);
++ 	const [createdPlanId, setCreatedPlanId] = useState("");
++ 	const [datasets, setDatasets] = useState<Option[]>([]);
++ 	const [tables, setTables] = useState<Option[]>([]);
++ 	const [datasetId, setDatasetId] = useState("");
++ 	const [assetId, setAssetId] = useState("");
++ 	const [tableHint, setTableHint] = useState("");
++ 	const [loading, setLoading] = useState(true);
++ 	const [tableLoading, setTableLoading] = useState(false);
++ 	const [saving, setSaving] = useState(false);
++ 	const [failure, setFailure] = useState("");
++ 	const effectivePlanId = planId || createdPlanId;
++
++ 	const load = useCallback(async () => {
++ 		setLoading(true);
++ 		setFailure("");
++ 		try {
++ 			const [nextInventory, assets] = await Promise.all([
++ 				effectivePlanId
++ 					? getWarehousePlanSources(effectivePlanId, 0, 200)
++ 					: Promise.resolve<WarehousePlanSourceInventoryView | null>(null),
++ 				listCatalogAssetsV2({ page: 0, size: 200 }),
++ 			]);
++ 			setInventory(nextInventory);
++ 			const uniqueDatasets = new Map<string, Option>();
++ 			for (const item of assets.content || []) {
++ 				const value = String(item.legacyDatasetId || "").trim();
++ 				if (!value || uniqueDatasets.has(value)) continue;
++ 				const label = String(item.datasetName || item.displayName || item.fqn || value);
++ 				uniqueDatasets.set(value, { value, label });
++ 			}
++ 			setDatasets([...uniqueDatasets.values()]);
++ 		} catch (error) {
++ 			setFailure(failureMessage(error, "来源清单读取失败，请重试。"));
++ 		} finally {
++ 			setLoading(false);
++ 		}
++ 	}, [effectivePlanId]);
++
++ 	useEffect(() => {
++ 		void load();
++ 	}, [load]);
++
++ 	const registeredAssetIds = useMemo(
++ 		() =>
++ 			new Set(
++ 				(inventory?.bindings || [])
++ 					.filter((binding) => binding.sourceType === "CATALOG_TABLE")
++ 					.map((binding) => binding.locator?.assetId || binding.sourceId)
++ 					.filter((value): value is string => Boolean(value)),
++ 			),
++ 		[inventory],
++ 	);
++
++ 	const chooseDataset = async (nextDatasetId: string) => {
++ 		setDatasetId(nextDatasetId);
++ 		setAssetId("");
++ 		setTables([]);
++ 		setTableHint("");
++ 		if (!nextDatasetId) return;
++ 		setTableLoading(true);
++ 		setFailure("");
++ 		try {
++ 			const result: any = await listTablesByDataset(nextDatasetId);
++ 			const rows = Array.isArray(result?.content)
++ 				? result.content
++ 				: Array.isArray(result?.data?.content)
++ 					? result.data.content
++ 					: [];
++ 			const options = rows
++ 				.map((item: any) => ({
++ 					value: String(item?.id || ""),
++ 					label: String(item?.name || item?.displayName || item?.id || ""),
++ 				}))
++ 				.filter((option: Option) => option.value);
++ 			const availableTables = options.filter((option: Option) => !registeredAssetIds.has(option.value));
++ 			setTables(availableTables);
++ 			if (options.length === 0) {
++ 				setTableHint("该来源数据集下暂无可读取的物理表，请先完成元数据采集或检查访问权限。");
++ 			} else if (availableTables.length === 0) {
++ 				setTableHint(`该来源数据集下的 ${options.length} 张物理表均已登记，可在下方“已登记输入源表”查看。`);
++ 			}
++ 		} catch (error) {
++ 			setFailure(failureMessage(error, "数据表目录读取失败，请重试。"));
++ 		} finally {
++ 			setTableLoading(false);
++ 		}
++ 	};
++
++ 	const acceptSavedInventory = (
++ 		saved: WarehousePlanSourceInventoryView,
++ 		activePlanId: string,
++ 		registeredAssetId?: string,
++ 	) => {
++ 		setInventory(saved);
++ 		onSourcesChanged(currentConfirmedSources(saved.bindings), activePlanId);
++ 		setAssetId("");
++ 		if (registeredAssetId) setTables((current) => current.filter((item) => item.value !== registeredAssetId));
++ 	};
++
++ 	const save = async (bindings: WarehousePlanSourceBindingInput[]) => {
++ 		if (!inventory || !effectivePlanId) return;
++ 		setSaving(true);
++ 		setFailure("");
++ 		try {
++ 			const saved = await saveWarehousePlanSources(effectivePlanId, inventory.version, bindings);
++ 			acceptSavedInventory(saved, effectivePlanId);
++ 		} catch (error) {
++ 			setFailure(failureMessage(error, "来源保存失败，请重新加载后再试。"));
++ 		} finally {
++ 			setSaving(false);
++ 		}
++ 	};
++
++ 	const register = async () => {
++ 		if (!assetId) return;
++ 		if (inventory && effectivePlanId) {
++ 			await save([
++ 				...inventory.bindings.map(retainedBinding),
++ 				{
++ 					sourceType: "CATALOG_TABLE",
++ 					locator: { assetId },
++ 					confirmationStatus: "CONFIRMED",
++ 					exclusionReason: null,
++ 				},
++ 			]);
++ 			return;
++ 		}
++
++ 		setSaving(true);
++ 		setFailure("");
++ 		let bootstrapPlanId = "";
++ 		try {
++ 			const selectedAssetName = tables.find((item) => item.value === assetId)?.label || assetId;
++ 			const created = await createWarehousePlan({
++ 				name: selectedAssetName,
++ 				onboardingMode: "ASSET_FIRST",
++ 				initialSourceRefs: [{ sourceType: "CATALOG_TABLE", sourceId: assetId }],
++ 				idempotencyKey: crypto.randomUUID(),
++ 			});
++ 			bootstrapPlanId = created.planId;
++ 			const nextInventory = await getWarehousePlanSources(bootstrapPlanId, 0, 200);
++ 			const selectedBinding = nextInventory.bindings.find(
++ 				(binding) => binding.locator?.assetId === assetId || binding.sourceId === assetId,
++ 			);
++ 			if (!selectedBinding) throw new Error("所选目录资产未进入建模来源清单，请重新加载后再试。");
++ 			const saved = await saveWarehousePlanSources(
++ 				bootstrapPlanId,
++ 				nextInventory.version,
++ 				nextInventory.bindings.map((binding) =>
++ 					binding.bindingId === selectedBinding.bindingId
++ 						? {
++ 								bindingId: binding.bindingId,
++ 								confirmationStatus: "CONFIRMED",
++ 								exclusionReason: null,
++ 								action: "CONFIRM",
++ 							}
++ 						: retainedBinding(binding),
++ 				),
++ 			);
++ 			acceptSavedInventory(saved, bootstrapPlanId, assetId);
++ 		} catch (error) {
++ 			if (bootstrapPlanId) setCreatedPlanId(bootstrapPlanId);
++ 			setFailure(failureMessage(error, "建模空间或来源保存失败，请重新加载后再试。"));
++ 		} finally {
++ 			setSaving(false);
++ 		}
++ 	};
++
++ 	const confirm = (bindingId: string) => {
++ 		if (!inventory) return;
++ 		void save(
++ 			inventory.bindings.map((binding) =>
++ 				binding.bindingId === bindingId
++ 					? {
++ 							bindingId,
++ 							confirmationStatus: "CONFIRMED",
++ 							exclusionReason: null,
++ 							action: "CONFIRM",
++ 						}
++ 					: retainedBinding(binding),
++ 			),
++ 		);
++ 	};
++
++ 	const reconfirm = (binding: WarehousePlanSourceBindingView) => {
++ 		if (!inventory) return;
++ 		if (!binding.confirmedVersion || !binding.currentVersion) {
++ 			setFailure("来源版本记录不完整，请重新加载后再试。");
++ 			return;
++ 		}
++ 		void save(
++ 			inventory.bindings.map((item) =>
++ 				item.bindingId === binding.bindingId
++ 					? {
++ 							bindingId: item.bindingId,
++ 							confirmationStatus: "CONFIRMED",
++ 							exclusionReason: null,
++ 							action: "RECONFIRM",
++ 							expectedConfirmedVersion: item.confirmedVersion,
++ 							expectedCurrentVersion: item.currentVersion,
++ 						}
++ 					: retainedBinding(item),
++ 			),
++ 		);
++ 	};
++
++ 	return (
++ 		<Modal
++ 			footer={
++ 				<div className="dmx-dialog-actions">
++ 					<Button disabled={saving} onClick={onClose}>
++ 						关闭
++ 					</Button>
++ 				</div>
++ 			}
++ 			onClose={onClose}
++ 			title="登记输入源表"
++ 			wide
++ 		>
++ 			{loading ? (
++ 				<RequestState description="正在读取来源清单与资产目录。" kind="loading" title="正在加载" />
++ 			) : failure && !inventory ? (
++ 				<RequestState description={failure} kind="error" onRetry={() => void load()} title="来源读取失败" />
++ 			) : (
++ 				<div className="dmx-source-inventory">
++ 					<p className="dmx-capability-note">
++ 						从资产目录登记模型直接读取的输入源表；已登记源表可在当前建模规划内复用，并按已确认结构版本校验。
++ 					</p>
++ 					{failure ? (
++ 						<div className="dmx-inline-error" role="alert">
++ 							{failure}
++ 						</div>
++ 					) : null}
++ 					<div className="dmx-workbench-editor__basic-grid">
++ 						<label>
++ 							<span>来源数据集（筛选范围）</span>
++ 							<select
++ 								aria-label="来源数据集"
++ 								onChange={(event) => void chooseDataset(event.target.value)}
++ 								value={datasetId}
++ 							>
++ 								<option value="">请选择来源数据集</option>
++ 								{datasets.map((option) => (
++ 									<option key={option.value} value={option.value}>
++ 										{option.label}
++ 									</option>
++ 								))}
++ 							</select>
++ 						</label>
++ 						<label>
++ 							<span>可登记物理表</span>
++ 							<select
++ 								aria-label="可登记物理表"
++ 								disabled={!datasetId || tableLoading}
++ 								onChange={(event) => setAssetId(event.target.value)}
++ 								value={assetId}
++ 							>
++ 								<option value="">{tableLoading ? "正在读取物理表…" : "请选择物理表"}</option>
++ 								{tables.map((option) => (
++ 									<option key={option.value} value={option.value}>
++ 										{option.label}
++ 									</option>
++ 								))}
++ 							</select>
++ 							{tableHint ? <small>{tableHint}</small> : null}
++ 						</label>
++ 					</div>
++ 					<div className="dmx-dialog-actions">
++ 						<Button disabled={!assetId || saving} onClick={() => void register()} primary>
++ 							{saving ? "保存中…" : "登记并确认"}
++ 						</Button>
++ 					</div>
++ 					<div className="dmx-implementation-binding-list">
++ 						<strong>已登记输入源表</strong>
++ 						{inventory?.bindings.length ? (
++ 							inventory.bindings.map((binding) => (
++ 								<div className="dmx-source-inventory__row" key={binding.bindingId}>
++ 									<div>
++ 										<span>{binding.displayName || binding.sourceId || binding.bindingId}</span>
++ 										{binding.statusSummary ? <small>{binding.statusSummary}</small> : null}
++ 										{binding.diffSummary &&
++ 										binding.diffSummary.added + binding.diffSummary.removed + binding.diffSummary.changed > 0 ? (
++ 											<small>
++ 												+{binding.diffSummary.added} / -{binding.diffSummary.removed} / ~{binding.diffSummary.changed}
++ 											</small>
++ 										) : null}
++ 									</div>
++ 									<Status
++ 										tone={
++ 											binding.confirmationStatus === "CONFIRMED" && binding.freshness === "CURRENT"
++ 												? "success"
++ 												: "warning"
++ 										}
++ 									>
++ 										{CONFIRMATION_STATUS_LABELS[binding.confirmationStatus]} ·{" "}
++ 										{SOURCE_FRESHNESS_LABELS[binding.freshness]}
++ 									</Status>
++ 									{binding.allowedActions?.includes("CONFIRM") ? (
++ 										<Button disabled={saving} onClick={() => confirm(binding.bindingId)}>
++ 											{binding.confirmationStatus === "CANDIDATE" ? "确认纳入" : "建立版本基线"}
++ 										</Button>
++ 									) : null}
++ 									{binding.allowedActions?.includes("RECONFIRM") ? (
++ 										<Button disabled={saving} onClick={() => reconfirm(binding)}>
++ 											采用新结构
++ 										</Button>
++ 									) : null}
++ 								</div>
++ 							))
++ 						) : (
++ 							<small>当前尚未登记输入源表。</small>
++ 						)}
++ 					</div>
++ 				</div>
++ 			)}
++ 		</Modal>
++ 	);
++ }
++
+
+ ❯ src/pages/data-modeling/prototype/PublicLayerScope.source-contract.test.ts:6:17
+      4| it("keeps department initialization separate from source registration"…
+      5|  const source = readFileSync(new URL("./ModelSourceInventoryDialog.tsx…
+      6|  expect(source).toContain("initializeModelSpecCreationContext");
+       |                 ^
+      7|  expect(source).not.toContain("createWarehousePlan");
+      8|  expect(source).not.toContain("name: selectedAssetName");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/PublicLayerScope.source-contract.test.ts > exposes the offline kit scope as a department public layer
+AssertionError: expected 'import { ReverseImportCheckerDownload…' to contain 'aria-label="离线开发包部门公共层"'
+
+- Expected
++ Received
+
+- aria-label="离线开发包部门公共层"
++ import { ReverseImportCheckerDownload } from "./ReverseImportCheckerDownload";
++ import { useState } from "react";
++ import { downloadModelImportOfflineKit } from "@/api/modelSpecImportApi";
++ import type { ModelingImportContextHeader } from "@/api/services/modelingImportContextService";
++ import { Button } from "./PrototypePrimitives";
++ import { ReverseImportSection } from "./ReverseImportSection";
++
++ /**
++  * S106 F1-T01: offline developers start from the plan's confirmed ODS sources in their landed structure,
++  * so source() names match the platform and the import can match sources without guessing.
++  */
++ export function ReverseImportOfflineKit({
++ 	plans,
++ 	initialPlanId,
++ 	canMaintain,
++ }: {
++ 	plans: ModelingImportContextHeader[];
++ 	initialPlanId: string;
++ 	canMaintain: boolean;
++ }) {
++ 	const [planId, setPlanId] = useState(initialPlanId);
++ 	const [busy, setBusy] = useState(false);
++ 	const [message, setMessage] = useState("");
++ 	const selected = planId || initialPlanId;
++
++ 	if (!canMaintain || !plans.length) return null;
++
++ 	const download = async () => {
++ 		if (!selected) return;
++ 		setBusy(true);
++ 		setMessage("");
++ 		try {
++ 			const blob = await downloadModelImportOfflineKit(selected);
++ 			const url = URL.createObjectURL(blob);
++ 			const link = document.createElement("a");
++ 			link.href = url;
++ 			link.download = `dts-offline-kit-${selected}.zip`;
++ 			document.body.appendChild(link);
++ 			link.click();
++ 			link.remove();
++ 			URL.revokeObjectURL(url);
++ 			setMessage("离线开发包已下载。");
++ 		} catch {
++ 			setMessage("离线开发包下载失败，请确认对该数仓规划有维护权限后重试。");
++ 		} finally {
++ 			setBusy(false);
++ 		}
++ 	};
++
++ 	return (
++ 		<ReverseImportSection title="离线开发包与校验工具" defaultOpen={false}>
++ 			<section aria-label="离线开发包" className="dmx-import-batch-settings">
++ 				<div className="dmx-import-inline">
++ 					<label>
++ 						<span>数仓规划</span>
++ 						<select aria-label="离线开发包数仓规划" onChange={(event) => setPlanId(event.target.value)} value={selected}>
++ 							{plans.map((plan) => (
++ 								<option key={plan.id} value={plan.id}>
++ 									{plan.name || plan.id}
++ 								</option>
++ 							))}
++ 						</select>
++ 					</label>
++ 					<Button
++ 						disabled={busy || !selected}
++ 						onClick={() => void download()}
++ 						title="包含规划内已确认 ODS 来源（平台落地后的实际字段结构）、建表 DDL、工程模板与 meta.dts 规范 Schema"
++ 					>
++ 						{busy ? "下载中…" : "下载离线开发包"}
++ 					</Button>
++ 					<ReverseImportCheckerDownload planId={selected} />
++ 				</div>
++ 				{message ? <p role="status">{message}</p> : null}
++ 			</section>
++ 		</ReverseImportSection>
++ 	);
++ }
++
+
+ ❯ src/pages/data-modeling/prototype/PublicLayerScope.source-contract.test.ts:12:17
+     10| it("exposes the offline kit scope as a department public layer", () =>…
+     11|  const source = readFileSync(new URL("./ReverseImportOfflineKit.tsx", …
+     12|  expect(source).toContain('aria-label="离线开发包部门公共层"');
+       |                 ^
+     13| });
+     14|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportOfflineKit.test.tsx > labels the offline kit's scope as a department public layer
+AssertionError: expected '离线开发包与校验工具数仓规划规划部公共层下载离线开发包planning' to contain '部门公共层'
+
+Expected: "部门公共层"
+Received: "离线开发包与校验工具数仓规划规划部公共层下载离线开发包planning"
+
+ ❯ src/pages/data-modeling/prototype/ReverseImportOfflineKit.test.tsx:38:27
+     36| it("labels the offline kit's scope as a department public layer", asyn…
+     37|  await show("planning", "规划部公共层");
+     38|  expect(host.textContent).toContain("部门公共层");
+       |                           ^
+     39|  expect(host.querySelector('select[aria-label="离线开发包部门公共层"]')).not.toB…
+     40| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[14/15]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportOfflineKit.test.tsx > replaces a stale local choice when the available department context changes
+AssertionError: expected 'planning' to be 'finance' // Object.is equality
+
+Expected: "finance"
+Received: "planning"
+
+ ❯ src/pages/data-modeling/prototype/ReverseImportOfflineKit.test.tsx:44:75
+     42|  await show("planning", "规划部公共层");
+     43|  await show("finance", "财务部公共层");
+     44|  expect(host.querySelector('[data-testid="checker-scope"]')?.textConte…
+       |                                                                           ^
+     45|  const button = Array.from(host.querySelectorAll("button")).find((b) =…
+     46|  await act(async () => button!.click());
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[15/15]⎯
+
+
+ Test Files  5 failed (5)
+      Tests  15 failed | 6 passed (21)
+   Start at  19:50:18
+   Duration  12.09s (transform 380ms, setup 0ms, import 7.29s, tests 1.73s, environment 2.53s)
+

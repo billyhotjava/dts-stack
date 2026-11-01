@@ -1,0 +1,30 @@
+{
+  "repository": "/opt/prod/s10/v2.2.3",
+  "server": "116.204.84.99",
+  "branch": "v2.2.3",
+  "baselineSha": "a2aecfc8affe88932f6d24bcf293e2be89ab70ec",
+  "redSha": "2762292c8",
+  "sourceSha": "f7d78f16d17c62a4a22b0fba894f0346f15c650e",
+  "sourceTreeCleanBeforeBuild": true,
+  "buildCommand": "npm run build",
+  "buildEnvironment": {
+    "image": "node:20.17.0-alpine3.20",
+    "imageId": "sha256:068d3634f9dfc1a623664f216a7b6be10e3880d57de790150bd9f2a48e3d59f8",
+    "architecture": "arm64",
+    "network": "none"
+  },
+  "buildExit": 0,
+  "distIndexSha256": "3061e59429a43b4d4b3efe5fe52f8c5e242aa59f60569bb2ad90b974f358fdd1",
+  "currentTests": {
+    "files": 11,
+    "passed": 40,
+    "failed": 0
+  },
+  "unitCommand": "node node_modules/vitest/vitest.mjs run src/api/services/modelingImportContextService.department.test.ts src/pages/data-modeling/prototype/ModelSourceInventoryDialog.publicLayer.test.tsx src/pages/data-modeling/prototype/ModelSourceInventoryDialog.test.tsx src/pages/data-modeling/prototype/ReverseImportOfflineKit.test.tsx src/api/services/modelingImportContextService.creation.test.ts src/api/services/modelingImportContextService.planning.test.ts src/api/services/modelingImportContextService.sprint89.test.ts src/pages/data-modeling/prototype/ReverseModelingPage.planBootstrap.test.tsx src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx src/pages/data-modeling/prototype/ReverseModelingPage.layout.source-contract.test.ts src/pages/data-modeling/prototype/ModelImplementationBindingFields.test.ts --maxWorkers=1 --no-file-parallelism",
+  "applicationImageBuilt": false,
+  "deliveryPackageBuilt": false,
+  "deployed": false,
+  "realDatabaseMutated": false,
+  "liveModelImportOrBuildExecuted": false,
+  "chrome95": "NOT_RUN"
+}
