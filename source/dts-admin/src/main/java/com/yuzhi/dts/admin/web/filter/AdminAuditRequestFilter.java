@@ -27,9 +27,9 @@ public class AdminAuditRequestFilter extends OncePerRequestFilter {
     private final AuditV2Service audit;
     private final MeterRegistry metrics;
 
-    public AdminAuditRequestFilter(AuditV2Service audit, MeterRegistry metrics) {
+    public AdminAuditRequestFilter(AuditV2Service audit, @org.springframework.lang.Nullable MeterRegistry metrics) {
         this.audit = audit;
-        this.metrics = metrics;
+        this.metrics = metrics != null ? metrics : new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
     }
 
     @Override

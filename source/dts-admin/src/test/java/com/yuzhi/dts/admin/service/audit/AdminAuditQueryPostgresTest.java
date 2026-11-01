@@ -68,15 +68,21 @@ class AdminAuditQueryPostgresTest {
     @Test
     void forwardCatalogMigrationIsIdempotentAndPreservesExistingClassification() throws Exception {
         var jdbc = new org.springframework.jdbc.core.JdbcTemplate(context.getBean(DataSource.class));
+        jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS admin_audit_test_module_key ON audit_module_catalog(source_system, module_key)");
+        jdbc.execute("CREATE TABLE IF NOT EXISTS audit_resource_dictionary(resource_key varchar(128) PRIMARY KEY, display_name varchar(128), category varchar(64), enabled boolean, order_value integer, updated_at timestamptz)");
         jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS admin_audit_test_action_key ON audit_action_catalog(source_system, action_code)");
         jdbc.update("INSERT INTO audit_action_catalog(source_system,action_code,module_key,module_name,operation_code,operation_name,operation_kind,allow_empty_targets,enabled,version,updated_at) VALUES ('admin','ADMIN_ROLE_LIST','existing.roles','角色管理','ROLE_LIST','查看角色','QUERY',true,true,'existing',CURRENT_TIMESTAMP)");
-        var input = getClass().getClassLoader().getResourceAsStream("config/liquibase/changelog/20261101-01_admin_audit_coverage.xml");
-        assertThat(input).isNotNull();
-        String xml;
-        try (input) { xml = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
-        String sql = xml.substring(xml.indexOf("<![CDATA[") + 9, xml.indexOf("]]>"));
-        jdbc.execute(sql);
-        jdbc.execute(sql);
+        for (String changelog : List.of("20261101-01_admin_audit_coverage.xml", "20261101-02_admin_audit_resource_dictionary.xml")) {
+            var input = getClass().getClassLoader().getResourceAsStream("config/liquibase/changelog/" + changelog);
+            assertThat(input).isNotNull();
+            String xml;
+            try (input) { xml = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+            String sql = xml.substring(xml.indexOf("<![CDATA[") + 9, xml.indexOf("]]>"));
+            jdbc.execute(sql);
+            jdbc.execute(sql);
+        }
+        assertThat(jdbc.queryForObject("SELECT display_name FROM audit_resource_dictionary WHERE resource_key='jdbc_driver'", String.class))
+            .isEqualTo("数据湖驱动目录");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_action_catalog WHERE action_code='ADMIN_AUDIT_LOG_VIEW'", Integer.class)).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT module_key FROM audit_action_catalog WHERE action_code='ADMIN_ROLE_LIST'", String.class)).isEqualTo("existing.roles");
         assertThat(jdbc.queryForObject("SELECT operation_kind FROM audit_action_catalog WHERE action_code='ADMIN_MODEL_GOVERNANCE_POLICY_VIEW'", String.class)).isEqualTo("QUERY");

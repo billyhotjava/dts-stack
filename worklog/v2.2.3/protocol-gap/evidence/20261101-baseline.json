@@ -254,5 +254,13 @@
         "部分实现": 1
       }
     }
+  },
+  "post_capture_review": {
+    "captured_at": "2026-11-01T15:17:45.840583+08:00",
+    "commit": "2aefe871862ac3dde0b5cc52fe36b2fea5c77f33",
+    "scope": "Read committed audit diff and new filter/response/actor classes; code progress only",
+    "product_code_edited_by_this_review": false,
+    "tests_executed": false,
+    "deployment_verified": false
   }
 }

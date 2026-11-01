@@ -234,7 +234,7 @@ export default function DataLakeEditorView() {
 	});
 
 
-	const isEditing = Boolean(editingLake);
+	const isEditing = Boolean(id);
 	const editingType = normalizeLakeType(editingLake?.type);
 
 	const { data: inceptorConfig } = useQuery({
@@ -275,6 +275,10 @@ export default function DataLakeEditorView() {
 	const hasDriverOptions = driverOptions.length > 0;
 
 	useEffect(() => {
+		setInitialized(false);
+	}, [id]);
+
+	useEffect(() => {
 		if (initialized) return;
 		if (!isEditing) {
 			form.setFieldsValue({
@@ -290,7 +294,7 @@ export default function DataLakeEditorView() {
 			setInitialized(true);
 			return;
 		}
-		if (!editingLake) return;
+		if (!editingLake || editingLake.id !== id) return;
 		if (editingType === "INCEPTOR") {
 			if (!inceptorConfig) return;
 			form.setFieldsValue({
@@ -343,7 +347,7 @@ export default function DataLakeEditorView() {
 			destinationConfigRaw: formatJson(editingLake.destinationConfig ?? (editingLake.props as any)?.destinationConfig),
 		});
 		setInitialized(true);
-	}, [initialized, isEditing, editingLake, editingType, inceptorConfig, form]);
+	}, [initialized, isEditing, editingLake, editingType, inceptorConfig, form, id]);
 
 	const buildDataLakePayload = (values: FormValues): UpsertInfraDataSourcePayload => {
 		const props: Record<string, any> = {};

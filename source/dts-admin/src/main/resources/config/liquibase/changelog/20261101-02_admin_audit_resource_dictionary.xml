@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261101-02-admin-audit-resource-dictionary" author="codex">
+        <comment>补齐管理端资源中文名称，保持已提交的动作迁移及历史审计记录不变。</comment>
+        <sql><![CDATA[
+            INSERT INTO audit_module_catalog (source_system, module_key, module_name, owner, enabled, order_value, version, updated_at)
+            VALUES ('admin', 'system-admin', '系统管理', 'admin', TRUE, 10, 'admin-audit-20261101', CURRENT_TIMESTAMP)
+            ON CONFLICT (source_system, module_key) DO NOTHING;
+
+            INSERT INTO audit_resource_dictionary (resource_key, display_name, category, enabled, order_value, updated_at)
+            VALUES
+                ('system_config', '系统配置', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('admin_keycloak_user', '用户', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('admin_custom_role', '角色', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('person_import_batch', '人员导入批次', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('person_profile', '人员主数据', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('infra_connection_test_log', '数据湖测试记录', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('jdbc_driver', '数据湖驱动目录', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('model_governance_policy', '模型发布治理策略', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('infra_settings', '集成配置', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('infra_data_source', '数据湖', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('admin_workflow_template', '审批工作流', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('portal_menu', '门户菜单', '系统管理', TRUE, 500, CURRENT_TIMESTAMP),
+                ('audit_entry', '审计日志', '系统管理', TRUE, 500, CURRENT_TIMESTAMP)
+            ON CONFLICT (resource_key) DO NOTHING;
+
+        ]]></sql>
+        <rollback><sql>SELECT 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

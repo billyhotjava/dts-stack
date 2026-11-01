@@ -69,7 +69,7 @@ class AdminAuditDisplayAndExportTest {
     }
 
     private AuditEntryView view(Long id, String actor) {
-        var entry = new AuditEntry(); entry.setId(id); entry.setOccurredAt(Instant.now());
+        var entry = new AuditEntry(); org.springframework.test.util.ReflectionTestUtils.setField(entry, "id", id); entry.setOccurredAt(Instant.now());
         entry.setActorId(actor); entry.setActorName(actor); entry.setSourceSystem("platform");
         entry.setModuleKey("modeling"); entry.setOperationKind("QUERY"); entry.setResult("SUCCESS");
         entry.setMetadata(Map.of("targetName", "dts-platform", "resourceName", "dts-platform"));

@@ -173,4 +173,5 @@
     <include file="config/liquibase/changelog/20261024_01_retire_legacy_bi_metrics_menu.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261026_01_screen_menu_label.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261101-01_admin_audit_coverage.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261101-02_admin_audit_resource_dictionary.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

@@ -15,7 +15,8 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(AdminInfraResource.class)
+@WebMvcTest(value = AdminInfraResource.class, excludeFilters = @org.springframework.context.annotation.ComponentScan.Filter(
+    type = org.springframework.context.annotation.FilterType.ASSIGNABLE_TYPE, classes = jakarta.servlet.Filter.class))
 @AutoConfigureMockMvc(addFilters = false)
 class AdminInfraResourceTest {
 

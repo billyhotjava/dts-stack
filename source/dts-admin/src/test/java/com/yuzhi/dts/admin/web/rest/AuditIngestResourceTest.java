@@ -319,7 +319,7 @@ class AuditIngestResourceTest {
         ArgumentCaptor<AuditActionRequest> captor = ArgumentCaptor.forClass(AuditActionRequest.class);
         verify(auditV2Service).record(captor.capture());
         assertThat(captor.getValue().actorId()).isEqualTo("_system:airflow");
-        assertThat(captor.getValue().actorName()).isEqualTo("_system:airflow");
+        assertThat(captor.getValue().actorName()).isEqualTo("工作流调度任务");
         assertThat(captor.getValue().allowSystemActor()).isTrue();
     }
 
