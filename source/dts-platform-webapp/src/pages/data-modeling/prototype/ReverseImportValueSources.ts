@@ -142,7 +142,7 @@ export function effectiveValueSource(
 	const semantics = model.semantics;
 	const keys = semantics?.groupKeys;
     if (field === "domainId") return context.keyMappings?.DOMAIN?.[semantics?.domainCode || ""]
-        ? "KEY_MAPPING" : !semantics?.domainCode?.trim() && context.defaults.domainId ? "BATCH_DEFAULT" : "UNSET";
+        ? "KEY_MAPPING" : context.defaults.domainId ? "BATCH_DEFAULT" : "UNSET";
     if (field === "dimensionDefinitionId") return context.keyMappings?.DIMENSION_DEFINITION?.[semantics?.dimensionDefinitionCode || ""]
         ? "KEY_MAPPING" : semantics?.dimensionDefinitionCode ? "PACKAGE_META" : "UNSET";
 
