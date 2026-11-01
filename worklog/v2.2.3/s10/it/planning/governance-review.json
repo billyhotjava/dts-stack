@@ -1,0 +1,56 @@
+{
+  "reviewDate": "2026-11-02",
+  "basedOnCommit": "52f545488eb48dbeb02a8041554bc0ee56d7f6c0",
+  "scope": "仅核对规划文档、模型字段引用及离线 HTML 阅读交互，不代表运行配置或业务验收",
+  "staticValidation": {
+    "passed": true,
+    "sections": 16,
+    "linksChecked": 212,
+    "externalReferenceUrls": [
+      "https://help.aliyun.com/zh/dataworks/user-guide/business-planning",
+      "https://learn.microsoft.com/en-us/azure/databricks/lakehouse-architecture/data-governance/",
+      "https://www.gov.uk/government/publications/the-government-data-quality-framework/the-government-data-quality-framework",
+      "https://www.ibm.com/think/topics/data-governance"
+    ],
+    "externalAssets": 0,
+    "unchangedModelDictionaryRows": 128,
+    "criticalDataElementGroups": 10,
+    "dimensionMatrixRows": 6,
+    "qualityDimensions": 6,
+    "metricDefinitionRequiredFields": 10,
+    "existingInlineScriptUnchanged": true,
+    "modelPackagesUnchanged": 4
+  },
+  "browser": {
+    "engine": "Chrome",
+    "version": "156.0.8078.79",
+    "passed": true,
+    "checks": 16,
+    "viewports": [
+      "1366x900",
+      "768x900",
+      "390x844"
+    ],
+    "sections": 16,
+    "modelRows": 128,
+    "defaultModelRows": 99,
+    "processRows": 17,
+    "externalRequests": 0,
+    "scriptErrors": 0,
+    "printStyleChecked": true,
+    "searchAndFiltersChecked": true,
+    "newSectionNavigationChecked": 5
+  },
+  "notPerformed": [
+    "应用现场规划和标准规则",
+    "修改模型 SQL 或 ZIP / Excel / 大屏",
+    "执行数据库迁移、重建、归档或删除",
+    "构建或部署镜像",
+    "现场任务和业务页面验收"
+  ],
+  "artifactSha256": {
+    "index.html": "9828d7d2ab79c64b3a46a66432449227d0d64eac3039759fe84d143097f37677",
+    "governance-operating-plan.json": "561b03ccae07a1533d0cd27af41e7b0647ca7e3730415152c836378c3796667c",
+    "governance-inventory.json": "a947b45d4537042954a4a7280c437d962d0fe4a0f8194f0316d74d8c4a754f2a"
+  }
+}
