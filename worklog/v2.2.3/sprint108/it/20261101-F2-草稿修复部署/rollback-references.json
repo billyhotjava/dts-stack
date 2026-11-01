@@ -1,0 +1,20 @@
+{
+  "images": [
+    {
+      "tag": "dts-platform:1.0.0",
+      "imageId": "sha256:4f8488e7aeabe3687ff0f202952608aa53d45441c54f99566fc57b8e4f1ee731",
+      "sourceCommit": "5a4b023f0a576b72349b648f96ab3bb467e90f19",
+      "imageRetained": true,
+      "officialArchive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform_1.0.0-20261029161356.tar"
+    },
+    {
+      "tag": "dts-platform-webapp:1.0.0",
+      "imageId": "sha256:dc757396370a1bcbae985323ec0db50b4db154dcfb21f10db876abbd391e340a",
+      "sourceCommit": "90fb74ddf8b65bb002c159c41deb454b22d01cda",
+      "imageRetained": true,
+      "officialArchive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform-webapp_1.0.0-20261029233717.tar"
+    }
+  ],
+  "rehearsal": "NOT_RUN",
+  "databaseBackupCreated": false
+}

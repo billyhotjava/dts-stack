@@ -1,0 +1,4 @@
+/opt/dcenv/lib64/python3.7/site-packages/paramiko/transport.py:32: CryptographyDeprecationWarning: Python 3.7 is no longer supported by the Python core team and support for it is deprecated in cryptography. The next release of cryptography will remove support for Python 3.7.
+  from cryptography.hazmat.backends import default_backend
+Recreating dts-stack_dts-platform_1 ...
+Recreating dts-stack_dts-platform_1 ... done

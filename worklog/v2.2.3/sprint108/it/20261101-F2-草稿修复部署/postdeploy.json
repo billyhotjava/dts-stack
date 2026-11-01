@@ -1,0 +1,32 @@
+{
+  "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268",
+  "containers": [
+    {
+      "service": "dts-platform",
+      "containerId": "99f3d7adee9ab97ed96f147ceba8d440caba61726d0fbf76934b31188c58d21f",
+      "imageTag": "dts-platform:1.0.0",
+      "imageId": "sha256:8e0c2cb8f5d0a47471a4f475c2ebc00e07600ccae439487a30f27a5f5a229c0e",
+      "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268",
+      "state": "running",
+      "health": "healthy",
+      "restartCount": 0,
+      "mountsPreserved": true
+    },
+    {
+      "service": "dts-platform-webapp",
+      "containerId": "3a731148d64a85cd8e5edbae107909d2797120241256e6e120d7c5a690b7155e",
+      "imageTag": "dts-platform-webapp:1.0.0",
+      "imageId": "sha256:b9d51d8a3a54093d36937c9b47e87c798e75aed05c1734bfc9e3e7f93f30d130",
+      "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268",
+      "state": "running",
+      "health": null,
+      "restartCount": 0,
+      "mountsPreserved": true
+    }
+  ],
+  "deploymentConfigUnchanged": true,
+  "unselectedContainersUnchanged": 18,
+  "httpsStatus": 200,
+  "servedIndexMatchesBuiltImage": true,
+  "servedIndexSha256": "d3d6b99dd4982c872b7e838794ad086ffd805ca815d5a4fd26b567326a11bbbb"
+}

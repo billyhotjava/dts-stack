@@ -1,0 +1,29 @@
+{
+  "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268",
+  "imgversionSha256": "927b9f71ea24e9fa1058c91fc4967fd572b37bf15ff1c49122dea4fe7c2886e2",
+  "buildManifest": "builds/legacy-dist/build-manifest-20261101221406.conf",
+  "buildManifestSha256": "5d33bd0a2e8af4e39fdb109d932a0eaef94cd3e2c9391353f9bb777920307dbb",
+  "images": [
+    {
+      "tag": "dts-platform:1.0.0",
+      "imageId": "sha256:8e0c2cb8f5d0a47471a4f475c2ebc00e07600ccae439487a30f27a5f5a229c0e",
+      "architecture": "arm64",
+      "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform_1.0.0-20261101221406.tar",
+      "archiveBytes": 894639104,
+      "archiveSha256": "8e70bd56f07567d9b8cef3ef0869b24490019559d22329d2fa247ecb2e1f2bde",
+      "repoDigests": []
+    },
+    {
+      "tag": "dts-platform-webapp:1.0.0",
+      "imageId": "sha256:b9d51d8a3a54093d36937c9b47e87c798e75aed05c1734bfc9e3e7f93f30d130",
+      "architecture": "arm64",
+      "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform-webapp_1.0.0-20261101221406.tar",
+      "archiveBytes": 98597888,
+      "archiveSha256": "1d86f1991835132365195b44ecb3d8ddac5e6a10b3c8eb0262458631038de7b0",
+      "repoDigests": []
+    }
+  ],
+  "upgradeBundleCreated": false
+}

@@ -1,0 +1,40 @@
+{
+  "polls": [
+    {
+      "containerId": "99f3d7adee9ab97ed96f147ceba8d440caba61726d0fbf76934b31188c58d21f",
+      "imageId": "sha256:8e0c2cb8f5d0a47471a4f475c2ebc00e07600ccae439487a30f27a5f5a229c0e",
+      "status": "running",
+      "health": "starting",
+      "restartCount": 0
+    },
+    {
+      "containerId": "99f3d7adee9ab97ed96f147ceba8d440caba61726d0fbf76934b31188c58d21f",
+      "imageId": "sha256:8e0c2cb8f5d0a47471a4f475c2ebc00e07600ccae439487a30f27a5f5a229c0e",
+      "status": "running",
+      "health": "starting",
+      "restartCount": 0
+    },
+    {
+      "containerId": "99f3d7adee9ab97ed96f147ceba8d440caba61726d0fbf76934b31188c58d21f",
+      "imageId": "sha256:8e0c2cb8f5d0a47471a4f475c2ebc00e07600ccae439487a30f27a5f5a229c0e",
+      "status": "running",
+      "health": "starting",
+      "restartCount": 0
+    },
+    {
+      "containerId": "99f3d7adee9ab97ed96f147ceba8d440caba61726d0fbf76934b31188c58d21f",
+      "imageId": "sha256:8e0c2cb8f5d0a47471a4f475c2ebc00e07600ccae439487a30f27a5f5a229c0e",
+      "status": "running",
+      "health": "healthy",
+      "restartCount": 0
+    }
+  ],
+  "httpStatus": 200,
+  "body": {
+    "status": "UP",
+    "groups": [
+      "liveness",
+      "readiness"
+    ]
+  }
+}

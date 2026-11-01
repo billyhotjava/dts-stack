@@ -1,0 +1,158 @@
+{
+  "containers": [
+    {
+      "id": "a3f889888738d79fb7b31e5afbde48096c94ea150d0af83ce0c14680b184eaf7",
+      "name": "/dts-stack_dts-platform-webapp_1",
+      "imageId": "sha256:dc757396370a1bcbae985323ec0db50b4db154dcfb21f10db876abbd391e340a",
+      "status": "running",
+      "startedAt": "2026-10-29T23:52:57.624175954Z"
+    },
+    {
+      "id": "4681dbb34be6d6afa008e7c72c47054a395ced710375763f0abea4acbda58c99",
+      "name": "/dts-stack_dts-platform_1",
+      "imageId": "sha256:4f8488e7aeabe3687ff0f202952608aa53d45441c54f99566fc57b8e4f1ee731",
+      "status": "running",
+      "startedAt": "2026-11-01T07:41:54.636069304Z"
+    },
+    {
+      "id": "fbecb8aa584d25a44d48fd2540e28ac005f5c553d25a93f9b221a34ac81f61f7",
+      "name": "/dts-stack_dts-admin_1",
+      "imageId": "sha256:9ccc804cd30c79875b7c05cfa459c95d449795b536e682675baf859eeb0c6784",
+      "status": "running",
+      "startedAt": "2026-10-29T23:51:44.32465709Z"
+    },
+    {
+      "id": "f95caac2622099c404200ab7cef836dfab3a2b2c43cbc15874adc08a8462c829",
+      "name": "/dts-keycloak",
+      "imageId": "sha256:cde31fbce48722af3f169b7aa964ff4623bb7842589a914464a799a6b9b2c9d8",
+      "status": "running",
+      "startedAt": "2026-10-29T23:51:23.044249555Z"
+    },
+    {
+      "id": "f770d4cbc811e289ec0bb8c620761c4290650b9a1f825ecf3f7070a04d899e08",
+      "name": "/dts-stack_dts-analytics_1",
+      "imageId": "sha256:69360660e8550a3cc53dbda4c7fd57d2d765a501a5e1770ae02378abe49d89d6",
+      "status": "running",
+      "startedAt": "2026-10-29T23:51:22.787764719Z"
+    },
+    {
+      "id": "ac312e4ede2f69200741d4ed04ba712d4b73bad93d1e1c460db69b2a21e84f33",
+      "name": "/dts-stack_dts-ingestion_1",
+      "imageId": "sha256:370307dfce5b004a7d181fc4636d4b1e7ba6c84ecd28e42a2f999c424c4b5630",
+      "status": "running",
+      "startedAt": "2026-10-29T23:51:22.587692738Z"
+    },
+    {
+      "id": "a16e2a601c49ae1493c4e82962a2a4d5df8f8190e66e3c106667fe798f3f7051",
+      "name": "/dts-proxy",
+      "imageId": "sha256:b711030bcb6e8376a9ba0910509565c5821c961fb9d813133b09ab229cfdd36d",
+      "status": "running",
+      "startedAt": "2026-10-29T23:51:14.92653566Z"
+    },
+    {
+      "id": "8e37e7a65fbb77ceb90ba9cd8195aa4a8ef24943cf4b04508cfdd41895d32893",
+      "name": "/dts-stack_dts-pg_1",
+      "imageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
+      "status": "running",
+      "startedAt": "2026-10-29T23:51:10.398057892Z"
+    },
+    {
+      "id": "39b78f4ea515d2c9f8e06d84e666d8782eca2e885adb5e573f130f45a1322d3c",
+      "name": "/dts-openmetadata-ingestion",
+      "imageId": "sha256:b2b04c93f914d98aa6cf6921178c52648abc0772fa07efec8d28a0ed1c75c4de",
+      "status": "exited",
+      "startedAt": "2026-10-29T14:21:24.476689558Z"
+    },
+    {
+      "id": "eb716d5ff1f3fbd8eebe2ec359f4acf4b840022c67ec7f6bde8baded22bde6ba",
+      "name": "/dts-openmetadata",
+      "imageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "status": "running",
+      "startedAt": "2026-11-01T07:41:54.691353298Z"
+    },
+    {
+      "id": "3feea559bcc572eeb0ba00b839ea713edf34f54a11af4d9ce6842ee7c0a41943",
+      "name": "/dts-airflow-webserver",
+      "imageId": "sha256:e70744b31ded6103b7f308981f5484cafa842d168d1c9cb0baa6548f75a97ec2",
+      "status": "running",
+      "startedAt": "2026-10-29T14:20:52.267189432Z"
+    },
+    {
+      "id": "f4772f49040d6e450334604b8a9b431a5f9a97bd2fcbd564ca61677a64d72489",
+      "name": "/dts-airflow-scheduler",
+      "imageId": "sha256:e70744b31ded6103b7f308981f5484cafa842d168d1c9cb0baa6548f75a97ec2",
+      "status": "running",
+      "startedAt": "2026-10-29T14:20:50.202708384Z"
+    },
+    {
+      "id": "bb5f85d7b8f9463a03de7cfdb2c27c7214e1148e7337a9c835ee4cae00db9da4",
+      "name": "/dts-airflow-triggerer",
+      "imageId": "sha256:e70744b31ded6103b7f308981f5484cafa842d168d1c9cb0baa6548f75a97ec2",
+      "status": "running",
+      "startedAt": "2026-10-29T14:20:49.888224426Z"
+    },
+    {
+      "id": "5d8ecbcdc4c44699dd82fe1d81f56a17691c1e5c8babb3846901aec5e1fc44f5",
+      "name": "/dts-kafka-ui",
+      "imageId": "sha256:70d79d1d10e01f6c22a57c33b660dcc847704de9baad101fa4006af2ed1fd985",
+      "status": "running",
+      "startedAt": "2026-10-29T14:20:33.100684324Z"
+    },
+    {
+      "id": "910dfe8f079c73284e63d5d3cfbd5f1e9ce8a47408afc1742fe2b8036b2a395e",
+      "name": "/dts-openmetadata-init",
+      "imageId": "sha256:cbf984f1fc17ac0541d16a54811457b3df88695e8018bae731dd93772c2bae8d",
+      "status": "exited",
+      "startedAt": "2026-10-29T14:20:32.670376792Z"
+    },
+    {
+      "id": "e34aabdc7700ccbbcc9b3cfba7b1bff3871d44e38e756efa96114e8f752ee822",
+      "name": "/dts-airflow-init",
+      "imageId": "sha256:e70744b31ded6103b7f308981f5484cafa842d168d1c9cb0baa6548f75a97ec2",
+      "status": "exited",
+      "startedAt": "2026-10-29T14:20:21.228539028Z"
+    },
+    {
+      "id": "4417508d297acf51ebd1a3239d34db2334232a6196537d48bfca0e000f256437",
+      "name": "/dts-dbt",
+      "imageId": "sha256:7cfbc3e1b190e11a8897ee7e8bfbca0bba78cf0c252ae806e917c08fa60dc546",
+      "status": "running",
+      "startedAt": "2026-10-29T14:20:18.498229093Z"
+    },
+    {
+      "id": "fc8eed378c8edd4f4fee349bafb75acc271cdf4c413ad28ce7bd04713821ec03",
+      "name": "/dts-elasticsearch",
+      "imageId": "sha256:1bb9b52029dd72d09cfd9955a8d44c531dc4947c65e4a91427ed1053dc6e83d8",
+      "status": "running",
+      "startedAt": "2026-10-29T14:20:11.356267945Z"
+    },
+    {
+      "id": "f0483fef73016d4e6cb1a47bb14d7d23c1b177c47eca5fd76b7d4614936c8d1b",
+      "name": "/dts-kafka",
+      "imageId": "sha256:20301fbff27d32572e4f6c1e39b1e2634267163d2c5245138ebf8b5e3f00d05e",
+      "status": "running",
+      "startedAt": "2026-10-29T14:20:09.873716231Z"
+    },
+    {
+      "id": "ff94936545bf35d568a9b3ef6e5d70ed8ea14752289d7da57d22f5a7c3149623",
+      "name": "/dts-stack_dts-admin-webapp_1",
+      "imageId": "sha256:ac11e2172947c9339b19121d64901251c1dc2efcff0dcd30c1410fd818d3cb91",
+      "status": "running",
+      "startedAt": "2026-10-29T14:20:09.874445532Z"
+    }
+  ],
+  "configuration": {
+    ".env": {
+      "sha256": "14769137ab6e41a6e111a9a5a174f7e8bdaeda9410874855a1545fc0d81d3c70",
+      "inode": 17045436
+    },
+    "imgversion.conf": {
+      "sha256": "927b9f71ea24e9fa1058c91fc4967fd572b37bf15ff1c49122dea4fe7c2886e2",
+      "inode": 17043356
+    },
+    "docker-compose.legacy.yml": {
+      "sha256": "0c6f9fbcf62920892f16a99c0e0b2d736ee6ae4b7b668903b981bc0f3b4e414e",
+      "inode": 17043348
+    }
+  }
+}

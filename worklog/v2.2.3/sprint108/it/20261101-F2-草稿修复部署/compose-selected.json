@@ -1,0 +1,58 @@
+{
+  "dts-platform": {
+    "image": "dts-platform:1.0.0",
+    "volumes": [
+      "/data/dts-stack/services/certs/truststore.p12:/etc/dts/truststore.p12:ro,z",
+      "/data/dts-stack/logs/dts-platform:/logs/dts-platform:z",
+      "/data/dts-stack/services/dts-platform/drivers:/opt/dts/drivers:z",
+      "/data/dts-stack/services/dts-platform/upload:/opt/dts/upload:Z",
+      "/data/dts-stack/services/dts-dbt:/opt/dts/dbt:z",
+      "/data/dts-stack/services/dts-dbt/profiles:/opt/dts/dbt-profiles:z",
+      "/dev/shm/dts-dbt-runtime:/run/dts-dbt-runtime:z",
+      "/data/dts-stack/services/dts-platform/prepare-dbt-runtime-profile-root.sh:/opt/dts/bin/prepare-dbt-runtime-profile-root.sh:ro,z",
+      "/data/dts-stack/services/dts-platform/dts-platform-entrypoint.sh:/opt/dts/bin/dts-platform-entrypoint.sh:ro,z",
+      "/data/dts-stack/services/dts-airflow/dags:/opt/airflow/dags:z"
+    ],
+    "ports": [],
+    "depends_on": {
+      "dts-admin": {
+        "condition": "service_healthy"
+      },
+      "dts-ingestion": {
+        "condition": "service_healthy"
+      },
+      "dts-pg": {
+        "condition": "service_healthy"
+      }
+    },
+    "healthcheck": {
+      "interval": "10s",
+      "retries": 60,
+      "start_period": "1m",
+      "test": [
+        "CMD-SHELL",
+        "curl -fsS http://127.0.0.1:8081/management/health >/dev/null 2>&1 || grep -qE ':[0]*1F91 .* 0A ' /proc/net/tcp || grep -qE ':[0]*1F91 .* 0A ' /proc/net/tcp6"
+      ],
+      "timeout": "10s"
+    },
+    "entrypoint": "/bin/sh"
+  },
+  "dts-platform-webapp": {
+    "image": "dts-platform-webapp:1.0.0",
+    "volumes": [],
+    "ports": [],
+    "depends_on": {
+      "dts-admin": {
+        "condition": "service_healthy"
+      },
+      "dts-analytics": {
+        "condition": "service_healthy"
+      },
+      "dts-platform": {
+        "condition": "service_healthy"
+      }
+    },
+    "healthcheck": null,
+    "entrypoint": null
+  }
+}

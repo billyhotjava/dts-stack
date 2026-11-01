@@ -1,0 +1,119 @@
+{
+  "containers": [
+    {
+      "containerId": "4681dbb34be6d6afa008e7c72c47054a395ced710375763f0abea4acbda58c99",
+      "name": "/dts-stack_dts-platform_1",
+      "imageId": "sha256:4f8488e7aeabe3687ff0f202952608aa53d45441c54f99566fc57b8e4f1ee731",
+      "tag": "dts-platform:1.0.0",
+      "sourceCommit": "5a4b023f0a576b72349b648f96ab3bb467e90f19",
+      "compose": {
+        "com.docker.compose.config-hash": "62672aa7e407bbdcad1450e717047f3f573a9764dc42e6bd18db468264e1dd61",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "dts-stack",
+        "com.docker.compose.project.config_files": "docker-compose.legacy.yml",
+        "com.docker.compose.project.working_dir": "/data/dts-stack",
+        "com.docker.compose.service": "dts-platform",
+        "com.docker.compose.version": "1.29.2"
+      },
+      "mounts": [
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/drivers",
+          "destination": "/opt/dts/drivers",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/dts-platform-entrypoint.sh",
+          "destination": "/opt/dts/bin/dts-platform-entrypoint.sh",
+          "rw": false
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/upload",
+          "destination": "/opt/dts/upload",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-dbt",
+          "destination": "/opt/dts/dbt",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/dev/shm/dts-dbt-runtime",
+          "destination": "/run/dts-dbt-runtime",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-dbt/profiles",
+          "destination": "/opt/dts/dbt-profiles",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/certs/truststore.p12",
+          "destination": "/etc/dts/truststore.p12",
+          "rw": false
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/logs/dts-platform",
+          "destination": "/logs/dts-platform",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-airflow/dags",
+          "destination": "/opt/airflow/dags",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/data/dts-stack/services/dts-platform/prepare-dbt-runtime-profile-root.sh",
+          "destination": "/opt/dts/bin/prepare-dbt-runtime-profile-root.sh",
+          "rw": false
+        }
+      ]
+    },
+    {
+      "containerId": "a3f889888738d79fb7b31e5afbde48096c94ea150d0af83ce0c14680b184eaf7",
+      "name": "/dts-stack_dts-platform-webapp_1",
+      "imageId": "sha256:dc757396370a1bcbae985323ec0db50b4db154dcfb21f10db876abbd391e340a",
+      "tag": "dts-platform-webapp:1.0.0",
+      "sourceCommit": "90fb74ddf8b65bb002c159c41deb454b22d01cda",
+      "compose": {
+        "com.docker.compose.config-hash": "17d800991f1f0d3d795ac23eefe27c2181d5f6b48aeb886e1af8f98ee072f1c8",
+        "com.docker.compose.container-number": "1",
+        "com.docker.compose.oneoff": "False",
+        "com.docker.compose.project": "dts-stack",
+        "com.docker.compose.project.config_files": "docker-compose.legacy.yml",
+        "com.docker.compose.project.working_dir": "/data/dts-stack",
+        "com.docker.compose.service": "dts-platform-webapp",
+        "com.docker.compose.version": "1.29.2"
+      },
+      "mounts": []
+    }
+  ],
+  "selectedConfig": {
+    ".env": {
+      "COMPOSE_PROJECT_NAME": "dts-stack",
+      "IMAGE_DTS_PLATFORM": "dts-platform:1.0.0",
+      "IMAGE_DTS_PLATFORM_WEBAPP": "dts-platform-webapp:1.0.0",
+      "LEGACY_STACK": "true",
+      "DEPLOY_MODE": "app"
+    },
+    "imgversion.conf": {
+      "IMAGE_DTS_PLATFORM": "dts-platform:1.0.0",
+      "IMAGE_DTS_PLATFORM_WEBAPP": "dts-platform-webapp:1.0.0"
+    },
+    "imgversion.dts-source.conf": {
+      "IMAGE_DTS_PLATFORM": "dts-platform:dev",
+      "IMAGE_DTS_PLATFORM_WEBAPP": "dts-platform-webapp:dev"
+    }
+  },
+  "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268"
+}

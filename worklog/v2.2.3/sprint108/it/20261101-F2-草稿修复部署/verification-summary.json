@@ -1,0 +1,11 @@
+{
+  "formalBuildPassed": true,
+  "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268",
+  "contractPassCount": 28,
+  "contractFailCount": 0,
+  "formalBuildCommand": "DTS_BUILD_TIMESTAMP=20261101221406 builds/dts-build.sh --image dts-platform dts-platform-webapp --legacy",
+  "manualDatabaseWrites": false,
+  "businessModelsImportedOrBuilt": false,
+  "upgradeBundleCreated": false,
+  "schemaMigrationFilesChanged": []
+}

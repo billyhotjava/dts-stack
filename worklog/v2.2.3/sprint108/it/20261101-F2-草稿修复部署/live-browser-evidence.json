@@ -1,0 +1,185 @@
+{
+  "sourceCommit": "e598f10b62c4b2b2cb7d7cffe28b4692cbdbe268",
+  "server": "116.204.84.99",
+  "origin": "https://bi.test.yuzhicloud.com",
+  "browser": "156.0.8078.79",
+  "apiMocking": false,
+  "businessDataWrites": false,
+  "chrome95": "NOT_RUN",
+  "scenarios": [
+    {
+      "name": "real account login",
+      "result": "PASS"
+    },
+    {
+      "name": "planning catalog shows patent model and shared dimension definitions distinctly",
+      "result": "PASS"
+    },
+    {
+      "name": "SOURCE filter uses the real catalog API without the previous 400 error",
+      "result": "PASS",
+      "httpStatus": 200
+    },
+    {
+      "name": "real historical patent import retains inspectable definition and fields",
+      "result": "PASS"
+    }
+  ],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/session/status",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/tree",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/assets/ReverseImportModelContent-DKy7chiu.js",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/catalog/domains/tree",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/subject-domains",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/creation-context",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/warehouse-layers",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/implementation/capabilities",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/metadata-standards",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/dimension-definitions",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/data-marts",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/warehouse-plans/324fe76e-0dd4-4581-ada9-1e467a4cc97d/baseline/sources",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/access-capabilities",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/workbench",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/modeling/model-specs/workbench-summaries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/workbench",
+      "status": 200
+    },
+    {
+      "method": "POST",
+      "path": "/api/modeling/model-specs/workbench-summaries",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/creation-context",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/79564d20-c0ea-45dd-acbe-ec88995b6202",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/warehouse-plans/324fe76e-0dd4-4581-ada9-1e467a4cc97d",
+      "status": 200
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/79564d20-c0ea-45dd-acbe-ec88995b6202/apply",
+      "status": 404
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization",
+      "status": 200
+    }
+  ],
+  "errors": [],
+  "failedRequests": [
+    {
+      "path": "/api/modeling/model-specs/workbench-summaries",
+      "failure": {
+        "errorText": "net::ERR_ABORTED"
+      }
+    }
+  ],
+  "expectedMissingApplyResult": [
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/79564d20-c0ea-45dd-acbe-ec88995b6202/apply",
+      "status": 404
+    }
+  ],
+  "expectedConsoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 ()"
+  ],
+  "result": "PASS"
+}
