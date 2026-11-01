@@ -314,7 +314,7 @@ public final class QualitySqlScopeValidator {
         private final IdentifierDialect identifierDialect;
         private final boolean qualityPolicy;
         private final boolean consumerPolicy;
-        private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series", "now", "md5", "concat_ws", "chr", "regexp_replace", "translate", "replace", "repeat");
+        private static final Set<String> MODEL_FUNCTIONS = Set.of("avg", "min", "max", "coalesce", "lower", "upper", "concat", "substring", "substr", "length", "abs", "ceil", "floor", "date_trunc", "date_format", "to_date", "year", "month", "day", "greatest", "least", "to_char", "generate_series", "now", "md5", "concat_ws", "chr", "regexp_replace", "translate", "replace", "repeat", "json_build_array");
         /** Helpers created by the platform dbt runtime itself (on-run-start ensure_date_helpers); packages cannot redefine them. */
         private static final Set<List<String>> MODEL_PLATFORM_FUNCTIONS = Set.of(List.of("public", "dts_try_to_date"));
         private String reasonCode;
