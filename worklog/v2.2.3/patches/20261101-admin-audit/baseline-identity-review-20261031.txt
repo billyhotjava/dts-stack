@@ -1,0 +1,104 @@
+DTS 审计日志补充审查：系统任务、微服务与人员身份
+日期：2026-10-31；数据库证据快照时间 19:56:34（Asia/Shanghai）。
+站点：https://biadmin.test.yuzhicloud.com，使用 auditadmin 实际登录、筛选和查看日志。
+源码审查：远程 root@116.204.84.99 /opt/prod/s10/v2.2.3，提交 f00edb66ee975998cf6e34c3d1beb3d21ce3d005。
+操作边界：只读源码、只读 SQL 事务、页面/API 查询；未修改代码、业务数据或部署配置。
+本报告补充上一轮 review.txt 的漏记审查，以下编号承接 R1–R10。
+
+一、现场事实
+
+数据库快照共有 2717 条审计，系统身份相关记录共 97 条：
+- _system:scheduler：96 条，来源 platform，动作全部为 MODELING_DBT_DRAFT_PURGE。
+  时间范围：2026-10-27 23:29:54 至 2026-10-31 19:52:51。
+  最近样例 ID 16129，内容“清理过期高级 dbt 草稿”，页面显示“删除 / 成功”。
+  96 条记录的 draftCount 和 workspaceCount 全部为 0。
+- _system:liquibase：1 条，ID 1，显示名“系统迁移”，来自历史数据库迁移 SQL 主动插入的说明性记录。
+- biadmin：另有 1 条失败登录记录（ID 2），内容“系统端登录失败（凭证错误）”。这是尝试登录的账号，不能仅因不是现有人员就删除此类失败证据。
+
+当前 actor_id 中原样的 dts-* / service:* / service-account-*：0 条。
+也没有发现人工 actor_id 配合这些微服务前缀 actor_name 的已存记录。
+因此本轮实际复现的是系统任务账号混入通用操作人列表；尚不能断言人工操作被错误替换成微服务账号。
+页面/源码未找到原样“系统内置用户”的显示文案；确认的具体技术标识为 _system:scheduler、_system:liquibase。
+
+二、来源链路已经明确
+
+定时任务 DbtImplementationDraftRetentionService.purgeExpired()
+ -> DbtImplementationDraftAuditRecorder.recordMachineSuccess/recordMachineFailure
+ -> AuditService.auditActionAsStrict("scheduler", ...)
+ -> AuditForwarderService 将 scheduler 归一为 _system:scheduler
+ -> dts-platform 审计 outbox / 转发
+ -> dts-admin AuditIngestResource 的受信任机器身份分支
+ -> audit_entry
+ -> AuditEntryResource / AuditEntryViewMapper
+ -> audit-center.tsx 通用“操作人”列。
+
+任务默认每小时执行。它明确传入机器身份，不依赖 HTTP 登录人的 SecurityContext。
+现场机器记录的 client_ip=192.168.208.14，与运行中 dts-platform 容器 IP 一致。
+它是执行服务地址，不是人工用户浏览器地址。
+这些机器账号也不在当前 admin_keycloak_user 人员快照中。
+上述链路和任务载荷支持“真实后台任务”的判断；本轮没有证据证明这些 96 条丢失了某个手工发起人的身份。
+
+三、新增发现
+
+R11 [P2，页面/API/数据库和源码共同确认] 系统任务与人员操作没有清晰分类，技术标识直接显示为人名
+  操作人、操作人编码两列都显示 _system:scheduler；日志类型只显示“业务端审计”，未标识系统自动任务。
+  服务端受信机器分支直接返回 new ActorResolution(normalized, normalized)，未给 scheduler 配置业务可读名称。
+  前端优先使用 operatorName，兜底映射仅含 sysadmin/authadmin/auditadmin/opadmin，因此保留原技术字符串。
+  现有筛选合同也没有独立 actorType / triggerType 条件。
+  源码：
+  source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AuditIngestResource.java:596、619
+  source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AuditEntryResource.java:568
+  source/dts-admin-webapp/src/admin/views/audit-center.tsx:43、508、511、513、1278
+  相关实体字段目前只有 actor_id、actor_name、actor_roles；没有单独的操作者类型列。
+
+R12 [P2，数据库与源码确认] 跨服务的角色字段合同不一致，机器标记丢失，也影响人员角色留痕
+  上游 AuditService.java:493 明确设置机器 actorRole="MACHINE"。
+  AuditForwarderService.java:253 将角色以单数 actorRole 发送。
+  下游 AuditIngestResource.java:333 仅读取 actorRoles / operatorRoles / roles，没有读取 actorRole。
+  结果：96 条 scheduler 记录的 actor_roles 全部是 []，API 同样返回 []。
+  影响不止机器任务：当前 platform 来源共 2095 条记录的 actor_roles 均为 []，其中也有真实人员。
+  账号 ID 仍保留，因此不能把“角色缺失”说成“用户名一定丢失”；但接收合同需要统一，机器身份分类也不应只靠技术前缀推断。
+
+R13 [P2，数据库及源码确认] 空任务执行仍形成“删除成功”的审计噪声
+  当前 96 条清理任务全部处理 0 个草稿、0 个临时工作区，页面仍每条显示“删除成功”。
+  DbtImplementationDraftRetentionService.java:66 默认每小时运行；第 81 行无条件记录成功，不区分是否发生实际变更。
+  这会不断挤占人工操作日志的默认列表，并容易使人误解为持续发生数据删除。
+  建议：保留系统任务的运行证据，明确其类型；有数据变更时写明处理数量，失败时记录失败原因；0 项任务应明确显示“检查完成，无需清理”，或按产品规则进入运行日志/折叠视图。
+  本轮没有修改/重跑清理任务。
+
+R14 [P2，实际 API 和页面复现] 按完整系统账号筛选反而查不到
+  GET /api/audit-entries?actor=_system:scheduler：200，totalElements=0。
+  GET /api/audit-entries?actor=scheduler：200，totalElements=96。
+  GET /api/audit-entries?actor=_system:liquibase：200，totalElements=0。
+  GET /api/audit-entries?actor=liquibase：200，totalElements=1。
+  页面填写 _system: 时为“暂无数据”；填写 scheduler 时显示 96 条。
+  AuditEntryQueryService.likePattern 在第 283 行把下划线替换为反斜线转义形式，但第 195/196 行的 Criteria cb.like 没有显式指定 escape 字符；现有查询链路下这套转义不匹配。
+  建议：统一 LIKE 字面量转义与数据库表达式，覆盖下划线、百分号、反斜线和普通账号的实际查询验证。
+
+R15 [源码确认的额外身份错配路径，当前现场未复现]
+  AuditEntryResource.extractActorNameFromPayload（第 648 行附近）在没有合适 actorName 时，会用 targetName / resourceName 兜底操作者显示名。
+  它混用了“执行者”与“操作对象”两个不同含义；如果资源名为某个微服务名，会存在把资源名显示成人名的路径。
+  resolveActorDisplayNames 会先取该值，再尝试正常用户姓名解析。
+  当前检查的已存样本未命中该兜底，不能将其认定为本次已见 scheduler 记录的成因。
+  建议：操作者姓名仅从明确的身份字段或人员目录解析；资源名称只用于操作对象，不用于补人名。
+
+四、建议的处理口径（尚未实施）
+
+1. 明确区分人工用户、系统自动任务和未认证登录尝试；可在同一审计中心筛选查看。
+2. 系统任务显示可理解的名称，例如“系统定时任务”“系统迁移”，同时保留原始账号和来源服务用于追溯。
+3. 人工发起的异步处理应同时保留发起人和执行服务；纯定时任务明确无人工发起人，不伪造 sysadmin 等账号。
+4. 统一 actorRole/actorRoles 接收合同，并保存独立的主体类型；查询、详情、导出使用一致定义。
+5. 不直接删除历史机器记录，不通过隐藏所有非现有人员账号来解决显示问题；失败登录等安全证据应保留。
+6. 默认视图和系统任务降噪规则需按产品要求明确，避免周期性空任务占满人工审计列表。
+
+五、验证边界和证据
+
+- 已执行：真实页面和 API 查询；远程 PostgreSQL BEGIN READ ONLY 统计/样例查询；远程源码追踪；容器 IP 只读核对。
+- GitNexus query 已执行；context 对相关符号返回歧义/未找到，故具体链路以直接源码和数据库/API 证据为准。
+- 未执行：代码修改、单元/集成测试、正式构建/交付包、部署、重启、历史数据修复或迁移。
+- 本轮没有修改任何仓库文件；检查过程中出现过其他工作流的 worklog 文件变动，未触碰或回滚。
+
+证据：
+identity-db-evidence.json：数据库聚合和任务载荷。
+identity-api-evidence.json：API 返回、完整账号/简写筛选对照、页面文本。
+machine-actors.png：auditadmin 的真实页面截图，操作人展示为 _system:scheduler。

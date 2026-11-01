@@ -156,9 +156,8 @@ public class AuditEntryResource {
 
     @DeleteMapping
     public ResponseEntity<ApiResponse<Map<String, Object>>> purge() {
-        // Purge wipes the audit table — extremely destructive. Beyond requiring a real authenticated user,
-        // it should also gate on triad role. PreAuthorize already restricts to the triad; here we additionally
-        // refuse synthetic actors so a "system" cron call cannot accidentally drop the audit table.
+        // Online bulk deletion cannot preserve the audit trail. Retention stays in the existing scheduler;
+        // authenticated attempts to use this endpoint are recorded by the administrative request filter.
         requireAuthenticatedActor();
         throw new ResponseStatusException(HttpStatus.METHOD_NOT_ALLOWED,
             "审计日志不支持在线清空，请通过保留策略归档清理");

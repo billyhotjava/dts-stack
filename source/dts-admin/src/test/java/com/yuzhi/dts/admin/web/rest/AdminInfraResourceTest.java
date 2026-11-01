@@ -15,7 +15,11 @@ import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-@WebMvcTest(value = AdminInfraResource.class, excludeFilters = @org.springframework.context.annotation.ComponentScan.Filter(
+@WebMvcTest(value = AdminInfraResource.class, excludeAutoConfiguration = {
+    org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration.class,
+    org.springframework.boot.autoconfigure.security.oauth2.client.servlet.OAuth2ClientAutoConfiguration.class,
+    org.springframework.boot.autoconfigure.security.oauth2.resource.servlet.OAuth2ResourceServerAutoConfiguration.class
+}, excludeFilters = @org.springframework.context.annotation.ComponentScan.Filter(
     type = org.springframework.context.annotation.FilterType.ASSIGNABLE_TYPE, classes = jakarta.servlet.Filter.class))
 @AutoConfigureMockMvc(addFilters = false)
 class AdminInfraResourceTest {

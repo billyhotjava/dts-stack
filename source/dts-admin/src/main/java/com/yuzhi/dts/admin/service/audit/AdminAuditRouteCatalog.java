@@ -16,7 +16,7 @@ public final class AdminAuditRouteCatalog {
         endpoint("GET", "/api/master-data/personnel/batches", "ADMIN_PERSONNEL_BATCH_LIST", "查看人员导入批次", AuditOperationKind.QUERY, "person_import_batch"),
         endpoint("GET", "/api/master-data/personnel/profiles", "ADMIN_PERSONNEL_PROFILE_LIST", "查看人员主数据", AuditOperationKind.QUERY, "person_profile"),
         endpoint("GET", "/api/master-data/personnel/profiles/([^/]+)", "ADMIN_PERSONNEL_PROFILE_VIEW", "查看人员主数据详情", AuditOperationKind.QUERY, "person_profile"),
-        endpoint("POST", "/api/master-data/personnel/import/(api|excel|manual)", "ADMIN_PERSONNEL_IMPORT", "导入人员主数据", AuditOperationKind.IMPORT, "person_import_batch"),
+        endpoint("POST", "/api/master-data/personnel/import/(?:api|excel|manual)", "ADMIN_PERSONNEL_IMPORT", "导入人员主数据", AuditOperationKind.IMPORT, "person_import_batch"),
         endpoint("GET", "/api/admin/ops/configs", "OPS_CONFIG_VIEW", "查看运维配置", AuditOperationKind.QUERY, "system_config"),
         endpoint("GET", "/api/admin/ops/configs/([^/]+)", "OPS_CONFIG_DETAIL_VIEW", "查看配置项", AuditOperationKind.QUERY, "system_config"),
         endpoint("PUT", "/api/admin/ops/configs/([^/]+)", "OPS_CONFIG_UPDATE", "修改运维配置", AuditOperationKind.UPDATE, "system_config"),

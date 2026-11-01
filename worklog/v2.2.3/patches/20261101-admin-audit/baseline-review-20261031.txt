@@ -1,0 +1,160 @@
+DTS 管理端审计日志首轮审查
+审查日期：2026-10-31，现场主要证据时间 19:38–19:44（Asia/Shanghai）
+站点：https://biadmin.test.yuzhicloud.com
+账号：sysadmin / authadmin / auditadmin，均已实际登录；口令和令牌未写入报告。
+
+一、结论和范围
+
+本轮确认存在“缺少埋点”“失败分支漏记”“分类错误”“不同查询被误去重”四类问题，不能简单判定整个系统管理均不记日志。
+截图中的五个页面已实际打开；集成设置的五个页签也逐一访问并核对日志。
+写操作的成功路径仅审阅源码，没有保存现有配置、切换开关/治理策略、新建工作流、修改用户角色或删除业务数据。
+失败验证仅采用源码确认会在写入前拒绝的无效请求；这些请求没有改变业务配置。
+日志缺失结论以正确监督账号查询审计 API 的返回结果、请求时间窗口及源码无记录路径共同确认；未直接查询数据库。
+额外检查了用户列表、角色列表/详情，以及与这些页面相关的读取 API；这是一轮有证据的覆盖审查，不代表管理端所有写操作已完成页面验收。
+
+二、环境依据
+
+源码审查均在远程 root@116.204.84.99 的 /opt/prod/s10/v2.2.3 执行。
+分支：v2.2.3，审查前后工作区干净。
+审查提交：f00edb66ee975998cf6e34c3d1beb3d21ce3d005。
+GitNexus 1.6.12 索引与提交及已覆盖文件一致；已执行 query 与 context。
+运行容器属于 /data/dts-stack 的 Compose 项目 dts-stack。
+运行镜像声明源码 revision：5a4b023f0a576b72349b648f96ab3bb467e90f19。
+审查提交与运行镜像声明提交之间，source/dts-admin 和 source/dts-admin-webapp/src/admin 的 git diff 为空。
+注意：镜像标签是来源声明，本轮没有重新解包 JAR 校验镜像内容，也没有重新构建交付包。
+dts-admin:1.0.0 镜像 ID：sha256:9ccc804cd30c79875b7c05cfa459c95d449795b536e682675baf859eeb0c6784。
+dts-admin-webapp:1.0.0 镜像 ID：sha256:ac11e2172947c9339b19121d64901251c1dc2efcff0dcd30c1410fd818d3cb91。
+
+三、截图中五个页面的核对结果
+
+1. 运维配置 /admin/ops
+   已实测：GET /api/admin/ops/configs 200，产生 OPS_CONFIG_VIEW，日志 ID 16081、16082。
+   源码已有：配置更新 OPS_CONFIG_UPDATE、功能开关更新 OPS_TOGGLE_UPDATE、开关列表查看 OPS_TOGGLE_VIEW。
+   缺口：单项配置查看没有记录；配置修改/开关修改的部分失败和校验拒绝分支没有失败审计。
+   限制：未修改配置或切换开关，因此不能宣称更新成功路径已现场验收。
+
+2. 数据湖配置 /admin/data-lake
+   已实测：列表 GET /api/admin/infra/data-lakes 200，日志 ID 16084，ADMIN_DATA_SOURCE_LIST。
+   已实测：打开具体数据湖详情，前端复用列表数据，没有“查看该数据湖详情”的独立审计目标。
+   已实测：测试记录列表、JDBC 驱动目录查询均为 200，没有对应查询审计。
+   已实测：新增时空请求被 @Valid 拒绝为 400，没有对应失败审计。
+   源码已有：新增、更新、删除、设默认、连接测试的部分成功/失败记录；历史连接失败日志 ID 598 存在。
+   缺口：部分校验/404/异常分支未记录；详情只能留下列表查询，无法识别查看了哪个对象。
+   源码：AdminInfraResource.java:170、178、282、323、372、394、423。
+   前端：data-lake-editor.tsx:225，详情从 listDataLakes 的结果中选取，没有独立详情调用。
+
+3. 集成设置 /admin/infra-settings
+   已实测：平台、Addax、Airflow、OpenMetadata、DBT 的配置读取均为 200，并产生 ADMIN_INTEGRATION_SETTINGS_VIEW。
+   日志 ID 16117、16118、16119、16120、16121 分别对应这五个服务。
+   源码已有：保存配置 ADMIN_INTEGRATION_SETTINGS_UPDATE、连接测试 ADMIN_INTEGRATION_SETTINGS_TEST。
+   缺口：部分读取/测试抛异常路径不会走到 recordSettingsAudit；审计 helper 吞异常。
+   限制：没有保存配置或实际测试外部连接，不能宣称这些写/测试路径全部正常或全部漏记。
+
+4. 模型发布治理 /admin/model-governance-policy
+   已实测：页面正常显示“提示/系统默认”，GET 管理端治理策略接口 200。
+   缺口：管理端 current() 和 impact() 没有业务查询审计埋点。
+   现场产生的相近日志：
+     ID 16088：ADMIN_AUTH_LOGIN，URI /api/admin/infra/model-governance-policy/identity，内容“系统登录（管理端）成功”。
+     ID 16089：sourceSystem=platform，module=未分类业务操作，buttonCode=查看MODELING，内容“查看modeling”，URI /api/internal/modeling/governance-policy。
+   因此有日志噪声/下游通用记录，但缺少准确的管理端“查看模型发布治理策略”事件；按管理端来源过滤时下游记录也会被排除。
+   已实测：非法 qualityGate 返回 400，未记录对应失败审计。
+   源码已有：合法更新成功以及 PlatformPolicyException 的失败审计，含原因与策略前后值。
+   源码：AdminModelGovernancePolicyResource.java:60、65、70、110；PlatformGovernancePolicyClient.java。
+
+5. 工作流配置 /admin/workflows
+   已实测：列表查询 200，日志 ID 16091，ADMIN_WORKFLOW_TEMPLATE_LIST。
+   源码已有：单条查看、创建、更新、删除的成功审计。
+   已实测：POST /api/workflows/templates 空请求，返回 500（workflowType is required），没有对应创建失败审计。
+   已实测：两秒内先后查询 DATASET_DATA_ACCESS 与 REPORT_ACCESS，两个请求均 200，只产生一条日志 ID 16126。
+   该日志 metadata 只有 DATASET_DATA_ACCESS；REPORT_ACCESS 查询被错误合并。
+   原因：AuditRecorder 的两秒 QUERY 去重指纹只含 actor/button/module/URI/summary/IP，不含查询参数或 metadata。
+   源码：WorkflowConfigResource.java:47、67、87、106、127、203；AdminWorkflowConfigService.java:111、166；AuditRecorder.java:133、171。
+
+四、按优先级列出的审查发现
+
+R1 [P1，实测] 失败/拒绝操作缺少业务审计，且出现无关“登录成功”记录
+  实测请求：
+  - PUT /api/admin/ops/configs/__audit_review_missing_20261031__：400，配置项不存在。
+  - POST /api/workflows/templates，空请求：500，workflowType is required。
+  - PUT /api/admin/infra/model-governance-policy，非法策略：400。
+  - authadmin GET /api/admin/ops/configs：403。
+  上述共同时间窗口内仅查询到两条 ADMIN_AUTH_LOGIN/SUCCESS（ID 16103、16104），没有上述操作的 FAILED 记录。
+  另测 POST /api/admin/infra/data-lakes 空请求为 400，没有对应失败审计。
+  根因：业务方法在审计调用前退出/抛异常，dts-admin 没有覆盖这些失败路径的通用请求审计；JWT 认证成功事件也可能被记录成业务请求上的登录成功。
+  相关源码：OpsResource.java:102、143；OpsConfigService.java:103、132；WorkflowConfigResource.java:87；AdminModelGovernancePolicyResource.java:70；AdminInfraResource.java:282；AuthAuditListener.java:60、148。
+  建议：为失败/拒绝路径提供统一记录规则，保留真实状态、操作者、操作名、对象、拒绝原因和请求关联信息；认证事件不要替代业务结果事件。修正工作流输入校验的 500。
+
+R2 [P1，实测] 请求方可以关闭部分审计
+  对照 GET /api/admin/portal/menus：
+  - 带 X-Audit-Silent: true：200，对应时间窗口零条门户菜单查询日志。
+  - 不带该头：200，生成 ADMIN_PORTAL_MENU_VIEW，ID 16115。
+  先执行静默请求，再执行普通请求，因此结果不能用普通请求导致的去重解释。
+  源码还允许 auditSilent=true 查询参数，且多个查询/认证记录路径复用这种判断。
+  源码：AdminApiResource.java:465、7520；KeycloakApiResource.java:1771。
+  建议：后台轮询降噪由服务端可信规则控制；不能由外部请求直接决定是否保留关键审计。
+  范围限制：本轮只实测门户菜单查询，不据此推断所有修改接口均可关闭审计。
+
+R3 [P1，源码确认，未执行] 清空审计表没有保留清理动作
+  DELETE /api/audit-entries -> AuditEntryResource.purge -> AuditEntryQueryService.purgeAll -> deleteAllInBatch。
+  类级权限允许三员角色，方法只额外核验真实登录身份，没有清理动作审计、原因或专门审批约束。
+  源码：AuditEntryResource.java:58、157；AuditEntryQueryService.java:72；SecurityConfiguration.java。
+  没有发送 DELETE 请求；不能声称已现场验证清理成功。
+  建议：审查该接口的保留必要性；明确清理权限及保留策略，清理事件应写入不会被同一次删除清空的留痕位置。
+
+R4 [P2，实测] 用户与角色查询缺少自身审计
+  - GET /api/admin/users?page=0&size=1&enabled=true：200，totalElements=3，对应审计零条。
+  - GET /api/admin/roles：200，无自身审计。
+  - GET /api/admin/roles/INST_DATA_OWNER/members：200，无自身审计。
+  - GET /api/admin/roles/INST_DATA_OWNER/assignment-users：200，无自身审计。
+  - GET /api/admin/roles/INST_DATA_OWNER/pre-delete-check：200，无自身审计。
+  角色列表/详情页面已实际访问；它们产生的门户菜单、其他申请查询日志不能视为角色查看日志。
+  注意区分 /api/admin/roles 与已有审计的 /api/keycloak/roles、/api/admin/custom-roles。
+  源码：AdminUserResource.java:50；AdminUserService.java:169、553；AdminApiResource.java:2237、2304、2321、2365。
+
+R5 [P2，实测] 运维单项与辅助列表读取没有审计
+  GET /api/admin/ops/configs/feature.openmetadata.enabled、/api/admin/infra/data-lakes/test-logs、/api/admin/infra/data-lakes/jdbc-drivers 均 200，无对应查询审计。
+  源码：OpsResource.java:88；AdminInfraResource.java:172、180。
+
+R6 [P2，实测] 人员主数据查询没有审计
+  GET /api/master-data/personnel/batches 与 /profiles 均 200，无对应查询审计。
+  源码中的 /profiles/{personCode} 同样没有审计（这条详情接口未现场请求）。
+  不应误判整个导入功能没有审计：PersonnelImportService.recordAudit 已覆盖部分导入结果。
+  源码：PersonnelMasterResource.java:75、85、101；PersonnelImportService.java:423。
+
+R7 [P2，实测] 查看审计日志详情没有留下查看记录
+  auditadmin GET /api/audit-entries/16082：200。
+  用监督它的 authadmin 查询同一时间窗口、相同 URI：零条记录。
+  列表查询和导出已有 actionRecorder；detail() 没有调用。
+  源码：AuditEntryResource.java:140、145、231。
+
+R8 [P2，实测] 模型发布治理查询缺少正确分类的管理端事件
+  详见第三部分第 4 项。不能把一次查看记作登录，也不能仅靠“未分类业务操作/查看modeling”承担管理操作留痕。
+
+R9 [P2，实测] 不同筛选条件被错误去重
+  详见第三部分第 5 项。影响使用同一 URI/summary 的 QUERY；跨服务 ingestEventId 事件有单独豁免。
+  建议：将规范化业务筛选参数/分页/对象纳入指纹，区分真正重复请求与不同查询；自动轮询另行定义降噪规则。
+
+R10 [可靠性风险，源码确认，未故障注入] 部分审计失败被静默吞掉
+  AdminInfraResource.java:494、539 和 WorkflowConfigResource.java:203 的审计 helper 使用 catch(Exception ignored)，业务可继续而不报告审计失败。
+  运维配置记录失败只写应用 WARN（OpsConfigService.java:346、381、407）。
+  不能据此断言当前所有成功保存均漏记；本轮未制造存储故障。
+  建议：提供可观测的失败计数、可靠重试/持久事件，以及符合产品要求的失败策略，避免审计故障长期无人感知。
+
+五、三员可见范围核验
+
+后端当前规则：sysadmin 只看自己；authadmin 只看 auditadmin；auditadmin 看除自己以外的人员。
+已实际打开 authadmin 日志页，返回记录操作者均为 auditadmin。
+因此不能用 authadmin 的日志页判断 sysadmin 的操作有没有记录；本轮系统管理员操作统一由 auditadmin 对照。
+审计员自己的详情查看则用 authadmin 核查。
+源码：AuditEntryResource.java:440–472。
+
+六、验证阶段与限制
+
+- 源码/测试：已做远程静态审查和 GitNexus 查询；未改源码，未运行单元/集成测试。
+- 正式构建/交付包：只读核对运行镜像 ID 与 revision 声明；未构建、打包或验包。
+- 容器部署：只读查看现有容器元数据和日志；未部署、升级、重启、重跑 init。
+- 真实页面：三账号实际登录，截图五页及集成页签、角色页、日志页已查看；未完成成功写操作的全量验收。
+- Git：未提交或推送，远程仓库审查结束仍为干净状态。
+- 测试副作用：登录产生正常会话/审计数据；首次登录提示已有会话被接管。查询及被拒绝的请求会产生部分正常审计/应用错误日志。
+
+证据文件：evidence.json（包含时间窗口、HTTP 结果、日志 ID、页面文本与请求清单，不含口令或令牌）。

@@ -1,0 +1,650 @@
+{
+  "date": "2026-11-01",
+  "environment": "root@116.204.84.99:/opt/prod/s10/v2.2.3",
+  "branch": "v2.2.3",
+  "headAtVerification": "309b651c662798c0d5f0d480cd5a0fd716f39666",
+  "baselineHead": "b2a2d62f54755a673e81e5954539c49747992d51",
+  "suites": {
+    "dts-admin": {
+      "totals": {
+        "tests": 149,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "com.yuzhi.dts.admin.config.AdminAuditSecurityChainTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "4.627"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.security.AuthAuditResourceTokenRegressionTest",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.259"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AdminAuditActorIdentityTest",
+          "tests": "7",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.097"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AdminAuditDomainAcknowledgementTest",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.402"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AdminAuditQueryPostgresTest",
+          "tests": "3",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "9.848"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AdminAuditRecorderRegressionTest",
+          "tests": "3",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.018"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditActionCatalogBootstrapServiceTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.064"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditActionCatalogLiquibaseSeedTest",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.008"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditActionCatalogServiceTest",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.079"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditEntryActionRecorderTest",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.005"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditEntryViewMapperTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.007"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditIngestFingerprintTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.003"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditIngestIdempotencyServiceTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.07"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditRetentionSchedulerPostgresTest",
+          "tests": "8",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "3.495"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditV2ServiceTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.018"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.infra.AdminInfraSecretServiceTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.029"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.infra.InfraAdminServiceDataLakeSecretsTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.578"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.infra.InfraAdminServiceTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.066"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.filter.AdminAuditRequestFilterTest",
+          "tests": "25",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.086"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.filter.AuditIngestPreAuthenticationFilterTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.067"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.filter.SessionInactivityFilterTest",
+          "tests": "3",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.072"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AdminApiResourceChangeAuditTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "1.446"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AdminAuditDisplayAndExportTest",
+          "tests": "2",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.404"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AdminAuditIdentityRegressionTest",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.055"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AdminInfraResourceTest",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "1.919"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AdminModelGovernancePolicyResourceTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.101"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AuditEntryPurgeRegressionTest",
+          "tests": "1",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.081"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AuditEntryResourceVisibilityScopeTest",
+          "tests": "17",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.02"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AuditIngestAnalyticsProducerContractTest",
+          "tests": "3",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.105"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AuditIngestResourceTest",
+          "tests": "15",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.229"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AuditIngestSemanticPublishActorTest",
+          "tests": "11",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.152"
+        }
+      ]
+    },
+    "dts-common": {
+      "totals": {
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      "suites": [
+        {
+          "name": "com.yuzhi.dts.common.audit.AuditActionCatalogIntegrityTest",
+          "tests": "3",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "1.521"
+        },
+        {
+          "name": "com.yuzhi.dts.common.audit.AuditActionCatalogResourceTest",
+          "tests": "7",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.033"
+        },
+        {
+          "name": "com.yuzhi.dts.common.audit.AuditPayloadSanitizerTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.075"
+        }
+      ]
+    }
+  },
+  "jacocoAccumulatedThisSession": {
+    "AdminAuditRequestFilter": {
+      "INSTRUCTION": {
+        "missed": 10,
+        "covered": 373
+      },
+      "BRANCH": {
+        "missed": 6,
+        "covered": 32
+      },
+      "LINE": {
+        "missed": 2,
+        "covered": 47
+      },
+      "COMPLEXITY": {
+        "missed": 6,
+        "covered": 19
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 6
+      },
+      "CLASS": {
+        "missed": 0,
+        "covered": 1
+      }
+    },
+    "AuditActorIdentity": {
+      "INSTRUCTION": {
+        "missed": 2,
+        "covered": 92
+      },
+      "BRANCH": {
+        "missed": 3,
+        "covered": 21
+      },
+      "LINE": {
+        "missed": 0,
+        "covered": 17
+      },
+      "COMPLEXITY": {
+        "missed": 3,
+        "covered": 15
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 4
+      },
+      "CLASS": {
+        "missed": 0,
+        "covered": 1
+      }
+    },
+    "AdminAuditRouteCatalog": {
+      "INSTRUCTION": {
+        "missed": 0,
+        "covered": 496
+      },
+      "BRANCH": {
+        "missed": 0,
+        "covered": 8
+      },
+      "LINE": {
+        "missed": 0,
+        "covered": 53
+      },
+      "COMPLEXITY": {
+        "missed": 0,
+        "covered": 7
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 3
+      },
+      "CLASS": {
+        "missed": 0,
+        "covered": 1
+      }
+    },
+    "AdminAuditResponseAdvice": {
+      "INSTRUCTION": {
+        "missed": 0,
+        "covered": 31
+      },
+      "BRANCH": {
+        "missed": 2,
+        "covered": 4
+      },
+      "LINE": {
+        "missed": 0,
+        "covered": 6
+      },
+      "COMPLEXITY": {
+        "missed": 2,
+        "covered": 4
+      },
+      "METHOD": {
+        "missed": 0,
+        "covered": 3
+      },
+      "CLASS": {
+        "missed": 0,
+        "covered": 1
+      }
+    }
+  },
+  "deploymentPerformed": false,
+  "formalDeliveryBuilt": false,
+  "browserUsesMockedApi": true,
+  "chrome95RuntimeTested": false,
+  "sourceFilesSha256": {
+    "source/dts-admin-webapp/src/admin/api/adminApi.ts": "a90dd88c684666e3ea87f9e2d0b91e1dc81354e312ab2ee898448813b6e62061",
+    "source/dts-admin-webapp/src/admin/views/audit-center.tsx": "f8bb2de82f53628fdecffcb507b01c4f5ec80deabd65aab329107526c47be184",
+    "source/dts-admin-webapp/src/admin/views/data-lake-editor.tsx": "61be1312b15075732f04b47124cbfea667495034b02af77d32e122fd6a15b9c7",
+    "source/dts-admin-webapp/src/types/entity.ts": "337629c53e85fad21ec048cbde3ec6496c419a842aa4061a7ce47698d44282eb",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/config/SecurityConfiguration.java": "9a9bd8c1513512ddfcc009adcf8982e3dc2a65808282d6982f2733895810a7e0",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/security/AuthAuditListener.java": "cd3f7fe9fe1832d753e0c604c263987634c14a7ec062afcd511eee78eb246433",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AdminAuditRequestState.java": "a5838b3ba6d85485361877d84d176e22e1e3950d4dd4abb434e0e854d3eaebcf",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AdminAuditRouteCatalog.java": "7347e37e0636d22cc2e325aae346967495d8c4dc386e009e880a979353c220ea",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditActorIdentity.java": "faccc1f7153739cd6e5f18d5173705d9e09db7f065b02d65a000af2063e8d2cf",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditEntryQueryService.java": "61ec1fd3b2b539577eb41ceb7bd59362b45216e243e6f44e8e8e17dad789a3b4",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditEntryViewMapper.java": "7ecfdb35cfb92e16249b1c679ca4d225aa0d238450eadfae0ddbe26b27c66616",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditRecorder.java": "eda9916cc2752e60dd6f0d62685711e9deed4d34f9cb832ddb5b6b28879f7797",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/service/audit/AuditSearchCriteria.java": "1d6517861997c6b75b07a4953f9d5dcb778115fd9ea96b44fd93237abb097b67",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/filter/AdminAuditRequestFilter.java": "1200f926aa6c8b3d217d5ca0df271e230b5e287b9da154281cb8541170bac01d",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminApiResource.java": "03f0acc24edae6b1b3086c1226c532ae6220639c507b770ef0f2103989be333f",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminAuditResponseAdvice.java": "b1a8d508ac42a07abdca40271ba5ecc014f18fd5d9c55abc90c72d44c0487da0",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AdminInfraResource.java": "67225bd455480c8cc8b926c6777e4824c1729aa536c234bcdbfde1497dcecf1e",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AuditEntryResource.java": "c48e5887fff014892339edbf4d12024f8c95bb13eb93c5902763c69e8ec47379",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/AuditIngestResource.java": "71bf73c3136fc6b0e4699591674f66cfcf4c0c3a9d84a9d095cc99fd9590f74e",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/KeycloakApiResource.java": "86dfbd39eed8c058649d0275bb44342d13b7669408c5d371cde2797b1bbb73a8",
+    "source/dts-admin/src/main/java/com/yuzhi/dts/admin/web/rest/WorkflowConfigResource.java": "05887d92a9ba8a58c9cc3cf05b8e51d9bc8edfcdead5169f4dcb27de63810d3e",
+    "source/dts-admin/src/main/resources/config/liquibase/changelog/20261101-01_admin_audit_coverage.xml": "e7d8cb31a2e5cd248024c025522d86668166155e24085169bda3100f49ee1bc1",
+    "source/dts-admin/src/main/resources/config/liquibase/changelog/20261101-02_admin_audit_resource_dictionary.xml": "b7444b6ec32040e92864502effd42ef40369e90e2b1e05814987db2cfa541330",
+    "source/dts-admin/src/main/resources/config/liquibase/master.xml": "017ec34ac47f2c1f003d1c284e7d667720c82776339042388a8d8c173738dbc0",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/config/AdminAuditSecurityChainTest.java": "af193f9839f3f4924b760d32c248296b56c5b1da46667a10c74ca14b71378189",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/security/AuthAuditResourceTokenRegressionTest.java": "7738f5648e4297526966dec466c2fee91f76b0e3ab5a6c49d6f5a271a7e1d873",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/AdminAuditActorIdentityTest.java": "3e6ee40427efdd255f6811d9e3747bf374180475d058d34380c7cc008d675ba5",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/AdminAuditDomainAcknowledgementTest.java": "76a316c41812c40e8fba5b455f8f76a07f6eaa9693186219356791b1312f5962",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/AdminAuditQueryPostgresTest.java": "06a31ff752b1b42ed683e422cb26bb4b46097c906390d11afc3ac2f7ff620dd0",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/AdminAuditRecorderRegressionTest.java": "4b271646ed048d1721d353501c24926e65112286aafbdecff321c98e63dae977",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/filter/AdminAuditRequestFilterTest.java": "67b901c9efd1b37426619367a4538a2c282fc19d0f8be5ce7c68217f75274004",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/rest/AdminAuditDisplayAndExportTest.java": "c62830a8f6c01a14984ec2b398da4f1438a110e1ab9059eadf3d80ec9fcc4ab3",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/rest/AdminAuditIdentityRegressionTest.java": "1b25dec15918cc909eda112e5d9497771bc2e172909c1996c72854cc37da2c27",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/rest/AdminInfraResourceTest.java": "4a31e4f48b6cbc25bb9e6dc7e0601dc50a51c1e7ee4e43f6efce862167ad2872",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/rest/AuditEntryPurgeRegressionTest.java": "a4f3c3b2846884da6ea7225d652d2bfcfe4a4ba5821c072c951063e29a04229e",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/web/rest/AuditIngestResourceTest.java": "15aa4441ef996b4f448f7a0915a73cc1cc684d6ea1d4217ba41d4153d6c5f3f1"
+  },
+  "sourceManifestSha256": "6ddfe9a3a1d1904a5b8b4f28c57cc94120d5561584c68c35f3d2af1ca33bb52b",
+  "frontend": {
+    "vitestTests": 2,
+    "vitestFailures": 0,
+    "productionBuild": "pnpm build / equivalent sync-menu + TypeScript noEmit + Chrome95 legacy Vite build passed",
+    "preview": {
+      "ui": {
+        "artifact": "remote pnpm build output, mocked API; not deployed acceptance",
+        "desktop": {
+          "width": 1366,
+          "height": 768
+        },
+        "narrow": {
+          "width": 390,
+          "height": 844
+        },
+        "requests": [
+          "/api/admin/portal/menus",
+          "/api/admin/whoami",
+          "/api/audit-entries?page=0&size=10&sort=occurredAt,desc",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/portal/menus",
+          "/api/admin/whoami",
+          "/api/audit-entries?page=0&size=10&sort=occurredAt,desc",
+          "/api/audit-entries?page=0&size=10&sort=occurredAt,desc&actorType=SYSTEM",
+          "/api/audit-entries?page=0&size=10&sort=occurredAt,desc&actorType=HUMAN",
+          "/api/audit-entries/export?actorType=HUMAN",
+          "/api/audit-entries?page=0&size=10&sort=occurredAt,desc",
+          "/api/audit-entries?page=0&size=10&sort=occurredAt,desc&actorType=SYSTEM",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami"
+        ],
+        "errors": [],
+        "overflow": {
+          "body": 390,
+          "viewport": 390
+        }
+      },
+      "lake": {
+        "artifact": "remote rebuilt output with mocked API",
+        "requests": [
+          "/api/admin/portal/menus",
+          "/api/admin/whoami",
+          "/api/admin/infra/data-lakes/d37bd19a-1311-48e8-bd16-5290e36b19fb",
+          "/api/admin/infra/data-lakes/jdbc-drivers",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/portal/menus",
+          "/api/admin/whoami",
+          "/api/admin/infra/data-lakes/d37bd19a-1311-48e8-bd16-5290e36b19fb",
+          "/api/admin/infra/data-lakes/jdbc-drivers",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami",
+          "/api/admin/whoami"
+        ],
+        "readOnlyNameRendered": true
+      }
+    }
+  },
+  "importTargetRegression": {
+    "red": {
+      "tests": 25,
+      "failures": 3,
+      "errors": 0
+    },
+    "green": {
+      "tests": 25,
+      "failures": 0,
+      "errors": 0
+    },
+    "behavior": "A rejected personnel import has no created batch ID; api/excel/manual are import modes, not batch targets."
+  },
+  "gitnexus": {
+    "fullIndexSucceeded": true,
+    "incrementalIndexSucceeded": true,
+    "isolatedStorageAndRegistry": true,
+    "scopedTemporaryGitIndex": true,
+    "detectChanges": {
+      "files": 12,
+      "symbols": 3,
+      "risk": "LOW",
+      "resolvedAffectedProcesses": 0
+    },
+    "limitations": [
+      "FTS disabled",
+      "Java wildcard attribution bounded",
+      "Execution-flow tracing bounded; absent flows are not proof of no impact",
+      "Some receiver-typing call edges unresolved"
+    ]
+  }
+}

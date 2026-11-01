@@ -74,12 +74,17 @@ class AdminAuditRequestFilterTest {
     @ParameterizedTest
     @CsvSource({"PUT,/api/admin/ops/configs/missing,400", "POST,/api/workflows/templates,400",
         "PUT,/api/admin/infra/model-governance-policy,400", "GET,/api/admin/ops/configs,403",
-        "POST,/api/admin/infra/data-lakes,400", "DELETE,/api/audit-entries,405"})
+        "POST,/api/admin/infra/data-lakes,400", "DELETE,/api/audit-entries,405",
+        "POST,/api/master-data/personnel/import/api,400", "POST,/api/master-data/personnel/import/excel,400",
+        "POST,/api/master-data/personnel/import/manual,400"})
     void rejectedOperationsAreRecordedWithTheirRealResult(String method, String uri, int status) throws Exception {
         filter.doFilter(new MockHttpServletRequest(method, uri), new MockHttpServletResponse(),
             (req, res) -> ((jakarta.servlet.http.HttpServletResponse)res).setStatus(status));
         assertThat(recorded().result()).isEqualTo(AuditResultStatus.FAILED);
         assertThat(recorded().metadata()).containsEntry("httpStatus", status);
+        if (uri.startsWith("/api/master-data/personnel/import/")) {
+            assertThat(recorded().targets()).as("a rejected import has no created batch ID").isEmpty();
+        }
     }
 
     @Test
