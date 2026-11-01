@@ -6,7 +6,7 @@
 
 | 差异 | 原因 | 2026-10-28 出现的屏数（共 25） |
 |---|---|---|
-| `removed $.id` | 文件顶层 `id` 不进保存请求，大屏 ID 由后端生成；F1 把它另存为导入来源标识 | 25 |
+| `removed $.id` | 文件顶层 `id` 不进保存请求，大屏 ID 由后端生成；S1 把它另存为导入来源标识 | 25 |
 | `changed $.schemaVersion` | 写成本分支前端的 `SCREEN_SCHEMA_VERSION`（1）；文件写的是 2 | 7 |
 | `added $.pages` | 单页大屏保存时写空页面列表 | 25 |
 | `added $.components[].dataSource.sourceType` | 从 `dataSource.type` 复制（都是 `sql`） | 8 |
@@ -14,4 +14,4 @@
 | `added $.components[].config.startVariableKey` | 日期范围筛选默认变量 `dateFrom` | 2 |
 | `added $.components[].config.endVariableKey` | 日期范围筛选默认变量 `dateTo` | 2 |
 
-修复前还有一项 `removed $.globalVariables[].dependsOn`（5 张设备跟踪演示屏），是缺陷，F0-T01 已修复，不在清单里。
+修复前还有一项 `removed $.globalVariables[].dependsOn`（5 张设备跟踪演示屏），是缺陷，S0-T01 已修复，不在清单里。
