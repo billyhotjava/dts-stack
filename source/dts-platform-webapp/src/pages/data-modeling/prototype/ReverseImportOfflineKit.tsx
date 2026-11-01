@@ -21,7 +21,11 @@ export function ReverseImportOfflineKit({
 	const [planId, setPlanId] = useState(initialPlanId);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState("");
-	const selected = planId || initialPlanId;
+	const selected = plans.some((plan) => plan.id === planId)
+		? planId
+		: plans.some((plan) => plan.id === initialPlanId)
+			? initialPlanId
+			: "";
 
 	if (!canMaintain || !plans.length) return null;
 
@@ -52,8 +56,13 @@ export function ReverseImportOfflineKit({
 			<section aria-label="离线开发包" className="dmx-import-batch-settings">
 				<div className="dmx-import-inline">
 					<label>
-						<span>数仓规划</span>
-						<select aria-label="离线开发包数仓规划" onChange={(event) => setPlanId(event.target.value)} value={selected}>
+						<span>部门公共层</span>
+						<select
+							aria-label="离线开发包部门公共层"
+							disabled={busy}
+							onChange={(event) => setPlanId(event.target.value)}
+							value={selected}
+						>
 							{plans.map((plan) => (
 								<option key={plan.id} value={plan.id}>
 									{plan.name || plan.id}
@@ -64,7 +73,7 @@ export function ReverseImportOfflineKit({
 					<Button
 						disabled={busy || !selected}
 						onClick={() => void download()}
-						title="包含规划内已确认 ODS 来源（平台落地后的实际字段结构）、建表 DDL、工程模板与 meta.dts 规范 Schema"
+						title="包含当前公共层已确认 ODS 来源（平台落地后的实际字段结构）、建表 DDL、工程模板与 meta.dts 规范 Schema"
 					>
 						{busy ? "下载中…" : "下载离线开发包"}
 					</Button>

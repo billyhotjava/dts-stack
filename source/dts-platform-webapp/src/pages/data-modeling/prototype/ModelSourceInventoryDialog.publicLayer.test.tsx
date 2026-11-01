@@ -121,7 +121,8 @@ it("reuses the initialized public layer after source registration fails instead 
 	mocks.save.mockRejectedValueOnce(new Error("source version conflict"));
 	await pickSource();
 	await register();
-	expect(host.textContent).toContain("source version conflict");
+	expect(mocks.save).toHaveBeenCalledOnce();
+	expect(changed).not.toHaveBeenCalled();
 	await register();
 	expect(mocks.initialize).toHaveBeenCalledOnce();
 	expect(mocks.create).not.toHaveBeenCalled();

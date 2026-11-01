@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { initializeModelSpecCreationContext } from "@/api/modelSpecApi";
 import { listCatalogAssetsV2, listTablesByDataset } from "@/api/platformApi";
 import {
-	createWarehousePlan,
 	getWarehousePlanSources,
 	saveWarehousePlanSources,
 	type WarehousePlanConfirmationStatus,
@@ -186,37 +186,39 @@ export function ModelSourceInventoryDialog({ planId, onClose, onSourcesChanged }
 		setFailure("");
 		let bootstrapPlanId = "";
 		try {
-			const selectedAssetName = tables.find((item) => item.value === assetId)?.label || assetId;
-			const created = await createWarehousePlan({
-				name: selectedAssetName,
-				onboardingMode: "ASSET_FIRST",
-				initialSourceRefs: [{ sourceType: "CATALOG_TABLE", sourceId: assetId }],
-				idempotencyKey: crypto.randomUUID(),
-			});
-			bootstrapPlanId = created.planId;
+			const context = await initializeModelSpecCreationContext();
+			if (!context.planId) throw new Error("部门公共层初始化未返回有效结果，请重试。");
+			if (!context.writable) throw new Error("部门公共层当前不可写，请联系管理员恢复后重试。");
+			bootstrapPlanId = context.planId;
 			const nextInventory = await getWarehousePlanSources(bootstrapPlanId, 0, 200);
 			const selectedBinding = nextInventory.bindings.find(
 				(binding) => binding.locator?.assetId === assetId || binding.sourceId === assetId,
 			);
-			if (!selectedBinding) throw new Error("所选目录资产未进入建模来源清单，请重新加载后再试。");
-			const saved = await saveWarehousePlanSources(
-				bootstrapPlanId,
-				nextInventory.version,
-				nextInventory.bindings.map((binding) =>
-					binding.bindingId === selectedBinding.bindingId
-						? {
-								bindingId: binding.bindingId,
-								confirmationStatus: "CONFIRMED",
-								exclusionReason: null,
-								action: "CONFIRM",
-							}
-						: retainedBinding(binding),
-				),
-			);
+			const bindings: WarehousePlanSourceBindingInput[] = selectedBinding
+				? nextInventory.bindings.map((binding) =>
+						binding.bindingId === selectedBinding.bindingId
+							? {
+									bindingId: binding.bindingId,
+									confirmationStatus: "CONFIRMED",
+									exclusionReason: null,
+									action: "CONFIRM",
+								}
+							: retainedBinding(binding),
+					)
+				: [
+						...nextInventory.bindings.map(retainedBinding),
+						{
+							sourceType: "CATALOG_TABLE",
+							locator: { assetId },
+							confirmationStatus: "CONFIRMED",
+							exclusionReason: null,
+						},
+					];
+			const saved = await saveWarehousePlanSources(bootstrapPlanId, nextInventory.version, bindings);
 			acceptSavedInventory(saved, bootstrapPlanId, assetId);
 		} catch (error) {
 			if (bootstrapPlanId) setCreatedPlanId(bootstrapPlanId);
-			setFailure(failureMessage(error, "建模空间或来源保存失败，请重新加载后再试。"));
+			setFailure(failureMessage(error, "部门公共层或来源保存失败，请重新加载后再试。"));
 		} finally {
 			setSaving(false);
 		}
@@ -280,7 +282,7 @@ export function ModelSourceInventoryDialog({ planId, onClose, onSourcesChanged }
 			) : (
 				<div className="dmx-source-inventory">
 					<p className="dmx-capability-note">
-						从资产目录登记模型直接读取的输入源表；已登记源表可在当前建模规划内复用，并按已确认结构版本校验。
+						从资产目录登记模型直接读取的输入源表；已登记源表可在当前部门公共层内复用，并按已确认结构版本校验。
 					</p>
 					{failure ? (
 						<div className="dmx-inline-error" role="alert">

@@ -2,14 +2,15 @@ import type { DataMartView } from "@/features/modeling/contracts/dataMartContrac
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { listDataMarts } from "../dataMartApi";
+import { getModelingAuthorization } from "../modelingAccessApi";
 import { getModelSpecCreationContext } from "../modelSpecApi";
 import { getDomainTree } from "../platformApi";
 import { listBusinessProcessesApi, type Sprint64BusinessProcess } from "../sprint64GovernanceApi";
 import { listSubjectDomains } from "../subjectDomainApi";
 import {
+	getWarehousePlan,
 	getWarehousePlanCategories,
 	getWarehousePlanSources,
-	listWarehousePlans,
 	type WarehousePlanCategoryBindingView,
 	type WarehousePlanSourceBindingView,
 } from "../warehousePlanApi";
@@ -80,10 +81,18 @@ function activeCatalogDataDomains(raw: unknown): WarehousePlanCategoryBindingVie
  * neutral modeling context and do not expose the retired planning workflow.
  */
 export async function listModelingImportContexts(): Promise<ModelingImportContextHeader[]> {
-	const contexts = await listWarehousePlans();
-	return contexts
-		.filter((item) => item.lifecycleStatus !== "ARCHIVED")
-		.map((item) => ({ id: item.id, code: item.code, name: item.name }));
+	const context = await getModelSpecCreationContext();
+	if (!context.planId || !context.writable) return [];
+	const plan = await getWarehousePlan(context.planId);
+	if (plan.id !== context.planId || plan.ownerDepartmentId !== context.departmentCode) {
+		throw new Error("部门公共层归属不一致，请重新选择建模部门后重试。");
+	}
+	if (plan.lifecycleStatus === "ARCHIVED" || plan.lifecycleStatus === "PUBLISHED") return [];
+	const authorization = await getModelingAuthorization();
+	const departmentName =
+		authorization.departments.find((department) => department.code === context.departmentCode)?.name ||
+		context.departmentCode;
+	return [{ id: plan.id, code: plan.code, name: `${departmentName}公共层` }];
 }
 
 export async function resolveDefaultModelingContextId(): Promise<string> {
