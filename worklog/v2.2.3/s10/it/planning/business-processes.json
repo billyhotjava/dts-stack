@@ -26,7 +26,8 @@
       "code": "EQP_PROCUREMENT",
       "name": "设备采购跟踪",
       "dataDomainCode": "EQP",
-      "domainPackage": "eqp"
+      "domainPackage": "eqp",
+      "description": "设备采购任务、七个标准节点、层级汇总及设备风险管控；设备风险沿用该过程，当前不新增无模型映射的独立过程。"
     },
     {
       "code": "QUALITY_ISSUE",
@@ -62,7 +63,8 @@
       "code": "PRJ_BUDGET",
       "name": "项目预算执行",
       "dataDomainCode": "FINANCE",
-      "domainPackage": "pjm"
+      "domainPackage": "pjm",
+      "description": "项目预算执行：预付金额 + 账面成本 + 应付金额；与财务预算执行核算口径分别维护。"
     },
     {
       "code": "EQP_PAYMENT",
@@ -74,7 +76,8 @@
       "code": "budget-execution",
       "name": "预算执行核算",
       "dataDomainCode": "FINANCE",
-      "domainPackage": "finance"
+      "domainPackage": "finance",
+      "description": "财务预算执行核算：已执行金额按账面成本计算，不复用项目预算执行公式。"
     },
     {
       "code": "project-fund-accounting",
@@ -104,8 +107,9 @@
       "code": "PATENT_REGISTER",
       "name": "专利台账管理",
       "dataDomainCode": "PATENT",
-      "domainPackage": "patent"
+      "domainPackage": "patent",
+      "description": "专利原始台账、去重明细、月度统计和应用查询；当前不具备受理超期所需的受理日与期限规则。"
     }
   ],
-  "note": "财务四个过程沿用原导入手册编码，其余为本次测试规划编码；需在目标环境按编码映射真实 ID。维度与技术节点不强制绑定过程。"
+  "note": "共 17 个规划过程。保留全部既有编码与归属；财务四个过程沿用原导入手册编码。FACT 需确认业务过程，维度与技术节点不强制绑定过程；规划编码须映射为现场真实记录 ID。设备风险沿用 EQP_PROCUREMENT，完整治理说明见 index.html。"
 }

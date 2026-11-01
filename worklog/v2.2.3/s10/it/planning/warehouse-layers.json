@@ -31,7 +31,7 @@
     },
     {
       "code": "DWD",
-      "name": "明细数据层及维度",
+      "name": "明细数据层（兼容存放维度表）",
       "systemLayerCode": "DWD",
       "layerGroup": "COMMON",
       "modelTypes": [
@@ -59,5 +59,5 @@
       ]
     }
   ],
-  "note": "对应当前 WarehouseLayerContract 系统分层。原包维度仍记为 DWD/DIMENSION，STG 和 alias 仅保留依赖关系，不伪造为业务事实模型。"
+  "note": "保留当前系统的 6 个分层编码，不新增系统分层。业务上区分公共维度（DIM）与明细事实（DWD）；当前包的 DIMENSION 使用 DWD 是 DTS 兼容存放方式，不表示 DIM 与 DWD 是同一业务分层。STG 与 alias 只保留加工依赖，不计为可导入业务模型。ODS_STANDARDIZED 为可选规划项，当前四包未使用。"
 }

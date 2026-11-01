@@ -57,17 +57,20 @@
     {
       "code": "FIN_CONTRACT_BALANCE",
       "name": "合同辅助余额主题",
-      "dataMartCode": "FINANCE_MART"
+      "dataMartCode": "FINANCE_MART",
+      "description": "合同辅助余额报表主题，当前查询已有 DWD 明细，不为主题虚构额外 ADS 模型。"
     },
     {
       "code": "FIN_PERSONAL_BALANCE",
       "name": "个人辅助余额主题",
-      "dataMartCode": "FINANCE_MART"
+      "dataMartCode": "FINANCE_MART",
+      "description": "个人辅助余额报表主题，当前查询已有 DWD 明细与维度，不为主题虚构额外 ADS 模型。"
     },
     {
       "code": "EQP_TRACKING",
       "name": "设备跟踪主题",
-      "dataMartCode": "EQP_MART"
+      "dataMartCode": "EQP_MART",
+      "description": "设备跟踪与风险管控应用；当前风险应用沿用本主题，不额外要求创建主题。"
     },
     {
       "code": "EQP_PAYMENT",
@@ -79,5 +82,6 @@
       "name": "专利分析主题",
       "dataMartCode": "PATENT_MART"
     }
-  ]
+  ],
+  "note": "共 15 个规划主题。主题用于集市内的分析归类，不等同于来源表或数据域；导入选择以当前集市、状态及访问权限允许的现场记录为准。已有主题须核对状态，列表可见并不保证导入时可选。"
 }
