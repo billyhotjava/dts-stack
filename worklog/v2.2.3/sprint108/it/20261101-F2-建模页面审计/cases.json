@@ -1,0 +1,711 @@
+{
+  "date": "2026-11-01",
+  "scope": "current deployed UI audit; not ODS-TC acceptance",
+  "browser": "external Google Chrome 156.0.8078.73",
+  "cases": [
+    {
+      "id": "UI01",
+      "area": "登录与部门",
+      "control": "登录、建模所属部门选择",
+      "result": "PASS",
+      "actual": "xiezm 登录，选择规划部，进入部门公共层；不切换他人账号。",
+      "evidence": "L01/W01–W04"
+    },
+    {
+      "id": "UI02",
+      "area": "模型列表",
+      "control": "刷新",
+      "result": "PASS",
+      "actual": "读取部门模型；刷新后保留真实构建结果。",
+      "evidence": "W05/W07"
+    },
+    {
+      "id": "UI03",
+      "area": "模型列表",
+      "control": "搜索名称：命中、无命中、清空",
+      "result": "PASS",
+      "actual": "QA_F2 命中；随机名称显示无匹配；清空恢复。",
+      "evidence": "W07"
+    },
+    {
+      "id": "UI04",
+      "area": "模型列表",
+      "control": "数据域、分层、状态筛选",
+      "result": "LIMITED",
+      "actual": "已操作下拉；初始无模型，不能把空列表当成全部筛选语义通过。",
+      "evidence": "W05"
+    },
+    {
+      "id": "UI05",
+      "area": "模型列表",
+      "control": "对象类型→贴源表",
+      "result": "FAIL",
+      "actual": "objectType=SOURCE 返回400 MODEL_WORKBENCH_PAGE_WINDOW_INVALID；页面误报分页服务不可用。",
+      "evidence": "W05/W06"
+    },
+    {
+      "id": "UI06",
+      "area": "模型列表",
+      "control": "选择当前页、取消选择、清空已选、单选框",
+      "result": "PASS",
+      "actual": "在自建模型上选择，生成单模型范围；清空恢复0。",
+      "evidence": "W07/W08/R26"
+    },
+    {
+      "id": "UI07",
+      "area": "模型列表",
+      "control": "上一页、下一页",
+      "result": "BLOCKED",
+      "actual": "部门模型不足10条，按钮按边界禁用；多页语义未验。",
+      "evidence": "W07"
+    },
+    {
+      "id": "UI08",
+      "area": "模型列表",
+      "control": "生成构建发布单",
+      "result": "PASS",
+      "actual": "所选1个QA模型打开构建面板；零选择禁用；取消未执行构建。",
+      "evidence": "W07/W08"
+    },
+    {
+      "id": "UI09",
+      "area": "模型列表",
+      "control": "逆向建模入口",
+      "result": "LIMITED",
+      "actual": "独立访问同一路由并走通向导；列表跳转按钮未另录点击证据。",
+      "evidence": "R03–R28"
+    },
+    {
+      "id": "UI10",
+      "area": "模型列表",
+      "control": "新建模型、分类选择、菜单搜索",
+      "result": "PASS",
+      "actual": "六类入口存在；设备分类可选；搜索贴源可缩小菜单。",
+      "evidence": "W05/W06"
+    },
+    {
+      "id": "UI11",
+      "area": "概念维度",
+      "control": "创建维度、保存草稿、返回列表",
+      "result": "LIMITED",
+      "actual": "空名称时保存禁用；返回成功。未持久化概念维度。",
+      "evidence": "W11"
+    },
+    {
+      "id": "UI12",
+      "area": "逻辑模型",
+      "control": "创建维度表、保存并继续、返回",
+      "result": "LIMITED",
+      "actual": "校验维度/名称/描述/字段；当前域无维度，正向构建需夹具。",
+      "evidence": "W11"
+    },
+    {
+      "id": "UI13",
+      "area": "逻辑模型",
+      "control": "创建明细表、保存并继续、返回",
+      "result": "LIMITED",
+      "actual": "空名称/粒度/字段被拦截；业务过程待完善不等同于字段错误。",
+      "evidence": "W11"
+    },
+    {
+      "id": "UI14",
+      "area": "逻辑模型",
+      "control": "创建汇总表、保存并继续、返回",
+      "result": "LIMITED",
+      "actual": "必填错误可见；未创建业务汇总或验证聚合。",
+      "evidence": "W11"
+    },
+    {
+      "id": "UI15",
+      "area": "逻辑模型",
+      "control": "创建应用表、保存并继续、返回",
+      "result": "LIMITED",
+      "actual": "空名称/粒度/应用场景被拦截；无集市、主题域的正向发布未验。",
+      "evidence": "W11"
+    },
+    {
+      "id": "UI16",
+      "area": "贴源表设计",
+      "control": "创建贴源表与必填校验",
+      "result": "PASS",
+      "actual": "模型名称、粒度、字段要求生效，建立独立QA模型。",
+      "evidence": "M01/M08–M18"
+    },
+    {
+      "id": "UI17",
+      "area": "贴源表设计",
+      "control": "数据域清空后保存",
+      "result": "GAP",
+      "actual": "手工入口阻断“请选择数据域”；逆向预览却允许未归域草稿，需统一阶段规则。",
+      "evidence": "M12/R13/R19/R24"
+    },
+    {
+      "id": "UI18",
+      "area": "贴源表设计",
+      "control": "数仓分层",
+      "result": "PASS",
+      "actual": "手工可选ODS_RAW/ODS_STANDARDIZED；模型列表/ZIP使用ODS语义，需后端映射。",
+      "evidence": "M12/M17"
+    },
+    {
+      "id": "UI19",
+      "area": "字段编辑",
+      "control": "字段关联、选择来源、取消",
+      "result": "LIMITED",
+      "actual": "SOURCE不能将已登记表作为输入；页面允许仅复制结构。未创建业务依赖。",
+      "evidence": "M03/M04"
+    },
+    {
+      "id": "UI20",
+      "area": "字段编辑",
+      "control": "维护来源、登记并确认来源、关闭",
+      "result": "LIMITED",
+      "actual": "打开登记弹窗；数据集与物理表选择分阶段；不登记现有业务来源。",
+      "evidence": "M04/M05"
+    },
+    {
+      "id": "UI21",
+      "area": "字段编辑",
+      "control": "从表/视图导入、目录翻页、字段预览",
+      "result": "PASS",
+      "actual": "目录50条分页，选旧ODS预览44字段，调用field-sources/preview成功。",
+      "evidence": "M05–M07"
+    },
+    {
+      "id": "UI22",
+      "area": "字段编辑",
+      "control": "原始类型检查、显式目标类型、转换确认",
+      "result": "GAP",
+      "actual": "bigserial不能自动转换；varchar(500)仅显示varchar，长度/自增/默认值不足以支持旧表接管。",
+      "evidence": "M07/M08"
+    },
+    {
+      "id": "UI23",
+      "area": "字段编辑",
+      "control": "字段勾选、改名、应用到模型",
+      "result": "PASS",
+      "actual": "仅复制project_no/remark元数据为qa_code/qa_description；未读写业务行。",
+      "evidence": "M07a/M08"
+    },
+    {
+      "id": "UI24",
+      "area": "字段编辑",
+      "control": "插入行数、插入字段",
+      "result": "PASS",
+      "actual": "增加两个空白字段；数量输入有效。",
+      "evidence": "M09/M10"
+    },
+    {
+      "id": "UI25",
+      "area": "字段编辑",
+      "control": "删除字段、移除空白字段",
+      "result": "PASS",
+      "actual": "删除自建空白行，其余有效字段保留。",
+      "evidence": "M09/M10"
+    },
+    {
+      "id": "UI26",
+      "area": "字段编辑",
+      "control": "字段显示设置",
+      "result": "PASS",
+      "actual": "切换标准、字段密级列及批量密级控件。",
+      "evidence": "M03/M10"
+    },
+    {
+      "id": "UI27",
+      "area": "字段编辑",
+      "control": "字段类型、字段作用、主键、允许为空",
+      "result": "PASS",
+      "actual": "QA编码设STRING/KEY/不允许空，第二列为属性可空。",
+      "evidence": "M10/M11/M17"
+    },
+    {
+      "id": "UI28",
+      "area": "字段编辑",
+      "control": "字段标准绑定",
+      "result": "BLOCKED",
+      "actual": "数据标准目录为空；只能观察不关联，正向标准约束需数据夹具。",
+      "evidence": "M10/N01"
+    },
+    {
+      "id": "UI29",
+      "area": "字段编辑",
+      "control": "单字段/批量字段密级",
+      "result": "PASS",
+      "actual": "选择INTERNAL并保存；来源字段下限为INTERNAL，不能降为PUBLIC。",
+      "evidence": "M07/M10/M11"
+    },
+    {
+      "id": "UI30",
+      "area": "模型草稿",
+      "control": "暂存草稿、保存并继续",
+      "result": "PASS",
+      "actual": "服务端模型r2及实现提交后r3；不是仅写浏览器本地。",
+      "evidence": "M12/M13/M18"
+    },
+    {
+      "id": "UI31",
+      "area": "模型草稿",
+      "control": "返回列表未保存确认",
+      "result": "PASS",
+      "actual": "原生确认选择取消，修改留在编辑器。",
+      "evidence": "M11/M12"
+    },
+    {
+      "id": "UI32",
+      "area": "模型草稿",
+      "control": "步骤跳转未保存确认",
+      "result": "PASS",
+      "actual": "自定义弹窗支持留在当前页/放弃修改并离开/保存后离开；本次选择放弃自己的未提交实现。",
+      "evidence": "M15–M17"
+    },
+    {
+      "id": "UI33",
+      "area": "加工配置",
+      "control": "产出表名校验",
+      "result": "PASS",
+      "actual": "空目标被拦截；合法独立英文名可提交。",
+      "evidence": "M14/M18"
+    },
+    {
+      "id": "UI34",
+      "area": "加工配置",
+      "control": "存储方式、加载策略",
+      "result": "GAP",
+      "actual": "允许选视图/增量，提交时才提示仅结构只支持普通表+全量；应提前限制不兼容选项。",
+      "evidence": "M14/M18"
+    },
+    {
+      "id": "UI35",
+      "area": "加工配置",
+      "control": "数据来源方式、生成策略",
+      "result": "PASS",
+      "actual": "SOURCE固定按模型生成、仅创建空表；不读取来源数据。",
+      "evidence": "M14/M17"
+    },
+    {
+      "id": "UI36",
+      "area": "加工配置",
+      "control": "上一步、提交加工配置并继续",
+      "result": "PASS",
+      "actual": "校验、创建实现草稿、validate、commit后进入构建。",
+      "evidence": "M18/M20"
+    },
+    {
+      "id": "UI37",
+      "area": "代码视图",
+      "control": "代码模式、开始编辑、文件切换、返回可视化",
+      "result": "PASS",
+      "actual": "同模型创建代码草稿；可查看SQL，dbt_project.yml只读，切回成功。",
+      "evidence": "W12–W16"
+    },
+    {
+      "id": "UI38",
+      "area": "代码视图",
+      "control": "新增/删除文件、代码修改后提交",
+      "result": "NOT_RUN",
+      "actual": "本次仅检查控件和只读文件保护；未变更代码并提交新实现。",
+      "evidence": "W15/W16"
+    },
+    {
+      "id": "UI39",
+      "area": "构建",
+      "control": "执行环境、依赖策略、刷新计划",
+      "result": "PASS",
+      "actual": "开发环境；操作CURRENT_ONLY/WITH_MISSING_UPSTREAMS及刷新，checksum变化。测试/生产实际构建未执行。",
+      "evidence": "M20/M21"
+    },
+    {
+      "id": "UI40",
+      "area": "构建",
+      "control": "开始构建、轮询、完成",
+      "result": "PASS",
+      "actual": "手工QA目标创建成功，物理核验通过，0行；未自动发布。",
+      "evidence": "M21/M22/W07"
+    },
+    {
+      "id": "UI41",
+      "area": "构建",
+      "control": "目标结构/归属/差异检查",
+      "result": "GAP",
+      "actual": "现有预览仅BUILD/REUSE，ROOT目标仍显示构建后生成；无F2结构差异区域。",
+      "evidence": "M20/M21/R26"
+    },
+    {
+      "id": "UI42",
+      "area": "构建",
+      "control": "返回模型列表、查看数据资产",
+      "result": "PASS",
+      "actual": "资产链接带模型/环境/发布单和返回参数；登记与构建是独立步骤。未登记为业务资产。",
+      "evidence": "M23"
+    },
+    {
+      "id": "UI43",
+      "area": "行内操作",
+      "control": "编辑、关系图",
+      "result": "PASS",
+      "actual": "编辑同一模型；关系图带QA名称，当前无关联节点。",
+      "evidence": "W08/W12"
+    },
+    {
+      "id": "UI44",
+      "area": "行内操作",
+      "control": "构建、重新构建",
+      "result": "PASS",
+      "actual": "对自建0行目标再次构建，明确MODEL_SCHEMA_TARGET_ALREADY_EXISTS并失败；表OID/行数前后相同。通过的是拒绝重建保护。",
+      "evidence": "W18–W20/物理只读复核"
+    },
+    {
+      "id": "UI45",
+      "area": "行内操作",
+      "control": "删除",
+      "result": "LIMITED",
+      "actual": "仅点击自建QA模型后取消确认；提示永久删除草稿且保留物理表；未执行删除。",
+      "evidence": "W18"
+    },
+    {
+      "id": "UI46",
+      "area": "版本发布",
+      "control": "查看发布单、关闭、质量配置链接",
+      "result": "LIMITED",
+      "actual": "打开版本发布，2/7证据通过；缺资产/治理质量证据，未实际发布。",
+      "evidence": "W08"
+    },
+    {
+      "id": "UI47",
+      "area": "跨部门",
+      "control": "申请跨部门引用",
+      "result": "BLOCKED",
+      "actual": "当前账号/部门按钮禁用；无第二受限账号，跨部门授权正反向未验。",
+      "evidence": "W04/M17"
+    },
+    {
+      "id": "UI48",
+      "area": "逆向策略",
+      "control": "快速开始、选择ZIP、开始识别",
+      "result": "PASS",
+      "actual": "正式EQP包检查成功：19模型、82技术节点、4结构型ODS。",
+      "evidence": "R03–R05"
+    },
+    {
+      "id": "UI49",
+      "area": "逆向策略",
+      "control": "检查排队、轮询、请求取消检查",
+      "result": "LIMITED",
+      "actual": "排队后约1秒完成；取消按钮短暂出现，未执行中断，不能当成卡死。",
+      "evidence": "R04/R05"
+    },
+    {
+      "id": "UI50",
+      "area": "逆向策略",
+      "control": "离线包规划选择、下载离线开发包",
+      "result": "PASS",
+      "actual": "实际下载11981字节ZIP；下载不执行建表。",
+      "evidence": "R23"
+    },
+    {
+      "id": "UI51",
+      "area": "逆向策略",
+      "control": "下载离线校验工具",
+      "result": "FAIL",
+      "actual": "GET返回HTTP200后未取得制品，等待后页面明确“离线校验工具下载失败”；记录为交付链路失败，具体传输根因待查。",
+      "evidence": "R23/R31/W20/R33"
+    },
+    {
+      "id": "UI52",
+      "area": "检查报告",
+      "control": "技术诊断展开/收起",
+      "result": "LIMITED",
+      "actual": "读取到运行环境未认证及源无关ODS等诊断；不把提示当草稿阻断。",
+      "evidence": "R05/R07"
+    },
+    {
+      "id": "UI53",
+      "area": "模型映射",
+      "control": "数仓规划、整包数据域/发布密级",
+      "result": "PASS",
+      "actual": "选规划；整包INTERNAL应用；未归域可预览，显式归域后应用成功。",
+      "evidence": "R08/R18/R24"
+    },
+    {
+      "id": "UI54",
+      "area": "模型映射",
+      "control": "业务过程、数据集市、主题域、维度分组键",
+      "result": "BLOCKED",
+      "actual": "控件和候选可读；当前无过程/集市/主题域、无已存维度；未新建生产规划对象。",
+      "evidence": "R05/R07"
+    },
+    {
+      "id": "UI55",
+      "area": "模型映射",
+      "control": "全选可导入模型、取消全选、逐行勾选",
+      "result": "PASS",
+      "actual": "0选择禁用预览；19↔0可切换；只选唯一QA ODS进入应用。",
+      "evidence": "R08/R18/R24"
+    },
+    {
+      "id": "UI56",
+      "area": "模型映射",
+      "control": "批量设置、取值来源、恢复继承",
+      "result": "LIMITED",
+      "actual": "读取继承来源和控件；整包设置/CSV已验；批量改类型/业务主键未执行。",
+      "evidence": "R07/R10"
+    },
+    {
+      "id": "UI57",
+      "area": "字段密级",
+      "control": "范围、统一密级、预览批量确认、确认应用",
+      "result": "PASS",
+      "actual": "19模型472字段批量确认INTERNAL；预览说明变化数。",
+      "evidence": "R09/R10"
+    },
+    {
+      "id": "UI58",
+      "area": "CSV",
+      "control": "导出/上传模型设置表、确认应用",
+      "result": "PASS",
+      "actual": "4760字节原样回传，0模型0修改；应用后继续预览。",
+      "evidence": "R10–R12"
+    },
+    {
+      "id": "UI59",
+      "area": "CSV",
+      "control": "导出/上传键映射表、确认应用",
+      "result": "PASS",
+      "actual": "676字节原样回传，0键映射修改。",
+      "evidence": "R10–R12"
+    },
+    {
+      "id": "UI60",
+      "area": "CSV",
+      "control": "导出/上传字段密级表、确认应用",
+      "result": "PASS",
+      "actual": "92383字节原样回传，0字段密级修改。",
+      "evidence": "R10–R12"
+    },
+    {
+      "id": "UI61",
+      "area": "CSV",
+      "control": "放弃本次修改、异常CSV校验",
+      "result": "NOT_RUN",
+      "actual": "已确认原样回传；尚未用过期/篡改/非法CSV验证拒绝。",
+      "evidence": "R11/R12"
+    },
+    {
+      "id": "UI62",
+      "area": "重命名",
+      "control": "新增映射、删除映射",
+      "result": "PASS",
+      "actual": "新增空映射行并删除；未提交业务模型改名。",
+      "evidence": "R10/R11"
+    },
+    {
+      "id": "UI63",
+      "area": "预览",
+      "control": "生成预览、数据域/分层筛选、只看变化",
+      "result": "LIMITED",
+      "actual": "19CREATE；筛ODS显示4/19；返回保留设置。无真实SKIP，变化过滤未作正向断言。",
+      "evidence": "R13/R14"
+    },
+    {
+      "id": "UI64",
+      "area": "预览",
+      "control": "上一步、取消",
+      "result": "PASS",
+      "actual": "返回第2步保留INTERNAL；取消正式EQP预览，未应用业务19模型。",
+      "evidence": "R14"
+    },
+    {
+      "id": "UI65",
+      "area": "应用",
+      "control": "生成模型：未绑定数据域",
+      "result": "FAIL",
+      "actual": "预览1CREATE可处理，实际FAILED；requireEdit报模型不存在或不可见，重试同样失败。",
+      "evidence": "R18–R22"
+    },
+    {
+      "id": "UI66",
+      "area": "应用",
+      "control": "生成模型：绑定数据域",
+      "result": "PASS",
+      "actual": "同一夹具同一QA节点，只补域后CREATED r1；无其他业务模型应用。",
+      "evidence": "R24/R25"
+    },
+    {
+      "id": "UI67",
+      "area": "应用恢复",
+      "control": "刷新结果、重试失败对象、刷新页面",
+      "result": "PASS",
+      "actual": "失败可重试并恢复原作业/逐对象结果；业务失败仍如实FAILED。",
+      "evidence": "R20–R22"
+    },
+    {
+      "id": "UI68",
+      "area": "应用结果",
+      "control": "导出结果CSV",
+      "result": "PASS",
+      "actual": "实际下载失败对象CSV，包含错误分类和关联号。",
+      "evidence": "R21"
+    },
+    {
+      "id": "UI69",
+      "area": "应用结果",
+      "control": "打开模型工作台、进入代码模式",
+      "result": "LIMITED",
+      "actual": "成功后按钮可用，失败时禁用；代码模式在手工模型已验证，导入模型跳转未单独点击。",
+      "evidence": "R20/R25"
+    },
+    {
+      "id": "UI70",
+      "area": "应用结果",
+      "control": "前向撤销、取消应用",
+      "result": "NOT_RUN",
+      "actual": "失败时撤销禁用；成功后可见；未撤销或中断已建测试模型。",
+      "evidence": "R20/R25"
+    },
+    {
+      "id": "UI71",
+      "area": "导入历史",
+      "control": "展开/收起、返回逆向建模",
+      "result": "LIMITED",
+      "actual": "展开/收起和刷新恢复可用；新结果后当前规划暂无历史，需单独核对历史刷新/范围。",
+      "evidence": "R15/R21/R22"
+    },
+    {
+      "id": "UI72",
+      "area": "批次交付",
+      "control": "构建本次导入、关闭",
+      "result": "PASS",
+      "actual": "只带入已选1个QA节点，打开共用交付面板。",
+      "evidence": "R25"
+    },
+    {
+      "id": "UI73",
+      "area": "批次交付",
+      "control": "刷新进度、环境、筛选、选中/清空",
+      "result": "LIMITED",
+      "actual": "刷新、ODS筛选及选择已验；环境保持dev，多页/其他状态未有充分数据。",
+      "evidence": "R26/R28"
+    },
+    {
+      "id": "UI74",
+      "area": "批次交付",
+      "control": "导出当前列表",
+      "result": "PASS",
+      "actual": "实际下载模型批次进度CSV。",
+      "evidence": "R26"
+    },
+    {
+      "id": "UI75",
+      "area": "批次交付",
+      "control": "准备计划、依赖策略、刷新计划、确认启动",
+      "result": "PASS",
+      "actual": "一项QA计划编译并构建成功，物理空表核验通过。",
+      "evidence": "R26–R28"
+    },
+    {
+      "id": "UI76",
+      "area": "批次交付",
+      "control": "密级/导入状态展示",
+      "result": "FAIL",
+      "actual": "API classification=INTERNAL、importStatus=CREATED；UI两列和统计均未知状态。",
+      "evidence": "R28/R32"
+    },
+    {
+      "id": "UI77",
+      "area": "批次交付",
+      "control": "质量检查、审核、发布",
+      "result": "BLOCKED",
+      "actual": "质量检查可见但禁用且无title；API allowedActions含RUN_QUALITY。缺治理资产/质量夹具，不绕过发布门禁。",
+      "evidence": "R28–R32"
+    },
+    {
+      "id": "UI78",
+      "area": "标准模块",
+      "control": "字段标准跳转、搜索、重置、模板下载/导入/新增",
+      "result": "LIMITED",
+      "actual": "跳治理数据元；实际下载3494字节标准模板；新增数据元空保存有必填错误。未应用权威标准包或完成CRUD。",
+      "evidence": "N01/N11–N13"
+    },
+    {
+      "id": "UI79",
+      "area": "标准模块",
+      "control": "代码/词根/词典：新建、保存、取消、导入",
+      "result": "LIMITED",
+      "actual": "各表单空保存有错误；取消和标准包向导可用；无标准包时预检禁用，未创建权威标准。",
+      "evidence": "N05/N09"
+    },
+    {
+      "id": "UI80",
+      "area": "标准模块",
+      "control": "标准映射、编辑、智能补全、分页",
+      "result": "LIMITED",
+      "actual": "导入QA后出现23字段映射记录；读取编辑/补全/分页控件，正向绑定标准未验。",
+      "evidence": "N02/N11"
+    },
+    {
+      "id": "UI81",
+      "area": "指标模块",
+      "control": "五类新建、保存、返回",
+      "result": "LIMITED",
+      "actual": "原子/派生/复合/修饰词/周期表单已打开并验证空保存；无已发布模型/指标，正向计算发布未验。",
+      "evidence": "N06–N08"
+    },
+    {
+      "id": "UI82",
+      "area": "指标模块",
+      "control": "添加/删除维度与限定条件、周期方式",
+      "result": "LIMITED",
+      "actual": "周期表新增维度/条件可见；指标计算语义及日期区间未验证。",
+      "evidence": "N07"
+    },
+    {
+      "id": "UI83",
+      "area": "指标模块",
+      "control": "列表刷新、搜索/筛选、提交计算",
+      "result": "BLOCKED",
+      "actual": "刷新/空态可见；0指标时提交计算禁用。无固定已发布模型/指标版本。",
+      "evidence": "N03/N05/N08"
+    },
+    {
+      "id": "UI84",
+      "area": "关系图",
+      "control": "规划选择、搜索、查询、刷新",
+      "result": "LIMITED",
+      "actual": "三种关系图可达；刷新/查询已触发；无依赖图数据，不判节点交互成功。",
+      "evidence": "N03/N04/N11"
+    },
+    {
+      "id": "UI85",
+      "area": "建模概览",
+      "control": "全景关系、统计卡、最近模型、快捷入口",
+      "result": "LIMITED",
+      "actual": "已盘点真实模型及入口；显示数据域UUID，子入口逐个跳转尚未全录证。",
+      "evidence": "N04"
+    },
+    {
+      "id": "UI86",
+      "area": "工具与记录",
+      "control": "工具箱/导入记录：进入流程",
+      "result": "LIMITED",
+      "actual": "工具箱6个进入流程逐个点击，路由分别交给逆向、标准、血缘、代码、工作台和审计；导入记录3个入口未逐个重录。",
+      "evidence": "N04/N13"
+    },
+    {
+      "id": "UI87",
+      "area": "工具与记录",
+      "control": "导出记录",
+      "result": "PASS",
+      "actual": "当前明确无归属明确的建模导出流程，没有伪造导出按钮或假历史。",
+      "evidence": "N04"
+    },
+    {
+      "id": "UI88",
+      "area": "不存在的F2能力",
+      "control": "ODS迁移、重建、回补、结构差异、断点续接",
+      "result": "NOT_RUN",
+      "actual": "受测部署尚无此能力；仅能规划，不能把既有空表构建当新功能验收。",
+      "evidence": "设计§3–§8"
+    }
+  ]
+}

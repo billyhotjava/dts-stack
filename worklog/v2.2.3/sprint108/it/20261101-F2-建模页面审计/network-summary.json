@@ -1,0 +1,757 @@
+{
+  "startedAt": "2026-11-01T02:55:33.312Z",
+  "note": "No headers, cookies, tokens, credentials or profile. Driver failures and navigation-aborted requests are not counted as product failures.",
+  "apiErrors": [
+    {
+      "at": "2026-11-01T02:59:20.312Z",
+      "action": "W05 refresh search all filters and creation menu",
+      "method": "GET",
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/workbench?keys=page,size,planId,objectType",
+      "status": 400,
+      "errorCode": "MODEL_WORKBENCH_PAGE_WINDOW_INVALID",
+      "message": "The workbench object type is invalid"
+    },
+    {
+      "at": "2026-11-01T03:00:22.887Z",
+      "action": "W06 reproduce source-filter error and open source model",
+      "method": "GET",
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-specs/workbench?keys=page,size,planId,objectType",
+      "status": 400,
+      "errorCode": "MODEL_WORKBENCH_PAGE_WINDOW_INVALID",
+      "message": "The workbench object type is invalid"
+    }
+  ],
+  "downloads": [
+    {
+      "at": "2026-11-01T03:28:25.082Z",
+      "action": "R23 download offline kit and checker from real wizard",
+      "method": "GET",
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/offline-kit?keys=planId",
+      "status": 200
+    },
+    {
+      "at": "2026-11-01T03:28:25.612Z",
+      "action": "R23 download offline kit and checker from real wizard",
+      "method": "GET",
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/offline-checker?keys=planId",
+      "status": 200
+    },
+    {
+      "at": "2026-11-01T03:31:59.954Z",
+      "action": "R31 retain separate offline checker download tab for completion evidence",
+      "method": "GET",
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/offline-checker?keys=planId",
+      "status": 200
+    }
+  ],
+  "transport": [
+    {
+      "at": "2026-11-01T03:29:15.302Z",
+      "action": "R24 recheck isolated import with explicit domain binding",
+      "type": "requestfailed",
+      "method": "GET",
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/offline-checker?keys=planId",
+      "message": "net::ERR_ABORTED"
+    },
+    {
+      "at": "2026-11-01T03:32:49.626Z",
+      "action": "N09 validate standard editors and import entry controls",
+      "type": "requestfailed",
+      "method": "GET",
+      "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/offline-checker?keys=planId",
+      "message": "net::ERR_ABORTED"
+    }
+  ],
+  "pageErrors": [],
+  "nativeDialogs": [
+    {
+      "at": "2026-11-01T03:12:55.868Z",
+      "type": "confirm",
+      "message": "当前工作区有未保存修改，确认放弃吗？",
+      "decision": "dismiss"
+    },
+    {
+      "at": "2026-11-01T03:34:11.092Z",
+      "type": "confirm",
+      "message": "确认永久删除草稿模型「QA_F2_20261101_SOURCE」？该操作不可恢复，但不会删除数据源或已存在的物理表。",
+      "decision": "dismiss"
+    }
+  ],
+  "actions": [
+    {
+      "at": "2026-11-01T02:55:53.187Z",
+      "label": "B00 open deployed workbench",
+      "beforeUrl": "nullblank",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T02:56:32.023Z",
+      "label": "B01 real account login",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T02:57:20.759Z",
+      "label": "W00 workbench inventory",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T02:58:06.812Z",
+      "label": "W01 settle protected workbench",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T02:58:42.401Z",
+      "label": "W02 department selector and timing instrumentation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T02:58:49.549Z",
+      "label": "W03 open department choices",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T02:58:56.407Z",
+      "label": "W04 choose own department",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T02:59:18.414Z",
+      "label": "W05 refresh search all filters and creation menu",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:00:22.583Z",
+      "label": "W06 reproduce source-filter error and open source model",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:01:41.066Z",
+      "label": "M01 source empty-save validation and field association",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:02:05.142Z",
+      "label": "M02 inspect field source and maintain sources",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:03:10.571Z",
+      "label": "M03 table-view field import inventory",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:03:36.266Z",
+      "label": "M04 source catalog pagination and physical table identity",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:04:30.944Z",
+      "label": "M05 inspect legacy ODS field metadata without modifying source",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:05:12.526Z",
+      "label": "N01 inventory standards pages actual controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:05:57.539Z",
+      "label": "M06 field import conversion validation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:06:40.150Z",
+      "label": "M07 import only selected metadata into isolated draft and field display settings",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:08:21.552Z",
+      "label": "M07a inspect interrupted field-import interaction",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:09:52.907Z",
+      "label": "B02 reconnect audit recorder preserving external Chrome",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/"
+    },
+    {
+      "at": "2026-11-01T03:10:00.482Z",
+      "label": "M08 inspect draft grid control names and optional column settings",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/dictionary",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/dictionary"
+    },
+    {
+      "at": "2026-11-01T03:10:36.315Z",
+      "label": "B03 preserve and select model editor tab",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/dictionary",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/dictionary"
+    },
+    {
+      "at": "2026-11-01T03:10:43.341Z",
+      "label": "M09 isolated draft field controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view"
+    },
+    {
+      "at": "2026-11-01T03:11:18.448Z",
+      "label": "M10 field insert delete blank cleanup and unsaved navigation guard",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view",
+      "state": "FAILED",
+      "error": "locator.selectOption: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('region', { name: '字段编辑器' }).locator('tbody tr').first().getByRole('combobox').nth(1)\u001b[22m\n",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view"
+    },
+    {
+      "at": "2026-11-01T03:12:12.187Z",
+      "label": "M10a inspect editor after row operations",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view"
+    },
+    {
+      "at": "2026-11-01T03:12:29.127Z",
+      "label": "M11 set primary key and verify unsaved draft guard",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view"
+    },
+    {
+      "at": "2026-11-01T03:12:55.826Z",
+      "label": "M12 native unsaved guard local draft and unbound-domain validation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:14:00.316Z",
+      "label": "M13 save isolated SOURCE draft and continue to implementation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:15:02.521Z",
+      "label": "M14 validate missing target and incompatible SOURCE view-incremental controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:15:33.315Z",
+      "label": "N02 inventory standard mapping and metric definition controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "FAILED",
+      "error": "page.screenshot: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - taking page screenshot\u001b[22m\n\u001b[2m  - waiting for fonts to load...\u001b[22m\n\u001b[2m  - fonts loaded\u001b[22m\n",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:16:17.439Z",
+      "label": "M15 resolve visible validation before submitting implementation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "FAILED",
+      "error": "locator.inputValue: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('combobox', { name: '数据域', exact: true })\u001b[22m\n",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:17:14.772Z",
+      "label": "M16 explicit own-draft back navigation and validate definition state",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "FAILED",
+      "error": "locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '上一步', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button type=\"button\" class=\"ant-btn css-1fuffhm ant-btn-default ant-btn-color-default ant-btn-variant-outlined\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - <div class=\"dmx-modal-backdrop\">…</div> intercepts pointer events\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for ",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:18:05.044Z",
+      "label": "M16a inspect actual step navigation confirmation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:20:48.725Z",
+      "label": "M17 resolve guard and inspect saved design",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:20:53.220Z",
+      "label": "M18 submit valid SOURCE implementation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:21:01.974Z",
+      "label": "M19 inspect code view and build panel",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "FAILED",
+      "error": "locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '代码模式', exact: true })\u001b[22m\n",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:21:21.496Z",
+      "label": "M20 settled post-commit page",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:21:26.471Z",
+      "label": "M21 refresh dependency plan and launch isolated QA build",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:21:39.176Z",
+      "label": "N03 inventory remaining standard metric graph and tool pages",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:21:57.104Z",
+      "label": "N04 finish navigation inventory plus settled QA build",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:22:11.116Z",
+      "label": "M22 inspect completed source asset and catalog actions",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "FAILED",
+      "error": "locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '查看数据资产', exact: true })\u001b[22m\n",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:22:22.319Z",
+      "label": "R01 open reverse workflow and upload released EQP ZIP",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "FAILED",
+      "error": "locator.setInputFiles: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('input[type=file]').first()\u001b[22m\n",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:22:38.429Z",
+      "label": "R02 inspect actual reverse page controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:22:43.570Z",
+      "label": "R03 start import wizard and select EQP package",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:22:47.458Z",
+      "label": "R04 inspect offline options and begin archive inspection",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId"
+    },
+    {
+      "at": "2026-11-01T03:22:53.946Z",
+      "label": "M23 follow asset return path and list row operations",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=step,view,modelSpecId",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:22:58.943Z",
+      "label": "R05 inspect completed archive report",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:23:08.439Z",
+      "label": "R06 package settings model selection advanced worksheet and diagnostics",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "FAILED",
+      "error": "locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '查看技术诊断详情', exact: true })\u001b[22m\n",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:23:23.607Z",
+      "label": "R07 identify exact inspection advanced controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:23:32.206Z",
+      "label": "R08 confirm classification bulk preview and package metadata controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:23:36.865Z",
+      "label": "R09 validate bulk field classification and download worksheets",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:23:41.978Z",
+      "label": "R10 download all CSV sheets and inspect renaming editor",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:23:46.577Z",
+      "label": "R11 preview CSV round-trip model settings",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:23:52.328Z",
+      "label": "R12 round-trip key and classification CSV and generate preview",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:24:03.070Z",
+      "label": "R13 settled EQP preview and preserved-data boundary",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:24:09.999Z",
+      "label": "W07 populated list search select and release inspection",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:24:31.640Z",
+      "label": "W08 inspect existing release graph and code-mode entry",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/models?keys=query"
+    },
+    {
+      "at": "2026-11-01T03:25:01.874Z",
+      "label": "R14 preview filters back navigation and cancel business import",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/models?keys=query",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/models?keys=query"
+    },
+    {
+      "at": "2026-11-01T03:25:08.426Z",
+      "label": "W09 inspect five additional create-model entries",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/models?keys=query",
+      "state": "FAILED",
+      "error": "locator.waitFor: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: '新建模型', exact: true }) to be visible\u001b[22m\n",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:25:21.527Z",
+      "label": "R15 failed isolated package diagnostics and import history",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:25:31.577Z",
+      "label": "R16 retry isolated inspection with safe job error capture",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:25:39.283Z",
+      "label": "W10 inspect inactive model-page department selection",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:25:46.747Z",
+      "label": "W11 validate concept and four logical model creation forms",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:26:17.096Z",
+      "label": "R17 inspect full artifact fixture without applying business models",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:26:23.144Z",
+      "label": "W12 code mode and source collision plan inspection",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step"
+    },
+    {
+      "at": "2026-11-01T03:26:31.355Z",
+      "label": "R18 select only isolated ODS and preview creation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step"
+    },
+    {
+      "at": "2026-11-01T03:26:36.896Z",
+      "label": "W13 verify settled code editor availability",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step"
+    },
+    {
+      "at": "2026-11-01T03:26:41.295Z",
+      "label": "W14 repeat code toggle after fully settled model load",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:26:47.055Z",
+      "label": "R19 apply only isolated ODS draft without physical build",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:26:54.908Z",
+      "label": "W15 start code draft editor and inspect validations",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:27:02.297Z",
+      "label": "R20 refresh apply result and inspect import delivery controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:27:14.879Z",
+      "label": "N05 exercise standard and metric add forms without writing business records",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:27:58.880Z",
+      "label": "R21 export failed result retry and reload recovery",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:28:07.078Z",
+      "label": "N06 verify settled metric creation and empty validation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:28:15.066Z",
+      "label": "R22 settled recovery page and reset isolated import",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:28:24.700Z",
+      "label": "R23 download offline kit and checker from real wizard",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:28:48.784Z",
+      "label": "W16 inspect code file controls and restore visual view",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:29:03.051Z",
+      "label": "R24 recheck isolated import with explicit domain binding",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:29:21.534Z",
+      "label": "N07 exercise settled metric form validation and safe editor controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:29:29.007Z",
+      "label": "R25 settled bound apply and batch delivery opening",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:29:54.627Z",
+      "label": "R26 exercise delivery filters selection compile-plan and export",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:30:11.050Z",
+      "label": "N08 validate metric forms after settled navigation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:30:25.276Z",
+      "label": "R27 run only isolated ZIP model from verified one-item plan",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:30:53.546Z",
+      "label": "R28 capture final batch outcome and classification status consistency",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:31:05.231Z",
+      "label": "R29 quality gate isolated batch and inspect offline tool requests",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "FAILED",
+      "error": "locator.click: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('dialog').getByRole('button', { name: '质量检查', exact: true })\u001b[22m\n\u001b[2m    - locator resolved to <button disabled type=\"button\" class=\"ant-btn css-1fuffhm ant-btn-default ant-btn-color-default ant-btn-variant-outlined\">…</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is not enabled\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100m",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:31:30.015Z",
+      "label": "R30 inspect disabled quality reason and offline checker completion",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:31:53.093Z",
+      "label": "R31 retain separate offline checker download tab for completion evidence",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:32:40.510Z",
+      "label": "N09 validate standard editors and import entry controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:32:57.143Z",
+      "label": "R32 capture delivery API status projection and own artifacts",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench?keys=modelSpecId,step,view"
+    },
+    {
+      "at": "2026-11-01T03:34:10.983Z",
+      "label": "W18 confirm own model deletion cancellation and build preview",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:34:19.435Z",
+      "label": "N11 graph refresh queries and standards-owner controls",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:34:57.528Z",
+      "label": "W19 rebuild same isolated SOURCE target to verify existing-table protection",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:36:27.313Z",
+      "label": "W20 capture repeat-build outcome and offline download status",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:36:37.668Z",
+      "label": "R33 capture offline checker terminal error and download transport",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:38:27.186Z",
+      "label": "N12 standard template download and element form validation",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    },
+    {
+      "at": "2026-11-01T03:38:35.524Z",
+      "label": "N13 data element required fields and real tool-link ownership",
+      "beforeUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "state": "DONE",
+      "afterUrl": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench"
+    }
+  ]
+}

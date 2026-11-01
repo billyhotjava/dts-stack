@@ -1,0 +1,354 @@
+[
+  {
+    "source": "_dts_batch_id",
+    "originalType": "varchar",
+    "target": "_dts_batch_id",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_execution_id",
+    "originalType": "varchar",
+    "target": "_dts_execution_id",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_file_hash",
+    "originalType": "varchar",
+    "target": "_dts_file_hash",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_import_time",
+    "originalType": "timestamp",
+    "target": "_dts_import_time",
+    "targetType": "TIMESTAMP",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_row_number",
+    "originalType": "int4",
+    "target": "_dts_row_number",
+    "targetType": "INT",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_source_file",
+    "originalType": "varchar",
+    "target": "_dts_source_file",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_source_sheet",
+    "originalType": "varchar",
+    "target": "_dts_source_sheet",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_source_system",
+    "originalType": "varchar",
+    "target": "_dts_source_system",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_source_table",
+    "originalType": "varchar",
+    "target": "_dts_source_table",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "_dts_task_id",
+    "originalType": "varchar",
+    "target": "_dts_task_id",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "cc_recipient",
+    "originalType": "varchar",
+    "target": "cc_recipient",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "closure_deliverable",
+    "originalType": "varchar",
+    "target": "closure_deliverable",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "closure_deliverable_type",
+    "originalType": "varchar",
+    "target": "closure_deliverable_type",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "closure_status",
+    "originalType": "varchar",
+    "target": "closure_status",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "current_progress",
+    "originalType": "varchar",
+    "target": "current_progress",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "dept",
+    "originalType": "varchar",
+    "target": "dept",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "dept_leader",
+    "originalType": "varchar",
+    "target": "dept_leader",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "filled_by",
+    "originalType": "varchar",
+    "target": "filled_by",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "final_closure_date",
+    "originalType": "varchar",
+    "target": "final_closure_date",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "final_closure_week",
+    "originalType": "varchar",
+    "target": "final_closure_week",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "follow_up_date",
+    "originalType": "varchar",
+    "target": "follow_up_date",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "follow_up_person",
+    "originalType": "varchar",
+    "target": "follow_up_person",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "follow_up_week",
+    "originalType": "varchar",
+    "target": "follow_up_week",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "id",
+    "originalType": "bigserial",
+    "target": "id",
+    "targetType": "",
+    "nullable": false,
+    "message": "不支持自动转换此类型，请明确选择目标类型"
+  },
+  {
+    "source": "issue_category",
+    "originalType": "varchar",
+    "target": "issue_category",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "issue_date",
+    "originalType": "varchar",
+    "target": "issue_date",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "issue_name",
+    "originalType": "varchar",
+    "target": "issue_name",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "issue_summary",
+    "originalType": "varchar",
+    "target": "issue_summary",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "issue_week",
+    "originalType": "varchar",
+    "target": "issue_week",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "last_update_time",
+    "originalType": "varchar",
+    "target": "last_update_time",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "last_update_week",
+    "originalType": "varchar",
+    "target": "last_update_week",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "main_recipient",
+    "originalType": "varchar",
+    "target": "main_recipient",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "measure_category",
+    "originalType": "varchar",
+    "target": "measure_category",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "measure_title",
+    "originalType": "varchar",
+    "target": "measure_title",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "new_plan_count",
+    "originalType": "varchar",
+    "target": "new_plan_count",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "project_manager",
+    "originalType": "varchar",
+    "target": "project_manager",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "project_no",
+    "originalType": "varchar",
+    "target": "project_no",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "remark",
+    "originalType": "varchar",
+    "target": "remark",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "risk_content",
+    "originalType": "varchar",
+    "target": "risk_content",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "status",
+    "originalType": "varchar",
+    "target": "status",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "subsystem",
+    "originalType": "varchar",
+    "target": "subsystem",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "team_leader",
+    "originalType": "varchar",
+    "target": "team_leader",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "zero_plan",
+    "originalType": "varchar",
+    "target": "zero_plan",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  },
+  {
+    "source": "zero_plan_synced",
+    "originalType": "varchar",
+    "target": "zero_plan_synced",
+    "targetType": "STRING",
+    "nullable": true,
+    "message": "可导入"
+  }
+]

@@ -1,0 +1,1011 @@
+{
+  "navigation": [
+    {
+      "name": "字段标准",
+      "route": "https://bi.test.yuzhicloud.com/#/governance/standards/elements",
+      "buttons": [
+        {
+          "text": "收起",
+          "disabled": false
+        },
+        {
+          "text": "数据治理",
+          "disabled": false
+        },
+        {
+          "text": "Ctrl / ⌘ K",
+          "disabled": false
+        },
+        {
+          "text": "打开帮助",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "下载标准包模板",
+          "disabled": false
+        },
+        {
+          "text": "导入标准包",
+          "disabled": false
+        },
+        {
+          "text": "+ 新增数据元",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "重 置",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "name": "标准代码",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/codes",
+      "buttons": [
+        {
+          "text": "收起",
+          "disabled": false
+        },
+        {
+          "text": "数据建模",
+          "disabled": false
+        },
+        {
+          "text": "数据标准",
+          "disabled": false
+        },
+        {
+          "text": "Ctrl / ⌘ K",
+          "disabled": false
+        },
+        {
+          "text": "打开帮助",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "导入标准包",
+          "disabled": false
+        },
+        {
+          "text": "新建标准代码",
+          "disabled": false
+        },
+        {
+          "text": "查 询",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "name": "词根",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/roots",
+      "buttons": [
+        {
+          "text": "收起",
+          "disabled": false
+        },
+        {
+          "text": "数据建模",
+          "disabled": false
+        },
+        {
+          "text": "数据标准",
+          "disabled": false
+        },
+        {
+          "text": "Ctrl / ⌘ K",
+          "disabled": false
+        },
+        {
+          "text": "打开帮助",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "导入标准包",
+          "disabled": false
+        },
+        {
+          "text": "新建词根",
+          "disabled": false
+        },
+        {
+          "text": "查 询",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "name": "命名词典",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/dictionary",
+      "buttons": [
+        {
+          "text": "收起",
+          "disabled": false
+        },
+        {
+          "text": "数据建模",
+          "disabled": false
+        },
+        {
+          "text": "数据标准",
+          "disabled": false
+        },
+        {
+          "text": "Ctrl / ⌘ K",
+          "disabled": false
+        },
+        {
+          "text": "打开帮助",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "导入标准包",
+          "disabled": false
+        },
+        {
+          "text": "新建命名词条",
+          "disabled": false
+        },
+        {
+          "text": "查 询",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "name": "标准映射",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/mappings",
+      "buttons": [
+        {
+          "text": "收起",
+          "disabled": false
+        },
+        {
+          "text": "数据建模",
+          "disabled": false
+        },
+        {
+          "text": "数据标准",
+          "disabled": false
+        },
+        {
+          "text": "Ctrl / ⌘ K",
+          "disabled": false
+        },
+        {
+          "text": "打开帮助",
+          "disabled": false
+        },
+        {
+          "text": "",
+          "disabled": false
+        },
+        {
+          "text": "智能补全标准",
+          "disabled": false
+        },
+        {
+          "text": "导入标准包",
+          "disabled": false
+        },
+        {
+          "text": "新建标准映射",
+          "disabled": false
+        },
+        {
+          "text": "查 询",
+          "disabled": false
+        }
+      ]
+    },
+    {
+      "name": "原子指标",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic",
+      "buttons": [
+        {
+          "name": "刷 新",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "新建原子指标",
+          "disabled": false,
+          "title": "新建原子指标"
+        },
+        {
+          "name": "提交计算（0）",
+          "disabled": true,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "派生指标",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/derived",
+      "buttons": [
+        {
+          "name": "刷 新",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "新建派生指标",
+          "disabled": false,
+          "title": "新建派生指标"
+        },
+        {
+          "name": "提交计算（0）",
+          "disabled": true,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "复合指标",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/composite",
+      "buttons": [
+        {
+          "name": "刷 新",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "新建复合指标",
+          "disabled": false,
+          "title": "新建复合指标"
+        },
+        {
+          "name": "提交计算（0）",
+          "disabled": true,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "修饰词",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/modifiers",
+      "buttons": [
+        {
+          "name": "刷 新",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "新建修饰词",
+          "disabled": false,
+          "title": "新建修饰词"
+        }
+      ]
+    },
+    {
+      "name": "时间周期",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/periods",
+      "buttons": [
+        {
+          "name": "刷 新",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "新建时间周期",
+          "disabled": false,
+          "title": "新建时间周期"
+        }
+      ]
+    },
+    {
+      "name": "模型图谱",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/models",
+      "buttons": [
+        {
+          "name": "刷新数据",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "查 询",
+          "disabled": false,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "标准图谱",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/standards",
+      "buttons": [
+        {
+          "name": "刷新数据",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "查 询",
+          "disabled": false,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "指标关系",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/metrics",
+      "buttons": [
+        {
+          "name": "刷新数据",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "查 询",
+          "disabled": false,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "建模工作区",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/home/workspace",
+      "buttons": [
+        {
+          "name": "查看全景关系",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "业务分类\n1\n1 个数据域",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "逻辑模型\n1\n0 个已发布",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "数据标准\n0\n治理标准目录",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "数据指标\n0\n指标治理目录",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "进入维度建模",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "QA_F2_20261101_SOURCE",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "＋ 规划数据域",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "＋ 维护字段标准",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "＋ 创建模型",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "＋ 定义指标",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "＋ 查看关系图",
+          "disabled": false,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "建模工具",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/tools/toolbox",
+      "buttons": [
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "导入管理",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/tools/imports",
+      "buttons": [
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        },
+        {
+          "name": "进入流程",
+          "disabled": false,
+          "title": ""
+        }
+      ]
+    },
+    {
+      "name": "导出管理",
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/tools/exports",
+      "buttons": []
+    }
+  ],
+  "forms": {
+    "createEntryAudit": [
+      {
+        "name": "创建维度",
+        "saveDisabled": true,
+        "controls": []
+      },
+      {
+        "name": "创建维度表",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"维度建模\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- combobox \"建模所属部门\"",
+          "- button \"申请跨部门引用\" [disabled]",
+          "- button \"返回模型列表\"",
+          "- button \"1. 模型设计\"",
+          "- button \"2. 加工配置\" [disabled]",
+          "- button \"3. 构建\" [disabled]",
+          "- combobox \"数仓分层\":",
+          "- combobox \"数据域\":",
+          "- combobox \"维度\":",
+          "- button \"字段关联\"",
+          "- button \"从表/视图导入\"",
+          "- button \"插入字段\"",
+          "- button \"移除空白字段\"",
+          "- button \"字段显示设置\"",
+          "- button \"保存并继续\""
+        ]
+      },
+      {
+        "name": "创建明细表",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"维度建模\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- combobox \"建模所属部门\"",
+          "- button \"申请跨部门引用\" [disabled]",
+          "- button \"返回模型列表\"",
+          "- button \"1. 模型设计\"",
+          "- button \"2. 加工配置\" [disabled]",
+          "- button \"3. 构建\" [disabled]",
+          "- combobox \"数据域\":",
+          "- combobox \"数仓分层 *\":",
+          "- button \"字段关联\"",
+          "- button \"从表/视图导入\"",
+          "- button \"插入字段\"",
+          "- button \"移除空白字段\"",
+          "- button \"字段显示设置\"",
+          "- combobox \"事实类型\":",
+          "- combobox \"时间字段\":",
+          "- button \"保存并继续\""
+        ]
+      },
+      {
+        "name": "创建汇总表",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"维度建模\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- combobox \"建模所属部门\"",
+          "- button \"申请跨部门引用\" [disabled]",
+          "- button \"返回模型列表\"",
+          "- button \"1. 模型设计\"",
+          "- button \"2. 加工配置\" [disabled]",
+          "- button \"3. 构建\" [disabled]",
+          "- combobox \"数据域\":",
+          "- combobox \"数仓分层 *\":",
+          "- button \"字段关联\"",
+          "- button \"从表/视图导入\"",
+          "- button \"插入字段\"",
+          "- button \"移除空白字段\"",
+          "- button \"字段显示设置\"",
+          "- button \"保存并继续\""
+        ]
+      },
+      {
+        "name": "创建应用表",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"维度建模\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- combobox \"建模所属部门\"",
+          "- button \"申请跨部门引用\" [disabled]",
+          "- button \"返回模型列表\"",
+          "- button \"1. 模型设计\"",
+          "- button \"2. 加工配置\" [disabled]",
+          "- button \"3. 构建\" [disabled]",
+          "- combobox \"数据域\":",
+          "- combobox \"数据集市\":",
+          "- combobox \"主题域\" [disabled]:",
+          "- combobox \"数仓分层 *\":",
+          "- button \"字段关联\"",
+          "- button \"从表/视图导入\"",
+          "- button \"插入字段\"",
+          "- button \"移除空白字段\"",
+          "- button \"字段显示设置\"",
+          "- button \"保存并继续\""
+        ]
+      }
+    ],
+    "siblingForms": [
+      {
+        "name": "标准代码",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/codes",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据标准\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"导入标准包\"",
+          "- button \"新建标准代码\"",
+          "- button \"查 询\" [disabled]",
+          "- button \"关闭\":",
+          "- combobox \"数据类型\":",
+          "- combobox \"数据域\" [disabled]:",
+          "- combobox \"状态\":",
+          "- button \"取 消\"",
+          "- button \"保 存\""
+        ]
+      },
+      {
+        "name": "词根",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/roots",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据标准\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"导入标准包\"",
+          "- button \"新建词根\"",
+          "- button \"查 询\" [disabled]",
+          "- button \"关闭\":",
+          "- button \"取 消\"",
+          "- button \"保 存\""
+        ]
+      },
+      {
+        "name": "命名词典",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/dictionary",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据标准\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"导入标准包\"",
+          "- button \"新建命名词条\"",
+          "- button \"查 询\" [disabled]",
+          "- button \"关闭\":",
+          "- button \"取 消\"",
+          "- button \"保 存\""
+        ]
+      },
+      {
+        "name": "原子指标",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\""
+        ]
+      },
+      {
+        "name": "派生指标",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/derived",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"刷 新\"",
+          "- button \"新建派生指标\"",
+          "- combobox \"按业务分类筛选\":",
+          "- combobox \"按数据域筛选\":",
+          "- button \"提交计算（0）\" [disabled]"
+        ]
+      },
+      {
+        "name": "复合指标",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/composite",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"刷 新\"",
+          "- button \"新建复合指标\"",
+          "- combobox \"按业务分类筛选\":",
+          "- combobox \"按数据域筛选\":",
+          "- button \"提交计算（0）\" [disabled]"
+        ]
+      },
+      {
+        "name": "修饰词",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/modifiers",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"刷 新\"",
+          "- button \"新建修饰词\"",
+          "- combobox \"按业务分类筛选\":",
+          "- combobox \"按数据域筛选\":"
+        ]
+      },
+      {
+        "name": "时间周期",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/periods",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"刷 新\"",
+          "- button \"新建时间周期\"",
+          "- combobox \"按业务分类筛选\":",
+          "- combobox \"按数据域筛选\":"
+        ]
+      }
+    ],
+    "metricEmptyValidation": [
+      {
+        "name": "原子指标",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/atomic",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"返回指标列表\"",
+          "- button \"保 存\"",
+          "- button \"校 验\" [disabled]",
+          "- button \"发 布\" [disabled]",
+          "- button \"提交计算\" [disabled]",
+          "- button \"归 档\" [disabled]",
+          "- combobox \"业务分类\":",
+          "- combobox [disabled]:",
+          "- combobox \"负责人\"",
+          "- combobox \"责任部门\"",
+          "- combobox \"来源模型\":",
+          "- combobox \"度量字段\" [disabled]:",
+          "- combobox \"聚合方式\":",
+          "- button \"添加维度\"",
+          "- combobox \"允许聚合\":",
+          "- combobox \"固定时间周期\" [disabled]:",
+          "- button \"添加限定条件\""
+        ]
+      },
+      {
+        "name": "派生指标",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/derived",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"返回指标列表\"",
+          "- button \"保 存\"",
+          "- button \"校 验\" [disabled]",
+          "- button \"发 布\" [disabled]",
+          "- button \"提交计算\" [disabled]",
+          "- button \"归 档\" [disabled]",
+          "- combobox \"业务分类\":",
+          "- combobox [disabled]:",
+          "- combobox \"负责人\"",
+          "- combobox \"责任部门\"",
+          "- button \"添加维度\"",
+          "- combobox \"允许聚合\":",
+          "- combobox \"固定时间周期\" [disabled]:",
+          "- button \"添加限定条件\""
+        ]
+      },
+      {
+        "name": "复合指标",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/composite",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"返回指标列表\"",
+          "- button \"保 存\"",
+          "- button \"校 验\" [disabled]",
+          "- button \"发 布\" [disabled]",
+          "- button \"提交计算\" [disabled]",
+          "- button \"归 档\" [disabled]",
+          "- combobox \"业务分类\":",
+          "- combobox [disabled]:",
+          "- combobox \"负责人\"",
+          "- combobox \"责任部门\"",
+          "- button \"添加维度\"",
+          "- combobox \"允许聚合\":",
+          "- combobox \"固定时间周期\" [disabled]:",
+          "- button \"添加限定条件\""
+        ]
+      },
+      {
+        "name": "修饰词",
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/metrics/modifiers",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据指标\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"返回指标列表\"",
+          "- button \"保 存\"",
+          "- button \"发布限定规则\" [disabled]",
+          "- button \"归 档\" [disabled]",
+          "- combobox \"业务分类\":",
+          "- combobox [disabled]:",
+          "- button \"添加维度\"",
+          "- button \"添加限定条件\""
+        ]
+      }
+    ],
+    "standardValidation": [
+      {
+        "name": "标准代码",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据标准\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"导入标准包\"",
+          "- button \"新建标准代码\"",
+          "- button \"查 询\" [disabled]",
+          "- button \"关闭\":",
+          "- button \"选择标准包\"",
+          "- button \"取 消\"",
+          "- button \"预 检\" [disabled]"
+        ]
+      },
+      {
+        "name": "词根",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据标准\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"导入标准包\"",
+          "- button \"新建词根\"",
+          "- button \"查 询\" [disabled]",
+          "- button \"关闭\":",
+          "- button \"选择标准包\"",
+          "- button \"取 消\"",
+          "- button \"预 检\" [disabled]"
+        ]
+      },
+      {
+        "name": "命名词典",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据标准\":",
+          "- button \"搜索页面与帮助\": 搜索页面与帮助 Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"导入标准包\"",
+          "- button \"新建命名词条\"",
+          "- button \"查 询\" [disabled]",
+          "- button \"关闭\":",
+          "- button \"选择标准包\"",
+          "- button \"取 消\"",
+          "- button \"预 检\" [disabled]"
+        ]
+      }
+    ],
+    "graphAndStandardOwnerAudit": [
+      {
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/models",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"关系图\":",
+          "- button \"搜索页面与帮助\": Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"刷新数据\" [disabled]",
+          "- combobox \"选择数仓规划\" [disabled]:",
+          "- button \"查 询\" [disabled]"
+        ]
+      },
+      {
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/standards",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"关系图\":",
+          "- button \"搜索页面与帮助\": Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"刷新数据\" [disabled]",
+          "- combobox \"选择数仓规划\" [disabled]:",
+          "- button \"查 询\" [disabled]"
+        ]
+      },
+      {
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/graphs/metrics",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"关系图\":",
+          "- button \"搜索页面与帮助\": Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"刷新数据\" [disabled]",
+          "- combobox \"选择数仓规划\" [disabled]:",
+          "- button \"查 询\" [disabled]"
+        ]
+      },
+      {
+        "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/mappings",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据建模\":",
+          "- button \"数据标准\":",
+          "- button \"搜索页面与帮助\": Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"智能补全标准\"",
+          "- button \"导入标准包\"",
+          "- button \"新建标准映射\"",
+          "- button \"查 询\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"编 辑\"",
+          "- button \"left\" [disabled]:",
+          "- button \"right\":",
+          "- combobox \"页码\""
+        ]
+      },
+      {
+        "route": "https://bi.test.yuzhicloud.com/#/governance/standards/elements",
+        "controls": [
+          "- button \"收起\"",
+          "- button \"数据治理\":",
+          "- button \"搜索页面与帮助\": Ctrl / ⌘ K",
+          "- button \"打开帮助\"",
+          "- button \"下载标准包模板\"",
+          "- button \"导入标准包\"",
+          "- button \"+ 新增数据元\"",
+          "- button \"search\":",
+          "- button \"重 置\""
+        ]
+      }
+    ]
+  },
+  "toolLinkTargets": [
+    {
+      "index": 0,
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/reverse",
+      "title": "逆向建模",
+      "alerts": []
+    },
+    {
+      "index": 1,
+      "route": "https://bi.test.yuzhicloud.com/#/governance/standards/elements",
+      "title": "数据治理中心 · 标准管理 / 数据元",
+      "alerts": []
+    },
+    {
+      "index": 2,
+      "route": "https://bi.test.yuzhicloud.com/#/catalog/lineage/import",
+      "title": "工具箱",
+      "alerts": []
+    },
+    {
+      "index": 3,
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/standards/codes",
+      "title": "标准代码",
+      "alerts": []
+    },
+    {
+      "index": 4,
+      "route": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+      "title": "",
+      "alerts": [
+        "请选择所属部门后继续；部门公共层将在首次保存时创建。"
+      ]
+    },
+    {
+      "index": 5,
+      "route": "https://bi.test.yuzhicloud.com/#/ops/audit-evidence",
+      "title": "审计证据链",
+      "alerts": []
+    }
+  ],
+  "note": "Inventory is not a successful functional test; see cases.json for result and scope."
+}

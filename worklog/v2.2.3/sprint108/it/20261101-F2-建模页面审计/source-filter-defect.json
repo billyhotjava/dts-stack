@@ -1,0 +1,35 @@
+{
+  "options": [
+    {
+      "text": "全部对象类型",
+      "value": ""
+    },
+    {
+      "text": "贴源表",
+      "value": "SOURCE"
+    },
+    {
+      "text": "维度",
+      "value": "DIMENSION_DEFINITION"
+    },
+    {
+      "text": "维度表",
+      "value": "DIMENSION"
+    },
+    {
+      "text": "明细表",
+      "value": "FACT"
+    },
+    {
+      "text": "汇总表",
+      "value": "SUMMARY"
+    },
+    {
+      "text": "应用表",
+      "value": "APPLICATION"
+    }
+  ],
+  "status": 400,
+  "errorCode": "MODEL_WORKBENCH_PAGE_WINDOW_INVALID",
+  "message": "The workbench object type is invalid"
+}

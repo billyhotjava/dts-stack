@@ -1,0 +1,38 @@
+只对18张旧ODS读取元数据。以下为两个隔离QA目标的只读复核，不是业务表逐行校验。
+
+再次构建前：
+BEGIN
+  oid   |           relname           | manual_rows
+--------+-----------------------------+-------------
+ 100986 | qa_f2_20261101_source_audit |           0
+ 101631 | qa_f2_20261101_zip_ods      |           0
+(2 rows)
+
+ zip_rows
+----------
+        0
+(1 row)
+
+COMMIT
+
+再次构建后：
+BEGIN
+  oid   |           relname
+--------+-----------------------------
+ 100986 | qa_f2_20261101_source_audit
+ 101631 | qa_f2_20261101_zip_ods
+(2 rows)
+
+ manual_rows
+-------------
+           0
+(1 row)
+
+ zip_rows
+----------
+        0
+(1 row)
+
+COMMIT
+
+手工目标第二次构建拒绝：MODEL_SCHEMA_TARGET_ALREADY_EXISTS；未删除或重建目标，OID保持100986。

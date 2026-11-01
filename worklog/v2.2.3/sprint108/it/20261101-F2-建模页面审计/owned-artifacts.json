@@ -1,0 +1,19 @@
+[
+  {
+    "modelSpecId": "7e2bc536-e6b8-4f61-be25-51a5c7e0b6dd",
+    "name": "QA_F2_20261101_SOURCE",
+    "revision": "r3",
+    "target": "biadmin.public.qa_f2_20261101_source_audit",
+    "built": true,
+    "rows": 0,
+    "latestBuild": "EXPECTED_FAILURE_MODEL_SCHEMA_TARGET_ALREADY_EXISTS"
+  },
+  {
+    "modelSpecId": "d5ec04e4-4c09-30f9-9897-52e4be0ead5d",
+    "name": "qa_f2_20261101_zip_ods",
+    "revision": "r1",
+    "target": "biadmin.public.qa_f2_20261101_zip_ods",
+    "built": true,
+    "rows": 0
+  }
+]

@@ -1,0 +1,68 @@
+[
+  {
+    "url": "https://bi.test.yuzhicloud.com/api/modeling/model-spec-imports/c427b91a-3c38-4ac6-81f2-1c9b08e2a53c/delivery",
+    "status": 200,
+    "body": {
+      "status": 200,
+      "message": "OK",
+      "code": null,
+      "data": {
+        "runId": "c427b91a-3c38-4ac6-81f2-1c9b08e2a53c",
+        "planId": "324fe76e-0dd4-4581-ada9-1e467a4cc97d",
+        "rows": [
+          {
+            "uniqueId": "model.eqp_analytics_v1.qa_f2_20261101_zip_ods",
+            "importStatus": "CREATED",
+            "action": "CREATE",
+            "modelSpecId": "d5ec04e4-4c09-30f9-9897-52e4be0ead5d",
+            "importedRevision": 1,
+            "currentRevision": 1,
+            "name": "qa_f2_20261101_zip_ods",
+            "layer": "ODS",
+            "domainId": "0f8b119e-da1b-431c-9e8f-9d5360ac5f04",
+            "classification": "INTERNAL",
+            "candidateId": "d4fdd097-8b7d-473a-ad35-8ba7a79ccc21",
+            "candidateVersion": 3,
+            "candidateStatus": "BUILT",
+            "buildStatus": "BUILT",
+            "buildMessage": "dbt build and physical relation verification succeeded",
+            "builtRevision": 1,
+            "publishedRevision": null,
+            "publishedAt": null,
+            "excluded": false
+          }
+        ],
+        "candidates": [
+          {
+            "id": "d4fdd097-8b7d-473a-ad35-8ba7a79ccc21",
+            "version": 3,
+            "status": "BUILT",
+            "environment": "dev",
+            "modelCount": 1,
+            "excludedModelIds": [],
+            "allowedActions": [
+              "RUN_QUALITY",
+              "CANCEL_CANDIDATE"
+            ],
+            "review": [
+              {
+                "modelSpecId": "d5ec04e4-4c09-30f9-9897-52e4be0ead5d",
+                "submittedRevision": 1,
+                "currentRevision": 1,
+                "name": "qa_f2_20261101_zip_ods",
+                "layer": "ODS",
+                "domainId": "0f8b119e-da1b-431c-9e8f-9d5360ac5f04",
+                "classification": "INTERNAL",
+                "changed": false
+              }
+            ],
+            "submittedBy": null,
+            "approvedBy": null,
+            "qualityState": "FAILED"
+          }
+        ],
+        "observedAt": "2026-11-01T03:32:57.285056353Z"
+      }
+    }
+  }
+]

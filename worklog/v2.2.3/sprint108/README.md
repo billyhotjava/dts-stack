@@ -164,7 +164,7 @@ F2 新增 3 Story、9 Task，人员、可用容量与估算待 F2/S0 画像和�
 - **Q6** 现场什么时候升级到 v2.2.3？这决定 S1-T07 的现场验证时间。
 - **Q7**（2026-10-28 已答复：按建议做，见 D21、S3-T07）项目汇总甘特的延期天数是构建那天的值（L33），不符合 D19。
 
-F2 的 C01–C12 现状证据见[ODS 共享设计 §2](assets/03-ODS兼容迁移与重建流程设计.md#2-已核实的现状页面为起点)；源码勘察基线 2d332fcfb 保留，2026-11-01 从候选方案迁入。
+F2 的 C01–C24 现状证据见[ODS 共享设计 §2](assets/03-ODS兼容迁移与重建流程设计.md#2-已核实的现状页面为起点)；源码勘察基线 2d332fcfb 保留，2026-11-01 从候选方案迁入。
 F2 的新增规划未执行真实旧库画像或浏览器验收，不借用本节 F1 大屏的局部通过记录。
 
 ## 6. 架构决策 (ADR)
@@ -270,7 +270,7 @@ S1 的接口/状态需由 F2/S0 冻结，重建/位点/恢复需由 F2/S2/T01 �
 | Feature（EPIC） | Story数 | Task数 | 状态 |
 |---|---|---|---|
 | [F1 大屏重构](features/F1-大屏重构/README.md) | 5 | 30 | IN_PROGRESS；统一验收未完成 |
-| [F2 ODS 兼容迁移与重建](features/F2-ODS兼容迁移与重建/README.md) | 3 | 9 | DRAFT；仅规划，全部未执行 |
+| [F2 ODS 兼容迁移与重建](features/F2-ODS兼容迁移与重建/README.md) | 3 | 9 | IN_PROGRESS；S0实测/设计中，S1/S2未编码 |
 
 以下首先列出 F1 的五个 Story，不再作为五个独立 Feature 统计。F2 的 Story 另表列出。
 
@@ -286,7 +286,7 @@ F2 Story：
 
 | ID | Story | Task 数 | 建议优先级 | 状态 |
 |---|---|---|---|---|
-| [F2/S0](features/F2-ODS兼容迁移与重建/stories/S0-旧ODS画像与实施基线/README.md) | 旧 ODS 画像与实施基线 | 2 | P0 | DRAFT |
+| [F2/S0](features/F2-ODS兼容迁移与重建/stories/S0-旧ODS画像与实施基线/README.md) | 旧 ODS 画像与实施基线 | 2 | P0 | IN_PROGRESS |
 | [F2/S1](features/F2-ODS兼容迁移与重建/stories/S1-保留数据兼容迁移/README.md) | 保留数据兼容迁移 | 4 | P0 | DRAFT |
 | [F2/S2](features/F2-ODS兼容迁移与重建/stories/S2-目标表重建与数据回补/README.md) | 目标表重建与数据回补 | 3 | P1 | DRAFT |
 
@@ -295,7 +295,7 @@ F2 Story：
 
 **S4顺序**：T01与T02并行开展设计 → T03/T04接口与权限 → T05/T06最小配置到浏览路径 → T07跨屏下钻；T08方案提前写、真实演练等实现 → T09开发联调 → T10独立QA／业务验收／正式交付。不能等全部下钻完成才首次集成。部门参数复用依赖Sprint107-F3/F4实际交付与启用证明（L42）；前置未满足时禁用受限路径，完整S4不能DONE。
 
-**统计（2026-11-01 F2 迁入）**：2 Feature（EPIC）、8 Story、39 Task；DONE=3、IN_PROGRESS=11、READY=3、DRAFT=22、BLOCKED=0。其中 F1 原 30 Task 的状态不变（3/11/3/13/0），F2 新增 9 Task 全部 DRAFT；规划文档不算新功能已实现。
+**统计（2026-11-01 F2 页面审计后）**：2 Feature（EPIC）、8 Story、39 Task；DONE=3、IN_PROGRESS=13、READY=3、DRAFT=20、BLOCKED=0。其中F1原30Task不变（3/11/3/13/0），F2为IN_PROGRESS=2、DRAFT=7；S0局部审计不等于迁移/重建功能已实现。
 
 ## 11. 追溯矩阵
 
@@ -361,3 +361,5 @@ S0 建立全部用例输入与预期；S1 覆盖 ODS-TC01–TC14、TC21–TC22 �
 2026-11-01：按用户要求整合为一个“大屏重构”Feature（EPIC），原F0–F4依次成为S0–S4 Story，Task及TC编号、状态和历史证据保留；新引用采用F1/Sx/Txx。详见[编号映射](features/F1-大屏重构/README.md#4-历史编号与稳定追溯)。
 
 2026-11-01：按用户要求将原 Sprint107 ODS 候选方案迁入 Sprint108，新增 F2“ODS 兼容迁移与重建”Feature（EPIC），参考 F1 拆为 3 Story/9 Task，保留 ODS-R01–R10、ODS-TC01–TC22 与旧 Task 别名映射；原 F1 目录、30 Task、估算和测试结果不变。Sprint 合计 2 Feature/8 Story/39 Task；F2 全部 DRAFT，未编码、正式构建、部署或验收。
+
+2026-11-01追加：按用户要求，在84.99现有06patch迁入库实例用外部Chrome156审计数据建模19路由、88项控件，确认4项部署失败并补齐F2流程、前置修复和验收变体。S0/T01、T02改IN_PROGRESS，其余7Task DRAFT；F1不变。见[审计报告](it/20261101-F2-建模页面审计/README.md)。创建两个隔离QA空表，旧业务ODS只读；未修改程序、镜像、部署文件，未执行新功能22TC或Chrome95/离线验收。

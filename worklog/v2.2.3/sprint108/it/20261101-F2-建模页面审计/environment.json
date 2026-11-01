@@ -1,0 +1,51 @@
+{
+  "server": "116.204.84.99",
+  "deployDirectory": "/data/dts-stack",
+  "developmentDirectory": "/opt/prod/s10/v2.2.3",
+  "branch": "v2.2.3",
+  "sourceHeadBeforeDocumentation": "222c5a2fca4a744efd0d847ff4992aa083e31323",
+  "browser": "external Google Chrome 156.0.8078.73",
+  "browserMode": "headed CDP",
+  "Chrome95": "NOT_RUN",
+  "protocol": "HTTPS",
+  "modelingUser": "xiezm",
+  "department": "规划部",
+  "runtimeServices": [
+    {
+      "service": "dts-platform",
+      "imageTag": "dts-platform:1.0.0",
+      "imageId": "sha256:4f8488e7aeabe3687ff0f202952608aa53d45441c54f99566fc57b8e4f1ee731",
+      "created": "2026-10-29T08:16:30.37541188Z",
+      "revision": "5a4b023f0a576b72349b648f96ab3bb467e90f19",
+      "buildTime": null,
+      "state": "running"
+    },
+    {
+      "service": "dts-platform-webapp",
+      "imageTag": "dts-platform-webapp:1.0.0",
+      "imageId": "sha256:dc757396370a1bcbae985323ec0db50b4db154dcfb21f10db876abbd391e340a",
+      "created": "2026-10-29T15:38:12.085302538Z",
+      "revision": "90fb74ddf8b65bb002c159c41deb454b22d01cda",
+      "buildTime": null,
+      "state": "running"
+    },
+    {
+      "service": "dts-ingestion",
+      "imageTag": "dts-ingestion:1.0.0",
+      "imageId": "sha256:370307dfce5b004a7d181fc4636d4b1e7ba6c84ecd28e42a2f999c424c4b5630",
+      "created": "2026-10-29T08:35:01.285264319Z",
+      "revision": "777a875ed5fd3be3c024f2a294b4df10f367ee53",
+      "buildTime": null,
+      "state": "running"
+    },
+    {
+      "service": "dts-admin",
+      "imageTag": "dts-admin:1.0.0",
+      "imageId": "sha256:9ccc804cd30c79875b7c05cfa459c95d449795b536e682675baf859eeb0c6784",
+      "created": "2026-10-29T08:15:13.1658042Z",
+      "revision": "5a4b023f0a576b72349b648f96ab3bb467e90f19",
+      "buildTime": null,
+      "state": "running"
+    }
+  ]
+}
