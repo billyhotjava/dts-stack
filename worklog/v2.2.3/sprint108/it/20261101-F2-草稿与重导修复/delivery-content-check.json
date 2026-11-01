@@ -1,0 +1,65 @@
+{
+  "version": "v2.2.3",
+  "status": "PASS",
+  "scope": "file hashes, committed origins, ZIP CRC/ref closure, Excel/CSV equality, screen version/model relations; no runtime or browser claims",
+  "counts": {
+    "files": 126,
+    "workbooks": 19,
+    "fixtureRows": 520,
+    "screens": 26,
+    "sqlBindings": 310
+  },
+  "domains": {
+    "pjm": {
+      "sqlModels": 73,
+      "excel": 10,
+      "fixtureRows": {
+        "ods_budget_v2": 25,
+        "ods_material_info_v2": 10,
+        "ods_progress_measure_v2": 10,
+        "ods_project_subject_domain_v2": 50,
+        "ods_quality_issue_v2": 10,
+        "ods_quality_measure_v2": 10,
+        "ods_risk_info_v2": 10,
+        "ods_risk_measure_v2": 10,
+        "ods_tech_state_measure_v2": 10,
+        "ods_tech_state_v2": 10
+      },
+      "screens": 14,
+      "sqlBindings": 174
+    },
+    "eqp": {
+      "sqlModels": 23,
+      "excel": 4,
+      "fixtureRows": {
+        "ods_eqp_node_plan_import": 83,
+        "ods_eqp_payment_plan": 48,
+        "ods_eqp_project_info": 20,
+        "ods_eqp_risk": 36
+      },
+      "screens": 7,
+      "sqlBindings": 88
+    },
+    "finance": {
+      "sqlModels": 25,
+      "excel": 4,
+      "fixtureRows": {
+        "ods_finance_budget": 29,
+        "ods_finance_research_fund": 14,
+        "ods_finance_contract_balance": 18,
+        "ods_finance_aux_balance_personal": 17
+      },
+      "screens": 4,
+      "sqlBindings": 33
+    },
+    "patent": {
+      "sqlModels": 7,
+      "excel": 1,
+      "fixtureRows": {
+        "ods_patent_register": 100
+      },
+      "screens": 1,
+      "sqlBindings": 15
+    }
+  }
+}

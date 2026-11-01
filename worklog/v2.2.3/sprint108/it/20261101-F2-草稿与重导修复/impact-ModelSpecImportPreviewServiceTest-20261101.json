@@ -1,0 +1,42 @@
+{
+  "target": {
+    "id": "Class:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewServiceTest.java:ModelSpecImportPreviewServiceTest",
+    "name": "ModelSpecImportPreviewServiceTest",
+    "type": "Class",
+    "filePath": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewServiceTest.java"
+  },
+  "direction": "upstream",
+  "impactedCount": 1,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 1,
+    "processes_affected": 0,
+    "modules_affected": 0
+  },
+  "byDepthCounts": {
+    "1": 1
+  },
+  "affected_processes": [],
+  "affected_modules": [],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "File:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBackgroundTaskAdapter.java",
+        "name": "ModelImportBackgroundTaskAdapter.java",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBackgroundTaskAdapter.java",
+        "relationType": "IMPORTS",
+        "confidence": 1,
+        "processes": []
+      }
+    ]
+  }
+}
+
+  GitNexus Impact (1.6.12)

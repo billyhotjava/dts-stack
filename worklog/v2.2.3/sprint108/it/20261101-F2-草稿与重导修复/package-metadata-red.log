@@ -1,0 +1,13 @@
+F.
+======================================================================
+FAIL: test_application_models_declare_a_nonempty_consumption_scenario (test_patent_import_metadata.PatentImportMetadataTest)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/prod/s10/v2.2.3/worklog/v2.2.3/s10/it/patent/test_patent_import_metadata.py", line 19, in test_application_models_declare_a_nonempty_consumption_scenario
+    model["name"] + ": APPLICATION import requires a consumption scenario")
+AssertionError: [] is not true : biz_ads_patent_board: APPLICATION import requires a consumption scenario
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.169s
+
+FAILED (failures=1)

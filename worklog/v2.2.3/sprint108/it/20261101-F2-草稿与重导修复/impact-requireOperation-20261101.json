@@ -1,0 +1,355 @@
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecAccessService.java:ModelSpecAccessService.requireOperation#3",
+    "name": "requireOperation",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecAccessService.java",
+    "aop": {
+      "framework": "spring",
+      "proxied": "possible",
+      "behaviors": [
+        {
+          "annotation": "org.springframework.transaction.annotation.Transactional",
+          "behavior": "transactional",
+          "declaredOn": "class",
+          "activation": "unknown",
+          "evidenceId": "CodeElement:spring-aop:Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecAccessService.java:ModelSpecAccessService:15:org.springframework.transaction.annotation.Transactional:behavior:transactional"
+        },
+        {
+          "annotation": "org.springframework.transaction.annotation.Transactional",
+          "behavior": "transactional",
+          "declaredOn": "method",
+          "activation": "unknown",
+          "evidenceId": "CodeElement:spring-aop:Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecAccessService.java:ModelSpecAccessService.requireOperation#3:86:org.springframework.transaction.annotation.Transactional:behavior:transactional"
+        }
+      ],
+      "advices": [],
+      "resolvedPointcuts": [],
+      "unresolvedPointcuts": []
+    }
+  },
+  "direction": "upstream",
+  "impactedCount": 53,
+  "risk": "HIGH",
+  "riskSharedAxes": "MEDIUM",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "lower-bound",
+  "boundaries": [
+    "requireOperation is an interface with 2 implementations and 14 interface-level consumers; callers that bind via the interface (e.g. a DI container or dynamic dispatch) are not traced to the concrete symbol — actual impact may be higher."
+  ],
+  "causes": {
+    "scopeExtractionFiles": 0,
+    "receiverTyping": 0,
+    "dispatchBoundary": 16,
+    "externalBoundary": 0,
+    "undecidedSatisfaction": 0,
+    "callableValueReferences": 0
+  },
+  "summary": {
+    "direct": 5,
+    "processes_affected": 0,
+    "modules_affected": 3
+  },
+  "byDepthCounts": {
+    "1": 5,
+    "2": 17,
+    "3": 31
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Modeling",
+      "hits": 44,
+      "impact": "direct"
+    },
+    {
+      "name": "Rest",
+      "hits": 6,
+      "impact": "indirect"
+    },
+    {
+      "name": "Delivery",
+      "hits": 3,
+      "impact": "direct"
+    }
+  ],
+  "pagination": {
+    "limit": 12,
+    "offset": 0,
+    "truncated": true
+  },
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecAccessService.java:ModelSpecAccessService.requireBindingOperation#4",
+        "name": "requireBindingOperation",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecAccessService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecPlanWriteAccessAdapter.java:ModelSpecPlanWriteAccessAdapter.requireOperation#3",
+        "name": "requireOperation",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelSpecPlanWriteAccessAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingAuthorizationService.java:ModelingAuthorizationService.modelSpecAccessProvider#1",
+        "name": "modelSpecAccessProvider",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingAuthorizationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingExecutionAuthorization.java:ModelingExecutionAuthorization.actor#3",
+        "name": "actor",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingExecutionAuthorization.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java:ModelImportBatchDeliveryService.approve#3",
+        "name": "approve",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/delivery/ModelImportBatchDeliveryService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CandidateGovernanceQualityRerunService.java:CandidateGovernanceQualityRerunService.rerun#7",
+        "name": "rerun",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CandidateGovernanceQualityRerunService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CandidatePublicationCommitService.java:CandidatePublicationCommitService.commit#5",
+        "name": "commit",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CandidatePublicationCommitService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelAssetRegistrationInboxService.java:ModelAssetRegistrationInboxService.retry#4",
+        "name": "retry",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelAssetRegistrationInboxService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDataRegistrationService.java:ModelDataRegistrationService.register#4",
+        "name": "register",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDataRegistrationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationPlanService.java:ModelMaterializationPlanService.requireCurrent#3",
+        "name": "requireCurrent",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationPlanService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationIntentService.java:ModelPublicationIntentService.start#7",
+        "name": "start",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationIntentService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationReviewReconciler.java:ModelPublicationReviewReconciler.reconcile#1",
+        "name": "reconcile",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationReviewReconciler.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java:ModelReleaseCandidateService.createReplacement#7",
+        "name": "createReplacement",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java:ModelReleaseCandidateService.createWithOrigin#6",
+        "name": "createWithOrigin",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java:ModelReleaseCandidateService.replaceScope#4",
+        "name": "replaceScope",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java:ModelReleaseCandidateService.replayCommand#5",
+        "name": "replayCommand",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java:ModelReleaseCandidateService.transition#9",
+        "name": "transition",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CandidatePublicationCoordinator.java:CandidatePublicationCoordinator.publish#5",
+        "name": "publish",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/CandidatePublicationCoordinator.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelAssetRegistrationAttemptService.java:ModelAssetRegistrationAttemptService.register#2",
+        "name": "register",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelAssetRegistrationAttemptService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationDispatchService.java:ModelMaterializationDispatchService.dispatchNext#0",
+        "name": "dispatchNext",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationDispatchService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationQualityReconciler.java:ModelPublicationQualityReconciler.reconcile#1",
+        "name": "reconcile",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationQualityReconciler.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationReviewReconciler.java:ModelPublicationReviewReconciler.reconcilePending#0",
+        "name": "reconcilePending",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelPublicationReviewReconciler.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java:ModelReleaseCandidateApplicationService.create#6",
+        "name": "create",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java:ModelReleaseCandidateApplicationService.createReplacement#8",
+        "name": "createReplacement",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java:ModelReleaseCandidateApplicationService.rematerialize#8",
+        "name": "rematerialize",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java:ModelReleaseCandidateApplicationService.replaceScope#5",
+        "name": "replaceScope",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java:ModelReleaseCandidateService.convergeAfterCas#6",
+        "name": "convergeAfterCas",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java:ModelReleaseCandidateService.createBatchWithExpandedScope#4",
+        "name": "createBatchWithExpandedScope",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java:ModelReleaseCandidateService.createReplacement#5",
+        "name": "createReplacement",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}
+
+  GitNexus Impact (1.6.12)

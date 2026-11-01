@@ -1,0 +1,10 @@
+{"command": "dbt parse --no-partial-parse", "exitCode": 0}
+{"command": "dbt build --no-partial-parse", "exitCode": 0, "statuses": {"pass": 18, "success": 8, "warn": 1}}
+{"command": "dbt build --no-partial-parse", "exitCode": 0, "statuses": {"pass": 18, "success": 8, "warn": 1}}
+{"command": "dbt run --select path:models/ods", "exitCode": 0, "statuses": {"success": 2}}
+{"command": "dbt build --no-partial-parse", "exitCode": 0, "statuses": {"pass": 18, "success": 8, "warn": 1}}
+{"command": "dbt build --no-partial-parse", "exitCode": 0, "statuses": {"pass": 19, "success": 8}}
+{"command": "dbt build --no-partial-parse", "exitCode": 0, "statuses": {"pass": 18, "success": 8, "warn": 1}}
+{"command": "dbt build --no-partial-parse", "exitCode": 0, "statuses": {"pass": 18, "success": 8, "warn": 1}}
+{"command": "dbt docs generate", "exitCode": 0}
+{"package": "builds/offline/patent-r3-20261101/patent-dbt-model-20261101-r3-integrated.zip", "sha256": "a6a068ef855d2e1d6fe28207ad34a1fe5fde8e22c768e63695f50319923e925d", "sourceCommit": "5f61a71550933ff109f0814897a5b2652ced191a"}

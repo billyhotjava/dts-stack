@@ -1,0 +1,23 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 15 files, 60 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Function summaryFor → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx
+  Function row → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx
+  Function ModelWorkbenchCatalogList → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx
+  Function catalogColumns → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx
+  Function render → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx
+  Function CompleteItemsTable → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportCompleteStep.tsx
+  Function columns → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportCompleteStep.tsx
+  Function render → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportCompleteStep.tsx
+  Function CompactTable → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx
+  Function openContent → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx
+  Function record → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportModelContent.tsx
+  Function text → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportModelContent.tsx
+  Const MODEL_TYPES → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportModelContent.tsx
+  Property SOURCE → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportModelContent.tsx
+  Property DIMENSION → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportModelContent.tsx
+... and 45 more

@@ -1,0 +1,118 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/opt/prod/s10/v2.2.3/source/dts-platform-webapp[39m
+
+[90mstdout[2m | src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx
+[22m[39mi18next: languageChanged zh_CN
+i18next: initialized {
+  debug: [33mtrue[39m,
+  initImmediate: [33mtrue[39m,
+  ns: [ [32m'translation'[39m ],
+  defaultNS: [ [32m'translation'[39m ],
+  fallbackLng: [ [32m'zh_CN'[39m ],
+  fallbackNS: [33mfalse[39m,
+  supportedLngs: [33mfalse[39m,
+  nonExplicitSupportedLngs: [33mfalse[39m,
+  load: [32m'all'[39m,
+  preload: [33mfalse[39m,
+  simplifyPluralSuffix: [33mtrue[39m,
+  keySeparator: [32m'.'[39m,
+  nsSeparator: [32m':'[39m,
+  pluralSeparator: [32m'_'[39m,
+  contextSeparator: [32m'_'[39m,
+  partialBundledLanguages: [33mfalse[39m,
+  saveMissing: [33mfalse[39m,
+  updateMissing: [33mfalse[39m,
+  saveMissingTo: [32m'fallback'[39m,
+  saveMissingPlurals: [33mtrue[39m,
+  missingKeyHandler: [33mfalse[39m,
+  missingInterpolationHandler: [33mfalse[39m,
+  postProcess: [33mfalse[39m,
+  postProcessPassResolved: [33mfalse[39m,
+  returnNull: [33mfalse[39m,
+  returnEmptyString: [33mtrue[39m,
+  returnObjects: [33mfalse[39m,
+  joinArrays: [33mfalse[39m,
+  returnedObjectHandler: [33mfalse[39m,
+  parseMissingKeyHandler: [33mfalse[39m,
+  appendNamespaceToMissingKey: [33mfalse[39m,
+  appendNamespaceToCIMode: [33mfalse[39m,
+  overloadTranslationOptionHandler: [36m[Function: overloadTranslationOptionHandler][39m,
+  interpolation: {
+    escapeValue: [33mfalse[39m,
+    format: [36m[Function: bound format][39m,
+    prefix: [32m'{{'[39m,
+    suffix: [32m'}}'[39m,
+    formatSeparator: [32m','[39m,
+    unescapePrefix: [32m'-'[39m,
+    nestingPrefix: [32m'$t('[39m,
+    nestingSuffix: [32m')'[39m,
+    nestingOptionsSeparator: [32m','[39m,
+    maxReplaces: [33m1000[39m,
+    skipOnVariables: [33mtrue[39m
+  },
+  lng: [32m'zh_CN'[39m,
+  detection: {
+    order: [ [32m'localStorage'[39m, [32m'htmlTag'[39m, [32m'navigator'[39m ],
+    caches: [ [32m'localStorage'[39m ],
+    lookupLocalStorage: [32m'i18nextLng'[39m,
+    lookupQuerystring: [32m'lng'[39m,
+    lookupCookie: [32m'i18next'[39m,
+    lookupSessionStorage: [32m'i18nextLng'[39m,
+    excludeCacheFor: [ [32m'cimode'[39m ],
+    convertDetectedLanguage: [36m[Function: convertDetectedLanguage][39m
+  },
+  resources: {
+    en_US: { translation: [36m[Object][39m },
+    zh_CN: { translation: [36m[Object][39m }
+  },
+  ignoreJSONStructure: [33mtrue[39m
+}
+
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ [32m✓[39m src/pages/data-modeling/prototype/ReverseImportPreviewItemsTable.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 2430[2mms[22m[39m
+     [33m[2m✓[22m[39m combines snapshot domain, layer and changed-only filters without changing the frozen preview [33m 1017[2mms[22m[39m
+     [33m[2m✓[22m[39m resets paging for scope changes and retains keyword filtering for small results [33m 1198[2mms[22m[39m
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ [32m✓[39m src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 4545[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps department catalog queries within selected-plan [33m 917[2mms[22m[39m
+     [33m[2m✓[22m[39m shows searchable records with explicit edit and view actions [33m 502[2mms[22m[39m
+     [33m[2m✓[22m[39m requests a server page and preserves model selection while paging [33m 552[2mms[22m[39m
+   [33m[2m✓[22m[39m aborts a stale summary request on refresh and ignores its late answer [33m 302[2mms[22m[39m
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ [32m✓[39m src/pages/data-modeling/prototype/ReverseImportLargeList.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1333[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps small imports as one unpaged table without a filter [33m 558[2mms[22m[39m
+     [33m[2m✓[22m[39m mounts one page of a 2,000-model import and filters across all pages [33m 773[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/ReverseImportSourceRegistration.test.tsx [2m([22m[2m1 test[22m[2m)[22m[33m 468[2mms[22m[39m
+   [33m[2m✓[22m[39m registers sources for the selected import context without any model and refreshes its parent [33m 467[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 597[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps the proposed model content inspectable after an apply transaction fails without a model id [33m 440[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/ReverseImportSubjectDomains.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 540[2mms[22m[39m
+   [33m[2m✓[22m[39m explains the same empty state in per-model application settings without creating a fake selectable subject [33m 488[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/ReverseModelingUnboundImport.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m src/pages/data-modeling/prototype/ReverseImportOfflineKit.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 459[2mms[22m[39m
+   [33m[2m✓[22m[39m labels the offline kit's scope as a department public layer [33m 420[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m8 passed[39m[22m[90m (8)[39m
+[2m      Tests [22m [1m[32m35 passed[39m[22m[90m (35)[39m
+[2m   Start at [22m 21:42:46
+[2m   Duration [22m 20.42s[2m (transform 1.26s, setup 0ms, import 22.94s, tests 10.37s, environment 6.12s)[22m

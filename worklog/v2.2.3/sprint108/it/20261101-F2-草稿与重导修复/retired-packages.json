@@ -1,0 +1,30 @@
+[
+  {
+    "path": "worklog/v2.2.3/s10/it/patent/models/patent-dbt-model-20261020-r2-integrated.zip",
+    "sha256": "5a1d4d5367bca7865e99d309aac83f386672bda84d40e77b41beb613dc3cca42"
+  },
+  {
+    "path": "worklog/v2.2.3/s10/it/patent/models/patent-dbt-model-20261020-r2-integrated.zip.sha256",
+    "sha256": "37c464fe8eed19041f0ff55a5d110c19457bd2ea79d0eab37cda6ee230edd79c"
+  },
+  {
+    "path": "worklog/v2.2.3/s10/it/patent/models/patent-dbt-model-20261101-r2-integrated.zip",
+    "sha256": "3ab204f059685db59868b54a763dd1f5561455fc7df9cb18098bccb6719c1841"
+  },
+  {
+    "path": "worklog/v2.2.3/s10/it/patent/models/patent-dbt-model-20261101-r2-integrated.zip.sha256",
+    "sha256": "c59e91a760918b98c08dc069440b1448e5ecc3b8d4d3d5a48dd047dcf47d76c0"
+  },
+  {
+    "path": "worklog/v2.2.3/s10/it/patent/models/patent-model-import-20260907.zip",
+    "sha256": "76bce6f104cc2c69d0902b9d6bf625b33a10c9bf79fb5501d3b5a46c653df3e5"
+  },
+  {
+    "path": "worklog/v2.2.3/s10/it/patent/models/patent-integrated-build-evidence-20261020-r2.json",
+    "sha256": "5abba653be9ab53475a0cf948039788f923f6f3d1ba1b9e2539573ee3cc80c4e"
+  },
+  {
+    "path": "worklog/v2.2.3/s10/it/patent/models/patent-integrated-build-evidence-20261101-r2.json",
+    "sha256": "1e5627ebc7b9960a6060727fa255251e3a3caddd456a4839d3a502cd1909d16f"
+  }
+]

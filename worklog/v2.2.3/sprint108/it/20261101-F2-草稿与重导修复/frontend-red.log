@@ -1,0 +1,192 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/opt/prod/s10/v2.2.3/source/dts-platform-webapp[39m
+
+ [31m❯[39m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx [2m([22m[2m4 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 590[2mms[22m[39m
+[31m   [31m×[31m keeps the proposed model content inspectable after an apply transaction fails without a model id[39m[33m 433[2mms[22m[39m
+[31m   [31m×[31m allows inspecting blocked preview candidates before an apply result exists[39m[32m 108[2mms[22m[39m
+[31m   [31m×[31m explains unavailable retained content without enabling a link to a nonexistent draft[39m[32m 23[2mms[22m[39m
+[31m   [31m×[31m preserves the existing successful model action alongside the import content[39m[32m 25[2mms[22m[39m
+[90mstdout[2m | src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx
+[22m[39mi18next: languageChanged zh_CN
+i18next: initialized {
+  debug: [33mtrue[39m,
+  initImmediate: [33mtrue[39m,
+  ns: [ [32m'translation'[39m ],
+  defaultNS: [ [32m'translation'[39m ],
+  fallbackLng: [ [32m'zh_CN'[39m ],
+  fallbackNS: [33mfalse[39m,
+  supportedLngs: [33mfalse[39m,
+  nonExplicitSupportedLngs: [33mfalse[39m,
+  load: [32m'all'[39m,
+  preload: [33mfalse[39m,
+  simplifyPluralSuffix: [33mtrue[39m,
+  keySeparator: [32m'.'[39m,
+  nsSeparator: [32m':'[39m,
+  pluralSeparator: [32m'_'[39m,
+  contextSeparator: [32m'_'[39m,
+  partialBundledLanguages: [33mfalse[39m,
+  saveMissing: [33mfalse[39m,
+  updateMissing: [33mfalse[39m,
+  saveMissingTo: [32m'fallback'[39m,
+  saveMissingPlurals: [33mtrue[39m,
+  missingKeyHandler: [33mfalse[39m,
+  missingInterpolationHandler: [33mfalse[39m,
+  postProcess: [33mfalse[39m,
+  postProcessPassResolved: [33mfalse[39m,
+  returnNull: [33mfalse[39m,
+  returnEmptyString: [33mtrue[39m,
+  returnObjects: [33mfalse[39m,
+  joinArrays: [33mfalse[39m,
+  returnedObjectHandler: [33mfalse[39m,
+  parseMissingKeyHandler: [33mfalse[39m,
+  appendNamespaceToMissingKey: [33mfalse[39m,
+  appendNamespaceToCIMode: [33mfalse[39m,
+  overloadTranslationOptionHandler: [36m[Function: overloadTranslationOptionHandler][39m,
+  interpolation: {
+    escapeValue: [33mfalse[39m,
+    format: [36m[Function: bound format][39m,
+    prefix: [32m'{{'[39m,
+    suffix: [32m'}}'[39m,
+    formatSeparator: [32m','[39m,
+    unescapePrefix: [32m'-'[39m,
+    nestingPrefix: [32m'$t('[39m,
+    nestingSuffix: [32m')'[39m,
+    nestingOptionsSeparator: [32m','[39m,
+    maxReplaces: [33m1000[39m,
+    skipOnVariables: [33mtrue[39m
+  },
+  lng: [32m'zh_CN'[39m,
+  detection: {
+    order: [ [32m'localStorage'[39m, [32m'htmlTag'[39m, [32m'navigator'[39m ],
+    caches: [ [32m'localStorage'[39m ],
+    lookupLocalStorage: [32m'i18nextLng'[39m,
+    lookupQuerystring: [32m'lng'[39m,
+    lookupCookie: [32m'i18next'[39m,
+    lookupSessionStorage: [32m'i18nextLng'[39m,
+    excludeCacheFor: [ [32m'cimode'[39m ],
+    convertDetectedLanguage: [36m[Function: convertDetectedLanguage][39m
+  },
+  resources: {
+    en_US: { translation: [36m[Object][39m },
+    zh_CN: { translation: [36m[Object][39m }
+  },
+  ignoreJSONStructure: [33mtrue[39m
+}
+
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ [31m❯[39m src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx [2m([22m[2m16 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 3898[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps department catalog queries within selected-plan [33m 811[2mms[22m[39m
+     [32m✓[39m keeps department catalog queries within null[32m 42[2mms[22m[39m
+     [32m✓[39m still reports a real paging outage for a department that has a public layer[32m 37[2mms[22m[39m
+     [33m[2m✓[22m[39m shows searchable records with explicit edit and view actions [33m 457[2mms[22m[39m
+     [32m✓[39m multi-selects physical models from one plan and opens one batch materialization[32m 233[2mms[22m[39m
+     [32m✓[39m reads build and published summaries for the page in one request without other modules[32m 223[2mms[22m[39m
+     [33m[2m✓[22m[39m requests a server page and preserves model selection while paging [33m 494[2mms[22m[39m
+   [32m✓[39m keeps successful summary rows when another model cannot be read[32m 171[2mms[22m[39m
+   [32m✓[39m marks every row unreadable when the summary request fails[32m 174[2mms[22m[39m
+   [32m✓[39m aborts a stale summary request on refresh and ignores its late answer[32m 190[2mms[22m[39m
+   [32m✓[39m keeps refresh available while editor options are unavailable[32m 167[2mms[22m[39m
+   [32m✓[39m disables model edits when object authorization is denied[32m 159[2mms[22m[39m
+   [32m✓[39m disables model edits when object authorization is unavailable[32m 162[2mms[22m[39m
+   [32m✓[39m re-reads summaries while a build is running and stops once it settles[32m 204[2mms[22m[39m
+   [32m✓[39m opens the clicked model release without changing the batch selection[32m 196[2mms[22m[39m
+[31m   [31m×[31m distinguishes reusable dimension definitions from department-owned model tables[39m[32m 174[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 5 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx[2m > [22mdistinguishes reusable dimension definitions from department-owned model tables
+[31m[1mAssertionError[22m: expected '—日期DIM_DATE维度未归属r3 当前有效不适用不适用编 辑关系图克 …' to contain '维度定义'[39m
+
+Expected: [32m"维度定义"[39m
+Received: [31m"—日期DIM_DATE维度未归属r3 当前有效不适用不适用编 辑关系图克 隆退 役"[39m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.test.tsx:[2m745:35[22m[39m
+    [90m743|[39m   [35mawait[39m [34mact[39m([35masync[39m () [33m=>[39m [33mPromise[39m[33m.[39m[34mresolve[39m())[33m;[39m
+    [90m744|[39m   const definition = Array.from(container.querySelectorAll("tbody tr")…
+    [90m745|[39m   [34mexpect[39m(definition[33m?.[39mtextContent)[33m.[39m[34mtoContain[39m([32m"维度定义"[39m)[33m;[39m
+    [90m   |[39m                                   [31m^[39m
+    [90m746|[39m   [34mexpect[39m(container[33m.[39mtextContent)[33m.[39m[34mtoContain[39m([32m"维度定义按数据域复用"[39m)[33m;[39m
+    [90m747|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx[2m > [22mkeeps the proposed model content inspectable after an apply transaction fails without a model id
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m openContent src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx:[2m39:28[22m[39m
+    [90m 37|[39m const button = (name: string) => Array.from(host.querySelectorAll("but…
+    [90m 38|[39m [35masync[39m [35mfunction[39m [34mopenContent[39m() {
+    [90m 39|[39m   [34mexpect[39m([34mbutton[39m([32m"查看导入内容"[39m))[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   |[39m                            [31m^[39m
+    [90m 40|[39m   [35mawait[39m [34mact[39m([35masync[39m () [33m=>[39m [34mbutton[39m([32m"查看导入内容"[39m)[33m![39m[33m.[39m[34mclick[39m())[33m;[39m
+    [90m 41|[39m   [35mconst[39m dialog [33m=[39m host[33m.[39m[34mquerySelector[39m([32m'[role="dialog"]'[39m)[33m;[39m
+[90m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx:[2m49:9[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx[2m > [22mallows inspecting blocked preview candidates before an apply result exists
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m openContent src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx:[2m39:28[22m[39m
+    [90m 37|[39m const button = (name: string) => Array.from(host.querySelectorAll("but…
+    [90m 38|[39m [35masync[39m [35mfunction[39m [34mopenContent[39m() {
+    [90m 39|[39m   [34mexpect[39m([34mbutton[39m([32m"查看导入内容"[39m))[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   |[39m                            [31m^[39m
+    [90m 40|[39m   [35mawait[39m [34mact[39m([35masync[39m () [33m=>[39m [34mbutton[39m([32m"查看导入内容"[39m)[33m![39m[33m.[39m[34mclick[39m())[33m;[39m
+    [90m 41|[39m   [35mconst[39m dialog [33m=[39m host[33m.[39m[34mquerySelector[39m([32m'[role="dialog"]'[39m)[33m;[39m
+[90m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx:[2m57:9[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx[2m > [22mexplains unavailable retained content without enabling a link to a nonexistent draft
+[31m[1mAssertionError[22m: expected undefined to be true // Object.is equality[39m
+
+[32m- Expected:[39m
+true
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx:[2m61:38[22m[39m
+    [90m 59|[39m it("explains unavailable retained content without enabling a link to a…
+    [90m 60|[39m   await act(async () => root.render(<CompleteStep preview={null} resul…
+    [90m 61|[39m   [34mexpect[39m([34mbutton[39m([32m"查看导入内容"[39m)[33m?.[39mdisabled)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m   |[39m                                      [31m^[39m
+    [90m 62|[39m   [34mexpect[39m(host[33m.[39mtextContent)[33m.[39m[34mtoContain[39m([32m"预览内容不可用"[39m)[33m;[39m
+    [90m 63|[39m   [34mexpect[39m([34mbutton[39m([32m"进入模型代码模式"[39m))[33m.[39m[34mtoBeUndefined[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/5]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx[2m > [22mpreserves the existing successful model action alongside the import content
+[31m[1mAssertionError[22m: expected undefined to be defined[39m
+[36m [2m❯[22m openContent src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx:[2m39:28[22m[39m
+    [90m 37|[39m const button = (name: string) => Array.from(host.querySelectorAll("but…
+    [90m 38|[39m [35masync[39m [35mfunction[39m [34mopenContent[39m() {
+    [90m 39|[39m   [34mexpect[39m([34mbutton[39m([32m"查看导入内容"[39m))[33m.[39m[34mtoBeDefined[39m()[33m;[39m
+    [90m   |[39m                            [31m^[39m
+    [90m 40|[39m   [35mawait[39m [34mact[39m([35masync[39m () [33m=>[39m [34mbutton[39m([32m"查看导入内容"[39m)[33m![39m[33m.[39m[34mclick[39m())[33m;[39m
+    [90m 41|[39m   [35mconst[39m dialog [33m=[39m host[33m.[39m[34mquerySelector[39m([32m'[role="dialog"]'[39m)[33m;[39m
+[90m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportDraftContents.test.tsx:[2m68:9[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/5]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m5 failed[39m[22m[2m | [22m[1m[32m15 passed[39m[22m[90m (20)[39m
+[2m   Start at [22m 21:19:53
+[2m   Duration [22m 11.66s[2m (transform 687ms, setup 0ms, import 5.61s, tests 4.49s, environment 1.34s)[22m

@@ -1,0 +1,126 @@
+
+  GitNexus Impact (1.6.12)
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewService.java:ModelSpecImportPreviewService.evaluateItem#10",
+    "name": "evaluateItem",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewService.java"
+  },
+  "direction": "upstream",
+  "impactedCount": 4,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 1,
+    "processes_affected": 1,
+    "modules_affected": 2
+  },
+  "byDepthCounts": {
+    "1": 1,
+    "2": 1,
+    "3": 2
+  },
+  "affected_processes": [
+    {
+      "name": "buildPreview",
+      "type": "Function",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewService.java",
+      "affected_process_count": 5,
+      "total_hits": 5,
+      "earliest_broken_step": 1
+    }
+  ],
+  "affected_modules": [
+    {
+      "name": "Preview",
+      "hits": 3,
+      "impact": "direct"
+    },
+    {
+      "name": "Rest",
+      "hits": 1,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewService.java:ModelSpecImportPreviewService.buildPreview#4",
+        "name": "buildPreview",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": [
+          {
+            "id": "proc_257_buildpreview",
+            "label": "BuildPreview → Dependencies",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_256_buildpreview",
+            "label": "BuildPreview → DbtUniqueId",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_255_buildpreview",
+            "label": "BuildPreview → TechnicalNodes",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_254_buildpreview",
+            "label": "BuildPreview → Models",
+            "processType": "cross_community",
+            "step": 1
+          },
+          {
+            "id": "proc_253_buildpreview",
+            "label": "BuildPreview → Lookup",
+            "processType": "cross_community",
+            "step": 1
+          }
+        ]
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewService.java:ModelSpecImportPreviewService.preview#1",
+        "name": "preview",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/preview/ModelSpecImportPreviewService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBackgroundTaskAdapter.java:ModelImportBackgroundTaskAdapter.execute#4",
+        "name": "execute",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBackgroundTaskAdapter.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java:ModelSpecImportResource.preview#1",
+        "name": "preview",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}
