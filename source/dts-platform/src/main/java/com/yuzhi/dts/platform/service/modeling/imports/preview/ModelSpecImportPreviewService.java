@@ -993,6 +993,9 @@ public class ModelSpecImportPreviewService {
                 retiredGenerations
             )
         );
+        String expectedOwnership = canonical.modelSpecCommand().implementationMode().name();
+        boolean ownershipConflict = current != null &&
+            (!plan.id().equals(current.planId()) || !expectedOwnership.equals(current.ownership()));
         addCanonicalIssues(model, canonical.issues(), issues);
         JsonNode proposedModelSpec = ModelImportClassificationFloor.incomingProjection(model, canonical.modelSpecProjection());
         JsonNode incomingModelSpec = proposedModelSpec;
@@ -1000,7 +1003,7 @@ public class ModelSpecImportPreviewService {
         String modelSpecChecksum = canonical.modelSpecChecksum();
         DriftDecision reconciliation = null;
         JsonNode currentModelSpec = null;
-        if (current != null && canonical.implementationChecksum() != null) {
+        if (current != null && !ownershipConflict && canonical.implementationChecksum() != null) {
             currentModelSpec = repository
                 .findCurrentModelSpecSnapshot(serverTenantId, current.modelSpecId(), current.currentRevision())
                 .orElse(null);
@@ -1061,6 +1064,7 @@ public class ModelSpecImportPreviewService {
             }
         }
         proposedModelSpec = restoreDraftDimensionPins(current, proposedModelSpec, incomingModelSpec);
+        proposedModelSpec = completeUnboundDimensionBinding(current, proposedModelSpec, incomingModelSpec);
         issues.addAll(ModelImportClassificationFloor.projectionIssues(model, proposedModelSpec));
         if (current != null) {
             addCanonicalIssues(model, canonicalProjector.validateModelSpecProjection(proposedModelSpec), issues);
@@ -1075,9 +1079,6 @@ public class ModelSpecImportPreviewService {
                 modelSpecChecksum = current.currentChecksum();
             }
         }
-        String expectedOwnership = canonical.modelSpecCommand().implementationMode().name();
-        boolean ownershipConflict = current != null &&
-        (!plan.id().equals(current.planId()) || !expectedOwnership.equals(current.ownership()));
         // Editing model semantics leaves the imported implementation pinned to the prior model
         // revision. Reconciliation owns mapping revalidation; this is not a change of ownership.
         boolean implementationMappingChanged = current != null &&
@@ -1085,24 +1086,9 @@ public class ModelSpecImportPreviewService {
             current.implementationModelRevision() != current.currentRevision() ||
             !Objects.equals(current.implementationModelChecksum(), current.currentChecksum())
         );
-        boolean dimensionBoundaryConflict = current != null &&
-        (
-            "DIMENSION".equals(current.currentModelType()) ||
-            canonical.modelSpecCommand().modelType() == ModelType.DIMENSION
-        ) &&
-        (
-            !"DIMENSION".equals(current.currentModelType()) ||
-            canonical.modelSpecCommand().modelType() != ModelType.DIMENSION ||
-            canonical.modelSpecCommand().dimensionDefinitionRef() == null ||
-            !Objects.equals(
-                current.currentDimensionDefinitionId(),
-                canonical.modelSpecCommand().dimensionDefinitionRef().dimensionDefinitionId()
-            ) ||
-            !Objects.equals(
-                current.currentDimensionDefinitionRevision(),
-                canonical.modelSpecCommand().dimensionDefinitionRef().revision()
-            )
-        );
+        boolean dimensionBoundaryConflict = !ownershipConflict &&
+            changesPinnedDimensionDefinition(current, canonical.modelSpecCommand().modelType(),
+                canonical.modelSpecCommand().dimensionDefinitionRef(), proposedModelSpec);
         boolean modelChanged = current != null && !Objects.equals(current.currentChecksum(), modelSpecChecksum);
         boolean implementationChanged = current != null &&
         !Objects.equals(current.currentImplementationChecksum(), canonical.implementationChecksum());
@@ -2314,6 +2300,38 @@ public class ModelSpecImportPreviewService {
         } catch (JsonProcessingException | IllegalArgumentException exception) {
             throw new IllegalStateException("Reconciled ModelSpec projection is invalid", exception);
         }
+    }
+
+    private static JsonNode completeUnboundDimensionBinding(
+        ModelOwnershipSnapshot current, JsonNode proposed, JsonNode incoming
+    ) {
+        if (current == null || !"DRAFT".equals(current.currentModelStatus()) ||
+            !"DIMENSION".equals(current.currentModelType()) || current.currentDimensionDefinitionId() != null ||
+            proposed == null || !proposed.isObject() || incoming == null ||
+            !incoming.path("dimensionDefinitionRef").isObject() || incoming.path("domainId").isNull() ||
+            incoming.path("domainId").isMissingNode()) return proposed;
+        ObjectNode completed = ((ObjectNode) proposed).deepCopy();
+        completed.set("domainId", incoming.get("domainId").deepCopy());
+        completed.set("dimensionDefinitionRef", incoming.get("dimensionDefinitionRef").deepCopy());
+        return completed;
+    }
+
+    private static boolean changesPinnedDimensionDefinition(
+        ModelOwnershipSnapshot current, ModelType incomingType, DimensionDefinitionRef incoming, JsonNode proposed
+    ) {
+        if (current == null || (!"DIMENSION".equals(current.currentModelType()) && incomingType != ModelType.DIMENSION)) {
+            return false;
+        }
+        if (!"DIMENSION".equals(current.currentModelType()) || incomingType != ModelType.DIMENSION) return true;
+        if (current.currentDimensionDefinitionId() == null) return !"DRAFT".equals(current.currentModelStatus());
+        if (current.currentDimensionDefinitionRevision() == null) return true;
+        if (incoming != null && (
+            !Objects.equals(current.currentDimensionDefinitionId(), incoming.dimensionDefinitionId()) ||
+            !Objects.equals(current.currentDimensionDefinitionRevision(), incoming.revision()))) return true;
+        JsonNode effective = proposed == null ? null : proposed.path("dimensionDefinitionRef");
+        return effective == null || !effective.isObject() ||
+            !current.currentDimensionDefinitionId().toString().equals(effective.path("dimensionDefinitionId").asText()) ||
+            current.currentDimensionDefinitionRevision() != effective.path("revision").asInt();
     }
 
     private static JsonNode restoreDraftDimensionPins(

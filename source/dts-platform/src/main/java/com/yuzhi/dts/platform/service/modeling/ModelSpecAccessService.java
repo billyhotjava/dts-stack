@@ -94,6 +94,10 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
             audit.denied(actor, "MODELING_OPERATION_SCOPE_DENIED", null, "MODEL_OPERATION_SCOPE_DENIED");
             throw new ModelSpecException("MODEL_OPERATION_SCOPE_DENIED", "没有操作全部目标模型的权限", ModelSpecException.Kind.FORBIDDEN);
         }
+        if (targets.stream().anyMatch(row -> row.domainId() == null)) {
+            throw new ModelSpecException("MODEL_SPEC_DOMAIN_REQUIRED",
+                "请先为草稿绑定数据域，再执行构建或发布。", ModelSpecException.Kind.UNPROCESSABLE);
+        }
     }
 
     /** Canceling old candidates and releasing import ownership do not reopen a model for editing. */
@@ -249,7 +253,8 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
         List<Row> rows = rows(tenant, ids, lock);
         if (rows.isEmpty()) return rows;
         Set<UUID> visible = visibleDomains();
-        return rows.stream().filter(row -> ModelingIdentity.department(row.department()) && row.domainId()!=null && visible.contains(row.domainId())).toList();
+        return rows.stream().filter(row -> ModelingIdentity.department(row.department()) &&
+            (row.domainId() == null ? "DRAFT".equals(row.status()) : visible.contains(row.domainId()))).toList();
     }
     private Set<UUID> visibleDomains() {
         var request = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();

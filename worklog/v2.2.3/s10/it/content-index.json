@@ -1076,7 +1076,7 @@
     {
       "path": "patent/verify/checks-summary.json",
       "kind": "support",
-      "sha256": "1e62e07d433e8e9855e657a711e4a855d4dad25fcac04c230d0c3bab1fe41af5"
+      "sha256": "750514eb2dba359d7eb363d9f2b5559eaa868ca7bdc783053230e9011bb55387"
     },
     {
       "path": "patent/verify/domain-profile.md",

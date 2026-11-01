@@ -20,6 +20,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class ModelWorkbenchCatalogQueryServiceTest {
@@ -30,17 +31,22 @@ class ModelWorkbenchCatalogQueryServiceTest {
     @Mock
     private ModelSpecDomainReadAccessPort domainReadAccess;
 
+    @Mock
+    private ModelSpecPlanWriteAccessPort plans;
+
     private ModelWorkbenchCatalogQueryService service;
 
     @BeforeEach
     void setUp() {
         service = new ModelWorkbenchCatalogQueryService(repository, domainReadAccess);
+        ReflectionTestUtils.setField(service, "plans", plans);
     }
 
     @Test
     void normalizesFiltersAndDelegatesOneVisibleDomainWindow() {
         UUID planId = UUID.randomUUID();
         UUID domainId = UUID.randomUUID();
+        when(plans.canReadPlan("default", planId)).thenReturn(true);
         when(domainReadAccess.visibleDomainIds()).thenReturn(Set.of(domainId));
         CatalogPage expected = new CatalogPage(List.of(), 0, 1, 10, 0);
         when(repository.page(eq("default"), eq(Set.of(domainId)), org.mockito.ArgumentMatchers.any())).thenReturn(expected);

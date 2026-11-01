@@ -114,12 +114,7 @@ const summaryFor = (id: string, buildState?: string, publishedRevision?: number)
 		: null,
 	publishedReadState: "OK",
 	published: publishedRevision
-		? {
-				releaseId: `release-${id}`,
-				modelRevision: publishedRevision,
-				environment: "prod",
-				publishedAt: "2026-09-20T02:00:00Z",
-			}
+		? { releaseId: `release-${id}`, modelRevision: publishedRevision, environment: "prod", publishedAt: "2026-09-20T02:00:00Z" }
 		: null,
 });
 
@@ -436,8 +431,7 @@ describe("ModelWorkbenchCatalogList", () => {
 			expect.any(AbortSignal),
 		);
 		expect(apiMocks.getDeliveryStatus).not.toHaveBeenCalled();
-		const row = (name: string) =>
-			Array.from(container.querySelectorAll("tr")).find((item) => item.textContent?.includes(name));
+		const row = (name: string) => Array.from(container.querySelectorAll("tr")).find((item) => item.textContent?.includes(name));
 		expect(row("订单明细表")?.textContent).toContain("构建完成");
 		expect(row("订单明细表")?.textContent).toContain("r1");
 		expect(row("日期维度表")?.textContent).toContain("未构建");
@@ -532,9 +526,7 @@ describe("ModelWorkbenchCatalogList", () => {
 it("keeps successful summary rows when another model cannot be read", async () => {
 	apiMocks.getSummaries.mockImplementation(async (ids: string[]) =>
 		ids.map((id) =>
-			id === draftModel.id
-				? { ...summaryFor(id), readState: "FAILED", reasonCode: "MODEL_NOT_VISIBLE" }
-				: summaryFor(id),
+			id === draftModel.id ? { ...summaryFor(id), readState: "FAILED", reasonCode: "MODEL_NOT_VISIBLE" } : summaryFor(id),
 		),
 	);
 	await act(async () =>
@@ -564,7 +556,9 @@ it("keeps successful summary rows when another model cannot be read", async () =
 	await act(async () => Promise.resolve());
 	const rows = Array.from(container.querySelectorAll("tr"));
 	expect(rows.find((row) => row.textContent?.includes(draftModel.name))?.textContent).toContain("状态读取失败");
-	expect(rows.find((row) => row.textContent?.includes(publishedModel.name))?.textContent).not.toContain("状态读取失败");
+	expect(rows.find((row) => row.textContent?.includes(publishedModel.name))?.textContent).not.toContain(
+		"状态读取失败",
+	);
 });
 
 async function renderPerformanceList(models: ModelSpecView[], detailsReady = true) {
@@ -662,9 +656,7 @@ it("re-reads summaries while a build is running and stops once it settles", asyn
 		let reads = 0;
 		apiMocks.getSummaries.mockImplementation(async (ids: string[]) => {
 			reads += 1;
-			return ids.map((id) =>
-				id === draftModel.id ? summaryFor(id, reads === 1 ? "RUNNING" : "FAILED") : summaryFor(id),
-			);
+			return ids.map((id) => (id === draftModel.id ? summaryFor(id, reads === 1 ? "RUNNING" : "FAILED") : summaryFor(id)));
 		});
 		await renderPerformanceList([draftModel, publishedModel]);
 		await act(async () => {

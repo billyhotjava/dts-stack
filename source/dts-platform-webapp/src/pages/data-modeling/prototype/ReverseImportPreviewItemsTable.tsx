@@ -5,6 +5,7 @@ import type {
 	ModelSpecImportPreview,
 } from "@/api/modelSpecImportApi";
 import { type CompactColumns, CompactTable } from "@/components/table";
+import { ReverseImportModelContent } from "./ReverseImportModelContent";
 import { Button, Status } from "./PrototypePrimitives";
 import {
 	changeSummaryLines,
@@ -153,6 +154,11 @@ export function PreviewItemsTable({
 					) : (
 						"—"
 					),
+			},
+			{
+				title: "导入内容",
+				key: "content",
+				render: (_, { item }) => <ReverseImportModelContent item={item} />,
 			},
 			{
 				title: "原因与处理建议",

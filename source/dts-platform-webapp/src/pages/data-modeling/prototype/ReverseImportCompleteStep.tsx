@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import { useMemo } from "react";
 import type { ModelSpecImportApplyResult, ModelSpecImportPreview } from "@/api/modelSpecImportApi";
 import { type CompactColumns, CompactTable } from "@/components/table";
+import { ReverseImportModelContent } from "./ReverseImportModelContent";
 import { Button, Status } from "./PrototypePrimitives";
 import { importedModelIdsForBuild } from "./ReverseImportChangeSummary";
 import { useImportListPaging } from "./ReverseImportLargeList";
@@ -120,12 +121,17 @@ function CompleteItemsTable({
 			{
 				title: "后续操作",
 				key: "actions",
-				render: (_, { item }) =>
-					isAdvancedDbtImportResult(preview, item) && item.modelSpecId ? (
-						<Button onClick={() => item.modelSpecId && onOpenAdvanced(item.modelSpecId)}>进入模型代码模式</Button>
-					) : (
-						"—"
-					),
+				render: (_, { item }) => (
+					<>
+						<ReverseImportModelContent
+							item={preview?.items.find((candidate) => candidate.dbtUniqueId === item.dbtUniqueId)}
+							failureIssues={item.issues}
+						/>
+						{isAdvancedDbtImportResult(preview, item) && item.modelSpecId ? (
+							<Button onClick={() => item.modelSpecId && onOpenAdvanced(item.modelSpecId)}>进入模型代码模式</Button>
+						) : null}
+					</>
+				),
 			},
 		],
 		[onOpenAdvanced, preview],

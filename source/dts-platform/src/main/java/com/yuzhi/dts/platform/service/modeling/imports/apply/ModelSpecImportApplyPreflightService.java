@@ -275,6 +275,10 @@ public class ModelSpecImportApplyPreflightService {
             if (current == null && renamedFrom != null) {
                 current = previewRepository.findOwnership(tenantId, projectKey, renamedFrom).orElse(null);
             }
+            if (current != null && candidate.expectedModelRevision() > 0 && !Objects.equals(current.planId(), planId)) {
+                throw conflict("MODEL_IMPORT_NODE_ALREADY_OWNED",
+                    "该模型已归属其他部门公共层，请在模型所属部门重新生成导入预览。");
+            }
             if (current != null && !Objects.equals(current.maintainedBy(), ModelImportMaintenanceExpectation.expected(candidate))) {
                 throw stale("Model maintenance changed after preview");
             }

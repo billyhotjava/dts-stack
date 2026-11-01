@@ -434,7 +434,16 @@ export function ModelWorkbenchCatalogList({
 			},
 			{ title: "对象名称", dataIndex: "name" },
 			{ title: "编码 / 表名", dataIndex: "code" },
-			{ title: "对象类型", dataIndex: "type" },
+			{
+				title: "对象类型",
+				dataIndex: "type",
+				render: (_, row) =>
+					row.objectType === "DIMENSION_DEFINITION" ? (
+						<span title="维度定义按数据域复用，不表示归属所选部门公共层">维度定义（共享）</span>
+					) : (
+						row.type
+					),
+			},
 			{
 				title: "数据域",
 				dataIndex: "domainId",
@@ -642,6 +651,7 @@ export function ModelWorkbenchCatalogList({
 				</div>
 			</div>
 			<p>勾选模型用于生成批量构建发布单；行内“查看发布单”打开该模型所属发布单，整单操作前需核对全部模型范围。</p>
+			<p>维度定义按数据域复用；模型按当前部门公共层归属显示。</p>
 			<fieldset className="dmx-model-list-filters" aria-label="模型组合筛选">
 				{scopePlanId === undefined ? (
 					<select aria-label="按规划筛选" onChange={(event) => setPlanFilter(event.target.value)} value={planFilter}>

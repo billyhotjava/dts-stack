@@ -11,7 +11,7 @@ vi.mock("@/components/table", () => ({
 		columns,
 		dataSource,
 	}: {
-		columns: Array<{ key: string; render?: (value: unknown, row: any) => unknown }>;
+		columns: Array<{ key: string; dataIndex?: string; render?: (value: unknown, row: any) => unknown }>;
 		dataSource: any[];
 	}) => (
 		<table>
@@ -19,7 +19,9 @@ vi.mock("@/components/table", () => ({
 				{dataSource.map((row) => (
 					<tr key={row.key}>
 						{columns.map((column) => (
-							<td key={column.key}>{column.render?.(undefined, row) as any}</td>
+							<td key={column.key || column.dataIndex}>
+								{(column.render ? column.render(undefined, row) : row[column.dataIndex || ""]) as any}
+							</td>
 						))}
 					</tr>
 				))}
@@ -103,6 +105,7 @@ async function openContent() {
 	const dialog = host.querySelector('[role="dialog"]');
 	expect(dialog?.textContent).toContain("专利状态草稿");
 	expect(dialog?.textContent).toContain("patent_status_code");
+	expect(dialog?.textContent).toContain("状态编码");
 	expect(dialog?.textContent).toContain("每个专利状态编码一行");
 }
 it("keeps the proposed model content inspectable after an apply transaction fails without a model id", async () => {

@@ -18,6 +18,7 @@ public class ModelWorkbenchCatalogQueryService {
     private static final int MAX_SIZE = 100;
     private static final int MAX_QUERY_LENGTH = 128;
     private static final Set<String> OBJECT_TYPES = Set.of(
+        "SOURCE",
         "DIMENSION_DEFINITION",
         "DIMENSION",
         "FACT",
@@ -62,7 +63,7 @@ public class ModelWorkbenchCatalogQueryService {
             ? Set.of()
             : visibleDomainIds.stream().filter(Objects::nonNull).collect(java.util.stream.Collectors.toUnmodifiableSet());
         if (
-            effectiveVisibleDomainIds.isEmpty() ||
+            (effectiveVisibleDomainIds.isEmpty() && normalized.planId() == null) ||
             (normalized.domainId() != null && !effectiveVisibleDomainIds.contains(normalized.domainId()))
         ) {
             return CatalogPage.empty(normalized.page(), normalized.size());

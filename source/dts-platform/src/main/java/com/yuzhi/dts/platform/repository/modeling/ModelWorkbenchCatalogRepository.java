@@ -24,7 +24,6 @@ public class ModelWorkbenchCatalogRepository {
 
     public CatalogPage page(String tenantId, Set<UUID> visibleDomainIds, CatalogQuery query) {
         List<UUID> domains = visibleDomainIds.stream().sorted().toList();
-        if (domains.isEmpty()) return CatalogPage.empty(query.page(), query.size());
 
         SqlQuery catalog = catalogSql(tenantId, domains, query);
         Long total = jdbcTemplate.queryForObject(
@@ -70,7 +69,7 @@ public class ModelWorkbenchCatalogRepository {
     }
 
     private static SqlQuery catalogSql(String tenantId, List<UUID> domains, CatalogQuery query) {
-        String placeholders = String.join(", ", Collections.nCopies(domains.size(), "?"));
+        String placeholders = domains.isEmpty() ? "null::uuid" : String.join(", ", Collections.nCopies(domains.size(), "?"));
         String sql = """
             with catalog as (
                 select 'DIMENSION_DEFINITION' as entry_kind,
@@ -91,7 +90,7 @@ public class ModelWorkbenchCatalogRepository {
                    and r.contract_version = 2
                  where s.tenant_id = ?
                    and s.contract_version = 2
-                   and s.domain_id in (%s)
+                   and (s.domain_id in (%s) or (s.domain_id is null and s.status = 'DRAFT'))
                    and exists(select 1 from modeling_warehouse_plan p where p.tenant_id=s.tenant_id and p.id=s.plan_id and (? or p.owner_department_id=?))
             )
             """.formatted(placeholders, placeholders);
@@ -112,7 +111,7 @@ public class ModelWorkbenchCatalogRepository {
             arguments.add(searchText);
         }
         if (query.planId() != null) {
-            where.append(" and plan_id = ?");
+            where.append(" and (entry_kind = 'DIMENSION_DEFINITION' or plan_id = ?)");
             arguments.add(query.planId());
         }
         if (query.domainId() != null) {
