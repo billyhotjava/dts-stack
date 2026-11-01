@@ -83,3 +83,9 @@ describe("reverse-modeling progress recovery contract", () => {
 		expect(page).toContain("isStopped: () => !active");
 	});
 });
+
+it("keeps subject-domain empty-state guidance available for package and per-model mappings", () => {
+	const batchSource = readFileSync(new URL("./ReverseImportBatchSettings.tsx", import.meta.url), "utf8");
+	expect(batchSource).toContain("<ImportSubjectDomainNotice");
+	expect(tableSource).toContain("<ImportSubjectDomainNotice");
+});

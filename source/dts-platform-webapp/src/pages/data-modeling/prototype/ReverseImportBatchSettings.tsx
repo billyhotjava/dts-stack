@@ -154,6 +154,19 @@ export type ImportBatchControls = {
 	onApplyChanges?: (changes: Record<string, ModelSpecImportSemanticOverride>, fields?: ImportField[]) => void;
 	onInheritMany?: (ids: string[], fields?: ImportField[]) => void;
 };
+export function ImportSubjectDomainNotice({ dataMartId, hasSubjects }: { dataMartId?: string; hasSubjects: boolean }) {
+	if (!dataMartId || hasSubjects) return null;
+	return (
+		<small className="dmx-capability-note">
+			仅可选择当前数据集市下已确认发布的主题域。草稿主题域请在
+			<a href="#/data-architecture?view=subjects" target="_blank" rel="noopener noreferrer">
+				主题域管理
+			</a>
+			中点击“编辑→确认发布”，重新进入导入页面后更新选项。
+		</small>
+	);
+}
+
 export function ReverseImportBatchSettings({
 	controls,
 	context,
@@ -162,6 +175,7 @@ export function ReverseImportBatchSettings({
 	context: Pick<ModelingImportContext, "domains" | "businessProcesses" | "dataMarts" | "subjectDomains">;
 }) {
 	const { defaults, onChange } = controls;
+	const subjects = context.subjectDomains.filter((subject) => subject.martId === defaults.dataMartId);
 	const patch = (value: Partial<ImportBatchDefaults>) => onChange({ ...defaults, ...value });
 	return (
 		<section className="dmx-import-batch-settings">
@@ -222,15 +236,20 @@ export function ReverseImportBatchSettings({
 						value={defaults.subjectDomainId}
 						onChange={(e) => patch({ subjectDomainId: e.target.value })}
 					>
-						<option value="">请选择主题域</option>
-						{context.subjectDomains
-							.filter((s) => s.martId === defaults.dataMartId)
-							.map((s) => (
-								<option key={s.id} value={s.id}>
-									{s.name} · {s.code}
-								</option>
-							))}
+						<option value="">
+							{!defaults.dataMartId
+								? "请先选择数据集市"
+								: subjects.length
+									? "请选择主题域"
+									: "该数据集市无已确认主题域"}
+						</option>
+						{subjects.map((s) => (
+							<option key={s.id} value={s.id}>
+								{s.name} · {s.code}
+							</option>
+						))}
 					</select>
+					<ImportSubjectDomainNotice dataMartId={defaults.dataMartId} hasSubjects={subjects.length > 0} />
 				</label>
 				<label>
 					<span>发布密级</span>

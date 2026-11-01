@@ -7,7 +7,11 @@ import { type CompactColumns, CompactTable } from "@/components/table";
 import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { Button, Status } from "./PrototypePrimitives";
-import { EMPTY_IMPORT_DEFAULTS, type ImportBatchControls } from "./ReverseImportBatchSettings";
+import {
+	EMPTY_IMPORT_DEFAULTS,
+	type ImportBatchControls,
+	ImportSubjectDomainNotice,
+} from "./ReverseImportBatchSettings";
 import { type ImportSourceFilter, ReverseImportBulkSettings } from "./ReverseImportBulkSettings";
 import { useImportListPaging } from "./ReverseImportLargeList";
 import { belowImportFloor } from "./ReverseImportPackageMetadata";
@@ -413,6 +417,7 @@ export function ImportSemanticsTable({
 											</option>
 										))}
 									</select>
+									<ImportSubjectDomainNotice dataMartId={override.dataMartId} hasSubjects={subjects.length > 0} />
 									<ImportFieldSource model={model} field="subjectDomainId" controls={batchControls} />
 								</label>
 							</div>
