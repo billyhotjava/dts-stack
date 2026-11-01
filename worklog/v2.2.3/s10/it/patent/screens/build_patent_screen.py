@@ -86,6 +86,9 @@ def build_patent_screen():
         c += [ui.table(cid, name, box, query, VARIABLES, columns, font=13)]
     c += [ui.text("pat-footer-note", "数据核对说明", 40, 1030, 1840, 28,
         "专利类型按原表四类保留。“待核对”提示不修正原始数据；未提供受理日和期限规则，暂不计算受理超期。", 14, ui.C["muted"])]
+    for item in c:
+        if "metricNote" in item["config"]:
+            item["config"]["metricNote"]["frequency"] = "随专利台账接入及模型构建刷新"
     screen = ui.screen("s10-patent-overview", "专利数据中心", "基于正式专利离线 Excel；类型按原表四类，按专利号取最新记录。",
                        [ui.variable(k, label) for k, label in zip(VARIABLES, ["部门", "专利类型", "申请年度"])], c)
     screen["pages"] = []

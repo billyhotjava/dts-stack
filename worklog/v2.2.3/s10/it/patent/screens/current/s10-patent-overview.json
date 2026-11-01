@@ -302,7 +302,7 @@
           "definition": "筛选范围内的专利台账数量",
           "unit": "件",
           "sourceTable": "biz_ads_patent_board",
-          "frequency": "随财务数据批次刷新"
+          "frequency": "随专利台账接入及模型构建刷新"
         }
       },
       "dataSource": {
@@ -413,7 +413,7 @@
           "definition": "有有效授权日的专利数量",
           "unit": "件",
           "sourceTable": "biz_ads_patent_board",
-          "frequency": "随财务数据批次刷新"
+          "frequency": "随专利台账接入及模型构建刷新"
         }
       },
       "dataSource": {
@@ -524,7 +524,7 @@
           "definition": "当前状态已受理且无授权日的专利数量",
           "unit": "件",
           "sourceTable": "biz_ads_patent_board",
-          "frequency": "随财务数据批次刷新"
+          "frequency": "随专利台账接入及模型构建刷新"
         }
       },
       "dataSource": {
@@ -635,7 +635,7 @@
           "definition": "同一申请年度范围的授权占比；空范围不返回百分比",
           "unit": "%",
           "sourceTable": "biz_ads_patent_board",
-          "frequency": "随财务数据批次刷新"
+          "frequency": "随专利台账接入及模型构建刷新"
         }
       },
       "dataSource": {
@@ -746,7 +746,7 @@
           "definition": "填写了有效首次公开日期的专利数量",
           "unit": "件",
           "sourceTable": "biz_ads_patent_board",
-          "frequency": "随财务数据批次刷新"
+          "frequency": "随专利台账接入及模型构建刷新"
         }
       },
       "dataSource": {
@@ -857,7 +857,7 @@
           "definition": "存在待核对事项的专利记录数，非问题项合计",
           "unit": "条",
           "sourceTable": "biz_ads_patent_board",
-          "frequency": "随财务数据批次刷新"
+          "frequency": "随专利台账接入及模型构建刷新"
         }
       },
       "dataSource": {
