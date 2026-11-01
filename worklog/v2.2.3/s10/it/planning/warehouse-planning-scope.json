@@ -1,0 +1,113 @@
+{
+  "status": "DRAFT",
+  "scope": "WAREHOUSE_PLANNING_ONLY",
+  "priority": "当前优先",
+  "basedOnCommit": "764ebd29c4e3eeae25760ff03f68566074cc399c",
+  "implementationTask": "Sprint108/F2/S4/T01",
+  "inScope": [
+    {
+      "id": "PLAN-01",
+      "page": "业务分类与数据域",
+      "result": "左侧业务分类导航，右侧仅列数据域；维护分类为辅助操作，保留现有父子关系",
+      "evidence": "分类与域不混排，所属分类清楚，新建和编辑使用实际记录"
+    },
+    {
+      "id": "PLAN-02",
+      "page": "业务过程",
+      "result": "按数据域筛选与维护；统一“英文缩写（过程编码）”字段说明，保留小写 processId 规则",
+      "evidence": "切换域只显示该域过程；已有记录不可误改身份；失败保留输入"
+    },
+    {
+      "id": "PLAN-03",
+      "page": "数仓分层",
+      "result": "保留现有系统分层；说明贴源、技术、维度、明细、汇总、应用职责与兼容存放",
+      "evidence": "不新增系统 DIM 层、不把 STG / alias 算业务模型；已有分层编码保持"
+    },
+    {
+      "id": "PLAN-04",
+      "page": "数据集市与主题域",
+      "result": "集市详情内维护“分析主题（现主题域）”，展示所属集市与状态，旧入口定位原记录",
+      "evidence": "主题按集市过滤；草稿 / 已确认 / 停用状态可解释；旧 ID 和引用不变"
+    },
+    {
+      "id": "PLAN-05",
+      "page": "模型归属与逆向建模",
+      "result": "业务归属和分析用途分组；按类型配置过程、集市、主题，整包默认与显式差异一致",
+      "evidence": "清除差异恢复继承，候选合法性与无权限原因明确，不按名称猜映射"
+    },
+    {
+      "id": "PLAN-06",
+      "page": "规划维护与模型返回",
+      "result": "从模型维护规划后返回同一部门、模型与版本，刷新候选且保留未保存输入",
+      "evidence": "旧入口兼容，未保存切换有提示，失败可重试，当前权限不扩大"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "PLAN-TC01",
+      "scenario": "分类和数据域的层级展示与保存",
+      "expected": "分类不混作数据域；保存、失败重试与权限反馈正确",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PLAN-TC02",
+      "scenario": "按数据域维护业务过程",
+      "expected": "processId 小写规则及不可编辑身份符合当前接口，选择和列表范围一致",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PLAN-TC03",
+      "scenario": "分层职责与兼容标记",
+      "expected": "系统分层编码、可编辑范围、业务对象类型与真实规则一致",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PLAN-TC04",
+      "scenario": "从集市进入分析主题及旧入口",
+      "expected": "定位原主题，维持 ID / 状态 / 引用；不因菜单整合新建记录",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PLAN-TC05",
+      "scenario": "模型和 ZIP 的归属填写",
+      "expected": "数据域 / 过程与集市 / 主题分组清楚；不同模型只应用相应字段",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PLAN-TC06",
+      "scenario": "默认、差异设置与恢复继承",
+      "expected": "整包设置、分组覆盖及清除差异的结果可在预览复核",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PLAN-TC07",
+      "scenario": "无候选、错误、无权和维护返回",
+      "expected": "解释真实原因并能恢复原模型上下文，不丢输入、不扩大权限",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "PLAN-TC08",
+      "scenario": "旧链接、Chrome95、HTTP和离线回归",
+      "expected": "同一正式版本经实际构建、部署、页面验证后才通过",
+      "status": "NOT_RUN"
+    }
+  ],
+  "outOfScope": [
+    "业务术语 / 关键数据项治理项目",
+    "统一主数据和共享维度运营",
+    "指标口径标准建设",
+    "质量六维运营、RACI、整改与豁免制度",
+    "来源 SLA 和容量治理",
+    "新增血缘与资产运营能力",
+    "数据保留、归档与销毁制度"
+  ],
+  "deferredFeature": "Sprint108/F3",
+  "existingFeatureIdsAndTasks": "F1 与 F2 既有编号、状态和历史结果保持；F3 仅登记候选范围，0 Story / 0 Task",
+  "preserved": [
+    "数据域 / 过程 / 集市 / 主题编码与 ID",
+    "部门公共层和权限规则",
+    "既有模型及固定版本引用",
+    "原模型 ZIP、Excel、大屏 JSON",
+    "现有安全和发布检查"
+  ]
+}
