@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261102-01-model-governance-policy-audit-catalog" author="codex">
+        <comment>登记平台全局模型发布治理策略动作；不改写历史日志及现有人工分类。</comment>
+        <sql><![CDATA[
+            INSERT INTO audit_module_catalog (source_system, module_key, module_name, owner, enabled, order_value, version, updated_at)
+            VALUES ('platform', 'platform.modeling', '模型管理', 'platform', TRUE, 30, 'audit-policy-20261102', CURRENT_TIMESTAMP)
+            ON CONFLICT (source_system, module_key) DO NOTHING;
+
+            INSERT INTO audit_resource_dictionary (resource_key, display_name, category, enabled, order_value, updated_at)
+            VALUES ('model_governance_policy', '模型发布治理策略', '模型管理', TRUE, 500, CURRENT_TIMESTAMP)
+            ON CONFLICT (resource_key) DO NOTHING;
+
+            INSERT INTO audit_action_catalog (source_system, action_code, module_key, module_name,
+                operation_code, operation_name, operation_kind, resource_type, allow_empty_targets, enabled, version, updated_at)
+            VALUES
+                ('platform', 'MODELING_GOVERNANCE_POLICY_VIEW', 'platform.modeling', '模型管理',
+                    'MODELING_GOVERNANCE_POLICY_VIEW', '查看模型发布治理策略', 'QUERY', 'model_governance_policy', FALSE, TRUE, 'audit-policy-20261102', CURRENT_TIMESTAMP),
+                ('platform', 'MODELING_GOVERNANCE_POLICY_IMPACT', 'platform.modeling', '模型管理',
+                    'MODELING_GOVERNANCE_POLICY_IMPACT', '查看治理策略切换影响', 'QUERY', 'model_governance_policy', FALSE, TRUE, 'audit-policy-20261102', CURRENT_TIMESTAMP),
+                ('platform', 'MODELING_GOVERNANCE_POLICY_UPDATE', 'platform.modeling', '模型管理',
+                    'MODELING_GOVERNANCE_POLICY_UPDATE', '修改模型发布治理策略', 'UPDATE', 'model_governance_policy', FALSE, TRUE, 'audit-policy-20261102', CURRENT_TIMESTAMP)
+            ON CONFLICT (source_system, action_code) DO NOTHING;
+        ]]></sql>
+        <!-- Dictionary additions may remain during application rollback to classify delayed outbox deliveries. -->
+        <rollback><sql>SELECT 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

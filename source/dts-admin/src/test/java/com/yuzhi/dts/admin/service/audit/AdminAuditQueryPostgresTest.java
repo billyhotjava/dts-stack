@@ -88,6 +88,52 @@ class AdminAuditQueryPostgresTest {
         assertThat(jdbc.queryForObject("SELECT operation_kind FROM audit_action_catalog WHERE action_code='ADMIN_MODEL_GOVERNANCE_POLICY_VIEW'", String.class)).isEqualTo("QUERY");
     }
 
+    @Test
+    void platformPolicyActionsResolveFromTheRealCatalogWithoutBecomingUnclassified() throws Exception {
+        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(context.getBean(DataSource.class));
+        jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS admin_audit_test_module_key ON audit_module_catalog(source_system, module_key)");
+        jdbc.execute("CREATE TABLE IF NOT EXISTS audit_resource_dictionary(resource_key varchar(128) PRIMARY KEY, display_name varchar(128), category varchar(64), enabled boolean, order_value integer, updated_at timestamptz)");
+        jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS admin_audit_test_action_key ON audit_action_catalog(source_system, action_code)");
+        var input = getClass().getClassLoader().getResourceAsStream("config/liquibase/changelog/20261102-01_model_governance_policy_audit_catalog.xml");
+        assertThat(input).isNotNull();
+        String xml;
+        try (input) { xml = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+        String sql = xml.substring(xml.indexOf("<![CDATA[") + 9, xml.indexOf("]]>"));
+        jdbc.execute(sql);
+        jdbc.execute(sql);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM audit_action_catalog WHERE source_system='platform' AND action_code LIKE 'MODELING_GOVERNANCE_POLICY_%'", Integer.class)).isEqualTo(3);
+        var misses = mock(AuditClassificationMissRepository.class);
+        var catalog = new AuditActionCatalogService(context.getBean(AuditActionCatalogRepository.class), misses);
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var audit = new AuditV2Service(new AuditRecorder(entries, null, mapper), mock(AuditButtonRegistry.class),
+            mock(ChangeSnapshotFormatter.class), mapper, catalog);
+        for (String action : List.of("VIEW", "IMPACT", "UPDATE")) {
+            String code = "MODELING_GOVERNANCE_POLICY_" + action;
+            String title = switch (action) {
+                case "UPDATE" -> "修改模型发布治理策略";
+                case "IMPACT" -> "查看治理策略切换影响";
+                default -> "查看模型发布治理策略";
+            };
+            for (AuditResultStatus result : AuditResultStatus.values()) {
+                var saved = audit.record(AuditActionRequest.builder("sysadmin", code).sourceSystem("platform")
+                    .summary(title).result(result).target("model_governance_policy", "PLATFORM_DEFAULT", "全平台默认治理策略")
+                    .request("/api/internal/modeling/governance-policy" + ("IMPACT".equals(action) ? "/impact" : ""), "UPDATE".equals(action) ? "PUT" : "GET")
+                    .build());
+                assertThat(saved).isNotNull();
+                assertThat(saved.getModuleKey()).isEqualTo("platform.modeling");
+                assertThat(saved.getModuleName()).isEqualTo("模型管理");
+                assertThat(saved.getOperationName()).isEqualTo(title);
+                assertThat(saved.getOperationKind()).isEqualTo("UPDATE".equals(action) ? "UPDATE" : "QUERY");
+                assertThat(saved.getResult()).isEqualTo(result.code());
+                assertThat(saved.getMetadata()).doesNotContainKey("classificationReason");
+            }
+        }
+        org.mockito.Mockito.verifyNoInteractions(misses);
+        jdbc.update("UPDATE audit_action_catalog SET module_name='现场自定义模型分类' WHERE source_system='platform' AND action_code='MODELING_GOVERNANCE_POLICY_VIEW'");
+        jdbc.execute(sql);
+        assertThat(catalog.resolve("platform", "MODELING_GOVERNANCE_POLICY_VIEW").orElseThrow().moduleName()).isEqualTo("现场自定义模型分类");
+    }
+
     private List<String> search(String actor, String type, Set<String> allowed, Set<String> excluded) {
         var criteria = new AuditSearchCriteria(actor, null, null, null, null, null, null, null, null, null, null,
             null, null, allowed, excluded, false, null, null, type);

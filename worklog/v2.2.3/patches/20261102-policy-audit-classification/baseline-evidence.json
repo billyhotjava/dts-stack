@@ -1,0 +1,63 @@
+{
+  "baselineCommit": "dfb0eb4f26af6a478bb1024ace6d02f210b24747",
+  "records": [
+    {
+      "id": 15572,
+      "occurred_at": "2026-11-02T01:28:30.410144+08:00",
+      "source_system": "platform",
+      "module_key": "platform.unclassified",
+      "module_name": "未分类业务操作",
+      "button_code": "查看MODELING",
+      "operation_code": "查看MODELING",
+      "operation_name": "查看modeling",
+      "actor_id": "sysadmin",
+      "result": "SUCCESS",
+      "summary": "查看modeling",
+      "request_uri": "/api/internal/modeling/governance-policy",
+      "http_method": "GET"
+    },
+    {
+      "id": 15570,
+      "occurred_at": "2026-11-02T01:28:16.384185+08:00",
+      "source_system": "platform",
+      "module_key": "platform.unclassified",
+      "module_name": "未分类业务操作",
+      "button_code": "查看MODELING",
+      "operation_code": "查看MODELING",
+      "operation_name": "查看modeling",
+      "actor_id": "sysadmin",
+      "result": "SUCCESS",
+      "summary": "查看modeling",
+      "request_uri": "/api/internal/modeling/governance-policy",
+      "http_method": "GET"
+    },
+    {
+      "id": 15567,
+      "occurred_at": "2026-11-02T01:26:40.329318+08:00",
+      "source_system": "platform",
+      "module_key": "platform.unclassified",
+      "module_name": "未分类业务操作",
+      "button_code": "查看MODELING",
+      "operation_code": "查看MODELING",
+      "operation_name": "查看modeling",
+      "actor_id": "sysadmin",
+      "result": "SUCCESS",
+      "summary": "查看modeling",
+      "request_uri": "/api/internal/modeling/governance-policy",
+      "http_method": "GET"
+    }
+  ],
+  "containers": {
+    "dts-stack_dts-admin_1": {
+      "imageId": "sha256:9ccc804cd30c79875b7c05cfa459c95d449795b536e682675baf859eeb0c6784",
+      "startedAt": "2026-11-01T16:55:37.140678176Z",
+      "declaredRevision": "5a4b023f0a576b72349b648f96ab3bb467e90f19"
+    },
+    "dts-stack_dts-platform_1": {
+      "imageId": "sha256:24a1989f07dcb018600bf0d58a439ae76807100430bdc6dc04d1641cff6749d1",
+      "startedAt": "2026-11-01T16:56:40.434861325Z",
+      "declaredRevision": "99a77ce626b382cceec00dc3044c615f0c22b6c6"
+    }
+  },
+  "evidenceSavedAt": "2026-11-01T17:38:51.373726+00:00"
+}

@@ -174,4 +174,5 @@
     <include file="config/liquibase/changelog/20261026_01_screen_menu_label.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261101-01_admin_audit_coverage.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261101-02_admin_audit_resource_dictionary.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261102-01_model_governance_policy_audit_catalog.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

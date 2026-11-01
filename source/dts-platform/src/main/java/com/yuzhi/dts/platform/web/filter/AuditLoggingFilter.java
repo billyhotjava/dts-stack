@@ -598,6 +598,22 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         Map<String, String[]> params = request.getParameterMap();
         boolean paged = params.containsKey("page") || params.containsKey("size") || params.containsKey("limit");
 
+        String policyUri = "/api/internal/modeling/governance-policy";
+        boolean policyView = "GET".equals(method) && policyUri.equals(uri);
+        boolean policyImpact = "GET".equals(method) && (policyUri + "/impact").equals(uri);
+        boolean policyUpdate = "PUT".equals(method) && policyUri.equals(uri);
+        if (policyView || policyImpact || policyUpdate) {
+            String actionCode = "MODELING_GOVERNANCE_POLICY_" + (policyUpdate ? "UPDATE" : policyImpact ? "IMPACT" : "VIEW");
+            String title = policyUpdate ? "修改模型发布治理策略" : policyImpact ? "查看治理策略切换影响" : "查看模型发布治理策略";
+            event.module = "platform.modeling";
+            event.resourceType = "model_governance_policy";
+            event.operationType = policyUpdate ? "UPDATE" : "QUERY";
+            event.summary = title;
+            event.metadata = new HashMap<>(Map.of("actionCode", actionCode));
+            setAction(event, title, "PLATFORM_DEFAULT", true, false);
+            return;
+        }
+
         if (uri.startsWith("/api/explore/query/preview")) {
             event.module = "platform.explore";
             event.resourceType = "explore.dataset";

@@ -1,0 +1,124 @@
+{
+  "modules": {
+    "dts-platform": {
+      "tests": [
+        {
+          "name": "com.yuzhi.dts.platform.service.audit.AuditForwarderServiceTest",
+          "tests": "26",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "3.656"
+        },
+        {
+          "name": "com.yuzhi.dts.platform.service.audit.AuditServiceTest",
+          "tests": "12",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.33"
+        },
+        {
+          "name": "com.yuzhi.dts.platform.web.filter.AuditLoggingFilterTest",
+          "tests": "6",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.072"
+        },
+        {
+          "name": "com.yuzhi.dts.platform.web.filter.GovernancePolicyAuditClassificationTest",
+          "tests": "9",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.069"
+        },
+        {
+          "name": "com.yuzhi.dts.platform.web.rest.internal.ModelGovernancePolicyInternalResourceTest",
+          "tests": "9",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.113"
+        }
+      ],
+      "totals": {
+        "tests": 62,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    "dts-admin": {
+      "tests": [
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AdminAuditQueryPostgresTest",
+          "tests": "4",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "11.345"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.service.audit.AuditV2ServiceTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.154"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AdminModelGovernancePolicyResourceTest",
+          "tests": "5",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.146"
+        },
+        {
+          "name": "com.yuzhi.dts.admin.web.rest.AuditIngestResourceTest",
+          "tests": "15",
+          "failures": "0",
+          "errors": "0",
+          "skipped": "0",
+          "time": "0.792"
+        }
+      ],
+      "totals": {
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    }
+  },
+  "redTests": 9,
+  "redFailures": 9,
+  "redErrors": 0,
+  "formalDeliveryBuilt": false,
+  "deployed": false,
+  "sourceFilesSha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/filter/AuditLoggingFilter.java": "8bc03a16dc032b9d315c3c82f15f3ebf6ff98a46ba74ed99eb9e4cb419b3b855",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/web/filter/GovernancePolicyAuditClassificationTest.java": "b4b3f9ae745176fe88608ea16e984595628b0da0e6896e0ff9d5b593bd554e81",
+    "source/dts-admin/src/main/resources/config/liquibase/changelog/20261102-01_model_governance_policy_audit_catalog.xml": "66e2da5c02d242be670473574ee96a683369acd65c93392ec09b1bf6017f7675",
+    "source/dts-admin/src/main/resources/config/liquibase/master.xml": "99802a436fab9598cb4d0aacbf1d1eae5cba3aa355db2c43872e4975b696d255",
+    "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/AdminAuditQueryPostgresTest.java": "b4fab6264aad0135bb1943e360e5e84412999a0eee28869e3331ad6201b0030b"
+  },
+  "headAtVerification": "dfb0eb4f26af6a478bb1024ace6d02f210b24747",
+  "newPolicyBranchLineCoverage": {
+    "fromLine": 601,
+    "toLine": 616,
+    "covered": 14,
+    "missed": 0
+  },
+  "gitnexus": {
+    "scopedFiles": 8,
+    "reportedSymbols": 11,
+    "resolvedAffectedProcesses": 0,
+    "risk": "LOW",
+    "isolatedStorageAndRegistry": true,
+    "temporaryGitIndex": true,
+    "flowTracingHasBudgetLimits": true
+  }
+}
