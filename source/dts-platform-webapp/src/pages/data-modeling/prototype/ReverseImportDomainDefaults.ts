@@ -1,10 +1,19 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
+import type { ImportKeyMappings } from "./ReverseImportKeyMappings";
 import type { ImportCustomFields } from "./ReverseImportValueSources";
 
-/** A whole-package domain change reaches only models without a package key or an item domain override. */
-export function batchDomainModelIds(inspection: DbtArchiveInspection, custom: ImportCustomFields): string[] {
+/** A batch domain change reaches every model still inheriting it; explicit item and group domains stay pinned. */
+export function batchDomainModelIds(
+	inspection: DbtArchiveInspection,
+	custom: ImportCustomFields,
+	mappings: ImportKeyMappings = {},
+): string[] {
 	return inspection.package.models
-		.filter((model) => !model.semantics?.domainCode?.trim() && !custom[model.dbtUniqueId]?.includes("domainId"))
+		.filter(
+			(model) =>
+				!custom[model.dbtUniqueId]?.includes("domainId") &&
+				!mappings.DOMAIN?.[model.semantics?.domainCode?.trim() || ""],
+		)
 		.map((model) => model.dbtUniqueId);
 }
 

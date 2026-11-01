@@ -74,7 +74,7 @@ export function resolveImportDefaults(
 			const next = applyModelSecurityLevel(
 				{
 					...inherited,
-                    domainId: model.semantics?.domainCode?.trim() ? undefined : defaults.domainId || undefined,
+                    domainId: defaults.domainId || undefined,
 					businessProcessId: type === "FACT" ? defaults.businessProcessId || undefined : undefined,
 					dataMartId: type === "APPLICATION" ? defaults.dataMartId || undefined : undefined,
 					subjectDomainId: type === "APPLICATION" ? defaults.subjectDomainId || undefined : undefined,

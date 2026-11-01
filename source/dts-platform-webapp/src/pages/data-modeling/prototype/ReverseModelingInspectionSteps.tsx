@@ -83,7 +83,7 @@ export function previewReadinessIssues({
 }: PreviewReadinessInput): string[] {
 	if (!inspection) return ["请先完成包检查"];
 	const issues: string[] = [];
-	if (!planId) issues.push("请选择数仓规划");
+	if (!planId) issues.push("请先建立当前部门公共层");
 	if (!selected.length) issues.push("请至少勾选一个可导入模型");
 	issues.push(...resolveImportSourceReadiness(inspection.package, selected, sources, sourceMappings).issues);
 	const byId = new Map(inspection.package.models.map((model) => [model.dbtUniqueId, model]));
@@ -159,7 +159,8 @@ type ConfirmStepProps = {
 	plansLoading: boolean;
 	/** Rendered in place of the empty plan hint, e.g. the department public-layer initializer. */
 	planInitializer?: ReactNode;
-	onPlanId: (value: string) => void;
+	/** Compatibility for embedded callers; department ownership is no longer selectable here. */
+    onPlanId?: (value: string) => void;
 	selected: string[];
 	onSelected: (ids: string[]) => void;
 	domains: ModelingImportDomainBinding[];
@@ -188,7 +189,6 @@ export function ConfirmStep(props: ConfirmStepProps) {
 		planId,
 		plansLoading,
 		planInitializer,
-		onPlanId,
 		selected,
 		onSelected,
 		domains,
@@ -218,7 +218,8 @@ export function ConfirmStep(props: ConfirmStepProps) {
 	);
 	const packageSources = requiredImportSources(inspection.package, selected);
 	const mappedSources = packageSources.filter(([sourceId]) => sourceMappings[sourceId]).length;
-	const planName = plans.find((plan) => plan.id === planId)?.name || planId;
+	const currentPlan = plans.find((plan) => plan.id === planId);
+    const planName = currentPlan?.name?.endsWith("公共层") ? currentPlan.name : "当前部门公共层";
 	const diagnostics =
 		inspection.report?.diagnostics ||
 		inspection.compatibility.issues.map((issue) => ({
@@ -333,30 +334,26 @@ export function ConfirmStep(props: ConfirmStepProps) {
 				</details>
 			) : null}
 			<ReverseImportSection
-				title="数仓规划与来源"
+				title="部门公共层与数据来源"
 				summary={
 					<>
-						{planId ? planName : "未选择数仓规划"}
+						{currentPlan ? planName : "尚未建立部门公共层"}
 						{packageSources.length ? ` · 来源已映射 ${mappedSources}/${packageSources.length}` : ""}
 					</>
 				}
 			>
 				<div className="dmx-mapping-grid">
 					<label className="dmx-reverse-plan">
-						<span>数仓规划</span>
-						<select disabled={plansLoading} onChange={(event) => onPlanId(event.target.value)} value={planId}>
-							<option value="">请选择已确认的数仓规划</option>
-							{plans.map((plan) => (
-								<option key={plan.id} value={plan.id}>
-									{plan.name || plan.id}
-								</option>
-							))}
-						</select>
+						<span>导入所属部门公共层</span>
+                        <output aria-label="导入所属部门公共层">
+                            {plansLoading ? "正在读取部门公共层…" : currentPlan ? planName : "尚未建立部门公共层"}
+                        </output>
+                        <small className="dmx-capability-note">模型归属当前部门公共层；来源表在下方独立登记和选择。切换部门请返回模型工作台。</small>
 					</label>
-					{!plansLoading && !plans.length
+					{!plansLoading && !currentPlan
 						? planInitializer || (
 								<small className="dmx-reverse-plan-init" role="alert">
-									当前部门尚未建立部门公共层（数仓规划）。
+									当前部门尚未建立部门公共层，请先创建后继续导入。
 								</small>
 							)
 						: null}
@@ -389,7 +386,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 					<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
 				) : null}
 				{!sources.length && packageSources.length ? (
-					<p role="alert">当前数仓规划没有已确认的来源，请先登记来源。</p>
+					<p role="alert">当前部门公共层没有已确认的来源，请先登记来源。</p>
 				) : null}
 				{packageSources.length ? (
 					// Same-name sources are matched automatically (the selects show the resolved binding); this is for the rest.
@@ -437,7 +434,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 				/>
 			</ReverseImportSection>
 			{batchControls || keyMappingPanel ? (
-				<ReverseImportSection title="整包设置与分组键映射">
+				<ReverseImportSection title="业务归属与发布设置">
 					{batchControls ? (
 						<ReverseImportBatchSettings
 							controls={batchControls}

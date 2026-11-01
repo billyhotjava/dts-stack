@@ -1,5 +1,7 @@
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
+import type { ImportBatchDefaults } from "./ReverseImportBatchSettings";
+import { ReverseImportSection } from "./ReverseImportSection";
 import type { ImportClassificationFloors } from "./ReverseImportFieldLevelPlan";
 import { mergeImportFieldSecurity } from "./ReverseImportFieldSecurity";
 import { atLeastPackageFloor, raiseToImportFloor } from "./ReverseImportPackageMetadata";
@@ -8,8 +10,8 @@ import { applyModelSecurityLevel } from "./ReverseModelingInspectionSteps";
 
 /**
  * S106 F2-T01 (Q2 = A): package-local grouping keys are mapped to target objects by explicit operator choice,
- * once per key. Nothing is pre-selected by matching codes or names; only mappings confirmed in an earlier
- * import of the same dbt project into the same plan are offered again.
+ * once per key when it differs from the explicitly selected batch default. No targets are inferred by
+ * matching names/codes; confirmed mappings from the same project and public layer may be offered again.
  */
 export type ImportKeyType = "DOMAIN" | "BUSINESS_PROCESS" | "DATA_MART" | "SUBJECT_DOMAIN" | "DIMENSION_DEFINITION";
 export type ImportKeyMappings = Partial<Record<ImportKeyType, Record<string, string>>>;
@@ -76,11 +78,12 @@ export function effectiveDomainMappings(
 	packageDomains: string[],
 	batchDomainMappings: Record<string, string>,
 	keyMappings: ImportKeyMappings,
+    batchDefaultDomainId = "",
 ): Record<string, string> {
 	const result: Record<string, string> = { ...batchDomainMappings };
 	for (const code of packageDomains) {
-		const confirmed = keyMappings.DOMAIN?.[code];
-		if (confirmed) result[code] = confirmed;
+		const target = keyMappings.DOMAIN?.[code] || result[code] || batchDefaultDomainId;
+        if (target) result[code] = target;
 	}
 	return result;
 }
@@ -116,15 +119,15 @@ export function applyKeyMappings(
 		const keyed = {
 			...current,
             domainId: fields.includes("domainId") ? current.domainId :
-                modelKey(model, "DOMAIN") ? keyMappings.DOMAIN?.[modelKey(model, "DOMAIN")] : current.domainId,
+                keyMappings.DOMAIN?.[modelKey(model, "DOMAIN")] || current.domainId,
             dimensionDefinitionId: fields.includes("dimensionDefinitionId") ? current.dimensionDefinitionId :
-                type === "DIMENSION" ? keyMappings.DIMENSION_DEFINITION?.[modelKey(model, "DIMENSION_DEFINITION")] : undefined,
+                type === "DIMENSION" ? keyMappings.DIMENSION_DEFINITION?.[modelKey(model, "DIMENSION_DEFINITION")] || current.dimensionDefinitionId : undefined,
 
 			businessProcessId:
-				type === "FACT" && !fields.includes("businessProcessId") && modelKey(model, "BUSINESS_PROCESS") ? process : current.businessProcessId,
-			dataMartId: type === "APPLICATION" && !fields.includes("dataMartId") && modelKey(model, "DATA_MART") ? mart : current.dataMartId,
+				type === "FACT" && !fields.includes("businessProcessId") && modelKey(model, "BUSINESS_PROCESS") ? process || current.businessProcessId : current.businessProcessId,
+			dataMartId: type === "APPLICATION" && !fields.includes("dataMartId") && modelKey(model, "DATA_MART") ? mart || current.dataMartId : current.dataMartId,
 			subjectDomainId:
-				type === "APPLICATION" && !fields.includes("subjectDomainId") && modelKey(model, "SUBJECT_DOMAIN") ? subject : current.subjectDomainId,
+				type === "APPLICATION" && !fields.includes("subjectDomainId") && modelKey(model, "SUBJECT_DOMAIN") ? subject || current.subjectDomainId : current.subjectDomainId,
 		};
 		// The release gate takes the maximum of sealed upstream and explicit field levels, so a key level can
 		// only raise a model's output classification; it never lowers what upstream evidence requires.
@@ -193,6 +196,7 @@ export function ReverseImportKeyMappings({
 	onChange,
 	domainLevels = {},
 	onDomainLevelChange,
+	defaults,
 }: {
 	keys: PackageGroupKey[];
 	context: KeyContext;
@@ -200,51 +204,89 @@ export function ReverseImportKeyMappings({
 	onChange: (type: ImportKeyType, key: string, target: string) => void;
 	domainLevels?: DomainSecurityLevels;
 	onDomainLevelChange?: (key: string, level: string) => void;
+	defaults?: ImportBatchDefaults;
 }) {
 	if (!keys.length) return null;
-	const unmapped = keys.filter((item) => !mappings[item.type]?.[item.key]).length;
-	return (
-		<section className="dmx-import-batch-settings" aria-label="包内分组键映射">
-			{/* Precedence: item override > confirmed key mapping > whole-package default; nothing is pre-selected. */}
-			<h4>包内分组键映射{unmapped ? `（${unmapped} 个未确认）` : ""}</h4>
-			<div className="dmx-mapping-grid">
-				{keys.map((item) => (
-					<label key={`${item.type}:${item.key}`}>
-						<span>
-							{KEY_TYPE_LABELS[item.type]} {item.key}（{item.models} 个模型）
-						</span>
-						<select
-							aria-label={`${KEY_TYPE_LABELS[item.type]}键 ${item.key}`}
-							value={mappings[item.type]?.[item.key] || ""}
-							onChange={(event) => onChange(item.type, item.key, event.target.value)}
-						>
-							<option value="">请选择{KEY_TYPE_LABELS[item.type]}</option>
-                            {item.portableDefinitionId && !(context.dimensionDefinitions || []).some((definition) => definition.id === item.portableDefinitionId) ?
-                                <option value={item.portableDefinitionId}>使用包内定义新建：{item.portableDefinitionName}</option> : null}
-
-							{keyMappingOptions(item.type, context).map((option) => (
-								<option key={option.value} value={option.value}>
-									{option.label}
-								</option>
-							))}
-						</select>
-						{item.type === "DOMAIN" && onDomainLevelChange ? (
-							<select
-								aria-label={`数据域键 ${item.key} 发布密级`}
-								value={domainLevels[item.key] || ""}
-								onChange={(event) => onDomainLevelChange(item.key, event.target.value)}
-							>
-								<option value="">沿用整包发布密级</option>
-								{SECURITY_LEVEL_OPTIONS.map(([value, label]) => (
-									<option key={value} value={value}>
-										{label}
-									</option>
-								))}
-							</select>
-						) : null}
-					</label>
+	const definitions = keys.filter((item) => item.type === "DIMENSION_DEFINITION");
+	const groups = keys.filter((item) => item.type !== "DIMENSION_DEFINITION");
+	const inherited: Partial<Record<ImportKeyType, string>> = {
+		DOMAIN: defaults?.domainId,
+		BUSINESS_PROCESS: defaults?.businessProcessId,
+		DATA_MART: defaults?.dataMartId,
+		SUBJECT_DOMAIN: defaults?.subjectDomainId,
+	};
+	const differences = groups.filter((item) => Boolean(mappings[item.type]?.[item.key])).length;
+	const inheritedLabel = (item: PackageGroupKey) => {
+		const value = inherited[item.type];
+		const name = keyMappingOptions(item.type, context).find((option) => option.value === value)?.label;
+		return name ? "沿用整包设置：" + name : "沿用整包设置（尚未设置）";
+	};
+	const field = (item: PackageGroupKey) => (
+		<label key={item.type + ":" + item.key}>
+			<span>
+				{item.type === "DIMENSION_DEFINITION"
+					? item.portableDefinitionName || item.key
+					: KEY_TYPE_LABELS[item.type] + " " + item.key}
+				（{item.models} 个模型）
+			</span>
+			<select
+				aria-label={KEY_TYPE_LABELS[item.type] + "键 " + item.key}
+				value={mappings[item.type]?.[item.key] || ""}
+				onChange={(event) => onChange(item.type, item.key, event.target.value)}
+			>
+				<option value="">
+					{item.type === "DIMENSION_DEFINITION" ? "稍后完善；已有绑定保持不变" : inheritedLabel(item)}
+				</option>
+				{item.portableDefinitionId &&
+				!(context.dimensionDefinitions || []).some((definition) => definition.id === item.portableDefinitionId) ? (
+					<option value={item.portableDefinitionId}>使用包内定义新建：{item.portableDefinitionName}</option>
+				) : null}
+				{keyMappingOptions(item.type, context).map((option) => (
+					<option key={option.value} value={option.value}>
+						{option.label}
+					</option>
 				))}
-			</div>
-		</section>
+			</select>
+			{item.type === "DOMAIN" && onDomainLevelChange ? (
+				<select
+					aria-label={"数据域键 " + item.key + " 发布密级"}
+					value={domainLevels[item.key] || ""}
+					onChange={(event) => onDomainLevelChange(item.key, event.target.value)}
+				>
+					<option value="">沿用整包发布密级</option>
+					{SECURITY_LEVEL_OPTIONS.map(([value, label]) => (
+						<option key={value} value={value}>
+							{label}
+						</option>
+					))}
+				</select>
+			) : null}
+		</label>
+	);
+	return (
+		<>
+			{definitions.length ? (
+				<section className="dmx-import-batch-settings" aria-label="维度定义引用">
+					<h4>维度定义引用</h4>
+					<p className="dmx-capability-note">
+						已绑定的维度表重导时保留原有引用；新维度表可复用已有定义或使用包内定义创建，也可先导入草稿再完善。
+					</p>
+					<div className="dmx-mapping-grid">{definitions.map(field)}</div>
+				</section>
+			) : null}
+			{groups.length ? (
+				<ReverseImportSection
+					title="分组差异设置（可选）"
+					nested
+					defaultOpen={false}
+					summary={differences ? "已单独设置 " + differences + " 组" : "全部沿用整包设置"}
+				>
+					<p className="dmx-capability-note">
+						只有部分模型需要使用不同的数据域、业务过程或应用归属时才在这里设置。未单独设置的分组自动继承整包设置。
+					</p>
+					<div className="dmx-mapping-grid">{groups.map(field)}</div>
+				</ReverseImportSection>
+			) : null}
+		</>
 	);
 }

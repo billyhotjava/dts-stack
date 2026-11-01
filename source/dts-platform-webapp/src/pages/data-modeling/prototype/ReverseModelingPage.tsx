@@ -227,8 +227,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 	);
 	const groupKeys = useMemo(() => packageGroupKeys(inspection), [inspection]);
 	const requestDomainMappings = useMemo(
-		() => effectiveDomainMappings(packageDomains, domainMappings, keyMappings),
-		[packageDomains, domainMappings, keyMappings],
+		() => effectiveDomainMappings(packageDomains, domainMappings, keyMappings, batch.defaults.domainId),
+		[packageDomains, domainMappings, keyMappings, batch.defaults.domainId],
 	);
 	const projectKey = inspection?.package.dbt?.projectName || "";
 	useEffect(() => {
@@ -631,19 +631,6 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 								domainMappings={requestDomainMappings}
 								domains={planContext.domains}
 								inspection={inspection}
-								onPlanId={(id) => {
-									setPlanId(id);
-									setSourceMappings({}); setDomainMappings({}); setKeyMappings({}); setDomainLevels({});
-									batch.reset(true);
-									setSemanticOverrides((current) =>
-										Object.fromEntries(
-											Object.entries(current).map(([key, value]) => [
-												key,
-												{ ...value, domainId: undefined, dimensionDefinitionId: undefined, businessProcessId: undefined, dataMartId: undefined, subjectDomainId: undefined },
-											]),
-										),
-									);
-								}}
 								onDomainMapping={(code, value) => { setDomainMappings((current) => ({ ...current, [code]: value })); setKeyMappings((current) => ({ ...current, DOMAIN: { ...current.DOMAIN, [code]: value } })); }}
 								onRenameMappings={setRenameMappings}
 								onSelected={setSelected}
@@ -664,13 +651,16 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 										keys={groupKeys}
 										context={planContext}
 										mappings={keyMappings}
+										defaults={batch.defaults}
 										domainLevels={domainLevels}
 										onDomainLevelChange={(key, level) => setDomainLevels((current) => ({ ...current, [key]: level }))}
 										onChange={(type, key, target) =>
-											setKeyMappings((current) => ({
-												...current,
-												[type]: { ...(current[type] || {}), [key]: target },
-											}))
+											setKeyMappings((current) => {
+												const values = { ...(current[type] || {}) };
+												if (target) values[key] = target;
+												else delete values[key];
+												return { ...current, [type]: values };
+											})
 										}
 									/>
 								}
@@ -708,9 +698,8 @@ export function ReverseModelingPage({ route }: { route: DataModelingRoute }) {
 									onInherit: batch.inherit,
                                     onChange: (next) => {
                                         if (next.domainId !== batch.defaults.domainId) {
-                                            const ids = batchDomainModelIds(inspection, batch.customFields);
+                                            const ids = batchDomainModelIds(inspection, batch.customFields, keyMappings);
                                             batch.inheritMany(ids, ["businessProcessId"]);
-                                            setDomainMappings((current) => ({ ...current, ...Object.fromEntries(ids.map((id) => [id, next.domainId])) }));
                                             setSemanticOverrides((current) => clearImportDomainProcesses(current, ids));
                                         }
                                         batch.setDefaults(next);
