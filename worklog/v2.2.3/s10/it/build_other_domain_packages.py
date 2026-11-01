@@ -29,9 +29,8 @@ PG_IMAGE = pjmpack.PG_IMAGE
 INPUTS = {
     "finance": {"finance-dbt-model-reverse-import.zip": "bb88be27848f65c648014fc192493a36add263873d910b756ffb1f0b51fae6cb",
                 "ods/finance-ods-model.zip": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513"},
-    "patent": {"patent-model-import-20260907.zip": "76bce6f104cc2c69d0902b9d6bf625b33a10c9bf79fb5501d3b5a46c653df3e5"},
 }
-EXPECTED = {"finance": (25, 21), "patent": (1, 1)}
+EXPECTED = {"finance": (25, 21)}
 
 
 def extract(domain, project):

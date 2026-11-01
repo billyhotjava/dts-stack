@@ -27,3 +27,7 @@
 GitNexus 记录：阶段提交前 detect-changes 识别 40 文件/73 符号，LOW；提示语修正前 impact 返回 CRITICAL（904 符号/72 流程），但节点包含 NUL、乱码和空路径。全仓引用搜索核实生成函数仅由本脚本 main 调用，Java 和前端无调用入口；修正严格限定六条显示说明，SQL 和组件 ID 差异断言通过。修正提交前 detect-changes 为 3 文件/1 符号、LOW。图索引完整性问题未作为本次模型功能修复，不据该异常图宣称全仓影响认证。
 
 交付总清单：check_content.py --origins 通过；本分支 check_screens.cjs 检查 26 张现有及新增大屏全部通过；CONTENT-SHA256SUMS 已复核。新增专利部分为 7 个 SQL 节点、1 份工作簿（100 条）、1 张大屏、15 条数据查询。
+
+## 2026-11-01 r3 交付复核
+
+当前仅保留 patent-dbt-model-20261101-r3-integrated.zip；源码输入提交 5f61a71550933ff109f0814897a5b2652ced191a，SHA256 a6a068ef855d2e1d6fe28207ad34a1fe5fde8e22c768e63695f50319923e925d。通过正式 ARM64 工具镜像在隔离 PostgreSQL 完成 parse、重复 build、ODS 重建保留数据、Excel 独立对账、重复接入、空表、无效日期与未知枚举、docs generate。应用表已声明消费场景。旧包与旧旁挂证据按用户要求移出当前目录，以上旧记录仅为历史结果。未构建/部署应用镜像或执行现场导入。

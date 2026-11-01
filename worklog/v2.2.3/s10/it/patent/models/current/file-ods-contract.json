@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
+  "sourceCommit": "5f61a71550933ff109f0814897a5b2652ced191a",
   "businessStringType": "varchar(500)",
   "technicalColumns": [
     {
@@ -55,6 +55,9 @@
   ],
   "landingSql": {
     "ods_patent_register": {
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_patent_register\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_patent_register\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
+      ],
       "preSql": [
         "create table \"public\".\"ods_patent_register\" (\"id\" bigserial primary key, \"seq_no\" varchar(500), \"patent_name\" varchar(500), \"patent_type\" varchar(500), \"patent_no\" varchar(500), \"application_date\" varchar(500), \"authorization_date\" varchar(500), \"first_publication_date\" varchar(500), \"patentee\" varchar(500), \"inventors\" varchar(500), \"department_name\" varchar(500), \"agency_name\" varchar(500), \"patent_status\" varchar(500), \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
         "CREATE TABLE IF NOT EXISTS \"ods_patent_register\" (\"id\" bigserial primary key, \"seq_no\" varchar(500), \"patent_name\" varchar(500), \"patent_type\" varchar(500), \"patent_no\" varchar(500), \"application_date\" varchar(500), \"authorization_date\" varchar(500), \"first_publication_date\" varchar(500), \"patentee\" varchar(500), \"inventors\" varchar(500), \"department_name\" varchar(500), \"agency_name\" varchar(500), \"patent_status\" varchar(500), \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_patent_register.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_patent_register.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_patent_register.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_patent_register.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_patent_register.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_patent_register.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_patent_register.xlsx', \"_dts_row_number\" INTEGER)",
@@ -100,9 +103,6 @@
         "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
         "ALTER TABLE \"ods_patent_register\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_patent_register.xlsx'",
         "ALTER TABLE \"ods_patent_register\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
-      ],
-      "postSql": [
-        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_patent_register\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_patent_register\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
       ]
     }
   },

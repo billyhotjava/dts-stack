@@ -22,7 +22,7 @@ it/
 | 项目管理 | [pjm-dbt-model-20261020-r2-integrated.zip](pjm/models/pjm-dbt-model-20261020-r2-integrated.zip) | 73 / 53 / 10 | [10 份 Excel，155 行](pjm/testdata/project-management/) | [12 张当前屏](pjm/screens/current/project-management/) + [2 张候选](pjm/screens/candidates/) |
 | 独立设备 | [eqp-dbt-model-20261026-integrated.zip](eqp/models/eqp-dbt-model-20261026-integrated.zip) | 23 / 19 / 4 | [4 份 Excel，187 行](eqp/testdata/) | [设备跟踪](eqp/screens/gpmc-eqp-tracking-20261026-r3.json)、[设备风险](eqp/screens/gpmc-eqp-risk-20261026.json) |
 | 财务 | [finance-dbt-model-20261026-integrated.zip](finance/models/finance-dbt-model-20261026-integrated.zip) | 25 / 21 / 4 | [4 份 Excel，78 行](finance/testdata/) | [4 张 Jira 大屏](finance/screens/README.md) |
-| 专利 | [patent-dbt-model-20261101-r2-integrated.zip](patent/models/patent-dbt-model-20261101-r2-integrated.zip) | 7 / 6 / 1 | [正式 Excel，100 条](patent/testdata/README.md) | [专利数据中心](patent/screens/current/s10-patent-overview.json) |
+| 专利 | [patent-dbt-model-20261101-r3-integrated.zip](patent/models/patent-dbt-model-20261101-r3-integrated.zip) | 7 / 6 / 1 | [正式 Excel，100 条](patent/testdata/README.md) | [专利数据中心](patent/screens/current/s10-patent-overview.json) |
 
 各域 `models/` 下还留有 5 个旧日期 ZIP（eqp 20261017/20261018/20261019、pjm 20261015/20261018）、已被替换的 eqp/finance r2 包和从退役的 v4 移来的 `pjm-dbt-model-v4.zip`、`finance-dbt-model-v4.zip`，它们是平台 Java 测试和 `test_package_inventory_*.py` 的固定输入；r2 包同样被 `ModelArchiveDeliveredPackagesTest` 按哈希引用，删除或替换前要先改测试。
 

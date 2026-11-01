@@ -108,12 +108,11 @@ def read_xlsx(path: Path, sheet: str | None = None) -> list[list[str]]:
         return [r + [""] * (width - len(r)) for r in rows]
 
 
-# Directories whose files also live in a ZIP. pjm/patent keep the original ZIP byte for byte and may carry extra
+# Directories whose files also live in a ZIP. pjm keeps the original ZIP byte for byte and may carry extra
 # hand-maintained files; the finance ZIP is rebuilt from its directory by build-deploy.sh, so the two must match exactly.
 PACKAGED = [
     ("pjm/models/dbt_model", "pjm/models/pjm-dbt-model-20261014.zip", "", False),
     ("finance/models/dbt_model", "finance/models/finance-dbt-model-reverse-import.zip", "dbt_model/", True),
-    ("patent/models/dbt_model", "patent/models/patent-model-import-20260907.zip", "", False),
 ]
 SEALED = [
     "pjm/models/metric-handbook.md", "pjm/models/metric-registry.json", "pjm/models/pjm-dbt-model-20261014.zip.sha256",

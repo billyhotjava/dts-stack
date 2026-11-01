@@ -278,7 +278,7 @@
       "sourceCommit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732"
     },
     "patent": {
-      "modelPackage": "patent/models/patent-dbt-model-20261101-r2-integrated.zip",
+      "modelPackage": "patent/models/patent-dbt-model-20261101-r3-integrated.zip",
       "sqlModels": 7,
       "fixtureRows": 100,
       "excel": [
@@ -322,7 +322,7 @@
           "name": "专利数据中心"
         }
       ],
-      "note": "Formal workbook Sheet1 only, four original types, source SHA 5998ce9811cff556c9862659682b0c8e54b3ddaa; actual platform import/page acceptance not executed."
+      "note": "Formal workbook Sheet1 only, four original types; r3 source SHA 5f61a71550933ff109f0814897a5b2652ced191a; consumption scenario declared; isolated dbt QA passed, deployed import acceptance not executed."
     }
   },
   "files": [
@@ -736,12 +736,12 @@
     {
       "path": "patent/README.md",
       "kind": "support",
-      "sha256": "905aeadcd655c79ec66f62faeff0b2bd19a0fe287bc151e8cf50f15b82f64a7c"
+      "sha256": "c04853c5332186387923fa0dc41bb7b040225afc19ff4f05f5da4c96fd68c8d8"
     },
     {
       "path": "patent/models/README.md",
       "kind": "support",
-      "sha256": "671bf3d47e4caa5c4f6c6833733cb51d595dc803ba14093a160bf3c67c83635f"
+      "sha256": "8f0669cffb7ba30dc50954592badb7d9b7df238f9dff790b99de7cebb180613f"
     },
     {
       "path": "patent/models/build_integrated_package.py",
@@ -776,7 +776,7 @@
     {
       "path": "patent/models/current/file-ods-contract.json",
       "kind": "support",
-      "sha256": "0bbcb8bfcdf9e903a2a674c2cced7a7f1e09d5e9388a69603edd2f6b10d9f722"
+      "sha256": "fe55835bbc7fdc82ea96671b340a54599cdb316daa63179e296538693835d1b8"
     },
     {
       "path": "patent/models/current/macros/dts_schema_only.sql",
@@ -861,12 +861,7 @@
     {
       "path": "patent/models/current/models/schema.yml",
       "kind": "support",
-      "sha256": "aafdd3d6a1f64045cbe83675e4c07eb0cba28aa43068e3dbd8ae01b0e8018f57",
-      "origin": {
-        "commit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
-        "path": "worklog/v2.2.3/s10/it/patent/models/current/models/schema.yml",
-        "sha256": "aafdd3d6a1f64045cbe83675e4c07eb0cba28aa43068e3dbd8ae01b0e8018f57"
-      }
+      "sha256": "c8ceaab885bc1782ad9184ff1b21100c7908236d92b2f7306ca0140d7012f35e"
     },
     {
       "path": "patent/models/current/models/stg/stg_patent__register.sql",
@@ -881,17 +876,17 @@
     {
       "path": "patent/models/current/ods-tables.json",
       "kind": "support",
-      "sha256": "fc96310f8c73ab89cfa5fff5b77a10c48569137de9ac60d675350b3d5e8e2c3c"
+      "sha256": "fae7ec2b0e067ec12f72e1946705572e1f3553b9f874b8ce8979ac11ed71ec8a"
     },
     {
       "path": "patent/models/current/package-build-evidence.json",
       "kind": "support",
-      "sha256": "1e5627ebc7b9960a6060727fa255251e3a3caddd456a4839d3a502cd1909d16f"
+      "sha256": "3035c552cb1fdadd433001570752b2024920f787546132c10172bbda04ed7f07"
     },
     {
       "path": "patent/models/current/package-contract.yml",
       "kind": "support",
-      "sha256": "e66679d01277bb4690f0a35daf6d6e89d8cf6771209273c3cebb71ae738993c2"
+      "sha256": "0d787437f7a6a5d587166aa93c4b8d65dd33438f920533a981f54ae0e5b67fed"
     },
     {
       "path": "patent/models/current/tests/test_patent_date_and_status.sql",
@@ -914,19 +909,19 @@
       }
     },
     {
-      "path": "patent/models/patent-dbt-model-20261101-r2-integrated.zip",
-      "kind": "model",
-      "sha256": "3ab204f059685db59868b54a763dd1f5561455fc7df9cb18098bccb6719c1841"
+      "path": "patent/models/patent-dbt-model-20261101-r3-integrated.zip",
+      "kind": "model-package",
+      "sha256": "a6a068ef855d2e1d6fe28207ad34a1fe5fde8e22c768e63695f50319923e925d"
     },
     {
-      "path": "patent/models/patent-dbt-model-20261101-r2-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "c59e91a760918b98c08dc069440b1448e5ecc3b8d4d3d5a48dd047dcf47d76c0"
+      "path": "patent/models/patent-dbt-model-20261101-r3-integrated.zip.sha256",
+      "kind": "verification",
+      "sha256": "2d9fa66299766667b5f214787c768192f238487ea8e5428b0e95ea80de7a22a7"
     },
     {
-      "path": "patent/models/patent-integrated-build-evidence-20261101-r2.json",
-      "kind": "support",
-      "sha256": "1e5627ebc7b9960a6060727fa255251e3a3caddd456a4839d3a502cd1909d16f"
+      "path": "patent/models/patent-integrated-build-evidence-20261101-r3.json",
+      "kind": "verification",
+      "sha256": "3035c552cb1fdadd433001570752b2024920f787546132c10172bbda04ed7f07"
     },
     {
       "path": "patent/planning/asset-map.json",
@@ -1009,6 +1004,11 @@
       }
     },
     {
+      "path": "patent/test_patent_import_metadata.py",
+      "kind": "verification",
+      "sha256": "fb016c599297add069dae4aa50447ac5d71e5a866ccc6a709fb544b26375bbea"
+    },
+    {
       "path": "patent/testdata/9259_专利测试数据_20260204.xlsx",
       "kind": "testdata",
       "sha256": "c08778ba818f074620d3f2ed782bb5ff0f214885236406807b28b80752bafce4",
@@ -1061,7 +1061,7 @@
     {
       "path": "patent/verify/VERIFICATION.md",
       "kind": "support",
-      "sha256": "aab15add43ea821632c5a03a69f176e01ac9107c42190cf0deb9fa1217460325"
+      "sha256": "30ca1fd0cc60a5ec7a9a12fb8134ff70df213a03369116930bd104725d4730ed"
     },
     {
       "path": "patent/verify/check_screen.cjs",
@@ -1076,7 +1076,7 @@
     {
       "path": "patent/verify/checks-summary.json",
       "kind": "support",
-      "sha256": "37dc2b9662af969ab377b7e8b4fce501d44829eb274b7fd164f1467ecc65bf1a"
+      "sha256": "1e62e07d433e8e9855e657a711e4a855d4dad25fcac04c230d0c3bab1fe41af5"
     },
     {
       "path": "patent/verify/domain-profile.md",

@@ -2,7 +2,7 @@
 
 本目录以正式 Excel [9259_专利测试数据_20260204.xlsx](testdata/9259_专利测试数据_20260204.xlsx) 为输入：Sheet1 共 100 条、12 列，原文件 SHA256 为 `c08778ba818f074620d3f2ed782bb5ff0f214885236406807b28b80752bafce4`。Sheet2 只有日期列，无业务表头，不重复接入。
 
-- [正式模型包](models/patent-dbt-model-20261101-r2-integrated.zip)，源码提交 `5998ce9811cff556c9862659682b0c8e54b3ddaa`。
+- [正式模型包](models/patent-dbt-model-20261101-r3-integrated.zip)，源码提交 `5f61a71550933ff109f0814897a5b2652ced191a`。
 - [当前 dbt 源码](models/current/)：7 个 SQL 节点、6 个可导入模型，含 1 张文件 ODS；无外部 source，无 dbt 依赖包。
 - [大屏 JSON](screens/current/s10-patent-overview.json)：复用既有专利大屏的指标、三列图表和三列明细布局，51 个标准组件、15 条真实查询。
 - [Excel 字段映射](testdata/excel-mapping.json)、[数据画像与指标口径](verify/domain-profile.md)、[验证记录](verify/VERIFICATION.md)。

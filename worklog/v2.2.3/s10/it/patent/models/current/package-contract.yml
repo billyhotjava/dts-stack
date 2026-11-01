@@ -2,7 +2,7 @@ version: 1
 package:
   name: patent-dbt-model-integrated
   dbtProject: patent_reverse_model
-  sourceCommit: 5998ce9811cff556c9862659682b0c8e54b3ddaa
+  sourceCommit: 5f61a71550933ff109f0814897a5b2652ced191a
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
 inventory:
   models: 7
