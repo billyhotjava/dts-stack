@@ -1,0 +1,60 @@
+
+  GitNexus Impact (1.6.12)
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx:ReverseModelingPage",
+    "name": "ReverseModelingPage",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx"
+  },
+  "direction": "upstream",
+  "impactedCount": 2,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 1,
+    "processes_affected": 0,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 1,
+    "2": 1
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Prototype",
+      "hits": 2,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx:DataModelingSurface",
+        "name": "DataModelingSurface",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/DataModelingSurface.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx:DataModelingPage",
+        "name": "DataModelingPage",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/DataModelingPage.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

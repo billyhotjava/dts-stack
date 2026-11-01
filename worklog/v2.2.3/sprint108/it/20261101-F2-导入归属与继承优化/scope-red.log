@@ -1,0 +1,187 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/opt/prod/s10/v2.2.3/source/dts-platform-webapp[39m
+
+ [31m❯[39m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx [2m([22m[2m11 tests[22m[2m | [22m[31m9 failed[39m[2m)[22m[33m 533[2mms[22m[39m
+[31m   [31m×[31m applies the explicitly chosen batch domain to models carrying a portable package domain key[39m[32m 14[2mms[22m[39m
+[31m   [31m×[31m keeps all inherited business context when group mappings have not been customized[39m[32m 6[2mms[22m[39m
+[31m   [31m×[31m sends inherited domains as package-key mappings and lets explicit group choices override them[39m[32m 3[2mms[22m[39m
+[31m   [31m×[31m updates inherited domains after a batch change without changing an explicit group[39m[32m 2[2mms[22m[39m
+   [32m✓[39m keeps a model's explicit domain and process above group and batch defaults[32m 2[2mms[22m[39m
+   [32m✓[39m clears an inherited process or subject only when an explicit group changes its owning domain or mart[32m 2[2mms[22m[39m
+[31m   [31m×[31m clears process overrides for batch-affected keyed models but preserves independently scoped models[39m[32m 2[2mms[22m[39m
+[31m   [31m×[31m does not erase a provided dimension reference when no replacement group mapping was selected[39m[32m 1[2mms[22m[39m
+[31m   [31m×[31m shows one fixed department public layer rather than offering legacy or foreign plan names[39m[33m 438[2mms[22m[39m
+[31m   [31m×[31m retains explicit initialization for an uninitialized department without offering another department[39m[32m 37[2mms[22m[39m
+[31m   [31m×[31m keeps group differences optional and displays dimension definitions by business name[39m[32m 24[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 9 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22mapplies the explicitly chosen batch domain to models carrying a portable package domain key
+[31m[1mAssertionError[22m: expected undefined to be 'project' // Object.is equality[39m
+
+[32m- Expected:[39m
+"project"
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m48:37[22m[39m
+    [90m 46|[39m
+    [90m 47|[39m it("applies the explicitly chosen batch domain to models carrying a po…
+    [90m 48|[39m   [34mexpect[39m([34minherited[39m()[33m.[39mfact[33m.[39mdomainId)[33m.[39m[34mtoBe[39m([32m"project"[39m)[33m;[39m
+    [90m   |[39m                                     [31m^[39m
+    [90m 49|[39m   [34mexpect[39m([34minherited[39m()[33m.[39mapp[33m.[39mdomainId)[33m.[39m[34mtoBe[39m([32m"project"[39m)[33m;[39m
+    [90m 50|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22mkeeps all inherited business context when group mappings have not been customized
+[31m[1mAssertionError[22m: expected { modelUniqueId: 'fact', …(11) } to match object { domainId: 'project', …(1) }
+(10 matching properties omitted from actual)[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[32m-   "businessProcessId": "register",[39m
+[32m-   "domainId": "project",[39m
+[31m+   "businessProcessId": undefined,[39m
+[31m+   "domainId": undefined,[39m
+[2m  }[22m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m53:23[22m[39m
+    [90m 51|[39m it("keeps all inherited business context when group mappings have not …
+    [90m 52|[39m   const result = applyKeyMappings(inspection, inherited(), {}, [], {},…
+    [90m 53|[39m   expect(result.fact).toMatchObject({ domainId: "project", businessPro…
+    [90m   |[39m                       [31m^[39m
+    [90m 54|[39m   expect(result.app).toMatchObject({ domainId: "project", dataMartId: …
+    [90m 55|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22msends inherited domains as package-key mappings and lets explicit group choices override them
+[31m[1mAssertionError[22m: expected {} to deeply equal { PATENT: 'project', …(1) }[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- {[39m
+[32m-   "FINANCE": "project",[39m
+[32m-   "PATENT": "project",[39m
+[32m- }[39m
+[31m+ {}[39m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m57:77[22m[39m
+    [90m 55|[39m })[33m;[39m
+    [90m 56|[39m it("sends inherited domains as package-key mappings and lets explicit …
+    [90m 57|[39m   expect(effectiveDomainMappings(["PATENT", "FINANCE"], {}, {}, "proje…
+    [90m   |[39m                                                                             [31m^[39m
+    [90m 58|[39m   expect(effectiveDomainMappings(["PATENT", "FINANCE"], {}, { DOMAIN: …
+    [90m 59|[39m     [33m.[39m[34mtoEqual[39m({ [33mPATENT[39m[33m:[39m [32m"project"[39m[33m,[39m [33mFINANCE[39m[33m:[39m [32m"finance"[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22mupdates inherited domains after a batch change without changing an explicit group
+[31m[1mAssertionError[22m: expected { OTHER: 'finance' } to deeply equal { PATENT: 'new-project', …(1) }[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "OTHER": "finance",[22m
+[32m-   "PATENT": "new-project",[39m
+[2m  }[22m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m64:6[22m[39m
+    [90m 62|[39m it("updates inherited domains after a batch change without changing an…
+    [90m 63|[39m   expect(effectiveDomainMappings(["PATENT", "OTHER"], {}, { DOMAIN: { …
+    [90m 64|[39m     [33m.[39m[34mtoEqual[39m({ [33mPATENT[39m[33m:[39m [32m"new-project"[39m[33m,[39m [33mOTHER[39m[33m:[39m [32m"finance"[39m })[33m;[39m
+    [90m   |[39m      [31m^[39m
+    [90m 65|[39m })[33m;[39m
+    [90m 66|[39m it("keeps a model's explicit domain and process above group and batch …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22mclears process overrides for batch-affected keyed models but preserves independently scoped models
+[31m[1mAssertionError[22m: expected [] to deeply equal [ 'fact', 'app' ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- [[39m
+[32m-   "fact",[39m
+[32m-   "app",[39m
+[32m- ][39m
+[31m+ [][39m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m80:47[22m[39m
+    [90m 78|[39m })[33m;[39m
+    [90m 79|[39m it("clears process overrides for batch-affected keyed models but prese…
+    [90m 80|[39m   [34mexpect[39m([34mbatchDomainModelIds[39m(inspection[33m,[39m {}))[33m.[39m[34mtoEqual[39m([[32m"fact"[39m[33m,[39m [32m"app"[39m])[33m;[39m
+    [90m   |[39m                                               [31m^[39m
+    [90m 81|[39m   expect(batchDomainModelIds(inspection, {}, { DOMAIN: { PATENT: "fina…
+    [90m 82|[39m   expect(batchDomainModelIds(inspection, { fact: ["domainId"] })).toEq…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22mdoes not erase a provided dimension reference when no replacement group mapping was selected
+[31m[1mAssertionError[22m: expected undefined to be 'pinned-status' // Object.is equality[39m
+
+[32m- Expected:[39m
+"pinned-status"
+
+[31m+ Received:[39m
+undefined
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m87:93[22m[39m
+
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22mshows one fixed department public layer rather than offering legacy or foreign plan names
+[31m[1mAssertionError[22m: expected null not to be null[39m
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m102:21[22m[39m
+    [90m100|[39m   [35mawait[39m [34mact[39m([35masync[39m () [33m=>[39m root[33m.[39m[34mrender[39m([33m<[39m[33mConfirmStep[39m [33m{[39m[33m...[39mp[33m}[39m [33m/[39m[33m>[39m))[33m;[39m
+    [90m101|[39m   [35mconst[39m scope [33m=[39m host[33m.[39m[34mquerySelector[39m([32m'[aria-label="部门公共层与数据来源"]'[39m)[33m;[39m
+    [90m102|[39m   [34mexpect[39m(scope)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   |[39m                     [31m^[39m
+    [90m103|[39m   [34mexpect[39m(scope[33m?.[39mtextContent)[33m.[39m[34mtoContain[39m([32m"当前部门公共层"[39m)[33m;[39m
+    [90m104|[39m   [34mexpect[39m(scope[33m?.[39mtextContent)[33m.[39mnot[33m.[39m[34mtoContain[39m([32m"ods_progress_measure_v2"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22mretains explicit initialization for an uninitialized department without offering another department
+[31m[1mAssertionError[22m: expected '检查报告与模型映射制品完整包包结构检查支持检查草稿导入能力可导入草稿后续构…' to contain '创建部门公共层'[39m
+
+Expected: [32m"创建部门公共层"[39m
+Received: [31m"检查报告与模型映射制品完整包包结构检查支持检查草稿导入能力可导入草稿后续构建环境已认证识别 2技术节点 0可导入 2待补充 0阻断 0数仓规划与来源未选择数仓规划数仓规划请选择已确认的数仓规划财务部公共层数据域 PATENT请选择已确认数据域项目管理域财务域模型清单已选择 2 / 2高级选项字段密级 · 表格批量编辑 · 重命名映射重新导入重命名映射新增映射"[39m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m112:28[22m[39m
+    [90m110|[39m   const p = { ...props(), plans: [{ id: "foreign", code: "other", name…
+    [90m111|[39m   [35mawait[39m [34mact[39m([35masync[39m () [33m=>[39m root[33m.[39m[34mrender[39m([33m<[39m[33mConfirmStep[39m [33m{[39m[33m...[39mp[33m}[39m [33m/[39m[33m>[39m))[33m;[39m
+    [90m112|[39m   [34mexpect[39m(host[33m.[39mtextContent)[33m.[39m[34mtoContain[39m([32m"创建部门公共层"[39m)[33m;[39m
+    [90m   |[39m                            [31m^[39m
+    [90m113|[39m   [34mexpect[39m(host[33m.[39mtextContent)[33m.[39mnot[33m.[39m[34mtoContain[39m([32m"财务部公共层"[39m)[33m;[39m
+    [90m114|[39m })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/9]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx[2m > [22mkeeps group differences optional and displays dimension definitions by business name
+[31m[1mAssertionError[22m: expected null not to be null[39m
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:[2m124:24[22m[39m
+    [90m122|[39m   await act(async () => root.render(<ReverseImportKeyMappings keys={pa…
+    [90m123|[39m   const advanced = host.querySelector('details[aria-label="分组差异设置（可选）"…
+    [90m124|[39m   [34mexpect[39m(advanced)[33m.[39mnot[33m.[39m[34mtoBeNull[39m()[33m;[39m
+    [90m   |[39m                        [31m^[39m
+    [90m125|[39m   [34mexpect[39m(advanced[33m.[39mopen)[33m.[39m[34mtoBe[39m([35mfalse[39m)[33m;[39m
+    [90m126|[39m   [34mexpect[39m(advanced[33m.[39mtextContent)[33m.[39m[34mtoContain[39m([32m"沿用整包设置"[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/9]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m9 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (11)[39m
+[2m   Start at [22m 23:34:13
+[2m   Duration [22m 5.70s[2m (transform 274ms, setup 0ms, import 3.89s, tests 533ms, environment 1.13s)[22m

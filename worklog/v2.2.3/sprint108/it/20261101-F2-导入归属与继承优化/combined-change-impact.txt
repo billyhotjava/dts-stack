@@ -1,0 +1,36 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 6 files, 16 symbols
+Affected processes: 11
+Risk level: high
+
+Changed symbols:
+  Function resolveImportDefaults → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportBatchSettings.tsx
+  Function batchDomainModelIds → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDomainDefaults.ts
+  Function clearImportDomainProcesses → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportDomainDefaults.ts
+  TypeAlias ImportKeyType → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function effectiveDomainMappings → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function applyKeyMappings → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Property businessProcessId → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Property subjectDomainId → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function ReverseImportKeyMappings → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function previewReadinessIssues → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx
+  TypeAlias ConfirmStepProps → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx
+  Property onPlanId → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx
+  Property selected → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx
+  Function ConfirmStep → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx
+  Function ReverseModelingPage → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx
+... and 1 more
+
+Affected execution flows:
+  • ReverseModelingPage → SelectedModelingDepartment (5 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → FieldResolutionsFromPreview (3 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → RouterPush (5 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → RouterPush (5 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → RouterPush (5 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → RouterPush (5 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → UseUserInfo (4 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → UseMenuStore (3 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → MaterializationScopeEntries (4 steps) — changed: ReverseModelingPage
+  • ReverseModelingPage → ApiGet (5 steps) — changed: ReverseModelingPage
+... and 1 more

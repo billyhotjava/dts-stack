@@ -1,0 +1,489 @@
+{
+  "kind": "deployed-production-static-assets-with-isolated-api-fixtures",
+  "browser": "156.0.8078.79",
+  "chrome95": "NOT_RUN",
+  "sourceCommit": "64ad4813a98c66c536c75a0517ebf75b4ecc7933",
+  "liveBusinessWrites": false,
+  "scenarios": [
+    {
+      "name": "fixed current department public layer hides legacy ODS-named plan and offers no alternate plan",
+      "result": "PASS"
+    },
+    {
+      "name": "desktop and narrow settings retain readable public layer, inherited defaults and named dimension references",
+      "result": "PASS",
+      "widths": {
+        "viewport": 753,
+        "document": 753
+      }
+    },
+    {
+      "name": "real wizard request preserves batch domain for all six keyed models and FACT/APPLICATION context",
+      "result": "PASS"
+    },
+    {
+      "name": "clearing a group difference resumes batch inheritance without blank target IDs",
+      "result": "PASS"
+    }
+  ],
+  "requests": [
+    {
+      "path": "/api/menu/tree",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/authorization",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-specs/creation-context",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/warehouse-plans/planning-public",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/authorization",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+      "method": "POST",
+      "query": "?planId=planning-public"
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs/inspection-job",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs/inspection-job/result",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/warehouse-plans/planning-public/baseline/categories",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/catalog/domains/tree",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/warehouse-plans/planning-public/baseline/sources",
+      "method": "GET",
+      "query": "?page=0&size=200"
+    },
+    {
+      "path": "/api/modeling/data-marts",
+      "method": "GET",
+      "query": "?status=CURRENT&offset=0&limit=100"
+    },
+    {
+      "path": "/api/modeling/subject-domains",
+      "method": "GET",
+      "query": "?status=CURRENT&offset=0&limit=100"
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/key-mappings",
+      "method": "GET",
+      "query": "?planId=planning-public&projectKey=patent_reverse_model"
+    },
+    {
+      "path": "/api/modeling/dimension-definitions",
+      "method": "GET",
+      "query": "?status=CURRENT&offset=0&limit=100"
+    },
+    {
+      "path": "/api/modeling/business-processes",
+      "method": "GET",
+      "query": "?domainId=project"
+    },
+    {
+      "path": "/api/modeling/business-processes",
+      "method": "GET",
+      "query": "?domainId=finance"
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/key-mappings",
+      "method": "GET",
+      "query": "?planId=planning-public&projectKey=patent_reverse_model"
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/configurations",
+      "method": "POST",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+      "method": "POST",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/preview-jobs/preview-job",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/preview-run",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/configurations",
+      "method": "POST",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+      "method": "POST",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/dbt/preview-jobs/preview-job",
+      "method": "GET",
+      "query": ""
+    },
+    {
+      "path": "/api/modeling/model-spec-imports/preview-run",
+      "method": "GET",
+      "query": ""
+    }
+  ],
+  "errors": [],
+  "failedRequests": [],
+  "configurations": [
+    {
+      "stagedPackageId": "fixture-package",
+      "inspectionProof": "fixture-proof",
+      "context": {
+        "planId": "planning-public",
+        "domainMappings": {
+          "PATENT": "project"
+        },
+        "sourceMappings": {},
+        "keyMappings": {
+          "DIMENSION_DEFINITION": {
+            "dim_11111111111111111111111111111111": "11111111-1111-1111-1111-111111111111",
+            "dim_22222222222222222222222222222222": "22222222-2222-2222-2222-222222222222"
+          }
+        }
+      },
+      "selectedUniqueIds": [
+        "model.patent_reverse_model.ods_patent_register",
+        "model.patent_reverse_model.dim_patent_type",
+        "model.patent_reverse_model.dim_patent_status",
+        "model.patent_reverse_model.biz_dwd_patent_register",
+        "model.patent_reverse_model.biz_dws_patent_monthly",
+        "model.patent_reverse_model.biz_ads_patent_board"
+      ],
+      "semanticOverrides": [
+        {
+          "modelUniqueId": "model.patent_reverse_model.ods_patent_register",
+          "modelType": "SOURCE",
+          "layer": "ODS",
+          "businessName": "专利登记原始表",
+          "businessDefinition": "专利登记原始表",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ]
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.dim_patent_type",
+          "modelType": "DIMENSION",
+          "layer": "DWD",
+          "businessName": "专利类型",
+          "businessDefinition": "专利类型",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ],
+          "dimensionDefinitionId": "11111111-1111-1111-1111-111111111111"
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.dim_patent_status",
+          "modelType": "DIMENSION",
+          "layer": "DWD",
+          "businessName": "专利生命周期状态",
+          "businessDefinition": "专利生命周期状态",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ],
+          "dimensionDefinitionId": "22222222-2222-2222-2222-222222222222"
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.biz_dwd_patent_register",
+          "modelType": "FACT",
+          "layer": "DWD",
+          "businessName": "专利登记明细",
+          "businessDefinition": "专利登记明细",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "businessProcessId": "patent-process",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ]
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.biz_dws_patent_monthly",
+          "modelType": "SUMMARY",
+          "layer": "DWS",
+          "businessName": "专利月汇总",
+          "businessDefinition": "专利月汇总",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ]
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.biz_ads_patent_board",
+          "modelType": "APPLICATION",
+          "layer": "ADS",
+          "businessName": "专利应用",
+          "businessDefinition": "专利应用",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "dataMartId": "mart",
+          "subjectDomainId": "subject",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ]
+        }
+      ],
+      "renameMappings": [],
+      "fieldResolutions": []
+    },
+    {
+      "stagedPackageId": "fixture-package",
+      "inspectionProof": "fixture-proof",
+      "context": {
+        "planId": "planning-public",
+        "domainMappings": {
+          "PATENT": "project"
+        },
+        "sourceMappings": {},
+        "keyMappings": {
+          "DIMENSION_DEFINITION": {
+            "dim_11111111111111111111111111111111": "11111111-1111-1111-1111-111111111111",
+            "dim_22222222222222222222222222222222": "22222222-2222-2222-2222-222222222222"
+          }
+        }
+      },
+      "selectedUniqueIds": [
+        "model.patent_reverse_model.ods_patent_register",
+        "model.patent_reverse_model.dim_patent_type",
+        "model.patent_reverse_model.dim_patent_status",
+        "model.patent_reverse_model.biz_dwd_patent_register",
+        "model.patent_reverse_model.biz_dws_patent_monthly",
+        "model.patent_reverse_model.biz_ads_patent_board"
+      ],
+      "semanticOverrides": [
+        {
+          "modelUniqueId": "model.patent_reverse_model.ods_patent_register",
+          "modelType": "SOURCE",
+          "layer": "ODS",
+          "businessName": "专利登记原始表",
+          "businessDefinition": "专利登记原始表",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ]
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.dim_patent_type",
+          "modelType": "DIMENSION",
+          "layer": "DWD",
+          "businessName": "专利类型",
+          "businessDefinition": "专利类型",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ],
+          "dimensionDefinitionId": "11111111-1111-1111-1111-111111111111"
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.dim_patent_status",
+          "modelType": "DIMENSION",
+          "layer": "DWD",
+          "businessName": "专利生命周期状态",
+          "businessDefinition": "专利生命周期状态",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ],
+          "dimensionDefinitionId": "22222222-2222-2222-2222-222222222222"
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.biz_dwd_patent_register",
+          "modelType": "FACT",
+          "layer": "DWD",
+          "businessName": "专利登记明细",
+          "businessDefinition": "专利登记明细",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "businessProcessId": "patent-process",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ]
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.biz_dws_patent_monthly",
+          "modelType": "SUMMARY",
+          "layer": "DWS",
+          "businessName": "专利月汇总",
+          "businessDefinition": "专利月汇总",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ]
+        },
+        {
+          "modelUniqueId": "model.patent_reverse_model.biz_ads_patent_board",
+          "modelType": "APPLICATION",
+          "layer": "ADS",
+          "businessName": "专利应用",
+          "businessDefinition": "专利应用",
+          "grain": {
+            "statement": "每个业务编码一行",
+            "keys": [
+              "id"
+            ]
+          },
+          "domainId": "project",
+          "dataMartId": "mart",
+          "subjectDomainId": "subject",
+          "standardBindings": [
+            {
+              "fieldName": "id",
+              "securityLevel": "INTERNAL"
+            }
+          ]
+        }
+      ],
+      "renameMappings": [],
+      "fieldResolutions": []
+    }
+  ],
+  "result": "PASS"
+}

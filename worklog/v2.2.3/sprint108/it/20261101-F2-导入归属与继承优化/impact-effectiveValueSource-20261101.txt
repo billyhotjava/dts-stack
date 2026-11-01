@@ -1,0 +1,142 @@
+
+  GitNexus Impact (1.6.12)
+{
+  "target": {
+    "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportValueSources.ts:effectiveValueSource",
+    "name": "effectiveValueSource",
+    "type": "Function",
+    "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportValueSources.ts"
+  },
+  "direction": "upstream",
+  "impactedCount": 10,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 2,
+    "processes_affected": 0,
+    "modules_affected": 2
+  },
+  "byDepthCounts": {
+    "1": 2,
+    "2": 8
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Prototype",
+      "hits": 8,
+      "impact": "direct"
+    },
+    {
+      "name": "Api",
+      "hits": 1,
+      "impact": "indirect"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportFieldSource",
+        "name": "ImportFieldSource",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.rows@80:1",
+        "name": "rows",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.columns@111:2.render@168:4",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.columns@111:2.render@185:16",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.columns@111:2.render@202:4",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.columns@111:2.render@228:4",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.columns@111:2.render@253:4",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.columns@111:2.render@274:4",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.columns@111:2.render@300:4",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:ImportSemanticsTable.columns@111:2.render@351:4",
+        "name": "render",
+        "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 2,
+    "hint": "⚠️ Index is 2 commits behind HEAD. Run analyze tool to update."
+  }
+}

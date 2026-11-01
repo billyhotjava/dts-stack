@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "64ad4813a98c66c536c75a0517ebf75b4ecc7933",
+  "imageId": "sha256:3eeb7d66ef8e0e8d42938b53accdde7369a7e5fcde0652a3be9aff3c24f9254b",
+  "frontendContainerId": "18caca855fa670919f749bb6a93a1a4f32eb213c1a6b5901195e04498c82b617",
+  "frontendState": "running",
+  "restartCount": 0,
+  "backendContainerUnchanged": true,
+  "backendHealth": "healthy",
+  "deploymentConfigurationUnchanged": true,
+  "httpsStatus": 200,
+  "servedIndexSha256": "329f1fb55a22cfdbe71f9d1e1c5904520e1e7ba084d97cff29fd75be845fb481",
+  "servedIndexMatchesContainer": true,
+  "manuallyImportedOrBuiltModels": false
+}

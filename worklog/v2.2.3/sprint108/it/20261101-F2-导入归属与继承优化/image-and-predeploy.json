@@ -1,0 +1,28 @@
+{
+  "sourceCommit": "64ad4813a98c66c536c75a0517ebf75b4ecc7933",
+  "imageTag": "dts-platform-webapp:1.0.0",
+  "imageId": "sha256:3eeb7d66ef8e0e8d42938b53accdde7369a7e5fcde0652a3be9aff3c24f9254b",
+  "architecture": "linux/arm64",
+  "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform-webapp_1.0.0-20261101234838.tar",
+  "archiveSha256": "f265c5ec4701aa7be51e8aad3cc924b63183bfe3892a8b8c675fafb07a19b449",
+  "manifest": "/opt/prod/s10/v2.2.3/builds/legacy-dist/build-manifest-20261101234838.conf",
+  "before": [
+    {
+      "name": "/dts-stack_dts-platform-webapp_1",
+      "id": "3a731148d64a85cd8e5edbae107909d2797120241256e6e120d7c5a690b7155e",
+      "image": "sha256:b9d51d8a3a54093d36937c9b47e87c798e75aed05c1734bfc9e3e7f93f30d130",
+      "startedAt": "2026-11-01T14:21:25.274995627Z"
+    },
+    {
+      "name": "/dts-stack_dts-platform_1",
+      "id": "99f3d7adee9ab97ed96f147ceba8d440caba61726d0fbf76934b31188c58d21f",
+      "image": "sha256:8e0c2cb8f5d0a47471a4f475c2ebc00e07600ccae439487a30f27a5f5a229c0e",
+      "startedAt": "2026-11-01T14:20:16.135254214Z"
+    }
+  ],
+  "deployConfigHashes": {
+    ".env": "14769137ab6e41a6e111a9a5a174f7e8bdaeda9410874855a1545fc0d81d3c70",
+    "imgversion.conf": "927b9f71ea24e9fa1058c91fc4967fd572b37bf15ff1c49122dea4fe7c2886e2",
+    "docker-compose.legacy.yml": "0c6f9fbcf62920892f16a99c0e0b2d736ee6ae4b7b668903b981bc0f3b4e414e"
+  }
+}

@@ -1,0 +1,34 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+[1m[46m RUN [49m[22m [36mv4.1.0 [39m[90m/opt/prod/s10/v2.2.3/source/dts-platform-webapp[39m
+
+ [31m❯[39m src/pages/data-modeling/prototype/ReverseImportDomainValueSource.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 9[2mms[22m[39m
+[31m   [31m×[31m labels an explicitly inherited batch domain as a batch setting even for a package domain key[39m[32m 7[2mms[22m[39m
+   [32m✓[39m keeps an explicit group above the batch setting in the source indicator[32m 0[2mms[22m[39m
+   [32m✓[39m keeps an individual domain above group and batch settings in the source indicator[32m 0[2mms[22m[39m
+   [32m✓[39m does not invent a domain when neither batch nor group nor model selected one[32m 1[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m src/pages/data-modeling/prototype/ReverseImportDomainValueSource.test.ts[2m > [22mlabels an explicitly inherited batch domain as a batch setting even for a package domain key
+[31m[1mAssertionError[22m: expected 'UNSET' to be 'BATCH_DEFAULT' // Object.is equality[39m
+
+Expected: [32m"[7mBATCH_DEFAUL[27mT"[39m
+Received: [31m"[7mUNSE[27mT"[39m
+
+[36m [2m❯[22m src/pages/data-modeling/prototype/ReverseImportDomainValueSource.test.ts:[2m9:6[22m[39m
+    [90m  7|[39m it("labels an explicitly inherited batch domain as a batch setting eve…
+    [90m  8|[39m   expect(effectiveValueSource(model, "domainId", { defaults: { ...EMPT…
+    [90m  9|[39m     [33m.[39m[34mtoBe[39m([32m"BATCH_DEFAULT"[39m)[33m;[39m
+    [90m   |[39m      [31m^[39m
+    [90m 10|[39m })[33m;[39m
+    [90m 11|[39m it("keeps an explicit group above the batch setting in the source indi…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m3 passed[39m[22m[90m (4)[39m
+[2m   Start at [22m 23:45:04
+[2m   Duration [22m 4.51s[2m (transform 419ms, setup 0ms, import 4.29s, tests 9ms, environment 0ms)[22m
