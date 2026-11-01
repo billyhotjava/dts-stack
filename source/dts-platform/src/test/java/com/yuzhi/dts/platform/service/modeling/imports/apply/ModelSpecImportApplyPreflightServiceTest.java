@@ -603,4 +603,29 @@ class ModelSpecImportApplyPreflightServiceTest {
                 error -> assertThat(error.code()).isEqualTo("MODEL_IMPORT_PREVIEW_STALE"));
     }
 
+
+    @Test
+    void crossPublicLayerKeepCurrentReportsOwnershipInsteadOfPretendingThePreviewChanged() {
+        Candidate candidate = candidate("model.pjm.fact", FACT_ID, "CONFLICT", 1, "model-before", 1, "impl-before", "[]");
+        when(repository.findOwnership(TENANT,PROJECT,"model.pjm.fact")).thenReturn(Optional.of(
+            new ModelOwnershipSnapshot(UUID.randomUUID(),FACT_ID,UUID.randomUUID(),1,"model-before",1,"impl-before",
+                "DBT_MANAGED",PROJECT,"model.pjm.fact",1,"model-before","FACT","DRAFT",null,null,"sql")));
+        assertThatThrownBy(() -> preflight.prepare(TENANT,stored(baseContext(),List.of(candidate)),
+            "preview-hash",List.of("model.pjm.fact"),null,Map.of(),Map.of(),
+            Map.of("model.pjm.fact", com.yuzhi.dts.platform.service.modeling.imports.reconciliation.ModelSpecImportReconciliationContract.ConflictResolution.KEEP_CURRENT),NOW))
+            .isInstanceOfSatisfying(ModelSpecImportApplyException.class,
+                ex -> assertThat(ex.code()).isEqualTo("MODEL_IMPORT_NODE_ALREADY_OWNED"));
+    }
+
+    @Test
+    void actualRevisionDriftInTheSamePublicLayerRemainsAStalePreview() {
+        Candidate candidate = candidate("model.pjm.fact", FACT_ID, "SKIP", 1, "model-before", 1, "impl-before", "[]");
+        when(repository.findOwnership(TENANT,PROJECT,"model.pjm.fact"))
+            .thenReturn(Optional.of(ownership(FACT_ID,2,"changed",1,"impl-before")));
+        assertThatThrownBy(() -> preflight.prepare(TENANT,stored(baseContext(),List.of(candidate)),
+            "preview-hash",List.of("model.pjm.fact"),null,NOW))
+            .isInstanceOfSatisfying(ModelSpecImportApplyException.class,
+                ex -> assertThat(ex.code()).isEqualTo("MODEL_IMPORT_PREVIEW_STALE"));
+    }
+
 }

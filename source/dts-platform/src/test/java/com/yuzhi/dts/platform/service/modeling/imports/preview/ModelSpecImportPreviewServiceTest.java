@@ -2097,4 +2097,82 @@ class ModelSpecImportPreviewServiceTest {
         assertThat(settings.hasNonNull("package")).isFalse();
     }
 
+
+    @Test
+    void reimportWithoutNewDomainMappingRetainsTheExistingPinnedDimensionDefinition() {
+        ModelPackage modelPackage = prepareOwnedDimensionReimport(true, false);
+        PreviewRequest original = request(modelPackage);
+        var response = service.preview(new PreviewRequest(original.modelPackage(), null,
+            new PreviewContext(PLAN_ID, Map.of(), Map.of()), List.of(), original.semanticOverrides(), List.of()));
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.issues()).extracting("code").doesNotContain("MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE");
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("revision").asInt()).isEqualTo(2);
+        });
+    }
+
+    @Test
+    void initialUnboundDimensionMayAcquireItsFirstDefinitionOnReimport() {
+        ModelPackage modelPackage = prepareOwnedDimensionReimport(false, false);
+        var response = service.preview(request(modelPackage));
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.issues()).extracting("code").doesNotContain("MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE");
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("revision").asInt()).isEqualTo(2);
+        });
+    }
+
+    @Test
+    void explicitlyReplacingAPinnedDimensionDefinitionStillConflicts() {
+        ModelPackage modelPackage = prepareOwnedDimensionReimport(true, false);
+        when(dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)).thenReturn(
+            Optional.of(new DimensionDefinitionImportResolver.ResolvedDimensionDefinition(
+                UUID.randomUUID(), 2, DIMENSION_CODE, DOMAIN_ID)));
+        var response = service.preview(request(modelPackage));
+        assertThat(response.items()).singleElement().satisfies(item ->
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE"));
+    }
+
+    @Test
+    void foreignPublicLayerOwnershipDoesNotInventAMissingMergeBaseOrDimensionReplacement() {
+        ModelPackage modelPackage = prepareOwnedDimensionReimport(true, true);
+        var response = service.preview(request(modelPackage));
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.CONFLICT);
+            assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_NODE_ALREADY_OWNED")
+                .doesNotContain("MODEL_IMPORT_BASE_CHECKPOINT_MISSING", "MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE");
+        });
+        verify(repository, org.mockito.Mockito.never()).findLatestMergeCheckpoint(
+            any(), any(), any(), any(), any(), any());
+    }
+
+    private ModelPackage prepareOwnedDimensionReimport(boolean initiallyBound, boolean foreignOwner) {
+        stubCurrentContext("source-v1");
+        ModelPackage modelPackage = dimensionPackageWithBlueprint();
+        PreviewRequest original = request(modelPackage);
+        service.preview(initiallyBound ? original : new PreviewRequest(original.modelPackage(), null,
+            new PreviewContext(PLAN_ID, Map.of(), Map.of()), List.of(), original.semanticOverrides(), List.of()));
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<PersistedItem>> capture = ArgumentCaptor.forClass(List.class);
+        verify(repository).save(any(PersistedRun.class), capture.capture());
+        PersistedItem created = capture.getValue().getFirst();
+        var model = readTree(created.proposedModelSpecJson());
+        var implementation = readTree(created.proposedImplementationJson());
+        UUID modelId = UUID.fromString("60000000-0000-0000-0000-000000000070");
+        UUID implementationId = UUID.fromString("50000000-0000-0000-0000-000000000070");
+        String checksum = implementation.path("implementationChecksum").asText();
+        when(repository.findOwnership(TENANT, "pjm", "model.pjm.budget")).thenReturn(Optional.of(
+            new ModelOwnershipSnapshot(implementationId, modelId, foreignOwner ? UUID.randomUUID() : PLAN_ID,
+                1, created.modelSpecChecksum(), 1, checksum, "DBT_MANAGED", "pjm", "model.pjm.budget",
+                1, created.modelSpecChecksum(), "DIMENSION", "DRAFT",
+                initiallyBound ? UUID.fromString("70000000-0000-0000-0000-000000000070") : null,
+                initiallyBound ? 2 : null, implementation.path("effectiveSqlChecksum").asText())));
+        org.mockito.Mockito.lenient().when(repository.findCurrentModelSpecSnapshot(TENANT, modelId, 1))
+            .thenReturn(Optional.of(model));
+        if (!foreignOwner) {
+            when(repository.findLatestMergeCheckpoint(TENANT,PLAN_ID,modelId,implementationId,"pjm","model.pjm.budget"))
+                .thenReturn(Optional.of(new MergeCheckpoint(TENANT,"pjm","model.pjm.budget",
+                    checksum,1,checksum,1,created.modelSpecChecksum())));
+        }
+        return modelPackage;
+    }
+
 }
