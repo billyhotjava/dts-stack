@@ -174,14 +174,43 @@ public final class QualitySqlScopeValidator {
             Statements statements = CCJSqlParserUtil.parseStatements(sql, parser ->
                 configureParser(parser, IdentifierDialect.HIVE, parseTimeoutMillis)
             );
-            if (statements.size() != 1 || !(statements.get(0) instanceof Select)) throw new IllegalArgumentException();
+            if (statements.size() != 1 || !(statements.get(0) instanceof Select)) {
+                throw new ModelingReadSetRejected("只允许一条 SELECT 查询");
+            }
             SecurityTablesFinder finder = new SecurityTablesFinder(IdentifierDialect.HIVE, false);
             Set<String> tables = finder.getTables(statements.get(0));
-            if (finder.rejected()) throw new IllegalArgumentException();
+            if (finder.rejected()) throw new ModelingReadSetRejected(modelingReason(finder.reasonCode(), finder.detail()));
             return Set.copyOf(tables);
+        } catch (ModelingReadSetRejected rejected) {
+            throw rejected;
         } catch (Exception failure) {
-            throw new IllegalArgumentException("SQL_READ_SET_UNVERIFIABLE");
+            throw new ModelingReadSetRejected("SQL 无法解析或解析超时" + parserHint(failure));
         }
+    }
+
+    /** Readable reason for a rejected modeling read set; the message is shown to model authors. */
+    public static final class ModelingReadSetRejected extends IllegalArgumentException {
+        ModelingReadSetRejected(String message) {
+            super(message);
+        }
+    }
+
+    private static String modelingReason(String reasonCode, String detail) {
+        String value = StringUtils.hasText(detail) ? detail : "未知";
+        return switch (reasonCode) {
+            case "UNSUPPORTED_FUNCTION" -> "函数 " + value + " 不在建模 SQL 允许的函数清单内";
+            case "UNSUPPORTED_CAST_TYPE" -> "CAST 目标类型 " + value + " 不受支持";
+            case "UNSUPPORTED_SYNTAX" -> "使用了不受支持的写法：" + value;
+            default -> reasonCode + "：" + value;
+        };
+    }
+
+    private static String parserHint(Exception failure) {
+        String message = failure.getMessage();
+        if (!StringUtils.hasText(message)) return "";
+        String firstLine = message.strip().lines().findFirst().orElse("").strip();
+        if (firstLine.length() > 160) firstLine = firstLine.substring(0, 160) + "…";
+        return firstLine.isEmpty() ? "" : "（" + firstLine + "）";
     }
 
     /** Consumer queries reuse the same AST guard, with narrowly scoped PostgreSQL built-ins. */

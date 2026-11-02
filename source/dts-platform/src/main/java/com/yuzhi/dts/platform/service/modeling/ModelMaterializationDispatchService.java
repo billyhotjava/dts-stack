@@ -488,21 +488,21 @@ public class ModelMaterializationDispatchService {
             if (failure.status() == 503 || externalBoundaryCrossed) {
                 return Optional.of(markUnknown(dispatch, failure.code(), now));
             }
-            return Optional.of(block(dispatch, failure.code(), now));
+            return Optional.of(block(dispatch, failure.code(), failure.getMessage(), now));
         } catch (ModelSpecException failure) {
             if (externalBoundaryCrossed) {
                 return Optional.of(markUnknown(dispatch, failure.code(), now));
             }
-            return Optional.of(block(dispatch, failure.code(), now));
+            return Optional.of(block(dispatch, failure.code(), failure.getMessage(), now));
         } catch (
             DbtScopedProjectService.ScopedProjectException failure
         ) {
-            return Optional.of(block(dispatch, failure.code(), now));
+            return Optional.of(block(dispatch, failure.code(), failure.getMessage(), now));
         } catch (ModelReleaseCandidateException failure) {
-            return Optional.of(block(dispatch, failure.code(), now));
+            return Optional.of(block(dispatch, failure.code(), failure.getMessage(), now));
         } catch (OdsPreparationFailure failure) {
             if(failure.claimLost())return Optional.of(lostClaim(dispatch,failure.code()));
-            return Optional.of(failure.retryable()?markUnknown(dispatch,failure.code(),clock.instant()):block(dispatch,failure.code(),clock.instant()));
+            return Optional.of(failure.retryable()?markUnknown(dispatch,failure.code(),clock.instant()):block(dispatch,failure.code(),failure.getMessage(),clock.instant()));
         } catch (MachineAuditPersistenceException failure) {
             throw failure;
         } catch (RuntimeException failure) {
@@ -526,10 +526,17 @@ public class ModelMaterializationDispatchService {
                     )
                 );
             }
+            LOG.warn(
+                "event=model_materialization_dispatch_unexpected_failure dispatch={} candidate={}",
+                dispatch.id(),
+                dispatch.candidateId(),
+                failure
+            );
             return Optional.of(
                 block(
                     dispatch,
                     "MATERIALIZATION_DISPATCH_FAILED",
+                    failure.getClass().getSimpleName() + ": " + java.util.Objects.toString(failure.getMessage(), ""),
                     now
                 )
             );
@@ -684,14 +691,31 @@ public class ModelMaterializationDispatchService {
         String errorCode,
         Instant now
     ) {
+        return block(dispatch, errorCode, null, now);
+    }
+
+    private DispatchResult block(
+        DispatchRecord dispatch,
+        String errorCode,
+        String reason,
+        Instant now
+    ) {
         String code =
             errorCode == null || errorCode.isBlank()
                 ? "MATERIALIZATION_DISPATCH_FAILED"
                 : errorCode.trim();
+        LOG.warn(
+            "event=model_materialization_dispatch_blocked dispatch={} candidate={} code={} reason={}",
+            dispatch.id(),
+            dispatch.candidateId(),
+            code,
+            reason
+        );
         try {
         transactions.executeWithoutResult(status -> {
             if(odsClaimRenewal!=null)odsClaimRenewal.requireOwnedLocked(dispatch);
             dispatches.markBlocked(dispatch.id(), code, now);
+            dispatches.describeBlockedRuns(dispatch.id(), code, reason);
             failCandidateIfStillBuilding(
                 dispatch,
                 "materialization-dispatch-blocked-" + dispatch.id(),

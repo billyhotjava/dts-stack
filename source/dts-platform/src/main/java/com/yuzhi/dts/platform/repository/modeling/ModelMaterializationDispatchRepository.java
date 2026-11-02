@@ -381,6 +381,29 @@ public class ModelMaterializationDispatchRepository {
      * Records why the runtime callback refused an active attempt, without changing its state, so the
      * later failed finalize reports the root cause instead of a generic upstream failure.
      */
+    /**
+     * Adds the readable reason to the runs {@link #markBlocked} just blocked. The code stays as the
+     * message prefix, so readers that match on it keep working.
+     */
+    public void describeBlockedRuns(UUID dispatchId, String errorCode, String reason) {
+        if (reason == null || reason.isBlank()) return;
+        String text = reason.strip();
+        if (text.length() > 1000) text = text.substring(0, 1000) + "…";
+        jdbcTemplate.update(
+            """
+            update modeling_pipeline_run
+               set message = ?
+             where pipeline_run_group_id = ?
+               and run_purpose = 'RELEASE_BUILD'
+               and status = 'BLOCKED'
+               and message = ?
+            """,
+            errorCode + "：" + text,
+            dispatchId,
+            errorCode
+        );
+    }
+
     @Transactional
     public boolean recordRuntimeFailure(UUID dispatchId, String errorCode, Instant now) {
         return jdbcTemplate.update(

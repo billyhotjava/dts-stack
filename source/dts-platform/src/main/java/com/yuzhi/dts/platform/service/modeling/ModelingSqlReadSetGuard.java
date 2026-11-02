@@ -16,6 +16,15 @@ public final class ModelingSqlReadSetGuard {
     public static void requireDeclared(String sql, Collection<String> physicalReferences) {
         requireDeclared(sql, physicalReferences, ModelingSafeMacroLibrary.EMPTY);
     }
+    /** Same check with the artifact path added to the reason, so a failed build names the file. */
+    private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros, String path) {
+        try {
+            requireDeclared(sql, physicalReferences, macros);
+        } catch (ModelSpecException failure) {
+            if (!CODE.equals(failure.code())) throw failure;
+            throw located(failure, path);
+        }
+    }
     private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros) {
         Set<String> allowed = new HashSet<>();
         if (physicalReferences != null) physicalReferences.forEach(ref -> { if (ref != null) allowed.add(normalize(ref)); });
@@ -30,10 +39,21 @@ public final class ModelingSqlReadSetGuard {
         }
         matcher.appendTail(resolved);
         // Dynamic Jinja is handled by the existing dbt compiler; it cannot establish an authorization read set.
-        if (resolved.indexOf("{{") >= 0 || resolved.indexOf("{#") >= 0 || resolved.indexOf("{%") >= 0) throw denied();
+        if (resolved.indexOf("{{") >= 0 || resolved.indexOf("{#") >= 0 || resolved.indexOf("{%") >= 0) {
+            throw denied("含有无法静态核验的 Jinja 写法（{% %}、{# #} 或未登记的宏、变量）");
+        }
+        Set<String> tables;
         try {
-            if (QualitySqlScopeValidator.modelingReadTables(resolved.toString(), PARSE_TIMEOUT_MILLIS).stream().map(ModelingSqlReadSetGuard::normalize).anyMatch(table -> !allowed.contains(table))) throw denied();
-        } catch (IllegalArgumentException failure) { throw denied(); }
+            tables = QualitySqlScopeValidator.modelingReadTables(resolved.toString(), PARSE_TIMEOUT_MILLIS);
+        } catch (IllegalArgumentException failure) {
+            throw denied(failure instanceof QualitySqlScopeValidator.ModelingReadSetRejected ? failure.getMessage() : "SQL 无法解析");
+        }
+        List<String> undeclared = tables.stream().map(ModelingSqlReadSetGuard::normalize)
+            .filter(table -> !allowed.contains(table)).distinct().sorted().toList();
+        if (!undeclared.isEmpty()) {
+            String shown = String.join("、", undeclared.subList(0, Math.min(5, undeclared.size())));
+            throw denied("引用了未声明的表 " + shown + (undeclared.size() > 5 ? " 等 " + undeclared.size() + " 张" : "") + "，请先在模型来源中声明");
+        }
     }
     private static String stripConfig(String sql) {
         var blocks = Pattern.compile("(?s)\\{\\{\\s*config\\s*\\((.*?)\\)\\s*}}").matcher(sql);
@@ -55,10 +75,10 @@ public final class ModelingSqlReadSetGuard {
             whitespace();
             while (offset < input.length()) {
                 String key = word();
-                if (!KEYS.contains(key)) throw denied();
+                if (!KEYS.contains(key)) throw denied("config 中的配置项 " + key + " 不在允许范围内");
                 expect('=');
                 if (Set.of("dts_ods_landing", "dts_reuse_existing").contains(key)) {
-                    if (!Set.of("true", "false").contains(word().toLowerCase(Locale.ROOT))) throw denied();
+                    if (!Set.of("true", "false").contains(word().toLowerCase(Locale.ROOT))) throw configDenied();
                 } else value(0);
                 whitespace();
                 if (offset == input.length()) return;
@@ -66,9 +86,9 @@ public final class ModelingSqlReadSetGuard {
             }
         }
         private void value(int depth) {
-            if (depth > 16) throw denied();
+            if (depth > 16) throw configDenied();
             whitespace();
-            if (offset == input.length()) throw denied();
+            if (offset == input.length()) throw configDenied();
             char token = input.charAt(offset);
             if (token == '\'' || token == '"') { string(); return; }
             if (token == '[' || token == '{') {
@@ -85,31 +105,31 @@ public final class ModelingSqlReadSetGuard {
             if (token == '-') offset++;
             while (offset < input.length() && (Character.isDigit(input.charAt(offset)) || input.charAt(offset) == '.')) offset++;
             if (offset > start) {
-                if (!input.substring(start, offset).matches("-?[0-9]+(?:\\.[0-9]+)?")) throw denied();
+                if (!input.substring(start, offset).matches("-?[0-9]+(?:\\.[0-9]+)?")) throw configDenied();
                 return;
             }
-            if (!Set.of("true", "false", "none").contains(word().toLowerCase(Locale.ROOT))) throw denied();
+            if (!Set.of("true", "false", "none").contains(word().toLowerCase(Locale.ROOT))) throw configDenied();
         }
         private void string() {
             whitespace();
-            if (offset >= input.length() || (input.charAt(offset) != '\'' && input.charAt(offset) != '"')) throw denied();
+            if (offset >= input.length() || (input.charAt(offset) != '\'' && input.charAt(offset) != '"')) throw configDenied();
             char quote = input.charAt(offset++);
             while (offset < input.length()) {
                 char next = input.charAt(offset++);
                 if (next == quote) return;
-                if (next == '\\') { if (offset == input.length()) throw denied(); offset++; }
+                if (next == '\\') { if (offset == input.length()) throw configDenied(); offset++; }
                 // dbt re-renders Jinja embedded inside configuration strings.
-                if (next == '{' && offset < input.length() && "{%#".indexOf(input.charAt(offset)) >= 0) throw denied();
+                if (next == '{' && offset < input.length() && "{%#".indexOf(input.charAt(offset)) >= 0) throw configDenied();
             }
-            throw denied();
+            throw configDenied();
         }
         private String word() {
             whitespace(); int start = offset;
             while (offset < input.length() && (Character.isLetterOrDigit(input.charAt(offset)) || input.charAt(offset) == '_')) offset++;
-            if (offset == start) throw denied();
+            if (offset == start) throw configDenied();
             return input.substring(start, offset);
         }
-        private void expect(char value) { whitespace(); if (offset == input.length() || input.charAt(offset++) != value) throw denied(); }
+        private void expect(char value) { whitespace(); if (offset == input.length() || input.charAt(offset++) != value) throw configDenied(); }
         private void whitespace() { while (offset < input.length() && Character.isWhitespace(input.charAt(offset))) offset++; }
     }
     public static void requireArtifacts(java.util.List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries,
@@ -123,15 +143,31 @@ public final class ModelingSqlReadSetGuard {
         for (var artifact : sqlArtifacts) {
             if (!isMacro(artifact)) continue;
             String previous = macroFiles.putIfAbsent(artifact.path().replace('\\', '/').toLowerCase(Locale.ROOT), Objects.toString(artifact.content(), ""));
-            if (previous != null && !previous.equals(Objects.toString(artifact.content(), ""))) throw denied();
+            if (previous != null && !previous.equals(Objects.toString(artifact.content(), ""))) {
+                throw denied("宏文件 " + artifact.path() + " 在不同模型中的内容不一致");
+            }
         }
         ModelingSafeMacroLibrary macros = ModelingSafeMacroLibrary.parse(macroFiles.values());
-        if (macros == null) throw denied();
-        sqlArtifacts.stream().filter(artifact -> !isMacro(artifact)).forEach(artifact -> requireDeclared(artifact.content(), references, macros));
+        if (macros == null) throw denied("宏文件不能按安全宏解析（只支持由参数和允许函数组成的纯表达式宏）");
+        sqlArtifacts.stream().filter(artifact -> !isMacro(artifact)).forEach(artifact -> requireDeclared(artifact.content(), references, macros, artifact.path()));
     }
     private static boolean isMacro(com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact artifact) {
         return artifact.path().replace('\\', '/').toLowerCase(Locale.ROOT).startsWith("macros/");
     }
     private static String normalize(String ref) { String value = ref.trim().replace("`", ""); return value.contains("\"") ? value.replace("\"", "") : value.toLowerCase(Locale.ROOT); }
-    private static ModelSpecException denied() { return new ModelSpecException("MODELING_SOURCE_READ_SET_UNVERIFIABLE", "查询来源无法完整核验，请使用已声明的数据来源", ModelSpecException.Kind.UNPROCESSABLE); }
+    static final String CODE = "MODELING_SOURCE_READ_SET_UNVERIFIABLE";
+    private static final String MESSAGE = "查询来源无法完整核验";
+    private static ModelSpecException configDenied() {
+        return denied("config(...) 的参数只能是字面量（字符串、数字、true/false、列表或字典）");
+    }
+    private static ModelSpecException denied(String reason) {
+        return new ModelSpecException(CODE, MESSAGE + "：" + reason, ModelSpecException.Kind.UNPROCESSABLE, Map.of("reason", reason));
+    }
+    private static ModelSpecException located(ModelSpecException failure, String path) {
+        if (path == null || path.isBlank()) return failure;
+        Object reason = failure.details() instanceof Map<?, ?> details ? details.get("reason") : null;
+        String text = reason == null ? failure.getMessage() : MESSAGE + "：" + reason;
+        return new ModelSpecException(CODE, text + "（文件 " + path + "）", failure.kind(),
+            Map.of("reason", Objects.toString(reason, failure.getMessage()), "path", path));
+    }
 }

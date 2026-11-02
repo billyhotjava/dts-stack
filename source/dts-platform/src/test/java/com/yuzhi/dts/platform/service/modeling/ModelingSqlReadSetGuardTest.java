@@ -84,6 +84,19 @@ class ModelingSqlReadSetGuardTest {
             assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared(sql, List.of("ods.orders"))).isInstanceOf(ModelSpecException.class);
     }
 
+    @Test void denialsNameTheConcreteReason() {
+        assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared("select o.code from ods.orders o join ods.secret s on s.id = o.id", List.of("ods.orders")))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("未声明的表 ods.secret");
+        assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared("select pg_read_file('x') from ods.orders o", List.of("ods.orders")))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("函数 pg_read_file");
+        assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared("{% if true %}select 1 from ods.orders{% endif %}", List.of("ods.orders")))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("Jinja");
+        assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared("{{ config(post_hook='drop table x') }} select o.code from ods.orders o", List.of("ods.orders")))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("post_hook");
+        assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared("select from where", List.of("ods.orders")))
+            .isInstanceOf(ModelSpecException.class).hasMessageContaining("无法解析")
+            .extracting(failure -> ((ModelSpecException) failure).code()).isEqualTo("MODELING_SOURCE_READ_SET_UNVERIFIABLE");
+    }
     @Test void sizedCastTypesKeepTheReadSetVerifiable() {
         // Generated schema-only ODS models and dbt projects declare lengths and precisions on their casts (S106 EQP/PJM).
         assertThatCode(() -> ModelingSqlReadSetGuard.requireDeclared("{{ config(materialized='dts_schema_only') }} select cast(null as bigint) as id, cast(null as varchar(500)) as name, cast(null as numeric(18,2)) as amount where false", List.of())).doesNotThrowAnyException();
