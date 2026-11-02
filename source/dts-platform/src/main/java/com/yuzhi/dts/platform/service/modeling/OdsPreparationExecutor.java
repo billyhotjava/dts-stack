@@ -123,8 +123,12 @@ public class OdsPreparationExecutor {
             if ("SUCCEEDED".equals(approved.state())
                     && Objects.equals(approved.resultFingerprint(), plan.fingerprint())) continue;
             if (!Objects.equals(approved.fingerprint(), plan.fingerprint())) {
-                boolean recoverable =
+                boolean recoverableState =
                         Set.of("RUNNING", "FAILED").contains(approved.state())
+                                || ("APPROVED".equals(approved.state())
+                                        && "CREATE".equals(approved.action()));
+                boolean recoverable =
+                        recoverableState
                                 && plan.action() == OdsSchemaDiff.Action.REUSE
                                 && ("CREATE".equals(approved.action())
                                         ? creator.createdBy(plan, approved.id())

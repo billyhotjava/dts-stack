@@ -71,6 +71,7 @@ select * from modeling_ods_target where data_source_id=:source and database_name
                                         r.getString("confirmed_by")));
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public boolean claim(
             String tenant,
             UUID model,
@@ -115,6 +116,7 @@ on conflict(data_source_id,database_name,schema_name,identifier) do update
                 == 1;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void confirmData(UUID targetId, String fingerprint, String actor) {
         if (jdbc.update(
                         """
@@ -161,6 +163,7 @@ update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confi
                 candidateId);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void approve(
             String tenant,
             UUID candidate,
@@ -196,6 +199,7 @@ where modeling_ods_preparation.state<>'RUNNING'
         if (updated != 1) throw new IllegalStateException("ODS_PREPARATION_BUSY");
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public boolean begin(UUID approval, String fingerprint) {
         return jdbc.update(
                         """
@@ -207,6 +211,7 @@ update modeling_ods_preparation set state='RUNNING',updated_at=current_timestamp
                 == 1;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void complete(UUID approval, String fingerprint) {
         if (jdbc.update(
                         "update modeling_ods_preparation set"
@@ -217,6 +222,7 @@ update modeling_ods_preparation set state='RUNNING',updated_at=current_timestamp
                 != 1) throw new IllegalStateException("ODS_PREPARATION_CLAIM_LOST");
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void fail(UUID approval, String code) {
         if (jdbc.update(
                         "update modeling_ods_preparation set"

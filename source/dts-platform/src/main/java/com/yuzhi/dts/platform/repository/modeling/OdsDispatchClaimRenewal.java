@@ -17,6 +17,7 @@ public class OdsDispatchClaimRenewal {
         this.jdbc = jdbc;
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void requireOwned(ModelMaterializationDispatchRepository.DispatchRecord dispatch) {
         Instant now = Instant.now();
         int changed =

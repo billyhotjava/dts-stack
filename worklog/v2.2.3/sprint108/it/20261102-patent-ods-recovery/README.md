@@ -1,5 +1,21 @@
 # 专利 ODS 构建阻断及灰色按钮修复（2026-11-02）
 
+> 后续修订（2026-11-02）：用户反馈下游仍不能构建后，实际执行了单独ODS构建，发现了连接池auto-commit=false下元数据写入缺事务的问题。下文“未执行建表/关闭旧单”是此前按钮验证阶段的记录，不再代表最新环境。用户现已要求停止自动测试，由用户手动测试；本次事务修复只提交源码，不报告测试/新镜像/部署通过。
+
+## 后续事务修复与当前现场
+
+- 旧6模型发布单f8a615e5-3576-4354-866d-d6e7d440c7a5已按页面确认关闭（CANCELLED/v8），保留历史记录。
+- 新建单ODS发布单8774525b-0ac1-4099-861a-9a496658c87c，构建失败（BUILD_FAILED/v3，MATERIALIZATION_DISPATCH_FAILED）。
+- 物理表biadmin.public.ods_patent_register已由程序创建，OID=99128，0行；表注释dts:ods:f3abfd8e-88b7-4699-a78c-aeb154b46b21与该次CREATE批准ID一致。没有导入Excel或其他业务数据。
+- 元数据准备记录仍为APPROVED，归属记录未持久化。实际dev/prod连接池均关闭自动提交，原Repository写方法在后台无事务调用时会随连接归还而回滚；物理DDL使用独立连接显式commit，故已建表而元数据未保存。
+- 修复OdsPreparationRepository六个写方法及OdsDispatchClaimRenewal.requireOwned的事务边界；不改requireOwnedLocked“调用方必须持有事务”的检查。
+- 对遗留APPROVED/CREATE记录，仅在结构可复用、定义一致且原创建标记匹配时允许恢复；不为外部同名表或未经确认的迁移放行。
+- 按用户要求，尚未执行的集成测试草稿移至/var/tmp/f2-ods-transaction-test-draft-20261102.java，不纳入本次提交；停止自动登录、建表、接入和构建操作。仅做差异审查、git diff --check及GitNexus影响分析。
+- 新事务修复需要重新构建并部署dts-platform。前端代码本次未改。当前运行镜像仍是上一次提交d52ef0f6e，不包含此事务修复。
+- 用户手动验证时先处理该空ODS表的管理归属，再在单ODS发布单重试；保留原表与创建标记，不删表、不直接改库里的成功/就绪状态。结构构建完成后再绑定来源、接入数据，最后构建下游。
+
+
+
 状态：本次窄修复的源码回归、正式 ARM64 镜像、部署和页面确认流程验证完成。未代用户创建业务表、关闭旧发布单或接入数据。
 
 ## 现场事实与根因
