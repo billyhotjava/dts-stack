@@ -111,7 +111,8 @@ const dataText = (row: ReleaseProgressModel) =>
 		? `等待 ${row.waitingFor.join("、")} 接入数据`
 		: DATA_LABELS[row.data];
 
-const needsRefresh = (progress: ReleaseProgress | null) => {
+/** How soon to read the progress again: often while something runs, slowly while models wait for data, else never. */
+export const progressRefreshDelay = (progress: Pick<ReleaseProgress, "models"> | null) => {
 	if (!progress) return 0;
 	if (progress.models.some((row) => row.structure === "BUILDING" || RUNNING_DATA.has(row.data)))
 		return IN_FLIGHT_REFRESH_MS;
@@ -223,7 +224,7 @@ export function ModelReleaseProgressDialog({
 		};
 	}, [loadProgress, runCheck, selectionKey]);
 
-	const refreshAfter = needsRefresh(progress);
+	const refreshAfter = progressRefreshDelay(progress);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: pollTick re-arms the timer after every background read.
 	useEffect(() => {
 		if (!refreshAfter || busy) return;

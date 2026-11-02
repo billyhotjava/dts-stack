@@ -1,4 +1,5 @@
 import type { ModelingWorkbenchEditorProps } from "./ModelingWorkbenchEditor";
+import { ModelProgressStatusLine } from "./ModelProgressStatusLine";
 import { Button } from "./PrototypePrimitives";
 
 /** Short commands retain their existing server-side boundaries: save, inspect, build and publish. */
@@ -66,6 +67,16 @@ export function ModelCompactEditorActions({
 			<Button disabled={!persisted || busy} onClick={() => props.onDialog("logs")}>
 				操作记录
 			</Button>
+			<ModelProgressStatusLine
+				canMaintain={props.canMaintain}
+				dirty={props.dirty}
+				implementationRevision={context?.implementation?.implementationRevision}
+				key={props.selectedModel?.id || "new"}
+				model={props.selectedModel}
+				onOpenRelease={() => props.onDialog(published ? "release" : "build")}
+				refreshKey={props.materializationRefreshKey}
+				uncommittedDraft={Boolean(context?.openDraft && context.openDraft.state !== "COMMITTED")}
+			/>
 		</div>
 	);
 }

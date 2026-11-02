@@ -2926,3 +2926,25 @@
 	background: var(--dmx-surface, #fff);
 	box-shadow: 0 6px 18px rgba(23, 32, 51, 0.12);
 }
+
+/* Editor toolbar: where the model stands between saving and publishing (design 08 §4.1). */
+.dmx-progress-status {
+	margin-left: auto;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 4px;
+	min-width: 0;
+	color: var(--dmx-muted, #64748b);
+	font-size: 13px;
+}
+.dmx-progress-status output {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+.dmx-progress-status__issues {
+	max-width: min(560px, 90vw);
+	text-align: left;
+}
