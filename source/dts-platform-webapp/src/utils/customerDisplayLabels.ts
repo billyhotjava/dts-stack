@@ -18,6 +18,8 @@ const STATUS_LABELS: Readonly<Record<string, string>> = {
 	BUILD_FAILED: "构建失败",
 	BLOCKED: "已阻断",
 	BUILT: "构建完成",
+	STRUCTURE_READY: "表已建好",
+	STRUCTURE_FAILED: "建表失败",
 	ABORTED: "已终止",
 	CANCELED: "已取消",
 	CANCELLED: "已取消",

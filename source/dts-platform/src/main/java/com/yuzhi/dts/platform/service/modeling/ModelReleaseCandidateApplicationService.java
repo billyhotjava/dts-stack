@@ -131,7 +131,8 @@ public class ModelReleaseCandidateApplicationService {
     public WorkbenchView workspace(String tenantId, String actorId, UUID planId) {
         Access access = authorizeRead(tenantId, actorId, planId);
         List<CandidateView> candidates = repository.listForWorkbench(access.tenantId(), access.planId()).stream()
-            .filter(candidate -> candidate.origin() != ModelReleaseCandidateContract.CandidateOrigin.SCHEMA_ONLY_INTENT).toList();
+            .filter(candidate -> candidate.origin() != ModelReleaseCandidateContract.CandidateOrigin.SCHEMA_ONLY_INTENT &&
+                candidate.origin() != ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD).toList();
         // Legacy plan overview shows the latest candidate; model actions use scoped reads.
         if (candidates.size() > 1 && isActive(candidates.get(1)) && ModelCandidateScopePolicy.conflicts(
             candidates.get(0), candidates.get(1).origin(), candidates.get(1).environment(),
@@ -1726,6 +1727,11 @@ public class ModelReleaseCandidateApplicationService {
         Set<DeliveryActorRole> duties = dutyResolver.currentDuties();
         boolean canMaintain = planAccess.canMaintain(tenant, planId, actor);
         return new Access(tenant, actor, planId, !canMaintain || duties == null ? Set.of() : Set.copyOf(duties));
+    }
+
+    /** For services that start plan-scoped work outside a release candidate (e.g. structure builds). */
+    public void requireMaintainer(String tenantId, String actorId, UUID planId) {
+        authorizeMaintainer(tenantId, actorId, planId);
     }
 
     private Access authorizeMaintainer(String tenantId, String actorId, UUID planId) {

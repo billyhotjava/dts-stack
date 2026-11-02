@@ -283,7 +283,7 @@ public class ModelPublicationIntentService {
             case BUILT -> throw invalid(
                 "BUILT candidate must enter quality through the publication command"
             );
-            case DRAFT, BUILDING, BUILD_FAILED -> throw new ModelReleaseCandidateException(
+            case DRAFT, BUILDING, BUILD_FAILED, STRUCTURE_READY, STRUCTURE_FAILED -> throw new ModelReleaseCandidateException(
                 "MODEL_PUBLICATION_BUILD_REQUIRED",
                 "Complete the canonical materialization build before submitting publication",
                 Kind.CONFLICT

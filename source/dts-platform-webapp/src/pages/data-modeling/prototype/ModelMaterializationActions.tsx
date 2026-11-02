@@ -57,6 +57,7 @@ export function ModelMaterializationActions({
 	buildAction,
 	modelCount,
 	buildBlocker,
+	primaryLabel,
 	onBack,
 	onPrimaryAction,
 	onConfigureQuality,
@@ -71,6 +72,8 @@ export function ModelMaterializationActions({
 	buildAction: MaterializationBuildAction | null;
 	modelCount: number;
 	buildBlocker?: string;
+	/** Replaces the build label when the primary action is another build step, such as 建表. */
+	primaryLabel?: string;
 	onBack: () => void;
 	onPrimaryAction: () => void;
 	onConfigureQuality?: () => void;
@@ -78,17 +81,22 @@ export function ModelMaterializationActions({
 	const configureQuality = embedded && pageAction?.code === "CONFIGURE_QUALITY_RULES";
 	// Opening the editor preserves its draft and does not submit a lifecycle command.
 	const blockedByBusy = Boolean(busy) && !(configureQuality && busy === "load");
-	const invokesBuild = !embedded || !["CONFIGURE_QUALITY_RULES", "RUN_QUALITY", "NEXT", "RERUN_GOVERNANCE_QUALITY"].includes(pageAction?.code || "");
+	const invokesBuild =
+		!embedded ||
+		!["CONFIGURE_QUALITY_RULES", "RUN_QUALITY", "NEXT", "RERUN_GOVERNANCE_QUALITY"].includes(pageAction?.code || "");
 	const disabled =
 		(configureQuality ? !canConfigureQuality || !onConfigureQuality : !canMaintain) ||
 		blockedByBusy ||
 		(embedded && !pageAction?.enabled) ||
 		(invokesBuild && !canBuild);
-	const label = embedded
-		? blockedByBusy
-			? "处理中…"
-			: WIZARD_LABELS[pageAction?.code || ""] || "开始构建"
-		: materializationActionLabel({ busy, buildAction, modelCount });
+	const label =
+		primaryLabel && invokesBuild
+			? primaryLabel
+			: embedded
+				? blockedByBusy
+					? "处理中…"
+					: WIZARD_LABELS[pageAction?.code || ""] || "开始构建"
+				: materializationActionLabel({ busy, buildAction, modelCount });
 	return (
 		<div className="dmx-dialog-actions">
 			{showBack ? <Button onClick={onBack}>{embedded ? "上一步" : "取消"}</Button> : null}

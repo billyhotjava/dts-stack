@@ -13,7 +13,8 @@ public final class ModelCandidateScopePolicy {
 
     public static boolean isActive(CandidateView candidate) {
         return !Set.of(DeliveryStatus.REJECTED, DeliveryStatus.ROLLED_BACK, DeliveryStatus.STALE,
-            DeliveryStatus.CANCELLED, DeliveryStatus.PUBLISHED).contains(candidate.status());
+            DeliveryStatus.CANCELLED, DeliveryStatus.PUBLISHED, DeliveryStatus.STRUCTURE_READY,
+            DeliveryStatus.STRUCTURE_FAILED).contains(candidate.status());
     }
 
     public static boolean conflicts(CandidateView existing, CandidateOrigin requestedOrigin,

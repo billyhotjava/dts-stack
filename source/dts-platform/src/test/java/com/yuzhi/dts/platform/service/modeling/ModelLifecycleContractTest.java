@@ -50,7 +50,8 @@ class ModelLifecycleContractTest {
                     status != DeliveryStatus.REJECTED &&
                     status != DeliveryStatus.ROLLED_BACK &&
                     status != DeliveryStatus.STALE &&
-                    status != DeliveryStatus.CANCELLED
+                    status != DeliveryStatus.CANCELLED &&
+                    !status.structureOutcome()
                 )
                 .allMatch(status -> DeliveryStatus.canTransition(status, DeliveryStatus.STALE))
         ).isTrue();

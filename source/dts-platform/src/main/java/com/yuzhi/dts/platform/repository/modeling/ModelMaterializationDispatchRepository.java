@@ -574,7 +574,7 @@ public class ModelMaterializationDispatchRepository {
                        d.airflow_run_id, d.scoped_bundle_checksum,
                        d.runtime_token_digest, d.runtime_token_expires_at,
                        d.profile_lease_id, d.runtime_consumed_at,
-                       c.environment, c.target_name,
+                       c.environment, c.target_name, c.origin,
                        string_agg(pr.dbt_selector, ' ' order by pr.model_spec_id) as selector,
                        (
                            array_agg(
@@ -597,7 +597,7 @@ public class ModelMaterializationDispatchRepository {
                        d.airflow_run_id, d.scoped_bundle_checksum,
                        d.runtime_token_digest, d.runtime_token_expires_at,
                        d.profile_lease_id, d.runtime_consumed_at,
-                       c.environment, c.target_name
+                       c.environment, c.target_name, c.origin
                 """,
                 (row, rowNumber) ->
                     new RuntimeSpecRecord(
@@ -622,7 +622,8 @@ public class ModelMaterializationDispatchRepository {
                         row.getString("environment"),
                         row.getString("target_name"),
                         row.getString("selector"),
-                        row.getObject("pipeline_run_id", UUID.class)
+                        row.getObject("pipeline_run_id", UUID.class),
+                        row.getString("origin")
                     ),
                 tokenDigest
             )
@@ -758,6 +759,22 @@ public class ModelMaterializationDispatchRepository {
         String environment,
         String targetName,
         String selector,
-        UUID pipelineRunId
-    ) {}
+        UUID pipelineRunId,
+        String candidateOrigin
+    ) {
+        public RuntimeSpecRecord(
+            UUID dispatchId, String tenantId, UUID candidateId, int candidateVersion, UUID planId, int attempt,
+            String executionTargetKey, String airflowDagId, String airflowRunId, String scopedBundleChecksum,
+            String runtimeTokenDigest, Instant runtimeTokenExpiresAt, UUID profileLeaseId, Instant runtimeConsumedAt,
+            String environment, String targetName, String selector, UUID pipelineRunId
+        ) {
+            this(dispatchId, tenantId, candidateId, candidateVersion, planId, attempt, executionTargetKey, airflowDagId,
+                airflowRunId, scopedBundleChecksum, runtimeTokenDigest, runtimeTokenExpiresAt, profileLeaseId,
+                runtimeConsumedAt, environment, targetName, selector, pipelineRunId, null);
+        }
+
+        public boolean structureBuild() {
+            return "STRUCTURE_BUILD".equals(candidateOrigin);
+        }
+    }
 }

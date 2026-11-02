@@ -210,16 +210,17 @@ public class ModelMaterializationRuntimeSpecService {
             availabilityAudit.recordRuntimeDenied(runtime, unavailable.code(), now);
             throw recorded(runtime, unavailable.code(), unavailable.getMessage());
         }
+        // A structure build creates exactly the selected tables: upstream tables keep their data.
         RuntimeSpecView view = new RuntimeSpecView(
             runtime.dispatchId(),
             "RELEASE_BUILD",
             runtime.scopedBundleChecksum(),
-            includeAncestors(runtime.selector()),
+            runtime.structureBuild() ? runtime.selector().trim() : includeAncestors(runtime.selector()),
             lease.targetName(),
             lease.profileLeaseId(),
             lease.expiresAt(),
             lease.credentialVersionRef()
-        );
+        ).withDbtCommand(runtime.structureBuild() ? "run-empty" : null);
         try {
             auditRuntimeSpecConsumed(
                 runtime,
@@ -341,8 +342,44 @@ public class ModelMaterializationRuntimeSpecService {
         String requirementsLockSha256,
         String candidateImageDigest,
         String imageRef,
-        String evidenceManifestSha256
+        String evidenceManifestSha256,
+        /** Absent for an ordinary build so that older Airflow runtimes keep accepting the spec. */
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String dbtCommand
     ) {
+        public RuntimeSpecView(
+            java.util.UUID pipelineRunGroupId,
+            String runPurpose,
+            String projectBundleChecksum,
+            String selector,
+            String targetName,
+            java.util.UUID profileLeaseId,
+            Instant expiresAt,
+            String credentialVersionRef,
+            String runtimeProfileId,
+            String candidateProfileId,
+            String dbtCoreVersion,
+            String dbtPostgresVersion,
+            String adapter,
+            String databaseType,
+            String requirementsLockSha256,
+            String candidateImageDigest,
+            String imageRef,
+            String evidenceManifestSha256
+        ) {
+            this(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName, profileLeaseId,
+                expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
+                dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
+                evidenceManifestSha256, null);
+        }
+
+        public RuntimeSpecView withDbtCommand(String command) {
+            return new RuntimeSpecView(pipelineRunGroupId, runPurpose, projectBundleChecksum, selector, targetName,
+                profileLeaseId, expiresAt, credentialVersionRef, runtimeProfileId, candidateProfileId, dbtCoreVersion,
+                dbtPostgresVersion, adapter, databaseType, requirementsLockSha256, candidateImageDigest, imageRef,
+                evidenceManifestSha256, command);
+        }
+
         public RuntimeSpecView(
             java.util.UUID pipelineRunGroupId,
             String runPurpose,

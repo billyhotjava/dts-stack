@@ -57,6 +57,8 @@ public class ModelReleaseCandidateResource {
     /** Optional so narrow web-slice fixtures of this resource need not provide it; production always has it. */
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildService builds;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService structureBuilds;
     private final CandidateQualityRuleContextService qualityContext;
     private final CandidateGovernanceQualityRerunService governanceQualityReruns;
     private final WarehousePlanActorProvider actorProvider;
@@ -211,6 +213,30 @@ public class ModelReleaseCandidateResource {
     }
 
     /** One request per build intent; the Idempotency-Key is kept by the client until the build has started. */
+    /** Creates the selected tables without upstream data; it never occupies the plan and is not a release. */
+    @PostMapping("/structure-builds")
+    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.StructureBuildResult>> structureBuild(
+        @PathVariable UUID planId,
+        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+        @RequestBody(required = false) StructureBuildRequest request
+    ) {
+        String key = requiredIdempotencyKey(idempotencyKey);
+        StructureBuildRequest body = requiredRequest(request, "structure build request");
+        if (structureBuilds == null) throw new IllegalStateException("Structure build service is not available");
+        return ResponseEntity.ok(ApiResponses.ok(structureBuilds.start(
+            serverTenantId,
+            actorId(),
+            planId,
+            key,
+            new com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.StructureBuildCommand(
+                body.environment(), body.modelSpecIds(), body.reason()
+            )
+        )));
+    }
+
+    public record StructureBuildRequest(String environment, List<UUID> modelSpecIds, String reason) {}
+
     @PostMapping("/builds")
     @PreAuthorize(RELEASE_DUTY_EXPRESSION)
     public ResponseEntity<ApiResponse<CommandResult>> build(

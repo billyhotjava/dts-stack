@@ -44,6 +44,7 @@ import { RELEASE_ACTION_LABELS, RELEASE_BLOCKER_LABELS, type ReleaseWorkflowActi
 import { compileSelectedModels } from "./services/compileSelectedModels";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { useModelMaterializationColumns } from "./useModelMaterializationColumns";
+import { useStructureBuild } from "./useStructureBuild";
 
 const MAX_MATERIALIZATION_MODELS = 500;
 
@@ -313,6 +314,18 @@ export function ModelPublishDialog({
 			(!requiresScopeConfirmation || buildCommandScopeAllowed) &&
 			buildAction && (!requiresPlan || (planState === "ready" && materializationPlan?.canStart)),
 	);
+	// ODS still waits for ingestion: the tables can be created now and the data build follows after ingestion.
+	const waitingForOdsData = Boolean(
+		mode !== "release" && !selectionProblem && !blockingWorkspace?.candidate && planState === "blocked" &&
+			materializationPlan?.blockers.length &&
+			materializationPlan.blockers.every((blocker) => blocker.code === "ODS_UPSTREAM_DATA_NOT_READY"),
+	);
+	const structure = useStructureBuild({
+		planId,
+		environment,
+		selection: selection.filter(canonical),
+		modelIds: materializationRequestedIds,
+	});
 	const build = async () => {
 		if (!canMaintain || !canBuild || !planId || !primary || !selection.every(canonical)) return;
 		setBusy("build");
@@ -535,6 +548,12 @@ export function ModelPublishDialog({
             <ModelBuildPlanPreview canMaintain={canMaintain} onPrepareStructures={selection.some(m=>m.modelType==="SOURCE" && m.layer==="ODS") ? ids=>setBuildSubset(ids.filter(id=>models.some(m=>m.id===id))) : undefined} strategy={strategy} setStrategy={setStrategy} currentOnlyAvailable={currentOnlyAvailable}
                 planState={planState} busy={Boolean(busy)} refreshMaterializationPlan={refreshMaterializationPlan}
                 planFailure={planFailure} materializationPlan={materializationPlan} />
+			{structure.message ? <output className="dmx-capability-note">{structure.message}</output> : null}
+			{structure.failure ? (
+				<div className="dmx-inline-error" role="alert">
+					{structure.failure}
+				</div>
+			) : null}
 			<dl className="dmx-summary-list">
 				<dt>模型范围</dt>
 				<dd>{selection.map((model) => `${model.name} · r${model.revision}`).join("；")}</dd>
@@ -570,8 +589,9 @@ export function ModelPublishDialog({
 					canMaintain={canMaintain}
 					canConfigureQuality={canConfigureQuality}
 					busy={busy}
-					canBuild={canBuild}
+					canBuild={canBuild || (waitingForOdsData && canMaintain && !structure.busy && selection.every(canonical))}
 					buildAction={buildAction}
+					primaryLabel={waitingForOdsData ? structure.label : undefined}
 					modelCount={materializationRequestedIds.length}
 					buildBlocker={
 						materializationBlocker === "无" ? undefined : materializationBlocker
@@ -584,6 +604,7 @@ export function ModelPublishDialog({
 						else if (embedded && pageAction?.code === "NEXT") onNext?.();
 						else if (embedded && pageAction?.code === "RERUN_GOVERNANCE_QUALITY")
 							void rerunGovernanceQuality().then(onChanged);
+						else if (waitingForOdsData) void structure.start();
 						else void build().then((completed) => { if (completed) onChanged?.(); });
 					}}
 				/>

@@ -85,7 +85,11 @@ public class OdsPreparationExecutor {
                                         OdsPreparationService.Preparation::modelSpecId, p -> p));
         Set<UUID> scopeIds =
                 scope.entries().stream().map(e -> e.modelSpecId()).collect(Collectors.toSet());
+        boolean structureOnly =
+                candidate.origin()
+                        == ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD;
         for (var entry : scope.entries()) {
+            if (structureOnly) break;
             if (!byModel.containsKey(entry.modelSpecId())
                     && pending(
                             entry.modelSpecId(), resolution, byModel, new java.util.HashSet<>())) {

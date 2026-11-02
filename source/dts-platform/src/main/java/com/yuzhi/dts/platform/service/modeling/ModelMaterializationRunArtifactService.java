@@ -425,7 +425,10 @@ public class ModelMaterializationRunArtifactService {
                     }
                     // Catalog registration is an independent data-module command; it must not roll back a verified model build.
                     // F15 K3: only the handoff is written here, in the same transaction as BUILT, so it cannot be lost.
-                    qualityAssets.requestRegistration(built.candidate());
+                    // Structure-only tables hold no data and are never registered for quality or publication.
+                    if (built.candidate().status() == DeliveryStatus.BUILT) {
+                        qualityAssets.requestRegistration(built.candidate());
+                    }
                     auditRun(
                         group,
                         "finalized:succeeded",
@@ -484,7 +487,8 @@ public class ModelMaterializationRunArtifactService {
                         "Run group cannot be finalized as failed"
                     );
                 }
-                if (!"BUILD_FAILED".equals(group.candidateCurrentStatus())) {
+                if (!"BUILD_FAILED".equals(group.candidateCurrentStatus()) &&
+                    !"STRUCTURE_FAILED".equals(group.candidateCurrentStatus())) {
                     transitionCandidate(group, DeliveryStatus.BUILD_FAILED, "materialization-failed-" + groupId, errorCode);
                 }
                 auditRun(

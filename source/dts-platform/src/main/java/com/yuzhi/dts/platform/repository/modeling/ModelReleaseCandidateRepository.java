@@ -488,9 +488,9 @@ public class ModelReleaseCandidateRepository {
         return queryCandidatesWithOrder(
             HEADER_SELECTION +
             """
-             where tenant_id = ? and plan_id = ? and origin <> 'SCHEMA_ONLY_INTENT'
+             where tenant_id = ? and plan_id = ? and origin not in ('SCHEMA_ONLY_INTENT', 'STRUCTURE_BUILD')
              order by case
-                        when status not in ('REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE') then 0
+                        when status not in ('REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE', 'STRUCTURE_READY', 'STRUCTURE_FAILED') then 0
                         else 1
                       end,
                       last_modified_date desc,
@@ -499,7 +499,7 @@ public class ModelReleaseCandidateRepository {
             """,
             """
             case
-              when c.status not in ('REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE') then 0
+              when c.status not in ('REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE', 'STRUCTURE_READY', 'STRUCTURE_FAILED') then 0
               else 1
             end,
             c.last_modified_date desc,
@@ -520,9 +520,9 @@ public class ModelReleaseCandidateRepository {
         args.add(planId);
         args.add(environment);
         args.addAll(modelIds);
-        String priority = "case when status not in ('PUBLISHED','REJECTED','ROLLED_BACK','CANCELLED','STALE') then 0 when status = 'PUBLISHED' then 1 else 2 end";
+        String priority = "case when status not in ('PUBLISHED','REJECTED','ROLLED_BACK','CANCELLED','STALE','STRUCTURE_READY','STRUCTURE_FAILED') then 0 when status = 'PUBLISHED' then 1 else 2 end";
         return queryCandidatesWithOrder(
-            HEADER_SELECTION + " where tenant_id = ? and plan_id = ? and environment = ? and id in (" +
+            HEADER_SELECTION + " where tenant_id = ? and plan_id = ? and environment = ? and origin <> 'STRUCTURE_BUILD' and id in (" +
                 "select candidate_id from modeling_model_release_candidate_entry where model_spec_id in (" + placeholders + "))" +
                 " order by " + priority + ", last_modified_date desc, id limit 2",
             priority.replace("status", "c.status") + ", c.last_modified_date desc, c.id", args.toArray()
@@ -535,7 +535,7 @@ public class ModelReleaseCandidateRepository {
         return queryCandidatesWithOrder(
             HEADER_SELECTION + """
              where tenant_id = ? and plan_id = ?
-               and status not in ('REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE', 'PUBLISHED')
+               and status not in ('REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE', 'STRUCTURE_READY', 'STRUCTURE_FAILED', 'PUBLISHED')
              order by last_modified_date desc, id
             """,
             "c.last_modified_date desc, c.id", tenantId.trim(), planId
@@ -569,7 +569,7 @@ public class ModelReleaseCandidateRepository {
         return queryCandidatesWithOrder(
             HEADER_SELECTION +
             """
-             where tenant_id = ? and plan_id = ?
+             where tenant_id = ? and plan_id = ? and origin <> 'STRUCTURE_BUILD'
                and id in (
                    select candidate_id
                      from modeling_model_release_candidate_entry
@@ -580,7 +580,7 @@ public class ModelReleaseCandidateRepository {
             environmentClause +
             """
              order by case
-                        when status not in ('PUBLISHED', 'REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE') then 0
+                        when status not in ('PUBLISHED', 'REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE', 'STRUCTURE_READY', 'STRUCTURE_FAILED') then 0
                         when status = 'PUBLISHED' then 1
                         else 2
                       end,
@@ -590,7 +590,7 @@ public class ModelReleaseCandidateRepository {
             """,
             """
             case
-              when c.status not in ('PUBLISHED', 'REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE') then 0
+              when c.status not in ('PUBLISHED', 'REJECTED', 'ROLLED_BACK', 'CANCELLED', 'STALE', 'STRUCTURE_READY', 'STRUCTURE_FAILED') then 0
               when c.status = 'PUBLISHED' then 1
               else 2
             end,
@@ -677,7 +677,7 @@ public class ModelReleaseCandidateRepository {
                 update modeling_model_release_candidate_entry
                    set status = ?,
                        active_claim_key = case
-                           when ? = 'CANCELLED' then null
+                           when ? in ('CANCELLED', 'STRUCTURE_READY', 'STRUCTURE_FAILED') then null
                            else active_claim_key
                        end
                  where tenant_id = ? and candidate_id = ?

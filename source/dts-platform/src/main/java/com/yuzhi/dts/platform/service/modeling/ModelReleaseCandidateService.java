@@ -240,6 +240,13 @@ public class ModelReleaseCandidateService {
         );
     }
 
+    /** Structure builds may span many models and layers; they never occupy the plan. */
+    @Transactional
+    public CommandResult createStructureBuild(String tenantId, String actorId, CreateCandidateCommand command) {
+        if (command == null || command.entries().isEmpty()) throw invalid("Structure build requires models");
+        return createWithOrigin(tenantId, actorId, command, CandidateOrigin.STRUCTURE_BUILD, AUDIT_CREATE);
+    }
+
     @Transactional
     public CommandResult createSchemaOnlyIntent(String tenantId, String actorId, CreateCandidateCommand command) {
         if (command == null || command.entries().size() != 1) throw invalid("Structure candidate requires one model");
@@ -890,7 +897,12 @@ public class ModelReleaseCandidateService {
                 )
             );
         }
-        DeliveryStatus target = driftReasons.isEmpty() ? command.targetStatus() : DeliveryStatus.STALE;
+        DeliveryStatus requested = driftReasons.isEmpty() ? command.targetStatus() : DeliveryStatus.STALE;
+        // Build callbacks report BUILT or BUILD_FAILED for every origin; a structure build ends instead.
+        DeliveryStatus target = current.origin() == CandidateOrigin.STRUCTURE_BUILD
+            ? requested == DeliveryStatus.BUILT ? DeliveryStatus.STRUCTURE_READY
+                : requested == DeliveryStatus.BUILD_FAILED ? DeliveryStatus.STRUCTURE_FAILED : requested
+            : requested;
         if (!DeliveryStatus.canTransition(current.status(), target)) {
             throw invalidTransition(current, target);
         }

@@ -669,7 +669,9 @@ export type ReleaseCandidateDeliveryStatus =
 	| "PUBLISHED"
 	| "ROLLED_BACK"
 	| "CANCELLED"
-	| "STALE";
+	| "STALE"
+	| "STRUCTURE_READY"
+	| "STRUCTURE_FAILED";
 
 export type ReleaseCandidateLifecycleAction =
 	| "START_BUILD"
@@ -756,7 +758,7 @@ export type ReleaseCandidate = {
 	lastModifiedBy: string;
 	lastModifiedAt: string;
 	entries: ReleaseCandidateEntry[];
-	origin: "SINGLE_MODEL_INTENT" | "SCHEMA_ONLY_INTENT" | "BATCH_WORKBENCH";
+	origin: "SINGLE_MODEL_INTENT" | "SCHEMA_ONLY_INTENT" | "BATCH_WORKBENCH" | "STRUCTURE_BUILD";
 	executionTargetKey?: string | null;
 	adapter?: string | null;
 	profileKey?: string | null;
@@ -1356,6 +1358,29 @@ export type ReleaseCandidateBuildRequest = {
 export const buildReleaseCandidate = (planId: string, intentKey: string, data: ReleaseCandidateBuildRequest) =>
 	api.post<ReleaseCandidateCommandResult>({
 		url: `${releaseCandidateResource(planId)}/builds`,
+		headers: releaseCandidateWriteHeaders(intentKey),
+		data,
+		timeout: 120000,
+		_skipErrorToast: true,
+	} as any);
+
+export type StructureBuildTargetAction = "PREPARE_ODS" | "CREATE" | "REBUILD" | "KEEP";
+
+export type StructureBuildResult = {
+	/** null when every selected table already exists with the model's columns. */
+	build: ReleaseCandidate | null;
+	targets: { modelSpecId: string; modelName: string; targetTable: string; action: StructureBuildTargetAction }[];
+	replayed: boolean;
+};
+
+/** Creates the selected tables without upstream data (dbt run --empty); it is not a release. */
+export const startStructureBuild = (
+	planId: string,
+	intentKey: string,
+	data: { environment: string; modelSpecIds: string[]; reason?: string },
+) =>
+	api.post<StructureBuildResult>({
+		url: `${releaseCandidateResource(planId)}/structure-builds`,
 		headers: releaseCandidateWriteHeaders(intentKey),
 		data,
 		timeout: 120000,

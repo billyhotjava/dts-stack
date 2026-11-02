@@ -220,7 +220,7 @@ public class ModelMaterializationBuildRepository
                        and e.tenant_id = ?
                        and e.candidate_id <> ?
                        and e.active_claim_key = ?
-                       and c.status in ('REJECTED', 'ROLLED_BACK', 'STALE', 'CANCELLED', 'PUBLISHED')
+                       and c.status in ('REJECTED', 'ROLLED_BACK', 'STALE', 'CANCELLED', 'PUBLISHED', 'STRUCTURE_READY', 'STRUCTURE_FAILED')
                        and e.status = c.status
                     """,
                     candidate.tenantId(),
@@ -1649,6 +1649,10 @@ public class ModelMaterializationBuildRepository
             );
         }
         PinnedDependencyRow row = rows.getFirst();
+        // A structure build only needs the upstream table to exist; it reads no upstream rows.
+        boolean structureBuild = Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+            "select origin = 'STRUCTURE_BUILD' from modeling_model_release_candidate where tenant_id = ? and id = ?",
+            Boolean.class, scope.tenantId(), scope.candidateId()));
         if (row.observedModelRevision() == null) {
             throw failure(
                 "MODEL_UPSTREAM_MATERIALIZATION_REQUIRED",
@@ -1665,7 +1669,11 @@ public class ModelMaterializationBuildRepository
             Boolean.TRUE.equals(row.verified()) &&
             Boolean.TRUE.equals(row.relationExists()) &&
             Objects.equals(row.targetAdapter(), row.observedAdapter());
-        if (!exactObservation) {
+        boolean existingRelation =
+            Boolean.TRUE.equals(row.verified()) &&
+            Boolean.TRUE.equals(row.relationExists()) &&
+            Objects.equals(row.targetAdapter(), row.observedAdapter());
+        if (!exactObservation && !(structureBuild && existingRelation)) {
             throw failure(
                 "MODEL_UPSTREAM_PIN_STALE",
                 "The latest upstream relation does not match the pinned model and implementation",
@@ -2034,7 +2042,7 @@ public class ModelMaterializationBuildRepository
             join modeling_model_release_candidate_entry e on e.tenant_id = c.tenant_id and e.candidate_id = c.id
             where c.execution_target_key = ? and e.target_identifier = ?
               and e.id <> ? and e.active_claim_key is not null
-              and c.status not in ('REJECTED','ROLLED_BACK','STALE','CANCELLED','PUBLISHED')
+              and c.status not in ('REJECTED','ROLLED_BACK','STALE','CANCELLED','PUBLISHED','STRUCTURE_READY','STRUCTURE_FAILED')
               and (c.origin = 'SCHEMA_ONLY_INTENT' or ? = 'SCHEMA_ONLY_INTENT')
             """, Integer.class, targetKey, entry.targetIdentifier(), entry.row().entryId(), candidate.origin().name());
         if (conflicts != null && conflicts > 0) {

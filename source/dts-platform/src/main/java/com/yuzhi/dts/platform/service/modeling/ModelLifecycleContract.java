@@ -91,9 +91,17 @@ public final class ModelLifecycleContract {
         PUBLISHED,
         ROLLED_BACK,
         CANCELLED,
-        STALE;
+        STALE,
+        /** Terminal: a structure build created its tables; they hold no data yet. */
+        STRUCTURE_READY,
+        /** Terminal: a structure build failed; a new structure build starts over. */
+        STRUCTURE_FAILED;
 
         private static final Map<DeliveryStatus, Set<DeliveryStatus>> TRANSITIONS = transitions();
+
+        public boolean structureOutcome() {
+            return this == STRUCTURE_READY || this == STRUCTURE_FAILED;
+        }
 
         public static boolean canTransition(DeliveryStatus from, DeliveryStatus to) {
             return from != null && to != null && TRANSITIONS.getOrDefault(from, Set.of()).contains(to);
@@ -110,7 +118,7 @@ public final class ModelLifecycleContract {
         private static Map<DeliveryStatus, Set<DeliveryStatus>> transitions() {
             Map<DeliveryStatus, Set<DeliveryStatus>> result = new EnumMap<>(DeliveryStatus.class);
             result.put(DRAFT, EnumSet.of(BUILDING, CANCELLED));
-            result.put(BUILDING, EnumSet.of(BUILD_FAILED, BUILT));
+            result.put(BUILDING, EnumSet.of(BUILD_FAILED, BUILT, STRUCTURE_READY, STRUCTURE_FAILED));
             result.put(BUILD_FAILED, EnumSet.of(BUILDING, CANCELLED));
             result.put(BUILT, EnumSet.of(BUILDING, QUALITY_RUNNING, CANCELLED));
             // An explicit rebuild invalidates the pending quality round and creates a new build attempt.
@@ -123,7 +131,7 @@ public final class ModelLifecycleContract {
             result.put(PARTIAL, EnumSet.of(PUBLISHED, ROLLED_BACK));
             result.put(PUBLISHED, EnumSet.of(ROLLED_BACK));
             for (DeliveryStatus status : values()) {
-                if (status != REJECTED && status != ROLLED_BACK && status != CANCELLED && status != STALE) {
+                if (status != REJECTED && status != ROLLED_BACK && status != CANCELLED && status != STALE && !status.structureOutcome()) {
                     result.computeIfAbsent(status, ignored -> EnumSet.noneOf(DeliveryStatus.class)).add(STALE);
                 }
             }
@@ -158,6 +166,8 @@ public final class ModelLifecycleContract {
             result.put(ROLLED_BACK, List.of(DeliveryAction.CREATE_REPLACEMENT_CANDIDATE));
             result.put(CANCELLED, List.of(DeliveryAction.CREATE_REPLACEMENT_CANDIDATE));
             result.put(STALE, List.of(DeliveryAction.CREATE_REPLACEMENT_CANDIDATE));
+            result.put(STRUCTURE_READY, List.of());
+            result.put(STRUCTURE_FAILED, List.of());
             return Map.copyOf(result);
         }
     }

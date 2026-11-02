@@ -43,6 +43,16 @@ public final class ModelReleaseCandidateContract {
         SINGLE_MODEL_INTENT,
         SCHEMA_ONLY_INTENT,
         BATCH_WORKBENCH,
+        /**
+         * Creates the selected tables without reading upstream data (dbt run --empty). It never
+         * occupies the plan, is not shown as a release and ends in STRUCTURE_READY or
+         * STRUCTURE_FAILED, which release its model claims.
+         */
+        STRUCTURE_BUILD;
+
+        public boolean structureBuild() {
+            return this == STRUCTURE_BUILD;
+        }
     }
 
     public record EntryView(
