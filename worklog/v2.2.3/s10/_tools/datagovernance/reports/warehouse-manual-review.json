@@ -1,0 +1,168 @@
+{
+  "baselineCommit": "eb83873d02985cfbc742a418ecdf75debbb18cc3",
+  "date": "2026-11-02",
+  "purpose": "menu-aligned operating manual; source review and document verification only",
+  "menuPaths": [
+    {
+      "title": "业务分类与数据域",
+      "path": "/data-architecture?view=business-domains"
+    },
+    {
+      "title": "业务过程",
+      "path": "/data-architecture?view=processes"
+    },
+    {
+      "title": "数仓分层",
+      "path": "/data-architecture?view=layers"
+    },
+    {
+      "title": "数据集市",
+      "path": "/data-architecture?view=marts"
+    },
+    {
+      "title": "主题域",
+      "path": "/data-architecture?view=subjects"
+    }
+  ],
+  "sourceFiles": {
+    "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json": "71e5d4e22ab5c89892aa12cbf4242bf5e00185be80263f2830bc5a7bf5c7c00e",
+    "source/dts-platform-webapp/src/pages/data-architecture/navigation.ts": "974d280366fad8663b2bd175d40b6fc4f91aa7f4bf7ac76386d570809eefba86",
+    "source/dts-platform-webapp/src/pages/data-architecture/DataArchitecturePage.tsx": "6ed5953151b2225e6245637612577150ae7e3ce12698ef2af54e687137bb5b0f",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx": "c508834327f5ac7d7ab67ca2a66311b19aa52bf5789c22b9ccbc8683790a74c1",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningCatalogEditors.tsx": "abcb403903ea82a607c54598d35604de1840402f37b9255bc07528801fc3d98b",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx": "01d370e31fabb54b1c6ecefb49bb2d11a9dc77d7755144bc1f3c23ac8b0be6eb",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts": "e820c95362d0d554d0a6c935291581e2e7c3267073b811271e4062a45f5d6a36",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningContextPolicyService.ts": "4f9fab62174d6d0d1a406f4b71219e2b7f8a2ac94c808b4776306b0cd5362e48",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelDefinitionForm.tsx": "9f6c9c3f2a5d4a3b08e99989c5006b5484d320243906bb73e5e7d5424c065958",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingPage.tsx": "9d7436370dd69574390d2dfd12a5242574245282a9d6c468cb3709c8c125bfea",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportBatchSettings.tsx": "db44cc4df6342c3cd2663d64fdd0a9bc727481c40acaff2c3885380200b97295",
+    "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx": "f24fdb724521dc3172ce4f7b661e9e3b0321d5490177fdf91a22cb68cb92b243",
+    "source/dts-platform-webapp/src/pages/data-architecture/useArchitectureDictionaryWriteAccess.ts": "02994a56920a4dc72241d15d1e6b21e4f0a26f8329b3a4d6078ffe49f8318540",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/sprint64/Sprint64GovernanceService.java": "2ec13d17e809ed74cb58b1e849d2ce6fa4468ca6e53208e3bc94981a75f4728a"
+  },
+  "modelRowsPreserved": 128,
+  "dictionaryScriptPreserved": true,
+  "onsiteBusinessAcceptance": "NOT_RUN",
+  "notes": [
+    "正文为已提交页面操作；候选交互单列于实施对照",
+    "过程首位允许数字，服务统一小写；手工新建已确认",
+    "集市和主题域的确认发布不是模型发布"
+  ],
+  "browserHarnessChange": "Update expected planning document title and verify five menu anchors plus the preserved model dictionary",
+  "browserHarnessImpact": {
+    "graphRisk": "UNKNOWN for File node",
+    "textReview": "CLI documentation browser client; referenced from the technical README; no application imports"
+  },
+  "verification": {
+    "documentation": {
+      "status": "PASS",
+      "convertedDocuments": 32,
+      "departmentPages": 4,
+      "checkedLinks": 2108,
+      "sourceSnapshotFiles": 200,
+      "errors": []
+    },
+    "contentAndOrigins": "PASS",
+    "browser": {
+      "browser": "156.0.8078.79",
+      "sourceRepository": "/opt/prod/s10/v2.2.3/builds/offline/warehouse-manual-20261102/source",
+      "transport": "exact remote bytes over SSH; no copied local source",
+      "scope": "documentation browser acceptance; no deployed application or model release acceptance",
+      "viewports": [
+        {
+          "width": 1366,
+          "overflow": false,
+          "menuSearch": "PASS",
+          "departmentNavigation": "PASS"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "menuSearch": "PASS",
+          "departmentNavigation": "PASS"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "menuSearch": "PASS",
+          "departmentNavigation": "PASS"
+        }
+      ],
+      "departments": [
+        {
+          "code": "pjm",
+          "modules": 6,
+          "ingestionNavigation": "PASS"
+        },
+        {
+          "code": "eqp",
+          "modules": 6,
+          "ingestionNavigation": "PASS"
+        },
+        {
+          "code": "finance",
+          "modules": 6,
+          "ingestionNavigation": "PASS"
+        },
+        {
+          "code": "patent",
+          "modules": 6,
+          "ingestionNavigation": "PASS"
+        }
+      ],
+      "details": [
+        "01-planning/overview.html",
+        "01-planning/eqp/index.html",
+        "01-planning/finance/index.html",
+        "01-planning/patent/index.html",
+        "01-planning/pjm/index.html",
+        "02-ingestion/index.html",
+        "02-ingestion/eqp/index.html",
+        "02-ingestion/eqp/preparation/node-plan/verification.html",
+        "02-ingestion/finance/index.html",
+        "02-ingestion/patent/index.html",
+        "02-ingestion/pjm/index.html",
+        "03-modeling/index.html",
+        "03-modeling/eqp/index.html",
+        "03-modeling/eqp/dbt/index.html",
+        "03-modeling/eqp/extensions/risk/index.html",
+        "03-modeling/finance/index.html",
+        "03-modeling/finance/dbt/index.html",
+        "03-modeling/patent/index.html",
+        "03-modeling/patent/dbt/index.html",
+        "03-modeling/pjm/index.html",
+        "03-modeling/pjm/dbt/index.html",
+        "04-quality/index.html",
+        "04-quality/patent/domain-profile.html",
+        "05-applications/index.html",
+        "05-applications/eqp/index.html",
+        "05-applications/finance/index.html",
+        "05-applications/patent/index.html",
+        "05-applications/pjm/index.html",
+        "06-delivery/index.html",
+        "06-delivery/acceptance/patent/20261102-build-read-set-fix.html",
+        "06-delivery/acceptance/patent/VERIFICATION.html",
+        "guide.html"
+      ],
+      "formalPackageDownload": "PASS",
+      "narrowDocuments": [
+        "05-applications/eqp/index.html",
+        "02-ingestion/finance/index.html",
+        "03-modeling/pjm/dbt/index.html"
+      ],
+      "manualMenusAndDictionary": "PASS",
+      "planningRoundtrip": "PASS",
+      "printLayout": "PASS",
+      "scriptErrors": [],
+      "failedResponses": [],
+      "externalRequests": [],
+      "status": "PASS"
+    },
+    "fiveMenusMatchSeed": true,
+    "unchangedDictionaryRows": 128,
+    "unchangedDictionaryScript": true,
+    "applicationImageBuilt": false,
+    "servicesDeployed": false,
+    "onsiteBusinessOperationsExecuted": false
+  }
+}

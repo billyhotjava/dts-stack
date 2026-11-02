@@ -109,7 +109,33 @@ const server = http.createServer((req,res)=>{
       report.narrowDocuments.push(document);
     }
     await page.goto(base+prefix+"01-planning/index.html");
-    await page.getByRole("heading",{name:"数仓规划整改方案",exact:true}).waitFor();
+    await page.getByRole("heading",{name:"数仓规划操作手册",exact:true}).waitFor();
+    await page.setViewportSize({width:1366,height:900});
+    write("planning-manual-desktop.png",await page.screenshot());
+    for (const section of ["business-domains","processes","layers","marts","subjects"]) {
+      await page.locator('.sidebar nav a[href="#'+section+'"]').click();
+      assert.equal(new URL(page.url()).hash,"#"+section);
+    }
+    await page.locator('.sidebar nav a[href="#dictionary"]').click();
+    await page.locator("#model-appendix > summary").click();
+    assert.equal(await page.locator(".dictionary tbody tr").count(),128);
+    assert.equal(await page.locator(".dictionary tbody tr:not([hidden])").count(),99);
+    await page.locator("#package-filter").selectOption("patent");
+    assert.equal(await page.locator(".dictionary tbody tr:not([hidden])").count(),6);
+    await page.locator("#model-search").fill("biz_ads_patent_board");
+    assert.equal(await page.locator(".dictionary tbody tr:not([hidden])").count(),1);
+    await page.locator("#model-search").fill("unknown-patent-model");
+    assert.equal(await page.locator(".dictionary tbody tr:not([hidden])").count(),0);
+    await page.locator("#reset").click();
+    assert.equal(await page.locator(".dictionary tbody tr:not([hidden])").count(),99);
+    await page.locator("#model-appendix > summary").click();
+    await page.emulateMedia({media:"print"});
+    assert.equal(await page.locator(".sidebar").isVisible(),false);
+    await page.emulateMedia({media:"screen"});
+    await page.setViewportSize({width:390,height:900});
+    await page.goto(base+prefix+"01-planning/index.html");
+    write("planning-manual-mobile.png",await page.screenshot());
+    report.manualMenusAndDictionary = "PASS";
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await page.getByRole("link",{name:"← 数据治理资料总览",exact:true}).click();
     await page.getByRole("heading",{name:"从部门业务，找到治理资料"}).waitFor();
