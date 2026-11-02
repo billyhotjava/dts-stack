@@ -17,7 +17,7 @@ from collections import Counter
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 HERE = ASSETS / "06-delivery/acceptance/patent"
-IT = ASSETSs[1]
+IT = ASSETS
 sys.path.insert(0, str(IT))
 sys.path.insert(0, str(IT / "../_tools/datagovernance/validators/finance"))
 from manage import read_xlsx

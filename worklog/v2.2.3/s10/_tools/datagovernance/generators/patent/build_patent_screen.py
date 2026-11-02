@@ -14,7 +14,7 @@ import importlib.util
 import json
 from pathlib import Path
 HERE = ASSETS / "05-applications/patent"
-IT = ASSETSs[1]
+IT = ASSETS
 spec = importlib.util.spec_from_file_location("finance_screen_helpers", IT / "../_tools/datagovernance/generators/finance/build_finance_screens.py")
 ui = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ui)

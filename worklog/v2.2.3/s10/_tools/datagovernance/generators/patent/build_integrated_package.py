@@ -22,7 +22,7 @@ import zipfile
 from pathlib import Path
 import yaml
 HERE = ASSETS / "03-modeling/patent"
-IT = ASSETSs[1]
+IT = ASSETS
 REPO = _ASSET_REPO
 sys.path.insert(0, str(IT))
 import platform_macros
