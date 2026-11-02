@@ -137,7 +137,9 @@ it("cancels the waiting models only", async () => {
 	mocks.cancel.mockResolvedValue({ cancelled: 1 });
 	await mount();
 
+	mocks.waits.mockResolvedValue([wait("dim", "STARTED", { candidateId: "c" }), wait("dwd", "CANCELLED")]);
 	await act(async () => hook.cancelWaiting());
+	await act(async () => vi.advanceTimersByTimeAsync(0));
 
 	expect(mocks.cancel).toHaveBeenCalledWith("plan-1", { environment: "dev", modelSpecIds: ["dwd"] });
 	expect(hook.waiting).toBe(0);
@@ -208,4 +210,26 @@ it("keeps a scope conflict visible without cancelling releases from the browser"
 	expect(hook.failure).toContain("未选中的模型：other");
 	expect(hook.state).toBe("idle");
 	expect(mocks.trialStarted).not.toHaveBeenCalled();
+});
+
+it.each([0, 1])("keeps actual wait states after cancelling %s of two waiting models", async (cancelled) => {
+	mocks.waits.mockResolvedValue([wait("dim", "WAITING"), wait("dwd", "WAITING")]);
+	mocks.cancel.mockResolvedValue({ cancelled });
+	await mount();
+
+	mocks.waits.mockResolvedValue([
+		wait("dim", "STARTED", { candidateId: "started" }),
+		wait("dwd", cancelled ? "CANCELLED" : "WAITING"),
+	]);
+	await act(async () => hook.cancelWaiting());
+
+	// A successful request does not imply every local WAITING row was cancelled.
+	expect(hook.waiting).toBe(2);
+	expect(container.textContent).toContain("已取消 " + cancelled + " 个模型的等待");
+	expect(container.textContent).toContain("其余模型状态已变化");
+	await act(async () => vi.advanceTimersByTimeAsync(0));
+
+	expect(hook.waiting).toBe(cancelled ? 0 : 1);
+	expect(container.textContent).toContain("1 个模型已开始试算");
+	expect(mocks.waits).toHaveBeenCalledTimes(2);
 });

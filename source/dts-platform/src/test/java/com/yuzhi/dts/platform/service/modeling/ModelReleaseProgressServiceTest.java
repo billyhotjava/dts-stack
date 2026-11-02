@@ -39,8 +39,12 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 
 class ModelReleaseProgressServiceTest {
@@ -263,6 +267,75 @@ class ModelReleaseProgressServiceTest {
         assertThat(result.started()).isFalse();
         assertThat(result.progress().models().getFirst().data()).isEqualTo(DataState.WAITING_DATA);
         verify(structures, never()).start(any(), any(), any(), any(), any());
+    }
+
+    @ParameterizedTest
+    @MethodSource("candidateCommands")
+    void aCandidateCommandDoesNotIncludeModelsOutsideTheSelection(
+        DeliveryStatus status, WorkspaceAction allowed, DataState data, PrimaryAction expected
+    ) {
+        var release = new CandidateProgress(RELEASE, 4, CandidateOrigin.BATCH_WORKBENCH, status, List.of(DWD, DWS),
+            List.of(allowed), new BlockerView("DBT_RUNTIME_UNAVAILABLE", "dbt 暂不可用"));
+
+        var primary = ModelReleaseProgressService.primary(List.of(row(DWD, data, RELEASE)), List.of(release));
+
+        assertThat(primary.action()).isEqualTo(PrimaryAction.NONE);
+        assertThat(primary.hint()).contains("未选中", "1", "一起选中");
+        assertThat(primary.candidateId()).isEqualTo(RELEASE);
+        assertThat(primary.candidateVersion()).isEqualTo(4);
+    }
+
+    @ParameterizedTest
+    @MethodSource("candidateCommands")
+    void aCandidateCommandRemainsAvailableWhenItsFullScopeIsSelected(
+        DeliveryStatus status, WorkspaceAction allowed, DataState data, PrimaryAction expected
+    ) {
+        var release = new CandidateProgress(RELEASE, 4, CandidateOrigin.BATCH_WORKBENCH, status, List.of(DWD, DWS),
+            List.of(allowed), new BlockerView("DBT_RUNTIME_UNAVAILABLE", "dbt 暂不可用"));
+
+        var primary = ModelReleaseProgressService.primary(
+            List.of(row(DWD, data, RELEASE), row(DWS, data, RELEASE)), List.of(release));
+
+        assertThat(primary.action()).isEqualTo(expected);
+        assertThat(primary.candidateId()).isEqualTo(RELEASE);
+        assertThat(primary.candidateVersion()).isEqualTo(4);
+    }
+
+    private static Stream<Arguments> candidateCommands() {
+        return Stream.of(
+            Arguments.of(DeliveryStatus.BUILD_FAILED, WorkspaceAction.RETRY_BUILD, DataState.TRIAL_FAILED, PrimaryAction.RETRY_BUILD),
+            Arguments.of(DeliveryStatus.QUALITY_FAILED, WorkspaceAction.RUN_QUALITY, DataState.TRIAL_FAILED, PrimaryAction.RUN_QUALITY),
+            Arguments.of(DeliveryStatus.BUILT, WorkspaceAction.RUN_QUALITY, DataState.TRIAL_BUILT, PrimaryAction.RUN_QUALITY),
+            Arguments.of(DeliveryStatus.QUALITY_PASSED, WorkspaceAction.SUBMIT_REVIEW, DataState.TRIAL_PASSED, PrimaryAction.SUBMIT_REVIEW),
+            Arguments.of(DeliveryStatus.REVIEW_PENDING, WorkspaceAction.APPROVE, DataState.REVIEWING, PrimaryAction.APPROVE),
+            Arguments.of(DeliveryStatus.QUALITY_PASSED, WorkspaceAction.PUBLISH, DataState.TRIAL_PASSED, PrimaryAction.PUBLISH),
+            Arguments.of(DeliveryStatus.APPROVED, WorkspaceAction.PUBLISH, DataState.TRIAL_PASSED, PrimaryAction.PUBLISH),
+            Arguments.of(DeliveryStatus.PARTIAL, WorkspaceAction.RETRY_PUBLICATION, DataState.PUBLISHING, PrimaryAction.RETRY_PUBLICATION)
+        );
+    }
+
+    @Test
+    void anUnstartedDraftCanBeClosedAndBuiltInsteadOfWaitingForever() {
+        release(DeliveryStatus.DRAFT, List.of(WorkspaceAction.START_BUILD, WorkspaceAction.CANCEL_CANDIDATE),
+            null, entry(DWD, 3));
+        when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of(DWD, RELEASE));
+        when(structures.start(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), any()))
+            .thenReturn(new StructureBuildResult(null, List.of(), false, 1));
+
+        var view = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD));
+        assertThat(view.models().getFirst().data()).isEqualTo(DataState.NONE);
+        assertThat(view.primary().action()).isEqualTo(PrimaryAction.BUILD);
+
+        var result = service.build(TENANT, ACTOR, PLAN, "draft-rebuild",
+            new ModelReleaseProgressService.BuildCommand("dev", List.of(DWD), null));
+
+        assertThat(result.started()).isTrue();
+        var order = inOrder(candidates, structures);
+        order.verify(candidates).cancel(eq(TENANT), eq(ACTOR), eq(PLAN), eq(RELEASE), eq(4), anyString(), anyString());
+        ArgumentCaptor<StructureBuildCommand> command = ArgumentCaptor.forClass(StructureBuildCommand.class);
+        order.verify(structures).start(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), command.capture());
+        assertThat(command.getValue().modelSpecIds()).containsExactly(DWD);
+        assertThat(command.getValue().waitFor()).containsExactly(DWD);
     }
 
     @Test

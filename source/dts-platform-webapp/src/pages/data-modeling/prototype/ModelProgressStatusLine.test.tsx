@@ -245,3 +245,28 @@ it("leaves the wording to the check while nothing is built", () => {
 	expect(progressPhrase(row({ structure: "FAILED" }))).toBe("建表失败");
 	expect(progressPhrase(row({ structure: "READY", data: "PUBLISHED" }))).toBe("已发布");
 });
+
+it("re-reads progress when submitted processing changes without a design revision change", async () => {
+	api.progress
+		.mockResolvedValueOnce(progress([row({ structure: "READY", data: "TRIAL_PASSED" })]))
+		.mockResolvedValueOnce(progress([row({ structure: "READY", data: "OUTDATED" })]));
+	await render({ implementationRevision: 1 });
+	expect(text()).toContain("试算通过，可发布");
+
+	await render({ implementationRevision: 2 });
+	expect(api.progress).toHaveBeenCalledTimes(2);
+	expect(text()).toContain("已检查，待重新构建");
+	expect(text()).not.toContain("试算通过，可发布");
+});
+
+it("does not show an earlier build result when the new processing progress cannot be read", async () => {
+	api.progress
+		.mockResolvedValueOnce(progress([row({ structure: "READY", data: "TRIAL_PASSED" })]))
+		.mockRejectedValueOnce(new Error("offline"));
+	api.check.mockRejectedValue(new Error("check unavailable"));
+	await render({ implementationRevision: 1 });
+	await render({ implementationRevision: 2 });
+
+	expect(text()).not.toContain("试算通过，可发布");
+	expect(text()).toContain("检查失败，点此重试");
+});

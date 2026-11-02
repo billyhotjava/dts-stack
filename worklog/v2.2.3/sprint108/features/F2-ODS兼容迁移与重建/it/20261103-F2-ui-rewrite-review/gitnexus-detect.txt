@@ -1,0 +1,32 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 31 files, 12 symbols
+Affected processes: 94
+Risk level: critical
+
+Changed symbols:
+  Function ModelProgressStatusLine → source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProgressStatusLine.tsx
+  Function useStructureBuild → source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.tsx
+  Function start → source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.tsx
+  Function cancelWaiting → source/dts-platform-webapp/src/pages/data-modeling/prototype/useStructureBuild.tsx
+  Class ModelReleaseProgressRepository → source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelReleaseProgressRepository.java
+  Section F2 页面重写复审验证 → worklog/v2.2.3/sprint108/features/F2-ODS兼容迁移与重建/it/20261103-F2-ui-rewrite-review/README.md
+  Section F2 页面重写复审（2026-11-03） → worklog/v2.2.3/sprint108/features/F2-ODS兼容迁移与重建/review/20261103-F2页面重写复审.md
+  Section 审查意见与处置 → worklog/v2.2.3/sprint108/features/F2-ODS兼容迁移与重建/review/20261103-F2页面重写复审.md
+  Section 代码与影响范围 → worklog/v2.2.3/sprint108/features/F2-ODS兼容迁移与重建/review/20261103-F2页面重写复审.md
+  Section 验证记录 → worklog/v2.2.3/sprint108/features/F2-ODS兼容迁移与重建/review/20261103-F2页面重写复审.md
+  Section 外部 Chrome 基线复查 → worklog/v2.2.3/sprint108/features/F2-ODS兼容迁移与重建/review/20261103-F2页面重写复审.md
+  Section 发布与回滚 → worklog/v2.2.3/sprint108/features/F2-ODS兼容迁移与重建/review/20261103-F2页面重写复审.md
+
+Affected execution flows:
+  • RenderSpecialChart → Get (10 steps) — changed: ModelReleaseProgressRepository
+  • RenderSpecialChart → ApiGet (10 steps) — changed: ModelReleaseProgressRepository
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: ModelReleaseProgressRepository
+  • OpsLogCenterPage → Normalize (5 steps) — changed: ModelReleaseProgressRepository
+  • SynchronizeInTransaction → JdbcSyncResult (3 steps) — changed: ModelReleaseProgressRepository
+  • BuildPreview → Lookup (3 steps) — changed: ModelReleaseProgressRepository
+  • PropertyPanel → Get (9 steps) — changed: ModelReleaseProgressRepository
+  • AssetLedgerView → ApiGet (6 steps) — changed: ModelReleaseProgressRepository
+  • MetricsPage → RouterPush (5 steps) — changed: ModelReleaseProgressRepository
+  • ScreensPage → Get (7 steps) — changed: ModelReleaseProgressRepository
+... and 84 more

@@ -274,7 +274,8 @@ public class ModelReleaseProgressService {
 
     static DataState data(DeliveryStatus status) {
         return switch (status) {
-            case DRAFT, BUILDING, QUALITY_RUNNING -> DataState.TRIAL_RUNNING;
+            case DRAFT -> DataState.NONE;
+            case BUILDING, QUALITY_RUNNING -> DataState.TRIAL_RUNNING;
             case BUILT -> DataState.TRIAL_BUILT;
             case BUILD_FAILED, QUALITY_FAILED -> DataState.TRIAL_FAILED;
             case QUALITY_PASSED, APPROVED -> DataState.TRIAL_PASSED;
@@ -332,12 +333,12 @@ public class ModelReleaseProgressService {
             CandidateProgress release = byId.get(row.candidateId());
             if (release == null) continue;
             if (release.status() == DeliveryStatus.QUALITY_FAILED && release.allowedActions().contains(WorkspaceAction.RUN_QUALITY)) {
-                return new Primary(PrimaryAction.RUN_QUALITY, "重新质量检查", "质量检查未通过", release.id(), release.version());
+                return candidatePrimary(PrimaryAction.RUN_QUALITY, "重新质量检查", "质量检查未通过", release, rows);
             }
             String code = blockerCode(release);
             ModelBuildFailureKind kind = ModelBuildFailureKind.of(code);
             if (kind == ModelBuildFailureKind.RETRYABLE && release.allowedActions().contains(WorkspaceAction.RETRY_BUILD)) {
-                return new Primary(PrimaryAction.RETRY_BUILD, "重试", "构建因环境问题失败，可以直接重试", release.id(), release.version());
+                return candidatePrimary(PrimaryAction.RETRY_BUILD, "重试", "构建因环境问题失败，可以直接重试", release, rows);
             }
         }
         // Publishing moves one release at a time, in the order the models are listed.
@@ -346,19 +347,19 @@ public class ModelReleaseProgressService {
             if (release == null) continue;
             List<WorkspaceAction> actions = release.allowedActions();
             if (actions.contains(WorkspaceAction.RETRY_PUBLICATION)) {
-                return new Primary(PrimaryAction.RETRY_PUBLICATION, "重试发布", "上次发布没有全部完成", release.id(), release.version());
+                return candidatePrimary(PrimaryAction.RETRY_PUBLICATION, "重试发布", "上次发布没有全部完成", release, rows);
             }
             if (row.data() == DataState.TRIAL_BUILT && actions.contains(WorkspaceAction.RUN_QUALITY)) {
-                return new Primary(PrimaryAction.RUN_QUALITY, "质量检查", "试算已完成，检查质量后可以发布", release.id(), release.version());
+                return candidatePrimary(PrimaryAction.RUN_QUALITY, "质量检查", "试算已完成，检查质量后可以发布", release, rows);
             }
             if (row.data() == DataState.TRIAL_PASSED && actions.contains(WorkspaceAction.PUBLISH)) {
-                return new Primary(PrimaryAction.PUBLISH, "发布" + count(release, rows), "试算和质量检查已通过", release.id(), release.version());
+                return candidatePrimary(PrimaryAction.PUBLISH, "发布" + count(release, rows), "试算和质量检查已通过", release, rows);
             }
             if (row.data() == DataState.TRIAL_PASSED && actions.contains(WorkspaceAction.SUBMIT_REVIEW)) {
-                return new Primary(PrimaryAction.SUBMIT_REVIEW, "提交评审", "发布前需要评审", release.id(), release.version());
+                return candidatePrimary(PrimaryAction.SUBMIT_REVIEW, "提交评审", "发布前需要评审", release, rows);
             }
             if (row.data() == DataState.REVIEWING && actions.contains(WorkspaceAction.APPROVE)) {
-                return new Primary(PrimaryAction.APPROVE, "评审通过", "等待评审", release.id(), release.version());
+                return candidatePrimary(PrimaryAction.APPROVE, "评审通过", "等待评审", release, rows);
             }
         }
         // The model content was rejected: only a change to the model helps.
@@ -383,6 +384,18 @@ public class ModelReleaseProgressService {
             return new Primary(PrimaryAction.NONE, "评审中", "等待评审人处理", null, null);
         }
         return new Primary(PrimaryAction.NONE, "发布", "当前没有可执行的操作", null, null);
+    }
+
+    private static Primary candidatePrimary(
+        PrimaryAction action, String label, String hint, CandidateProgress release, List<ModelProgress> rows
+    ) {
+        Set<UUID> selected = rows.stream().map(ModelProgress::modelSpecId).collect(Collectors.toSet());
+        long outside = release.modelSpecIds().stream().filter(id -> !selected.contains(id)).count();
+        if (outside > 0) {
+            return new Primary(PrimaryAction.NONE, "请选全发布范围",
+                "发布单还包含未选中的 " + outside + " 个模型，请一起选中后再操作", release.id(), release.version());
+        }
+        return new Primary(action, label, hint, release.id(), release.version());
     }
 
     private static String count(CandidateProgress release, List<ModelProgress> rows) {

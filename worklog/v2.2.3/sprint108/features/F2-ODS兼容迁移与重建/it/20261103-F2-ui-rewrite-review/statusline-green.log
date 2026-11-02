@@ -1,0 +1,79 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/v2.2.3/source/dts-platform-webapp
+
+stdout | src/pages/data-modeling/prototype/ModelProgressStatusLine.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+ ✓ src/pages/data-modeling/prototype/ModelProgressStatusLine.test.tsx (11 tests) 660ms
+   ✓ reads the progress of the open model and opens the dialog from the line  406ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  03:16:50
+   Duration  8.83s (transform 2.50s, setup 0ms, import 7.39s, tests 660ms, environment 662ms)

@@ -72,6 +72,7 @@ export function useStructureBuild({
 	// immediate: read now (dialog opened, build requested); otherwise read again after POLL_MS while something waits.
 	const [waitRead, setWaitRead] = useState({ tick: 0, immediate: true });
 	const [cancelling, setCancelling] = useState(false);
+	const [cancelNotice, setCancelNotice] = useState("");
 	const intent = useRef<{ signature: string; key: string } | null>(null);
 	const startedIds = useRef<Set<string>>(new Set());
 	const firstWaitRead = useRef(true);
@@ -85,6 +86,7 @@ export function useStructureBuild({
 		setResult(null);
 		setFailure("");
 		setServerNote("");
+		setCancelNotice("");
 		setWaits([]);
 		setWaitRead((read) => ({ tick: read.tick + 1, immediate: true }));
 		startedIds.current = new Set();
@@ -157,6 +159,7 @@ export function useStructureBuild({
 		if (!planId || !modelIds.length || state === "starting" || state === "running") return;
 		setState("starting");
 		setFailure("");
+		setCancelNotice("");
 		try {
 			await compileSelectedModels(selection);
 			if (intent.current?.signature !== scopeKey) intent.current = { signature: scopeKey, key: crypto.randomUUID() };
@@ -194,11 +197,13 @@ export function useStructureBuild({
 		if (!planId || !waiting.length || cancelling) return;
 		setCancelling(true);
 		setFailure("");
+		setCancelNotice("");
 		try {
-			await cancelBuildWaits(planId, { environment, modelSpecIds: waiting });
-			setWaits((current) =>
-				current.map((wait) => (wait.status === "WAITING" ? { ...wait, status: "CANCELLED", waitingFor: [] } : wait)),
+			const { cancelled } = await cancelBuildWaits(planId, { environment, modelSpecIds: waiting });
+			setCancelNotice(
+				`已取消 ${cancelled} 个模型的等待。${cancelled < waiting.length ? "其余模型状态已变化，请查看最新进度。" : ""}`,
 			);
+			setWaitRead((read) => ({ tick: read.tick + 1, immediate: true }));
 		} catch (error) {
 			setFailure(normalizeModelingRequestFailure(error, "取消等待失败。").message);
 		} finally {
@@ -223,7 +228,11 @@ export function useStructureBuild({
 						: state === "failed"
 							? "建表失败，请到运维中心查看本次运行日志后重试。"
 							: "";
-	const message = [structureMessage || serverNote, state === "running" || state === "starting" ? "" : described.summary]
+	const message = [
+		structureMessage || serverNote,
+		cancelNotice,
+		state === "running" || state === "starting" ? "" : described.summary,
+	]
 		.filter(Boolean)
 		.join("");
 	return {

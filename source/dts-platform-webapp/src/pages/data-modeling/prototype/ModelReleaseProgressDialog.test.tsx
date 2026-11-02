@@ -178,6 +178,7 @@ beforeEach(() => {
 	Object.values(api).forEach((mock) => mock.mockReset());
 	api.progress.mockResolvedValue(progress());
 	api.check.mockResolvedValue(passedCheck());
+	api.cancelWaits.mockResolvedValue({ cancelled: 1 });
 	vi.stubGlobal("crypto", { randomUUID: vi.fn(() => "idem-1") });
 	vi.spyOn(window, "confirm").mockReturnValue(true);
 });
@@ -559,4 +560,128 @@ it("opens at the step that still needs the user", () => {
 			passedCheck(),
 		),
 	).toBe("publish");
+});
+
+it.each([0, 1])("reports the actual cancellation count %s when waits changed concurrently", async (cancelled) => {
+	const waiting = progress({
+		primary: { action: "NONE", label: "开始构建", hint: null, candidateId: null, candidateVersion: null },
+		models: [
+			row(dwd, { structure: "READY", data: "WAITING_DATA", waitingFor: ["ods_patent"] }),
+			row(dws, { structure: "READY", data: "QUEUED" }),
+		],
+	});
+	const running = progress({
+		primary: { action: "NONE", label: "构建中…", hint: null, candidateId: null, candidateVersion: null },
+		models: [row(dwd, { structure: "READY", data: "TRIAL_RUNNING" }), row(dws)],
+	});
+	api.progress.mockResolvedValueOnce(waiting).mockResolvedValue(running);
+	api.cancelWaits.mockResolvedValue({ cancelled });
+	await render(<ModelReleaseProgressDialog canMaintain models={[dwd, dws]} onClose={vi.fn()} />);
+
+	await click("取消等待（2 个模型）");
+
+	expect(text()).toContain("已取消 " + cancelled + " 个模型的等待");
+	expect(text()).toContain("其余模型状态已变化");
+	expect(text()).not.toContain("这些模型不会再自动试算");
+	expect(text()).toContain("试算中");
+	expect(api.progress).toHaveBeenCalledTimes(2);
+});
+
+it("disables stale state-dependent actions until a failed manual refresh succeeds", async () => {
+	const ready = progress({
+		primary: { action: "PUBLISH", label: "发布", hint: null, candidateId: RELEASE, candidateVersion: 4 },
+		models: [
+			row(dwd, { structure: "READY", data: "TRIAL_PASSED", candidateId: RELEASE }),
+			row(dws, { structure: "READY", data: "WAITING_DATA", waitingFor: ["ods_patent"] }),
+		],
+		candidates: [
+			release({
+				status: "QUALITY_PASSED",
+				allowedActions: ["PUBLISH", "ABANDON_BUILD", "REJECT", "CANCEL_CANDIDATE", "ROLLBACK"],
+			}),
+		],
+	});
+	api.progress.mockResolvedValueOnce(ready).mockRejectedValueOnce(new Error("进度暂不可读")).mockResolvedValue(ready);
+	await render(<ModelReleaseProgressDialog canMaintain models={[dwd, dws]} onClose={vi.fn()} />);
+
+	await click("刷新状态");
+
+	const mutations = [
+		"发布",
+		"取消等待（1 个模型）",
+		"放弃构建（发布单 v4）",
+		"驳回（发布单 v4）",
+		"关闭发布单 v4",
+		"回滚（发布单 v4）",
+	];
+	for (const label of mutations) {
+		expect(button(label)?.disabled).toBe(true);
+		await click(label);
+	}
+	for (const mutation of [api.publish, api.cancelWaits, api.abandon, api.reject, api.cancel, api.rollback]) {
+		expect(mutation).not.toHaveBeenCalled();
+	}
+	expect(button("重新检查")?.disabled).toBe(false);
+	expect(button("刷新状态")?.disabled).toBe(false);
+	const checks = api.check.mock.calls.length;
+	await click("重新检查");
+	expect(api.check).toHaveBeenCalledTimes(checks + 1);
+	expect(button("发布")?.disabled).toBe(true);
+
+	await click("刷新状态");
+	for (const label of mutations) expect(button(label)?.disabled).toBe(false);
+	expect(text()).not.toContain("进度暂不可读");
+});
+
+it("blocks whole-release commands until all candidate models are selected", async () => {
+	const shared = progress({
+		primary: { action: "PUBLISH", label: "发布", hint: null, candidateId: RELEASE, candidateVersion: 4 },
+		models: [row(dwd, { structure: "READY", data: "TRIAL_PASSED", candidateId: RELEASE })],
+		candidates: [
+			release({
+				status: "QUALITY_PASSED",
+				modelSpecIds: [dwd.id, dws.id],
+				allowedActions: ["PUBLISH", "ABANDON_BUILD", "REJECT", "CANCEL_CANDIDATE", "ROLLBACK"],
+			}),
+		],
+	});
+	api.progress.mockResolvedValue(shared);
+	await render(<ModelReleaseProgressDialog canMaintain models={[dwd]} onClose={vi.fn()} />);
+
+	expect(button("发布")?.disabled).toBe(true);
+	expect(text()).toContain("请选中该发布单的全部模型后操作");
+	for (const label of ["放弃构建（发布单 v4）", "驳回（发布单 v4）", "关闭发布单 v4", "回滚（发布单 v4）"]) {
+		expect(button(label)).toBeUndefined();
+	}
+	await click("发布");
+	expect(api.publish).not.toHaveBeenCalled();
+
+	await render(<ModelReleaseProgressDialog canMaintain models={[dwd, dws]} onClose={vi.fn()} />);
+	expect(button("发布")?.disabled).toBe(false);
+	await click("发布");
+	expect(api.publish).toHaveBeenCalledOnce();
+	expect(button("关闭发布单 v4")).toBeDefined();
+});
+
+it("keeps selection-scoped build and wait cancellation available with a wider related release", async () => {
+	const wider = release({ modelSpecIds: [dwd.id, dws.id], allowedActions: ["CANCEL_CANDIDATE"] });
+	const buildable = progress({ models: [row(dwd)], candidates: [wider] });
+	const waiting = progress({
+		primary: { action: "NONE", label: "开始构建", hint: null, candidateId: null, candidateVersion: null },
+		models: [row(dwd, { structure: "READY", data: "WAITING_DATA", waitingFor: ["ods_patent"] })],
+		candidates: [wider],
+	});
+	api.progress.mockResolvedValueOnce(buildable).mockResolvedValue(waiting);
+	api.build.mockResolvedValue({ started: true, structureBuild: null, progress: waiting });
+	await render(<ModelReleaseProgressDialog canMaintain models={[dwd]} onClose={vi.fn()} />);
+
+	expect(button("开始构建")?.disabled).toBe(false);
+	expect(button("关闭发布单 v4")).toBeUndefined();
+	await click("开始构建");
+	expect(api.build).toHaveBeenCalledWith(PLAN, "idem-1", { environment: "dev", modelSpecIds: [dwd.id] });
+
+	await click("取消等待（1 个模型）");
+	expect(api.cancelWaits).toHaveBeenCalledWith(PLAN, { environment: "dev", modelSpecIds: [dwd.id] });
+	expect(text()).toContain("已取消 1 个模型的等待");
+	expect(text()).not.toContain("其余模型状态已变化");
 });

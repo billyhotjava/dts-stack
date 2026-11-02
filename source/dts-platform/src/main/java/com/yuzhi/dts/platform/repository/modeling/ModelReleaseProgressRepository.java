@@ -48,7 +48,9 @@ public class ModelReleaseProgressRepository {
         if (modelIds.isEmpty()) return result;
         jdbc.query(
             "select distinct on (e.model_spec_id) e.model_spec_id, c.id, c.status from modeling_model_release_candidate c" +
-            " join modeling_model_release_candidate_entry e on e.candidate_id = c.id" +
+            " join modeling_model_release_candidate_entry e on e.candidate_id = c.id and e.tenant_id = c.tenant_id and e.plan_id = c.plan_id" +
+            " join modeling_model_spec s on s.id = e.model_spec_id and s.tenant_id = e.tenant_id and s.plan_id = e.plan_id" +
+            " and e.revision = s.revision and e.checksum = s.current_checksum" +
             " where c.tenant_id = ? and c.plan_id = ? and c.environment = ? and c.origin = 'STRUCTURE_BUILD'" +
             " and e.model_spec_id in (" + placeholders(modelIds) + ")" +
             " order by e.model_spec_id, c.last_modified_date desc, c.id",

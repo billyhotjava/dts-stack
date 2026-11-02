@@ -101,21 +101,23 @@ export function ModelProgressStatusLine({
 		}
 	}, [id, planId, canMaintain]);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: refreshKey re-reads after a build or release dialog closes.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: revisions and refreshKey invalidate the displayed progress.
 	useEffect(() => {
+		setRow(null);
+		setReadState("loading");
 		void read();
 		return () => {
 			readSequence.current++;
 		};
-	}, [read, revision, refreshKey]);
+	}, [read, revision, implementationRevision, refreshKey]);
 
-	// Any new revision makes an earlier check out of date.
-	// biome-ignore lint/correctness/useExhaustiveDependencies: revision is what invalidates the check.
+	// Either a new design or submitted processing makes an earlier check out of date.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: revisions invalidate the check.
 	useEffect(() => {
 		setCheck({ kind: "none" });
 		setShowIssues(false);
 		checkSequence.current++;
-	}, [revision]);
+	}, [revision, implementationRevision]);
 
 	// A submitted processing is checked right away, as the submit button promises.
 	useEffect(() => {

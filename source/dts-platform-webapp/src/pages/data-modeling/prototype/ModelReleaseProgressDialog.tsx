@@ -242,6 +242,12 @@ export function ModelReleaseProgressDialog({
 		[progress],
 	);
 	const primaryCandidate = primary?.candidateId ? candidatesById.get(primary.candidateId) || null : null;
+	const outOfScopeCandidateIds = new Set(
+		(progress?.candidates || [])
+			.filter((candidate) => candidate.modelSpecIds.some((id) => !modelIds.includes(id)))
+			.map((candidate) => candidate.id),
+	);
+	const scopeProblem = outOfScopeCandidateIds.size ? "发布单还包含未选中的模型，请选中该发布单的全部模型后操作。" : "";
 	const firstCheckProblem = check
 		? [
 				...check.general,
@@ -253,7 +259,8 @@ export function ModelReleaseProgressDialog({
 
 	// The server's summary already ends with its hint; this line only carries what the page itself found.
 	let primaryBlocker = "";
-	if (primary?.action === "BUILD") {
+	if (primaryCandidate && outOfScopeCandidateIds.has(primaryCandidate.id)) primaryBlocker = scopeProblem;
+	else if (primary?.action === "BUILD") {
 		if (!canMaintain) primaryBlocker = "需要模型维护权限才能构建";
 		else if (checkState === "loading") primaryBlocker = "正在检查";
 		else if (checkState === "error") primaryBlocker = checkFailure || "检查失败，请重新检查";
@@ -261,7 +268,7 @@ export function ModelReleaseProgressDialog({
 			primaryBlocker = `请先处理检查问题（${CHECK_CATEGORY_LABELS[firstCheckProblem.category]}）：${firstCheckProblem.message}`;
 	}
 	const primaryEnabled = Boolean(
-		primary && primary.action !== "NONE" && !primaryBlocker && !busy && loadState !== "loading",
+		primary && primary.action !== "NONE" && !primaryBlocker && !busy && loadState === "ready",
 	);
 
 	const finish = async (message: string) => {
@@ -332,12 +339,15 @@ export function ModelReleaseProgressDialog({
 			key: "cancel-waits",
 			label: `取消等待（${waitingIds.length} 个模型）`,
 			run: async () => {
-				await cancelBuildWaits(planId, { environment, modelSpecIds: waitingIds });
-				await finish("已取消等待，这些模型不会再自动试算。");
+				const { cancelled } = await cancelBuildWaits(planId, { environment, modelSpecIds: waitingIds });
+				await finish(
+					`已取消 ${cancelled} 个模型的等待。${cancelled < waitingIds.length ? "其余模型状态已变化，请查看最新进度。" : ""}`,
+				);
 			},
 		});
 	}
 	for (const candidate of progress?.candidates || []) {
+		if (outOfScopeCandidateIds.has(candidate.id)) continue;
 		const cas = { id: candidate.id, version: candidate.version };
 		const name = `发布单 v${candidate.version}`;
 		const reasonText = reason.trim() || "从模型工作台处理";
@@ -556,7 +566,7 @@ export function ModelReleaseProgressDialog({
 					<p className="dmx-capability-note" aria-live="polite">
 						{progress?.summary || (loadState === "loading" ? "正在读取进度…" : "")}
 					</p>
-					{primaryBlocker ? <p className="dmx-release-hint">{primaryBlocker}</p> : null}
+					{primaryBlocker || scopeProblem ? <p className="dmx-release-hint">{primaryBlocker || scopeProblem}</p> : null}
 					<div className="dmx-dialog-actions">
 						<Button onClick={onClose}>关闭</Button>
 						<details className="dmx-more-actions">
@@ -565,7 +575,9 @@ export function ModelReleaseProgressDialog({
 								{moreActions.map((action) => (
 									<Button
 										danger={action.danger}
-										disabled={Boolean(busy)}
+										disabled={
+											Boolean(busy) || (loadState !== "ready" && action.key !== "check" && action.key !== "refresh")
+										}
 										key={action.key}
 										onClick={() => void runMore(action)}
 										role="menuitem"

@@ -1,0 +1,134 @@
+{
+  "audit": "用户更新平台后外部Chrome页面复查",
+  "capturedAt": "2026-11-02T19:26:43.613198+00:00",
+  "browser": "Google Chrome 156.0.8078.79 (headed, CDP 9458)",
+  "url": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+  "viewports": [
+    "1366x768",
+    "768x900"
+  ],
+  "deployedRevision": "0fa9b691db0ed3950a2d3c66ddf3cc40799644cb",
+  "images": {
+    "platform": "sha256:dec5d65c7a037f158dd256a7e83441bd07f5b6d60cb517d081e536c39677bad3",
+    "platformWebapp": "sha256:b0d45e47a2239d618dc75fff548ddc407678a0ed9eecce1ff7f649cc73967b06"
+  },
+  "deploymentEvidence": "容器SHA与image ID由根代理现场核对提供。开发HEAD02afe026f仅新增升级脚本测试和部署说明；本轮功能修复尚未部署。此次不能作为修复后验收。",
+  "login": {
+    "initialState": "现有DTS标签均回到登录页",
+    "method": "复用已授权测试账户，通过页面表单登录",
+    "account": "xiezm",
+    "result": "成功"
+  },
+  "applicationState": {
+    "department": "规划部",
+    "objects": 7,
+    "ods": {
+      "name": "ods_patent_register",
+      "revision": 1,
+      "fields": 23,
+      "firstField": "id",
+      "listBuild": "待确认",
+      "editorStructure": "建表失败",
+      "data": "未试算",
+      "release": "v4 已取消"
+    },
+    "dimension": {
+      "name": "dim_patent_type",
+      "revision": 1,
+      "fields": 4,
+      "firstField": "patent_type_code",
+      "editorStructure": "建表失败",
+      "data": "未试算"
+    }
+  },
+  "verified": [
+    "重新加载页面与DOM表单登录",
+    "规划部模型列表，桌面/窄屏",
+    "ODS与维度表模型编辑页面，桌面/窄屏",
+    "ODS与维度表多标签切换恢复对应字段；重复打开模型无重复标签",
+    "检查已保存设计完成且结果通过",
+    "发布弹窗检查/构建/发布三个步骤切换",
+    "更多菜单显示重新检查/刷新状态，点击刷新状态完成",
+    "构建失败的模型在发布步骤没有提交发布按钮",
+    "窄屏发布弹窗、关闭按钮和底部工具按钮可访问"
+  ],
+  "observations": [
+    {
+      "id": "UI-01",
+      "classification": "待核实观察项，不计已确认缺陷",
+      "observed": "列表待确认 vs 编辑/弹窗建表失败再次复现",
+      "sourceTrace": "../state-difference-source-trace.json",
+      "reason": "两视图读取不同构建轨道，结构任务版本归属未核实，不能将UNKNOWN直接当失败。"
+    },
+    {
+      "id": "UI-02",
+      "classification": "P3文案问题仍存在",
+      "observed": "设计提交检查阶段DESIGNED/状态READY仍直接显示内部码",
+      "evidence": "saved-design-check-desktop.png"
+    },
+    {
+      "classification": "单次加载观察",
+      "observed": "重新加载模型路由后，页面资源加载最终完成；navigation duration约16545ms，未出现HTTP或控制台错误。仅为现场观测，不据此判定代码性能缺陷。"
+    }
+  ],
+  "passiveErrors": {
+    "pageerror": 0,
+    "consoleError": 0,
+    "httpGte400": 0,
+    "requestfailed": 0,
+    "scope": "本轮页面动作期间监听浏览器自然产生的事件，各场景JSON中events均为空"
+  },
+  "boundaries": {
+    "apiTests": false,
+    "fetchOrPageRequest": false,
+    "mockOrTokenInjection": false,
+    "businessWrites": false,
+    "sourceEdits": false,
+    "chrome95Verified": false
+  },
+  "notExecuted": [
+    "保存/提交修改",
+    "构建/重建/发布/回滚/删除",
+    "本轮功能修复部署后验证"
+  ],
+  "screenshots": [
+    "dimension-editor-desktop.png",
+    "dimension-editor-narrow.png",
+    "dimension-release-narrow.png",
+    "dimension-toolbar-narrow.png",
+    "model-list-desktop.png",
+    "model-list-narrow.png",
+    "model-tabs-desktop.png",
+    "ods-editor-desktop.png",
+    "ods-editor-narrow.png",
+    "ods-toolbar-narrow.png",
+    "release-build-desktop.png",
+    "release-build-narrow.png",
+    "release-check-desktop.png",
+    "release-more-desktop.png",
+    "release-publish-blocked-desktop.png",
+    "release-publish-narrow.png",
+    "release-refreshed-desktop.png",
+    "saved-design-check-desktop.png",
+    "saved-design-check-narrow.png",
+    "workbench-route-reloaded.png"
+  ],
+  "tabEvidence": {
+    "ods": {
+      "active": "ods_patent_register",
+      "fieldRows": 23,
+      "firstField": "id"
+    },
+    "dim": {
+      "active": "dim_patent_type",
+      "fieldRows": 4,
+      "firstField": "patent_type_code"
+    },
+    "tabs": [
+      "模型列表",
+      "ods_patent_register",
+      "dim_patent_type"
+    ]
+  },
+  "artifactDirectory": "/tmp/f2-rewrite-review-browser/post-update"
+}

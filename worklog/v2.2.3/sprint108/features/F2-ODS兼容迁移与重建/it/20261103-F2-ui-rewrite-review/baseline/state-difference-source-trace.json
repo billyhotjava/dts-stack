@@ -1,0 +1,79 @@
+{
+  "revision": "0fa9b691db0ed3950a2d3c66ddf3cc40799644cb",
+  "method": "仅通过 ssh git show 读取已部署基线源码及既有测试源码；无源码变更、无API调用、无SQL/数据库查询、无提交",
+  "conclusion": "页面差异已复现，但不能直接定性为列表漏识别当前构建失败。列表与编辑/弹窗读取不同候选轨道且使用不同版本匹配规则。",
+  "list_flow": [
+    {
+      "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchSummaryCells.tsx",
+      "lines": "31-71",
+      "fact": "只映射服务端summary.build.state；UNKNOWN或其他兜底为待确认，FAILED会正常显示构建失败。并非前端把FAILED错误翻译成待确认。"
+    },
+    {
+      "file": "source/dts-platform-webapp/src/api/modelDeliveryStatusApi.ts",
+      "fact": "getModelWorkbenchSummaries读取workbench-summaries，build为ModelingResult。"
+    },
+    {
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeliveryStatusQueryService.java",
+      "lines": "94-101,124-136",
+      "fact": "每行selectBuild，候选选取要求模型revision/checksum/plan与实现匹配。"
+    },
+    {
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseCandidateApplicationService.java",
+      "lines": "211-218",
+      "fact": "buildWorkspaceForCurrentModel调用findLatestForModelCurrentRevision。"
+    },
+    {
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelReleaseCandidateRepository.java",
+      "lines": "545-601",
+      "fact": "查询明确origin <> STRUCTURE_BUILD，entry需revision/checksum等于当前模型；优先活动候选，再已发布，再终态历史。"
+    },
+    {
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDeliveryStatusQueryService.java",
+      "lines": "427-445",
+      "fact": "成功要求当前实现、证据modelRevision/implementationRevision一致，VERIFIED+BUILT+runGroup+targetRelation。非当前映射UNKNOWN；当前BUILDING为RUNNING、BUILD_FAILED为FAILED；取消或其他未满足成功证据状态为UNKNOWN。"
+    }
+  ],
+  "progress_flow": [
+    {
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java",
+      "lines": "134-157",
+      "fact": "分别查询latestDataCandidates和latestStructureBuilds，合并为每模型progress。"
+    },
+    {
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelReleaseProgressRepository.java",
+      "lines": "29-59",
+      "fact": "数据候选排除SCHEMA_ONLY_INTENT/STRUCTURE_BUILD。结构候选仅origin=STRUCTURE_BUILD，按last_modified_date取最新；只过滤tenant/plan/environment/model ID，不过滤entry revision/checksum，也不返回其revision。"
+    },
+    {
+      "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java",
+      "lines": "236-285",
+      "fact": "结构任务STRUCTURE_FAILED直接映射StructureState.FAILED；取消/拒绝等数据候选映射DataState.NONE。结构状态分支未校验该任务所属模型修订。"
+    },
+    {
+      "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelProgressStatusLine.tsx",
+      "lines": "23-34",
+      "fact": "data=NONE且structure=FAILED时显示建表失败；弹窗同样将结构FAILED映射建表失败。"
+    }
+  ],
+  "existing_test_contract": {
+    "file": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelDeliveryStatusQueryServiceTest.java",
+    "lines": "316-347",
+    "fact": "既有测试明确要求旧implementationRevision或PROBING关系证据得到UNKNOWN，说明列表保守未知是已有契约。"
+  },
+  "observed_ui_fact": {
+    "list": "r1，开发环境，仅结构，待确认；刷新后仍在",
+    "editor_and_dialog": "r1，建表失败",
+    "publish_step": "发布单v4 · 已取消：ods_patent_register"
+  },
+  "unproven": [
+    "列表实际selected candidate ID/status及实现证据",
+    "结构失败任务的entry revision/checksum/implementation修订是否匹配当前模型",
+    "两个页面显示的失败与待确认是否可合法比较为同一次构建"
+  ],
+  "minimal_recommendation": [
+    "保持UNKNOWN保守规则，不能在前端直接将UNKNOWN改成失败。",
+    "首先为结构查询保留entry revision/checksum及实现归属证据，并在进度视图校验其与当前模型/实现一致；旧任务应显示历史/已过期，不应绑定当前rN显示失败。",
+    "如产品要求列表展示独立建表结果，则在workbench summary有界聚合当前版本结构轨道，统一取数口径并显式区分建表/试算；勿仅改STRUCTURE_FAILED枚举映射，因为列表查询本身排除了该origin。",
+    "针对当前版本结构失败、旧版本结构失败、取消的数据候选与当前实现变更四类情况补行为回归。"
+  ]
+}
