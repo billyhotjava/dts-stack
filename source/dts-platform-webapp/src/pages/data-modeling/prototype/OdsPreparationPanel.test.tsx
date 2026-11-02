@@ -79,7 +79,7 @@ async function click(text: string) {
 it("mounts field metadata only when opened and shows actual constraints independently", async () => {
 	await mount([preparation()]);
 	expect(host.querySelector("tbody")).toBeNull();
-	const details = host.querySelector("details")!;
+	const details = [...host.querySelectorAll("details")].find(item=>item.querySelector("summary")?.textContent?.includes("字段"))!;
 	await act(async () => {
 		details.open = true;
 		details.dispatchEvent(new Event("toggle"));
@@ -93,7 +93,7 @@ it("bounds rendered tables and fields, including actual extra fields", async () 
 	p.declaredColumns = Array.from({ length: 80 }, (_, i) => ({ ...p.declaredColumns[0], name: "field_" + i }));
 	await mount([p, ...Array.from({ length: 11 }, (_, i) => preparation(i + 1))]);
 	expect(host.querySelectorAll("article")).toHaveLength(10);
-	const details = host.querySelector("details")!;
+	const details = [...host.querySelectorAll("details")].find(item=>item.querySelector("summary")?.textContent?.includes("字段"))!;
 	await act(async () => {
 		details.open = true;
 		details.dispatchEvent(new Event("toggle"));

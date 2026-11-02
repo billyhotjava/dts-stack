@@ -1,0 +1,411 @@
+{
+  "branch": "v2.2.3",
+  "baseSha": "7ba16d23deb63553b3a996daac2b0916a64688d1",
+  "sourceFiles": [
+    {
+      "path": "source/dts-admin/src/main/docker/dts-common-fallback/src/main/resources/config/audit-action-catalog.json",
+      "sha256": "0da8bbd492b009d35c80a91937124d14da4e9ce2736af06dfa383a7e39ae43f8"
+    },
+    {
+      "path": "source/dts-common/src/main/resources/config/audit-action-catalog.json",
+      "sha256": "0da8bbd492b009d35c80a91937124d14da4e9ce2736af06dfa383a7e39ae43f8"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java",
+      "sha256": "3eda9bec601b48270d7e844cad50f65c5f8dec7bc1dddee616a598a08af7c8fc"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowClient.java",
+      "sha256": "97cbc6716ec9668d580e7038472a3b6158f147993e3a3654d12ad7b8a1890681"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuard.java",
+      "sha256": "08b233a1f6b37207133f68560093102e8cb5adb09a8d05f52b4496fdc9169ffa"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ModelTargetGuard.java",
+      "sha256": "98cb5c663f6103c2e240b1226e6437ab16ece3de7cc02268aeb4cdcd5f71436c"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/PostgresWriterIdentity.java",
+      "sha256": "437bcf97399577eba4d7f973d91ab4548ae85cc010d9661378513d6694ed2198"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/OdsMaintenanceResource.java",
+      "sha256": "7421cc8603f65faf41bad112a5c47685c2e0e1033489698313ffd90f768cef8d"
+    },
+    {
+      "path": "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/OdsReadinessEvidenceResource.java",
+      "sha256": "6c647e5cb3018807f995ce50fb9f60c44fb2df0a04bb13e9fcda75ee03802bd3"
+    },
+    {
+      "path": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuardTest.java",
+      "sha256": "31cb29a3dd09e5ae35a6fa6b9a42cb3e9b0c3b60cde9f3fe4fd86e90147403a3"
+    },
+    {
+      "path": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/ModelTargetGuardTest.java",
+      "sha256": "f2b01e827e0fba16fb0b75204fd5cd475a7eb51d1e6304c01563f441ee4f428c"
+    },
+    {
+      "path": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/OdsReadinessEvidencePostgresIT.java",
+      "sha256": "8f8830a2f0dd76809390d47b11da244244ad4c223146db3f78dd487303260978"
+    },
+    {
+      "path": "source/dts-ingestion/src/test/java/com/yuzhi/dts/ingestion/service/etl/PostgresWriterIdentityTest.java",
+      "sha256": "1650f0e891c3a8bb80028bc6eecc93ed614487d4411c3e6c79e34ce2f61ffff4"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/api/modelIngestionTargetApi.ts",
+      "sha256": "ced26297d3d15f87833c1953a2641b6d8ddc64ae4b03367d31825618eefcdacd"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/api/modelMetadataApi.ts",
+      "sha256": "f6bf92843f4441fc1085ecf8f034fe1d5b25e42ab05614bb3b619239aab3da09"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/api/odsRebuildApi.ts",
+      "sha256": "41f27ee965231d9889521204b1d0fb191ca0f7ff6b9a38be68dbb99d43a37750"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/api/services/modelingRelationshipGraphService.ts",
+      "sha256": "7bddc8a930f669dcf926c11a8cd6d1e1ca356913c78b8e8aa5e1b6cffddfad83"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/features/modeling/contracts/modelSpecV2Contract.test.ts",
+      "sha256": "952cf9f5219a837836d54e41006d5c19b3200413f63ad9e54124b4e8bf8e042b"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/data-modeling.css",
+      "sha256": "509131b263874a5d107cb02a21a53a59e74e1631936fec71aa7e607545de26ee"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MartSubjectList.tsx",
+      "sha256": "c1d261c5828bf0c5bf8864e7210745c4266a1fc72d6fd27c9f55d01cb2c5c8b4"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetadataFieldEditor.tsx",
+      "sha256": "2df4e73f1249408fedec66a384ab02ddf139d22272fa35d0098b327476046fd4"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricWorkspaceLayout.tsx",
+      "sha256": "29bb2626422052ff98dc0c45bcae78f3301ca4c331b94e8a8ba2b2d0c8284673"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricsPage.tsx",
+      "sha256": "ca828f545c190089d26b1f61d47e7920bed6faccb00bb5bbfc00e4d343ae7b45"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelFieldEditorTable.tsx",
+      "sha256": "60c33aec3be0bb50a2bec5bbc1d4eb456779249044552d45cb2671958ed7a116"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataActions.tsx",
+      "sha256": "9bb1503cdc9125028d51b233dbbece824bf0d47cdd5538ef9ff7ef1ff9d27a4a"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataExportPicker.tsx",
+      "sha256": "8c56f7b696dcb91706a44bc4869c63e15570cd3d6744f322423a5bd8756ab580"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelMetadataImportDialog.tsx",
+      "sha256": "59992f446d130f3f46c8772dfad8222ead071d791eca780c1281b0943559fa57"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelReferenceMaintenance.tsx",
+      "sha256": "d6ae2ab8ea43b4c64b71d3ea4854e4ebb35279998ddd6c812db39e4bff0d943a"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchBody.tsx",
+      "sha256": "a38d286a202852d079b655823de04dc64bd1ce017e27c2b12a7050a93b1f122b"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/OdsPreparationPanel.test.tsx",
+      "sha256": "1e84d804400529364142db7997d9d76c5ab223379fba492c762f31d74368316b"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/OdsPreparationPanel.tsx",
+      "sha256": "bb746c5732bc9e740d5aa59e6b03e40cc64a43af3c39e53b347516f4c3d4d099"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/OdsRebuildDialog.tsx",
+      "sha256": "7a758568162219d20affb8ead8a24820a4377e04707580a49c56081e56eb11bc"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/OverviewPage.tsx",
+      "sha256": "61a78c43fb3cb79cfe648dfcc9d3cf22d397f8dbd57d3b9be3b56f4c33b0f25e"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningCatalogEditors.tsx",
+      "sha256": "a28e8e15ce68bdafb8d04d9725a8cacc1b12fe0420db6d6d97d65f4c6d754037"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.businessProcess.test.tsx",
+      "sha256": "4e008bc74a182e93251c0c2c50216e60cb66ec1ca1ece2e06103d8d2ea59cda3"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningEditors.tsx",
+      "sha256": "8fba7a8630248baaa97a2630c22e9ea71d1cb13217d9722c08d0a7e7294766c7"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningPage.tsx",
+      "sha256": "673abbc2e77811e25329e928600ab86be3d04acfda0471b75c52157af6f3583b"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/PlanningScopeNavigation.tsx",
+      "sha256": "2145f7acd324a19af0a28a2c4c7b7186ae13d27faeee391352a8b1f65299638d"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipGraphPage.tsx",
+      "sha256": "55f21c0c380c3f8bfb365acb90ead3411c9a4ea8fdcfc2e77d1bf0753327bc8c"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/RelationshipReferenceDialog.tsx",
+      "sha256": "4da583f9c4bf0a4c9865db06d03a838838010a38d2bc7b6523f1fdd73f528c05"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.test.ts",
+      "sha256": "1eaceeba73be62de76fa41a5b91b05876b0b805bb6e340854f7c2fcec05946f2"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingUnboundImport.test.ts",
+      "sha256": "f98b60918b097372715b1440252f67118e958c4bfad1b7c14fd874f5913d3a68"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+      "sha256": "19f5a98ada88d238b7d302cd2b2eeacaed21c8132c5b60cab7a7f3f80d414d99"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ToolsPage.tsx",
+      "sha256": "a76d7f5a2f40d38ef0a040b12700b0c9aaebb8d1b6f893e84395ff54e256d4a8"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/metricWorkspaceLayout.css",
+      "sha256": "d446081b630a0e48d1a1bc78d9f27e1016230cd2a4dde928f020edfb12c2cfeb"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/modifierIndicator.source-contract.test.ts",
+      "sha256": "5291f7be86d2bd1b769e0bd8075f90bf51140c73a9bcfd9c93463cc621770473"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/planningScope.css",
+      "sha256": "73c7bbbe8b6c4b36c4219c06106f4b610e8953b03845aa5bf2cbc04cf127dbeb"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/planningScope.test.ts",
+      "sha256": "9d4d57a5e5f0da4c44cfdf3e0750fe90e1f4a069c572dc5388b5dfd9bb124643"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/planningScope.ts",
+      "sha256": "06c88c222c5fe5ca9a54f2bbee8cf975bc7c81e877efd524c67517a04752a46f"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphFilters.test.ts",
+      "sha256": "a1d07dcdda0483837657e49e6b972a1e25c56914be9d5cb204e243925bb722ea"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphFilters.ts",
+      "sha256": "512c8437210bd1b96349a4befa521e98acbccb85159b2b0d85f549ec997457b5"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/relationshipGraphProjection.ts",
+      "sha256": "0a3e83c5eae0e290461cec0a82ef50be35b29a1e040965636318b4058c58f128"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/indicatorDefinitionBindingService.test.ts",
+      "sha256": "0bc7f48a93a1d9bbbe911cc5c37c643043926b8a0bc2cc78b0a3fd0d036d5255"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelMetadataContext.ts",
+      "sha256": "6acf1dcc351bf01549ef51c22a3cd6a13ca8496e3507b83ec27f70e6f1b4e4f0"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelMetadataDraft.ts",
+      "sha256": "88d66b2d1e96e06f9e5057090e53369fa61e9b6a996d09a40b247c02a9656036"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/modelWorkbenchBusinessProcess.test.ts",
+      "sha256": "3229b752f99aeed0bd9c5cef32a88402836f47cf8aa01ebf688ee24ca5337d14"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningContextPolicyService.test.ts",
+      "sha256": "286eb4e7a46038cfd2e40d699414a5631df012180e7077e8bc66f3371e83ddea"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/planningProjectionService.ts",
+      "sha256": "1a5e8879c5b0ac256cb810fb2b56d71e6029079894a59674db4d29e44ee847a9"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useDataModelingMenuGrant.test.ts",
+      "sha256": "7471a43699c7af861e947e6c5542354642f6c5345e740f8f6e56805ea6dcaa28"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/useModelingWorkbenchController.tsx",
+      "sha256": "d8bd3841e0f9fb1b07c471a528a65a5a57fbe109e5ec84a5d8f8d65f9dcff444"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototype/workbenchTabState.ts",
+      "sha256": "20d0a4b4fb7876eb827f8ed3a9cb9f4b95700dc9ea3f3cd6f5fca448e0d8d630"
+    },
+    {
+      "path": "source/dts-platform-webapp/src/pages/data-modeling/prototypeReplacement.source-contract.test.ts",
+      "sha256": "8b250b275a5cc84e77a200535ed7b5a68eec0aa0a30a862303488e92667a5ceb"
+    },
+    {
+      "path": "source/dts-platform/src/main/docker/dts-common-fallback/src/main/resources/config/audit-action-catalog.json",
+      "sha256": "0da8bbd492b009d35c80a91937124d14da4e9ce2736af06dfa383a7e39ae43f8"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/CandidatePublicationEvidenceRepository.java",
+      "sha256": "db2ba0f626b16d06145c171ad19d472fc61e05fd85e1a84fd6ab6454bb565782"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelMaterializationPlanRelationReadAdapter.java",
+      "sha256": "48dceb9c6e5efe879d10124ef3fc119487389835d88500a154cfd355422488d8"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsDispatchClaimRenewal.java",
+      "sha256": "9499084eb69a6a8fd5095322fcb4dc483d290cf383a9780be2a0b7a878521ece"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsIngestionEvidenceRepository.java",
+      "sha256": "4b5ab62ebc60804e304cea42400fe42c5e08ff90fbdfabb3f720679ba25e38ad"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsPreparationRepository.java",
+      "sha256": "1289ef1915e05503650ee7cd4e9624339632a384a3012e262309fe0ea0016971"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/OdsRebuildRepository.java",
+      "sha256": "23787231ccec4e97c4b85fd7ce774f0d85bcd1e8b0ae88b37e57ce7a36e63d14"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDraftSaveApplicationService.java",
+      "sha256": "dc3af5f019c51ed2d210d5a5a8c9d819c22b2499d108fddc79cf13a84dfe4649"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java",
+      "sha256": "86b7ebbb4d5307973cbd28faad01754881eefcd71e1b0da2344ca73226005edc"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationDispatchService.java",
+      "sha256": "f885a15e16b73485b153d02581d5351fad445a90dddb62a4790298bc6bed3358"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMetadataExportEncoder.java",
+      "sha256": "ab4ffcec5f8cb7b860a390104db7e23717386cd70e32e1b8f4a253115c10e92b"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMetadataTransferService.java",
+      "sha256": "c1767eb2172f813c81532fde42732ab15e242443e01ae7b134f3fd3014d2f58a"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMetadataWorkbook.java",
+      "sha256": "fc0d2960302697c41926e57c881c6c4b0f50c942a9d5ac4eca7f1c1b9dad1ef8"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelOdsStructureSupport.java",
+      "sha256": "4e356b3d1d7d2122d14d1320112b39934b485c13d0e411ce60f65e96fc2dd9ad"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelWorkbookIO.java",
+      "sha256": "7999c227c90b7bfd748202db8856261b5855ce1a866befed869bf9d259d3a270"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionEvidenceClient.java",
+      "sha256": "2d04febd6e17b2c44b5d60eed9b034d0f698e4e5507d59e2c9882b90e1080c36"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionQuiescenceClient.java",
+      "sha256": "fb64d7b5bc44f47fe5b6a877cc15c749a39e7f97e34a12ddf56aa06941df9635"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsIngestionReadinessReconciler.java",
+      "sha256": "ff0e2e6302f268f34b9abc6aeebb5d4fa2285f5cd90ffeae7503e50967da66c2"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsNativeStructureCreator.java",
+      "sha256": "ab67c8205aa00520f870f779dc6f476588262ba588427092116c836e6ddf3cae"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsPreparationExecutor.java",
+      "sha256": "afc060a8774c86187b33682b3198e08b7c2eac40e09af20c7e26d8100cfd11d9"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsPreparationFailure.java",
+      "sha256": "6d44c8f4afdb00d2f006d7504b9e518e99f862b8b48027477f997bab9b0aa21c"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsPreparationService.java",
+      "sha256": "312bd0cf953c769529ef2faee2a8b7e72e79a5cbbaa5dd98d8b3f2025fdf719e"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsRebuildNativeExecutor.java",
+      "sha256": "c669b45c315d3ac118d316e41c2f8b505a3532a6f2b432f48e70a9266e7b4610"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsRebuildService.java",
+      "sha256": "132cfcd5a0295670478dd030c9d61b05805d01c69ce3f0519108888d34eed6f9"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsSchemaDiff.java",
+      "sha256": "dfb4b3d3107d3ddf18d94b13674ce423c8ad8012caab0e64d1d651073894e329"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsTargetSchemaInspector.java",
+      "sha256": "eeae7daa8b54d98123cbef083b63d0f6b6deb337084c5a6dba5408b66593cebe"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDraftOperationResource.java",
+      "sha256": "c06e93bee5f074e907741bfd85b8b2e65c764e82f93543d34f55411515d6128d"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelMetadataTransferResource.java",
+      "sha256": "6308a36106856aca4466686aac2374fb40a276755a59632a7d6011884d74f7e3"
+    },
+    {
+      "path": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/OdsRebuildResource.java",
+      "sha256": "cdf246ad4423f41046b459caccbe4af792f47b62e972dc0a662a38b5667c6b9d"
+    },
+    {
+      "path": "source/dts-platform/src/main/resources/config/liquibase/changelog/20261102_02_modeling_ods_rebuild.xml",
+      "sha256": "1511a6771da51958290b84a75a5ab99200d8a60f8c9db42de33457f550e1fdbb"
+    },
+    {
+      "path": "source/dts-platform/src/main/resources/config/liquibase/changelog/20261102_03_modeling_ods_ingestion_evidence.xml",
+      "sha256": "fcb125f43384bc8140d7af8e603d2df8b844d335e5560d07dc10e06ccbbbbf20"
+    },
+    {
+      "path": "source/dts-platform/src/main/resources/config/liquibase/master.xml",
+      "sha256": "0c78d64a4ffbcf9df2f179622d38a901f2e8b9243587c2fe4412b8ed79e319fe"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationDispatchServiceTest.java",
+      "sha256": "f0d0d40f26f082af14bb01fa60777bca337bc11e65631fd82b28b7944c9983eb"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelMetadataWorkbookTest.java",
+      "sha256": "8dcf78c4562ef67a3ad4ff3ed0a30e3c56747446df3789b2d385d94264fdd8b8"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OdsPreparationExecutorTest.java",
+      "sha256": "aa91ffcd22abaddac4824b08520ed724e25e7c43d1ce1a87356f26f5dbcca3a1"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OdsRebuildGateTest.java",
+      "sha256": "2e93fd1734e339e30822faf9c966a540929b410750a8b89aef146bd3a255be36"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OdsRebuildNativePostgresIT.java",
+      "sha256": "f632d33439a05e01d7b4d23ea2a68ad607d52f6ef69b26337b81d280d9aab307"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OdsReviewRegressionTest.java",
+      "sha256": "d11f320a562615613e19737f9daece624ecb553992375639dece80128ee58f74"
+    },
+    {
+      "path": "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/OdsTargetSchemaInspectorPostgresIT.java",
+      "sha256": "39ebe53e40be23e2bc1455203b3c589777bd1f045dd8191ed5ee15571a9f0805"
+    }
+  ],
+  "note": "Only source files are hashed. Developer checkpoint, not a formal image/distribution manifest. Documentation evolves independently."
+}

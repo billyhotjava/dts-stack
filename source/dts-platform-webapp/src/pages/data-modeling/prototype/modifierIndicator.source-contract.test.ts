@@ -14,6 +14,6 @@ describe("modifier indicator capability contract", () => {
 		expect(service).toMatch(/supportsIndicatorCalculation/);
 		expect(editor).toContain("修饰词用于限定指标统计范围");
 		expect(page).toMatch(/category:\s*isModifier\s*\?\s*"MODIFIER"/);
-		expect(editor).toContain('category: "MODIFIER"');
+		expect(editor).toContain('values.category === "TIME_PERIOD"');
 	});
 });

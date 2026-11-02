@@ -98,6 +98,10 @@ public class CandidatePublicationEvidenceRepository {
                        and observation.model_checksum = e.checksum
                        and observation.implementation_revision = e.implementation_revision
                        and observation.implementation_checksum = e.implementation_checksum
+                       and not exists(select 1 from modeling_ods_generation_fence f
+                        where f.tenant_id=observation.tenant_id and f.model_spec_id=observation.model_spec_id
+                         and f.execution_target_key=c.execution_target_key
+                         and (f.suspended or observation.created_date<=f.invalidated_before))
                        and observation.verified = true
                        and observation.relation_exists = true
                        and observation.metadata_checksum is not null

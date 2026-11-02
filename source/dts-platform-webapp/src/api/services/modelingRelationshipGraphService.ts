@@ -34,7 +34,7 @@ export const loadModelingRelationshipGraph = (
 	_query: ModelingRelationshipGraphQuery,
 ): Promise<ModelingRelationshipGraph> =>
 	getWarehousePlanRelationshipGraph(planId, {
-		limit: GRAPH_PAGE_SIZE,
+		limit: GRAPH_PAGE_SIZE, cursor:_query.cursor,
 	});
 
 export function classifyModelingRelationshipGraphFailure(error: unknown): ModelingRelationshipGraphFailure {
@@ -51,11 +51,11 @@ export function classifyModelingRelationshipGraphFailure(error: unknown): Modeli
 export function modelingRelationshipNodePath(
 	node: Pick<ModelingRelationshipGraph["nodes"][number], "kind" | "route">,
 ): string | null {
-	if (node.kind !== "MODEL" && node.kind !== "INDICATOR") return null;
+	if (!["MODEL","INDICATOR","DIMENSION"].includes(node.kind)) return null;
 	const raw = node.route?.trim();
 	if (!raw) return null;
 	if (raw.startsWith("/data-modeling/")) {
-		if (node.kind === "MODEL" && raw.startsWith("/data-modeling/dimensions/workbench")) return raw;
+		if ((node.kind === "MODEL"||node.kind==="DIMENSION") && raw.startsWith("/data-modeling/dimensions/workbench")) return raw;
 		if (node.kind === "INDICATOR" && raw.startsWith("/data-modeling/metrics/")) return raw;
 		return null;
 	}
@@ -79,6 +79,11 @@ export function modelingRelationshipNodePath(
 			if (assetId) params.set("modelSpecId", assetId);
 			if (revision) params.set("revision", revision);
 			break;
+		case "DIMENSION":
+            pathname="/data-modeling/dimensions/workbench";
+            if(assetId)params.set("dimensionDefinitionId",assetId);
+            if(revision)params.set("revision",revision);
+            break;
 		case "INDICATOR":
 			pathname = "/data-modeling/metrics/atomic";
 			if (assetId) params.set("indicatorId", assetId);

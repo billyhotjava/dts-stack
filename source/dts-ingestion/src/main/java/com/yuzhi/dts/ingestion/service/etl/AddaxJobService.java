@@ -3361,9 +3361,11 @@ public class AddaxJobService {
      */
     public void resolveWriterColumnsIfNeeded(String jobPath,com.yuzhi.dts.ingestion.domain.IngestionTask task) {
         if(managedWriterGuard==null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
+        Map<String,Object> job;
         try {
-            managedWriterGuard.requireAllowed(task,readManagedJob(Paths.get(jobPath)));
+            job=readManagedJob(Paths.get(jobPath));
         } catch(Exception failure) { throw new IllegalStateException("MODEL_INGESTION_JOB_UNREADABLE",failure); }
+        managedWriterGuard.requireAllowed(task,job);
         resolveWriterColumnsIfNeeded(jobPath);
     }
 

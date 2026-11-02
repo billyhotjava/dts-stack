@@ -641,6 +641,11 @@ export function useModelingWorkbenchController() {
 		});
 	const listContext = contextReady ? context : catalogContext;
 	const showEarlyList = Boolean(listContext && !draft && !editorLoading && !requestedModelId && !requestedDimensionId);
+    const refreshReferences=async()=>{
+        tabScopeRef.current?.invalidateContext();
+        const refreshed=await loadContext();
+        setContext(refreshed);setDimensionDefinitions(refreshed.dimensions);setDimensionDefinitionFailure("");
+    };
 	const openRevision = (revision: number) => {
 		if (!selectedModel || !Number.isSafeInteger(revision) || revision < 1) return;
 		setDialog(null);
@@ -671,7 +676,7 @@ export function useModelingWorkbenchController() {
 		historical,
 		tabManaged: Boolean(tabScope),
 		tabActive: tabScope?.active !== false,
-		openRevision,
+		openRevision, refreshReferences,
 		selectedModel,
 		selectedAccess,
 		setSharingOpen,
@@ -730,7 +735,7 @@ export function useModelingWorkbenchController() {
 		dimensionDefinitions,
 		saveNeeded,
 		editorAccess,
-		fieldRowIds,
+		fieldRowIds, setFieldRowIds,
 		addFields,
 		savingRef,
 		setDraft,

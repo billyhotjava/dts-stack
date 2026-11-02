@@ -83,7 +83,8 @@ describe("S10DC-97 business process editing", () => {
 		await render(null);
 		expect(container.querySelector("input")?.value).toBe("");
 		expect(container.querySelector("input")?.disabled).toBe(false);
-		await change("input", "new_process");
+		await change("select", "flower");
+        await change("input", "new_process");
 		await change("label:nth-child(2) input", "新业务过程");
 		await save();
 		expect(mocks.create).toHaveBeenCalledWith("flower", {

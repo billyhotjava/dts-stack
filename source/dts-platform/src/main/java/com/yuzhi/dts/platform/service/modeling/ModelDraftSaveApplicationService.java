@@ -28,6 +28,21 @@ public class ModelDraftSaveApplicationService {
     @org.springframework.beans.factory.annotation.Autowired
     private ModelDefinitionInputsService definitionInputs;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository operationModels;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModelSpecPlanWriteAccessPort operationAccess;
+
+    /** Reads the canonical creation identity; never creates another model or replays an unknown command. */
+    @Transactional(readOnly=true)
+    public java.util.Optional<ModelSpecView> findDefinitionResult(String tenantId,String actorId,java.util.UUID operationId) {
+        var stored=operationModels.findByIdempotencyKey(tenantId,"dm:v2:definition:"+sha256(operationId.toString()));
+        if(stored.isEmpty())return java.util.Optional.empty();
+        var model=modelSpecs.get(tenantId,stored.get().id());
+        operationAccess.requireOperation(tenantId,java.util.List.of(model.id()),actorId);
+        return java.util.Optional.of(model);
+    }
+
     @Transactional
     public SaveResult saveDefinition(String tenantId, String actorId, CreateModelSpecCommand create,
         UpdateModelSpecCommand modelSpec, com.fasterxml.jackson.databind.JsonNode inputs) {

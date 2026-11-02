@@ -1,4 +1,8 @@
+import {ModelMetadataActions} from "./ModelMetadataActions";
+import {mergeImportedFields} from "./services/modelFieldSources";
+import {ModelReferenceMaintenanceProvider,ModelReferenceMaintenanceButton} from "./ModelReferenceMaintenance";
 import { Button as AntButton, Space } from "antd";
+import {Link} from "react-router";
 
 import { ModelAccessDrawer } from "./ModelAccessDrawer";
 import { ModelWizardFrame } from "./ModelWizardFrame";
@@ -31,7 +35,7 @@ export function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
 		historical,
 		tabManaged,
 		tabActive,
-		openRevision,
+		openRevision, refreshReferences,
 		selectedModel,
 		selectedAccess,
 		setSharingOpen,
@@ -90,7 +94,7 @@ export function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
 		dimensionDefinitions,
 		saveNeeded,
 		editorAccess,
-		fieldRowIds,
+		fieldRowIds, setFieldRowIds,
 		addFields,
 		savingRef,
 		setDraft,
@@ -119,10 +123,23 @@ export function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
 		currentOwnerId,
 	} = useModelingWorkbenchController();
 	return (
-		<main className="dmx-workbench-page">
+		<ModelReferenceMaintenanceProvider title={draft?.name||""} revision={selectedModel?.revision} active={tabActive} onRefresh={refreshReferences}><main className="dmx-workbench-page">
 			<PageHeader description={route.description} title="维度建模" trail="数据建模 / 维度建模" />
+            {draft?<ModelReferenceMaintenanceButton/>:null}
+            {draft&&isModelSpecDraft(draft)?<ModelMetadataActions model={selectedModel} canExport={selectedAccess?.canEdit===true}
+                canMaintain={canMaintain&&!saving&&!authoringBusy&&!editorAccess.readOnly&&!draft.codeAuthoritative}
+                onFields={incoming=>{
+                    if(savingRef.current||editorAccess.readOnly||historical)throw new Error("当前模型不可编辑");
+                    const fields=mergeImportedFields(draft.fields,incoming,"skip");
+                    if(fields.length>1000)throw new Error("模型字段总数最多1000");
+                    const rowKeys=new Map(draft.fields.map((field,index)=>[field.name,fieldRowIds[index]]));
+                    setFieldRowIds(fields.map(field=>rowKeys.get(field.name)||crypto.randomUUID()));
+                    setDraft({...draft,fields,implementationIdempotencyKey:crypto.randomUUID()});
+                    setValidationErrors({});invalidateValidation();
+                }}/>:null}
+
 			{historical ? (
-				<p role="status">当前为历史设计修订，只读展示该修订定义；加工与构建结果请从版本记录查看。</p>
+				<p role="status">当前为历史设计修订，只读展示该修订定义；加工与构建结果请从版本记录查看。{selectedModel?<Link to={"/data-modeling/dimensions/workbench?"+new URLSearchParams({modelSpecId:selectedModel.id})}>打开当前设计</Link>:null}</p>
 			) : null}
 			{selectedModel?.modelType === "APPLICATION" && (
 				<Space wrap style={{ marginBottom: 12 }}>
@@ -387,6 +404,6 @@ export function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
 				saving={saving}
 			/>
 			<Toast message={message} />
-		</main>
+		</main></ModelReferenceMaintenanceProvider>
 	);
 }

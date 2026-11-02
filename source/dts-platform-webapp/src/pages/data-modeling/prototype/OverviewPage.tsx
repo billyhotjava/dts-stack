@@ -77,7 +77,7 @@ function OverviewContent({
 				render: (name: string, model) => (
 					<Button
 						onClick={() =>
-							navigate(`${dataModelingPath("dimensions", "workbench")}?modelSpecId=${encodeURIComponent(model.id)}`)
+							navigate(`${dataModelingPath("dimensions", "workbench")}?modelSpecId=${encodeURIComponent(model.id)}&revision=${encodeURIComponent(model.version.replace(/^r/,""))}`)
 						}
 						type="link"
 					>
@@ -99,7 +99,8 @@ function OverviewContent({
 	);
 	return (
 		<>
-			<section className="dmx-summary-strip" aria-label="建模资产摘要">
+			{projection.scopeNote?<p>{projection.scopeNote}</p>:null}
+            <section className="dmx-summary-strip" aria-label="建模资产摘要">
 				{projection.stats.map((item, index) => {
 					const Icon = summaryIcons[index] || Boxes;
 					return (
@@ -162,7 +163,7 @@ function OverviewContent({
 							{projection.tasks.map((task) => (
 								<li key={task.id}>
 									<b>!</b>
-									<span title={`${task.object} · ${task.stage}`}>{task.task}</span>
+<Button type="link" title={task.object+" · "+task.stage} onClick={()=>navigate(task.target||"/data-modeling/dimensions/workbench?modelSpecId="+encodeURIComponent(task.id))}>{task.task}</Button>
 								</li>
 							))}
 						</ul>

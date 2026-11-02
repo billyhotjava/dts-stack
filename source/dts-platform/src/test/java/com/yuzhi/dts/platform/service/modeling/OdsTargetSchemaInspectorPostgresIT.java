@@ -91,7 +91,7 @@ class OdsTargetSchemaInspectorPostgresIT {
             writer.setAutoCommit(false);
             try (var s = writer.createStatement()) { s.executeUpdate("update "+schema+".ods_probe set name='busy' where id=10"); }
             long started=System.nanoTime();
-            assertThatThrownBy(() -> inspector.migrate("ods_probe",expected(),before.fingerprint())).hasMessageContaining("ODS_SCHEMA_MIGRATION_FAILED");
+            assertThatThrownBy(() -> inspector.migrate("ods_probe",expected(),before.fingerprint())).hasMessageContaining("ODS_TARGET_BUSY").isInstanceOf(OdsPreparationFailure.class).satisfies(e->assertThat(((OdsPreparationFailure)e).retryable()).isTrue());
             assertThat(java.time.Duration.ofNanos(System.nanoTime()-started)).isLessThan(java.time.Duration.ofSeconds(10));
             writer.rollback();
         }

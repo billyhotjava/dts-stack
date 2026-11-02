@@ -58,6 +58,35 @@ class ModelMaterializationDispatchServiceTest {
     private static final String ARTIFACT_CHECKSUM = "a".repeat(64);
     private static final String SCOPED_CHECKSUM = "b".repeat(64);
 
+    @Test void transientOdsLockDefersTheSameDispatchWithoutFailingTheCandidate() {
+        var f=odsFailureFixture(new OdsPreparationFailure("ODS_TARGET_BUSY",true));
+        var result=f.service.dispatchNext().orElseThrow();
+        assertThat(result.status()).isEqualTo("UNKNOWN");assertThat(result.errorCode()).isEqualTo("ODS_TARGET_BUSY");
+        verify(f.candidates,never()).transition(any(),any(),any(),any());
+        verify(f.gateway,never()).submitReleaseBuild(any());
+    }
+    @Test void staleOdsPreviewRetainsItsSpecificFailureCode() {
+        var f=odsFailureFixture(new OdsPreparationFailure("ODS_SCHEMA_PREVIEW_STALE",false));
+        var result=f.service.dispatchNext().orElseThrow();
+        assertThat(result.status()).isEqualTo("BLOCKED");assertThat(result.errorCode()).isEqualTo("ODS_SCHEMA_PREVIEW_STALE");
+        verify(f.gateway,never()).submitReleaseBuild(any());
+    }
+    @Test void lostOdsClaimNeverBlocksOrDefersTheNewWorkersDispatch() {
+        var f=odsFailureFixture(new OdsPreparationFailure("ODS_DISPATCH_CLAIM_LOST",false));
+        assertThat(f.service.dispatchNext().orElseThrow().status()).isEqualTo("CLAIM_LOST");
+        verify(f.dispatches,never()).markBlocked(any(),anyString(),any());
+        verify(f.dispatches,never()).markUnknown(any(),anyString(),any(),any());
+        verify(f.candidates,never()).transition(any(),any(),any(),any());
+    }
+    private Fixture odsFailureFixture(OdsPreparationFailure failure) {
+        var f=fixture();when(f.dispatches.claimNext(eq(NOW),eq(Duration.ofMinutes(2)))).thenReturn(Optional.of(dispatch()));
+        when(f.builds.loadCandidateBuildScope("tenant-a",GROUP_ID)).thenReturn(scope());
+        var preparation=mock(OdsPreparationExecutor.class);
+        doThrow(failure).when(preparation).prepare(any(),any());
+        org.springframework.test.util.ReflectionTestUtils.setField(f.service,"odsPreparationExecutor",preparation);
+        return f;
+    }
+
     @Test void directoryOutageRemainsRetryableAndDoesNotSubmitOrFailTheCandidate() {
         Fixture fixture = fixture();
         when(fixture.dispatches.claimNext(eq(NOW),eq(Duration.ofMinutes(2)))).thenReturn(Optional.of(dispatch()));

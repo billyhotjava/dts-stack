@@ -1282,6 +1282,10 @@
               ],
               "supportsFlow": false
             },
+            {"code":"ODS_REBUILD_COMMAND","display":"执行贴源表重建或恢复阶段","phases":["SUCCESS"],"supportsFlow":false},
+    {"code": "MODEL_METADATA_INSPECT", "display": "检查模型元数据文件", "phases": ["SUCCESS"], "supportsFlow": false},
+            {"code": "MODEL_METADATA_TEMPLATE", "display": "下载模型定义模板", "phases": ["SUCCESS"], "supportsFlow": false},
+            {"code": "MODEL_METADATA_EXPORT", "display": "导出固定修订模型元数据", "phases": ["SUCCESS"], "supportsFlow": false},
             {
               "code": "ODS_TARGET_ADOPT",
               "display": "确认贴源表管理归属",

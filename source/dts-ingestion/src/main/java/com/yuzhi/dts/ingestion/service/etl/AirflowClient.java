@@ -439,6 +439,22 @@ public class AirflowClient {
         return dagExists(dagId);
     }
 
+    /** A positive proof requires both a paused DAG and a server-filtered zero count, never a truncated history. */
+    public boolean isQuiescentForOdsMaintenance(String dagId) {
+        if (dagId==null || !dagId.matches("[A-Za-z0-9_.-]{1,250}")) return false;
+        AirflowSettings settings=resolveSettings();
+        if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl())) return false;
+        try {
+            var entity=new HttpEntity<Void>(defaultHeaders(settings));
+            Map dag=restTemplate.exchange(buildUri(settings,"/dags/"+dagId,null),HttpMethod.GET,entity,Map.class).getBody();
+            if(dag==null || !Boolean.TRUE.equals(dag.get("is_paused"))) return false;
+            URI runs=UriComponentsBuilder.fromUri(buildUri(settings,"/dags/"+dagId+"/dagRuns",null))
+                .queryParam("limit",1).queryParam("state","running","queued").build(true).toUri();
+            Map result=restTemplate.exchange(runs,HttpMethod.GET,entity,Map.class).getBody();
+            return result!=null && result.get("total_entries") instanceof Number total && total.longValue()==0;
+        } catch (org.springframework.web.client.RestClientException failure) { return false; }
+    }
+
     private boolean dagExists(String dagId) {
         AirflowSettings settings = resolveSettings();
         if (!settings.enabled() || !StringUtils.hasText(settings.baseUrl())) {

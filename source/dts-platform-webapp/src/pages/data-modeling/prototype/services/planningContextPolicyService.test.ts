@@ -22,7 +22,7 @@ describe("business process selection", () => {
 		expect(result.processes.map((item) => item.id)).toEqual(["one"]);
 		expect(result.selectedId).toBe("one");
 		expect(result.showSelector).toBe(false);
-		expect(result.message).toContain("自动绑定");
+		expect(result.message).toContain("自动选择");
 	});
 
 	it("requires an explicit choice when multiple processes are active", () => {

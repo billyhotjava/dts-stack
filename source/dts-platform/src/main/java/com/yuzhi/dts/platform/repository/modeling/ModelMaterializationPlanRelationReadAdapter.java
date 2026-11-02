@@ -68,6 +68,10 @@ public class ModelMaterializationPlanRelationReadAdapter implements ModelMateria
                    and o.model_spec_id in (%s)
                    and c.status in ('BUILT', 'QUALITY_RUNNING', 'QUALITY_PASSED', 'REVIEW_PENDING',
                                     'APPROVED', 'PUBLISHING', 'PARTIAL', 'PUBLISHED')
+                   and not exists(select 1 from modeling_ods_generation_fence f
+                    where f.tenant_id=o.tenant_id and f.model_spec_id=o.model_spec_id
+                     and f.execution_target_key=c.execution_target_key
+                     and (f.suspended or o.created_date<=f.invalidated_before))
                    and d.status = 'COMPLETED' and p.status = 'BUILT'
             )
             select * from ranked where observation_rank = 1 order by model_spec_id

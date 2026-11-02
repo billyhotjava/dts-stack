@@ -38,9 +38,9 @@ class ManagedModelWriterGuardTest {
         verify(metadata,never()).getTableColumns(any(),anyString());
     }
     @Test void managedTargetDenialStopsExecutionRatherThanFallingBackToUnmanaged() throws Exception {
-        doThrow(new IllegalStateException("MANAGED_TARGET")).when(targets).requireUnboundAllowed(task,connection,"public","ods_actual");
+        doThrow(new IllegalStateException("MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING")).when(targets).requireUnboundAllowed(task,connection,"public","ods_actual");
         assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual",false)))
-            .hasMessageContaining("MODEL_INGESTION_TARGET_POLICY_FAILED").hasRootCauseMessage("MANAGED_TARGET");
+            .hasMessageContaining("MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING");
         verify(metadata,never()).getTableColumns(any(),anyString());
     }
     @Test void boundJobRevalidatesActualIdentityAndRejectsCustomSql() throws Exception {
@@ -49,11 +49,11 @@ class ManagedModelWriterGuardTest {
         verify(targets).validate(task,connection,"public","ods_actual",List.of());
         verify(targets,never()).requireUnboundAllowed(any(),any(),anyString(),anyString());
         assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual",true)))
-            .hasRootCauseMessage("MODEL_INGESTION_CUSTOM_SQL_FORBIDDEN");
+            .hasMessageContaining("MODEL_INGESTION_CUSTOM_SQL_FORBIDDEN");
     }
     @Test void rejectsAnAmbiguousOrUnsafeWriterBeforePolicyOrTargetSql() throws Exception {
         assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual;drop",false)))
-            .hasRootCauseMessage("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
+            .hasMessageContaining("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
         verifyNoInteractions(targets);
         assertThatThrownBy(()->guard.requireAllowed(task,Map.of("job",Map.of("content",Collections.nCopies(101,Map.of())))))
             .hasMessageContaining("MODEL_INGESTION_JOB_INVALID");
@@ -62,4 +62,17 @@ class ManagedModelWriterGuardTest {
         doThrow(new IllegalStateException("PLATFORM_TIMEOUT")).when(targets).requireUnboundAllowed(any(),any(),anyString(),anyString());
         assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual",false))).hasRootCauseMessage("PLATFORM_TIMEOUT");
     }
+    @Test void uppercaseAndQuotedTargetsUsePostgresFoldingBeforePolicy()throws Exception {
+        guard.requireAllowed(task,job("PUBLIC.ODS_ACTUAL",false));
+        verify(targets).requireUnboundAllowed(task,connection,"public","ods_actual");
+        guard.requireAllowed(task,job("\"Mixed\".\"ODS_Actual\"",false));
+        verify(targets).requireUnboundAllowed(task,connection,"Mixed","ODS_Actual");
+    }
+    @Test void missingJdbcUrlCannotSkipManagedTargetProtection() {
+        Map<String,Object> writer=Map.of("name","postgresqlwriter","parameter",Map.of("table",List.of("ods_actual")));
+        var job=Map.<String,Object>of("job",Map.of("content",List.of(Map.of("writer",writer))));
+        assertThatThrownBy(()->guard.requireAllowed(task,job)).hasMessageContaining("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
+        verifyNoInteractions(targets);
+    }
+
 }

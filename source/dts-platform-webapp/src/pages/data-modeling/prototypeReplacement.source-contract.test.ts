@@ -324,7 +324,7 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(metrics).not.toContain("dmx-metric-tree");
 		expect(tools).toMatch(/getDataModelingToolWorkflows/);
 		expect(tools).not.toMatch(/mock|demo/i);
-		expect(tools).toContain("本页不创建统一工具运行台账，也不拼接模拟历史");
+		expect(tools).toContain("按操作类型查询");
 		expect(toolWorkflows).toContain('title: "dbt ZIP 建模"');
 		expect(toolWorkflows).toContain('owner: "统一模型创作"');
 		expect(relationshipPage).toMatch(/LineageGraph|projectModelingRelationshipGraph/);

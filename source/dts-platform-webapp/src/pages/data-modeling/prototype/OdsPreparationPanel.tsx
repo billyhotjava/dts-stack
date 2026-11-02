@@ -1,3 +1,4 @@
+import { OdsRebuildDialog } from "./OdsRebuildDialog";
 import { OdsColumnComparison } from "./OdsColumnComparison";
 import { Link } from "react-router";
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +15,9 @@ const DATA: Record<string, string> = {
 	READY_EMPTY: "接入完成（零行）",
 };
 const REASONS: Record<string, string> = {
+ ODS_EMPTY_DATA_EVIDENCE_REQUIRED: "空表需要有效的接入完成证据，不能直接确认数据就绪",
+ ODS_TARGET_COLUMN_UNSUPPORTED_TYPE: "实际表包含当前不支持的类型，本表需人工核对；其他表可继续检查",
+ ODS_TARGET_REBUILDING: "本表或依赖表正在重建，请继续原重建作业",
 	ODS_TARGET_OWNERSHIP_REQUIRED: "该表尚未确认管理归属，请由数仓管理员核对后接管",
 	ODS_PHYSICAL_OBJECT_CHANGED: "实际表已被替换，请重新核对管理归属和数据",
 	ODS_TARGET_REQUIRES_ORDINARY_TABLE: "目标不是普通表，需人工处理",
@@ -30,6 +34,7 @@ export function OdsPreparationPanel({
 	onChanged: () => Promise<unknown>;
 }) {
 	const [page, setPage] = useState(0);
+ const [rebuild,setRebuild]=useState<OdsPreparation|null>(null);
 	const [dialog, setDialog] = useState<{ p: OdsPreparation; mode: "adopt" | "data" } | null>(null);
 	const [target, setTarget] = useState("");
 	const [confirmed, setConfirmed] = useState(false);
@@ -71,7 +76,7 @@ export function OdsPreparationPanel({
 	return (
 		<section aria-label="贴源表结构与数据检查" className="dmx-ods-preparation">
 			<h4>贴源表结构与数据检查</h4>
-			<p>检查、保存和导入均不修改表。确认构建后仅执行已列明的创建或兼容迁移；结构完成后仍需接入或确认数据。</p>
+			<p>检查、保存和导入均不修改表。确认构建后仅执行已列明的创建或兼容迁移；结构完成后仍需接入或确认数据。</p><p>新表请在原接入任务中绑定该贴源表，完成已确认范围的全量接入；任务成功、统计完整且目标身份一致后自动更新就绪状态。增量接入和缺少统计的结果不冒充全量完成。</p>
 			{preparations.slice(current * 10, current * 10 + 10).map((p) => (
 				<article key={p.modelSpecId}>
 					<strong>
@@ -99,12 +104,15 @@ export function OdsPreparationPanel({
 						<ul>
 							{p.blockers.map((code) => (
 								<li key={code}>
-									{REASONS[code] || "字段结构不兼容，请核对下方声明与实际结构"}
+									{code.startsWith("ODS_COLUMN_TYPE_UNSUPPORTED:")?"字段 "+code.split(":")[1]+" 的实际类型尚不支持，请核对下方结构；其他表可继续检查":REASONS[code] || "字段结构不兼容，请核对下方声明与实际结构"}
 									<small>（{code}）</small>
 								</li>
 							))}
 						</ul>
 					) : null}
+                    {p.managed && p.objectId ? <details><summary>更多操作</summary>
+                      <Button disabled={!canMaintain||busy||working} onClick={()=>setRebuild(p)}>重建与恢复（需数仓管理权限）</Button>
+                    </details>:null}
 					<OdsColumnComparison key={p.fingerprint} preparation={p} />
 					{!p.managed && p.action === "BLOCKED" && p.blockers.includes("ODS_TARGET_OWNERSHIP_REQUIRED") ? (
 						<Button disabled={!canMaintain || busy || working} onClick={() => open(p, "adopt")}>
@@ -114,7 +122,7 @@ export function OdsPreparationPanel({
 					{p.managed &&
 					p.action === "REUSE" &&
 					!p.blockers.length &&
-					["EXISTING_UNVERIFIED", "WAITING_INGESTION"].includes(p.dataState) ? (
+					p.dataState === "EXISTING_UNVERIFIED" ? (
 						<Button disabled={!canMaintain || busy || working} onClick={() => open(p, "data")}>
 							确认现有数据可用于分析
 						</Button>
@@ -134,6 +142,7 @@ export function OdsPreparationPanel({
 					</Button>
 				</nav>
 			) : null}
+            {rebuild?<OdsRebuildDialog preparation={rebuild} onClose={()=>setRebuild(null)} onChanged={onChanged}/>:null}
 			{dialog ? (
 				<Modal
 					title={dialog.mode === "adopt" ? "确认旧表管理归属" : "确认现有数据"}
@@ -165,7 +174,7 @@ export function OdsPreparationPanel({
 					<p>
 						{dialog.mode === "adopt"
 							? "此操作仅登记管理归属，不修改表或数据，也不自动确认数据完整。"
-							: "请核对数据来源、范围和更新时点。此操作是人工业务确认，不代表系统已完成全量核验。零行也必须有有效的业务依据。"}
+							: "请核对数据来源、范围和更新时点。此操作是人工业务确认，不代表系统已完成全量核验。空表需由已完成接入提供有效零行证据。"}
 					</p>
 					{dialog.mode === "adopt" ? (
 						<label>

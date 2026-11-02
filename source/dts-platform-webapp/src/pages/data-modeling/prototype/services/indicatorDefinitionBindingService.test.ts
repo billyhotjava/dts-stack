@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import {test} from "vitest";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract.ts";
 import type { IndicatorDefinition } from "@/features/modeling/indicators/indicatorDefinitionContract.ts";
 import {

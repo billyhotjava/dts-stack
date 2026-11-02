@@ -1,0 +1,34 @@
+Changes: 142 files, 883 symbols
+Affected processes: 21
+Risk level: critical
+
+Changed symbols:
+  Class AddaxJobService → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java
+  Method resolveWriterColumnsIfNeeded → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java
+  Class AirflowClient → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowClient.java
+  Method isQuiescentForOdsMaintenance → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AirflowClient.java
+  Class ManagedModelWriterGuard → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuard.java
+  Method requireAllowed → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuard.java
+  Method text → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuard.java
+  Method tableNames → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ManagedModelWriterGuard.java
+  Class ModelTargetGuard → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ModelTargetGuard.java
+  Method validate → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/ModelTargetGuard.java
+  Class OdsMaintenanceResource → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/OdsMaintenanceResource.java
+  CodeElement @PreAuthorize → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/OdsMaintenanceResource.java
+  Property jdbc → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/OdsMaintenanceResource.java
+  Property airflow → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/OdsMaintenanceResource.java
+  Constructor OdsMaintenanceResource → source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/web/rest/OdsMaintenanceResource.java
+... and 868 more
+
+Affected execution flows:
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: useModelingWorkbenchController, ModelingWorkbenchBody
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: useModelingWorkbenchController, ModelingWorkbenchBody
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: useModelingWorkbenchController, ModelingWorkbenchBody
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: useModelingWorkbenchController, ModelingWorkbenchBody
+  • ModelingWorkbenchBody → UseUserInfo (5 steps) — changed: useModelingWorkbenchController, ModelingWorkbenchBody
+  • ModelingWorkbenchBody → Button (4 steps) — changed: ModelingWorkbenchBody, ModelReferenceMaintenanceProvider
+  • ModelingWorkbenchBody → UseWorkbenchTabScope (4 steps) — changed: useModelingWorkbenchController, ModelingWorkbenchBody
+  • ModelingWorkbenchBody → UseMenuStore (4 steps) — changed: useModelingWorkbenchController, ModelingWorkbenchBody
+  • ModelMetadataImportDialog → Update (3 steps) — changed: update, MetadataFieldEditor, ModelMetadataImportDialog
+  • ModelingWorkbenchBody → Modal (3 steps) — changed: ModelingWorkbenchBody, ModelReferenceMaintenanceProvider
+... and 11 more

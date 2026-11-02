@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import test from "node:test";
+import {test} from "vitest";
 import Ajv2020 from "ajv/dist/2020.js";
 
 test("generic full-refresh grain schema permits no keys without weakening dimension or incremental keys", () => {
@@ -116,12 +116,13 @@ const validateModelSpecCreate = (input: unknown) => {
 		dimensionDefinitionRef: _dimensionDefinitionRef,
 		...update
 	} = input as Record<string, unknown>;
-	return [
-		...validateModelSpecUpdate({ planId, domainId, modelType, name, description, ...update }),
-		...validateInteractiveModelSpecCreate({ planId, domainId, modelType, name, idempotencyKey }).filter(
-			(issue) => issue.field === "idempotencyKey",
-		),
-	];
+    // Full wire-fixture checks compose minimal creation requirements with editable draft fields.
+    // Draft updates alone intentionally defer absent business context.
+    const createIssues=validateInteractiveModelSpecCreate({planId,domainId,modelType,name,idempotencyKey,description})
+        .filter(issue=>["planId","domainId","modelType","name","description","idempotencyKey"].includes(issue.field));
+    const keys=new Set(createIssues.map(issue=>issue.field+":"+issue.code));
+    return [...createIssues,...validateModelSpecUpdate({planId,domainId,modelType,name,description,...update})
+        .filter(issue=>!keys.has(issue.field+":"+issue.code))];
 };
 
 const valid = (modelType: ModelSpecType): FullModelSpecCommand => ({

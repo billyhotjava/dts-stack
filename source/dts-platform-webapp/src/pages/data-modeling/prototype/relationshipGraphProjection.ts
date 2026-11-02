@@ -1,3 +1,4 @@
+import {filterRelationshipGraph,type RelationshipFilters} from "./relationshipGraphFilters";
 import type {
 	ModelingRelationshipGraph,
 	ModelingRelationshipGraphEdge,
@@ -64,7 +65,9 @@ export function projectModelingRelationshipGraph(
 	graph: ModelingRelationshipGraph,
 	view: string,
 	query: string,
+ filters:RelationshipFilters={},
 ): ProjectedRelationshipGraph {
+ graph=filterRelationshipGraph(graph,filters);
 	const allowedKinds = kindsByView[view] || kindsByView.models;
 	const allowedEdgeKinds = edgeKindsByView[view] || edgeKindsByView.models;
 	const nodesById = new Map(graph.nodes.filter((node) => allowedKinds.has(node.kind)).map((node) => [node.id, node]));

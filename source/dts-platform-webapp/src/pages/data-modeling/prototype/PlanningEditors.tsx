@@ -68,10 +68,12 @@ const asSubjectDomain = (value: unknown): SubjectDomainView | null =>
 
 export function BusinessProcessForm({
 	initial,
+ initialDomainId="",
 	canMaintain,
 	onDone,
 }: {
 	initial: unknown;
+ initialDomainId?:string;
 	canMaintain: boolean;
 	onDone: (message: string) => Promise<void>;
 }) {
@@ -91,7 +93,7 @@ export function BusinessProcessForm({
 
 	useEffect(() => {
 		let active = true;
-		setDomainId(process?.domainId || "");
+		setDomainId(process?.domainId || initialDomainId);
 		setProcessId(process?.processId || "");
 		setName(process?.name || "");
 		setDescription(process?.description || "");
@@ -101,7 +103,7 @@ export function BusinessProcessForm({
 				if (active) {
 					const dataDomains = items.filter((item) => Boolean(item.parentId));
 					setDomains(dataDomains);
-					setDomainId((current) => current || dataDomains[0]?.id || "");
+					setDomainId((current) => dataDomains.some(d=>d.id===current)?current:"");
 				}
 			})
 			.catch((cause) => {
@@ -110,7 +112,7 @@ export function BusinessProcessForm({
 		return () => {
 			active = false;
 		};
-	}, [process]);
+	}, [process,initialDomainId]);
 
 	const save = async () => {
 		if (!editable || busy) return;
@@ -139,7 +141,7 @@ export function BusinessProcessForm({
 		<div className="dmx-planning-editor">
 			<div className="dmx-form-grid">
 				<label>
-					<span className="required">英文缩写</span>
+					<span className="required">英文缩写（过程编码）</span>
 					<input
 						disabled={!editable || busy || Boolean(process)}
 						onChange={(event) => setProcessId(event.target.value)}
@@ -557,20 +559,21 @@ export function DataMartForm({
 }
 
 export function SubjectDomainForm({
-	initial,
+	initial, initialMartId = "",
 	canMaintain,
 	onDone,
 }: {
-	initial: unknown;
+	initial: unknown; initialMartId?: string;
 	canMaintain: boolean;
 	onDone: (message: string) => Promise<void>;
 }) {
 	const editing = useMemo(() => asSubjectDomain(initial), [initial]);
+	const editable=canMaintain && editing?.status!=="RETIRED";
 	const [marts, setMarts] = useState<Array<{ id: string; name: string; code: string }>>([]);
 	const [code, setCode] = useState(editing?.code || "");
 	const [name, setName] = useState(editing?.name || "");
 	const [purpose, setPurpose] = useState(editing?.purpose || "");
-	const [martId, setMartId] = useState(editing?.martId || "");
+	const [martId, setMartId] = useState(editing?.martId || initialMartId);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const codeInputRef = useRef<HTMLInputElement>(null);
@@ -597,7 +600,7 @@ export function SubjectDomainForm({
 	}, []);
 
 	const save = async () => {
-		if (!canMaintain) return setError("当前账号无主题域维护权限");
+		if (!editable) return setError("当前账号无主题域维护权限");
 		if (!code.trim() || !name.trim() || !martId) return setError("请补齐编码、名称和数据集市");
 		if (!purpose.trim()) {
 			setError("请填写用途说明");
@@ -636,7 +639,7 @@ export function SubjectDomainForm({
 	};
 
 	const confirmPublish = async () => {
-		if (!canMaintain) return setError("当前账号无主题域确认权限");
+		if (!editable) return setError("当前账号无主题域确认权限");
 		if (!editing || editing.status !== "DRAFT") return;
 		if (
 			!(await confirmDialog({
@@ -659,7 +662,7 @@ export function SubjectDomainForm({
 	};
 
 	const retire = async () => {
-		if (!canMaintain) return setError("当前账号无主题域退役权限");
+		if (!editable) return setError("当前账号无主题域退役权限");
 		if (
 			!editing ||
 			!(await confirmDialog({
@@ -689,7 +692,7 @@ export function SubjectDomainForm({
 				<label>
 					<span className="required">主题域编码</span>
 					<input
-						disabled={Boolean(editing) || !canMaintain || busy}
+						disabled={Boolean(editing) || !editable || busy}
 						onChange={(event) => setCode(event.target.value)}
 						placeholder="例如：BUDGET_COCKPIT"
 						ref={codeInputRef}
@@ -703,11 +706,11 @@ export function SubjectDomainForm({
 				</label>
 				<label>
 					<span className="required">主题域名称</span>
-					<input disabled={!canMaintain || busy} onChange={(event) => setName(event.target.value)} value={name} />
+					<input disabled={!editable || busy} onChange={(event) => setName(event.target.value)} value={name} />
 				</label>
 				<label>
 					<span className="required">数据集市</span>
-					<select disabled={!canMaintain || busy} onChange={(event) => setMartId(event.target.value)} value={martId}>
+					<select disabled={!editable || busy || Boolean(initialMartId)} onChange={(event) => setMartId(event.target.value)} value={martId}>
 						<option value="">请选择</option>
 						{marts.map((item) => (
 							<option key={item.id} value={item.id}>
@@ -719,7 +722,7 @@ export function SubjectDomainForm({
 				<label className="dmx-form-field--wide">
 					<span className="required">用途说明</span>
 					<textarea
-						disabled={!canMaintain || busy}
+						disabled={!editable || busy}
 						onChange={(event) => setPurpose(event.target.value)}
 						ref={purposeInputRef}
 						value={purpose}
@@ -732,16 +735,16 @@ export function SubjectDomainForm({
 				</div>
 			) : null}
 			<div className="dmx-catalog-actions">
-				<Button disabled={!canMaintain || busy} primary onClick={() => void save()}>
+				<Button disabled={!editable || busy} primary onClick={() => void save()}>
 					{busy ? "处理中…" : editing ? "保存主题域" : "新建主题域"}
 				</Button>
 				{editing && editing.status === "DRAFT" ? (
-					<Button disabled={!canMaintain || busy} onClick={() => void confirmPublish()}>
+					<Button disabled={!editable || busy} onClick={() => void confirmPublish()}>
 						确认发布
 					</Button>
 				) : null}
 				{editing && editing.status === "CURRENT" ? (
-					<Button danger disabled={!canMaintain || busy} onClick={() => void retire()}>
+					<Button danger disabled={!editable || busy} onClick={() => void retire()}>
 						退役
 					</Button>
 				) : null}

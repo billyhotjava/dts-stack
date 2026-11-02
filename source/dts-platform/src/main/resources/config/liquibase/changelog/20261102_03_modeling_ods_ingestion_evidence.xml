@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="20261102-03-modeling-ods-ingestion-evidence" author="dts" dbms="postgresql">
+  <comment>Idempotent receipts referencing successful sealed ingestion executions; no business-table DDL.</comment>
+  <sql splitStatements="true"><![CDATA[
+   create table modeling_ods_ingestion_evidence (
+    id uuid primary key, target_id uuid not null references modeling_ods_target(id), physical_version uuid not null,
+    object_id bigint not null, execution_id bigint not null, task_revision_id bigint not null,
+    effective_checksum varchar(64) not null, completed_at timestamptz not null, rows_written bigint not null check(rows_written>=0),
+    evidence_checksum varchar(64) not null, created_at timestamptz not null default current_timestamp,
+    unique(target_id,physical_version,execution_id)
+   );
+   create index ix_modeling_ods_ingestion_target on modeling_ods_ingestion_evidence(target_id,completed_at desc);
+  ]]></sql>
+  <rollback><dropTable tableName="modeling_ods_ingestion_evidence"/></rollback>
+ </changeSet>
+</databaseChangeLog>

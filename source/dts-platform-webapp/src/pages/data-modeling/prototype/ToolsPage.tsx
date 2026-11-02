@@ -1,3 +1,6 @@
+import {ModelMetadataActions} from "./ModelMetadataActions";
+import {ModelMetadataExportPicker} from "./ModelMetadataExportPicker";
+import {useDataModelingMenuGrant} from "./useDataModelingMenuGrant";
 import { FileArchive, GitBranch, ListChecks, ScrollText } from "lucide-react";
 import { useNavigate } from "react-router";
 import {
@@ -16,11 +19,14 @@ const iconFor = (workflow: DataModelingToolWorkflow) => {
 
 export function ToolsPage({ route }: { route: DataModelingRoute }) {
 	const navigate = useNavigate();
+ const canMaintain=useDataModelingMenuGrant();
 	const workflows =
 		route.view === "exports" ? [] : getDataModelingToolWorkflows(route.view === "imports" ? "import" : undefined);
 	return (
 		<main className="dmx-page dmx-tools-page">
 			<PageHeader description={route.description} title={route.title} trail="数据建模 / 通用工具" />
+            {route.view!=="exports"?<ModelMetadataActions mode="MODELS" canMaintain={canMaintain}/>:null}
+            {route.view!=="imports"?<ModelMetadataExportPicker canMaintain={canMaintain}/>:null}
 			{workflows.length ? (
 				<section className="dmx-tool-grid">
 					{workflows.map((workflow) => {
@@ -43,18 +49,18 @@ export function ToolsPage({ route }: { route: DataModelingRoute }) {
 						);
 					})}
 				</section>
-			) : (
-				<RequestState
-					description="为避免生成不可追踪文件，原型中的无 owner 导出与辅助生成按钮不进入生产页面。"
+            ) : route.view==="exports"?null:(
+                <RequestState
+					description="当前没有其他可用的建模工具入口。"
 					kind="empty"
-					title="当前没有归属明确的建模导出流程"
+					title="暂无其他工具"
 				/>
 			)}
 			<section className="dmx-panel dmx-tools-records">
 				<header>
-					<h2>执行与审计边界</h2>
+					<h2>操作记录</h2>
 				</header>
-				<p>上传、预检、应用、发布和审计结果由目标流程保存并展示；本页不创建统一工具运行台账，也不拼接模拟历史。</p>
+				<p>模型导入结果可在模型工作区查看；文件检查与导出可在平台操作记录中按操作类型查询。</p>
 			</section>
 		</main>
 	);

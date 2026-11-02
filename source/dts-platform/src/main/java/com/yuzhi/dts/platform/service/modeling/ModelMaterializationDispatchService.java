@@ -500,6 +500,9 @@ public class ModelMaterializationDispatchService {
             return Optional.of(block(dispatch, failure.code(), now));
         } catch (ModelReleaseCandidateException failure) {
             return Optional.of(block(dispatch, failure.code(), now));
+        } catch (OdsPreparationFailure failure) {
+            if(failure.claimLost())return Optional.of(lostClaim(dispatch,failure.code()));
+            return Optional.of(failure.retryable()?markUnknown(dispatch,failure.code(),clock.instant()):block(dispatch,failure.code(),clock.instant()));
         } catch (MachineAuditPersistenceException failure) {
             throw failure;
         } catch (RuntimeException failure) {
@@ -531,6 +534,10 @@ public class ModelMaterializationDispatchService {
                 )
             );
         }
+    }
+
+    private static DispatchResult lostClaim(DispatchRecord dispatch,String code) {
+        return new DispatchResult(dispatch.id(),"CLAIM_LOST",dispatch.airflowRunId(),false,code);
     }
 
     private Optional<ReleaseBuildRequest> recoveryRequest(
@@ -681,7 +688,9 @@ public class ModelMaterializationDispatchService {
             errorCode == null || errorCode.isBlank()
                 ? "MATERIALIZATION_DISPATCH_FAILED"
                 : errorCode.trim();
+        try {
         transactions.executeWithoutResult(status -> {
+            if(odsClaimRenewal!=null)odsClaimRenewal.requireOwnedLocked(dispatch);
             dispatches.markBlocked(dispatch.id(), code, now);
             failCandidateIfStillBuilding(
                 dispatch,
@@ -696,6 +705,10 @@ public class ModelMaterializationDispatchService {
                 now
             );
         });
+        } catch(OdsPreparationFailure lost) {
+            if(lost.claimLost())return lostClaim(dispatch,lost.code());
+            throw lost;
+        }
         return new DispatchResult(
             dispatch.id(),
             "BLOCKED",
@@ -725,7 +738,9 @@ public class ModelMaterializationDispatchService {
             );
             return block(dispatch, RETRY_EXHAUSTED_CODE, now);
         }
+        try {
         transactions.executeWithoutResult(status -> {
+            if(odsClaimRenewal!=null)odsClaimRenewal.requireOwnedLocked(dispatch);
             dispatches.markUnknown(
                 dispatch.id(),
                 code,
@@ -740,6 +755,10 @@ public class ModelMaterializationDispatchService {
                 now
             );
         });
+        } catch(OdsPreparationFailure lost) {
+            if(lost.claimLost())return lostClaim(dispatch,lost.code());
+            throw lost;
+        }
         return new DispatchResult(
             dispatch.id(),
             "UNKNOWN",

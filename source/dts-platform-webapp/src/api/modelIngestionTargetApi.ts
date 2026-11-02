@@ -1,6 +1,7 @@
 import api from "@/api/apiClient";
 export type ModelIngestionTarget = {
 	schemaVersion: 1;
+ objectId?:number|null;physicalVersion?:string|null;
 	modelSpecId: string; modelRevision: number; modelChecksum: string;
 	implementationRevision: number; implementationChecksum: string;
 	environment: string; candidateId: string; runGroupId: string; dataSourceId: string;

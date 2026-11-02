@@ -1,0 +1,3656 @@
+{
+  "environment": "116.204.84.99",
+  "mode": "READ_ONLY_PG_CATALOG",
+  "configPath": "/opt/dts/upload/dbt-config.json",
+  "database": "biadmin",
+  "schema": "public",
+  "tableCount": 18,
+  "columnCount": 520,
+  "columns": [
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "budget_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "subtopic",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "research_lab",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "budget_amount_adjusted",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "prepaid_amount",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "book_cost_amount",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "payable_amount",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_budget_v2",
+      "column_name": "snapshot_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27597,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "seq_no",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "device_no",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "device_name",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "node_name",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "plan_finish_date",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "actual_finish_date",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_node_plan_import",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 26841,
+      "estimated_rows": 83
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "seq_no",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "device_no",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "device_name",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "payment_node_name",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "payment_condition",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "payment_ratio",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "plan_payment_date",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "actual_payment_date",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_payment_plan",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 26916,
+      "estimated_rows": 48
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "seq_no",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "parent_device_no",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "device_no",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "device_name",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "resp_unit",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "resp_person",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "capability_deadline",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "approved_amount",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "contract_amount",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "paid_amount",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "unpaid_amount",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "deduction_amount",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_project_info",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 26957,
+      "estimated_rows": 20
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "seq_no",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "project_name",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "risk_name",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "risk_desc",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "risk_category",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "control_finish_date",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "actual_finish_date",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "lead_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "lead_dept",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "resp_person",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "risk_level",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_eqp_risk",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 37686,
+      "estimated_rows": 36
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "subject_code",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "subject_name",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "employee_dept",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "employee_name",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "balance",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_aux_balance_personal",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 32709,
+      "estimated_rows": 17
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "cycle",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "budget_no",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "dept_name",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "budget_content",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "total_budget",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "book_cost",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "is_major_project",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_budget",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 32925,
+      "estimated_rows": 29
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "subject_code",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "subject_name",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "dept_name",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "contract_name",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "contract_status",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "balance",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_contract_balance",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 33783,
+      "estimated_rows": 18
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "project_model",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "channel",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "dept_name",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "client_unit",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "cycle",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "total_fund",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "received_fund",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "arrears_fund",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "total_spent",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "is_major_project",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_finance_research_fund",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 87980,
+      "estimated_rows": 58
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "subsystem",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "pbs_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "pbs_name",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "self_or_outsource",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "supplier_name",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "is_long_cycle",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "contract_negotiation_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "contract_negotiation_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "contract_delivery_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "contract_delivery_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "actual_delivery_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "actual_delivery_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "plan_inspect_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "plan_inspect_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "complete_inspect_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "complete_inspect_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "install_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "install_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "dept_owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "control_dept_owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "weekly_progress",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "affects_major_node",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "risk_level",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "risk_content",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "delay_impact",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "remark",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_material_info_v2",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 27557,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "subsystem",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "node_task",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "plan_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "plan_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "completion_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "measure_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "measure_title",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "follow_up_person",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "main_recipient",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "cc_recipient",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "follow_up_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "follow_up_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "closure_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "final_closure_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "final_closure_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "closure_deliverable_type",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "closure_deliverable",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "risk_content",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "remark",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "filled_by",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_progress_measure_v2",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 27479,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "subsystem",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "node_task",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "plan_start_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "plan_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "plan_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "deliverable",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "node_type",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "dept_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "completion_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "collab_dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "supervisor_dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "delay_expected_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "incomplete_reason",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "risk_level",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "risk_content",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "delay_impact",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "actual_start_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "actual_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "actual_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "institute_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "source",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "original_plan_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "delay_days_changed",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "delay_days_unchanged",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "delay_applied",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "project_manager",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "filled_by",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "highlight",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_project_subject_domain_v2",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 27418,
+      "estimated_rows": 50
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "subsystem",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "issue_name",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "team_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "dept_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "issue_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "issue_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "issue_summary",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "issue_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "zero_plan",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "zero_plan_synced",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "new_plan_count",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "status",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "current_progress",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "zero_complete_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "zero_complete_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "project_manager",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "filled_by",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_issue_v2",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 27254,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "subsystem",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "issue_name",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "team_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "dept_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "issue_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "issue_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "issue_summary",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "issue_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "zero_plan",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "zero_plan_synced",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "new_plan_count",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "status",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "current_progress",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "project_manager",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "measure_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "measure_title",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "follow_up_person",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "main_recipient",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "cc_recipient",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "follow_up_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "follow_up_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "closure_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "final_closure_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "final_closure_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "closure_deliverable_type",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "closure_deliverable",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "risk_content",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "remark",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "filled_by",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_quality_measure_v2",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 27328,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_name",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "subsystem",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "belonging_unit",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_description",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_submit_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_submit_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_phase",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_level",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "impact_scope",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "response_measure",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "final_release_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "final_release_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "monthly_control_plan",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "weekly_release_plan",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "release_plan_synced",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "new_plan_count",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "progress_stat_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "progress_stat_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "progress_situation",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "response_owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "control_owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_release_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "risk_release_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "remark",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_info_v2",
+      "column_name": "filled_by",
+      "physical_type": "character varying(500)",
+      "object_id": 27118,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_name",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "subsystem",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "belonging_unit",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_description",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_submit_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_submit_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_phase",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_level",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "impact_scope",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "response_measure",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "final_release_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "monthly_control_plan",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "weekly_release_plan",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "release_plan_synced",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "new_plan_count",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "progress_stat_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "progress_stat_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "progress_situation",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "response_owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "control_owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "project_manager",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "measure_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "measure_title",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "follow_up_person",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "main_recipient",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "cc_recipient",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "follow_up_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "follow_up_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "closure_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "final_closure_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "final_closure_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "closure_deliverable_type",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "closure_deliverable",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "risk_content",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "remark",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_risk_measure_v2",
+      "column_name": "filled_by",
+      "physical_type": "character varying(500)",
+      "object_id": 27168,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "tech_state_name",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "change_item",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "dept_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "change_submit_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "change_submit_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "completion_signature",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "signature_closure_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "signature_closure_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "change_reason",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "change_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "plan_file_closure_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "plan_file_closure_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "plan_reform_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "plan_reform_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "plan_synced",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "new_plan_count",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "affected_files",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "affected_objects",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "file_signature_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "reform_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "project_manager",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "measure_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "measure_title",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "follow_up_person",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "main_recipient",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "cc_recipient",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "follow_up_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "follow_up_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "closure_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "final_closure_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "final_closure_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "closure_deliverable_type",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "closure_deliverable",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "risk_content",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "remark",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_measure_v2",
+      "column_name": "filled_by",
+      "physical_type": "character varying(500)",
+      "object_id": 27070,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "id",
+      "physical_type": "bigint",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "project_no",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "tech_state_name",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "change_item",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "owner",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "dept",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "dept_leader",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "change_submit_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "change_submit_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "completion_signature",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "signature_closure_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "signature_closure_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "change_reason",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "change_category",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "plan_file_closure_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "plan_file_closure_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "plan_reform_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "plan_reform_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "plan_synced",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "new_plan_count",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "review_situation",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "affected_files",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "affected_objects",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "file_signature_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "file_signature_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "file_signature_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "reform_status",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "reform_date",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "reform_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "project_manager",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "last_update_time",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "last_update_week",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "filled_by",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "remark",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_source_system",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_source_table",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_import_time",
+      "physical_type": "timestamp without time zone",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_batch_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_execution_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_task_id",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_source_file",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_source_sheet",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_file_hash",
+      "physical_type": "character varying(500)",
+      "object_id": 27042,
+      "estimated_rows": -1
+    },
+    {
+      "table_name": "ods_tech_state_v2",
+      "column_name": "_dts_row_number",
+      "physical_type": "integer",
+      "object_id": 27042,
+      "estimated_rows": -1
+    }
+  ],
+  "limitations": [
+    "No business rows read",
+    "estimated_rows is a catalog estimate, -1 is unknown",
+    "No schema or data changed"
+  ]
+}

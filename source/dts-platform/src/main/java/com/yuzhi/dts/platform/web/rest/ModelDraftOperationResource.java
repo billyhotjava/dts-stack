@@ -54,6 +54,14 @@ public class ModelDraftOperationResource {
         this.tenantId = tenantId;
     }
 
+    @org.springframework.web.bind.annotation.GetMapping("/definition/{operationId}")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView> findDefinitionResult(
+        @org.springframework.web.bind.annotation.PathVariable java.util.UUID operationId
+    ) {
+        return ApiResponses.ok(service.findDefinitionResult(tenantId,actorId(),operationId).orElse(null));
+    }
+
     @PostMapping
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<SaveResult>> save(@RequestBody DraftOperationRequest request) {

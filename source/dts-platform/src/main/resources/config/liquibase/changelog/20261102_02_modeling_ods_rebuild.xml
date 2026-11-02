@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="20261102-02-modeling-ods-rebuild" author="dts" dbms="postgresql">
+  <comment>Explicit ODS recovery jobs and physical-generation fences. No business-table DDL.</comment>
+  <sql splitStatements="true"><![CDATA[
+   create table modeling_ods_rebuild (
+    id uuid primary key, tenant_id varchar(128) not null, model_spec_id uuid not null references modeling_model_spec(id),
+    target_id uuid not null references modeling_ods_target(id), operation_key uuid not null,
+    actor_id varchar(128) not null, state varchar(24) not null default 'ACTIVE', phase varchar(32) not null default 'PLANNED',
+    plan_json jsonb not null, result_json jsonb, error_code varchar(128), lease_until timestamptz,
+    lease_token uuid, created_at timestamptz not null default current_timestamp,
+    updated_at timestamptz not null default current_timestamp,
+    unique(tenant_id,operation_key),
+    check(state in ('ACTIVE','COMPLETED','CANCELLED','RESTORED')),
+    check(phase in ('PLANNED','REBUILT','REFILLED'))
+   );
+   create unique index uk_modeling_ods_rebuild_active on modeling_ods_rebuild(target_id) where state='ACTIVE';
+   create index ix_modeling_ods_rebuild_model on modeling_ods_rebuild(tenant_id,model_spec_id,created_at desc);
+   create table modeling_ods_generation_fence (
+    job_id uuid not null references modeling_ods_rebuild(id), tenant_id varchar(128) not null,
+    model_spec_id uuid not null references modeling_model_spec(id), execution_target_key varchar(128) not null,
+    suspended boolean not null default true, invalidated_before timestamptz,
+    primary key(job_id,model_spec_id)
+   );
+   create index ix_modeling_ods_generation_fence_model on modeling_ods_generation_fence(tenant_id,model_spec_id,execution_target_key);
+  ]]></sql>
+  <rollback><sql>drop table modeling_ods_generation_fence; drop table modeling_ods_rebuild;</sql></rollback>
+ </changeSet>
+</databaseChangeLog>

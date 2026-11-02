@@ -1,3 +1,5 @@
+import {MetricWorkspaceLayout} from "./MetricWorkspaceLayout";
+import "./metricWorkspaceLayout.css";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBlocker, useSearchParams } from "react-router";
@@ -303,7 +305,7 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 		[businessCategories],
 	);
 	const choose = (row: IndicatorDefinition) => {
-		select(metricSelection(row));
+		if(busy || row.id===selected?.id)return;
 		const next = new URLSearchParams(searchParams);
 		if (row.id) next.set("indicatorId", row.id);
 		setSearchParams(next, { replace: true });
@@ -501,6 +503,7 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 				title={route.title}
 				trail="数据建模 / 数据指标"
 			/>
+			<MetricWorkspaceLayout view={route.view} rows={visible} selectedId={selected?.id||""} query={query} onQuery={setQuery} onChoose={choose} busy={Boolean(busy)||loading}>
 			{loading ? (
 				<RequestState description="正在读取指标目录与版本事实。" kind="loading" title="正在加载指标" />
 			) : failure?.kind === "permission" ? (
@@ -732,6 +735,7 @@ export function MetricsPage({ route }: { route: DataModelingRoute }) {
 					) : null}
 				</section>
 			)}
+			</MetricWorkspaceLayout>
 			<Toast message={message} />
 		</main>
 	);

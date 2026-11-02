@@ -4,43 +4,103 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/** F2's bounded, side-effect-free ODS comparison. No SQL from an uploaded package is executed here. */
+/**
+ * F2's bounded, side-effect-free ODS comparison. No SQL from an uploaded package is executed here.
+ */
 public final class OdsSchemaDiff {
     private static final int MAX_COLUMNS = 2000;
     private static final Pattern NAME = Pattern.compile("[a-z_][a-z0-9_]{0,62}");
-    // Same reviewed technical fields as dts_schema_existing_type_matches; never infer this from a prefix.
-    private static final Set<String> TECHNICAL_STRINGS = Set.of(
-        "_dts_source_system", "_dts_source_table", "_dts_batch_id", "_dts_execution_id",
-        "_dts_task_id", "_dts_source_file", "_dts_source_sheet", "_dts_file_hash"
-    );
+    // Same reviewed technical fields as dts_schema_existing_type_matches; never infer this from a
+    // prefix.
+    private static final Set<String> TECHNICAL_STRINGS =
+            Set.of(
+                    "_dts_source_system",
+                    "_dts_source_table",
+                    "_dts_batch_id",
+                    "_dts_execution_id",
+                    "_dts_task_id",
+                    "_dts_source_file",
+                    "_dts_source_sheet",
+                    "_dts_file_hash");
+
     private OdsSchemaDiff() {}
 
-    public enum Action { CREATE, REUSE, MIGRATE, BLOCKED }
-    public record Column(String name, String dataType, boolean nullable, boolean primaryKey,
-                         String generation, String defaultValue) {
+    public enum Action {
+        CREATE,
+        REUSE,
+        MIGRATE,
+        BLOCKED
+    }
+
+    public record Column(
+            String name,
+            String dataType,
+            boolean nullable,
+            boolean primaryKey,
+            String generation,
+            String defaultValue,
+            boolean observedUnsupported) {
+        public Column(
+                String name,
+                String dataType,
+                boolean nullable,
+                boolean primaryKey,
+                String generation,
+                String defaultValue) {
+            this(name, dataType, nullable, primaryKey, generation, defaultValue, false);
+        }
+
+        public static Column observed(
+                String name,
+                String dataType,
+                boolean nullable,
+                boolean primaryKey,
+                String generation,
+                String defaultValue) {
+            try {
+                return new Column(name, dataType, nullable, primaryKey, generation, defaultValue);
+            } catch (IllegalArgumentException unsupported) {
+                return new Column(
+                        name, dataType, nullable, primaryKey, generation, defaultValue, true);
+            }
+        }
+
         public Column {
-            if (name == null || !NAME.matcher(name).matches()) throw new IllegalArgumentException("Invalid ODS field name");
-            dataType = physicalType(dataType);
+            if (name == null || name.isEmpty() || name.length()>63 || (!observedUnsupported && !NAME.matcher(name).matches()))
+                throw new IllegalArgumentException("Invalid ODS field name");
+            if (observedUnsupported) {
+                if (dataType == null || dataType.length() > 512)
+                    throw new IllegalArgumentException("Invalid observed ODS field type");
+            } else dataType = physicalType(dataType);
             generation = generation == null ? "NONE" : generation;
             if (!Set.of("NONE", "GENERATED", "IDENTITY", "SEQUENCE").contains(generation)) {
                 throw new IllegalArgumentException("Invalid ODS generation kind");
             }
         }
     }
-    public record Table(boolean exists, String kind, Long objectId, List<Column> columns, List<String> dependencies) {
+
+    public record Table(
+            boolean exists,
+            String kind,
+            Long objectId,
+            List<Column> columns,
+            List<String> dependencies) {
         public Table {
             columns = List.copyOf(columns == null ? List.of() : columns);
             dependencies = List.copyOf(dependencies == null ? List.of() : dependencies);
-            if (columns.size() > MAX_COLUMNS) throw new IllegalArgumentException("Too many ODS fields");
+            if (columns.size() > MAX_COLUMNS)
+                throw new IllegalArgumentException("Too many ODS fields");
         }
     }
+
     public record Change(String kind, String field, String beforeType, String afterType) {}
-    public record Plan(Action action, List<Change> changes, List<String> blockers, String dataState) {
+
+    public record Plan(
+            Action action, List<Change> changes, List<String> blockers, String dataState) {
         public Plan {
             changes = List.copyOf(changes);
             blockers = List.copyOf(blockers);
@@ -52,38 +112,63 @@ public final class OdsSchemaDiff {
         if (expected == null || expected.isEmpty() || expected.size() > MAX_COLUMNS) {
             throw new IllegalArgumentException("ODS requires between 1 and 2000 fields");
         }
+        expected.forEach(field -> physicalType(field.dataType()));
         var desired = index(expected);
         var current = index(actual.columns());
-        if (!actual.exists()) return new Plan(Action.CREATE, List.of(), List.of(), "WAITING_INGESTION");
+        if (!actual.exists())
+            return new Plan(Action.CREATE, List.of(), List.of(), "WAITING_INGESTION");
         Set<String> blockers = new LinkedHashSet<>();
         List<Change> changes = new ArrayList<>();
+        current.values().stream()
+                .filter(Column::observedUnsupported)
+                .forEach(field -> blockers.add((NAME.matcher(field.name()).matches()?"ODS_COLUMN_TYPE_UNSUPPORTED:":"ODS_COLUMN_IDENTIFIER_UNSUPPORTED:") + field.name()));
         if (!managed) blockers.add("ODS_TARGET_OWNERSHIP_REQUIRED");
         if (!"TABLE".equals(actual.kind())) blockers.add("ODS_TARGET_REQUIRES_ORDINARY_TABLE");
         for (Column field : desired.values()) {
             Column before = current.get(field.name());
             if (before == null) {
-                if (field.nullable() && !field.primaryKey() && "NONE".equals(field.generation()) && field.defaultValue() == null) {
+                if (field.nullable()
+                        && !field.primaryKey()
+                        && "NONE".equals(field.generation())
+                        && field.defaultValue() == null) {
                     changes.add(new Change("ADD_NULLABLE", field.name(), null, field.dataType()));
                 } else blockers.add("ODS_NEW_COLUMN_REQUIRES_DATA_PLAN:" + field.name());
                 continue;
             }
-            if (before.nullable() != field.nullable()) blockers.add("ODS_COLUMN_NULLABILITY_DIFFERENCE:" + field.name());
-            if (before.primaryKey() != field.primaryKey()) blockers.add("ODS_COLUMN_KEY_DIFFERENCE:" + field.name());
-            if (!sameGeneration(field, before)) blockers.add("ODS_COLUMN_GENERATION_DIFFERENCE:" + field.name());
-            if (!Objects.equals(field.defaultValue(), before.defaultValue())) blockers.add("ODS_COLUMN_DEFAULT_DIFFERENCE:" + field.name());
+            if (before.nullable() != field.nullable())
+                blockers.add("ODS_COLUMN_NULLABILITY_DIFFERENCE:" + field.name());
+            if (before.primaryKey() != field.primaryKey())
+                blockers.add("ODS_COLUMN_KEY_DIFFERENCE:" + field.name());
+            if (!sameGeneration(field, before))
+                blockers.add("ODS_COLUMN_GENERATION_DIFFERENCE:" + field.name());
+            if (!Objects.equals(field.defaultValue(), before.defaultValue()))
+                blockers.add("ODS_COLUMN_DEFAULT_DIFFERENCE:" + field.name());
             if (!field.dataType().equals(before.dataType())) {
-                long required = stringCapacity(field.dataType()), available = stringCapacity(before.dataType());
+                long required = stringCapacity(field.dataType()),
+                        available = stringCapacity(before.dataType());
                 if (required > 0 && available > 0 && required > available) {
-                    changes.add(new Change("WIDEN", field.name(), before.dataType(), field.dataType()));
-                } else if (!(required > 0 && available >= required && TECHNICAL_STRINGS.contains(field.name()))) {
+                    changes.add(
+                            new Change("WIDEN", field.name(), before.dataType(), field.dataType()));
+                } else if (!(required > 0
+                        && available >= required
+                        && TECHNICAL_STRINGS.contains(field.name()))) {
                     blockers.add("ODS_COLUMN_TYPE_DIFFERENCE:" + field.name());
                 }
             }
         }
-        current.keySet().stream().filter(name -> !desired.containsKey(name)).forEach(name -> blockers.add("ODS_EXTRA_COLUMN:" + name));
-        if (!changes.isEmpty() && !actual.dependencies().isEmpty()) blockers.add("ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW");
-        if (!blockers.isEmpty()) return new Plan(Action.BLOCKED, List.of(), List.copyOf(blockers), "EXISTING_UNVERIFIED");
-        return new Plan(changes.isEmpty() ? Action.REUSE : Action.MIGRATE, changes, List.of(), "EXISTING_UNVERIFIED");
+        current.keySet().stream()
+                .filter(name -> !desired.containsKey(name))
+                .forEach(name -> blockers.add("ODS_EXTRA_COLUMN:" + name));
+        if (!changes.isEmpty() && !actual.dependencies().isEmpty())
+            blockers.add("ODS_TARGET_DEPENDENCIES_REQUIRE_REVIEW");
+        if (!blockers.isEmpty())
+            return new Plan(
+                    Action.BLOCKED, List.of(), List.copyOf(blockers), "EXISTING_UNVERIFIED");
+        return new Plan(
+                changes.isEmpty() ? Action.REUSE : Action.MIGRATE,
+                changes,
+                List.of(),
+                "EXISTING_UNVERIFIED");
     }
 
     public static String physicalType(String value) {
@@ -91,24 +176,31 @@ public final class OdsSchemaDiff {
         // Preserve an explicitly declared bound; STRING still means text.
         return type.logicalType().startsWith("varchar(") ? type.logicalType() : type.postgresType();
     }
+
     private static LinkedHashMap<String, Column> index(List<Column> fields) {
         var result = new LinkedHashMap<String, Column>();
         for (Column field : fields) {
-            if (result.putIfAbsent(field.name(), field) != null) throw new IllegalArgumentException("Duplicate ODS field");
+            if (result.putIfAbsent(field.name(), field) != null)
+                throw new IllegalArgumentException("Duplicate ODS field");
         }
         return result;
     }
+
     private static long stringCapacity(String type) {
         if (type.equals("text")) return Long.MAX_VALUE;
         if (!type.startsWith("varchar(")) return -1;
         return Long.parseLong(type.substring(8, type.length() - 1));
     }
+
     private static boolean sameGeneration(Column expected, Column actual) {
         if (Objects.equals(expected.generation(), actual.generation())) return true;
-        return Set.of("GENERATED", "IDENTITY", "SEQUENCE").contains(expected.generation()) &&
-            Set.of("GENERATED", "IDENTITY", "SEQUENCE").contains(actual.generation()) &&
-            expected.primaryKey() && actual.primaryKey() && !expected.nullable() && !actual.nullable() &&
-            Set.of("smallint", "integer", "bigint").contains(expected.dataType()) &&
-            expected.dataType().equals(actual.dataType());
+        return Set.of("GENERATED", "IDENTITY", "SEQUENCE").contains(expected.generation())
+                && Set.of("GENERATED", "IDENTITY", "SEQUENCE").contains(actual.generation())
+                && expected.primaryKey()
+                && actual.primaryKey()
+                && !expected.nullable()
+                && !actual.nullable()
+                && Set.of("integer", "bigint").contains(expected.dataType())
+                && expected.dataType().equals(actual.dataType());
     }
 }

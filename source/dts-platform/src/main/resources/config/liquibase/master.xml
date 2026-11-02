@@ -301,4 +301,6 @@
     <include file="config/liquibase/changelog/20261019_03_model_import_delivery_group.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261019_04_model_import_durable_job_inputs.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261102_02_modeling_ods_rebuild.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261102_03_modeling_ods_ingestion_evidence.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

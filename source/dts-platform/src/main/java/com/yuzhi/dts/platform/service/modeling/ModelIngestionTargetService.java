@@ -45,11 +45,22 @@ public class ModelIngestionTargetService {
         }
         // Service-authenticated endpoint validates an existing exact physical target; it never creates a model or borrows an owner.
         Target actual = current(tenant, expected.modelSpecId(), expected.environment(), snapshots.get(tenant, expected.modelSpecId()));
+        // Old bindings keep their original validation contract, but cannot emit automatic readiness evidence until rebound with physical pins.
+        if(expected.objectId()==null && expected.physicalVersion()==null)actual=actual.withoutPhysicalPin();
         if (!actual.equals(expected)) throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
         return actual;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.repository.modeling.OdsRebuildRepository rebuilds;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.yuzhi.dts.platform.repository.modeling.OdsPreparationRepository odsTargets;
+    @org.springframework.beans.factory.annotation.Autowired
+    private OdsTargetSchemaInspector schemas;
+
     private Target current(String tenant, UUID id, String environment, ModelSpecContract.ModelSpecView model) {
+        if (rebuilds!=null && rebuilds.active(tenant,id)) throw failure("ODS_TARGET_REBUILDING",Kind.CONFLICT);
         if (environment == null || environment.isBlank()) throw failure("MODEL_INGESTION_TARGET_INVALID", Kind.BAD_REQUEST);
         if (model.modelType() != ModelSpecContract.ModelType.SOURCE || model.layer() != ModelSpecContract.Layer.ODS) {
             throw failure("MODEL_INGESTION_TARGET_REQUIRES_ODS", Kind.UNPROCESSABLE);
@@ -72,21 +83,44 @@ public class ModelIngestionTargetService {
             throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
         }
         var target = targets.resolve(candidate);
+        Long objectId=null;UUID physicalVersion=null;
+        if(odsTargets!=null && schemas!=null && OdsPreparationService.structure(model,implementation)) {
+            var registered=odsTargets.targets(target.sourceId(),physical.databaseName(),physical.schemaName(),List.of(physical.identifier()))
+                .stream().filter(t->tenant.equals(t.tenantId())&&id.equals(t.modelId())&&candidate.executionTargetKey().equals(t.executionTargetKey())).findFirst();
+            if(registered.isPresent()) {
+                var current=schemas.inspect(List.of(physical.identifier())).get(physical.identifier());
+                var owned=registered.get();
+                if(!Objects.equals(owned.objectId(),current.structure().objectId()) || !owned.fingerprint().equals(current.fingerprint()))
+                    throw failure("MODEL_INGESTION_TARGET_STALE",Kind.CONFLICT);
+                objectId=owned.objectId();physicalVersion=owned.physicalVersion();
+            }
+        }
         return new Target(1, id, model.revision(), model.checksum(), implementation.implementationRevision(), implementation.implementationChecksum(),
             environment, candidate.id(), physical.pipelineRunGroupId(), target.sourceId(), physical.databaseName(), physical.schemaName(), physical.identifier(),
             OdsPreparationService.structure(model,implementation)
                 ? OdsPreparationService.columns(model,implementation).stream().map(field -> new Column(field.name(),field.dataType(),field.nullable(),field.primaryKey())).toList()
                 : model.fields().stream().map(field -> new Column(field.name(), ModelFieldPhysicalTypeContract.requireSupported(field.dataType()).postgresType(),
-                    field.nullable(), field.role() == ModelSpecContract.FieldRole.KEY)).toList());
+                    field.nullable(), field.role() == ModelSpecContract.FieldRole.KEY)).toList(),objectId,physicalVersion);
     }
 
     private static ModelReleaseCandidateException failure(String code, Kind kind) {
         return new ModelReleaseCandidateException(code, "模型目标不存在、版本已变化或不满足接入条件，请重新选择已物化贴源表", kind);
     }
 
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
     public record Target(int schemaVersion, UUID modelSpecId, int modelRevision, String modelChecksum, int implementationRevision,
         String implementationChecksum, String environment, UUID candidateId, UUID runGroupId, UUID dataSourceId,
-        String databaseName, String schemaName, String tableName, List<Column> columns) {
+        String databaseName, String schemaName, String tableName, List<Column> columns, Long objectId,UUID physicalVersion) {
+        public Target(int schemaVersion,UUID modelSpecId,int modelRevision,String modelChecksum,int implementationRevision,
+            String implementationChecksum,String environment,UUID candidateId,UUID runGroupId,UUID dataSourceId,
+            String databaseName,String schemaName,String tableName,List<Column> columns) {
+            this(schemaVersion,modelSpecId,modelRevision,modelChecksum,implementationRevision,implementationChecksum,
+                environment,candidateId,runGroupId,dataSourceId,databaseName,schemaName,tableName,columns,null,null);
+        }
+        public Target withoutPhysicalPin(){
+            return new Target(schemaVersion,modelSpecId,modelRevision,modelChecksum,implementationRevision,implementationChecksum,
+                environment,candidateId,runGroupId,dataSourceId,databaseName,schemaName,tableName,columns);
+        }
         public Target { columns = List.copyOf(columns == null ? List.of() : columns); }
     }
     public record Column(String name, String dataType, boolean nullable, boolean primaryKey) {}

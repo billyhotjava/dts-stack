@@ -46,7 +46,7 @@ public final class ModelOdsStructureSupport {
             Map<?, ?> values = byName.get(column.name());
             if (values == null) throw invalid("Missing creation column " + column.name());
             try {
-                if (!ModelFieldPhysicalTypeContract.postgresTypesMatch(column.dataType(), (String) values.get("data_type"))) {
+                if (!OdsSchemaDiff.physicalType(column.dataType()).equals(OdsSchemaDiff.physicalType((String)values.get("data_type")))) {
                     throw invalid("Creation type differs for " + column.name());
                 }
             } catch (IllegalArgumentException exception) {

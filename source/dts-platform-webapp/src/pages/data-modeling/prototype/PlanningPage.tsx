@@ -1,3 +1,7 @@
+import {PlanningScopeNavigation} from "./PlanningScopeNavigation";
+import {scopePlanningRows} from "./planningScope";
+import {MartSubjectList} from "./MartSubjectList";
+import "./planningScope.css";
 import { Pagination } from "antd";
 import type { TablePaginationConfig } from "antd/es/table";
 import type { FilterValue, SorterResult } from "antd/es/table/interface";
@@ -83,6 +87,8 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 	const [loading, setLoading] = useState(true);
 	const [failure, setFailure] = useState<{ kind: "permission" | "request"; message: string } | null>(null);
 	const [query, setQuery] = useState("");
+	const [scopeId,setScopeId]=useState("");
+	const [editorDirty,setEditorDirty]=useState(false);
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState(PAGE_SIZE);
 	const [sort, setSort] = useState<{ index: number; order: "ascend" | "descend" } | null>(null);
@@ -120,7 +126,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 
 	useEffect(() => {
 		if (previousView.current !== route.view) {
-			setQuery("");
+			setQuery(""); setScopeId("");
 			setPage(1);
 			setDrawer({ open: false, editing: null });
 			previousView.current = route.view;
@@ -132,11 +138,12 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 
 	const visibleRows = useMemo(() => {
 		const normalized = query.trim().toLocaleLowerCase();
-		if (!normalized) return projection?.rows || [];
-		return (projection?.rows || []).filter((row) =>
+		const scoped=scopePlanningRows(route.view,projection?.rows||[],scopeId);
+		if (!normalized) return scoped;
+		return scoped.filter((row) =>
 			row.cells.some((cell) => cell.toLocaleLowerCase().includes(normalized)),
 		);
-	}, [projection?.rows, query]);
+	}, [projection?.rows, query, route.view,scopeId]);
 
 	// 数仓分层按 layerGroup 分组展示，重排会打散分组，因此该视图不开放排序。
 	const groupedView = route.view === "layers";
@@ -165,6 +172,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 
 	const handleDone = useCallback(
 		async (result: string) => {
+			setEditorDirty(false);
 			setDrawer({ open: false, editing: null });
 			onActiveChange?.(null);
 			show(result);
@@ -174,11 +182,14 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 	);
 
 	const closeDrawer = () => {
+		if(editorDirty&&!window.confirm("规划修改尚未保存，确认放弃并关闭？"))return;
+		setEditorDirty(false);
 		setDrawer({ open: false, editing: null });
 		onActiveChange?.(null);
 	};
 
 	const openRow = (row: PlanningProjectionRow) => {
+		setEditorDirty(false);
 		const source = row.source as { parentId?: string | null } | undefined;
 		setDrawer({
 			open: true,
@@ -293,6 +304,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 			case "domains":
 				return (
 					<CatalogDomainForm
+ initialParentId={scopeId}
 						canMaintain={canMaintain}
 						initial={drawer.editing}
 						onDone={handleDone}
@@ -304,20 +316,21 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 					/>
 				);
 			case "processes":
-				return <BusinessProcessForm canMaintain={canMaintain} initial={drawer.editing} onDone={handleDone} />;
+				return <BusinessProcessForm initialDomainId={scopeId} canMaintain={canMaintain} initial={drawer.editing} onDone={handleDone} />;
 			case "layers":
 				return <WarehouseLayerForm canMaintain={canMaintain} initial={drawer.editing} onDone={handleDone} />;
 			case "marts":
 				return (
-					<DataMartForm
+					<> <DataMartForm
 						canMaintain={canMaintain}
 						initial={drawer.editing}
 						onDone={handleDone}
 						ownerId={ownerIdOf(userInfo)}
 					/>
+					{asDataMart(drawer.editing)?.id?<MartSubjectList key={asDataMart(drawer.editing)!.id} martId={asDataMart(drawer.editing)!.id} canMaintain={canMaintain&&!viewingRetiredMart}/>:null}</>
 				);
 			case "subjects":
-				return <SubjectDomainForm canMaintain={canMaintain} initial={drawer.editing} onDone={handleDone} />;
+				return <SubjectDomainForm initialMartId={scopeId} canMaintain={canMaintain} initial={drawer.editing} onDone={handleDone} />;
 			default:
 				return null;
 		}
@@ -360,7 +373,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 		[pageSize, sort],
 	);
 
-	const headerNames = projection?.headers || [];
+	const headerNames = route.view==="business-domains" ? projection?.headers.slice(1)||[] : projection?.headers || [];
 	const columns = useMemo<CompactColumns<ProjectionTableRow>>(() => {
 		const total = headerNames.length + (hasActions ? 1 : 0);
 		return [
@@ -445,7 +458,9 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 						title={failure.kind === "permission" ? "无权访问" : "读取失败"}
 					/>
 				) : projection ? (
-					<section className="dmx-catalog-panel">
+					<section className={route.view==="business-domains"?"dmx-catalog-panel dmx-planning-scoped":"dmx-catalog-panel"}>
+                        <PlanningScopeNavigation view={route.view} rows={projection.rows} value={scopeId} onChange={id=>{setScopeId(id);setPage(1);}} onEditCategory={openRow}/>
+                        <div className="dmx-planning-table-area">
 						{projection.headers.length ? (
 							<>
 								<div className="dmx-list-toolbar">
@@ -504,6 +519,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 								title={`暂无${route.title}`}
 							/>
 						)}
+					</div>
 					</section>
 				) : null}
 			</section>
@@ -515,7 +531,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 						route.view === "business-domains" ? (drawer.catalogView === "domains" ? "数据域" : "业务分类") : route.title
 					}`}
 				>
-					{renderEditor()}
+					<div onChange={()=>setEditorDirty(true)}>{renderEditor()}</div>
 				</Drawer>
 			) : null}
 			<Toast message={message} />

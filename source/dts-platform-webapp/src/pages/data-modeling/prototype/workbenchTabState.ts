@@ -25,8 +25,8 @@ export function workbenchObjectKey(query: string): string {
 	const p = new URLSearchParams(query);
 	const model = p.get("modelSpecId"),
 		dimension = p.get("dimensionDefinitionId");
-	if (model) return `model:${model}:${p.get("revision") || "current"}`;
-	if (dimension) return `dimension:${dimension}:${p.get("revision") || "current"}`;
+	if (model) return `model:${model}:${p.get("revision") || "current"}:${p.get("environment") || "default"}`;
+	if (dimension) return `dimension:${dimension}:${p.get("revision") || "current"}:${p.get("environment") || "default"}`;
 	return p.has("createKind") ? "" : "directory";
 }
 export function openWorkbenchTab(tabs: WorkbenchTab[], query: string, newId: string) {

@@ -24,14 +24,14 @@ class ModelTargetGuardTest {
         var query = mock(PreparedStatement.class); when(connection.prepareStatement(anyString())).thenReturn(query);
         var columns = mock(ResultSet.class); when(query.executeQuery()).thenReturn(columns);
         when(columns.next()).thenReturn(true, false);
-        when(columns.getString(1)).thenReturn("id"); when(columns.getString(2)).thenReturn("bigint");
-        when(columns.getBoolean(3)).thenReturn(true);
+        when(columns.getString("attname")).thenReturn("id"); when(columns.getString("physical_type")).thenReturn("bigint");
+        when(columns.getBoolean("attnotnull")).thenReturn(true);
         var metadata = mock(DatabaseMetaData.class); when(connection.getMetaData()).thenReturn(metadata);
         var keys = mock(ResultSet.class); when(metadata.getPrimaryKeys(null, "ods", "orders")).thenReturn(keys);
         when(keys.next()).thenReturn(true, false); when(keys.getString("COLUMN_NAME")).thenReturn("id");
         new ModelTargetGuard(platform).validate(task, connection, "ods", "orders", List.of(new JdbcMetadataService.ColumnMeta("id", Types.BIGINT, "int8", 19, 0)));
         verify(platform).validateModelIngestionTarget(task.getDestinationConfig().get("modelTarget"));
-        verify(connection).prepareStatement(startsWith("select a.attname"));
+        verify(connection).prepareStatement(startsWith("select c.oid"));
         verify(connection, never()).createStatement(); verify(query, never()).executeUpdate();
     }
     @Test
@@ -50,4 +50,19 @@ class ModelTargetGuardTest {
         assertThat(ModelTargetGuard.compatible(new JdbcMetadataService.ColumnMeta("id", Types.INTEGER, "int4", 10, 0), "bigint")).isTrue();
         assertThat(ModelTargetGuard.type("timestamp with time zone")).isEqualTo("timestamptz");
     }
+    @Test void replacedPhysicalObjectIsRejectedEvenWhenItsNameAndDeclaredFieldsMatch()throws Exception {
+        var task=new IngestionTask();
+        task.setDestinationConfig(new ObjectMapper().readTree("""
+            {"targetDataSourceId":"source","modelTarget":{"dataSourceId":"source","databaseName":"warehouse",
+             "schemaName":"ods","tableName":"orders","objectId":11,"columns":[]}}
+            """));
+        var c=mock(Connection.class);when(c.getCatalog()).thenReturn("warehouse");
+        var query=mock(PreparedStatement.class);when(c.prepareStatement(anyString())).thenReturn(query);
+        var columns=mock(ResultSet.class);when(query.executeQuery()).thenReturn(columns);
+        when(columns.next()).thenReturn(true);when(columns.getLong("object_id")).thenReturn(12L);
+        assertThatThrownBy(()->new ModelTargetGuard(mock(PlatformInfraClient.class)).validate(task,c,"ods","orders",List.of()))
+            .hasMessageContaining("MODEL_INGESTION_TARGET_PHYSICAL_OBJECT_CHANGED");
+        verify(c,never()).createStatement();
+    }
+
 }

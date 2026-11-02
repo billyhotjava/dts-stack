@@ -51,6 +51,6 @@ describe("unbound model draft import", () => {
 				domainMappings: {},
 				semanticOverrides: {},
 			}),
-		).toEqual(["请选择数仓规划", "budget：请确认发布密级"]);
+		).toEqual(["请先建立当前部门公共层", "budget：请确认发布密级"]);
 	});
 });

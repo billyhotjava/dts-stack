@@ -1,90 +1,229 @@
 package com.yuzhi.dts.platform.repository.modeling;
 
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
-/** Preparation metadata references canonical model/candidate IDs; never owns another model ledger. */
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Preparation metadata references canonical model/candidate IDs; never owns another model ledger.
+ */
 @Repository
 public class OdsPreparationRepository {
     private final JdbcTemplate jdbc;
-    public OdsPreparationRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
-    public record Target(UUID id, String tenantId, UUID modelId, UUID dataSourceId, String executionTargetKey,
-                         String database, String schema, String table, Long objectId, String fingerprint,
-                         UUID physicalVersion, String dataState, String confirmedBy) {}
-    public List<Target> targets(UUID sourceId, String database, String schema, List<String> tables) {
+
+    public OdsPreparationRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public record Target(
+            UUID id,
+            String tenantId,
+            UUID modelId,
+            UUID dataSourceId,
+            String executionTargetKey,
+            String database,
+            String schema,
+            String table,
+            Long objectId,
+            String fingerprint,
+            UUID physicalVersion,
+            String dataState,
+            String confirmedBy) {}
+
+    public List<Target> targets(
+            UUID sourceId, String database, String schema, List<String> tables) {
         if (tables.isEmpty()) return List.of();
-        if (tables.size() > 500) throw new IllegalArgumentException("ODS target window exceeds 500");
-        return new NamedParameterJdbcTemplate(jdbc).query("""
-            select * from modeling_ods_target where data_source_id=:source and database_name=:database
-              and schema_name=:schema and identifier in (:tables)
-            """, Map.of("source",sourceId,"database",database,"schema",schema,"tables",tables), (r,n) -> new Target(
-                r.getObject("id",UUID.class),r.getString("tenant_id"),r.getObject("model_spec_id",UUID.class),
-                r.getObject("data_source_id",UUID.class),r.getString("execution_target_key"),r.getString("database_name"),
-                r.getString("schema_name"),r.getString("identifier"),r.getObject("object_id",Long.class),
-                r.getString("schema_fingerprint"),r.getObject("physical_version",UUID.class),r.getString("data_state"),
-                r.getString("confirmed_by")));
+        if (tables.size() > 500)
+            throw new IllegalArgumentException("ODS target window exceeds 500");
+        return new NamedParameterJdbcTemplate(jdbc)
+                .query(
+                        """
+select * from modeling_ods_target where data_source_id=:source and database_name=:database
+  and schema_name=:schema and identifier in (:tables)
+""",
+                        Map.of(
+                                "source",
+                                sourceId,
+                                "database",
+                                database,
+                                "schema",
+                                schema,
+                                "tables",
+                                tables),
+                        (r, n) ->
+                                new Target(
+                                        r.getObject("id", UUID.class),
+                                        r.getString("tenant_id"),
+                                        r.getObject("model_spec_id", UUID.class),
+                                        r.getObject("data_source_id", UUID.class),
+                                        r.getString("execution_target_key"),
+                                        r.getString("database_name"),
+                                        r.getString("schema_name"),
+                                        r.getString("identifier"),
+                                        r.getObject("object_id", Long.class),
+                                        r.getString("schema_fingerprint"),
+                                        r.getObject("physical_version", UUID.class),
+                                        r.getString("data_state"),
+                                        r.getString("confirmed_by")));
     }
-    public boolean claim(String tenant, UUID model, UUID source, String executionKey, String database, String schema,
-                         String table, Long objectId, String fingerprint, String actor, String state) {
-        return jdbc.update("""
-            insert into modeling_ods_target(id,tenant_id,model_spec_id,data_source_id,execution_target_key,
-              database_name,schema_name,identifier,object_id,schema_fingerprint,physical_version,data_state,confirmed_by,updated_at)
-            values (?,?,?,?,?,?,?,?,?,?,?, ?,?,current_timestamp)
-            on conflict(data_source_id,database_name,schema_name,identifier) do update
-              set object_id=excluded.object_id,schema_fingerprint=excluded.schema_fingerprint,updated_at=current_timestamp,
-                  physical_version=case when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
-                    then excluded.physical_version else modeling_ods_target.physical_version end,
-                  data_state=case when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
-                    then 'EXISTING_UNVERIFIED' else modeling_ods_target.data_state end
-              where modeling_ods_target.tenant_id=excluded.tenant_id and modeling_ods_target.model_spec_id=excluded.model_spec_id
-                and modeling_ods_target.execution_target_key=excluded.execution_target_key
-            """,UUID.randomUUID(),tenant,model,source,executionKey,database,schema,table,objectId,fingerprint,UUID.randomUUID(),state,actor)==1;
+
+    public boolean claim(
+            String tenant,
+            UUID model,
+            UUID source,
+            String executionKey,
+            String database,
+            String schema,
+            String table,
+            Long objectId,
+            String fingerprint,
+            String actor,
+            String state) {
+        return jdbc.update(
+                        """
+insert into modeling_ods_target(id,tenant_id,model_spec_id,data_source_id,execution_target_key,
+  database_name,schema_name,identifier,object_id,schema_fingerprint,physical_version,data_state,confirmed_by,updated_at)
+values (?,?,?,?,?,?,?,?,?,?,?, ?,?,current_timestamp)
+on conflict(data_source_id,database_name,schema_name,identifier) do update
+  set object_id=excluded.object_id,schema_fingerprint=excluded.schema_fingerprint,updated_at=current_timestamp,
+      physical_version=case when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
+        then excluded.physical_version else modeling_ods_target.physical_version end,
+      data_state=case when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
+        then 'EXISTING_UNVERIFIED' else modeling_ods_target.data_state end,
+      confirmed_by=case when modeling_ods_target.object_id is distinct from excluded.object_id then null else modeling_ods_target.confirmed_by end,
+      confirmed_at=case when modeling_ods_target.object_id is distinct from excluded.object_id then null else modeling_ods_target.confirmed_at end
+  where modeling_ods_target.tenant_id=excluded.tenant_id and modeling_ods_target.model_spec_id=excluded.model_spec_id
+    and modeling_ods_target.execution_target_key=excluded.execution_target_key
+""",
+                        UUID.randomUUID(),
+                        tenant,
+                        model,
+                        source,
+                        executionKey,
+                        database,
+                        schema,
+                        table,
+                        objectId,
+                        fingerprint,
+                        UUID.randomUUID(),
+                        state,
+                        actor)
+                == 1;
     }
+
     public void confirmData(UUID targetId, String fingerprint, String actor) {
-        if (jdbc.update("""
-            update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confirmed_at=current_timestamp,updated_at=current_timestamp
-             where id=? and schema_fingerprint=? and object_id is not null
-            """,actor,targetId,fingerprint)!=1) throw new IllegalStateException("ODS_DATA_CONFIRMATION_STALE");
+        if (jdbc.update(
+                        """
+update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confirmed_at=current_timestamp,updated_at=current_timestamp
+ where id=? and schema_fingerprint=? and object_id is not null
+""",
+                        actor,
+                        targetId,
+                        fingerprint)
+                != 1) throw new IllegalStateException("ODS_DATA_CONFIRMATION_STALE");
     }
-    public record Approval(UUID id, UUID candidateId, UUID modelId, String tenantId, String fingerprint,
-                           String definitionChecksum, String action, String state, String resultFingerprint,
-                           Long originalObjectId, String expectedJson) {}
+
+    public record Approval(
+            UUID id,
+            UUID candidateId,
+            UUID modelId,
+            String tenantId,
+            String fingerprint,
+            String definitionChecksum,
+            String action,
+            String state,
+            String resultFingerprint,
+            Long originalObjectId,
+            String expectedJson) {}
+
     public List<Approval> approvals(String tenant, UUID candidateId) {
-        return jdbc.query("select * from modeling_ods_preparation where tenant_id=? and candidate_id=? order by id",
-            (r,n)->new Approval(r.getObject("id",UUID.class),r.getObject("candidate_id",UUID.class),r.getObject("model_spec_id",UUID.class),
-                r.getString("tenant_id"),r.getString("expected_fingerprint"),r.getString("definition_checksum"),r.getString("action"),
-                r.getString("state"),r.getString("result_fingerprint"),r.getObject("original_object_id",Long.class),r.getString("expected_json")),
-            tenant,candidateId);
+        return jdbc.query(
+                "select * from modeling_ods_preparation where tenant_id=? and candidate_id=? order"
+                    + " by id",
+                (r, n) ->
+                        new Approval(
+                                r.getObject("id", UUID.class),
+                                r.getObject("candidate_id", UUID.class),
+                                r.getObject("model_spec_id", UUID.class),
+                                r.getString("tenant_id"),
+                                r.getString("expected_fingerprint"),
+                                r.getString("definition_checksum"),
+                                r.getString("action"),
+                                r.getString("state"),
+                                r.getString("result_fingerprint"),
+                                r.getObject("original_object_id", Long.class),
+                                r.getString("expected_json")),
+                tenant,
+                candidateId);
     }
-    public void approve(String tenant, UUID candidate, UUID model, String fingerprint, String definitionChecksum,
-                        String action, Long objectId, String expectedJson, String actor) {
-        int updated=jdbc.update("""
-            insert into modeling_ods_preparation(id,tenant_id,candidate_id,model_spec_id,expected_fingerprint,
-              definition_checksum,action,state,original_object_id,expected_json,approved_by,updated_at)
-            values (?,?,?,?,?,?,?,'APPROVED',?,?::jsonb,?,current_timestamp)
-            on conflict(tenant_id,candidate_id,model_spec_id) do update set expected_fingerprint=excluded.expected_fingerprint,
-              definition_checksum=excluded.definition_checksum,action=excluded.action,state='APPROVED',
-              original_object_id=excluded.original_object_id,expected_json=excluded.expected_json,approved_by=excluded.approved_by,
-              result_fingerprint=null,error_code=null,updated_at=current_timestamp
-            where modeling_ods_preparation.state<>'RUNNING'
-            """,UUID.randomUUID(),tenant,candidate,model,fingerprint,definitionChecksum,action,objectId,expectedJson,actor);
-        if (updated!=1) throw new IllegalStateException("ODS_PREPARATION_BUSY");
+
+    public void approve(
+            String tenant,
+            UUID candidate,
+            UUID model,
+            String fingerprint,
+            String definitionChecksum,
+            String action,
+            Long objectId,
+            String expectedJson,
+            String actor) {
+        int updated =
+                jdbc.update(
+                        """
+insert into modeling_ods_preparation(id,tenant_id,candidate_id,model_spec_id,expected_fingerprint,
+  definition_checksum,action,state,original_object_id,expected_json,approved_by,updated_at)
+values (?,?,?,?,?,?,?,'APPROVED',?,?::jsonb,?,current_timestamp)
+on conflict(tenant_id,candidate_id,model_spec_id) do update set expected_fingerprint=excluded.expected_fingerprint,
+  definition_checksum=excluded.definition_checksum,action=excluded.action,state='APPROVED',
+  original_object_id=excluded.original_object_id,expected_json=excluded.expected_json,approved_by=excluded.approved_by,
+  result_fingerprint=null,error_code=null,updated_at=current_timestamp
+where modeling_ods_preparation.state<>'RUNNING'
+""",
+                        UUID.randomUUID(),
+                        tenant,
+                        candidate,
+                        model,
+                        fingerprint,
+                        definitionChecksum,
+                        action,
+                        objectId,
+                        expectedJson,
+                        actor);
+        if (updated != 1) throw new IllegalStateException("ODS_PREPARATION_BUSY");
     }
+
     public boolean begin(UUID approval, String fingerprint) {
-        return jdbc.update("""
-            update modeling_ods_preparation set state='RUNNING',updated_at=current_timestamp where id=? and expected_fingerprint=?
-              and (state in ('APPROVED','FAILED') or (state='RUNNING' and updated_at<current_timestamp-interval '90 seconds'))
-            """,approval,fingerprint)==1;
+        return jdbc.update(
+                        """
+update modeling_ods_preparation set state='RUNNING',updated_at=current_timestamp where id=? and expected_fingerprint=?
+  and (state in ('APPROVED','FAILED') or (state='RUNNING' and updated_at<current_timestamp-interval '90 seconds'))
+""",
+                        approval,
+                        fingerprint)
+                == 1;
     }
+
     public void complete(UUID approval, String fingerprint) {
-        jdbc.update("update modeling_ods_preparation set state='SUCCEEDED',result_fingerprint=?,error_code=null,updated_at=current_timestamp where id=?",
-            fingerprint,approval);
+        if (jdbc.update(
+                        "update modeling_ods_preparation set"
+                            + " state='SUCCEEDED',result_fingerprint=?,error_code=null,updated_at=current_timestamp"
+                            + " where id=? and state='RUNNING'",
+                        fingerprint,
+                        approval)
+                != 1) throw new IllegalStateException("ODS_PREPARATION_CLAIM_LOST");
     }
+
     public void fail(UUID approval, String code) {
-        jdbc.update("update modeling_ods_preparation set state='FAILED',error_code=?,updated_at=current_timestamp where id=?",code,approval);
+        if (jdbc.update(
+                        "update modeling_ods_preparation set"
+                            + " state='FAILED',error_code=?,updated_at=current_timestamp where id=?"
+                            + " and state='RUNNING'",
+                        code,
+                        approval)
+                != 1) throw new IllegalStateException("ODS_PREPARATION_CLAIM_LOST");
     }
 }

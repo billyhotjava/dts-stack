@@ -1,3 +1,5 @@
+import {useMenuStore} from "@/store/menuStore";
+import {hasDataModelingMenuGrant} from "./useDataModelingMenuGrant";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { applyStandardPackageImport, previewStandardPackageImport } from "@/api/modelingStandardsApi";
@@ -103,8 +105,9 @@ const emptyEditor = (): StandardsEditorValues => ({
 	version: "v1",
 });
 
-export function StandardsPage({ route }: { route: DataModelingRoute }) {
-	const canMaintain = useDataModelingMenuGrant();
+export function StandardsPage({ route,authorizationPath }: { route: DataModelingRoute;authorizationPath?:string }) {
+ const menuGrant=useDataModelingMenuGrant(),menus=useMenuStore(state=>state.menus);
+ const canMaintain=menuGrant&&(!authorizationPath||hasDataModelingMenuGrant(menus,authorizationPath));
 	const view = (route.view in config ? route.view : "fields") as StandardsView;
 	const page = config[view];
 	const capability = standardsCapability(view);

@@ -20,7 +20,7 @@ export type ModelingRequestFailure = {
 };
 
 export type ModelingOverviewProjection = {
-	stats: Array<{ label: string; value: number; meta: string; target: string }>;
+	stats: Array<{ label: string; value: number; meta: string; target: string }>; scopeNote?:string;
 	recentModels: Array<{
 		id: string;
 		name: string;
@@ -31,7 +31,7 @@ export type ModelingOverviewProjection = {
 		updatedAt: string;
 	}>;
 	delivery: Array<{ label: string; count: number; total: number; percent: number }>;
-	tasks: Array<{ id: string; task: string; object: string; stage: string; next: string }>;
+	tasks: Array<{ id: string; task: string; object: string; stage: string; next: string; target?:string }>;
 };
 
 export type PlanningProjectionRow = {
@@ -186,6 +186,13 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 	const standards = arrayPayload<Record<string, unknown>>(standardsRaw);
 	const indicators = arrayPayload<Record<string, unknown>>(indicatorsRaw);
 	const businessCategories = catalogDomains.filter((item) => !item.parentId);
+    const domainLabels=new Map(catalogDomains.filter(item=>item.parentId).map(item=>[item.id,item.name]));
+    const reportedCount=(raw:unknown,rows:unknown[])=>{
+        const total=recordValue(raw,"totalElements")??recordValue(recordValue(raw,"data"),"totalElements");
+        return typeof total==="number"&&Number.isSafeInteger(total)&&total>=rows.length?total:rows.length;
+    };
+    const standardsCount=reportedCount(standardsRaw,standards),indicatorsCount=reportedCount(indicatorsRaw,indicators);
+
 	const recentModels = [...models]
 		.filter((model) => Boolean(model.updatedAt))
 		.sort((left, right) => right.updatedAt.localeCompare(left.updatedAt))
@@ -194,7 +201,7 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 			id: model.id,
 			name: model.name,
 			type: modelTypeLabel(model),
-			domain: model.domainId || "未归属",
+			domain: model.domainId ? domainLabels.get(model.domainId)||"数据域未在当前目录中" : "未归属",
 			version: `r${model.revision}`,
 			status: model.status,
 			updatedAt: model.updatedAt,
@@ -204,17 +211,18 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 		.slice(0, 8)
 		.map((model) => ({
 			id: model.id,
-			task: `完善并发布模型：${model.name}`,
+task: (!model.domainId ? "完善数据域：" : model.modelType==="FACT"&&!model.businessProcessId ? "完善业务过程：" : "完善并发布模型：")+model.name,
 			object: model.name,
 			stage: model.status,
-			next: "进入维度建模",
+			next: "打开模型设计",
+            target:"/data-modeling/dimensions/workbench?"+new URLSearchParams({modelSpecId:model.id,revision:String(model.revision)}),
 		}));
 	const publishedModels = models.filter((model) => model.status === "PUBLISHED").length;
 	const delivery = [
 		{ label: "规划目录", count: catalogDomains.length, total: catalogDomains.length },
-		{ label: "数据标准", count: standards.length, total: standards.length },
+		{ label: "数据标准", count: standardsCount, total: standardsCount },
 		{ label: "逻辑模型", count: publishedModels, total: models.length },
-		{ label: "数据指标", count: indicators.length, total: indicators.length },
+		{ label: "数据指标", count: indicatorsCount, total: indicatorsCount },
 	].map((item) => ({
 		...item,
 		percent: item.total ? Math.round((item.count / item.total) * 100) : 0,
@@ -233,11 +241,12 @@ export async function loadModelingOverviewProjection(): Promise<ModelingOverview
 				meta: `${models.filter((model) => model.status === "PUBLISHED").length} 个已发布`,
 				target: "dimensions/workbench",
 			},
-			{ label: "数据标准", value: standards.length, meta: "治理标准目录", target: "standards/fields" },
-			{ label: "数据指标", value: indicators.length, meta: "指标治理目录", target: "metrics/atomic" },
+			{ label: "数据标准", value: standardsCount, meta: "当前有权标准目录", target: "standards/fields" },
+			{ label: "数据指标", value: indicatorsCount, meta: "当前有权指标目录", target: "metrics/atomic" },
 		],
-		recentModels,
-		delivery,
+        scopeNote:"统计范围为当前账号和部门；目录总数优先采用服务端统计，未提供总数时仅计入当前返回记录。",
+        recentModels,
+        delivery,
 		tasks,
 	};
 }

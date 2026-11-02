@@ -52,7 +52,7 @@ public class ModelTargetGuard {
             !Objects.equals(connection.getCatalog(), target.path("databaseName").asText())) throw failure("MODEL_INGESTION_TARGET_IDENTITY_MISMATCH");
         Map<String, ActualColumn> actual = new HashMap<>();
         try (var query = connection.prepareStatement("""
-            select a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) as physical_type,
+            select c.oid::bigint as object_id, a.attname, pg_catalog.format_type(a.atttypid, a.atttypmod) as physical_type,
                    a.attnotnull, a.atthasdef or a.attidentity <> '' as has_default
               from pg_catalog.pg_attribute a
               join pg_catalog.pg_class c on c.oid=a.attrelid
@@ -61,7 +61,11 @@ public class ModelTargetGuard {
             """)) {
             query.setString(1, schema); query.setString(2, table);
             try (var rows = query.executeQuery()) {
-                while (rows.next()) actual.put(rows.getString(1), new ActualColumn(rows.getString(2), !rows.getBoolean(3), rows.getBoolean(4)));
+                while (rows.next()) {
+                    if(target.hasNonNull("objectId") && target.path("objectId").asLong(-1)!=rows.getLong("object_id"))
+                        throw failure("MODEL_INGESTION_TARGET_PHYSICAL_OBJECT_CHANGED");
+                    actual.put(rows.getString("attname"),new ActualColumn(rows.getString("physical_type"),!rows.getBoolean("attnotnull"),rows.getBoolean("has_default")));
+                }
             }
         }
         if (actual.isEmpty()) throw failure("MODEL_INGESTION_TARGET_NOT_MATERIALIZED");

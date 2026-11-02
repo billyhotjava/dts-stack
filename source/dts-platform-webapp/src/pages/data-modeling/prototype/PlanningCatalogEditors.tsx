@@ -23,11 +23,13 @@ const asPlanningDomain = (value: unknown): PlanningCatalogDomain | null => {
 export function CatalogDomainForm({
 	view,
 	initial,
+ initialParentId="",
 	canMaintain,
 	onDone,
 }: {
 	view: "business-categories" | "domains";
 	initial: unknown;
+ initialParentId?:string;
 	canMaintain: boolean;
 	onDone: (message: string) => Promise<void>;
 }) {
@@ -39,7 +41,7 @@ export function CatalogDomainForm({
 	const [name, setName] = useState(editing?.name || "");
 	const [owner, setOwner] = useState(editing?.owner || "");
 	const [description, setDescription] = useState(editing?.description || "");
-	const [parentId, setParentId] = useState(editing?.parentId || "");
+	const [parentId, setParentId] = useState(editing?.parentId || initialParentId);
 	const [categoriesLoaded, setCategoriesLoaded] = useState(isCategory);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");

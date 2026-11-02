@@ -74,7 +74,7 @@ class OdsPreparationExecutorTest {
         order.verify(creator).create(current,approvalId);
         order.verify(registry).claim("tenant",model,source,"pg","db","public","ods_probe",11L,"f2","CANDIDATE_PREPARATION","WAITING_INGESTION");
         order.verify(registry).complete(approvalId,"f2");
-        verify(heartbeat,times(2)).run();
+        verify(heartbeat,times(4)).run();
     }
     @Test void completedApprovalWithSameResultDoesNotRepeatDdl() {
         current=plan(OdsSchemaDiff.Action.REUSE,"f2","WAITING_INGESTION",true,11L);
@@ -110,7 +110,7 @@ class OdsPreparationExecutorTest {
     }
     @Test void creationFailureIsDurableAndCannotBeReportedAsSucceeded() {
         when(creator.create(current,approvalId)).thenThrow(new IllegalStateException("TEST_CREATION_FAILED"));
-        assertThatThrownBy(()->withIdentity(()->executor.prepare(scope,heartbeat))).hasMessageContaining("TEST_CREATION_FAILED");
+        assertThatThrownBy(()->withIdentity(()->executor.prepare(scope,heartbeat))).hasMessageContaining("ODS_PREPARATION_FAILED").hasRootCauseMessage("TEST_CREATION_FAILED");
         verify(registry).fail(approvalId,"ODS_PREPARATION_FAILED");verify(registry,never()).complete(any(),anyString());
     }
     @Test void changedModelPinsAndLostDispatchClaimStopBeforeAnyTargetSideEffect() {
