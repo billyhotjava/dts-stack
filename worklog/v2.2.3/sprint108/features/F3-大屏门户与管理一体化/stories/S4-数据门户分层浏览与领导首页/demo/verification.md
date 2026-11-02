@@ -40,7 +40,7 @@
 在远程开发目录执行，均通过：
 
 ```sh
-cd /opt/prod/s10/v2.2.3/worklog/v2.2.3/sprint108/features/F1-大屏重构/stories/S4-数据门户分层浏览与领导首页/demo
+cd /opt/prod/s10/v2.2.3/worklog/v2.2.3/sprint108/features/F3-大屏门户与管理一体化/stories/S4-数据门户分层浏览与领导首页/demo
 for source in *.js *.cjs; do node --check "$source"; done
 node build-demo.cjs
 cd ..

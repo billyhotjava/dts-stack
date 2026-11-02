@@ -1,6 +1,6 @@
 # S4 HTML交互原型
 
-本目录属于[F1 大屏重构 EPIC](../../../README.md)下的[S4 数据门户分层浏览与领导首页 Story](../README.md)，演示该Story及T01–T10的页面行为。EPIC为IN_PROGRESS，S4仍为DRAFT，产品验收TC35–TC58仍为NOT_RUN。
+本目录属于[F1 大屏重构 EPIC](../../../../F1-大屏重构/README.md)下的[S4 数据门户分层浏览与领导首页 Story](../README.md)，演示该Story及T01–T10的页面行为。EPIC为IN_PROGRESS，S4仍为DRAFT，产品验收TC35–TC58仍为NOT_RUN。
 
 ## 打开方式
 
@@ -69,3 +69,7 @@
 | [verification.md](verification.md)、`evidence/` | 验证范围、结果、校验和和截图 |
 
 维护源文件或Task后，在开发环境执行`node build-demo.cjs`，同步全文快照和单文件版；生成器仅用Node内置模块，无需安装包。浏览器检查的命令与实际环境见[验证记录](verification.md)。
+
+## 2026-11-02归属迁移
+
+本目录随原F1/S4迁至F3/S4，当前设计以F3及设计07为准。HTML、脚本、嵌入的旧Feature/Task全文和浏览器证据保留为历史交互样本，未在本轮重新生成；界面中的F1/S4旧标签不是当前实施归属。新版列表接入、门户设置文字与统计优化尚未实现，不能用旧原型验收新F3。

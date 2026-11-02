@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "feature": "Sprint108/F3",
+  "feature": "Sprint108/F4",
   "status": "DRAFT_NOT_SCHEDULED",
   "scopeDecision": "开发边界已明确；尚未冻结接口、分解Story/Task或安排资源",
   "requirements": [
     {
-      "id": "F3-R01",
+      "id": "F4-R01",
       "name": "业务数据项治理",
       "surface": "数据建模 → 数据标准 → 字段标准；数据治理 → 数据地图与资产 → 数据资产目录 → 数据集详情",
       "routes": [
@@ -33,10 +33,10 @@
         "标准编辑中补关键数据项标识、权威来源、责任及确认依据",
         "标准或数据项详情补使用位置，关联现有字段与版本"
       ],
-      "pageAudit": "page-capability-matrix.json#F3-R01"
+      "pageAudit": "page-capability-matrix.json#F4-R01"
     },
     {
-      "id": "F3-R02",
+      "id": "F4-R02",
       "name": "代码表与共享维度治理",
       "surface": "数据建模 → 数据标准 → 标准代码；数据建模 → 维度建模 → 模型工作台",
       "routes": [
@@ -62,10 +62,10 @@
         "定义详情补编码值含义、未知值规则、引用模型与固定版本对照",
         "同名不同义、未知枚举和版本冲突提示及处理记录"
       ],
-      "pageAudit": "page-capability-matrix.json#F3-R02"
+      "pageAudit": "page-capability-matrix.json#F4-R02"
     },
     {
-      "id": "F3-R03",
+      "id": "F4-R03",
       "name": "质量问题处理与复核",
       "surface": "数据治理 → 质量管控 → 运行记录 → 运行详情；数据治理 → 质量报告（结果汇总）",
       "routes": [
@@ -94,10 +94,10 @@
         "关联复查运行、查看原始失败与复查结果，按复查结论校验关闭",
         "维护临时例外的对象范围、原因、有效期及到期复核"
       ],
-      "pageAudit": "page-capability-matrix.json#F3-R03"
+      "pageAudit": "page-capability-matrix.json#F4-R03"
     },
     {
-      "id": "F3-R04",
+      "id": "F4-R04",
       "name": "来源时效与数据就绪展示",
       "surface": "数据集成 → 接入概览 / 数据库接入 / API 接入 / 离线文件接入 → 任务详情；数据治理 → 数据地图与资产 → 数据资产目录 → 数据集详情 → 质量与SLA",
       "routes": [
@@ -127,10 +127,10 @@
         "配置或维护期望更新时间 / 最晚可用时间（复用已有SLA字段，补缺口）",
         "同屏展示最近接入成功、必要下游加工完成、数据基准日和未就绪原因"
       ],
-      "pageAudit": "page-capability-matrix.json#F3-R04"
+      "pageAudit": "page-capability-matrix.json#F4-R04"
     },
     {
-      "id": "F3-R05",
+      "id": "F4-R05",
       "name": "血缘使用位置与变更影响",
       "surface": "数据治理 → 数据地图与资产 → 血缘与影响分析 → 影响分析 / 血缘图谱；数据资产目录 → 数据集详情 → 血缘与影响",
       "routes": [
@@ -156,10 +156,10 @@
         "补齐已登记的来源 → 模型 → 指标 → 报表/大屏的使用位置及版本跳转",
         "补无引用 / 未采集 / 无权限 / 查询失败的准确区分与证据范围说明"
       ],
-      "pageAudit": "page-capability-matrix.json#F3-R05"
+      "pageAudit": "page-capability-matrix.json#F4-R05"
     },
     {
-      "id": "F3-R06",
+      "id": "F4-R06",
       "name": "资产停用与保留策略管理",
       "surface": "数据治理 → 数据地图与资产 → 数据资产目录 → 数据集详情 → 治理信息 → 打开密级与生命周期 → 审批与回收站",
       "routes": [
@@ -185,52 +185,52 @@
         "补保留目的、责任人、期限依据及策略版本维护",
         "申请停用或退役前展示引用影响与处置建议，关联已有生命周期历史"
       ],
-      "pageAudit": "page-capability-matrix.json#F3-R06"
+      "pageAudit": "page-capability-matrix.json#F4-R06"
     }
   ],
   "priorityOrder": [
-    "F3-R01",
-    "F3-R02",
-    "F3-R03",
-    "F3-R04",
-    "F3-R05",
-    "F3-R06"
+    "F4-R01",
+    "F4-R02",
+    "F4-R03",
+    "F4-R04",
+    "F4-R05",
+    "F4-R06"
   ],
   "priorityNote": "建议先把标准/定义和质量结果串起来，再接入时效、影响与退役；此顺序不是工期或人员承诺。",
   "acceptance": [
     {
-      "id": "F3-TC01",
-      "requirement": "F3-R01",
+      "id": "F4-TC01",
+      "requirement": "F4-R01",
       "expected": "能定位到标准、字段和版本；缺责任或来源时列出具体缺项，重复保存不创建第二份标准或资产。",
       "status": "NOT_RUN"
     },
     {
-      "id": "F3-TC02",
-      "requirement": "F3-R02",
+      "id": "F4-TC02",
+      "requirement": "F4-R02",
       "expected": "同名定义不自动合并；已有模型固定的定义版本保留；未知枚举可追溯到来源样例。",
       "status": "NOT_RUN"
     },
     {
-      "id": "F3-TC03",
-      "requirement": "F3-R03",
+      "id": "F4-TC03",
+      "requirement": "F4-R03",
       "expected": "从失败记录可追到模型版本与批次，复核后才关闭；例外保留原因和期限，失败历史不被覆盖。",
       "status": "NOT_RUN"
     },
     {
-      "id": "F3-TC04",
-      "requirement": "F3-R04",
+      "id": "F4-TC04",
+      "requirement": "F4-R04",
       "expected": "接入成功但下游失败时不显示全部就绪；合法零行与未接入分别显示；PC改时钟不改变业务时效结论。",
       "status": "NOT_RUN"
     },
     {
-      "id": "F3-TC05",
-      "requirement": "F3-R05",
+      "id": "F4-TC05",
+      "requirement": "F4-R05",
       "expected": "能从现有链路定位到具体版本；未采集、无权限和确认零引用区别显示，不能把未知当零影响。",
       "status": "NOT_RUN"
     },
     {
-      "id": "F3-TC06",
-      "requirement": "F3-R06",
+      "id": "F4-TC06",
+      "requirement": "F4-R06",
       "expected": "能查看策略版本和退役前引用；现有ID、审计与历史可追溯，动作失败不显示成功。",
       "status": "NOT_RUN"
     }

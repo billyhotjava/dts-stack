@@ -11,7 +11,7 @@
         "links": 197,
         "externalAssets": 0
       },
-      "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/design.html": {
+      "worklog/v2.2.3/sprint108/features/F4-数据治理后续优化/design.html": {
         "sections": 8,
         "links": 16,
         "externalAssets": 0
@@ -57,7 +57,7 @@
   "artifactSha256": {
     "worklog/v2.2.3/s10/datagovernance/01-planning/index.html": "a58b3dbd9c63869f6d29ec9ebd7d80abe914c7e0e26ab1ea2c3cda1dda52aa16",
     "worklog/v2.2.3/s10/datagovernance/01-planning/warehouse-planning-scope.json": "9c62ff8bba218e9f1b28a01a31e4792e9ea0e76c8ca5d652f15ce2e865e24812",
-    "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/design.html": "dd8c24e75a9a802ba94b5a3366739ca459f6a769ab07d60d58a373c6bd5b6fc1",
-    "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/governance-operating-plan.json": "a868bdbc553d59bdd166238b333a6cccfa8e53e03644758a2c97cdf0d0558a05"
+    "worklog/v2.2.3/sprint108/features/F4-数据治理后续优化/design.html": "dd8c24e75a9a802ba94b5a3366739ca459f6a769ab07d60d58a373c6bd5b6fc1",
+    "worklog/v2.2.3/sprint108/features/F4-数据治理后续优化/governance-operating-plan.json": "a868bdbc553d59bdd166238b333a6cccfa8e53e03644758a2c97cdf0d0558a05"
   }
 }

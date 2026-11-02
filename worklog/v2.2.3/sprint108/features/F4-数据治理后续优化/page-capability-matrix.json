@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "feature": "Sprint108/F3",
+  "feature": "Sprint108/F4",
   "status": "SOURCE_AUDITED_RUNTIME_NOT_RUN",
   "basedOnCommit": "e59cc436483e8ed39c344298b349ec56564e74a6",
   "date": "2026-11-02",
@@ -9,7 +9,7 @@
   "newMenus": 0,
   "rows": [
     {
-      "id": "F3-R01",
+      "id": "F4-R01",
       "name": "业务数据项治理",
       "menus": [
         "数据建模 → 数据标准 → 字段标准",
@@ -123,7 +123,7 @@
       ]
     },
     {
-      "id": "F3-R02",
+      "id": "F4-R02",
       "name": "代码表与共享维度治理",
       "menus": [
         "数据建模 → 数据标准 → 标准代码",
@@ -210,7 +210,7 @@
       ]
     },
     {
-      "id": "F3-R03",
+      "id": "F4-R03",
       "name": "质量问题处理与复核",
       "menus": [
         "数据治理 → 质量管控 → 运行记录 → 运行详情",
@@ -247,7 +247,7 @@
         "claim / appendNote / resolveIssue / closeResolvedIssue → updateIssue / appendIssueAction / closeIssue",
         "运行详情与报告沿用现有质量运行查询；复查/例外关联合同待详细设计"
       ],
-      "limits": "源码已有处置和关闭；F3不重建问题平台。现有去噪管理的持久化能力在 qualityRoutes 中明确尚不支持，不能把临时例外当作已具备。",
+      "limits": "源码已有处置和关闭；F4不重建问题平台。现有去噪管理的持久化能力在 qualityRoutes 中明确尚不支持，不能把临时例外当作已具备。",
       "evidence": [
         {
           "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
@@ -504,7 +504,7 @@
       ]
     },
     {
-      "id": "F3-R04",
+      "id": "F4-R04",
       "name": "来源时效与数据就绪展示",
       "menus": [
         "数据集成 → 接入概览 / 数据库接入 / API 接入 / 离线文件接入 → 任务详情",
@@ -669,7 +669,7 @@
       ]
     },
     {
-      "id": "F3-R05",
+      "id": "F4-R05",
       "name": "血缘使用位置与变更影响",
       "menus": [
         "数据治理 → 数据地图与资产 → 血缘与影响分析 → 影响分析 / 血缘图谱",
@@ -702,7 +702,7 @@
         "节点行选择 → LineageNodeDrawer；导出结果 → 现有CSV导出",
         "DatasetDetailPage → DatasetLineageImpactTab"
       ],
-      "limits": "图谱、筛选、导出与已有证据不足提示直接复用。F2负责模型关系图精确导航；F3负责治理关联和证据补齐，不能宣称自动识别全部SQL字段血缘。",
+      "limits": "图谱、筛选、导出与已有证据不足提示直接复用。F2负责模型关系图精确导航；F4负责治理关联和证据补齐，不能宣称自动识别全部SQL字段血缘。",
       "evidence": [
         {
           "file": "source/dts-platform-webapp/src/pages/catalog/LineageImpactPage.tsx",
@@ -776,7 +776,7 @@
       ]
     },
     {
-      "id": "F3-R06",
+      "id": "F4-R06",
       "name": "资产停用与保留策略管理",
       "menus": [
         "数据治理 → 数据地图与资产 → 数据资产目录 → 数据集详情 → 治理信息 → 打开密级与生命周期 → 审批与回收站"

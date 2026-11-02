@@ -75,5 +75,18 @@
       "时效主入口为接入任务与质量SLA，非模型产出登记",
       "质量处置和生命周期审批/回收站已有实现"
     ]
+  },
+  "renumbering": {
+    "date": "2026-11-02",
+    "from": "Sprint108/F3",
+    "to": "Sprint108/F4",
+    "note": "Original review fields, source commit, browser result and artifactSha256 are historical before renumbering; they do not prove a new product acceptance.",
+    "currentArtifactSha256": {
+      "README.md": "5d04e2ac452bb53fc57372a33112d748b5d69923075ff88cbf4eb936a667c639",
+      "design.html": "f10b52826c6d398e8b675f2f3adf3dd7a5535c9ca8aad58bfc2e8fec7e5cc36e",
+      "development-scope.json": "e27d7e3f8d4c5b2e2202829de61ee9ccb29f3c46876ec1e2c67cc332f7a88f8f",
+      "page-capability-matrix.json": "e561e0a2a5ab92a7fd4bf89cef5acff77c41863b6ef185df145468883df11fb6",
+      "governance-operating-plan.json": "1b1467194b0e0ec1eab92ca3f97955ba182fe2903369bed9f94766548562584f"
+    }
   }
 }

@@ -1,6 +1,6 @@
 {
   "status": "MOVED_TO_SPRINT108_F3",
-  "target": "../../../sprint108/features/F3-数据治理后续优化/governance-operating-plan.json",
+  "target": "../../../sprint108/features/F4-数据治理后续优化/governance-operating-plan.json",
   "currentPlanning": "warehouse-planning-scope.json",
   "note": "仅保留旧路径指引，当前不实施治理扩展；见 Sprint108/F3 DRAFT 候选清单"
 }
