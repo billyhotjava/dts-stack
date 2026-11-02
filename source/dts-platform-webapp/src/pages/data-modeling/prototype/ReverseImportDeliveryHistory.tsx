@@ -1,17 +1,33 @@
-import { useEffect, useState } from "react";
+import dayjs from "dayjs";
+import { ChevronDown, ChevronUp, RefreshCw } from "lucide-react";
+import { useEffect, useId, useState } from "react";
 import { getImportDeliveryHistory, type ImportDeliveryHistory } from "@/api/modelImportDeliveryApi";
-import { Button } from "./PrototypePrimitives";
+import { CompactTable, type CompactColumns } from "@/components/table";
+import { Button, RequestState, Status } from "./PrototypePrimitives";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
+// The history endpoint returns the preview run state, not the apply attempt outcome.
+const previewStates: Record<string, { label: string; tone: string }> = {
+	PREVIEWED: { label: "已生成预览", tone: "neutral" },
+	BLOCKED: { label: "已阻断", tone: "danger" },
+	EXPIRED: { label: "已过期", tone: "warning" },
+};
+
 export function ReverseImportDeliveryHistory({ planId, onOpen }: { planId: string; onOpen: (runId: string) => void }) {
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useState(true);
 	const [rows, setRows] = useState<ImportDeliveryHistory[]>([]);
-	const [loading, setLoading] = useState(false);
+	const [loading, setLoading] = useState(true);
 	const [failure, setFailure] = useState("");
+	const [refresh, setRefresh] = useState(0);
+	const [page, setPage] = useState(1);
+	const [pageSize, setPageSize] = useState(10);
+	const contentId = useId();
 	useEffect(() => {
 		if (!open || !planId) return;
 		let current = true;
 		setLoading(true);
+		setRows([]);
+		setPage(1);
 		setFailure("");
 		getImportDeliveryHistory(planId)
 			.then((result) => {
@@ -26,30 +42,87 @@ export function ReverseImportDeliveryHistory({ planId, onOpen }: { planId: strin
 		return () => {
 			current = false;
 		};
-	}, [planId, open]);
+	}, [planId, open, refresh]);
+	const columns: CompactColumns<ImportDeliveryHistory> = [
+		{
+			title: "导入时间",
+			dataIndex: "createdAt",
+			width: 180,
+			render: (value: string) => (dayjs(value).isValid() ? dayjs(value).format("YYYY-MM-DD HH:mm:ss") : "—"),
+		},
+		{ title: "批次编号", dataIndex: "runId", width: 230 },
+		{ title: "模型数", dataIndex: "modelCount", width: 90, align: "right" },
+		{
+			title: "预览状态",
+			dataIndex: "status",
+			width: 120,
+			render: (value: string) => (
+				<Status tone={previewStates[value]?.tone}>{previewStates[value]?.label || "未知状态"}</Status>
+			),
+		},
+		{
+			title: "操作",
+			key: "actions",
+			width: 140,
+			render: (_, row) => (
+				<Button type="link" onClick={() => onOpen(row.runId)}>
+					查看批次进度
+				</Button>
+			),
+		},
+	];
 	if (!planId) return null;
 	return (
-		<section className="dmx-panel">
-			<Button onClick={() => setOpen((value) => !value)}>{open ? "收起导入历史" : "导入历史与批次进度"}</Button>
-			{open ? (
-				loading ? (
-					<p aria-live="polite">正在读取导入历史…</p>
-				) : failure ? (
-					<p role="alert">{failure}</p>
-				) : rows.length ? (
-					<ul>
-						{rows.map((row) => (
-							<li key={row.runId}>
-								<Button onClick={() => onOpen(row.runId)}>
-									{new Date(row.createdAt).toLocaleString()} · {row.modelCount} 个模型
-								</Button>
-							</li>
-						))}
-					</ul>
-				) : (
-					<p>当前规划暂无导入历史。</p>
-				)
-			) : null}
+		<section className="dmx-panel dmx-import-history" aria-label="导入历史与批次进度">
+			<header>
+				<div>
+					<h2>导入历史与批次进度</h2>
+					<p>展示最近 50 个导入批次，可查看各批次的模型与处理进度。</p>
+				</div>
+				<div className="dmx-import-history__actions">
+					{open ? (
+						<Button type="text" disabled={loading} onClick={() => setRefresh((value) => value + 1)}>
+							<RefreshCw size={14} />
+							刷新
+						</Button>
+					) : null}
+					<Button type="text" aria-expanded={open} aria-controls={contentId} onClick={() => setOpen((value) => !value)}>
+						{open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+						{open ? "收起" : "展开"}
+					</Button>
+				</div>
+			</header>
+			<div id={contentId} className="dmx-import-history__body" hidden={!open}>
+				{open ? (
+					loading ? (
+						<RequestState kind="loading" title="正在读取导入历史…" description="请稍候。" />
+					) : failure ? (
+						<RequestState
+							kind="error"
+							title="导入历史读取失败"
+							description={failure}
+							onRetry={() => setRefresh((value) => value + 1)}
+						/>
+					) : (
+						<CompactTable<ImportDeliveryHistory>
+							columns={columns}
+							dataSource={rows}
+							rowKey="runId"
+							autoSort={false}
+							scroll={{ x: 760 }}
+							locale={{ emptyText: "当前规划暂无导入历史。完成首次导入后，可在这里查看批次进度。" }}
+							pagination={{
+								current: page,
+								pageSize,
+								onChange: (nextPage, nextSize) => {
+									setPage(nextSize !== pageSize ? 1 : nextPage);
+									setPageSize(nextSize);
+								},
+							}}
+						/>
+					)
+				) : null}
+			</div>
 		</section>
 	);
 }

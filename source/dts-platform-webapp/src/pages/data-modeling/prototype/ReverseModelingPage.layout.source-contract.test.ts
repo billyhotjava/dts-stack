@@ -89,3 +89,20 @@ it("keeps subject-domain empty-state guidance available for package and per-mode
 	expect(batchSource).toContain("<ImportSubjectDomainNotice");
 	expect(tableSource).toContain("<ImportSubjectDomainNotice");
 });
+
+describe("reverse-modeling entry and import history layout", () => {
+	it("keeps the empty entry compact with room around its content", () => {
+		const entry = ruleBody(".dmx-reverse-entry");
+		expect(entry).toMatch(/min-height:\s*240px/);
+		expect(entry).toMatch(/padding:\s*32px 20px/);
+		expect(entry).not.toContain("560px");
+	});
+	it("separates the history card and lets its header wrap on narrow screens", () => {
+		expect(ruleBody(".dmx-import-history")).toMatch(/margin-top:\s*16px/);
+		expect(ruleBody(".dmx-import-history > header")).toMatch(/flex-wrap:\s*wrap/);
+		expect(ruleBody(".dmx-import-history__body")).toMatch(/min-width:\s*0/);
+		const history = readFileSync(new URL("./ReverseImportDeliveryHistory.tsx", import.meta.url), "utf8");
+		expect(history).toContain("scroll={{ x: 760 }}");
+		expect(history).toContain("<CompactTable<ImportDeliveryHistory>");
+	});
+});

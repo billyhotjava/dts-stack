@@ -1,0 +1,126 @@
+{
+  "kind": "remote-source-dev-preview-with-mocked-API",
+  "browser": "156.0.8078.4",
+  "chrome95": "NOT_RUN",
+  "liveApi": false,
+  "scenarios": [
+    {
+      "name": "desktop compact entry and history table",
+      "result": "PASS",
+      "entry": {
+        "x": 320,
+        "y": 205.5,
+        "width": 986,
+        "height": 240
+      }
+    },
+    {
+      "name": "pagination and page-size reset",
+      "result": "PASS"
+    },
+    {
+      "name": "collapse, reopen and open batch dialog",
+      "result": "PASS"
+    },
+    {
+      "name": "narrow history contained horizontal scroll",
+      "result": "PASS",
+      "widths": {
+        "viewport": 768,
+        "document": 768
+      },
+      "table": {
+        "visible": 374,
+        "content": 760
+      }
+    },
+    {
+      "name": "empty history",
+      "result": "PASS"
+    },
+    {
+      "name": "history error and retry",
+      "result": "PASS"
+    },
+    {
+      "name": "quick start still opens import wizard",
+      "result": "PASS"
+    }
+  ],
+  "errors": [],
+  "failedRequests": [],
+  "requests": [
+    {
+      "method": "GET",
+      "path": "/api/session/status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/menu/tree"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session/status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session/status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/session/status"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-specs/creation-context"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/dbt/preview-jobs"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/warehouse-plans/planning-public"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/authorization"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/delivery-history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/delivery-history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/00000000-0000-4000-8000-000000000001/delivery"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/delivery-history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/delivery-history"
+    },
+    {
+      "method": "GET",
+      "path": "/api/modeling/model-spec-imports/delivery-history"
+    }
+  ],
+  "expectedDevServerErrors": [
+    "Vite HMR WebSocket unavailable through the read-only HTTP preview bridge"
+  ],
+  "result": "PASS"
+}
