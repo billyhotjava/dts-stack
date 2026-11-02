@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>现场增量升级方案 0fa9b691d</title>
+<style>
+:root { --fg:#1f2933; --muted:#52606d; --line:#d9e2ec; --bg:#ffffff; --code:#f5f7fa; --warn:#fff4e5; --warnline:#f0b429; --ok:#e3f9e5; }
+body { margin:0; background:var(--bg); color:var(--fg); font:15px/1.7 "Noto Sans CJK SC","WenQuanYi Micro Hei","Microsoft YaHei",sans-serif; }
+main { max-width:980px; margin:0 auto; padding:24px 16px 64px; }
+h1 { font-size:24px; margin:0 0 4px; }
+h2 { font-size:19px; margin:32px 0 8px; padding-top:8px; border-top:1px solid var(--line); }
+h3 { font-size:16px; margin:20px 0 6px; }
+p.meta { color:var(--muted); margin:0 0 16px; }
+pre { background:var(--code); border:1px solid var(--line); border-radius:6px; padding:10px 12px; overflow-x:auto; font:13px/1.55 "DejaVu Sans Mono",monospace; white-space:pre; }
+code { font-family:"DejaVu Sans Mono",monospace; font-size:13px; background:var(--code); padding:0 3px; border-radius:3px; }
+table { border-collapse:collapse; width:100%; margin:8px 0; }
+th, td { border:1px solid var(--line); padding:6px 8px; text-align:left; vertical-align:top; }
+th { background:var(--code); }
+.warn { background:var(--warn); border-left:4px solid var(--warnline); padding:8px 12px; margin:12px 0; }
+.ok { background:var(--ok); border-left:4px solid #3ebd93; padding:8px 12px; margin:12px 0; }
+ol li, ul li { margin:3px 0; }
+nav a { margin-right:12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>现场增量升级方案：v2.2.3 → 0fa9b691d</h1>
+<p class="meta">编写日期 2026-11-03。适用于已经运行 v2.2.3 的现场（部署目录 <code>/data/dts-stack</code>，<code>.env</code> 中 <code>LEGACY_STACK=true</code>）。如果现场仍是 06patch，本方案不适用，改用 <code>dts-upgrade-v3</code> 的 <code>upgrade-all.sh</code>。</p>
+<nav><a href="#s1">1 升级内容</a><a href="#s2">2 交付物</a><a href="#s3">3 时间</a><a href="#s4">4 升级前检查</a><a href="#s5">5 执行升级</a><a href="#s6">6 升级后验收</a><a href="#s7">7 回滚</a><a href="#s8">8 注意事项</a></nav>
+
+<h2 id="s1">1. 这次升级带来什么</h2>
+<ul>
+<li><b>建模分阶段</b>：建表和试算分开。点「开始构建」先建出全部表，ODS 有数据的模型接着试算，ODS 还没数据的模型显示“等待某表接入数据”，数据接入后自动试算。</li>
+<li><b>构建/发布弹窗</b>：改成“检查 / 构建 / 发布”三步，每个模型一行（表结构、数据），只有一个主按钮。不常用操作在「更多」里。</li>
+<li><b>模型编辑页状态行</b>：工具栏右侧一句话显示模型当前进度，例如“r3 · 表已建 · 等待 ods_xxx 接入数据”。</li>
+<li><b>旧发布单自动处理</b>：旧版本留下的“构建失败”发布单，在第一次「开始构建」时自动关闭，不需要手工清理。</li>
+<li><b>密级可选</b>：数据源生成 ODS、建模都不再强制要求密级，缺省按平台默认密级处理。</li>
+<li><b>审计修复</b>：平台审计动作补全。</li>
+</ul>
+<p>数据库变更（服务启动时自动执行，只新增，不删数据）：</p>
+<table>
+<tr><th>库</th><th>变更</th><th>内容</th></tr>
+<tr><td>dts_platform</td><td><code>20261102-04-model-structure-build</code></td><td>建表记录</td></tr>
+<tr><td>dts_platform</td><td><code>20261102-05-model-build-wait</code></td><td>等待数据的模型记录</td></tr>
+<tr><td>dts_admin</td><td><code>20261103-01-platform-audit-coverage</code></td><td>平台审计动作目录</td></tr>
+</table>
+<p>现场如果比 2026-11-02 的版本更早，启动时还会执行更早的变更，这是正常的，以升级后检查的结果为准。</p>
+
+<h2 id="s2">2. 交付物</h2>
+<table>
+<tr><th>文件</th><th>说明</th></tr>
+<tr><td><code>dts-v2.2.3-0fa9b691d-arm64-upgrade.tar.gz</code>（约 1.7G）</td><td>升级包，含 <code>images/</code>（7 个镜像）、<code>dts-stack/</code>（部署文件和升级脚本）、<code>misc/</code>（校验和版本清单）</td></tr>
+<tr><td><code>dts-v2.2.3-0fa9b691d-arm64-upgrade.tar.gz.sha256</code></td><td>校验值 <code>563e35f6d2e2d95453da335c99e816eea4ab1a31db84bafcd337bd573a34408f</code></td></tr>
+<tr><td>本文件</td><td>现场操作方案</td></tr>
+</table>
+<p>包内镜像（源码提交均为 <code>0fa9b691db0ed3950a2d3c66ddf3cc40799644cb</code>）：</p>
+<table>
+<tr><th>镜像</th><th>镜像 ID（前 12 位）</th></tr>
+<tr><td>dts-admin:1.0.0</td><td>eaec5658c1a9</td></tr>
+<tr><td>dts-platform:1.0.0</td><td>dec5d65c7a03</td></tr>
+<tr><td>dts-platform-webapp:1.0.0</td><td>b0d45e47a223</td></tr>
+<tr><td>dts-ingestion:1.0.0</td><td>84f5a17c18a8</td></tr>
+<tr><td>dts-analytics:1.0.0</td><td>cf8b7eee705e</td></tr>
+<tr><td>dts-admin-webapp:1.0.0</td><td>d9daa393668c</td></tr>
+<tr><td>dts-dbt:1.10.0</td><td>10fc048b86d3</td></tr>
+</table>
+<p>不在包里、沿用现场已有镜像的有：<code>dts-airflow-om:2.9.3-om</code>、<code>dts-addax:6.0.8</code>、PostgreSQL、Keycloak、Kafka、Elasticsearch、OpenMetadata、Traefik。这些镜像的源码在本次没有变化。</p>
+<div class="warn"><b>为什么必须用整包升级，不能只换镜像</b>：Airflow 和 dbt 用的运行脚本（<code>services/dts-airflow/extra/dts_runtime/</code>、<code>services/dts-dbt/run-model-build.sh</code> 等）是从部署目录挂进容器的，不在镜像里。只换镜像时，平台会发出新的建表参数，旧脚本会拒绝（报 <code>runtime spec contains unsupported keys: dbtCommand</code>），页面显示“建表失败”。测试环境就是这样出的问题。</div>
+
+<h2 id="s3">3. 时间安排</h2>
+<ul>
+<li>测试环境实测：执行升级 3 分钟（03:17:17 → 03:20:19），包括加载镜像、停服务、冷备 267M 的 PG 数据、更新文件、启动。</li>
+<li>现场估计：加载 1.7G 镜像约 5–10 分钟，冷备时间取决于 PG 数据量（按每分钟 1–2G 估算），服务全部启动约 3–5 分钟。</li>
+<li>建议维护窗口 <b>1.5 小时</b>：检查 20 分钟，升级 30 分钟以内，验收 30 分钟，余量留给回滚。</li>
+<li>升级期间整套服务停机，需提前通知停止使用，并停掉外部写入（见 4.4）。</li>
+</ul>
+
+<h2 id="s4">4. 升级前检查（只读，可以提前一天做）</h2>
+<p>以下命令在 root 下执行。统一使用磁盘目录 <code>/data/dts-upgrade</code>，不要放在 <code>/tmp</code>：很多服务器的 <code>/tmp</code> 是内存盘，放大文件会挤占内存，导致服务被杀。</p>
+
+<h3>4.1 上传并校验升级包</h3>
+<pre>mkdir -p /data/dts-upgrade && cd /data/dts-upgrade
+# 把两个文件上传到这里后：
+sha256sum -c dts-v2.2.3-0fa9b691d-arm64-upgrade.tar.gz.sha256
+mkdir -p 0fa9b691d && tar -xzf dts-v2.2.3-0fa9b691d-arm64-upgrade.tar.gz -C 0fa9b691d
+ls 0fa9b691d          # 应看到 dts-stack  images  misc
+grep sourceCommit 0fa9b691d/misc/release-manifest.json</pre>
+<p>结果应为 <code>OK</code>，<code>sourceCommit</code> 为 <code>0fa9b691db0ed3950a2d3c66ddf3cc40799644cb</code>。</p>
+
+<h3>4.2 记录现场当前版本</h3>
+<pre>for c in $(docker ps -a --format '{{.Names}}' | grep -E 'dts-stack_|dts-airflow|dts-dbt' | sort); do
+  id=$(docker inspect $c --format '{{.Image}}')
+  echo "$c $(docker inspect $c --format '{{.Config.Image}}') $(docker image inspect $id --format '{{index .Config.Labels "org.opencontainers.image.revision"}}')"
+done | tee /data/dts-upgrade/before-versions.txt
+grep -E '^LEGACY_STACK' /data/dts-stack/.env        # 应为 LEGACY_STACK=true</pre>
+
+<h3>4.3 确认沿用的镜像都在</h3>
+<pre>docker image inspect dts-airflow-om:2.9.3-om dts-addax:6.0.8 --format '{{.RepoTags}} ok'</pre>
+<p>两行都输出 <code>ok</code> 才能继续。缺少时先停下，联系开发补镜像。</p>
+
+<h3>4.4 外部连接（节点上有 k8s 等其他程序）</h3>
+<pre>docker exec dts-stack_dts-pg_1 sh -c 'psql -U "$POSTGRES_USER" -d postgres -c \
+ "select datname, client_addr, application_name, count(*) from pg_stat_activity
+   where client_addr is not null group by 1,2,3 order by 4 desc;"'</pre>
+<p>本文的容器名按 Compose 项目名 <code>dts-stack</code> 写（如 <code>dts-stack_dts-pg_1</code>）。现场项目名不同时，先用 <code>docker ps --format '{{.Names}}'</code> 查实际名字再替换。</p>
+<p>除了 DTS 自己的容器（172.x 网段），如果还有别的地址连着数据库，升级前先停掉这些程序的写入。</p>
+
+<h3>4.5 平台与采集服务的启动顺序</h3>
+<pre>awk '/^  dts-platform:/{f=1} f&&/depends_on/{p=1} f&&p{print; if(++n>10) exit}' /data/dts-stack/docker-compose.legacy.yml</pre>
+<p>输出里应能看到未注释的 <code>dts-ingestion:</code> 和 <code>condition: service_healthy</code>。如果这段被注释掉了（以前现场改过），升级时 platform 和 ingestion 会同时启动，抢同一个数据库变更锁。处理办法：先备份 compose，再去掉这几行的注释：</p>
+<pre>cp -p /data/dts-stack/docker-compose.legacy.yml /data/dts-upgrade/docker-compose.legacy.yml.bak</pre>
+
+<h3>4.6 磁盘空间</h3>
+<pre>du -sh /data/dts-stack/services/dts-pg/data
+df -h /data /var/lib/docker</pre>
+<p>需要的空闲空间：PG 数据大小（冷备一份）+ 约 8G（镜像）。</p>
+
+<h3>4.7 生成升级计划（不改任何东西）</h3>
+<pre>cd /data/dts-upgrade/0fa9b691d
+P=/data/dts-upgrade/0fa9b691d
+bash $P/dts-stack/bin/dts-upgrade-lite plan --target /data/dts-stack \
+  --source $P/dts-stack --images-dir $P/images --extra-dir $P/misc
+ls -d /data/dts-stack/logs/upgrade-lite-* | sort | tail -1</pre>
+<p>用浏览器打开最后那个目录里的 <code>report.html</code>，确认：</p>
+<ul>
+<li><code>mode: legacy</code>，<code>compose file: docker-compose.legacy.yml</code>，<code>postgres compatibility: ok (17 -&gt; 17)</code>；</li>
+<li>Images 下列出 7 个 tar；</li>
+<li>Runtime files 下有 <code>BACKUP_AND_UPDATE: services/dts-airflow/extra/dts_runtime/dbt_task_factory.py</code> 和 <code>services/dts-dbt/run-model-build.sh</code>（这两项是本次的关键）；</li>
+<li>风险清单只有“docker-compose.legacy.yml 与新包不同；默认不覆盖现场 compose”。差异只是 PG 关闭等待时间一行，可以不处理。</li>
+</ul>
+<p>如果出现其他风险项，或 <code>KEEP_SITE</code> 的文件里有 <code>.py</code>、<code>.sh</code> 运行脚本，先停下拍照发回。</p>
+
+<h2 id="s5">5. 执行升级</h2>
+<h3>5.1 给当前镜像打回滚标签（必须做）</h3>
+<p>新旧镜像用同一个标签，升级加载新镜像后，旧镜像会失去标签。回滚脚本不恢复镜像，所以先手工留下回滚标签：</p>
+<pre>D=$(date +%Y%m%d)
+for c in dts-stack_dts-admin_1 dts-stack_dts-platform_1 dts-stack_dts-platform-webapp_1 \
+         dts-stack_dts-ingestion_1 dts-stack_dts-analytics_1 dts-stack_dts-admin-webapp_1 dts-dbt; do
+  img=$(docker inspect $c --format '{{.Config.Image}}'); id=$(docker inspect $c --format '{{.Image}}')
+  docker tag $id ${img%%:*}:rollback-$D && echo "${img} -> ${img%%:*}:rollback-$D"
+done | tee /data/dts-upgrade/rollback-tags.txt</pre>
+
+<h3>5.2 执行</h3>
+<p>确认已停止使用、外部写入已停后：</p>
+<pre>P=/data/dts-upgrade/0fa9b691d
+nohup bash $P/dts-stack/bin/dts-upgrade-lite apply --target /data/dts-stack \
+  --source $P/dts-stack --images-dir $P/images --extra-dir $P/misc --yes \
+  &gt; /data/dts-upgrade/apply.log 2&gt;&amp;1 &amp;
+tail -f /data/dts-upgrade/apply.log</pre>
+<p>用 <code>nohup</code> 是为了 SSH 断开也不会中断升级。看到 <code>apply completed</code> 后按 <kbd>Ctrl+C</kbd> 退出查看（不影响升级）。脚本按顺序做：校验 → 加载镜像 → 停服务 → 冷备 PG → 更新 <code>.env</code> 镜像项 → 更新运行文件（旧文件先备份）→ 启动 → 检查。</p>
+<div class="warn">如果脚本中途报错：不要重复执行 apply，先保存 <code>/data/dts-upgrade/apply.log</code> 和 <code>/data/dts-stack/logs/upgrade-lite-*/summary.md</code> 发回，再决定继续还是回滚。</div>
+
+<h2 id="s6">6. 升级后验收</h2>
+<h3>6.1 技术检查</h3>
+<pre># 1) 升级结果
+tail -3 $(ls -d /data/dts-stack/logs/upgrade-lite-* | sort | tail -1)/summary.md   # 应有 final status: success
+# 2) 容器版本：7 个 DTS 容器都应是 0fa9b691d
+for c in dts-stack_dts-admin_1 dts-stack_dts-platform_1 dts-stack_dts-platform-webapp_1 dts-stack_dts-ingestion_1 \
+         dts-stack_dts-analytics_1 dts-stack_dts-admin-webapp_1 dts-dbt; do
+  id=$(docker inspect $c --format '{{.Image}}')
+  echo "$c $(docker inspect $c --format '{{.State.Status}}') $(docker image inspect $id --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' | cut -c1-9)"
+done
+# 3) 运行文件和包内一致
+P=/data/dts-upgrade/0fa9b691d/dts-stack
+for f in services/dts-airflow/extra/dts_runtime/dbt_task_factory.py services/dts-dbt/run-model-build.sh; do
+  cmp -s $P/$f /data/dts-stack/$f &amp;&amp; echo "一致 $f" || echo "不一致 $f"; done
+# 4) Airflow 调度器存活
+docker exec dts-airflow-scheduler airflow jobs check --job-type SchedulerJob     # Found one alive job.
+# 5) 平台启动后无报错
+docker logs --since 15m dts-stack_dts-platform_1 2&gt;&amp;1 | grep -c ' ERROR '            # 应为 0
+docker logs --since 15m dts-stack_dts-platform_1 2&gt;&amp;1 | grep -i 'changelog lock'   # 应无输出或只出现一次</pre>
+<p>第 5 步如果一直出现 “Waiting for changelog lock”，超过 5 分钟没结束：不要手工改数据库，保存 platform 和 ingestion 的日志发回处理。</p>
+
+<h3>6.2 页面验收</h3>
+<table>
+<tr><th>#</th><th>操作</th><th>预期</th></tr>
+<tr><td>1</td><td>用原账号（证书）登录平台</td><td>正常进入首页</td></tr>
+<tr><td>2</td><td>数据建模 › 模型列表，勾选一组模型（含 ODS）点「批量构建」</td><td>弹窗显示“检查 / 构建 / 发布”三步；主按钮是「开始构建」或「重新构建」；没有英文报错</td></tr>
+<tr><td>3</td><td>点「开始构建」</td><td>几分钟内各模型“表结构”变为“已就绪”；ODS 没数据的模型显示“等待 xxx 接入数据”；ODS 有数据的模型显示“试算中”，之后变为试算结果</td></tr>
+<tr><td>4</td><td>打开其中一个模型的编辑页</td><td>工具栏右侧出现状态行，内容和弹窗一致</td></tr>
+<tr><td>5</td><td>数据源 › 新建或编辑数据源，不选密级保存；生成 ODS</td><td>可以保存，生成 ODS 时提示按默认密级处理，不报错</td></tr>
+<tr><td>6</td><td>大屏列表打开一个已有大屏预览</td><td>正常显示</td></tr>
+</table>
+<p>第 3 步如果“表结构”显示“建表失败”，到 Airflow 页面（DAG <code>dts_release_build_postgres_primary</code>）找最新一次运行，导出 <code>prepare_runtime</code> 任务的日志发回。</p>
+
+<h2 id="s7">7. 回滚</h2>
+<p>只在验收不通过、且无法当场处理时回滚。回滚会把 PG 恢复到升级前的冷备，<b>升级后在系统里新做的操作都会丢失</b>，先确认取舍。</p>
+<pre># 1) 先把镜像标签改回旧镜像（5.1 打的回滚标签）
+D=&lt;5.1 执行的日期，如 20261105&gt;
+for n in dts-admin dts-platform dts-platform-webapp dts-ingestion dts-analytics dts-admin-webapp; do
+  docker tag $n:rollback-$D $n:1.0.0; done
+docker tag dts-dbt:rollback-$D dts-dbt:1.10.0
+# 2) 恢复部署文件和数据库并重启
+B=$(dirname "$(grep -l 'action: apply' /data/dts-stack/logs/upgrade-lite-*/summary.md | sort | tail -1)")/backup
+echo $B; ls $B/services/dts-pg/data | head -3      # 核对：是本次 apply 的目录，且里面有 PG 冷备
+bash /data/dts-stack/bin/dts-upgrade-lite rollback --target /data/dts-stack --backup-dir $B --restore-db</pre>
+<p><code>--backup-dir</code> 一定要指向本次 apply 的 <code>backup</code> 目录。目录名里的时间应和 <code>apply.log</code> 开始时间一致。</p>
+
+<h2 id="s8">8. 注意事项</h2>
+<ul>
+<li>不要把包里的单个文件拷进 <code>/data/dts-stack</code>，也不要用 <code>docker cp</code> 改容器。所有变更都通过 <code>dts-upgrade-lite</code>。</li>
+<li>不要执行 <code>docker system prune -a</code> 或删除数据卷。回滚标签至少保留到验收通过后一周。</li>
+<li><code>docker-compose.legacy.yml</code>、<code>config/</code> 和现场改过的配置不会被覆盖。新版本的差异放在报告目录的 <code>*.new</code> 文件里，供核对。</li>
+<li>升级前已经存在的“构建失败”发布单不用手工处理，第一次「开始构建」时会自动关闭。</li>
+<li>升级完成后请发回：<code>before-versions.txt</code>、<code>apply.log</code>、apply 那次的 <code>summary.md</code> 和 <code>report.html</code>，以及第 6 节检查结果的截图。</li>
+</ul>
+</main>
+</body>
+</html>
