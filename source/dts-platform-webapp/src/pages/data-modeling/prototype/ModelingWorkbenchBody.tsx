@@ -30,7 +30,7 @@ import {
 } from "./services/modelWorkbenchService";
 
 import { useModelingWorkbenchController } from "./useModelingWorkbenchController";
-export function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
+export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 	const {
 		historical,
 		tabManaged,
@@ -124,7 +124,7 @@ export function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
 	} = useModelingWorkbenchController();
 	return (
 		<ModelReferenceMaintenanceProvider title={draft?.name||""} revision={selectedModel?.revision} active={tabActive} onRefresh={refreshReferences}><main className="dmx-workbench-page">
-			<PageHeader description={route.description} title="维度建模" trail="数据建模 / 维度建模" />
+			<PageHeader title="维度建模" trail="数据建模 / 维度建模" />
             {draft?<ModelReferenceMaintenanceButton/>:null}
             {draft&&isModelSpecDraft(draft)?<ModelMetadataActions model={selectedModel} canExport={selectedAccess?.canEdit===true}
                 canMaintain={canMaintain&&!saving&&!authoringBusy&&!editorAccess.readOnly&&!draft.codeAuthoritative}

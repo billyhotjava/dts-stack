@@ -27,7 +27,7 @@ const MODEL_TYPE_LABEL: Record<string, string> = {
 	APPLICATION: "应用表",
 };
 
-const PAGE_SIZE = 10;
+const DEFAULT_PAGE_SIZE = 10;
 /** Rows whose delivery is still running are re-read on this cadence; settled rows are not. */
 const RUNNING_BUILD_REFRESH_MS = 10000;
 
@@ -111,6 +111,7 @@ export function ModelWorkbenchCatalogList({
 	const [layerFilter, setLayerFilter] = useState<ModelSpecLayer | "">("");
 	const [statusFilter, setStatusFilter] = useState("");
 	const [page, setPage] = useState(1);
+	const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 	const [catalogPage, setCatalogPage] = useState<ModelWorkbenchCatalogPage | null>(null);
 	const [catalogLoading, setCatalogLoading] = useState(true);
 	const [compatibilityFallback, setCompatibilityFallback] = useState(false);
@@ -222,7 +223,7 @@ export function ModelWorkbenchCatalogList({
 		setCatalogLoading(true);
 		void listModelWorkbenchCatalogPage({
 			page: page - 1,
-			size: PAGE_SIZE,
+			size: pageSize,
 			query: query.trim() || undefined,
 			planId: scopePlanId || planFilter || undefined,
 			domainId: domainFilter || undefined,
@@ -246,7 +247,7 @@ export function ModelWorkbenchCatalogList({
 		return () => {
 			active = false;
 		};
-	}, [domainFilter, layerFilter, page, planFilter, query, scopePlanId, statusFilter, typeFilter, refreshKey]);
+	}, [domainFilter, layerFilter, page, pageSize, planFilter, query, scopePlanId, statusFilter, typeFilter, refreshKey]);
 
 	const serverRows = useMemo<CatalogRow[]>(
 		() =>
@@ -279,12 +280,10 @@ export function ModelWorkbenchCatalogList({
 			}),
 		[objectAccess, catalogPage, canMaintain, dimensionById, modelById, onChooseDimension, onChooseModel],
 	);
-	const localPageCount = Math.ceil(filteredLocalRows.length / PAGE_SIZE);
+	const localPageCount = Math.ceil(filteredLocalRows.length / pageSize);
 	const departmentWithoutPlan = scopePlanId === null;
 	const useLocalRows = compatibilityFallback || departmentWithoutPlan;
-	const pageRows = useLocalRows
-		? filteredLocalRows.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
-		: serverRows;
+	const pageRows = useLocalRows ? filteredLocalRows.slice((page - 1) * pageSize, page * pageSize) : serverRows;
 	const pageModelIdsKey = pageRows
 		.map((row) => (row.model ? `${row.model.id}:${row.model.revision}:${row.model.checksum}` : ""))
 		.filter(Boolean)
@@ -408,7 +407,7 @@ export function ModelWorkbenchCatalogList({
 	const catalogColumns = useMemo<CompactColumns<CatalogRow>>(
 		() => [
 			{
-				title: "选择",
+				title: "",
 				key: "select",
 				width: 60,
 				align: "center",
@@ -584,19 +583,111 @@ export function ModelWorkbenchCatalogList({
 		],
 	);
 
+	const pageCheckbox = (
+		<input
+			aria-label="选择当前页"
+			checked={allPageModelsSelected}
+			disabled={!pageSelectableModels.length}
+			onChange={toggleCurrentPage}
+			type="checkbox"
+		/>
+	);
+	const tableColumns: CompactColumns<CatalogRow> = [
+		{ ...catalogColumns[0], title: pageCheckbox },
+		...catalogColumns.slice(1),
+	] as CompactColumns<CatalogRow>;
+
 	return (
 		<section className="dmx-model-list-workspace" aria-label="模型列表管理">
-			<header>
-				<div>
-					<h2>模型列表</h2>
-					<p>通过筛选和分页选择模型；详情进入同一编辑器，勾选只用于批量交付。</p>
-				</div>
-				<div className="dmx-model-list-header-actions">
+			<div className="dmx-model-list-toolbar">
+				<label>
+					<Search size={15} />
+					<input
+						aria-label="搜索模型列表"
+						onChange={(event) => setQuery(event.target.value)}
+						placeholder="搜索名称、编码或表名"
+						value={query}
+					/>
+				</label>
+				<fieldset className="dmx-model-list-filters" aria-label="模型组合筛选">
+					{scopePlanId === undefined ? (
+						<select aria-label="按规划筛选" onChange={(event) => setPlanFilter(event.target.value)} value={planFilter}>
+							<option value="">全部规划</option>
+							{planOptions.map((planId) => (
+								<option key={planId} value={planId}>
+									规划 {planId.slice(0, 8)}
+								</option>
+							))}
+						</select>
+					) : null}
+					<select
+						aria-label="按数据域筛选"
+						onChange={(event) => setDomainFilter(event.target.value)}
+						value={domainFilter}
+					>
+						<option value="">全部数据域</option>
+						{domains.map((domain) => (
+							<option key={domain.id} value={domain.id}>
+								{domain.name}
+							</option>
+						))}
+					</select>
+					<select
+						aria-label="按对象类型筛选"
+						onChange={(event) => setTypeFilter(event.target.value as ModelWorkbenchCatalogEntry["objectType"] | "")}
+						value={typeFilter}
+					>
+						<option value="">全部对象类型</option>
+						{Object.entries(MODEL_TYPE_LABEL).map(([value, label]) => (
+							<option key={value} value={value}>
+								{label}
+							</option>
+						))}
+					</select>
+					<select
+						aria-label="按数仓分层筛选"
+						onChange={(event) => setLayerFilter(event.target.value as ModelSpecLayer | "")}
+						value={layerFilter}
+					>
+						<option value="">全部分层</option>
+						{["ODS", "STG", "DWD", "DWS", "ADS"].map((layer) => (
+							<option key={layer} value={layer}>
+								{layer}
+							</option>
+						))}
+					</select>
+					<select
+						aria-label="按状态筛选"
+						onChange={(event) => setStatusFilter(event.target.value)}
+						value={statusFilter}
+					>
+						<option value="">在用状态</option>
+						{statusOptions.map((status) => (
+							<option key={status} value={status}>
+								{statusLabel(status)}
+							</option>
+						))}
+					</select>
+				</fieldset>
+				<div className="dmx-model-list-toolbar__actions">
+					{selectedModels.length ? <Button onClick={() => setSelectedIds(new Set())}>清空已选</Button> : null}
 					<Button disabled={busy || catalogLoading} onClick={onRefresh}>
 						刷新
 					</Button>
 					<Button disabled={busy} onClick={onImport}>
 						逆向建模
+					</Button>
+					<Button
+						disabled={
+							busy ||
+							!detailsReady ||
+							!canMaintain ||
+							!selectedModels.length ||
+							selectedModels.some((model) => !objectAccess[model.id]?.canEdit)
+						}
+						onClick={() => onMaterialize(selectedModels)}
+					>
+						生成构建发布单（{selectedModels.length}）
 					</Button>
 					<Button
 						disabled={busy || !detailsReady || !canMaintain}
@@ -607,7 +698,7 @@ export function ModelWorkbenchCatalogList({
 						新建模型
 					</Button>
 				</div>
-			</header>
+			</div>
 			{createOpen ? (
 				<ModelWorkbenchCreateMenu
 					categoryRoots={categoryRoots}
@@ -618,123 +709,30 @@ export function ModelWorkbenchCatalogList({
 					saving={busy || !detailsReady}
 				/>
 			) : null}
-			{!detailsReady && !failureMessage && <output>正在准备编辑资料，模型列表可先浏览。</output>}
+			{!detailsReady && !failureMessage && <output>正在准备编辑资料…</output>}
 			{failureMessage ? <output className="dmx-inline-error">{failureMessage}</output> : null}
-			<div className="dmx-model-list-toolbar">
-				<label>
-					<Search size={15} />
-					<input
-						aria-label="搜索模型列表"
-						onChange={(event) => setQuery(event.target.value)}
-						placeholder="搜索名称、编码、类型、状态或数据域"
-						value={query}
-					/>
-				</label>
-				<div className="dmx-model-list-toolbar__actions">
-					<span>
-						共 {totalElements} 条，每页 {PAGE_SIZE} 条；已选 {selectedModels.length} 个模型
-					</span>
-					{selectedModels.length ? <Button onClick={() => setSelectedIds(new Set())}>清空已选</Button> : null}
-					<Button
-						disabled={
-							busy ||
-							!detailsReady ||
-							!canMaintain ||
-							!selectedModels.length ||
-							selectedModels.some((model) => !objectAccess[model.id]?.canEdit)
-						}
-						onClick={() => onMaterialize(selectedModels)}
-						primary
-					>
-						生成构建发布单（{selectedModels.length}）
-					</Button>
-				</div>
-			</div>
-			<p>勾选模型用于生成批量构建发布单；行内“查看发布单”打开该模型所属发布单，整单操作前需核对全部模型范围。</p>
-			<p>维度定义按数据域复用；模型按当前部门公共层归属显示。</p>
-			<fieldset className="dmx-model-list-filters" aria-label="模型组合筛选">
-				{scopePlanId === undefined ? (
-					<select aria-label="按规划筛选" onChange={(event) => setPlanFilter(event.target.value)} value={planFilter}>
-						<option value="">全部规划</option>
-						{planOptions.map((planId) => (
-							<option key={planId} value={planId}>
-								规划 {planId.slice(0, 8)}
-							</option>
-						))}
-					</select>
-				) : null}
-				<select
-					aria-label="按数据域筛选"
-					onChange={(event) => setDomainFilter(event.target.value)}
-					value={domainFilter}
-				>
-					<option value="">全部数据域</option>
-					{domains.map((domain) => (
-						<option key={domain.id} value={domain.id}>
-							{domain.name}
-						</option>
-					))}
-				</select>
-				<select
-					aria-label="按对象类型筛选"
-					onChange={(event) => setTypeFilter(event.target.value as ModelWorkbenchCatalogEntry["objectType"] | "")}
-					value={typeFilter}
-				>
-					<option value="">全部对象类型</option>
-					{Object.entries(MODEL_TYPE_LABEL).map(([value, label]) => (
-						<option key={value} value={value}>
-							{label}
-						</option>
-					))}
-				</select>
-				<select
-					aria-label="按数仓分层筛选"
-					onChange={(event) => setLayerFilter(event.target.value as ModelSpecLayer | "")}
-					value={layerFilter}
-				>
-					<option value="">全部分层</option>
-					{["ODS", "STG", "DWD", "DWS", "ADS"].map((layer) => (
-						<option key={layer} value={layer}>
-							{layer}
-						</option>
-					))}
-				</select>
-				<select aria-label="按状态筛选" onChange={(event) => setStatusFilter(event.target.value)} value={statusFilter}>
-					<option value="">在用状态（不含已归档）</option>
-					{statusOptions.map((status) => (
-						<option key={status} value={status}>
-							{statusLabel(status)}
-						</option>
-					))}
-				</select>
-				<Button disabled={!pageSelectableModels.length} onClick={toggleCurrentPage}>
-					{allPageModelsSelected ? "取消选择当前页" : "选择当前页"}
-				</Button>
-			</fieldset>
 			{compatibilityFallback && !departmentWithoutPlan ? (
 				<output className="dmx-model-list-feedback">
 					分页服务暂不可用，当前显示本页已加载记录；刷新后可重试服务端分页。
 				</output>
-			) : null}
-			{selectedModels.length ? (
-				<div className="dmx-model-list-selection" aria-live="polite">
-					<strong>已选清单：</strong>
-					<span>{selectedModels.map((model) => model.name).join("、")}</span>
-				</div>
 			) : null}
 			{catalogLoading && !useLocalRows ? (
 				<RequestState description="正在按当前条件读取模型。" kind="loading" title="加载模型列表" />
 			) : pageRows.length ? (
 				<CompactTable<CatalogRow>
 					className="dmx-model-list-table"
-					columns={catalogColumns}
+					columns={tableColumns}
 					dataSource={pageRows}
 					pagination={{
 						current: currentPage,
-						pageSize: PAGE_SIZE,
+						pageSize,
 						total: totalElements,
-						showSizeChanger: false,
-						onChange: (next) => setPage(next),
+						onChange: (next, size) => {
+							if (size !== pageSize) {
+								setPageSize(size);
+								setPage(1);
+							} else setPage(next);
+						},
 					}}
 					rowClassName={(row) => (row.model && selectedIds.has(row.model.id) ? "selected" : "")}
 					rowKey={(row) => `${row.objectType}-${row.id}`}

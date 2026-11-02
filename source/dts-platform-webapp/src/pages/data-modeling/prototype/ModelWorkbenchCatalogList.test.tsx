@@ -114,7 +114,12 @@ const summaryFor = (id: string, buildState?: string, publishedRevision?: number)
 		: null,
 	publishedReadState: "OK",
 	published: publishedRevision
-		? { releaseId: `release-${id}`, modelRevision: publishedRevision, environment: "prod", publishedAt: "2026-09-20T02:00:00Z" }
+		? {
+				releaseId: `release-${id}`,
+				modelRevision: publishedRevision,
+				environment: "prod",
+				publishedAt: "2026-09-20T02:00:00Z",
+			}
 		: null,
 });
 
@@ -336,7 +341,7 @@ describe("ModelWorkbenchCatalogList", () => {
 		await act(async () => archive?.click());
 		expect(onArchiveModel).toHaveBeenCalledWith(publishedModel);
 		const statusFilter = container.querySelector<HTMLSelectElement>('select[aria-label="按状态筛选"]');
-		expect(statusFilter?.options[0]?.textContent).toBe("在用状态（不含已归档）");
+		expect(statusFilter?.options[0]?.textContent).toBe("在用状态");
 		expect(Array.from(statusFilter?.options || []).map((option) => option.textContent)).toContain("已归档");
 
 		const search = container.querySelector<HTMLInputElement>('input[aria-label="搜索模型列表"]');
@@ -431,7 +436,8 @@ describe("ModelWorkbenchCatalogList", () => {
 			expect.any(AbortSignal),
 		);
 		expect(apiMocks.getDeliveryStatus).not.toHaveBeenCalled();
-		const row = (name: string) => Array.from(container.querySelectorAll("tr")).find((item) => item.textContent?.includes(name));
+		const row = (name: string) =>
+			Array.from(container.querySelectorAll("tr")).find((item) => item.textContent?.includes(name));
 		expect(row("订单明细表")?.textContent).toContain("构建完成");
 		expect(row("订单明细表")?.textContent).toContain("r1");
 		expect(row("日期维度表")?.textContent).toContain("未构建");
@@ -501,11 +507,9 @@ describe("ModelWorkbenchCatalogList", () => {
 		);
 		await act(async () => Promise.resolve());
 
-		const selectPage = Array.from(container.querySelectorAll("button")).find(
-			(button) => button.textContent === "选择当前页",
-		);
+		const selectPage = container.querySelector<HTMLInputElement>('input[aria-label="选择当前页"]');
 		await act(async () => selectPage?.click());
-		expect(container.textContent).toContain("已选 10 个模型");
+		expect(container.textContent).toContain("生成构建发布单（10）");
 		const next = container.querySelector<HTMLElement>(".ant-pagination-next");
 		await act(async () => next?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
 		await act(async () => Promise.resolve());
@@ -526,7 +530,9 @@ describe("ModelWorkbenchCatalogList", () => {
 it("keeps successful summary rows when another model cannot be read", async () => {
 	apiMocks.getSummaries.mockImplementation(async (ids: string[]) =>
 		ids.map((id) =>
-			id === draftModel.id ? { ...summaryFor(id), readState: "FAILED", reasonCode: "MODEL_NOT_VISIBLE" } : summaryFor(id),
+			id === draftModel.id
+				? { ...summaryFor(id), readState: "FAILED", reasonCode: "MODEL_NOT_VISIBLE" }
+				: summaryFor(id),
 		),
 	);
 	await act(async () =>
@@ -556,9 +562,7 @@ it("keeps successful summary rows when another model cannot be read", async () =
 	await act(async () => Promise.resolve());
 	const rows = Array.from(container.querySelectorAll("tr"));
 	expect(rows.find((row) => row.textContent?.includes(draftModel.name))?.textContent).toContain("状态读取失败");
-	expect(rows.find((row) => row.textContent?.includes(publishedModel.name))?.textContent).not.toContain(
-		"状态读取失败",
-	);
+	expect(rows.find((row) => row.textContent?.includes(publishedModel.name))?.textContent).not.toContain("状态读取失败");
 });
 
 async function renderPerformanceList(models: ModelSpecView[], detailsReady = true) {
@@ -656,7 +660,9 @@ it("re-reads summaries while a build is running and stops once it settles", asyn
 		let reads = 0;
 		apiMocks.getSummaries.mockImplementation(async (ids: string[]) => {
 			reads += 1;
-			return ids.map((id) => (id === draftModel.id ? summaryFor(id, reads === 1 ? "RUNNING" : "FAILED") : summaryFor(id)));
+			return ids.map((id) =>
+				id === draftModel.id ? summaryFor(id, reads === 1 ? "RUNNING" : "FAILED") : summaryFor(id),
+			);
 		});
 		await renderPerformanceList([draftModel, publishedModel]);
 		await act(async () => {
@@ -728,7 +734,7 @@ it("opens the clicked model release without changing the batch selection", async
 	expect(onMaterialize).not.toHaveBeenCalled();
 	expect(first?.checked).toBe(true);
 	expect(second?.checked).toBe(true);
-	expect(container.textContent).toContain("已选 2 个模型");
+	expect(container.textContent).toContain("生成构建发布单（2）");
 });
 
 it("distinguishes reusable dimension definitions from department-owned model tables", async () => {
@@ -763,5 +769,4 @@ it("distinguishes reusable dimension definitions from department-owned model tab
 		row.textContent?.includes("DIM_DATE"),
 	);
 	expect(definition?.textContent).toContain("维度定义");
-	expect(container.textContent).toContain("维度定义按数据域复用");
 });

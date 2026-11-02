@@ -9,7 +9,7 @@ export function PageHeader({
 	trail,
 }: {
 	title: string;
-	description: string;
+	description?: string;
 	actions?: ReactNode;
 	trail?: string;
 }) {
@@ -18,7 +18,7 @@ export function PageHeader({
 			<div>
 				{trail ? <div className="dmx-page-trail">{trail}</div> : null}
 				<h1>{title}</h1>
-				<p>{description}</p>
+				{description ? <p>{description}</p> : null}
 			</div>
 			{actions ? <div className="dmx-page-actions">{actions}</div> : null}
 		</header>

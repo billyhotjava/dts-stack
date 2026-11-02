@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ModelWorkbenchSummary } from "@/api/modelDeliveryStatusApi";
 import { Status } from "./PrototypePrimitives";
 
@@ -17,12 +18,9 @@ const formatTime = (value?: string | null) => {
 	return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString("zh-CN", { hour12: false });
 };
 
-function Note({ text }: { text: string }) {
-	return text ? (
-		<span className="dmx-summary-note" title={text}>
-			{text}
-		</span>
-	) : null;
+/** Details stay in the hover tip so each row is one line. */
+function Tip({ text, children }: { text: string; children: ReactNode }) {
+	return <span title={text || undefined}>{children}</span>;
 }
 
 export function ModelBuildSummaryCell({
@@ -41,30 +39,26 @@ export function ModelBuildSummaryCell({
 	const facts = [`r${build.modelRevision}`, environmentLabel(build.environment), mode].filter(Boolean).join(" · ");
 	if (build.state === "SUCCEEDED")
 		return (
-			<>
+			<Tip text={[facts, formatTime(build.observedAt), build.targetRelation].filter(Boolean).join(" · ")}>
 				<Status tone="success">{build.buildMode === "SCHEMA_ONLY" ? "结构已创建" : "构建完成"}</Status>
-				<Note text={[facts, formatTime(build.observedAt), build.targetRelation].filter(Boolean).join(" · ")} />
-			</>
+			</Tip>
 		);
 	if (build.state === "RUNNING")
 		return (
-			<>
+			<Tip text={facts}>
 				<Status tone="info">构建中</Status>
-				<Note text={facts} />
-			</>
+			</Tip>
 		);
 	if (build.state === "FAILED")
 		return (
-			<>
+			<Tip text={`${facts} · 打开「构建」查看原因`}>
 				<Status tone="danger">构建失败</Status>
-				<Note text={`${facts} · 打开「构建」查看原因`} />
-			</>
+			</Tip>
 		);
 	return (
-		<>
+		<Tip text={`${facts} · 结果尚未核验或不属于当前版本`}>
 			<Status tone="warning">待确认</Status>
-			<Note text={`${facts} · 结果尚未核验或不属于当前版本`} />
-		</>
+		</Tip>
 	);
 }
 
@@ -79,15 +73,15 @@ export function ModelPublishedSummaryCell({
 	if (!summary) return <span className="dmx-table-muted">—</span>;
 	if (summary.publishedReadState === "FAILED") return <Status tone="danger">发布记录读取失败</Status>;
 	const published = summary.published;
-	if (!published) return <span className="dmx-table-muted">{summary.readState === "FAILED" ? "发布状态待确认" : "未发布"}</span>;
+	if (!published)
+		return <span className="dmx-table-muted">{summary.readState === "FAILED" ? "发布状态待确认" : "未发布"}</span>;
 	return (
-		<>
+		<Tip
+			text={[environmentLabel(published.environment), formatTime(published.publishedAt), "发布"]
+				.filter(Boolean)
+				.join(" · ")}
+		>
 			<strong>r{published.modelRevision}</strong>
-			<Note
-				text={[environmentLabel(published.environment), formatTime(published.publishedAt), "发布"]
-					.filter(Boolean)
-					.join(" · ")}
-			/>
-		</>
+		</Tip>
 	);
 }

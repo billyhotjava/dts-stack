@@ -215,7 +215,7 @@ it.each([
 	await fourth();
 	await act(async () => (row().querySelector('input[type="checkbox"]') as HTMLInputElement).click());
 	await settle();
-	expect(container.textContent).toContain("已选 1 个模型");
+	expect(container.textContent).toContain("生成构建发布单（1）");
 	const count = mocks.summaries.mock.calls.length;
 	await click(action, row());
 	expect(container.querySelector('[role="dialog"]')).not.toBeNull();
@@ -225,7 +225,7 @@ it.each([
 	expect(row().textContent).toContain("构建完成");
 	expect((container.querySelector('[aria-label="搜索模型列表"]') as HTMLInputElement).value).toBe("Model");
 	expect((container.querySelector('[aria-label="按数据域筛选"]') as HTMLSelectElement).value).toBe("domain-test");
-	expect(container.textContent).toContain("已选 1 个模型");
+	expect(container.textContent).toContain("生成构建发布单（1）");
 	expect((row().querySelector('input[type="checkbox"]') as HTMLInputElement).checked).toBe(true);
 	expect(mocks.listPage).toHaveBeenLastCalledWith(
 		expect.objectContaining({ page: 3, query: "Model", domainId: "domain-test" }),

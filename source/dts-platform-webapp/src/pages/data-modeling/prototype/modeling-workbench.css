@@ -598,7 +598,7 @@
 }
 
 .dmx-model-list-workspace > .dmx-create-menu {
-	top: 66px;
+	top: 56px;
 	right: 20px;
 }
 
@@ -625,8 +625,8 @@
 .dmx-model-list-toolbar {
 	display: flex;
 	align-items: center;
-	justify-content: space-between;
-	gap: 14px;
+	flex-wrap: wrap;
+	gap: 10px;
 	padding: 14px 20px;
 }
 
@@ -634,7 +634,7 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 7px;
-	width: min(520px, 100%);
+	width: 220px;
 	padding: 0 10px;
 	border: 1px solid var(--dmx-border);
 	border-radius: 3px;
@@ -658,19 +658,23 @@
 .dmx-model-list-toolbar__actions {
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 8px;
+	margin-left: auto;
+	white-space: nowrap;
 }
 
 .dmx-model-list-filters {
 	display: flex;
 	align-items: center;
-	gap: 10px;
-	padding: 0 20px 14px;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	border: 0;
 	flex-wrap: wrap;
 }
 
 .dmx-model-list-filters select {
-	min-width: 150px;
+	min-width: 120px;
 	min-height: 34px;
 	padding: 5px 9px;
 	border: 1px solid var(--dmx-border);
