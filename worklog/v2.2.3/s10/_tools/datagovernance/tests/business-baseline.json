@@ -1,0 +1,3442 @@
+{
+  "sourceCommit": "fcca0304fe3ec5efa061fb30e2397bb55306a0a8",
+  "files": [
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/README.md",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/README.md",
+      "sha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/dbt_project.yml",
+      "sha256": "ba9d0876c44da1a2b8343af1af4af34e5d421115f5ab073ca3571cd52ce1f877",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/docs/metric-registry.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/docs/metric-registry.json",
+      "sha256": "afb65cd1a1960e081c138e716f311b1a6f9bc0d6dc6c4dbd0bf611cf74c2afcf",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/file-ods-contract.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/file-ods-contract.json",
+      "sha256": "41b5461f0df985d4991a7aa44c43bb80bb1ccb19e651ebe1c384dae7dfcf7371",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/macros/dts_schema_only.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/macros/dts_schema_only.sql",
+      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/macros/ensure_date_helpers.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/macros/eqp_parse_date.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/macros/eqp_parse_date.sql",
+      "sha256": "748c45c5e2c388b9c8f361a82a22f79b8b1e0f5d35c6a66e647de5b15cc197ce",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/macros/get_custom_schema.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/macros/get_custom_schema.sql",
+      "sha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/macros/nullif_placeholder.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/macros/nullif_placeholder.sql",
+      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/macros/parse_numeric_safe.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/macros/parse_numeric_safe.sql",
+      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/ads/biz_ads_eqp_kpi.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ads/biz_ads_eqp_kpi.sql",
+      "sha256": "da1c1a10f50dd22d626938c22bb6d572cf2f364920ed10a0ebdfe7add03a0adc",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/ads/biz_ads_eqp_risk_board.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ads/biz_ads_eqp_risk_board.sql",
+      "sha256": "c5cea0f3d280e693c9d8b111af3c4b48d240651feaaeb761111c0b56ce619866",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/ads/biz_ads_eqp_tracking_board.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ads/biz_ads_eqp_tracking_board.sql",
+      "sha256": "69f0216ffa7d7befbc929c2b744c122e6638d3818874484b8114bcc5449834f3",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dwd/biz_dwd_eqp_device.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_device.sql",
+      "sha256": "f1f848f5ba7bb2ef7d16eb821dd4e5ac7dc8e0de1041261fc88033e13414e3a1",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dwd/biz_dwd_eqp_milestone.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_milestone.sql",
+      "sha256": "7a7c016da29d20b8fdbbb0f4f22ea8634f75b427dc838fa5435448e483973dd5",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dwd/biz_dwd_eqp_payment.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_payment.sql",
+      "sha256": "b1fae86898e099b80e6873fd948b9341cb9bc120b0cc902c9609d0e978afb44f",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dwd/biz_dwd_eqp_risk.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dwd/biz_dwd_eqp_risk.sql",
+      "sha256": "bb496d4bbcf114733f852c6e272775ff44c9f51339ee2f49c2a459aa5e719195",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dwd/dim_eqp_milestone.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dwd/dim_eqp_milestone.sql",
+      "sha256": "1fdf63ea5228a6804ace600ff835d84bfaa10da31e79b52c278b447c6e1d4a1e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dwd/dim_eqp_milestone_status.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dwd/dim_eqp_milestone_status.sql",
+      "sha256": "d6ec673dff7bd5374f145955d5d658771227e55d916a3ca9964d2c7868501eb7",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dwd/dim_eqp_risk_status.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dwd/dim_eqp_risk_status.sql",
+      "sha256": "d96fd77c88647aa5212cf4c4e3b79acac2ef476148876759537b9a444049a867",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dws/biz_dws_eqp_device_monthly.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dws/biz_dws_eqp_device_monthly.sql",
+      "sha256": "def404bd07cb8910ff104f7f3f567e9bba4163252251cdacb9408682058c710d",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dws/biz_dws_eqp_milestone_progress.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dws/biz_dws_eqp_milestone_progress.sql",
+      "sha256": "21cfedf210fa6952dcf062fd9da9fc231d0920468c45bd0da812320dc94a53f3",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dws/biz_dws_eqp_payment_monthly.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dws/biz_dws_eqp_payment_monthly.sql",
+      "sha256": "0637789a6f174fe83b6e2ca25a6488635a42379c6f6b2ada96b5047f0daefbdf",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dws/biz_dws_eqp_risk_monthly.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dws/biz_dws_eqp_risk_monthly.sql",
+      "sha256": "3c53ddd069a71e293070db3d63d865fb71219b7d9203cc5028a9d710a3d1eb1b",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/dws/biz_dws_eqp_task_rollup.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/dws/biz_dws_eqp_task_rollup.sql",
+      "sha256": "6976a1b6bc727c7ce0177d9db94c524494d419500fb1aba093e52859d970a3eb",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/eqp_risk.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/eqp_risk.yml",
+      "sha256": "48468fce7d6f50cba92ab5fdccf12ce83ccc51968dacbfe42a9a9f1bd38ce065",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/eqp_schema.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/eqp_schema.yml",
+      "sha256": "924b8568f4c4bcd96a4f04d2126c488183d95905b0d5a434a54a67fd2c5d3b8a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/eqp_stg.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/eqp_stg.yml",
+      "sha256": "bdfeac04be4c4b69c42455c27c6fedc7893faf2bae792587559d33188c6f2909",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/ods/ods_eqp_node_plan_import.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ods/ods_eqp_node_plan_import.sql",
+      "sha256": "9b63fcdbdddfbc5ff67880cc5977f7c942d14acd079a61072e26070c39e2024e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/ods/ods_eqp_payment_plan.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ods/ods_eqp_payment_plan.sql",
+      "sha256": "f6e1f4eb5a74619ae01cfeb0a591ccb38b12da84f1a2062c3b05419bf8d4fc85",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/ods/ods_eqp_project_info.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ods/ods_eqp_project_info.sql",
+      "sha256": "dde4d4e1630f1cd22dd97a461c1a8ad8ad61ba273ad61e2cef80f2c794bade34",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/ods/ods_eqp_risk.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ods/ods_eqp_risk.sql",
+      "sha256": "55c74a73d7dee7cf1dc15cf069df8631efa9bf938e2494516f341a1fff48a89e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/ods/schema.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ods/schema.yml",
+      "sha256": "051438afe811367ab4b50101ca9a6b5dbf8107517c99824539bfcfc2a131645d",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/stg/stg_eqp__node_plan.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/stg/stg_eqp__node_plan.sql",
+      "sha256": "37aa746e0d0da2d3ebd2aa0d46e2b47817175de5445948b08a127fa82e04a429",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/stg/stg_eqp__payment_plan.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/stg/stg_eqp__payment_plan.sql",
+      "sha256": "a362f4aa0d5cc7b8c34f29c112820716a329daeeb0f10736bd44418d38689203",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/stg/stg_eqp__project_info.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/stg/stg_eqp__project_info.sql",
+      "sha256": "5e2599caa781d8de0621867bd8c8f0c8739c4a7de0e95a7d4806f29f2203d401",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/models/stg/stg_eqp__risk.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/stg/stg_eqp__risk.sql",
+      "sha256": "4bfb047214739932c6ba5c0472fee7bdb3c5120452abda6f4f3632478b23c865",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/ods-tables.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/ods-tables.json",
+      "sha256": "551a6f57f9fdf52ffa64db666c36c110eccf5692c1c91bf5bbe03e8f343488a5",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/package-build-evidence.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/package-build-evidence.json",
+      "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/package-contract.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/package-contract.yml",
+      "sha256": "c190f53b92198b0bbe0d4051d4903a4a0605d046695a59acb952514cb612861c",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/tests/generic/unique_combination.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/tests/generic/unique_combination.sql",
+      "sha256": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/tests/test_eqp_deadline_after_parent.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/tests/test_eqp_deadline_after_parent.sql",
+      "sha256": "f922b37809ac5666da7cf8a0c129d3b014aec96bab145aadc1d6be13f540a915",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/tests/test_eqp_milestone_frame_complete.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/tests/test_eqp_milestone_frame_complete.sql",
+      "sha256": "6a139cc28bb1a40578418baf8c7d341428223e71fa8caec26cc67b0f3405cc5d",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/tests/test_eqp_node_data_error.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/tests/test_eqp_node_data_error.sql",
+      "sha256": "207ec86d39798ed35a699bf1fbeebd1e093b1ff61db3805d79441bbf7fede628",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/tests/test_eqp_node_import_duplicate.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/tests/test_eqp_node_import_duplicate.sql",
+      "sha256": "c5ef5c6780984c0b43a42e136acc827eb51e61d86098c93dc365fac754a07b46",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/tests/test_eqp_node_import_orphan_task.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/tests/test_eqp_node_import_orphan_task.sql",
+      "sha256": "6424358db26b3d0be2cb2028fb956f69c7d620d0201a98c4cac34448e93c97fa",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/tests/test_eqp_node_order_anomaly.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/tests/test_eqp_node_order_anomaly.sql",
+      "sha256": "d9c63ce30aa1d776b466db19b79090c6b5bf94201855fe855e3546f0b65be1a6",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/current/tests/test_eqp_rollup_amount_conflict.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/tests/test_eqp_rollup_amount_conflict.sql",
+      "sha256": "9c0205003d6447e882e792f30a1095cbbec108310c1edac6328a39593bd734ab",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261017-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261017-integrated.zip",
+      "sha256": "d21230bd8c7773ae411ba18c4c3fcbcf85eda2a30c65237f0ff4aa0dd69e9edf",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261018-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261018-integrated.zip",
+      "sha256": "4304154eb470c39c4144984f2cabbc20d8bed4810f0993de31107ee3ee71e12c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261019-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261019-integrated.zip",
+      "sha256": "0574bfc8eeeb735dd18bd3fb5df3d3c12ae2efab12c21ae758a969b70644f815",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261020-r2-integrated.zip",
+      "sha256": "04ea7db4e94131e6e81385a5b1ec0d4909929aed084536afb2c49ad6158f47b3",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261026-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
+      "sha256": "4b06badcdbef865534b052a65983cbf569e0de04e58bf2f6be58a8306a89904a",
+      "kind": "formal-package",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/risk/models/ads/biz_ads_eqp_risk_board.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/extensions/risk/models/ads/biz_ads_eqp_risk_board.sql",
+      "sha256": "c5cea0f3d280e693c9d8b111af3c4b48d240651feaaeb761111c0b56ce619866",
+      "kind": "model-extension",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/risk/models/dwd/biz_dwd_eqp_risk.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/extensions/risk/models/dwd/biz_dwd_eqp_risk.sql",
+      "sha256": "bb496d4bbcf114733f852c6e272775ff44c9f51339ee2f49c2a459aa5e719195",
+      "kind": "model-extension",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/risk/models/dwd/dim_eqp_risk_status.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/extensions/risk/models/dwd/dim_eqp_risk_status.sql",
+      "sha256": "d96fd77c88647aa5212cf4c4e3b79acac2ef476148876759537b9a444049a867",
+      "kind": "model-extension",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/risk/models/dws/biz_dws_eqp_risk_monthly.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/extensions/risk/models/dws/biz_dws_eqp_risk_monthly.sql",
+      "sha256": "3c53ddd069a71e293070db3d63d865fb71219b7d9203cc5028a9d710a3d1eb1b",
+      "kind": "model-extension",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/risk/models/eqp_risk.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/extensions/risk/models/eqp_risk.yml",
+      "sha256": "48468fce7d6f50cba92ab5fdccf12ce83ccc51968dacbfe42a9a9f1bd38ce065",
+      "kind": "model-extension",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/models/risk/models/stg/stg_eqp__risk.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/extensions/risk/models/stg/stg_eqp__risk.sql",
+      "sha256": "4bfb047214739932c6ba5c0472fee7bdb3c5120452abda6f4f3632478b23c865",
+      "kind": "model-extension",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/planning/model-map.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/01-planning/eqp/model-map.csv",
+      "sha256": "37a14935288597031791a9cf35153dd27fbc9b03400d2bd211ed72faac6001fa",
+      "kind": "planning",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-risk-20261026.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
+      "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
+      "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/screens/overdue-tasks.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/eqp/overdue-tasks.sql",
+      "sha256": "22aa5eb994c28cafb379c181cfececffb9cc5a956a2153ec0dfaaac252844530",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/ods_eqp_node_plan_import.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_node_plan_import.csv",
+      "sha256": "ffa26cbfb816ac7172f91fbc3c33e05d44f8c53c2c02159d627eb222bbf868ff",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/ods_eqp_node_plan_import.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_node_plan_import.xlsx",
+      "sha256": "1feea84785bfb7fd6ddb1baa4b6ae4ecf803cc06e29fe7cb7e39312f31678334",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/ods_eqp_payment_plan.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_payment_plan.csv",
+      "sha256": "b1985ff59735e9b8f164b20566b9f7248ad3366dfe783038ef0163da00a09c37",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/ods_eqp_payment_plan.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_payment_plan.xlsx",
+      "sha256": "0d438eec77021e9b8cecf09fc06fa5481d5b0844a0d9c91bf5a7fc5abeccdbd0",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/ods_eqp_project_info.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_project_info.csv",
+      "sha256": "241391aed4c1b680da2782617bdfc52ba4bc459917333e6c1ade9ae731fb7ecd",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/ods_eqp_project_info.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_project_info.xlsx",
+      "sha256": "fca7f399ed37f5a2242b2008dcd78d5348d7432460008cf2b1060aafc471347f",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/ods_eqp_risk.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_risk.csv",
+      "sha256": "1c9ea94ea1d90ce2be083c7f3a83da3634c40448d8d355b35abe354a36a8daa7",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/ods_eqp_risk.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_risk.xlsx",
+      "sha256": "4e41df6afffa11ca0d53ea2b4abf1574d4efc3e31e4280b84202b98fd635ab39",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/templates/项目1014.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/templates/项目1014.xlsx",
+      "sha256": "4ed2ced4c04f2fe0b3002712a00360caaedced762d9471f7bff991e80d1a6abc",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/tools/node-plan/项目节点计划转换.html",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/preparation/node-plan/项目节点计划转换.html",
+      "sha256": "45ce5aaf23291e9fb0f8af0492b89be9fbee6e5ec1c4b8e6d2b90c5035d3ad50",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/eqp/testdata/原始信息表.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/原始信息表.xlsx",
+      "sha256": "927d5859e04751324fcecb9534da1d0ae0136b2dc11170de61a22ceec6122cc0",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/README.md",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/README.md",
+      "sha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/dbt_project.yml",
+      "sha256": "ae123b1705869220b1fb10a17d94b8eec4933992c6cbb9ae4657305076736674",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/file-ods-contract.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/file-ods-contract.json",
+      "sha256": "f56bc7f4fbbb67936553619a92dc3fb00f71f07cdcfff0dae376d35c5414fc6b",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/dts_schema_only.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/dts_schema_only.sql",
+      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/ensure_date_helpers.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/fin_parse.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/fin_parse.sql",
+      "sha256": "3a65317163eb1916b18da91522dfed65ead7da3b18793f3d1d1e5faccabca01f",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/nullif_placeholder.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/nullif_placeholder.sql",
+      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/parse_numeric_safe.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/parse_numeric_safe.sql",
+      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ads/biz_ads_budget_project_progress.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ads/biz_ads_budget_project_progress.sql",
+      "sha256": "5964e61451f9a8b2fb39fa6cfef9b2fca3eda5b8db9c47d28f3b7eae4de0e68f",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ads/biz_ads_research_fund_status.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ads/biz_ads_research_fund_status.sql",
+      "sha256": "6c84ba77e675f208d5a33775aa5b08e6bd489c87a61d0126a341f8ad7d7b6f71",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/biz_dwd_aux_balance_personal.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/biz_dwd_aux_balance_personal.sql",
+      "sha256": "1a39d9e07a7ebc32649167501460342c5bb0ae5ab722ea6a5a21210a6396d6fb",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/biz_dwd_budget.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/biz_dwd_budget.sql",
+      "sha256": "3f51e71380c3a19ee6a429d081db43e08db4835a3e0a803fed00cc8f88849503",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/biz_dwd_contract_balance.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/biz_dwd_contract_balance.sql",
+      "sha256": "dc5ea606798fedfaa61eaacb3be034891212e1e4501a3599fc92a03afefc88c8",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/biz_dwd_research_fund.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/biz_dwd_research_fund.sql",
+      "sha256": "222c154cd43ee05910e534da1d2f89ea12d0746c74a9adaaac20da0cd5f41d3f",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_balance_direction.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_balance_direction.sql",
+      "sha256": "d541c5c775d9e9bc13f7e4cff6e146dd917f75c5451018eda7777b38c8c207fa",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_contract_balance_type.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_contract_balance_type.sql",
+      "sha256": "fb8da4f542d6b12c4260255b1b50314ff97bd994572032ea084c8aaf809abfd3",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_personal_attention_level.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_personal_attention_level.sql",
+      "sha256": "1bfbd6f34bb7825f754c849b3af7ce8934e73f17ad39f732e6d791e07fd0a505",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_personal_subject_category.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_personal_subject_category.sql",
+      "sha256": "76d02318df2e543ebc35467f6e749309f90dee51d0d3bcae2466ff00e566f36d",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_personal_subject_code_prefix.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_personal_subject_code_prefix.sql",
+      "sha256": "6952a42204096c109b39394556e8a6a6aee7118f755fb0975b3ae9ae6ec11df4",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_research_project_phase.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_research_project_phase.sql",
+      "sha256": "3808e9aa805c962d384724c0be875fca8b3e916e39178d6e2a10345bec1ba2a2",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
+      "sha256": "cdeacf409293d60d5a96fbb8f8a098d5d002d42ea09a96544e94461f7dc5e0e4",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_budget_by_dept.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_budget_by_dept.sql",
+      "sha256": "975802c9f8ba09f0f18506ea4e3419d5c92cc47582e239f6b4e72985c4d13ac3",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_budget_by_project.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_budget_by_project.sql",
+      "sha256": "29557915a76963d7ac36cf363e43013523f9721671bd4722afae06e02a2d2c61",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_contract_balance_by_dept.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_contract_balance_by_dept.sql",
+      "sha256": "c98445140ca13ebc3b12dcf1d434aab5c3a8771af0504cf30c4b90bbc8370ba4",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_research_fund_by_channel.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_research_fund_by_channel.sql",
+      "sha256": "d262bce7bd52b9a46179bd3b67c29fa8cfd8e21c7e2dcccb2aad25ce1026858a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_ads.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_ads.yml",
+      "sha256": "0608493bd650ca1beb316565fd179ae250a1d8df5b16617cb94a9657568487ad",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_dimensions.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_dimensions.yml",
+      "sha256": "c3965013bae919e0a0dfd193ca33e07a9fc831bf8f1035b91b8b9d13afb00e15",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_dwd.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_dwd.yml",
+      "sha256": "18403a2e08a4ae61813306875b338a1916257ba35c38ce42b84d4101e5a3f63c",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_dws.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_dws.yml",
+      "sha256": "aad8e321cb1211680ebd290f18efd9c3edf337725b415f55db72ce7b83ea909e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_stg.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_stg.yml",
+      "sha256": "d7ab63b78c690f3afda0da811a3fe4c1caddd2eb8b5cb374bbea2dbda027667a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/ods_finance_aux_balance_personal.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/ods_finance_aux_balance_personal.sql",
+      "sha256": "a2f349298fff5a2f86a6dc90d1a5d3b2f0cc4c6d9fd5f4285951bab6359e6819",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/ods_finance_budget.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/ods_finance_budget.sql",
+      "sha256": "ebf52ddf945b8344b703512c00efa45bdde87f4a53cc93cc443ad669b6770519",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/ods_finance_contract_balance.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/ods_finance_contract_balance.sql",
+      "sha256": "84a6bf0cc416a974577c6736393b1397498f10389f5b65e915e7ffc0fc2ad0f5",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/ods_finance_research_fund.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/ods_finance_research_fund.sql",
+      "sha256": "6ee0d88a9ea0ca345858ec6beda101e3a37d3d714e32982c98c3616b89e02d61",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/schema.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/schema.yml",
+      "sha256": "651bf0634a9fd3c7601271d2a9dedcf8da593188ac25c134f90222f1d342854a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/stg/stg_fin__aux_balance_personal.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/stg/stg_fin__aux_balance_personal.sql",
+      "sha256": "953f7af42fa14ead8f129b19887be3abdc9ecb5dcd1bdabcf4f0441f249e98b5",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/stg/stg_fin__budget.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/stg/stg_fin__budget.sql",
+      "sha256": "e9e91cce3ea81d938a384af1bc4aab3820e6e38ac5c603a783f52a6e1ce7d25a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/stg/stg_fin__contract_balance.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/stg/stg_fin__contract_balance.sql",
+      "sha256": "e935e1639e00f1c0ecf3d32aacc0ff78956075b8720bf90e084819565ca58a62",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/models/stg/stg_fin__research_fund.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/stg/stg_fin__research_fund.sql",
+      "sha256": "9fffa39097ba73ca3964c9078f4e1215da5a7784e2659518a7ed12c289c571cd",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/ods-tables.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/ods-tables.json",
+      "sha256": "8352af85bd83cbf1b863b24027e8f429d2228eebbe1736f263e385c6e9acb252",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/package-build-evidence.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/package-build-evidence.json",
+      "sha256": "2323338fd5e145711e60905f93ee2067d5c4241931ee601f236a3bf9ce8010c4",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/package-contract.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/package-contract.yml",
+      "sha256": "fee35c8be2ae5e6212b443f4e42994cc3836a02d90ea4e804ac77cb8d57366d4",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/current/tests/assert_fin_cycle_parsing.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/tests/assert_fin_cycle_parsing.sql",
+      "sha256": "3fba67b130b4ee5db7510a3ef3a42ddb4b6eccc415357b619bb6667ea2a0e750",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/dbt_project.yml",
+      "sha256": "f1a98d1a31944c815fc709cee129378dcc4e0e0ce91ac70bfa22c39eb6d5b5a7",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/macros/ensure_date_helpers.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/macros/fin_parse.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/macros/fin_parse.sql",
+      "sha256": "3a65317163eb1916b18da91522dfed65ead7da3b18793f3d1d1e5faccabca01f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/macros/nullif_placeholder.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/macros/nullif_placeholder.sql",
+      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/macros/parse_numeric_safe.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/macros/parse_numeric_safe.sql",
+      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models.tsv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models.tsv",
+      "sha256": "2949757acd14d5f7b267bda593414dc2d9bc77e9a9f4efb0c9a17495ab2f2a0c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/ads/biz_ads_budget_project_progress.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/ads/biz_ads_budget_project_progress.sql",
+      "sha256": "5964e61451f9a8b2fb39fa6cfef9b2fca3eda5b8db9c47d28f3b7eae4de0e68f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/ads/biz_ads_research_fund_status.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/ads/biz_ads_research_fund_status.sql",
+      "sha256": "6c84ba77e675f208d5a33775aa5b08e6bd489c87a61d0126a341f8ad7d7b6f71",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/biz_dwd_aux_balance_personal.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_aux_balance_personal.sql",
+      "sha256": "1a39d9e07a7ebc32649167501460342c5bb0ae5ab722ea6a5a21210a6396d6fb",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/biz_dwd_budget.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_budget.sql",
+      "sha256": "3f51e71380c3a19ee6a429d081db43e08db4835a3e0a803fed00cc8f88849503",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/biz_dwd_contract_balance.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_contract_balance.sql",
+      "sha256": "dc5ea606798fedfaa61eaacb3be034891212e1e4501a3599fc92a03afefc88c8",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/biz_dwd_research_fund.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_research_fund.sql",
+      "sha256": "222c154cd43ee05910e534da1d2f89ea12d0746c74a9adaaac20da0cd5f41d3f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/dim_balance_direction.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_balance_direction.sql",
+      "sha256": "d541c5c775d9e9bc13f7e4cff6e146dd917f75c5451018eda7777b38c8c207fa",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/dim_contract_balance_type.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_contract_balance_type.sql",
+      "sha256": "fb8da4f542d6b12c4260255b1b50314ff97bd994572032ea084c8aaf809abfd3",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/dim_personal_attention_level.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_personal_attention_level.sql",
+      "sha256": "1bfbd6f34bb7825f754c849b3af7ce8934e73f17ad39f732e6d791e07fd0a505",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/dim_personal_subject_category.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_personal_subject_category.sql",
+      "sha256": "76d02318df2e543ebc35467f6e749309f90dee51d0d3bcae2466ff00e566f36d",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/dim_personal_subject_code_prefix.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_personal_subject_code_prefix.sql",
+      "sha256": "6952a42204096c109b39394556e8a6a6aee7118f755fb0975b3ae9ae6ec11df4",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dwd/dim_research_project_phase.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/dim_research_project_phase.sql",
+      "sha256": "3808e9aa805c962d384724c0be875fca8b3e916e39178d6e2a10345bec1ba2a2",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
+      "sha256": "cdeacf409293d60d5a96fbb8f8a098d5d002d42ea09a96544e94461f7dc5e0e4",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dws/biz_dws_budget_by_dept.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_budget_by_dept.sql",
+      "sha256": "975802c9f8ba09f0f18506ea4e3419d5c92cc47582e239f6b4e72985c4d13ac3",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dws/biz_dws_budget_by_project.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_budget_by_project.sql",
+      "sha256": "29557915a76963d7ac36cf363e43013523f9721671bd4722afae06e02a2d2c61",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dws/biz_dws_contract_balance_by_dept.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_contract_balance_by_dept.sql",
+      "sha256": "c98445140ca13ebc3b12dcf1d434aab5c3a8771af0504cf30c4b90bbc8370ba4",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/dws/biz_dws_research_fund_by_channel.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dws/biz_dws_research_fund_by_channel.sql",
+      "sha256": "d262bce7bd52b9a46179bd3b67c29fa8cfd8e21c7e2dcccb2aad25ce1026858a",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/fin_ads.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/fin_ads.yml",
+      "sha256": "4b071ac88f73188ec8798d6ab5f02a744f999ef5c0b883f05df7658242240400",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/fin_dimensions.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/fin_dimensions.yml",
+      "sha256": "1a103a6bed8f3f77af57b304d620ddacfb305a0bec9c6f465b680dc8d57b5b7f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/fin_dwd.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/fin_dwd.yml",
+      "sha256": "d5477e5627dca932132bea9ad3c24821e7aa388401c512b93d3420a3b0964551",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/fin_dws.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/fin_dws.yml",
+      "sha256": "074425517926d6dbad230337358e5165fda2af26fd995a93b3339d3d57022375",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/fin_sources.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/fin_sources.yml",
+      "sha256": "3c7337ad85a1547aa717cedc75b40a9a9f2040d3d3cfa0208dd3e8fc99d7f683",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/fin_stg.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/fin_stg.yml",
+      "sha256": "7830f2fc1b822783d9495b203fac541d2b740ede604bee2e290130344ae1f92c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/stg/stg_fin__aux_balance_personal.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__aux_balance_personal.sql",
+      "sha256": "4110d61e74bc55e4542f9ab0021b4a3fbd1764259fa75db5e2cbd9867a95c0cd",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/stg/stg_fin__budget.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__budget.sql",
+      "sha256": "dcde87146b16562f63dedddec0ef7aefbd2a528cbac5d82ea0b9f2db70e51fee",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/stg/stg_fin__contract_balance.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__contract_balance.sql",
+      "sha256": "5d7d6ca2680bcad2f24dfed352c3cb920b531458ce09f789c8300bcdbb919e3b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/models/stg/stg_fin__research_fund.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__research_fund.sql",
+      "sha256": "a13b529c13a876c586cd3451a58647174c14a8221048019ed3b1c40503e5e93c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/ods_ddl/create_finance_tables.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/ods_ddl/create_finance_tables.sql",
+      "sha256": "463258a2a044a3eef745ad5f22a671c5d80e0bc2e238533db433ff8f2210b7ad",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/tests/assert_fin_cycle_parsing.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/dbt_model/tests/assert_fin_cycle_parsing.sql",
+      "sha256": "12bb3f2e14d115b792b6539a2d850a66a3d2153e9f3da074a5df0bbee5d7e746",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-20261020-r2-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip",
+      "sha256": "7c9530b028d574c8e3872806527213fa3b2d1464ae21f33036aca918e817927e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-20261026-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip",
+      "sha256": "59e04a8da6e6c0e29ec4ae583b7b6c9c408ea12f60f74af4f87aeb8b1ecf9eee",
+      "kind": "formal-package",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-reverse-import.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-reverse-import.zip",
+      "sha256": "bb88be27848f65c648014fc192493a36add263873d910b756ffb1f0b51fae6cb",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-v4.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-v4.zip",
+      "sha256": "745fef27442d95960c6d5df4b7084ed0d20746c2a3e29a29253bc83e2e357b9f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/ods/dbt_model/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/ods/dbt_model/dbt_project.yml",
+      "sha256": "fba3455d76f0a45085c3f1ffa2c6fefb2c2c2b7ac07f18fd644db44b5d5cf76c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/ods/dbt_model/macros/dts_schema_only.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/ods/dbt_model/macros/dts_schema_only.sql",
+      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/ods/dbt_model/models/ods_finance_aux_balance_personal.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/ods/dbt_model/models/ods_finance_aux_balance_personal.sql",
+      "sha256": "06199b9f84e4c8cdd6f2ab2c617f99569c67b30f10768c6ba65f3e8d2a447940",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/ods/dbt_model/models/ods_finance_budget.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/ods/dbt_model/models/ods_finance_budget.sql",
+      "sha256": "7c304d267429c4b12cb913d32188aec830d26435eb891e82efc54a3abf27ef16",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/ods/dbt_model/models/ods_finance_contract_balance.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/ods/dbt_model/models/ods_finance_contract_balance.sql",
+      "sha256": "658a6cbc2f9a75bcc9ac4fa49b3f05b36fee5d44b51cf8e9ad1deebfcde2065f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/ods/dbt_model/models/ods_finance_research_fund.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/ods/dbt_model/models/ods_finance_research_fund.sql",
+      "sha256": "6ce44376540f44c7f8f11aa21b233b0b1a66f805262bbb2010a3fc6286b8d9d1",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/ods/dbt_model/models/schema.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/ods/dbt_model/models/schema.yml",
+      "sha256": "f0efa27b2da72baeb2235b34f6d35571e05de61aeafa4adb59013e38654ef0a2",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/models/ods/finance-ods-model.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/ods/finance-ods-model.zip",
+      "sha256": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/planning/model-map.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/01-planning/finance/model-map.csv",
+      "sha256": "0d75f8ce119867c0c6b13bd8032a31ae2ea9e19703617b7a55ce3765007e75a1",
+      "kind": "planning",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-budget-execution.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-budget-execution.json",
+      "sha256": "e5bbe617107fd504a491b93398874a5d732cc8a5180b6025b4344c557d1d7ab9",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-contract-balance.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-contract-balance.json",
+      "sha256": "26a138845b105528cfa8dc38883c8c5d73980415d5944aa7d952436a1451de19",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-personal-balance.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-personal-balance.json",
+      "sha256": "f2f62a2e838ac69e886330f5f6a42541b68b8a5c0a1d93b162677a58d6a2d080",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/screens/current/s10-fin-research-fund.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-research-fund.json",
+      "sha256": "dfb82b1819a161c4aae4e6081726a90790d95ca0f9a4b17a6502549c41e91964",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_aux_balance_personal.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_aux_balance_personal.csv",
+      "sha256": "5f4c40785ec834622a4dea99831be643d3d5212f3611c07b1f2518710d9d6e66",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_aux_balance_personal.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_aux_balance_personal.xlsx",
+      "sha256": "828e20f4f804474aff642ab0a54d49ecc4cb062d51e0bd8326823a7055af91a5",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_budget.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_budget.csv",
+      "sha256": "78a28d4fb3def08f05e2cc0e3e42012cce20ab05e943c1f92c53b9e95db22446",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_budget.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_budget.xlsx",
+      "sha256": "69cb6b23c959cd18f89e85d1774f54aa36abe78b7b68dfbe31b49e13da2cc363",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_contract_balance.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_contract_balance.csv",
+      "sha256": "4d848f3d6c94aa8559e645205341ed0d6fe3aee3244997e178334024b58c50a1",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_contract_balance.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_contract_balance.xlsx",
+      "sha256": "43117bc3d6cd7464ea18e8f9f9f755625527b2929970f516f6d55e31d4cd9a7b",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_research_fund.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_research_fund.csv",
+      "sha256": "c2dc8329850d9fde62cc78b1f2f7ec241864c122a67efabeb514276d9a53f393",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/finance/testdata/ods_finance_research_fund.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_research_fund.xlsx",
+      "sha256": "a5360da2bab227292aad47e5b4942e9a29f6543d0adca4e7089d79528db8bb21",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/README.md",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/README.md",
+      "sha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/dbt_project.yml",
+      "sha256": "71149eeed101407d5c26cbcc450eba198acf9884d796facd740249080c04abba",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/file-ods-contract.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/file-ods-contract.json",
+      "sha256": "fe55835bbc7fdc82ea96671b340a54599cdb316daa63179e296538693835d1b8",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/macros/dts_schema_only.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/macros/dts_schema_only.sql",
+      "sha256": "95bde7484e10db54503e047eb9588ef68228c15d21f332991c85085d613d142b",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/macros/ensure_date_helpers.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/models/ads/biz_ads_patent_board.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/models/ads/biz_ads_patent_board.sql",
+      "sha256": "3255545ade29ea45068cac31e7bedd827cc646b32361a86de749ae2c49474fba",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/models/dim/dim_patent_lifecycle_status.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/models/dim/dim_patent_lifecycle_status.sql",
+      "sha256": "337244a4daaf4667d8b3309bea685af4cf89656ef67be36dc431680477d6485f",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/models/dim/dim_patent_type.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/models/dim/dim_patent_type.sql",
+      "sha256": "1e7e22ffeaa6e37079211cfc8e64aae279d49cccbfd52e4e93bfc9bd04e4e2d5",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/models/dwd/biz_dwd_patent_register.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/models/dwd/biz_dwd_patent_register.sql",
+      "sha256": "6aeb8f6a56b962f034a6f31cfc546d71b4eabdaf995e12b0f1af98e532655eff",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/models/dws/biz_dws_patent_monthly.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/models/dws/biz_dws_patent_monthly.sql",
+      "sha256": "a36f4a4f3d16f069126e087eb10dd91a4bf44dd8730053969b3876c846075a4f",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/models/ods/ods_patent_register.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/models/ods/ods_patent_register.sql",
+      "sha256": "33c92e7e82c7f5df051c5691b7eae06f2b3b5be9b67d6728284ee07876595034",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/models/schema.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/models/schema.yml",
+      "sha256": "c8ceaab885bc1782ad9184ff1b21100c7908236d92b2f7306ca0140d7012f35e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/models/stg/stg_patent__register.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/models/stg/stg_patent__register.sql",
+      "sha256": "f140460061be0c7403444591d877b5a4c80ed1bbc06252430ffe02b74dec51e0",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/ods-tables.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/ods-tables.json",
+      "sha256": "fae7ec2b0e067ec12f72e1946705572e1f3553b9f874b8ce8979ac11ed71ec8a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/package-build-evidence.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/package-build-evidence.json",
+      "sha256": "3035c552cb1fdadd433001570752b2024920f787546132c10172bbda04ed7f07",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/package-contract.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/package-contract.yml",
+      "sha256": "0d787437f7a6a5d587166aa93c4b8d65dd33438f920533a981f54ae0e5b67fed",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/tests/test_patent_date_and_status.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/tests/test_patent_date_and_status.sql",
+      "sha256": "6276072560da809f351a25bf8e26e061ca03d840fc428b6f9ed5e3c1e15598aa",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/current/tests/test_patent_monthly_totals.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/tests/test_patent_monthly_totals.sql",
+      "sha256": "362538665d844e7b1a76519eb9b01cca9a63d7c8e263870e1bb061488e8c858b",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/dbt_model/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/patent/models/dbt_model/dbt_project.yml",
+      "sha256": "814e297ba2e4a63408609d62eea62a1acef5fe88b5765b30a8f333c682a35e25",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/dbt_model/models/dim_patent_lifecycle_status.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/patent/models/dbt_model/models/dim_patent_lifecycle_status.sql",
+      "sha256": "337244a4daaf4667d8b3309bea685af4cf89656ef67be36dc431680477d6485f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/dbt_model/models/patent_models.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/patent/models/dbt_model/models/patent_models.yml",
+      "sha256": "dd9bb428df4715318e9bcedf2016006736de9bd08e0b9a6613fd97ad7dac8837",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/models/patent-dbt-model-20261101-r3-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip",
+      "sha256": "a6a068ef855d2e1d6fe28207ad34a1fe5fde8e22c768e63695f50319923e925d",
+      "kind": "formal-package",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/planning/model-map.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/01-planning/patent/model-map.csv",
+      "sha256": "41361db4152360e377410b11e4ba83987e9bd2d0b55fa5ed28c93a771b8e9fd4",
+      "kind": "planning",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/screens/current/s10-patent-overview.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/patent/current/s10-patent-overview.json",
+      "sha256": "c09190e6c3124349553ab9802d4dd1e6ae2e2dd16805d688aa6b2b848c98e16c",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/testdata/9259_专利测试数据_20260204.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/patent/9259_专利测试数据_20260204.xlsx",
+      "sha256": "c08778ba818f074620d3f2ed782bb5ff0f214885236406807b28b80752bafce4",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/testdata/ods_patent_register.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/patent/ods_patent_register.csv",
+      "sha256": "c3bf829d193a3c1bc29f1fe1c2966c28f6792bad46542cd25118bb6a0822835b",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/patent/testdata/ods_patent_register.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/patent/9259_专利测试数据_20260204.xlsx",
+      "sha256": "c08778ba818f074620d3f2ed782bb5ff0f214885236406807b28b80752bafce4",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/README.md",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/README.md",
+      "sha256": "e9fd91602e5228bb2c16f1e85e2a7a970e588c37ee9a45e503186e0578cfd679",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/dbt_project.yml",
+      "sha256": "2addb661ba6f6aac75b554862a1f4f25c8d7bef8a0ff560a52d71dab89b4a18f",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/docs/metric-registry.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/docs/metric-registry.json",
+      "sha256": "7fd940c37e90dd565bf0774dfa3a9d8256dd8bab97c478986b473d636ef31547",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/file-ods-contract.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/file-ods-contract.json",
+      "sha256": "1590ee814bd005e485f39417669dfe73b782944f7bc37cb3d327967bf837acf9",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/macros/dts_schema_only.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/macros/dts_schema_only.sql",
+      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/macros/ensure_date_helpers.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/macros/get_custom_schema.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/macros/get_custom_schema.sql",
+      "sha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/macros/nullif_placeholder.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/macros/nullif_placeholder.sql",
+      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/macros/parse_numeric_safe.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/macros/parse_numeric_safe.sql",
+      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/macros/pjm_parse_date.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/macros/pjm_parse_date.sql",
+      "sha256": "d01daf16859d203420fb99b59ca31efc330aeba8fa8c4e5ce43497a2166f70c3",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_budget_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_budget_derived_v2.sql",
+      "sha256": "11c0c6699483f70d9f3653209e04119c8d9403ad3f0f7704e334b284ae1eed1a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_budget_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_budget_kpi_v2.sql",
+      "sha256": "ed10466c4cd6f757024fe372e74ebe9f0fe664a688fc34c1471b86bf48e69b99",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_composite_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_composite_derived_v2.sql",
+      "sha256": "09b77fcc5e5597eefc912d0d4f2d2b6cb557b87484e7e327efb92622c8f0acbf",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_material_delivery_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_material_delivery_kpi_v2.sql",
+      "sha256": "75ff22a861e0bf93b9307d5e4910fe8fa2c66afc34e7130b8ad4404229c9b6d8",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_progress_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_progress_derived_v2.sql",
+      "sha256": "85735cdae97095254e51b6c41026e8acf6c7c6906d820fa4eb6cdeeeea186400",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_progress_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_progress_kpi_v2.sql",
+      "sha256": "236f34b306cb0e1a5f398415d4754a606fcc71f39a221a53def5ced9b6d50f20",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_project_follow_up_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_project_follow_up_kpi_v2.sql",
+      "sha256": "f5fbb1388ce43c559dd8a7ee777ec73cb33d395b02e5b9bd87436a93f9bb2930",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_quality_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_derived_v2.sql",
+      "sha256": "03ef10f0e61593055ec6b93eabbe97b1b312acc282cc8fda9acdeaab5c3305d2",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_quality_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_kpi_v2.sql",
+      "sha256": "88191c65d991a0707e914b6a1428061e0a8079b570343d73541c051ba8912636",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_quality_measure_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_quality_measure_kpi_v2.sql",
+      "sha256": "e16e5abbd8436933d75dc146ba6c9ce7779732f6efb781354f5f52d1d31288dc",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_risk_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_risk_kpi_v2.sql",
+      "sha256": "d14aab9b35f72daab5a77a1c62648af74b9c8293c8d8ae8115f9ff98638ae4c6",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_risk_measure_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_risk_measure_kpi_v2.sql",
+      "sha256": "e21e3086a5a204a7ec5927b2ded8574e2c76e997c29239920ee653a1de635fa0",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_tech_state_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_derived_v2.sql",
+      "sha256": "4d8610a46dd817b81de3d1c9b7b6528b2d02c70757a76c5af17bede09f0bef4a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_tech_state_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_kpi_v2.sql",
+      "sha256": "441d07384634906552962ee10bddc0cc54bcd91f19ec6425aeb9d3b07b1674d7",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ads/biz_ads_tech_state_measure_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ads/biz_ads_tech_state_measure_kpi_v2.sql",
+      "sha256": "2abfceb38e03c63f581cce48920ea685c5b717cdfb13c104c9a65603cad0ea3b",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_budget_v2.sql",
+      "sha256": "b26801fe30691fc575882c476800dcbea669777fbbc7f5b119104ecadd756eca",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_material_delivery_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_material_delivery_v2.sql",
+      "sha256": "cab6f5aae3cd6c8e751be7c64c4d4d6868b04239d72216735d5fbd2745584af1",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_project_follow_up_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_project_follow_up_v2.sql",
+      "sha256": "c911e3eb1a9cace327ae118fb03fc1928b35dde2a3a44cf321d2eccaee91fb59",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_project_node_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_project_node_v2.sql",
+      "sha256": "f3a4068667bafd4aa4f42a3470e7ea002412ca493f3f455417390635691eca95",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_quality_issue_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_quality_issue_v2.sql",
+      "sha256": "5ba18a88bf070edbb7f2e1cf3ff11abe31bca1b9845cc33dc8538c2358b60bc3",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_quality_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_quality_measure_v2.sql",
+      "sha256": "281c2abd29b4704e37eebeb1fe5b367ba272dfb14689be0e8656afb8a8e6b563",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_risk_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_risk_info_v2.sql",
+      "sha256": "b37818b9eb5489bbaa2d274dcbb2e9793e32fe419d8cf66986062d88387be483",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_risk_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_risk_measure_v2.sql",
+      "sha256": "c52b5cd9e90df83f4c924ac3715f45670703547ead32f2c365c591ae1733d341",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_tech_state_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_tech_state_measure_v2.sql",
+      "sha256": "f286821002cc946d9cf9ecd83468e53731e720adfe07814e83eab8b41c7bace2",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/biz_dwd_tech_state_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/biz_dwd_tech_state_v2.sql",
+      "sha256": "f39e09c81b225e9f125458ccf096799108630c57477e41dc22f0c38c82309660",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_boolean_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_boolean_alias.sql",
+      "sha256": "58eb676455a4c25278dc686e5e3cf9cb22030e78d773eb83c6f7c71a237ebcd3",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_change_category_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_change_category_alias.sql",
+      "sha256": "94da346d2611d2ff4baac1c9616d97cfcacc54f265427f011a3dd0aa586e4e34",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_change_category_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_change_category_v2.sql",
+      "sha256": "032737890c74e0c2fb90aed72f3931de66dc2c548928c842df922c40fb1be816",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_completion_status_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_completion_status_v2.sql",
+      "sha256": "20edd7960499158f3d4fc15e15e80ddc4b20def07555cfdf03fc712e78e6bb82",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_node_type_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_node_type_alias.sql",
+      "sha256": "17354f87fe8a41197020bfa8829f99ca21a03ae556b21266b2189eecbe02e786",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_node_type_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_node_type_v2.sql",
+      "sha256": "963f18417c1ccdf62a766cf8109ba397cef8fd268acf431f3e503a026a39082f",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_quality_category_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_quality_category_alias.sql",
+      "sha256": "5651955c633f15a137ad0564ebbeabd8af2157ce419436165077c220be0bb75b",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_quality_category_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_quality_category_v2.sql",
+      "sha256": "ab854f989efa3a9696d6e2c124d5f420187d574abb1c033820cb00205b37741b",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_quality_status_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_quality_status_alias.sql",
+      "sha256": "75150341471956ca2e757184dbd253642d207bdd72ebbdd868322658347aa210",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_quality_status_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_quality_status_v2.sql",
+      "sha256": "91c103798bc18b267a36134c4fe645b5bf564cb133f14d2f2c24c07b1f858ff2",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_reform_status_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_reform_status_alias.sql",
+      "sha256": "3a61935b75ff94376fa54cdc659a5ed60cac565c9b12651defdec626ffebcbe9",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_risk_category_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_risk_category_alias.sql",
+      "sha256": "0f86f36d38e7094bc2a52644d5a13b4f9ef728eb0968dcedc75647e4c88a94ac",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_risk_category_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_risk_category_v2.sql",
+      "sha256": "79082b6fe532a4e0ab361c5e31589b6d11fbc5119d54b025af360758ccd26434",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_risk_level_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_risk_level_alias.sql",
+      "sha256": "99ac2faf8c7f6d068923a7044957217e3be7b86e68fa31614c927a5b52faf0a7",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_risk_level_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_risk_level_v2.sql",
+      "sha256": "857f9b5b059ed8a1b534519d1186a486fff62f974c87956c688cd59e8abadb5e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_risk_status_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_risk_status_alias.sql",
+      "sha256": "19e339b77d6a02896acf2190fd598c47dec20b7c15c7cd99a296a52683e465df",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_signature_status_alias.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_signature_status_alias.sql",
+      "sha256": "db13771efb863d987ee9521ace182606faf0374b49a541259e2e211790b924a3",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dwd/dim_signature_status_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dwd/dim_signature_status_v2.sql",
+      "sha256": "20d7c95645055024b151c885215ae2082f4754b95885ecb5cc63e5f52e84f6d6",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_budget_v2.sql",
+      "sha256": "b4506be455cffe82495a93a0750c20f2e4febf885e2bcb362071d8745f59de8e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_material_delivery_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_material_delivery_monthly_v2.sql",
+      "sha256": "696f2a22437532427f77ecfbddb5b191a214805ada55ab1c61790a72192ea3b9",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_progress_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_progress_monthly_v2.sql",
+      "sha256": "1378834cd3f038276552544ffdb388805da000f2e817ccc2eec52ba1e48af9bf",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_project_follow_up_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_project_follow_up_monthly_v2.sql",
+      "sha256": "72fe6825974a017a127f9ea3bf3625d42dc4c1790c4dcd7c4bc668503d149600",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_quality_measure_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_quality_measure_monthly_v2.sql",
+      "sha256": "d9df1f72bd60c50975f85aa2d7edd79a128f0d27f20d30193fdd38238d886899",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_quality_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_quality_monthly_v2.sql",
+      "sha256": "55eddcecce87af8f33f7f8717dad55308ea24874f33476b9d78e7e062a23b11e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_risk_measure_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_risk_measure_monthly_v2.sql",
+      "sha256": "4cf4a96e8409a4193333f75b4301bc44809865cac180ec5802f3046c9d880123",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_risk_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_risk_monthly_v2.sql",
+      "sha256": "f607d6b8fa992a6554361e809f4c81e267e890d2ba0e2ba175013d4021d47568",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
+      "sha256": "c1b6f9ec6b35af27ea107fc5861e2081ec4bdff0f6f7c0696fa5b7c004c5e075",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/dws/biz_dws_tech_state_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/dws/biz_dws_tech_state_monthly_v2.sql",
+      "sha256": "79d472d1fcc98f875d244194524a67f1e9c507a40876575693e992519f451fac",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_budget_v2.sql",
+      "sha256": "b46426900f14f6736dfa8104bd8a63c572273d270ca794d28af9574a759e00fc",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_material_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_material_info_v2.sql",
+      "sha256": "f791b5fdbbfd5e79f153ed47c095f4b9084f79097825fede78b76a3b46e1fd65",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_progress_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_progress_measure_v2.sql",
+      "sha256": "d41ede30e486bad4a7000e50192b07098d2cf747e359899b9ce648f74a0eb050",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_project_subject_domain_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_project_subject_domain_v2.sql",
+      "sha256": "0657555f2ef08408eb6797d7f742c2cdd6075c8f035f8be1bee51d3dd7f7670c",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_quality_issue_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_quality_issue_v2.sql",
+      "sha256": "f6b0298c4e6435728f755bb45e3b78c83da112e621c5beb1b35a6a574900e570",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_quality_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_quality_measure_v2.sql",
+      "sha256": "f0db6c6dc4eef45414bd02828953d420a974be81d64d53e1c1e950c13c1e71a7",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_risk_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_risk_info_v2.sql",
+      "sha256": "a1e8e01c43ed15e658ccb348038ade7885c8835874597b7e62f85e62c651bf24",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_risk_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_risk_measure_v2.sql",
+      "sha256": "f00d4212ab870b7805da03dd34b87b8b7f0dfefe3eff2d45aa35c98c0d1227c6",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_tech_state_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_tech_state_measure_v2.sql",
+      "sha256": "1affba31242f0912a9148fa96203103d922da7a0f1e41fd5c023a6835a15dc93",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/ods_tech_state_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/ods_tech_state_v2.sql",
+      "sha256": "30789cafbe4fcc1ddcfc6106b59c1b4dc55066c64cf53197c62bbfd1d448e60c",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/ods/schema.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/ods/schema.yml",
+      "sha256": "3fbca68d8db11c2327d44646c87e5992221e42f98b6a2c3b406c8c2dc868a9e2",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/pm_schema_v2.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/pm_schema_v2.yml",
+      "sha256": "b8be5145b9f43298d2513cf1bde3178fa5227e95b8632590a6654ee49fd748a8",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/pm_stg_v2.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/pm_stg_v2.yml",
+      "sha256": "45f29c518ceb923e56a5b680986d1d70bf61a0826da5db7a8f9173d9ead97bdd",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__budget_v2.sql",
+      "sha256": "d194e8333a5a356542fff107e2cb199bb109459dc5a08185f96bb8fcd43d0800",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__material_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__material_info_v2.sql",
+      "sha256": "4ffdcbb792f96e71e1f336b71456ede3ea7498c78ee91c127fb4ed8f78cee225",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__progress_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__progress_measure_v2.sql",
+      "sha256": "b0b88e88eda6f8e35fb4bc79a1b0d1f65fd9b38954a7d6a97245909771d0b14a",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__project_subject_domain_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__project_subject_domain_v2.sql",
+      "sha256": "4be963d2c9d8188334522be4dbb5f50d7578504f7f4d7faa62d7e955eeafc08b",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__quality_issue_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__quality_issue_v2.sql",
+      "sha256": "610e925cb72c1887a0b2e64ae17fc1479138328d4a13396b9ecb7a56ae28b9d4",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__quality_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__quality_measure_v2.sql",
+      "sha256": "de0a58a714a6774ea6e7b77c3096610ff2c3b73dbc9bfe152737103fcae30d53",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__risk_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__risk_info_v2.sql",
+      "sha256": "63e7660782cd9c849799bb826ab5d23276039d72137f118b6d4590db64faf71e",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__risk_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__risk_measure_v2.sql",
+      "sha256": "f64a8a3a56d0615a60a0aeaf069e43ece4d8148f9024bc7bb321e72c981faa43",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__tech_state_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__tech_state_measure_v2.sql",
+      "sha256": "39153ba3f98cab981ec2224047529847b94bcfafa05f719ff287fc40945bea19",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/models/stg/stg_pm__tech_state_v2.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/models/stg/stg_pm__tech_state_v2.sql",
+      "sha256": "aef38d224984248f182e54c95e7bbfaa62422a478fb2cc89b8ba4284e86bf349",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/ods-tables.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/ods-tables.json",
+      "sha256": "28db65ef9ac12ad159cfd73e85c59db7f8ff256e70e207fbb97d5fcf48ee5a63",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/package-build-evidence.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/package-build-evidence.json",
+      "sha256": "7b10b5ef7d32e591cdd5ce17917c86acc0aa2dbbc497c2b3ed2a00e316086a80",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/package-contract.yml",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/package-contract.yml",
+      "sha256": "c8a60cf4e16c2b20d9eaf0cf2f1977344226b8f06112c5a6fcc8b4d6d93929cd",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/tests/generic/unique_combination.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/tests/generic/unique_combination.sql",
+      "sha256": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/current/tests/test_biz_dwd_budget_snapshot_key_unique.sql",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/tests/test_biz_dwd_budget_snapshot_key_unique.sql",
+      "sha256": "50486138dcf1b76486d4d4f9b81f6a17b236bbfa7fe14856e13d3c1c8f0e02d2",
+      "kind": "frozen-model-source",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/dbt_project.yml",
+      "sha256": "5f8e46d5d891f1f52dee15423c34cf4f1bc2c5605f56d3ea778c84a3fc150db5",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/macros/ensure_date_helpers.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/macros/eqp_parse_date.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/macros/eqp_parse_date.sql",
+      "sha256": "748c45c5e2c388b9c8f361a82a22f79b8b1e0f5d35c6a66e647de5b15cc197ce",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/macros/get_custom_schema.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/macros/get_custom_schema.sql",
+      "sha256": "1f4dfc70df10b892cdeead85c3d2b33807c0f922b495369207763407e4453073",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/macros/nullif_placeholder.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/macros/nullif_placeholder.sql",
+      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/macros/parse_date_safe.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/macros/parse_date_safe.sql",
+      "sha256": "e5030086db79e05ff696a6a6e2cca98b74f52432bf68b7509677c86329c9ad5b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/macros/parse_numeric_safe.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/macros/parse_numeric_safe.sql",
+      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models.tsv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models.tsv",
+      "sha256": "f87778d7a9eb233cfe2abcc742d8f57174c7f027596041ba387800f0593849ed",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_budget_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_budget_derived_v2.sql",
+      "sha256": "11c0c6699483f70d9f3653209e04119c8d9403ad3f0f7704e334b284ae1eed1a",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_budget_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_budget_kpi_v2.sql",
+      "sha256": "ed10466c4cd6f757024fe372e74ebe9f0fe664a688fc34c1471b86bf48e69b99",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_composite_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_composite_derived_v2.sql",
+      "sha256": "09b77fcc5e5597eefc912d0d4f2d2b6cb557b87484e7e327efb92622c8f0acbf",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_eqp_kpi.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_eqp_kpi.sql",
+      "sha256": "9cb6a5b22856da83969a4e8c630128ebc36ca5e7c9121e177bb6261d97db99af",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_eqp_tracking_board.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_eqp_tracking_board.sql",
+      "sha256": "db8548074074f213d54eb11b12c81d3b2ef19b68c895f7b1dae15b39f044106c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_material_delivery_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_material_delivery_kpi_v2.sql",
+      "sha256": "75ff22a861e0bf93b9307d5e4910fe8fa2c66afc34e7130b8ad4404229c9b6d8",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_progress_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_progress_derived_v2.sql",
+      "sha256": "85735cdae97095254e51b6c41026e8acf6c7c6906d820fa4eb6cdeeeea186400",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_progress_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_progress_kpi_v2.sql",
+      "sha256": "236f34b306cb0e1a5f398415d4754a606fcc71f39a221a53def5ced9b6d50f20",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_project_follow_up_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_project_follow_up_kpi_v2.sql",
+      "sha256": "f5fbb1388ce43c559dd8a7ee777ec73cb33d395b02e5b9bd87436a93f9bb2930",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_quality_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_quality_derived_v2.sql",
+      "sha256": "03ef10f0e61593055ec6b93eabbe97b1b312acc282cc8fda9acdeaab5c3305d2",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_quality_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_quality_kpi_v2.sql",
+      "sha256": "88191c65d991a0707e914b6a1428061e0a8079b570343d73541c051ba8912636",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_quality_measure_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_quality_measure_kpi_v2.sql",
+      "sha256": "e16e5abbd8436933d75dc146ba6c9ce7779732f6efb781354f5f52d1d31288dc",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_risk_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_risk_kpi_v2.sql",
+      "sha256": "d14aab9b35f72daab5a77a1c62648af74b9c8293c8d8ae8115f9ff98638ae4c6",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_risk_measure_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_risk_measure_kpi_v2.sql",
+      "sha256": "e21e3086a5a204a7ec5927b2ded8574e2c76e997c29239920ee653a1de635fa0",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_tech_state_derived_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_tech_state_derived_v2.sql",
+      "sha256": "4d8610a46dd817b81de3d1c9b7b6528b2d02c70757a76c5af17bede09f0bef4a",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_tech_state_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_tech_state_kpi_v2.sql",
+      "sha256": "441d07384634906552962ee10bddc0cc54bcd91f19ec6425aeb9d3b07b1674d7",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/ads/biz_ads_tech_state_measure_kpi_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/ads/biz_ads_tech_state_measure_kpi_v2.sql",
+      "sha256": "2abfceb38e03c63f581cce48920ea685c5b717cdfb13c104c9a65603cad0ea3b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_budget_v2.sql",
+      "sha256": "b26801fe30691fc575882c476800dcbea669777fbbc7f5b119104ecadd756eca",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_device.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_device.sql",
+      "sha256": "b63056bb2d73d274184b0b1f4d661a9a53a3073c145ebb7cc2398fed668044c5",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_milestone.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_milestone.sql",
+      "sha256": "a7ad3bb3f4fd9d1c4c1c3faf9ab22677d87336a6b07092cc88ed5da23bc17fe0",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_payment.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_eqp_payment.sql",
+      "sha256": "b97117e4a366939764ea429390caf166fe5261f38f8dbd0f673225eca328c809",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_material_delivery_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_material_delivery_v2.sql",
+      "sha256": "cab6f5aae3cd6c8e751be7c64c4d4d6868b04239d72216735d5fbd2745584af1",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_project_follow_up_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_project_follow_up_v2.sql",
+      "sha256": "c911e3eb1a9cace327ae118fb03fc1928b35dde2a3a44cf321d2eccaee91fb59",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_project_node_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_project_node_v2.sql",
+      "sha256": "f3a4068667bafd4aa4f42a3470e7ea002412ca493f3f455417390635691eca95",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_quality_issue_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_quality_issue_v2.sql",
+      "sha256": "5ba18a88bf070edbb7f2e1cf3ff11abe31bca1b9845cc33dc8538c2358b60bc3",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_quality_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_quality_measure_v2.sql",
+      "sha256": "281c2abd29b4704e37eebeb1fe5b367ba272dfb14689be0e8656afb8a8e6b563",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_risk_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_risk_info_v2.sql",
+      "sha256": "b37818b9eb5489bbaa2d274dcbb2e9793e32fe419d8cf66986062d88387be483",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_risk_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_risk_measure_v2.sql",
+      "sha256": "c52b5cd9e90df83f4c924ac3715f45670703547ead32f2c365c591ae1733d341",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_tech_state_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_tech_state_measure_v2.sql",
+      "sha256": "f286821002cc946d9cf9ecd83468e53731e720adfe07814e83eab8b41c7bace2",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/biz_dwd_tech_state_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/biz_dwd_tech_state_v2.sql",
+      "sha256": "f39e09c81b225e9f125458ccf096799108630c57477e41dc22f0c38c82309660",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_boolean_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_boolean_alias.sql",
+      "sha256": "58eb676455a4c25278dc686e5e3cf9cb22030e78d773eb83c6f7c71a237ebcd3",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_change_category_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_change_category_alias.sql",
+      "sha256": "94da346d2611d2ff4baac1c9616d97cfcacc54f265427f011a3dd0aa586e4e34",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_change_category_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_change_category_v2.sql",
+      "sha256": "032737890c74e0c2fb90aed72f3931de66dc2c548928c842df922c40fb1be816",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_completion_status_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_completion_status_v2.sql",
+      "sha256": "20edd7960499158f3d4fc15e15e80ddc4b20def07555cfdf03fc712e78e6bb82",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_eqp_milestone.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_eqp_milestone.sql",
+      "sha256": "ca603ebdef0087094394920793820d4ffea528bc9793b02cab54b20ddb30740e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_eqp_milestone_status.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_eqp_milestone_status.sql",
+      "sha256": "ed7c451ff5017f920aa63d2869f203d395bc58d44cfc973eb8c243e13befc40a",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_node_type_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_node_type_alias.sql",
+      "sha256": "17354f87fe8a41197020bfa8829f99ca21a03ae556b21266b2189eecbe02e786",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_node_type_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_node_type_v2.sql",
+      "sha256": "963f18417c1ccdf62a766cf8109ba397cef8fd268acf431f3e503a026a39082f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_quality_category_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_quality_category_alias.sql",
+      "sha256": "5651955c633f15a137ad0564ebbeabd8af2157ce419436165077c220be0bb75b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_quality_category_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_quality_category_v2.sql",
+      "sha256": "ab854f989efa3a9696d6e2c124d5f420187d574abb1c033820cb00205b37741b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_quality_status_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_quality_status_alias.sql",
+      "sha256": "75150341471956ca2e757184dbd253642d207bdd72ebbdd868322658347aa210",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_quality_status_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_quality_status_v2.sql",
+      "sha256": "91c103798bc18b267a36134c4fe645b5bf564cb133f14d2f2c24c07b1f858ff2",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_reform_status_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_reform_status_alias.sql",
+      "sha256": "3a61935b75ff94376fa54cdc659a5ed60cac565c9b12651defdec626ffebcbe9",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_risk_category_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_category_alias.sql",
+      "sha256": "0f86f36d38e7094bc2a52644d5a13b4f9ef728eb0968dcedc75647e4c88a94ac",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_risk_category_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_category_v2.sql",
+      "sha256": "79082b6fe532a4e0ab361c5e31589b6d11fbc5119d54b025af360758ccd26434",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_risk_level_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_level_alias.sql",
+      "sha256": "99ac2faf8c7f6d068923a7044957217e3be7b86e68fa31614c927a5b52faf0a7",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_risk_level_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_level_v2.sql",
+      "sha256": "857f9b5b059ed8a1b534519d1186a486fff62f974c87956c688cd59e8abadb5e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_risk_status_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_risk_status_alias.sql",
+      "sha256": "19e339b77d6a02896acf2190fd598c47dec20b7c15c7cd99a296a52683e465df",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_signature_status_alias.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_signature_status_alias.sql",
+      "sha256": "db13771efb863d987ee9521ace182606faf0374b49a541259e2e211790b924a3",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dwd/dim_signature_status_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dwd/dim_signature_status_v2.sql",
+      "sha256": "20d7c95645055024b151c885215ae2082f4754b95885ecb5cc63e5f52e84f6d6",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_budget_v2.sql",
+      "sha256": "b4506be455cffe82495a93a0750c20f2e4febf885e2bcb362071d8745f59de8e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_eqp_device_monthly.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_device_monthly.sql",
+      "sha256": "f4dec4cdcb7e93dbb6f1ae47925b7018a8e9ab96b89a3c48f00107f5c79b8b50",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_eqp_milestone_progress.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_milestone_progress.sql",
+      "sha256": "29aea21ca9bac9f3679ce4533a8aba6284e94b727a7d5addecb7ad417194f16d",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_eqp_payment_monthly.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_payment_monthly.sql",
+      "sha256": "c6d92c7f416e684fda108135081958185047c473d4ecc14f837888cfff5e245e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_eqp_task_rollup.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_eqp_task_rollup.sql",
+      "sha256": "c58088c457262a81f6e5d11989493267c0243a38eae91802c2cf1791577cb909",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_material_delivery_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_material_delivery_monthly_v2.sql",
+      "sha256": "696f2a22437532427f77ecfbddb5b191a214805ada55ab1c61790a72192ea3b9",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_progress_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_progress_monthly_v2.sql",
+      "sha256": "1378834cd3f038276552544ffdb388805da000f2e817ccc2eec52ba1e48af9bf",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_project_follow_up_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_project_follow_up_monthly_v2.sql",
+      "sha256": "72fe6825974a017a127f9ea3bf3625d42dc4c1790c4dcd7c4bc668503d149600",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_quality_measure_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_quality_measure_monthly_v2.sql",
+      "sha256": "d9df1f72bd60c50975f85aa2d7edd79a128f0d27f20d30193fdd38238d886899",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_quality_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_quality_monthly_v2.sql",
+      "sha256": "55eddcecce87af8f33f7f8717dad55308ea24874f33476b9d78e7e062a23b11e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_risk_measure_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_risk_measure_monthly_v2.sql",
+      "sha256": "4cf4a96e8409a4193333f75b4301bc44809865cac180ec5802f3046c9d880123",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_risk_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_risk_monthly_v2.sql",
+      "sha256": "f607d6b8fa992a6554361e809f4c81e267e890d2ba0e2ba175013d4021d47568",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_tech_state_measure_monthly_v2.sql",
+      "sha256": "c1b6f9ec6b35af27ea107fc5861e2081ec4bdff0f6f7c0696fa5b7c004c5e075",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/dws/biz_dws_tech_state_monthly_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/dws/biz_dws_tech_state_monthly_v2.sql",
+      "sha256": "79d472d1fcc98f875d244194524a67f1e9c507a40876575693e992519f451fac",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/eqp_schema.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/eqp_schema.yml",
+      "sha256": "9f8b45dcc0cf9862f5b9aabb861ba7a3b7cf7441c3eec5586297d00177096b56",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/eqp_sources.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/eqp_sources.yml",
+      "sha256": "9b26619e99781146a53afca347a43009e71740f083e8a21ea8157bb9bc45bb9d",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/eqp_stg.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/eqp_stg.yml",
+      "sha256": "3ce75d9d30f961504057f36e8b1c2a1628bb02dd5b344cf3c0c75207a2823dc0",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/pm_schema_v2.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/pm_schema_v2.yml",
+      "sha256": "40afd96aed0f83380fb969d36fdf062a6d58f92133591fadf708cc364faef6cb",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/pm_sources_v2.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/pm_sources_v2.yml",
+      "sha256": "21e96b3446a6b5296d8b39d61e139d8d19a99884135eb977ff610cd186e8bc35",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/pm_stg_v2.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/pm_stg_v2.yml",
+      "sha256": "f31829efd957325dcf1cc79bc0971543d6d9c68751fb6c119e3c5fc9e81d6dd5",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_eqp__node_plan.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__node_plan.sql",
+      "sha256": "d950661be9442679e7f825184f45693644d74564c01cca7b7ade5c119319f847",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_eqp__payment_plan.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__payment_plan.sql",
+      "sha256": "08b43a84615be22f5426e8b4940a4aeb0c6769ae97a5475ed32e1869675e35e5",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_eqp__project_info.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_eqp__project_info.sql",
+      "sha256": "89f342cce3e7a6de90dc18bd9831f7ce56e2de47f530f4c5cbdf1d80a428cc31",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__budget_v2.sql",
+      "sha256": "0c0cd8fea9903834eeec375da3a802c92434889b653347acced4c8acdf9e8604",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__material_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__material_info_v2.sql",
+      "sha256": "da9f545db1716332a84563e98888b4f9396adc1aa1ffb2edc7af7f9feff78b5a",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__progress_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__progress_measure_v2.sql",
+      "sha256": "fb298018dd9f1c5bf07bd7b866b2956e6167335d4d08f6cd45b8e5cad48caa9a",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__project_subject_domain_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__project_subject_domain_v2.sql",
+      "sha256": "f14ac8cf61db7ec88b0a9b86ad2ef9d05a55f9c5e18205ef2dade2c7f889bae1",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__quality_issue_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__quality_issue_v2.sql",
+      "sha256": "8c08c5e96fd460237f91e5e106f2879fb1b312b1c8ebb006ab431e2cfbfc45cc",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__quality_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__quality_measure_v2.sql",
+      "sha256": "f320b2fea4b69207d4aa34c04d7486a680d14820ec1e14e4c7c79ebe9aba1173",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__risk_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__risk_info_v2.sql",
+      "sha256": "82ca1ba513c915909bd0383dadebcfc6f48dbc10b8b80d13791fccef688e9285",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__risk_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__risk_measure_v2.sql",
+      "sha256": "c06a3fcdf4611ed8dce010472184e9ea991d57eaf39dfc37c27e93db0c1f577b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__tech_state_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__tech_state_measure_v2.sql",
+      "sha256": "c829290b4ec46708d50373bc5a3eed363cf24313abf140567812d4d752823bb1",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/stg/stg_pm__tech_state_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/stg/stg_pm__tech_state_v2.sql",
+      "sha256": "44a33e445f21ac34ae311329331490d51653a097a6a89c1e6501a31fd48e57fb",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/mysql/01_create_ods_source_tables.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/mysql/01_create_ods_source_tables.sql",
+      "sha256": "30e6e9a22ed8593a4053a93be783d86a9d18008218d40833da2fe864f523ff6c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/mysql/02_seed_golden.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/mysql/02_seed_golden.sql",
+      "sha256": "36900210fe5e9fc514602344be09f8e457b16d74db989c4091dc37c2026e54fe",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/mysql/03_verify_golden.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/mysql/03_verify_golden.sql",
+      "sha256": "dd59848071081ec54eaab2de5f97cd47542afa4af251f6750fddfff00b8366c7",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/mysql/04_add_source_security_columns.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/mysql/04_add_source_security_columns.sql",
+      "sha256": "97ae19bebf9bd432c5e4e53b044d72334d4a7945a1c92e17f9b6d78181eea3af",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/mysql/05_backfill_source_security_values.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/mysql/05_backfill_source_security_values.sql",
+      "sha256": "c692cd3f26c072092de01a53a984aaa2ad166056983490c4a0f51c706e078739",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/mysql/06_enforce_source_security_columns.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/mysql/06_enforce_source_security_columns.sql",
+      "sha256": "18592a43a6f35addbdcec093124bdc4a7852eb43c045ed190f556c5e07f6613b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/mysql/99_rollback.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/mysql/99_rollback.sql",
+      "sha256": "f41a706330391e96f0dbf0ba56a5f8d34a04c021da42e284c78de396b5b5aaac",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_budget.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_budget.csv",
+      "sha256": "fed41726a5cfa6519aad3968cd7c72dc09a694537d345e12e829f2294639a895",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_node_plan_import.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_node_plan_import.csv",
+      "sha256": "86640055d6cdc2e5b4437872b091b85a33b7d63252f56a550c7402615e0ac9a4",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_payment_plan.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_payment_plan.csv",
+      "sha256": "d1dc7ba82f9fd55e6a76ab3bb48db6f3eaf8b382f7c472875852dcf7c623fb78",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_project_info.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_eqp_project_info.csv",
+      "sha256": "c7549fb680d7818f6bb82dca81126078a5128d9c696ae5a9339bbca9b990162e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_material_info.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_material_info.csv",
+      "sha256": "351705e559ebb7c86f4b93d22553dedd956993f244c85efa9ea87cbe017db320",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_progress_measure.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_progress_measure.csv",
+      "sha256": "9824dc6fbed9571eabec5db7faa11fe4df7845aad8345926093736d6e2649dbd",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_project_subject_domain.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_project_subject_domain.csv",
+      "sha256": "3bbc95cb92255474a7540c97ad53d8532ef6348a2cf2c7e86fb2d809d0606873",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_quality_issue.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_quality_issue.csv",
+      "sha256": "a31db3bb85fa883e825fc4643a25f26ecd13653bd89fbbd09b9a8e197bebc8e9",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_quality_measure.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_quality_measure.csv",
+      "sha256": "94a262b226cb258fdfbb524b2f6e5ef9d06b5bd00291e14de6f4e76a41a5b58f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_risk_info.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_risk_info.csv",
+      "sha256": "cf4cbe836c68bbc14603d2c27627683d432e8d6d930a8da82a9a3b5fb4a3913e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_risk_measure.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_risk_measure.csv",
+      "sha256": "89561085565dc51742f4b60c4af3408e3892fcfede2c33caa989ea69cbedb812",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_tech_state.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_tech_state.csv",
+      "sha256": "cd4c0319b88fbf158e7021781bde9782842f65ae7075b224f1af2ca44b045b5f",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_tech_state_measure.csv",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods-field-mapping/ods_tech_state_measure.csv",
+      "sha256": "10f33975efb8bd00507f1090b76e80271eda8a103700abd92f57886c1e646f22",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods_create_tables_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods_create_tables_v2.sql",
+      "sha256": "ceba56384b342ae447228c816084b79cc9c69cd5dc746262029cf9aa10cc75ba",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/ods_eqp_create_tables.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/ods_eqp_create_tables.sql",
+      "sha256": "898dd26fcf6664b284a8d3c21d035ac42021519a8e819e6c43b88c4580f0eec6",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/upgrade/09_add_ods_budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/upgrade/09_add_ods_budget_v2.sql",
+      "sha256": "63e16969ace2ee7d264fc703930e77a6ba58b98d7d282f936fb127b74c364426",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/upgrade/10_add_missing_pjm_ods_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/upgrade/10_add_missing_pjm_ods_v2.sql",
+      "sha256": "00dee39b0b736f6ccb6d1e8f8c308a863d2787db908a837f109ad1696a47458e",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/ods_ddl/upgrade/11_add_budget_snapshot_date.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/ods_ddl/upgrade/11_add_budget_snapshot_date.sql",
+      "sha256": "78a9d88b6180d75e2882d4d7335e57a93642c3e8ebe92e3c3b0a673b7e549771",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/package-contract.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/package-contract.yml",
+      "sha256": "be8526b1387a0061d9f4896526fba686e1f74a37967ab5806c1a34848a803249",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/generic/unique_combination.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/generic/unique_combination.sql",
+      "sha256": "19fd8e79c2af51e65d41b9f4c7ffb07fedb7b2b9a0637f75b0de073d070aa16d",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/test_biz_dwd_budget_snapshot_key_unique.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/test_biz_dwd_budget_snapshot_key_unique.sql",
+      "sha256": "baf3975711e070db4116b5b5b8e230b2067a2a5cf1ac8c15a02278be647f19c4",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/test_eqp_deadline_after_parent.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/test_eqp_deadline_after_parent.sql",
+      "sha256": "f922b37809ac5666da7cf8a0c129d3b014aec96bab145aadc1d6be13f540a915",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/test_eqp_milestone_frame_complete.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/test_eqp_milestone_frame_complete.sql",
+      "sha256": "1ba49d4e4755055f4e5cbe902f4de3f0d4fabac8b74574453bc51b0b3847cbd6",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/test_eqp_node_data_error.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/test_eqp_node_data_error.sql",
+      "sha256": "207ec86d39798ed35a699bf1fbeebd1e093b1ff61db3805d79441bbf7fede628",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/test_eqp_node_import_duplicate.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/test_eqp_node_import_duplicate.sql",
+      "sha256": "c5ef5c6780984c0b43a42e136acc827eb51e61d86098c93dc365fac754a07b46",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/test_eqp_node_import_orphan_task.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/test_eqp_node_import_orphan_task.sql",
+      "sha256": "6424358db26b3d0be2cb2028fb956f69c7d620d0201a98c4cac34448e93c97fa",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/test_eqp_node_order_anomaly.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/test_eqp_node_order_anomaly.sql",
+      "sha256": "d9c63ce30aa1d776b466db19b79090c6b5bf94201855fe855e3546f0b65be1a6",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/dbt_model/tests/test_eqp_rollup_amount_conflict.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/tests/test_eqp_rollup_amount_conflict.sql",
+      "sha256": "9c0205003d6447e882e792f30a1095cbbec108310c1edac6328a39593bd734ab",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/dbt_project.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/dbt_project.yml",
+      "sha256": "3e5eff13e7d3b9739442e47afc451296436b86f24fc112718a241c2eaa2b2b29",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/macros/dts_schema_only.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/macros/dts_schema_only.sql",
+      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_budget_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_budget_v2.sql",
+      "sha256": "59d69867b775e5b5eb83eca7f82ca1d05cbc69e4e72dfa90379efcbfa64a14a6",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_eqp_node_plan_import.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_eqp_node_plan_import.sql",
+      "sha256": "d07fc319a00e9fbe45242a5a27ebfffdc2a8cc4f22cbb1efe9602ea91125dbee",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_eqp_payment_plan.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_eqp_payment_plan.sql",
+      "sha256": "d30d82307969bc0987c11ea65e88441822a95b868bb253e4b9de1ca340e930d3",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_eqp_project_info.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_eqp_project_info.sql",
+      "sha256": "bc645ad0e044ffe79a54143593f54ae79a71d9ef3f14dff2f60168fbf951e9a1",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_eqp_risk.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_eqp_risk.sql",
+      "sha256": "b287390afc2192d2ec4140c19e9956e8a4f676601af1d84411f79500478bc4e9",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_material_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_material_info_v2.sql",
+      "sha256": "952ff5a2a890390677c1c8237f7c05d1cc2f1cf45a05d18f7993652c07d806f3",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_progress_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_progress_measure_v2.sql",
+      "sha256": "c3d3f14c396c77d87dda15c1b364a1a4e7a0a4f3ebba1a5c2613aaffa3228639",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_project_subject_domain_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_project_subject_domain_v2.sql",
+      "sha256": "4d50a0e858beb401bca0e2414a751dd3d75fcfd5937f054ecdb0046e91f10e05",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_quality_issue_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_quality_issue_v2.sql",
+      "sha256": "bdca11aaf068f8f67e798e5b067f83de0979726d59264c45ffb3635bf3edcd5c",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_quality_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_quality_measure_v2.sql",
+      "sha256": "8c713f7c8b2e06ff5114722bfae6bad3ca66ecb02341f150585fabdb01029180",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_risk_info_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_risk_info_v2.sql",
+      "sha256": "15e455f64ad03e26dbf4185be516edbe0732c4523bf91887cabbda31c4810e12",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_risk_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_risk_measure_v2.sql",
+      "sha256": "66125654d474c852f937e50616c6e74231bbafd924de37c61a66228f080d8f1b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_tech_state_measure_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_tech_state_measure_v2.sql",
+      "sha256": "daa5449a152c4504c3454fc31f577924183d913ab17e3845b2554544fb97995b",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/ods_tech_state_v2.sql",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/ods_tech_state_v2.sql",
+      "sha256": "bb6086f33337b8a86202529d6f0e692e113eba14aec6bad85fcf9af806015bdd",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/dbt_model/models/schema.yml",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/dbt_model/models/schema.yml",
+      "sha256": "e09969a673cf3ee2a80a4e86644a7e19b7d90177ab29a268c02348287a2b0802",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/ods/pjm-ods-model.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/ods/pjm-ods-model.zip",
+      "sha256": "a8c926f3d33798d92521e6a910faa670d37a8b958b58de7b7ca1dc46493b4558",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261014.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-20261014.zip",
+      "sha256": "0ce54d5f6e9288fa19a5d0a381cc9c8c3e4218f26f1199dfc9bef058b25ab8f7",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261015-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-20261015-integrated.zip",
+      "sha256": "5ae55d02b55d558bd6c916c815d2f4742e60bdb4770eb742ee30696b9fb92bf2",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261018-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-20261018-integrated.zip",
+      "sha256": "fb0f148e529db9b394f188d287cf9f74098350230ebec5e0b5e33b5e352334e1",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261020-r2-integrated.zip",
+      "destination": "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip",
+      "sha256": "6870a52309ebd5f43a4cf050b60652610d891cdcd218f9988ca26f7019811395",
+      "kind": "formal-package",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-v4.zip",
+      "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-v4.zip",
+      "sha256": "92e0242727e4014f0803c3df2ce68996539fecf08c2bf83daa8c269c672f6ddb",
+      "kind": "legacy-input",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/planning/model-map.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/01-planning/pjm/model-map.csv",
+      "sha256": "b682fca10cc520c71971cec77d4c28c220dfe1016fdc6772cc2c9afb82e8e772",
+      "kind": "planning",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/candidates/gpmc-strategic-overview-v5-dark.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/drafts/gpmc-strategic-overview-v5-dark.json",
+      "sha256": "b2212a45f410057c0e4ea288e8248c0d12283419903d7f42c8faebd0319c0398",
+      "kind": "draft-application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/candidates/gpmc-strategic-overview-v5-light.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/drafts/gpmc-strategic-overview-v5-light.json",
+      "sha256": "1b1506bd019b47a3929acd5e0d67b16d15737327ff358e8fa81b22ad8934a80e",
+      "kind": "draft-application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
+      "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-budget-board-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-budget-board-v4.json",
+      "sha256": "a6dda499cb099345812d30154b8fb3bbd79f8e78f3bb19f1ce22527bfe4d6fe7",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-drill-budget-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-drill-budget-v4.json",
+      "sha256": "f90e3ecb7b9c35f90079b94da21723a1128296b99926dafe5d10a152e772e762",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-drill-execution-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-drill-execution-v4.json",
+      "sha256": "ab2963338533a9bf884630e278997dfc99a127dba6a879f52c9b3917f0de2e36",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-drill-quality-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-drill-quality-v4.json",
+      "sha256": "ddf811bd394a06065b0018c0c347da9ab998f119cbba947d4c77875987739c0c",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-drill-risk-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-drill-risk-v4.json",
+      "sha256": "eab64d92e2595ab0f3e4c2723538137ac3830df387cf8870a82cc64b8798373c",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-drill-tech-state-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-drill-tech-state-v4.json",
+      "sha256": "01910dea8f8e543aa0e02cb48ef4ece658c58df81907f5105913a83e8bee601a",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-execution-board-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-execution-board-v4.json",
+      "sha256": "338d923305de9f32780aa793daa0dc61028abe8f9f26ab2ec525764fc3223029",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-overview-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-overview-v4.json",
+      "sha256": "953dbcac23cca96f6a8e09c30d9141eae9e8ef8e6677d11c1f9d99d0b8b975ad",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-quality-board-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-quality-board-v4.json",
+      "sha256": "f036c6bc46a8be0030494ed2ed3b765040a91f4c438aa02375bb3f75d25255dc",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-risk-board-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-risk-board-v4.json",
+      "sha256": "e9990191b84555b577c71e2f94c762864704d62fa755eb1004c96a89b87a6958",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-strategic-overview-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-strategic-overview-v4.json",
+      "sha256": "768aa79b28ea85d63ce76d9777f352d8992beddb5d0f9157a6e6287124cc4cf1",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-tech-state-board-v4.json",
+      "destination": "worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-tech-state-board-v4.json",
+      "sha256": "c0abc2d8c5490bdfa60a14fa4803d200e5eafb798a15cf4a525f115eef307a9b",
+      "kind": "application",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_node_plan_import.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_node_plan_import.csv",
+      "sha256": "ffa26cbfb816ac7172f91fbc3c33e05d44f8c53c2c02159d627eb222bbf868ff",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_node_plan_import.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_node_plan_import.xlsx",
+      "sha256": "1feea84785bfb7fd6ddb1baa4b6ae4ecf803cc06e29fe7cb7e39312f31678334",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_payment_plan.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_payment_plan.csv",
+      "sha256": "b1985ff59735e9b8f164b20566b9f7248ad3366dfe783038ef0163da00a09c37",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_payment_plan.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_payment_plan.xlsx",
+      "sha256": "0d438eec77021e9b8cecf09fc06fa5481d5b0844a0d9c91bf5a7fc5abeccdbd0",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_project_info.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_project_info.csv",
+      "sha256": "241391aed4c1b680da2782617bdfc52ba4bc459917333e6c1ade9ae731fb7ecd",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_project_info.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_project_info.xlsx",
+      "sha256": "fca7f399ed37f5a2242b2008dcd78d5348d7432460008cf2b1060aafc471347f",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_risk.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_risk.csv",
+      "sha256": "1c9ea94ea1d90ce2be083c7f3a83da3634c40448d8d355b35abe354a36a8daa7",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/ods_eqp_risk.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/ods_eqp_risk.xlsx",
+      "sha256": "4e41df6afffa11ca0d53ea2b4abf1574d4efc3e31e4280b84202b98fd635ab39",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/templates/项目1014.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/templates/项目1014.xlsx",
+      "sha256": "4ed2ced4c04f2fe0b3002712a00360caaedced762d9471f7bff991e80d1a6abc",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/tools/node-plan/项目节点计划转换.html",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/preparation/node-plan/项目节点计划转换.html",
+      "sha256": "45ce5aaf23291e9fb0f8af0492b89be9fbee6e5ec1c4b8e6d2b90c5035d3ad50",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/原始信息表.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/eqp/原始信息表.xlsx",
+      "sha256": "927d5859e04751324fcecb9534da1d0ae0136b2dc11170de61a22ceec6122cc0",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_budget_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_budget_v2.csv",
+      "sha256": "c1c4df4c5285e146ffc07761a16bc7815aec9060c4745c9526b71ef1c7f4319a",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_budget_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_budget_v2.xlsx",
+      "sha256": "0bb5566c0275ef93be3f9ae407bfaa3b31e7054a6e926964e611b1753ef256c0",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_material_info_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_material_info_v2.csv",
+      "sha256": "386c156935a6d02e04d94f34ec5ed2b9347340f9481e8317ab66478332aff752",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_material_info_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_material_info_v2.xlsx",
+      "sha256": "e9c3a98d2f0849abaa9251f05fe9a5b71d864232914ae40c7eb0664244263076",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_progress_measure_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_progress_measure_v2.csv",
+      "sha256": "113087b1dd6a66cd6af16cb2ccf31d372124f26ce78aa0a2682104b75fd61176",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_progress_measure_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_progress_measure_v2.xlsx",
+      "sha256": "7f1dc2776653a4a59d4d4ec73b3b0039ebdb0e31991bf5a9f404c40afb485b39",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_project_subject_domain_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_project_subject_domain_v2.csv",
+      "sha256": "b0d0bfcf0699b064a552f1e99c7ff3019fcc80613ab250a992f2f2bbe77b37c7",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_project_subject_domain_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_project_subject_domain_v2.xlsx",
+      "sha256": "e4ec4c15f7de865458116c088acce2b15cb51b1f2b103a972fd35552b03f9cdd",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_quality_issue_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_quality_issue_v2.csv",
+      "sha256": "38f0aa82d565e5a2359b954c3109ce92acaaa25d6fa49a63faa9f1fef8658155",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_quality_issue_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_quality_issue_v2.xlsx",
+      "sha256": "252d578c18d787c08e9a86450e945cf4cb91e00808ef2bd63215deda8b9ba83e",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_quality_measure_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_quality_measure_v2.csv",
+      "sha256": "ec3ff74c12eb55d7e861a6a1b218fcf4f35e79cba5b76d8c3b672ba3ab813cdf",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_quality_measure_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_quality_measure_v2.xlsx",
+      "sha256": "a9aa011ae427dceb2f4c8c34beab3825e507cab5898f7bd2aeade4aa147ac984",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_risk_info_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_risk_info_v2.csv",
+      "sha256": "4603534a8fc57fb616f6f5eef799f1e97eee17c534e5ebc201c24a800ca3c7f0",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_risk_info_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_risk_info_v2.xlsx",
+      "sha256": "430a8708d1049175f240f5eed97c398014614af30dc18adf2e04a4e920ed83de",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_risk_measure_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_risk_measure_v2.csv",
+      "sha256": "220aac436f9b1774a63523dd5810e49352cf22bf63fb83714cafce5145bb70d7",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_risk_measure_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_risk_measure_v2.xlsx",
+      "sha256": "7024f4eb3fc5525acb7ff3e439b3f15b45a8e1d846585d24c921bdbbe9fac5cc",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_tech_state_measure_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_tech_state_measure_v2.csv",
+      "sha256": "465b753cdfdb925d971cc82c05e93fc635106e3409852186a5e92178ca17e320",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_tech_state_measure_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_tech_state_measure_v2.xlsx",
+      "sha256": "9512a444a087bdd2e047a0b1b51544b82fd69cba02fa4f6406358365be7f343d",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_tech_state_v2.csv",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_tech_state_v2.csv",
+      "sha256": "5904fed21a08e6f3a179413c9f6848ba53021e0e34f61d07c4aa1b574a5adf53",
+      "kind": "ingestion",
+      "protectedBytes": true
+    },
+    {
+      "source": "worklog/v2.2.3/s10/it/pjm/testdata/project-management/ods_tech_state_v2.xlsx",
+      "destination": "worklog/v2.2.3/s10/datagovernance/02-ingestion/pjm/ods_tech_state_v2.xlsx",
+      "sha256": "5cf1c044a9dceaf98c73d50a659cd159bba2df64fa5a7cf8498d8cadb22eeeb1",
+      "kind": "ingestion",
+      "protectedBytes": true
+    }
+  ]
+}
