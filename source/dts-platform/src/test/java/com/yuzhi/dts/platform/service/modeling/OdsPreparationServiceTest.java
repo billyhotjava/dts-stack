@@ -195,6 +195,36 @@ class OdsPreparationServiceTest {
         assertThatThrownBy(()->asUser("ROLE_INST_DATA_OWNER",()->service.inspectForUser("tenant",modelId)))
             .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("无权维护");
     }
+    @Test void anImportedStructureWithoutTheCopiedDeclarationUsesTheModelSqlDbtBuildsFrom() {
+        importedWithoutCopiedColumns();
+        when(implementations.compiledModelSql(node.implementation())).thenReturn(java.util.Optional.of(
+            "{{ config(materialized='dts_schema_only', dts_columns=[{'name': 'id', 'data_type': 'bigint', 'nullable': False, 'identity': True},"
+                + " {'name': 'name', 'data_type': 'varchar(500)', 'nullable': True},"
+                + " {'name': '_dts_import_time', 'data_type': 'timestamp', 'nullable': True, 'default': 'CURRENT_TIMESTAMP'}],"
+                + " dts_primary_keys=['id']) }}\nselect 1 where false"));
+
+        var preview=service.preview("tenant",List.of(node)).getFirst();
+
+        assertThat(preview.declaredColumns()).containsExactly(
+            new OdsSchemaDiff.Column("id","bigint",false,true,"GENERATED",null),
+            new OdsSchemaDiff.Column("name","varchar(500)",true,false,"NONE",null),
+            new OdsSchemaDiff.Column("_dts_import_time","timestamp",true,false,"NONE","CURRENT_TIMESTAMP"));
+    }
+    @Test void anImportedStructureWhoseSqlCannotBeReadFailsInsteadOfGuessingFromLogicalTypes() {
+        importedWithoutCopiedColumns();
+        when(implementations.compiledModelSql(node.implementation())).thenReturn(java.util.Optional.empty());
+
+        assertThatThrownBy(()->service.preview("tenant",List.of(node))).hasMessage("ODS_DECLARED_COLUMNS_INVALID");
+    }
+    private void importedWithoutCopiedColumns() {
+        when(node.model().fields()).thenReturn(List.of(
+            new ModelSpecContract.ModelField("id","BIGINT",false,null,ModelSpecContract.FieldRole.KEY,"INTERNAL"),
+            new ModelSpecContract.ModelField("name","STRING",true,null,ModelSpecContract.FieldRole.ATTRIBUTE,"INTERNAL"),
+            new ModelSpecContract.ModelField("_dts_import_time","TIMESTAMP",true,null,ModelSpecContract.FieldRole.ATTRIBUTE,"INTERNAL")));
+        when(node.implementation().ownership()).thenReturn(ModelSpecContract.ImplementationMode.DBT_MANAGED);
+        when(node.implementation().inputs()).thenReturn(List.of(
+            new ModelLifecycleContract.GeneratedInput("DBT",Map.of("buildMode","SCHEMA_ONLY"))));
+    }
     private void editableFixture() {
         when(models.get("tenant",modelId)).thenReturn(node.model());
         when(implementations.findImplementation("tenant",modelId)).thenReturn(java.util.Optional.of(node.implementation()));

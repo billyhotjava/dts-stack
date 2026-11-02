@@ -98,7 +98,7 @@ public class ModelIngestionTargetService {
         return new Target(1, id, model.revision(), model.checksum(), implementation.implementationRevision(), implementation.implementationChecksum(),
             environment, candidate.id(), physical.pipelineRunGroupId(), target.sourceId(), physical.databaseName(), physical.schemaName(), physical.identifier(),
             OdsPreparationService.structure(model,implementation)
-                ? OdsPreparationService.columns(model,implementation).stream().map(field -> new Column(field.name(),field.dataType(),field.nullable(),field.primaryKey())).toList()
+                ? OdsPreparationService.columns(model,implementation,implementations).stream().map(field -> new Column(field.name(),field.dataType(),field.nullable(),field.primaryKey())).toList()
                 : model.fields().stream().map(field -> new Column(field.name(), ModelFieldPhysicalTypeContract.requireSupported(field.dataType()).postgresType(),
                     field.nullable(), field.role() == ModelSpecContract.FieldRole.KEY)).toList(),objectId,physicalVersion);
     }

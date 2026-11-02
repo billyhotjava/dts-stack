@@ -869,6 +869,36 @@ public class ModelLifecycleRepository {
         );
     }
 
+    /** The model SQL a DBT-managed implementation builds from: the same text the dbt run receives. */
+    public Optional<String> compiledModelSql(ImplementationView implementation) {
+        if (implementation == null || implementation.ownership() != ImplementationMode.DBT_MANAGED) return Optional.empty();
+        List<String> contents = jdbcTemplate.queryForList(
+            """
+            select distinct a.content
+              from modeling_dbt_artifact a
+             where a.model_spec_id = ?
+               and a.revision = ?
+               and a.model_checksum = ?
+               and a.implementation_revision = ?
+               and a.ownership = ?
+               and a.project_key = ?
+               and a.dbt_unique_id = ?
+               and a.artifact_type = 'SQL'
+               and a.node_kind = 'MODEL'
+               and a.status = 'COMPILED'
+            """,
+            String.class,
+            implementation.modelSpecId(),
+            implementation.revision(),
+            implementation.modelChecksum(),
+            implementation.implementationRevision(),
+            implementation.ownership().name(),
+            implementation.projectKey(),
+            implementation.dbtUniqueId()
+        );
+        return contents.size() == 1 ? Optional.ofNullable(contents.getFirst()) : Optional.empty();
+    }
+
     public java.util.Set<String> currentArtifactTypes(
         String tenantId,
         UUID modelSpecId,

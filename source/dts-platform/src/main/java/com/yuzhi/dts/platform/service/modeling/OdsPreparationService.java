@@ -180,7 +180,7 @@ public class OdsPreparationService {
                             .filter(t -> t.table().equals(name))
                             .findFirst()
                             .orElse(null);
-            List<OdsSchemaDiff.Column> expected = columns(node.model(), node.implementation());
+            List<OdsSchemaDiff.Column> expected = columns(node.model(), node.implementation(), implementations);
             if (ownership == null && duplicates.get(name) == 1)
                 ownership = recoverOwnCreation(tenant, node, target, name, observed, expected);
             boolean managed =
@@ -505,11 +505,25 @@ public class OdsPreparationService {
         return value;
     }
 
+    /**
+     * The structure dbt will build or verify. An imported (DBT) structure declares it in its model
+     * SQL; packages imported before 2026-11-02 lack the {@code odsColumns} copy, so it is read from
+     * that SQL rather than guessed from the logical field types (which lost identity, defaults and
+     * lengths and made dbt reject the table it then found).
+     */
     static List<OdsSchemaDiff.Column> columns(
             ModelSpecContract.ModelSpecView model,
-            ModelLifecycleContract.ImplementationView implementation) {
+            ModelLifecycleContract.ImplementationView implementation,
+            ModelLifecycleRepository artifacts) {
         var generated = (ModelLifecycleContract.GeneratedInput) implementation.inputs().getFirst();
         Object declared = generated.config().get("odsColumns");
+        if (declared == null && "DBT".equals(generated.generatorType())) {
+            declared =
+                    OdsDeclaredColumns.fromModelSql(
+                            artifacts == null
+                                    ? null
+                                    : artifacts.compiledModelSql(implementation).orElse(null));
+        }
         Map<String, Map<?, ?>> byName = new LinkedHashMap<>();
         if (declared instanceof List<?> values)
             for (Object item : values) {
