@@ -43,6 +43,18 @@ public class ModelMaterializationPlanService {
     private ModelSpecPlanWriteAccessPort access;
     @org.springframework.beans.factory.annotation.Autowired
     private OdsPreparationService odsPreparation;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository builds;
+    private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(ModelMaterializationPlanService.class);
+    /** Parsing large imported SQL takes up to a second; previews repeat for the same compiled artifacts. */
+    private final Map<String, List<ModelingSqlReadSetGuard.SyntaxProblem>> syntaxChecks = java.util.Collections.synchronizedMap(
+        new LinkedHashMap<>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<String, List<ModelingSqlReadSetGuard.SyntaxProblem>> eldest) {
+                return size() > 64;
+            }
+        }
+    );
     private final ModelImplementationDependencyService dependencies;
     private final ModelMaterializationPlanRelationPort relations;
     private final ModelMaterializationProperties properties;
@@ -177,6 +189,7 @@ public class ModelMaterializationPlanService {
             })
             .sorted(OrderedEntry.STABLE_ORDER)
             .toList();
+        blockers.addAll(sqlTextBlockers(tenantId, resolution, entries));
         List<OdsPreparationService.Preparation> ods = List.of();
         if (odsPreparation != null) {
             try {
@@ -191,16 +204,18 @@ public class ModelMaterializationPlanService {
                     java.util.stream.Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item));
                 for (var node : resolution.models().values()) {
                     if (included.contains(node.model().id()) && !odsById.containsKey(node.model().id()) &&
-                        hasPendingOdsData(node.model().id(), resolution, odsById, new java.util.HashSet<>())) {
+                        OdsDataReadiness.pending(node.model().id(), resolution, odsById, new java.util.HashSet<>())) {
                         blockers.add(new Blocker("ODS_UPSTREAM_DATA_NOT_READY",node.model().id(),
                             "上游 ODS 尚待接入或核对数据；可先单独构建贴源表，数据就绪后重新生成计划",Map.of()));
                     }
                 }
             } catch (RuntimeException unavailable) {
+                String reason = inspectionFailure(unavailable);
+                LOG.warn("event=ods_schema_inspection_unavailable plan={} reason={}", command.planId(), reason, unavailable);
                 for (var node : resolution.models().values()) {
                     if (OdsPreparationService.structure(node.model(),node.implementation())) {
                         blockers.add(new Blocker("ODS_SCHEMA_INSPECTION_UNAVAILABLE",node.model().id(),
-                            "无法检查 ODS 实际结构，请核对数仓配置及读取权限后重新检查",Map.of()));
+                            "无法检查 ODS 实际结构（" + reason + "），请核对数仓配置及读取权限后重新检查",Map.of()));
                     }
                 }
             }
@@ -275,14 +290,72 @@ public class ModelMaterializationPlanService {
         return new ValidatedPlan(current, ordered);
     }
 
-    private static boolean hasPendingOdsData(UUID id, PlanResolution resolution,
-        Map<UUID, OdsPreparationService.Preparation> ods, Set<UUID> visited) {
-        if (!visited.add(id)) return false;
-        var preparation = ods.get(id);
-        if (preparation != null) return !OdsDataReadiness.ready(preparation);
-        var node = resolution.models().get(id);
-        return node != null && node.dependencySnapshot().modelInputs().stream()
-            .anyMatch(input -> hasPendingOdsData(input.modelSpecId(),resolution,ods,visited));
+    /**
+     * Runs the text part of the dispatch SQL check on the compiled SQL of every model this plan would build, so
+     * a disallowed function or syntax shows up in the build check instead of failing the release candidate later.
+     * Models that are not compiled yet are skipped; dispatch still runs the full check.
+     */
+    private List<Blocker> sqlTextBlockers(String tenantId, PlanResolution resolution, List<OrderedEntry> entries) {
+        if (builds == null) return List.of();
+        List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> compiled = new ArrayList<>();
+        StringBuilder key = new StringBuilder(tenantId);
+        for (OrderedEntry entry : entries) {
+            if (entry.action() != Action.BUILD) continue;
+            ResolvedModel node = resolution.models().get(entry.modelSpecId());
+            if (node == null || node.implementation() == null || node.implementation().ownership() == null) continue;
+            Snapshot snapshot = node.dependencySnapshot();
+            List<com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository.BuildArtifact> artifacts;
+            try {
+                artifacts = builds.currentArtifacts(
+                    tenantId,
+                    node.model().id(),
+                    snapshot.modelRevision(),
+                    snapshot.modelChecksum(),
+                    snapshot.implementationRevision(),
+                    node.implementation().ownership().name()
+                );
+            } catch (RuntimeException unavailable) {
+                LOG.warn("event=plan_sql_text_check_skipped model={} reason={}", node.model().id(), unavailable.toString());
+                continue;
+            }
+            if (artifacts.isEmpty()) continue;
+            artifacts.forEach(artifact -> key.append('|').append(node.model().id()).append(':').append(artifact.contentChecksum()));
+            compiled.add(
+                new com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry(
+                    node.model().id(),
+                    snapshot.modelRevision(),
+                    snapshot.modelChecksum(),
+                    snapshot.implementationRevision(),
+                    snapshot.implementationChecksum(),
+                    Objects.toString(node.implementation().dbtUniqueId(), node.model().id().toString()),
+                    artifacts.stream()
+                        .map(artifact -> new com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact(
+                            artifact.path(),
+                            artifact.contentChecksum(),
+                            artifact.content()
+                        ))
+                        .toList()
+                )
+            );
+        }
+        if (compiled.isEmpty()) return List.of();
+        List<ModelingSqlReadSetGuard.SyntaxProblem> problems = syntaxChecks.get(key.toString());
+        if (problems == null) {
+            problems = ModelingSqlReadSetGuard.syntaxProblems(compiled);
+            syntaxChecks.put(key.toString(), problems);
+        }
+        return problems
+            .stream()
+            .map(problem -> new Blocker(ModelingSqlReadSetGuard.CODE, problem.modelSpecId(), problem.message(), Map.of()))
+            .toList();
+    }
+
+    private static String inspectionFailure(RuntimeException failure) {
+        String message = failure.getMessage();
+        String text = message == null || message.isBlank()
+            ? failure.getClass().getSimpleName()
+            : message.strip().lines().findFirst().orElse("");
+        return text.length() > 200 ? text.substring(0, 200) + "…" : text;
     }
 
     private static Set<UUID> requiredNodes(

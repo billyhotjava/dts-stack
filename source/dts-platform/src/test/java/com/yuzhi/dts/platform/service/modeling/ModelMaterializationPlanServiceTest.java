@@ -80,6 +80,30 @@ class ModelMaterializationPlanServiceTest {
     }
 
     @Test
+    void buildCheckReportsDisallowedSqlBeforeACandidateIsCreated() {
+        when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
+            .thenReturn(Map.of());
+        var builds = mock(com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "builds", builds);
+        ModelLifecycleContract.ImplementationView dws = resolution.models().get(DWS_ID).implementation();
+        when(dws.ownership()).thenReturn(ModelSpecContract.ImplementationMode.DESIGNER_GENERATED);
+        when(builds.currentArtifacts(TENANT, DWS_ID, 1, MODEL_CHECKSUM, 1, "DESIGNER_GENERATED")).thenReturn(List.of(
+            new com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository.BuildArtifact(
+                "models/dws.sql", "9".repeat(64), "select pg_read_file('x') as v from {{ ref('dim') }}")));
+
+        var preview = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
+        var again = service.preview(TENANT, command(Strategy.WITH_MISSING_UPSTREAMS));
+
+        assertThat(preview.canStart()).isFalse();
+        assertThat(preview.blockers()).singleElement().satisfies(blocker -> {
+            assertThat(blocker.code()).isEqualTo("MODELING_SOURCE_READ_SET_UNVERIFIABLE");
+            assertThat(blocker.modelSpecId()).isEqualTo(DWS_ID);
+            assertThat(blocker.message()).contains("函数 pg_read_file").contains("models/dws.sql");
+        });
+        assertThat(again.planChecksum()).isEqualTo(preview.planChecksum());
+    }
+
+    @Test
     void stopsClosureAtAnExactVerifiedReusableRelation() {
         when(relations.findLatest(eq(TENANT), eq(PLAN_ID), eq("dev"), eq("postgres-primary"), eq("postgres"), anyList()))
             .thenReturn(Map.of(DWS_ID, observation(DWS_ID, "4".repeat(64))));

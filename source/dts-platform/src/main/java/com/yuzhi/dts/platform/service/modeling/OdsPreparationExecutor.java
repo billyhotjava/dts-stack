@@ -223,14 +223,7 @@ public class OdsPreparationExecutor {
             ModelImplementationDependencyService.PlanResolution resolution,
             Map<UUID, OdsPreparationService.Preparation> views,
             Set<UUID> visited) {
-        if (!visited.add(id)) return false;
-        var view = views.get(id);
-        if (view != null) return !OdsDataReadiness.ready(view);
-        var model = resolution.models().get(id);
-        return model != null
-                && model.dependencySnapshot().modelInputs().stream()
-                        .anyMatch(
-                                input -> pending(input.modelSpecId(), resolution, views, visited));
+        return OdsDataReadiness.pending(id, resolution, views, visited);
     }
 
     private static ModelReleaseCandidateException fail(String code) {

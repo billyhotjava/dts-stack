@@ -14,18 +14,18 @@ public final class ModelingSqlReadSetGuard {
     static final int PARSE_TIMEOUT_MILLIS = 15_000;
     private static final Pattern STATIC_REFERENCE = Pattern.compile("\\{\\{\\s*(?:ref|source)\\s*\\(\\s*(['\"])[A-Za-z_][A-Za-z0-9_]*\\1(?:\\s*,\\s*(['\"])[A-Za-z_][A-Za-z0-9_]*\\2)?\\s*\\)\\s*}}", Pattern.CASE_INSENSITIVE);
     public static void requireDeclared(String sql, Collection<String> physicalReferences) {
-        requireDeclared(sql, physicalReferences, ModelingSafeMacroLibrary.EMPTY);
+        requireDeclared(sql, physicalReferences, ModelingSafeMacroLibrary.EMPTY, true);
     }
     /** Same check with the artifact path added to the reason, so a failed build names the file. */
-    private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros, String path) {
+    private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros, String path, boolean checkTables) {
         try {
-            requireDeclared(sql, physicalReferences, macros);
+            requireDeclared(sql, physicalReferences, macros, checkTables);
         } catch (ModelSpecException failure) {
             if (!CODE.equals(failure.code())) throw failure;
             throw located(failure, path);
         }
     }
-    private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros) {
+    private static void requireDeclared(String sql, Collection<String> physicalReferences, ModelingSafeMacroLibrary macros, boolean checkTables) {
         Set<String> allowed = new HashSet<>();
         if (physicalReferences != null) physicalReferences.forEach(ref -> { if (ref != null) allowed.add(normalize(ref)); });
         // Safe expression macros are inlined first so the relations they wrap are still verified below.
@@ -40,14 +40,16 @@ public final class ModelingSqlReadSetGuard {
         matcher.appendTail(resolved);
         // Dynamic Jinja is handled by the existing dbt compiler; it cannot establish an authorization read set.
         if (resolved.indexOf("{{") >= 0 || resolved.indexOf("{#") >= 0 || resolved.indexOf("{%") >= 0) {
-            throw denied("含有无法静态核验的 Jinja 写法（{% %}、{# #} 或未登记的宏、变量）");
+            throw denied(UNRESOLVED_JINJA);
         }
         Set<String> tables;
         try {
             tables = QualitySqlScopeValidator.modelingReadTables(resolved.toString(), PARSE_TIMEOUT_MILLIS);
         } catch (IllegalArgumentException failure) {
-            throw denied(failure instanceof QualitySqlScopeValidator.ModelingReadSetRejected ? failure.getMessage() : "SQL 无法解析");
+            throw denied(failure instanceof QualitySqlScopeValidator.ModelingReadSetRejected
+                ? PLACEHOLDER.matcher(failure.getMessage()).replaceAll("{{ ref(...) }}") : "SQL 无法解析");
         }
+        if (!checkTables) return;
         List<String> undeclared = tables.stream().map(ModelingSqlReadSetGuard::normalize)
             .filter(table -> !allowed.contains(table)).distinct().sorted().toList();
         if (!undeclared.isEmpty()) {
@@ -135,12 +137,58 @@ public final class ModelingSqlReadSetGuard {
     public static void requireArtifacts(java.util.List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries,
         java.util.List<ModelMaterializationSourceAvailabilityGuard.PinnedSourceDefinition> sources) {
         var references = sources.stream().map(source -> source.schemaName() + "." + source.tableName()).toList();
-        var sqlArtifacts = entries.stream().flatMap(entry -> entry.artifacts().stream())
+        ModelingSafeMacroLibrary macros = macroLibrary(entries);
+        sqlArtifacts(entries).stream().filter(artifact -> !isMacro(artifact))
+            .forEach(artifact -> requireDeclared(artifact.content(), references, macros, artifact.path(), true));
+    }
+
+    /** One model's first text problem found by {@link #syntaxProblems}. */
+    public record SyntaxProblem(UUID modelSpecId, String message) {}
+
+    /**
+     * Build-check preview: the per-file checks of {@link #requireArtifacts} that depend only on the SQL text
+     * (functions, casts, syntax, config literals). Undeclared tables, unresolved Jinja and macro-library problems
+     * depend on the exact source pins and artifact set fixed at dispatch, so they are left to the dispatch check;
+     * this method never reports a problem the dispatch check would not.
+     */
+    public static List<SyntaxProblem> syntaxProblems(List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries) {
+        ModelingSafeMacroLibrary macros;
+        try {
+            macros = macroLibrary(entries);
+        } catch (ModelSpecException failure) {
+            if (!CODE.equals(failure.code())) throw failure;
+            return List.of();
+        }
+        List<SyntaxProblem> problems = new ArrayList<>();
+        for (var entry : entries) {
+            for (var artifact : sqlArtifacts(List.of(entry))) {
+                if (isMacro(artifact)) continue;
+                try {
+                    requireDeclared(artifact.content(), List.of(), macros, artifact.path(), false);
+                } catch (ModelSpecException failure) {
+                    if (!CODE.equals(failure.code())) throw failure;
+                    Object reason = failure.details() instanceof Map<?, ?> details ? details.get("reason") : null;
+                    if (UNRESOLVED_JINJA.equals(reason)) continue;
+                    problems.add(new SyntaxProblem(entry.modelSpecId(), failure.getMessage()));
+                    break;
+                }
+            }
+        }
+        return List.copyOf(problems);
+    }
+
+    private static List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact> sqlArtifacts(
+        List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries) {
+        return entries.stream().flatMap(entry -> entry.artifacts().stream())
             .filter(artifact -> artifact.path().toLowerCase(Locale.ROOT).endsWith(".sql"))
             .filter(artifact -> !RuntimeProvidedDbtMacros.contains(artifact.path(), artifact.content())).toList();
+    }
+
+    private static ModelingSafeMacroLibrary macroLibrary(
+        List<com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry> entries) {
         // Several models may carry the same macro file; identical copies count once, diverging copies are ambiguous.
         Map<String, String> macroFiles = new LinkedHashMap<>();
-        for (var artifact : sqlArtifacts) {
+        for (var artifact : sqlArtifacts(entries)) {
             if (!isMacro(artifact)) continue;
             String previous = macroFiles.putIfAbsent(artifact.path().replace('\\', '/').toLowerCase(Locale.ROOT), Objects.toString(artifact.content(), ""));
             if (previous != null && !previous.equals(Objects.toString(artifact.content(), ""))) {
@@ -149,13 +197,16 @@ public final class ModelingSqlReadSetGuard {
         }
         ModelingSafeMacroLibrary macros = ModelingSafeMacroLibrary.parse(macroFiles.values());
         if (macros == null) throw denied("宏文件不能按安全宏解析（只支持由参数和允许函数组成的纯表达式宏）");
-        sqlArtifacts.stream().filter(artifact -> !isMacro(artifact)).forEach(artifact -> requireDeclared(artifact.content(), references, macros, artifact.path()));
+        return macros;
     }
     private static boolean isMacro(com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact artifact) {
         return artifact.path().replace('\\', '/').toLowerCase(Locale.ROOT).startsWith("macros/");
     }
     private static String normalize(String ref) { String value = ref.trim().replace("`", ""); return value.contains("\"") ? value.replace("\"", "") : value.toLowerCase(Locale.ROOT); }
     static final String CODE = "MODELING_SOURCE_READ_SET_UNVERIFIABLE";
+    private static final String UNRESOLVED_JINJA = "含有无法静态核验的 Jinja 写法（{% %}、{# #} 或未登记的宏、变量）";
+    /** Internal stand-ins for ref()/source(); they must not leak into messages (and keep preview checksums stable). */
+    private static final Pattern PLACEHOLDER = Pattern.compile("f9_declared_[0-9a-f]{32}_[0-9]+");
     private static final String MESSAGE = "查询来源无法完整核验";
     private static ModelSpecException configDenied() {
         return denied("config(...) 的参数只能是字面量（字符串、数字、true/false、列表或字典）");

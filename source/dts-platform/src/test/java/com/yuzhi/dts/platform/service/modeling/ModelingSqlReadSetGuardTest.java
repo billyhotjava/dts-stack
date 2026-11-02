@@ -84,6 +84,24 @@ class ModelingSqlReadSetGuardTest {
             assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared(sql, List.of("ods.orders"))).isInstanceOf(ModelSpecException.class);
     }
 
+    @Test void previewReportsTextProblemsPerModelButLeavesSourcePinsToDispatch() {
+        java.util.UUID good = java.util.UUID.randomUUID(), bad = java.util.UUID.randomUUID(), undeclared = java.util.UUID.randomUUID();
+        var problems = ModelingSqlReadSetGuard.syntaxProblems(List.of(
+            entry(good, "models/good.sql", "select {{ nullif_placeholder('o.a') }} from {{ source('pm_ods_v2', 'budget_v2') }} o"),
+            entry(bad, "models/bad.sql", "select pg_read_file('x') from {{ ref('good') }}"),
+            entry(undeclared, "models/other.sql", "select o.code from ods.secret o"),
+            new CandidateArtifactEntry(java.util.UUID.randomUUID(), 1, "c", 1, "c", "macros",
+                List.of(new CandidateArtifact("macros/nullif_placeholder.sql", "c", NULLIF)))
+        ));
+        assertThat(problems).singleElement().satisfies(problem -> {
+            assertThat(problem.modelSpecId()).isEqualTo(bad);
+            assertThat(problem.message()).contains("函数 pg_read_file").contains("models/bad.sql").doesNotContain("f9_declared_");
+        });
+        assertThat(ModelingSqlReadSetGuard.syntaxProblems(List.of(entry(good, "models/m.sql", "select {{ missing_macro('x') }} from {{ ref('a') }}")))).isEmpty();
+    }
+    private static CandidateArtifactEntry entry(java.util.UUID id, String path, String sql) {
+        return new CandidateArtifactEntry(id, 1, "c", 1, "c", "model." + id, List.of(new CandidateArtifact(path, "c", sql)));
+    }
     @Test void denialsNameTheConcreteReason() {
         assertThatThrownBy(() -> ModelingSqlReadSetGuard.requireDeclared("select o.code from ods.orders o join ods.secret s on s.id = o.id", List.of("ods.orders")))
             .isInstanceOf(ModelSpecException.class).hasMessageContaining("未声明的表 ods.secret");

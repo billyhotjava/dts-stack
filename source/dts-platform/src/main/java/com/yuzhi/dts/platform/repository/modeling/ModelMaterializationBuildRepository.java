@@ -1901,51 +1901,7 @@ public class ModelMaterializationBuildRepository
     }
 
     private List<ArtifactRow> loadArtifacts(String tenantId, BuildEntryRow row) {
-        List<ArtifactRow> artifacts = jdbcTemplate.query(
-            """
-            select a.artifact_key, a.path, a.content_checksum, a.content,
-                   a.artifact_type, a.node_kind, a.dbt_unique_id
-              from modeling_dbt_artifact a
-              join modeling_model_spec s on s.id = a.model_spec_id
-             where s.tenant_id = ? and a.model_spec_id = ? and a.revision = ?
-               and a.model_checksum = ? and a.implementation_revision = ?
-               and a.ownership = ?
-               and (
-                    a.status = 'COMPILED'
-                    or (
-                        a.status = 'IMPORTED'
-                        and a.node_kind in ('STG', 'EPHEMERAL')
-                        and (lower(a.path) like 'models/%.sql' or lower(a.path) like 'macros/%.sql')
-                    )
-                    or (
-                        a.status = 'IMPORTED'
-                        and a.node_kind = 'SOURCE'
-                        and a.artifact_type = 'SCHEMA'
-                        and position('models/_dts_import_sources/' in lower(a.path)) = 1
-                    )
-               )
-               and (
-                    a.artifact_type in ('SQL', 'TEST', 'STG_SQL')
-                    or (
-                        a.artifact_type = 'SCHEMA'
-                        and (
-                            lower(a.path) like '%.yml'
-                            or lower(a.path) like '%.yaml'
-                        )
-                    )
-               )
-             order by a.artifact_key, a.id
-            """,
-            (result, rowNumber) ->
-                new ArtifactRow(
-                    result.getString("artifact_key"),
-                    result.getString("path"),
-                    result.getString("content_checksum"),
-                    result.getString("content"),
-                    result.getString("artifact_type"),
-                    result.getString("node_kind"),
-                    result.getString("dbt_unique_id")
-                ),
+        List<ArtifactRow> artifacts = queryArtifacts(
             tenantId,
             row.modelSpecId(),
             row.modelRevision(),
@@ -2650,6 +2606,86 @@ public class ModelMaterializationBuildRepository
         String settingsJson,
         String materialization
     ) {}
+
+    /**
+     * The lifecycle artifacts a release candidate would snapshot for this implementation right now; empty
+     * when it has not been compiled. Read-only, used by the build-check preview.
+     */
+    public List<BuildArtifact> currentArtifacts(
+        String tenantId,
+        UUID modelSpecId,
+        int modelRevision,
+        String modelChecksum,
+        int implementationRevision,
+        String ownership
+    ) {
+        return queryArtifacts(tenantId, modelSpecId, modelRevision, modelChecksum, implementationRevision, ownership)
+            .stream()
+            .map(artifact -> new BuildArtifact(artifact.path(), artifact.contentChecksum(), artifact.content()))
+            .toList();
+    }
+
+    private List<ArtifactRow> queryArtifacts(
+        String tenantId,
+        UUID modelSpecId,
+        int modelRevision,
+        String modelChecksum,
+        int implementationRevision,
+        String ownership
+    ) {
+        return jdbcTemplate.query(
+            """
+            select a.artifact_key, a.path, a.content_checksum, a.content,
+                   a.artifact_type, a.node_kind, a.dbt_unique_id
+              from modeling_dbt_artifact a
+              join modeling_model_spec s on s.id = a.model_spec_id
+             where s.tenant_id = ? and a.model_spec_id = ? and a.revision = ?
+               and a.model_checksum = ? and a.implementation_revision = ?
+               and a.ownership = ?
+               and (
+                    a.status = 'COMPILED'
+                    or (
+                        a.status = 'IMPORTED'
+                        and a.node_kind in ('STG', 'EPHEMERAL')
+                        and (lower(a.path) like 'models/%.sql' or lower(a.path) like 'macros/%.sql')
+                    )
+                    or (
+                        a.status = 'IMPORTED'
+                        and a.node_kind = 'SOURCE'
+                        and a.artifact_type = 'SCHEMA'
+                        and position('models/_dts_import_sources/' in lower(a.path)) = 1
+                    )
+               )
+               and (
+                    a.artifact_type in ('SQL', 'TEST', 'STG_SQL')
+                    or (
+                        a.artifact_type = 'SCHEMA'
+                        and (
+                            lower(a.path) like '%.yml'
+                            or lower(a.path) like '%.yaml'
+                        )
+                    )
+               )
+             order by a.artifact_key, a.id
+            """,
+            (result, rowNumber) ->
+                new ArtifactRow(
+                    result.getString("artifact_key"),
+                    result.getString("path"),
+                    result.getString("content_checksum"),
+                    result.getString("content"),
+                    result.getString("artifact_type"),
+                    result.getString("node_kind"),
+                    result.getString("dbt_unique_id")
+                ),
+            tenantId,
+            modelSpecId,
+            modelRevision,
+            modelChecksum,
+            implementationRevision,
+            ownership
+        );
+    }
 
     private record ArtifactRow(
         String artifactKey,
