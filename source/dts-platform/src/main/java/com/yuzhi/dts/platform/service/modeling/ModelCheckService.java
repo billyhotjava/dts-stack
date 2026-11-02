@@ -1,0 +1,322 @@
+package com.yuzhi.dts.platform.service.modeling;
+
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.PlanResolution;
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.ResolvedModel;
+import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Blocker;
+import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Preview;
+import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.PreviewCommand;
+import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService.ExpectedVersion;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelStatus;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.TargetAction;
+import com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.TargetView;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
+/**
+ * Stage 3 of the modeling flow: one request that checks everything the platform can check without reading business
+ * data, and lists the problems per model.
+ *
+ * <p>It compiles the selected models, computes the dependency plan (which also checks the SQL text and the ODS table
+ * structure), compares the other target tables with the warehouse and evaluates the classification needed for
+ * publishing. Every problem says what has to happen next: change the model, deal with the target table, wait for ODS
+ * data, or complete it before publishing. Only the first two stop a build.
+ */
+@Service
+public class ModelCheckService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(ModelCheckService.class);
+    private static final int MAX_MODELS = 100;
+
+    public enum IssueCategory {
+        /** The model's definition or processing must change. Stops the build. */
+        MODEL_CHANGE,
+        /** The target table must be dealt with first. Stops the build. */
+        TARGET,
+        /** ODS has no data yet; the tables can still be built and the trial follows automatically. */
+        WAIT_DATA,
+        /** Needed for publishing only; the build can go ahead. */
+        BEFORE_PUBLISH,
+    }
+
+    public record Issue(IssueCategory category, String code, String message, boolean blocking) {}
+
+    public record ModelCheck(
+        UUID modelSpecId,
+        String modelName,
+        int revision,
+        int implementationRevision,
+        String targetTable,
+        TargetAction targetAction,
+        List<Issue> issues
+    ) {}
+
+    /**
+     * {@code canBuild}: no problem stops a build (waiting for data does not). {@code checksum} changes whenever the
+     * models, the plan, the target tables or the problems change.
+     */
+    public record CheckResult(
+        String checksum,
+        Instant checkedAt,
+        boolean canBuild,
+        boolean waitingForData,
+        Map<IssueCategory, Long> counts,
+        List<ModelCheck> models,
+        List<Issue> general,
+        Preview plan
+    ) {}
+
+    public record CheckCommand(String environment, List<UUID> modelSpecIds, Strategy strategy) {}
+
+    private final ModelReleaseCandidateApplicationService candidates;
+    private final ModelImplementationDependencyService dependencies;
+    private final ModelLifecycleService lifecycle;
+    private final ModelStructureBuildService structures;
+    private final Clock clock;
+    private ModelClassificationPublishGate classifications;
+
+    public ModelCheckService(
+        ModelReleaseCandidateApplicationService candidates,
+        ModelImplementationDependencyService dependencies,
+        ModelLifecycleService lifecycle,
+        ModelStructureBuildService structures
+    ) {
+        this(candidates, dependencies, lifecycle, structures, Clock.systemUTC());
+    }
+
+    ModelCheckService(
+        ModelReleaseCandidateApplicationService candidates,
+        ModelImplementationDependencyService dependencies,
+        ModelLifecycleService lifecycle,
+        ModelStructureBuildService structures,
+        Clock clock
+    ) {
+        this.candidates = candidates;
+        this.dependencies = dependencies;
+        this.lifecycle = lifecycle;
+        this.structures = structures;
+        this.clock = clock;
+    }
+
+    @Autowired(required = false)
+    void setClassifications(ModelClassificationPublishGate classifications) {
+        this.classifications = classifications;
+    }
+
+    /** Not one transaction: each compile commits on its own, so one model that fails to compile never undoes another. */
+    public CheckResult check(String tenantId, String actorId, UUID planId, CheckCommand command) {
+        if (planId == null) throw invalid("planId is required");
+        if (command == null || command.environment() == null || command.environment().isBlank()) {
+            throw invalid("environment is required");
+        }
+        List<UUID> requested = command.modelSpecIds() == null ? List.of()
+            : command.modelSpecIds().stream().filter(Objects::nonNull).distinct().sorted().toList();
+        if (requested.isEmpty()) throw invalid("modelSpecIds are required");
+        if (requested.size() > MAX_MODELS) throw invalid("At most " + MAX_MODELS + " models can be checked at once");
+        String environment = command.environment().trim();
+        Strategy strategy = command.strategy() == null ? Strategy.WITH_MISSING_UPSTREAMS : command.strategy();
+        candidates.requireMaintainer(tenantId, actorId, planId);
+
+        PlanResolution resolution = dependencies.resolvePlan(tenantId, planId, requested);
+        Map<UUID, List<Issue>> issues = new LinkedHashMap<>();
+        List<Issue> general = new ArrayList<>();
+        List<ResolvedModel> models = new ArrayList<>();
+        for (UUID id : requested) {
+            issues.put(id, new ArrayList<>());
+            ResolvedModel node = resolution.models().get(id);
+            if (node == null) {
+                issues.get(id).add(issue(IssueCategory.MODEL_CHANGE, "MODEL_NOT_IN_PLAN", "模型不在当前方案中，请刷新后重新选择"));
+                continue;
+            }
+            if (node.implementation() == null) {
+                issues.get(id).add(issue(IssueCategory.MODEL_CHANGE, "MODEL_IMPLEMENTATION_REQUIRED", "还没有保存加工配置"));
+                continue;
+            }
+            models.add(node);
+            compile(tenantId, actorId, node, issues.get(id));
+        }
+
+        Preview plan = candidates.previewMaterializationPlan(tenantId, actorId, planId,
+            new PreviewCommand(planId, environment, requested, strategy));
+        for (Blocker blocker : plan.blockers() == null ? List.<Blocker>of() : plan.blockers()) {
+            Issue issue = new Issue(category(blocker.code()), blocker.code(), message(blocker), !waits(blocker.code()));
+            List<Issue> target = blocker.modelSpecId() == null ? null : issues.get(blocker.modelSpecId());
+            if (target != null) addOnce(target, issue);
+            else if (blocker.modelSpecId() == null) addOnce(general, issue);
+            else addOnce(general, new Issue(issue.category(), issue.code(), "上游模型：" + issue.message(), issue.blocking()));
+        }
+
+        Map<UUID, TargetView> targets = new LinkedHashMap<>();
+        Map<UUID, OdsPreparationService.Preparation> ods = (plan.odsPreparation() == null ? List.<OdsPreparationService.Preparation>of()
+            : plan.odsPreparation()).stream().collect(Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item, (a, b) -> a));
+        try {
+            for (TargetView target : structures.inspectTargets(models, ods)) targets.put(target.modelSpecId(), target);
+        } catch (RuntimeException unavailable) {
+            LOG.warn("event=model_check_target_inspection_unavailable plan={} reason={}", planId, unavailable.getClass().getSimpleName());
+            general.add(new Issue(IssueCategory.TARGET, "TARGET_INSPECTION_UNAVAILABLE",
+                "无法读取目标表结构，请核对数仓连接后重新检查", true));
+        }
+        for (TargetView target : targets.values()) {
+            if (target.action() == TargetAction.REBUILD) {
+                issues.get(target.modelSpecId()).add(new Issue(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED",
+                    "表 " + target.targetTable() + " 的字段与模型不一致，构建时会重建为空表", false));
+            }
+        }
+
+        if (classifications != null) {
+            for (ResolvedModel node : models) {
+                try {
+                    var decision = classifications.evaluate(tenantId, node.model().id(), node.model().revision(), node.model().checksum());
+                    if (!decision.ready()) {
+                        for (var blocker : decision.blockers()) {
+                            addOnce(issues.get(node.model().id()), new Issue(IssueCategory.BEFORE_PUBLISH, blocker.code(),
+                                classificationMessage(blocker.code(), blocker.subjectRef()), false));
+                        }
+                    }
+                } catch (RuntimeException unavailable) {
+                    addOnce(issues.get(node.model().id()), new Issue(IssueCategory.BEFORE_PUBLISH, "CLASSIFICATION_UNAVAILABLE",
+                        "暂时无法检查密级，发布前会再检查", false));
+                }
+            }
+        }
+
+        List<ModelCheck> checks = new ArrayList<>();
+        for (UUID id : requested) {
+            ResolvedModel node = resolution.models().get(id);
+            TargetView target = targets.get(id);
+            List<Issue> list = issues.get(id);
+            list.sort(Comparator.comparing(Issue::category).thenComparing(Issue::code));
+            checks.add(new ModelCheck(
+                id,
+                node == null ? (target == null ? id.toString() : target.modelName()) : node.model().name(),
+                node == null ? 0 : node.model().revision(),
+                node == null || node.implementation() == null ? 0 : node.implementation().implementationRevision(),
+                target == null ? null : target.targetTable(),
+                target == null ? null : target.action(),
+                List.copyOf(list)
+            ));
+        }
+        checks.sort(Comparator.comparing(ModelCheck::modelName, Comparator.nullsLast(String::compareTo)));
+        List<Issue> all = new ArrayList<>(general);
+        checks.forEach(check -> all.addAll(check.issues()));
+        Map<IssueCategory, Long> counts = new LinkedHashMap<>();
+        for (IssueCategory category : IssueCategory.values()) {
+            counts.put(category, all.stream().filter(issue -> issue.category() == category).count());
+        }
+        boolean canBuild = all.stream().noneMatch(Issue::blocking);
+        boolean waiting = counts.get(IssueCategory.WAIT_DATA) > 0;
+        String checksum = checksum(plan, checks, general);
+        LOG.info("event=model_check plan={} models={} canBuild={} waiting={} issues={}", planId, requested.size(), canBuild, waiting, all.size());
+        return new CheckResult(checksum, clock.instant(), canBuild, waiting, counts, List.copyOf(checks), List.copyOf(general), plan);
+    }
+
+    /** One compile per implementation revision: the key repeats, so checking again replays the earlier compile. */
+    private void compile(String tenantId, String actorId, ResolvedModel node, List<Issue> issues) {
+        var model = node.model();
+        var implementation = node.implementation();
+        if (model.status() == ModelStatus.PUBLISHED) return;
+        try {
+            lifecycle.compile(
+                tenantId,
+                actorId,
+                model.id(),
+                new ExpectedVersion(model.id(), model.revision(), model.checksum()),
+                new ModelLifecycleService.ExpectedImplementationVersion(model.id(), implementation.implementationRevision(),
+                    implementation.implementationChecksum()),
+                compileKey(model.id(), model.revision(), implementation.implementationRevision(), implementation.implementationChecksum())
+            );
+        } catch (ModelSpecException failure) {
+            issues.add(issue(IssueCategory.MODEL_CHANGE, failure.code(), "编译未通过：" + failure.getMessage()));
+        } catch (ModelReleaseCandidateException failure) {
+            issues.add(issue(IssueCategory.MODEL_CHANGE, failure.code(), "编译未通过：" + failure.getMessage()));
+        } catch (RuntimeException failure) {
+            LOG.warn("event=model_check_compile_failed model={} reason={}", model.id(), failure.getClass().getSimpleName(), failure);
+            issues.add(issue(IssueCategory.MODEL_CHANGE, "MODEL_COMPILE_FAILED", "编译未通过，请稍后重新检查"));
+        }
+    }
+
+    static String compileKey(UUID modelSpecId, int revision, int implementationRevision, String implementationChecksum) {
+        return "check-compile:" + sha256(modelSpecId + ":" + revision + ":" + implementationRevision + ":" + implementationChecksum);
+    }
+
+    private static final Set<String> TARGET_CODES = Set.of("ODS_SCHEMA_INSPECTION_UNAVAILABLE", "ODS_PREPARATION_BLOCKED");
+    private static final Map<String, String> MESSAGES = Map.of(
+        "MODEL_MATERIALIZATION_UPSTREAM_NOT_CURRENT", "上游模型的已建结果不是当前版本；“仅使用当前已验证上游”时要求上游已是最新",
+        "MODEL_MATERIALIZATION_CROSS_PLAN_UPSTREAM_NOT_CURRENT", "上游模型属于其他方案，需要先在那个方案中发布当前版本",
+        "MODEL_MATERIALIZATION_ROOT_PLAN_MISMATCH", "所选模型不属于当前方案",
+        "MODEL_MATERIALIZATION_DISABLED", "该模型没有开启物化，不能构建"
+    );
+
+    static IssueCategory category(String code) {
+        if (waits(code)) return IssueCategory.WAIT_DATA;
+        if (code != null && (code.startsWith("ODS_") || TARGET_CODES.contains(code))) return IssueCategory.TARGET;
+        return IssueCategory.MODEL_CHANGE;
+    }
+
+    private static boolean waits(String code) {
+        return "ODS_UPSTREAM_DATA_NOT_READY".equals(code);
+    }
+
+    private static String message(Blocker blocker) {
+        return MESSAGES.getOrDefault(blocker.code(), blocker.message());
+    }
+
+    private static String classificationMessage(String code, String subject) {
+        return switch (code) {
+            case "CLASSIFICATION_FIELD_LEVEL_INVALID" -> "字段 " + subject + " 的密级取值无效";
+            case "CLASSIFICATION_INPUT_REQUIRED" -> "还确定不了密级：请给字段设置密级，或确认上游表已有密级";
+            case "CLASSIFICATION_IMPLEMENTATION_EVIDENCE_MISSING" -> "加工配置还没有编译通过，密级要等编译后才能确定";
+            default -> "发布前需要补齐密级（" + code + "）";
+        };
+    }
+
+    private static Issue issue(IssueCategory category, String code, String message) {
+        return new Issue(category, code, message, category == IssueCategory.MODEL_CHANGE || category == IssueCategory.TARGET);
+    }
+
+    private static void addOnce(List<Issue> issues, Issue issue) {
+        if (issues.stream().noneMatch(existing -> existing.code().equals(issue.code()) && existing.message().equals(issue.message()))) {
+            issues.add(issue);
+        }
+    }
+
+    private static String checksum(Preview plan, List<ModelCheck> checks, List<Issue> general) {
+        StringBuilder text = new StringBuilder(Objects.toString(plan.planChecksum(), ""));
+        for (ModelCheck check : checks) {
+            text.append('\n').append(check.modelSpecId()).append(':').append(check.revision()).append(':')
+                .append(check.implementationRevision()).append(':').append(check.targetAction());
+            check.issues().forEach(issue -> text.append(':').append(issue.code()));
+        }
+        general.forEach(issue -> text.append("\n*:").append(issue.code()));
+        return sha256(text.toString());
+    }
+
+    private static String sha256(String value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static ModelReleaseCandidateException invalid(String message) {
+        return new ModelReleaseCandidateException("MODEL_CHECK_REQUEST_INVALID", message, ModelReleaseCandidateException.Kind.BAD_REQUEST);
+    }
+}

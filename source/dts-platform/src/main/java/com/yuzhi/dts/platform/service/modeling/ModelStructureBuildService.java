@@ -160,35 +160,7 @@ public class ModelStructureBuildService {
             }
         }
 
-        Map<UUID, String> targetTables = new LinkedHashMap<>();
-        for (ResolvedModel model : models) {
-            if (!ods.containsKey(model.model().id())) targetTables.put(model.model().id(), targetTable(model.implementation()));
-        }
-        Map<String, OdsTargetSchemaInspector.Observation> observed = schemas.inspect(List.copyOf(new LinkedHashSet<>(targetTables.values())));
-
-        List<TargetView> targets = new ArrayList<>();
-        for (ResolvedModel model : models) {
-            UUID id = model.model().id();
-            OdsPreparationService.Preparation odsItem = ods.get(id);
-            if (odsItem != null) {
-                targets.add(new TargetView(id, model.model().name(), odsItem.tableName(), TargetAction.PREPARE_ODS));
-                continue;
-            }
-            String table = targetTables.get(id);
-            OdsTargetSchemaInspector.Observation observation = observed.get(table);
-            TargetAction action;
-            if (observation == null || !observation.structure().exists()) {
-                action = TargetAction.CREATE;
-            } else {
-                Set<String> existing = observation.structure().columns().stream()
-                    .map(column -> column.name().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
-                Set<String> declared = model.model().fields().stream()
-                    .map(field -> field.name().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
-                action = existing.equals(declared) ? TargetAction.KEEP : TargetAction.REBUILD;
-            }
-            targets.add(new TargetView(id, model.model().name(), table, action));
-        }
-        targets.sort(Comparator.comparing(TargetView::modelName, Comparator.nullsLast(String::compareTo)));
+        List<TargetView> targets = inspectTargets(models, ods);
 
         // ODS tables are always included: dbt only reuses them, which records the verified relation that downstream
         // structure builds reference. KEEP tables are left alone and referenced as they are.
@@ -227,6 +199,43 @@ public class ModelStructureBuildService {
             models.stream().map(model -> new ModelBuildWaitRepository.NewWait(model.model().id(), model.model().revision(),
                 model.implementation().implementationRevision())).toList());
         return models.size();
+    }
+
+    /**
+     * Compares each model's target table with the warehouse: ODS tables are prepared by the platform; other tables are
+     * created when missing, rebuilt empty when their columns differ, and kept when they match. Read-only.
+     */
+    public List<TargetView> inspectTargets(List<ResolvedModel> models, Map<UUID, OdsPreparationService.Preparation> ods) {
+        Map<UUID, String> targetTables = new LinkedHashMap<>();
+        for (ResolvedModel model : models) {
+            if (!ods.containsKey(model.model().id())) targetTables.put(model.model().id(), targetTable(model.implementation()));
+        }
+        Map<String, OdsTargetSchemaInspector.Observation> observed = schemas.inspect(List.copyOf(new LinkedHashSet<>(targetTables.values())));
+
+        List<TargetView> targets = new ArrayList<>();
+        for (ResolvedModel model : models) {
+            UUID id = model.model().id();
+            OdsPreparationService.Preparation odsItem = ods.get(id);
+            if (odsItem != null) {
+                targets.add(new TargetView(id, model.model().name(), odsItem.tableName(), TargetAction.PREPARE_ODS));
+                continue;
+            }
+            String table = targetTables.get(id);
+            OdsTargetSchemaInspector.Observation observation = observed.get(table);
+            TargetAction action;
+            if (observation == null || !observation.structure().exists()) {
+                action = TargetAction.CREATE;
+            } else {
+                Set<String> existing = observation.structure().columns().stream()
+                    .map(column -> column.name().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
+                Set<String> declared = model.model().fields().stream()
+                    .map(field -> field.name().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
+                action = existing.equals(declared) ? TargetAction.KEEP : TargetAction.REBUILD;
+            }
+            targets.add(new TargetView(id, model.model().name(), table, action));
+        }
+        targets.sort(Comparator.comparing(TargetView::modelName, Comparator.nullsLast(String::compareTo)));
+        return targets;
     }
 
     /** Same rule as the build snapshot: the visual target name wins when present, then settings, then the dbt name. */

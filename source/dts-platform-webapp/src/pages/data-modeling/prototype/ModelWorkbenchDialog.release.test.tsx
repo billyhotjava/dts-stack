@@ -103,6 +103,32 @@ vi.mock("@/api/modelSpecApi", async (importOriginal) => ({
 	getModelMaterializationStatuses: apiMocks.getMaterializationStatuses,
 	getModelServingSyncStatuses: apiMocks.getServingSyncStatuses,
 	previewMaterializationPlan: apiMocks.previewMaterializationPlan,
+	// The dialog checks through one request; these tests describe the plan part, so the check wraps the plan preview.
+	checkModels: vi.fn(
+		async (planId: string, data: { environment: string; modelSpecIds: string[]; strategy?: string }) => {
+			const plan = await apiMocks.previewMaterializationPlan(planId, {
+				environment: data.environment,
+				requestedModelSpecIds: data.modelSpecIds,
+				strategy: data.strategy,
+			});
+			const general = (plan?.blockers || []).map((blocker: { code: string; message: string }) => ({
+				category: blocker.code === "ODS_UPSTREAM_DATA_NOT_READY" ? "WAIT_DATA" : "MODEL_CHANGE",
+				code: blocker.code,
+				message: `${blocker.code}：${blocker.message}`,
+				blocking: blocker.code !== "ODS_UPSTREAM_DATA_NOT_READY",
+			}));
+			return {
+				checksum: "c".repeat(64),
+				checkedAt: "2026-11-02T00:00:00Z",
+				canBuild: general.every((issue: { blocking: boolean }) => !issue.blocking),
+				waitingForData: general.some((issue: { category: string }) => issue.category === "WAIT_DATA"),
+				counts: {},
+				models: [],
+				general,
+				plan,
+			};
+		},
+	),
 	repairPlanExecutionBinding: apiMocks.repairExecutionBinding,
 	runPlanExecutionNow: apiMocks.runExecutionNow,
 	getReleaseCandidateWorkbench: apiMocks.getWorkbench,
@@ -551,7 +577,7 @@ describe("release and materialization dispatch", () => {
 		);
 		await flush();
 
-		expect(container.textContent).toContain("依赖构建计划");
+		expect(container.textContent).toContain("重新检查");
 		expect(container.textContent).toContain("REUSE");
 		expect(container.textContent).toContain("BUILD");
 		expect(container.textContent).toContain("public.dim_budget_subject");

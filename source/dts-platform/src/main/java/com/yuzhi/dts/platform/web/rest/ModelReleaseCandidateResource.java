@@ -61,6 +61,8 @@ public class ModelReleaseCandidateResource {
     private com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService structureBuilds;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.ModelBuildWaitService buildWaits;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.ModelCheckService checks;
     private final CandidateQualityRuleContextService qualityContext;
     private final CandidateGovernanceQualityRerunService governanceQualityReruns;
     private final WarehousePlanActorProvider actorProvider;
@@ -267,6 +269,31 @@ public class ModelReleaseCandidateResource {
     }
 
     public record CancelBuildWaitRequest(String environment, List<UUID> modelSpecIds) {}
+
+    /** Stage 3: compile, plan, SQL, target tables and publishing requirements in one request, listed per model. */
+    @PostMapping("/checks")
+    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelCheckService.CheckResult>> check(
+        @PathVariable UUID planId,
+        @RequestBody(required = false) CheckRequest request
+    ) {
+        CheckRequest body = requiredRequest(request, "check request");
+        if (checks == null) throw new IllegalStateException("Model check service is not available");
+        return ResponseEntity.ok(ApiResponses.ok(checks.check(
+            serverTenantId,
+            actorId(),
+            planId,
+            new com.yuzhi.dts.platform.service.modeling.ModelCheckService.CheckCommand(
+                body.environment(), body.modelSpecIds(), body.strategy()
+            )
+        )));
+    }
+
+    public record CheckRequest(
+        String environment,
+        List<UUID> modelSpecIds,
+        com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy
+    ) {}
 
     @PostMapping("/builds")
     @PreAuthorize(RELEASE_DUTY_EXPRESSION)

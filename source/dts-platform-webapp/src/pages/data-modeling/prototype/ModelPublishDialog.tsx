@@ -17,6 +17,8 @@ import {
 	type PlanBoundBuildAction,
 	buildReleaseCandidate,
 	previewMaterializationPlan,
+	checkModels,
+	type ModelCheckResult,
 	publishReleaseCandidate,
 	type ReleaseCandidateEntryEvidence,
 	type ReleaseCandidateWorkbench,
@@ -108,6 +110,7 @@ export function ModelPublishDialog({
 	const [workspace, setWorkspace] = useState<ReleaseCandidateWorkbench | null>(null);
 	const [materializations, setMaterializations] = useState<ModelMaterializationStatus[]>([]);
 	const [materializationPlan, setMaterializationPlan] = useState<MaterializationPlanPreview | null>(null);
+	const [check, setCheck] = useState<ModelCheckResult | null>(null);
 	const [planState, setPlanState] = useState<"idle" | "loading" | "ready" | "blocked" | "error">("idle");
 	const [planFailure, setPlanFailure] = useState("");
 	const [busy, setBusy] = useState<"load" | "build" | "release" | "governance-quality" | "run" | "">("load");
@@ -257,6 +260,7 @@ export function ModelPublishDialog({
         const sequence=++planSequence.current;
 		if ((mode !== "build" && !embedded) || !canMaintain || !planId || !materializationRequestedIds.length) {
 			setMaterializationPlan(null);
+			setCheck(null);
 			setPlanState("idle");
 			setPlanFailure("");
 			return null;
@@ -264,19 +268,19 @@ export function ModelPublishDialog({
 		setPlanState("loading");
 		setPlanFailure("");
 		try {
-			const preview = await previewMaterializationPlan(planId, {
-				environment,
-				requestedModelSpecIds: materializationRequestedIds,
-				strategy,
-			});
-            if(sequence!==planSequence.current)return null;
+			// One check compiles the models and covers plan, SQL, target tables and publishing requirements.
+			const checked = await checkModels(planId, { environment, modelSpecIds: materializationRequestedIds, strategy });
+			if (sequence !== planSequence.current) return null;
+			const preview = checked.plan;
+			setCheck(checked);
 			setMaterializationPlan(preview);
-			setPlanState(preview.canStart ? "ready" : "blocked");
+			setPlanState(preview.canStart && checked.canBuild ? "ready" : "blocked");
 			return preview;
 		} catch (error) {
 			if(sequence!==planSequence.current)return null;
-            const normalized = normalizeModelingRequestFailure(error, "构建计划预览失败。");
+            const normalized = normalizeModelingRequestFailure(error, "检查失败。");
 			setMaterializationPlan(null);
+			setCheck(null);
 			setPlanState("error");
 			setPlanFailure(normalized.message);
 			return null;
@@ -289,11 +293,16 @@ export function ModelPublishDialog({
 	const requiresPlan = Boolean(buildAction && PLAN_BOUND_BUILD_ACTIONS.has(buildAction));
 	const requiresScopeConfirmation = buildAction === "REMATERIALIZE" || buildAction === "CANCEL_AND_CREATE";
 	const buildCommandScopeAllowed = candidateCommandScopeAllowed || (buildAction === "CANCEL_AND_CREATE" && confirmedCandidateScope === candidateScopeKey);
+	const firstCheckProblem = check
+		? [...check.general, ...check.models.flatMap((model) => model.issues.map((issue) => ({ ...issue, message: `${model.modelName}：${issue.message}` })))].find((issue) => issue.blocking)
+		: undefined;
 	const materializationBlocker =
 		planState === "loading"
-			? "正在核对构建计划"
+			? "正在检查"
 			: planState === "error"
-				? planFailure || "构建计划加载失败，请刷新计划后重试"
+				? planFailure || "检查失败，请重新检查"
+				: firstCheckProblem
+					? firstCheckProblem.message
 				: materializationPlan?.blockers[0]
 					? `${materializationPlan.blockers[0].code}：${materializationPlan.blockers[0].message}`
 					: planState === "blocked"
@@ -318,7 +327,8 @@ export function ModelPublishDialog({
 	const waitingForOdsData = Boolean(
 		mode !== "release" && !selectionProblem && !blockingWorkspace?.candidate && planState === "blocked" &&
 			materializationPlan?.blockers.length &&
-			materializationPlan.blockers.every((blocker) => blocker.code === "ODS_UPSTREAM_DATA_NOT_READY"),
+			materializationPlan.blockers.every((blocker) => blocker.code === "ODS_UPSTREAM_DATA_NOT_READY") &&
+			(!check || check.canBuild),
 	);
 	const structure = useStructureBuild({
 		planId,
@@ -551,7 +561,7 @@ export function ModelPublishDialog({
 				</div>
 			))}
             <>{buildSubset ? <p>当前仅预览贴源表结构，构建前请重新核对范围。<Button disabled={Boolean(busy)} onClick={()=>setBuildSubset(null)}>恢复完整选择</Button></p> : null}</>
-            <ModelBuildPlanPreview canMaintain={canMaintain} onPrepareStructures={selection.some(m=>m.modelType==="SOURCE" && m.layer==="ODS") ? ids=>setBuildSubset(ids.filter(id=>models.some(m=>m.id===id))) : undefined} strategy={strategy} setStrategy={setStrategy} currentOnlyAvailable={currentOnlyAvailable}
+            <ModelBuildPlanPreview check={check} canMaintain={canMaintain} onPrepareStructures={selection.some(m=>m.modelType==="SOURCE" && m.layer==="ODS") ? ids=>setBuildSubset(ids.filter(id=>models.some(m=>m.id===id))) : undefined} strategy={strategy} setStrategy={setStrategy} currentOnlyAvailable={currentOnlyAvailable}
                 planState={planState} busy={Boolean(busy)} refreshMaterializationPlan={refreshMaterializationPlan}
                 planFailure={planFailure} materializationPlan={materializationPlan} />
 			{structure.message ? <output className="dmx-capability-note">{structure.message}</output> : null}

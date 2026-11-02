@@ -1,4 +1,4 @@
-import type { MaterializationPlanStrategy } from "./modelMaterializationApi";
+import type { MaterializationPlanPreview, MaterializationPlanStrategy } from "./modelMaterializationApi";
 export { previewMaterializationPlan } from "./modelMaterializationApi";
 export type { MaterializationPlanStrategy, MaterializationPlanAction, MaterializationPlanDependencyRole, MaterializationPlanEntry, MaterializationPlanBlocker, MaterializationPlanPreview, MaterializationPlanPreviewRequest } from "./modelMaterializationApi";
 import api from "@/api/apiClient";
@@ -1374,6 +1374,44 @@ export type StructureBuildResult = {
 	/** Selected models now waiting for their trial build; it starts once their ODS tables have data. */
 	waiting?: number;
 };
+
+/** What has to happen next: change the model, deal with the target table, wait for ODS data, or complete before publishing. */
+export type ModelCheckIssueCategory = "MODEL_CHANGE" | "TARGET" | "WAIT_DATA" | "BEFORE_PUBLISH";
+
+export type ModelCheckIssue = { category: ModelCheckIssueCategory; code: string; message: string; blocking: boolean };
+
+export type ModelCheckResult = {
+	checksum: string;
+	checkedAt: string;
+	/** No problem stops a build; waiting for ODS data does not. */
+	canBuild: boolean;
+	waitingForData: boolean;
+	counts: Partial<Record<ModelCheckIssueCategory, number>>;
+	models: {
+		modelSpecId: string;
+		modelName: string;
+		revision: number;
+		implementationRevision: number;
+		targetTable: string | null;
+		targetAction: StructureBuildTargetAction | null;
+		issues: ModelCheckIssue[];
+	}[];
+	/** Problems not tied to one selected model, such as an upstream model or the warehouse connection. */
+	general: ModelCheckIssue[];
+	plan: MaterializationPlanPreview;
+};
+
+/** Stage 3 check: compiles the models and checks plan, SQL, target tables and publishing requirements in one request. */
+export const checkModels = (
+	planId: string,
+	data: { environment: string; modelSpecIds: string[]; strategy?: MaterializationPlanStrategy },
+) =>
+	api.post<ModelCheckResult>({
+		url: `${releaseCandidateResource(planId)}/checks`,
+		data,
+		timeout: 120000,
+		_skipErrorToast: true,
+	} as any);
 
 export type BuildWaitStatus = "WAITING" | "STARTED" | "DROPPED" | "CANCELLED";
 

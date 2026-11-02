@@ -1,14 +1,15 @@
-import type { MaterializationPlanEntry, MaterializationPlanPreview, MaterializationPlanStrategy } from "@/api/modelSpecApi";
+import type { MaterializationPlanEntry, MaterializationPlanPreview, MaterializationPlanStrategy, ModelCheckResult } from "@/api/modelSpecApi";
+import { ModelCheckSummary } from "./ModelCheckSummary";
 import { CompactTable } from "@/components/table";
 import { OdsPreparationPanel } from "./OdsPreparationPanel";
 import { Button } from "./PrototypePrimitives";
 import { useModelMaterializationColumns } from "./useModelMaterializationColumns";
 
-export function ModelBuildPlanPreview({ strategy, setStrategy, currentOnlyAvailable, planState, busy, refreshMaterializationPlan, planFailure, materializationPlan, canMaintain = false, onPrepareStructures }: {
+export function ModelBuildPlanPreview({ check = null, strategy, setStrategy, currentOnlyAvailable, planState, busy, refreshMaterializationPlan, planFailure, materializationPlan, canMaintain = false, onPrepareStructures }: {
     strategy: MaterializationPlanStrategy; setStrategy: (value: MaterializationPlanStrategy) => void;
     currentOnlyAvailable: boolean; planState: string; busy: boolean; refreshMaterializationPlan: () => Promise<unknown>;
     canMaintain?: boolean; onPrepareStructures?: (ids:string[])=>void;
-    planFailure: string; materializationPlan: MaterializationPlanPreview | null;
+    planFailure: string; materializationPlan: MaterializationPlanPreview | null; check?: ModelCheckResult | null;
 }) {
     const { materializationPlanColumns } = useModelMaterializationColumns();
     const structures = (materializationPlan?.odsPreparation || []).filter(p=>!p.blockers.length && ["CREATE","MIGRATE","REUSE"].includes(p.action));
@@ -26,12 +27,12 @@ export function ModelBuildPlanPreview({ strategy, setStrategy, currentOnlyAvaila
 				</select>
 			</label>
 			<div className="dmx-materialization-plan-toolbar">
-				<strong>依赖构建计划</strong>
+				<strong>检查</strong>
 				<Button
 					disabled={planState === "loading" || Boolean(busy)}
 					onClick={() => void refreshMaterializationPlan()}
 				>
-					{planState === "loading" ? "预览中…" : "刷新计划"}
+					{planState === "loading" ? "检查中…" : "重新检查"}
 				</Button>
 			</div>
 			{planState === "error" ? (
@@ -51,7 +52,7 @@ export function ModelBuildPlanPreview({ strategy, setStrategy, currentOnlyAvaila
 							rowKey="modelSpecId"
 						/>
 					</div>
-					{materializationPlan.blockers.length ? (
+					{check ? <ModelCheckSummary check={check} /> : materializationPlan.blockers.length ? (
 						<ul className="dmx-materialization-plan-blockers">
 							{materializationPlan.blockers.map((blocker) => (
 								<li key={`${blocker.code}:${blocker.modelSpecId || "plan"}`}>
@@ -65,7 +66,7 @@ export function ModelBuildPlanPreview({ strategy, setStrategy, currentOnlyAvaila
 					</p>
 				</>
 			) : planState === "loading" ? (
-				<p className="dmx-capability-note">正在计算 BUILD、REUSE 与阻断项…</p>
+				<p className="dmx-capability-note">正在编译并检查所选模型…</p>
 			) : null}
     </>;
 }
