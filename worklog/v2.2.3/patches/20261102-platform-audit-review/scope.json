@@ -1,0 +1,14 @@
+{
+  "reviewBaseline": "312655be2a2ec30ba441f74bdd25a93dd00c540b",
+  "time": "2026-11-02T15:45:44.978542+00:00",
+  "mode": "review only",
+  "sourceModified": false,
+  "deployed": false,
+  "controllerCount": 179,
+  "httpMappingAnnotationCount": 1034,
+  "inventoryIsNotCoverageProof": true,
+  "apiPositiveAcceptanceCompleted": false,
+  "scratchHarness": "builds/dist/platform-audit-review-20261102/ReviewHarness.java",
+  "runtimePlatformDeclaredRevision": "4750fb5a23242660c41151bdc007a069c0c5a74b",
+  "runtimeAdminDeclaredRevision": "948f65a2b34835d31ef9d937883cc1bfdae80a0b"
+}

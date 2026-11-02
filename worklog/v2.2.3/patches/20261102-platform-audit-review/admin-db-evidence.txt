@@ -1,0 +1,66 @@
+BEGIN
+ source_system | total | unclassified
+---------------+-------+--------------
+ platform      |  2148 |          669
+ analytics     |   241 |            0
+ admin         |   188 |            0
+(3 rows)
+
+        action_code         |                                      request_uri                                       | http_method | occurrence_count |         last_seen_at
+----------------------------+----------------------------------------------------------------------------------------+-------------+------------------+-------------------------------
+ 查看DATA-SOURCE-SELECTIONS | /api/infra/data-source-selections                                                      | GET         |               75 | 2026-11-02 20:53:45.291035+08
+ 查看任务列表               | /api/ingestion/tasks/list                                                              | GET         |               63 | 2026-11-02 21:52:48.828806+08
+ 查看任务                   | /api/ingestion/tasks/executions/observability                                          | GET         |               58 | 2026-11-02 21:52:48.812529+08
+ 查看任务                   | /api/ingestion/tasks/executions/governance-overview                                    | GET         |               58 | 2026-11-02 21:52:48.794892+08
+ MODELING_COLUMN_SYNC       | /api/modeling/sql-models/batch-import                                                  | POST        |               52 | 2026-10-26 13:20:29.739784+08
+ 新增MODEL-SPECS            | /api/modeling/model-specs/workbench-summaries                                          | POST        |               37 | 2026-11-02 21:41:56.504529+08
+ 查询PLANS                  | /api/modeling/plans/f6b6136c-721a-4c78-a19b-ee2b91af7fc5/materialization-plans/preview | POST        |               30 | 2026-11-02 21:21:22.017057+08
+ 查看模板                   | /api/ingestion/templates                                                               | GET         |               27 | 2026-10-27 11:08:54.538161+08
+ 导入文件                   | /api/ingestion/files/upload-and-parse                                                  | POST        |               27 | 2026-10-27 11:08:59.064387+08
+ 查看CONNECTORS             | /api/ingestion/connectors/capabilities                                                 | GET         |               27 | 2026-10-27 11:08:54.554571+08
+ 查看DEFAULT-DESTINATION    | /api/ingestion/default-destination                                                     | GET         |               27 | 2026-10-27 11:08:54.556232+08
+ 保存SAVED-QUERIES          | /api/sql/saved-queries                                                                 | GET         |               26 | 2026-11-02 10:47:41.839708+08
+ INGESTION_MAPPING_SYNC     | /api/ingestion/tasks                                                                   | POST        |               24 | 2026-10-26 13:02:29.776731+08
+ 同步DBT模型                | /api/etl/dbt/sync/status                                                               | GET         |               22 | 2026-10-27 11:09:59.227088+08
+ 查看任务                   | /api/ingestion/tasks/3/executions/latest                                               | GET         |               20 | 2026-10-26 12:58:36.704647+08
+ 查看任务                   | /api/ingestion/tasks/21/executions/latest                                              | GET         |               15 | 2026-10-27 11:09:34.656917+08
+ 查看任务                   | /api/ingestion/tasks/23/executions/latest                                              | GET         |               11 | 2026-10-26 11:21:17.011244+08
+ 查看任务                   | /api/ingestion/tasks/10/executions/latest                                              | GET         |                7 | 2026-10-26 10:52:02.095329+08
+ 查看任务                   | /api/ingestion/tasks/21                                                                | GET         |                7 | 2026-10-27 11:09:34.722946+08
+ 查看任务                   | /api/ingestion/tasks/8/executions/latest                                               | GET         |                5 | 2026-10-26 10:53:09.013514+08
+ 查看任务                   | /api/ingestion/tasks/23                                                                | GET         |                5 | 2026-10-26 11:21:17.123206+08
+ 查看任务                   | /api/ingestion/tasks/2/executions/latest                                               | GET         |                5 | 2026-10-27 10:52:30.284466+08
+ 查看任务                   | /api/ingestion/tasks/1/executions/latest                                               | GET         |                4 | 2026-10-26 10:38:40.55456+08
+ 查看任务                   | /api/ingestion/tasks/19/executions/latest                                              | GET         |                4 | 2026-10-26 11:13:46.718806+08
+ 查看任务                   | /api/ingestion/tasks/20/executions/latest                                              | GET         |                4 | 2026-10-26 10:53:20.884377+08
+ 查看任务                   | /api/ingestion/tasks/22/executions/latest                                              | GET         |                4 | 2026-10-26 10:55:53.765605+08
+ 查看SCRIPTS                | /api/development/scripts                                                               | GET         |                3 | 2026-11-02 01:24:37.909404+08
+ 查看任务                   | /api/ingestion/tasks/4/executions/latest                                               | GET         |                3 | 2026-10-27 11:08:47.683358+08
+ 查看任务                   | /api/ingestion/tasks/24/executions/latest                                              | GET         |                3 | 2026-10-26 13:02:59.897723+08
+ 查看MODELING               | /api/internal/modeling/governance-policy                                               | GET         |                3 | 2026-11-02 01:28:30.40873+08
+(30 rows)
+
+  id   | http_method | operation_kind |      summary       |            request_uri
+-------+-------------+----------------+--------------------+-----------------------------------
+ 15737 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+ 15641 | GET         | UPDATE         | 查看数据资产       | /api/catalog/tables
+ 15640 | GET         | UPDATE         | 浏览数据表资产目录 | /api/catalog/assets-v2
+ 15599 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+ 15596 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+ 15534 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+ 11637 | GET         | UPDATE         | 查看数据集访问申请 | /api/catalog/access/requests/mine
+ 11500 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+ 11476 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+  9606 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+  9492 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+  9424 | GET         | UPDATE         | 保存saved-queries  | /api/sql/saved-queries
+(12 rows)
+
+  id   |     actor_id      |      operation_code      | draft_count | workspace_count
+-------+-------------------+--------------------------+-------------+-----------------
+ 15995 | _system:scheduler | MODELING_DBT_DRAFT_PURGE |             |
+ 15994 | _system:scheduler | MODELING_DBT_DRAFT_PURGE |             |
+ 15976 | _system:scheduler | MODELING_DBT_DRAFT_PURGE |             |
+(3 rows)
+
+ROLLBACK

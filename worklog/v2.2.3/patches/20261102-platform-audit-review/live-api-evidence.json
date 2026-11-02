@@ -1,0 +1,49 @@
+{
+  "startedAt": "2026-11-02T15:40:12.168437+00:00",
+  "requests": [
+    {
+      "path": "/api/modeling/model-specs",
+      "at": "2026-11-02T15:40:13.375333+00:00",
+      "httpStatus": 401,
+      "businessStatus": -1,
+      "listSize": null
+    },
+    {
+      "path": "/api/modeling/dimension-definitions",
+      "at": "2026-11-02T15:40:13.678773+00:00",
+      "httpStatus": 401,
+      "businessStatus": -1,
+      "listSize": null
+    },
+    {
+      "path": "/api/infra/data-source-selections",
+      "at": "2026-11-02T15:40:13.704956+00:00",
+      "httpStatus": 401,
+      "businessStatus": null,
+      "listSize": null
+    },
+    {
+      "path": "/api/sql/saved-queries",
+      "at": "2026-11-02T15:40:13.732799+00:00",
+      "httpStatus": 401,
+      "businessStatus": null,
+      "listSize": null
+    },
+    {
+      "path": "/api/sql/query-datasets/published?page=0&size=1",
+      "at": "2026-11-02T15:40:13.853384+00:00",
+      "httpStatus": 401,
+      "businessStatus": null,
+      "listSize": null
+    },
+    {
+      "path": "/api/sql/query-datasets/published?page=1&size=1",
+      "at": "2026-11-02T15:40:13.867464+00:00",
+      "httpStatus": 401,
+      "businessStatus": null,
+      "listSize": null
+    }
+  ],
+  "loginHttpStatus": 200,
+  "loginSucceeded": true
+}

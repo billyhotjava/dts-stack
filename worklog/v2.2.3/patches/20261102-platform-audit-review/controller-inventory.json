@@ -1,0 +1,3166 @@
+[
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/AdminGatewayIdentityResource.java",
+    "base": "\"/api/admin\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ApiGatewayResource.java",
+    "base": "\"/api/apis\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "audit.auditAction(\"SERVICE_API_TEST\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"测试API服务\", \"targetId\", id.toString()));",
+      "audit.auditAction(\"SERVICE_API_PUBLISH\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"发布API服务\", \"targetId\", id.toString(), \"version\", detail.latestVersion()));",
+      "audit.auditAction(\"SERVICE_API_EXECUTE\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"调用API服务\", \"targetId\", id.toString()));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ApiServicesResource.java",
+    "base": "\"/api/services/apis\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Put",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"SERVICE_API_LIST\", AuditStage.SUCCESS, \"list\", payload);",
+      "auditService.auditAction(\"SERVICE_API_VIEW\", AuditStage.SUCCESS, id.toString(), payload);",
+      "auditService.auditAction(\"SERVICE_API_TEST\", AuditStage.SUCCESS, id.toString(), payload);",
+      "auditService.auditAction(\"SERVICE_API_METRICS_VIEW\", AuditStage.SUCCESS, id.toString(), payload);",
+      "auditService.auditAction(\"SERVICE_API_REGISTER\", AuditStage.SUCCESS, detail != null && detail.id() != null ? detail.id().toString() : \"create\", payload);",
+      "auditService.auditAction(\"SERVICE_API_EDIT\", AuditStage.SUCCESS, id.toString(), payload);",
+      "auditService.auditAction(\"SERVICE_API_DISABLE\", AuditStage.SUCCESS, id.toString(), payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/AssetActionPolicyResource.java",
+    "base": "\"/api/iam/action-policies\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/AssetGrantResource.java",
+    "base": "\"/api/asset-grants\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Delete",
+      "Delete",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "auditService.recordGrant(",
+      "auditService.recordRevoke(",
+      "auditService.recordRevoke("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/AssetOwnershipResource.java",
+    "base": "\"/api/asset-ownership\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Put",
+      "Post",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": [
+      "auditService.recordOwnershipChange(",
+      "auditService.recordOwnershipChange(",
+      "auditService.recordOwnershipChange("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/AssetPermissionAuditResource.java",
+    "base": "\"/api/asset-permission-audit\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/AssetResource.java",
+    "base": "\"/api\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.FAIL, id.toString(), auditDetail);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.FAIL, id.toString(), auditDetail);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.FAIL, id.toString(), auditDetail);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.FAIL, id.toString(), auditDetail);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/AuditOutboxReplayResource.java",
+    "base": "\"/api/audit-outbox\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.platform.service.audit.AuditOutboxReplayException;",
+      "import com.yuzhi.dts.platform.service.audit.AuditOutboxReplayService;",
+      "import com.yuzhi.dts.platform.service.audit.AuditOutboxReplayService.ReplayView;"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/AuthInfoResource.java",
+    "base": "\"/api\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/BasicApiResource.java",
+    "base": "\"/api\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogDatasetAccessApprovalResource.java",
+    "base": "\"/api/catalog/access\")",
+    "mappedMethods": 12,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"CATALOG_DATASET_ACCESS_REQUEST_READ\", AuditStage.SUCCESS, \"mine\", meta);",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"CATALOG_DATASET_ACCESS_REQUEST_READ\", AuditStage.FAIL, id.toString(), Map.of(\"error\", ex.getMessage()));",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"CATALOG_DATASET_ACCESS_REQUEST_CREATE\", AuditStage.SUCCESS, saved.getId().toString(), Map.of(",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"CATALOG_DATASET_ACCESS_TASK_READ\", AuditStage.SUCCESS, \"pending\", meta);",
+      "auditService.auditAction(\"CATALOG_DATASET_ACCESS_TASK_READ\", AuditStage.SUCCESS, \"done\", meta);",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"CATALOG_DATASET_ACCESS_REQUEST_CANCEL_UPDATE\", AuditStage.FAIL, id.toString(), Map.of(\"error\", ex.getMessage()));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogDatasetUsageResource.java",
+    "base": "\"/api/catalog/datasets\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogLifecycleRequestResource.java",
+    "base": "\"/api/catalog/lifecycle\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"CATALOG_LIFECYCLE_REQUEST_LIST\", AuditStage.SUCCESS, \"LIST\", payload);",
+      "auditService.auditAction(\"CATALOG_LIFECYCLE_REQUEST_VIEW\", AuditStage.SUCCESS, id.toString(), payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogLifecycleResource.java",
+    "base": "\"/api/catalog/lifecycle\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_LIFECYCLE_EXPIRING_LIST\", AuditStage.SUCCESS, \"days=\" + safeDays, auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogLineageResource.java",
+    "base": "\"/api/catalog/lineage\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_LINEAGE_VIEW\", AuditStage.SUCCESS, datasetId.toString(), Map.of(\"summary\", \"查看血缘关系\"));",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"CATALOG_LINEAGE_EDIT\", AuditStage.SUCCESS, saved.getId().toString(), Map.of(\"summary\", \"更新血缘关系\"));",
+      "audit.auditAction(\"CATALOG_LINEAGE_EDIT\", AuditStage.SUCCESS, saved.getId().toString(), Map.of(\"summary\", \"新增血缘关系\"));",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"CATALOG_LINEAGE_DELETE\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", force ? \"关闭血缘关系\" : \"关闭血缘关系\"));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogModelSemanticSyncResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogSchemaDriftResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_SCHEMA_DRIFT_LIST\", AuditStage.SUCCESS, datasetId.toString(), auditPayload);",
+      "audit.auditAction(\"CATALOG_SCHEMA_DRIFT_LIST\", AuditStage.SUCCESS, runId.toString(), auditPayload);",
+      "audit.auditAction(\"CATALOG_SCHEMA_DRIFT_LIST\", AuditStage.SUCCESS, \"all\", auditPayload);",
+      "audit.auditAction(\"CATALOG_SCHEMA_DRIFT_VIEW\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"查看 Schema 漂移详情\"));",
+      "audit.auditAction(",
+      "audit.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogSearchResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_SEARCH\", AuditStage.SUCCESS, \"search\", auditPayload);",
+      "audit.auditAction(\"CATALOG_SEARCH\", AuditStage.SUCCESS, \"search\", auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogSyncResource.java",
+    "base": "\"/api/catalog/sync\")",
+    "mappedMethods": 8,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"CATALOG_SYNC_TRIGGER\", AuditStage.SUCCESS, reason, auditPayload);",
+      "auditService.auditAction(\"CATALOG_SYNC_STATUS_VIEW\", AuditStage.SUCCESS, \"status\", Map.of(\"summary\", \"查看采集状态\"));",
+      "auditService.auditAction(\"CATALOG_SYNC_CONFIG_VIEW\", AuditStage.SUCCESS, \"config\", Map.of(\"summary\", \"查看采集配置\"));",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"CATALOG_SYNC_RUN_LIST\", AuditStage.SUCCESS, normalized, auditPayload);",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"CATALOG_SYNC_PIPELINE_LIST\", AuditStage.SUCCESS, \"pipelines\", Map.of(\"summary\", \"查看采集任务列表\"));",
+      "auditService.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DashboardResource.java",
+    "base": "\"/api\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "audit.auditAction(\"VIS_DASHBOARD_VIEW\", AuditStage.SUCCESS, \"visible=\" + dashboards.size(), null);",
+      "audit.auditAction(\"VIS_OPEN\", AuditStage.SUCCESS, code != null ? code : (url != null ? url : \"unknown\"), payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DataMartResource.java",
+    "base": "\"/api/modeling/data-marts\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Put",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DataProductsResource.java",
+    "base": "\"/api/services/products\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "auditService.auditAction(\"SVC_DATAPRODUCT_READ\", AuditStage.SUCCESS, \"list\", null);",
+      "auditService.auditAction(\"SVC_DATAPRODUCT_READ\", AuditStage.SUCCESS, id.toString(), null);",
+      "auditService.auditAction(\"SERVICE_PRODUCT_CREATE\", AuditStage.SUCCESS, dto.id() != null ? dto.id().toString() : \"create\", Map.of(\"name\", dto.name()));",
+      "auditService.auditAction(\"SERVICE_PRODUCT_EDIT\", AuditStage.SUCCESS, id.toString(), Map.of(\"name\", dto.name()));",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"SERVICE_PRODUCT_DELETE\", AuditStage.SUCCESS, id.toString(), Map.of());"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DataStandardSettingsResource.java",
+    "base": "\"/api/modeling\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Put",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"MODELING_STANDARD_VIEW\", AuditStage.SUCCESS, \"attachment\", null);",
+      "audit.auditAction(\"MODELING_STANDARD_EDIT\", AuditStage.SUCCESS, \"attachment\", null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DbtImplementationDraftResource.java",
+    "base": "\"/api/modeling/model-specs/{modelSpecId}/dbt-drafts\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Post",
+      "Put",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DeptResource.java",
+    "base": "\"/api/departments\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DevRegistryResource.java",
+    "base": "\"/api\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "audit.auditAction(\"FOUNDATION_SCHEDULE_DEPLOY\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"FOUNDATION_SCHEDULE_REGISTER\", AuditStage.SUCCESS, id.toString(), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DimensionDefinitionResource.java",
+    "base": "\"/api/modeling/dimension-definitions\")",
+    "mappedMethods": 8,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Put",
+      "Post",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DimensionModelResource.java",
+    "base": "\"/api/modeling/model-specs/dimension\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditActionStrict("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DirectoryResource.java",
+    "base": "\"/api/directory\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/EtlResource.java",
+    "base": "\"/api/etl\")",
+    "mappedMethods": 14,
+    "httpMethods": [
+      "Get",
+      "Put",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"ETL_DBT_CONFIG_READ\", AuditStage.SUCCESS, \"view\", null);",
+      "auditService.auditAction(\"ETL_DBT_CONFIG_UPDATE\", AuditStage.SUCCESS, \"save\", null);",
+      "auditService.auditAction(\"ETL_DBT_MODELS_READ\", AuditStage.SUCCESS, \"list\", null);",
+      "auditService.auditAction(\"ETL_DBT_MODEL_DIAGNOSTICS_READ\", AuditStage.SUCCESS, model, null);",
+      "auditService.auditAction(\"ETL_DBT_SOURCES_EXECUTE\", AuditStage.SUCCESS, \"refresh\", null);",
+      "auditService.auditAction(\"ETL_DBT_MODELS_EXECUTE\", AuditStage.SUCCESS, \"sync\", null);",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"ETL_DBT_RUNS_READ\", AuditStage.SUCCESS, \"list\", null);",
+      "auditService.auditAction(\"ETL_DBT_LOGS_READ\", AuditStage.SUCCESS, dagRunId, null);",
+      "auditService.auditAction(\"ETL_AIRFLOW_JOBS_READ\", AuditStage.SUCCESS, \"list\", null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ExploreExecResource.java",
+    "base": "\"/api/explore/legacy\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, Objects.toString(req.datasetId), null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, Objects.toString(req.datasetId), null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, \"missing-dataset\", null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, \"write-operation\", null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, exec.getId().toString(), null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, exec.getId().toString(), null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.SUCCESS, exec.getId().toString(), null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.SUCCESS, \"inline\", null);",
+      "audit.auditAction(\"EXPLORE_RESULTSET_EXPORT\", AuditStage.FAIL, executionId.toString(), null);",
+      "audit.auditAction(\"EXPLORE_SAVERESULT_ERROR\", AuditStage.FAIL, executionId.toString(), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ExploreResource.java",
+    "base": "\"/api/explore\")",
+    "mappedMethods": 16,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Delete",
+      "Post",
+      "Get",
+      "Post",
+      "Delete",
+      "Put",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"EXPLORE_RESULTSET_PURGE\", AuditStage.SUCCESS, null, auditPayload);",
+      "audit.auditAction(((module) + \"_\" + (action)).toUpperCase().replace('.', '_').replace('-', '_'), (\"FAILED\".equals(result) || \"FAIL\".equals(result)) ? AuditStage.FAIL : AuditStage.SUCCESS, resourceId, payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GoldenChainModelingResource.java",
+    "base": "\"/api/golden-chains/modeling\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GoldenChainResource.java",
+    "base": "\"/api/golden-chains\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceDimensionItemResource.java",
+    "base": "\"/api/governance/dimensions\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"GOV_DIMENSION_ITEM_LIST\", AuditStage.SUCCESS, \"LIST\", auditPayload);",
+      "audit.auditAction(\"GOV_DIMENSION_ITEM_TREE\", AuditStage.SUCCESS, \"TREE\", auditPayload);",
+      "audit.auditAction(\"GOV_DIMENSION_ITEM_EDIT\", AuditStage.SUCCESS, \"CREATE\", auditPayload);",
+      "audit.auditAction(\"GOV_DIMENSION_ITEM_EDIT\", AuditStage.SUCCESS, itemId.toString(), auditPayload);",
+      "audit.auditAction(\"GOV_DIMENSION_ITEM_DELETE\", AuditStage.SUCCESS, itemId.toString(), auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceIndicatorDependencyResource.java",
+    "base": "\"/api/governance/indicators\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceIndicatorResource.java",
+    "base": "\"/api/governance\")",
+    "mappedMethods": 51,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Post",
+      "Post",
+      "Put",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Delete",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Post",
+      "Post",
+      "Delete",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"GOV_INDICATOR_LIST\", AuditStage.SUCCESS, \"LIST\", auditPayload);",
+      "audit.auditAction(\"GOV_INDICATOR_LIST_BY_DOMAIN\", AuditStage.SUCCESS, \"LIST\", auditPayload);",
+      "audit.auditAction(\"GOV_INDICATOR_LIST_BY_TEMPLATE\", AuditStage.SUCCESS, \"LIST\", auditPayload);",
+      "audit.auditAction(\"GOV_INDICATOR_VIEW\", AuditStage.SUCCESS, id.toString(), detail);",
+      "audit.auditAction(\"GOV_INDICATOR_OPS_OVERVIEW\", AuditStage.SUCCESS, \"OVERVIEW\", auditPayload);",
+      "audit.auditAction(\"GOV_INDICATOR_OPS_TREND\", AuditStage.SUCCESS, \"TREND\", auditPayload);",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"GOV_INDICATOR_REFERENCE_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceIndicatorTemplateImportResource.java",
+    "base": "\"/api/governance/indicator-templates\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceMeasurementUnitResource.java",
+    "base": "\"/api/governance/measurement-units\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceQualityDatasetResource.java",
+    "base": "\"/api/governance/quality/datasets\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceQualityTaskResource.java",
+    "base": "\"/api/governance/quality/tasks\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Post",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceQualityWorkflowResource.java",
+    "base": "\"/api/governance/quality/workflows\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceReferenceCodeResource.java",
+    "base": "\"/api/governance/reference-codes\")",
+    "mappedMethods": 22,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Put",
+      "Delete",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_LIST\", AuditStage.SUCCESS, \"LIST\", auditPayload);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_OPS_OVERVIEW\", AuditStage.SUCCESS, \"OVERVIEW\", detail);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_VIEW\", AuditStage.SUCCESS, codeTypeId, detail);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_REFERENCE_VIEW\", AuditStage.SUCCESS, codeTypeId, detail);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_EDIT\", AuditStage.SUCCESS, saved.getCodeTypeId(), detail);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_EDIT\", AuditStage.SUCCESS, codeTypeId, detail);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_DELETE\", AuditStage.SUCCESS, codeTypeId, detail);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_ITEM_LIST\", AuditStage.SUCCESS, codeTypeId, detail);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_ITEM_EDIT\", AuditStage.SUCCESS, codeTypeId, detail);",
+      "audit.auditAction(\"GOV_REFERENCE_CODE_ITEM_IMPORT\", AuditStage.SUCCESS, codeTypeId, detail);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/GovernanceResource.java",
+    "base": "\"/api/governance\")",
+    "mappedMethods": 48,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Put",
+      "Delete",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Delete",
+      "Put",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"GOV_RULE_LIST\", AuditStage.SUCCESS, \"LIST\", payload);",
+      "auditService.auditAction(\"GOV_RULE_VIEW\", AuditStage.SUCCESS, id.toString(), detail);",
+      "auditService.auditAction(\"GOV_RULE_VERSION_LIST\", AuditStage.SUCCESS, id.toString(), detail);",
+      "auditService.auditAction(\"GOV_RULE_VERSION_VIEW\", AuditStage.SUCCESS, id.toString(), detail);",
+      "auditService.auditAction(\"GOV_QUALITY_RUN_VIEW\", AuditStage.SUCCESS, id.toString(), detail);",
+      "auditService.auditAction(\"GOV_QUALITY_RUN_LIST\", AuditStage.SUCCESS, resourceId, payload);",
+      "audit.put(\"runId\", runId.toString());",
+      "audit.put(\"datasetId\", run.getDatasetId().toString());",
+      "audit.put(\"page\", rows.getNumber());",
+      "audit.put(\"size\", rows.getSize());"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IamPoliciesResource.java",
+    "base": "\"/api/iam/policies\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"IAM_POLICY_READ\", AuditStage.SUCCESS, \"domains\", null);",
+      "auditService.auditAction(\"IAM_POLICY_DATASET_READ\", AuditStage.SUCCESS, datasetId, null);",
+      "auditService.auditAction(\"IAM_POLICY_SUBJECT_READ\", AuditStage.SUCCESS, type + \":\" + id, null);",
+      "auditService.auditAction(\"IAM_POLICY_SUBJECTS_READ\", AuditStage.SUCCESS, type + \":\" + keyword, null);",
+      "auditService.auditAction(\"IAM_POLICY_PREVIEW_READ\", AuditStage.SUCCESS, \"batch\", null);",
+      "auditService.auditAction(\"IAM_POLICY_APPLY_UPDATE\", AuditStage.SUCCESS, user, null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IamResource.java",
+    "base": "\"/api/iam\")",
+    "mappedMethods": 13,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"IAM_CLASSIFICATION_VIEW\", AuditStage.SUCCESS, \"list\", null);",
+      "audit.auditAction(\"IAM_CLASSIFICATION_SYNC\", AuditStage.SUCCESS, saved.getId().toString(), null);",
+      "audit.auditAction(\"IAM_CLASSIFICATION_SYNC\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"IAM_CLASSIFICATION_SYNC\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"IAM_AUTH_GRANT\", AuditStage.SUCCESS, \"list\", null);",
+      "audit.auditAction(\"IAM_AUTH_GRANT\", AuditStage.SUCCESS, saved.getId().toString(), null);",
+      "audit.auditAction(\"IAM_AUTH_GRANT\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"IAM_AUTH_REVOKE\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"IAM_REQUEST_SUBMIT\", AuditStage.SUCCESS, \"list\", null);",
+      "audit.auditAction(\"IAM_REQUEST_SUBMIT\", AuditStage.SUCCESS, saved.getId().toString(), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IndicatorContextMigrationResource.java",
+    "base": "\"/api/governance/indicator-context-migrations\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IndustryModelingTemplateResource.java",
+    "base": "\"/api/governance/modeling-templates\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalArtifactResource.java",
+    "base": "\"/api/infra/external-artifacts\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"INFRA_EXTERNAL_ARTIFACT_VIEW\", AuditStage.SUCCESS, \"list\", payload);",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"INFRA_EXTERNAL_ARTIFACT_DELETE\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"禁用外部平台作业/任务登记\", \"id\", id.toString()));",
+      "audit.auditAction(\"INFRA_EXTERNAL_ARTIFACT_PURGE\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"删除外部平台作业/任务登记\", \"id\", id.toString()));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalExchangeFileResource.java",
+    "base": "\"/api/infra/exchange-files\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"INFRA_EXTERNAL_EXCHANGE_FILE_VIEW\", AuditStage.SUCCESS, \"list\", payload);",
+      "audit.auditAction(\"INFRA_EXTERNAL_EXCHANGE_FILE_VIEW\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"查看数据交换文件详情\", \"id\", id.toString()));",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"INFRA_EXTERNAL_EXCHANGE_FILE_DELETE\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"禁用数据交换文件台账\", \"id\", id.toString()));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalLinkResource.java",
+    "base": "\"/api/infra/external-links\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_VIEW\", AuditStage.SUCCESS, \"list\", Map.of(\"summary\", \"查看外部平台入口配置列表\"));",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_VIEW\", AuditStage.SUCCESS, normalizedKey, payload);",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_CHECK\", AuditStage.SUCCESS, normalizedKey, payload);",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_CHECK\", AuditStage.SUCCESS, normalizedKey, payload);",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_CHECK\", AuditStage.SUCCESS, normalizedKey, payload);",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_STATUS_VIEW\", AuditStage.SUCCESS, normalizedKey, payload);",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_STATUS_VIEW\", AuditStage.SUCCESS, normalizedKey, payload);",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_STATUS_VIEW\", AuditStage.SUCCESS, normalizedKey, payload);",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_STATUS_VIEW\", AuditStage.SUCCESS, normalizedKey, payload);",
+      "auditService.auditAction(\"INFRA_EXTERNAL_LINK_STATUS_VIEW\", AuditStage.SUCCESS, normalizedKey, payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/InfraExternalRunLogResource.java",
+    "base": "\"/api/infra/external-runs\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"INFRA_EXTERNAL_RUN_VIEW\", AuditStage.SUCCESS, \"list\", payload);",
+      "audit.auditAction(\"INFRA_EXTERNAL_RUN_VIEW\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"查看外部平台作业运行详情\", \"id\", id.toString()));",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"INFRA_EXTERNAL_RUN_DELETE\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"禁用外部平台作业运行台账\", \"id\", id.toString()));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "base": "\"/api/ingestion\")",
+    "mappedMethods": 52,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Put",
+      "Post",
+      "Get",
+      "Post",
+      "Post",
+      "Put",
+      "Post",
+      "Delete",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Post",
+      "Put",
+      "Post",
+      "Post",
+      "Delete",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditActionStrict(",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "return auditService.auditActionStrict(actionCode, stage, resourceId, Map.copyOf(payload));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/KeycloakAuthResource.java",
+    "base": "\"/api/keycloak/auth\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "private final com.yuzhi.dts.platform.service.audit.AuditService audit;",
+      "com.yuzhi.dts.platform.service.audit.AuditService audit,",
+      "audit.recordAs(",
+      "audit.recordAs(",
+      "audit.recordAs(",
+      "audit.recordAs(",
+      "audit.recordAs(",
+      "audit.recordAs(",
+      "audit.recordAs(",
+      "audit.recordAs(",
+      "audit.recordAs(",
+      "audit.recordAs("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/KeycloakLocalizationResource.java",
+    "base": "\"/api/keycloak/localization\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/MetadataStandardResource.java",
+    "base": "\"/api/modeling/metadata-standards\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"MODELING_METADATA_STANDARD_LIST\", AuditStage.SUCCESS, \"page=\" + page, Map.of(\"summary\", \"查看元数据标准列表\"));",
+      "audit.auditAction(\"MODELING_METADATA_STANDARD_VIEW\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"查看元数据标准详情\"));",
+      "audit.auditAction(",
+      "audit.auditAction(\"MODELING_METADATA_STANDARD_EDIT\", AuditStage.SUCCESS, dto.getId().toString(), Map.of(\"summary\", \"新建元数据标准\"));",
+      "audit.auditAction(\"MODELING_METADATA_STANDARD_EDIT\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"更新元数据标准\"));",
+      "audit.auditAction(",
+      "audit.auditAction(\"MODELING_METADATA_STANDARD_IMPORT\", AuditStage.SUCCESS, \"import\", auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAssetRegistrationInboxResource.java",
+    "base": "\"/api/modeling/model-specs/registration-tasks\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAuthoringDraftResource.java",
+    "base": "\"/api/modeling/model-specs/{modelSpecId}\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAuthoringMigrationResource.java",
+    "base": "\"/api/modeling/model-authoring-migrations\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelBuildIntentResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelBuildTargetResource.java",
+    "base": "\"/api/modeling/build-target\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelContextMigrationResource.java",
+    "base": "\"/api/modeling/model-context-migrations\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDataRegistrationResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+    "base": "\"/api/modeling/model-specs/{id}/definition-inputs\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Put"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDeliveryStatusResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDraftOperationResource.java",
+    "base": "\"/api/modeling/model-specs/draft-operations\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelFieldIndicatorDraftResource.java",
+    "base": "\"/api/governance/indicators/model-field-drafts\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Put"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"GOV_INDICATOR_EDIT\", AuditStage.SUCCESS, created.getId().toString(), detail);",
+      "audit.auditAction(\"GOV_INDICATOR_EDIT\", AuditStage.SUCCESS, indicatorId.toString(), detail);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelFieldSourceResource.java",
+    "base": "\"/api/modeling/model-specs/field-sources\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+    "base": "\"/api/modeling/model-spec-imports\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportInspectionJobResource.java",
+    "base": "\"/api/modeling/model-spec-imports/dbt/inspection-jobs\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportOfflineCheckerResource.java",
+    "base": "\"/api/modeling/model-spec-imports\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java",
+    "base": "\"/api\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelLifecycleResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 13,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Put",
+      "Put",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelMaterializationPlanResource.java",
+    "base": "\"/api/modeling/plans/{planId}/materialization-plans\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelMetadataTransferResource.java",
+    "base": "\"/api/modeling/model-metadata\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelPhysicalPreviewResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelPublicationIntentResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "base": "\"/api/modeling/plans/{planId}/release-candidates\")",
+    "mappedMethods": 30,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Put",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelRepresentationResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResetResource.java",
+    "base": "\"/api/modeling/model-spec-imports/resets\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "base": "\"/api/modeling/model-spec-imports\")",
+    "mappedMethods": 19,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": [
+      "audit.rejected(",
+      "audit.rejected(",
+      "audit.rejected("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecMetricReferenceResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Put"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+    "base": "\"/api/modeling/model-specs\")",
+    "mappedMethods": 16,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Put",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Put",
+      "Delete",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelWorkbenchCatalogResource.java",
+    "base": "\"/api/modeling/model-specs/workbench\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+    "base": "\"/api/modeling\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Delete",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAuxResource.java",
+    "base": "\"/api/modeling\")",
+    "mappedMethods": 22,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Delete",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"MODELING_GLOSSARY_READ\", AuditStage.SUCCESS, \"list\", null);",
+      "auditService.auditAction(\"MODELING_GLOSSARY_READ\", AuditStage.SUCCESS, id.toString(), null);",
+      "auditService.auditAction(\"MODELING_GLOSSARY_CREATE\", AuditStage.SUCCESS, saved.getId().toString(), null);",
+      "auditService.auditAction(\"MODELING_GLOSSARY_UPDATE\", AuditStage.SUCCESS, id.toString(), null);",
+      "auditService.auditAction(\"MODELING_GLOSSARY_VERSION_VIEW\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"查看术语版本\"));",
+      "auditService.auditAction(\"MODELING_GLOSSARY_PUBLISH\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "auditService.auditAction(\"MODELING_GLOSSARY_REVIEW_VIEW\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"查看术语评审记录\"));",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"MODELING_GLOSSARY_REVIEW_DECIDE\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "auditService.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingBusinessProcessResource.java",
+    "base": "\"/api/modeling/business-processes\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingResource.java",
+    "base": "\"/api/modeling\")",
+    "mappedMethods": 15,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Post",
+      "Delete",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"MODELING_STANDARD_LIST\", AuditStage.SUCCESS, \"page=\" + page, auditPayload);",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"MODELING_STANDARD_IMPORT\", AuditStage.SUCCESS, \"import\", auditPayload);",
+      "audit.auditAction(\"MODELING_STANDARD_TEMPLATE_DOWNLOAD\", AuditStage.SUCCESS, \"template\", Map.of(\"summary\", \"下载数据标准导入模板\"));",
+      "audit.auditAction(\"MODELING_STANDARD_VIEW\", AuditStage.SUCCESS, id.toString(), detail);",
+      "audit.auditAction(\"MODELING_STANDARD_EDIT\", AuditStage.FAIL, resourceRef, detail);",
+      "audit.auditAction(\"MODELING_STANDARD_EDIT\", AuditStage.FAIL, id.toString(), detail);",
+      "audit.auditAction(\"MODELING_STANDARD_EDIT\", AuditStage.FAIL, id.toString(), detail);",
+      "audit.auditAction(\"MODELING_STANDARD_EDIT\", AuditStage.FAIL, id.toString(), detail);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingWordRootResource.java",
+    "base": "\"/api/modeling/word-roots\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"MODELING_WORD_ROOT_LIST\", AuditStage.SUCCESS, \"list\", Map.of(\"count\", roots.size()));",
+      "audit.auditAction(\"MODELING_WORD_ROOT_EDIT\", AuditStage.SUCCESS, created.id().toString(), Map.of(\"summary\", \"新建词根\"));",
+      "audit.auditAction(\"MODELING_WORD_ROOT_EDIT\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"更新词根\"));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/OdsPreparationResource.java",
+    "base": "\"/api/modeling/model-specs/{id}/ods-preparation\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/OdsRebuildResource.java",
+    "base": "\"/api/modeling/model-specs/{model}/ods-rebuild\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/OpenApiResource.java",
+    "base": "\"/openapi\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"SERVICE_API_EXECUTE\", AuditStage.FAIL, apiCode, payload);",
+      "auditService.auditAction(\"SERVICE_API_EXECUTE\", AuditStage.SUCCESS, apiCode, auditPayload);",
+      "auditService.auditAction(\"SERVICE_API_EXECUTE\", AuditStage.FAIL, apiCode, auditPayload);",
+      "auditService.auditAction(\"SERVICE_API_BATCH_EXECUTE\", AuditStage.FAIL, apiCode, payload);",
+      "auditService.auditAction(\"SERVICE_API_BATCH_EXECUTE\", AuditStage.SUCCESS, apiCode, auditPayload);",
+      "auditService.auditAction(\"SERVICE_API_BATCH_EXECUTE\", AuditStage.FAIL, apiCode, auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/OpsResource.java",
+    "base": "\"/api/ops\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"OPS_OVERVIEW_READ\", AuditStage.SUCCESS, \"summary\", null);",
+      "auditService.auditAction(\"OPS_INSTANCES_READ\", AuditStage.SUCCESS, \"count=\" + list.size(), null);",
+      "auditService.auditAction(\"OPS_ALERTS_READ\", AuditStage.SUCCESS, \"count=\" + list.size(), null);",
+      "auditService.auditAction(\"OPS_METRICS_DEV_CENTER_READ\", AuditStage.SUCCESS, \"days=\" + days, null);",
+      "auditService.auditAction(\"OPS_BACKFILLS_READ\", AuditStage.SUCCESS, \"count=\" + list.size(), null);",
+      "auditService.auditAction(\"OPS_BACKFILLS_CREATE\", AuditStage.SUCCESS, saved.getId() != null ? saved.getId().toString() : \"create\", null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlanExecutionBindingResource.java",
+    "base": "",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlanExecutionDeploymentResource.java",
+    "base": "\"/api/modeling/plans/{planId}/execution-bindings\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlatformEventResource.java",
+    "base": "\"/api/platform/events\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"PLATFORM_EVENT_LIST\", AuditStage.SUCCESS, \"platform-events\", auditPayload);",
+      "auditService.auditAction(\"PLATFORM_EVENT_SUMMARY\", AuditStage.SUCCESS, \"platform-events\", Map.of(\"summary\", \"查看平台事件概要\"));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PortalSessionResource.java",
+    "base": "\"/api/session\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PortalSessionStatusResource.java",
+    "base": "\"/api/session\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/QualityRulePreflightResource.java",
+    "base": "\"/api/governance/quality/rules\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "audit.recordAttempt(\"GOV_RULE_DRY_RUN\", \"OK\".equals(preview.outcome().executionOutcome()) ? AuditStage.SUCCESS : AuditStage.FAIL,",
+      "audit.recordFailureAction(\"GOV_RULE_DRY_RUN\", request == null || request.datasetId() == null ? \"unknown\" : request.datasetId().toString(),"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ReportsResource.java",
+    "base": "\"/api/reports\")",
+    "mappedMethods": 9,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"REPORT_LIST\", AuditStage.SUCCESS, \"size=\" + list.size(), null);",
+      "audit.auditAction(\"REPORT_VIEW\", stage, code != null ? code : (id != null ? id : \"unknown\"), payload);",
+      "audit.auditAction(\"REPORT_LIST\", AuditStage.SUCCESS, \"size=\" + list.size(), null);",
+      "audit.auditAction(\"REPORT_CREATE\", AuditStage.SUCCESS, dto.code(), null);",
+      "audit.auditAction(\"REPORT_UPDATE\", AuditStage.SUCCESS, dto.code(), null);",
+      "audit.auditAction(\"REPORT_DELETE\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"REPORT_PURGE\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"REPORT_SHARE\", AuditStage.SUCCESS, id.toString(), Map.of(\"grantId\", String.valueOf(grant.id())));",
+      "audit.auditAction(\"REPORT_REVOKE\", AuditStage.SUCCESS, id.toString(), Map.of(\"grantId\", grantId));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/RollbackProxyResource.java",
+    "base": "\"/api/rollback\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Get",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "return auditService.auditActionStrict(",
+      "return auditService.auditActionStrict(actionCode, stage, receiptId.toString(), Map.copyOf(payload));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/SecurityAuditEntryProxyResource.java",
+    "base": "\"/api/security/audit-logs\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.admin.gateway.audit.AdminAuditGateway;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"SECURITY_AUDIT_LOG_LIST\", AuditStage.SUCCESS, \"audit-logs\", payload);",
+      "auditService.auditAction(",
+      "auditService.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/SecurityBackupRecoveryResource.java",
+    "base": "\"/api/security/backup\")",
+    "mappedMethods": 9,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"SECURITY_BACKUP_PLAN_UPDATE\", AuditStage.SUCCESS, id.toString(), payload);",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"SECURITY_BACKUP_RUN_RECORD\", AuditStage.SUCCESS, run.getId().toString(), payload);",
+      "auditService.auditAction(",
+      "auditService.auditAction(\"SECURITY_DR_DRILL_RECORD\", AuditStage.SUCCESS, saved.getId().toString(), payload);",
+      "auditService.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/SecurityBaselineResource.java",
+    "base": "\"/api/security/baseline\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Put",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"SECURITY_BASELINE_CHECK_LIST\", AuditStage.SUCCESS, \"LIST\", payload);",
+      "auditService.auditAction(\"SECURITY_BASELINE_REMEDIATION_UPDATE\", AuditStage.SUCCESS, checkKey, payload);",
+      "auditService.auditAction(\"SECURITY_BASELINE_REPORT_VIEW\", AuditStage.SUCCESS, \"report\", payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/SecurityPkiResource.java",
+    "base": "\"/api/security/pki\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"SECURITY_PKI_STATUS_VIEW\", AuditStage.SUCCESS, \"status\", payload);",
+      "auditService.auditAction(\"SECURITY_PKI_BIND\", AuditStage.SUCCESS, \"bind\", payload);",
+      "auditService.auditAction(\"SECURITY_PKI_UNBIND\", AuditStage.SUCCESS, \"unbind\", payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/SecurityPolicyResource.java",
+    "base": "\"/api/security\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"SECURITY_POLICY_OVERVIEW_VIEW\", AuditStage.SUCCESS, \"overview\", auditPayload);",
+      "auditService.auditAction(\"SECURITY_MASKING_TEMPLATE_LIST\", AuditStage.SUCCESS, \"masking.templates\", auditPayload);",
+      "auditService.auditAction(\"SECURITY_MASKING_TEMPLATE_PREVIEW\", AuditStage.SUCCESS, \"masking.preview\", auditPayload);",
+      "auditService.auditAction(\"SECURITY_POLICY_EXPLAIN_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "auditService.auditAction(\"SECURITY_PERMISSION_MATRIX_VIEW\", AuditStage.SUCCESS, \"matrix\", auditPayload);",
+      "auditService.auditAction(\"SECURITY_PERMISSION_IMPACT_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ServicesResource.java",
+    "base": "\"/api\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post",
+      "Delete",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"SERVICE_TOKEN_ISSUE\", AuditStage.SUCCESS, \"me\", null);",
+      "audit.auditAction(\"SERVICE_TOKEN_ISSUE\", AuditStage.SUCCESS, created.info().id().toString(), null);",
+      "audit.auditAction(\"SVC_TOKEN_INTERNAL_SERVICE_CREATE\", AuditStage.SUCCESS, created.info().id().toString(), null);",
+      "audit.auditAction(\"SERVICE_TOKEN_REVOKE\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"SVC_TOKEN_INTERNAL_SERVICE_DELETE\", AuditStage.SUCCESS, id.toString(), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/Sprint27ConsoleResource.java",
+    "base": "\"/api/platform/sprint27\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(actionCode, AuditStage.SUCCESS, resourceRef, payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/Sprint64GovernanceResource.java",
+    "base": "\"/api/governance/sprint64\")",
+    "mappedMethods": 11,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Delete",
+      "Get",
+      "Get",
+      "Post",
+      "Delete",
+      "Post",
+      "Get",
+      "Put",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"SPRINT64_DIMENSION_CREATE\", AuditStage.SUCCESS, data.dimensionId(), Map.of(\"domainId\", domainId.toString()));",
+      "audit.auditAction(\"SPRINT64_DIMENSION_DELETE\", AuditStage.SUCCESS, dimensionId, Map.of(\"domainId\", domainId.toString()));",
+      "audit.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/SqlResource.java",
+    "base": "\"/api/sql\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, String.valueOf(datasetId), null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, String.valueOf(datasetId), null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.SUCCESS, String.valueOf(datasetId), null);",
+      "audit.auditAction(\"EXPLORE_WORKBENCH_QUERY\", AuditStage.FAIL, String.valueOf(datasetId), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/StandardBindingDraftResource.java",
+    "base": "\"/api/modeling/standard-binding-drafts\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(",
+      "auditService.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/StandardPackageResource.java",
+    "base": "\"/api/modeling/standard-packages\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(",
+      "audit.auditAction(\"MODELING_STANDARD_PACKAGE_PREVIEW\", AuditStage.FAIL, \"preview\", Map.of(\"summary\", ex.getMessage()));",
+      "audit.auditAction(",
+      "audit.auditAction(\"MODELING_STANDARD_PACKAGE_APPLY\", AuditStage.FAIL, request.runId().toString(), Map.of(\"summary\", ex.getMessage()));",
+      "audit.auditAction(",
+      "audit.auditAction(\"MODELING_STANDARD_PACKAGE_ROLLBACK\", AuditStage.FAIL, runId.toString(), Map.of(\"summary\", ex.getMessage()));",
+      "audit.auditAction(\"MODELING_STANDARD_PACKAGE_RUNS\", AuditStage.SUCCESS, \"page=\" + page, Map.of(\"summary\", \"查看标准包导入历史\"));",
+      "audit.auditAction(\"MODELING_STANDARD_PACKAGE_RUN_VIEW\", AuditStage.SUCCESS, runId.toString(), Map.of(\"summary\", \"查看标准包导入明细\"));",
+      "audit.auditAction(\"MODELING_STANDARD_PACKAGE_BUILTIN_LIST\", AuditStage.SUCCESS, \"list\", Map.of(\"summary\", \"查看内置标准包\"));",
+      "audit.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/SubjectDomainResource.java",
+    "base": "\"/api/modeling/subject-domains\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Put",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/VisualizationResource.java",
+    "base": "\"/api/vis\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"VIS_DASHBOARD_VIEW\", AuditStage.SUCCESS, \"visible=\" + visible.size(), null);",
+      "audit.auditAction(\"VIS_COCKPIT_VIEW\", AuditStage.SUCCESS, \"metrics\", null);",
+      "audit.auditAction(\"VIS_PROJECT_VIEW\", AuditStage.SUCCESS, \"summary\", null);",
+      "audit.auditAction(\"VIS_FINANCE_VIEW\", AuditStage.SUCCESS, \"summary\", null);",
+      "audit.auditAction(\"VIS_SUPPLYCHAIN_VIEW\", AuditStage.SUCCESS, \"summary\", null);",
+      "audit.auditAction(\"VIS_HR_VIEW\", AuditStage.SUCCESS, \"summary\", null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehouseLayerResource.java",
+    "base": "\"/api/modeling/warehouse-layers\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehousePlanDataMartResource.java",
+    "base": "\"/api/modeling/warehouse-plans/{planId}/baseline/data-marts\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Put"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehousePlanModelCandidateResource.java",
+    "base": "\"/api/modeling/warehouse-plans/{planId}/model-candidates\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehousePlanResource.java",
+    "base": "\"/api/modeling/warehouse-plans\")",
+    "mappedMethods": 19,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Get",
+      "Patch",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Get",
+      "Put",
+      "Get",
+      "Put",
+      "Post",
+      "Put",
+      "Get",
+      "Put",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WorkbenchResource.java",
+    "base": "\"/api/workbench\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Put",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"WORKBENCH_OVERVIEW_READ\", AuditStage.SUCCESS, user, null);",
+      "auditService.auditAction(\"WORKBENCH_TODOS_READ\", AuditStage.SUCCESS, buildAuditDetail(Map.of(",
+      "auditService.auditAction(\"WORKBENCH_LEADER_OVERVIEW_READ\", AuditStage.SUCCESS, buildAuditDetail(Map.of(",
+      "auditService.auditAction(\"WORKBENCH_PREFERENCES_READ\", AuditStage.SUCCESS, user, null);",
+      "auditService.auditAction(\"WORKBENCH_PREFERENCES_SAVE\", AuditStage.SUCCESS, user, null);",
+      "auditService.auditAction(\"WORKBENCH_PREFERENCES_SAVE\", AuditStage.FAIL, user, ex.getMessage());",
+      "auditService.auditAction(\"WORKBENCH_PREFERENCES_RESET\", AuditStage.SUCCESS, user, null);",
+      "auditService.auditAction(\"WORKBENCH_CLIENT_EVENT_READ\", AuditStage.SUCCESS, buildAuditDetail(prepend(\"event\", event, safe)), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/capability/PlatformCapabilityResource.java",
+    "base": "\"/api\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": [
+      "audit.put(\"enabled\", true);",
+      "audit.put(\"source\", \"platform-audit\");",
+      "audit.put(\"serviceAuth\", \"user-session\");"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogAssetNormalizationMigrationResource.java",
+    "base": "\"/api/catalog/asset-normalization-migrations\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogAssetPortalResource.java",
+    "base": "\"/api/catalog/assets-v2\")",
+    "mappedMethods": 15,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Patch",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_ASSET_LIST\", AuditStage.SUCCESS, \"assets-v2\", payload);",
+      "audit.auditAction(\"CATALOG_GOVERNANCE_INTAKE_VIEW\", AuditStage.SUCCESS, \"assets-v2-governance-intake\", payload);",
+      "audit.auditAction(\"CATALOG_ASSET_OVERVIEW\", AuditStage.SUCCESS, \"assets-v2-overview\", payload);",
+      "audit.auditAction(\"CATALOG_GOVERNANCE_GAP_VIEW\", AuditStage.SUCCESS, \"assets-v2-governance-gaps\", payload);",
+      "audit.auditAction(\"CATALOG_LINEAGE_FAILURE_REPORT_VIEW\", AuditStage.SUCCESS, \"assets-v2-lineage-failures\", payload);",
+      "audit.auditAction(\"CATALOG_ASSET_MIGRATION_DRY_RUN\", AuditStage.SUCCESS, \"assets-v2-migration-dry-run\", payload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, id.toString(), payload);",
+      "audit.auditAction(\"CATALOG_ASSET_CONTRACT_VIEW\", AuditStage.SUCCESS, id.toString(), payload);",
+      "audit.auditAction(\"CATALOG_ASSET_SCHEMA_CONTRACT_VIEW\", AuditStage.SUCCESS, id.toString(), payload);",
+      "audit.auditAction(\"CATALOG_ASSET_UPDATE\", AuditStage.SUCCESS, id.toString(), payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogAssetSemanticsResource.java",
+    "base": "\"/api/catalog/assets-v2\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogAssetTagSearchResource.java",
+    "base": "\"/api/catalog/asset-tags\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogClassificationMigrationResource.java",
+    "base": "\"/api/catalog/classification-migrations\")",
+    "mappedMethods": 9,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogClassificationResource.java",
+    "base": "\"/api/catalog/classifications\")",
+    "mappedMethods": 8,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogConsumerClassificationResource.java",
+    "base": "\"/api/catalog/classifications/consumers\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogDataProductResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_DATA_PRODUCT_CREATE\", AuditStage.SUCCESS, saved.getId().toString(), null);",
+      "audit.auditAction(\"CATALOG_DATA_PRODUCT_UPDATE\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"CATALOG_DATA_PRODUCT_DELETE\", AuditStage.SUCCESS, id.toString(), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogDatasetResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 21,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Put",
+      "Patch",
+      "Post",
+      "Post",
+      "Delete",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(actionCode, AuditStage.SUCCESS, resourceRef, auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, \"tech-metadata\", auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, \"tech-metadata-detail\", auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogDomainIndicatorStatsResource.java",
+    "base": "\"/api/catalog/domains\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogDomainResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 7,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_DOMAIN_LIST\", AuditStage.SUCCESS, \"page=\" + page, null);",
+      "audit.auditAction(\"CATALOG_DOMAIN_TREE\", AuditStage.SUCCESS, \"tree\", null);",
+      "audit.auditAction(\"CATALOG_DOMAIN_TREE\", AuditStage.SUCCESS, \"tree-with-stats\", auditPayload);",
+      "audit.auditAction(\"CATALOG_DOMAIN_ASSET_STATS_READ\", AuditStage.SUCCESS, id.toString(), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogGovernanceResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "audit.auditAction(\"CATALOG_RECONCILIATION_CHECK\", AuditStage.SUCCESS, \"catalog\", auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogGovernanceWorkbenchResource.java",
+    "base": "\"/api/catalog/governance-workbench\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogLifecycleGovernanceResource.java",
+    "base": "\"/api/catalog/lifecycle/governance\")",
+    "mappedMethods": 8,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogMaskingResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 11,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Post",
+      "Get",
+      "Put",
+      "Post",
+      "Get",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, \"list\", null);",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, saved.getId().toString(), null);",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, function, null);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, \"list\", null);",
+      "audit.auditAction(\"CATALOG_CLASSIFICATION_MAPPING_REPLACE\", AuditStage.SUCCESS, \"replace:\" + saved.size(), auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, \"import:\" + saved.size(), null);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, \"export\", null);",
+      "audit.auditAction(\"CATALOG_CLASSIFICATION_MAPPING_VALIDATE\", AuditStage.SUCCESS, \"classification-mapping\", auditPayload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogSchemaResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 18,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Delete",
+      "Post",
+      "Get",
+      "Post",
+      "Put",
+      "Get",
+      "Delete",
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, String.valueOf(datasetId), null);",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, saved.getId().toString(), null);",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"CATALOG_METADATA_CHANGELOG_VIEW\", AuditStage.SUCCESS, id.toString(), Map.of(\"summary\", \"查看数据表元数据变更历史\", \"tableId\", id.toString()));",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, \"tables=\" + importedTables + \", cols=\" + importedColumns, null);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, String.valueOf(tableId), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogSecurityResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Put",
+      "Get",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(",
+      "audit.auditAction(",
+      "audit.auditAction(\"CATALOG_SECURITY_MAPPING_EDIT\", AuditStage.SUCCESS, id.toString(), auditPayload);",
+      "audit.auditAction(\"CATALOG_ASSET_VIEW\", AuditStage.SUCCESS, id.toString(), null);",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, saved.getId().toString(), null);",
+      "audit.auditAction(\"CATALOG_ASSET_EDIT\", AuditStage.SUCCESS, grantId.toString(), null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogTagMigrationResource.java",
+    "base": "\"/api/catalog/tag-migrations\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "audit.auditAction(action, stage, resourceId, payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogTagResource.java",
+    "base": "\"/api/catalog\")",
+    "mappedMethods": 14,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get",
+      "Get",
+      "Post",
+      "Delete",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/development/ScriptStudioResource.java",
+    "base": "\"/api/development/scripts\")",
+    "mappedMethods": 8,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Get",
+      "Post",
+      "Get",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/explore/ResultSetResource.java",
+    "base": "\"/api/result-sets\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "private final com.yuzhi.dts.platform.service.audit.AuditService audit;",
+      "com.yuzhi.dts.platform.service.audit.AuditService audit",
+      "if (audit != null) audit.auditAction(\"EXPLORE_RESULTSET_PURGE\", AuditStage.SUCCESS, \"count=\" + count, null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/explore/SqlConnectionResource.java",
+    "base": "\"/api/sql-connections\")",
+    "mappedMethods": 5,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/explore/VizSpecResource.java",
+    "base": "\"/api/viz-specs\")",
+    "mappedMethods": 6,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Delete",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/ExcelImportResource.java",
+    "base": "\"/api/infra/excel-import\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/InceptorDataSourceResource.java",
+    "base": "\"/api/infra/data-sources/inceptor\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/InfraConnectorResource.java",
+    "base": "\"/api/infra/connectors\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(\"INFRA_CONNECTOR_REGISTRY_VIEW\", AuditStage.SUCCESS, \"list\", meta);",
+      "auditService.auditAction(",
+      "auditService.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/InfraDataSourceResource.java",
+    "base": "\"/api/infra/data-sources\")",
+    "mappedMethods": 15,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Put",
+      "Delete",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "return auditService.auditActionStrict(actionCode, stage, resourceId, Map.copyOf(payload));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/InfraDataSourceSelectionResource.java",
+    "base": "\"/api/infra/data-source-selections\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/InfraJdbcDriverResource.java",
+    "base": "\"/api/infra/jdbc-drivers\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Put",
+      "Delete"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/JdbcDataSourceResource.java",
+    "base": "\"/api/infra/data-sources/jdbc\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/JdbcDriverResource.java",
+    "base": "\"/api/infra/jdbc\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/ScreenFontResource.java",
+    "base": "\"/api/infra/screen-fonts\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/ScreenImageResource.java",
+    "base": "\"/api/infra/screen-images\")",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/AnalysisDatasetContractResource.java",
+    "base": "\"/api/internal/analysis-datasets\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/AssetPermissionAuditQueryResource.java",
+    "base": "\"/api/internal/v1/asset-permission/audit\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Post"
+    ],
+    "auditReferences": [
+      "auditService.recordPolicyInjection(",
+      "audit.getId(),",
+      "audit.getAction(),",
+      "audit.getAssetType(),",
+      "audit.getAssetId(),",
+      "audit.getTargetUser(),",
+      "audit.getPermission(),",
+      "audit.getOperator(),",
+      "audit.getReasonCode(),",
+      "audit.getReasonDetail(),",
+      "audit.getCreatedDate()",
+      "audit.getId(),"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/AssetPermissionInternalResource.java",
+    "base": "\"/api/internal/asset-permission\")",
+    "mappedMethods": 9,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Post",
+      "Delete",
+      "Delete",
+      "Post"
+    ],
+    "auditReferences": [
+      "auditService.recordDecision(result, request.username(), currentActor());",
+      "auditService.recordDecision(decision, request.username(), currentActor());",
+      "auditService.recordPolicyInjection("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/AssetPermissionV1InternalResource.java",
+    "base": "\"/api/internal/v1/asset-permission\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/CatalogAssetObservationResource.java",
+    "base": "\"/api/internal/catalog/asset-observations\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/CatalogAssetResolutionFailureResource.java",
+    "base": "\"/api/internal/catalog\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": [
+      "return ResponseEntity.ok(auditService.recentFailures(since, limit).stream().map(FailureResponse::from).toList());"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/DbtRuntimeProfileLeaseInternalResource.java",
+    "base": "",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/IndicatorAnalysisPlanResource.java",
+    "base": "\"/api/internal/indicators\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/LineageBackfillResource.java",
+    "base": "\"/api/internal/v1/lineage/backfill\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Get"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/ModelGovernancePolicyInternalResource.java",
+    "base": "\"/api/internal/modeling/governance-policy\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Put"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/ModelMaterializationRunInternalResource.java",
+    "base": "",
+    "mappedMethods": 2,
+    "httpMethods": [
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/ModelMaterializationRuntimeSpecInternalResource.java",
+    "base": "",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OdsManagedTargetPolicyResource.java",
+    "base": "\"/api/internal/modeling/ingestion-targets\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/OpenLineageReceiverResource.java",
+    "base": "\"/api/internal/lineage\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/PlanExecutionInternalResource.java",
+    "base": "",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/ReportRegistrationInternalResource.java",
+    "base": "\"/api/internal/reports/registrations\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Put"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/internal/RollbackInvalidationCompletionResource.java",
+    "base": "\"/api/internal/rollback-invalidation/completions\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": []
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlIdeAuditController.java",
+    "base": "\"/api/sql/v2/audit\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.platform.service.audit.SqlIdeAuditActions;",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_RESULT_COPY, AuditStage.SUCCESS, req.executionId(), payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlIdeExecutionController.java",
+    "base": "\"/api/sql/v2/executions\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.platform.service.audit.SqlIdeAuditActions;",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_EXECUTION_META_VIEW, AuditStage.SUCCESS, id.toString(), payload);",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_EXECUTION_PAGE_VIEW, AuditStage.SUCCESS, id.toString(), payload);",
+      "auditService.auditAction(",
+      "auditService.auditAction(",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_RESULT_EXPORT, AuditStage.SUCCESS, id + \":\" + ext, payload);",
+      "auditService.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlIdePlanController.java",
+    "base": "\"/api/sql/v2\")",
+    "mappedMethods": 1,
+    "httpMethods": [
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.platform.service.audit.SqlIdeAuditActions;",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_PLAN_VIEW, stage, \"sqlHash:\" + sqlHash, payload);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlIdeResource.java",
+    "base": "\"/api/sql/v2\")",
+    "mappedMethods": 12,
+    "httpMethods": [
+      "Get",
+      "Get",
+      "Post",
+      "Patch",
+      "Delete",
+      "Post",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Get"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.platform.service.audit.SqlIdeAuditActions;",
+      "* {@link AuditService#auditAction} using the canonical {@code SQL_IDE_*}",
+      "* (entry {@code explore.sqlIde}). Legacy {@code auditService.audit(...)} calls",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_TAB_LIST, AuditStage.SUCCESS, user, payload);",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_TAB_CREATE, AuditStage.SUCCESS, created.id().toString(), payload);",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_TAB_CREATE, AuditStage.FAIL, null, Map.of(\"reason\", String.valueOf(ex.getMessage())));",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_TAB_UPDATE, AuditStage.SUCCESS, id.toString(), payload);",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_TAB_UPDATE, AuditStage.FAIL, id.toString(), Map.of(\"reason\", String.valueOf(ex.getMessage())));",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_TAB_DELETE, AuditStage.SUCCESS, id.toString(), Map.of(\"tabId\", id.toString()));",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_TAB_DELETE, AuditStage.FAIL, id.toString(), Map.of(\"reason\", String.valueOf(ex.getMessage())));"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlIdeSubqueryController.java",
+    "base": "\"/api/sql/v2/temp-views\")",
+    "mappedMethods": 3,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Delete"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.platform.service.audit.SqlIdeAuditActions;",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_TEMP_VIEW_CREATE, AuditStage.SUCCESS, executionId.toString(), payload);",
+      "auditService.auditAction(",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_SUBQUERY_EXECUTE, AuditStage.SUCCESS, name, payload);",
+      "auditService.auditAction(SqlIdeAuditActions.CODE_SUBQUERY_EXECUTE, AuditStage.FAIL, name, payload);",
+      "auditService.auditAction(",
+      "auditService.auditAction("
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlWorkbenchResource.java",
+    "base": "\"/api/sql\")",
+    "mappedMethods": 22,
+    "httpMethods": [
+      "Post",
+      "Post",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Get",
+      "Get",
+      "Post",
+      "Put",
+      "Get",
+      "Get",
+      "Delete",
+      "Get",
+      "Get",
+      "Get",
+      "Get",
+      "Post",
+      "Post",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": [
+      "import com.yuzhi.dts.platform.service.audit.AuditService;",
+      "import com.yuzhi.dts.common.audit.AuditStage;",
+      "auditService.auditAction(\"SQL_WORKBENCH_CATALOG_READ\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_VALIDATE_READ\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_SUBMIT_EXECUTE\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_STATUS_READ\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_RESULT_PAGE_READ\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_CANCEL_CANCEL\", AuditStage.SUCCESS, id.toString(), null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_TABLES_READ\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_COLUMNS_READ\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_SAVED_QUERY_CREATE\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);",
+      "auditService.auditAction(\"SQL_WORKBENCH_SAVED_QUERY_UPDATE\", AuditStage.SUCCESS, principal != null ? principal.getName() : \"anonymous\", null);"
+    ]
+  },
+  {
+    "file": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/testapi/TestApiResource.java",
+    "base": "\"/test\")",
+    "mappedMethods": 4,
+    "httpMethods": [
+      "Get",
+      "Post",
+      "Post",
+      "Post"
+    ],
+    "auditReferences": []
+  }
+]
