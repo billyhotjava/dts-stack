@@ -49,17 +49,12 @@ class ModelCheckServiceTest {
     private final ModelImplementationDependencyService dependencies = mock(ModelImplementationDependencyService.class);
     private final ModelLifecycleService lifecycle = mock(ModelLifecycleService.class);
     private final ModelStructureBuildService structures = mock(ModelStructureBuildService.class);
-    private final ModelClassificationPublishGate classifications = mock(ModelClassificationPublishGate.class);
     private ModelCheckService service;
 
     @BeforeEach
     void setUp() {
         service = new ModelCheckService(candidates, dependencies, lifecycle, structures,
             Clock.fixed(Instant.parse("2026-11-02T00:00:00Z"), ZoneOffset.UTC));
-        service.setClassifications(classifications);
-        ModelClassificationPublishGate.Decision ready = mock(ModelClassificationPublishGate.Decision.class);
-        when(ready.ready()).thenReturn(true);
-        when(classifications.evaluate(eq(TENANT), any(), any(Integer.class), any())).thenReturn(ready);
     }
 
     @Test
@@ -73,12 +68,6 @@ class ModelCheckServiceTest {
             new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.CREATE),
             new TargetView(DWS, "dws_patent", "dws_patent", TargetAction.REBUILD)
         ));
-        ModelClassificationPublishGate.Decision missing = mock(ModelClassificationPublishGate.Decision.class);
-        when(missing.ready()).thenReturn(false);
-        List<ModelClassificationPublishGate.Blocker> classificationBlockers =
-            List.of(new ModelClassificationPublishGate.Blocker("CLASSIFICATION_INPUT_REQUIRED", "none", DWS.toString()));
-        when(missing.blockers()).thenReturn(classificationBlockers);
-        when(classifications.evaluate(eq(TENANT), eq(DWS), any(Integer.class), any())).thenReturn(missing);
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWS, DWD, DIM), null));
 
@@ -90,14 +79,13 @@ class ModelCheckServiceTest {
         assertThat(issues(result, DIM).getFirst().message()).isEqualTo("编译未通过：字段 code 不存在");
         assertThat(issues(result, DWD)).extracting(Issue::category, Issue::blocking)
             .containsExactly(tuple(IssueCategory.WAIT_DATA, false));
-        assertThat(issues(result, DWS)).extracting(Issue::category, Issue::code, Issue::blocking).containsExactly(
-            tuple(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED", false),
-            tuple(IssueCategory.BEFORE_PUBLISH, "CLASSIFICATION_INPUT_REQUIRED", false)
-        );
+        // Classification is optional and never listed.
+        assertThat(issues(result, DWS)).extracting(Issue::category, Issue::code, Issue::blocking)
+            .containsExactly(tuple(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED", false));
         assertThat(result.canBuild()).isFalse();
         assertThat(result.waitingForData()).isTrue();
         assertThat(result.counts()).containsEntry(IssueCategory.MODEL_CHANGE, 1L).containsEntry(IssueCategory.TARGET, 1L)
-            .containsEntry(IssueCategory.WAIT_DATA, 1L).containsEntry(IssueCategory.BEFORE_PUBLISH, 1L);
+            .containsEntry(IssueCategory.WAIT_DATA, 1L).containsEntry(IssueCategory.BEFORE_PUBLISH, 0L);
         assertThat(result.checksum()).matches("[0-9a-f]{64}");
     }
 

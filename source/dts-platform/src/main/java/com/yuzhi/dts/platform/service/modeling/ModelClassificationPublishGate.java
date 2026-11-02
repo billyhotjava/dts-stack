@@ -46,6 +46,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional(readOnly = true)
 public class ModelClassificationPublishGate {
 
+    /** Evidence key recorded when the platform default level stands in for a level that could not be determined. */
+    static final String DEFAULT_LEVEL_SUBJECT = "platform-default-level";
+
     private final ModelSpecApplicationService modelSpecs;
     private final ModelSpecRepository modelSpecRepository;
     private final ModelLifecycleRepository lifecycleRepository;
@@ -196,7 +199,23 @@ public class ModelClassificationPublishGate {
         }
         String outputSubjectKey = outputKey(model, implementation);
         if (!blockers.isEmpty()) {
-            return Decision.blocked(modelSpecId, revision, outputSubjectKey, blockers);
+            // Classification is optional in modeling (2026-11-02): a part that cannot be determined counts as the
+            // platform default level, and the highest known level still wins. The asset stays readable under the
+            // default level instead of the release stopping; the reasons are kept on the decision.
+            upstreamLevels.put(DEFAULT_LEVEL_SUBJECT, SecurityLevelCatalog.DEFAULT_DATA_SECURITY_LEVEL.code());
+            List<String> withDefault = new ArrayList<>(upstreamLevels.values());
+            withDefault.addAll(fieldLevels.values());
+            return new Decision(
+                true,
+                modelSpecId,
+                revision,
+                outputSubjectKey,
+                SecurityLevelCatalog.maxDataCode(withDefault),
+                Map.copyOf(upstreamLevels),
+                Map.copyOf(fieldLevels),
+                List.copyOf(blockers),
+                null
+            );
         }
         return new Decision(
             true,

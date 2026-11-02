@@ -267,7 +267,7 @@ class ModelClassificationPublishGateTest {
     }
 
     @Test
-    void blocksMalformedCommittedDbtDependencySnapshot() {
+    void fallsBackToTheDefaultLevelWhenTheDependencySnapshotIsMalformed() {
         String tenant = "tenant-a";
         UUID modelId = UUID.randomUUID();
         String checksum = "a".repeat(64);
@@ -307,14 +307,17 @@ class ModelClassificationPublishGateTest {
 
         Decision decision = gate.evaluate(tenant, modelId, 3, checksum);
 
-        assertThat(decision.ready()).isFalse();
+        // Classification is optional: what cannot be determined counts as the platform default, and the reason is kept.
+        assertThat(decision.ready()).isTrue();
+        assertThat(decision.effectiveLevel()).isEqualTo("INTERNAL");
+        assertThat(decision.upstreamLevels()).containsEntry(ModelClassificationPublishGate.DEFAULT_LEVEL_SUBJECT, "INTERNAL");
         assertThat(decision.blockers())
             .extracting(ModelClassificationPublishGate.Blocker::code)
             .contains("CLASSIFICATION_DEPENDENCY_SNAPSHOT_INVALID");
     }
 
     @Test
-    void blocksGeneratedImplementationWhenDeclaredDependenciesHaveNoSnapshot() {
+    void keepsAKnownHigherLevelWhenDeclaredDependenciesHaveNoSnapshot() {
         String tenant = "tenant-a";
         UUID modelId = UUID.randomUUID();
         String checksum = "a".repeat(64);
@@ -331,7 +334,7 @@ class ModelClassificationPublishGateTest {
         when(model.checksum()).thenReturn(checksum);
         when(model.fields()).thenReturn(List.of(field));
         when(field.name()).thenReturn("order_id");
-        when(field.securityLevel()).thenReturn("INTERNAL");
+        when(field.securityLevel()).thenReturn("SECRET");
         when(model.standardBindings()).thenReturn(List.of());
         when(model.sourceRefs()).thenReturn(List.of(mock(ModelSpecContract.SourceRef.class)));
         when(lifecycleRepository.findImplementation(tenant, modelId)).thenReturn(Optional.of(implementation));
@@ -350,7 +353,9 @@ class ModelClassificationPublishGateTest {
 
         Decision decision = gate.evaluate(tenant, modelId, 3, checksum);
 
-        assertThat(decision.ready()).isFalse();
+        // The default never lowers a known level: the SECRET field wins over the default INTERNAL.
+        assertThat(decision.ready()).isTrue();
+        assertThat(decision.effectiveLevel()).isEqualTo("SECRET");
         assertThat(decision.blockers())
             .extracting(ModelClassificationPublishGate.Blocker::code)
             .contains("CLASSIFICATION_DEPENDENCY_SNAPSHOT_MISSING");

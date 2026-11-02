@@ -53,13 +53,13 @@ it("lists problems with what to do first, model by model", async () => {
 	const check = result({
 		canBuild: false,
 		waitingForData: true,
-		counts: { MODEL_CHANGE: 1, WAIT_DATA: 1, BEFORE_PUBLISH: 1 },
+		counts: { MODEL_CHANGE: 1, WAIT_DATA: 1, TARGET: 1 },
 		models: [
 			model("dws_patent", [
 				{
-					category: "BEFORE_PUBLISH",
-					code: "CLASSIFICATION_INPUT_REQUIRED",
-					message: "还确定不了密级",
+					category: "TARGET",
+					code: "TARGET_COLUMNS_CHANGED",
+					message: "表字段有变化，构建时会重建为空表",
 					blocking: false,
 				},
 			]),
@@ -77,10 +77,10 @@ it("lists problems with what to do first, model by model", async () => {
 
 	await act(async () => root.render(<ModelCheckSummary check={check} />));
 
-	expect(container.querySelector("p")?.textContent).toBe("需要先处理：改模型 1 · 等数据 1 · 发布前补齐 1");
+	expect(container.querySelector("p")?.textContent).toBe("需要先处理：改模型 1 · 处理目标表 1 · 等数据 1");
 	expect(Array.from(container.querySelectorAll("li")).map((item) => item.textContent)).toEqual([
 		"改模型：上游模型：需要先发布",
+		"处理目标表 · dws_patent：表字段有变化，构建时会重建为空表",
 		"等数据 · dwd_patent：等待 ODS 表接入数据：ods_patent",
-		"发布前补齐 · dws_patent：还确定不了密级",
 	]);
 });

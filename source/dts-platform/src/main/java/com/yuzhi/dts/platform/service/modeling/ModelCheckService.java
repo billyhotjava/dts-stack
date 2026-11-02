@@ -27,7 +27,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -35,9 +34,9 @@ import org.springframework.stereotype.Service;
  * data, and lists the problems per model.
  *
  * <p>It compiles the selected models, computes the dependency plan (which also checks the SQL text and the ODS table
- * structure), compares the other target tables with the warehouse and evaluates the classification needed for
- * publishing. Every problem says what has to happen next: change the model, deal with the target table, wait for ODS
- * data, or complete it before publishing. Only the first two stop a build.
+ * structure) and compares the other target tables with the warehouse. Every problem says what has to happen next:
+ * change the model, deal with the target table, wait for ODS data, or complete it before publishing. Only the first
+ * two stop a build. Classification is optional and never listed: a missing level falls back to the platform default.
  */
 @Service
 public class ModelCheckService {
@@ -90,7 +89,6 @@ public class ModelCheckService {
     private final ModelLifecycleService lifecycle;
     private final ModelStructureBuildService structures;
     private final Clock clock;
-    private ModelClassificationPublishGate classifications;
 
     public ModelCheckService(
         ModelReleaseCandidateApplicationService candidates,
@@ -113,11 +111,6 @@ public class ModelCheckService {
         this.lifecycle = lifecycle;
         this.structures = structures;
         this.clock = clock;
-    }
-
-    @Autowired(required = false)
-    void setClassifications(ModelClassificationPublishGate classifications) {
-        this.classifications = classifications;
     }
 
     /** Not one transaction: each compile commits on its own, so one model that fails to compile never undoes another. */
@@ -177,23 +170,6 @@ public class ModelCheckService {
             if (target.action() == TargetAction.REBUILD) {
                 issues.get(target.modelSpecId()).add(new Issue(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED",
                     "表 " + target.targetTable() + " 的字段与模型不一致，构建时会重建为空表", false));
-            }
-        }
-
-        if (classifications != null) {
-            for (ResolvedModel node : models) {
-                try {
-                    var decision = classifications.evaluate(tenantId, node.model().id(), node.model().revision(), node.model().checksum());
-                    if (!decision.ready()) {
-                        for (var blocker : decision.blockers()) {
-                            addOnce(issues.get(node.model().id()), new Issue(IssueCategory.BEFORE_PUBLISH, blocker.code(),
-                                classificationMessage(blocker.code(), blocker.subjectRef()), false));
-                        }
-                    }
-                } catch (RuntimeException unavailable) {
-                    addOnce(issues.get(node.model().id()), new Issue(IssueCategory.BEFORE_PUBLISH, "CLASSIFICATION_UNAVAILABLE",
-                        "暂时无法检查密级，发布前会再检查", false));
-                }
             }
         }
 
@@ -276,15 +252,6 @@ public class ModelCheckService {
 
     private static String message(Blocker blocker) {
         return MESSAGES.getOrDefault(blocker.code(), blocker.message());
-    }
-
-    private static String classificationMessage(String code, String subject) {
-        return switch (code) {
-            case "CLASSIFICATION_FIELD_LEVEL_INVALID" -> "字段 " + subject + " 的密级取值无效";
-            case "CLASSIFICATION_INPUT_REQUIRED" -> "还确定不了密级：请给字段设置密级，或确认上游表已有密级";
-            case "CLASSIFICATION_IMPLEMENTATION_EVIDENCE_MISSING" -> "加工配置还没有编译通过，密级要等编译后才能确定";
-            default -> "发布前需要补齐密级（" + code + "）";
-        };
     }
 
     private static Issue issue(IssueCategory category, String code, String message) {
