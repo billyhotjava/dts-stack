@@ -294,5 +294,77 @@
     "applicationImageBuilt": false,
     "servicesDeployed": false,
     "deployedApplicationPageAcceptanceExecuted": false
-  }
+  },
+  "referencePages": [
+    {
+      "source": "01-planning/business-categories-and-domains.json",
+      "html": "01-planning/references/business-domains.html",
+      "title": "业务分类与数据域",
+      "sourceSha256": "5c723cd81ecd5a156918696eb35091c924c9a9be9f19192778895008943e2319",
+      "recordCounts": {
+        "businessCategories": 1,
+        "dataDomains": 7,
+        "domainPackages": 4
+      }
+    },
+    {
+      "source": "01-planning/business-processes.json",
+      "html": "01-planning/references/business-processes.html",
+      "title": "业务过程",
+      "sourceSha256": "159b4ec737e666a9fa7f1377f86f4e40e97e78d795346fb19b0c9f24c90fce73",
+      "recordCounts": {
+        "processes": 17
+      }
+    },
+    {
+      "source": "01-planning/warehouse-layers.json",
+      "html": "01-planning/references/warehouse-layers.html",
+      "title": "数仓分层",
+      "sourceSha256": "f719cd2316ae143da3195246565e11d0859a2da2ac2c1eb271af46a5ce019188",
+      "recordCounts": {
+        "layers": 6
+      }
+    },
+    {
+      "source": "01-planning/data-marts.json",
+      "html": "01-planning/references/data-marts.html",
+      "title": "数据集市",
+      "sourceSha256": "cbfd99e287bda2c0473e63aec7e31a733832c94a50c202a885939dcb47f3d17a",
+      "recordCounts": {
+        "marts": 4
+      }
+    },
+    {
+      "source": "01-planning/subject-domains.json",
+      "html": "01-planning/references/subject-domains.html",
+      "title": "主题域",
+      "sourceSha256": "92f4c4351fdd7b632b7dd38441abb6f06b560ed37a58797d757ae592417e3301",
+      "recordCounts": {
+        "subjects": 15
+      }
+    },
+    {
+      "source": "06-delivery/content-index.json",
+      "html": "01-planning/references/content-index.html",
+      "title": "内容索引",
+      "sourceSha256": "b37e9d81b88154faa6db52b2a560ac1f8a926268e7b8d3703e70c139a0fa31f7",
+      "recordCounts": {
+        "registeredFiles": 111,
+        "workbooks": 19,
+        "fixtureRows": 520,
+        "currentScreens": 19
+      }
+    },
+    {
+      "source": "06-delivery/delivery-manifest.json",
+      "html": "01-planning/references/delivery-manifest.html",
+      "title": "交付清单",
+      "sourceSha256": "bf28948f0ee4d452e6b9bb3eda4267fcf5d768d52a6261895c28ebe0b1686d0e",
+      "recordCounts": {
+        "packages": 4,
+        "registeredFiles": 222,
+        "canonicalModels": 99
+      }
+    }
+  ]
 }

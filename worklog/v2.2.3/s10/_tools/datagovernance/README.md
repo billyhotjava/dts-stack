@@ -51,3 +51,12 @@ python3 -B worklog/v2.2.3/s10/_tools/datagovernance/validators/check_documentati
 ```
 
 该检查验证菜单与文档链接、32 份原文内容、200 个源快照文件和业务文件改动范围。浏览器回归见 validators/documentation-browser.cjs：使用真实 Chrome，通过 SSH 只读访问远程页面，报告与截图保存在指定远程 evidence 目录，不需要修改现场服务。
+
+## 附录资料阅读页
+
+操作手册侧栏的附录子菜单提供七个 HTML 阅读页。原始 JSON 继续作为数据来源；更新清单后在仓库根目录运行以下命令生成阅读页，再执行文档校验并更新业务校验和。
+
+    python3 -B worklog/v2.2.3/s10/_tools/datagovernance/generators/render_planning_references.py
+    python3 -B worklog/v2.2.3/s10/_tools/datagovernance/validators/check_documentation.py
+
+配置文件的下载用于后续导入，正文阅读不再进入原始 JSON 页面。生成过程不改写来源清单和正式模型包。

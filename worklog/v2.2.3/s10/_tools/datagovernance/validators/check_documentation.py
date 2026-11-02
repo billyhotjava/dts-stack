@@ -44,6 +44,14 @@ def validate():
     report = json.loads((TOOLS / "reports/html-documentation.json").read_text())
     generated = [d["html"] for d in report["documents"]] + ["index.html"] + [
         "departments/" + d["code"] + "/index.html" for d in report["departments"]]
+    references = report.get("referencePages", [])
+    generated.extend(entry["html"] for entry in references)
+    for entry in references:
+        assert hashlib.sha256((ROOT / entry["source"]).read_bytes()).hexdigest() == entry["sourceSha256"], entry["source"]
+    reference_record = TOOLS / "reports/planning-reference-pages.json"
+    if reference_record.exists():
+        for source, digest in json.loads(reference_record.read_text())["sourceFiles"].items():
+            assert hashlib.sha256((ROOT / source).read_bytes()).hexdigest() == digest, source
     pages = {p.resolve(): Page(p.read_text(encoding="utf-8")) for p in ROOT.rglob("*.html")}
     errors = []
     checked_links = 0
@@ -103,7 +111,7 @@ def validate():
         local = Path(name).relative_to(ROOT.relative_to(REPO)).as_posix()
         assert local in permitted, "Unexpected business asset changed: " + local
     result = {"status": "FAIL" if errors else "PASS", "convertedDocuments": source_count,
-              "departmentPages": len(report["departments"]), "checkedLinks": checked_links, "sourceSnapshotFiles": snapshot_files, "errors": errors}
+              "departmentPages": len(report["departments"]), "referencePages": len(references), "checkedLinks": checked_links, "sourceSnapshotFiles": snapshot_files, "errors": errors}
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return not errors
 

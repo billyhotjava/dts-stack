@@ -140,6 +140,41 @@ const server = http.createServer((req,res)=>{
     await page.getByRole("link",{name:"← 数据治理资料总览",exact:true}).click();
     await page.getByRole("heading",{name:"从部门业务，找到治理资料"}).waitFor();
     report.planningRoundtrip = "PASS";
+    report.referencePages = [];
+    for (const entry of conversion.referencePages || []) {
+      await page.setViewportSize({width:1366,height:900});
+      await page.goto(base+prefix+"01-planning/index.html");
+      await page.locator(".appendix-submenu a").filter({hasText:entry.title}).click();
+      await page.getByRole("heading",{name:entry.title,exact:true}).waitFor();
+      assert(new URL(page.url()).pathname.endsWith(entry.html));
+      assert.equal(await page.locator('a[href$=".json"]:not([download])').count(),0);
+      const expected = {
+        businessCategories:entry.recordCounts.businessCategories, dataDomains:entry.recordCounts.dataDomains,
+        domainPackages:entry.recordCounts.domainPackages, processes:entry.recordCounts.processes,
+        layers:entry.recordCounts.layers, marts:entry.recordCounts.marts, subjects:entry.recordCounts.subjects,
+        contentFiles:entry.html.endsWith("/content-index.html") ? entry.recordCounts.registeredFiles : undefined,
+        deliveryFiles:entry.html.endsWith("/delivery-manifest.html") ? entry.recordCounts.registeredFiles : undefined
+      };
+      for (const [kind,count] of Object.entries(expected)) {
+        if (count!==undefined) assert.equal(await page.locator('table[data-kind="'+kind+'"] tbody > tr').count(),count,kind);
+      }
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+      if (entry.title==="业务过程") write("reference-processes-desktop.png",await page.screenshot());
+      if (entry.title==="数据集市") {
+        await page.getByRole("link",{name:"8 个主题",exact:true}).click();
+        assert.equal(new URL(page.url()).hash,"#mart-PJM_MART");
+      }
+      await page.goto(base+prefix+entry.html);
+      await page.setViewportSize({width:390,height:900});
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,entry.title);
+      if (entry.title==="业务分类与数据域") write("reference-domains-mobile.png",await page.screenshot());
+      await page.emulateMedia({media:"print"});
+      assert.equal(await page.locator(".sidebar").isVisible(),false);
+      await page.emulateMedia({media:"screen"});
+      report.referencePages.push({title:entry.title,records:"PASS",desktop:true,mobile:true,print:true});
+    }
+    await page.goto(base+prefix+"01-planning/index.html");
+    assert.equal(await page.locator('a[href$=".json"]:not([download])').count(),0);
     await page.goto(base+prefix+"05-applications/eqp/index.html");
     await page.emulateMedia({media:"print"});
     assert.equal(await page.locator(".sidebar").isVisible(),false);
