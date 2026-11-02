@@ -469,6 +469,28 @@ public class ModelMaterializationDispatchRepository {
             .findFirst();
     }
 
+    /** Error code of the candidate's latest build attempt when that attempt was blocked before running. */
+    @Transactional(readOnly = true)
+    public Optional<String> findLatestBlockedCode(String tenantId, UUID candidateId) {
+        return jdbcTemplate
+            .query(
+                """
+                select status, last_error_code
+                  from modeling_materialization_dispatch
+                 where tenant_id = ?
+                   and candidate_id = ?
+                 order by attempt desc
+                 limit 1
+                """,
+                (row, rowNumber) -> "BLOCKED".equals(row.getString("status")) ? row.getString("last_error_code") : null,
+                required(tenantId, "tenantId"),
+                candidateId
+            )
+            .stream()
+            .filter(java.util.Objects::nonNull)
+            .findFirst();
+    }
+
     /**
      * Whether the candidate still sits in the BUILDING version this dispatch was created for. A
      * candidate refreshed to STALE meanwhile must not be forced through an invalid transition.

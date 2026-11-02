@@ -482,6 +482,17 @@ public class ModelReleaseCandidateApplicationService {
         DeliveryStatus target = existing == null
             ? retryTarget(current)
             : replayRetryTarget(candidateId, existing);
+        if (existing == null && target == DeliveryStatus.BUILDING) {
+            String blocked = lastBlockedCode(current);
+            if (ModelBuildFailureKind.of(blocked) == ModelBuildFailureKind.MODEL_CHANGE_REQUIRED) {
+                throw new ModelReleaseCandidateException(
+                    MODEL_CHANGE_REQUIRED_CODE,
+                    modelChangeRequiredMessage(blocked),
+                    Kind.UNPROCESSABLE,
+                    Map.of("candidateId", current.id(), "blockedCode", blocked)
+                );
+            }
+        }
         if (target == DeliveryStatus.BUILDING) {
             return roleAware(
                 materializationStarts.retry(
@@ -1220,11 +1231,24 @@ public class ModelReleaseCandidateApplicationService {
         }
         }
         if (candidate.status() == DeliveryStatus.BUILD_FAILED) {
+            String blockedCode = lastBlockedCode(candidate);
+            ModelBuildFailureKind failure = ModelBuildFailureKind.of(blockedCode);
+            if (failure == ModelBuildFailureKind.MODEL_CHANGE_REQUIRED) {
+                return blocked(
+                    candidate,
+                    WorkbenchState.BLOCKED,
+                    MODEL_CHANGE_REQUIRED_CODE,
+                    modelChangeRequiredMessage(blockedCode),
+                    visibleActions(candidate, actorId, duties, List.of(WorkspaceAction.CANCEL_CANDIDATE))
+                );
+            }
             return blocked(
                 candidate,
                 WorkbenchState.BLOCKED,
                 "MODEL_RELEASE_CANDIDATE_BUILD_FAILED",
-                "The latest build failed and must be retried",
+                failure == ModelBuildFailureKind.WAITING_FOR_DATA
+                    ? "上次构建因上游贴源表还没有数据被拦下（" + blockedCode + "）。请先完成数据接入，再重试构建。"
+                    : "The latest build failed and must be retried",
                 visibleActions(
                     candidate,
                     actorId,
@@ -1837,6 +1861,19 @@ public class ModelReleaseCandidateApplicationService {
         return value.trim();
     }
 
+    static final String MODEL_CHANGE_REQUIRED_CODE = "MODEL_RELEASE_CANDIDATE_MODEL_CHANGE_REQUIRED";
+
+    /** Only a blocked BUILD_FAILED attempt has a code; dbt and environment failures stay retryable. */
+    private String lastBlockedCode(CandidateView candidate) {
+        if (buildDispatches == null || candidate.status() != DeliveryStatus.BUILD_FAILED) return null;
+        return buildDispatches.lastBlockedCode(candidate.tenantId(), candidate.id()).orElse(null);
+    }
+
+    private static String modelChangeRequiredMessage(String blockedCode) {
+        return "上次构建被 SQL 检查拦下（" + blockedCode + "），同一发布单的产物不会变，重试仍会失败。" +
+            "请按构建记录中的原因修改模型后重新构建；如果模型无需修改，请关闭此发布单后重新检查并构建。";
+    }
+
     private static DeliveryStatus retryTarget(CandidateView current) {
         return switch (current.status()) {
             case BUILD_FAILED -> DeliveryStatus.BUILDING;
@@ -1980,6 +2017,10 @@ public class ModelReleaseCandidateApplicationService {
             : candidate.status().allowedActions().stream().filter(action ->
                 access.duties().stream().anyMatch(role ->
                     action.isAllowedFor(candidate.status(), role, access.actorId(), candidate.audit()))).toList();
+        if (allowedActions.contains(DeliveryAction.RETRY_BUILD) &&
+            ModelBuildFailureKind.of(lastBlockedCode(candidate)) == ModelBuildFailureKind.MODEL_CHANGE_REQUIRED) {
+            allowedActions = allowedActions.stream().filter(action -> action != DeliveryAction.RETRY_BUILD).toList();
+        }
         if (!allowedActions.isEmpty()) {
             allowedActions = importBatchScope != null && importBatchScope.isBatch(candidate)
                 ? importBatchScope.reviewActions(candidate, allowedActions)

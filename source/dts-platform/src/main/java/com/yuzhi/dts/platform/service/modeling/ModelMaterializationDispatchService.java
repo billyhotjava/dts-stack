@@ -289,6 +289,11 @@ public class ModelMaterializationDispatchService {
      * dispatch outcome is unconfirmed, it has made no progress within {@link #ABANDON_GRACE}, or
      * no live dispatch backs the candidate at all.
      */
+    /** Error code that blocked the candidate's latest build attempt, if it was blocked. */
+    public Optional<String> lastBlockedCode(String tenantId, UUID candidateId) {
+        return dispatches.findLatestBlockedCode(tenantId, candidateId);
+    }
+
     public boolean canAbandonBuild(
         String tenantId,
         UUID candidateId

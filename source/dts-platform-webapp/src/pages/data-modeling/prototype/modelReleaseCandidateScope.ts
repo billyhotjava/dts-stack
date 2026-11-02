@@ -51,6 +51,12 @@ export function resolveMaterializationBuildAction(
 	if (actions.includes("REFRESH_CANDIDATE")) return "REFRESH_AND_REPLACE";
 	if (actions.includes("CREATE_REPLACEMENT_CANDIDATE")) return "CREATE_REPLACEMENT";
 	if (actions.includes("RETRY_BUILD")) return "RETRY_BUILD";
+	// The same candidate would be blocked again; close it and re-check from the current model.
+	if (
+		workspace?.primaryBlocker?.code === "MODEL_RELEASE_CANDIDATE_MODEL_CHANGE_REQUIRED" &&
+		actions.includes("CANCEL_CANDIDATE")
+	)
+		return "CANCEL_AND_CREATE";
 	return actions.includes("START_BUILD") ? "START_BUILD" : null;
 }
 

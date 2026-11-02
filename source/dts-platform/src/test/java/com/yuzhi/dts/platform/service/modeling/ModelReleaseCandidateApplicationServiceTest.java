@@ -667,6 +667,54 @@ class ModelReleaseCandidateApplicationServiceTest {
     }
 
     @Test
+    void buildBlockedByTheModelItselfOffersNoRetryAndSaysWhatToDo() {
+        CandidateView failed = candidate(DeliveryStatus.BUILD_FAILED, List.of(entry(DeliveryStatus.BUILD_FAILED)));
+        ModelMaterializationDispatchService dispatcher = mock(ModelMaterializationDispatchService.class);
+        service.setBuildDispatches(dispatcher);
+        when(dispatcher.lastBlockedCode(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(ModelingSqlReadSetGuard.CODE));
+        when(repository.listForWorkbench(TENANT, PLAN_ID)).thenReturn(List.of(failed));
+        when(commands.detectDrift(TENANT, failed)).thenReturn(List.of());
+
+        var view = service.workspace(TENANT, ACTOR, PLAN_ID);
+
+        assertThat(view.allowedActions()).containsExactly(WorkspaceAction.CANCEL_CANDIDATE);
+        assertThat(view.primaryBlocker().code()).isEqualTo("MODEL_RELEASE_CANDIDATE_MODEL_CHANGE_REQUIRED");
+        assertThat(view.primaryBlocker().message()).contains(ModelingSqlReadSetGuard.CODE).contains("修改模型");
+    }
+
+    @Test
+    void buildWaitingForOdsDataStillOffersRetryWithTheReason() {
+        CandidateView failed = candidate(DeliveryStatus.BUILD_FAILED, List.of(entry(DeliveryStatus.BUILD_FAILED)));
+        ModelMaterializationDispatchService dispatcher = mock(ModelMaterializationDispatchService.class);
+        service.setBuildDispatches(dispatcher);
+        when(dispatcher.lastBlockedCode(TENANT, CANDIDATE_ID)).thenReturn(Optional.of("ODS_UPSTREAM_DATA_NOT_READY"));
+        when(repository.listForWorkbench(TENANT, PLAN_ID)).thenReturn(List.of(failed));
+        when(commands.detectDrift(TENANT, failed)).thenReturn(List.of());
+
+        var view = service.workspace(TENANT, ACTOR, PLAN_ID);
+
+        assertThat(view.allowedActions()).contains(WorkspaceAction.RETRY_BUILD);
+        assertThat(view.primaryBlocker().code()).isEqualTo("MODEL_RELEASE_CANDIDATE_BUILD_FAILED");
+        assertThat(view.primaryBlocker().message()).contains("ODS_UPSTREAM_DATA_NOT_READY").contains("数据接入");
+    }
+
+    @Test
+    void retryIsRefusedWhenTheSameCandidateWouldBeBlockedAgain() {
+        CandidateView failed = candidate(DeliveryStatus.BUILD_FAILED, List.of(entry(DeliveryStatus.BUILD_FAILED)));
+        ModelMaterializationDispatchService dispatcher = mock(ModelMaterializationDispatchService.class);
+        service.setBuildDispatches(dispatcher);
+        when(dispatcher.lastBlockedCode(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(ModelingSqlReadSetGuard.CODE));
+        when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(failed));
+
+        assertThatThrownBy(() -> service.retry(TENANT, ACTOR, PLAN_ID, CANDIDATE_ID, 4, "retry-key", "再试一次"))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_RELEASE_CANDIDATE_MODEL_CHANGE_REQUIRED"));
+        verify(materializationStarts, never()).retry(any(), any(), any(), anyInt(), any(), any());
+        assertThat(ModelBuildFailureKind.of(null)).isEqualTo(ModelBuildFailureKind.RETRYABLE);
+        assertThat(ModelBuildFailureKind.of("MATERIALIZATION_DISPATCH_FAILED")).isEqualTo(ModelBuildFailureKind.RETRYABLE);
+    }
+
+    @Test
     void abandonBuildDelegatesWithTheCurrentCandidateVersion() {
         CandidateView candidate = candidate(
             DeliveryStatus.BUILDING,
