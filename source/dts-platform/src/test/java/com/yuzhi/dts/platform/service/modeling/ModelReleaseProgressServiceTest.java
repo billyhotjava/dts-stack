@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -133,6 +134,52 @@ class ModelReleaseProgressServiceTest {
 
         assertThat(primary.action()).isEqualTo(PrimaryAction.RETRY_BUILD);
         assertThat(primary.candidateId()).isEqualTo(RELEASE);
+    }
+
+    @Test
+    void aFailedReleaseOfOneModelDoesNotHoldBackTheBuildOfTheOthers() {
+        var release = candidate(DeliveryStatus.BUILD_FAILED, List.of(WorkspaceAction.RETRY_BUILD, WorkspaceAction.CANCEL_CANDIDATE),
+            new BlockerView("MATERIALIZATION_DISPATCH_FAILED", "派发失败"));
+
+        var primary = ModelReleaseProgressService.primary(
+            List.of(row(DWD, DataState.TRIAL_FAILED, RELEASE), row(DWS, DataState.NONE, null)), List.of(release));
+
+        assertThat(primary.action()).isEqualTo(PrimaryAction.BUILD);
+    }
+
+    @Test
+    void buildClosesAFailedReleaseOfTheSelectionAndBuildsItsModelsAgain() {
+        // Field case: an ODS model was built alone, its dispatch failed, and the release kept its table reserved.
+        release(DeliveryStatus.BUILD_FAILED, List.of(WorkspaceAction.RETRY_BUILD, WorkspaceAction.CANCEL_CANDIDATE),
+            new BlockerView("MATERIALIZATION_DISPATCH_FAILED", "派发失败"), entry(DWD, 3));
+        when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of(DWD, RELEASE));
+        when(structures.start(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), any()))
+            .thenReturn(new StructureBuildResult(null, List.of(), false, 2));
+
+        var result = service.build(TENANT, ACTOR, PLAN, "intent-4",
+            new ModelReleaseProgressService.BuildCommand("dev", List.of(DWD, DWS), null));
+
+        assertThat(result.started()).isTrue();
+        var order = inOrder(candidates, structures);
+        order.verify(candidates).cancel(eq(TENANT), eq(ACTOR), eq(PLAN), eq(RELEASE), eq(4), anyString(), anyString());
+        ArgumentCaptor<StructureBuildCommand> command = ArgumentCaptor.forClass(StructureBuildCommand.class);
+        order.verify(structures).start(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), command.capture());
+        assertThat(command.getValue().modelSpecIds()).containsExactly(DWD, DWS);
+    }
+
+    @Test
+    void anUpstreamReleaseOutsideTheSelectionIsExplained() {
+        when(structures.start(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), any())).thenThrow(new ModelReleaseCandidateException(
+            "MODEL_RELEASE_CANDIDATE_ACTIVE_EXISTS", "An active candidate already reserves the requested scope",
+            ModelReleaseCandidateException.Kind.CONFLICT, Map.of("candidateId", RELEASE)));
+
+        assertThatThrownBy(() -> service.build(TENANT, ACTOR, PLAN, "intent-5",
+            new ModelReleaseProgressService.BuildCommand("dev", List.of(DWS), null)))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_RELEASE_CANDIDATE_ACTIVE_EXISTS");
+                assertThat(failure.getMessage()).contains("上游模型");
+                assertThat(failure.details()).isEqualTo(Map.of("candidateId", RELEASE));
+            });
     }
 
     @Test

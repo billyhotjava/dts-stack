@@ -192,7 +192,10 @@ public class ModelReleaseProgressService {
 
         Set<UUID> selected = Set.copyOf(ids);
         for (CandidateProgress release : current.candidates()) {
-            if (!isOpen(release.status()) || release.modelSpecIds().stream().noneMatch(changed::contains)) continue;
+            // A failed release still reserves its models, and the structure build needs them: the new build replaces it.
+            boolean failed = release.status() == DeliveryStatus.BUILD_FAILED &&
+                release.modelSpecIds().stream().anyMatch(selected::contains);
+            if (!isOpen(release.status()) || !failed && release.modelSpecIds().stream().noneMatch(changed::contains)) continue;
             List<String> outside = release.modelSpecIds().stream().filter(id -> !selected.contains(id))
                 .map(id -> models.get(tenantId, id).name()).sorted().toList();
             if (!outside.isEmpty()) {
@@ -215,8 +218,16 @@ public class ModelReleaseProgressService {
         List<UUID> toBuild = ids.stream().filter(rebuild::contains).toList();
 
         // The structure build adds the tables of missing upstreams itself; only the selected models wait for a trial.
-        StructureBuildResult structure = structures.start(tenantId, actorId, planId, key(intent, "structure"),
-            new StructureBuildCommand(env, toBuild, REASON, strategy, toBuild));
+        StructureBuildResult structure;
+        try {
+            structure = structures.start(tenantId, actorId, planId, key(intent, "structure"),
+                new StructureBuildCommand(env, toBuild, REASON, strategy, toBuild));
+        } catch (ModelReleaseCandidateException failure) {
+            if (!ACTIVE_EXISTS.equals(failure.code())) throw failure;
+            throw new ModelReleaseCandidateException(ACTIVE_EXISTS,
+                "所选模型的上游模型还有未结束的发布单，建表会用到它们。请把上游模型一起选中后再构建，或先在其发布记录中关闭该发布单",
+                Kind.CONFLICT, failure.details());
+        }
         LOG.info("event=model_release_progress_build plan={} models={} tables={} structureBuild={}", planId, toBuild.size(),
             structure.targets().size(), structure.build() == null ? null : structure.build().id());
         return new BuildResult(true, structure, null);
@@ -307,6 +318,14 @@ public class ModelReleaseProgressService {
             return new Primary(PrimaryAction.NONE, "构建中…", "建表和试算完成后自动刷新", null, null);
         }
         Map<UUID, CandidateProgress> byId = byId(releases);
+        // Models without a usable build come first: the build also closes failed releases of the selection
+        // (see build), so a retry of one of them never holds back the others.
+        if (rows.stream().anyMatch(row -> needsBuild(row, byId))) {
+            boolean again = rows.stream().anyMatch(row -> needsBuild(row, byId) && row.data() != DataState.NONE ||
+                row.structure() == StructureState.FAILED);
+            return new Primary(PrimaryAction.BUILD, again ? "重新构建" : "开始构建",
+                "先建表，ODS 有数据的模型接着试算，其余等数据到了自动试算", null, null);
+        }
         // A failed trial the release can repeat by itself.
         for (ModelProgress row : rows) {
             if (row.data() != DataState.TRIAL_FAILED) continue;
@@ -320,12 +339,6 @@ public class ModelReleaseProgressService {
             if (kind == ModelBuildFailureKind.RETRYABLE && release.allowedActions().contains(WorkspaceAction.RETRY_BUILD)) {
                 return new Primary(PrimaryAction.RETRY_BUILD, "重试", "构建因环境问题失败，可以直接重试", release.id(), release.version());
             }
-        }
-        if (rows.stream().anyMatch(row -> needsBuild(row, byId))) {
-            boolean again = rows.stream().anyMatch(row -> needsBuild(row, byId) && row.data() != DataState.NONE ||
-                row.structure() == StructureState.FAILED);
-            return new Primary(PrimaryAction.BUILD, again ? "重新构建" : "开始构建",
-                "先建表，ODS 有数据的模型接着试算，其余等数据到了自动试算", null, null);
         }
         // Publishing moves one release at a time, in the order the models are listed.
         for (ModelProgress row : rows) {
@@ -398,6 +411,8 @@ public class ModelReleaseProgressService {
         Long count = counts.get(state);
         if (count != null && count > 0) parts.add(label + " " + count + " 个");
     }
+
+    private static final String ACTIVE_EXISTS = "MODEL_RELEASE_CANDIDATE_ACTIVE_EXISTS";
 
     private static boolean isOpen(DeliveryStatus status) {
         return !Set.of(DeliveryStatus.REJECTED, DeliveryStatus.ROLLED_BACK, DeliveryStatus.CANCELLED, DeliveryStatus.STALE,
