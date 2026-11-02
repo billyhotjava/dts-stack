@@ -292,6 +292,46 @@ class DbtTaskFactoryTest(unittest.TestCase):
         self.assertNotIn("shell=True", " ".join(command))
         self.assertNotIn("password", " ".join(command).lower())
 
+    def test_structure_build_runs_the_empty_action_of_the_managed_wrapper(self):
+        runtime = {**self.runtime_spec(), "dbtCommand": "run-empty"}
+
+        normalized = self.factory._validate_runtime_spec(runtime)
+        command = self.factory._build_docker_command(
+            runtime,
+            container_name="dts-dbt",
+            project_container_root="/opt/dbt",
+            profile_container_root="/run/dts-dbt-runtime",
+        )
+
+        self.assertEqual(normalized["dbtCommand"], "run-empty")
+        self.assertEqual(command[8:10], ["/opt/dbt/run-model-build.sh", "run-empty"])
+        self.assertEqual(command[10:], [
+            "20000000-0000-0000-0000-000000000002",
+            "a" * 64,
+            "dev",
+            "model_a model_b",
+            "/run/dts-dbt-runtime",
+        ])
+
+    def test_runtime_without_dbt_command_keeps_the_ordinary_build(self):
+        normalized = self.factory._validate_runtime_spec(self.runtime_spec())
+
+        self.assertNotIn("dbtCommand", normalized)
+
+    def test_runtime_rejects_unknown_or_operational_dbt_commands(self):
+        with self.assertRaises(ValueError):
+            self.factory._validate_runtime_spec(
+                {**self.runtime_spec(), "dbtCommand": "run --vars x"}
+            )
+        with self.assertRaises(ValueError):
+            self.factory._validate_runtime_spec(
+                {
+                    **self.runtime_spec(),
+                    "runPurpose": "OPERATIONAL_RUN",
+                    "dbtCommand": "run-empty",
+                }
+            )
+
     def test_inspection_accepts_the_running_managed_dbt_service(self):
         with mock.patch.object(
             self.factory,

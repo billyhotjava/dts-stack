@@ -81,7 +81,15 @@ _LEGACY_RUNTIME_CERTIFICATION_KEYS = frozenset(
         "evidenceManifestSha256",
     }
 )
-_RUNTIME_SPEC_KEYS = _BASE_RUNTIME_SPEC_KEYS | _LEGACY_RUNTIME_CERTIFICATION_KEYS
+# Optional: absent means the ordinary "build". "run-empty" creates release-build table
+# structures without reading upstream data (dbt run --empty --full-refresh).
+_OPTIONAL_RUNTIME_SPEC_KEYS = frozenset({"dbtCommand"})
+_DBT_COMMANDS = frozenset({"build", "run-empty"})
+_RUNTIME_SPEC_KEYS = (
+    _BASE_RUNTIME_SPEC_KEYS
+    | _LEGACY_RUNTIME_CERTIFICATION_KEYS
+    | _OPTIONAL_RUNTIME_SPEC_KEYS
+)
 _PREPARE_TASK_ID = "prepare_runtime"
 _BUILD_TASK_ID = "dbt_build"
 _SYNC_TASK_ID = "sync_manifest_and_probe"
@@ -235,6 +243,13 @@ def _validate_runtime_spec(runtime_spec: Any) -> dict[str, str]:
     selector = _required_text(runtime_spec["selector"], "selector")
     if "\x00" in selector or "\n" in selector or "\r" in selector:
         raise ValueError("selector is invalid")
+    dbt_command = _required_text(
+        runtime_spec.get("dbtCommand", "build"), "dbtCommand"
+    )
+    if dbt_command not in _DBT_COMMANDS:
+        raise ValueError("dbtCommand is invalid")
+    if dbt_command != "build" and purpose != "RELEASE_BUILD":
+        raise ValueError("dbtCommand is only supported for release builds")
     normalized = {
         "pipelineRunGroupId": _uuid_text(
             runtime_spec["pipelineRunGroupId"], "pipelineRunGroupId"
@@ -253,6 +268,8 @@ def _validate_runtime_spec(runtime_spec: Any) -> dict[str, str]:
             runtime_spec["credentialVersionRef"], "credentialVersionRef"
         ),
     }
+    if dbt_command != "build":
+        normalized["dbtCommand"] = dbt_command
     return normalized
 
 
@@ -302,7 +319,7 @@ def _build_docker_command(
         "--workdir", str(project_directory),
         safe_container,
         "/bin/sh", str(wrapper),
-        "build",
+        runtime.get("dbtCommand", "build"),
         runtime["profileLeaseId"],
         runtime["projectBundleChecksum"],
         runtime["targetName"],

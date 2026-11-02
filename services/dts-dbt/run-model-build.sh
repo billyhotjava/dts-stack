@@ -54,6 +54,7 @@ process_matches_run() {
   command_line=$(tr '\000' ' ' < "/proc/$expected_pid/cmdline")
   case "$command_line" in
     *"dbt build"*"$PROFILE_ROOT/$expected_run_id"*) return 0 ;;
+    *"dbt run"*"$PROFILE_ROOT/$expected_run_id"*) return 0 ;;
     *) return 1 ;;
   esac
 }
@@ -112,7 +113,11 @@ stop_run() {
   cleanup_state
 }
 
+# $1: "build" runs dbt build; "run-empty" creates table structures only
+# (dbt run --empty --full-refresh): no upstream rows are read and no tests run.
 build_run() {
+  dbt_action=$1
+  shift
   [ "$#" -eq 5 ] \
     || fail DBT_MANAGED_ARGUMENTS_INVALID 'build requires run, bundle, target, selector and profile root'
   run_id=$1
@@ -178,12 +183,23 @@ build_run() {
   trap 'cleanup_execution' EXIT
   trap 'if [ -n "$child_pid" ]; then kill -TERM -- "-$child_pid" 2>/dev/null || true; fi' HUP INT TERM
 
-  DBT_LOG_PATH="$project_dir/logs" \
-    setsid flock -x "$STATE_ROOT/executor.lock" dbt build \
-      --project-dir "$project_dir" \
-      --profiles-dir "$profile_dir" \
-      --target "$target_name" \
-      --select "$selector" &
+  if [ "$dbt_action" = run-empty ]; then
+    DBT_LOG_PATH="$project_dir/logs" \
+      setsid flock -x "$STATE_ROOT/executor.lock" dbt run \
+        --empty \
+        --full-refresh \
+        --project-dir "$project_dir" \
+        --profiles-dir "$profile_dir" \
+        --target "$target_name" \
+        --select "$selector" &
+  else
+    DBT_LOG_PATH="$project_dir/logs" \
+      setsid flock -x "$STATE_ROOT/executor.lock" dbt build \
+        --project-dir "$project_dir" \
+        --profiles-dir "$profile_dir" \
+        --target "$target_name" \
+        --select "$selector" &
+  fi
   child_pid=$!
   printf '%s\n' "$child_pid" > "$state_dir/pid"
   set +e
@@ -198,7 +214,8 @@ if [ "$#" -gt 0 ]; then
   shift
 fi
 case "$action" in
-  build) build_run "$@" ;;
+  build) build_run build "$@" ;;
+  run-empty) build_run run-empty "$@" ;;
   stop) stop_run "$@" ;;
-  *) fail DBT_MANAGED_ACTION_INVALID 'Only build and stop are supported' ;;
+  *) fail DBT_MANAGED_ACTION_INVALID 'Only build, run-empty and stop are supported' ;;
 esac
