@@ -223,7 +223,7 @@ if ! grep -Fq "mdm.local:10.0.0.8" "${TARGET_DIR}/docker-compose.legacy.yml"; th
   exit 1
 fi
 
-PLAN_REPORT="$(find "${TARGET_DIR}/logs" -maxdepth 1 -type d -name 'upgrade-lite-*' | head -n 1)"
+PLAN_REPORT="$(find "${TARGET_DIR}/logs" -maxdepth 1 -type d -name 'upgrade-lite-*' | sort | tail -n 1)"
 if [[ -z "${PLAN_REPORT}" || ! -f "${PLAN_REPORT}/report.html" ]]; then
   echo "expected plan report.html" >&2
   exit 1
