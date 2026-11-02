@@ -1283,6 +1283,18 @@
               "supportsFlow": false
             },
             {
+              "code": "ODS_TARGET_ADOPT",
+              "display": "确认贴源表管理归属",
+              "phases": ["SUCCESS"],
+              "supportsFlow": false
+            },
+            {
+              "code": "ODS_DATA_CONFIRM",
+              "display": "确认贴源表现有数据",
+              "phases": ["SUCCESS"],
+              "supportsFlow": false
+            },
+            {
               "code": "MODEL_RELEASE_CANDIDATE_CREATE",
               "display": "创建模型候选版本",
               "phases": [

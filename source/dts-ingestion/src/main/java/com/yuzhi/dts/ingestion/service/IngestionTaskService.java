@@ -1227,7 +1227,7 @@ public class IngestionTaskService {
                 targetTableProvisioner.ensureTargetTables(task, source == null ? null : source.readerConfig(), execution);
             }
             if (!apiTask) {
-                addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath());
+                addaxJobService.resolveWriterColumnsIfNeeded(task.getAddaxJobPath(),task);
             }
             if (airflowEnabled && !apiTask) {
                 task = prepareExecutionDag(task, execution);

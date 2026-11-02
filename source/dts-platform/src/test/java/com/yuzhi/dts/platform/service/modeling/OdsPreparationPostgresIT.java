@@ -1,0 +1,170 @@
+package com.yuzhi.dts.platform.service.modeling;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.yuzhi.dts.platform.repository.modeling.OdsPreparationRepository;
+import com.yuzhi.dts.platform.service.etl.DbtTargetConnectionFactory;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import liquibase.Contexts;
+import liquibase.LabelExpression;
+import liquibase.Liquibase;
+import liquibase.database.DatabaseFactory;
+import liquibase.database.jvm.JdbcConnection;
+import liquibase.resource.ClassLoaderResourceAccessor;
+import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
+
+/** Real PostgreSQL, bounded to a named test database and a fresh schema per test. */
+@EnabledIfEnvironmentVariable(named="DTS_F2_PG_URL",matches=".+")
+class OdsPreparationPostgresIT {
+    private String url,user,password,schema;
+    private final UUID source=UUID.randomUUID(), model=UUID.randomUUID(), candidate=UUID.randomUUID();
+    private OdsTargetSchemaInspector schemas;
+    private OdsNativeStructureCreator creator;
+    private OdsPreparationRepository registry;
+    private JdbcTemplate jdbc;
+    private Connection open() throws Exception { return DriverManager.getConnection(url,user,password); }
+    @BeforeEach void setup() throws Exception {
+        url=System.getenv("DTS_F2_PG_URL");user=System.getenv("DTS_F2_PG_USER");password=System.getenv("DTS_F2_PG_PASSWORD");
+        try(var c=open();var s=c.createStatement();var r=s.executeQuery("select current_database()")) {
+            r.next();assertThat(r.getString(1)).startsWith("f2_");
+        }
+        schema="qa_f2_"+UUID.randomUUID().toString().replace("-","");
+        try(var c=open();var s=c.createStatement()) {
+            s.execute("create schema "+schema);s.execute("set search_path to "+schema);
+            s.execute("create table modeling_model_spec(id uuid primary key,tenant_id text,model_type text,layer text)");
+            s.execute("create table modeling_model_release_candidate(id uuid primary key,tenant_id text,execution_target_key text)");
+            var db=DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(c));
+            db.setDefaultSchemaName(schema);db.setLiquibaseSchemaName(schema);
+            try(var migration=new Liquibase("config/liquibase/changelog/20261102_01_modeling_ods_preparation.xml",
+                new ClassLoaderResourceAccessor(),db)) { migration.update(new Contexts(),new LabelExpression()); }
+        }
+        var ds=new DriverManagerDataSource(url+(url.contains("?")?"&":"?")+"currentSchema="+schema,user,password);
+        jdbc=new JdbcTemplate(ds);
+        jdbc.update("insert into modeling_model_spec(id) values (?)",model);
+        jdbc.update("insert into modeling_model_release_candidate(id) values (?)",candidate);
+        registry=new OdsPreparationRepository(jdbc);
+        jdbc.execute("create table modeling_physical_relation_observation(model_spec_id uuid,release_candidate_id uuid,tenant_id text,database_name text,schema_name text,identifier text,verified boolean,relation_exists boolean)");
+        var factory=mock(DbtTargetConnectionFactory.class);
+        var runtime=new DbtTargetConnectionFactory.RuntimeTarget(source,"f2_ods_probe",schema,"postgres",url,user,password,"credential-v1");
+        when(factory.resolveRuntimeTarget()).thenReturn(runtime);when(factory.open(runtime)).thenAnswer(ignored->open());
+        schemas=new OdsTargetSchemaInspector(factory);creator=new OdsNativeStructureCreator(factory,schemas);
+    }
+    @AfterEach void cleanup() throws Exception {
+        if(schema!=null) try(var c=open();var s=c.createStatement()) { s.execute("drop schema "+schema+" cascade"); }
+    }
+    private List<OdsSchemaDiff.Column> columns() {
+        return List.of(new OdsSchemaDiff.Column("id","bigint",false,true,"GENERATED",null),
+            new OdsSchemaDiff.Column("name","varchar(40)",true,false,"NONE",null),
+            new OdsSchemaDiff.Column("source","text",false,false,"NONE","EXCEL_SOURCE"),
+            new OdsSchemaDiff.Column("created_at","timestamp with time zone",false,false,"NONE","CURRENT_TIMESTAMP"));
+    }
+    private OdsPreparationService.Preparation plan() {
+        var observed=schemas.inspect(List.of("ods_probe")).get("ods_probe");
+        return new OdsPreparationService.Preparation(model,"贴源表",source,"pg-main","f2_ods_probe",schema,"ods_probe",
+            observed.structure().objectId(),observed.fingerprint(),"a".repeat(64),false,null,"WAITING_INGESTION",
+            OdsSchemaDiff.Action.CREATE,columns(),List.of(),List.of(),List.of(),Instant.now());
+    }
+    @Test void nativeCreationUsesReviewedIdentityDefaultsAndLeavesDataWaiting() {
+        var operation=UUID.randomUUID();var result=creator.create(plan(),operation);
+        assertThat(OdsSchemaDiff.plan(columns(),result.structure(),true).action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
+        assertThat(creator.createdBy(plan(),operation)).isTrue();
+        assertThat(creator.createdBy(plan(),UUID.randomUUID())).isFalse();
+        jdbc.update("insert into ods_probe(name) values ('new')");
+        var row=jdbc.queryForMap("select id,name,source,created_at from ods_probe");
+        assertThat(((Number)row.get("id")).longValue()).isEqualTo(1L);
+        assertThat(row.get("source")).isEqualTo("excel");assertThat(row.get("created_at")).isNotNull();
+    }
+    @Test void sameNameExternalCreationIsNeverReusedAsOurCreation() {
+        var preview=plan();jdbc.execute("create table ods_probe(external text)");
+        assertThatThrownBy(()->creator.create(preview,UUID.randomUUID())).hasMessageContaining("ODS_SCHEMA_PREVIEW_STALE");
+        assertThat(creator.createdBy(plan(),UUID.randomUUID())).isFalse();
+        assertThat(schemas.inspect(List.of("ods_probe")).get("ods_probe").structure().columns())
+            .extracting(OdsSchemaDiff.Column::name).containsExactly("external");
+    }
+    @Test void unsupportedDefaultRollsBackTheEntireNewTable() {
+        var p=plan();
+        var unsafe=new OdsPreparationService.Preparation(p.modelSpecId(),p.modelName(),p.dataSourceId(),p.executionTargetKey(),
+            p.databaseName(),p.schemaName(),p.tableName(),p.objectId(),p.fingerprint(),p.definitionChecksum(),p.managed(),
+            p.physicalVersion(),p.dataState(),p.action(),List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE","arbitrary()")),
+            p.actualColumns(),p.changes(),p.blockers(),p.inspectedAt());
+        assertThatThrownBy(()->creator.create(unsafe,UUID.randomUUID())).hasMessageContaining("ODS_COLUMN_DEFAULT_UNSUPPORTED");
+        assertThat(schemas.inspect(List.of("ods_probe")).get("ods_probe").structure().exists()).isFalse();
+    }
+    @Test void ownershipIsExclusiveAcrossTenantAndModelAndRetainsItsPhysicalVersion() {
+        assertThat(claim("tenant",model,10L,"f1","EXISTING_UNVERIFIED")).isTrue();
+        var first=target();
+        assertThat(claim("other",model,10L,"f1","READY_CONFIRMED")).isFalse();
+        var otherModel=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id) values (?)",otherModel);
+        assertThat(claim("tenant",otherModel,10L,"f1","READY_CONFIRMED")).isFalse();
+        assertThat(claim("tenant",model,10L,"f2","READY_CONFIRMED")).isTrue();
+        assertThat(target().physicalVersion()).isEqualTo(first.physicalVersion());
+        assertThat(target().dataState()).isEqualTo("EXISTING_UNVERIFIED");
+    }
+    @Test void physicalReplacementInvalidatesReadinessAndChangesGeneration() {
+        assertThat(claim("tenant",model,10L,"f1","EXISTING_UNVERIFIED")).isTrue();
+        var before=target();registry.confirmData(before.id(),"f1","owner");
+        assertThat(target().dataState()).isEqualTo("READY_CONFIRMED");
+        assertThat(claim("tenant",model,11L,"f2","READY_CONFIRMED")).isTrue();
+        assertThat(target().dataState()).isEqualTo("EXISTING_UNVERIFIED");
+        assertThat(target().physicalVersion()).isNotEqualTo(before.physicalVersion());
+        assertThatThrownBy(()->registry.confirmData(before.id(),"f1","owner")).hasMessageContaining("ODS_DATA_CONFIRMATION_STALE");
+    }
+    @Test void initialCreationKeepsReservedPhysicalGenerationAndWaitsForIngestion() {
+        assertThat(claim("tenant",model,null,"f0","WAITING_INGESTION")).isTrue();
+        var before=target();
+        assertThat(claim("tenant",model,11L,"f1","EXISTING_UNVERIFIED")).isTrue();
+        assertThat(target().physicalVersion()).isEqualTo(before.physicalVersion());
+        assertThat(target().dataState()).isEqualTo("WAITING_INGESTION");
+    }
+    @Test void approvalIsIdempotentButCannotOverwriteAnExecutingPreparation() {
+        approve();approve();
+        var a=registry.approvals("tenant",candidate).getFirst();
+        assertThat(registry.begin(a.id(),"wrong")).isFalse();
+        assertThat(registry.begin(a.id(),"a".repeat(64))).isTrue();
+        assertThat(registry.begin(a.id(),"a".repeat(64))).isFalse();
+        assertThatThrownBy(this::approve).hasMessageContaining("ODS_PREPARATION_BUSY");
+        registry.fail(a.id(),"TEST_RETRY");
+        assertThat(registry.begin(a.id(),"a".repeat(64))).isTrue();
+        registry.complete(a.id(),"b".repeat(64));
+        var complete=registry.approvals("tenant",candidate).getFirst();
+        assertThat(complete.state()).isEqualTo("SUCCEEDED");assertThat(complete.resultFingerprint()).isEqualTo("b".repeat(64));
+        assertThat(registry.approvals("other",candidate)).isEmpty();
+    }
+    @Test void unboundPolicyUsesCanonicalOwnershipAndFailsClosedForUnresolvedSourceIdentity() {
+        assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
+        var policy=policy();var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
+        assertThat(policy.inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isFalse();
+        assertThat(policy.inspect(new OdsManagedTargetPolicy.Request(null,List.of(target))).structureMutationAllowed()).isFalse();
+        assertThat(policy.inspect(new OdsManagedTargetPolicy.Request(UUID.randomUUID(),List.of(target))).structureMutationAllowed()).isTrue();
+        assertThat(policy.inspect(new OdsManagedTargetPolicy.Request(source,List.of(new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"other")))).structureMutationAllowed()).isTrue();
+    }
+    @Test void oldCanonicalOdsEvidenceProtectsTargetsBeforeTheirExplicitAdoption() {
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',model_type='SOURCE',layer='ODS' where id=?",model);
+        jdbc.update("update modeling_model_release_candidate set tenant_id='tenant',execution_target_key='pg-main' where id=?",candidate);
+        jdbc.update("insert into modeling_physical_relation_observation values (?,?,'tenant','f2_ods_probe',?,'ods_probe',true,true)",model,candidate,schema);
+        var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
+        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isFalse();
+        jdbc.update("update modeling_physical_relation_observation set verified=false");
+        assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isTrue();
+    }
+    private OdsManagedTargetPolicy policy() {
+        var config=mock(com.yuzhi.dts.platform.service.etl.DbtConfigService.class);
+        var target=mock(com.yuzhi.dts.platform.service.etl.DbtConfigService.DbtWorkspaceConfig.class);
+        when(config.loadRuntimeConfig()).thenReturn(target);when(target.targetDataSourceId()).thenReturn(source);
+        var properties=new com.yuzhi.dts.platform.config.ModelMaterializationProperties();properties.setExecutionTargetKey("pg-main");
+        return new OdsManagedTargetPolicy(jdbc,config,properties);
+    }
+    private void approve() { registry.approve("tenant",candidate,model,"a".repeat(64),"b".repeat(64),"CREATE",null,"{}","owner"); }
+    private boolean claim(String tenant,UUID id,Long oid,String fingerprint,String state) {
+        return registry.claim(tenant,id,source,"pg-main","f2_ods_probe",schema,"ods_probe",oid,fingerprint,"owner",state);
+    }
+    private OdsPreparationRepository.Target target() { return registry.targets(source,"f2_ods_probe",schema,List.of("ods_probe")).getFirst(); }
+}

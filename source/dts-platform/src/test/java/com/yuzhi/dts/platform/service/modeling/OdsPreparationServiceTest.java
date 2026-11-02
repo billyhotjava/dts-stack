@@ -1,0 +1,165 @@
+package com.yuzhi.dts.platform.service.modeling;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
+import com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository;
+import com.yuzhi.dts.platform.repository.modeling.OdsPreparationRepository;
+import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.etl.DbtConfigService;
+import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.ResolvedModel;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class OdsPreparationServiceTest {
+    private final UUID modelId=UUID.randomUUID(), sourceId=UUID.randomUUID(), planId=UUID.randomUUID();
+    private final OdsTargetSchemaInspector schemas=mock(OdsTargetSchemaInspector.class);
+    private final OdsPreparationRepository registry=mock(OdsPreparationRepository.class);
+    private final DbtConfigService config=mock(DbtConfigService.class);
+    private final ModelSpecReader models=mock(ModelSpecReader.class);
+    private final ModelLifecycleRepository implementations=mock(ModelLifecycleRepository.class);
+    private final ModelSpecPlanWriteAccessPort access=mock(ModelSpecPlanWriteAccessPort.class);
+    private final AuditService audit=mock(AuditService.class);
+    private OdsPreparationService service;
+    private ResolvedModel node;
+    private OdsTargetSchemaInspector.Observation observed;
+    @BeforeEach void prepare() {
+        var props=new ModelMaterializationProperties();props.setExecutionTargetKey("pg-main");
+        service=new OdsPreparationService(schemas,registry,config,props,models,implementations,access,audit,new ObjectMapper());
+        var target=mock(DbtConfigService.DbtWorkspaceConfig.class);
+        when(config.loadRuntimeConfig()).thenReturn(target);
+        when(target.targetDataSourceId()).thenReturn(sourceId);when(target.database()).thenReturn("warehouse");when(target.schema()).thenReturn("public");
+        var model=mock(ModelSpecContract.ModelSpecView.class);
+        when(model.id()).thenReturn(modelId);when(model.planId()).thenReturn(planId);when(model.name()).thenReturn("贴源表");
+        when(model.revision()).thenReturn(1);when(model.checksum()).thenReturn("a".repeat(64));
+        when(model.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);when(model.layer()).thenReturn(ModelSpecContract.Layer.ODS);
+        when(model.fields()).thenReturn(List.of(new ModelSpecContract.ModelField("name","STRING",true,null,ModelSpecContract.FieldRole.ATTRIBUTE,"INTERNAL")));
+        var implementation=mock(ModelLifecycleContract.ImplementationView.class);
+        when(implementation.settings()).thenReturn(Map.of("targetPhysicalName","ods_probe"));
+        when(implementation.inputMode()).thenReturn(ModelLifecycleContract.InputMode.GENERATED);
+        when(implementation.inputs()).thenReturn(List.of(new ModelLifecycleContract.GeneratedInput("SCHEMA_ONLY",Map.of())));
+        when(implementation.implementationRevision()).thenReturn(1);when(implementation.implementationChecksum()).thenReturn("b".repeat(64));
+        node=new ResolvedModel(model,implementation,null);
+        observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.EPOCH,
+            new OdsSchemaDiff.Table(false,null,null,List.of(),List.of()));
+        when(schemas.inspect(List.of("ods_probe"))).thenAnswer(ignored->Map.of("ods_probe",observed));
+        when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of());
+    }
+    @Test void nonOdsDoesNotReadTargetMetadataOrConfiguration() {
+        assertThat(service.preview("tenant",List.of())).isEmpty();
+        verifyNoInteractions(schemas,registry);
+        verify(config,never()).loadRuntimeConfig();
+    }
+    @Test void newStructureIsNotShownAsReadyAndPreviewHasNoWriteSideEffects() {
+        var preview=service.preview("tenant",List.of(node)).getFirst();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.CREATE);
+        assertThat(preview.dataState()).isEqualTo("WAITING_INGESTION");
+        assertThat(preview.targetRelation()).isEqualTo("warehouse.public.ods_probe");
+        verify(registry,never()).claim(anyString(),any(),any(),anyString(),anyString(),anyString(),anyString(),any(),anyString(),anyString(),anyString());
+        verify(schemas,never()).migrate(anyString(),anyList(),anyString());
+    }
+    @Test void existingUnknownTargetIsBlockedEvenWhenItMatches() {
+        observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.EPOCH,
+            new OdsSchemaDiff.Table(true,"TABLE",10L,List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE",null)),List.of()));
+        var preview=service.preview("tenant",List.of(node)).getFirst();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.BLOCKED);
+        assertThat(preview.blockers()).contains("ODS_TARGET_OWNERSHIP_REQUIRED");
+    }
+    @Test void knownTargetUsesItsOwnReadinessAndPhysicalGeneration() {
+        var generation=UUID.randomUUID();
+        when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
+            UUID.randomUUID(),"tenant",modelId,sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),generation,"READY_EMPTY","actor")));
+        observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.EPOCH,
+            new OdsSchemaDiff.Table(true,"TABLE",10L,List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE",null)),List.of()));
+        var preview=service.preview("tenant",List.of(node)).getFirst();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
+        assertThat(preview.dataState()).isEqualTo("READY_EMPTY");
+        assertThat(preview.physicalVersion()).isEqualTo(generation);
+    }
+    @Test void registryCannotSilentlyReclaimARecreatedPhysicalObject() {
+        when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
+            UUID.randomUUID(),"tenant",modelId,sourceId,"pg-main","warehouse","public","ods_probe",9L,"d".repeat(64),UUID.randomUUID(),"READY_CONFIRMED","actor")));
+        observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.EPOCH,
+            new OdsSchemaDiff.Table(true,"TABLE",10L,List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE",null)),List.of()));
+        assertThat(service.preview("tenant",List.of(node)).getFirst().blockers()).contains("ODS_PHYSICAL_OBJECT_CHANGED");
+    }
+    @Test void aDifferentTenantOrModelDoesNotBecomeTheOwner() {
+        when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
+            UUID.randomUUID(),"other",UUID.randomUUID(),sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),UUID.randomUUID(),"READY_CONFIRMED","actor")));
+        observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.EPOCH,
+            new OdsSchemaDiff.Table(true,"TABLE",10L,List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE",null)),List.of()));
+        var preview=service.preview("tenant",List.of(node)).getFirst();
+        assertThat(preview.managed()).isFalse();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.BLOCKED);
+    }
+    @Test void inspectionTimestampDoesNotMakeAnUnchangedPlanStale() {
+        String first=service.preview("tenant",List.of(node)).getFirst().fence();
+        observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.now(),observed.structure());
+        assertThat(service.preview("tenant",List.of(node)).getFirst().fence()).isEqualTo(first);
+    }
+    @Test void changedRuntimeDatabaseFailsClosed() {
+        observed=new OdsTargetSchemaInspector.Observation("another","public","ods_probe","c".repeat(64),Instant.EPOCH,observed.structure());
+        assertThatThrownBy(()->service.preview("tenant",List.of(node))).isInstanceOf(ModelReleaseCandidateException.class)
+            .hasMessageContaining("数仓目标已变化");
+    }
+    @Test void deniedOperationCannotInspectAnotherModelsPhysicalColumns() {
+        doThrow(new ModelReleaseCandidateException("HIDDEN","不可读取",ModelReleaseCandidateException.Kind.NOT_FOUND))
+            .when(access).requireOperation(eq("tenant"),eq(List.of(modelId)),eq("actor"));
+        assertThatThrownBy(()->asUser("ROLE_INST_DATA_OWNER",()->service.inspectForUser("tenant",modelId)))
+            .isInstanceOf(ModelReleaseCandidateException.class);
+        verifyNoInteractions(models,implementations,schemas);
+    }
+    @Test void departmentModelAuthorCannotClaimAnUnknownExistingTarget() {
+        editableFixture();
+        existing("text");
+        assertThatThrownBy(()->asUser("ROLE_DEPT_DATA_OWNER",()->service.adopt("tenant",modelId,"c".repeat(64),"warehouse.public.ods_probe")))
+            .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("数仓管理范围");
+        verify(registry,never()).claim(anyString(),any(),any(),anyString(),anyString(),anyString(),anyString(),nullable(Long.class),anyString(),anyString(),anyString());
+        verifyNoInteractions(audit);
+    }
+    @Test void explicitInstituteAdoptionChecksExactTargetAndRecordsCurrentActorWithoutAlteringTheTable() {
+        editableFixture();existing("text");
+        when(registry.claim(anyString(),any(),any(),anyString(),anyString(),anyString(),anyString(),nullable(Long.class),anyString(),anyString(),anyString())).thenReturn(true);
+        assertThatThrownBy(()->asUser("ROLE_INST_DATA_OWNER",()->service.adopt("tenant",modelId,"c".repeat(64),"wrong.public.ods_probe")))
+            .isInstanceOf(ModelReleaseCandidateException.class);
+        asUser("ROLE_INST_DATA_OWNER",()->service.adopt("tenant",modelId,"c".repeat(64),"warehouse.public.ods_probe"));
+        verify(registry).claim("tenant",modelId,sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),"actor","EXISTING_UNVERIFIED");
+        verify(audit).recordAs(eq("actor"),eq("ODS_TARGET_ADOPT"),eq("modeling"),eq("MODEL"),eq(modelId.toString()),eq("SUCCESS"),anyMap(),anyMap());
+        verify(schemas,never()).migrate(anyString(),anyList(),anyString());
+    }
+    @Test void confirmationCannotHidePendingMigrationAndCrossDepartmentRightsAreRechecked() {
+        editableFixture();existing("varchar(10)");
+        when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
+            UUID.randomUUID(),"tenant",modelId,sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),UUID.randomUUID(),"EXISTING_UNVERIFIED","actor")));
+        assertThatThrownBy(()->asUser("ROLE_INST_DATA_OWNER",()->service.confirmData("tenant",modelId,"c".repeat(64))))
+            .isInstanceOf(ModelReleaseCandidateException.class);
+        verify(registry,never()).confirmData(any(),anyString(),anyString());
+        when(access.canMaintain("tenant",planId,"actor")).thenReturn(false);
+        assertThatThrownBy(()->asUser("ROLE_INST_DATA_OWNER",()->service.inspectForUser("tenant",modelId)))
+            .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("无权维护");
+    }
+    private void editableFixture() {
+        when(models.get("tenant",modelId)).thenReturn(node.model());
+        when(implementations.findImplementation("tenant",modelId)).thenReturn(java.util.Optional.of(node.implementation()));
+        when(access.canEdit("tenant",modelId,"actor")).thenReturn(true);
+        when(access.canMaintain("tenant",planId,"actor")).thenReturn(true);
+    }
+    private void existing(String type) {
+        observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.EPOCH,
+            new OdsSchemaDiff.Table(true,"TABLE",10L,List.of(new OdsSchemaDiff.Column("name",type,true,false,"NONE",null)),List.of()));
+    }
+    private <T> T asUser(String role,java.util.function.Supplier<T> task) {
+        var identities=new com.yuzhi.dts.platform.security.modeling.ModelingIdentityService(
+            mock(com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.class));
+        return identities.withIdentity(new com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser(
+            "actor","actor","Actor","dept","Dept",List.of(role),true,"GENERAL"),task);
+    }
+
+}

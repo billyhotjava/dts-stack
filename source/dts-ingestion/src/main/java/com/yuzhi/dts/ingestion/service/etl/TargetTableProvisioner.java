@@ -77,7 +77,7 @@ public class TargetTableProvisioner {
         Map<String, Object> writerConfig = task.getDestinationConfig() != null
             ? jsonNodeToMap(task.getDestinationConfig())
             : Map.of();
-        boolean fullRefresh = isFullRefreshMode(task.getSyncMode());
+        boolean fullRefresh = "full_refresh".equalsIgnoreCase(normalizeText(task.getSyncMode()));
         if (!ModelTargetGuard.isBound(task) && !fullRefresh && !shouldAutoCreate(writerConfig, task.getAddaxConfig())) {
             return;
         }
@@ -153,6 +153,7 @@ public class TargetTableProvisioner {
                         modelTargets.validate(task, connection, plan.target().schema(), plan.target().table(), plan.odsColumns());
                         continue;
                     }
+                    if (modelTargets != null) modelTargets.requireUnboundAllowed(task,connection,plan.target().schema(),plan.target().table());
                     createSchemaIfNeeded(connection, plan.target().schema());
                     boolean exists = tableExists(connection, plan.target());
                     if (fileLandingPolicy != null && exists && !transactionalDdl) {
@@ -281,10 +282,6 @@ public class TargetTableProvisioner {
             target.table().equalsIgnoreCase(snapshot.getOdsTable())
                 && schema.equalsIgnoreCase(StringUtils.hasText(snapshot.getOdsSchema()) ? snapshot.getOdsSchema() : "public")
         );
-    }
-
-    private boolean isFullRefreshMode(String syncMode) {
-        return "full_refresh".equalsIgnoreCase(normalizeText(syncMode));
     }
 
     private Map<String, Object> mergeReaderConfig(Map<String, Object> baseConfig, JsonNode overrideNode) {

@@ -1,0 +1,65 @@
+package com.yuzhi.dts.ingestion.service.etl;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import java.sql.Connection;
+import java.util.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class ManagedModelWriterGuardTest {
+    private final JdbcMetadataService metadata=mock(JdbcMetadataService.class);
+    private final ModelTargetGuard targets=mock(ModelTargetGuard.class);
+    private final Connection connection=mock(Connection.class);
+    private final ManagedModelWriterGuard guard=new ManagedModelWriterGuard(metadata,targets);
+    private final IngestionTask task=new IngestionTask();
+    private final ObjectMapper json=new ObjectMapper();
+    @BeforeEach void setup() throws Exception {
+        task.setDestinationConfig(json.createObjectNode().put("table","public.frontend_hint"));
+        when(metadata.openConnection(any())).thenReturn(connection);
+        when(connection.getCatalog()).thenReturn("warehouse");when(connection.getSchema()).thenReturn("public");
+        when(metadata.getTableColumns(any(),anyString())).thenReturn(List.of());
+    }
+    private Map<String,Object> job(String table,boolean sql) throws Exception {
+        var p=new LinkedHashMap<String,Object>();
+        p.put("connection",List.of(Map.of("jdbcUrl",List.of("jdbc:postgresql://database:5432/warehouse"),"table",List.of(table))));
+        p.put("username","test");p.put("password","synthetic");
+        if(sql)p.put("preSql",List.of("truncate table public.ods_actual"));
+        var writer=new LinkedHashMap<String,Object>();writer.put("name","postgresqlwriter");writer.put("parameter",p);
+        return new LinkedHashMap<>(Map.of("job",Map.of("content",List.of(Map.of("writer",writer)))));
+    }
+    @Test void usesFinalWriterTargetEvenIfFrontendDoesNotBindAModel() throws Exception {
+        guard.requireAllowed(task,job("public.ods_actual",false));
+        verify(targets).requireUnboundAllowed(task,connection,"public","ods_actual");
+        verify(targets,never()).validate(any(),any(),anyString(),anyString(),anyList());
+        verify(metadata,never()).getTableColumns(any(),anyString());
+    }
+    @Test void managedTargetDenialStopsExecutionRatherThanFallingBackToUnmanaged() throws Exception {
+        doThrow(new IllegalStateException("MANAGED_TARGET")).when(targets).requireUnboundAllowed(task,connection,"public","ods_actual");
+        assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual",false)))
+            .hasMessageContaining("MODEL_INGESTION_TARGET_POLICY_FAILED").hasRootCauseMessage("MANAGED_TARGET");
+        verify(metadata,never()).getTableColumns(any(),anyString());
+    }
+    @Test void boundJobRevalidatesActualIdentityAndRejectsCustomSql() throws Exception {
+        task.setDestinationConfig(json.createObjectNode().set("modelTarget",json.createObjectNode()));
+        guard.requireAllowed(task,job("public.ods_actual",false));
+        verify(targets).validate(task,connection,"public","ods_actual",List.of());
+        verify(targets,never()).requireUnboundAllowed(any(),any(),anyString(),anyString());
+        assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual",true)))
+            .hasRootCauseMessage("MODEL_INGESTION_CUSTOM_SQL_FORBIDDEN");
+    }
+    @Test void rejectsAnAmbiguousOrUnsafeWriterBeforePolicyOrTargetSql() throws Exception {
+        assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual;drop",false)))
+            .hasRootCauseMessage("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
+        verifyNoInteractions(targets);
+        assertThatThrownBy(()->guard.requireAllowed(task,Map.of("job",Map.of("content",Collections.nCopies(101,Map.of())))))
+            .hasMessageContaining("MODEL_INGESTION_JOB_INVALID");
+    }
+    @Test void platformFailureIsNotTreatedAsAnUnmanagedTarget() throws Exception {
+        doThrow(new IllegalStateException("PLATFORM_TIMEOUT")).when(targets).requireUnboundAllowed(any(),any(),anyString(),anyString());
+        assertThatThrownBy(()->guard.requireAllowed(task,job("public.ods_actual",false))).hasRootCauseMessage("PLATFORM_TIMEOUT");
+    }
+}

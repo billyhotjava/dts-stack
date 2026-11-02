@@ -41,6 +41,8 @@ public class ModelMaterializationPlanService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private ModelSpecPlanWriteAccessPort access;
+    @org.springframework.beans.factory.annotation.Autowired
+    private OdsPreparationService odsPreparation;
     private final ModelImplementationDependencyService dependencies;
     private final ModelMaterializationPlanRelationPort relations;
     private final ModelMaterializationProperties properties;
@@ -175,11 +177,41 @@ public class ModelMaterializationPlanService {
             })
             .sorted(OrderedEntry.STABLE_ORDER)
             .toList();
+        List<OdsPreparationService.Preparation> ods = List.of();
+        if (odsPreparation != null) {
+            try {
+                ods = odsPreparation.preview(tenantId, resolution.models().values().stream()
+                    .sorted(java.util.Comparator.comparing(node -> node.model().id())).toList());
+                for (var item : ods) {
+                    if (included.contains(item.modelSpecId())) for (String code : item.blockers()) {
+                        blockers.add(new Blocker(code, item.modelSpecId(), "ODS 目标表需要处理：" + code, Map.of("target",item.targetRelation())));
+                    }
+                }
+                Map<UUID, OdsPreparationService.Preparation> odsById = ods.stream().collect(
+                    java.util.stream.Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item));
+                for (var node : resolution.models().values()) {
+                    if (included.contains(node.model().id()) && !odsById.containsKey(node.model().id()) &&
+                        hasPendingOdsData(node.model().id(), resolution, odsById, new java.util.HashSet<>())) {
+                        blockers.add(new Blocker("ODS_UPSTREAM_DATA_NOT_READY",node.model().id(),
+                            "上游 ODS 尚待接入或核对数据；可先单独构建贴源表，数据就绪后重新生成计划",Map.of()));
+                    }
+                }
+            } catch (RuntimeException unavailable) {
+                for (var node : resolution.models().values()) {
+                    if (OdsPreparationService.structure(node.model(),node.implementation())) {
+                        blockers.add(new Blocker("ODS_SCHEMA_INSPECTION_UNAVAILABLE",node.model().id(),
+                            "无法检查 ODS 实际结构，请核对数仓配置及读取权限后重新检查",Map.of()));
+                    }
+                }
+            }
+        }
         List<Blocker> stableBlockers = blockers
             .stream()
             .sorted(java.util.Comparator.comparing(Blocker::code).thenComparing(blocker -> Objects.toString(blocker.modelSpecId(), "")))
             .toList();
         String checksum = checksum(command, entries, stableBlockers, observations);
+        if (!ods.isEmpty()) checksum = sha256(checksum + "\n" + ods.stream().map(OdsPreparationService.Preparation::fence)
+            .collect(java.util.stream.Collectors.joining("\n")));
         return new Preview(
             command.planId(),
             command.environment(),
@@ -188,7 +220,8 @@ public class ModelMaterializationPlanService {
             stableBlockers.isEmpty(),
             command.requestedModelSpecIds(),
             entries,
-            stableBlockers
+            stableBlockers,
+            ods
         );
     }
 
@@ -240,6 +273,16 @@ public class ModelMaterializationPlanService {
         }
         access.requireOperation(tenantId, ordered.stream().map(ScopeEntryCommand::modelSpecId).toList(), com.yuzhi.dts.platform.security.modeling.ModelingIdentity.current().id());
         return new ValidatedPlan(current, ordered);
+    }
+
+    private static boolean hasPendingOdsData(UUID id, PlanResolution resolution,
+        Map<UUID, OdsPreparationService.Preparation> ods, Set<UUID> visited) {
+        if (!visited.add(id)) return false;
+        var preparation = ods.get(id);
+        if (preparation != null) return !OdsDataReadiness.ready(preparation);
+        var node = resolution.models().get(id);
+        return node != null && node.dependencySnapshot().modelInputs().stream()
+            .anyMatch(input -> hasPendingOdsData(input.modelSpecId(),resolution,ods,visited));
     }
 
     private static Set<UUID> requiredNodes(

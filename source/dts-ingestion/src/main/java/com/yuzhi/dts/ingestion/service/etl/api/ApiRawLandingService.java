@@ -97,7 +97,13 @@ public class ApiRawLandingService {
                     if (modelTargets == null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
                     TableId table = TableId.parse(resource.targetTable());
                     modelTargets.validate(task, connection, table.schema(), table.table(), modelWriteColumns());
-                } else ensureLandingTable(connection, resource.targetTable());
+                } else {
+                    if (modelTargets != null) {
+                        TableId table=TableId.parse(resource.targetTable());
+                        modelTargets.requireUnboundAllowed(task,connection,table.schema(),table.table());
+                    }
+                    ensureLandingTable(connection,resource.targetTable());
+                }
                 long resourceWritten = insertResourceRecords(connection, resource, sourceConfig, task, execution, entry.getValue());
                 writeCheckpointIfNeeded(connection, plan, task, execution, resource, entry.getValue());
                 connection.commit();

@@ -348,6 +348,9 @@ public class AdvancedDbtDraftStaticValidator {
                         String value = stringLiteral();
                         materialization = value;
                         if (!MATERIALIZATIONS.contains(value)) unsupported(path, "unsupported materialization");
+                    } else if ("dts_ods_landing".equals(key) || "dts_reuse_existing".equals(key)) {
+                        String flag = identifier();
+                        if (!Set.of("True", "False", "true", "false").contains(flag)) unsupported(path, "structure flag requires a literal boolean");
                     } else if ("dts_columns".equals(key)) {
                         schemaColumns();
                     } else if ("dts_primary_keys".equals(key)) {
@@ -368,6 +371,9 @@ public class AdvancedDbtDraftStaticValidator {
                         boolean schema = "dts_schema_only".equals(materialization);
                         if (schema != keys.contains("dts_columns") || schema != keys.contains("dts_primary_keys")) {
                             unsupported(path, "structure config requires the registered schema materialization");
+                        }
+                        if (!schema && (keys.contains("dts_ods_landing") || keys.contains("dts_reuse_existing"))) {
+                            unsupported(path, "ODS flags require the registered schema materialization");
                         }
                         expect(')');
                         return;
@@ -399,7 +405,7 @@ public class AdvancedDbtDraftStaticValidator {
                             case "data_type" -> {
                                 String type = stringLiteral();
                                 try {
-                                    String canonical = com.yuzhi.dts.platform.service.modeling.ModelSchemaOnlySupport.requirePhysicalColumnType(type);
+                                    String canonical = com.yuzhi.dts.platform.service.modeling.OdsSchemaDiff.physicalType(type);
                                     if (!canonical.equals(type)) unsupported(path, "noncanonical structure column type");
                                 } catch (IllegalArgumentException invalid) { unsupported(path, "unsupported structure column type"); }
                             }

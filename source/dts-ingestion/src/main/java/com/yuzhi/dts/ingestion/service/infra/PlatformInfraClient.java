@@ -57,6 +57,19 @@ public class PlatformInfraClient {
         this.schemaSnapshotRepository = schemaSnapshotRepository;
     }
 
+    public void requireUnmanagedModelTargets(JsonNode targets) {
+        HttpHeaders headers=new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        applyServiceHeaders(headers);
+        var response=restTemplate.exchange(buildUri("/internal/modeling/ingestion-targets/structure-policy"),HttpMethod.POST,
+            new HttpEntity<>(targets,headers),JsonNode.class);
+        JsonNode body=response.getBody();
+        if(!response.getStatusCode().is2xxSuccessful() || body==null ||
+            !body.path("data").path("structureMutationAllowed").asBoolean(false)) {
+            throw new IllegalStateException("MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING：目标由建模管理，请绑定已物化贴源表；接入任务不能自行变更其结构");
+        }
+    }
+
     public void validateModelIngestionTarget(JsonNode target) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);

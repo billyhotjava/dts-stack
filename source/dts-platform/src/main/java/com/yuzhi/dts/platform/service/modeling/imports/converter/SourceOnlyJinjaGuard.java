@@ -189,6 +189,10 @@ final class SourceOnlyJinjaGuard {
                     case "tags" -> tags.addAll(tagValue());
                     case "alias" -> literal(128);
                     case "unique_key" -> tagValue();
+                    case "dts_ods_landing", "dts_reuse_existing" -> {
+                        String bool=identifier(false);
+                        if (!Set.of("True","False","true","false").contains(bool)) throw unsafe();
+                    }
                     case "dts_columns" -> schemaColumns();
                     case "dts_primary_keys" -> tagValue();
                     case "meta" -> metadataMap();
@@ -208,6 +212,7 @@ final class SourceOnlyJinjaGuard {
             requireEnd();
             boolean schema = "dts_schema_only".equals(materialization);
             if (schema != seen.contains("dts_columns") || schema != seen.contains("dts_primary_keys")) throw unsafe();
+            if (!schema && (seen.contains("dts_ods_landing") || seen.contains("dts_reuse_existing"))) throw unsafe();
             if (tags.size() > MAX_TAGS) {
                 throw unsafe();
             }
@@ -236,7 +241,7 @@ final class SourceOnlyJinjaGuard {
                         case "data_type" -> {
                             String type = literal(128);
                             try {
-                                if (!type.equals(com.yuzhi.dts.platform.service.modeling.ModelSchemaOnlySupport.requirePhysicalColumnType(type))) throw unsafe();
+                                if (!type.equals(com.yuzhi.dts.platform.service.modeling.OdsSchemaDiff.physicalType(type))) throw unsafe();
                             } catch (IllegalArgumentException invalid) { throw unsafe(); }
                         }
                         case "nullable" -> {

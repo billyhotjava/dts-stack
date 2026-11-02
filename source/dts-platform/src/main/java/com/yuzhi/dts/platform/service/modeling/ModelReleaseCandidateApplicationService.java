@@ -1,5 +1,8 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import static com.yuzhi.dts.platform.service.modeling.ModelMaterializationScopeSupport.candidateRoots;
+import static com.yuzhi.dts.platform.service.modeling.ModelMaterializationScopeSupport.materializationCommand;
+
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.service.ops.WarehousePlanOperationsReadPort;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryAction;
@@ -65,6 +68,8 @@ public class ModelReleaseCandidateApplicationService {
     private final CandidateRollbackCommitService rollbackCommits;
     private final ReleaseCandidateWorkbenchEvidencePort workbenchEvidence;
     private final ModelMaterializationPlanService materializationPlans;
+    @org.springframework.beans.factory.annotation.Autowired
+    private OdsPreparationService odsPreparation;
     private final ModelReleaseCandidatePreflightService preflight;
     private final CandidateGovernanceQualityEvidenceService governanceQuality;
     private CandidateQualityAssetRegistrationService qualityAssets;
@@ -379,6 +384,7 @@ public class ModelReleaseCandidateApplicationService {
                 )
             );
         }
+        ValidatedPlan odsPlan = null;
         List<ModelReleaseCandidateContract.ScopeEntryCommand> expandedEntries;
         if (materializationPlanChecksum == null) {
             ModelReleaseCandidatePreflightService.PreflightResult evaluated = preflight.requireEligible(
@@ -387,15 +393,11 @@ public class ModelReleaseCandidateApplicationService {
             );
             expandedEntries = evaluated.command().entries();
         } else {
-            expandedEntries = materializationPlans
-                .requireCurrent(
-                    access.tenantId(),
-                    materializationCommand(access.planId(), command, strategy),
-                    materializationPlanChecksum
-                )
-                .buildEntries();
+            odsPlan = materializationPlans.requireCurrent(access.tenantId(), materializationCommand(access.planId(), command, strategy),
+                materializationPlanChecksum);
+            expandedEntries = odsPlan.buildEntries();
         }
-        return roleAware(
+        CommandResult result = roleAware(
             commands.createBatchWithExpandedScope(
                 access.tenantId(),
                 access.actorId(),
@@ -404,6 +406,9 @@ public class ModelReleaseCandidateApplicationService {
             ),
             access
         );
+        if (odsPreparation != null && odsPlan != null && !result.replayed())
+            odsPreparation.approve(access.tenantId(), result.candidate().id(), odsPlan.preview().odsPreparation().stream().filter(p -> expandedEntries.stream().anyMatch(e -> e.modelSpecId().equals(p.modelSpecId()))).toList(), access.actorId());
+        return result;
     }
 
     @Transactional(readOnly = true)
@@ -646,18 +651,10 @@ public class ModelReleaseCandidateApplicationService {
             );
         }
         repository.lockPlanForCandidate(access.tenantId(), access.planId());
-        List<ModelReleaseCandidateContract.ScopeEntryCommand> expandedEntries = repository
-            .findByIdempotencyKey(access.tenantId(), command.idempotencyKey())
-            .isPresent()
-            ? command.entries()
-            : materializationPlans
-                .requireCurrent(
-                    access.tenantId(),
-                    materializationCommand(access.planId(), command, strategy),
-                    materializationPlanChecksum
-                )
-                .buildEntries();
-        return roleAware(
+        ValidatedPlan odsPlan = repository.findByIdempotencyKey(access.tenantId(), command.idempotencyKey()).isPresent() ? null :
+            materializationPlans.requireCurrent(access.tenantId(),materializationCommand(access.planId(),command,strategy),materializationPlanChecksum);
+        List<ModelReleaseCandidateContract.ScopeEntryCommand> expandedEntries = odsPlan == null ? command.entries() : odsPlan.buildEntries();
+        CommandResult result = roleAware(
             commands.createReplacementWithExpandedScope(
                 access.tenantId(),
                 access.actorId(),
@@ -668,6 +665,9 @@ public class ModelReleaseCandidateApplicationService {
             ),
             access
         );
+        if (odsPreparation != null && odsPlan != null && !result.replayed())
+            odsPreparation.approve(access.tenantId(), result.candidate().id(), odsPlan.preview().odsPreparation().stream().filter(p -> expandedEntries.stream().anyMatch(e -> e.modelSpecId().equals(p.modelSpecId()))).toList(), access.actorId());
+        return result;
     }
 
     @Transactional
@@ -749,6 +749,7 @@ public class ModelReleaseCandidateApplicationService {
             ) {
                 throw rematerializationScopeMismatch(current, validatedBuildScope, immutableRoots);
             }
+            if (odsPreparation != null) odsPreparation.approve(access.tenantId(), current.id(), validated.preview().odsPreparation().stream().filter(p -> validatedBuildScope.contains(p.modelSpecId())).toList(), access.actorId());
         }
         if (
             !current.environment().equals(command.environment()) ||
@@ -770,22 +771,6 @@ public class ModelReleaseCandidateApplicationService {
         );
     }
 
-    private static Set<UUID> candidateRoots(CandidateView candidate) {
-        Set<UUID> explicit = candidate
-            .entries()
-            .stream()
-            .filter(entry -> "MATERIALIZATION_ROOT".equals(entry.selectedReason()))
-            .map(ModelReleaseCandidateContract.EntryView::modelSpecId)
-            .collect(java.util.stream.Collectors.toUnmodifiableSet());
-        if (!explicit.isEmpty()) return explicit;
-        return candidate
-            .entries()
-            .stream()
-            .filter(entry -> !"AUTO_DEPENDENCY".equals(entry.selectedReason()))
-            .map(ModelReleaseCandidateContract.EntryView::modelSpecId)
-            .collect(java.util.stream.Collectors.toUnmodifiableSet());
-    }
-
     private static ModelReleaseCandidateException rematerializationScopeMismatch(
         CandidateView candidate,
         Set<UUID> requestedScope,
@@ -805,23 +790,6 @@ public class ModelReleaseCandidateApplicationService {
                 "requestedScope",
                 requestedScope
             )
-        );
-    }
-
-    private static PreviewCommand materializationCommand(
-        UUID planId,
-        CreateCandidateCommand command,
-        Strategy strategy
-    ) {
-        return new PreviewCommand(
-            planId,
-            command.environment(),
-            command
-                .entries()
-                .stream()
-                .map(ModelReleaseCandidateContract.ScopeEntryCommand::modelSpecId)
-                .toList(),
-            strategy
         );
     }
 

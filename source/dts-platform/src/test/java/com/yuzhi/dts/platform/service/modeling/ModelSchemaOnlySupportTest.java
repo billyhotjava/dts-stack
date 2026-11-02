@@ -24,6 +24,21 @@ class ModelSchemaOnlySupportTest {
     }
 
     @Test
+    void odsPhysicalDeclarationPreservesAnExplicitVarcharCapacityAcrossCompilerAndStaticValidation() {
+        var projection = org.mockito.Mockito.spy(projection("SOURCE", false));
+        org.mockito.Mockito.when(projection.typedFields()).thenReturn(List.of(
+            new ModelSpecCompilerProjection.CompilerField("record_id", "bigint", false),
+            new ModelSpecCompilerProjection.CompilerField("amount", "varchar(80)", true)));
+        var files = new java.util.LinkedHashMap<String,String>();
+        files.put("dbt_project.yml","name: dts\nversion: 1.0\nmodel-paths: [models]\n");
+        ModelingDbtCompiler.compile(projection).files().forEach((name,content)->files.put("models/"+name,content));
+        assertThat(files.get("models/schema_model.sql")).contains("'data_type':'varchar(80)'");
+        assertThat(new com.yuzhi.dts.platform.service.modeling.imports.converter.AdvancedDbtDraftStaticValidator().validate(files).nodes())
+            .filteredOn(n->n.name().equals("schema_model")).extracting(n->n.materialization()).containsExactly("dts_schema_only");
+        assertThat(ModelFieldPhysicalTypeContract.requireSupported("varchar(80)").postgresType()).isEqualTo("text");
+    }
+
+    @Test
     void generatedStructureFilesPassTheRealAuthoringStaticValidator() {
         var artifacts = ModelingDbtCompiler.compile(projection("SOURCE", false));
         Map<String, String> files = new java.util.LinkedHashMap<>();

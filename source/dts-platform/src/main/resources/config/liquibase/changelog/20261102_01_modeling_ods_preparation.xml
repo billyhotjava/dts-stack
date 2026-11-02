@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+ <changeSet id="20261102-01-modeling-ods-preparation" author="dts" dbms="postgresql">
+  <comment>Canonical-model target ownership and candidate-bound ODS preparation checkpoints; no business table DDL.</comment>
+  <sql splitStatements="true"><![CDATA[
+   create table modeling_ods_target (
+    id uuid primary key, tenant_id varchar(128) not null, model_spec_id uuid not null references modeling_model_spec(id),
+    data_source_id uuid not null, execution_target_key varchar(128) not null, database_name varchar(128) not null,
+    schema_name varchar(128) not null, identifier varchar(63) not null, object_id bigint, schema_fingerprint varchar(64) not null,
+    physical_version uuid not null, data_state varchar(40) not null, confirmed_by varchar(128), confirmed_at timestamptz,
+    updated_at timestamptz not null default current_timestamp,
+    constraint uk_modeling_ods_physical_target unique(data_source_id,database_name,schema_name,identifier)
+   );
+   create index ix_modeling_ods_model on modeling_ods_target(tenant_id,model_spec_id);
+   create table modeling_ods_preparation (
+    id uuid primary key, tenant_id varchar(128) not null,
+    candidate_id uuid not null references modeling_model_release_candidate(id),
+    model_spec_id uuid not null references modeling_model_spec(id),
+    expected_fingerprint varchar(64) not null, definition_checksum varchar(64) not null,
+    action varchar(32) not null, state varchar(32) not null, original_object_id bigint,
+    expected_json jsonb not null, result_fingerprint varchar(64), approved_by varchar(128) not null,
+    error_code varchar(128), updated_at timestamptz not null default current_timestamp,
+    constraint uk_modeling_ods_preparation unique(tenant_id,candidate_id,model_spec_id),
+    constraint ck_modeling_ods_preparation_action check(action in ('CREATE','REUSE','MIGRATE')),
+    constraint ck_modeling_ods_preparation_state check(state in ('APPROVED','RUNNING','SUCCEEDED','FAILED'))
+   );
+   create index ix_modeling_ods_preparation_state on modeling_ods_preparation(state,updated_at);
+  ]]></sql>
+  <rollback><sql splitStatements="true">drop table modeling_ods_preparation; drop table modeling_ods_target;</sql></rollback>
+ </changeSet>
+</databaseChangeLog>

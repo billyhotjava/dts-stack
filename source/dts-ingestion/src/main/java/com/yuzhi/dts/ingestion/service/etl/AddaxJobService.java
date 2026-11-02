@@ -73,6 +73,8 @@ public class AddaxJobService {
     private final org.springframework.core.env.Environment springEnv;
     private final InfraSettingsCryptoService cryptoService;
     private IngestionSourceResolver sourceResolver;
+    @Autowired
+    private ManagedModelWriterGuard managedWriterGuard;
 
     public AddaxJobService(
         AddaxProperties properties,
@@ -153,7 +155,7 @@ public class AddaxJobService {
             applyFullRefreshPreSql(resolvedJob, runtimeContext);
         }
         applyReaderRuntimeOverridesToJob(resolvedJob, runtimeReaderOverrides);
-        if (ModelTargetGuard.isBound(writerConfig)) stripBoundTargetJobMetadata(resolvedJob);
+        if (ModelTargetGuard.isBound(writerConfig)) BoundTargetJobMetadata.strip(resolvedJob);
         String jobDir = resolveJobDir();
         String jobName = buildJobName(taskName);
         Path dir = Paths.get(jobDir);
@@ -1460,20 +1462,6 @@ public class AddaxJobService {
             runtimeReaderOverrides,
             runtimeContext
         );
-    }
-
-    private void stripBoundTargetJobMetadata(Map<String, Object> job) {
-        Object root = job.get("job");
-        if (!(root instanceof Map<?, ?> body) || !(body.get("content") instanceof List<?> contents)) throw new IllegalStateException("MODEL_INGESTION_JOB_INVALID");
-        for (Object item : contents) {
-            if (!(item instanceof Map<?, ?> content) || !(content.get("writer") instanceof Map<?, ?> writer) ||
-                !(writer.get("parameter") instanceof Map<?, ?> parameters)) throw new IllegalStateException("MODEL_INGESTION_JOB_INVALID");
-            for (String key : List.of("preSql", "postSql")) {
-                Object sql = parameters.get(key);
-                if (sql != null && !sql.toString().isBlank() && !sql.toString().equals("[]")) throw new IllegalStateException("MODEL_INGESTION_CUSTOM_SQL_FORBIDDEN");
-            }
-            parameters.remove("modelTarget");
-        }
     }
 
     private Map<String, Object> resolveManagedDestinationConfig(Map<String, Object> config) {
@@ -3371,6 +3359,14 @@ public class AddaxJobService {
      * source is a DTS-managed ODS table, it also expands the reader columns without the
      * inherited DTS technical fields so reader and writer positions remain aligned.
      */
+    public void resolveWriterColumnsIfNeeded(String jobPath,com.yuzhi.dts.ingestion.domain.IngestionTask task) {
+        if(managedWriterGuard==null) throw new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE");
+        try {
+            managedWriterGuard.requireAllowed(task,readManagedJob(Paths.get(jobPath)));
+        } catch(Exception failure) { throw new IllegalStateException("MODEL_INGESTION_JOB_UNREADABLE",failure); }
+        resolveWriterColumnsIfNeeded(jobPath);
+    }
+
     @SuppressWarnings("unchecked")
     public void resolveWriterColumnsIfNeeded(String jobPath) {
         if (!StringUtils.hasText(jobPath)) {

@@ -25,6 +25,19 @@ public class ModelTargetGuard {
     }
     public static boolean isBound(Map<String, Object> writer) { return writer != null && writer.containsKey("modelTarget"); }
 
+    public void requireUnboundAllowed(IngestionTask task,Connection connection,String schema,String table) throws Exception {
+        if(isBound(task)) return;
+        if(connection.getCatalog()==null || schema==null || table==null) throw failure("MODEL_INGESTION_TARGET_IDENTITY_REQUIRED");
+        var request=new com.fasterxml.jackson.databind.ObjectMapper().createObjectNode();
+        for(String key:List.of("targetDataSourceId","destinationDataSourceId","dataSourceId")) {
+            if(task.getDestinationConfig()!=null && task.getDestinationConfig().hasNonNull(key)) {
+                request.put("dataSourceId",task.getDestinationConfig().path(key).asText());break;
+            }
+        }
+        request.putArray("targets").addObject().put("database",connection.getCatalog()).put("schema",schema).put("table",table);
+        platform.requireUnmanagedModelTargets(request);
+    }
+
     public void validate(IngestionTask task, Connection connection, String schema, String table,
         List<JdbcMetadataService.ColumnMeta> writtenColumns) throws Exception {
         JsonNode target = task.getDestinationConfig().get("modelTarget");

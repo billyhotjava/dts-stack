@@ -255,6 +255,7 @@ public class ModelPackageCanonicalProjector {
                 }
                 if (ModelOdsStructureSupport.isStructure(request.model())) {
                     config.put("buildMode", "SCHEMA_ONLY");
+                    config.put("odsColumns", request.model().config().get("dts_columns"));
                 }
                 inputs = List.of(new GeneratedInput("DBT", Map.copyOf(config)));
             } else if (!dependencies.isEmpty()) {

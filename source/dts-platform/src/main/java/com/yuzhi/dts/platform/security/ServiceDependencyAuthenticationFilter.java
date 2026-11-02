@@ -124,6 +124,7 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
         if ("dts-ingestion".equals(service)) {
             return isGetRuntimeDetail(method, path)
                 || isPost(method, path, "/api/internal/modeling/ingestion-targets/validate")
+                || isPost(method, path, "/api/internal/modeling/ingestion-targets/structure-policy")
                 || isPost(method, path, "/api/internal/rollback-invalidation/completions")
                 || isPost(method, path, "/api/governance/quality/pre-check")
                 || isPost(method, path, "/api/governance/quality/runs")

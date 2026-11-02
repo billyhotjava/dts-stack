@@ -109,12 +109,18 @@ public final class ModelMaterializationPlanContract {
         boolean canStart,
         List<UUID> requestedModelSpecIds,
         List<OrderedEntry> orderedEntries,
-        List<Blocker> blockers
+        List<Blocker> blockers,
+        List<OdsPreparationService.Preparation> odsPreparation
     ) {
+        public Preview(UUID planId, String environment, Strategy strategy, String planChecksum, boolean canStart,
+            List<UUID> requestedModelSpecIds, List<OrderedEntry> orderedEntries, List<Blocker> blockers) {
+            this(planId,environment,strategy,planChecksum,canStart,requestedModelSpecIds,orderedEntries,blockers,List.of());
+        }
         public Preview {
             requestedModelSpecIds = List.copyOf(requestedModelSpecIds == null ? List.of() : requestedModelSpecIds);
             orderedEntries = List.copyOf(orderedEntries == null ? List.of() : orderedEntries);
             blockers = List.copyOf(blockers == null ? List.of() : blockers);
+            odsPreparation = List.copyOf(odsPreparation == null ? List.of() : odsPreparation);
         }
     }
 }
