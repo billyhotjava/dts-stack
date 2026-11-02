@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>独立设备测试数据 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>设备管理</span><span>/</span><span>独立设备测试数据</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="独立设备测试数据">独立设备测试数据</h1>
+<table>
+<thead>
+<tr>
+<th>导入 Excel</th>
+<th>对应 ODS</th>
+<th style="text-align:right">行数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ods_eqp_project_info.xlsx</td>
+<td>ods_eqp_project_info</td>
+<td style="text-align:right">20</td>
+</tr>
+<tr>
+<td>ods_eqp_node_plan_import.xlsx</td>
+<td>ods_eqp_node_plan_import</td>
+<td style="text-align:right">83</td>
+</tr>
+<tr>
+<td>ods_eqp_payment_plan.xlsx</td>
+<td>ods_eqp_payment_plan</td>
+<td style="text-align:right">48</td>
+</tr>
+<tr>
+<td>ods_eqp_risk.xlsx</td>
+<td>ods_eqp_risk</td>
+<td style="text-align:right">36</td>
+</tr>
+</tbody>
+</table>
+<p>四份 Excel 与同名 CSV 逐值一致，共 187 行；可用本业务目录直接接入。前三份的表头就是 ODS 列名，风险台账的 Excel 用客户模板的中文表头、CSV 用 ODS 列名（对应关系见下文）。先按一体化包或平台文件接入能力准备 4 张 ODS；Excel 和 CSV 只导一种格式。设备独立于项目管理，历史字段名 project_info/task_no 不表示业务归属。</p>
+<p>客户原始工作簿为 原始信息表.xlsx，空模板在 templates/，离线节点转换页面在 tools/node-plan/，均与历史 pjm/testdata/eqp/ 路径逐字节相同。客户原表不能直接代替上表 3 份标准导入文件。设备序号、父编号、文本日期与空值均保留，由模型标准化。</p>
+<h2 id="设备风险台账s10dc-191">设备风险台账（S10DC-191）</h2>
+<p><code>build_risk_xlsx.py</code> 生成 <code>ods_eqp_risk.xlsx</code> 和 <code>ods_eqp_risk.csv</code>，同时写到本目录和 <code>../../pjm/testdata/eqp/</code>。共 36 条风险，挂在 15 台设备上（以叶子设备为主，少量在分系统和一级设备）：</p>
+<ul>
+<li>人名一律写成“王某某”“李某”这样，不用真实姓名；</li>
+<li>项目编号就是设备编号；</li>
+<li>日期是文本，有 2026-11-20、2026年12月31日、2026/9/15 几种写法，另有一条没填管控完成时间、一条没填管控完成时间但已完成；</li>
+<li>按 2026-10-26 计算 7 种完成状态都有样本，状态会随日期变化。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Excel 表头</th>
+<th>ODS 列</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>序号</td>
+<td>seq_no</td>
+</tr>
+<tr>
+<td>项目编号</td>
+<td>project_no</td>
+</tr>
+<tr>
+<td>项目名称</td>
+<td>project_name</td>
+</tr>
+<tr>
+<td>风险名称</td>
+<td>risk_name</td>
+</tr>
+<tr>
+<td>风险描述</td>
+<td>risk_desc</td>
+</tr>
+<tr>
+<td>风险分类</td>
+<td>risk_category</td>
+</tr>
+<tr>
+<td>管控完成时间</td>
+<td>control_finish_date</td>
+</tr>
+<tr>
+<td>实际完成时间</td>
+<td>actual_finish_date</td>
+</tr>
+<tr>
+<td>牵头领导</td>
+<td>lead_leader</td>
+</tr>
+<tr>
+<td>牵头部门</td>
+<td>lead_dept</td>
+</tr>
+<tr>
+<td>责任人</td>
+<td>resp_person</td>
+</tr>
+<tr>
+<td>风险级别</td>
+<td>risk_level</td>
+</tr>
+</tbody>
+</table>
+<p>接入时按右列填写字段名。</p>
+<p>请参照 ../models/ 当前一体化 ZIP，不要使用 06patch 的外部 ODS/14 模型包。校验结果见 ../../content-verification.json。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "02-ingestion/eqp/README.md", "sha256": "e22566d2991168866383653ff32e413a49ad422038b3fb958f1054f263893bac", "base64": "IyDni6znq4vorr7lpIfmtYvor5XmlbDmja4KCnwg5a+85YWlIEV4Y2VsIHwg5a+55bqUIE9EUyB8IOihjOaVsCB8CnwtLS18LS0tfC0tLTp8Cnwgb2RzX2VxcF9wcm9qZWN0X2luZm8ueGxzeCB8IG9kc19lcXBfcHJvamVjdF9pbmZvIHwgMjAgfAp8IG9kc19lcXBfbm9kZV9wbGFuX2ltcG9ydC54bHN4IHwgb2RzX2VxcF9ub2RlX3BsYW5faW1wb3J0IHwgODMgfAp8IG9kc19lcXBfcGF5bWVudF9wbGFuLnhsc3ggfCBvZHNfZXFwX3BheW1lbnRfcGxhbiB8IDQ4IHwKfCBvZHNfZXFwX3Jpc2sueGxzeCB8IG9kc19lcXBfcmlzayB8IDM2IHwKCuWbm+S7vSBFeGNlbCDkuI7lkIzlkI0gQ1NWIOmAkOWAvOS4gOiHtO+8jOWFsSAxODcg6KGM77yb5Y+v55So5pys5Lia5Yqh55uu5b2V55u05o6l5o6l5YWl44CC5YmN5LiJ5Lu955qE6KGo5aS05bCx5pivIE9EUyDliJflkI3vvIzpo47pmanlj7DotKbnmoQgRXhjZWwg55So5a6i5oi35qih5p2/55qE5Lit5paH6KGo5aS044CBQ1NWIOeUqCBPRFMg5YiX5ZCN77yI5a+55bqU5YWz57O76KeB5LiL5paH77yJ44CC5YWI5oyJ5LiA5L2T5YyW5YyF5oiW5bmz5Y+w5paH5Lu25o6l5YWl6IO95Yqb5YeG5aSHIDQg5bygIE9EU++8m0V4Y2VsIOWSjCBDU1Yg5Y+q5a+85LiA56eN5qC85byP44CC6K6+5aSH54us56uL5LqO6aG555uu566h55CG77yM5Y6G5Y+y5a2X5q615ZCNIHByb2plY3RfaW5mby90YXNrX25vIOS4jeihqOekuuS4muWKoeW9kuWxnuOAggoK5a6i5oi35Y6f5aeL5bel5L2c57C/5Li6IOWOn+Wni+S/oeaBr+ihqC54bHN477yM56m65qih5p2/5ZyoIHRlbXBsYXRlcy/vvIznprvnur/oioLngrnovazmjaLpobXpnaLlnKggdG9vbHMvbm9kZS1wbGFuL++8jOWdh+S4juWOhuWPsiBwam0vdGVzdGRhdGEvZXFwLyDot6/lvoTpgJDlrZfoioLnm7jlkIzjgILlrqLmiLfljp/ooajkuI3og73nm7TmjqXku6Pmm7/kuIrooaggMyDku73moIflh4blr7zlhaXmlofku7bjgILorr7lpIfluo/lj7fjgIHniLbnvJblj7fjgIHmlofmnKzml6XmnJ/kuI7nqbrlgLzlnYfkv53nlZnvvIznlLHmqKHlnovmoIflh4bljJbjgIIKCiMjIOiuvuWkh+mjjumZqeWPsOi0pu+8iFMxMERDLTE5Me+8iQoKYGJ1aWxkX3Jpc2tfeGxzeC5weWAg55Sf5oiQIGBvZHNfZXFwX3Jpc2sueGxzeGAg5ZKMIGBvZHNfZXFwX3Jpc2suY3N2YO+8jOWQjOaXtuWGmeWIsOacrOebruW9leWSjCBgLi4vLi4vcGptL3Rlc3RkYXRhL2VxcC9g44CC5YWxIDM2IOadoemjjumZqe+8jOaMguWcqCAxNSDlj7Dorr7lpIfkuIrvvIjku6Xlj7blrZDorr7lpIfkuLrkuLvvvIzlsJHph4/lnKjliIbns7vnu5/lkozkuIDnuqforr7lpIfvvInvvJoKLSDkurrlkI3kuIDlvovlhpnmiJDigJznjovmn5Dmn5DigJ3igJzmnY7mn5DigJ3ov5nmoLfvvIzkuI3nlKjnnJ/lrp7lp5PlkI3vvJsKLSDpobnnm67nvJblj7flsLHmmK/orr7lpIfnvJblj7fvvJsKLSDml6XmnJ/mmK/mlofmnKzvvIzmnIkgMjAyNi0xMS0yMOOAgTIwMjblubQxMuaciDMx5pel44CBMjAyNi85LzE1IOWHoOenjeWGmeazle+8jOWPpuacieS4gOadoeayoeWhq+euoeaOp+WujOaIkOaXtumXtOOAgeS4gOadoeayoeWhq+euoeaOp+WujOaIkOaXtumXtOS9huW3suWujOaIkO+8mwotIOaMiSAyMDI2LTEwLTI2IOiuoeeulyA3IOenjeWujOaIkOeKtuaAgemDveacieagt+acrO+8jOeKtuaAgeS8mumaj+aXpeacn+WPmOWMluOAggoKfCBFeGNlbCDooajlpLQgfCBPRFMg5YiXIHwKfC0tLXwtLS18Cnwg5bqP5Y+3IHwgc2VxX25vIHwKfCDpobnnm67nvJblj7cgfCBwcm9qZWN0X25vIHwKfCDpobnnm67lkI3np7AgfCBwcm9qZWN0X25hbWUgfAp8IOmjjumZqeWQjeensCB8IHJpc2tfbmFtZSB8Cnwg6aOO6Zmp5o+P6L+wIHwgcmlza19kZXNjIHwKfCDpo47pmanliIbnsbsgfCByaXNrX2NhdGVnb3J5IHwKfCDnrqHmjqflrozmiJDml7bpl7QgfCBjb250cm9sX2ZpbmlzaF9kYXRlIHwKfCDlrp7pmYXlrozmiJDml7bpl7QgfCBhY3R1YWxfZmluaXNoX2RhdGUgfAp8IOeJteWktOmihuWvvCB8IGxlYWRfbGVhZGVyIHwKfCDnibXlpLTpg6jpl6ggfCBsZWFkX2RlcHQgfAp8IOi0o+S7u+S6uiB8IHJlc3BfcGVyc29uIHwKfCDpo47pmannuqfliKsgfCByaXNrX2xldmVsIHwKCuaOpeWFpeaXtuaMieWPs+WIl+Whq+WGmeWtl+auteWQjeOAggoK6K+35Y+C54WnIC4uL21vZGVscy8g5b2T5YmN5LiA5L2T5YyWIFpJUO+8jOS4jeimgeS9v+eUqCAwNnBhdGNoIOeahOWklumDqCBPRFMvMTQg5qih5Z6L5YyF44CC5qCh6aqM57uT5p6c6KeBIC4uLy4uL2NvbnRlbnQtdmVyaWZpY2F0aW9uLmpzb27jgIIK"}</script>
+</body></html>

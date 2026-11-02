@@ -1,0 +1,298 @@
+{
+  "baselineCommit": "42dd8d88c0ac648d364e79d2c85784f7ea18850b",
+  "documents": [
+    {
+      "source": "01-planning/README.md",
+      "html": "01-planning/overview.html",
+      "sha256": "db6c3d2bd4709ceaf8e0462524026c79f602fd12828223f438232dc67eccfd5d"
+    },
+    {
+      "source": "01-planning/eqp/README.md",
+      "html": "01-planning/eqp/index.html",
+      "sha256": "7b6f7b9021c144502d4f9a1233a6ea37f56a420660b4f2cc06f259265e757340"
+    },
+    {
+      "source": "01-planning/finance/README.md",
+      "html": "01-planning/finance/index.html",
+      "sha256": "e1379c535c1832584325c25217ff055e3691ca1eb12a64feb8e2ae910ca484cf"
+    },
+    {
+      "source": "01-planning/patent/README.md",
+      "html": "01-planning/patent/index.html",
+      "sha256": "a20088aad2b5fb4f2fa8ddf039f43ca68c7b94f41cbd59f0b3fff6a8bb4b693f"
+    },
+    {
+      "source": "01-planning/pjm/README.md",
+      "html": "01-planning/pjm/index.html",
+      "sha256": "8d2368355989eac5601097f81eb8f8edc251c71319526af8968ba7efe63c506d"
+    },
+    {
+      "source": "02-ingestion/README.md",
+      "html": "02-ingestion/index.html",
+      "sha256": "3e805cbe649e6c28ec141d92f0291b11ac6765e97a3e58ecca66ba54f914af46"
+    },
+    {
+      "source": "02-ingestion/eqp/README.md",
+      "html": "02-ingestion/eqp/index.html",
+      "sha256": "e22566d2991168866383653ff32e413a49ad422038b3fb958f1054f263893bac"
+    },
+    {
+      "source": "02-ingestion/eqp/preparation/node-plan/verification.md",
+      "html": "02-ingestion/eqp/preparation/node-plan/verification.html",
+      "sha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037"
+    },
+    {
+      "source": "02-ingestion/finance/README.md",
+      "html": "02-ingestion/finance/index.html",
+      "sha256": "7662f44609548b893c6d0b86ebb148cfd6df66415430ef489448e0d56132ffc6"
+    },
+    {
+      "source": "02-ingestion/patent/README.md",
+      "html": "02-ingestion/patent/index.html",
+      "sha256": "2b030c20aa5358ca729a72677a221701e83c9616176441e0ba4c71acd238b265"
+    },
+    {
+      "source": "02-ingestion/pjm/README.md",
+      "html": "02-ingestion/pjm/index.html",
+      "sha256": "44019cfc5f4c27b6f678b734eb25c650a55fbd69c83b292472f62e2afe1fa247"
+    },
+    {
+      "source": "03-modeling/README.md",
+      "html": "03-modeling/index.html",
+      "sha256": "b27e3ad20fee88ce7e0a053a2f1d6d66f5d374aa8a0b34341c5907fd73a8d0fa"
+    },
+    {
+      "source": "03-modeling/eqp/README.md",
+      "html": "03-modeling/eqp/index.html",
+      "sha256": "f4dc8e6ab3186db4037c83e96f1c7bee6c43cb382a27d1ccdb03adcaebf47532"
+    },
+    {
+      "source": "03-modeling/eqp/dbt/README.md",
+      "html": "03-modeling/eqp/dbt/index.html",
+      "sha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44"
+    },
+    {
+      "source": "03-modeling/eqp/extensions/risk/README.md",
+      "html": "03-modeling/eqp/extensions/risk/index.html",
+      "sha256": "b57f15c54a81b4708f482b6069cebd51979ba63d31a523dc514d5adf0c4afc58"
+    },
+    {
+      "source": "03-modeling/finance/README.md",
+      "html": "03-modeling/finance/index.html",
+      "sha256": "e91cc6c0f2e9bbe945ca418920bfa67044b9d76d6407c1b6d9b6539186ff05a3"
+    },
+    {
+      "source": "03-modeling/finance/dbt/README.md",
+      "html": "03-modeling/finance/dbt/index.html",
+      "sha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9"
+    },
+    {
+      "source": "03-modeling/patent/README.md",
+      "html": "03-modeling/patent/index.html",
+      "sha256": "d8362e602a2aab59ab62617b756025e7e34576ffb6484a17ef4777a6787ce460"
+    },
+    {
+      "source": "03-modeling/patent/dbt/README.md",
+      "html": "03-modeling/patent/dbt/index.html",
+      "sha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37"
+    },
+    {
+      "source": "03-modeling/pjm/README.md",
+      "html": "03-modeling/pjm/index.html",
+      "sha256": "8b39ea774e2e89db27f383cb22d4f2a2b856b3c45394461f84769367e30d4ca2"
+    },
+    {
+      "source": "03-modeling/pjm/dbt/README.md",
+      "html": "03-modeling/pjm/dbt/index.html",
+      "sha256": "e9fd91602e5228bb2c16f1e85e2a7a970e588c37ee9a45e503186e0578cfd679"
+    },
+    {
+      "source": "04-quality/README.md",
+      "html": "04-quality/index.html",
+      "sha256": "0433f48b69002e5fce80cbac5423924e63e40bd195dcdafee1a4e88a65fcfae5"
+    },
+    {
+      "source": "04-quality/patent/domain-profile.md",
+      "html": "04-quality/patent/domain-profile.html",
+      "sha256": "dc584eae4f5664137d9bebfc8ff9846e3d4c1f7a538bae0074d1e847f241a778"
+    },
+    {
+      "source": "05-applications/README.md",
+      "html": "05-applications/index.html",
+      "sha256": "37269faa8e5f40d2e2db26052f3cdd20888746964463b4c1ffa6ee9c19f0635f"
+    },
+    {
+      "source": "05-applications/eqp/README.md",
+      "html": "05-applications/eqp/index.html",
+      "sha256": "54f90aa62113cb573626062ca5c7d72ea490d16fbfa2a21209a452a784f8c83d"
+    },
+    {
+      "source": "05-applications/finance/README.md",
+      "html": "05-applications/finance/index.html",
+      "sha256": "d95e0b4303115a8a0187fa89f3b5eb5b85c4ad14948d2e68fa45e5e9fefc24fd"
+    },
+    {
+      "source": "05-applications/patent/README.md",
+      "html": "05-applications/patent/index.html",
+      "sha256": "91ec50c6d8fbdb77ea0ffe120e55e3ea541dcf2f9bf17502eaa702698fd3332f"
+    },
+    {
+      "source": "05-applications/pjm/README.md",
+      "html": "05-applications/pjm/index.html",
+      "sha256": "110eca4a7fc22ab09e071bbbe006e4246721b529939f01db67e9882d3bcb8103"
+    },
+    {
+      "source": "06-delivery/README.md",
+      "html": "06-delivery/index.html",
+      "sha256": "726119a0907590592ea3010dcf35422df40dd7bc88463c2d38977568143eef22"
+    },
+    {
+      "source": "06-delivery/acceptance/patent/20261102-build-read-set-fix.md",
+      "html": "06-delivery/acceptance/patent/20261102-build-read-set-fix.html",
+      "sha256": "92cd3b9f58d1e5cdeaf4fd4403edc7c081e56b26c527c8aab82623c9459d8689"
+    },
+    {
+      "source": "06-delivery/acceptance/patent/VERIFICATION.md",
+      "html": "06-delivery/acceptance/patent/VERIFICATION.html",
+      "sha256": "30ca1fd0cc60a5ec7a9a12fb8134ff70df213a03369116930bd104725d4730ed"
+    },
+    {
+      "source": "README.md",
+      "html": "guide.html",
+      "sha256": "787eb2672d824f72f354583aaab79da893e40bc93a676741c15f26ca3f44fad5"
+    }
+  ],
+  "departments": [
+    {
+      "code": "pjm",
+      "name": "项目管理"
+    },
+    {
+      "code": "eqp",
+      "name": "设备管理"
+    },
+    {
+      "code": "finance",
+      "name": "财务管理"
+    },
+    {
+      "code": "patent",
+      "name": "专利管理"
+    }
+  ],
+  "originalSourceEncoding": "base64 in each page's document-source JSON; ZIP/SQL/data/screens unchanged",
+  "verification": {
+    "documentation": {
+      "status": "PASS",
+      "convertedDocuments": 32,
+      "departmentPages": 4,
+      "checkedLinks": 2101,
+      "sourceSnapshotFiles": 200,
+      "errors": []
+    },
+    "sourceAndRegression": {
+      "fileOdsContractTests": 5,
+      "pythonTests": 46,
+      "status": "PASS"
+    },
+    "browser": {
+      "browser": "156.0.8078.79",
+      "sourceRepository": "/opt/prod/s10/v2.2.3/builds/offline/datagovernance-html-20261102/source",
+      "transport": "exact remote bytes over SSH; no copied local source",
+      "scope": "documentation browser acceptance; no deployed application or model release acceptance",
+      "viewports": [
+        {
+          "width": 1366,
+          "overflow": false,
+          "menuSearch": "PASS",
+          "departmentNavigation": "PASS"
+        },
+        {
+          "width": 768,
+          "overflow": false,
+          "menuSearch": "PASS",
+          "departmentNavigation": "PASS"
+        },
+        {
+          "width": 390,
+          "overflow": false,
+          "menuSearch": "PASS",
+          "departmentNavigation": "PASS"
+        }
+      ],
+      "departments": [
+        {
+          "code": "pjm",
+          "modules": 6,
+          "ingestionNavigation": "PASS"
+        },
+        {
+          "code": "eqp",
+          "modules": 6,
+          "ingestionNavigation": "PASS"
+        },
+        {
+          "code": "finance",
+          "modules": 6,
+          "ingestionNavigation": "PASS"
+        },
+        {
+          "code": "patent",
+          "modules": 6,
+          "ingestionNavigation": "PASS"
+        }
+      ],
+      "details": [
+        "01-planning/overview.html",
+        "01-planning/eqp/index.html",
+        "01-planning/finance/index.html",
+        "01-planning/patent/index.html",
+        "01-planning/pjm/index.html",
+        "02-ingestion/index.html",
+        "02-ingestion/eqp/index.html",
+        "02-ingestion/eqp/preparation/node-plan/verification.html",
+        "02-ingestion/finance/index.html",
+        "02-ingestion/patent/index.html",
+        "02-ingestion/pjm/index.html",
+        "03-modeling/index.html",
+        "03-modeling/eqp/index.html",
+        "03-modeling/eqp/dbt/index.html",
+        "03-modeling/eqp/extensions/risk/index.html",
+        "03-modeling/finance/index.html",
+        "03-modeling/finance/dbt/index.html",
+        "03-modeling/patent/index.html",
+        "03-modeling/patent/dbt/index.html",
+        "03-modeling/pjm/index.html",
+        "03-modeling/pjm/dbt/index.html",
+        "04-quality/index.html",
+        "04-quality/patent/domain-profile.html",
+        "05-applications/index.html",
+        "05-applications/eqp/index.html",
+        "05-applications/finance/index.html",
+        "05-applications/patent/index.html",
+        "05-applications/pjm/index.html",
+        "06-delivery/index.html",
+        "06-delivery/acceptance/patent/20261102-build-read-set-fix.html",
+        "06-delivery/acceptance/patent/VERIFICATION.html",
+        "guide.html"
+      ],
+      "formalPackageDownload": "PASS",
+      "narrowDocuments": [
+        "05-applications/eqp/index.html",
+        "02-ingestion/finance/index.html",
+        "03-modeling/pjm/dbt/index.html"
+      ],
+      "planningRoundtrip": "PASS",
+      "printLayout": "PASS",
+      "scriptErrors": [],
+      "failedResponses": [],
+      "externalRequests": [],
+      "status": "PASS"
+    },
+    "businessChecksumFiles": 357,
+    "newModelPackageBuilt": false,
+    "applicationImageBuilt": false,
+    "servicesDeployed": false,
+    "deployedApplicationPageAcceptanceExecuted": false
+  }
+}

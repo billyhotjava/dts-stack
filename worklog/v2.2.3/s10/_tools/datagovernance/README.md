@@ -1,6 +1,6 @@
 # 数据治理准备与校验工具
 
-工程代码集中在这里，业务资料从 [数据治理入口](../../datagovernance/README.md) 阅读。
+工程代码集中在这里，业务资料从 [数据治理入口](../../datagovernance/guide.html) 阅读。
 
 | 位置 | 用途 |
 |---|---|
@@ -39,3 +39,15 @@ python generators/deliver_model_packages.py --help
 PJM/EQP 从已登记合并输入拆分，财务仍读取历史包，专利从当前项目准备。旧输入有实际依赖，删除前应解除引用。
 
 本次退役 26 个 demo/原型文件，合并 19 份重复副本。历史 target 元数据仍被测试读取，移入 legacy-inputs 保留。专利旧 r2 样本从原提交恢复，只用于历史兼容回归。原业务数据、SQL、大屏与 ZIP 不变，本次不部署或重打包。
+
+## 业务资料页面
+
+直接打开 [数据治理首页](../../datagovernance/index.html)。32 份业务说明已转为 HTML，四个部门业务各有六个治理环节；后续直接维护 HTML，不再维护业务目录内的 Markdown 副本。html_documentation.py 仅记录本次一次性转换方法，不作为日常编辑入口。
+
+模型 SQL、配置、工作簿、大屏及正式 ZIP 均未改变。四个建模工程的 README 以 HTML 提供，页面内保留原文来源，交付清单明确登记了这一展示转换；check_documentation.py 会逐项还原并对照 ZIP 中的原文，不能把 HTML 文件哈希当作包内 README 原文哈希。
+
+```sh
+python3 -B worklog/v2.2.3/s10/_tools/datagovernance/validators/check_documentation.py
+```
+
+该检查验证菜单与文档链接、32 份原文内容、200 个源快照文件和业务文件改动范围。浏览器回归见 validators/documentation-browser.cjs：使用真实 Chrome，通过 SSH 只读访问远程页面，报告与截图保存在指定远程 evidence 目录，不需要修改现场服务。

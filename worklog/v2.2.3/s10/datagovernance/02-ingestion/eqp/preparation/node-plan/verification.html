@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>离线节点计划转换工具验收记录 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../../../_assets/site.css"><script src="../../../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../../../departments/pjm/index.html">部门业务概览</a><a href="../../../../departments/pjm/index.html#planning">数仓规划</a><a href="../../../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../../../departments/pjm/index.html#modeling">数据建模</a><a href="../../../../departments/pjm/index.html#quality">质量核对</a><a href="../../../../departments/pjm/index.html#applications">大屏应用</a><a href="../../../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../../../departments/eqp/index.html">部门业务概览</a><a href="../../../../departments/eqp/index.html#planning">数仓规划</a><a href="../../../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../../../departments/eqp/index.html#modeling">数据建模</a><a href="../../../../departments/eqp/index.html#quality">质量核对</a><a href="../../../../departments/eqp/index.html#applications">大屏应用</a><a href="../../../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../../../departments/finance/index.html">部门业务概览</a><a href="../../../../departments/finance/index.html#planning">数仓规划</a><a href="../../../../departments/finance/index.html#ingestion">数据接入</a><a href="../../../../departments/finance/index.html#modeling">数据建模</a><a href="../../../../departments/finance/index.html#quality">质量核对</a><a href="../../../../departments/finance/index.html#applications">大屏应用</a><a href="../../../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../../../departments/patent/index.html">部门业务概览</a><a href="../../../../departments/patent/index.html#planning">数仓规划</a><a href="../../../../departments/patent/index.html#ingestion">数据接入</a><a href="../../../../departments/patent/index.html#modeling">数据建模</a><a href="../../../../departments/patent/index.html#quality">质量核对</a><a href="../../../../departments/patent/index.html#applications">大屏应用</a><a href="../../../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../../../01-planning/index.html">数仓规划方案</a><a href="../../../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../../../index.html">资料总览</a><span>/</span><span>设备管理</span><span>/</span><span>离线节点计划转换工具验收记录</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="离线节点计划转换工具验收记录">离线节点计划转换工具验收记录</h1>
+<p>日期：2026-10-15。范围：本目录独立工具及上一级的单文件 HTML 交付物。</p>
+<h2 id="源码与测试">源码与测试</h2>
+<p>入口：<code>node --test --experimental-test-coverage worklog/v2.2.3/s10/202610/offline-node-plan/converter.test.cjs</code>。</p>
+<ul>
+<li>12 项测试全部通过。转换核心 <code>converter.js</code> 行覆盖率 98.99%、分支覆盖率 93.53%、函数覆盖率 100%；第三方库不计入业务代码覆盖率。</li>
+<li>真实输入 <code>../test/原始信息表.xlsx</code>：20 个设备行、83 条导入记录、57 个双空节点跳过、1 条待核对记录。</li>
+<li>按设备编号及节点名称逐项对照原始 CSV，所有计划及实际日期一致；输出序号连续，名称来自客户填写的宽表。</li>
+<li>覆盖上级自身节点、仅实际完成日期、编号前导零、空名称、月份取月末、闰年、1900/1904 日期系统、重复执行不追加、空表、非法日期、重复/缺失编号、公式/错误单元格、数据区合并、额外列、格式和文件大小限制。</li>
+<li><code>node --check</code> 检查业务脚本、构建脚本及测试脚本通过；浏览器脚本和内嵌库通过 ECMAScript 2021 语法解析。</li>
+<li>GitNexus 暂存范围检查为 low；变更范围只在新增工具目录，未识别到受影响的已索引执行流程。浏览器检查函数和测试数据准备函数的上游影响检查均为 LOW。</li>
+</ul>
+<h2 id="正式构建与交付">正式构建与交付</h2>
+<p>入口：<code>node worklog/v2.2.3/s10/202610/offline-node-plan/build.cjs /tmp/node-plan-release/项目节点计划转换.html</code>。</p>
+<ul>
+<li>构建入口要求 <code>v2.2.3</code> 分支及干净工作区；已验证未提交改动时拒绝正式打包，且不创建交付 HTML。</li>
+<li>单文件内嵌 SheetJS CE 0.20.3、业务脚本、样式及完整 Apache 2.0 许可，无外部资源依赖。</li>
+<li>CSP 限制禁止网络连接及动态脚本执行，只允许已计算 SHA256 的内联脚本和样式。</li>
+<li>正式文件和 <code>.manifest.json</code> 位于上一级目录；清单记录实际构建源码提交 SHA、HTML 校验和、字节数和依赖版本。正式构建 HTML 与通过浏览器验收的临时预览逐字节一致。</li>
+</ul>
+<h2 id="浏览器真实操作与文件验收">浏览器真实操作与文件验收</h2>
+<p>使用 Playwright Core 1.52.0，在断网浏览器中通过 <code>file://</code> 打开单文件 HTML，未启动 Web 服务。</p>
+<table>
+<thead>
+<tr>
+<th>环境</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chromium 95.0.4638.0（Linux x64），1366×768 / 375×812</td>
+<td>全部操作通过；外部请求 0，页面及控制台错误 0</td>
+</tr>
+<tr>
+<td>Chrome 154.0.8037.97，1366×768 / 375×812</td>
+<td>全部操作通过；外部请求 0，页面及控制台错误 0</td>
+</tr>
+<tr>
+<td>Chromium 97.0.4666.0，1366×768 / 375×812</td>
+<td>全部操作通过；外部请求 0，页面及控制台错误 0</td>
+</tr>
+</tbody>
+</table>
+<p>操作包括选择真实 Excel、显示数量和异常、预览、下载 83 条记录、错误扩展名清除旧结果、非法日期阻止下载、含 HTML 的文件名和设备名称作为普通文字显示、月份取月末、取消选择清除结果。下载文件只有目标 sheet，没有公式、宏或外部链接。原输入文件未修改。</p>
+<p>2026-10-15 补充 Chrome 95 内核实测：使用 Google 官方快照 <code>Linux_x64/920005</code>，以浏览器实际版本输出 <code>95.0.4638.0</code> 确认版本，未伪装 User-Agent。通过 <code>file://</code> 打开已经交付的 HTML，在断网状态完成全流程。下载 Excel 的 83 个节点及所有计划/实际日期再由 Python 标准库独立解析 OOXML，与原始 CSV 逐项匹配。桌面及窄屏截图检查通过，无空白页、控件重叠或页面横向溢出；窄屏预览表在自身容器内横向滚动。</p>
+<p>证据：<a href="chrome95-evidence/browser-report.json">浏览器报告</a>、<a href="chrome95-evidence/desktop.png">1366×768 页面截图</a>、<a href="chrome95-evidence/mobile.png">375×812 页面截图</a>。报告记录浏览器实际版本、官方浏览器包来源及 SHA256、被测 Git 提交和 HTML SHA256。被测文件校验和为 <code>45ce5aaf23291e9fb0f8af0492b89be9fbee6e5ec1c4b8e6d2b90c5035d3ad50</code>，与原正式交付清单一致。本次仅补充验收证据，不改动 HTML 或转换代码，不重新打包。</p>
+<p>复跑 Chrome 95 验收时，将 <code>NODE_PLAN_CHROME</code> 指向实际 95 版本浏览器：</p>
+<pre><code class="language-sh">NODE_PATH=/tmp/s10-node-plan-qa/node_modules NODE_PLAN_CHROME=/tmp/s10-node-plan-qa/chromium95-920005/chrome-linux/chrome node worklog/v2.2.3/s10/202610/offline-node-plan/browser-smoke.cjs worklog/v2.2.3/s10/202610/项目节点计划转换.html /tmp/s10-node-plan-qa/evidence-real-chrome95
+</code></pre>
+<p>使用 Python 标准库独立解析下载文件的 OOXML，83 个节点及日期与 CSV 完全一致。LibreOffice 24.2 原生打开并重新保存后，84 行（含表头）、6 列的全部值及空日期一致。</p>
+<p>浏览器操作证据生成在运行 <code>browser-smoke.cjs</code> 时指定的目录，包含桌面/窄屏截图、下载 Excel 和 <code>browser-report.json</code>。复跑示例（Playwright 依赖只用于研发验收，现场无需安装）：</p>
+<pre><code class="language-sh">NODE_PATH=/tmp/s10-node-plan-qa/node_modules node worklog/v2.2.3/s10/202610/offline-node-plan/browser-smoke.cjs /tmp/node-plan-release/项目节点计划转换.html /tmp/node-plan-release/evidence
+</code></pre>
+<h2 id="执行边界">执行边界</h2>
+<ul>
+<li>平台正式构建包、镜像及容器部署：本次不涉及，未执行。</li>
+<li>平台实际导入和模型运行：本次未执行。</li>
+<li>客户现场 WPS 保存文件及客户机器上的浏览器实机验收：未执行。已完成 Linux x64 环境下 Chromium 95.0.4638.0 内核的真实离线浏览器验收。</li>
+</ul>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "02-ingestion/eqp/preparation/node-plan/verification.md", "sha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037", "base64": "IyDnprvnur/oioLngrnorqHliJLovazmjaLlt6XlhbfpqozmlLborrDlvZUKCuaXpeacn++8mjIwMjYtMTAtMTXjgILojIPlm7TvvJrmnKznm67lvZXni6znq4vlt6Xlhbflj4rkuIrkuIDnuqfnmoTljZXmlofku7YgSFRNTCDkuqTku5jnianjgIIKCiMjIOa6kOeggeS4jua1i+ivlQoK5YWl5Y+j77yaYG5vZGUgLS10ZXN0IC0tZXhwZXJpbWVudGFsLXRlc3QtY292ZXJhZ2Ugd29ya2xvZy92Mi4yLjMvczEwLzIwMjYxMC9vZmZsaW5lLW5vZGUtcGxhbi9jb252ZXJ0ZXIudGVzdC5janNg44CCCgotIDEyIOmhuea1i+ivleWFqOmDqOmAmui/h+OAgui9rOaNouaguOW/gyBgY29udmVydGVyLmpzYCDooYzopobnm5bnjocgOTguOTkl44CB5YiG5pSv6KaG55uW546HIDkzLjUzJeOAgeWHveaVsOimhueblueOhyAxMDAl77yb56ys5LiJ5pa55bqT5LiN6K6h5YWl5Lia5Yqh5Luj56CB6KaG55uW546H44CCCi0g55yf5a6e6L6T5YWlIGAuLi90ZXN0L+WOn+Wni+S/oeaBr+ihqC54bHN4YO+8mjIwIOS4quiuvuWkh+ihjOOAgTgzIOadoeWvvOWFpeiusOW9leOAgTU3IOS4quWPjOepuuiKgueCuei3s+i/h+OAgTEg5p2h5b6F5qC45a+56K6w5b2V44CCCi0g5oyJ6K6+5aSH57yW5Y+35Y+K6IqC54K55ZCN56ew6YCQ6aG55a+554Wn5Y6f5aeLIENTVu+8jOaJgOacieiuoeWIkuWPiuWunumZheaXpeacn+S4gOiHtO+8m+i+k+WHuuW6j+WPt+i/nue7re+8jOWQjeensOadpeiHquWuouaIt+Whq+WGmeeahOWuveihqOOAggotIOimhuebluS4iue6p+iHqui6q+iKgueCueOAgeS7heWunumZheWujOaIkOaXpeacn+OAgee8luWPt+WJjeWvvOmbtuOAgeepuuWQjeensOOAgeaciOS7veWPluaciOacq+OAgemXsOW5tOOAgTE5MDAvMTkwNCDml6XmnJ/ns7vnu5/jgIHph43lpI3miafooYzkuI3ov73liqDjgIHnqbrooajjgIHpnZ7ms5Xml6XmnJ/jgIHph43lpI0v57y65aSx57yW5Y+344CB5YWs5byPL+mUmeivr+WNleWFg+agvOOAgeaVsOaNruWMuuWQiOW5tuOAgemineWkluWIl+OAgeagvOW8j+WSjOaWh+S7tuWkp+Wwj+mZkOWItuOAggotIGBub2RlIC0tY2hlY2tgIOajgOafpeS4muWKoeiEmuacrOOAgeaehOW7uuiEmuacrOWPiua1i+ivleiEmuacrOmAmui/h++8m+a1j+iniOWZqOiEmuacrOWSjOWGheW1jOW6k+mAmui/hyBFQ01BU2NyaXB0IDIwMjEg6K+t5rOV6Kej5p6Q44CCCi0gR2l0TmV4dXMg5pqC5a2Y6IyD5Zu05qOA5p+l5Li6IGxvd++8m+WPmOabtOiMg+WbtOWPquWcqOaWsOWinuW3peWFt+ebruW9le+8jOacquivhuWIq+WIsOWPl+W9seWTjeeahOW3sue0ouW8leaJp+ihjOa1geeoi+OAgua1j+iniOWZqOajgOafpeWHveaVsOWSjOa1i+ivleaVsOaNruWHhuWkh+WHveaVsOeahOS4iua4uOW9seWTjeajgOafpeWdh+S4uiBMT1fjgIIKCiMjIOato+W8j+aehOW7uuS4juS6pOS7mAoK5YWl5Y+j77yaYG5vZGUgd29ya2xvZy92Mi4yLjMvczEwLzIwMjYxMC9vZmZsaW5lLW5vZGUtcGxhbi9idWlsZC5janMgL3RtcC9ub2RlLXBsYW4tcmVsZWFzZS/pobnnm67oioLngrnorqHliJLovazmjaIuaHRtbGDjgIIKCi0g5p6E5bu65YWl5Y+j6KaB5rGCIGB2Mi4yLjNgIOWIhuaUr+WPiuW5suWHgOW3peS9nOWMuu+8m+W3sumqjOivgeacquaPkOS6pOaUueWKqOaXtuaLkue7neato+W8j+aJk+WMhe+8jOS4lOS4jeWIm+W7uuS6pOS7mCBIVE1M44CCCi0g5Y2V5paH5Lu25YaF5bWMIFNoZWV0SlMgQ0UgMC4yMC4z44CB5Lia5Yqh6ISa5pys44CB5qC35byP5Y+K5a6M5pW0IEFwYWNoZSAyLjAg6K645Y+v77yM5peg5aSW6YOo6LWE5rqQ5L6d6LWW44CCCi0gQ1NQIOmZkOWItuemgeatoue9kee7nOi/nuaOpeWPiuWKqOaAgeiEmuacrOaJp+ihjO+8jOWPquWFgeiuuOW3suiuoeeulyBTSEEyNTYg55qE5YaF6IGU6ISa5pys5ZKM5qC35byP44CCCi0g5q2j5byP5paH5Lu25ZKMIGAubWFuaWZlc3QuanNvbmAg5L2N5LqO5LiK5LiA57qn55uu5b2V77yb5riF5Y2V6K6w5b2V5a6e6ZmF5p6E5bu65rqQ56CB5o+Q5LqkIFNIQeOAgUhUTUwg5qCh6aqM5ZKM44CB5a2X6IqC5pWw5ZKM5L6d6LWW54mI5pys44CC5q2j5byP5p6E5bu6IEhUTUwg5LiO6YCa6L+H5rWP6KeI5Zmo6aqM5pS255qE5Li05pe26aKE6KeI6YCQ5a2X6IqC5LiA6Ie044CCCgojIyDmtY/op4jlmajnnJ/lrp7mk43kvZzkuI7mlofku7bpqozmlLYKCuS9v+eUqCBQbGF5d3JpZ2h0IENvcmUgMS41Mi4w77yM5Zyo5pat572R5rWP6KeI5Zmo5Lit6YCa6L+HIGBmaWxlOi8vYCDmiZPlvIDljZXmlofku7YgSFRNTO+8jOacquWQr+WKqCBXZWIg5pyN5Yqh44CCCgp8IOeOr+WigyB8IOe7k+aenCB8CnwtLS18LS0tfAp8IENocm9taXVtIDk1LjAuNDYzOC4w77yITGludXggeDY077yJ77yMMTM2NsOXNzY4IC8gMzc1w5c4MTIgfCDlhajpg6jmk43kvZzpgJrov4fvvJvlpJbpg6jor7fmsYIgMO+8jOmhtemdouWPiuaOp+WItuWPsOmUmeivryAwIHwKfCBDaHJvbWUgMTU0LjAuODAzNy45N++8jDEzNjbDlzc2OCAvIDM3NcOXODEyIHwg5YWo6YOo5pON5L2c6YCa6L+H77yb5aSW6YOo6K+35rGCIDDvvIzpobXpnaLlj4rmjqfliLblj7DplJnor68gMCB8CnwgQ2hyb21pdW0gOTcuMC40NjY2LjDvvIwxMzY2w5c3NjggLyAzNzXDlzgxMiB8IOWFqOmDqOaTjeS9nOmAmui/h++8m+WklumDqOivt+axgiAw77yM6aG16Z2i5Y+K5o6n5Yi25Y+w6ZSZ6K+vIDAgfAoK5pON5L2c5YyF5ous6YCJ5oup55yf5a6eIEV4Y2Vs44CB5pi+56S65pWw6YeP5ZKM5byC5bi444CB6aKE6KeI44CB5LiL6L29IDgzIOadoeiusOW9leOAgemUmeivr+aJqeWxleWQjea4hemZpOaXp+e7k+aenOOAgemdnuazleaXpeacn+mYu+atouS4i+i9veOAgeWQqyBIVE1MIOeahOaWh+S7tuWQjeWSjOiuvuWkh+WQjeensOS9nOS4uuaZrumAmuaWh+Wtl+aYvuekuuOAgeaciOS7veWPluaciOacq+OAgeWPlua2iOmAieaLqea4hemZpOe7k+aenOOAguS4i+i9veaWh+S7tuWPquacieebruaghyBzaGVldO+8jOayoeacieWFrOW8j+OAgeWuj+aIluWklumDqOmTvuaOpeOAguWOn+i+k+WFpeaWh+S7tuacquS/ruaUueOAggoKMjAyNi0xMC0xNSDooaXlhYUgQ2hyb21lIDk1IOWGheaguOWunua1i++8muS9v+eUqCBHb29nbGUg5a6Y5pa55b+r54WnIGBMaW51eF94NjQvOTIwMDA1YO+8jOS7pea1j+iniOWZqOWunumZheeJiOacrOi+k+WHuiBgOTUuMC40NjM4LjBgIOehruiupOeJiOacrO+8jOacquS8quijhSBVc2VyLUFnZW5044CC6YCa6L+HIGBmaWxlOi8vYCDmiZPlvIDlt7Lnu4/kuqTku5jnmoQgSFRNTO+8jOWcqOaWree9keeKtuaAgeWujOaIkOWFqOa1geeoi+OAguS4i+i9vSBFeGNlbCDnmoQgODMg5Liq6IqC54K55Y+K5omA5pyJ6K6h5YiSL+WunumZheaXpeacn+WGjeeUsSBQeXRob24g5qCH5YeG5bqT54us56uL6Kej5p6QIE9PWE1M77yM5LiO5Y6f5aeLIENTViDpgJDpobnljLnphY3jgILmoYzpnaLlj4rnqoTlsY/miKrlm77mo4Dmn6XpgJrov4fvvIzml6Dnqbrnmb3pobXjgIHmjqfku7bph43lj6DmiJbpobXpnaLmqKrlkJHmuqLlh7rvvJvnqoTlsY/pooTop4jooajlnKjoh6rouqvlrrnlmajlhoXmqKrlkJHmu5rliqjjgIIKCuivgeaNru+8mlvmtY/op4jlmajmiqXlkYpdKGNocm9tZTk1LWV2aWRlbmNlL2Jyb3dzZXItcmVwb3J0Lmpzb24p44CBWzEzNjbDlzc2OCDpobXpnaLmiKrlm75dKGNocm9tZTk1LWV2aWRlbmNlL2Rlc2t0b3AucG5nKeOAgVszNzXDlzgxMiDpobXpnaLmiKrlm75dKGNocm9tZTk1LWV2aWRlbmNlL21vYmlsZS5wbmcp44CC5oql5ZGK6K6w5b2V5rWP6KeI5Zmo5a6e6ZmF54mI5pys44CB5a6Y5pa55rWP6KeI5Zmo5YyF5p2l5rqQ5Y+KIFNIQTI1NuOAgeiiq+a1iyBHaXQg5o+Q5Lqk5ZKMIEhUTUwgU0hBMjU244CC6KKr5rWL5paH5Lu25qCh6aqM5ZKM5Li6IGA0NWNlNWFhZjIzMjkxZTlmYjBmOGFmMDQ5MmI4OWJlOWZiZWU2ZTVlYzFjNGI4ZTZkMmI5MGM1MDM1ZDNhZDUwYO+8jOS4juWOn+ato+W8j+S6pOS7mOa4heWNleS4gOiHtOOAguacrOasoeS7heihpeWFhemqjOaUtuivgeaNru+8jOS4jeaUueWKqCBIVE1MIOaIlui9rOaNouS7o+egge+8jOS4jemHjeaWsOaJk+WMheOAggoK5aSN6LeRIENocm9tZSA5NSDpqozmlLbml7bvvIzlsIYgYE5PREVfUExBTl9DSFJPTUVgIOaMh+WQkeWunumZhSA5NSDniYjmnKzmtY/op4jlmajvvJoKCmBgYHNoCk5PREVfUEFUSD0vdG1wL3MxMC1ub2RlLXBsYW4tcWEvbm9kZV9tb2R1bGVzIE5PREVfUExBTl9DSFJPTUU9L3RtcC9zMTAtbm9kZS1wbGFuLXFhL2Nocm9taXVtOTUtOTIwMDA1L2Nocm9tZS1saW51eC9jaHJvbWUgbm9kZSB3b3JrbG9nL3YyLjIuMy9zMTAvMjAyNjEwL29mZmxpbmUtbm9kZS1wbGFuL2Jyb3dzZXItc21va2UuY2pzIHdvcmtsb2cvdjIuMi4zL3MxMC8yMDI2MTAv6aG555uu6IqC54K56K6h5YiS6L2s5o2iLmh0bWwgL3RtcC9zMTAtbm9kZS1wbGFuLXFhL2V2aWRlbmNlLXJlYWwtY2hyb21lOTUKYGBgCgrkvb/nlKggUHl0aG9uIOagh+WHhuW6k+eLrOeri+ino+aekOS4i+i9veaWh+S7tueahCBPT1hNTO+8jDgzIOS4quiKgueCueWPiuaXpeacn+S4jiBDU1Yg5a6M5YWo5LiA6Ie044CCTGlicmVPZmZpY2UgMjQuMiDljp/nlJ/miZPlvIDlubbph43mlrDkv53lrZjlkI7vvIw4NCDooYzvvIjlkKvooajlpLTvvInjgIE2IOWIl+eahOWFqOmDqOWAvOWPiuepuuaXpeacn+S4gOiHtOOAggoK5rWP6KeI5Zmo5pON5L2c6K+B5o2u55Sf5oiQ5Zyo6L+Q6KGMIGBicm93c2VyLXNtb2tlLmNqc2Ag5pe25oyH5a6a55qE55uu5b2V77yM5YyF5ZCr5qGM6Z2iL+eqhOWxj+aIquWbvuOAgeS4i+i9vSBFeGNlbCDlkowgYGJyb3dzZXItcmVwb3J0Lmpzb25g44CC5aSN6LeR56S65L6L77yIUGxheXdyaWdodCDkvp3otZblj6rnlKjkuo7noJTlj5HpqozmlLbvvIznjrDlnLrml6DpnIDlronoo4XvvInvvJoKCmBgYHNoCk5PREVfUEFUSD0vdG1wL3MxMC1ub2RlLXBsYW4tcWEvbm9kZV9tb2R1bGVzIG5vZGUgd29ya2xvZy92Mi4yLjMvczEwLzIwMjYxMC9vZmZsaW5lLW5vZGUtcGxhbi9icm93c2VyLXNtb2tlLmNqcyAvdG1wL25vZGUtcGxhbi1yZWxlYXNlL+mhueebruiKgueCueiuoeWIkui9rOaNoi5odG1sIC90bXAvbm9kZS1wbGFuLXJlbGVhc2UvZXZpZGVuY2UKYGBgCgojIyDmiafooYzovrnnlYwKCi0g5bmz5Y+w5q2j5byP5p6E5bu65YyF44CB6ZWc5YOP5Y+K5a655Zmo6YOo572y77ya5pys5qyh5LiN5raJ5Y+K77yM5pyq5omn6KGM44CCCi0g5bmz5Y+w5a6e6ZmF5a+85YWl5ZKM5qih5Z6L6L+Q6KGM77ya5pys5qyh5pyq5omn6KGM44CCCi0g5a6i5oi3546w5Zy6IFdQUyDkv53lrZjmlofku7blj4rlrqLmiLfmnLrlmajkuIrnmoTmtY/op4jlmajlrp7mnLrpqozmlLbvvJrmnKrmiafooYzjgILlt7LlrozmiJAgTGludXggeDY0IOeOr+Wig+S4iyBDaHJvbWl1bSA5NS4wLjQ2MzguMCDlhoXmoLjnmoTnnJ/lrp7nprvnur/mtY/op4jlmajpqozmlLbjgIIK"}</script>
+</body></html>

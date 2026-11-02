@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>财务文件接入 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group open><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>财务管理</span><span>/</span><span>财务文件接入</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="财务文件接入">财务文件接入</h1>
+<p>4 份 Excel 共 78 行，由本目录的 <code>build_test_xlsx.py</code> 生成（只用标准库，值都是字面量，没有公式；重新生成：<code>python3 build_test_xlsx.py</code>）。CSV 由 <code>../../manage.py sync</code> 从 Excel 按表头映射提取，并逐值核对。CSV 第一行是 ODS 字段名，空值保留。接入时选择包内预先构建的 SOURCE/ODS 模型表，配置中文表头映射；财务金额单位不自动推断。</p>
+<table>
+<thead>
+<tr>
+<th>表 / 行数</th>
+<th>Excel sheet</th>
+<th>Excel 表头 → ODS 字段（按顺序）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>ods_finance_budget / 29</td>
+<td>项目预算</td>
+<td>项目号、研制周期、预算编号、科室、采购名称/预算内容、总预算、账面成本、是否重大项目 → project_no,cycle,budget_no,dept_name,budget_content,total_budget,book_cost,is_major_project</td>
+</tr>
+<tr>
+<td>ods_finance_research_fund / 14</td>
+<td>科研项目经费</td>
+<td>科研事业型号、渠道、科室、甲方单位、项目研制周期、总经费、累计收款、欠拨费用、总支出、是否重大项目 → project_model,channel,dept_name,client_unit,cycle,total_fund,received_fund,arrears_fund,total_spent,is_major_project</td>
+</tr>
+<tr>
+<td>ods_finance_contract_balance / 18</td>
+<td>辅助余额表-合同</td>
+<td>科目编号、科目名称、部门名称、合同名称、合同状态、余额(元) → subject_code,subject_name,dept_name,contract_name,contract_status,balance</td>
+</tr>
+<tr>
+<td>ods_finance_aux_balance_personal / 17</td>
+<td>辅助余额表-个人维度</td>
+<td>科目编号、科目名称、职工部门、职工名称、余额(元) → subject_code,subject_name,employee_dept,employee_name,balance</td>
+</tr>
+</tbody>
+</table>
+<p>预算和科研经费的表头与 Jira S10DC-195/196 一字不差，单位是万元；合同和个人余额的单位是元。</p>
+<p><strong>研制开始、研制结束是 ODS 预留列（cycle_start/cycle_end），不在 Excel 里。</strong> <code>manage.py sync</code> 生成 CSV 时在原位置补两列空值，所以 CSV 比 Excel 多两列；现场接入时这两列不映射，保持为空。</p>
+<p>研制周期现在是一个字段，模型从文本解析，支持 <code>2025.01-2026.12</code>、<code>2025-01至2026-12</code>、<code>2025年1月~2026年12月</code>、<code>2025.01.15—2026.06.30</code> 等写法；只写到月份时，开始取月初，结束取月末。以后改成两个字段时，接入时把“研制开始”“研制结束”映射到这两列即可，模型优先用这两列，支持 <code>2025-01-01</code>、<code>2025.01</code>、<code>202501</code>、Excel 日期。这条路径由模型里的单独测试 <code>tests/assert_fin_cycle_parsing.sql</code> 用字面量覆盖。</p>
+<h2 id="覆盖的情况">覆盖的情况</h2>
+<ul>
+<li><strong>预算</strong>：
+<ul>
+<li>12 个项目，其中 5 个重大项目；</li>
+<li>2 个项目已到期，序时进度封顶 100%；</li>
+<li>1 个项目超支，执行率 104.8%；</li>
+<li>研制周期的写法有 <code>2025.01-2026.12</code>、<code>2026年1月~2027年6月</code> 和带日的 <code>2026-01-01至2027-12-31</code>；</li>
+<li>还有 1 个千分位金额 <code>1,250.00</code>。</li>
+</ul>
+</li>
+<li><strong>经费</strong>：
+<ul>
+<li>14 个型号，5 个渠道；</li>
+<li>按 2026-10-25 推算，截止上一年度已结题 5 个（其中 4 个有欠拨）、本年度已结题 1 个、在研 7 个、未开始 1 个；</li>
+<li>有 1 个已结题项目超支，总支出大于总经费；</li>
+<li>周期写法还有 <code>2026.02.01—2028.01.31</code> 和 <code>2026年3月至2028年2月</code>。</li>
+</ul>
+</li>
+<li><strong>合同</strong>：
+<ul>
+<li>6 个部门，预付（1123）、应付（2202）、其他（5xxx）三类科目；</li>
+<li>合同状态有执行中、已完成、暂停和未填写；</li>
+<li>2 行无合同（合同名称写“—”），1 行余额为 0。</li>
+</ul>
+</li>
+<li><strong>个人</strong>：
+<ul>
+<li>保留原来的 15 行，余额正数为借方、负数为贷方；</li>
+<li>新增零余额 1 行（已结清）和应付薪酬借方余额 1 行（核实是否多付），五种“财务关注”都有样例。</li>
+</ul>
+</li>
+</ul>
+<p>阶段推算和序时进度都按当天日期计算，换一天执行数字会变化。本地 <code>verify_ods_runtime.py</code> 中的 INSERT 只用于隔离测试核验，不能代替平台接入验收。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "02-ingestion/finance/README.md", "sha256": "7662f44609548b893c6d0b86ebb148cfd6df66415430ef489448e0d56132ffc6", "base64": "IyDotKLliqHmlofku7bmjqXlhaUKCjQg5Lu9IEV4Y2VsIOWFsSA3OCDooYzvvIznlLHmnKznm67lvZXnmoQgYGJ1aWxkX3Rlc3RfeGxzeC5weWAg55Sf5oiQ77yI5Y+q55So5qCH5YeG5bqT77yM5YC86YO95piv5a2X6Z2i6YeP77yM5rKh5pyJ5YWs5byP77yb6YeN5paw55Sf5oiQ77yaYHB5dGhvbjMgYnVpbGRfdGVzdF94bHN4LnB5YO+8ieOAgkNTViDnlLEgYC4uLy4uL21hbmFnZS5weSBzeW5jYCDku44gRXhjZWwg5oyJ6KGo5aS05pig5bCE5o+Q5Y+W77yM5bm26YCQ5YC85qC45a+544CCQ1NWIOesrOS4gOihjOaYryBPRFMg5a2X5q615ZCN77yM56m65YC85L+d55WZ44CC5o6l5YWl5pe26YCJ5oup5YyF5YaF6aKE5YWI5p6E5bu655qEIFNPVVJDRS9PRFMg5qih5Z6L6KGo77yM6YWN572u5Lit5paH6KGo5aS05pig5bCE77yb6LSi5Yqh6YeR6aKd5Y2V5L2N5LiN6Ieq5Yqo5o6o5pat44CCCgp8IOihqCAvIOihjOaVsCB8IEV4Y2VsIHNoZWV0IHwgRXhjZWwg6KGo5aS0IOKGkiBPRFMg5a2X5q6177yI5oyJ6aG65bqP77yJIHwKfC0tLXwtLS18LS0tfAp8IG9kc19maW5hbmNlX2J1ZGdldCAvIDI5IHwg6aG555uu6aKE566XIHwg6aG555uu5Y+344CB56CU5Yi25ZGo5pyf44CB6aKE566X57yW5Y+344CB56eR5a6k44CB6YeH6LSt5ZCN56ewL+mihOeul+WGheWuueOAgeaAu+mihOeul+OAgei0pumdouaIkOacrOOAgeaYr+WQpumHjeWkp+mhueebriDihpIgcHJvamVjdF9ubyxjeWNsZSxidWRnZXRfbm8sZGVwdF9uYW1lLGJ1ZGdldF9jb250ZW50LHRvdGFsX2J1ZGdldCxib29rX2Nvc3QsaXNfbWFqb3JfcHJvamVjdCB8Cnwgb2RzX2ZpbmFuY2VfcmVzZWFyY2hfZnVuZCAvIDE0IHwg56eR56CU6aG555uu57uP6LS5IHwg56eR56CU5LqL5Lia5Z6L5Y+344CB5rig6YGT44CB56eR5a6k44CB55Sy5pa55Y2V5L2N44CB6aG555uu56CU5Yi25ZGo5pyf44CB5oC757uP6LS544CB57Sv6K6h5pS25qy+44CB5qyg5ouo6LS555So44CB5oC75pSv5Ye644CB5piv5ZCm6YeN5aSn6aG555uuIOKGkiBwcm9qZWN0X21vZGVsLGNoYW5uZWwsZGVwdF9uYW1lLGNsaWVudF91bml0LGN5Y2xlLHRvdGFsX2Z1bmQscmVjZWl2ZWRfZnVuZCxhcnJlYXJzX2Z1bmQsdG90YWxfc3BlbnQsaXNfbWFqb3JfcHJvamVjdCB8Cnwgb2RzX2ZpbmFuY2VfY29udHJhY3RfYmFsYW5jZSAvIDE4IHwg6L6F5Yqp5L2Z6aKd6KGoLeWQiOWQjCB8IOenkeebrue8luWPt+OAgeenkeebruWQjeensOOAgemDqOmXqOWQjeensOOAgeWQiOWQjOWQjeensOOAgeWQiOWQjOeKtuaAgeOAgeS9meminSjlhYMpIOKGkiBzdWJqZWN0X2NvZGUsc3ViamVjdF9uYW1lLGRlcHRfbmFtZSxjb250cmFjdF9uYW1lLGNvbnRyYWN0X3N0YXR1cyxiYWxhbmNlIHwKfCBvZHNfZmluYW5jZV9hdXhfYmFsYW5jZV9wZXJzb25hbCAvIDE3IHwg6L6F5Yqp5L2Z6aKd6KGoLeS4quS6uue7tOW6piB8IOenkeebrue8luWPt+OAgeenkeebruWQjeensOOAgeiBjOW3pemDqOmXqOOAgeiBjOW3peWQjeensOOAgeS9meminSjlhYMpIOKGkiBzdWJqZWN0X2NvZGUsc3ViamVjdF9uYW1lLGVtcGxveWVlX2RlcHQsZW1wbG95ZWVfbmFtZSxiYWxhbmNlIHwKCumihOeul+WSjOenkeeglOe7j+i0ueeahOihqOWktOS4jiBKaXJhIFMxMERDLTE5NS8xOTYg5LiA5a2X5LiN5beu77yM5Y2V5L2N5piv5LiH5YWD77yb5ZCI5ZCM5ZKM5Liq5Lq65L2Z6aKd55qE5Y2V5L2N5piv5YWD44CCCgoqKueglOWItuW8gOWni+OAgeeglOWItue7k+adn+aYryBPRFMg6aKE55WZ5YiX77yIY3ljbGVfc3RhcnQvY3ljbGVfZW5k77yJ77yM5LiN5ZyoIEV4Y2VsIOmHjOOAgioqIGBtYW5hZ2UucHkgc3luY2Ag55Sf5oiQIENTViDml7blnKjljp/kvY3nva7ooaXkuKTliJfnqbrlgLzvvIzmiYDku6UgQ1NWIOavlCBFeGNlbCDlpJrkuKTliJfvvJvnjrDlnLrmjqXlhaXml7bov5nkuKTliJfkuI3mmKDlsITvvIzkv53mjIHkuLrnqbrjgIIKCueglOWItuWRqOacn+eOsOWcqOaYr+S4gOS4quWtl+aute+8jOaooeWei+S7juaWh+acrOino+aekO+8jOaUr+aMgSBgMjAyNS4wMS0yMDI2LjEyYOOAgWAyMDI1LTAx6IezMjAyNi0xMmDjgIFgMjAyNeW5tDHmnIh+MjAyNuW5tDEy5pyIYOOAgWAyMDI1LjAxLjE14oCUMjAyNi4wNi4zMGAg562J5YaZ5rOV77yb5Y+q5YaZ5Yiw5pyI5Lu95pe277yM5byA5aeL5Y+W5pyI5Yid77yM57uT5p2f5Y+W5pyI5pyr44CC5Lul5ZCO5pS55oiQ5Lik5Liq5a2X5q615pe277yM5o6l5YWl5pe25oqK4oCc56CU5Yi25byA5aeL4oCd4oCc56CU5Yi257uT5p2f4oCd5pig5bCE5Yiw6L+Z5Lik5YiX5Y2z5Y+v77yM5qih5Z6L5LyY5YWI55So6L+Z5Lik5YiX77yM5pSv5oyBIGAyMDI1LTAxLTAxYOOAgWAyMDI1LjAxYOOAgWAyMDI1MDFg44CBRXhjZWwg5pel5pyf44CC6L+Z5p2h6Lev5b6E55Sx5qih5Z6L6YeM55qE5Y2V54us5rWL6K+VIGB0ZXN0cy9hc3NlcnRfZmluX2N5Y2xlX3BhcnNpbmcuc3FsYCDnlKjlrZfpnaLph4/opobnm5bjgIIKCiMjIOimhueblueahOaDheWGtQoKLSAqKumihOeulyoq77yaCiAgLSAxMiDkuKrpobnnm67vvIzlhbbkuK0gNSDkuKrph43lpKfpobnnm67vvJsKICAtIDIg5Liq6aG555uu5bey5Yiw5pyf77yM5bqP5pe26L+b5bqm5bCB6aG2IDEwMCXvvJsKICAtIDEg5Liq6aG555uu6LaF5pSv77yM5omn6KGM546HIDEwNC44Je+8mwogIC0g56CU5Yi25ZGo5pyf55qE5YaZ5rOV5pyJIGAyMDI1LjAxLTIwMjYuMTJg44CBYDIwMjblubQx5pyIfjIwMjflubQ25pyIYCDlkozluKbml6XnmoQgYDIwMjYtMDEtMDHoh7MyMDI3LTEyLTMxYO+8mwogIC0g6L+Y5pyJIDEg5Liq5Y2D5YiG5L2N6YeR6aKdIGAxLDI1MC4wMGDjgIIKLSAqKue7j+i0uSoq77yaCiAgLSAxNCDkuKrlnovlj7fvvIw1IOS4qua4oOmBk++8mwogIC0g5oyJIDIwMjYtMTAtMjUg5o6o566X77yM5oiq5q2i5LiK5LiA5bm05bqm5bey57uT6aKYIDUg5Liq77yI5YW25LitIDQg5Liq5pyJ5qyg5ouo77yJ44CB5pys5bm05bqm5bey57uT6aKYIDEg5Liq44CB5Zyo56CUIDcg5Liq44CB5pyq5byA5aeLIDEg5Liq77ybCiAgLSDmnIkgMSDkuKrlt7Lnu5Ppopjpobnnm67otoXmlK/vvIzmgLvmlK/lh7rlpKfkuo7mgLvnu4/otLnvvJsKICAtIOWRqOacn+WGmeazlei/mOaciSBgMjAyNi4wMi4wMeKAlDIwMjguMDEuMzFgIOWSjCBgMjAyNuW5tDPmnIjoh7MyMDI45bm0MuaciGDjgIIKLSAqKuWQiOWQjCoq77yaCiAgLSA2IOS4qumDqOmXqO+8jOmihOS7mO+8iDExMjPvvInjgIHlupTku5jvvIgyMjAy77yJ44CB5YW25LuW77yINXh4eO+8ieS4ieexu+enkeebru+8mwogIC0g5ZCI5ZCM54q25oCB5pyJ5omn6KGM5Lit44CB5bey5a6M5oiQ44CB5pqC5YGc5ZKM5pyq5aGr5YaZ77ybCiAgLSAyIOihjOaXoOWQiOWQjO+8iOWQiOWQjOWQjeensOWGmeKAnOKAlOKAne+8ie+8jDEg6KGM5L2Z6aKd5Li6IDDjgIIKLSAqKuS4quS6uioq77yaCiAgLSDkv53nlZnljp/mnaXnmoQgMTUg6KGM77yM5L2Z6aKd5q2j5pWw5Li65YCf5pa544CB6LSf5pWw5Li66LS35pa577ybCiAgLSDmlrDlop7pm7bkvZnpop0gMSDooYzvvIjlt7Lnu5PmuIXvvInlkozlupTku5jolqrphazlgJ/mlrnkvZnpop0gMSDooYzvvIjmoLjlrp7mmK/lkKblpJrku5jvvInvvIzkupTnp43igJzotKLliqHlhbPms6jigJ3pg73mnInmoLfkvovjgIIKCumYtuauteaOqOeul+WSjOW6j+aXtui/m+W6pumDveaMieW9k+WkqeaXpeacn+iuoeeul++8jOaNouS4gOWkqeaJp+ihjOaVsOWtl+S8muWPmOWMluOAguacrOWcsCBgdmVyaWZ5X29kc19ydW50aW1lLnB5YCDkuK3nmoQgSU5TRVJUIOWPqueUqOS6jumalOemu+a1i+ivleaguOmqjO+8jOS4jeiDveS7o+abv+W5s+WPsOaOpeWFpemqjOaUtuOAggo="}</script>
+</body></html>

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目管理大屏 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../../_assets/site.css"><script src="../../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group open><summary><a href="../../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../../departments/pjm/index.html">部门业务概览</a><a href="../../departments/pjm/index.html#planning">数仓规划</a><a href="../../departments/pjm/index.html#ingestion">数据接入</a><a href="../../departments/pjm/index.html#modeling">数据建模</a><a href="../../departments/pjm/index.html#quality">质量核对</a><a href="../../departments/pjm/index.html#applications">大屏应用</a><a href="../../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../../departments/eqp/index.html">部门业务概览</a><a href="../../departments/eqp/index.html#planning">数仓规划</a><a href="../../departments/eqp/index.html#ingestion">数据接入</a><a href="../../departments/eqp/index.html#modeling">数据建模</a><a href="../../departments/eqp/index.html#quality">质量核对</a><a href="../../departments/eqp/index.html#applications">大屏应用</a><a href="../../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../../departments/finance/index.html">部门业务概览</a><a href="../../departments/finance/index.html#planning">数仓规划</a><a href="../../departments/finance/index.html#ingestion">数据接入</a><a href="../../departments/finance/index.html#modeling">数据建模</a><a href="../../departments/finance/index.html#quality">质量核对</a><a href="../../departments/finance/index.html#applications">大屏应用</a><a href="../../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../../departments/patent/index.html">部门业务概览</a><a href="../../departments/patent/index.html#planning">数仓规划</a><a href="../../departments/patent/index.html#ingestion">数据接入</a><a href="../../departments/patent/index.html#modeling">数据建模</a><a href="../../departments/patent/index.html#quality">质量核对</a><a href="../../departments/patent/index.html#applications">大屏应用</a><a href="../../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="../../01-planning/index.html">数仓规划方案</a><a href="../../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>项目管理</span><span>/</span><span>项目管理大屏</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="项目管理大屏">项目管理大屏</h1>
+<table>
+<thead>
+<tr>
+<th>目录</th>
+<th style="text-align:right">数量</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>current/project-management/</td>
+<td style="text-align:right">12 JSON</td>
+<td>原 v4 项目管理屏，已适配 schemaVersion 2</td>
+</tr>
+<tr>
+<td>current/eqp/</td>
+<td style="text-align:right">1 JSON</td>
+<td>设备驾驶舱的历史兼容路径，当前入口是 <a href="../eqp/index.html">eqp/screens</a></td>
+</tr>
+<tr>
+<td>candidates/</td>
+<td style="text-align:right">2 JSON</td>
+<td>v5 战略总览浅色/深色候选，未选作默认</td>
+</tr>
+<tr>
+<td>prototypes/</td>
+<td style="text-align:right">HTML</td>
+<td>固定 2026-10-14 数据的视觉原型</td>
+</tr>
+</tbody>
+</table>
+<p>这些文件的哈希登记在 <code>../../manifest.json</code>，修改后运行 <code>../../manage.py sync</code>。</p>
+<ul>
+<li>15 份 JSON 的数据库都是 <code>{{DATABASE_ID}}</code>，导入时绑定实际数据库，并检查导入后的页面 ID 和导航目标。</li>
+<li>更新现有屏时先备份并核对版本，只合并本次组件配置和核对过的数据库绑定，保留客户的名称、布局、密级、数据域等配置。</li>
+<li>主线用 current/，候选只供选版。</li>
+<li>静态检查只覆盖格式和引用表，各屏的查询列和交互仍需分别验收。原 v4 战略页的白底白字、表格空间不足和导航问题尚未处理。</li>
+<li>HTML 原型的筛选项可能只是展示，vendor 缺失时会访问 CDN，不能当作 Chrome 95 验收依据。</li>
+</ul>
+<p>S10DC-189（2026-10-21）修复了两张项目管理屏，统一了节点完成率 KPI 定义并隐藏样例回退数据，修复在提交 <code>a414dc2f6</code>。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "05-applications/pjm/README.md", "sha256": "110eca4a7fc22ab09e071bbbe006e4246721b529939f01db67e9882d3bcb8103", "base64": "IyDpobnnm67nrqHnkIblpKflsY8KCnwg55uu5b2VIHwg5pWw6YePIHwg54q25oCBIHwKfC0tLXwtLS06fC0tLXwKfCBjdXJyZW50L3Byb2plY3QtbWFuYWdlbWVudC8gfCAxMiBKU09OIHwg5Y6fIHY0IOmhueebrueuoeeQhuWxj++8jOW3sumAgumFjSBzY2hlbWFWZXJzaW9uIDIgfAp8IGN1cnJlbnQvZXFwLyB8IDEgSlNPTiB8IOiuvuWkh+mpvumptuiIseeahOWOhuWPsuWFvOWuuei3r+W+hO+8jOW9k+WJjeWFpeWPo+aYryBbZXFwL3NjcmVlbnNdKC4uL2VxcC9SRUFETUUubWQpIHwKfCBjYW5kaWRhdGVzLyB8IDIgSlNPTiB8IHY1IOaImOeVpeaAu+iniOa1heiJsi/mt7HoibLlgJnpgInvvIzmnKrpgInkvZzpu5jorqQgfAp8IHByb3RvdHlwZXMvIHwgSFRNTCB8IOWbuuWumiAyMDI2LTEwLTE0IOaVsOaNrueahOinhuinieWOn+WeiyB8Cgrov5nkupvmlofku7bnmoTlk4jluIznmbvorrDlnKggYC4uLy4uL21hbmlmZXN0Lmpzb25g77yM5L+u5pS55ZCO6L+Q6KGMIGAuLi8uLi9tYW5hZ2UucHkgc3luY2DjgIIKCi0gMTUg5Lu9IEpTT04g55qE5pWw5o2u5bqT6YO95pivIGB7e0RBVEFCQVNFX0lEfX1g77yM5a+85YWl5pe257uR5a6a5a6e6ZmF5pWw5o2u5bqT77yM5bm25qOA5p+l5a+85YWl5ZCO55qE6aG16Z2iIElEIOWSjOWvvOiIquebruagh+OAggotIOabtOaWsOeOsOacieWxj+aXtuWFiOWkh+S7veW5tuaguOWvueeJiOacrO+8jOWPquWQiOW5tuacrOasoee7hOS7tumFjee9ruWSjOaguOWvuei/h+eahOaVsOaNruW6k+e7keWumu+8jOS/neeVmeWuouaIt+eahOWQjeensOOAgeW4g+WxgOOAgeWvhue6p+OAgeaVsOaNruWfn+etiemFjee9ruOAggotIOS4u+e6v+eUqCBjdXJyZW50L++8jOWAmemAieWPquS+m+mAieeJiOOAggotIOmdmeaAgeajgOafpeWPquimhuebluagvOW8j+WSjOW8leeUqOihqO+8jOWQhOWxj+eahOafpeivouWIl+WSjOS6pOS6kuS7jemcgOWIhuWIq+mqjOaUtuOAguWOnyB2NCDmiJjnlaXpobXnmoTnmb3lupXnmb3lrZfjgIHooajmoLznqbrpl7TkuI3otrPlkozlr7zoiKrpl67popjlsJrmnKrlpITnkIbjgIIKLSBIVE1MIOWOn+Wei+eahOetm+mAiemhueWPr+iDveWPquaYr+Wxleekuu+8jHZlbmRvciDnvLrlpLHml7bkvJrorr/pl64gQ0RO77yM5LiN6IO95b2T5L2cIENocm9tZSA5NSDpqozmlLbkvp3mja7jgIIKClMxMERDLTE4Oe+8iDIwMjYtMTAtMjHvvInkv67lpI3kuobkuKTlvKDpobnnm67nrqHnkIblsY/vvIznu5/kuIDkuoboioLngrnlrozmiJDnjocgS1BJIOWumuS5ieW5tumakOiXj+agt+S+i+WbnumAgOaVsOaNru+8jOS/ruWkjeWcqOaPkOS6pCBgYTQxNGRjMmY2YOOAggo="}</script>
+</body></html>

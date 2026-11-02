@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>数仓规划整改 · 数据治理业务资料</title>
+<link rel="stylesheet" href="../_assets/site.css"><script src="../_assets/site.js" defer></script></head>
+<body><a class="skip-link" href="#main">跳到正文</a>
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="../index.html"><span class="brand-mark">D</span><span>DTS<span class="brand-sub">数据治理业务资料</span></span></a>
+<label class="menu-search"><span>查找菜单</span><input id="menu-filter" type="search" placeholder="部门或治理环节" autocomplete="off"></label>
+<nav aria-label="部门与治理环节"><a href="../index.html" class="nav-home" aria-current="false">资料总览</a><details data-menu-group><summary><a href="../departments/pjm/index.html">项目管理</a></summary><div class="nav-items"><a href="../departments/pjm/index.html">部门业务概览</a><a href="../departments/pjm/index.html#planning">数仓规划</a><a href="../departments/pjm/index.html#ingestion">数据接入</a><a href="../departments/pjm/index.html#modeling">数据建模</a><a href="../departments/pjm/index.html#quality">质量核对</a><a href="../departments/pjm/index.html#applications">大屏应用</a><a href="../departments/pjm/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../departments/eqp/index.html">设备管理</a></summary><div class="nav-items"><a href="../departments/eqp/index.html">部门业务概览</a><a href="../departments/eqp/index.html#planning">数仓规划</a><a href="../departments/eqp/index.html#ingestion">数据接入</a><a href="../departments/eqp/index.html#modeling">数据建模</a><a href="../departments/eqp/index.html#quality">质量核对</a><a href="../departments/eqp/index.html#applications">大屏应用</a><a href="../departments/eqp/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../departments/finance/index.html">财务管理</a></summary><div class="nav-items"><a href="../departments/finance/index.html">部门业务概览</a><a href="../departments/finance/index.html#planning">数仓规划</a><a href="../departments/finance/index.html#ingestion">数据接入</a><a href="../departments/finance/index.html#modeling">数据建模</a><a href="../departments/finance/index.html#quality">质量核对</a><a href="../departments/finance/index.html#applications">大屏应用</a><a href="../departments/finance/index.html#delivery">交付验收</a></div></details><details data-menu-group><summary><a href="../departments/patent/index.html">专利管理</a></summary><div class="nav-items"><a href="../departments/patent/index.html">部门业务概览</a><a href="../departments/patent/index.html#planning">数仓规划</a><a href="../departments/patent/index.html#ingestion">数据接入</a><a href="../departments/patent/index.html#modeling">数据建模</a><a href="../departments/patent/index.html#quality">质量核对</a><a href="../departments/patent/index.html#applications">大屏应用</a><a href="../departments/patent/index.html#delivery">交付验收</a></div></details><div class="nav-label">公共资料</div><a href="index.html">数仓规划方案</a><a href="../guide.html">资料使用说明</a></nav><p id="menu-empty" role="status" hidden>未找到相关菜单</p>
+<div class="sidebar-note">按现有部门业务资料分组<br>离线阅读 · 文件直接访问</div></aside>
+<div class="workspace"><header class="topbar"><button type="button" class="nav-toggle" aria-controls="sidebar" aria-expanded="false">菜单</button>
+<div class="breadcrumbs"><a href="../index.html">资料总览</a><span>/</span><span>公共资料</span><span>/</span><span>数仓规划整改</span></div>
+<span class="topbar-tag">业务资料库</span></header>
+<main id="main" tabindex="-1"><article class="document"><h1 id="数仓规划整改">数仓规划整改</h1>
+<p>直接打开 <a href="index.html">index.html</a>。本轮仅整改现有数仓规划页面及模型归属联动；原模型资料作为只读依据，不在这里启动全面数据治理建设。</p>
+<h2 id="当前优先范围">当前优先范围</h2>
+<ul>
+<li><strong>业务分类与数据域</strong>：左侧业务分类导航，右侧仅列数据域；维护分类为辅助操作，保留现有父子关系。</li>
+<li><strong>业务过程</strong>：按数据域筛选与维护；统一“英文缩写（过程编码）”字段说明，保留小写 processId 规则。</li>
+<li><strong>数仓分层</strong>：保留现有系统分层；说明贴源、技术、维度、明细、汇总、应用职责与兼容存放。</li>
+<li><strong>数据集市与主题域</strong>：集市详情内维护“分析主题（现主题域）”，展示所属集市与状态，旧入口定位原记录。</li>
+<li><strong>模型归属与逆向建模</strong>：业务归属和分析用途分组；按类型配置过程、集市、主题，整包默认与显式差异一致。</li>
+<li><strong>规划维护与模型返回</strong>：从模型维护规划后返回同一部门、模型与版本，刷新候选且保留未保存输入。</li>
+</ul>
+<p>实施承接 Sprint108/F2/S4/T01，8 个规划场景见 <a href="warehouse-planning-scope.json">warehouse-planning-scope.json</a>，当前全部 NOT_RUN。规则和字段以现有接口为准，页面方案、模型和任务状态不能代替正式构建、部署与验收。</p>
+<h2 id="后续内容移至-f3">后续内容移至 F3</h2>
+<p>业务术语 / 关键数据项、共享维度和主数据、指标标准、质量运营、责任与整改、来源 SLA、血缘和保留制度，统一移至 <a href="../../../sprint108/features/F3-%E6%95%B0%E6%8D%AE%E6%B2%BB%E7%90%86%E5%90%8E%E7%BB%AD%E4%BC%98%E5%8C%96/README.md">Sprint108/F3 数据治理后续优化</a>。</p>
+<p>F3 为 <strong>DRAFT、待排期</strong>，不占本轮数仓规划整改资源；仅登记后续范围，暂不拆开发 Story/Task。<a href="../../../sprint108/features/F3-%E6%95%B0%E6%8D%AE%E6%B2%BB%E7%90%86%E5%90%8E%E7%BB%AD%E4%BC%98%E5%8C%96/design.html">后续设计 HTML</a> 和 <a href="../../../sprint108/features/F3-%E6%95%B0%E6%8D%AE%E6%B2%BB%E7%90%86%E5%90%8E%E7%BB%AD%E4%BC%98%E5%8C%96/governance-operating-plan.json">结构化候选清单</a> 保留已写材料，供后续取用。原 <a href="governance-operating-plan.json">governance-operating-plan.json</a> 仅保留迁移指引，不再作为本轮治理方案。</p>
+<p>本次调整不迁移 F1 或既有 ODS 任务，不删除历史设计与测试记录。F2 的其他候选工作仍按其原状态管理；当前优先推进数仓规划整改。</p>
+<h2 id="基础资料">基础资料</h2>
+<table>
+<thead>
+<tr>
+<th>文件</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="warehouse-planning-scope.json">warehouse-planning-scope.json</a></td>
+<td>当前 6 项整改结果、8 个待执行验收场景与 F3 边界</td>
+</tr>
+<tr>
+<td><a href="business-categories-and-domains.json">business-categories-and-domains.json</a></td>
+<td>1 个业务分类、7 个数据域</td>
+</tr>
+<tr>
+<td><a href="business-processes.json">business-processes.json</a></td>
+<td>17 个过程；code 为规划键，processId 为页面英文缩写 / 列表过程编码</td>
+</tr>
+<tr>
+<td><a href="warehouse-layers.json">warehouse-layers.json</a></td>
+<td>6 个当前系统分层及业务职责</td>
+</tr>
+<tr>
+<td><a href="data-marts.json">data-marts.json</a></td>
+<td>4 个数据集市</td>
+</tr>
+<tr>
+<td><a href="subject-domains.json">subject-domains.json</a></td>
+<td>15 个主题；界面建议名为“分析主题”，现有记录身份不变</td>
+</tr>
+<tr>
+<td><a href="governance-inventory.json">governance-inventory.json</a></td>
+<td>原 128 节点 / 99 业务模型字典与包哈希；仅作已有资产依据</td>
+</tr>
+<tr>
+<td><a href="governance-review.json">governance-review.json</a></td>
+<td>本次数仓规划与 F3 分流的文档检查结果</td>
+</tr>
+</tbody>
+</table>
+<p>清单保持 TEST_BASELINE_NOT_APPLIED，真实记录、部门、权限与 ID 需现场映射；本轮不创建现场规划记录。当前四个 ZIP、19 张 ODS、19 份接入 Excel 与 19 张当前屏仍以 <a href="../06-delivery/content-index.json">content-index.json</a>、<a href="../06-delivery/delivery-manifest.json">delivery-manifest.json</a> 为准，未修改包、SQL、数据或大屏。</p>
+<p>模型字典作为 HTML 的可展开附录保留。文档正文离线可读，外部资料链接为可选参考。旧版完整治理文档及复核结果可从提交 764ebd29c 追溯，不能套用于调整后的页面或程序验收。</p>
+<h2 id="本次文档检查">本次文档检查</h2>
+<p>主方案与 F3 候选设计各 8 章，相对链接有效；主方案的模型附录默认折叠，可展开检索。Chrome156 检查两份文档的往返、1366/768/390宽度排版和打印，无脚本错误或外部资源请求。</p>
+<p>Sprint 当前登记为 3 Feature（含候选 F3）、11 Story、54 Task；F3 不新增 Story/Task，F1/F2 原状态保持。以上仅为范围与阅读检查，PLAN-TC01–TC08 仍 NOT_RUN。</p>
+</article></main>
+<footer>资料与实际系统状态分别核对。建表、接入、构建、发布及页面验收以各自记录为准。<a href="../guide.html">使用说明</a></footer></div><script type="application/json" id="document-source">{"source": "01-planning/README.md", "sha256": "db6c3d2bd4709ceaf8e0462524026c79f602fd12828223f438232dc67eccfd5d", "base64": "IyDmlbDku5Pop4TliJLmlbTmlLkKCuebtOaOpeaJk+W8gCBbaW5kZXguaHRtbF0oaW5kZXguaHRtbCnjgILmnKzova7ku4XmlbTmlLnnjrDmnInmlbDku5Pop4TliJLpobXpnaLlj4rmqKHlnovlvZLlsZ7ogZTliqjvvJvljp/mqKHlnovotYTmlpnkvZzkuLrlj6ror7vkvp3mja7vvIzkuI3lnKjov5nph4zlkK/liqjlhajpnaLmlbDmja7msrvnkIblu7rorr7jgIIKCiMjIOW9k+WJjeS8mOWFiOiMg+WbtAoKLSAqKuS4muWKoeWIhuexu+S4juaVsOaNruWfnyoq77ya5bem5L6n5Lia5Yqh5YiG57G75a+86Iiq77yM5Y+z5L6n5LuF5YiX5pWw5o2u5Z+f77yb57u05oqk5YiG57G75Li66L6F5Yqp5pON5L2c77yM5L+d55WZ546w5pyJ54i25a2Q5YWz57O744CCCi0gKirkuJrliqHov4fnqIsqKu+8muaMieaVsOaNruWfn+etm+mAieS4jue7tOaKpO+8m+e7n+S4gOKAnOiLseaWh+e8qeWGme+8iOi/h+eoi+e8luegge+8ieKAneWtl+auteivtOaYju+8jOS/neeVmeWwj+WGmSBwcm9jZXNzSWQg6KeE5YiZ44CCCi0gKirmlbDku5PliIblsYIqKu+8muS/neeVmeeOsOacieezu+e7n+WIhuWxgu+8m+ivtOaYjui0tOa6kOOAgeaKgOacr+OAgee7tOW6puOAgeaYjue7huOAgeaxh+aAu+OAgeW6lOeUqOiBjOi0o+S4juWFvOWuueWtmOaUvuOAggotICoq5pWw5o2u6ZuG5biC5LiO5Li76aKY5Z+fKirvvJrpm4bluILor6bmg4XlhoXnu7TmiqTigJzliIbmnpDkuLvpopjvvIjnjrDkuLvpopjln5/vvInigJ3vvIzlsZXnpLrmiYDlsZ7pm4bluILkuI7nirbmgIHvvIzml6flhaXlj6PlrprkvY3ljp/orrDlvZXjgIIKLSAqKuaooeWei+W9kuWxnuS4jumAhuWQkeW7uuaooSoq77ya5Lia5Yqh5b2S5bGe5ZKM5YiG5p6Q55So6YCU5YiG57uE77yb5oyJ57G75Z6L6YWN572u6L+H56iL44CB6ZuG5biC44CB5Li76aKY77yM5pW05YyF6buY6K6k5LiO5pi+5byP5beu5byC5LiA6Ie044CCCi0gKirop4TliJLnu7TmiqTkuI7mqKHlnovov5Tlm54qKu+8muS7juaooeWei+e7tOaKpOinhOWIkuWQjui/lOWbnuWQjOS4gOmDqOmXqOOAgeaooeWei+S4jueJiOacrO+8jOWIt+aWsOWAmemAieS4lOS/neeVmeacquS/neWtmOi+k+WFpeOAggoK5a6e5pa95om/5o6lIFNwcmludDEwOC9GMi9TNC9UMDHvvIw4IOS4quinhOWIkuWcuuaZr+ingSBbd2FyZWhvdXNlLXBsYW5uaW5nLXNjb3BlLmpzb25dKHdhcmVob3VzZS1wbGFubmluZy1zY29wZS5qc29uKe+8jOW9k+WJjeWFqOmDqCBOT1RfUlVO44CC6KeE5YiZ5ZKM5a2X5q615Lul546w5pyJ5o6l5Y+j5Li65YeG77yM6aG16Z2i5pa55qGI44CB5qih5Z6L5ZKM5Lu75Yqh54q25oCB5LiN6IO95Luj5pu/5q2j5byP5p6E5bu644CB6YOo572y5LiO6aqM5pS244CCCgojIyDlkI7nu63lhoXlrrnnp7voh7MgRjMKCuS4muWKoeacr+ivrSAvIOWFs+mUruaVsOaNrumhueOAgeWFseS6q+e7tOW6puWSjOS4u+aVsOaNruOAgeaMh+agh+agh+WHhuOAgei0qOmHj+i/kOiQpeOAgei0o+S7u+S4juaVtOaUueOAgeadpea6kCBTTEHjgIHooYDnvJjlkozkv53nlZnliLbluqbvvIznu5/kuIDnp7voh7MgW1NwcmludDEwOC9GMyDmlbDmja7msrvnkIblkI7nu63kvJjljJZdKC4uLy4uLy4uL3NwcmludDEwOC9mZWF0dXJlcy9GMy3mlbDmja7msrvnkIblkI7nu63kvJjljJYvUkVBRE1FLm1kKeOAggoKRjMg5Li6ICoqRFJBRlTjgIHlvoXmjpLmnJ8qKu+8jOS4jeWNoOacrOi9ruaVsOS7k+inhOWIkuaVtOaUuei1hOa6kO+8m+S7heeZu+iusOWQjue7reiMg+WbtO+8jOaaguS4jeaLhuW8gOWPkSBTdG9yeS9UYXNr44CCW+WQjue7reiuvuiuoSBIVE1MXSguLi8uLi8uLi9zcHJpbnQxMDgvZmVhdHVyZXMvRjMt5pWw5o2u5rK755CG5ZCO57ut5LyY5YyWL2Rlc2lnbi5odG1sKSDlkowgW+e7k+aehOWMluWAmemAiea4heWNlV0oLi4vLi4vLi4vc3ByaW50MTA4L2ZlYXR1cmVzL0YzLeaVsOaNruayu+eQhuWQjue7reS8mOWMli9nb3Zlcm5hbmNlLW9wZXJhdGluZy1wbGFuLmpzb24pIOS/neeVmeW3suWGmeadkOaWme+8jOS+m+WQjue7reWPlueUqOOAguWOnyBbZ292ZXJuYW5jZS1vcGVyYXRpbmctcGxhbi5qc29uXShnb3Zlcm5hbmNlLW9wZXJhdGluZy1wbGFuLmpzb24pIOS7heS/neeVmei/geenu+aMh+W8le+8jOS4jeWGjeS9nOS4uuacrOi9ruayu+eQhuaWueahiOOAggoK5pys5qyh6LCD5pW05LiN6L+B56e7IEYxIOaIluaXouaciSBPRFMg5Lu75Yqh77yM5LiN5Yig6Zmk5Y6G5Y+y6K6+6K6h5LiO5rWL6K+V6K6w5b2V44CCRjIg55qE5YW25LuW5YCZ6YCJ5bel5L2c5LuN5oyJ5YW25Y6f54q25oCB566h55CG77yb5b2T5YmN5LyY5YWI5o6o6L+b5pWw5LuT6KeE5YiS5pW05pS544CCCgojIyDln7rnoYDotYTmlpkKCnwg5paH5Lu2IHwg55So6YCUIHwKfC0tLXwtLS18CnwgW3dhcmVob3VzZS1wbGFubmluZy1zY29wZS5qc29uXSh3YXJlaG91c2UtcGxhbm5pbmctc2NvcGUuanNvbikgfCDlvZPliY0gNiDpobnmlbTmlLnnu5PmnpzjgIE4IOS4quW+heaJp+ihjOmqjOaUtuWcuuaZr+S4jiBGMyDovrnnlYwgfAp8IFtidXNpbmVzcy1jYXRlZ29yaWVzLWFuZC1kb21haW5zLmpzb25dKGJ1c2luZXNzLWNhdGVnb3JpZXMtYW5kLWRvbWFpbnMuanNvbikgfCAxIOS4quS4muWKoeWIhuexu+OAgTcg5Liq5pWw5o2u5Z+fIHwKfCBbYnVzaW5lc3MtcHJvY2Vzc2VzLmpzb25dKGJ1c2luZXNzLXByb2Nlc3Nlcy5qc29uKSB8IDE3IOS4qui/h+eoi++8m2NvZGUg5Li66KeE5YiS6ZSu77yMcHJvY2Vzc0lkIOS4uumhtemdouiLseaWh+e8qeWGmSAvIOWIl+ihqOi/h+eoi+e8lueggSB8CnwgW3dhcmVob3VzZS1sYXllcnMuanNvbl0od2FyZWhvdXNlLWxheWVycy5qc29uKSB8IDYg5Liq5b2T5YmN57O757uf5YiG5bGC5Y+K5Lia5Yqh6IGM6LSjIHwKfCBbZGF0YS1tYXJ0cy5qc29uXShkYXRhLW1hcnRzLmpzb24pIHwgNCDkuKrmlbDmja7pm4bluIIgfAp8IFtzdWJqZWN0LWRvbWFpbnMuanNvbl0oc3ViamVjdC1kb21haW5zLmpzb24pIHwgMTUg5Liq5Li76aKY77yb55WM6Z2i5bu66K6u5ZCN5Li64oCc5YiG5p6Q5Li76aKY4oCd77yM546w5pyJ6K6w5b2V6Lqr5Lu95LiN5Y+YIHwKfCBbZ292ZXJuYW5jZS1pbnZlbnRvcnkuanNvbl0oZ292ZXJuYW5jZS1pbnZlbnRvcnkuanNvbikgfCDljp8gMTI4IOiKgueCuSAvIDk5IOS4muWKoeaooeWei+Wtl+WFuOS4juWMheWTiOW4jO+8m+S7heS9nOW3suaciei1hOS6p+S+neaNriB8CnwgW2dvdmVybmFuY2UtcmV2aWV3Lmpzb25dKGdvdmVybmFuY2UtcmV2aWV3Lmpzb24pIHwg5pys5qyh5pWw5LuT6KeE5YiS5LiOIEYzIOWIhua1geeahOaWh+aho+ajgOafpee7k+aenCB8CgrmuIXljZXkv53mjIEgVEVTVF9CQVNFTElORV9OT1RfQVBQTElFRO+8jOecn+WunuiusOW9leOAgemDqOmXqOOAgeadg+mZkOS4jiBJRCDpnIDnjrDlnLrmmKDlsITvvJvmnKzova7kuI3liJvlu7rnjrDlnLrop4TliJLorrDlvZXjgILlvZPliY3lm5vkuKogWklQ44CBMTkg5bygIE9EU+OAgTE5IOS7veaOpeWFpSBFeGNlbCDkuI4gMTkg5byg5b2T5YmN5bGP5LuN5LulIFtjb250ZW50LWluZGV4Lmpzb25dKC4uLzA2LWRlbGl2ZXJ5L2NvbnRlbnQtaW5kZXguanNvbinjgIFbZGVsaXZlcnktbWFuaWZlc3QuanNvbl0oLi4vMDYtZGVsaXZlcnkvZGVsaXZlcnktbWFuaWZlc3QuanNvbikg5Li65YeG77yM5pyq5L+u5pS55YyF44CBU1FM44CB5pWw5o2u5oiW5aSn5bGP44CCCgrmqKHlnovlrZflhbjkvZzkuLogSFRNTCDnmoTlj6/lsZXlvIDpmYTlvZXkv53nlZnjgILmlofmoaPmraPmlofnprvnur/lj6/or7vvvIzlpJbpg6jotYTmlpnpk77mjqXkuLrlj6/pgInlj4LogIPjgILml6fniYjlrozmlbTmsrvnkIbmlofmoaPlj4rlpI3moLjnu5Pmnpzlj6/ku47mj5DkuqQgNzY0ZWJkMjljIOi/vea6r++8jOS4jeiDveWll+eUqOS6juiwg+aVtOWQjueahOmhtemdouaIlueoi+W6j+mqjOaUtuOAggoKIyMg5pys5qyh5paH5qGj5qOA5p+lCgrkuLvmlrnmoYjkuI4gRjMg5YCZ6YCJ6K6+6K6h5ZCEIDgg56ug77yM55u45a+56ZO+5o6l5pyJ5pWI77yb5Li75pa55qGI55qE5qih5Z6L6ZmE5b2V6buY6K6k5oqY5Y+g77yM5Y+v5bGV5byA5qOA57Si44CCQ2hyb21lMTU2IOajgOafpeS4pOS7veaWh+aho+eahOW+gOi/lOOAgTEzNjYvNzY4LzM5MOWuveW6puaOkueJiOWSjOaJk+WNsO+8jOaXoOiEmuacrOmUmeivr+aIluWklumDqOi1hOa6kOivt+axguOAggoKU3ByaW50IOW9k+WJjeeZu+iusOS4uiAzIEZlYXR1cmXvvIjlkKvlgJnpgIkgRjPvvInjgIExMSBTdG9yeeOAgTU0IFRhc2vvvJtGMyDkuI3mlrDlop4gU3RvcnkvVGFza++8jEYxL0YyIOWOn+eKtuaAgeS/neaMgeOAguS7peS4iuS7heS4uuiMg+WbtOS4jumYheivu+ajgOafpe+8jFBMQU4tVEMwMeKAk1RDMDgg5LuNIE5PVF9SVU7jgIIK"}</script>
+</body></html>

@@ -504,14 +504,15 @@
       }
     },
     {
-      "path": "02-ingestion/eqp/preparation/node-plan/verification.md",
+      "path": "02-ingestion/eqp/preparation/node-plan/verification.html",
       "kind": "support",
-      "sha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037",
+      "sha256": "342de9454b8dfe87b1f58b65a903b592e023d3c585dbb12f9b97888219f70444",
       "origin": {
         "commit": "58ad8259e28a16a9d4f5c1631d8d878855df7bca",
         "path": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/tools/node-plan/verification.md",
         "sha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037"
-      }
+      },
+      "originalDocumentationSha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037"
     },
     {
       "path": "02-ingestion/eqp/preparation/node-plan/项目节点计划转换.html",
@@ -687,24 +688,27 @@
       }
     },
     {
-      "path": "01-planning/patent/README.md",
+      "path": "01-planning/patent/index.html",
       "kind": "support",
-      "sha256": "a20088aad2b5fb4f2fa8ddf039f43ca68c7b94f41cbd59f0b3fff6a8bb4b693f"
+      "sha256": "a4f62c04fd91486c756cd9622b757c3c95534233f3bcab486002cbaf0d85b8fa",
+      "originalDocumentationSha256": "a20088aad2b5fb4f2fa8ddf039f43ca68c7b94f41cbd59f0b3fff6a8bb4b693f"
     },
     {
-      "path": "03-modeling/patent/README.md",
+      "path": "03-modeling/patent/index.html",
       "kind": "support",
-      "sha256": "d8362e602a2aab59ab62617b756025e7e34576ffb6484a17ef4777a6787ce460"
+      "sha256": "7c294d41bed1d06ba24460d6a1f6fe542990d17c7dc886056ea940abd5eb7445",
+      "originalDocumentationSha256": "d8362e602a2aab59ab62617b756025e7e34576ffb6484a17ef4777a6787ce460"
     },
     {
-      "path": "03-modeling/patent/dbt/README.md",
+      "path": "03-modeling/patent/dbt/index.html",
       "kind": "support",
-      "sha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37",
+      "sha256": "e101b05854016136a551048c34fc73b3c69853065ef984b869994355d0e82d03",
       "origin": {
         "commit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
         "path": "worklog/v2.2.3/s10/it/patent/models/current/README.md",
         "sha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37"
-      }
+      },
+      "originalDocumentationSha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37"
     },
     {
       "path": "03-modeling/patent/dbt/dbt_project.yml",
@@ -887,14 +891,15 @@
       }
     },
     {
-      "path": "05-applications/patent/README.md",
+      "path": "05-applications/patent/index.html",
       "kind": "support",
-      "sha256": "91ec50c6d8fbdb77ea0ffe120e55e3ea541dcf2f9bf17502eaa702698fd3332f",
+      "sha256": "de5323fe4917e6a1604844c24dea8515a6810300fddd38fcded39678b3235352",
       "origin": {
         "commit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
         "path": "worklog/v2.2.3/s10/it/patent/screens/README.md",
         "sha256": "af08a4f3e72c916b2f5bb6e5c178d3839fb7d9c5a32899c8d31691a9ff7612c3"
-      }
+      },
+      "originalDocumentationSha256": "91ec50c6d8fbdb77ea0ffe120e55e3ea541dcf2f9bf17502eaa702698fd3332f"
     },
     {
       "path": "05-applications/patent/current/SHA256SUMS",
@@ -927,14 +932,15 @@
       }
     },
     {
-      "path": "02-ingestion/patent/README.md",
+      "path": "02-ingestion/patent/index.html",
       "kind": "support",
-      "sha256": "2b030c20aa5358ca729a72677a221701e83c9616176441e0ba4c71acd238b265",
+      "sha256": "cf35277e866dbc193f36da1b5b0da2e3bf3c2aed5e0397f83c70b5e42d163331",
       "origin": {
         "commit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
         "path": "worklog/v2.2.3/s10/it/patent/testdata/README.md",
         "sha256": "e0f357d2fd1a3d5e6eaddb8f43ba7e8e60f88f056da21fbd13066af81d8b337c"
-      }
+      },
+      "originalDocumentationSha256": "2b030c20aa5358ca729a72677a221701e83c9616176441e0ba4c71acd238b265"
     },
     {
       "path": "02-ingestion/patent/excel-mapping.json",
@@ -967,9 +973,10 @@
       }
     },
     {
-      "path": "06-delivery/acceptance/patent/VERIFICATION.md",
+      "path": "06-delivery/acceptance/patent/VERIFICATION.html",
       "kind": "support",
-      "sha256": "30ca1fd0cc60a5ec7a9a12fb8134ff70df213a03369116930bd104725d4730ed"
+      "sha256": "9db067ffd94a02094b0aebd8472804378a8d2325639b97873d232a8228b2dbcf",
+      "originalDocumentationSha256": "30ca1fd0cc60a5ec7a9a12fb8134ff70df213a03369116930bd104725d4730ed"
     },
     {
       "path": "06-delivery/acceptance/patent/checks-summary.json",
@@ -977,14 +984,15 @@
       "sha256": "0b8be7e289523b635f059c4a8f972892d865d6a83aff6817326810287c9a5952"
     },
     {
-      "path": "04-quality/patent/domain-profile.md",
+      "path": "04-quality/patent/domain-profile.html",
       "kind": "support",
-      "sha256": "dc584eae4f5664137d9bebfc8ff9846e3d4c1f7a538bae0074d1e847f241a778",
+      "sha256": "32f09bf7d06d7c562ec1718faa99b6beed13bf7b22d3207f01553b4a9adedb57",
       "origin": {
         "commit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
         "path": "worklog/v2.2.3/s10/it/patent/verify/domain-profile.md",
         "sha256": "dc584eae4f5664137d9bebfc8ff9846e3d4c1f7a538bae0074d1e847f241a778"
-      }
+      },
+      "originalDocumentationSha256": "dc584eae4f5664137d9bebfc8ff9846e3d4c1f7a538bae0074d1e847f241a778"
     },
     {
       "path": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip",

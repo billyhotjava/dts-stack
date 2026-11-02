@@ -8,7 +8,7 @@
       "sourceCommit": "bee8dacaa1631fd81229114afa49a85be199e870",
       "currentSourceDirectory": "03-modeling/pjm/dbt",
       "sourceFiles": 91,
-      "sourceSnapshot": "byte-for-byte formal ZIP source; target metadata remains inside ZIP",
+      "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -30,7 +30,14 @@
       "renamedBusinessMacros": {
         "parse_date_safe": "pjm_parse_date"
       },
-      "dbtPackageDependencies": []
+      "dbtPackageDependencies": [],
+      "documentationPresentation": [
+        {
+          "source": "03-modeling/pjm/dbt/README.md",
+          "html": "03-modeling/pjm/dbt/index.html",
+          "sha256": "e9fd91602e5228bb2c16f1e85e2a7a970e588c37ee9a45e503186e0578cfd679"
+        }
+      ]
     },
     "eqp": {
       "package": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
@@ -38,7 +45,7 @@
       "sourceCommit": "1c2d2f171942fecaedf8e2943e5c0bdd017c99ac",
       "currentSourceDirectory": "03-modeling/eqp/dbt",
       "sourceFiles": 48,
-      "sourceSnapshot": "byte-for-byte formal ZIP source; target metadata remains inside ZIP",
+      "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -58,7 +65,14 @@
         "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
       },
       "renamedBusinessMacros": {},
-      "dbtPackageDependencies": []
+      "dbtPackageDependencies": [],
+      "documentationPresentation": [
+        {
+          "source": "03-modeling/eqp/dbt/README.md",
+          "html": "03-modeling/eqp/dbt/index.html",
+          "sha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44"
+        }
+      ]
     },
     "finance": {
       "package": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip",
@@ -66,7 +80,7 @@
       "sourceCommit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
       "currentSourceDirectory": "03-modeling/finance/dbt",
       "sourceFiles": 43,
-      "sourceSnapshot": "byte-for-byte formal ZIP source; target metadata remains inside ZIP",
+      "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -85,7 +99,14 @@
         "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
       },
       "renamedBusinessMacros": {},
-      "dbtPackageDependencies": []
+      "dbtPackageDependencies": [],
+      "documentationPresentation": [
+        {
+          "source": "03-modeling/finance/dbt/README.md",
+          "html": "03-modeling/finance/dbt/index.html",
+          "sha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9"
+        }
+      ]
     },
     "patent": {
       "package": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip",
@@ -93,7 +114,7 @@
       "sourceCommit": "5f61a71550933ff109f0814897a5b2652ced191a",
       "currentSourceDirectory": "03-modeling/patent/dbt",
       "sourceFiles": 18,
-      "sourceSnapshot": "byte-for-byte formal ZIP source; target metadata remains inside ZIP",
+      "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
@@ -110,7 +131,14 @@
         "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69"
       },
       "renamedBusinessMacros": {},
-      "dbtPackageDependencies": []
+      "dbtPackageDependencies": [],
+      "documentationPresentation": [
+        {
+          "source": "03-modeling/patent/dbt/README.md",
+          "html": "03-modeling/patent/dbt/index.html",
+          "sha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37"
+        }
+      ]
     }
   },
   "equipmentScreen": {
@@ -132,9 +160,10 @@
       "origin": "delivery-checksum"
     },
     {
-      "file": "03-modeling/pjm/dbt/README.md",
-      "sha256": "e9fd91602e5228bb2c16f1e85e2a7a970e588c37ee9a45e503186e0578cfd679",
-      "origin": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip#README.md"
+      "file": "03-modeling/pjm/dbt/index.html",
+      "sha256": "78143a9d55d4b98aed93100ebd5b19de5dd5d0fe80c8bfada20ab376168b2555",
+      "origin": "06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip#README.md",
+      "originalDocumentationSha256": "e9fd91602e5228bb2c16f1e85e2a7a970e588c37ee9a45e503186e0578cfd679"
     },
     {
       "file": "03-modeling/pjm/dbt/dbt_project.yml",
@@ -632,9 +661,10 @@
       "origin": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
     },
     {
-      "file": "03-modeling/finance/dbt/README.md",
-      "sha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#README.md"
+      "file": "03-modeling/finance/dbt/index.html",
+      "sha256": "fcb367b07f8437a47508d9dad50ff0ea7109f089d241081618b0920c70b923a4",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#README.md",
+      "originalDocumentationSha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9"
     },
     {
       "file": "03-modeling/finance/dbt/dbt_project.yml",
@@ -862,9 +892,10 @@
       "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#package-build-evidence.json"
     },
     {
-      "file": "03-modeling/eqp/dbt/README.md",
-      "sha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44",
-      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#README.md"
+      "file": "03-modeling/eqp/dbt/index.html",
+      "sha256": "349a6819a60615d0431059ca080a041e4be5c709107ee9c42db56de1fb97fbe3",
+      "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#README.md",
+      "originalDocumentationSha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44"
     },
     {
       "file": "03-modeling/eqp/dbt/dbt_project.yml",
@@ -1127,9 +1158,10 @@
       "origin": "delivery-checksum"
     },
     {
-      "file": "03-modeling/patent/dbt/README.md",
-      "sha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37",
-      "origin": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip#README.md"
+      "file": "03-modeling/patent/dbt/index.html",
+      "sha256": "e101b05854016136a551048c34fc73b3c69853065ef984b869994355d0e82d03",
+      "origin": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip#README.md",
+      "originalDocumentationSha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37"
     },
     {
       "file": "03-modeling/patent/dbt/dbt_project.yml",

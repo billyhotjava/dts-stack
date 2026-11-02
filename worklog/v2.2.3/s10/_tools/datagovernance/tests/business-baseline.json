@@ -3,10 +3,11 @@
   "files": [
     {
       "source": "worklog/v2.2.3/s10/it/eqp/models/current/README.md",
-      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/README.md",
-      "sha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/index.html",
+      "sha256": "349a6819a60615d0431059ca080a041e4be5c709107ee9c42db56de1fb97fbe3",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "originalDocumentationSha256": "b68e444ad465e957b9f1a5fd36318e0f05fde164e80094a45601d2cf42fb8f44"
     },
     {
       "source": "worklog/v2.2.3/s10/it/eqp/models/current/dbt_project.yml",
@@ -514,10 +515,11 @@
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/README.md",
-      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/README.md",
-      "sha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/index.html",
+      "sha256": "fcb367b07f8437a47508d9dad50ff0ea7109f089d241081618b0920c70b923a4",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "originalDocumentationSha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/dbt_project.yml",
@@ -1228,10 +1230,11 @@
     },
     {
       "source": "worklog/v2.2.3/s10/it/patent/models/current/README.md",
-      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/README.md",
-      "sha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/patent/dbt/index.html",
+      "sha256": "e101b05854016136a551048c34fc73b3c69853065ef984b869994355d0e82d03",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "originalDocumentationSha256": "7a7dbfec949806897a17adb0260dfae40520a7874349c0714c421b7b0541bf37"
     },
     {
       "source": "worklog/v2.2.3/s10/it/patent/models/current/dbt_project.yml",
@@ -1410,10 +1413,11 @@
     },
     {
       "source": "worklog/v2.2.3/s10/it/pjm/models/current/README.md",
-      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/README.md",
-      "sha256": "e9fd91602e5228bb2c16f1e85e2a7a970e588c37ee9a45e503186e0578cfd679",
+      "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/pjm/dbt/index.html",
+      "sha256": "78143a9d55d4b98aed93100ebd5b19de5dd5d0fe80c8bfada20ab376168b2555",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "originalDocumentationSha256": "e9fd91602e5228bb2c16f1e85e2a7a970e588c37ee9a45e503186e0578cfd679"
     },
     {
       "source": "worklog/v2.2.3/s10/it/pjm/models/current/dbt_project.yml",

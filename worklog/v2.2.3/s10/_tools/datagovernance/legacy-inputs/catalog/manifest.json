@@ -1283,9 +1283,10 @@
       "status": "prior-verification"
     },
     {
-      "path": "02-ingestion/eqp/preparation/node-plan/verification.md",
-      "sha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037",
-      "status": "prior-verification"
+      "path": "02-ingestion/eqp/preparation/node-plan/verification.html",
+      "sha256": "342de9454b8dfe87b1f58b65a903b592e023d3c585dbb12f9b97888219f70444",
+      "status": "prior-verification",
+      "originalDocumentationSha256": "c2dcb8e4e7b1b3cf666da62318a11d83cc5a752fbc14adfc1afd07de78179037"
     },
     {
       "path": "02-ingestion/eqp/preparation/node-plan/项目节点计划转换.html",
