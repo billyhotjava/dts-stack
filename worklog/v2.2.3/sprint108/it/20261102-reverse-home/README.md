@@ -18,7 +18,8 @@
 | 源码/测试 | PASS | 4 文件 18 项 Vitest；TypeScript `tsc --noEmit`；Biome format；`git diff --check` |
 | 浏览器源码预览 | PASS，模拟 API | Chromium 156.0.8078.4，1366×768 与 768×900，7 个场景，见下方截图和 `browser-evidence.json` |
 | Chrome 95 实机 | NOT_RUN | 环境未提供对应浏览器，仅核对本次未引入不兼容 CSS/浏览器 API |
-| 正式构建/交付包 | NOT_RUN | 首次验证时工作区有其他会话的后端改动；其后已独立提交。本次源码提交后补跑 pnpm build，结果另行追加；本次不产出正式交付包或镜像 |
+| 前端构建 | PASS | 干净工作区，源码提交 `27352b8002d8b052a0aa64bf3a0bea02a4c6f3ac`；仓库 `pnpm build`（LEGACY_BROWSER_BUILD=1）退出码 0，耗时 1m43s |
+| 正式镜像/交付包 | NOT_RUN | 未构建或发布 DTS 镜像和正式交付包 |
 | 容器部署 | NOT_RUN | 未更改 `/data/dts-stack`、镜像、容器或业务数据库 |
 | 部署后真实页面验收 | NOT_RUN | 源码浏览器预览使用模拟接口，不代表部署后真实业务验收 |
 
@@ -29,7 +30,7 @@ pnpm exec vitest run src/pages/data-modeling/prototype/ReverseImportDeliveryHist
 pnpm exec tsc --noEmit
 ```
 
-测试与类型日志：远程 `/tmp/reverse-home-regression.log`、`/tmp/reverse-home-tsc.log`。测试中的 jsdom 伪元素测量提示属于已有组件测试环境限制，18 项断言均通过。
+测试、类型与构建日志：远程 `/tmp/reverse-home-regression.log`、`/tmp/reverse-home-tsc.log`、`/tmp/reverse-home-build.log`。构建前后源码 SHA 一致且工作区干净；存在既有 Browserslist 数据过期、混合静态/动态导入及大 chunk 提示，无构建错误。测试中的 jsdom 伪元素测量提示属于已有组件测试环境限制，18 项断言均通过。
 
 浏览器使用远程 Vite 源码服务，只读 HTTP 预览桥接，不修改 SSH 配置；API 在浏览器侧模拟并隔离。预览桥接不传输 Vite HMR WebSocket，相关连接失败单独记录为开发服务器限制；应用脚本错误和 HTTP 失败请求均为 0。正式上线仍需干净工作区、正式交付包和用户部署确认。
 
@@ -39,4 +40,6 @@ pnpm exec tsc --noEmit
 
 ## 影响范围
 
-编辑前 GitNexus `impact ReverseImportDeliveryHistory --direction upstream` 为 LOW：直接调用者 1 个（ReverseModelingPage），上游 3 个符号，已索引执行流 0 个。本次不修改导入检查、预览、应用或批次处理接口。随后执行了索引刷新；刷新未完成，元数据仍为旧 SHA。同时另一个会话也在刷新相同索引。本次 detect-changes 返回“diff touched files but no indexed symbols overlap”，不能将此视为影响检查通过。已对实际 diff 人工复核：运行代码仅修改 ReverseImportDeliveryHistory 与逆向首页局部 CSS，未改动接口和主页面导入逻辑。相同索引刷新随后完成；最终 staged detect-changes 为 8 文件、17 符号、0 条已索引执行流、LOW 风险，符合本次组件及测试变更范围。日志：远程 `/tmp/reverse-home-staged-detect.log`。
+编辑前 GitNexus `impact ReverseImportDeliveryHistory --direction upstream` 为 LOW：直接调用者 1 个（ReverseModelingPage），上游 3 个符号，已索引执行流 0 个。本次不修改导入检查、预览、应用或批次处理接口。
+
+索引刷新完成后，提交前最终 staged detect-changes 为 8 文件、17 符号、0 条已索引执行流、LOW 风险，与组件及测试变更范围一致。日志：远程 `/tmp/reverse-home-staged-detect.log`。本次源码提交为 `27352b8002d8b052a0aa64bf3a0bea02a4c6f3ac`；本次后续提交只更新本验证记录，运行代码不变。
