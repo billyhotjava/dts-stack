@@ -9,7 +9,7 @@ import type {
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import type { DbtEditorFocusLocation } from "./DbtCodeEditor";
 import { dbtDraftStatusLabel } from "./dbtCodeEditorContract";
-import { ModelWizardEditorActions } from "./ModelWizardEditorActions";
+import { ModelCodeEditorActions } from "./ModelCodeEditorActions";
 import { OfflineMaintenanceNotice } from "./OfflineMaintenanceNotice";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 
@@ -71,6 +71,7 @@ export function AdvancedDbtWorkspace({
 	onCreate,
 	onFilesChange,
 	onSave,
+	onValidate,
 	onCommit,
 	onSubmit,
 	onNext,
@@ -279,22 +280,10 @@ export function AdvancedDbtWorkspace({
 								<RequestState description="选择已有文件或新增文件。" kind="empty" title="暂无选中文件" />
 							)}
 						</section>
-						<ModelWizardEditorActions
-							definition={false}
-							persisted
-							published={context.publishedForkRequired}
-							dirty={dirty}
-							busy={Boolean(busy)}
-							readOnly={conflict}
-							canMaintain={canMaintain}
-							context={context}
-							onSave={onSave}
-							onStash={onSave}
-							onSubmit={onSubmit || onCommit}
-							onNext={onNext || onBack}
-							onPrevious={onPrevious || onBack}
-							onFork={() => onCreate(targetPhysicalName.trim())}
-						/>
+						<ModelCodeEditorActions model={model} context={context} files={files} validation={validation} commit={commit}
+                            dirty={dirty} busy={busy} conflict={conflict} failure={failure} canMaintain={canMaintain}
+                            initialTargetPhysicalName={targetPhysicalName} onBack={onBack} onCreate={onCreate} onFilesChange={onFilesChange}
+                            onSave={onSave} onValidate={onValidate} onCommit={onCommit} onSubmit={onSubmit} onNext={onNext} onPrevious={onPrevious}/>
 					</div>
 				</>
 			)}

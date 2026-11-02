@@ -118,7 +118,7 @@ describe("prototype-owned data modeling frontend", () => {
 
 	it("integrates the approved editor contract into the workbench orchestrator", () => {
 		const modeling =
-			read("./prototype/ModelingWorkbenchPage.tsx") + read("./prototype/ModelWorkbenchNavigationGuard.tsx");
+			read("./prototype/ModelingWorkbenchBody.tsx") + read("./prototype/useModelingWorkbenchController.tsx") + read("./prototype/ModelWorkbenchNavigationGuard.tsx");
 		const editor = ["ModelingWorkbenchEditor", "ModelDefinitionForm", "ModelImplementationForm"]
 			.map((name) => read(`./prototype/${name}.tsx`))
 			.join("\n");
@@ -138,15 +138,18 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(read("./prototype/AdvancedDbtWorkspace.tsx")).toContain("可视化与代码使用同一个模型草稿");
 		expect(implementationBinding).not.toContain("高级 dbt 工作区");
 		expect(editor).not.toContain("<span>业务分类</span>");
-		expect(fieldTable).toMatch(/"序号".*"字段名称".*"类型".*"字段显示名".*"主键".*"非空".*"维度属性编码"/s);
+		for (const label of ["序号","字段名称","类型","字段显示名","主键","非空","维度属性编码"])
+            expect(read("./prototype/fieldColumnPreferences.ts")).toContain(label);
+        expect(fieldTable).toContain("useModelFieldDisplay");
 		expect(fieldTable).not.toContain("安全等级");
-		expect(fieldTable).toContain("当前版本暂不支持从表/视图导入字段结构");
+		expect(fieldTable).toContain("onClick={onOpenImport}");
+        expect(fieldTable).toContain("disabled={readOnly || !onOpenImport}");
 		expect(modeling).toMatch(/import \{ ModelingWorkbenchEditor \} from "\.\/ModelingWorkbenchEditor"/);
 		expect(modeling).toMatch(/import \{[^}]*modelDraftFingerprint[^}]*\} from "\.\/modelWorkbenchPresentation"/s);
 		expect(modeling).toMatch(/saveDimensionDefinitionDraft/);
 		expect(modeling).toMatch(/useConceptDimensionWorkflow|confirmConceptVersion/);
 		expect(modeling).toMatch(/ConceptDimensionRecordDialog/);
-		expect(modeling).toMatch(/saveModelDraft/);
+		expect(modeling).toMatch(/saveModelDefinitionDraft|saveExistingModelDefinition/);
 		expect(modeling).toMatch(/ModelWorkbenchCatalogList/);
 		expect(modeling).not.toMatch(
 			/ModelWorkbenchCatalogPanel|catalogMode|buildWorkbenchCatalogGroups|workbenchCatalogEmptyMessage/,
@@ -176,9 +179,9 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(read("./prototype/useModelDraftFields.ts")).toMatch(/applyModelDraftFieldPatch/);
 		expect(modeling).toMatch(/reconcileModelDraftSources/);
 		expect(implementationBinding).not.toMatch(/disabled=\{!context\.planId\}/);
-		expect(sourceInventory).toMatch(/createWarehousePlan/);
-		expect(sourceInventory).toMatch(/name: selectedAssetName/);
-		expect(sourceInventory).toMatch(/initialSourceRefs: \[\{ sourceType: "CATALOG_TABLE", sourceId: assetId \}\]/);
+		expect(sourceInventory).toContain("initializeModelSpecCreationContext()");
+        expect(sourceInventory).not.toContain("createWarehousePlan");
+        expect(sourceInventory).toContain("saveWarehousePlanSources");
 		expect(modeling).toMatch(/isConceptDimensionDraft/);
 		expect(modeling).toMatch(/conceptDimensionDraftFromView/);
 		expect(editor).toContain("版本与记录");
@@ -215,7 +218,7 @@ describe("prototype-owned data modeling frontend", () => {
 		const planningEditors = read("./prototype/PlanningEditors.tsx");
 		const catalogEditors = read("./prototype/PlanningCatalogEditors.tsx");
 		const planningStyles = read("./data-modeling.css");
-		const modeling = read("./prototype/ModelingWorkbenchPage.tsx");
+		const modeling = read("./prototype/ModelingWorkbenchBody.tsx") + read("./prototype/useModelingWorkbenchController.tsx");
 		const catalogList = read("./prototype/ModelWorkbenchCatalogList.tsx");
 		const createMenu = read("./prototype/ModelWorkbenchCreateMenu.tsx");
 		const catalogActions = read("./prototype/useCatalogActions.ts");
@@ -224,7 +227,7 @@ describe("prototype-owned data modeling frontend", () => {
 		const modelPublishDialog = read("./prototype/ModelPublishDialog.tsx");
 		const modelReleaseWorkflow = read("./prototype/ModelReleaseWorkflowPanel.tsx");
 		const modelSpecApi = read("../../api/modelSpecApi.ts");
-		const reverse = read("./prototype/ReverseModelingPage.tsx");
+		const reverse = read("./prototype/ReverseModelingPage.tsx") + read("./prototype/ReverseImportCompleteStep.tsx");
 		const tools = read("./prototype/ToolsPage.tsx");
 		const toolWorkflows = read("../../features/modeling/navigation/dataModelingToolWorkflows.ts");
 		const standardsService = read("./prototype/services/standardsProjectionService.ts");
@@ -258,7 +261,7 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(catalogList).not.toContain("进入目录编辑器");
 		expect(createMenu).toMatch(/onCreate\("dimension"/);
 		expect(createMenu).toContain('kind: "dimension-table"');
-		expect(createMenu).toContain("创建贴源表（尚未接入）");
+		expect(createMenu).toContain("创建贴源表");
 		expect(createMenu).toContain('label: "创建维度表"');
 		expect(createMenu).toContain('label: "创建明细表"');
 		expect(createMenu).toContain('label: "创建汇总表"');
@@ -285,7 +288,8 @@ describe("prototype-owned data modeling frontend", () => {
 		);
 		expect(modelPublishDialog).toMatch(/getPlanExecutionWorkspace|ModelReleaseWorkflowPanel/);
 		expect(modelSpecApi).toMatch(/ReleaseCandidateGovernanceQuality|governanceQuality/);
-		expect(modelPublishDialog).toMatch(/governanceQuality=\{candidateScopeMatches \? workspace\?\.governanceQuality \|\| null : null\}/);
+		expect(modelPublishDialog).toContain("governanceQuality={scopedGovernanceQuality}");
+        expect(modelPublishDialog).toContain("candidateContainsSelection ? workspace?.governanceQuality || null : null");
 		expect(modelReleaseWorkflow).toMatch(/发布流程|工程验证|治理数据质量|发布登记|上线就绪|无需另行审批/);
 		expect(modelReleaseWorkflow).toMatch(/ruleVersionId|bindingId|runId|evidenceChecksum|violations/);
 		expect(modelReleaseWorkflow).toMatch(/PUBLISHED|ONLINE|latestRelation/);

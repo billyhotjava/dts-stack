@@ -1,3 +1,4 @@
+import { validateModelDraftSaveInput } from "./modelDraftSaveValidation";
 // @vitest-environment jsdom
 import { beforeEach, expect, it, vi } from "vitest";
 import api from "@/api/apiClient";
@@ -319,4 +320,33 @@ it("saves the first model without a context preflight and retains retry identity
 it("does not replace an explicitly malformed context", async () => {
 	await expect(saveModelDefinitionDraft({ ...definition(), planId: "invalid" }, context)).rejects.toThrow();
 	expect(saveModelDraftOperation).not.toHaveBeenCalled();
+});
+
+it("saves an unbound ODS definition while keeping complete-design checks separate", async () => {
+	const draft = {
+		...definition(),
+		createKind: "source" as const,
+		warehouseLayerCode: "ODS",
+		domainId: "",
+		dataMartId: "",
+		subjectDomainId: "",
+		name: "原始台账",
+		physicalName: "",
+	};
+	expect(validateModelDefinitionInput(draft)).toEqual({});
+	await saveModelDefinitionDraft(draft, context);
+	expect(saveModelDraftOperation).toHaveBeenCalledWith(
+		expect.objectContaining({
+			saveMode: "DEFINITION_ONLY",
+			implementation: null,
+			modelSpec: expect.objectContaining({ domainId: "", modelType: "SOURCE", layer: "ODS" }),
+		}),
+	);
+	expect(validateModelDraftInput(draft).domainId).toBe("请选择数据域");
+});
+it("draft-save validation defers absent ownership but retains malformed supplied fields", () => {
+	const draft = { ...definition(), createKind: "source" as const, warehouseLayerCode: "ODS", domainId: "" };
+	expect(validateModelDraftSaveInput(draft).domainId).toBeUndefined();
+	expect(validateModelDraftSaveInput({ ...draft, domainId: "not-a-domain-id" }).domainId).toBeTruthy();
+	expect(validateModelDefinitionInput({ ...draft, fields: [] }).fields).toBeTruthy();
 });

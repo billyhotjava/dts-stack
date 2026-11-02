@@ -119,6 +119,8 @@ describe("ModelFieldEditorTable", () => {
 		const nextProps = await render();
 		expect(container.textContent).not.toContain("字段标准");
 		click("字段显示设置");
+        act(()=>container.querySelector<HTMLInputElement>('input[aria-label="显示字段标准"]')!.click());
+        act(()=>container.querySelector<HTMLInputElement>('input[aria-label="显示字段密级"]')!.click());
 		expect(container.textContent).toContain("字段标准");
 		expect(container.textContent).toContain("字段密级");
 

@@ -1360,3 +1360,28 @@ describe("initial definition save", () => {
 	expect(target?.value).toBe("dwd_risk");
 	expect(target?.closest("fieldset")?.disabled).toBe(true);
  });
+
+it("allows read-only field display preferences outside disabled data forms without changing model content",async()=>{
+    const props=await render(makeProps({definitionOnly:true,readOnly:true,currentOwnerId:"readonly-display-test"}));
+    const settings=button("字段显示设置");
+    expect(settings.closest("fieldset")).toBeNull();
+    expect(settings.disabled).toBe(false);
+    await act(async()=>settings.click());
+    const visibleSource=container.querySelector<HTMLInputElement>('input[aria-label="显示来源字段"]')!;
+    expect(visibleSource.disabled).toBe(false);
+    await act(async()=>visibleSource.click());
+    expect(Array.from(container.querySelectorAll("th")).some(h=>h.textContent==="来源字段")).toBe(true);
+    expect((props.draft as ModelSpecDraft).fields[0].name).toBe("subject_code");
+    expect(props.onChange).not.toHaveBeenCalled();
+    const key=Object.keys(localStorage).find(k=>k.startsWith("dts.modeling.field-columns.v1:readonly-display-test:"))!;
+    expect(localStorage.getItem(key)).not.toContain("subject_code");
+    expect(localStorage.getItem(key)).toContain("sourceFieldRef");
+});
+
+it("shows definition and implementation together while requiring the initial definition save before processing edits",async()=>{
+    await render(makeProps({compact:true,definitionOnly:true,onEditDefinition:vi.fn(),onEditImplementation:vi.fn()}));
+    expect(container.querySelector('section[aria-label="业务定义与字段"]')).not.toBeNull();
+    expect(container.querySelector('section[aria-label="加工配置"]')).not.toBeNull();
+    expect(button("编辑加工配置").disabled).toBe(true);
+    expect(container.textContent).toContain("请先保存业务定义");
+});

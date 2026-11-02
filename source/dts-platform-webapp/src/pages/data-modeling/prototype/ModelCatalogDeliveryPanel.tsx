@@ -1,4 +1,4 @@
-import { useSearchParams } from "react-router";
+import { useWorkbenchSearchParams } from "./ModelWorkbenchTabScope";
 import type { ModelDeliveryStatus } from "@/api/modelDeliveryStatusApi";
 import {
 	CatalogDatasetGovernanceSummaryEditor,
@@ -46,7 +46,7 @@ export function ModelCatalogDeliveryPanel({
 	onSaved: () => void;
 	onNavigationGuardChange: (handle: UnsavedEditorHandle | null) => void;
 }) {
-	const [params, setParams] = useSearchParams();
+	const [params, setParams] = useWorkbenchSearchParams();
 	const outputs = currentCatalogOutputs(delivery);
 	const eligible = outputs.filter((item) => item.state === "SUCCEEDED" && item.resourceId);
 	const selected = eligible.find((item) => item.resourceId === params.get("catalogDatasetId")) ?? eligible[0];

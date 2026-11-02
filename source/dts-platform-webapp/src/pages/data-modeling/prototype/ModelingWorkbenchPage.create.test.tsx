@@ -87,6 +87,7 @@ const context: ModelWorkbenchContext = {
 let container: HTMLDivElement;
 let root: Root;
 beforeEach(() => {
+    for(const key of Object.keys(localStorage))if(key.startsWith("dts.modeling.tabs.v1:"))localStorage.removeItem(key);
 	Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 	mocks.loadContext.mockReset().mockResolvedValue(context);
 	container = document.createElement("div");
@@ -112,7 +113,8 @@ it.each([
 	const button = Array.from(container.querySelectorAll("button")).find((item) => item.textContent === label);
 	expect(button).toBeDefined();
 	await act(async () => button!.click());
-	expect(router.state.location.search).toBe("?step=definition&view=visual");
+	expect(new URLSearchParams(router.state.location.search).get("step")).toBe("definition");
+    expect(new URLSearchParams(router.state.location.search).get("view")).toBe("visual");
 	expect(container.querySelector("[data-model-kind]")?.getAttribute("data-model-kind")).toBe(kind);
 	expect(container.querySelector('[data-definition="true"]')).not.toBeNull();
 	expect(mocks.loadContext).toHaveBeenCalledOnce();
@@ -146,7 +148,8 @@ it("reloads an existing dimension deep link and clears it when returning to the 
 	expect(container.querySelector('[data-model-kind="dimension"]')).not.toBeNull();
 	expect(container.textContent).toContain("已有维度");
 	await act(async () => router.navigate("/model"));
-	expect(container.querySelector("[data-model-kind]")).toBeNull();
+	expect(container.querySelector('[role="tabpanel"]:not([hidden]) [data-model-kind]')).toBeNull();
+    expect(container.querySelector('[role="tabpanel"][hidden] [data-model-kind="dimension"]')).not.toBeNull();
 	expect(container.textContent).toContain("创建明细表");
 });
 

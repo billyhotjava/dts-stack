@@ -1,3 +1,4 @@
+import { validateModelDraftSaveInput } from "./modelDraftSaveValidation";
 import { definitionInputsOf, type SavedDefinitionInputs } from "./modelFieldSources";
 import api from "@/api/apiClient";
 import { saveModelDraftOperation } from "@/api/modelSpecApi";
@@ -10,11 +11,10 @@ import {
 	type ModelSpecDraft,
 	modelDraftToUpdateCommand,
 	prepareModelDraftForSave,
-	validateModelDraftInput,
 } from "./modelWorkbenchService";
 
 export function validateModelDefinitionInput(draft: ModelSpecDraft) {
-	const errors = validateModelDraftInput({
+	const errors = validateModelDraftSaveInput({
 		...draft,
 		implementationInputMode: "",
 		loadStrategy: "FULL",
@@ -39,7 +39,8 @@ export async function saveModelDefinitionDraft(
 	const writable = prepared;
 	const modelSpec = modelDraftToUpdateCommand(writable);
 	const issues = validateModelSpecUpdate(modelSpec).filter(
-		(issue) => issue.code !== "MODEL_SPEC_UPSTREAM_REQUIRED" && !(issue.code === "MODEL_SPEC_PLAN_REQUIRED" && !prepared.planId),
+		(issue) =>
+			issue.code !== "MODEL_SPEC_UPSTREAM_REQUIRED" && !(issue.code === "MODEL_SPEC_PLAN_REQUIRED" && !prepared.planId),
 	);
 	if (issues.length)
 		throw new Error(issues.map((issue) => `${issue.field}：${issue.message || issue.code}`).join("；"));

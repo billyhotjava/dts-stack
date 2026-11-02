@@ -8,8 +8,10 @@ export function ModelWorkbenchNavigationGuard({
 	discardConfirmedRef,
 	onSave,
 	onDiscard,
+    allowSamePath=false,
 }: {
 	dirty: boolean;
+    allowSamePath?:boolean;
 	savingRef: RefObject<boolean>;
 	/** Set when the editor already asked the user; lets exactly the next navigation through. */
 	discardConfirmedRef?: { current: boolean };
@@ -19,6 +21,7 @@ export function ModelWorkbenchNavigationGuard({
 	const blocker = useBlocker(
 		useCallback<BlockerFunction>(
 			({ currentLocation, nextLocation }) => {
+                if(allowSamePath && currentLocation.pathname===nextLocation.pathname)return false;
 				if (discardConfirmedRef?.current) {
 					discardConfirmedRef.current = false;
 					return false;
@@ -32,7 +35,7 @@ export function ModelWorkbenchNavigationGuard({
 					)
 				);
 			},
-			[dirty, savingRef, discardConfirmedRef],
+			[dirty, savingRef, discardConfirmedRef,allowSamePath],
 		),
 	);
 	useEffect(() => {

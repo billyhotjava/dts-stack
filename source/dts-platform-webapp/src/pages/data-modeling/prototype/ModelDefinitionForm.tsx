@@ -65,6 +65,14 @@ function FieldsPanel(props: ModelSpecFormProps & { dimensionMode: boolean }) {
 			<h3>字段管理</h3>
 			<ValidationMessage message={validationErrors.fields} />
 			<ModelFieldEditorTable
+                physicalMetadata={Object.fromEntries((draft.implementationBase?.inputs || []).flatMap(input=>{
+                    if(!("config" in input) || !input.config || !Array.isArray(input.config.odsColumns))return [];
+                    return input.config.odsColumns.flatMap((column:unknown)=>{
+                        if(!column || typeof column!=="object")return [];
+                        const c=column as Record<string,unknown>;
+                        return typeof c.name==="string" ? [[c.name,{dataType:String(c.data_type || ""),identity:c.identity===true,defaultValue:c.default==null?null:String(c.default)}]] : [];
+                    });
+                }))}
 				bindings={draft.standardBindings}
 				canAssociate={!readOnly && !draft.codeAuthoritative}
 				canOpenCode={false}
@@ -149,7 +157,7 @@ function DimensionDraftForm(props: ModelSpecFormProps) {
 						</select>
 					</label>
 					<label>
-						<span className="required">数据域</span>
+						<span>数据域（草稿可稍后完善）</span>
 						<select
 							aria-label="数据域"
 							disabled={props.readOnly || Boolean(draft.base && draft.base.status !== "DRAFT")}
@@ -353,7 +361,7 @@ function CompatibilityDraftForm(props: ModelSpecFormProps) {
 				<h3>基本信息</h3>
 				<div className="dmx-workbench-editor__basic-grid">
 					<label>
-						<span className="required">数据域</span>
+						<span>数据域（草稿可稍后完善）</span>
 						<select
 							aria-label="数据域"
 							disabled={props.readOnly || Boolean(draft.base && draft.base.status !== "DRAFT")}

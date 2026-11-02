@@ -1,0 +1,33 @@
+{
+  "environment": "116.204.84.99",
+  "sourceDirectory": "/opt/prod/s10/v2.2.3",
+  "branch": "v2.2.3",
+  "baselineSha": "fcca0304fe3ec5efa061fb30e2397bb55306a0a8",
+  "mode": "READ_ONLY_METADATA",
+  "ingestionTasks": {
+    "file": 23,
+    "api": 0,
+    "database": 0,
+    "modelTargetBound": 0
+  },
+  "ingestionExecutionsObserved": {
+    "success": 24,
+    "failed": 8,
+    "active": 0
+  },
+  "warehouse": "biadmin",
+  "odsTableCount": 18,
+  "rows": "No business rows read; pg_class.reltuples estimates only; -1 is unknown, not zero.",
+  "limitations": [
+    "No site API/database full-recovery examples",
+    "External Chrome baseline is Chrome 156, not Chrome 95 acceptance",
+    "Deployed services do not contain this implementation"
+  ],
+  "isolatedTests": {
+    "container": "f2-pg-20261102",
+    "network": "f2-test-20261102",
+    "database": "f2_ods_probe",
+    "schemaPrefix": "qa_f2_",
+    "hostPorts": false
+  }
+}

@@ -1,3 +1,4 @@
+import { ModelFieldDisplaySettings, useModelFieldDisplay } from "./ModelFieldDisplayPreferences";
 import { useMemo, useState } from "react";
 import { actionColumn, type CompactColumns, CompactTable } from "@/components/table";
 import type { ModelSpecField } from "@/features/modeling/contracts/modelSpecV2Contract";
@@ -15,6 +16,7 @@ const IMPORT_UNAVAILABLE_REASON = "当前编辑器不可导入字段；请打开
 
 export type ModelFieldEditorTableProps = {
 	fields: ModelSpecField[];
+    physicalMetadata?:Record<string,{dataType?:string;identity?:boolean;defaultValue?:string|null}>;
 	bindings: ModelSpecDraft["standardBindings"];
 	standards: ModelWorkbenchContext["standards"];
 	fieldRowIds: string[];
@@ -48,6 +50,7 @@ function selectableDataTypes(value: string) {
 
 export function ModelFieldEditorTable({
 	fields,
+    physicalMetadata={},
 	bindings,
 	standards,
 	fieldRowIds,
@@ -66,7 +69,9 @@ export function ModelFieldEditorTable({
 	onOpenImport,
 }: ModelFieldEditorTableProps) {
 	const [insertCount, setInsertCount] = useState("1");
-	const [showStandards, setShowStandards] = useState(false);
+	const display=useModelFieldDisplay(dimensionMode);
+    const {preferences}=display.state;
+    const showStandards=preferences.visible.includes("standard") || preferences.visible.includes("securityLevel");
 	const addFields = () => {
 		const parsed = Number.parseInt(insertCount, 10);
 		onAddFields(Number.isFinite(parsed) ? Math.max(1, Math.min(20, parsed)) : 1);
@@ -256,6 +261,24 @@ export function ModelFieldEditorTable({
 				),
 			});
 		}
+        base.push(
+            {title:"来源字段",key:"sourceFieldRef",render:(_,{field})=>field.sourceFieldRef || "未关联"},
+            {title:"原始物理类型",key:"rawType",render:(_,{field})=>physicalMetadata[field.name]?.dataType || (DATA_TYPES.includes(field.dataType) ? "未提供物理声明（模型类型 "+field.dataType+"）" : field.dataType)},
+            {title:"长度 / 精度",key:"lengthPrecision",render:(_,{field})=>{
+                const type=physicalMetadata[field.name]?.dataType || field.dataType;
+                const match=/\((\d+)(?:\s*,\s*(\d+))?\)/.exec(type);
+                return match ? match[2] ? "精度 "+match[1]+" / 小数位 "+match[2] : "长度 "+match[1] : "未限定或不适用";
+            }},
+            {title:"生成方式 / 默认值（声明）",key:"generationDefault",render:(_,{field})=>{
+                const m=physicalMetadata[field.name];
+                return m ? (m.identity?"自增键":"无自动生成")+" / "+(m.defaultValue==="CURRENT_TIMESTAMP"?"数据库当前时间":m.defaultValue==="EXCEL_SOURCE"?"固定来源 excel":m.defaultValue || "未声明默认值") : "未提供声明，请结合结构预检核对";
+            }},
+            {title:"参考码表版本",key:"referenceCode",render:(_,{field})=>{
+                const binding=bindings.find(b=>b.fieldName===field.name);
+                return binding?.referenceCode ? binding.referenceCode+" · v"+(binding.referenceCodeVersion || "待确认") : "未关联";
+            }},
+            {title:"冗余来源",key:"redundancy",render:(_,{field})=>field.redundant ? field.redundancySourceRef || "待完善来源" : "非冗余字段"},
+        );
 		base.push(
 			actionColumn<FieldRow>(
 				({ index }) => [
@@ -264,8 +287,8 @@ export function ModelFieldEditorTable({
 				{ fixed: false },
 			),
 		);
-		return base;
-	}, [bindings, dimensionMode, onDelete, onStandardChange, onUpdate, readOnly, showStandards, standards]);
+		return base.filter(column=>preferences.visible.includes(String(column.key))).sort((a,b)=>preferences.order.indexOf(String(a.key))-preferences.order.indexOf(String(b.key)));
+	}, [bindings, dimensionMode, onDelete, onStandardChange, onUpdate, readOnly, showStandards, standards,preferences,physicalMetadata]);
 
 	return (
 		<section aria-label="字段编辑器">
@@ -333,9 +356,7 @@ export function ModelFieldEditorTable({
 						</select>
 					</label>
 				) : null}
-				<Button className="right" onClick={() => setShowStandards((current) => !current)}>
-					字段显示设置
-				</Button>
+				{!display.provided ? <ModelFieldDisplaySettings state={display.state}/> : null}
 			</div>
 			<CompactTable<FieldRow>
 				className="dmx-field-editor-table"

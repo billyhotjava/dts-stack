@@ -1,4 +1,5 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { DeliveryContainer } from "./DeliveryContainer";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import { getModelBuildStatus, getModelDeliveryStatus, type ModelDeliveryStatus } from "@/api/modelDeliveryStatusApi";
 import {
@@ -40,7 +41,7 @@ import { ModelBuildPlanPreview } from "./ModelBuildPlanPreview";
 import { ModelReleaseWorkflowPanel } from "./ModelReleaseWorkflowPanel";
 import { ModelReleaseScopeNotice, ModelReleaseScopeSummary } from "./ModelReleaseScopeSummary";
 import { materializationScopeEntries, resolveMaterializationBuildAction, resolveReleaseCandidateScope } from "./modelReleaseCandidateScope";
-import { Button, Modal, RequestState } from "./PrototypePrimitives";
+import { Button, RequestState } from "./PrototypePrimitives";
 import { RELEASE_ACTION_LABELS, RELEASE_BLOCKER_LABELS, type ReleaseWorkflowAction } from "./releaseActions";
 import { compileSelectedModels } from "./services/compileSelectedModels";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
@@ -115,8 +116,12 @@ export function ModelPublishDialog({
 	const [blockingWorkspace, setBlockingWorkspace] = useState<ReleaseCandidateWorkbench | null>(null);
 	const [confirmedCandidateScope, setConfirmedCandidateScope] = useState("");
 	const loadSequence = useRef(0);
+    const planSequence=useRef(0);
 	const [pollTick, setPollTick] = useState(0);
-	const selection = useMemo(() => Array.from(new Map(models.map((model) => [model.id, model])).values()), [models]);
+	const [buildSubset, setBuildSubset] = useState<string[] | null>(null);
+    const selection = useMemo(() => Array.from(new Map(models.filter(m=>!buildSubset || buildSubset.includes(m.id)).map((model) => [model.id, model])).values()), [models,buildSubset]);
+    const sourceSelectionKey=models.map(m=>m.id).join(",");
+    useEffect(()=>setBuildSubset(null),[sourceSelectionKey]);
 	const selectedIds = useMemo(() => new Set(selection.map((model) => model.id)), [selection]);
 	const primary = selection[0] || null;
 	const batch = selection.length > 1;
@@ -249,6 +254,7 @@ export function ModelPublishDialog({
 		() => materializationRequestEntries.map((entry) => entry.modelSpecId), [materializationRequestEntries],
 	);
 	const refreshMaterializationPlan = useCallback(async () => {
+        const sequence=++planSequence.current;
 		if ((mode !== "build" && !embedded) || !canMaintain || !planId || !materializationRequestedIds.length) {
 			setMaterializationPlan(null);
 			setPlanState("idle");
@@ -263,11 +269,13 @@ export function ModelPublishDialog({
 				requestedModelSpecIds: materializationRequestedIds,
 				strategy,
 			});
+            if(sequence!==planSequence.current)return null;
 			setMaterializationPlan(preview);
 			setPlanState(preview.canStart ? "ready" : "blocked");
 			return preview;
 		} catch (error) {
-			const normalized = normalizeModelingRequestFailure(error, "构建计划预览失败。");
+			if(sequence!==planSequence.current)return null;
+            const normalized = normalizeModelingRequestFailure(error, "构建计划预览失败。");
 			setMaterializationPlan(null);
 			setPlanState("error");
 			setPlanFailure(normalized.message);
@@ -276,6 +284,7 @@ export function ModelPublishDialog({
 	}, [canMaintain, environment, materializationRequestedIds, planId, strategy, mode, embedded]);
 	useEffect(() => {
 		void refreshMaterializationPlan();
+        return()=>{planSequence.current++;};
 	}, [refreshMaterializationPlan]);
 	const requiresPlan = Boolean(buildAction && PLAN_BOUND_BUILD_ACTIONS.has(buildAction));
 	const materializationBlocker = planState === "loading"
@@ -303,7 +312,7 @@ export function ModelPublishDialog({
 		setBusy("build");
 		setFailure("");
 		try {
-			if (!batch && buildAction === "CREATE_CANDIDATE") {
+			if (!batch && buildAction === "CREATE_CANDIDATE" && primary.modelType !== "SOURCE") {
 				const lifecycle = await getModelLifecycle(primary.id);
 				const implementation = lifecycle.implementation;
 				const schemaOnly = implementation?.inputMode === "GENERATED" && implementation.inputs.length === 1 &&
@@ -553,7 +562,8 @@ export function ModelPublishDialog({
 					<p>错误码：{entry.repairCode || "未提供"}；执行编号：{entry.pipelineRunGroupId}</p>
 				</div>
 			))}
-            <ModelBuildPlanPreview strategy={strategy} setStrategy={setStrategy} currentOnlyAvailable={currentOnlyAvailable}
+            <>{buildSubset ? <p>当前仅预览贴源表结构，构建前请重新核对范围。<Button disabled={Boolean(busy)} onClick={()=>setBuildSubset(null)}>恢复完整选择</Button></p> : null}</>
+            <ModelBuildPlanPreview canMaintain={canMaintain} onPrepareStructures={selection.some(m=>m.modelType==="SOURCE" && m.layer==="ODS") ? ids=>setBuildSubset(ids.filter(id=>models.some(m=>m.id===id))) : undefined} strategy={strategy} setStrategy={setStrategy} currentOnlyAvailable={currentOnlyAvailable}
                 planState={planState} busy={Boolean(busy)} refreshMaterializationPlan={refreshMaterializationPlan}
                 planFailure={planFailure} materializationPlan={materializationPlan} />
 			<dl className="dmx-summary-list">
@@ -754,25 +764,5 @@ export function ModelPublishDialog({
 				</section>
 			)}
 		</DeliveryContainer>
-	);
-}
-
-function DeliveryContainer({
-	embedded,
-	children,
-	onClose,
-	title,
-}: {
-	embedded: boolean;
-	children: ReactNode;
-	onClose: () => void;
-	title: string;
-}) {
-	return embedded ? (
-		<section aria-label={title}>{children}</section>
-	) : (
-		<Modal onClose={onClose} title={title} wide>
-			{children}
-		</Modal>
 	);
 }

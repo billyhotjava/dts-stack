@@ -1,5 +1,8 @@
 # F2：数据建模工作区完善与ODS兼容迁移重建（Feature / EPIC）
 
+> 2026-11-02 实施更新：用户已授权实现 F2 全部 Story，先前“本轮仅规划/优先切片”描述属于历史设计记录。本 Story 当前为 **IN_PROGRESS**，尚未验收完成。当前代码、测试与缺口统一见[实施记录](../../it/20261102-F2-implementation/README.md)；接口与行为约束见[实施协议](../../assets/05-F2实施协议与验证边界.md)。正式构建、部署和真实页面验收仍未执行。
+
+
 产品 Feature ID：DTS-ODS-SCHEMA-EVOLUTION；状态：**IN_PROGRESS（S0 实测与设计补齐中；S1–S5 未编码）**。建议优先级：S0/S1为P0，S2/S3/S4为P1，S5为P2；负责人、人员容量、估算与交付日期待确认。
 
 

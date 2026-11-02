@@ -1,3 +1,6 @@
+import { ModelCompactEditorActions } from "./ModelCompactEditorActions";
+import { ModelFieldDisplayProvider, ModelFieldDisplaySettings } from "./ModelFieldDisplayPreferences";
+import { selectedModelingDepartment } from "@/api/modelingAccessApi";
 import type {
 	ModelAuthoringContext,
 	ModelAuthoringProjectionNode,
@@ -19,6 +22,9 @@ import "./modeling-workbench.css";
 import { type ModelingWorkbenchView, modelingCapabilityReasonsText } from "./modelingWorkbenchMode";
 
 export type ModelingWorkbenchEditorProps = {
+    compact?:boolean;
+    onEditDefinition?:()=>void;
+    onEditImplementation?:()=>void;
 	definitionOnly?: boolean;
 	draft: ModelDraft;
 	context: ModelWorkbenchContext;
@@ -112,7 +118,8 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 		(authoringConflict ? "草稿版本已变化，请刷新后继续，平台不会自动覆盖他人修改。" : failureMessage);
 
 	return (
-		<div className="dmx-workbench-editor">
+		<ModelFieldDisplayProvider scope={props.currentOwnerId+":"+(selectedModelingDepartment() || props.context.planId || "")} dimension={draft.createKind==="dimension-table"}>
+        <div className="dmx-workbench-editor">
 			{editorAccessMessage ? <output className="dmx-editor-access-note">{editorAccessMessage}</output> : null}
 			{selectedModel && !props.definitionOnly ? (
 				// biome-ignore lint/a11y/useSemanticElements: this is a styled navigation switch rather than a form fieldset.
@@ -167,8 +174,27 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					代码已修改，以下为上次可视化配置的只读参考，尚未与当前 SQL 同步。实际加工以代码为准，请进入代码模式继续编辑。
 				</div>
 			) : null}
+            {!conceptDimension ? <ModelFieldDisplaySettings/> : null}
 			<fieldset className="dmx-editor-fieldset dmx-editor-scroll" disabled={effectiveReadOnly || busy}>
-				{conceptDimension ? (
+                {props.compact && !conceptDimension ? (
+                    <>
+                        <section aria-label="业务定义与字段">
+                            <div className="dmx-table-tools"><h3>业务定义与字段</h3>
+                                <Button disabled={busy || !canMaintain} onClick={props.onEditDefinition}>编辑业务定义</Button></div>
+                            <fieldset disabled={!props.definitionOnly || effectiveReadOnly || busy}>
+                                <ModelDefinitionForm {...props} draft={draft as import("./services/modelWorkbenchService").ModelSpecDraft} definitionOnly readOnly={!props.definitionOnly || effectiveReadOnly}/>
+                            </fieldset>
+                        </section>
+                        <section aria-label="加工配置">
+                            <div className="dmx-table-tools"><h3>加工配置</h3>
+                                <Button disabled={busy || !canMaintain || !persisted} onClick={props.onEditImplementation}>编辑加工配置</Button></div>
+                            {!persisted?<p>请先保存业务定义，随后在本页完善加工配置。</p>:null}
+                            <fieldset disabled={Boolean(props.definitionOnly) || !persisted || effectiveReadOnly || busy}>
+                                <ModelImplementationForm {...props} draft={draft as import("./services/modelWorkbenchService").ModelSpecDraft}/>
+                            </fieldset>
+                        </section>
+                    </>
+                ) : conceptDimension ? (
 					<ConceptDimensionForm {...props} draft={draft} />
 				) : props.definitionOnly ? (
 					<ModelDefinitionForm {...props} draft={draft} />
@@ -183,7 +209,7 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					</Button>
 					{draft.definitionBase?.status === "DRAFT" ? <Button disabled={!canMaintain || busy || effectiveReadOnly || dirty} onClick={onConfirmDimension}>确认定义</Button> : null}
 				</div>
-			) : (
+			) : props.compact ? <ModelCompactEditorActions props={props} published={published} context={currentAuthoringContext} busy={busy} readOnly={effectiveReadOnly}/> : (
 				<ModelWizardEditorActions
 					definition={Boolean(props.definitionOnly)}
 					persisted={persisted}
@@ -211,6 +237,6 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					</Button>
 				</details>
 			) : null}
-		</div>
+		</div></ModelFieldDisplayProvider>
 	);
 }

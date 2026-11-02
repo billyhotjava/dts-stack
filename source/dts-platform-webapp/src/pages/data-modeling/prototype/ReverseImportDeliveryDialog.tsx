@@ -399,6 +399,8 @@ export function ReverseImportDeliveryDialog({
 					{selected.length > 500 ? <p role="alert">单次构建最多选择 500 个模型，请按分层或数据域缩小范围。</p> : null}
 					{plan || planState !== "idle" ? (
 						<ModelBuildPlanPreview
+                            canMaintain={canMaintain}
+                            onPrepareStructures={selectModels}
 							strategy={strategy}
 							setStrategy={(value) => {
 								setStrategy(value);

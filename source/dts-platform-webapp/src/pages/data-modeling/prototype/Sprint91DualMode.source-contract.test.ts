@@ -6,7 +6,7 @@ const source = (name: string) => readFileSync(resolve(__dirname, name), "utf8");
 
 describe("Sprint-92 unified authoring source contracts", () => {
 	it("keeps one canonical view query and removes the duplicate advanced toolbar entry", () => {
-		const page = source("ModelingWorkbenchPage.tsx");
+		const page = source("useModelingWorkbenchController.tsx") + source("ModelingWorkbenchBody.tsx");
 		const editor = source("ModelingWorkbenchEditor.tsx");
 		const workspace = source("AdvancedDbtWorkspace.tsx");
 		expect(page).toContain('params.set("view", view)');
@@ -18,7 +18,7 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		expect(workspace).toContain("返回可视化模式");
 		expect(workspace).toContain("onClick={onBack}");
 		expect(editor).not.toContain("高级 dbt 工作区");
-		expect(editor).toContain("showCodeAction={false}");
+		expect(source("ModelDefinitionForm.tsx")).toContain("showCodeAction={false}");
 		expect(source("ModelFieldEditorTable.tsx")).toContain("showCodeAction ?");
 	});
 
@@ -41,7 +41,7 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		expect(workflow).not.toContain("下一步：");
 		expect(workflow).toContain("检查与记录");
 		const editor = source("ModelingWorkbenchEditor.tsx");
-		expect(editor.indexOf("</fieldset>")).toBeLessThan(editor.indexOf("<ModelWorkflowToolbar"));
+		expect(editor.indexOf("</fieldset>")).toBeLessThan(editor.indexOf("<ModelCompactEditorActions"));
 	});
 
 	it("treats provenance as evidence and removes ownership takeover", () => {
@@ -96,7 +96,7 @@ describe("Sprint-92 unified authoring source contracts", () => {
 		const session = source("useModelAuthoringSession.ts");
 		const commitStart = session.indexOf("const committed = await commitModelAuthoringDraft");
 		const refreshContext = session.indexOf(
-			"const refreshed = await getModelAuthoringContext(authoringContext.model.id)",
+			"const refreshed = await getModelAuthoringContext(modelId)",
 			commitStart,
 		);
 		expect(commitStart).toBeGreaterThan(-1);
@@ -107,7 +107,7 @@ describe("Sprint-92 unified authoring source contracts", () => {
 	});
 
 	it("reloads the authoring session explicitly and keeps request failures in one display lane", () => {
-		const page = source("ModelingWorkbenchPage.tsx");
+		const page = source("useModelingWorkbenchController.tsx") + source("ModelingWorkbenchBody.tsx");
 		const session = source("useModelAuthoringSession.ts");
 		const editor = source("ModelingWorkbenchEditor.tsx");
 		expect(session).toContain("const reload = useCallback");
@@ -149,7 +149,7 @@ describe("Sprint-92 unified authoring source contracts", () => {
 });
 
 it("retains code-owned visual reference and saves changes before switching views", () => {
-	const page = source("ModelingWorkbenchPage.tsx");
+	const page = source("useModelingWorkbenchController.tsx") + source("ModelingWorkbenchBody.tsx");
 	const switching = page.slice(page.indexOf("const setWorkbenchView"), page.indexOf("const refresh"));
 	expect(switching.indexOf("await authoring.save")).toBeLessThan(switching.indexOf("syncWorkbenchUrl"));
 	expect(switching).toContain("dirty || authoringCodeDirty");

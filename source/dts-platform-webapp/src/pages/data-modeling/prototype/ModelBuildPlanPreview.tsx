@@ -1,14 +1,17 @@
 import type { MaterializationPlanEntry, MaterializationPlanPreview, MaterializationPlanStrategy } from "@/api/modelSpecApi";
 import { CompactTable } from "@/components/table";
+import { OdsPreparationPanel } from "./OdsPreparationPanel";
 import { Button } from "./PrototypePrimitives";
 import { useModelMaterializationColumns } from "./useModelMaterializationColumns";
 
-export function ModelBuildPlanPreview({ strategy, setStrategy, currentOnlyAvailable, planState, busy, refreshMaterializationPlan, planFailure, materializationPlan }: {
+export function ModelBuildPlanPreview({ strategy, setStrategy, currentOnlyAvailable, planState, busy, refreshMaterializationPlan, planFailure, materializationPlan, canMaintain = false, onPrepareStructures }: {
     strategy: MaterializationPlanStrategy; setStrategy: (value: MaterializationPlanStrategy) => void;
     currentOnlyAvailable: boolean; planState: string; busy: boolean; refreshMaterializationPlan: () => Promise<unknown>;
+    canMaintain?: boolean; onPrepareStructures?: (ids:string[])=>void;
     planFailure: string; materializationPlan: MaterializationPlanPreview | null;
 }) {
     const { materializationPlanColumns } = useModelMaterializationColumns();
+    const structures = (materializationPlan?.odsPreparation || []).filter(p=>!p.blockers.length && ["CREATE","MIGRATE","REUSE"].includes(p.action));
     return <>
 			<label>
 				<span>依赖策略</span>
@@ -38,6 +41,8 @@ export function ModelBuildPlanPreview({ strategy, setStrategy, currentOnlyAvaila
 			) : null}
 			{materializationPlan ? (
 				<>
+                    <OdsPreparationPanel key={materializationPlan.planChecksum} preparations={materializationPlan.odsPreparation || []} canMaintain={canMaintain} busy={busy} onChanged={refreshMaterializationPlan}/>
+                    {!materializationPlan.canStart && structures.length && onPrepareStructures ? <Button disabled={busy || !canMaintain} onClick={()=>onPrepareStructures(structures.map(p=>p.modelSpecId))}>仅预览贴源表结构（重新确认范围）</Button> : null}
 					<div className="dmx-table-scroll dmx-materialization-plan-table">
 						<CompactTable<MaterializationPlanEntry>
 							columns={materializationPlanColumns}

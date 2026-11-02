@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	getModelPhysicalPreview,
 	getModelPhysicalStructure,
@@ -49,42 +49,42 @@ type DialogPayload = {
 };
 
 export function ModelWorkbenchDialog({
+    onOpenRevision,
 	dialog,
 	onClose,
 	model,
 	canMaintain,
 }: {
 	dialog: WorkbenchDialog;
+    onOpenRevision?:(revision:number)=>void;
 	onClose: () => void;
 	model: ModelSpecView | null;
 	canMaintain: boolean;
 }) {
 	const [payload, setPayload] = useState<DialogPayload | null>(null);
+    const requestEpoch=useRef(0);
 	const [loading, setLoading] = useState(false);
 	const [failure, setFailure] = useState<{ kind: "permission" | "request"; message: string } | null>(null);
 
-	const load = useCallback(async () => {
-		if (!dialog || !model || dialog === "build" || dialog === "release" || dialog === "preview" || dialog === "advanced") return;
-		setLoading(true);
-		setFailure(null);
-		try {
-			if (dialog === "association") setPayload({ dependencies: await getModelSpecDependencies(model.id) });
-			else if (dialog === "gates" || dialog === "quality")
-				setPayload({ gates: await getModelSpecStageGates(model.id) });
-			else if (dialog === "versions" || dialog === "releases" || dialog === "logs")
-				setPayload({ lifecycle: await getModelLifecycle(model.id) });
-		} catch (error) {
-			setPayload(null);
-			setFailure(normalizeModelingRequestFailure(error, "模型附加信息读取失败。"));
-		} finally {
-			setLoading(false);
-		}
-	}, [dialog, model]);
+    const load=useCallback(async()=>{
+        const epoch=++requestEpoch.current;
+        if(!dialog || !model || ["build","release","preview","advanced"].includes(dialog))return;
+        setLoading(true);setFailure(null);
+        try {
+            let next:DialogPayload|null=null;
+            if(dialog==="association")next={dependencies:await getModelSpecDependencies(model.id)};
+            else if(dialog==="gates" || dialog==="quality")next={gates:await getModelSpecStageGates(model.id)};
+            else if(["versions","releases","logs"].includes(dialog))next={lifecycle:await getModelLifecycle(model.id)};
+            if(epoch===requestEpoch.current)setPayload(next);
+        }catch(error){if(epoch===requestEpoch.current){setPayload(null);setFailure(normalizeModelingRequestFailure(error,"模型附加信息读取失败。"));}}
+        finally{if(epoch===requestEpoch.current)setLoading(false);}
+    },[dialog,model]);
 
 	useEffect(() => {
 		setPayload(null);
 		setFailure(null);
 		void load();
+        return()=>{requestEpoch.current++;};
 	}, [load]);
 
 	if (!dialog || !model) return null;
@@ -122,13 +122,14 @@ export function ModelWorkbenchDialog({
 					title="加载失败"
 				/>
 			) : (
-				<DialogContent dialog={dialog} model={model} payload={payload} />
+				<DialogContent dialog={dialog} model={model} payload={payload} onOpenRevision={onOpenRevision}/>
 			)}
 		</Modal>
 	);
 }
 
 function DialogContent({
+    onOpenRevision,
 	dialog,
 	model,
 	payload,
@@ -136,6 +137,7 @@ function DialogContent({
 	dialog: Exclude<WorkbenchDialog, "build" | "release" | "preview" | null>;
 	model: ModelSpecView;
 	payload: DialogPayload | null;
+    onOpenRevision?:(revision:number)=>void;
 }) {
 	if (!payload) return <RequestState description="服务端未返回该能力的数据。" kind="empty" title="暂无数据" />;
 	if (dialog === "association" && payload.dependencies) {
@@ -150,7 +152,7 @@ function DialogContent({
 			{
 				title: "固定版本",
 				dataIndex: "pinnedRevision",
-				render: (value: number) => `r${value}`,
+				render: (value: number) => onOpenRevision && value>0 ? <Button type="link" onClick={()=>onOpenRevision(value)}>r{value} · 查看设计</Button> : `r${value}`,
 			},
 			{
 				title: "当前版本",
@@ -194,7 +196,7 @@ function DialogContent({
 			{
 				title: "模型版本",
 				dataIndex: "revision",
-				render: (value: number) => `r${value}`,
+				render: (value: number) => onOpenRevision && value>0 ? <Button type="link" onClick={()=>onOpenRevision(value)}>r{value} · 查看设计</Button> : `r${value}`,
 			},
 			{
 				title: "状态",
@@ -217,7 +219,7 @@ function DialogContent({
 			<>
 				<p className="dmx-capability-note">
 					{dialog === "versions"
-						? "当前接口提供生命周期事件和制品修订记录，不伪造完整版本清单。"
+						? "显示模型操作和加工制品记录；选择修订号可只读查看对应设计。"
 						: "记录来自模型生命周期审计事实。"}
 				</p>
 				{!events.length ? (

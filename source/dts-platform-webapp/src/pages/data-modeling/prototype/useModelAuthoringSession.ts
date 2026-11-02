@@ -1,3 +1,4 @@
+import { validateModelDraftSaveInput } from "./services/modelDraftSaveValidation";
 import { type Dispatch, type SetStateAction, useCallback, useEffect, useRef, useState } from "react";
 import type { DbtDraftFile, DbtImplementationDraft } from "@/api/dbtImplementationDraftApi";
 import {
@@ -27,7 +28,6 @@ import {
 	modelDraftToUpdateCommand,
 	normalizeModelDraftImplementation,
 	prepareModelDraftForSave,
-	validateModelDraftInput,
 } from "./services/modelWorkbenchService";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
@@ -188,7 +188,7 @@ export function useModelAuthoringSession({
 		const prepared = context?.implementationCapabilities
 			? normalizeModelDraftImplementation(preparedBase, context.implementationCapabilities)
 			: preparedBase;
-		const nextValidationErrors = validateModelDraftInput(prepared, context?.implementationCapabilities);
+		const nextValidationErrors = validateModelDraftSaveInput(prepared, context?.implementationCapabilities);
 		setValidationErrors(nextValidationErrors);
 		if (Object.keys(nextValidationErrors).length) throw new Error("请先修正模型定义中的必填项");
 		const session = await ensureSession(prepared.physicalName);
@@ -313,10 +313,18 @@ export function useModelAuthoringSession({
 		setValidation(null);
 		setCodeDirty(false);
 		show(`模型代码已提交：模型 r${committed.receipt.modelRevision}`);
-		await loadWorkbench(modelId);
-		const refreshed = await getModelAuthoringContext(modelId);
-		setAuthoringContext(refreshed);
-		setFiles(authoringFilesOf(refreshed.openDraft));
+        setAuthoringContext(current => current?.model.id === modelId ? {
+            ...current, openDraft:null,
+            allowedActions:current.allowedActions.filter(action => !["SAVE","VALIDATE","COMMIT","EDIT_IMPLEMENTATION"].includes(action))
+        } : current);
+        try {
+            await loadWorkbench(modelId);
+            const refreshed = await getModelAuthoringContext(modelId);
+            setAuthoringContext(refreshed);
+            setFiles(authoringFilesOf(refreshed.openDraft));
+        } catch {
+            throw new Error("模型代码已提交，但页面状态刷新失败。请刷新后继续。");
+        }
 	};
 	const commitDraft = async () => {
 		const open = authoringContext?.openDraft;

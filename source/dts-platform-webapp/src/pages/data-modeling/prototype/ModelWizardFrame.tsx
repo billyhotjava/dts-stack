@@ -1,5 +1,6 @@
+import { useWorkbenchSearchParams } from "./ModelWorkbenchTabScope";
 import { type ReactNode, useEffect } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import {
 	MODEL_WIZARD_STEPS,
 	type ModelDeliveryStatus,
@@ -32,6 +33,7 @@ const STATE_LABELS = {
 };
 
 export function ModelWizardFrame({
+    compact=false,
 	model,
 	enabled,
 	children,
@@ -46,6 +48,7 @@ export function ModelWizardFrame({
 	model: ModelSpecView | null;
 	enabled: boolean;
 	children: ReactNode;
+    compact?:boolean;
 	delivery: ModelDeliveryStatus | null;
 	loading: boolean;
 	failure: string;
@@ -56,9 +59,9 @@ export function ModelWizardFrame({
 	commandsBlocked: boolean;
 	onAssetGuardChange: (handle: UnsavedEditorHandle | null) => void;
 }) {
-	const [params, setParams] = useSearchParams();
+	const [params, setParams] = useWorkbenchSearchParams();
 	const requested = normalizeModelWizardStep(params.get("step"));
-	const step = requested || delivery?.recommendedStep || "definition";
+	const step = requested || (compact ? "definition" : delivery?.recommendedStep) || "definition";
 	const completed = delivery?.modelingResult?.state === "SUCCEEDED" && delivery.modelingResult.matchesCurrentTarget;
 	const environment = params.get("environment") || delivery?.environment || "dev";
 	const navigateStep = (next: ModelWizardStep) =>
@@ -68,7 +71,7 @@ export function ModelWizardFrame({
 			return changed;
 		});
 	useEffect(() => {
-		if (!enabled || requested || !delivery) return;
+		if (compact || !enabled || requested || !delivery) return;
 		setParams(
 			(current) => {
 				const changed = new URLSearchParams(current);
@@ -77,7 +80,7 @@ export function ModelWizardFrame({
 			},
 			{ replace: true },
 		);
-	}, [enabled, requested, delivery, setParams]);
+	}, [enabled, requested, delivery, setParams,compact]);
 	if (!enabled) return <>{children}</>;
 	const page = delivery?.wizard.find((item) => item.key === step);
 	const blocked = (!model && step !== "definition") || page?.canView === false;
@@ -92,7 +95,7 @@ export function ModelWizardFrame({
 						onClick={() => navigateStep(key)}
 						aria-current={step === key ? "step" : undefined}
 					>
-						{index + 1}. {STEP_LABELS[key]}
+						{compact ? key==="definition" ? "设计与字段" : key==="implementation" ? "加工配置" : key==="verification" ? "构建与检查" : "构建结果" : <>{index + 1}. {STEP_LABELS[key]}</>}
 					</Button>
 				))}
 			</nav>

@@ -1079,7 +1079,7 @@ export const validateModelSpecUpdate = (input: unknown): ModelSpecFieldIssue[] =
 				]
 			: [];
 	// Match backend validateUpdate: missing stable context is a later-stage gate, not an edit lock.
-	const deferredContextCodes = new Set([
+	const deferredContextCodes = new Set(["MODEL_SPEC_DOMAIN_REQUIRED",
 		"MODEL_SPEC_BUSINESS_PROCESS_REQUIRED",
 		"MODEL_SPEC_DATA_MART_REQUIRED",
 		"MODEL_SPEC_SUBJECT_DOMAIN_REQUIRED",

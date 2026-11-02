@@ -1,0 +1,392 @@
+import { Button as AntButton, Space } from "antd";
+
+import { ModelAccessDrawer } from "./ModelAccessDrawer";
+import { ModelWizardFrame } from "./ModelWizardFrame";
+import { ModelWorkbenchNavigationGuard } from "./ModelWorkbenchNavigationGuard";
+
+export { resolveRequestedModelSelection, shouldBlockWorkbenchNavigation } from "./modelingWorkbenchNavigation";
+
+import { statusLabel } from "@/utils/customerDisplayLabels";
+
+import type { DataModelingRoute } from "../types";
+import { AdvancedDbtWorkspace } from "./AdvancedDbtWorkspace";
+import { ConceptDimensionRecordDialog } from "./ConceptDimensionRecordDialog";
+import { ModelingWorkbenchEditor } from "./ModelingWorkbenchEditor";
+import { ModelPublishDialog } from "./ModelPublishDialog";
+import { ModelWorkbenchCatalogList } from "./ModelWorkbenchCatalogList";
+import { ModelWorkbenchDialog } from "./ModelWorkbenchDialog";
+
+import { Button, PageHeader, RequestState, Status, Toast } from "./PrototypePrimitives";
+
+import {
+	isConceptDimensionDraft,
+	isModelSpecDraft,
+	MODEL_KIND_CONFIG,
+	reconcileModelDraftSources,
+} from "./services/modelWorkbenchService";
+
+import { useModelingWorkbenchController } from "./useModelingWorkbenchController";
+export function ModelingWorkbenchBody({ route }: { route: DataModelingRoute }) {
+	const {
+		historical,
+		tabManaged,
+		tabActive,
+		openRevision,
+		selectedModel,
+		selectedAccess,
+		setSharingOpen,
+		sharingOpen,
+		loading,
+		showEarlyList,
+		failure,
+		listContext,
+		draft,
+		editorLoading,
+		saving,
+		context,
+		contextReady,
+		canMaintain,
+		materializationRefreshKey,
+		archiveModel,
+		cloneDimension,
+		chooseDimension,
+		chooseModel,
+		createModel,
+		goToDimensionGraph,
+		goToGraph,
+		navigateToReverseModeling,
+		setListDialogMode,
+		setBatchMaterializationModels,
+		refresh,
+		removeDimension,
+		removeModel,
+		conceptDraft,
+		returnToList,
+		delivery,
+		setMaterializationRefreshKey,
+		dirty,
+		authoringCodeDirty,
+		setAssetGuard,
+		unsavedChanges,
+		wizardStep,
+		requestedView,
+		authoringBusy,
+		authoringCommit,
+		authoringConflict,
+		authoringContext,
+		authoringFailure,
+		authoringFiles,
+		authoringFocusNode,
+		setWorkbenchView,
+		commitAuthoring,
+		authoring,
+		syncWorkbenchUrl,
+		createAuthoring,
+		setAuthoringFiles,
+		saveAuthoring,
+		validateAuthoring,
+		authoringValidation,
+		dimensionDefinitionFailure,
+		dimensionDefinitions,
+		saveNeeded,
+		editorAccess,
+		fieldRowIds,
+		addFields,
+		savingRef,
+		setDraft,
+		setValidationErrors,
+		invalidateValidation,
+		deleteField,
+		confirmConceptVersion,
+		setDialog,
+		setAuthoringFocusNode,
+		removeBlankFields,
+		save,
+		updateStandardBinding,
+		setContext,
+		updateField,
+		validationErrors,
+		discardConfirmedRef,
+		assetGuard,
+		replaceDraft,
+		cleanDraftRef,
+		reloadAuthoring,
+		dialog,
+		batchMaterializationModels,
+		listDialogMode,
+		message,
+		load,
+		currentOwnerId,
+	} = useModelingWorkbenchController();
+	return (
+		<main className="dmx-workbench-page">
+			<PageHeader description={route.description} title="维度建模" trail="数据建模 / 维度建模" />
+			{historical ? (
+				<p role="status">当前为历史设计修订，只读展示该修订定义；加工与构建结果请从版本记录查看。</p>
+			) : null}
+			{selectedModel?.modelType === "APPLICATION" && (
+				<Space wrap style={{ marginBottom: 12 }}>
+					<span>负责人：{selectedAccess?.ownerName || "暂无显示名称"}</span>
+					<AntButton onClick={() => setSharingOpen(true)}>编辑共享</AntButton>
+				</Space>
+			)}
+			{selectedModel?.modelType === "APPLICATION" && (
+				<ModelAccessDrawer
+					modelId={selectedModel.id}
+					access={selectedAccess}
+					open={sharingOpen && tabActive}
+					onClose={() => setSharingOpen(false)}
+				/>
+			)}
+			{loading && !showEarlyList ? (
+				<RequestState description="正在读取模型列表和数据域。" kind="loading" title="正在加载模型工作台" />
+			) : failure?.kind === "permission" ? (
+				<RequestState description={failure.message} kind="permission" title="无权访问模型工作台" />
+			) : listContext && !draft && !editorLoading ? (
+				<ModelWorkbenchCatalogList
+					busy={saving}
+					scopePlanId={context?.planId || null}
+					detailsReady={contextReady}
+					canMaintain={canMaintain}
+					dimensions={listContext.dimensions}
+					domains={listContext.domains}
+					failureMessage={failure?.message || ""}
+					key={`model-list:${context?.planId || "unscoped"}`}
+					refreshKey={materializationRefreshKey}
+					models={listContext.models}
+					onArchiveModel={(item) => void archiveModel(item)}
+					onCloneDimension={(item) => void cloneDimension(item)}
+					onChooseDimension={chooseDimension}
+					onChooseModel={(item) => void chooseModel(item)}
+					onCreate={createModel}
+					onGoToGraphDimension={goToDimensionGraph}
+					onGoToGraphModel={goToGraph}
+					onImport={navigateToReverseModeling}
+					onMaterialize={(items) => {
+						setListDialogMode("build");
+						setBatchMaterializationModels(items);
+					}}
+					onPublishVersion={(items) => {
+						setListDialogMode("release");
+						setBatchMaterializationModels(items);
+					}}
+					onRefresh={refresh}
+					onRemoveDimension={(item) => void removeDimension(item)}
+					onRemoveModel={(item) => void removeModel(item)}
+				/>
+			) : context && contextReady ? (
+				<div className="dmx-model-workbench dmx-model-workbench--editor-only">
+					<section className="dmx-model-editor">
+						<div className="dmx-editor-tab">
+							<span>▤</span>
+							<strong>
+								{draft?.name || (draft ? `新建${MODEL_KIND_CONFIG[draft.createKind].label}` : "模型编辑器")}
+							</strong>
+							{draft && isConceptDimensionDraft(draft) && draft.definitionBase ? (
+								<Status tone="warning">{statusLabel(draft.definitionBase.status)}</Status>
+							) : selectedModel ? (
+								<Status tone={selectedModel.status === "PUBLISHED" ? "success" : "warning"}>
+									{statusLabel(selectedModel.status)} · r{selectedModel.revision}
+								</Status>
+							) : null}
+							<Button className="dmx-editor-tab__back dmx-table-action" onClick={returnToList} type="link">
+								返回模型列表
+							</Button>
+						</div>
+						<ModelWizardFrame
+							compact={tabManaged && !historical}
+							model={selectedModel}
+							enabled={!conceptDraft && !historical}
+							delivery={delivery.data}
+							loading={delivery.loading}
+							failure={delivery.failure}
+							onRefresh={() => setMaterializationRefreshKey((value) => value + 1)}
+							canMaintain={canMaintain}
+							onBack={returnToList}
+							dirty={dirty || authoringCodeDirty}
+							onAssetGuardChange={setAssetGuard}
+							commandsBlocked={unsavedChanges}
+						>
+							{editorLoading ? (
+								<RequestState description="正在读取所选模型的版本与加工信息。" kind="loading" title="正在打开模型" />
+							) : wizardStep === "implementation" && requestedView === "code" && selectedModel ? (
+								<AdvancedDbtWorkspace
+									busy={authoringBusy}
+									canMaintain={canMaintain}
+									commit={authoringCommit}
+									conflict={authoringConflict}
+									context={authoringContext}
+									dirty={authoringCodeDirty || dirty}
+									failure={authoringFailure}
+									files={authoringFiles}
+									initialFocusNode={authoringFocusNode}
+									initialTargetPhysicalName={draft && isModelSpecDraft(draft) ? draft.physicalName : ""}
+									model={selectedModel}
+									onBack={() => setWorkbenchView("visual")}
+									onCommit={() => void commitAuthoring()}
+									onSubmit={() =>
+										void authoring.submitImplementation("CODE").then((ok) => {
+											if (ok) {
+												setMaterializationRefreshKey((value) => value + 1);
+												syncWorkbenchUrl((params) => params.set("step", "verification"));
+											}
+										})
+									}
+									onNext={() => syncWorkbenchUrl((params) => params.set("step", "verification"))}
+									onPrevious={() => syncWorkbenchUrl((params) => params.set("step", "definition"))}
+									onCreate={(targetPhysicalName) => void createAuthoring(targetPhysicalName)}
+									onFilesChange={setAuthoringFiles}
+									onSave={() => void saveAuthoring("CODE")}
+									onValidate={() => void validateAuthoring("CODE")}
+									validation={authoringValidation}
+								/>
+							) : draft ? (
+								<ModelingWorkbenchEditor
+									compact={tabManaged && !historical}
+									onEditDefinition={() => syncWorkbenchUrl((params) => params.set("step", "definition"))}
+									onEditImplementation={() => syncWorkbenchUrl((params) => params.set("step", "implementation"))}
+									definitionOnly={wizardStep === "definition" && isModelSpecDraft(draft)}
+									authoringBusy={authoringBusy}
+									authoringConflict={authoringConflict}
+									authoringContext={authoringContext}
+									authoringFailure={authoringFailure}
+									authoringValidation={authoringValidation}
+									canMaintain={canMaintain}
+									context={context}
+									currentOwnerId={currentOwnerId}
+									dimensionDefinitionFailure={dimensionDefinitionFailure}
+									dimensionDefinitions={dimensionDefinitions}
+									dirty={saveNeeded || authoringCodeDirty}
+									draft={draft}
+									editorAccessMessage={editorAccess.message}
+									failureMessage={failure?.message || ""}
+									fieldRowIds={fieldRowIds}
+									materializationRefreshKey={materializationRefreshKey}
+									onViewChange={setWorkbenchView}
+									onAddFields={addFields}
+									onChange={(nextDraft) => {
+										if (savingRef.current) return;
+										setDraft(
+											isModelSpecDraft(nextDraft)
+												? { ...nextDraft, implementationIdempotencyKey: crypto.randomUUID() }
+												: nextDraft,
+										);
+										setValidationErrors({});
+										invalidateValidation();
+									}}
+									onDeleteField={deleteField}
+									onConfirmDimension={() => void confirmConceptVersion()}
+									onCommitAuthoring={() => void commitAuthoring()}
+									onDialog={(nextDialog) => {
+										if (!savingRef.current) setDialog(nextDialog);
+									}}
+									onRefresh={refresh}
+									onForkPublished={() => void createAuthoring()}
+									onOpenRawNode={(node) => {
+										setAuthoringFocusNode(node);
+										setWorkbenchView("code");
+									}}
+									onRemoveBlankFields={removeBlankFields}
+									onSave={() => void save(!tabManaged)}
+									onStash={() => void save(false)}
+									onSubmitImplementation={() =>
+										void authoring.submitImplementation("VISUAL").then((ok) => {
+											if (ok) {
+												setMaterializationRefreshKey((value) => value + 1);
+												syncWorkbenchUrl((params) => params.set("step", "verification"));
+											}
+										})
+									}
+									onNext={() => syncWorkbenchUrl((params) => params.set("step", "verification"))}
+									onPrevious={() => syncWorkbenchUrl((params) => params.set("step", "definition"))}
+									onStandardChange={updateStandardBinding}
+									onSourcesChanged={(sources, sourcePlanId) => {
+										if (savingRef.current) return;
+										setContext((current) =>
+											current ? { ...current, planId: sourcePlanId || current.planId, sources } : current,
+										);
+										setDraft((current) => {
+											if (!current || !isModelSpecDraft(current)) return current;
+											const next = reconcileModelDraftSources(current, sourcePlanId, sources);
+											if (next.planId === current.planId && next.sourceRefs === current.sourceRefs) return current;
+											return { ...next, implementationIdempotencyKey: crypto.randomUUID() };
+										});
+										setValidationErrors({});
+										invalidateValidation();
+									}}
+									onUpdateField={updateField}
+									onValidateAuthoring={() => void validateAuthoring("VISUAL")}
+									readOnly={
+										editorAccess.readOnly ||
+										Boolean(
+											selectedModel && delivery.data?.wizard.find((page) => page.key === wizardStep)?.canEdit === false,
+										)
+									}
+									saving={saving}
+									selectedModel={selectedModel}
+									validationErrors={validationErrors}
+									view={requestedView}
+								/>
+							) : (
+								<RequestState description="未能打开模型，请返回模型列表重试。" kind="error" title="模型打开失败" />
+							)}
+						</ModelWizardFrame>
+					</section>
+				</div>
+			) : (
+				<RequestState
+					description={failure?.message || "服务端未返回模型工作台数据。"}
+					kind="error"
+					onRetry={() => void load()}
+					title="模型工作台加载失败"
+				/>
+			)}
+			{!tabManaged ? (
+				<ModelWorkbenchNavigationGuard
+					dirty={unsavedChanges}
+					savingRef={savingRef}
+					discardConfirmedRef={discardConfirmedRef}
+					onSave={() =>
+						assetGuard?.dirty ? assetGuard.save() : requestedView === "code" ? saveAuthoring("CODE") : save(false)
+					}
+					onDiscard={() => {
+						assetGuard?.discard();
+						replaceDraft(cleanDraftRef.current);
+						void reloadAuthoring();
+					}}
+				/>
+			) : null}
+
+			<ModelWorkbenchDialog
+				onOpenRevision={openRevision}
+				canMaintain={canMaintain}
+				dialog={dialog}
+				model={selectedModel}
+				onClose={() => {
+					if (dialog === "build" || dialog === "release") setMaterializationRefreshKey((current) => current + 1);
+					setDialog(null);
+				}}
+			/>
+			{batchMaterializationModels.length ? (
+				<ModelPublishDialog
+					canMaintain={canMaintain}
+					mode={listDialogMode}
+					models={batchMaterializationModels}
+					onClose={() => {
+						setBatchMaterializationModels([]);
+						setMaterializationRefreshKey((current) => current + 1);
+					}}
+				/>
+			) : null}
+			<ConceptDimensionRecordDialog
+				canMaintain={canMaintain}
+				dialog={conceptDraft && (dialog === "versions" || dialog === "releases") ? dialog : null}
+				draft={conceptDraft}
+				onClose={() => setDialog(null)}
+				onConfirm={() => void confirmConceptVersion()}
+				saving={saving}
+			/>
+			<Toast message={message} />
+		</main>
+	);
+}
