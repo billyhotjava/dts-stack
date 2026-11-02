@@ -54,6 +54,9 @@ public class ModelReleaseCandidateResource {
     );
 
     private final ModelReleaseCandidateApplicationService service;
+    /** Optional so narrow web-slice fixtures of this resource need not provide it; production always has it. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildService builds;
     private final CandidateQualityRuleContextService qualityContext;
     private final CandidateGovernanceQualityRerunService governanceQualityReruns;
     private final WarehousePlanActorProvider actorProvider;
@@ -205,6 +208,36 @@ public class ModelReleaseCandidateResource {
             .location(candidateLocation(planId, result.candidate().id()))
             .eTag(ModelReleaseCandidateApplicationService.etag(result.candidate()))
             .body(ApiResponses.ok(result));
+    }
+
+    /** One request per build intent; the Idempotency-Key is kept by the client until the build has started. */
+    @PostMapping("/builds")
+    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
+    public ResponseEntity<ApiResponse<CommandResult>> build(
+        @PathVariable UUID planId,
+        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+        @RequestBody(required = false) BuildRequest request
+    ) {
+        String key = requiredIdempotencyKey(idempotencyKey);
+        BuildRequest body = requiredRequest(request, "build request");
+        if (builds == null) throw new IllegalStateException("Release-candidate build service is not available");
+        return write(
+            builds.build(
+                serverTenantId,
+                actorId(),
+                planId,
+                key,
+                new com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildService.BuildCommand(
+                    body.action(),
+                    body.candidateId(),
+                    body.candidateVersion(),
+                    body.environment(),
+                    body.entries(),
+                    body.strategy(),
+                    body.reason()
+                )
+            )
+        );
     }
 
     @PutMapping("/{candidateId}/scope")
@@ -780,6 +813,16 @@ public class ModelReleaseCandidateResource {
         String reason,
         String materializationPlanChecksum,
         Strategy strategy
+    ) {}
+
+    public record BuildRequest(
+        com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildService.BuildAction action,
+        UUID candidateId,
+        Integer candidateVersion,
+        String environment,
+        List<ScopeEntryCommand> entries,
+        Strategy strategy,
+        String reason
     ) {}
 
     public record ScopeRequest(List<ScopeEntryCommand> entries, String reason) {}

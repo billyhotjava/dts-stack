@@ -1330,6 +1330,38 @@ export const rematerializeReleaseCandidate = (
 		_skipErrorToast: true,
 	} as any);
 
+export type PlanBoundBuildAction =
+	| "CREATE_CANDIDATE"
+	| "CREATE_AFTER_TERMINAL"
+	| "REFRESH_AND_CREATE"
+	| "CANCEL_AND_CREATE"
+	| "CREATE_REPLACEMENT"
+	| "REFRESH_AND_REPLACE"
+	| "REMATERIALIZE";
+
+export type ReleaseCandidateBuildRequest = {
+	action: PlanBoundBuildAction;
+	candidateId: string | null;
+	candidateVersion: number | null;
+	environment: string;
+	entries: ReleaseCandidateScopeEntryInput[];
+	strategy?: MaterializationPlanStrategy;
+	reason: string;
+};
+
+/**
+ * Closes or refreshes the old candidate, checks the plan, creates and starts the new build in one
+ * server transaction. Send the same intent key again to retry the same build after a failure or timeout.
+ */
+export const buildReleaseCandidate = (planId: string, intentKey: string, data: ReleaseCandidateBuildRequest) =>
+	api.post<ReleaseCandidateCommandResult>({
+		url: `${releaseCandidateResource(planId)}/builds`,
+		headers: releaseCandidateWriteHeaders(intentKey),
+		data,
+		timeout: 120000,
+		_skipErrorToast: true,
+	} as any);
+
 export type PlanExecutionPublication = {
     candidateId: string; candidateVersion: number; environment: string; models: string[];
     releaseIds: string[]; bindingVersion: number; canDeploy: boolean;

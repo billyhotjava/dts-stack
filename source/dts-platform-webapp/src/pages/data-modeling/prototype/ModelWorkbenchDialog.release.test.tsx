@@ -50,6 +50,7 @@ beforeAll(() => {
 
 const apiMocks = vi.hoisted(() => ({
 	abandonBuild: vi.fn(),
+	buildCandidate: vi.fn(),
 	cancelCandidate: vi.fn(),
 	createCandidate: vi.fn(),
 	createReplacementCandidate: vi.fn(),
@@ -91,6 +92,7 @@ const apiMocks = vi.hoisted(() => ({
 vi.mock("@/api/modelSpecApi", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/modelSpecApi")>()),
 	abandonReleaseCandidateBuild: apiMocks.abandonBuild,
+	buildReleaseCandidate: apiMocks.buildCandidate,
 	cancelReleaseCandidate: apiMocks.cancelCandidate,
 	createReleaseCandidate: apiMocks.createCandidate,
 	createReplacementReleaseCandidate: apiMocks.createReplacementCandidate,
@@ -362,7 +364,7 @@ describe("release and materialization dispatch", () => {
 		apiMocks.getBuildStatus.mockResolvedValue(deliveryStatusFor(empty));
 		const occupied = candidate("BATCH_WORKBENCH", "BUILT");
 		apiMocks.getWorkbench.mockResolvedValue(workspace(canCancel ? ["CANCEL_CANDIDATE"] : [], occupied));
-		apiMocks.createCandidate.mockRejectedValue({ response: { status: 409, data: {
+		apiMocks.buildCandidate.mockRejectedValue({ response: { status: 409, data: {
 			code: "MODEL_RELEASE_CANDIDATE_ACTIVE_EXISTS", message: "The plan already has an active release candidate",
 		} } });
 		apiMocks.cancelCandidate.mockResolvedValue({ candidate: { ...occupied, status: "CANCELLED" } });
@@ -379,7 +381,7 @@ describe("release and materialization dispatch", () => {
 			expect(container.textContent).toContain("旧发布单已关闭");
 			expect(button("创建并运行")?.disabled).toBe(false);
 			// Cancellation does not automatically create or start another build.
-			expect(apiMocks.createCandidate).toHaveBeenCalledTimes(1);
+			expect(apiMocks.buildCandidate).toHaveBeenCalledTimes(1);
 			expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 		} else {
 			expect(button("确认关闭占用发布单")).toBeUndefined();
@@ -398,9 +400,7 @@ describe("release and materialization dispatch", () => {
 			})),
 		} as ReleaseCandidate;
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["CANCEL_CANDIDATE"], shared));
-		apiMocks.cancelCandidate.mockResolvedValue({ candidate: { ...shared, status: "CANCELLED" } });
-		apiMocks.createCandidate.mockResolvedValue({ candidate: candidate("BATCH_WORKBENCH") });
-		apiMocks.lockCandidate.mockResolvedValue({ candidate: candidate("BATCH_WORKBENCH", "LOCKED") });
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: candidate("BATCH_WORKBENCH", "LOCKED") });
 		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} onClose={vi.fn()} />));
 		await flush();
 		expect(button("替换发布单并构建")?.disabled).toBe(true);
@@ -408,15 +408,18 @@ describe("release and materialization dispatch", () => {
 		await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click());
 		expect(button("替换发布单并构建")?.disabled).toBe(false);
 		await act(async () => button("替换发布单并构建")?.click());
-		expect(apiMocks.cancelCandidate).toHaveBeenCalledWith(model.planId, shared, "idem-1", expect.any(String));
-		expect(apiMocks.createCandidate).toHaveBeenCalledWith(
+		expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 			model.planId,
 			"idem-1",
 			expect.objectContaining({
+				action: "CANCEL_AND_CREATE",
+				candidateId: shared.id,
+				candidateVersion: shared.version,
 				entries: [{ modelSpecId: model.id, sortOrder: 0, selectedReason: "从模型工作台选择" }],
 			}),
 		);
-		expect(apiMocks.lockCandidate).toHaveBeenCalledTimes(1);
+		expect(apiMocks.cancelCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 		expect(
 			apiMocks.previewMaterializationPlan.mock.calls.every(
 				([, request]) => request.requestedModelSpecIds.length === 1 && request.requestedModelSpecIds[0] === model.id,
@@ -442,12 +445,12 @@ describe("release and materialization dispatch", () => {
 		await flush();
 		expect(container.textContent).toContain("MODEL_RELEASE_CANDIDATE_STALE");
 		expect(button("创建并运行")?.disabled).toBe(true);
-		expect(apiMocks.createCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.buildCandidate).not.toHaveBeenCalled();
 	});
 
 	it("keeps a build failure visible when the same model status refreshes", async () => {
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["CREATE_CANDIDATE"], null));
-		apiMocks.createCandidate.mockRejectedValue(new Error("已有候选，请检查构建范围"));
+		apiMocks.buildCandidate.mockRejectedValue(new Error("已有候选，请检查构建范围"));
 		const onClose = vi.fn();
 		const onChanged = vi.fn();
 		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} onClose={onClose} onChanged={onChanged} />));
@@ -475,15 +478,14 @@ describe("release and materialization dispatch", () => {
 		expect(apiMocks.startBuildIntent).toHaveBeenCalledWith(model, "idem-1", {
 			planId: model.planId, environment: "dev", buildMode: "SCHEMA_ONLY",
 		});
-		expect(apiMocks.createCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.buildCandidate).not.toHaveBeenCalled();
 		expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 	});
 
 	it("creates and locks a plan-owned candidate with the selected model UUID", async () => {
 		const created = candidate("BATCH_WORKBENCH");
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["CREATE_CANDIDATE"], null));
-		apiMocks.createCandidate.mockResolvedValue({ candidate: created });
-		apiMocks.lockCandidate.mockResolvedValue({ candidate: created });
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: created });
 
 		await act(async () =>
 			root.render(<ModelWorkbenchDialog canMaintain dialog="build" model={model} onClose={vi.fn()} />),
@@ -493,21 +495,19 @@ describe("release and materialization dispatch", () => {
 
 		expect(apiMocks.getLifecycle).toHaveBeenCalledWith(model.id);
 		expect(apiMocks.compileLifecycle).toHaveBeenCalledWith(model, implementation, "idem-1");
-		expect(apiMocks.createCandidate).toHaveBeenCalledWith(
+		expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 			model.planId,
 			"idem-1",
 			expect.objectContaining({
+				action: "CREATE_CANDIDATE",
+				candidateId: null,
 				entries: [{ modelSpecId: model.id, sortOrder: 0, selectedReason: "从模型工作台选择" }],
-				materializationPlanChecksum: "a".repeat(64),
 				strategy: "WITH_MISSING_UPSTREAMS",
 			}),
 		);
-		expect(apiMocks.lockCandidate).toHaveBeenCalledWith(model.planId, created, "idem-1", "从模型工作台启动构建");
+		expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 		expect(apiMocks.compileLifecycle.mock.invocationCallOrder[0]).toBeLessThan(
-			apiMocks.createCandidate.mock.invocationCallOrder[0],
-		);
-		expect(apiMocks.createCandidate.mock.invocationCallOrder[0]).toBeLessThan(
-			apiMocks.lockCandidate.mock.invocationCallOrder[0],
+			apiMocks.buildCandidate.mock.invocationCallOrder[0],
 		);
 		expect(apiMocks.startBuildIntent).not.toHaveBeenCalled();
 	});
@@ -522,7 +522,7 @@ describe("release and materialization dispatch", () => {
 		await flush();
 		await act(async () => button("创建并运行")?.click());
 
-		expect(apiMocks.createCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.buildCandidate).not.toHaveBeenCalled();
 		expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 		expect(container.textContent).toContain("当前模型代码编译失败");
 	});
@@ -559,8 +559,7 @@ describe("release and materialization dispatch", () => {
 	it("compiles every server-planned BUILD node including an automatically expanded upstream", async () => {
 		const created = candidate("BATCH_WORKBENCH");
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["CREATE_CANDIDATE"], null));
-		apiMocks.createCandidate.mockResolvedValue({ candidate: created });
-		apiMocks.lockCandidate.mockResolvedValue({ candidate: created });
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: created });
 		apiMocks.previewMaterializationPlan.mockResolvedValue({
 			...materializationPreview([model.id]),
 			orderedEntries: [
@@ -583,14 +582,13 @@ describe("release and materialization dispatch", () => {
 		expect(apiMocks.compileLifecycle).toHaveBeenCalledTimes(2);
 		expect(apiMocks.compileLifecycle).toHaveBeenCalledWith(secondModel, implementation, "idem-1");
 		expect(apiMocks.compileLifecycle).toHaveBeenCalledWith(model, implementation, "idem-1");
-		expect(apiMocks.createCandidate).toHaveBeenCalled();
+		expect(apiMocks.buildCandidate).toHaveBeenCalled();
 	});
 
 	it("compiles and submits one bounded candidate scope for multiple selected models", async () => {
 		const created = candidate("BATCH_WORKBENCH");
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["CREATE_CANDIDATE"], null));
-		apiMocks.createCandidate.mockResolvedValue({ candidate: created });
-		apiMocks.lockCandidate.mockResolvedValue({ candidate: created });
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: created });
 
 		await act(async () =>
 			root.render(<ModelPublishDialog canMaintain models={[model, secondModel]} onClose={vi.fn()} />),
@@ -599,7 +597,7 @@ describe("release and materialization dispatch", () => {
 		await act(async () => button("创建并运行 2 个模型")?.click());
 
 		expect(apiMocks.compileLifecycle).toHaveBeenCalledTimes(2);
-		expect(apiMocks.createCandidate).toHaveBeenCalledWith(
+		expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 			model.planId,
 			"idem-1",
 			expect.objectContaining({
@@ -622,7 +620,7 @@ describe("release and materialization dispatch", () => {
 		await act(async () => button("创建并运行")?.click());
 
 		expect(apiMocks.compileLifecycle).not.toHaveBeenCalled();
-		expect(apiMocks.createCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.buildCandidate).not.toHaveBeenCalled();
 		expect(container.textContent).toContain("尚未保存可编译的加工配置");
 	});
 
@@ -810,7 +808,7 @@ describe("release and materialization dispatch", () => {
 				},
 			],
 		});
-		apiMocks.rematerializeCandidate.mockResolvedValue({ candidate: built });
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: built });
 
 		await act(async () =>
 			root.render(<ModelWorkbenchDialog canMaintain dialog="build" model={model} onClose={vi.fn()} />),
@@ -821,13 +819,13 @@ describe("release and materialization dispatch", () => {
 		expect(container.textContent).toContain("关系已核验");
 		await act(async () => button("重新构建")?.click());
 
-		expect(apiMocks.rematerializeCandidate).toHaveBeenCalledWith(
+		expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 			model.planId,
-			built,
 			"idem-1",
 			expect.objectContaining({
+				action: "REMATERIALIZE",
+				candidateId: built.id,
 				entries: [expect.objectContaining({ modelSpecId: model.id })],
-				materializationPlanChecksum: "a".repeat(64),
 			}),
 		);
 	});
@@ -851,7 +849,7 @@ describe("release and materialization dispatch", () => {
 			],
 		} as ReleaseCandidate;
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["RUN_QUALITY", "REMATERIALIZE"], built));
-		apiMocks.rematerializeCandidate.mockResolvedValue({ candidate: built });
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: built });
 
 		await act(async () =>
 			root.render(<ModelWorkbenchDialog canMaintain dialog="build" model={model} onClose={vi.fn()} />),
@@ -864,11 +862,12 @@ describe("release and materialization dispatch", () => {
 			requestedModelSpecIds: [model.id],
 			strategy: "WITH_MISSING_UPSTREAMS",
 		});
-		expect(apiMocks.rematerializeCandidate).toHaveBeenCalledWith(
+		expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 			model.planId,
-			built,
 			"idem-1",
 			expect.objectContaining({
+				action: "REMATERIALIZE",
+				candidateId: built.id,
 				entries: [expect.objectContaining({ modelSpecId: model.id })],
 			}),
 		);
@@ -1029,8 +1028,7 @@ describe("release and materialization dispatch", () => {
 				},
 			]);
 			const replacement = { ...candidate("BATCH_WORKBENCH"), id: "replacement", version: 1 };
-			apiMocks.createCandidate.mockResolvedValue({ candidate: replacement });
-			apiMocks.lockCandidate.mockResolvedValue({ candidate: { ...replacement, status: "BUILDING" } });
+			apiMocks.buildCandidate.mockResolvedValue({ candidate: { ...replacement, status: "BUILDING" } });
 			await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} onClose={vi.fn()} />));
 			await flush();
 			expect(container.textContent).toContain("历史发布单");
@@ -1042,24 +1040,23 @@ describe("release and materialization dispatch", () => {
 				expect(button("创建并运行").disabled).toBe(false);
 				await act(async () => button("创建并运行").click());
 				await flush();
-				expect(apiMocks.createCandidate).toHaveBeenCalledWith(
+				expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 					model.planId,
 					"idem-1",
 					expect.objectContaining({
 						environment: "dev",
 						entries: [expect.objectContaining({ modelSpecId: model.id })],
-						materializationPlanChecksum: "a".repeat(64),
 					}),
 				);
-				expect(apiMocks.lockCandidate).toHaveBeenCalledWith(model.planId, replacement, "idem-1", expect.any(String));
+				expect(apiMocks.buildCandidate.mock.calls[0][2].action).toMatch(/^CREATE_/);
+				expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 			} else {
 				expect(button("创建并运行").disabled).toBe(true);
-				expect(apiMocks.createCandidate).not.toHaveBeenCalled();
+				expect(apiMocks.buildCandidate).not.toHaveBeenCalled();
 			}
 			expect(apiMocks.createReplacementCandidate).not.toHaveBeenCalled();
 			expect(apiMocks.cancelCandidate).not.toHaveBeenCalled();
-			expect(apiMocks.rematerializeCandidate).not.toHaveBeenCalled();
-		},
+			},
 	);
 
 	it("preserves a failed physical observation as a real verification failure", async () => {
@@ -1086,7 +1083,6 @@ describe("release and materialization dispatch", () => {
 
 	it("cancels an unpublished candidate and creates a fresh candidate when the selected scope changed", async () => {
 		const built = candidate("BATCH_WORKBENCH", "BUILT");
-		const cancelled = { ...built, status: "CANCELLED", version: 5 } as ReleaseCandidate;
 		const replacement = {
 			...candidate("BATCH_WORKBENCH"),
 			id: "30000000-0000-0000-0000-000000000002",
@@ -1094,9 +1090,7 @@ describe("release and materialization dispatch", () => {
 			entries: [{ modelSpecId: secondModel.id, revision: model.revision, checksum: model.checksum }],
 		} as ReleaseCandidate;
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["RUN_QUALITY", "CANCEL_CANDIDATE", "REMATERIALIZE"], built));
-		apiMocks.cancelCandidate.mockResolvedValue({ candidate: cancelled });
-		apiMocks.createCandidate.mockResolvedValue({ candidate: replacement });
-		apiMocks.lockCandidate.mockResolvedValue({ candidate: replacement });
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: replacement });
 
 		await act(async () => root.render(<ModelPublishDialog canMaintain models={[secondModel]} onClose={vi.fn()} />));
 		await flush();
@@ -1105,32 +1099,22 @@ describe("release and materialization dispatch", () => {
 		expect(button("替换发布单并构建")?.disabled).toBe(false);
 		await act(async () => button("替换发布单并构建")?.click());
 
-		expect(apiMocks.cancelCandidate).toHaveBeenCalledWith(
-			model.planId,
-			built,
-			"idem-1",
-			"所选模型范围已变化，关闭旧发布单",
-		);
-		expect(apiMocks.createCandidate).toHaveBeenCalledWith(
+		expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 			model.planId,
 			"idem-1",
 			expect.objectContaining({
+				action: "CANCEL_AND_CREATE",
+				candidateId: built.id,
+				candidateVersion: built.version,
 				entries: [{ modelSpecId: secondModel.id, sortOrder: 0, selectedReason: "从模型工作台选择" }],
 			}),
 		);
-		expect(apiMocks.rematerializeCandidate).not.toHaveBeenCalled();
-		expect(apiMocks.createReplacementCandidate).not.toHaveBeenCalled();
-		expect(apiMocks.lockCandidate).toHaveBeenCalledWith(
-			model.planId,
-			replacement,
-			"idem-1",
-			"从模型工作台启动新范围构建",
-		);
+		expect(apiMocks.cancelCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 	});
 
 	it("refreshes a drifted candidate and creates a fresh candidate when the selected scope is different", async () => {
 		const reviewPending = candidate("BATCH_WORKBENCH", "REVIEW_PENDING");
-		const stale = { ...reviewPending, status: "STALE", version: 5 } as ReleaseCandidate;
 		const created = {
 			...candidate("BATCH_WORKBENCH"),
 			id: "30000000-0000-0000-0000-000000000002",
@@ -1138,50 +1122,35 @@ describe("release and materialization dispatch", () => {
 			entries: [{ modelSpecId: secondModel.id, revision: model.revision, checksum: model.checksum }],
 		} as ReleaseCandidate;
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["REFRESH_CANDIDATE"], reviewPending));
-		apiMocks.refreshCandidate.mockResolvedValue({ candidate: stale });
-		apiMocks.createCandidate.mockResolvedValue({ candidate: created });
-		apiMocks.lockCandidate.mockResolvedValue({ candidate: created });
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: { ...created, status: "BUILDING", version: 2 } });
 
 		await act(async () => root.render(<ModelPublishDialog canMaintain models={[secondModel]} onClose={vi.fn()} />));
 		await flush();
 		await act(async () => button("按新范围重新构建")?.click());
 
-		expect(apiMocks.refreshCandidate).toHaveBeenCalledWith(
-			model.planId,
-			reviewPending,
-			"idem-1",
-			"模型已发生新修订，废弃旧发布单",
-		);
-		expect(apiMocks.createCandidate).toHaveBeenCalledWith(
+		expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 			model.planId,
 			"idem-1",
 			expect.objectContaining({
+				action: "REFRESH_AND_CREATE",
+				candidateId: reviewPending.id,
+				candidateVersion: reviewPending.version,
 				entries: [{ modelSpecId: secondModel.id, sortOrder: 0, selectedReason: "从模型工作台选择" }],
 			}),
 		);
-		expect(apiMocks.createReplacementCandidate).not.toHaveBeenCalled();
-		expect(apiMocks.lockCandidate).toHaveBeenCalledWith(model.planId, created, "idem-1", "从模型工作台启动新范围构建");
+		expect(apiMocks.refreshCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 	});
 
 	it("supersedes a drifted review candidate and builds a replacement without reviewer approval", async () => {
 		const reviewPending = candidate("BATCH_WORKBENCH", "REVIEW_PENDING");
-		const stale = { ...reviewPending, status: "STALE", version: 5 } as ReleaseCandidate;
 		const replacement = {
 			...candidate("BATCH_WORKBENCH"),
 			id: "30000000-0000-0000-0000-000000000002",
 			version: 1,
 		} as ReleaseCandidate;
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["REFRESH_CANDIDATE"], reviewPending));
-		apiMocks.refreshCandidate.mockResolvedValue({ candidate: stale });
-		apiMocks.createReplacementCandidate.mockResolvedValue({ candidate: replacement });
-		apiMocks.lockCandidate.mockResolvedValue({ candidate: replacement });
-		apiMocks.previewMaterializationPlan.mockImplementation(
-			(_planId: string, request: { requestedModelSpecIds: string[] }) =>
-				Promise.resolve({
-					...materializationPreview(request.requestedModelSpecIds),
-					planChecksum: (apiMocks.refreshCandidate.mock.calls.length ? "e" : "a").repeat(64),
-				}),
-		);
+		apiMocks.buildCandidate.mockResolvedValue({ candidate: { ...replacement, status: "BUILDING", version: 2 } });
 
 		await act(async () =>
 			root.render(<ModelWorkbenchDialog canMaintain dialog="build" model={model} onClose={vi.fn()} />),
@@ -1189,47 +1158,28 @@ describe("release and materialization dispatch", () => {
 		await flush();
 		await act(async () => button("按新修订重新构建")?.click());
 
-		expect(apiMocks.refreshCandidate).toHaveBeenCalledWith(
+		// Refresh, plan check, replacement and start run server-side as one transaction.
+		expect(apiMocks.buildCandidate).toHaveBeenCalledWith(
 			model.planId,
-			reviewPending,
-			"idem-1",
-			"模型已发生新修订，废弃旧发布单",
-		);
-		expect(apiMocks.createReplacementCandidate).toHaveBeenCalledWith(
-			model.planId,
-			stale,
 			"idem-1",
 			expect.objectContaining({
+				action: "REFRESH_AND_REPLACE",
+				candidateId: reviewPending.id,
+				candidateVersion: reviewPending.version,
 				entries: [{ modelSpecId: model.id, sortOrder: 0, selectedReason: "从模型工作台选择" }],
-				materializationPlanChecksum: "e".repeat(64),
 			}),
 		);
-		expect(apiMocks.lockCandidate).toHaveBeenCalledWith(
-			model.planId,
-			replacement,
-			"idem-1",
-			"从模型工作台启动新修订构建",
-		);
-		expect(apiMocks.refreshCandidate.mock.invocationCallOrder[0]).toBeLessThan(
-			apiMocks.previewMaterializationPlan.mock.invocationCallOrder.at(-1) ?? 0,
-		);
-		expect(apiMocks.previewMaterializationPlan.mock.invocationCallOrder.at(-1) ?? 0).toBeLessThan(
-			apiMocks.createReplacementCandidate.mock.invocationCallOrder[0],
-		);
-		expect(apiMocks.createReplacementCandidate.mock.invocationCallOrder[0]).toBeLessThan(
-			apiMocks.lockCandidate.mock.invocationCallOrder[0],
-		);
-		expect(apiMocks.rematerializeCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.refreshCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.createReplacementCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.lockCandidate).not.toHaveBeenCalled();
 	});
 
-	it("reloads authoritative candidate and plan state after a partially applied build failure", async () => {
+	it("reloads authoritative candidate and plan state after a failed build intent", async () => {
+		let keys = 0;
+		(crypto.randomUUID as unknown as ReturnType<typeof vi.fn>).mockImplementation(() => `key-${++keys}`);
 		const reviewPending = candidate("BATCH_WORKBENCH", "REVIEW_PENDING");
-		const stale = { ...reviewPending, status: "STALE", version: 5 } as ReleaseCandidate;
-		apiMocks.getWorkbench
-			.mockResolvedValueOnce(workspace(["REFRESH_CANDIDATE"], reviewPending))
-			.mockResolvedValue(workspace(["CREATE_REPLACEMENT_CANDIDATE"], stale));
-		apiMocks.refreshCandidate.mockResolvedValue({ candidate: stale });
-		apiMocks.createReplacementCandidate.mockRejectedValue(new Error("替代发布单创建失败"));
+		apiMocks.getWorkbench.mockResolvedValue(workspace(["REFRESH_CANDIDATE"], reviewPending));
+		apiMocks.buildCandidate.mockRejectedValue(new Error("替代发布单创建失败"));
 
 		await act(async () =>
 			root.render(<ModelWorkbenchDialog canMaintain dialog="build" model={model} onClose={vi.fn()} />),
@@ -1238,11 +1188,19 @@ describe("release and materialization dispatch", () => {
 		await act(async () => button("按新修订重新构建")?.click());
 		await flush();
 
-		expect(apiMocks.refreshCandidate).toHaveBeenCalled();
-		expect(apiMocks.createReplacementCandidate).toHaveBeenCalled();
+		expect(apiMocks.buildCandidate).toHaveBeenCalledTimes(1);
+		expect(apiMocks.refreshCandidate).not.toHaveBeenCalled();
 		expect(apiMocks.getWorkbench).toHaveBeenCalledTimes(2);
-		expect(apiMocks.previewMaterializationPlan.mock.calls.length).toBeGreaterThanOrEqual(5);
+		expect(apiMocks.previewMaterializationPlan.mock.invocationCallOrder.at(-1) ?? 0).toBeGreaterThan(
+			apiMocks.buildCandidate.mock.invocationCallOrder[0],
+		);
 		expect(container.textContent).toContain("替代发布单创建失败");
+
+		// Retrying the same intent reuses its key so the server can replay what already committed.
+		await act(async () => button("按新修订重新构建")?.click());
+		await flush();
+		expect(apiMocks.buildCandidate).toHaveBeenCalledTimes(2);
+		expect(apiMocks.buildCandidate.mock.calls[1][1]).toBe(apiMocks.buildCandidate.mock.calls[0][1]);
 	});
 
 	it("publishes a batch candidate through the plan-owned endpoint", async () => {
@@ -1533,7 +1491,7 @@ describe("release and materialization dispatch", () => {
 		expect(button("修复部署")).toBeUndefined();
 		expect(apiMocks.repairExecutionBinding).not.toHaveBeenCalled();
 		expect(apiMocks.compileLifecycle).not.toHaveBeenCalled();
-		expect(apiMocks.createCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.buildCandidate).not.toHaveBeenCalled();
 	});
 
 	it("does not rebuild or run an unchanged published model and points to 调度计划", async () => {
@@ -1600,7 +1558,7 @@ describe("release and materialization dispatch", () => {
 		expect(container.innerHTML).toContain(`href="/ops/instances?tab=schedule&amp;planId=${model.planId}"`);
 		expect(apiMocks.runExecutionNow).not.toHaveBeenCalled();
 		expect(apiMocks.compileLifecycle).not.toHaveBeenCalled();
-		expect(apiMocks.createCandidate).not.toHaveBeenCalled();
+		expect(apiMocks.buildCandidate).not.toHaveBeenCalled();
 	});
 
 	it("allows a release reviewer to act from server duties without model-maintainer permission", async () => {

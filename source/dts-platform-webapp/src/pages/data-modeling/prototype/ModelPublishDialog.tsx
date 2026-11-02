@@ -6,8 +6,6 @@ import {
 	abandonReleaseCandidateBuild,
 	approveReleaseCandidateReview,
 	cancelReleaseCandidate,
-	createReleaseCandidate,
-	createReplacementReleaseCandidate,
 	getModelMaterializationStatuses,
 	getModelLifecycle,
 	getModelBuildWorkspace,
@@ -16,13 +14,13 @@ import {
 	type MaterializationPlanPreview,
 	type MaterializationPlanStrategy,
 	type ModelMaterializationStatus,
+	type PlanBoundBuildAction,
+	buildReleaseCandidate,
 	previewMaterializationPlan,
 	publishReleaseCandidate,
 	type ReleaseCandidateEntryEvidence,
 	type ReleaseCandidateWorkbench,
-	refreshReleaseCandidate,
 	rejectReleaseCandidateReview,
-	rematerializeReleaseCandidate,
 	rerunReleaseCandidateGovernanceQuality,
 	retryReleaseCandidate,
 	retryReleaseCandidateRegistration,
@@ -105,6 +103,7 @@ export function ModelPublishDialog({
 	const [environment, setEnvironment] = useState(initialEnvironment);
 	const [strategy, setStrategy] = useState<MaterializationPlanStrategy>("WITH_MISSING_UPSTREAMS");
 	const [reason, setReason] = useState("从模型工作台发布");
+	const buildIntent = useRef<{ signature: string; key: string } | null>(null);
 	const [workspace, setWorkspace] = useState<ReleaseCandidateWorkbench | null>(null);
 	const [materializations, setMaterializations] = useState<ModelMaterializationStatus[]>([]);
 	const [materializationPlan, setMaterializationPlan] = useState<MaterializationPlanPreview | null>(null);
@@ -365,67 +364,30 @@ export function ModelPublishDialog({
 			} else if (buildAction !== "RETRY_BUILD") {
 				await compileSelectedModels(selection);
 			}
-			let planFence = checkedPlan
-				? { materializationPlanChecksum: checkedPlan.planChecksum, strategy: checkedPlan.strategy }
-				: {};
-			if (buildAction === "CREATE_CANDIDATE") {
-				const created = await createReleaseCandidate(planId, crypto.randomUUID(), {
+			if (requiresPlan && checkedPlan && buildAction && PLAN_BOUND_BUILD_ACTIONS.has(buildAction)) {
+				// One server transaction per build intent. The key is kept until the build has started, so a
+				// retry after a failure or timeout replays what already committed instead of conflicting with it.
+				const signature = JSON.stringify([
+					buildAction,
+					candidate?.id ?? null,
+					candidate?.version ?? null,
 					environment,
-					entries: materializationRequestEntries,
-					reason: batch ? "从模型列表创建批量构建发布单" : "从模型工作台创建单模型发布单",
-					...planFence,
-				});
-				await lockReleaseCandidate(planId, created.candidate, crypto.randomUUID(), "从模型工作台启动构建");
-			} else if (buildAction === "REMATERIALIZE" && candidate) {
-				await rematerializeReleaseCandidate(planId, candidate, crypto.randomUUID(), {
-					environment,
-					entries: materializationRequestEntries,
-					reason: batch ? "从模型列表重新构建所选模型" : "从模型工作台重新构建",
-					...planFence,
-				});
-			} else if (
-				(buildAction === "REFRESH_AND_CREATE" ||
-					buildAction === "CREATE_AFTER_TERMINAL" ||
-					buildAction === "CANCEL_AND_CREATE") &&
-				candidate
-			) {
-				if (buildAction === "REFRESH_AND_CREATE")
-					await refreshReleaseCandidate(planId, candidate, crypto.randomUUID(), "模型已发生新修订，废弃旧发布单");
-				else if (buildAction === "CANCEL_AND_CREATE")
-					await cancelReleaseCandidate(planId, candidate, crypto.randomUUID(), "所选模型范围已变化，关闭旧发布单");
-				if (buildAction !== "CREATE_AFTER_TERMINAL") {
-					checkedPlan = await requireCurrentMaterializationPlan("发布单更新后依赖计划存在阻断。");
-					planFence = {
-						materializationPlanChecksum: checkedPlan.planChecksum,
-						strategy: checkedPlan.strategy,
-					};
+					strategy,
+					materializationRequestEntries,
+				]);
+				if (buildIntent.current?.signature !== signature) {
+					buildIntent.current = { signature, key: crypto.randomUUID() };
 				}
-				const created = await createReleaseCandidate(planId, crypto.randomUUID(), {
+				await buildReleaseCandidate(planId, buildIntent.current.key, {
+					action: buildAction as PlanBoundBuildAction,
+					candidateId: candidate?.id ?? null,
+					candidateVersion: candidate?.version ?? null,
 					environment,
 					entries: materializationRequestEntries,
-					reason: batch ? "从模型列表按新范围创建发布单" : "从模型工作台按新范围创建发布单",
-					...planFence,
+					strategy: checkedPlan.strategy,
+					reason: batch ? "从模型列表构建所选模型" : "从模型工作台构建",
 				});
-				await lockReleaseCandidate(planId, created.candidate, crypto.randomUUID(), "从模型工作台启动新范围构建");
-			} else if ((buildAction === "REFRESH_AND_REPLACE" || buildAction === "CREATE_REPLACEMENT") && candidate) {
-				let source = candidate;
-				if (buildAction === "REFRESH_AND_REPLACE") {
-					source = (
-						await refreshReleaseCandidate(planId, candidate, crypto.randomUUID(), "模型已发生新修订，废弃旧发布单")
-					).candidate;
-					checkedPlan = await requireCurrentMaterializationPlan("发布单刷新后依赖计划存在阻断。");
-					planFence = {
-						materializationPlanChecksum: checkedPlan.planChecksum,
-						strategy: checkedPlan.strategy,
-					};
-				}
-				const replacement = await createReplacementReleaseCandidate(planId, source, crypto.randomUUID(), {
-					environment,
-					entries: materializationRequestEntries,
-					reason: batch ? "从模型列表按新修订创建替代发布单" : "从模型工作台按新修订创建替代发布单",
-					...planFence,
-				});
-				await lockReleaseCandidate(planId, replacement.candidate, crypto.randomUUID(), "从模型工作台启动新修订构建");
+				buildIntent.current = null;
 			} else if (buildAction === "RETRY_BUILD" && candidate) {
 				await retryReleaseCandidate(planId, candidate, crypto.randomUUID(), "从模型工作台重试构建");
 			} else if (candidate?.origin === "BATCH_WORKBENCH") {
