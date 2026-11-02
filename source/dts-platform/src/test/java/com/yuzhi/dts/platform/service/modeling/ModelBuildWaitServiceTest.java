@@ -66,6 +66,18 @@ class ModelBuildWaitServiceTest {
     }
 
     @Test
+    void aPlanThatJustAskedToBuildIsLookedAtFirst() {
+        when(waits.waiting(GROUP)).thenReturn(List.of());
+
+        service.prioritize(TENANT, PLAN, "dev");
+        service.prioritize(TENANT, PLAN, "dev");
+        service.reconcile();
+
+        verify(waits).waiting(GROUP);
+        verify(waits, never()).nextGroup(any());
+    }
+
+    @Test
     void waitsWhileTheStructureBuildIsStillRunning() {
         when(waits.waiting(GROUP)).thenReturn(List.of(dimWait, dwdWait));
         when(waits.structureStatus(TENANT, STRUCTURE)).thenReturn("BUILDING");

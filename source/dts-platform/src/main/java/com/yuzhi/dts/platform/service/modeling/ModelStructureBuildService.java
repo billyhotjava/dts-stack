@@ -57,9 +57,18 @@ public class ModelStructureBuildService {
     }
 
     /** {@code strategy} is used for the trial builds that follow once ODS has data; null means with missing upstreams. */
-    public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy) {
+    /**
+     * {@code waitFor} names the models whose trial build should follow; null means every requested model. Upstream
+     * tables built along with a selection are listed in {@code modelSpecIds} only: their data comes with the trial.
+     */
+    public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy,
+        List<UUID> waitFor) {
+        public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy) {
+            this(environment, modelSpecIds, reason, strategy, null);
+        }
+
         public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason) {
-            this(environment, modelSpecIds, reason, null);
+            this(environment, modelSpecIds, reason, null, null);
         }
     }
 
@@ -195,10 +204,14 @@ public class ModelStructureBuildService {
         List<ResolvedModel> models, UUID structureCandidateId) {
         if (waits == null) return 0;
         Strategy strategy = command.strategy() == null ? Strategy.WITH_MISSING_UPSTREAMS : command.strategy();
-        waits.register(tenantId, planId, command.environment().trim(), strategy.name(), actorId, structureCandidateId,
-            models.stream().map(model -> new ModelBuildWaitRepository.NewWait(model.model().id(), model.model().revision(),
-                model.implementation().implementationRevision())).toList());
-        return models.size();
+        Set<UUID> waitFor = command.waitFor() == null ? null : Set.copyOf(command.waitFor());
+        List<ModelBuildWaitRepository.NewWait> rows = models.stream()
+            .filter(model -> waitFor == null || waitFor.contains(model.model().id()))
+            .map(model -> new ModelBuildWaitRepository.NewWait(model.model().id(), model.model().revision(),
+                model.implementation().implementationRevision())).toList();
+        if (rows.isEmpty()) return 0;
+        waits.register(tenantId, planId, command.environment().trim(), strategy.name(), actorId, structureCandidateId, rows);
+        return rows.size();
     }
 
     /**

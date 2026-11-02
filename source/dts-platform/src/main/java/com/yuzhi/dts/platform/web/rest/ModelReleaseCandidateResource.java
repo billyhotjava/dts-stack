@@ -63,6 +63,8 @@ public class ModelReleaseCandidateResource {
     private com.yuzhi.dts.platform.service.modeling.ModelBuildWaitService buildWaits;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.ModelCheckService checks;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService progress;
     private final CandidateQualityRuleContextService qualityContext;
     private final CandidateGovernanceQualityRerunService governanceQualityReruns;
     private final WarehousePlanActorProvider actorProvider;
@@ -290,6 +292,49 @@ public class ModelReleaseCandidateResource {
     }
 
     public record CheckRequest(
+        String environment,
+        List<UUID> modelSpecIds,
+        com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy
+    ) {}
+
+    /** Stages 4 to 6 per model, with the one action the page offers next. */
+    @PostMapping("/progress")
+    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.ProgressView>> progress(
+        @PathVariable UUID planId,
+        @RequestBody(required = false) ProgressRequest request
+    ) {
+        ProgressRequest body = requiredRequest(request, "progress request");
+        if (progress == null) throw new IllegalStateException("Release progress service is not available");
+        return ResponseEntity.ok(ApiResponses.ok(progress.progress(serverTenantId, actorId(), planId, body.environment(), body.modelSpecIds())));
+    }
+
+    public record ProgressRequest(String environment, List<UUID> modelSpecIds) {}
+
+    /** The build button: closes releases that cannot go on, builds the missing tables and queues the trial builds. */
+    @PostMapping("/progress/build")
+    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildResult>> buildFromProgress(
+        @PathVariable UUID planId,
+        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+        @RequestBody(required = false) ProgressBuildRequest request
+    ) {
+        String key = requiredIdempotencyKey(idempotencyKey);
+        ProgressBuildRequest body = requiredRequest(request, "build request");
+        if (progress == null) throw new IllegalStateException("Release progress service is not available");
+        String tenant = serverTenantId;
+        String actor = actorId();
+        var result = progress.build(tenant, actor, planId, key,
+            new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildCommand(
+                body.environment(), body.modelSpecIds(), body.strategy()));
+        if (result.started() && buildWaits != null) buildWaits.prioritize(tenant, planId, body.environment().trim());
+        // Read after the build committed, so the page shows the new state right away.
+        var view = progress.progress(tenant, actor, planId, body.environment(), body.modelSpecIds());
+        return ResponseEntity.ok(ApiResponses.ok(new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.BuildResult(
+            result.started(), result.structureBuild(), view)));
+    }
+
+    public record ProgressBuildRequest(
         String environment,
         List<UUID> modelSpecIds,
         com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy

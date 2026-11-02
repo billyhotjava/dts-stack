@@ -86,6 +86,8 @@ public class ModelBuildWaitService {
     private final ModelReleaseCandidateBuildService builds;
     private final ModelingExecutionAuthorization authorization;
     private Group cursor;
+    /** Plans whose user just asked to build; the next ticks look at them before the round-robin. */
+    private final java.util.Queue<Group> urgent = new java.util.concurrent.ConcurrentLinkedQueue<>();
 
     public ModelBuildWaitService(
         ModelBuildWaitRepository waits,
@@ -117,12 +119,28 @@ public class ModelBuildWaitService {
         return cancelled;
     }
 
+    /** Looks at this plan on the next tick instead of waiting for its round-robin turn. */
+    public void prioritize(String tenantId, UUID planId, String environment) {
+        Group group = new Group(tenantId, planId, environment);
+        if (!urgent.contains(group)) urgent.add(group);
+    }
+
     /** One plan per tick, round-robin, so one plan that cannot start never holds up the others. */
     @Scheduled(
         fixedDelayString = "${dts.modeling.build-wait-delay-ms:15000}",
         initialDelayString = "${dts.modeling.build-wait-initial-delay-ms:45000}"
     )
     public synchronized void reconcile() {
+        Group first = urgent.poll();
+        if (first != null) {
+            try {
+                advance(first);
+            } catch (RuntimeException failure) {
+                LOG.warn("event=model_build_wait_deferred plan={} environment={} reason={}", first.planId(),
+                    first.environment(), failure.getClass().getSimpleName(), failure);
+            }
+            return;
+        }
         var next = waits.nextGroup(cursor);
         if (next.isEmpty()) {
             cursor = null;

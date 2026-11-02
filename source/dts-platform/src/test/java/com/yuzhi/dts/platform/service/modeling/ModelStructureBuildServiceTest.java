@@ -138,6 +138,20 @@ class ModelStructureBuildServiceTest {
     }
 
     @Test
+    void onlyTheNamedModelsWaitForATrialBuild() {
+        resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id", "name")));
+        when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of());
+        var existing = table("dwd_patent", true, "ID", "name");
+        when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
+
+        var result = service.start(TENANT, ACTOR, PLAN, "intent-5",
+            new StructureBuildCommand("dev", List.of(DWD), null, null, List.of(DWS)));
+
+        assertThat(result.waiting()).isZero();
+        verifyNoInteractions(waits);
+    }
+
+    @Test
     void replaysTheSameIntentWithoutResolvingAgain() {
         CandidateView existing = candidate(DeliveryStatus.BUILDING);
         when(repository.findByIdempotencyKey(TENANT, ModelStructureBuildService.key("intent-3", "create")))
