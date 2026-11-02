@@ -91,8 +91,11 @@ export const getModelDeliveryStatus = (id: string, environment?: string, candida
 	} as any);
 
 export const getModelBuildStatus = (id: string, environment?: string, candidateId?: string) =>
-	api.get<ModelDeliveryStatus>({ url: `/modeling/model-specs/${encodeURIComponent(id)}/build-status`,
-		params: { environment, candidateId: candidateId || undefined }, _skipErrorToast: true } as any);
+	api.get<ModelDeliveryStatus>({
+		url: `/modeling/model-specs/${encodeURIComponent(id)}/build-status`,
+		params: { environment, candidateId: candidateId || undefined },
+		_skipErrorToast: true,
+	} as any);
 
 /** F15 K1: per-row build and publication facts for the modeling workbench; never quality or serving state. */
 export type ModelPublishedRelease = {
@@ -101,15 +104,24 @@ export type ModelPublishedRelease = {
 	environment: string | null;
 	publishedAt: string;
 };
+/**
+ * The modeling list also shows structure builds: STRUCTURE_READY (tables created empty, no trial yet) and
+ * WAITING_DATA (tables created, the trial starts once the tables in waitingFor receive data).
+ */
+export type ModelWorkbenchBuild = Omit<ModelingResult, "state"> & {
+	state: DeliveryStepState | "STRUCTURE_READY" | "WAITING_DATA";
+};
 export type ModelWorkbenchSummary = {
 	modelSpecId: string;
 	modelRevision: number;
 	modelChecksum: string | null;
 	readState: "OK" | "FAILED";
 	reasonCode: string | null;
-	build: ModelingResult | null;
+	build: ModelWorkbenchBuild | null;
 	publishedReadState: "OK" | "FAILED";
 	published: ModelPublishedRelease | null;
+	/** ODS tables the model waits for; only with build state WAITING_DATA. Older servers omit it. */
+	waitingFor?: string[];
 };
 export const MODEL_WORKBENCH_SUMMARY_LIMIT = 50;
 export const getModelWorkbenchSummaries = (modelSpecIds: string[], environment?: string, signal?: AbortSignal) =>
@@ -121,5 +133,5 @@ export const getModelWorkbenchSummaries = (modelSpecIds: string[], environment?:
 	} as any);
 
 export function normalizeModelWizardStep(value: string | null): ModelWizardStep | null {
-	return value === "delivery" || MODEL_WIZARD_STEPS.some(step => step === value) ? (value as ModelWizardStep) : null;
+	return value === "delivery" || MODEL_WIZARD_STEPS.some((step) => step === value) ? (value as ModelWizardStep) : null;
 }

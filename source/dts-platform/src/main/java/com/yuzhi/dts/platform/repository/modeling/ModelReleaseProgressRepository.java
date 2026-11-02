@@ -43,9 +43,11 @@ public class ModelReleaseProgressRepository {
         return result;
     }
 
+    /** The latest structure build of each model's current revision; a null environment means any environment. */
     public Map<UUID, StructureBuild> latestStructureBuilds(String tenantId, UUID planId, String environment, List<UUID> modelIds) {
         Map<UUID, StructureBuild> result = new LinkedHashMap<>();
         if (modelIds.isEmpty()) return result;
+        boolean anyEnvironment = environment == null || environment.isBlank();
         jdbc.query(
             """
             with evidence as (
@@ -67,7 +69,7 @@ public class ModelReleaseProgressRepository {
                        and i.implementation_revision = e.implementation_revision
                        and i.current_implementation_checksum = e.implementation_checksum
                        and i.ownership = e.implementation_mode
-                     where c.tenant_id = ? and c.plan_id = ? and c.environment = ?
+                     where c.tenant_id = ? and c.plan_id = ?%s
                        and e.model_spec_id in (%s)
                   ) l
                   left join lateral (
@@ -112,18 +114,26 @@ public class ModelReleaseProgressRepository {
                         else null end as structure_message
               from evidence
              order by model_spec_id, attempted_at desc, candidate_id desc
-            """.formatted(placeholders(modelIds)),
+            """.formatted(anyEnvironment ? "" : " and c.environment = ?", placeholders(modelIds)),
             row -> {
                 result.put(row.getObject("model_spec_id", UUID.class), new StructureBuild(
                     row.getObject("candidate_id", UUID.class), row.getString("structure_status"), row.getString("structure_message")));
             },
-            arguments(tenantId, planId, environment, modelIds)
+            anyEnvironment ? arguments(tenantId, planId, modelIds) : arguments(tenantId, planId, environment, modelIds)
         );
         return result;
     }
 
     private static String placeholders(List<UUID> ids) {
         return String.join(",", Collections.nCopies(ids.size(), "?"));
+    }
+
+    private static Object[] arguments(String tenantId, UUID planId, List<UUID> ids) {
+        List<Object> args = new ArrayList<>();
+        args.add(tenantId);
+        args.add(planId);
+        args.addAll(ids);
+        return args.toArray();
     }
 
     private static Object[] arguments(String tenantId, UUID planId, String environment, List<UUID> ids) {

@@ -96,10 +96,25 @@ class ModelReleaseProgressRepositoryPostgresIT {
             .containsEntry(model, new ModelReleaseProgressRepository.StructureBuild(current, "STRUCTURE_READY", null));
     }
 
+    @Test
+    void withoutAnEnvironmentTheLatestStructureBuildOfAnyEnvironmentCounts() {
+        addBuild("STRUCTURE_FAILED", 2, CURRENT_CHECKSUM, 1);
+        UUID test = addBuild("STRUCTURE_READY", 2, CURRENT_CHECKSUM, 2, "test");
+
+        assertThat(repository.latestStructureBuilds(TENANT, plan, null, List.of(model)))
+            .containsEntry(model, new ModelReleaseProgressRepository.StructureBuild(test, "STRUCTURE_READY", null));
+        assertThat(repository.latestStructureBuilds(TENANT, plan, "dev", List.of(model)).get(model).status())
+            .isEqualTo("STRUCTURE_FAILED");
+    }
+
     private UUID addBuild(String status, int revision, String checksum, int second) {
+        return addBuild(status, revision, checksum, second, "dev");
+    }
+
+    private UUID addBuild(String status, int revision, String checksum, int second, String environment) {
         UUID candidate = UUID.randomUUID();
         jdbc.update("insert into modeling_model_release_candidate values (?,?,?,?,?,?,now()+(? * interval '1 second'),?)",
-            TENANT, candidate, plan, "dev", "STRUCTURE_BUILD", status, second, "postgres");
+            TENANT, candidate, plan, environment, "STRUCTURE_BUILD", status, second, "postgres");
         jdbc.update("insert into modeling_model_release_candidate_entry values (?,?,?,?,?,?,?,?,?)",
             TENANT, candidate, plan, model, revision, checksum, 4, CURRENT_CHECKSUM, "DBT_MANAGED");
         UUID run = UUID.randomUUID();

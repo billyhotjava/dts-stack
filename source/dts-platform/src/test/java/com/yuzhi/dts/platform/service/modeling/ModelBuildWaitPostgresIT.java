@@ -172,6 +172,24 @@ class ModelBuildWaitPostgresIT {
         assertThat(jdbc.queryForObject("select count(*) from trial_side_effect", Integer.class)).isZero();
     }
 
+    @Test
+    void waitingAfterReadsOnlyTheOpenWaitsOfTheGivenStructureBuilds() {
+        UUID structure = UUID.randomUUID();
+        UUID otherStructure = UUID.randomUUID();
+        UUID cancelledModel = UUID.randomUUID();
+        UUID otherModel = UUID.randomUUID();
+        waits.register(TENANT, plan, "dev", "WITH_MISSING_UPSTREAMS", ACTOR, structure,
+            List.of(new NewWait(model, 1, 1), new NewWait(cancelledModel, 1, 1)));
+        waits.register(TENANT, plan, "dev", "WITH_MISSING_UPSTREAMS", ACTOR, otherStructure, List.of(new NewWait(otherModel, 1, 1)));
+        waits.cancel(TENANT, plan, "dev", List.of(cancelledModel), ACTOR);
+
+        assertThat(waits.waitingAfter(TENANT, List.of(structure))).extracting(ModelBuildWaitRepository.Wait::modelSpecId).containsExactly(model);
+        assertThat(waits.waitingAfter(TENANT, List.of(structure, otherStructure)))
+            .extracting(ModelBuildWaitRepository.Wait::modelSpecId).containsExactlyInAnyOrder(model, otherModel);
+        assertThat(waits.waitingAfter("other-tenant", List.of(structure))).isEmpty();
+        assertThat(waits.waitingAfter(TENANT, List.of())).isEmpty();
+    }
+
     private void register() {
         waits.register(TENANT, plan, "dev", "WITH_MISSING_UPSTREAMS", ACTOR, null, List.of(new NewWait(model, 1, 1)));
     }

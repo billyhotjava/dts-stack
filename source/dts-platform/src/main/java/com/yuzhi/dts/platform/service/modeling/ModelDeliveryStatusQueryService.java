@@ -14,10 +14,18 @@ import com.yuzhi.dts.platform.service.modeling.serving.CatalogModelSemanticSyncC
 import com.yuzhi.dts.platform.service.modeling.serving.CatalogModelSemanticSyncCommandService.ServingSyncView;
 import com.yuzhi.dts.platform.repository.modeling.ModelPublishedReleaseReadRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelPublishedReleaseReadRepository.PublishedRelease;
+import com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.Wait;
+import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.StructureBuild;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,6 +43,8 @@ public class ModelDeliveryStatusQueryService {
     private final CatalogModelSemanticSyncCommandService serving;
     private final CandidateQualityRuleContextService qualityContexts;
     private final ModelPublishedReleaseReadRepository publishedReleases;
+    private ModelReleaseProgressRepository structureBuilds;
+    private ModelBuildWaitRepository buildWaits;
     private static final Logger LOG = LoggerFactory.getLogger(ModelDeliveryStatusQueryService.class);
 
     public ModelDeliveryStatusQueryService(
@@ -64,6 +74,13 @@ public class ModelDeliveryStatusQueryService {
         this.publishedReleases = publishedReleases;
     }
 
+    /** Lets the modeling list show structure builds and the ODS tables a model waits for. */
+    @Autowired(required = false)
+    void useStructureProgress(ModelReleaseProgressRepository structureBuilds, ModelBuildWaitRepository buildWaits) {
+        this.structureBuilds = structureBuilds;
+        this.buildWaits = buildWaits;
+    }
+
     /**
      * F15 K1: build and publication summaries for one workbench page. Reads only the model, its implementation
      * and release-candidate ledgers plus the local release history; never quality contexts or serving sync, so a
@@ -87,6 +104,7 @@ public class ModelDeliveryStatusQueryService {
             }
         }
         List<WorkbenchSummaryView> rows = new ArrayList<>(ids.size());
+        Map<UUID, List<Integer>> undecidedByPlan = new LinkedHashMap<>();
         for (UUID id : ids) {
             PublishedRelease release = published.get(id);
             PublishedReleaseView releaseView = release == null ? null
@@ -96,9 +114,13 @@ public class ModelDeliveryStatusQueryService {
                 readableModel = models.get(tenantId, id);
                 Selection selection = selectBuild(tenantId, actorId, readableModel, environment, null);
                 ModelSpecView model = selection.model();
-                rows.add(new WorkbenchSummaryView(model.id(), model.revision(), model.checksum(), "OK", null,
-                    modelingResult(model, selection.authoringContext(), selection.candidate(), selection.workspace(), selection.entry(), selection.current(), environment),
-                    publishedReadState, releaseView));
+                ModelingResultView build = modelingResult(model, selection.authoringContext(), selection.candidate(),
+                    selection.workspace(), selection.entry(), selection.current(), environment);
+                if (build != null && STRUCTURE_OVERRIDABLE.contains(build.state())) {
+                    undecidedByPlan.computeIfAbsent(model.planId(), plan -> new ArrayList<>()).add(rows.size());
+                }
+                rows.add(new WorkbenchSummaryView(model.id(), model.revision(), model.checksum(), "OK", null, build,
+                    publishedReadState, releaseView, List.of()));
             } catch (ModelSpecException | ModelReleaseCandidateException failure) {
                 String code = failure instanceof ModelSpecException spec ? spec.code() : ((ModelReleaseCandidateException) failure).code();
                 // A model the actor cannot read must not reveal its release history either.
@@ -108,18 +130,76 @@ public class ModelDeliveryStatusQueryService {
                         ((ModelReleaseCandidateException) failure).kind() == ModelReleaseCandidateException.Kind.NOT_FOUND;
                 rows.add(new WorkbenchSummaryView(id, 0, null, "FAILED", code, null,
                     readableModel != null && !denied ? publishedReadState : "FAILED",
-                    readableModel != null && !denied ? releaseView : null));
+                    readableModel != null && !denied ? releaseView : null, List.of()));
             } catch (RuntimeException failure) {
                 LOG.warn("event=model_workbench_summary_read_failed modelSpecId={} failureType={}", id, failure.getClass().getSimpleName());
                 rows.add(new WorkbenchSummaryView(id, 0, null, "FAILED", "MODEL_WORKBENCH_SUMMARY_UNAVAILABLE", null,
-                    readableModel == null ? "FAILED" : publishedReadState, readableModel == null ? null : releaseView));
+                    readableModel == null ? "FAILED" : publishedReadState, readableModel == null ? null : releaseView, List.of()));
             }
         }
+        undecidedByPlan.forEach((planId, indexes) -> applyStructureProgress(tenantId, planId, environment, rows, indexes));
         return List.copyOf(rows);
     }
 
+    /** Data-side states that say nothing about a later structure build: never built, closed release, failed build. */
+    private static final Set<String> STRUCTURE_OVERRIDABLE = Set.of("NOT_STARTED", "UNKNOWN", "FAILED");
+
     private record Selection(ModelSpecView model, AuthoringContextView authoringContext, WorkbenchView workspace,
         CandidateView candidate, EntryView entry, boolean current) {}
+
+    /**
+     * Structure builds (tables created empty, then each model waits for its ODS data) are not data releases, so the
+     * selection above never sees them and a model whose old release was closed reads as "unknown". As in the build
+     * dialog: an open wait of the model's latest structure build shows WAITING_DATA with its tables; otherwise a model
+     * the data side says nothing about shows that structure build as running, STRUCTURE_READY or failed. A failed data
+     * build keeps its state unless the model now waits for data. Without these reads the rows stay as they are.
+     */
+    private void applyStructureProgress(String tenantId, UUID planId, String environment, List<WorkbenchSummaryView> rows,
+        List<Integer> indexes) {
+        if (structureBuilds == null || buildWaits == null) return;
+        Map<UUID, StructureBuild> structures;
+        Map<String, Wait> waits = new HashMap<>();
+        try {
+            structures = structureBuilds.latestStructureBuilds(tenantId, planId, environment,
+                indexes.stream().map(index -> rows.get(index).modelSpecId()).toList());
+            List<UUID> structureIds = structures.values().stream().map(StructureBuild::candidateId).distinct().toList();
+            for (Wait wait : buildWaits.waitingAfter(tenantId, structureIds)) {
+                waits.put(wait.structureCandidateId() + "/" + wait.modelSpecId(), wait);
+            }
+        } catch (RuntimeException unavailable) {
+            LOG.warn("event=model_workbench_structure_read_failed plan={} failureType={}", planId, unavailable.getClass().getSimpleName());
+            return;
+        }
+        for (int index : indexes) {
+            WorkbenchSummaryView row = rows.get(index);
+            ModelingResultView build = row.build();
+            StructureBuild structure = structures.get(row.modelSpecId());
+            if (structure == null) continue;
+            Wait wait = waits.get(structure.candidateId() + "/" + row.modelSpecId());
+            String state;
+            List<String> waitingFor = List.of();
+            if (wait != null && wait.modelRevision() == row.modelRevision()) {
+                state = "WAITING_DATA";
+                waitingFor = wait.waitingFor() == null ? List.of()
+                    : Arrays.stream(wait.waitingFor().split(",")).map(String::trim).filter(value -> !value.isEmpty()).toList();
+            } else if ("FAILED".equals(build.state())) {
+                continue;
+            } else {
+                state = switch (structure.status()) {
+                    case "DRAFT", "BUILDING" -> "RUNNING";
+                    case "STRUCTURE_READY" -> "STRUCTURE_READY";
+                    case "STRUCTURE_FAILED", "SKIPPED_DEPENDENCY_FAILED" -> "FAILED";
+                    default -> null;
+                };
+                if (state == null) continue;
+            }
+            rows.set(index, new WorkbenchSummaryView(row.modelSpecId(), row.modelRevision(), row.modelChecksum(), row.readState(),
+                row.reasonCode(), new ModelingResultView(state, build.reasonCode(), build.modelSpecId(), build.modelRevision(),
+                    build.modelChecksum(), build.implementationRevision(), build.implementationChecksum(), build.buildMode(),
+                    build.environment(), structure.candidateId(), null, null, false, null),
+                row.publishedReadState(), row.published(), waitingFor));
+        }
+    }
 
     private Selection selectBuild(String tenantId, String actorId, ModelSpecView model, String environment, UUID candidateId) {
         AuthoringContextView context = authoring.context(tenantId, actorId, model.id(), null, null, true);
@@ -446,7 +526,11 @@ public class ModelDeliveryStatusQueryService {
     }
     public record PublishedReleaseView(UUID releaseId, int modelRevision, String environment, Instant publishedAt) {}
     public record WorkbenchSummaryView(UUID modelSpecId, int modelRevision, String modelChecksum, String readState, String reasonCode,
-        ModelingResultView build, String publishedReadState, PublishedReleaseView published) {}
+        ModelingResultView build, String publishedReadState, PublishedReleaseView published, List<String> waitingFor) {
+        public WorkbenchSummaryView {
+            waitingFor = waitingFor == null ? List.of() : List.copyOf(waitingFor);
+        }
+    }
     public record ModelingResultView(String state, String reasonCode, UUID modelSpecId, int modelRevision, String modelChecksum,
         Integer implementationRevision, String implementationChecksum, String buildMode, String environment, UUID candidateId,
         UUID runGroupId, String targetRelation, boolean matchesCurrentTarget, Instant observedAt) {}

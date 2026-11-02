@@ -49,6 +49,25 @@ export function ModelBuildSummaryCell({
 				<Status tone="info">构建中</Status>
 			</Tip>
 		);
+	if (build.state === "WAITING_DATA") {
+		const tables = summary.waitingFor || [];
+		return (
+			<Tip
+				text={[
+					facts,
+					tables.length ? `表已建，等待 ${tables.join("、")} 接入数据后自动试算` : "表已建，即将自动试算",
+				].join(" · ")}
+			>
+				<Status tone="info">{tables.length ? "等待数据" : "等待试算"}</Status>
+			</Tip>
+		);
+	}
+	if (build.state === "STRUCTURE_READY")
+		return (
+			<Tip text={`${facts} · 表已建，还没有试算`}>
+				<Status tone="success">结构已创建</Status>
+			</Tip>
+		);
 	if (build.state === "FAILED")
 		return (
 			<Tip text={`${facts} · 打开「构建」查看原因`}>
