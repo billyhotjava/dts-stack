@@ -1,0 +1,61 @@
+{
+  "dts-platform": {
+    "image": "dts-platform:1.0.0",
+    "depends_on": {
+      "dts-admin": {
+        "condition": "service_healthy"
+      },
+      "dts-ingestion": {
+        "condition": "service_healthy"
+      },
+      "dts-pg": {
+        "condition": "service_healthy"
+      }
+    },
+    "ports": []
+  },
+  "dts-ingestion": {
+    "image": "dts-ingestion:1.0.0",
+    "depends_on": {
+      "dts-pg": {
+        "condition": "service_healthy"
+      }
+    },
+    "ports": []
+  },
+  "dts-admin": {
+    "image": "dts-admin:1.0.0",
+    "depends_on": {
+      "dts-keycloak": {
+        "condition": "service_healthy"
+      },
+      "dts-pg": {
+        "condition": "service_healthy"
+      },
+      "dts-proxy": {
+        "condition": "service_healthy"
+      }
+    },
+    "ports": [
+      {
+        "published": 38012,
+        "target": 8081
+      }
+    ]
+  },
+  "dts-platform-webapp": {
+    "image": "dts-platform-webapp:1.0.0",
+    "depends_on": {
+      "dts-admin": {
+        "condition": "service_healthy"
+      },
+      "dts-analytics": {
+        "condition": "service_healthy"
+      },
+      "dts-platform": {
+        "condition": "service_healthy"
+      }
+    },
+    "ports": []
+  }
+}

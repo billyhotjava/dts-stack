@@ -1,0 +1,164 @@
+[
+  {
+    "name": "/dts-stack_dts-platform_1",
+    "image": "sha256:599dc4828b6966b2bbe5c81297cb4e7ccf8c4c6fdd1d8fb6d277676a1777baad",
+    "tag": "dts-platform:1.0.0",
+    "compose": {
+      "com.docker.compose.config-hash": "998aff3792a6815620b9f97fbefea959cca31c21f0751e3ba23a0c48e3345656",
+      "com.docker.compose.container-number": "1",
+      "com.docker.compose.oneoff": "False",
+      "com.docker.compose.project": "dts-stack",
+      "com.docker.compose.project.config_files": "docker-compose.legacy.yml",
+      "com.docker.compose.project.working_dir": "/data/dts-stack",
+      "com.docker.compose.service": "dts-platform",
+      "com.docker.compose.version": "1.29.2"
+    },
+    "mounts": [
+      {
+        "source": "/data/dts-stack/services/certs/truststore.p12",
+        "destination": "/etc/dts/truststore.p12",
+        "type": "bind"
+      },
+      {
+        "source": "/dev/shm/dts-dbt-runtime",
+        "destination": "/run/dts-dbt-runtime",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-platform/drivers",
+        "destination": "/opt/dts/drivers",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-platform/dts-platform-entrypoint.sh",
+        "destination": "/opt/dts/bin/dts-platform-entrypoint.sh",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-platform/prepare-dbt-runtime-profile-root.sh",
+        "destination": "/opt/dts/bin/prepare-dbt-runtime-profile-root.sh",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-platform/upload",
+        "destination": "/opt/dts/upload",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-dbt/profiles",
+        "destination": "/opt/dts/dbt-profiles",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-dbt",
+        "destination": "/opt/dts/dbt",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-airflow/dags",
+        "destination": "/opt/airflow/dags",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/logs/dts-platform",
+        "destination": "/logs/dts-platform",
+        "type": "bind"
+      }
+    ]
+  },
+  {
+    "name": "/dts-stack_dts-ingestion_1",
+    "image": "sha256:370307dfce5b004a7d181fc4636d4b1e7ba6c84ecd28e42a2f999c424c4b5630",
+    "tag": "dts-ingestion:1.0.0",
+    "compose": {
+      "com.docker.compose.config-hash": "90f0620757aa19ea176296b062610c661c544d7007fecc5411d8e6ae41801663",
+      "com.docker.compose.container-number": "1",
+      "com.docker.compose.oneoff": "False",
+      "com.docker.compose.project": "dts-stack",
+      "com.docker.compose.project.config_files": "/data/dts-stack/docker-compose.legacy.yml",
+      "com.docker.compose.project.working_dir": "/data/dts-stack",
+      "com.docker.compose.service": "dts-ingestion",
+      "com.docker.compose.version": "1.29.2"
+    },
+    "mounts": [
+      {
+        "source": "/data/dts-stack/services/dts-airflow/dags",
+        "destination": "/opt/airflow/dags",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-platform/drivers",
+        "destination": "/data/dts-stack/services/dts-platform/drivers",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/logs/dts-ingestion",
+        "destination": "/logs/dts-ingestion",
+        "type": "bind"
+      }
+    ]
+  },
+  {
+    "name": "/dts-stack_dts-admin_1",
+    "image": "sha256:9ccc804cd30c79875b7c05cfa459c95d449795b536e682675baf859eeb0c6784",
+    "tag": "dts-admin:1.0.0",
+    "compose": {
+      "com.docker.compose.config-hash": "3cb9675b6657f94e980bb6cdcd05e95e178913cf7945d25514be542886fa66eb",
+      "com.docker.compose.container-number": "1",
+      "com.docker.compose.oneoff": "False",
+      "com.docker.compose.project": "dts-stack",
+      "com.docker.compose.project.config_files": "docker-compose.legacy.yml",
+      "com.docker.compose.project.working_dir": "/data/dts-stack",
+      "com.docker.compose.service": "dts-admin",
+      "com.docker.compose.version": "1.29.2"
+    },
+    "mounts": [
+      {
+        "source": "/data/dts-stack/services/certs/truststore.p12",
+        "destination": "/etc/dts/truststore.p12",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/config",
+        "destination": "/opt/dts/config",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-admin/vendor",
+        "destination": "/opt/dts/vendor",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/logs/dts-admin",
+        "destination": "/logs/dts-admin",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/data",
+        "destination": "/data",
+        "type": "bind"
+      },
+      {
+        "source": "/data/dts-stack/services/dts-platform/drivers",
+        "destination": "/opt/dts/drivers",
+        "type": "bind"
+      }
+    ]
+  },
+  {
+    "name": "/dts-stack_dts-platform-webapp_1",
+    "image": "sha256:2338724394996619f077d43ca85ec481cd6b0b5b9c49e24f92cf8c390697fd29",
+    "tag": "dts-platform-webapp:1.0.0",
+    "compose": {
+      "com.docker.compose.config-hash": "a83e70492b522350af9d5808bc365d5b3f3984610368ea0ab65d35b984aa162c",
+      "com.docker.compose.container-number": "1",
+      "com.docker.compose.oneoff": "False",
+      "com.docker.compose.project": "dts-stack",
+      "com.docker.compose.project.config_files": "/data/dts-stack/docker-compose.legacy.yml",
+      "com.docker.compose.project.working_dir": "/data/dts-stack",
+      "com.docker.compose.service": "dts-platform-webapp",
+      "com.docker.compose.version": "1.29.2"
+    },
+    "mounts": []
+  }
+]

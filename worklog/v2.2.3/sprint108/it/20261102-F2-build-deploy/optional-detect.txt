@@ -1,0 +1,11 @@
+Changes: 3 files, 6 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Class ModelDraftSaveApplicationService → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDraftSaveApplicationService.java
+  Method findDefinitionResult → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelDraftSaveApplicationService.java
+  Class ModelIngestionTargetService → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java
+  Method current → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java
+  Class OdsRebuildService → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsRebuildService.java
+  Method start → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/OdsRebuildService.java

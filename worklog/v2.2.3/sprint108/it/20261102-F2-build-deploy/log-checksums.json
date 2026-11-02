@@ -1,0 +1,37 @@
+{
+  "build.log": {
+    "path": "/var/tmp/f2-release-20261102/build.log",
+    "sha256": "6af7c1506416f054c8e192387269b2ff47d943df446df17551e640ef8d45d41b",
+    "bytes": 23249
+  },
+  "build-r2.log": {
+    "path": "/var/tmp/f2-release-20261102/build-r2.log",
+    "sha256": "7911efc86526bce9d75d66dd26954720cdf4613fd32fc325245afafb9de7d963",
+    "bytes": 137208
+  },
+  "optional-regression.log": {
+    "path": "/var/tmp/f2-release-20261102/optional-regression.log",
+    "sha256": "3dc9e36c1101fd3f7b36116d471ffeb3e9d51cb77868ff012758de35065e4394",
+    "bytes": 44840
+  },
+  "gitnexus-refresh.log": {
+    "path": "/var/tmp/f2-release-20261102/gitnexus-refresh.log",
+    "sha256": "4205404ded2506f2de4f51d8fb0913c6ce42dcfe2f7bfeef877060719a8c0141",
+    "bytes": 86377
+  },
+  "deploy-platform.log": {
+    "path": "/var/tmp/f2-release-20261102/deploy-platform.log",
+    "sha256": "84a0f29ae8828787a7125f7029641951a77ecfa130c6de255e2009b29f3097a5",
+    "bytes": 423
+  },
+  "deploy-backends.log": {
+    "path": "/var/tmp/f2-release-20261102/deploy-backends.log",
+    "sha256": "747667f1a96835f44a7b184577e67af756a4544f591b0e419f895d13275453cc",
+    "bytes": 515
+  },
+  "deploy-webapp.log": {
+    "path": "/var/tmp/f2-release-20261102/deploy-webapp.log",
+    "sha256": "c593265d16ed505e576fd3113b28eb515d4782668681629ff9ef5e6a31f05b18",
+    "bytes": 437
+  }
+}

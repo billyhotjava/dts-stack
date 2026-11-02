@@ -1,0 +1,7 @@
+[
+  {
+    "type": "response",
+    "status": 400,
+    "path": "/api/modeling/model-specs/creation-context"
+  }
+]

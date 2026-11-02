@@ -1,0 +1,7 @@
+[
+  {
+    "path": "/api/modeling/model-metadata/export",
+    "status": 200,
+    "contentType": "application/zip"
+  }
+]

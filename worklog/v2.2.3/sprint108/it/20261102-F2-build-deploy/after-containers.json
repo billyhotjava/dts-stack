@@ -1,0 +1,38 @@
+[
+  {
+    "name": "/dts-stack_dts-platform_1",
+    "tag": "dts-platform:1.0.0",
+    "id": "sha256:fe135832c8a4a0b761124fda277f30b8babf446a3f0b74f5946e81e03c3ea0bf",
+    "startedAt": "2026-11-02T10:12:54.915837344Z",
+    "restarts": 0,
+    "health": "healthy",
+    "mountsUnchanged": true
+  },
+  {
+    "name": "/dts-stack_dts-ingestion_1",
+    "tag": "dts-ingestion:1.0.0",
+    "id": "sha256:7fa313d7bbd4871494314d515c9e58284778dcdb644c07c70973da72ef384c51",
+    "startedAt": "2026-11-02T10:14:03.659218539Z",
+    "restarts": 0,
+    "health": "healthy",
+    "mountsUnchanged": true
+  },
+  {
+    "name": "/dts-stack_dts-admin_1",
+    "tag": "dts-admin:1.0.0",
+    "id": "sha256:a95c83b8052172bec96c1eb47d4fd5f3f477c136fb911211901ef955a3812624",
+    "startedAt": "2026-11-02T10:14:03.856539855Z",
+    "restarts": 0,
+    "health": "healthy",
+    "mountsUnchanged": true
+  },
+  {
+    "name": "/dts-stack_dts-platform-webapp_1",
+    "tag": "dts-platform-webapp:1.0.0",
+    "id": "sha256:d502a4b0c5992cf209fd11bf59309236d322c318bcc4fcd5a2dd4e7429836eac",
+    "startedAt": "2026-11-02T10:14:53.144483833Z",
+    "restarts": 0,
+    "health": "not configured",
+    "mountsUnchanged": true
+  }
+]

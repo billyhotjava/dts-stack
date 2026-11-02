@@ -1,0 +1,43 @@
+{
+  "sourceCommit": "948f65a2b34835d31ef9d937883cc1bfdae80a0b",
+  "manifest": "/opt/prod/s10/v2.2.3/builds/legacy-dist/build-manifest-20261102180613.conf",
+  "manifestSha256": "9739f1d8edd128f3f1f88d60942cfec0805e5f9a986d50ea9045efc1b7b24bd8",
+  "images": [
+    {
+      "tag": "dts-platform:1.0.0",
+      "id": "sha256:fe135832c8a4a0b761124fda277f30b8babf446a3f0b74f5946e81e03c3ea0bf",
+      "arch": "arm64",
+      "sourceCommit": "948f65a2b34835d31ef9d937883cc1bfdae80a0b",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform_1.0.0-20261102180613.tar",
+      "sha256": "d4e9b7573cefcb498f6d5fcf79661671a11b147af2c800525e089c5109671b91",
+      "bytes": 895193088
+    },
+    {
+      "tag": "dts-ingestion:1.0.0",
+      "id": "sha256:7fa313d7bbd4871494314d515c9e58284778dcdb644c07c70973da72ef384c51",
+      "arch": "arm64",
+      "sourceCommit": "948f65a2b34835d31ef9d937883cc1bfdae80a0b",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-ingestion_1.0.0-20261102180613.tar",
+      "sha256": "23c9e224a58681485476fcf862cd07912f4a1c388b1a2bb19fd4e3f34f34fc24",
+      "bytes": 488964096
+    },
+    {
+      "tag": "dts-admin:1.0.0",
+      "id": "sha256:a95c83b8052172bec96c1eb47d4fd5f3f477c136fb911211901ef955a3812624",
+      "arch": "arm64",
+      "sourceCommit": "948f65a2b34835d31ef9d937883cc1bfdae80a0b",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-admin_1.0.0-20261102180613.tar",
+      "sha256": "41e1a634f3838d49ed0b6936be9dc02f367bed7e79231f84e5c04dd2d18ff5a5",
+      "bytes": 595979264
+    },
+    {
+      "tag": "dts-platform-webapp:1.0.0",
+      "id": "sha256:d502a4b0c5992cf209fd11bf59309236d322c318bcc4fcd5a2dd4e7429836eac",
+      "arch": "arm64",
+      "sourceCommit": "948f65a2b34835d31ef9d937883cc1bfdae80a0b",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform-webapp_1.0.0-20261102180613.tar",
+      "sha256": "151a5bd20a0ce25c2f2eb99326a199cc89ff0dc0a4ca214b57f0f11505e2c12f",
+      "bytes": 99003392
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+[
+  {
+    "status": 200,
+    "body": "{\"status\":200,\"message\":\"OK\",\"code\":null,\"data\":{\"planId\":\"f6b6136c-721a-4c78-a19b-ee2b91af7fc5\",\"departmentCode\":\"1204\",\"writable\":true}}"
+  },
+  {
+    "status": 200,
+    "body": "{\"status\":200,\"message\":\"OK\",\"code\":null,\"data\":{\"planId\":\"f6b6136c-721a-4c78-a19b-ee2b91af7fc5\",\"departmentCode\":\"1204\",\"writable\":true}}"
+  }
+]
