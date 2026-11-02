@@ -70,7 +70,7 @@ F2 的既有 ODS 设计路线先覆盖文件/API/数据库来源到 PostgreSQL �
   - `source/dts-platform-webapp/src/analytics/pages/screens/`、`.../project-cockpit/`；
   - `source/dts-analytics` 的 `ScreenResource` 和新表 `analytics_screen_import`；S4 扩展已有 `DataPortalService/Resource`、门户目录／绑定及最小设置存储；
   - S4 复用前端 `DataPortalPage`、编排抽屉和运行时；必要的菜单可达性／审计登记走 dts-admin 现有事实源，不直接改部署库；
-  - `worklog/v2.2.3/s10/it/` 的大屏交付文件与检查脚本（D15 开始前，大屏 JSON 先改 06patch `it/` 再同步，S3-T07 按此执行）。
+  - `worklog/v2.2.3/s10/datagovernance/05-applications/` 的大屏交付文件与 `worklog/v2.2.3/s10/_tools/datagovernance/validators/` 的检查脚本（D15 开始前，大屏 JSON 先改 06patch `it/` 再同步，S3-T07 按此执行）。
 - 范围外：见 §13。
 
 ## 3. 需求与业务结果
@@ -145,10 +145,10 @@ F2累计6Story/24Task，原ODS9Task加本轮dm补齐15Task；人员、容量、�
 | L21 | 后端写入校验 | `service/ScreenSpecValidator.java`（validateForWrite） |
 | L22 | 审计写法：`screenAuditService.log(screenId, userId, action, before, after, requestId)`；已有动作包括 `screen.create`、`screen.migrate`、`screen.rollback`。在 dts-admin 资源中没有搜到 `screen.*` 的登记 | `web/rest/ScreenResource.java:871,1089` |
 | L23 | 交付 JSON 用 `"databaseId": "{{DATABASE_ID}}"` 占位（设备跟踪屏有 15 处）；前端没有批量替换；后端遇到未替换的占位不会悄悄丢掉 SQL；交付步骤写的是“导入大屏，把 `{{DATABASE_ID}}` 绑定到实际查询数据库” | `worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json`；`service/AnalyticsConsumerClassificationService.java:758`；`worklog/v2.2.3/s10/_tools/datagovernance/reports/legacy/README-before-reorganization.md:39` |
-| L24 | 交付大屏共 19 个 JSON（PJM 12 张 + 旧设备屏 1 张、EQP 2 张、财务 4 张），每张 13–66 个组件，组件 id 全部是固定英文名，没有自动生成的 id。顶层 `id` 除两个设备跟踪屏为空外都有值（如 `gpmc-overview-v4`、`s10-fin-research-fund`），全部是 schemaVersion 1。最大的文件 86,856 字节（`gpmc-strategic-overview-v4.json`） | `worklog/v2.2.3/s10/it/{pjm,eqp,finance}/screens/` |
+| L24 | 交付大屏共 19 个 JSON（PJM 12 张 + 旧设备屏 1 张、EQP 2 张、财务 4 张），每张 13–66 个组件，组件 id 全部是固定英文名，没有自动生成的 id。顶层 `id` 除两个设备跟踪屏为空外都有值（如 `gpmc-overview-v4`、`s10-fin-research-fund`），全部是 schemaVersion 1。最大的文件 86,856 字节（`gpmc-strategic-overview-v4.json`） | `worklog/v2.2.3/s10/datagovernance/05-applications/{pjm,eqp,finance}/current/`（盘点时的旧设备副本已合并，历史配置从 Git 追溯） |
 | L25 | `it/README.md` 目前写着“大屏以 06patch 为准”：由 `sync_screens_from_06patch.py` 逐字节复制，`check_content.py` 发现复制件被改会报错 | `worklog/v2.2.3/s10/_tools/datagovernance/reports/legacy/README-before-reorganization.md:31-33` |
 | L26 | `check_screens.cjs` 用本分支前端的导入流程校验大屏 JSON | `worklog/v2.2.3/s10/_tools/datagovernance/reports/legacy/README-before-reorganization.md:53` |
-| L27 | 生成脚本：`finance/screens/build_finance_screens.py`；`eqp/screens/build_risk_screen.py` 只作历史保留 | `worklog/v2.2.3/s10/it/` |
+| L27 | 生成脚本：`generators/finance/build_finance_screens.py`；`generators/eqp/build_risk_screen.py` 只作历史保留 | `worklog/v2.2.3/s10/_tools/datagovernance/` |
 | L28 | 可复用的前端部件：`components/DatabaseIdPicker.tsx`、`components/CreateScreenIntakeModal.tsx`、`components/VersionHistoryPanel.tsx`（512 行）、`components/GlobalVariableManager.tsx`；配置表单的自定义编辑器 `configSchema/editors/`（AxisConfigEditor、LegendConfigEditor、ColumnStyleEditor、`columnStyleSourceColumns.ts`） | `screens/` 下对应文件 |
 | L29 | 大屏密级分两层：`manual_classification_floor` 是人工设置的最低密级；`classification` 是实际密级，按大屏引用的数据来源向平台重新计算，不低于人工最低密级。创建、PUT 保存、回滚后都调用 `prepareScreenClassification` → `prepareScreenDraft`。来源没识别出来（如 `{{DATABASE_ID}}` 未绑定）记为 `BLOCKED_UNRESOLVED`，上游来源密级未定记为 `BLOCKED_UPSTREAM`，其他失败记为 `BLOCKED_SOURCE`；这时实际密级取“原实际密级”和“人工最低密级”中较高的，快照清空，导出被拒，预览和消费要求快照有效。编辑器里的密级只表示人工最低密级，走 `PATCH /{id}/classification`，后端拒绝降到实际密级以下。PUT 请求体里的 `classification` 不会被读取 | `web/rest/ScreenResource.java:806-819,962,1366-1409,2533-2547`；`service/AnalyticsConsumerClassificationService.java:245,291-355,407`；前端 `screens/components/screenHeader/ScreenHeader.tsx:581-600` |
 | L30 | 并发保存现状：编辑锁按用户判断（`currentBlockingLock(screenId, userId)`），同一用户在另一个标签页不受限。编辑器保存总带 `_conflict`（基线的 `updatedAt`、组件、变量、画布属性）；后端发现大屏的 `updatedAt` 晚于基线时，按组件做三方合并（组件增删也能正确处理），改到同一组件或同一属性时返回 409 `SCREEN_UPDATE_CONFLICT`。这套检查只覆盖组件、全局变量和画布的 7 个属性；`pages`、`carouselConfig`、`v2Spec`、`domainId` 不在内，旧基线保存时直接用请求体里的值。`ScreenResource` 类上有 `@Transactional`，但实体没有 `@Version`，保存时也不锁行 | `web/rest/ScreenResource.java:71,893-905,1868-1960,2041-2075`；`domain/AnalyticsScreen.java:19`；前端 `screens/components/screenHeader/ScreenHeader.tsx:568-572`、`screenHeader/helpers.ts:30-49` |
