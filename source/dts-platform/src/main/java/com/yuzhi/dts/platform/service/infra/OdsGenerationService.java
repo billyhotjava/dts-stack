@@ -139,7 +139,10 @@ public class OdsGenerationService {
         SealReference classificationSeal = ensureSourceSeal(source);
         List<OdsTablePlanDto> plans = buildPlans(source, request);
         String yaml = buildDbtSourceYaml(plans);
-        List<String> warnings = plans.stream().flatMap(plan -> plan.warnings().stream()).distinct().toList();
+        List<String> warnings = new ArrayList<>();
+        String classificationNote = defaultClassificationNote(source);
+        if (classificationNote != null) warnings.add(classificationNote);
+        plans.stream().flatMap(plan -> plan.warnings().stream()).distinct().forEach(warnings::add);
         return new OdsGenerationPreviewResponse(
             source.getId(),
             source.getName(),
@@ -394,10 +397,18 @@ public class OdsGenerationService {
         );
     }
 
-    private SealReference ensureSourceSeal(InfraDataSource source) {
-        Map<String, Object> props;
+    /** Classification is optional: a source without a valid level is registered at the platform default level. */
+    private String defaultClassificationNote(InfraDataSource source) {
+        Object raw = sourceProps(source).get("classification");
+        if (SecurityLevelCatalog.normalizeDataCode(raw) != null) return null;
+        String level = SecurityLevelCatalog.DEFAULT_DATA_SECURITY_LEVEL.labelZh();
+        boolean blank = raw == null || raw.toString().isBlank();
+        return (blank ? "数据源未设置密级" : "数据源密级“" + raw + "”无法识别") + "，按平台默认“" + level + "”登记，可在数据源配置中修改";
+    }
+
+    private Map<String, Object> sourceProps(InfraDataSource source) {
         try {
-            props = objectMapper.readValue(
+            return objectMapper.readValue(
                 StringUtils.hasText(source.getProps()) ? source.getProps() : "{}",
                 new TypeReference<Map<String, Object>>() {}
             );
@@ -407,16 +418,11 @@ public class OdsGenerationService {
                 "数据源扩展配置无法解析，不能生成密级封存"
             );
         }
-        Object rawClassification = props.get("classification");
-        String declared;
-        try {
-            declared = SecurityLevelCatalog.requireDataLevel(rawClassification).code();
-        } catch (IllegalArgumentException ex) {
-            throw new CatalogClassificationException(
-                "SOURCE_CLASSIFICATION_REQUIRED",
-                "请先在数据源配置中明确选择源数据密级"
-            );
-        }
+    }
+
+    private SealReference ensureSourceSeal(InfraDataSource source) {
+        Map<String, Object> props = sourceProps(source);
+        String declared = SecurityLevelCatalog.normalizeDataCodeOrDefault(props.get("classification"));
         Map<String, String> fieldClassifications = mergeSourceFieldClassifications(
             props.get("fieldClassifications"),
             props.get("columnClassifications")

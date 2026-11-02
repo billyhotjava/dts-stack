@@ -110,12 +110,8 @@ public class ExcelImportService {
         String ownerDept,
         String classification
     ) {
-        String declaredLevel;
-        try {
-            declaredLevel = SecurityLevelCatalog.requireDataLevel(classification).code();
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "必须明确选择文件密级");
-        }
+        // Classification is optional: an upload without a level is registered at the platform default level.
+        String declaredLevel = SecurityLevelCatalog.normalizeDataCodeOrDefault(classification);
         if (file == null || file.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件不能为空");
         }

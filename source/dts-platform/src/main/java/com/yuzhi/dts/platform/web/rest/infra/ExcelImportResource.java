@@ -38,7 +38,7 @@ public class ExcelImportResource {
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ApiResponse<ExcelImportPrepareResponse> prepare(
         @RequestPart("file") MultipartFile file,
-        @RequestParam("classification") String classification,
+        @RequestParam(value = "classification", required = false) String classification,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
         String operator = SecurityUtils.getCurrentUserLogin().orElse("system");

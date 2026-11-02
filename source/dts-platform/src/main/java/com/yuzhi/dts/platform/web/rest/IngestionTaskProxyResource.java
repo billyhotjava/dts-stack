@@ -1905,25 +1905,8 @@ public class IngestionTaskProxyResource {
                 )
             );
         Map<String, Object> props = readDataSourceProps(dataSource);
-        Object rawLevel = props.get("classification");
-        if (!props.containsKey("classification") || rawLevel == null) {
-            if (required) {
-                throw new CatalogClassificationException(
-                    "SOURCE_CLASSIFICATION_REQUIRED",
-                    "当前任务已有密级证据，请先恢复数据源密级或重新保存草稿"
-                );
-            }
-            return resolved;
-        }
-        String declared;
-        try {
-            declared = SecurityLevelCatalog.requireDataLevel(rawLevel).code();
-        } catch (IllegalArgumentException ex) {
-            throw new CatalogClassificationException(
-                "SOURCE_CLASSIFICATION_INVALID",
-                "数据源已配置密级字段，但密级值无效，请修正后重试"
-            );
-        }
+        // Classification is optional: the same platform default the ODS generation registers.
+        String declared = SecurityLevelCatalog.normalizeDataCodeOrDefault(props.get("classification"));
         Map<String, String> fieldClassifications = mergeFieldClassifications(
             props.get("fieldClassifications"),
             props.get("columnClassifications")

@@ -607,7 +607,9 @@ export default function ConnectionProfileFormModal({
 			} else if (values.readerType) {
 				props = { ...(props || {}), readerType: values.readerType };
 			}
-			props = { ...(props || {}), classification: String(values.classification).trim().toUpperCase() };
+			// Classification is optional; without one the platform registers the source at its default level.
+			const classification = values.classification ? String(values.classification).trim().toUpperCase() : "";
+			if (classification) props = { ...(props || {}), classification };
 			const selectedDriver = drivers.find((item) => item.id === values.driverId);
 			const resolvedDriverClass = String(values.driverClass || selectedDriver?.driverClass || "").trim();
 			const resolvedDriverVersion = String(
@@ -658,6 +660,9 @@ export default function ConnectionProfileFormModal({
 		setExcelColumnClassifications({});
 	};
 
+	// The level the upload was registered at (the platform default when none was chosen).
+	const excelFileLevel = excelPrepared?.classification || excelClassification;
+
 	const openExcelModal = () => {
 		resetExcelModal();
 		setExcelModalOpen(true);
@@ -666,11 +671,6 @@ export default function ConnectionProfileFormModal({
 	const handleExcelUpload = async (options: UploadRequestOption) => {
 		const file = options.file as File;
 		if (!file) return;
-		if (!excelClassification) {
-			message.warning("请先选择文件密级");
-			options.onError?.(new Error("classification_required"));
-			return;
-		}
 		const maxSize = 200 * 1024 * 1024;
 		if (file.size > maxSize) {
 			message.error("文件超过 200MB 限制");
@@ -1092,11 +1092,11 @@ export default function ConnectionProfileFormModal({
 					<Form.Item
 						name="classification"
 						label="源数据密级"
-						rules={[{ required: true, message: "请选择接入数据密级" }]}
-						tooltip="首次接入确认后只能升高，不能降低；派生数据会继承全部上游中的最高密级。"
+						tooltip="可不选，不选按平台默认“内部”登记。设置后只能升高，不能降低；派生数据会继承全部上游中的最高密级。"
 					>
 						<Select
-							placeholder="请选择密级"
+							allowClear={!editing?.props?.classification}
+							placeholder="未设置（按“内部”登记）"
 							options={CLASSIFICATION_OPTIONS.map((option) => ({
 								...option,
 								disabled:
@@ -1153,8 +1153,9 @@ export default function ConnectionProfileFormModal({
 			>
 				<Space direction="vertical" style={{ width: "100%" }}>
 					<Form layout="vertical">
-						<Form.Item label="文件密级" required>
+						<Form.Item label="文件密级" tooltip="可不选，不选按平台默认“内部”登记">
 							<Select
+								allowClear
 								value={excelClassification}
 								onChange={(value) => {
 									setExcelClassification(value);
@@ -1162,7 +1163,7 @@ export default function ConnectionProfileFormModal({
 									setExcelParseResult(null);
 									setExcelColumnClassifications({});
 								}}
-								placeholder="上传前必须选择"
+								placeholder="未设置（按“内部”登记）"
 								options={CLASSIFICATION_OPTIONS}
 								disabled={Boolean(excelPrepared)}
 							/>
@@ -1204,14 +1205,13 @@ export default function ConnectionProfileFormModal({
 							{excelParseResult.columns.map((column) => (
 								<Form.Item key={column.name} label={`${column.label || column.name}（${column.name}）`}>
 									<Select
-										value={excelColumnClassifications[column.name] || excelClassification}
+										value={excelColumnClassifications[column.name] || excelFileLevel}
 										onChange={(value) =>
 											setExcelColumnClassifications((current) => ({ ...current, [column.name]: value }))
 										}
 										options={CLASSIFICATION_OPTIONS.map((option) => ({
 											...option,
-											disabled:
-												CLASSIFICATION_RANK[option.value] < CLASSIFICATION_RANK[excelClassification || "PUBLIC"],
+											disabled: CLASSIFICATION_RANK[option.value] < CLASSIFICATION_RANK[excelFileLevel || "PUBLIC"],
 										}))}
 									/>
 								</Form.Item>

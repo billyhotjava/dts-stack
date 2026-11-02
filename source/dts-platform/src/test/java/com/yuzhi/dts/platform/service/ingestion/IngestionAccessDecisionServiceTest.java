@@ -86,6 +86,20 @@ class IngestionAccessDecisionServiceTest {
     }
 
     @Test
+    void aSourceWithoutClassificationCountsAsThePlatformDefaultLevel() {
+        UUID sourceId = UUID.randomUUID();
+        UUID targetId = UUID.randomUUID();
+        when(dataSourceRepository.findById(sourceId)).thenReturn(Optional.of(dataSource(sourceId, "MYSQL", "dept-a", null)));
+        when(dataSourceRepository.findById(targetId)).thenReturn(Optional.of(dataSource(targetId, "POSTGRESQL", "dept-a", null)));
+
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("INTERNAL"));
+        service.requireCreateOrUpdateAccess(databaseTask(7L, sourceId, targetId), true);
+
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("PUBLIC"));
+        assertForbidden(() -> service.requireCreateOrUpdateAccess(databaseTask(7L, sourceId, targetId), true));
+    }
+
+    @Test
     void conflictingTopLevelAndNestedSourceIdsFailBeforeAuthorization() {
         UUID ownSourceId = UUID.randomUUID();
         UUID foreignSourceId = UUID.randomUUID();
@@ -414,12 +428,14 @@ class IngestionAccessDecisionServiceTest {
     }
 
     @Test
-    void dataSourceScopedRollbackAuditRejectsMissingClassificationAndMissingScopeFailsClosed() {
+    void dataSourceScopedRollbackAuditTreatsMissingClassificationAsDefaultAndMissingScopeFailsClosed() {
         UUID dataSourceId = UUID.randomUUID();
         when(dataSourceRepository.findById(dataSourceId))
             .thenReturn(Optional.of(dataSource(dataSourceId, "MYSQL", "dept-a", null)));
-        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("SECRET"));
 
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("INTERNAL"));
+        service.requireRollbackAuditAccess(null, dataSourceId);
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("PUBLIC"));
         assertForbidden(() -> service.requireRollbackAuditAccess(null, dataSourceId));
         assertForbidden(() -> service.requireRollbackAuditAccess(null, null));
     }

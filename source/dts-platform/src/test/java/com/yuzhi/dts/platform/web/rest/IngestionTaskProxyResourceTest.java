@@ -333,10 +333,17 @@ class IngestionTaskProxyResourceTest {
         verify(classificationService, never()).resolve("ASSET", PREVIOUS_SOURCE_KEY);
     }
 
-    @Test
-    void createTaskAllowsManagedDatasourceWithoutClassificationEvidence() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = { "{}", "{\"classification\":\"\"}", "{\"classification\":\"UNKNOWN_LEVEL\"}" })
+    void createTaskSealsADatasourceWithoutAValidClassificationAtThePlatformDefault(String props) throws Exception {
         String sourceId = "22222222-3333-4444-5555-666666666666";
-        configureUnclassifiedSource(sourceId);
+        InfraDataSource source = new InfraDataSource();
+        source.setId(UUID.fromString(sourceId));
+        source.setName("unclassified-source");
+        source.setProps(props);
+        when(dataSourceRepository.findById(source.getId())).thenReturn(Optional.of(source));
+        when(classificationService.sealOrRaise(any(CatalogClassificationService.SealCommand.class)))
+            .thenReturn(snapshot(UUID.randomUUID(), "ASSET", "data-source:" + sourceId, "INTERNAL"));
         DefaultDestinationSnapshot snapshot = new DefaultDestinationSnapshot(
             "rdbmswriter",
             "lake",
@@ -359,32 +366,12 @@ class IngestionTaskProxyResourceTest {
 
         ArgumentCaptor<Map<String, Object>> payload = ArgumentCaptor.forClass(Map.class);
         verify(ingestionClient).createIngestionTask(payload.capture());
-        assertThat(payload.getValue()).doesNotContainKeys("classificationSeal", "fieldClassifications");
-        verify(classificationService, never()).sealOrRaise(any(CatalogClassificationService.SealCommand.class));
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = { "", "UNKNOWN_LEVEL" })
-    void createDraftRejectsInvalidDatasourceClassificationInsteadOfTreatingItAsUnclassified(
-        String classification
-    ) throws Exception {
-        String sourceId = "44444444-5555-6666-7777-888888888888";
-        InfraDataSource source = new InfraDataSource();
-        source.setId(UUID.fromString(sourceId));
-        source.setName("invalid-classification-source");
-        source.setProps("{\"classification\":\"" + classification + "\"}");
-        when(dataSourceRepository.findById(source.getId())).thenReturn(Optional.of(source));
-
-        mockMvc.perform(post("/api/ingestion/tasks")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    "{\"name\":\"invalid-task\",\"draft\":true," +
-                    "\"source\":{\"dataSourceId\":\"" + sourceId + "\"}}"
-                ))
-            .andExpect(status().isUnprocessableEntity())
-            .andExpect(jsonPath("$.code").value("SOURCE_CLASSIFICATION_INVALID"));
-
-        verify(ingestionClient, never()).createIngestionTask(anyMap());
+        assertThat((Map<String, Object>) payload.getValue().get("classificationSeal"))
+            .containsEntry("effectiveLevel", "INTERNAL");
+        ArgumentCaptor<CatalogClassificationService.SealCommand> command =
+            ArgumentCaptor.forClass(CatalogClassificationService.SealCommand.class);
+        verify(classificationService).sealOrRaise(command.capture());
+        assertThat(command.getValue().declaredLevel()).isEqualTo("INTERNAL");
     }
 
     @Test
@@ -1629,7 +1616,7 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
-    void admitTaskAllowsManagedDatasourceWithoutClassificationEvidence() throws Exception {
+    void admitTaskSealsAnUnclassifiedManagedDatasourceAtThePlatformDefault() throws Exception {
         String sourceId = "33333333-4444-5555-6666-777777777777";
         configureUnclassifiedSource(sourceId);
         Map<String, Object> task = new LinkedHashMap<>();
@@ -1648,12 +1635,17 @@ class IngestionTaskProxyResourceTest {
 
         ArgumentCaptor<Map<String, Object>> admission = ArgumentCaptor.forClass(Map.class);
         verify(ingestionClient).admitTask(org.mockito.ArgumentMatchers.eq(9L), admission.capture());
-        assertThat(admission.getValue()).isEmpty();
-        verify(classificationService, never()).sealOrRaise(any(CatalogClassificationService.SealCommand.class));
+        assertThat((Map<String, Object>) admission.getValue().get("classificationSeal"))
+            .containsEntry("subjectKey", "data-source:" + sourceId)
+            .containsEntry("effectiveLevel", "INTERNAL");
+        ArgumentCaptor<CatalogClassificationService.SealCommand> command =
+            ArgumentCaptor.forClass(CatalogClassificationService.SealCommand.class);
+        verify(classificationService).sealOrRaise(command.capture());
+        assertThat(command.getValue().declaredLevel()).isEqualTo("INTERNAL");
     }
 
     @Test
-    void admitTaskDiscardsLegacyEvidenceWhenTheManagedSourceIsNowUnclassified() throws Exception {
+    void admitTaskReplacesLegacyEvidenceWithTheDefaultSealWhenTheManagedSourceIsNowUnclassified() throws Exception {
         String sourceId = "55555555-6666-7777-8888-999999999999";
         configureUnclassifiedSource(sourceId);
         Map<String, Object> task = new LinkedHashMap<>();
@@ -1674,7 +1666,11 @@ class IngestionTaskProxyResourceTest {
 
         ArgumentCaptor<Map<String, Object>> admission = ArgumentCaptor.forClass(Map.class);
         verify(ingestionClient).admitTask(org.mockito.ArgumentMatchers.eq(10L), admission.capture());
-        assertThat(admission.getValue()).isEmpty();
+        assertThat((Map<String, Object>) admission.getValue().get("classificationSeal"))
+            .containsEntry("subjectKey", "data-source:" + sourceId)
+            .doesNotContainEntry("sealId", "legacy-seal");
+        assertThat((Map<String, String>) admission.getValue().getOrDefault("fieldClassifications", Map.of()))
+            .doesNotContainKey("customer_id");
     }
 
     private boolean isSafeTaskAuditPayload(Object value) {
@@ -1732,6 +1728,8 @@ class IngestionTaskProxyResourceTest {
         source.setName("unclassified-source");
         source.setProps("{}");
         when(dataSourceRepository.findById(source.getId())).thenReturn(Optional.of(source));
+        when(classificationService.sealOrRaise(any(CatalogClassificationService.SealCommand.class)))
+            .thenReturn(snapshot(UUID.randomUUID(), "ASSET", "data-source:" + sourceId, "INTERNAL"));
     }
 
     private CatalogClassificationSnapshot snapshot(

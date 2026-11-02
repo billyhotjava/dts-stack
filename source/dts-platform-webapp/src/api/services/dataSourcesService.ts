@@ -176,10 +176,10 @@ export default {
 	/** 保存前测试未保存的 JDBC 配置；编辑时未重输密码会复用已存密码（仅限地址与用户名未改动） */
 	testDraft: (payload: DraftConnectionTestPayload) =>
 		apiClient.post<ConnectionTestResult>({ url: "/infra/data-sources/test-draft", data: payload }),
-	excelPrepare: (file: File, classification: string) => {
+	excelPrepare: (file: File, classification?: string) => {
 		const formData = new FormData();
 		formData.append("file", file);
-		formData.append("classification", classification);
+		if (classification) formData.append("classification", classification);
 		return apiClient.post<ExcelImportPrepareResponse>({ url: "/infra/excel-import/prepare", data: formData });
 	},
 	excelParse: (payload: ExcelImportParseRequest) =>

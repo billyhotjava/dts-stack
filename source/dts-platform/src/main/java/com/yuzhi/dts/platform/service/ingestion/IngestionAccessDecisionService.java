@@ -578,13 +578,8 @@ public class IngestionAccessDecisionService {
         String userLevel = classificationUtils
             .getCurrentUserExplicitMaxLevel()
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "当前用户未配置显式密级"));
-        Object rawLevel = dataSourceProperties(dataSource).get("classification");
-        String dataLevel;
-        try {
-            dataLevel = SecurityLevelCatalog.requireDataLevel(rawLevel).code();
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "数据源未配置有效密级");
-        }
+        // Classification is optional: a source without a valid level counts as the platform default.
+        String dataLevel = SecurityLevelCatalog.normalizeDataCodeOrDefault(dataSourceProperties(dataSource).get("classification"));
         if (!SecurityLevelCatalog.isDataAtLeast(userLevel, dataLevel)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "数据源密级超出当前用户密级");
         }
@@ -622,9 +617,7 @@ public class IngestionAccessDecisionService {
             return false;
         }
         try {
-            String sourceLevel = SecurityLevelCatalog
-                .requireDataLevel(dataSourceProperties(dataSource).get("classification"))
-                .code();
+            String sourceLevel = SecurityLevelCatalog.normalizeDataCodeOrDefault(dataSourceProperties(dataSource).get("classification"));
             return SecurityLevelCatalog.isDataAtLeast(userLevel, sourceLevel);
         } catch (IllegalArgumentException | ResponseStatusException ex) {
             return false;
