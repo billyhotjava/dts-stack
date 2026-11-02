@@ -109,13 +109,24 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
         }
         List<Row> targets = visibleRows(tenant, ids, true);
         if (targets.size() != new HashSet<>(ids).size()) throw missing();
-        if (!ModelingIdentity.matchesActor(actor) || targets.stream().anyMatch(row ->
-            Set.of("ARCHIVED", "PUBLISHED").contains(row.planStatus()) ||
-                ("APPLICATION".equals(row.type()) && !manager(row) &&
-                    !(row.department().equals(ModelingIdentity.current().deptCode()) && row.granted())))) {
+        if (!ModelingIdentity.matchesActor(actor) || targets.stream().anyMatch(row -> !retirable(row))) {
             audit.denied(actor, "MODELING_OPERATION_SCOPE_DENIED", null, "MODEL_OPERATION_SCOPE_DENIED");
             throw new ModelSpecException("MODEL_OPERATION_SCOPE_DENIED", "没有操作全部目标模型的权限", ModelSpecException.Kind.FORBIDDEN);
         }
+    }
+
+    /** Read-only counterpart of requireRetirement; does not lock rows or grant archived editing. */
+    public boolean canRetire(String tenant, Collection<UUID> ids, String actor) {
+        if (!serverTenant.equals(tenant) || !ModelingIdentity.matchesActor(actor) || ids == null ||
+            ids.isEmpty() || ids.size() > 200 || ids.stream().anyMatch(Objects::isNull)) return false;
+        List<Row> targets = visibleRows(tenant, ids, false);
+        return targets.size() == new HashSet<>(ids).size() && targets.stream().allMatch(this::retirable);
+    }
+
+    private boolean retirable(Row row) {
+        return !Set.of("ARCHIVED", "PUBLISHED").contains(row.planStatus()) &&
+            (!"APPLICATION".equals(row.type()) || manager(row) ||
+                (row.department().equals(ModelingIdentity.current().deptCode()) && row.granted()));
     }
 
     @Override

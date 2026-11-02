@@ -999,6 +999,42 @@ class ModelReleaseCandidateApplicationServiceTest {
     }
 
     @Test
+    void archivedOwnedModelExposesOnlyCancellationForADriftedFailedBatch() {
+        CandidateView current = candidate(DeliveryStatus.BUILD_FAILED, List.of(entry(DeliveryStatus.BUILD_FAILED)));
+        when(repository.listForWorkbench(TENANT, PLAN_ID)).thenReturn(List.of(current));
+        when(modelAccess.capabilities(eq(TENANT), any())).thenReturn(java.util.Map.of(
+            MODEL_ID, new ModelSpecAccessService.Capabilities(ACTOR, ACTOR, false, true, "D1")));
+        when(modelAccess.canRetire(TENANT, List.of(MODEL_ID), ACTOR)).thenReturn(true);
+        when(commands.detectDrift(TENANT, current)).thenReturn(List.of(new ModelReleaseCandidateContract.DriftReasonView(
+            MODEL_ID, 2, "b".repeat(64), 2, "b".repeat(64), "MODEL_SPEC_ARCHIVED", "Model was archived")));
+        var view = service.workspace(TENANT, ACTOR, PLAN_ID);
+        assertThat(view.primaryBlocker().code()).isEqualTo(ModelReleaseCandidateContract.STALE_ERROR_CODE);
+        assertThat(view.allowedActions()).containsExactly(WorkspaceAction.CANCEL_CANDIDATE);
+        verify(commands, never()).transition(any(), any(), any(), any());
+    }
+
+    @Test
+    void cancelledArchivedScopeCanOfferANewSelectionWithoutAnEditingGrant() {
+        CandidateView current = candidate(DeliveryStatus.CANCELLED, List.of(entry(DeliveryStatus.CANCELLED)));
+        when(repository.listForWorkbench(TENANT, PLAN_ID)).thenReturn(List.of(current));
+        when(modelAccess.capabilities(eq(TENANT), any())).thenReturn(java.util.Map.of(
+            MODEL_ID, new ModelSpecAccessService.Capabilities(ACTOR, ACTOR, false, true, "D1")));
+        when(modelAccess.canRetire(TENANT, List.of(MODEL_ID), ACTOR)).thenReturn(true);
+        assertThat(service.workspace(TENANT, ACTOR, PLAN_ID).allowedActions())
+            .containsExactly(WorkspaceAction.CREATE_REPLACEMENT_CANDIDATE);
+    }
+
+    @Test
+    void noRecoveryActionLeaksWhenTheArchivedScopeIsNotRetirableByTheActor() {
+        CandidateView current = candidate(DeliveryStatus.BUILD_FAILED, List.of(entry(DeliveryStatus.BUILD_FAILED)));
+        when(repository.listForWorkbench(TENANT, PLAN_ID)).thenReturn(List.of(current));
+        when(modelAccess.capabilities(eq(TENANT), any())).thenReturn(java.util.Map.of(
+            MODEL_ID, new ModelSpecAccessService.Capabilities("other", "other", false, false, "D1")));
+        when(modelAccess.canRetire(TENANT, List.of(MODEL_ID), ACTOR)).thenReturn(false);
+        assertThat(service.workspace(TENANT, ACTOR, PLAN_ID).allowedActions()).isEmpty();
+    }
+
+    @Test
     void canonicalDriftBlocksTheReadModelBeforeAnotherWriteOccurs() {
         CandidateView candidate = candidate(DeliveryStatus.DRAFT, List.of(entry(DeliveryStatus.DRAFT)));
         when(repository.listForWorkbench(TENANT, PLAN_ID)).thenReturn(List.of(candidate));

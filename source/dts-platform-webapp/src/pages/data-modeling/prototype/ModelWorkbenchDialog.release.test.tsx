@@ -387,6 +387,64 @@ describe("release and materialization dispatch", () => {
 		}
 	});
 
+	it("requires the old full scope acknowledgement before cancelling a failed batch to build only the selected ODS", async () => {
+		const shared = {
+			...candidate("BATCH_WORKBENCH", "BUILD_FAILED"),
+			entries: [model, secondModel].map((item) => ({
+				modelSpecId: item.id,
+				revision: item.revision,
+				checksum: item.checksum,
+				selectedReason: "MATERIALIZATION_ROOT",
+			})),
+		} as ReleaseCandidate;
+		apiMocks.getWorkbench.mockResolvedValue(workspace(["CANCEL_CANDIDATE"], shared));
+		apiMocks.cancelCandidate.mockResolvedValue({ candidate: { ...shared, status: "CANCELLED" } });
+		apiMocks.createCandidate.mockResolvedValue({ candidate: candidate("BATCH_WORKBENCH") });
+		apiMocks.lockCandidate.mockResolvedValue({ candidate: candidate("BATCH_WORKBENCH", "LOCKED") });
+		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} onClose={vi.fn()} />));
+		await flush();
+		expect(button("替换发布单并构建")?.disabled).toBe(true);
+		expect(apiMocks.cancelCandidate).not.toHaveBeenCalled();
+		await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click());
+		expect(button("替换发布单并构建")?.disabled).toBe(false);
+		await act(async () => button("替换发布单并构建")?.click());
+		expect(apiMocks.cancelCandidate).toHaveBeenCalledWith(model.planId, shared, "idem-1", expect.any(String));
+		expect(apiMocks.createCandidate).toHaveBeenCalledWith(
+			model.planId,
+			"idem-1",
+			expect.objectContaining({
+				entries: [{ modelSpecId: model.id, sortOrder: 0, selectedReason: "从模型工作台选择" }],
+			}),
+		);
+		expect(apiMocks.lockCandidate).toHaveBeenCalledTimes(1);
+		expect(
+			apiMocks.previewMaterializationPlan.mock.calls.every(
+				([, request]) => request.requestedModelSpecIds.length === 1 && request.requestedModelSpecIds[0] === model.id,
+			),
+		).toBe(true);
+	});
+
+	it("shows the stale workspace reason when a new selection has no permitted recovery action", async () => {
+		const shared = {
+			...candidate("BATCH_WORKBENCH", "BUILD_FAILED"),
+			entries: [model, secondModel].map((item) => ({
+				modelSpecId: item.id,
+				revision: item.revision,
+				checksum: item.checksum,
+				selectedReason: "MATERIALIZATION_ROOT",
+			})),
+		} as ReleaseCandidate;
+		apiMocks.getWorkbench.mockResolvedValue({
+			...workspace([], shared),
+			primaryBlocker: { code: "MODEL_RELEASE_CANDIDATE_STALE", message: "旧发布单包含已归档模型" },
+		});
+		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} onClose={vi.fn()} />));
+		await flush();
+		expect(container.textContent).toContain("MODEL_RELEASE_CANDIDATE_STALE");
+		expect(button("创建并运行")?.disabled).toBe(true);
+		expect(apiMocks.createCandidate).not.toHaveBeenCalled();
+	});
+
 	it("keeps a build failure visible when the same model status refreshes", async () => {
 		apiMocks.getWorkbench.mockResolvedValue(workspace(["CREATE_CANDIDATE"], null));
 		apiMocks.createCandidate.mockRejectedValue(new Error("已有候选，请检查构建范围"));
@@ -1042,6 +1100,9 @@ describe("release and materialization dispatch", () => {
 
 		await act(async () => root.render(<ModelPublishDialog canMaintain models={[secondModel]} onClose={vi.fn()} />));
 		await flush();
+		expect(button("替换发布单并构建")?.disabled).toBe(true);
+		await act(async () => container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click());
+		expect(button("替换发布单并构建")?.disabled).toBe(false);
 		await act(async () => button("替换发布单并构建")?.click());
 
 		expect(apiMocks.cancelCandidate).toHaveBeenCalledWith(

@@ -287,24 +287,31 @@ export function ModelPublishDialog({
         return()=>{planSequence.current++;};
 	}, [refreshMaterializationPlan]);
 	const requiresPlan = Boolean(buildAction && PLAN_BOUND_BUILD_ACTIONS.has(buildAction));
-	const materializationBlocker = planState === "loading"
-		? "正在核对构建计划"
-		: planState === "error"
-			? planFailure || "构建计划加载失败，请刷新计划后重试"
-			: materializationPlan?.blockers[0]
-				? `${materializationPlan.blockers[0].code}：${materializationPlan.blockers[0].message}`
-				: planState === "blocked"
-					? "当前构建计划不允许开始，请刷新计划并核对加工配置"
-					: candidateScopeMatches && workspace?.primaryBlocker
-						? `${workspace.primaryBlocker.code}：${workspace.primaryBlocker.message}`
-						: planState === "idle" ? "构建计划尚未核对" : "无";
+	const requiresScopeConfirmation = buildAction === "REMATERIALIZE" || buildAction === "CANCEL_AND_CREATE";
+	const buildCommandScopeAllowed = candidateCommandScopeAllowed || (buildAction === "CANCEL_AND_CREATE" && confirmedCandidateScope === candidateScopeKey);
+	const materializationBlocker =
+		planState === "loading"
+			? "正在核对构建计划"
+			: planState === "error"
+				? planFailure || "构建计划加载失败，请刷新计划后重试"
+				: materializationPlan?.blockers[0]
+					? `${materializationPlan.blockers[0].code}：${materializationPlan.blockers[0].message}`
+					: planState === "blocked"
+						? "当前构建计划不允许开始，请刷新计划并核对加工配置"
+						: requiresScopeConfirmation && !buildCommandScopeAllowed
+							? "请先核对并确认旧发布单的全部模型范围；关闭发布单会保留已有表和历史数据"
+							: (candidateScopeMatches || !buildAction) && workspace?.primaryBlocker
+								? `${workspace.primaryBlocker.code}：${workspace.primaryBlocker.message}`
+								: planState === "idle"
+									? "构建计划尚未核对"
+									: "无";
 	const currentOnlyAvailable = Boolean(
 		materializationPlan?.canStart &&
 			materializationPlan.orderedEntries.every((entry) => entry.dependencyRole === "ROOT" || entry.action === "REUSE"),
 	);
 	const canBuild = Boolean(
 		!selectionProblem && !blockingWorkspace?.candidate && !runsFromSchedule &&
-			(buildAction !== "REMATERIALIZE" || candidateCommandScopeAllowed) &&
+			(!requiresScopeConfirmation || buildCommandScopeAllowed) &&
 			buildAction && (!requiresPlan || (planState === "ready" && materializationPlan?.canStart)),
 	);
 	const build = async () => {
@@ -721,7 +728,7 @@ export function ModelPublishDialog({
 				</div>
 			) : null}
 			{occupiedNotice}
-			<ModelReleaseScopeNotice candidate={scopedCandidate} evidence={workspace?.entryEvidence || []}
+			<ModelReleaseScopeNotice candidate={buildAction === "CANCEL_AND_CREATE" ? candidate : scopedCandidate} evidence={workspace?.entryEvidence || []}
 				selectedCount={selection.length} exactScope={candidateScopeMatches}
 				confirmed={confirmedCandidateScope === candidateScopeKey} disabled={Boolean(busy)}
 				onConfirm={(confirmed) => setConfirmedCandidateScope(confirmed ? candidateScopeKey : "")} />

@@ -2005,7 +2005,15 @@ public class ModelReleaseCandidateApplicationService {
         Set<DeliveryActorRole> duties,
         List<WorkspaceAction> proposed
     ) {
-        if (!canOperate(candidate, actorId)) return List.of();
+        if (!canOperate(candidate, actorId)) {
+            var ids = candidate.entries().stream().map(ModelReleaseCandidateContract.EntryView::modelSpecId).distinct().toList();
+            if (!modelAccess.canRetire(candidate.tenantId(), ids, actorId)) return List.of();
+            // A stale scope may contain archived models: retire its reservation, never rebuild those models.
+            proposed = proposed.stream()
+                .map(action -> action == WorkspaceAction.REFRESH_CANDIDATE ? WorkspaceAction.CANCEL_CANDIDATE : action)
+                .filter(action -> action == WorkspaceAction.CANCEL_CANDIDATE || action == WorkspaceAction.CREATE_REPLACEMENT_CANDIDATE)
+                .distinct().toList();
+        }
         return proposed
             .stream()
             .filter(action -> {

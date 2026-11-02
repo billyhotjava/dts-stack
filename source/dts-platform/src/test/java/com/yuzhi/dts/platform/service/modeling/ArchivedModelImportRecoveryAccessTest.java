@@ -156,6 +156,34 @@ class ArchivedModelImportRecoveryAccessTest {
         });
     }
 
+    @Test
+    void readOnlyRecoveryProbeMatchesCleanupWithoutReopeningArchivedEditing() {
+        identities.asCurrentUser(ACTOR, () -> {
+            assertThat(access.canRetire(TENANT, List.of(MODEL), ACTOR)).isTrue();
+            access.requireRetirement(TENANT, List.of(MODEL), ACTOR);
+            assertThat(access.canEdit(TENANT, MODEL, ACTOR)).isFalse();
+            assertThat(access.canRetire(TENANT, List.of(), ACTOR)).isFalse();
+            assertThat(access.canRetire(TENANT, List.of(MODEL, UUID.randomUUID()), ACTOR)).isFalse();
+            assertThat(access.canRetire(TENANT, List.of(MODEL), "spoofed")).isFalse();
+            assertThat(access.canRetire("other-tenant", List.of(MODEL), ACTOR)).isFalse();
+            return null;
+        });
+    }
+
+    @Test
+    void readOnlyRecoveryProbeRejectsForeignOwnershipDepartmentAndClosedPlans() throws Exception {
+        when(row.getString(6)).thenReturn("another-owner");
+        assertThat(identities.asCurrentUser(ACTOR, () -> access.canRetire(TENANT, List.of(MODEL), ACTOR))).isFalse();
+        when(row.getString(6)).thenReturn(ACTOR);
+        when(row.getString(8)).thenReturn("dept-b");
+        assertThat(identities.asCurrentUser(ACTOR, () -> access.canRetire(TENANT, List.of(MODEL), ACTOR))).isFalse();
+        when(row.getString(8)).thenReturn("dept-a");
+        when(row.getString(9)).thenReturn("PUBLISHED");
+        assertThat(identities.asCurrentUser(ACTOR, () -> access.canRetire(TENANT, List.of(MODEL), ACTOR))).isFalse();
+        when(row.getString(9)).thenReturn("ARCHIVED");
+        assertThat(identities.asCurrentUser(ACTOR, () -> access.canRetire(TENANT, List.of(MODEL), ACTOR))).isFalse();
+    }
+
     private void assertCleanupDenied(String tenant, String actor) {
         assertThatThrownBy(() -> identities.asCurrentUser(ACTOR, () -> {
             access.requireRetirement(tenant, List.of(MODEL), actor);

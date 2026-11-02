@@ -20,7 +20,7 @@ export function ModelReleaseScopeNotice({
 	onConfirm: (confirmed: boolean) => void;
 }) {
 	const confirmationDescriptionId = useId();
-	if (!candidate || candidate.entries.length <= selectedCount) return null;
+	if (!candidate || !candidate.entries.length || (exactScope && candidate.entries.length <= selectedCount)) return null;
 	return (
 		<section aria-label="所属发布单操作范围" className="dmx-request-state dmx-release-scope">
 			<p>
