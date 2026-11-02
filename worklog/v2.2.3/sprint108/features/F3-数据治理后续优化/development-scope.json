@@ -1,0 +1,224 @@
+{
+  "schemaVersion": 1,
+  "feature": "Sprint108/F3",
+  "status": "DRAFT_NOT_SCHEDULED",
+  "scopeDecision": "开发边界已明确；尚未冻结接口、分解Story/Task或安排资源",
+  "requirements": [
+    {
+      "id": "F3-R01",
+      "name": "业务数据项治理",
+      "surface": "数据标准 / 字段标准 / 资产详情",
+      "routes": [
+        "/data-modeling/standards/fields",
+        "/catalog/assets"
+      ],
+      "components": [
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/AssetGovernanceOverview.tsx"
+      ],
+      "increment": "在现有标准条目和字段上补齐关键数据项标识、业务定义、权威来源、责任人、适用范围及确认状态，展示使用位置；字段标准关联编辑继续复用 F2。",
+      "actions": [
+        "维护数据项治理信息",
+        "确认 / 变更治理信息",
+        "查看关联字段与使用位置"
+      ],
+      "acceptance": "能定位到标准、字段和版本；缺责任或来源时列出具体缺项，重复保存不创建第二份标准或资产。",
+      "notIncluded": "不新建独立术语/CDE平台，不重做标准CRUD、字段映射或指标编辑器。"
+    },
+    {
+      "id": "F3-R02",
+      "name": "代码表与共享维度治理",
+      "surface": "标准代码 / 现有维度定义 / 复用目录",
+      "routes": [
+        "/data-modeling/standards/codes"
+      ],
+      "components": [
+        "source/dts-platform-webapp/src/pages/governance/ConformedDimensionCatalogCard.tsx",
+        "source/dts-platform-webapp/src/api/dimensionDefinitionApi.ts"
+      ],
+      "increment": "围绕已有定义展示编码含义、未知值处理、版本与引用模型；对同名不同义、未知枚举和不兼容版本给出差异及处理提示。",
+      "actions": [
+        "查看定义及版本",
+        "查看引用模型",
+        "记录编码差异与确认结果"
+      ],
+      "acceptance": "同名定义不自动合并；已有模型固定的定义版本保留；未知枚举可追溯到来源样例。",
+      "notIncluded": "不建设主数据中心，不自动统一跨系统人员/组织/项目编码，不自动改写历史维度。"
+    },
+    {
+      "id": "F3-R03",
+      "name": "质量问题处理与复核",
+      "surface": "质量管控 / 质量报告",
+      "routes": [
+        "/governance/rules",
+        "/governance/quality"
+      ],
+      "components": [
+        "source/dts-platform-webapp/src/pages/governance/QualityRulesPage.tsx",
+        "source/dts-platform-webapp/src/pages/governance/QualityReportPage.tsx"
+      ],
+      "increment": "把既有规则执行结果关联到责任、失败样例、处理记录、复跑复核及关闭结果；支持有范围和有效期的例外记录，区分未检查、不适用与真实通过。",
+      "actions": [
+        "从失败结果登记处理",
+        "维护责任与处理记录",
+        "关联复查结果",
+        "登记和复核临时例外"
+      ],
+      "acceptance": "从失败记录可追到模型版本与批次，复核后才关闭；例外保留原因和期限，失败历史不被覆盖。",
+      "notIncluded": "不重写质量引擎，不静默把308项dbt WARN改为阻断，不建设通用审批流平台。"
+    },
+    {
+      "id": "F3-R04",
+      "name": "来源时效与数据就绪展示",
+      "surface": "接入概览 / 任务详情 / 资产详情",
+      "routes": [
+        "/foundation/data-sources",
+        "/catalog/assets"
+      ],
+      "components": [
+        "source/dts-platform-webapp/src/api/ingestion.ts",
+        "source/dts-platform-webapp/src/pages/catalog/assets/ModelDataOperationsPanel.tsx"
+      ],
+      "increment": "基于现有任务记录展示最近接入成功、必要下游加工完成、实际数据基准日；维护期望更新频率或最晚可用时间，按数据库时间提示延迟及未就绪原因。",
+      "actions": [
+        "维护期望更新时间",
+        "查看最近任务与批次",
+        "查看接入/加工/可用状态"
+      ],
+      "acceptance": "接入成功但下游失败时不显示全部就绪；合法零行与未接入分别显示；PC改时钟不改变业务时效结论。",
+      "notIncluded": "不新增API/数据库/CDC连接器或调度引擎，不承诺实时和统一SLA数值。"
+    },
+    {
+      "id": "F3-R05",
+      "name": "血缘使用位置与变更影响",
+      "surface": "血缘与影响分析 / 既有血缘图",
+      "routes": [
+        "/catalog/lineage",
+        "/catalog/lineage/impact",
+        "/catalog/lineage/graph"
+      ],
+      "components": [
+        "source/dts-platform-webapp/src/pages/catalog/LineageImpactPage.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/LineageGraphPage.tsx"
+      ],
+      "increment": "使用现有血缘与资产身份补齐来源、模型、指标和报表的可追溯关联，展示字段/类型/口径变更可能影响的已登记对象及证据完整度。",
+      "actions": [
+        "查看上下游与使用位置",
+        "选择变更对象查看影响",
+        "定位受影响版本与消费对象"
+      ],
+      "acceptance": "能从现有链路定位到具体版本；未采集、无权限和确认零引用区别显示，不能把未知当零影响。",
+      "notIncluded": "不重做F2关系图导航或新建血缘解析引擎，不宣称已自动识别所有SQL字段血缘。"
+    },
+    {
+      "id": "F3-R06",
+      "name": "资产停用与保留策略管理",
+      "surface": "资产详情 / 生命周期工作区",
+      "routes": [
+        "/catalog/assets"
+      ],
+      "components": [
+        "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/assets/useAssetLifecycleWorkspace.ts"
+      ],
+      "increment": "记录保留目的、时限、责任和确认依据；停用或退役前展示现有引用与处理建议，按既有生命周期保存历史版本和使用依据。",
+      "actions": [
+        "维护保留策略",
+        "查看退役影响",
+        "记录确认与生命周期结果"
+      ],
+      "acceptance": "能查看策略版本和退役前引用；现有ID、审计与历史可追溯，动作失败不显示成功。",
+      "notIncluded": "不自动DROP/TRUNCATE、删文件、销毁数据或停用接入任务；真实清理另行设计与授权。"
+    }
+  ],
+  "priorityOrder": [
+    "F3-R01",
+    "F3-R02",
+    "F3-R03",
+    "F3-R04",
+    "F3-R05",
+    "F3-R06"
+  ],
+  "priorityNote": "建议先把标准/定义和质量结果串起来，再接入时效、影响与退役；此顺序不是工期或人员承诺。",
+  "acceptance": [
+    {
+      "id": "F3-TC01",
+      "requirement": "F3-R01",
+      "expected": "能定位到标准、字段和版本；缺责任或来源时列出具体缺项，重复保存不创建第二份标准或资产。",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "F3-TC02",
+      "requirement": "F3-R02",
+      "expected": "同名定义不自动合并；已有模型固定的定义版本保留；未知枚举可追溯到来源样例。",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "F3-TC03",
+      "requirement": "F3-R03",
+      "expected": "从失败记录可追到模型版本与批次，复核后才关闭；例外保留原因和期限，失败历史不被覆盖。",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "F3-TC04",
+      "requirement": "F3-R04",
+      "expected": "接入成功但下游失败时不显示全部就绪；合法零行与未接入分别显示；PC改时钟不改变业务时效结论。",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "F3-TC05",
+      "requirement": "F3-R05",
+      "expected": "能从现有链路定位到具体版本；未采集、无权限和确认零引用区别显示，不能把未知当零影响。",
+      "status": "NOT_RUN"
+    },
+    {
+      "id": "F3-TC06",
+      "requirement": "F3-R06",
+      "expected": "能查看策略版本和退役前引用；现有ID、审计与历史可追溯，动作失败不显示成功。",
+      "status": "NOT_RUN"
+    }
+  ],
+  "f2Ownership": [
+    {
+      "area": "分类/域、业务过程、分层、集市/分析主题及建模归属",
+      "owner": "F2/S4/T01 当前规划切片"
+    },
+    {
+      "area": "字段标准引用、标准维护返回与固定版本",
+      "owner": "F2/S4/T01 既有标准引用范围"
+    },
+    {
+      "area": "指标三栏、现有指标计算",
+      "owner": "F2/S4/T02"
+    },
+    {
+      "area": "关系图精确导航与工作区概览",
+      "owner": "F2/S4/T03、T04"
+    },
+    {
+      "area": "ODS兼容迁移、显式重建、回补",
+      "owner": "F2/S0–S2"
+    }
+  ],
+  "constraints": [
+    "仅复用或扩展现有页面、对象身份与模块，缺口核验后再编码",
+    "业务责任安排不直接赋予系统权限",
+    "固定定义版本、密级、访问审计与既有发布检查保持",
+    "没有数据/没有权限/未采集/已验证零结果分别呈现",
+    "四个业务包为候选试点，不把测试数据当生产治理基线"
+  ],
+  "openBeforeCoding": [
+    "逐项核验现有页面、接口和持久化能力，已有行为不重复开发",
+    "明确治理元数据扩展位置、稳定对象/版本引用及并发更新规则",
+    "确认质量处理/例外的状态、维护权限和复查结果来源",
+    "确认来源时效的任务/批次语义、时区及零行判定",
+    "确认血缘覆盖边界和影响查询的权限/错误反馈",
+    "确认资产生命周期与保留策略的兼容及审计规则",
+    "确认人员、估算和排期，并拆入设计、开发、集成、QA与业务验收"
+  ],
+  "currentCounts": {
+    "stories": 0,
+    "tasks": 0
+  },
+  "handoff": "先完成现有能力差异核验和详细设计；不是直接编码或部署授权。"
+}

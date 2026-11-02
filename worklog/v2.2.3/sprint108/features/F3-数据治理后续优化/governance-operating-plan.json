@@ -722,5 +722,7 @@
   },
   "feature": "Sprint108/F3",
   "schedulingStatus": "DRAFT_NOT_SCHEDULED",
-  "movedFromCommit": "764ebd29c4e3eeae25760ff03f68566074cc399c"
+  "movedFromCommit": "764ebd29c4e3eeae25760ff03f68566074cc399c",
+  "developmentScope": "development-scope.json",
+  "scopeRule": "只有 development-scope.json 明确的六项为开发范围；本文件较宽的历史研究不自动进入开发。"
 }
