@@ -89,7 +89,7 @@ public class ModelIngestionTargetService {
                 .stream().filter(t->tenant.equals(t.tenantId())&&id.equals(t.modelId())&&candidate.executionTargetKey().equals(t.executionTargetKey())).findFirst();
             if(registered.isPresent()) {
                 var current=schemas.inspect(List.of(physical.identifier())).get(physical.identifier());
-                var owned=registered.get();
+                var owned=registered.orElseThrow();
                 if(!Objects.equals(owned.objectId(),current.structure().objectId()) || !owned.fingerprint().equals(current.fingerprint()))
                     throw failure("MODEL_INGESTION_TARGET_STALE",Kind.CONFLICT);
                 objectId=owned.objectId();physicalVersion=owned.physicalVersion();

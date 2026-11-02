@@ -128,7 +128,7 @@ public class OdsRebuildService {
                 jobs.list(tenant, model).stream()
                         .filter(j -> j.operation().equals(command.operationId()))
                         .findFirst();
-        if (previous.isPresent()) return view(previous.get());
+        if (previous.isPresent()) return view(previous.orElseThrow());
         if (!p.managed()
                 || p.objectId() == null
                 || !command.snapshotRecoveryAcknowledged()

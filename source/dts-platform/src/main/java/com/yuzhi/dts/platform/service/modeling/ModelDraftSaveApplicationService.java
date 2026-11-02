@@ -38,7 +38,7 @@ public class ModelDraftSaveApplicationService {
     public java.util.Optional<ModelSpecView> findDefinitionResult(String tenantId,String actorId,java.util.UUID operationId) {
         var stored=operationModels.findByIdempotencyKey(tenantId,"dm:v2:definition:"+sha256(operationId.toString()));
         if(stored.isEmpty())return java.util.Optional.empty();
-        var model=modelSpecs.get(tenantId,stored.get().id());
+        var model=modelSpecs.get(tenantId,stored.orElseThrow().id());
         operationAccess.requireOperation(tenantId,java.util.List.of(model.id()),actorId);
         return java.util.Optional.of(model);
     }
