@@ -262,11 +262,11 @@ public class ModelReleaseProgressService {
                 case "STRUCTURE_FAILED" -> StructureState.FAILED;
                 default -> StructureState.NONE;
             };
-        }
-        if (Set.of(DataState.TRIAL_BUILT, DataState.TRIAL_PASSED, DataState.REVIEWING, DataState.PUBLISHING,
-            DataState.PUBLISHED, DataState.TRIAL_RUNNING).contains(data) && structure != StructureState.BUILDING) {
-            // A data build creates its table too.
-            structure = StructureState.READY;
+            if ("SKIPPED_DEPENDENCY_FAILED".equals(structureBuild.status())) {
+                note = "上游失败，本模型未执行";
+            } else if (structureBuild.message() != null) {
+                note = structureBuild.message();
+            }
         }
         return new ModelProgress(model.id(), model.name(), model.revision(), structure, data, waitingFor,
             candidate == null ? null : candidate.id(), note);

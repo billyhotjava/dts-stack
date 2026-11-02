@@ -1,0 +1,7 @@
+{
+  "chunk_id": "d625a4",
+  "wall_time_seconds": 0.92417777,
+  "exit_code": 1,
+  "original_token_count": 50,
+  "output": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'resolveForUser' not found\",\n  \"target\": {\n    \"name\": \"resolveForUser\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+}

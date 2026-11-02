@@ -1,0 +1,41 @@
+== server=170006 image=postgres:17.6 baseline=false dbt=dts-dbt:1.10.0
+  PASS existing table rejected: true
+  PASS existing table is a real duplicate-relation error: true
+  PASS existing table oid/count/content: 16389|1|20542961ae6d7d0deb9f609be3ae676f
+  PASS existing view rejected: true
+  PASS existing view is a real duplicate-relation error: true
+  PASS existing view oid/count/content/definition: 16394|1|839c2ae5c08d15c8139c73a711cf0d7e| SELECT id,
+    value
+   FROM qa_source_data
+  WHERE id = 1;
+  PASS race target initially absent: t
+  PASS race candidate compiled before external CREATE: 0
+  PASS concurrent external CREATE rejected: true
+  PASS concurrent external CREATE is a real duplicate-relation error: true
+  PASS external CREATE oid/count/content: 16398|1|5a58434f86b627f616889201c8af6e3f
+  PASS missing table created: 0
+  PASS missing constant table has zero stored rows: 0
+  PASS missing view created: 0
+  PASS missing relation is a view: v
+  PASS structure with technical STG created: 0
+  PASS persistent STG oid/count/content/definition: 16412|1|839c2ae5c08d15c8139c73a711cf0d7e| SELECT id,
+    value
+   FROM qa_source_data
+  WHERE id = 1;
+  PASS structure consuming ephemeral STG has zero stored rows: 0
+  PASS ordinary table data build succeeds: 0
+  PASS ordinary table data build fills rows: 2
+  PASS ordinary view data build succeeds: 0
+  PASS ordinary view data build fills rows: 2
+  PASS ordinary incremental data build succeeds: 0
+  PASS ordinary incremental data build fills rows: 2
+  PASS ordinary incremental rerun succeeds: 0
+  PASS ordinary incremental preserves unrelated existing data: 1
+  PASS ODS verified reuse succeeds: 0
+  PASS ODS oid/count/content preserved: 16443|1|737a9fda2cc4641ada58fc5fa0c437dc
+  PASS ODS identity/default/primary-key contract preserved: ods_id/bigint/true/d/|patent_no/text/true//|loaded_at/timestamp without time zone/true//now()|PRIMARY KEY (ods_id)
+  PASS ODS identity and timestamp default still work: 2|true
+  PASS unsupported structure configuration is explicit: true
+  PASS unsupported hook has no side effect: t
+structure-create checks=32 failures=0 baseline=false artifacts=/var/tmp/dts-structure-create.H3LlPv
+structure-create artifacts=/var/tmp/dts-structure-create.H3LlPv

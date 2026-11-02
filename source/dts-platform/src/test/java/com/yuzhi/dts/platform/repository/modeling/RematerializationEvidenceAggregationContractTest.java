@@ -13,14 +13,33 @@ class RematerializationEvidenceAggregationContractTest {
     void publicationEvidenceSelectsTheLatestExactSuccessfulRunPerCandidateEntry() throws IOException {
         String source = read("CandidatePublicationEvidenceRepository.java");
 
-        assertThat(source.indexOf("join modeling_model_release_candidate_entry e"))
-            .isLessThan(source.indexOf("select pr.id as pipeline_run_id"));
-        assertThat(source)
+        // Inspect the SQL fragments selected by the publication branch, then their actual outer join order.
+        // Ingestion has its own earlier constants and must not satisfy this publication contract by accident.
+        int publicationFrom = source.indexOf("String pipelineEvidenceSql = modelSpecId == null ?");
+        int publicationTo = source.indexOf("INGESTION_RUN_EVIDENCE_SQL;", publicationFrom);
+        String publicationPipeline = source.substring(publicationFrom, publicationTo);
+        int outerFrom = source.indexOf("select e.id as entry_id", publicationTo);
+        int outerTo = source.indexOf(".formatted(pipelineEvidenceSql, observationEvidenceSql", outerFrom);
+        String publicationQuery = source.substring(outerFrom, outerTo);
+
+        assertThat(source).contains("return currentEvidence(candidate, null, lockRows)");
+        assertThat(publicationQuery.indexOf("join modeling_model_release_candidate_entry e"))
+            .isLessThan(publicationQuery.indexOf("join lateral ("));
+        assertThat(publicationQuery)
+            .contains("join modeling_model_release_candidate_entry e")
+            .contains("join lateral (")
+            .contains("and e.status = c.status")
+            .contains("pr.id = latest.pipeline_run_id");
+        assertThat(publicationPipeline)
+            .contains("select pr.id as pipeline_run_id")
             .contains("pr.release_candidate_entry_id = e.id")
+            .contains("pr.status = 'BUILT'")
             .contains("d.status = 'COMPLETED'")
             .contains("order by d.attempt desc")
             .contains("pr.model_revision = e.revision")
-            .contains("pr.implementation_revision = e.implementation_revision");
+            .contains("pr.implementation_revision = e.implementation_revision")
+            .doesNotContain("DBT_SUCCEEDED")
+            .doesNotContain("STRUCTURE_FAILED");
     }
 
     @Test

@@ -605,6 +605,6 @@ export function ModelReleaseProgressDialog({
 const TARGET_ACTION_LABELS: Record<string, string> = {
 	PREPARE_ODS: "平台准备贴源表",
 	CREATE: "新建",
-	REBUILD: "结构变了，重建空表",
+	REBUILD: "现有表需核对，保留数据",
 	KEEP: "已存在，保留",
 };

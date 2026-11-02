@@ -1,0 +1,49 @@
+== server=170006 image=postgres:17.6 baseline=true dbt=dts-dbt:1.10.0
+  FAIL existing table rejected: expected=true actual=false
+  FAIL existing table is a real duplicate-relation error: expected=true actual=false
+  FAIL existing table oid/count/content: expected=16389|1|20542961ae6d7d0deb9f609be3ae676f actual=16394|1|2fe64eb1e1bef7fbd4d8e15ecc1333ee
+  FAIL existing view rejected: expected=true actual=false
+  FAIL existing view is a real duplicate-relation error: expected=true actual=false
+  FAIL existing view oid/count/content/definition: expected=16399|1|839c2ae5c08d15c8139c73a711cf0d7e| SELECT id,
+    value
+   FROM qa_source_data
+  WHERE id = 1; actual=16403|1|2fe64eb1e1bef7fbd4d8e15ecc1333ee| SELECT 100 AS id,
+    'replacement'::text AS value;
+  PASS race target initially absent: t
+  PASS race candidate compiled before external CREATE: 0
+  FAIL concurrent external CREATE rejected: expected=true actual=false
+  FAIL concurrent external CREATE is a real duplicate-relation error: expected=true actual=false
+  FAIL external CREATE oid/count/content: expected=16407|1|5a58434f86b627f616889201c8af6e3f actual=16412|1|2fe64eb1e1bef7fbd4d8e15ecc1333ee
+  PASS missing table created: 0
+  FAIL missing constant table has zero stored rows: expected=0 actual=2
+  PASS missing view created: 0
+  PASS missing relation is a view: v
+  PASS structure with technical STG created: 0
+  FAIL persistent STG oid/count/content/definition: expected=16426|1|839c2ae5c08d15c8139c73a711cf0d7e| SELECT id,
+    value
+   FROM qa_source_data
+  WHERE id = 1; actual=16430|0|d41d8cd98f00b204e9800998ecf8427e| SELECT id,
+    value
+   FROM ( SELECT qa_source_data.id,
+            qa_source_data.value
+           FROM qa_source_data
+          WHERE false
+         LIMIT 0) unnamed_subquery
+  WHERE id = 2;
+  PASS structure consuming ephemeral STG has zero stored rows: 0
+  PASS ordinary table data build succeeds: 0
+  PASS ordinary table data build fills rows: 2
+  PASS ordinary view data build succeeds: 0
+  PASS ordinary view data build fills rows: 2
+  PASS ordinary incremental data build succeeds: 0
+  PASS ordinary incremental data build fills rows: 2
+  PASS ordinary incremental rerun succeeds: 0
+  PASS ordinary incremental preserves unrelated existing data: 1
+  PASS ODS verified reuse succeeds: 0
+  PASS ODS oid/count/content preserved: 16461|1|9dfc638cb1ccdc087a35c49299939418
+  PASS ODS identity/default/primary-key contract preserved: ods_id/bigint/true/d/|patent_no/text/true//|loaded_at/timestamp without time zone/true//now()|PRIMARY KEY (ods_id)
+  PASS ODS identity and timestamp default still work: 2|true
+  FAIL unsupported structure configuration is explicit: expected=true actual=false
+  FAIL unsupported hook has no side effect: expected=t actual=f
+structure-create checks=32 failures=13 baseline=true artifacts=/var/tmp/dts-structure-create.StC6xl
+structure-create artifacts=/var/tmp/dts-structure-create.StC6xl

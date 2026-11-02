@@ -691,6 +691,34 @@ public class ModelReleaseCandidateRepository {
         return updated;
     }
 
+    /** Successful physical evidence for an ingestion target, including automatically added ODS structure entries.
+     * Delivery/workbench selection deliberately continues to exclude STRUCTURE_BUILD in its existing query.
+     */
+    public Optional<CandidateView> findLatestForIngestionTarget(String tenantId, UUID planId, UUID modelSpecId,
+        int revision, String checksum, UUID implementationId, int implementationRevision,
+        String implementationChecksum, String environment) {
+        requireTenantAndId(tenantId, planId);
+        return queryCandidatesWithOrder(
+            HEADER_SELECTION + """
+             where tenant_id = ? and plan_id = ? and environment = ?
+               and id in (
+                 select c.id from modeling_model_release_candidate c
+                   join modeling_model_release_candidate_entry e on e.tenant_id=c.tenant_id and e.candidate_id=c.id
+                   join lateral (%s) latest on true
+                   join modeling_pipeline_run pr on pr.tenant_id=c.tenant_id and pr.id=latest.pipeline_run_id
+                   join lateral (%s) o on true
+                  where e.tenant_id=? and e.plan_id=? and e.model_spec_id=? and e.revision=? and e.checksum=?
+                    and e.implementation_id=? and e.implementation_revision=? and e.implementation_checksum=?
+                    and e.status=c.status
+               )
+             order by last_modified_date desc, id limit 1
+            """.formatted(CandidatePublicationEvidenceRepository.INGESTION_RUN_EVIDENCE_SQL,
+                CandidatePublicationEvidenceRepository.INGESTION_OBSERVATION_SQL),
+            "c.last_modified_date desc, c.id", tenantId.trim(), planId, environment,
+            tenantId.trim(), planId, modelSpecId, revision, checksum, implementationId, implementationRevision, implementationChecksum
+        ).stream().findFirst();
+    }
+
     /**
      * Deletes only the locked DRAFT/version pair. Future evidence foreign keys remain RESTRICT and fail the
      * transaction.

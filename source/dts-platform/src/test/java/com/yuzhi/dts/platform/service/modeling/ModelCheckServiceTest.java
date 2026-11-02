@@ -81,7 +81,7 @@ class ModelCheckServiceTest {
             .containsExactly(tuple(IssueCategory.WAIT_DATA, false));
         // Classification is optional and never listed.
         assertThat(issues(result, DWS)).extracting(Issue::category, Issue::code, Issue::blocking)
-            .containsExactly(tuple(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED", false));
+            .containsExactly(tuple(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED", true));
         assertThat(result.canBuild()).isFalse();
         assertThat(result.waitingForData()).isTrue();
         assertThat(result.counts()).containsEntry(IssueCategory.MODEL_CHANGE, 1L).containsEntry(IssueCategory.TARGET, 1L)
@@ -99,9 +99,58 @@ class ModelCheckServiceTest {
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DIM), null));
 
         assertThat(issues(result, DIM)).extracting(Issue::category, Issue::code, Issue::blocking)
-            .containsExactly(tuple(IssueCategory.TARGET, "TARGET_NOT_RECORDED", false));
-        assertThat(issues(result, DIM).getFirst().message()).contains("dim_type", "没有它构建成功的记录", "重建为空表");
-        assertThat(result.canBuild()).isTrue();
+            .containsExactly(tuple(IssueCategory.TARGET, "TARGET_NOT_RECORDED", true));
+        assertThat(issues(result, DIM).getFirst().message()).contains("dim_type", "归属", "保留", "数据");
+        assertThat(result.canBuild()).isFalse();
+    }
+
+    @Test
+    void aChangedExistingTableStopsTheBuildAndKeepsItsData() {
+        resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
+        plan();
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+            new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.REBUILD)));
+
+        var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
+
+        assertThat(result.canBuild()).isFalse();
+        assertThat(issues(result, DWD)).singleElement().satisfies(issue -> {
+            assertThat(issue.code()).isEqualTo("TARGET_COLUMNS_CHANGED");
+            assertThat(issue.blocking()).isTrue();
+            assertThat(issue.message()).contains("dwd_patent", "保留", "数据", "结构");
+        });
+    }
+
+    @Test
+    void checksTheUpstreamsThePlanWouldBuildAndNamesTheirUnsafeTargets() {
+        var requested = node(DWD, "dwd_patent", ModelStatus.DRAFT);
+        var upstream = node(DIM, "dim_patent_type", ModelStatus.DRAFT);
+        resolve(requested, upstream);
+        Preview preview = mock(Preview.class);
+        when(preview.blockers()).thenReturn(List.of());
+        when(preview.odsPreparation()).thenReturn(List.of());
+        when(preview.planChecksum()).thenReturn("b".repeat(64));
+        var upstreamEntry = mock(ModelMaterializationPlanContract.OrderedEntry.class);
+        when(upstreamEntry.modelSpecId()).thenReturn(DIM);
+        when(upstreamEntry.action()).thenReturn(ModelMaterializationPlanContract.Action.BUILD);
+        when(preview.orderedEntries()).thenReturn(List.of(upstreamEntry));
+        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(preview);
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+            new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.CREATE),
+            new TargetView(DIM, "dim_patent_type", "dim_patent_type", TargetAction.REBUILD, TargetView.NOT_RECORDED)));
+
+        var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
+
+        assertThat(result.canBuild()).isFalse();
+        assertThat(result.general()).singleElement().satisfies(issue -> {
+            assertThat(issue.code()).isEqualTo("TARGET_NOT_RECORDED");
+            assertThat(issue.blocking()).isTrue();
+            assertThat(issue.message()).contains("上游模型", "dim_patent_type", "保留", "数据");
+        });
+        var inspected = org.mockito.ArgumentCaptor.forClass(List.class);
+        verify(structures).inspectTargets(eq(TENANT), eq("dev"), inspected.capture(), anyMap());
+        assertThat(inspected.getValue()).containsExactly(requested, upstream);
+        verify(lifecycle, never()).compile(eq(TENANT), eq(ACTOR), eq(DIM), any(), any(), anyString());
     }
 
     @Test

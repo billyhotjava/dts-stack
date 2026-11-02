@@ -49,8 +49,9 @@ public class PhysicalRelationObservationRepository {
     @Transactional(readOnly = true)
     /**
      * The table each model was last recorded as built into, by a release build of this environment and execution
-     * target, when that build verified it exists. A table found in the warehouse without such a record (left behind
-     * by a run that failed as a whole) cannot be referenced by a later build, which pins upstreams by this record.
+     * target, when that node verified it exists. Successful structure nodes retain their evidence even if another
+     * node failed. Historical processing can prove physical ownership for the same current model definition;
+     * the caller must still compare the current target name and inspect its actual columns before keeping it.
      */
     public java.util.Map<UUID, String> builtRelations(
         String tenantId,
@@ -65,17 +66,40 @@ public class PhysicalRelationObservationRepository {
         java.util.Map<UUID, String> built = new java.util.LinkedHashMap<>();
         jdbcTemplate.query(
             """
-            select distinct on (o.model_spec_id)
-                   o.model_spec_id, o.identifier, o.verified, o.relation_exists
-              from modeling_physical_relation_observation o
-              join modeling_model_release_candidate c
-                on c.tenant_id = o.tenant_id and c.id = o.release_candidate_id
-             where o.tenant_id = ?
-               and o.run_purpose = 'RELEASE_BUILD'
-               and c.environment = ?
-               and c.execution_target_key = ?
-               and o.model_spec_id in (%s)
-             order by o.model_spec_id, o.observed_at desc, o.created_date desc, o.id desc
+            with latest as (
+                select distinct on (o.model_spec_id) o.*, c.adapter as expected_adapter
+                  from modeling_physical_relation_observation o
+                  join modeling_model_release_candidate c
+                    on c.tenant_id = o.tenant_id and c.id = o.release_candidate_id
+                 where o.tenant_id = ?
+                   and o.run_purpose = 'RELEASE_BUILD'
+                   and c.environment = ?
+                   and c.execution_target_key = ?
+                   and o.model_spec_id in (%s)
+                 order by o.model_spec_id, o.observed_at desc, o.created_date desc, o.id desc
+            )
+            select o.model_spec_id, o.identifier, o.verified, o.relation_exists
+              from latest o
+              join modeling_pipeline_run p
+                on p.tenant_id = o.tenant_id and p.id = o.pipeline_run_id
+               and p.release_candidate_id = o.release_candidate_id
+               and p.release_candidate_version = o.release_candidate_version
+               and p.pipeline_run_group_id = o.pipeline_run_group_id
+               and p.model_spec_id = o.model_spec_id
+               and p.model_revision = o.model_revision and p.model_checksum = o.model_checksum
+               and p.implementation_revision = o.implementation_revision
+               and p.implementation_checksum = o.implementation_checksum
+               and p.dbt_invocation_id = o.dbt_invocation_id
+               and p.scoped_bundle_checksum = o.scoped_bundle_checksum
+               and p.run_purpose = o.run_purpose
+               and o.identifier = p.target and o.adapter = o.expected_adapter
+               and p.status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED')
+              join modeling_model_spec s
+                on s.tenant_id = o.tenant_id and s.id = o.model_spec_id
+               and s.revision = o.model_revision and s.current_checksum = o.model_checksum
+              join modeling_model_implementation i
+                on i.tenant_id = s.tenant_id and i.model_spec_id = s.id and i.status = 'ACTIVE'
+               and i.model_revision = s.revision and i.model_checksum = s.current_checksum
             """.formatted(String.join(",", java.util.Collections.nCopies(ids.size(), "?"))),
             row -> {
                 if (row.getBoolean("verified") && row.getBoolean("relation_exists")) {

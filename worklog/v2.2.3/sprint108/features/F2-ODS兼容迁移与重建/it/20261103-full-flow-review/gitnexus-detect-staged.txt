@@ -1,0 +1,36 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 65 files, 24 symbols
+Affected processes: 94
+Risk level: critical
+
+Changed symbols:
+  Class CandidatePublicationEvidenceRepository → source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/CandidatePublicationEvidenceRepository.java
+  Constructor CandidatePublicationEvidenceRepository → source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/CandidatePublicationEvidenceRepository.java
+  CodeElement @Transactional → source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/CandidatePublicationEvidenceRepository.java
+  CodeElement @Transactional → source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelReleaseCandidateRepository.java
+  Class DbtScopedProjectService → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java
+  Method prepareCandidate → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java
+  Method validateCandidateOverlay → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java
+  Method validateCandidateEntry → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java
+  Method digestDirectory → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java
+  Method promoteCandidateProject → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java
+  Method touchActiveMarker → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectService.java
+  Class ModelBuildWaitService → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitService.java
+  Class ModelMaterializationRunArtifactService → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelMaterializationRunArtifactService.java
+  Enum TargetAction → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java
+  Method candidateEntry → source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/etl/DbtScopedProjectServiceTest.java
+... and 9 more
+
+Affected execution flows:
+  • RenderSpecialChart → Get (10 steps) — changed: CandidatePublicationEvidenceRepository
+  • RenderSpecialChart → ApiGet (10 steps) — changed: CandidatePublicationEvidenceRepository
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: CandidatePublicationEvidenceRepository
+  • OpsLogCenterPage → Normalize (5 steps) — changed: CandidatePublicationEvidenceRepository
+  • SynchronizeInTransaction → JdbcSyncResult (3 steps) — changed: CandidatePublicationEvidenceRepository
+  • BuildPreview → Lookup (3 steps) — changed: CandidatePublicationEvidenceRepository
+  • PropertyPanel → Get (9 steps) — changed: CandidatePublicationEvidenceRepository
+  • AssetLedgerView → ApiGet (6 steps) — changed: CandidatePublicationEvidenceRepository
+  • MetricsPage → RouterPush (5 steps) — changed: CandidatePublicationEvidenceRepository
+  • ScreensPage → Get (7 steps) — changed: CandidatePublicationEvidenceRepository
+... and 84 more

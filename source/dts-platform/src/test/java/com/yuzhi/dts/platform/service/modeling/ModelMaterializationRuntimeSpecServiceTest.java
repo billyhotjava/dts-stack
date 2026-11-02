@@ -18,6 +18,7 @@ import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationDispatchRe
 import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationDispatchRepository.RuntimeSpecRecord;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileLeaseService;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileLeaseService.LeaseView;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,6 +30,8 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.transaction.annotation.Transactional;
 
 class ModelMaterializationRuntimeSpecServiceTest {
@@ -144,6 +147,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             "dim_customer fct_invoice", base.pipelineRunId(), "STRUCTURE_BUILD"
         );
         when(fixture.dispatches.lockRuntimeSpec(token.digest())).thenReturn(Optional.of(structure));
+        when(fixture.scopedProjects.isCreateOnlyStructureProject(base.scopedBundleChecksum())).thenReturn(true);
         when(fixture.dispatches.technicalNodes("tenant-a", base.candidateId()))
             .thenReturn(List.of("stg_invoice__lines", "fct_invoice"));
         when(fixture.leases.issue(org.mockito.ArgumentMatchers.any())).thenReturn(lease());
@@ -494,6 +498,34 @@ class ModelMaterializationRuntimeSpecServiceTest {
         );
     }
 
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void oldStructureProjectsAreRefusedBeforeAnyProfileLeaseIsIssuedOrReused(boolean hasLease) {
+        Fixture fixture = fixture();
+        var token = fixture.tokens.issue(DISPATCH_ID, NOW);
+        var base = runtime(token, hasLease ? LEASE_ID : null);
+        var structure = new RuntimeSpecRecord(
+            base.dispatchId(), base.tenantId(), base.candidateId(), base.candidateVersion(), base.planId(),
+            base.attempt(), base.executionTargetKey(), base.airflowDagId(), base.airflowRunId(),
+            base.scopedBundleChecksum(), base.runtimeTokenDigest(), base.runtimeTokenExpiresAt(),
+            base.profileLeaseId(), base.runtimeConsumedAt(), base.environment(), base.targetName(),
+            base.selector(), base.pipelineRunId(), "STRUCTURE_BUILD");
+        when(fixture.dispatches.lockRuntimeSpec(token.digest())).thenReturn(Optional.of(structure));
+        when(fixture.scopedProjects.isCreateOnlyStructureProject(base.scopedBundleChecksum())).thenReturn(false);
+        when(fixture.leases.issue(any())).thenReturn(lease());
+        when(fixture.leases.viewActive(LEASE_ID)).thenReturn(lease());
+        when(fixture.dispatches.attachRuntimeLease(DISPATCH_ID, LEASE_ID, NOW)).thenReturn(true);
+
+        assertThatThrownBy(() -> fixture.service.consume(token.token()))
+            .isInstanceOfSatisfying(ModelMaterializationRuntimeException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_PROJECT_OBSOLETE"));
+
+        verify(fixture.leases, never()).issue(any());
+        verify(fixture.leases, never()).viewActive(any());
+        verify(fixture.sourceAvailability, never()).pinDispatchCurrent(any(), any());
+        verify(fixture.failures).recordAfterRollback(DISPATCH_ID, "MODEL_STRUCTURE_PROJECT_OBSOLETE");
+    }
+
     private static Fixture fixture() {
         ModelMaterializationProperties properties =
             new ModelMaterializationProperties();
@@ -508,6 +540,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
         var sourceAvailability = mock(ModelMaterializationSourceAvailabilityGuard.class);
         var availabilityAudit = mock(ModelMaterializationAvailabilityAuditService.class);
         var failures = mock(ModelMaterializationRuntimeFailureRecorder.class);
+        var scopedProjects = mock(DbtScopedProjectService.class);
         var audit = new RecordingAuditService();
         var service = new ModelMaterializationRuntimeSpecService(
             dispatches,
@@ -517,6 +550,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             leases,
             audit,
             failures,
+            scopedProjects,
             Clock.fixed(NOW, ZoneOffset.UTC)
         );
         return new Fixture(
@@ -527,7 +561,8 @@ class ModelMaterializationRuntimeSpecServiceTest {
             availabilityAudit,
             leases,
             audit,
-            failures
+            failures,
+            scopedProjects
         );
     }
 
@@ -584,7 +619,8 @@ class ModelMaterializationRuntimeSpecServiceTest {
         ModelMaterializationAvailabilityAuditService availabilityAudit,
         DbtRuntimeProfileLeaseService leases,
         RecordingAuditService audit,
-        ModelMaterializationRuntimeFailureRecorder failures
+        ModelMaterializationRuntimeFailureRecorder failures,
+        DbtScopedProjectService scopedProjects
     ) {}
 
     private record AuditCall(

@@ -212,7 +212,7 @@ public class ModelBuildWaitService {
         if (row.structureCandidateId() != null) {
             String status = Objects.toString(waits.structureStatus(group.tenantId(), row.structureCandidateId()), "");
             if (STRUCTURE_RUNNING.contains(status)) return new AdvanceResult(Outcome.STRUCTURE_RUNNING, List.of());
-            if (!"STRUCTURE_READY".equals(status)) {
+            if (!Set.of("STRUCTURE_READY", "STRUCTURE_FAILED").contains(status) || !waits.hasVerifiedStructure(row)) {
                 waits.markDropped(rowIds(rows), "MODEL_STRUCTURE_BUILD_FAILED", "建表尚未成功或已取消，请处理后重新构建");
                 return new AdvanceResult(Outcome.DROPPED, List.of());
             }

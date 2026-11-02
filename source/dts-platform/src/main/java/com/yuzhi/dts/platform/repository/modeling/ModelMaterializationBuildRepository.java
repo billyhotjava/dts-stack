@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationClaimKey;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.DriftReasonView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.EntryView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException;
@@ -1266,7 +1267,7 @@ public class ModelMaterializationBuildRepository
                    e.target_identifier,
                    e.artifact_bundle_checksum as entry_artifact_checksum,
                    e.dependency_snapshot_checksum,
-                   c.execution_target_key,
+                   c.execution_target_key, c.origin as candidate_origin,
                    sr.snapshot_json -> 'fields' as model_fields
               from modeling_pipeline_run pr
               join modeling_model_release_candidate c
@@ -1303,6 +1304,7 @@ public class ModelMaterializationBuildRepository
                     row.getString("entry_artifact_checksum"),
                     row.getString("dependency_snapshot_checksum"),
                     row.getString("execution_target_key"),
+                    row.getString("candidate_origin"),
                     row.getString("model_fields")
                 ),
             tenantId.trim(),
@@ -1378,7 +1380,8 @@ public class ModelMaterializationBuildRepository
             first.pipelineRunGroupId(),
             first.executionTargetKey(),
             first.groupArtifactChecksum(),
-            entries
+            entries,
+            CandidateOrigin.valueOf(first.candidateOrigin())
         );
     }
 
@@ -1498,7 +1501,9 @@ public class ModelMaterializationBuildRepository
                     new BuildArtifact(
                         "models/.dts-pinned-dependencies/" + selector + ".sql",
                         sha256(content),
-                        content
+                        content,
+                        "EPHEMERAL",
+                        "ephemeral"
                     )
                 );
             });
@@ -2229,7 +2234,7 @@ public class ModelMaterializationBuildRepository
         List<ArtifactRow> artifacts = jdbcTemplate.query(
             """
             select artifact_key, path, content_checksum, content,
-                   artifact_type, node_kind, dbt_unique_id
+                   artifact_type, node_kind, dbt_unique_id, materialization
               from modeling_dbt_artifact
              where model_spec_id = ? and revision = ?
                and model_checksum = ? and implementation_revision = ?
@@ -2268,7 +2273,8 @@ public class ModelMaterializationBuildRepository
                     result.getString("content"),
                     result.getString("artifact_type"),
                     result.getString("node_kind"),
-                    result.getString("dbt_unique_id")
+                    result.getString("dbt_unique_id"),
+                    result.getString("materialization")
                 ),
             row.modelSpecId(),
             row.modelRevision(),
@@ -2334,7 +2340,9 @@ public class ModelMaterializationBuildRepository
                     new BuildArtifact(
                         artifact.path(),
                         artifact.contentChecksum(),
-                        artifact.content()
+                        artifact.content(),
+                        artifact.nodeKind(),
+                        artifact.materialization()
                     )
                 )
                 .toList()
@@ -2630,7 +2638,8 @@ public class ModelMaterializationBuildRepository
     ) {
         return queryArtifacts(tenantId, modelSpecId, modelRevision, modelChecksum, implementationRevision, ownership)
             .stream()
-            .map(artifact -> new BuildArtifact(artifact.path(), artifact.contentChecksum(), artifact.content()))
+            .map(artifact -> new BuildArtifact(artifact.path(), artifact.contentChecksum(), artifact.content(),
+                artifact.nodeKind(), artifact.materialization()))
             .toList();
     }
 
@@ -2645,7 +2654,7 @@ public class ModelMaterializationBuildRepository
         return jdbcTemplate.query(
             """
             select a.artifact_key, a.path, a.content_checksum, a.content,
-                   a.artifact_type, a.node_kind, a.dbt_unique_id
+                   a.artifact_type, a.node_kind, a.dbt_unique_id, a.materialization
               from modeling_dbt_artifact a
               join modeling_model_spec s on s.id = a.model_spec_id
              where s.tenant_id = ? and a.model_spec_id = ? and a.revision = ?
@@ -2685,7 +2694,8 @@ public class ModelMaterializationBuildRepository
                     result.getString("content"),
                     result.getString("artifact_type"),
                     result.getString("node_kind"),
-                    result.getString("dbt_unique_id")
+                    result.getString("dbt_unique_id"),
+                    result.getString("materialization")
                 ),
             tenantId,
             modelSpecId,
@@ -2703,7 +2713,8 @@ public class ModelMaterializationBuildRepository
         String content,
         String artifactType,
         String nodeKind,
-        String dbtUniqueId
+        String dbtUniqueId,
+        String materialization
     ) {}
 
     private record FrozenBundleSnapshot(
@@ -2737,6 +2748,7 @@ public class ModelMaterializationBuildRepository
         String entryArtifactChecksum,
         String dependencySnapshotChecksum,
         String executionTargetKey,
+        String candidateOrigin,
         String modelFieldsJson
     ) {}
 
@@ -2877,8 +2889,14 @@ public class ModelMaterializationBuildRepository
     public record BuildArtifact(
         String path,
         String contentChecksum,
-        String content
-    ) {}
+        String content,
+        String nodeKind,
+        String materialization
+    ) {
+        public BuildArtifact(String path, String contentChecksum, String content) {
+            this(path, contentChecksum, content, null, null);
+        }
+    }
 
     public record CandidateBuildEntry(
         UUID pipelineRunId,
@@ -2946,9 +2964,11 @@ public class ModelMaterializationBuildRepository
         UUID pipelineRunGroupId,
         String executionTargetKey,
         String artifactBundleChecksum,
-        List<CandidateBuildEntry> entries
+        List<CandidateBuildEntry> entries,
+        CandidateOrigin origin
     ) {
         public CandidateBuildScope {
+            Objects.requireNonNull(origin, "candidate origin is required");
             entries = entries == null ? List.of() : List.copyOf(entries);
         }
     }

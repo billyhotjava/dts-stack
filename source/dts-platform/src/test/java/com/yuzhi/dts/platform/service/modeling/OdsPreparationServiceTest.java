@@ -242,4 +242,48 @@ class OdsPreparationServiceTest {
             "actor","actor","Actor","dept","Dept",List.of(role),true,"GENERAL"),task);
     }
 
+    @Test void anUnfinishedCreationClaimCannotAdoptAnExternalTable() {
+        var creator = recovery();
+        existing("text");
+        var reservation = new OdsPreparationRepository.Target(
+            UUID.randomUUID(), "tenant", modelId, sourceId, "pg-main", "warehouse", "public", "ods_probe",
+            null, "c".repeat(64), UUID.randomUUID(), "WAITING_INGESTION", "actor");
+        when(registry.targets(sourceId, "warehouse", "public", List.of("ods_probe"))).thenReturn(List.of(reservation));
+        when(creator.creationMarker(sourceId, "warehouse", "public", "ods_probe")).thenReturn("external table");
+
+        var preview = service.preview("tenant", List.of(node)).getFirst();
+
+        assertThat(preview.managed()).isFalse();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.BLOCKED);
+        assertThat(preview.blockers()).contains("ODS_TARGET_OWNERSHIP_REQUIRED");
+        verify(registry, never()).claim(anyString(), any(), any(), anyString(), anyString(), anyString(),
+            anyString(), nullable(Long.class), anyString(), anyString(), anyString());
+    }
+
+    @Test void anUnfinishedClaimRecoversOnlyItsVerifiedPlatformCreation() {
+        var approval = UUID.randomUUID();
+        var creator = recovery();
+        existing("text");
+        var reservation = new OdsPreparationRepository.Target(
+            UUID.randomUUID(), "tenant", modelId, sourceId, "pg-main", "warehouse", "public", "ods_probe",
+            null, "c".repeat(64), UUID.randomUUID(), "WAITING_INGESTION", "actor");
+        var owned = new OdsPreparationRepository.Target(
+            reservation.id(), "tenant", modelId, sourceId, "pg-main", "warehouse", "public", "ods_probe",
+            10L, "c".repeat(64), UUID.randomUUID(), "WAITING_INGESTION", "ODS_CREATION_RECOVERY");
+        when(registry.targets(sourceId, "warehouse", "public", List.of("ods_probe")))
+            .thenReturn(List.of(reservation), List.of(owned));
+        when(creator.creationMarker(sourceId, "warehouse", "public", "ods_probe")).thenReturn("dts:ods:" + approval);
+        when(registry.createdFor("tenant", modelId, approval)).thenReturn(true);
+        when(registry.claim(anyString(), any(), any(), anyString(), anyString(), anyString(),
+            anyString(), nullable(Long.class), anyString(), anyString(), anyString())).thenReturn(true);
+
+        var preview = service.preview("tenant", List.of(node)).getFirst();
+
+        assertThat(preview.managed()).isTrue();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
+        assertThat(preview.physicalVersion()).isEqualTo(owned.physicalVersion());
+        verify(registry).claim("tenant", modelId, sourceId, "pg-main", "warehouse", "public", "ods_probe",
+            10L, "c".repeat(64), "ODS_CREATION_RECOVERY", "WAITING_INGESTION");
+    }
+
 }

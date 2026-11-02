@@ -119,7 +119,7 @@ final class FrozenDbtBundleArtifactRecovery {
             throw stale(modelSpecId, "Pinned dbt project dependencies are invalid");
         }
         for (BundleFile file : dependencies) {
-            BuildArtifact dependency = new BuildArtifact(file.path(), file.checksum(), file.content());
+            BuildArtifact dependency = new BuildArtifact(file.path(), file.checksum(), file.content(), "EPHEMERAL", "ephemeral");
             BuildArtifact previous = merged.putIfAbsent(file.path(), dependency);
             if (previous != null && !same(previous, dependency)) {
                 throw stale(modelSpecId, "Pinned dbt model dependency conflicts with candidate artifacts");

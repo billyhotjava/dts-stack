@@ -32,7 +32,9 @@ final class ModelMaterializationArtifactProjection {
                 new CandidateArtifact(
                     artifact.path(),
                     artifact.contentChecksum(),
-                    artifact.content()
+                    artifact.content(),
+                    artifact.nodeKind(),
+                    artifact.materialization()
                 )
             ));
             if (index == 0) {
@@ -40,7 +42,9 @@ final class ModelMaterializationArtifactProjection {
                     new CandidateArtifact(
                         artifact.path(),
                         artifact.contentChecksum(),
-                        artifact.content()
+                        artifact.content(),
+                        artifact.nodeKind(),
+                        artifact.materialization()
                     )
                 ));
                 if (sourceYaml != null) {

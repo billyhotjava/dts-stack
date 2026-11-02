@@ -1,0 +1,7 @@
+{
+  "chunk_id": "d00f98",
+  "wall_time_seconds": 1.002035563,
+  "session_id": 60583,
+  "original_token_count": 47,
+  "output": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'current' not found\",\n  \"target\": {\n    \"name\": \"current\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+}

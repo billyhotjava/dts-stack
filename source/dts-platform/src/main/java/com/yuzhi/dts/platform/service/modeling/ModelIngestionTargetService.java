@@ -35,16 +35,16 @@ public class ModelIngestionTargetService {
         var model = models.get(tenant, id);
         if (!access.canEdit(tenant, id, actor)) throw failure("MODEL_INGESTION_TARGET_FORBIDDEN", Kind.FORBIDDEN);
         if (!access.canMaintain(tenant, model.planId(), actor)) throw failure("MODEL_INGESTION_TARGET_FORBIDDEN", Kind.FORBIDDEN);
-        return current(tenant, id, environment, model);
+        return current(tenant, id, environment, model, null);
     }
 
     @Transactional(readOnly = true)
     public Target validateForExecution(String tenant, Target expected) {
-        if (expected == null || expected.schemaVersion() != 1 || expected.modelSpecId() == null || expected.environment() == null || expected.environment().isBlank()) {
+        if (expected == null || expected.schemaVersion() != 1 || expected.modelSpecId() == null || expected.candidateId() == null || expected.environment() == null || expected.environment().isBlank()) {
             throw failure("MODEL_INGESTION_TARGET_INVALID", Kind.BAD_REQUEST);
         }
         // Service-authenticated endpoint validates an existing exact physical target; it never creates a model or borrows an owner.
-        Target actual = current(tenant, expected.modelSpecId(), expected.environment(), snapshots.get(tenant, expected.modelSpecId()));
+        Target actual = current(tenant, expected.modelSpecId(), expected.environment(), snapshots.get(tenant, expected.modelSpecId()), expected.candidateId());
         // Old bindings keep their original validation contract, but cannot emit automatic readiness evidence until rebound with physical pins.
         if(expected.objectId()==null && expected.physicalVersion()==null)actual=actual.withoutPhysicalPin();
         if (!actual.equals(expected)) throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
@@ -59,7 +59,7 @@ public class ModelIngestionTargetService {
     @org.springframework.beans.factory.annotation.Autowired
     private OdsTargetSchemaInspector schemas;
 
-    private Target current(String tenant, UUID id, String environment, ModelSpecContract.ModelSpecView model) {
+    private Target current(String tenant, UUID id, String environment, ModelSpecContract.ModelSpecView model, UUID boundCandidateId) {
         if (rebuilds!=null && rebuilds.active(tenant,id)) throw failure("ODS_TARGET_REBUILDING",Kind.CONFLICT);
         if (environment == null || environment.isBlank()) throw failure("MODEL_INGESTION_TARGET_INVALID", Kind.BAD_REQUEST);
         if (model.modelType() != ModelSpecContract.ModelType.SOURCE || model.layer() != ModelSpecContract.Layer.ODS) {
@@ -70,13 +70,17 @@ public class ModelIngestionTargetService {
         if (implementation.revision() != model.revision() || !Objects.equals(implementation.modelChecksum(), model.checksum())) {
             throw failure("MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT);
         }
-        var candidate = candidates.findLatestForModelCurrentRevision(tenant, model.planId(), id,
-                model.revision(), model.checksum(), environment)
+        // A saved binding keeps the build that proved its table. A later trial of the same table is not a rebind.
+        var selected = boundCandidateId == null
+            ? candidates.findLatestForIngestionTarget(tenant, model.planId(), id, model.revision(), model.checksum(),
+                implementation.id(), implementation.implementationRevision(), implementation.implementationChecksum(), environment)
+            : candidates.find(tenant, boundCandidateId);
+        var candidate = selected
+            .filter(item -> model.planId().equals(item.planId()) && environment.equals(item.environment()))
             .filter(item -> item.entries().stream().anyMatch(entry -> id.equals(entry.modelSpecId()) && entry.revision() == model.revision() &&
                 Objects.equals(entry.checksum(), model.checksum()) && Objects.equals(entry.implementationId(), implementation.id())))
-            .orElseThrow(() -> failure("MODEL_INGESTION_TARGET_NOT_MATERIALIZED", Kind.CONFLICT));
-        var physical = evidence.requireCurrent(candidate, false).stream().filter(item -> id.equals(item.modelSpecId())).findFirst()
-            .orElseThrow(() -> failure("MODEL_INGESTION_TARGET_NOT_MATERIALIZED", Kind.CONFLICT));
+            .orElseThrow(() -> failure(boundCandidateId == null ? "MODEL_INGESTION_TARGET_NOT_MATERIALIZED" : "MODEL_INGESTION_TARGET_STALE", Kind.CONFLICT));
+        var physical = evidence.requireCurrentForModel(candidate, id, false);
         if (physical.implementationRevision() != implementation.implementationRevision() ||
             !Objects.equals(physical.implementationChecksum(), implementation.implementationChecksum()) ||
             physical.relationType() == null || !"TABLE".equals(physical.relationType().name())) {

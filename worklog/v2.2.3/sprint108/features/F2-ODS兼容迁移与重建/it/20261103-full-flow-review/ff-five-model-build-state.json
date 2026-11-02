@@ -1,0 +1,10 @@
+{
+  "browser": "156.0.8078.79",
+  "url": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/workbench",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "body": "BI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n我的概览\n待办事项\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据建模\n维度建模\n模型工作台\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n部门公共层：\n规划部\n申请跨部门引用\n模型列表\nods_patent_register\n×\ndim_patent_type\n×\n数据建模 / 维度建模\n维度建模\n全部数据域\nS10业务\n专利域\n设备域\n财务域\n项目域\n全部对象类型\n贴源表\n维度\n维度表\n明细表\n汇总表\n应用表\n全部分层\nODS\nSTG\nDWD\nDWS\nADS\n在用状态\n已归档\n当前有效\n草稿\n清空已选\n刷 新\n逆向建模\n生成构建发布单（5）\n新建模型\n\t对象名称\t编码 / 表名\t对象类型\t数据域\t当前设计版本\t最近构建结果\t已发布版本\t操作\n\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\n\tbiz_dwd_patent_register\t—\t明细表\t专利域\tr1 草稿\t待确认\t未发布\t\n编 辑\n关系图\n构 建\n查看发布单\n删 除\n\n\tbiz_dws_patent_monthly\t—\t汇总表\t专利域\tr1 草稿\t待确认\t未发布\t\n编 辑\n关系图\n构 建\n查看发布单\n删 除\n\n\tdim_patent_lifecycle_status\t—\t维度表\t专利域\tr1 草稿\t构建完成\t未发布\t\n编 辑\n关系图\n构 建\n查看发布单\n删 除\n\n\tdim_patent_type\t—\t维度表\t专利域\tr1 草稿\t构建完成\t未发布\t\n编 辑\n关系图\n构 建\n查看发布单\n删 除\n\n\tods_patent_register\t—\t贴源表\t专利域\tr1 草稿\t结构已创建\t未发布\t\n编 辑\n关系图\n构 建\n查看发布单\n删 除\n\n—\t专利生命周期状态\tdim_89b157adafb64a4cb64f179207530243\t维度定义（共享）\t专利域\tr2 当前有效\t不适用\t不适用\t\n编 辑\n关系图\n克 隆\n退 役\n\n—\t专利类型\tdim_35b35955bb1136c781c4783a68b0c9cf\t维度定义（共享）\t专利域\tr2 当前有效\t不适用\t不适用\t\n编 辑\n关系图\n克 隆\n退 役\n共 7 条\n1\n10 条/页\n批量构建\n执行环境\n开发环境\n测试环境\n生产环境\n1. 检查\n2. 构建\n3. 发布\n模型\n\t\n表结构\n\t\n数据\n\t\n说明\n\n\n \n\t\n \n\t\n \n\t\n \n\nbiz_dwd_patent_register · r1\t已就绪\t等待 ods_patent_register 接入数据\t\nbiz_dws_patent_monthly · r1\t已就绪\t等待 ods_patent_register 接入数据\t\ndim_patent_lifecycle_status · r1\t已就绪\t试算通过\t\ndim_patent_type · r1\t已就绪\t已试算，待质量检查\t\nods_patent_register · r1\t已就绪\t已试算，待质量检查\t\n\n试算通过 1 个，已试算待质量检查 2 个，等数据 2 个。试算和质量检查已通过\n\n发布单还包含未选中的模型，请选中该发布单的全部模型后操作。\n\n关 闭\n更多\n发布已通过的 1 个",
+  "events": []
+}

@@ -1,0 +1,28 @@
+  FAIL legacy structure project without proof exit: expected=64 actual=0
+  FAIL legacy structure project without proof diagnostic: expected=true actual=false
+  FAIL legacy structure project without proof dbt not invoked: expected=false actual=true
+  FAIL legacy structure project without proof verifier not invoked: expected=false actual=true
+  FAIL obsolete structure proof version exit: expected=64 actual=0
+  FAIL obsolete structure proof version diagnostic: expected=true actual=false
+  FAIL obsolete structure proof version dbt not invoked: expected=false actual=true
+  FAIL obsolete structure proof version verifier not invoked: expected=false actual=true
+  FAIL correct hash with wrong purpose exit: expected=64 actual=0
+  FAIL correct hash with wrong purpose diagnostic: expected=true actual=false
+  FAIL correct hash with wrong purpose dbt not invoked: expected=false actual=true
+  FAIL correct hash with wrong purpose verifier not invoked: expected=false actual=true
+  PASS valid structure project succeeds: 0
+  PASS valid structure project invokes dbt run: run
+  PASS valid structure run keeps empty flag: true
+  PASS valid structure run keeps full-refresh flag: true
+  FAIL purpose changed after bundle creation exit: expected=64 actual=0
+  FAIL purpose changed after bundle creation diagnostic: expected=true actual=false
+  FAIL purpose changed after bundle creation dbt not invoked: expected=false actual=true
+  FAIL purpose changed after bundle creation verifier not invoked: expected=false actual=true
+  FAIL SQL changed after bundle creation exit: expected=64 actual=0
+  FAIL SQL changed after bundle creation diagnostic: expected=true actual=false
+  FAIL SQL changed after bundle creation dbt not invoked: expected=false actual=true
+  FAIL SQL changed after bundle creation verifier not invoked: expected=false actual=true
+  PASS ordinary legacy data project succeeds: 0
+  PASS ordinary legacy data project invokes dbt build: build
+structure-project-contract checks=26 failures=20 artifacts=/var/tmp/dts-structure-project-contract.IdKIY0
+structure-project-contract artifacts=/var/tmp/dts-structure-project-contract.IdKIY0

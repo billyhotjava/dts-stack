@@ -1,0 +1,88 @@
+{
+  "review": "F2 最终只读交叉审查",
+  "remote_repository": "root@116.204.84.99:/opt/prod/s10/v2.2.3",
+  "conclusion": "本次范围内无新增确定缺陷",
+  "findings": [],
+  "verified_by_source": [
+    {
+      "boundary": "历史物理表归属与当前执行分离",
+      "evidence": [
+        "PhysicalRelationObservationRepository.java:56",
+        "ModelStructureBuildService.java:206",
+        "ModelStructureBuildService.java:271"
+      ],
+      "result": "相同模型定义可沿用旧加工证据证明归属；KEEP前仍重新检查当前表名与物理列/类型。未知归属或结构不符目标保留数据并拒绝普通建表。"
+    },
+    {
+      "boundary": "READY与接入证据保持当前版本",
+      "evidence": [
+        "ModelReleaseProgressRepository.java:56",
+        "ModelIngestionTargetService.java:62",
+        "CandidatePublicationEvidenceRepository.java:31"
+      ],
+      "result": "进度按当前model/implementation及最新pipeline/observation计算；接入固定expected candidate并核验完整当前版本、执行/观测同元组、ODS物理pin。旧加工归属不会直接成为当前READY/接入凭据。"
+    },
+    {
+      "boundary": "CREATE-only与ODS保数",
+      "evidence": [
+        "services/dts-dbt/macros/dts_structure_create.sql",
+        "services/dts-dbt/macros/dts_schema_only.sql",
+        "DbtScopedProjectService.java:659"
+      ],
+      "result": "新表/视图直接CREATE，无DROP/RENAME/REPLACE；并发已存在目标由PostgreSQL拒绝。ODS schema_only复用分支核验列、类型、可空、identity、default与主键，仅select1，不更改数据；声明模型保留原DDL约束。技术/已固定依赖节点变为ephemeral。"
+    },
+    {
+      "boundary": "部分失败与混合CREATE/KEEP恢复",
+      "evidence": [
+        "ModelMaterializationRunArtifactService.java:221",
+        "ModelBuildWaitRepository.java:168",
+        "ModelBuildWaitService.java:215"
+      ],
+      "result": "仅STRUCTURE_BUILD在整批失败时保留已成功节点核验；普通数据失败仍在此前拒绝。selected用本候选当前加工最新attempt，KEEP可用同定义旧加工证据；随后仍走正常数据readiness与build。"
+    },
+    {
+      "boundary": "普通数据试算/发布隔离",
+      "evidence": [
+        "ModelMaterializationBuildRepository.java:1609",
+        "ModelMaterializationPlanRelationReadAdapter.java:75",
+        "CandidatePublicationEvidenceRepository.java:107"
+      ],
+      "result": "普通依赖禁止借用STRUCTURE_BUILD；普通物化读取仍要求BUILT+COMPLETED；全候选发布语义未放宽。结构接入特例仅对单模型已核验成功节点。"
+    },
+    {
+      "boundary": "失败不能回退旧verified及版本绑定",
+      "evidence": [
+        "ModelBuildWaitRepository.java:192",
+        "ModelReleaseProgressRepository.java:77",
+        "CandidatePublicationEvidenceRepository.java:32"
+      ],
+      "result": "查询先选最新attempt/observation再核验，且观测version与pipeline执行version比对，不与终态已递增的candidate当前version混淆。新结构失败与后来普通成功按执行时间排序，服务不再无条件覆盖结构状态。"
+    }
+  ],
+  "comment_only_cleanup": [
+    "CandidatePublicationEvidenceRepository类首减少一空行",
+    "ModelReleaseCandidateRepository deleteDraft Javadoc移回方法前"
+  ],
+  "validation": {
+    "executed_here": [
+      "只读源码与diff检查",
+      "两注释文件git diff --check"
+    ],
+    "parent_reported_only": [
+      "R3 260 tests/0 failures",
+      "atomic真实PostgreSQL 32 tests/0 failures"
+    ],
+    "not_executed_here": [
+      "Maven",
+      "dbt",
+      "构建",
+      "部署",
+      "业务重试",
+      "新页面验收"
+    ]
+  },
+  "limitations": [
+    "A仍在实现的新proof guard按root指令跳过；本结论不覆盖该尚未稳定分支。",
+    "这是源码交叉审查，不将parent已报告的测试或此前ff页面结果冒充本轮独立执行或修复部署验收。"
+  ]
+}

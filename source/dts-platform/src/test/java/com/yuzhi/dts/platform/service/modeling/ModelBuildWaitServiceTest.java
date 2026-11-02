@@ -67,6 +67,7 @@ class ModelBuildWaitServiceTest {
         when(waits.lockWaiting(eq(GROUP), any())).thenAnswer(call -> waits.waiting(GROUP).stream()
             .filter(row -> row.id().equals(call.getArgument(1))).findFirst());
         when(waits.matchesBuild(any(), any())).thenReturn(true);
+        when(waits.hasVerifiedStructure(any())).thenReturn(true);
         when(waits.markStarted(anyList(), any())).thenReturn(1);
         when(repository.listActiveForPlan(TENANT, PLAN)).thenReturn(List.of());
     }
@@ -97,12 +98,73 @@ class ModelBuildWaitServiceTest {
     @Test
     void dropsTheWaitsOfAFailedStructureBuild() {
         when(waits.waiting(GROUP)).thenReturn(List.of(dimWait));
+        when(waits.hasVerifiedStructure(any())).thenReturn(false);
         when(waits.structureStatus(TENANT, STRUCTURE)).thenReturn("STRUCTURE_FAILED");
 
         var result = service.advance(GROUP);
 
         assertThat(result.outcome()).isEqualTo(ModelBuildWaitService.Outcome.DROPPED);
         verify(waits).markDropped(eq(List.of(dimWait.id())), eq("MODEL_STRUCTURE_BUILD_FAILED"), anyString());
+        verify(builds, never()).build(anyString(), anyString(), any(), anyString(), any());
+    }
+
+    @Test
+    void theVerifiedNodeOfAFailedStructureBatchMayStartItsOwnDataTrial() {
+        when(waits.waiting(GROUP)).thenReturn(List.of(dimWait));
+        when(waits.structureStatus(TENANT, STRUCTURE)).thenReturn("STRUCTURE_FAILED");
+        resolve(node(DIM, 3, 2));
+        Preview ready = preview();
+        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(ready);
+        CommandResult started = commandResult(UUID.randomUUID());
+        when(builds.build(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), any())).thenReturn(started);
+
+        assertThat(service.advance(GROUP).outcome()).isEqualTo(ModelBuildWaitService.Outcome.STARTED);
+
+        verify(waits).hasVerifiedStructure(dimWait);
+        verify(waits).markStarted(List.of(dimWait.id()), started.candidate().id());
+        verify(waits, never()).markDropped(any(), anyString(), anyString());
+    }
+
+    @Test
+    void aSameDefinitionWithNewProcessingMayUseItsKeptTableAndStartTheCurrentDataTrial() {
+        Wait changedProcessing = wait(DIM, 3, 5, STRUCTURE);
+        when(waits.waiting(GROUP)).thenReturn(List.of(changedProcessing));
+        when(waits.structureStatus(TENANT, STRUCTURE)).thenReturn("STRUCTURE_FAILED");
+        resolve(node(DIM, 3, 5));
+        Preview ready = preview();
+        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(ready);
+        CommandResult started = commandResult(UUID.randomUUID());
+        when(builds.build(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), any())).thenReturn(started);
+
+        assertThat(service.advance(GROUP).outcome()).isEqualTo(ModelBuildWaitService.Outcome.STARTED);
+
+        verify(waits).hasVerifiedStructure(changedProcessing);
+        verify(waits).markStarted(List.of(changedProcessing.id()), started.candidate().id());
+    }
+
+    @Test
+    void evenAReadyBatchCannotStartAnUnverifiedNode() {
+        when(waits.waiting(GROUP)).thenReturn(List.of(dimWait));
+        when(waits.structureStatus(TENANT, STRUCTURE)).thenReturn("STRUCTURE_READY");
+        when(waits.hasVerifiedStructure(dimWait)).thenReturn(false);
+
+        assertThat(service.advance(GROUP).outcome()).isEqualTo(ModelBuildWaitService.Outcome.DROPPED);
+
+        verify(builds, never()).build(anyString(), anyString(), any(), anyString(), any());
+    }
+
+    @Test
+    void aVerifiedStructureStillWaitsForOdsDataInsteadOfBecomingATrialSuccess() {
+        when(waits.waiting(GROUP)).thenReturn(List.of(dwdWait));
+        when(waits.structureStatus(TENANT, STRUCTURE)).thenReturn("STRUCTURE_FAILED");
+        resolve(node(DWD, 5, 4));
+        Preview pending = preview(new Blocker(
+            "ODS_UPSTREAM_DATA_NOT_READY", DWD, "等待接入", Map.of("waitingFor", List.of("ods_patent"))));
+        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(pending);
+
+        assertThat(service.advance(GROUP).outcome()).isEqualTo(ModelBuildWaitService.Outcome.STILL_WAITING);
+
+        verify(waits).noteWaiting(List.of(dwdWait.id()), "ods_patent");
         verify(builds, never()).build(anyString(), anyString(), any(), anyString(), any());
     }
 

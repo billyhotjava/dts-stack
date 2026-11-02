@@ -1,0 +1,47 @@
+{
+  "baseline": "ff856c0f176c95d16ba2e9c8266caebbfdde7423",
+  "deployment": {
+    "platformImage": "sha256:a7d96b571b8ad80da3b76f502882a7c019c1b87d149066a17498efbe9d0ac20f",
+    "webappImage": "sha256:aafac36b3b0d30123b43ce2ee6464eb6ea9e6134e7318188b4dff4721b5a3995",
+    "bothRevision": "ff856c0f176c95d16ba2e9c8266caebbfdde7423",
+    "architecture": "arm64"
+  },
+  "browser": {
+    "product": "Google Chrome 156.0.8078.79",
+    "headed": true,
+    "url": "https://bi.test.yuzhicloud.com",
+    "method": "DOM表单登录、DOM只读页面操作；无API测试/业务写操作"
+  },
+  "currentUi": {
+    "allFiveFailed": false,
+    "allFiveStructure": "已就绪",
+    "biz_dwd_patent_register": "等待 ods_patent_register 接入数据",
+    "biz_dws_patent_monthly": "等待 ods_patent_register 接入数据",
+    "dim_patent_lifecycle_status": "试算通过",
+    "dim_patent_type": "已试算，待质量检查",
+    "ods_patent_register": "已试算，待质量检查",
+    "notVerified": "仅选DWD自动补ODS的独立闭环未通过业务写现场复现，源码缺口仍需修复及PG回归"
+  },
+  "successRun": {
+    "runId": "dts_rc_de5e5e4415d24df0b094062684feeded_v2_a1",
+    "start": "2026-11-03 04:37:16 +08:00",
+    "state": "成功",
+    "jobId": 138,
+    "taskId": "prepare_runtime",
+    "pipelineRunGroupId": "070dc429-f4c0-36b9-a5b1-7d866fca9373",
+    "projectBundleChecksum": "f44d44f3fbedf590fd4905ab294918084c9186711326306cf223d3cb9b83dd93",
+    "selector": "dim_patent_type biz_dws_patent_monthly biz_dwd_patent_register ods_patent_register dim_patent_lifecycle_status stg_patent__register",
+    "dbtCommand": "run-empty"
+  },
+  "macroEvidence": {
+    "file": "dts_empty_ref.sql",
+    "sha256": "7168640545311d0a473b1a97365ac1b06444c96b6fa3e115a25518ea2e2b62ad",
+    "checkedPaths": [
+      "/opt/prod/s10/v2.2.3/services/dts-dbt/macros/dts_empty_ref.sql",
+      "/data/dts-stack/services/dts-dbt/macros/dts_empty_ref.sql",
+      "dts-dbt:/opt/dbt/macros/dts_empty_ref.sql",
+      "dts-dbt:/opt/dbt/.dts-scoped-runs/candidate-f44d44f3fbedf590fd4905ab294918084c9186711326306cf223d3cb9b83dd93/macros/dts_empty_ref.sql"
+    ],
+    "method": "SSH sha256sum与容器内只读sha256sum，实际scoped项目与UI成功run返回的bundle checksum精确匹配"
+  }
+}

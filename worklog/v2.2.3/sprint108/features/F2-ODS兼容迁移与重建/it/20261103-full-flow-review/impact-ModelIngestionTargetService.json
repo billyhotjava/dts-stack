@@ -1,0 +1,16 @@
+{
+  "initial": {
+    "chunk_id": "39234f",
+    "wall_time_seconds": 1.000570988,
+    "session_id": 86213,
+    "original_token_count": 7,
+    "output": "\n  GitNexus Impact (1.6.12)\n"
+  },
+  "r": {
+    "chunk_id": "d50e1f",
+    "wall_time_seconds": 0.000008983,
+    "exit_code": 0,
+    "original_token_count": 496,
+    "output": "{\n  \"status\": \"ambiguous\",\n  \"message\": \"Found 2 symbols matching 'ModelIngestionTargetService'. Blast radius differs per candidate (max 1316 impacted at risk CRITICAL). Disambiguate with target_uid (or file_path/kind) for a single authoritative result.\",\n  \"target\": {\n    \"name\": \"ModelIngestionTargetService\"\n  },\n  \"direction\": \"upstream\",\n  \"totalCandidates\": 2,\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\",\n  \"maxImpactedCount\": 1316,\n  \"maxRisk\": \"CRITICAL\",\n  \"candidates\": [\n    {\n      \"uid\": \"\",\n      \"name\": \"ModelIngestionTargetService\",\n      \"kind\": \"\",\n      \"filePath\": \"source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java\",\n      \"line\": 23,\n      \"score\": 0.9,\n      \"impactedCount\": 1316,\n      \"risk\": \"CRITICAL\",\n      \"riskSharedAxes\": \"CRITICAL\",\n      \"riskScale\": {\n        \"comparableAcrossKinds\": false,\n        \"unusedAxes\": [\n          {\n            \"axis\": \"processes\",\n            \"reason\": \"enrichment-skipped\"\n          },\n          {\n            \"axis\": \"modules\",\n            \"reason\": \"enrichment-skipped\"\n          }\n        ]\n      },\n      \"direct\": 66\n    },\n    {\n      \"uid\": \"\",\n      \"name\": \"ModelIngestionTargetService\",\n      \"kind\": \"\",\n      \"filePath\": \"source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetService.java\",\n      \"line\": 14,\n      \"score\": 0.9,\n      \"impactedCount\": 135,\n      \"risk\": \"CRITICAL\",\n      \"riskSharedAxes\": \"CRITICAL\",\n      \"riskScale\": {\n        \"comparableAcrossKinds\": false,\n        \"unusedAxes\": [\n          {\n            \"axis\": \"processes\",\n            \"reason\": \"enrichment-skipped\"\n          },\n          {\n            \"axis\": \"modules\",\n            \"reason\": \"enrichment-skipped\"\n          }\n        ]\n      },\n      \"direct\": 97\n    }\n  ],\n  \"staleness\": {\n    \"status\": \"behind\",\n    \"commitsBehind\": 2,\n    \"hint\": \"⚠️ Index is 2 commits behind HEAD. Run analyze tool to update.\"\n  }\n}\n"
+  }
+}

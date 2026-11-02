@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -35,6 +36,7 @@ import com.yuzhi.dts.platform.service.catalog.CatalogSourceReferenceReadPort;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationSourceAvailabilityGuard.GenerationCheck;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationSourceAvailabilityGuard.GenerationDrift;
 import com.yuzhi.dts.platform.service.modeling.PhysicalRelationInspector.ExpectedRelationType;
 import com.yuzhi.dts.platform.service.modeling.PhysicalRelationInspector.PhysicalColumn;
@@ -606,6 +608,130 @@ class ModelMaterializationRunArtifactServiceTest {
             Map.of(),
             NOW
         );
+        verify(runs).markFailed(GROUP_ID, "MODEL_DBT_BUILD_RESULT_FAILED", NOW);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"dts_structure_table", "dts_structure_view"})
+    void createOnlyStructureMaterializationsUseTheirPhysicalTableOrViewContract(String materialization) throws Exception {
+        when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(scope("DESIGNER_GENERATED", CandidateOrigin.STRUCTURE_BUILD));
+        writeArtifacts("success", "b".repeat(64));
+        ObjectMapper mapper = new ObjectMapper();
+        Path manifestPath = project.resolve("target/manifest.json");
+        var manifest = mapper.readTree(manifestPath.toFile());
+        ((com.fasterxml.jackson.databind.node.ObjectNode) manifest.path("nodes").path(UNIQUE_ID).path("config"))
+            .put("materialized", materialization);
+        Files.writeString(manifestPath, mapper.writeValueAsString(manifest), StandardCharsets.UTF_8);
+        ExpectedRelationType physicalType = materialization.endsWith("_view") ? ExpectedRelationType.VIEW : ExpectedRelationType.TABLE;
+        when(inspector.observe(any(), any())).thenReturn(new PhysicalRelationObservation(
+            true, physicalType,
+            List.of(new PhysicalColumn(1, "project_id", "uuid", false), new PhysicalColumn(2, "amount", "numeric(18,2)", true)),
+            "f".repeat(64), NOW, null));
+
+        var result = service.syncAndProbe(
+            GROUP_ID, new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE));
+
+        assertThat(result.status()).isEqualTo("BUILT");
+        ArgumentCaptor<List<ObservationWrite>> written = ArgumentCaptor.forClass(List.class);
+        verify(observations).appendAll(written.capture());
+        assertThat(written.getValue()).singleElement().satisfies(observation -> {
+            assertThat(observation.expectedType()).isEqualTo(physicalType);
+            assertThat(observation.actualType()).isEqualTo(physicalType);
+            assertThat(observation.verified()).isTrue();
+        });
+        verify(runs).markRelationsVerified(GROUP_ID, 1, NOW);
+    }
+
+    @Test
+    void aPartiallySuccessfulStructureBuildRecordsOnlyTheSuccessfulNodesPhysicalEvidence() throws Exception {
+        CandidateBuildScope selected = twoEntryScope(CandidateOrigin.STRUCTURE_BUILD);
+        when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(selected);
+        writeTwoEntryArtifacts("success", "error");
+
+        assertThatThrownBy(() -> service.syncAndProbe(
+            GROUP_ID, new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE)))
+            .isInstanceOf(ModelMaterializationRuntimeException.class)
+            .extracting(error -> ((ModelMaterializationRuntimeException) error).code())
+            .isEqualTo("MODEL_DBT_BUILD_RESULT_FAILED");
+
+        ArgumentCaptor<List<ObservationWrite>> written = ArgumentCaptor.forClass(List.class);
+        var ordered = inOrder(runs, observations);
+        ordered.verify(runs).recordDbtResults(eq(GROUP_ID), eq(INVOCATION_ID), any(), any(), eq(NOW));
+        ordered.verify(observations).appendAll(written.capture());
+        assertThat(written.getValue()).singleElement().satisfies(observation -> {
+            assertThat(observation.modelSpecId()).isEqualTo(selected.entries().getFirst().modelSpecId());
+            assertThat(observation.verified()).isTrue();
+            assertThat(observation.runPurpose()).isEqualTo("RELEASE_BUILD");
+        });
+        verify(inspector, times(1)).observe(any(), any());
+        verify(runs).markFailed(GROUP_ID, "MODEL_DBT_BUILD_RESULT_FAILED", NOW);
+        verify(runs, never()).markRelationsVerified(any(), anyInt(), any());
+        verify(qualityAssets, never()).requestRegistration(any());
+    }
+
+    @Test
+    void aPartialStructureBuildDoesNotTurnDbtSuccessIntoUnverifiedPhysicalSuccess() throws Exception {
+        when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(twoEntryScope(CandidateOrigin.STRUCTURE_BUILD));
+        writeTwoEntryArtifacts("success", "skipped");
+        when(inspector.observe(any(), any())).thenReturn(new PhysicalRelationObservation(
+            false, null, List.of(), null, NOW, "MODEL_PHYSICAL_RELATION_NOT_FOUND"));
+
+        assertThatThrownBy(() -> service.syncAndProbe(
+            GROUP_ID, new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE)))
+            .isInstanceOf(ModelMaterializationRuntimeException.class);
+
+        ArgumentCaptor<List<ObservationWrite>> written = ArgumentCaptor.forClass(List.class);
+        verify(observations).appendAll(written.capture());
+        assertThat(written.getValue()).singleElement().satisfies(observation -> {
+            assertThat(observation.verified()).isFalse();
+            assertThat(observation.relationExists()).isFalse();
+        });
+        verify(runs, never()).markRelationsVerified(any(), anyInt(), any());
+    }
+
+    @Test
+    void aStructureBuildWithNoSuccessfulNodesDoesNotProbeOrAppendEmptyEvidence() throws Exception {
+        when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(twoEntryScope(CandidateOrigin.STRUCTURE_BUILD));
+        writeTwoEntryArtifacts("error", "skipped");
+
+        assertThatThrownBy(() -> service.syncAndProbe(
+            GROUP_ID, new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE)))
+            .isInstanceOf(ModelMaterializationRuntimeException.class);
+
+        verify(inspector, never()).observe(any(), any());
+        verify(observations, never()).appendAll(any());
+        verify(runs).markFailed(GROUP_ID, "MODEL_DBT_BUILD_RESULT_FAILED", NOW);
+    }
+
+    @Test
+    void staleSourceGenerationCannotPublishPartialStructureEvidence() throws Exception {
+        when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(twoEntryScope(CandidateOrigin.STRUCTURE_BUILD));
+        writeTwoEntryArtifacts("success", "error");
+        when(sourceAvailability.checkPinnedCurrentForUpdate(GROUP_ID)).thenReturn(staleGeneration());
+
+        assertThatThrownBy(() -> service.syncAndProbe(
+            GROUP_ID, new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE)))
+            .isInstanceOf(ModelMaterializationRuntimeException.class);
+
+        verify(observations, never()).appendAll(any());
+        verify(runs, never()).markRelationsVerified(any(), anyInt(), any());
+    }
+
+    @Test
+    void aPartiallySuccessfulDataTrialDoesNotPublishPhysicalBuildEvidence() throws Exception {
+        when(builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(twoEntryScope());
+        writeTwoEntryArtifacts("success", "error");
+
+        assertThatThrownBy(() -> service.syncAndProbe(
+            GROUP_ID, new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE)))
+            .isInstanceOf(ModelMaterializationRuntimeException.class)
+            .extracting(error -> ((ModelMaterializationRuntimeException) error).code())
+            .isEqualTo("MODEL_DBT_BUILD_RESULT_FAILED");
+
+        verify(inspector, never()).observe(any(), any());
+        verify(observations, never()).appendAll(any());
+        verify(runs, never()).markRelationsVerified(any(), anyInt(), any());
+        verify(qualityAssets, never()).requestRegistration(any());
         verify(runs).markFailed(GROUP_ID, "MODEL_DBT_BUILD_RESULT_FAILED", NOW);
     }
 
@@ -1797,6 +1923,10 @@ class ModelMaterializationRunArtifactServiceTest {
     private static CandidateBuildScope scope(
         String implementationMode
     ) {
+        return scope(implementationMode, CandidateOrigin.BATCH_WORKBENCH);
+    }
+
+    private static CandidateBuildScope scope(String implementationMode, CandidateOrigin origin) {
         return new CandidateBuildScope(
             "tenant-a",
             CANDIDATE_ID,
@@ -1820,11 +1950,16 @@ class ModelMaterializationRunArtifactServiceTest {
                     List.of(),
                     List.of("project_id", "amount")
                 )
-            )
+            ),
+            origin
         );
     }
 
     private static CandidateBuildScope twoEntryScope() {
+        return twoEntryScope(CandidateOrigin.BATCH_WORKBENCH);
+    }
+
+    private static CandidateBuildScope twoEntryScope(CandidateOrigin origin) {
         return new CandidateBuildScope(
             "tenant-a",
             CANDIDATE_ID,
@@ -1849,7 +1984,8 @@ class ModelMaterializationRunArtifactServiceTest {
                     List.of(),
                     List.of("project_id", "amount")
                 )
-            )
+            ),
+            origin
         );
     }
 

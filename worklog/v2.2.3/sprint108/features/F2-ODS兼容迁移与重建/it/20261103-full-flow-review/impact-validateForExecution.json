@@ -1,0 +1,7 @@
+{
+  "chunk_id": "53fa82",
+  "wall_time_seconds": 1.001268028,
+  "session_id": 48361,
+  "original_token_count": 53,
+  "output": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'validateForExecution' not found\",\n  \"target\": {\n    \"name\": \"validateForExecution\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+}

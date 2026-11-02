@@ -332,7 +332,8 @@ class ModelMaterializationDispatchServiceTest {
             GROUP_ID,
             "postgres-primary",
             "f".repeat(64),
-            scope().entries()
+            scope().entries(),
+            com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH
         );
         when(fixture.builds.loadCandidateBuildScope("tenant-a", GROUP_ID))
             .thenReturn(drifted);
@@ -1221,6 +1222,43 @@ class ModelMaterializationDispatchServiceTest {
         assertThat(fixture.service.canAbandonBuild("tenant-a", CANDIDATE_ID)).isTrue();
     }
 
+    @Test
+    void structureDispatchCarriesItsPurposeAndArtifactDescriptorsIntoTheScopedProject() {
+        Fixture fixture = fixture();
+        var base = scope();
+        var entries = base.entries().stream().map(entry -> new CandidateBuildEntry(
+            entry.pipelineRunId(), entry.modelSpecId(), entry.modelRevision(), entry.modelChecksum(),
+            entry.implementationRevision(), entry.implementationChecksum(), entry.implementationMode(),
+            entry.dbtUniqueId(), entry.targetIdentifier(), entry.artifacts().stream().map(artifact ->
+                new BuildArtifact(artifact.path(), artifact.contentChecksum(), artifact.content(), "MODEL", "table")).toList(),
+            entry.expectedColumns())).toList();
+        var origin = com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD;
+        var structure = new CandidateBuildScope(base.tenantId(), base.candidateId(), base.candidateVersion(),
+            base.pipelineRunGroupId(), base.executionTargetKey(), base.artifactBundleChecksum(), entries, origin);
+        when(fixture.dispatches.claimNext(eq(NOW), eq(Duration.ofMinutes(2)))).thenReturn(Optional.of(dispatch()));
+        when(fixture.builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(structure);
+        when(fixture.scoped.prepareCandidate(any(), eq(origin))).thenReturn(
+            new DbtScopedProjectService.ScopedCandidateProject("/must-not-leave-platform", "dim_customer fct_invoice",
+                SCOPED_CHECKSUM, List.of()));
+        when(fixture.tokens.issue(GROUP_ID, NOW)).thenReturn(
+            new ModelRuntimeSpecTokenCodec.IssuedToken("runtime-token", "sha256:" + "c".repeat(64), NOW.plus(Duration.ofMinutes(15))));
+        when(fixture.gateway.submitReleaseBuild(any())).thenReturn(
+            DbtExecutionGateway.SubmissionResult.submitted(DAG_RUN_ID, false));
+
+        var result = fixture.service.dispatchNext().orElseThrow();
+
+        assertThat(result.status()).isEqualTo("SUBMITTED");
+        verify(fixture.scoped, never()).prepareCandidate(any());
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<DbtScopedProjectService.CandidateArtifactEntry>> projected = ArgumentCaptor.forClass(List.class);
+        verify(fixture.scoped).prepareCandidate(projected.capture(), eq(origin));
+        assertThat(projected.getValue()).hasSize(2).allSatisfy(entry -> {
+            assertThat(entry.artifacts()).hasSize(1);
+            assertThat(entry.artifacts().getFirst().nodeKind()).isEqualTo("MODEL");
+            assertThat(entry.artifacts().getFirst().materialization()).isEqualTo("table");
+        });
+    }
+
     private static void stubPreparedSubmission(Fixture fixture) {
         when(fixture.builds.loadCandidateBuildScope("tenant-a", GROUP_ID)).thenReturn(scope());
         when(fixture.scoped.prepareCandidate(any())).thenReturn(
@@ -1373,7 +1411,8 @@ class ModelMaterializationDispatchServiceTest {
                     "model.finance.fct_invoice",
                     "models/dwd/fct_invoice.sql"
                 )
-            )
+            ),
+            com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin.BATCH_WORKBENCH
         );
     }
 

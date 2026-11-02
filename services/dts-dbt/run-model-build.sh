@@ -69,6 +69,66 @@ require_mount_mode() {
   esac
 }
 
+# Recheck the immutable input at the execution boundary, including retries that reuse an old Airflow XCom.
+require_structure_project() {
+  python3 - "$1" "$2" <<'PY'
+import hashlib
+import json
+from pathlib import Path
+import sys
+import yaml
+
+def reject(code, message):
+    print(json.dumps({"status": "FAILED", "code": code, "message": message}), file=sys.stderr)
+    raise SystemExit(64)
+
+project = Path(sys.argv[1])
+expected = sys.argv[2]
+try:
+    paths = list(project.rglob("*"))
+    if any(path.is_symlink() for path in paths):
+        reject("MATERIALIZATION_BUNDLE_CONFLICT", "Scoped project contains a symbolic link")
+    files = [path for path in paths if path.is_file()]
+    files.sort(key=lambda path: path.relative_to(project).as_posix().encode("utf-16-be"))
+    digest = hashlib.sha256()
+    total_bytes = 0
+    for path in files:
+        relative = path.relative_to(project)
+        if path.name == ".dts-active" or relative.parts[0] in {"target", "logs"}:
+            continue
+        digest.update(relative.as_posix().encode("utf-8"))
+        digest.update(b"\0")
+        file_bytes = 0
+        with path.open("rb") as content:
+            for chunk in iter(lambda: content.read(65536), b""):
+                file_bytes += len(chunk)
+                total_bytes += len(chunk)
+                if file_bytes > 5 * 1024 * 1024:
+                    reject("MATERIALIZATION_ARTIFACT_TOO_LARGE", "Scoped project file exceeds its size limit")
+                if total_bytes > 100 * 1024 * 1024:
+                    reject("MATERIALIZATION_BUNDLE_TOO_LARGE", "Scoped project exceeds its size limit")
+                digest.update(chunk)
+        digest.update(b"\0")
+    if digest.hexdigest() != expected:
+        reject("MATERIALIZATION_BUNDLE_CONFLICT", "Scoped project does not match its bundle checksum")
+    document = yaml.safe_load((project / "dbt_project.yml").read_text(encoding="utf-8"))
+except OSError:
+    reject("MATERIALIZATION_BUNDLE_READ_FAILED", "Unable to read scoped project")
+except yaml.YAMLError:
+    reject("MATERIALIZATION_BUNDLE_INVALID", "Scoped dbt project configuration is invalid")
+
+variables = document.get("vars") if isinstance(document, dict) else None
+proof = variables.get("dts_structure_build") if isinstance(variables, dict) else None
+if not (isinstance(proof, dict)
+        and proof.get("purpose") == "STRUCTURE_BUILD"
+        and type(proof.get("schemaVersion")) is int
+        and proof["schemaVersion"] == 1
+        and proof.get("mode") == "CREATE_ONLY"):
+    reject("MODEL_STRUCTURE_PROJECT_OBSOLETE",
+           "This structure task uses an old project; start a new structure build from the model")
+PY
+}
+
 stop_run() {
   [ "$#" -eq 1 ] \
     || fail DBT_MANAGED_ARGUMENTS_INVALID 'stop requires one managed run id'
@@ -150,6 +210,9 @@ build_run() {
     || fail DBT_MANAGED_PROFILE_UNAVAILABLE 'Runtime profile lease is unavailable'
   [ -f "$profile_dir/profiles.yml" ] && [ ! -L "$profile_dir/profiles.yml" ] \
     || fail DBT_MANAGED_PROFILE_INVALID 'Runtime profile lease is invalid'
+  if [ "$dbt_action" = run-empty ]; then
+    require_structure_project "$project_dir" "$bundle_checksum"
+  fi
   require_mount_mode "$PROJECT_ROOT" rw
   require_mount_mode "$PROFILE_ROOT" ro
   [ -x "$RUNTIME_VERIFIER" ] \

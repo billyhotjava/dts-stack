@@ -1,0 +1,7 @@
+{
+  "chunk_id": "3246db",
+  "wall_time_seconds": 0.974551923,
+  "exit_code": 1,
+  "original_token_count": 57,
+  "output": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'findLatestForIngestionTarget' not found\",\n  \"target\": {\n    \"name\": \"findLatestForIngestionTarget\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+}

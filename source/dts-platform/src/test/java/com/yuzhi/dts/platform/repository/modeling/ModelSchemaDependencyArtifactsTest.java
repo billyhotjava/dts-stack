@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository.CandidateBuildEntry;
 import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository.CandidateBuildScope;
 import java.util.List;
@@ -18,7 +19,7 @@ class ModelSchemaDependencyArtifactsTest {
     @Test
     void schemaOnlyDoesNotReadLogicalUpstreamOrPhysicalObservations() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        CandidateBuildScope scope = scope();
+        CandidateBuildScope scope = scope(CandidateOrigin.SCHEMA_ONLY_INTENT);
         when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq(scope.tenantId()),
             eq(scope.candidateId()), eq(scope.candidateVersion()), eq(scope.executionTargetKey())))
             .thenReturn(true);
@@ -32,7 +33,7 @@ class ModelSchemaDependencyArtifactsTest {
     @Test
     void ordinaryBuildStillRequiresPinnedRevisionEvidence() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        CandidateBuildScope scope = scope();
+        CandidateBuildScope scope = scope(CandidateOrigin.BATCH_WORKBENCH);
         when(jdbc.queryForObject(anyString(), eq(Boolean.class), eq(scope.tenantId()),
             eq(scope.candidateId()), eq(scope.candidateVersion()), eq(scope.executionTargetKey())))
             .thenReturn(false);
@@ -41,10 +42,11 @@ class ModelSchemaDependencyArtifactsTest {
             .hasMessageContaining("selected model revision snapshot is unavailable");
     }
 
-    private static CandidateBuildScope scope() {
+    private static CandidateBuildScope scope(CandidateOrigin origin) {
         var entry = new CandidateBuildEntry(UUID.randomUUID(), UUID.randomUUID(), 1, "a".repeat(64),
             1, "b".repeat(64), "DBT_MANAGED", "model.project.target", "target", List.of());
         return new CandidateBuildScope("default", UUID.randomUUID(), 2, UUID.randomUUID(),
-            "postgres-primary", "c".repeat(64), List.of(entry));
+            "postgres-primary", "c".repeat(64), List.of(entry),
+            origin);
     }
 }

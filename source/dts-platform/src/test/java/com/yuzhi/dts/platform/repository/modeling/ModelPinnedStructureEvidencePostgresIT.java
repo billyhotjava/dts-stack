@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationBuildRepository.CandidateBuildScope;
 import com.yuzhi.dts.platform.service.modeling.ModelingSourceScopeGuard;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import java.lang.reflect.InvocationTargetException;
 import java.sql.DriverManager;
 import java.util.List;
@@ -80,7 +81,10 @@ class ModelPinnedStructureEvidencePostgresIT {
     }
 
     private Object load() throws Exception {
-        var scope = new CandidateBuildScope("review", candidate, 1, UUID.randomUUID(), "postgres-primary", checksum, List.of());
+        String origin = jdbc.queryForObject(
+            "select origin from modeling_model_release_candidate where tenant_id=? and id=?", String.class, "review", candidate);
+        var scope = new CandidateBuildScope("review", candidate, 1, UUID.randomUUID(), "postgres-primary", checksum,
+            List.of(), CandidateOrigin.valueOf(origin));
         var method = ModelMaterializationBuildRepository.class.getDeclaredMethod("loadPinnedDependency", CandidateBuildScope.class, UUID.class, int.class);
         method.setAccessible(true);
         return method.invoke(repository, scope, upstream, 1);

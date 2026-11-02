@@ -1,0 +1,28 @@
+  PASS legacy structure project without proof exit: 64
+  PASS legacy structure project without proof diagnostic: true
+  PASS legacy structure project without proof dbt not invoked: false
+  PASS legacy structure project without proof verifier not invoked: false
+  PASS obsolete structure proof version exit: 64
+  PASS obsolete structure proof version diagnostic: true
+  PASS obsolete structure proof version dbt not invoked: false
+  PASS obsolete structure proof version verifier not invoked: false
+  PASS correct hash with wrong purpose exit: 64
+  PASS correct hash with wrong purpose diagnostic: true
+  PASS correct hash with wrong purpose dbt not invoked: false
+  PASS correct hash with wrong purpose verifier not invoked: false
+  PASS valid structure project succeeds: 0
+  PASS valid structure project invokes dbt run: run
+  PASS valid structure run keeps empty flag: true
+  PASS valid structure run keeps full-refresh flag: true
+  PASS purpose changed after bundle creation exit: 64
+  PASS purpose changed after bundle creation diagnostic: true
+  PASS purpose changed after bundle creation dbt not invoked: false
+  PASS purpose changed after bundle creation verifier not invoked: false
+  PASS SQL changed after bundle creation exit: 64
+  PASS SQL changed after bundle creation diagnostic: true
+  PASS SQL changed after bundle creation dbt not invoked: false
+  PASS SQL changed after bundle creation verifier not invoked: false
+  PASS ordinary legacy data project succeeds: 0
+  PASS ordinary legacy data project invokes dbt build: build
+structure-project-contract checks=26 failures=0 artifacts=/var/tmp/dts-structure-project-contract.9QuNB0
+structure-project-contract artifacts=/var/tmp/dts-structure-project-contract.9QuNB0

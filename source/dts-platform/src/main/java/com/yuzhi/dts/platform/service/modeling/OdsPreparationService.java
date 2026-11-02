@@ -181,18 +181,23 @@ public class OdsPreparationService {
                             .findFirst()
                             .orElse(null);
             List<OdsSchemaDiff.Column> expected = columns(node.model(), node.implementation(), implementations);
-            if (ownership == null && duplicates.get(name) == 1)
-                ownership = recoverOwnCreation(tenant, node, target, name, observed, expected);
-            boolean managed =
+            if ((ownership == null || ownership.objectId() == null) && duplicates.get(name) == 1) {
+                var recovered = recoverOwnCreation(tenant, node, target, name, observed, expected);
+                if (recovered != null) ownership = recovered;
+            }
+            boolean ownerMatches =
                     ownership != null
                             && tenant.equals(ownership.tenantId())
                             && node.model().id().equals(ownership.modelId())
                             && properties
                                     .getExecutionTargetKey()
                                     .equals(ownership.executionTargetKey());
+            // A pre-CREATE reservation is not proof that a table appearing later belongs to this model.
+            boolean managed = ownerMatches
+                    && (!observed.structure().exists() || ownership.objectId() != null);
             var plan = OdsSchemaDiff.plan(expected, observed.structure(), managed);
             List<String> blockers = new ArrayList<>(plan.blockers());
-            if (ownership != null && !managed) blockers.add("ODS_TARGET_ALREADY_OWNED");
+            if (ownership != null && !ownerMatches) blockers.add("ODS_TARGET_ALREADY_OWNED");
             if (rebuilds != null && rebuilds.active(tenant, node.model().id()))
                 blockers.add("ODS_TARGET_REBUILDING");
             if (duplicates.get(name) > 1) blockers.add("ODS_TARGET_DUPLICATE");

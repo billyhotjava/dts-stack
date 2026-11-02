@@ -164,6 +164,61 @@ public class ModelBuildWaitRepository {
         return status.isEmpty() ? null : status.getFirst();
     }
 
+    /** A kept model can use earlier evidence; a model selected for this build must use this build's latest run. */
+    public boolean hasVerifiedStructure(Wait wait) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+            """
+            with requested as (
+                select * from modeling_model_release_candidate
+                 where tenant_id = ? and id = ? and plan_id = ? and environment = ? and origin = 'STRUCTURE_BUILD'
+            )
+            select exists (
+                select 1 from requested c
+                join modeling_model_spec s
+                  on s.tenant_id = c.tenant_id and s.plan_id = c.plan_id and s.id = ? and s.revision = ?
+                join modeling_model_implementation i
+                  on i.tenant_id = s.tenant_id and i.model_spec_id = s.id and i.status = 'ACTIVE'
+                 and i.model_revision = s.revision and i.model_checksum = s.current_checksum
+                 and i.implementation_revision = ?
+                join lateral (
+                    select p.* from modeling_pipeline_run p
+                    join modeling_model_release_candidate built
+                      on built.tenant_id = p.tenant_id and built.id = p.release_candidate_id
+                     and built.plan_id = c.plan_id
+                     and built.environment = c.environment and built.execution_target_key = c.execution_target_key
+                     where p.tenant_id = c.tenant_id and p.model_spec_id = s.id
+                       and p.model_revision = s.revision and p.model_checksum = s.current_checksum
+                       and p.run_purpose = 'RELEASE_BUILD'
+                       and ((p.release_candidate_id = c.id
+                             and p.implementation_revision = i.implementation_revision
+                             and p.implementation_checksum = i.current_implementation_checksum) or not exists (
+                           select 1 from modeling_model_release_candidate_entry e
+                            where e.tenant_id = c.tenant_id and e.candidate_id = c.id and e.model_spec_id = s.id
+                       ))
+                     order by case when p.release_candidate_id = c.id then p.attempt else 0 end desc, p.created_date desc, p.attempt desc, p.id desc limit 1
+                ) p on true
+                join lateral (
+                    select o.* from modeling_physical_relation_observation o
+                     where o.tenant_id = c.tenant_id and o.pipeline_run_id = p.id
+                     order by o.observation_attempt desc, o.created_date desc, o.id desc limit 1
+                ) o on true
+                where p.status in ('DBT_SUCCEEDED', 'BUILT', 'PUBLISHED')
+                  and o.verified and o.relation_exists
+                  and o.release_candidate_id = p.release_candidate_id
+                  and o.release_candidate_version = p.release_candidate_version
+                  and o.pipeline_run_group_id = p.pipeline_run_group_id
+                  and o.model_spec_id = p.model_spec_id and o.model_revision = p.model_revision
+                  and o.model_checksum = p.model_checksum and o.implementation_revision = p.implementation_revision
+                  and o.implementation_checksum = p.implementation_checksum
+                  and o.dbt_invocation_id = p.dbt_invocation_id and o.scoped_bundle_checksum = p.scoped_bundle_checksum
+                  and o.run_purpose = p.run_purpose and o.identifier = p.target and o.adapter = c.adapter
+            )
+            """,
+            Boolean.class, wait.tenantId(), wait.structureCandidateId(), wait.planId(), wait.environment(),
+            wait.modelSpecId(), wait.modelRevision(), wait.implementationRevision()
+        ));
+    }
+
     public void noteWaiting(Collection<UUID> ids, String waitingFor) {
         for (UUID id : ids) {
             jdbc.update(

@@ -5,6 +5,7 @@ import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationDispatchRe
 import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationDispatchRepository.RuntimeSpecRecord;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileException;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileLeaseService;
 import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileLeaseService.LeaseRequest;
 import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileLeaseService.LeaseView;
@@ -30,6 +31,7 @@ public class ModelMaterializationRuntimeSpecService {
     private final AuditService auditService;
     private final ModelMaterializationRuntimeFailureRecorder failures;
     private final Clock clock;
+    private final DbtScopedProjectService scopedProjects;
 
     @Autowired
     public ModelMaterializationRuntimeSpecService(
@@ -39,7 +41,8 @@ public class ModelMaterializationRuntimeSpecService {
         ModelMaterializationAvailabilityAuditService availabilityAudit,
         DbtRuntimeProfileLeaseService leases,
         AuditService auditService,
-        ModelMaterializationRuntimeFailureRecorder failures
+        ModelMaterializationRuntimeFailureRecorder failures,
+        DbtScopedProjectService scopedProjects
     ) {
         this(
             dispatches,
@@ -49,6 +52,7 @@ public class ModelMaterializationRuntimeSpecService {
             leases,
             auditService,
             failures,
+            scopedProjects,
             Clock.systemUTC()
         );
     }
@@ -61,6 +65,7 @@ public class ModelMaterializationRuntimeSpecService {
         DbtRuntimeProfileLeaseService leases,
         AuditService auditService,
         ModelMaterializationRuntimeFailureRecorder failures,
+        DbtScopedProjectService scopedProjects,
         Clock clock
     ) {
         this.dispatches = Objects.requireNonNull(
@@ -83,6 +88,7 @@ public class ModelMaterializationRuntimeSpecService {
         );
         this.failures = Objects.requireNonNull(failures, "failures is required");
         this.clock = Objects.requireNonNull(clock, "clock is required");
+        this.scopedProjects = Objects.requireNonNull(scopedProjects, "scopedProjects is required");
     }
 
     @Transactional
@@ -162,6 +168,21 @@ public class ModelMaterializationRuntimeSpecService {
             throw recorded(runtime, unavailable.code(), unavailable.getMessage());
         }
         requireRuntime(runtime);
+        if (runtime.structureBuild()) {
+            boolean current;
+            try {
+                current = scopedProjects.isCreateOnlyStructureProject(runtime.scopedBundleChecksum());
+            } catch (DbtScopedProjectService.ScopedProjectException invalid) {
+                ModelMaterializationRuntimeException denied = recorded(runtime, invalid.code(),
+                    "建表运行项目校验失败，请从模型重新发起建表");
+                denied.initCause(invalid);
+                throw denied;
+            }
+            if (!current) {
+                throw recorded(runtime, "MODEL_STRUCTURE_PROJECT_OBSOLETE",
+                    "该建表任务使用旧运行项目，请从模型重新发起建表");
+            }
+        }
         LeaseView lease;
         boolean issuedNow = runtime.profileLeaseId() == null;
         try {

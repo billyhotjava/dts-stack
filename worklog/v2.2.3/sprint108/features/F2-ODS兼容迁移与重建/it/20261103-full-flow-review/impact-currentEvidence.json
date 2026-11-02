@@ -1,0 +1,7 @@
+{
+  "chunk_id": "cf5545",
+  "wall_time_seconds": 0.901793321,
+  "exit_code": 1,
+  "original_token_count": 51,
+  "output": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'currentEvidence' not found\",\n  \"target\": {\n    \"name\": \"currentEvidence\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+}

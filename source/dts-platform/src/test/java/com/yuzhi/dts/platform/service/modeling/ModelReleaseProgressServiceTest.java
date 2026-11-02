@@ -81,7 +81,9 @@ class ModelReleaseProgressServiceTest {
         release(DeliveryStatus.BUILT, List.of(WorkspaceAction.RUN_QUALITY, WorkspaceAction.CANCEL_CANDIDATE), null, entry(DWS, 2));
         when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of(DWS, RELEASE));
         when(lookups.latestStructureBuilds(eq(TENANT), eq(PLAN), eq("dev"), any()))
-            .thenReturn(Map.of(DWD, new StructureBuild(STRUCTURE, "STRUCTURE_READY")));
+            .thenReturn(Map.of(
+                DWD, new StructureBuild(STRUCTURE, "STRUCTURE_READY", null),
+                DWS, new StructureBuild(RELEASE, "STRUCTURE_READY", null)));
         when(waits.latest(TENANT, PLAN, "dev")).thenReturn(List.of(wait(DWD, 3, Status.WAITING, "ods_order, ods_customer")));
 
         var view = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD, DWS));
@@ -93,6 +95,68 @@ class ModelReleaseProgressServiceTest {
         assertThat(view.primary().candidateId()).isEqualTo(RELEASE);
         assertThat(view.summary()).contains("已试算待质量检查 1 个", "等数据 1 个");
         assertThat(view.candidates()).singleElement().satisfies(release -> assertThat(release.modelSpecIds()).containsExactly(DWS));
+    }
+
+    @Test
+    void aDependencySkipStaysUnbuiltAndExplainsWhyItDidNotRun() {
+        when(lookups.latestStructureBuilds(eq(TENANT), eq(PLAN), eq("dev"), any()))
+            .thenReturn(Map.of(
+                DWD, new StructureBuild(STRUCTURE, "STRUCTURE_READY", null),
+                DWS, new StructureBuild(STRUCTURE, "SKIPPED_DEPENDENCY_FAILED", null)));
+        when(waits.latest(TENANT, PLAN, "dev")).thenReturn(List.of(wait(DWS, 2, Status.DROPPED, null)));
+
+        var view = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD, DWS));
+
+        assertThat(view.models().get(0).structure()).isEqualTo(StructureState.READY);
+        assertThat(view.models().get(0).data()).isEqualTo(DataState.NONE);
+        assertThat(view.models().get(1).structure()).isEqualTo(StructureState.NONE);
+        assertThat(view.models().get(1).note()).isEqualTo("上游失败，本模型未执行");
+        assertThat(view.models()).allSatisfy(model -> assertThat(model.data()).isNotIn(DataState.TRIAL_BUILT, DataState.TRIAL_PASSED));
+    }
+
+    @Test
+    void aRunningDataTrialDoesNotProveThatItsTableStructureIsAlreadyReady() {
+        release(DeliveryStatus.BUILDING, List.of(), null, entry(DWD, 3));
+        when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of(DWD, RELEASE));
+
+        var row = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD)).models().getFirst();
+
+        assertThat(row.data()).isEqualTo(DataState.TRIAL_RUNNING);
+        assertThat(row.structure()).isEqualTo(StructureState.NONE);
+    }
+
+    @Test
+    void anOlderBuiltDataCandidateCannotHideTheLatestStructureFailure() {
+        release(DeliveryStatus.BUILT, List.of(WorkspaceAction.RUN_QUALITY), null, entry(DWD, 3));
+        when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of(DWD, RELEASE));
+        when(lookups.latestStructureBuilds(eq(TENANT), eq(PLAN), eq("dev"), any()))
+            .thenReturn(Map.of(DWD, new StructureBuild(STRUCTURE, "STRUCTURE_FAILED", "当前物理表不存在")));
+
+        var row = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD)).models().getFirst();
+
+        assertThat(row.structure()).isEqualTo(StructureState.FAILED);
+        assertThat(row.note()).isEqualTo("当前物理表不存在");
+    }
+
+    @Test
+    void aBuiltDataCandidateWithoutVerifiedRelationEvidenceDoesNotProveReady() {
+        release(DeliveryStatus.BUILT, List.of(WorkspaceAction.RUN_QUALITY), null, entry(DWD, 3));
+        when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of(DWD, RELEASE));
+
+        assertThat(service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD)).models().getFirst().structure())
+            .isEqualTo(StructureState.NONE);
+    }
+
+    @Test
+    void theDirectStructureFailureKeepsItsSpecificDiagnostic() {
+        when(lookups.latestStructureBuilds(eq(TENANT), eq(PLAN), eq("dev"), any()))
+            .thenReturn(Map.of(DWD, new StructureBuild(STRUCTURE, "STRUCTURE_FAILED", "syntax error at or near t")));
+        when(waits.latest(TENANT, PLAN, "dev")).thenReturn(List.of(wait(DWD, 3, Status.DROPPED, null)));
+
+        var row = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD)).models().getFirst();
+
+        assertThat(row.structure()).isEqualTo(StructureState.FAILED);
+        assertThat(row.note()).isEqualTo("syntax error at or near t");
     }
 
     @Test

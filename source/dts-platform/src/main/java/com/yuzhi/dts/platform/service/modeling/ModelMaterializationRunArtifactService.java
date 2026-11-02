@@ -216,17 +216,26 @@ public class ModelMaterializationRunArtifactService {
                 manifestValidation.runtimeUniqueIds()
             );
             perModelFailureMessages = failureMessages(results, manifestValidation.runtimeUniqueIds());
-            if (perModelRunResults.values().stream().anyMatch(status -> !"DBT_SUCCEEDED".equals(status))) {
+            Map<UUID, String> itemResults = perModelRunResults;
+            Map<UUID, String> itemMessages = perModelFailureMessages;
+            boolean hasDbtFailure = itemResults.values().stream().anyMatch(status -> !"DBT_SUCCEEDED".equals(status));
+            if (hasDbtFailure && scope.origin() != ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD) {
                 throw failure(
                     "MODEL_DBT_BUILD_RESULT_FAILED",
                     "At least one candidate model did not build successfully"
                 );
             }
+            CandidateBuildScope relationScope = hasDbtFailure
+                ? new CandidateBuildScope(
+                    scope.tenantId(), scope.candidateId(), scope.candidateVersion(), scope.pipelineRunGroupId(),
+                    scope.executionTargetKey(), scope.artifactBundleChecksum(), scope.entries().stream()
+                        .filter(entry -> "DBT_SUCCEEDED".equals(itemResults.get(entry.pipelineRunId()))).toList(), scope.origin())
+                : scope;
             Instant now = clock.instant();
-            List<ObservationWrite> evidence =
+            List<ObservationWrite> evidence = relationScope.entries().isEmpty() ? List.of() :
                 observeRelations(
                     group,
-                    scope,
+                    relationScope,
                     invocationId,
                     manifestValidation.locators(),
                     now
@@ -237,13 +246,17 @@ public class ModelMaterializationRunArtifactService {
                     persistAvailabilityStale(group, generation, "ARTIFACT_SYNC", now);
                     return false;
                 }
-                runs.markDbtSucceeded(
-                    groupId,
-                    invocationId,
-                    scope.entries().size(),
-                    now
-                );
-                observations.appendAll(evidence);
+                if (hasDbtFailure) {
+                    runs.recordDbtResults(groupId, invocationId, itemResults, itemMessages, now);
+                } else {
+                    runs.markDbtSucceeded(
+                        groupId,
+                        invocationId,
+                        scope.entries().size(),
+                        now
+                    );
+                }
+                if (!evidence.isEmpty()) observations.appendAll(evidence);
                 auditRun(
                     group,
                     "artifacts-synced:" + invocationId,
@@ -262,6 +275,12 @@ public class ModelMaterializationRunArtifactService {
                 throw staleFailure();
             }
             dbtResultsPersisted = true;
+            if (hasDbtFailure) {
+                throw failure(
+                    "MODEL_DBT_BUILD_RESULT_FAILED",
+                    "At least one candidate model did not build successfully"
+                );
+            }
             ObservationWrite failed = evidence
                 .stream()
                 .filter(observation ->
@@ -1111,9 +1130,9 @@ public class ModelMaterializationRunArtifactService {
                     .trim()
                     .toLowerCase(Locale.ROOT)
         ) {
-            case "table", "incremental", "dts_schema_only" ->
+            case "table", "incremental", "dts_schema_only", "dts_structure_table" ->
                 ExpectedRelationType.TABLE;
-            case "view" -> ExpectedRelationType.VIEW;
+            case "view", "dts_structure_view" -> ExpectedRelationType.VIEW;
             case "materialized_view" ->
                 ExpectedRelationType.MATERIALIZED_VIEW;
             default -> throw new IllegalArgumentException(

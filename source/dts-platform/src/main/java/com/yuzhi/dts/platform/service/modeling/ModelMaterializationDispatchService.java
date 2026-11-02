@@ -438,7 +438,9 @@ public class ModelMaterializationDispatchService {
                 scopedProjects.workspaceSourceDefinitions()
             );
             ModelingSqlReadSetGuard.requireArtifacts(toArtifacts(scope, List.of(), pinnedSources), pinnedSources);
-            ScopedCandidateProject project = scopedProjects.prepareCandidate(artifacts);
+            ScopedCandidateProject project = scope.origin() == com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD
+                ? scopedProjects.prepareCandidate(artifacts, scope.origin())
+                : scopedProjects.prepareCandidate(artifacts);
             ModelRuntimeSpecTokenCodec.IssuedToken runtimeToken =
                 runtimeToken(dispatch, now);
             if (!runtimeToken.expiresAt().isAfter(now)) {

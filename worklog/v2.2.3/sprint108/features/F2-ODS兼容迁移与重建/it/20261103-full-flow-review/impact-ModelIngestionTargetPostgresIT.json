@@ -1,0 +1,16 @@
+{
+  "initial": {
+    "chunk_id": "98b6bd",
+    "wall_time_seconds": 1.00039317,
+    "session_id": 70149,
+    "original_token_count": 58,
+    "output": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'ModelIngestionTargetPostgresIT' not found\",\n  \"target\": {\n    \"name\": \"ModelIngestionTargetPostgresIT\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  "r": {
+    "chunk_id": "e5a755",
+    "wall_time_seconds": 0.000005375,
+    "exit_code": 1,
+    "original_token_count": 0,
+    "output": ""
+  }
+}

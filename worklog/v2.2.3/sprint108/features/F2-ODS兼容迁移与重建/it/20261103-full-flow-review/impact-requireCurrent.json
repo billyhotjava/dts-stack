@@ -1,0 +1,16 @@
+{
+  "initial": {
+    "chunk_id": "cfaab9",
+    "wall_time_seconds": 1.001373046,
+    "session_id": 3208,
+    "original_token_count": 50,
+    "output": "\n  GitNexus Impact (1.6.12)\n{\n  \"error\": \"Target 'requireCurrent' not found\",\n  \"target\": {\n    \"name\": \"requireCurrent\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": null,\n  \"risk\": \"UNKNOWN\"\n}\n"
+  },
+  "r": {
+    "chunk_id": "1cb1b6",
+    "wall_time_seconds": 0.000006061,
+    "exit_code": 1,
+    "original_token_count": 0,
+    "output": ""
+  }
+}

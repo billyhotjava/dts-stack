@@ -1,0 +1,275 @@
+#!/usr/bin/env bash
+# Real dbt/PostgreSQL regression for structure CREATE-only materializations.
+# Usage: structure-create-test.sh [--baseline] [--dbt-image declared-tag] [postgres-image ...]
+# --baseline uses ordinary dbt materializations: protection assertions must fail on real data replacement.
+# Uses existing images only; no image builds/pulls or application deployment. Logs and projects are retained.
+set -euo pipefail
+
+TEST_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+# The committed image configuration is the only source of the DTS runtime tag.
+# shellcheck disable=SC1091
+source "$TEST_ROOT/imgversion.conf"
+DBT_IMAGE="$IMAGE_DBT"
+BASELINE=false
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --baseline) BASELINE=true; shift ;;
+    --dbt-image)
+      [ "$#" -ge 2 ] || { echo '--dbt-image requires the declared tag' >&2; exit 2; }
+      [ "$2" = "$IMAGE_DBT" ] || { echo 'dbt image must match committed IMAGE_DBT' >&2; exit 2; }
+      DBT_IMAGE="$2"; shift 2 ;;
+    --help|-h) sed -n '2,5p' "$0"; exit 0 ;;
+    --*) echo "unsupported option: $1" >&2; exit 2 ;;
+    *) break ;;
+  esac
+done
+PG_IMAGES=("$@")
+[ "${#PG_IMAGES[@]}" -gt 0 ] || PG_IMAGES=(postgres:17.6)
+for image in "$DBT_IMAGE" "${PG_IMAGES[@]}"; do
+  docker image inspect "$image" >/dev/null || { echo "required existing image unavailable: $image" >&2; exit 2; }
+done
+if [ "$BASELINE" = false ]; then
+  [ -f "$TEST_ROOT/services/dts-dbt/macros/dts_structure_create.sql" ] || { echo 'structure macro is missing' >&2; exit 2; }
+fi
+
+WORK="$(mktemp -d "${TMPDIR:-/var/tmp}/dts-structure-create.XXXXXX")"
+chmod 0755 "$WORK"
+TEST_ID="${WORK##*/}"
+NET="$TEST_ID"
+PG=""
+SEC=(--security-opt seccomp=unconfined)
+failures=0
+checks=0
+LAST_STATUS=0
+LAST_LOG=""
+cleanup() {
+  [ -z "$PG" ] || docker rm -fv "$PG" >/dev/null 2>&1 || true
+  docker network rm "$NET" >/dev/null 2>&1 || true
+  printf 'structure-create artifacts=%s\n' "$WORK"
+}
+trap cleanup EXIT
+docker network create --internal "$NET" >/dev/null
+mkdir -p "$WORK/profiles"
+cat > "$WORK/profiles/profiles.yml" <<'YAML'
+qa:
+  target: qa
+  outputs:
+    qa:
+      type: postgres
+      host: "{{ env_var('PGHOST') }}"
+      user: postgres
+      password: structure_create_qa
+      port: 5432
+      dbname: postgres
+      schema: public
+      threads: 2
+YAML
+chmod -R a+rX "$WORK/profiles"
+
+check_eq() {
+  checks=$((checks + 1))
+  if [ "$2" = "$3" ]; then
+    printf '  PASS %s: %s\n' "$1" "$3"
+  else
+    printf '  FAIL %s: expected=%s actual=%s\n' "$1" "$2" "$3"
+    failures=$((failures + 1))
+  fi
+}
+query() { docker exec "$PG" psql -X -v ON_ERROR_STOP=1 -U postgres -d postgres -Atq -c "$1"; }
+snapshot() {
+  query "select 'public.$1'::regclass::oid::text || '|' ||
+    (select count(*)::text from public.$1) || '|' ||
+    (select md5(coalesce(string_agg(to_jsonb(r)::text, E'\n' order by to_jsonb(r)::text), '')) from public.$1 r)"
+}
+view_snapshot() {
+  local rows definition
+  rows="$(snapshot "$1")" || return $?
+  definition="$(query "select pg_get_viewdef('public.$1'::regclass,true)")" || return $?
+  printf '%s|%s' "$rows" "$definition"
+}
+project() { # directory original-materialization alias SQL structure|data
+  local directory="$1" original="$2" alias="$3" sql="$4" purpose="$5" selected
+  mkdir -p "$directory/models" "$directory/macros"
+  printf "name: structure_qa\nversion: '1.0'\nconfig-version: 2\nprofile: qa\n" > "$directory/dbt_project.yml"
+  cp "$TEST_ROOT/services/dts-dbt/macros/dts_schema_only.sql" "$directory/macros/"
+  cp "$TEST_ROOT/services/dts-dbt/macros/dts_empty_ref.sql" "$directory/macros/"
+  if [ "$BASELINE" = false ]; then cp "$TEST_ROOT/services/dts-dbt/macros/dts_structure_create.sql" "$directory/macros/"; fi
+  cat > "$directory/models/sources.yml" <<'YAML'
+version: 2
+sources:
+  - name: qa
+    schema: public
+    tables:
+      - name: qa_source_data
+YAML
+  printf "{{ config(materialized='%s', alias='%s', unique_key='id') }}\n%s\n" "$original" "$alias" "$sql" > "$directory/models/main.sql"
+  if [ "$purpose" = structure ] && [ "$BASELINE" = false ]; then
+    selected=dts_structure_table
+    [ "$original" != view ] || selected=dts_structure_view
+    printf "{{ config(materialized='%s', dts_build_purpose='STRUCTURE_BUILD') }}\n" "$selected" >> "$directory/models/main.sql"
+  fi
+  chmod -R a+rX "$directory"
+}
+run_dbt() { # project label dbt-command...
+  local directory="$1" label="$2"
+  shift 2
+  LAST_LOG="$WORK/$label.log"
+  if docker run --rm "${SEC[@]}" --network "$NET" \
+    -e PGHOST="$PG" -e DBT_SEND_ANONYMOUS_USAGE_STATS=false \
+    -v "$directory":/p -v "$WORK/profiles":/profiles:ro -w /p --entrypoint /bin/bash \
+    "$DBT_IMAGE" -lc 'exec dbt "$@"' -- "$@" --project-dir /p --profiles-dir /profiles > "$LAST_LOG" 2>&1; then
+    LAST_STATUS=0
+  else
+    LAST_STATUS=$?
+  fi
+}
+check_refused() {
+  local rejected=false duplicate=false
+  [ "$LAST_STATUS" -eq 0 ] || rejected=true
+  grep -Eqi 'already exists|42P07' "$LAST_LOG" && duplicate=true || true
+  check_eq "$1 rejected" true "$rejected"
+  check_eq "$1 is a real duplicate-relation error" true "$duplicate"
+}
+
+index=0
+for image in "${PG_IMAGES[@]}"; do
+  index=$((index + 1))
+  PG="$TEST_ID-pg-$index"
+  docker run -d "${SEC[@]}" --name "$PG" --network "$NET" \
+    -e POSTGRES_PASSWORD=structure_create_qa "$image" >/dev/null
+  ready=false
+  for _ in $(seq 1 60); do
+    if docker exec "$PG" pg_isready -U postgres >/dev/null 2>&1; then ready=true; break; fi
+    sleep 1
+  done
+  [ "$ready" = true ] || { echo "PostgreSQL did not become ready: $image" >&2; exit 2; }
+  sleep 1
+  server_version="$(query 'show server_version_num')"
+  printf '== server=%s image=%s baseline=%s dbt=%s\n' "$server_version" "$image" "$BASELINE" "$DBT_IMAGE"
+  query "create table qa_source_data(id integer,value text); insert into qa_source_data values(1,'source-A'),(2,'source-B');"
+
+  # Existing business table: rejection must preserve physical identity and every row.
+  query "create table qa_existing_table(id integer,value text); insert into qa_existing_table values(7,'keep-table');"
+  before="$(snapshot qa_existing_table)"
+  dir="$WORK/pg$index-existing-table"
+  project "$dir" table qa_existing_table "select 100 as id, 'replacement'::text as value" structure
+  run_dbt "$dir" "pg$index-existing-table" run --empty --full-refresh
+  check_refused 'existing table'
+  actual="$(snapshot qa_existing_table)"
+  check_eq 'existing table oid/count/content' "$before" "$actual"
+
+  # Existing view: both relation identity, query definition and visible rows stay unchanged.
+  query "create view qa_existing_view as select * from qa_source_data where id=1;"
+  before="$(view_snapshot qa_existing_view)"
+  dir="$WORK/pg$index-existing-view"
+  project "$dir" view qa_existing_view "select 100 as id, 'replacement'::text as value" structure
+  run_dbt "$dir" "pg$index-existing-view" run --empty --full-refresh
+  check_refused 'existing view'
+  actual="$(view_snapshot qa_existing_view)"
+  check_eq 'existing view oid/count/content/definition' "$before" "$actual"
+
+  # The relation appears after candidate SQL compilation: CREATE must still refuse atomically.
+  dir="$WORK/pg$index-race"
+  project "$dir" table qa_race "select 100 as id, 'replacement'::text as value" structure
+  actual="$(query "select to_regclass('public.qa_race') is null")"
+  check_eq 'race target initially absent' t "$actual"
+  run_dbt "$dir" "pg$index-race-compile" compile --empty
+  check_eq 'race candidate compiled before external CREATE' 0 "$LAST_STATUS"
+  query "create table qa_race(id integer,value text); insert into qa_race values(9,'external-owner');"
+  before="$(snapshot qa_race)"
+  run_dbt "$dir" "pg$index-race" run --empty --full-refresh
+  check_refused 'concurrent external CREATE'
+  actual="$(snapshot qa_race)"
+  check_eq 'external CREATE oid/count/content' "$before" "$actual"
+
+  # Missing relations are created; a constant dimension must still create zero stored rows.
+  dir="$WORK/pg$index-new-table"
+  project "$dir" table qa_new_table "select * from (values(1,'new-A'::text),(2,'new-B'::text)) as v(id,value)" structure
+  run_dbt "$dir" "pg$index-new-table" run --empty --full-refresh
+  check_eq 'missing table created' 0 "$LAST_STATUS"
+  actual="$(query 'select count(*) from qa_new_table')"
+  check_eq 'missing constant table has zero stored rows' 0 "$actual"
+  dir="$WORK/pg$index-new-view"
+  project "$dir" view qa_new_view "select id,value from {{ source('qa','qa_source_data') }}" structure
+  run_dbt "$dir" "pg$index-new-view" run --empty --full-refresh
+  check_eq 'missing view created' 0 "$LAST_STATUS"
+  actual="$(query "select relkind from pg_class where oid='public.qa_new_view'::regclass")"
+  check_eq 'missing relation is a view' v "$actual"
+
+  # A technical STG becomes ephemeral in a structure project and never replaces a stored STG view.
+  query "create view qa_shared_stg as select * from qa_source_data where id=1;"
+  before="$(view_snapshot qa_shared_stg)"
+  dir="$WORK/pg$index-stg"
+  project "$dir" table qa_stg_main "select id,value from {{ ref('technical_stg') }}" structure
+  cat > "$dir/models/technical_stg.sql" <<'SQL'
+{{ config(materialized='view', alias='qa_shared_stg') }}
+select id,value from {{ source('qa','qa_source_data') }} where id=2
+SQL
+  if [ "$BASELINE" = false ]; then printf "{{ config(materialized='ephemeral') }}\n" >> "$dir/models/technical_stg.sql"; fi
+  run_dbt "$dir" "pg$index-stg" run --empty --full-refresh
+  check_eq 'structure with technical STG created' 0 "$LAST_STATUS"
+  actual="$(view_snapshot qa_shared_stg)"
+  check_eq 'persistent STG oid/count/content/definition' "$before" "$actual"
+  actual="$(query 'select count(*) from qa_stg_main')"
+  check_eq 'structure consuming ephemeral STG has zero stored rows' 0 "$actual"
+
+  # Ordinary data projects carry common macros but receive no structure override.
+  for kind in table view incremental; do
+    dir="$WORK/pg$index-data-$kind"
+    project "$dir" "$kind" "qa_data_$kind" "select * from (values(1,'data-A'::text),(2,'data-B'::text)) as v(id,value)" data
+    run_dbt "$dir" "pg$index-data-$kind" run
+    check_eq "ordinary $kind data build succeeds" 0 "$LAST_STATUS"
+    actual="$(query "select count(*) from qa_data_$kind")"
+    check_eq "ordinary $kind data build fills rows" 2 "$actual"
+    if [ "$kind" = incremental ]; then
+      query "insert into qa_data_incremental values(99,'keep-incremental');"
+      run_dbt "$dir" "pg$index-data-incremental-again" run
+      check_eq 'ordinary incremental rerun succeeds' 0 "$LAST_STATUS"
+      actual="$(query "select count(*) from qa_data_incremental where id=99 and value='keep-incremental'")"
+      check_eq 'ordinary incremental preserves unrelated existing data' 1 "$actual"
+    fi
+  done
+
+  # ODS still delegates to the verified schema-only materialization, including identity/default/PK.
+  query "create table qa_owned_ods(ods_id bigint generated by default as identity primary key,patent_no text not null,loaded_at timestamp not null default now()); insert into qa_owned_ods(patent_no) values('KEEP-ODS');"
+  before="$(snapshot qa_owned_ods)"
+  ods_columns="$(query "select string_agg(a.attname||'/'||format_type(a.atttypid,a.atttypmod)||'/'||a.attnotnull||'/'||a.attidentity::text||'/'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),'|' order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid='public.qa_owned_ods'::regclass and a.attnum>0 and not a.attisdropped")"
+  ods_keys="$(query "select pg_get_constraintdef(oid) from pg_constraint where conrelid='public.qa_owned_ods'::regclass and contype='p'")"
+  ods_contract="$ods_columns|$ods_keys"
+  dir="$WORK/pg$index-ods"
+  project "$dir" dts_schema_only qa_owned_ods "select null::bigint as ods_id,null::text as patent_no,null::timestamp as loaded_at where false" data
+  cat > "$dir/models/main.sql" <<'SQL'
+{{ config(materialized='dts_schema_only', alias='qa_owned_ods', dts_ods_landing=true, dts_reuse_existing=true,
+dts_columns=[{'name':'ods_id','data_type':'bigint','nullable':false,'identity':true},
+{'name':'patent_no','data_type':'text','nullable':false},
+{'name':'loaded_at','data_type':'timestamp','nullable':false,'default':'CURRENT_TIMESTAMP'}], dts_primary_keys=['ods_id']) }}
+select null::bigint as ods_id,null::text as patent_no,null::timestamp as loaded_at where false
+SQL
+  if [ "$BASELINE" = false ]; then printf "{{ config(materialized='dts_structure_table', dts_build_purpose='STRUCTURE_BUILD') }}\n" >> "$dir/models/main.sql"; fi
+  run_dbt "$dir" "pg$index-ods" run --empty --full-refresh
+  check_eq 'ODS verified reuse succeeds' 0 "$LAST_STATUS"
+  actual="$(snapshot qa_owned_ods)"
+  check_eq 'ODS oid/count/content preserved' "$before" "$actual"
+  ods_columns="$(query "select string_agg(a.attname||'/'||format_type(a.atttypid,a.atttypmod)||'/'||a.attnotnull||'/'||a.attidentity::text||'/'||coalesce(pg_get_expr(d.adbin,d.adrelid),''),'|' order by a.attnum) from pg_attribute a left join pg_attrdef d on d.adrelid=a.attrelid and d.adnum=a.attnum where a.attrelid='public.qa_owned_ods'::regclass and a.attnum>0 and not a.attisdropped")"
+  ods_keys="$(query "select pg_get_constraintdef(oid) from pg_constraint where conrelid='public.qa_owned_ods'::regclass and contype='p'")"
+  after_contract="$ods_columns|$ods_keys"
+  check_eq 'ODS identity/default/primary-key contract preserved' "$ods_contract" "$after_contract"
+  actual="$(query "insert into qa_owned_ods(patent_no) values('AFTER-VERIFY') returning ods_id||'|'||(loaded_at is not null)::text")"
+  check_eq 'ODS identity and timestamp default still work' '2|true' "$actual"
+
+  # Unsupported structure hooks must fail before any business side effect.
+  dir="$WORK/pg$index-hooks"
+  project "$dir" table qa_hooks "select 1 as id,'hook-target'::text as value" structure
+  printf "{{ config(pre_hook='create table qa_hook_marker(id integer)') }}\n" >> "$dir/models/main.sql"
+  run_dbt "$dir" "pg$index-hooks" run --empty --full-refresh
+  supported=false
+  grep -q 'MODEL_STRUCTURE_CONFIG_UNSUPPORTED' "$LAST_LOG" && supported=true || true
+  check_eq 'unsupported structure configuration is explicit' true "$supported"
+  actual="$(query "select to_regclass('public.qa_hook_marker') is null")"
+  check_eq 'unsupported hook has no side effect' t "$actual"
+
+  docker rm -fv "$PG" >/dev/null
+  PG=""
+done
+printf 'structure-create checks=%s failures=%s baseline=%s artifacts=%s\n' "$checks" "$failures" "$BASELINE" "$WORK"
+[ "$failures" -eq 0 ]

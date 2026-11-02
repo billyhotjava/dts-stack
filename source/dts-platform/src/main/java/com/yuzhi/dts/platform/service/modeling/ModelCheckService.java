@@ -19,6 +19,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -157,24 +158,36 @@ public class ModelCheckService {
             else addOnce(general, new Issue(issue.category(), issue.code(), "上游模型：" + issue.message(), issue.blocking()));
         }
 
+        List<ResolvedModel> targetModels = new ArrayList<>(models);
+        if (strategy == Strategy.WITH_MISSING_UPSTREAMS) {
+            Set<UUID> inspected = new LinkedHashSet<>(requested);
+            for (var entry : plan.orderedEntries()) {
+                if (entry.action() == ModelMaterializationPlanContract.Action.BUILD && inspected.add(entry.modelSpecId())) {
+                    targetModels.add(resolution.models().get(entry.modelSpecId()));
+                }
+            }
+        }
         Map<UUID, TargetView> targets = new LinkedHashMap<>();
         Map<UUID, OdsPreparationService.Preparation> ods = (plan.odsPreparation() == null ? List.<OdsPreparationService.Preparation>of()
             : plan.odsPreparation()).stream().collect(Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item, (a, b) -> a));
         try {
-            for (TargetView target : structures.inspectTargets(tenantId, environment, models, ods)) targets.put(target.modelSpecId(), target);
+            for (TargetView target : structures.inspectTargets(tenantId, environment, targetModels, ods)) targets.put(target.modelSpecId(), target);
         } catch (RuntimeException unavailable) {
             LOG.warn("event=model_check_target_inspection_unavailable plan={} reason={}", planId, unavailable.getClass().getSimpleName());
             general.add(new Issue(IssueCategory.TARGET, "TARGET_INSPECTION_UNAVAILABLE",
                 "无法读取目标表结构，请核对数仓连接后重新检查", true));
         }
         for (TargetView target : targets.values()) {
-            if (target.action() == TargetAction.REBUILD && TargetView.NOT_RECORDED.equals(target.reason())) {
-                issues.get(target.modelSpecId()).add(new Issue(IssueCategory.TARGET, "TARGET_NOT_RECORDED",
-                    "表 " + target.targetTable() + " 已在库里，但平台没有它构建成功的记录（多为之前构建中途失败留下），构建时会重建为空表", false));
-            } else if (target.action() == TargetAction.REBUILD) {
-                issues.get(target.modelSpecId()).add(new Issue(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED",
-                    "表 " + target.targetTable() + " 的字段与模型不一致，构建时会重建为空表", false));
-            }
+            if (target.action() != TargetAction.REBUILD) continue;
+            Issue issue = TargetView.NOT_RECORDED.equals(target.reason())
+                ? new Issue(IssueCategory.TARGET, "TARGET_NOT_RECORDED",
+                    "表 " + target.targetTable() + " 已存在，但未找到对应构建记录。已保留现有表及数据，请先核对目标表归属后再构建", true)
+                : new Issue(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED",
+                    "表 " + target.targetTable() + " 的结构与模型不一致。已保留现有表及数据，请先处理结构差异后再构建", true);
+            List<Issue> modelIssues = issues.get(target.modelSpecId());
+            if (modelIssues != null) addOnce(modelIssues, issue);
+            else addOnce(general, new Issue(issue.category(), issue.code(),
+                "上游模型 " + target.modelName() + "：" + issue.message(), true));
         }
 
         List<ModelCheck> checks = new ArrayList<>();

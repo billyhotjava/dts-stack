@@ -34,8 +34,9 @@ import org.springframework.transaction.annotation.Transactional;
  * Stage 4 of the modeling flow: create the tables of the selected models without reading upstream data.
  *
  * <p>ODS tables are created or migrated by the platform and reused by dbt, so their data is never touched. For the
- * other layers only missing tables and tables whose columns differ from the model are rebuilt (dbt run --empty
- * --full-refresh); an existing table with the same columns keeps its data and is skipped. The work runs as a
+ * other layers only missing tables are created (dbt run --empty --full-refresh); existing tables with matching
+ * columns and a verified build record keep their data and are skipped. Other existing targets require attention
+ * before a structure build can start. The work runs as a
  * STRUCTURE_BUILD candidate, which never occupies the plan and is not shown as a release.
  */
 @Service
@@ -50,7 +51,7 @@ public class ModelStructureBuildService {
         PREPARE_ODS,
         /** The table does not exist yet. */
         CREATE,
-        /** The table exists with other columns, or no build of this platform recorded it; it is rebuilt empty. */
+        /** The table exists but its structure or build record needs review; ordinary structure builds preserve it. */
         REBUILD,
         /** The table exists with the model's columns and keeps its data. */
         KEEP,
@@ -203,6 +204,13 @@ public class ModelStructureBuildService {
         }
 
         List<TargetView> targets = inspectTargets(tenantId, command.environment().trim(), models, ods);
+        List<TargetView> unsafe = targets.stream().filter(target -> target.action() == TargetAction.REBUILD).toList();
+        if (!unsafe.isEmpty()) {
+            throw new ModelReleaseCandidateException("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW",
+                "已保留现有表及数据，请先核对以下目标表的结构与归属后再构建：" +
+                    unsafe.stream().map(TargetView::targetTable).collect(Collectors.joining("、")),
+                Kind.CONFLICT, Map.of("targets", unsafe));
+        }
 
         // ODS tables are always included: dbt only reuses them, which records the verified relation that downstream
         // structure builds reference. KEEP tables are left alone and referenced as they are.
@@ -249,7 +257,8 @@ public class ModelStructureBuildService {
 
     /**
      * Compares each model's target table with the warehouse: ODS tables are prepared by the platform; other tables are
-     * created when missing, rebuilt empty when their columns differ, and kept when they match. Read-only.
+     * created when missing and kept when both their columns and build record match. Other existing targets are
+     * reported for review without changing their data. Read-only.
      */
     public List<TargetView> inspectTargets(List<ResolvedModel> models, Map<UUID, OdsPreparationService.Preparation> ods) {
         return inspectTargets(null, null, models, ods);
@@ -257,8 +266,7 @@ public class ModelStructureBuildService {
 
     /**
      * As above; with a tenant and environment, a matching table is kept only when a release build of this environment
-     * recorded it as built. A table left by a run that failed as a whole has no such record, and the build of its
-     * downstreams, which pins upstream tables by that record, would stop with MODEL_UPSTREAM_MATERIALIZATION_REQUIRED.
+     * recorded it as built. A missing record requires review of the existing target instead of an automatic rebuild.
      */
     public List<TargetView> inspectTargets(String tenantId, String environment, List<ResolvedModel> models,
         Map<UUID, OdsPreparationService.Preparation> ods) {
@@ -268,7 +276,7 @@ public class ModelStructureBuildService {
         }
         Map<String, OdsTargetSchemaInspector.Observation> observed = schemas.inspect(List.copyOf(new LinkedHashSet<>(targetTables.values())));
         Map<UUID, String> recorded = tenantId == null || environment == null || observations == null || materialization == null
-            ? null
+            ? Map.of()
             : observations.builtRelations(tenantId, environment, materialization.getExecutionTargetKey(), targetTables.keySet());
 
         List<TargetView> targets = new ArrayList<>();
@@ -297,7 +305,7 @@ public class ModelStructureBuildService {
                     targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.COLUMNS_CHANGED));
                     continue;
                 }
-                if (recorded != null && !table.equals(recorded.get(id))) {
+                if (!table.equals(recorded.get(id))) {
                     targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED));
                     continue;
                 }

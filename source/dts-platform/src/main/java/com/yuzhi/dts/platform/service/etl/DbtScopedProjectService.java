@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.etl;
 
 import com.yuzhi.dts.platform.config.DbtProperties;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -48,6 +49,8 @@ public class DbtScopedProjectService {
         Pattern.CASE_INSENSITIVE
     );
     private static final String SCOPED_ROOT_DIR = ".dts-scoped-runs";
+    private static final String STRUCTURE_MACRO = "macros/dts_structure_create.sql";
+    private static final String STRUCTURE_PROOF = "dts_structure_build";
     private static final String ACTIVE_MARKER = ".dts-active";
     private static final Duration MAX_SCOPED_AGE = Duration.ofHours(24);
     private static final int MAX_SCOPED_DIRS = 30;
@@ -77,10 +80,20 @@ public class DbtScopedProjectService {
      * dependencies; the candidate artifacts are the only overlay owner.
      */
     public ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries) {
+        return prepareCandidate(entries, CandidateOrigin.BATCH_WORKBENCH);
+    }
+
+    public ScopedCandidateProject prepareCandidate(List<CandidateArtifactEntry> entries, CandidateOrigin origin) {
+        java.util.Objects.requireNonNull(origin, "candidate origin is required");
         Path workspaceDir = resolveWorkspaceDir();
         Path scopedRoot = workspaceDir.resolve(SCOPED_ROOT_DIR);
         cleanupScopedRuns(scopedRoot);
         CandidateOverlay overlay = validateCandidateOverlay(workspaceDir, entries);
+        if (origin == CandidateOrigin.STRUCTURE_BUILD &&
+            !Files.isRegularFile(workspaceDir.resolve(STRUCTURE_MACRO), LinkOption.NOFOLLOW_LINKS)) {
+            throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MACRO_MISSING",
+                "建表运行环境未就绪，请联系管理员更新运行环境后重试");
+        }
         Path temporary = scopedRoot.resolve(".candidate-" + UUID.randomUUID());
         try {
             Files.createDirectories(temporary);
@@ -89,7 +102,8 @@ public class DbtScopedProjectService {
             copyVendoredPackages(workspaceDir, temporary);
             copyDirectoryIfExists(workspaceDir.resolve("packages"), temporary.resolve("packages"));
             copyCandidateDependencies(workspaceDir, temporary, overlay);
-            writeCandidateArtifacts(temporary, overlay);
+            writeCandidateArtifacts(temporary, overlay, origin);
+            if (origin == CandidateOrigin.STRUCTURE_BUILD) writeStructureProof(temporary);
             BundleDigest digest = digestDirectory(temporary);
             Path stableProject = scopedRoot.resolve("candidate-" + digest.checksum());
             promoteCandidateProject(temporary, stableProject, digest.checksum());
@@ -211,6 +225,59 @@ public class DbtScopedProjectService {
         }
     }
 
+    /** Old bundles remain immutable and are ineligible for another structure execution. */
+    public boolean isCreateOnlyStructureProject(String bundleChecksum) {
+        Path project = verifyCandidateProject(bundleChecksum);
+        try {
+            Object variables = readProjectConfiguration(project).get("vars");
+            Object rawProof = variables instanceof Map<?, ?> values ? values.get(STRUCTURE_PROOF) : null;
+            return rawProof instanceof Map<?, ?> proof &&
+                "STRUCTURE_BUILD".equals(proof.get("purpose")) &&
+                Integer.valueOf(1).equals(proof.get("schemaVersion")) &&
+                "CREATE_ONLY".equals(proof.get("mode"));
+        } catch (IOException failure) {
+            throw new ScopedProjectException("MATERIALIZATION_BUNDLE_READ_FAILED",
+                "无法读取建表运行项目的安全证明", failure);
+        }
+    }
+
+    private void writeStructureProof(Path project) throws IOException {
+        Map<Object, Object> configuration = readProjectConfiguration(project);
+        Object original = configuration.get("vars");
+        if (original != null && !(original instanceof Map<?, ?>)) {
+            throw new ScopedProjectException("MATERIALIZATION_BUNDLE_INVALID", "dbt project vars must be a mapping");
+        }
+        Map<Object, Object> variables = original instanceof Map<?, ?> values
+            ? new LinkedHashMap<>(values) : new LinkedHashMap<>();
+        Map<String, Object> proof = new LinkedHashMap<>();
+        proof.put("purpose", "STRUCTURE_BUILD");
+        proof.put("schemaVersion", 1);
+        proof.put("mode", "CREATE_ONLY");
+        variables.put(STRUCTURE_PROOF, proof);
+        configuration.put("vars", variables);
+        Files.writeString(project.resolve("dbt_project.yml"), new Yaml().dump(configuration), StandardCharsets.UTF_8);
+    }
+
+    private Map<Object, Object> readProjectConfiguration(Path project) throws IOException {
+        LoaderOptions options = new LoaderOptions();
+        options.setAllowDuplicateKeys(false);
+        options.setAllowRecursiveKeys(false);
+        options.setMaxAliasesForCollections(0);
+        options.setNestingDepthLimit(16);
+        options.setCodePointLimit(256 * 1024);
+        Object loaded;
+        try {
+            loaded = new Yaml(new SafeConstructor(options)).load(
+                Files.readString(project.resolve("dbt_project.yml"), StandardCharsets.UTF_8));
+        } catch (org.yaml.snakeyaml.error.YAMLException invalid) {
+            throw new ScopedProjectException("MATERIALIZATION_BUNDLE_INVALID", "dbt project configuration is invalid", invalid);
+        }
+        if (!(loaded instanceof Map<?, ?> values)) {
+            throw new ScopedProjectException("MATERIALIZATION_BUNDLE_INVALID", "dbt project configuration must be a mapping");
+        }
+        return new LinkedHashMap<>(values);
+    }
+
     private CandidateOverlay validateCandidateOverlay(
         Path workspaceDir,
         List<CandidateArtifactEntry> requestedEntries
@@ -286,7 +353,9 @@ public class DbtScopedProjectService {
                 CandidateArtifact normalized = new CandidateArtifact(
                     normalizedPath,
                     artifact.contentChecksum(),
-                    artifact.content()
+                    artifact.content(),
+                    artifact.nodeKind(),
+                    artifact.materialization()
                 );
                 CandidateArtifact existingPath = artifactsByPath.get(normalizedPath);
                 if (existingPath != null && !existingPath.contentChecksum().equals(normalized.contentChecksum())) {
@@ -384,7 +453,7 @@ public class DbtScopedProjectService {
                 "select 1 as _dts_dependency_placeholder where 1 = 0",
                 "select * from {{ ref('" + selector + "') }}"
             );
-            CandidateArtifact bound = new CandidateArtifact(artifact.path(), sha256(sql.getBytes(StandardCharsets.UTF_8)), sql);
+            CandidateArtifact bound = new CandidateArtifact(artifact.path(), sha256(sql.getBytes(StandardCharsets.UTF_8)), sql, "EPHEMERAL", "ephemeral");
             artifactsByPath.put(artifact.path(), bound);
             artifactsByNode.put(proxy, bound);
         }
@@ -555,7 +624,9 @@ public class DbtScopedProjectService {
         copyRelevantSourceFiles(workspaceDir, scopedProjectDir, requiredSources);
     }
 
-    private void writeCandidateArtifacts(Path scopedProjectDir, CandidateOverlay overlay) throws IOException {
+    private void writeCandidateArtifacts(
+        Path scopedProjectDir, CandidateOverlay overlay, CandidateOrigin origin
+    ) throws IOException {
         Map<String, CandidateArtifactEntry> entriesBySelector = new LinkedHashMap<>();
         for (CandidateArtifactEntry entry : overlay.entries()) {
             entriesBySelector.put(dbtSelector(entry.dbtUniqueId()), entry);
@@ -572,6 +643,9 @@ public class DbtScopedProjectService {
                 : artifact.content() +
                 (artifact.content().endsWith("\n") ? "" : "\n") +
                 releaseIdentityConfig(identity);
+            if (origin == CandidateOrigin.STRUCTURE_BUILD && sqlNodeName(artifact.path()) != null) {
+                content += (content.endsWith("\n") ? "" : "\n") + structureConfig(artifact, identity);
+            }
             Files.writeString(
                 target,
                 content,
@@ -580,6 +654,33 @@ public class DbtScopedProjectService {
                 StandardOpenOption.TRUNCATE_EXISTING
             );
         }
+    }
+
+    private static String structureConfig(CandidateArtifact artifact, CandidateArtifactEntry identity) {
+        if (!StringUtils.hasText(artifact.nodeKind()) || !StringUtils.hasText(artifact.materialization())) {
+            throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_DESCRIPTOR_REQUIRED",
+                "建表节点缺少物化描述，请重新编译或导入模型后再构建");
+        }
+        String kind = artifact.nodeKind().trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("MODEL", "STG", "EPHEMERAL").contains(kind) || identity != null && !"MODEL".equals(kind)) {
+            throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_DESCRIPTOR_REQUIRED",
+                "建表节点的角色与所选模型不一致，请重新编译或导入模型后再构建");
+        }
+        String materialization;
+        if (identity == null) {
+            // Technical and pinned dependency nodes participate in compilation without replacing warehouse views.
+            materialization = "ephemeral";
+        } else {
+            materialization = switch (artifact.materialization().trim().toLowerCase(Locale.ROOT)) {
+                case "table", "incremental" -> "dts_structure_table";
+                case "view" -> "dts_structure_view";
+                case "dts_schema_only" -> "";
+                default -> throw new ScopedProjectException("MATERIALIZATION_STRUCTURE_MATERIALIZATION_UNSUPPORTED",
+                    "该模型的物化方式不支持仅建结构，请先核对模型配置");
+            };
+        }
+        return "{{ config(" + (materialization.isEmpty() ? "" : "materialized='" + materialization + "', ") +
+            "dts_build_purpose='STRUCTURE_BUILD') }}\n";
     }
 
     private static String releaseIdentityConfig(
@@ -1264,7 +1365,13 @@ public class DbtScopedProjectService {
         return normalized.isEmpty() ? null : normalized;
     }
 
-    public record CandidateArtifact(String path, String contentChecksum, String content) {}
+    public record CandidateArtifact(
+        String path, String contentChecksum, String content, String nodeKind, String materialization
+    ) {
+        public CandidateArtifact(String path, String contentChecksum, String content) {
+            this(path, contentChecksum, content, null, null);
+        }
+    }
 
     public record CandidateArtifactEntry(
         UUID modelSpecId,

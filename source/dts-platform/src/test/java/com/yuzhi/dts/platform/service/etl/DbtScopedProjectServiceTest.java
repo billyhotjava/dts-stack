@@ -6,6 +6,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.yuzhi.dts.platform.config.DbtProperties;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -16,6 +17,8 @@ import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.api.io.TempDir;
 
 class DbtScopedProjectServiceTest {
@@ -460,6 +463,181 @@ class DbtScopedProjectServiceTest {
         Path scoped = Path.of(service.prepareCandidate(List.of(candidateEntry())).projectDir());
 
         assertThat(scoped.resolve("dbt_packages/legacy_pkg/macros/legacy.sql")).isRegularFile();
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "table,dts_structure_table", "incremental,dts_structure_table", "view,dts_structure_view" })
+    void structureProjectsUseCreateOnlyMaterializationsAndKeepThePurposeInTheirBundle(
+        String materialization, String expected
+    ) throws Exception {
+        structureMacroFixture();
+        String sql = "{{ config(materialized='" + materialization + "', alias='kept_alias') }}\nselect 1 as id\n";
+        var entry = structureEntry("safe_node", List.of(structureArtifact("models/safe_node.sql", sql, "MODEL", materialization)));
+
+        var ordinary = service.prepareCandidate(List.of(entry));
+        var structure = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
+        String ordinarySql = Files.readString(Path.of(ordinary.projectDir()).resolve("models/safe_node.sql"));
+        String structureSql = Files.readString(Path.of(structure.projectDir()).resolve("models/safe_node.sql"));
+
+        assertThat(ordinarySql).contains(sql).doesNotContain("dts_structure_", "dts_build_purpose");
+        assertThat(structureSql).contains(sql, "materialized='" + expected + "'", "dts_build_purpose='STRUCTURE_BUILD'", "modelSpecId");
+        assertThat(structure.bundleChecksum()).isNotEqualTo(ordinary.bundleChecksum());
+        assertThat(Path.of(structure.projectDir()).resolve("macros/dts_structure_create.sql")).isRegularFile();
+    }
+
+    @Test
+    void structureProjectsInlineTechnicalViewsWithoutChangingOrdinaryProjects() throws Exception {
+        structureMacroFixture();
+        String stg = "{{ config(materialized='view') }}\nselect 1 as id\n";
+        String sql = "{{ config(materialized='table') }}\nselect * from {{ ref('stg_safe') }}\n";
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/stg_safe.sql", stg, "STG", "view"),
+            structureArtifact("models/safe_node.sql", sql, "MODEL", "table")));
+
+        var ordinary = service.prepareCandidate(List.of(entry));
+        var structure = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
+
+        assertThat(Files.readString(Path.of(ordinary.projectDir()).resolve("models/stg_safe.sql")))
+            .isEqualTo(stg);
+        assertThat(Files.readString(Path.of(structure.projectDir()).resolve("models/stg_safe.sql")))
+            .contains(stg, "materialized='ephemeral'", "dts_build_purpose='STRUCTURE_BUILD'");
+    }
+
+    @Test
+    void declarationBasedStructuresKeepTheirColumnConfiguration() throws Exception {
+        structureMacroFixture();
+        String sql = "{{ config(materialized='dts_schema_only', dts_ods_landing=True, dts_reuse_existing=True, "
+            + "dts_columns=[{'name':'id','data_type':'bigint','nullable':False,'identity':True}], dts_primary_keys=['id']) }}\n"
+            + "select cast(null as bigint) as id where false\n";
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", sql, "MODEL", "dts_schema_only")));
+
+        var project = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
+        String actual = Files.readString(Path.of(project.projectDir()).resolve("models/safe_node.sql"));
+
+        assertThat(actual).contains(sql, "dts_build_purpose='STRUCTURE_BUILD'");
+        assertThat(actual).doesNotContain("materialized='dts_structure_table'");
+    }
+
+    @Test
+    void structureProjectsRequireDescriptorsInsteadOfUsingNormalMaterializations() throws Exception {
+        structureMacroFixture();
+        var entry = structureEntry("safe_node", List.of(artifact("models/safe_node.sql", "select 1 as id")));
+
+        assertFailureCode(() -> service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD),
+            "MATERIALIZATION_STRUCTURE_DESCRIPTOR_REQUIRED");
+    }
+
+    @Test
+    void structureProjectsRejectUnsupportedMaterializationsBeforeWritingAProject() throws Exception {
+        structureMacroFixture();
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", "select 1 as id", "MODEL", "materialized_view")));
+
+        assertFailureCode(() -> service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD),
+            "MATERIALIZATION_STRUCTURE_MATERIALIZATION_UNSUPPORTED");
+    }
+
+    @Test
+    void structureProjectsRequireThePlatformCreateOnlyMacro() {
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", "select 1 as id", "MODEL", "table")));
+
+        assertFailureCode(() -> service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD),
+            "MATERIALIZATION_STRUCTURE_MACRO_MISSING");
+    }
+
+    @Test
+    void ordinaryProjectsKeepTheirHooksAndGrants() throws Exception {
+        String sql = "{{ config(materialized='table', post_hook='select 1', grants={'select':['reader']}) }}\nselect 1 as id\n";
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", sql, "MODEL", "table")));
+
+        var project = service.prepareCandidate(List.of(entry));
+
+        assertThat(Files.readString(Path.of(project.projectDir()).resolve("models/safe_node.sql")))
+            .contains(sql).doesNotContain("dts_structure_", "dts_build_purpose");
+    }
+
+    @Test
+    void structureProofIsVersionedHashProtectedAndDoesNotRewriteWorkspaceVariables() throws Exception {
+        structureMacroFixture();
+        Path projectFile = workspace.resolve("dbt_project.yml");
+        String original = Files.readString(projectFile) + "vars:\n  retained_business_variable: unchanged\n";
+        Files.writeString(projectFile, original);
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", "select 1 as id", "MODEL", "table")));
+
+        var structure = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
+        var replay = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
+        Object loaded = new org.yaml.snakeyaml.Yaml().load(
+            Files.readString(Path.of(structure.projectDir()).resolve("dbt_project.yml")));
+        var document = (java.util.Map<?, ?>) loaded;
+        var variables = (java.util.Map<?, ?>) document.get("vars");
+        var proof = (java.util.Map<?, ?>) variables.get("dts_structure_build");
+
+        assertThat(proof).isNotNull();
+        assertThat(proof.get("purpose")).isEqualTo("STRUCTURE_BUILD");
+        assertThat(proof.get("schemaVersion")).isEqualTo(1);
+        assertThat(proof.get("mode")).isEqualTo("CREATE_ONLY");
+        assertThat(variables.get("retained_business_variable")).isEqualTo("unchanged");
+        assertThat(Files.readString(projectFile)).isEqualTo(original);
+        assertThat(replay.bundleChecksum()).isEqualTo(structure.bundleChecksum());
+        assertThat(service.isCreateOnlyStructureProject(structure.bundleChecksum())).isTrue();
+    }
+
+    @Test
+    void anOldProjectWithoutStructureProofIsNotEligibleForRunEmpty() {
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", "select 1 as id", "MODEL", "table")));
+        var legacy = service.prepareCandidate(List.of(entry));
+
+        assertThat(service.isCreateOnlyStructureProject(legacy.bundleChecksum())).isFalse();
+    }
+
+    @Test
+    void anUnsupportedStructureProofVersionIsRejectedWithoutMutatingTheOldProject() throws Exception {
+        Path projectFile = workspace.resolve("dbt_project.yml");
+        Files.writeString(projectFile, Files.readString(projectFile) +
+            "vars:\n  dts_structure_build:\n    purpose: STRUCTURE_BUILD\n    schemaVersion: 0\n    mode: CREATE_ONLY\n");
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", "select 1 as id", "MODEL", "table")));
+        var legacy = service.prepareCandidate(List.of(entry));
+
+        assertThat(service.isCreateOnlyStructureProject(legacy.bundleChecksum())).isFalse();
+        assertThat(Files.readString(Path.of(legacy.projectDir()).resolve("dbt_project.yml"))).contains("schemaVersion: 0");
+    }
+
+    @Test
+    void aChangedStructureProjectCannotBorrowItsOriginalHashProtectedProof() throws Exception {
+        structureMacroFixture();
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", "select 1 as id", "MODEL", "table")));
+        var project = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
+        Files.writeString(Path.of(project.projectDir()).resolve("models/safe_node.sql"), "select 2 as id\n");
+
+        assertFailureCode(() -> service.isCreateOnlyStructureProject(project.bundleChecksum()),
+            "MATERIALIZATION_BUNDLE_CONFLICT");
+    }
+
+    private void structureMacroFixture() throws Exception {
+        Files.writeString(workspace.resolve("macros/dts_structure_create.sql"),
+            "{% materialization dts_structure_table, adapter='postgres' %}{% endmaterialization %}\n"
+                + "{% materialization dts_structure_view, adapter='postgres' %}{% endmaterialization %}\n");
+    }
+
+    private static DbtScopedProjectService.CandidateArtifact structureArtifact(
+        String path, String content, String nodeKind, String materialization
+    ) {
+        return new DbtScopedProjectService.CandidateArtifact(path, sha256(content), content, nodeKind, materialization);
+    }
+
+    private static DbtScopedProjectService.CandidateArtifactEntry structureEntry(
+        String selector, List<DbtScopedProjectService.CandidateArtifact> artifacts
+    ) {
+        return new DbtScopedProjectService.CandidateArtifactEntry(
+            UUID.fromString("30000000-0000-0000-0000-000000000001"), 1, "a".repeat(64), 1,
+            "b".repeat(64), "model.dts_test." + selector, artifacts);
     }
 
     private DbtScopedProjectService.CandidateArtifactEntry candidateEntry() {

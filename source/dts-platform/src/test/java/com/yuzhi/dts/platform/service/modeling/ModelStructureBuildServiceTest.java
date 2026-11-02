@@ -67,6 +67,7 @@ class ModelStructureBuildServiceTest {
     void keepsTablesThatAlreadyHaveTheModelColumnsAndStartsNothing() {
         resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id", "name")));
         when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of());
+        recorded(Map.of(DWD, "dwd_patent"));
         var existing = table("dwd_patent", true, "ID", "name");
         when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
 
@@ -96,9 +97,10 @@ class ModelStructureBuildServiceTest {
         when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of(odsPreparation));
         Map<String, OdsTargetSchemaInspector.Observation> observed = Map.of(
             "dwd_patent", table("dwd_patent", false),
-            "dws_patent", table("dws_patent", true, "month", "count"),
+            "dws_patent", table("dws_patent", false),
             "dim_type", table("dim_type", true, "code")
         );
+        recorded(Map.of(DIM, "dim_type"));
         when(schemas.inspect(anyList())).thenReturn(observed);
         CandidateView draft = candidate(DeliveryStatus.DRAFT);
         CommandResult drafted = new CommandResult(draft, false, List.of(), List.of());
@@ -123,7 +125,7 @@ class ModelStructureBuildServiceTest {
             .containsExactlyInAnyOrder(
                 org.assertj.core.groups.Tuple.tuple(ODS, TargetAction.PREPARE_ODS),
                 org.assertj.core.groups.Tuple.tuple(DWD, TargetAction.CREATE),
-                org.assertj.core.groups.Tuple.tuple(DWS, TargetAction.REBUILD),
+                org.assertj.core.groups.Tuple.tuple(DWS, TargetAction.CREATE),
                 org.assertj.core.groups.Tuple.tuple(DIM, TargetAction.KEEP)
             );
         // Every selected model, kept tables included, waits for its trial build after this structure build.
@@ -141,6 +143,7 @@ class ModelStructureBuildServiceTest {
     void onlyTheNamedModelsWaitForATrialBuild() {
         resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id", "name")));
         when(ods.preview(eq(TENANT), anyList())).thenReturn(List.of());
+        recorded(Map.of(DWD, "dwd_patent"));
         var existing = table("dwd_patent", true, "ID", "name");
         when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
 
@@ -176,6 +179,77 @@ class ModelStructureBuildServiceTest {
                 org.assertj.core.groups.Tuple.tuple("dim_level", TargetAction.REBUILD, "NOT_RECORDED"),
                 org.assertj.core.groups.Tuple.tuple("dim_status", TargetAction.REBUILD, "NOT_RECORDED"),
                 org.assertj.core.groups.Tuple.tuple("dim_type", TargetAction.KEEP, null));
+    }
+
+    @Test
+    void refusesToRebuildAnExistingTableWhoseColumnsChanged() {
+        resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id", "name")));
+        recorded(Map.of(DWD, "dwd_patent"));
+        var existing = table("dwd_patent", true, "id");
+        when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
+
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "changed-table",
+            new StructureBuildCommand("dev", List.of(DWD), null)))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
+                assertThat(failure.getMessage()).contains("dwd_patent", "保留", "数据", "结构");
+            });
+        verifyNoInteractions(commands, starts, waits);
+        verify(ods, never()).approve(anyString(), any(), anyList(), anyString());
+    }
+
+    @Test
+    void refusesToOverwriteAnExistingTableWithoutABuildRecord() {
+        resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id")));
+        recorded(Map.of());
+        var existing = table("dwd_patent", true, "id");
+        when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
+
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "unrecorded-table",
+            new StructureBuildCommand("dev", List.of(DWD), null)))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
+                assertThat(failure.getMessage()).contains("dwd_patent", "保留", "数据", "归属");
+            });
+        verifyNoInteractions(commands, starts, waits);
+    }
+
+    @Test
+    void missingBuildRecordDependenciesCannotMakeAnExistingTableKeepable() {
+        resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id")));
+        var existing = table("dwd_patent", true, "id");
+        when(schemas.inspect(List.of("dwd_patent"))).thenReturn(Map.of("dwd_patent", existing));
+
+        var targets = service.inspectTargets(TENANT, "dev",
+            List.of(model(DWD, "dwd_patent", "dwd_patent", List.of("id"))), Map.of());
+
+        assertThat(targets).singleElement().satisfies(target -> {
+            assertThat(target.action()).isEqualTo(TargetAction.REBUILD);
+            assertThat(target.reason()).isEqualTo(ModelStructureBuildService.TargetView.NOT_RECORDED);
+        });
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "missing-record-dependencies",
+            new StructureBuildCommand("dev", List.of(DWD), null)))
+            .isInstanceOf(ModelReleaseCandidateException.class);
+        verifyNoInteractions(commands, starts, waits);
+    }
+
+    @Test
+    void refusesAnAutomaticallyIncludedUpstreamThatWouldBeRebuilt() {
+        resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id")),
+            model(DIM, "dim_type", "dim_type", List.of("code", "name")));
+        recorded(Map.of(DIM, "dim_type"));
+        var missing = table("dwd_patent", false);
+        var existingUpstream = table("dim_type", true, "code");
+        when(schemas.inspect(anyList())).thenReturn(Map.of(
+            "dwd_patent", missing, "dim_type", existingUpstream));
+
+        assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "changed-upstream",
+            new StructureBuildCommand("dev", List.of(DWD), null)))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MODEL_STRUCTURE_REBUILD_REQUIRES_REVIEW");
+                assertThat(failure.getMessage()).contains("dim_type", "保留", "数据");
+            });
+        verifyNoInteractions(commands, starts, waits);
     }
 
     @Test
@@ -247,6 +321,14 @@ class ModelStructureBuildServiceTest {
         ModelMaterializationStartService.StartResult started = mock(ModelMaterializationStartService.StartResult.class);
         when(started.command()).thenReturn(command);
         return started;
+    }
+
+    private void recorded(Map<UUID, String> targets) {
+        var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
+        var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
+        properties.setExecutionTargetKey("pg-main");
+        service.useBuildRecords(records, properties);
+        when(records.builtRelations(eq(TENANT), eq("dev"), eq("pg-main"), any())).thenReturn(targets);
     }
 
     private void resolve(ResolvedModel... models) {

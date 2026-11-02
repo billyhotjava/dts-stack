@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.repository.modeling;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.EntryView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
 import com.yuzhi.dts.platform.service.modeling.PhysicalRelationInspector.ExpectedRelationType;
@@ -23,6 +24,51 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class CandidatePublicationEvidenceRepository {
 
+    /** Ingestion may use one verified table from a failed structure batch, never uncalculated data from an ordinary batch.
+     * Select the latest pipeline/observation first; an unverified later attempt must not reveal an older success.
+     * Shared with ingestion candidate discovery so discovery and execution apply the same evidence contract.
+     */
+    static final String INGESTION_RUN_EVIDENCE_SQL = """
+        select pr.id as pipeline_run_id, pr.pipeline_run_group_id
+          from (
+            select p.* from modeling_pipeline_run p
+             where p.tenant_id=c.tenant_id and p.release_candidate_id=c.id
+               and p.release_candidate_entry_id=e.id and p.run_purpose='RELEASE_BUILD'
+             order by p.attempt desc, p.created_date desc, p.id desc limit 1
+          ) pr
+          join modeling_materialization_dispatch d on d.tenant_id=pr.tenant_id and d.id=pr.pipeline_run_group_id
+           and d.candidate_id=c.id and d.candidate_version=pr.release_candidate_version
+           and d.scoped_bundle_checksum=pr.scoped_bundle_checksum
+         where ((pr.status='BUILT' and d.status='COMPLETED')
+            or (c.origin='STRUCTURE_BUILD' and c.status='STRUCTURE_FAILED' and pr.status='DBT_SUCCEEDED' and d.status='FAILED'))
+           and pr.model_spec_id=e.model_spec_id and pr.model_revision=e.revision and pr.model_checksum=e.checksum
+           and pr.implementation_revision=e.implementation_revision and pr.implementation_checksum=e.implementation_checksum
+           and pr.target=e.target_identifier
+        """;
+
+    static final String INGESTION_OBSERVATION_SQL = """
+        select observation.* from (
+          select o.* from modeling_physical_relation_observation o
+           where o.tenant_id=c.tenant_id and o.pipeline_run_id=pr.id
+           order by o.observation_attempt desc, o.created_date desc, o.id desc limit 1
+        ) observation
+        where observation.release_candidate_id=c.id and observation.pipeline_run_group_id=latest.pipeline_run_group_id
+          and observation.release_candidate_version=pr.release_candidate_version
+          and observation.dbt_invocation_id=pr.dbt_invocation_id
+          and observation.scoped_bundle_checksum=pr.scoped_bundle_checksum
+          and observation.run_purpose=pr.run_purpose
+          and observation.model_spec_id=e.model_spec_id and observation.model_revision=e.revision
+          and observation.model_checksum=e.checksum and observation.implementation_revision=e.implementation_revision
+          and observation.implementation_checksum=e.implementation_checksum
+          and observation.identifier=pr.target and observation.adapter=c.adapter
+          and observation.actual_type='TABLE' and observation.verified=true and observation.relation_exists=true
+          and observation.metadata_checksum is not null
+          and not exists(select 1 from modeling_ods_generation_fence f
+            where f.tenant_id=observation.tenant_id and f.model_spec_id=observation.model_spec_id
+              and f.execution_target_key=c.execution_target_key
+              and (f.suspended or observation.created_date<=f.invalidated_before))
+        """;
+
     private final JdbcTemplate jdbcTemplate;
     private final ObjectMapper objectMapper;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
@@ -38,24 +84,21 @@ public class CandidatePublicationEvidenceRepository {
 
     @Transactional
     public List<PublicationEntryEvidence> requireCurrent(CandidateView candidate, boolean lockRows) {
+        return currentEvidence(candidate, null, lockRows);
+    }
+
+    /** Ingestion owns one ODS target; unrelated entries in the same build do not form its binding. */
+    @Transactional
+    public PublicationEntryEvidence requireCurrentForModel(CandidateView candidate, UUID modelSpecId, boolean lockRows) {
+        if (modelSpecId == null) throw new IllegalArgumentException("modelSpecId is required");
+        return currentEvidence(candidate, modelSpecId, lockRows).getFirst();
+    }
+
+    private List<PublicationEntryEvidence> currentEvidence(CandidateView candidate, UUID modelSpecId, boolean lockRows) {
         if (candidate == null) throw new IllegalArgumentException("candidate is required");
-        if (importBatchScope != null) candidate = importBatchScope.selected(candidate);
-        List<PublicationEntryEvidence> evidence = jdbcTemplate.query(
-            """
-            select e.id as entry_id, e.model_spec_id, e.revision as model_revision,
-                   e.checksum as model_checksum, e.implementation_revision,
-                   e.implementation_checksum, e.dbt_unique_id, e.target_identifier,
-                   e.artifact_bundle_checksum, e.dependency_snapshot_checksum,
-                   latest.pipeline_run_group_id, pr.id as pipeline_run_id, pr.dbt_invocation_id,
-                   o.adapter, o.database_name, o.schema_name, o.identifier,
-                   o.actual_type as relation_type, o.actual_columns,
-                   o.metadata_checksum, o.observed_at
-              from modeling_model_release_candidate c
-              join modeling_model_release_candidate_entry e
-                on e.tenant_id = c.tenant_id
-               and e.candidate_id = c.id
-               and e.status = c.status
-              join lateral (
+        // Import publication scope belongs to the all-entry publication path, not a model's ingestion binding.
+        if (modelSpecId == null && importBatchScope != null) candidate = importBatchScope.selected(candidate);
+        String pipelineEvidenceSql = modelSpecId == null ? """
                     select pr.id as pipeline_run_id,
                            pr.pipeline_run_group_id
                       from modeling_pipeline_run pr
@@ -79,11 +122,8 @@ public class CandidatePublicationEvidenceRepository {
                               d.id desc,
                               pr.id desc
                      limit 1
-              ) latest on true
-              join modeling_pipeline_run pr
-                on pr.tenant_id = c.tenant_id
-               and pr.id = latest.pipeline_run_id
-              join lateral (
+            """ : INGESTION_RUN_EVIDENCE_SQL;
+        String observationEvidenceSql = modelSpecId == null ? """
                     select observation.adapter, observation.database_name,
                            observation.schema_name, observation.identifier,
                            observation.actual_type, observation.actual_columns,
@@ -109,15 +149,40 @@ public class CandidatePublicationEvidenceRepository {
                               observation.created_date desc,
                               observation.id desc
                      limit 1
+            """ : INGESTION_OBSERVATION_SQL;
+        List<PublicationEntryEvidence> evidence = jdbcTemplate.query(
+            """
+            select e.id as entry_id, e.model_spec_id, e.revision as model_revision,
+                   e.checksum as model_checksum, e.implementation_revision,
+                   e.implementation_checksum, e.dbt_unique_id, e.target_identifier,
+                   e.artifact_bundle_checksum, e.dependency_snapshot_checksum,
+                   latest.pipeline_run_group_id, pr.id as pipeline_run_id, pr.dbt_invocation_id,
+                   o.adapter, o.database_name, o.schema_name, o.identifier,
+                   o.actual_type as relation_type, o.actual_columns,
+                   o.metadata_checksum, o.observed_at
+              from modeling_model_release_candidate c
+              join modeling_model_release_candidate_entry e
+                on e.tenant_id = c.tenant_id
+               and e.candidate_id = c.id
+               and e.status = c.status
+              join lateral (
+                    %s
+              ) latest on true
+              join modeling_pipeline_run pr
+                on pr.tenant_id = c.tenant_id
+               and pr.id = latest.pipeline_run_id
+              join lateral (
+                    %s
               ) o on true
              where c.tenant_id = ?
                and c.id = ?
                and c.plan_id = ?
                and c.version = ?
                and c.status = ?
+               and (?::uuid is null or e.model_spec_id = ?::uuid)
              order by e.sort_order, e.id
             %s
-            """.formatted(lockRows ? "for share of c, e, pr" : ""),
+            """.formatted(pipelineEvidenceSql, observationEvidenceSql, lockRows ? "for share of c, e, pr" : ""),
             (row, rowNumber) ->
                 new PublicationEntryEvidence(
                     row.getObject("entry_id", UUID.class),
@@ -146,11 +211,13 @@ public class CandidatePublicationEvidenceRepository {
             candidate.id(),
             candidate.planId(),
             candidate.version(),
-            candidate.status().name()
+            candidate.status().name(),
+            modelSpecId,
+            modelSpecId
         );
-        Set<UUID> expectedModels = candidate
-            .entries()
-            .stream()
+        List<EntryView> expectedEntries = candidate.entries()
+            .stream().filter(entry -> modelSpecId == null || modelSpecId.equals(entry.modelSpecId())).toList();
+        Set<UUID> expectedModels = expectedEntries.stream()
             .map(entry -> entry.modelSpecId())
             .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
         evidence = evidence.stream().filter(item -> expectedModels.contains(item.modelSpecId())).toList();
@@ -159,20 +226,21 @@ public class CandidatePublicationEvidenceRepository {
             .map(PublicationEntryEvidence::modelSpecId)
             .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
         if (
-            evidence.size() != candidate.entries().size() ||
+            evidence.size() != expectedEntries.size() ||
             evidence.isEmpty() ||
             !expectedModels.equals(observedModels) ||
             evidence.stream().anyMatch(item -> item.actualColumns().isEmpty())
         ) {
             throw new ModelReleaseCandidateException(
                 "MODEL_RELEASE_CURRENT_PHYSICAL_OBSERVATION_REQUIRED",
-                "Every Candidate entry requires one current verified physical relation observation",
+                modelSpecId == null ? "Every Candidate entry requires one current verified physical relation observation"
+                    : "当前贴源表缺少成功建表与物理表核验记录，请先检查建表结果后再接入",
                 Kind.UNPROCESSABLE,
                 Map.of(
                     "candidateId",
                     candidate.id(),
                     "expectedEntries",
-                    candidate.entries().size(),
+                    expectedEntries.size(),
                     "verifiedEntries",
                     evidence.size()
                 )

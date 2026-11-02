@@ -1,0 +1,16 @@
+{
+  "initial": {
+    "chunk_id": "36babd",
+    "wall_time_seconds": 1.001258954,
+    "session_id": 49473,
+    "original_token_count": 7,
+    "output": "\n  GitNexus Impact (1.6.12)\n"
+  },
+  "r": {
+    "chunk_id": "c04aed",
+    "wall_time_seconds": 0.000005709,
+    "exit_code": 0,
+    "original_token_count": 298,
+    "output": "{\n  \"target\": {\n    \"id\": \"Folder:source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/governance\",\n    \"name\": \"ModelIngestionTargetServiceTest\",\n    \"type\": \"\",\n    \"filePath\": \"source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelIngestionTargetServiceTest.java\"\n  },\n  \"direction\": \"upstream\",\n  \"impactedCount\": 0,\n  \"risk\": \"UNKNOWN\",\n  \"riskSharedAxes\": \"UNKNOWN\",\n  \"riskScale\": {\n    \"comparableAcrossKinds\": true,\n    \"unusedAxes\": []\n  },\n  \"riskNote\": \"No callers resolved. Absence of edges is not evidence the symbol is unused: a caller reaching it through a reference class this index does not record — plain-object property access, a bare-identifier read of a module-scope const — produces no edge to find. Confirm with a text search before treating the change as safe.\",\n  \"epistemic\": \"exact\",\n  \"summary\": {\n    \"direct\": 0,\n    \"processes_affected\": 0,\n    \"modules_affected\": 0\n  },\n  \"byDepthCounts\": {},\n  \"affected_processes\": [],\n  \"affected_modules\": [],\n  \"byDepth\": {},\n  \"staleness\": {\n    \"status\": \"behind\",\n    \"commitsBehind\": 2,\n    \"hint\": \"⚠️ Index is 2 commits behind HEAD. Run analyze tool to update.\"\n  }\n}\n"
+  }
+}
