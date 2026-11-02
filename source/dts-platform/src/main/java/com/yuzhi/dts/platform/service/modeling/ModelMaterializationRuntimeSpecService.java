@@ -11,6 +11,7 @@ import com.yuzhi.dts.platform.service.etl.DbtRuntimeProfileLeaseService.LeaseVie
 import java.time.Clock;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -210,12 +211,15 @@ public class ModelMaterializationRuntimeSpecService {
             availabilityAudit.recordRuntimeDenied(runtime, unavailable.code(), now);
             throw recorded(runtime, unavailable.code(), unavailable.getMessage());
         }
-        // A structure build creates exactly the selected tables: upstream tables keep their data.
+        // A structure build creates exactly the selected tables and the STG nodes they bring: upstream tables keep
+        // their data.
         RuntimeSpecView view = new RuntimeSpecView(
             runtime.dispatchId(),
             "RELEASE_BUILD",
             runtime.scopedBundleChecksum(),
-            runtime.structureBuild() ? runtime.selector().trim() : includeAncestors(runtime.selector()),
+            runtime.structureBuild()
+                ? withTechnicalNodes(runtime.selector(), dispatches.technicalNodes(runtime.tenantId(), runtime.candidateId()))
+                : includeAncestors(runtime.selector()),
             lease.targetName(),
             lease.profileLeaseId(),
             lease.expiresAt(),
@@ -240,6 +244,13 @@ public class ModelMaterializationRuntimeSpecService {
             throw failure;
         }
         return view;
+    }
+
+    static String withTechnicalNodes(String selector, List<String> technicalNodes) {
+        java.util.LinkedHashSet<String> nodes = new java.util.LinkedHashSet<>();
+        java.util.Arrays.stream(selector.trim().split("[,\\s]+")).filter(value -> !value.isBlank()).forEach(nodes::add);
+        if (technicalNodes != null) nodes.addAll(technicalNodes);
+        return String.join(" ", nodes);
     }
 
     private static String includeAncestors(String selector) {

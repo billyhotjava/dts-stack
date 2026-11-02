@@ -131,6 +131,31 @@ class ModelMaterializationRuntimeSpecServiceTest {
     }
 
     @Test
+    void aStructureBuildSelectsItsOwnTablesAndTheStgNodesTheyBringButNoAncestors() {
+        Fixture fixture = fixture();
+        ModelRuntimeSpecTokenCodec.IssuedToken token =
+            fixture.tokens.issue(DISPATCH_ID, NOW);
+        RuntimeSpecRecord base = runtime(token, null);
+        RuntimeSpecRecord structure = new RuntimeSpecRecord(
+            base.dispatchId(), base.tenantId(), base.candidateId(), base.candidateVersion(), base.planId(),
+            base.attempt(), base.executionTargetKey(), base.airflowDagId(), base.airflowRunId(),
+            base.scopedBundleChecksum(), base.runtimeTokenDigest(), base.runtimeTokenExpiresAt(),
+            base.profileLeaseId(), base.runtimeConsumedAt(), base.environment(), base.targetName(),
+            "dim_customer fct_invoice", base.pipelineRunId(), "STRUCTURE_BUILD"
+        );
+        when(fixture.dispatches.lockRuntimeSpec(token.digest())).thenReturn(Optional.of(structure));
+        when(fixture.dispatches.technicalNodes("tenant-a", base.candidateId()))
+            .thenReturn(List.of("stg_invoice__lines", "fct_invoice"));
+        when(fixture.leases.issue(org.mockito.ArgumentMatchers.any())).thenReturn(lease());
+        when(fixture.dispatches.attachRuntimeLease(DISPATCH_ID, LEASE_ID, NOW)).thenReturn(true);
+
+        var view = fixture.service.consume(token.token());
+
+        assertThat(view.selector()).isEqualTo("dim_customer fct_invoice stg_invoice__lines");
+        assertThat(view.dbtCommand()).isEqualTo("run-empty");
+    }
+
+    @Test
     void responseLossReplayReturnsSameLeaseWithoutIssuingAnother() {
         Fixture fixture = fixture();
         ModelRuntimeSpecTokenCodec.IssuedToken token =
