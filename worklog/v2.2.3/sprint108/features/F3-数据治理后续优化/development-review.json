@@ -1,14 +1,15 @@
 {
   "status": "DOCUMENT_REVIEW_PASS_WITH_TOOL_ERROR",
-  "basedOnCommit": "54b2d1c965ae7a0e198170b12fe1a24fd663076b",
+  "basedOnCommit": "e59cc436483e8ed39c344298b349ec56564e74a6",
   "static": {
     "passed": true,
     "requirements": 6,
     "acceptanceCases": 6,
     "acceptanceStatus": "NOT_RUN",
-    "componentPathsVerified": 12,
-    "routeReferencesVerified": 11,
-    "htmlLinksChecked": 16,
+    "componentPathsVerified": 18,
+    "routeInstancesVerified": 22,
+    "sourceEvidenceTokensVerified": 28,
+    "htmlLinksChecked": 15,
     "externalAssets": 0,
     "stories": 0,
     "tasks": 0
@@ -17,8 +18,11 @@
     "passed": true,
     "browser": "156.0.8078.79",
     "scopeRows": 6,
+    "pageMappingRows": 6,
+    "codeEvidenceEntries": 6,
     "referenceCollapsed": true,
     "printReferenceCollapsed": true,
+    "navigationAnchorsChecked": true,
     "viewportWidths": [
       1366,
       768,
@@ -31,16 +35,18 @@
   "programChanged": false,
   "scopeStatus": "DRAFT_NOT_SCHEDULED",
   "artifactSha256": {
-    "README.md": "f35d94544a0fddd1b803ab283600920b687c98b088a492b13202db3cfff673b2",
-    "design.html": "dbf09d61ce50b9ef9116cdb1f74adc318ba10cbb440d2b1cbbccfabc60c831b9",
-    "development-scope.json": "e2fdbe2506dc0f29eebbb15811798919ca1f261f2427eb93446dcaa7db036cc1",
+    "README.md": "762e7fdeeba57bfff0faa6db993a8f1b2ab5860a61eea125d2c7d43ff040c3b4",
+    "design.html": "b3ff5181efb6bc4fbad665f68ee75681a925bcfa2245b043ec305f67f893bdd7",
+    "development-scope.json": "1542637b4a702d0080de988f3878848b27bf14babc8bd94bf8cffe9833307ed3",
+    "page-capability-matrix.json": "5a515b1f8992ec7bf394c2cc8a81cab83d3df89629a3b5ecb7657ad527cf5b8c",
     "governance-operating-plan.json": "97e35722d2166b4c3971f3fa63a4758256ca300447092503c17aef3a87fd07a7"
   },
   "gitnexusDetectChanges": {
     "status": "TOOL_ERROR",
-    "attemptsAtLeast": 2,
+    "attemptsAtLeast": 1,
     "exitCode": 139,
-    "result": "CLI terminated after banner; no graph scope report produced"
+    "result": "GitNexus 1.6.12 terminated after banner; no graph scope report produced",
+    "log": "/tmp/f3-page-detect-changes-20261102.log"
   },
   "manualScopeReview": {
     "passed": true,
@@ -49,10 +55,25 @@
       "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/design.html",
       "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/development-review.json",
       "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/development-scope.json",
-      "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/governance-operating-plan.json"
+      "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/page-capability-matrix.json"
     ],
     "allUnderF3": true,
     "programOrExecutableScriptChanged": false,
-    "note": "File scope, references and browser behavior checked; not a substitute for code impact analysis if later implementation is requested."
+    "note": "Verified five documentation files only; source path, route and control evidence checked, plus document rendering. Not runtime acceptance or successful graph analysis."
+  },
+  "sourcePageAudit": {
+    "status": "SOURCE_AUDITED_RUNTIME_NOT_RUN",
+    "matrix": "page-capability-matrix.json",
+    "requirements": 6,
+    "evidenceTokensVerified": 28,
+    "routeInstancesVerified": 22,
+    "componentInstancesVerified": 22,
+    "runtimeAcceptance": "NOT_RUN",
+    "corrections": [
+      "资产概览不是详情编辑页",
+      "共享维度使用当前模型工作台，非历史主题域卡片",
+      "时效主入口为接入任务与质量SLA，非模型产出登记",
+      "质量处置和生命周期审批/回收站已有实现"
+    ]
   }
 }

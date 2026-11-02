@@ -1,0 +1,872 @@
+{
+  "schemaVersion": 1,
+  "feature": "Sprint108/F3",
+  "status": "SOURCE_AUDITED_RUNTIME_NOT_RUN",
+  "basedOnCommit": "e59cc436483e8ed39c344298b349ec56564e74a6",
+  "date": "2026-11-02",
+  "repository": "root@116.204.84.99:/opt/prod/s10/v2.2.3",
+  "scope": "仅核验当前 v2.2.3 的菜单种子、路由、页面控件与前端调用；不代表部署环境已开放或接口/页面验收通过。",
+  "newMenus": 0,
+  "rows": [
+    {
+      "id": "F3-R01",
+      "name": "业务数据项治理",
+      "menus": [
+        "数据建模 → 数据标准 → 字段标准",
+        "数据治理 → 数据地图与资产 → 数据资产目录 → 数据集详情"
+      ],
+      "routes": [
+        "/data-modeling/standards/fields",
+        "/catalog/search",
+        "/catalog/datasets/:id?tab=overview",
+        "/catalog/datasets/:id?tab=schema-contract",
+        "/catalog/datasets/:id?tab=governance"
+      ],
+      "clickPath": "字段标准列表 → 新建字段标准 / 编辑；数据集详情 → 概览中的基本治理信息、字段契约、治理信息。",
+      "existing": "字段标准已有编码、名称、数据类型、业务定义、范围、版本和状态维护；数据集详情的概览已有负责人、说明保存，治理信息已有归属维护。",
+      "existingControls": [
+        "新建字段标准 / 编辑 / 归档",
+        "基本治理信息：资产负责人、资产说明、保存 / 取消",
+        "字段契约、治理信息"
+      ],
+      "proposedControls": [
+        "标准编辑中补关键数据项标识、权威来源、责任及确认依据",
+        "标准或数据项详情补使用位置，关联现有字段与版本"
+      ],
+      "increment": "复用已有定义、负责人和标准保存，只补关键数据项、权威来源、确认依据及使用位置的治理关联；模型字段引用标准的编辑仍归 F2。",
+      "components": [
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/CatalogDatasetGovernanceSummaryEditor.tsx"
+      ],
+      "handlers": [
+        "StandardsEditor.save → saveStandardsRow → createStandard / updateStandard",
+        "CatalogDatasetGovernanceSummaryEditor.save → updateDatasetGovernanceSummary（携带资产版本）"
+      ],
+      "limits": "标准CRUD、模型字段绑定和资产基本负责人维护已经有源码实现，不能作为整项新增功能。关键数据项属于业务治理标识，不是安全密级或授权。",
+      "evidence": [
+        {
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+          "token": "action: \"新建字段标准\"",
+          "line": 30,
+          "sha256": "326594c83b38a53c6343b230ca579a5af52f70984bfa6f0ac68997bb2dbc29f3"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/services/standardsProjectionService.ts",
+          "token": "return row?.id ? updateStandard",
+          "line": 558,
+          "sha256": "616964858b9d5fad09427824441dd3890172e19e8e0c797aa797e15c6261e31d"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/CatalogDatasetGovernanceSummaryEditor.tsx",
+          "token": "updateDatasetGovernanceSummary(datasetId",
+          "line": 40,
+          "sha256": "ccb6eeb23481c0876c077a9f2a764a5e270f332236328c2c823482c02678cb17"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx",
+          "token": "label: \"字段契约\"",
+          "line": 438,
+          "sha256": "84fc0408906c934004668d7a53fb5d89600f0113913bb9eb18674e8c0d92d438"
+        }
+      ],
+      "routeEvidence": [
+        {
+          "route": "/data-modeling/standards/fields",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 179
+            }
+          ]
+        },
+        {
+          "route": "/catalog/search",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 468
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 71
+            }
+          ]
+        },
+        {
+          "route": "/catalog/datasets/:id?tab=overview",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 141
+            }
+          ]
+        },
+        {
+          "route": "/catalog/datasets/:id?tab=schema-contract",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 141
+            }
+          ]
+        },
+        {
+          "route": "/catalog/datasets/:id?tab=governance",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 141
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F3-R02",
+      "name": "代码表与共享维度治理",
+      "menus": [
+        "数据建模 → 数据标准 → 标准代码",
+        "数据建模 → 维度建模 → 模型工作台"
+      ],
+      "routes": [
+        "/data-modeling/standards/codes",
+        "/data-modeling/dimensions/workbench"
+      ],
+      "clickPath": "标准代码 → 新建标准代码 / 编辑；模型工作台 → 维度定义（共享）记录 → 编辑 / 查看，或关系图。",
+      "existing": "标准代码已有代码集编码、名称、值数量、域、适用范围、版本和状态展示；模型工作台已有共享维度定义列表、定义编辑、关系图、克隆与删除/退役入口。",
+      "existingControls": [
+        "标准代码：新建标准代码 / 编辑",
+        "共享维度定义：编辑 / 查看、关系图、克隆、删除 / 退役"
+      ],
+      "proposedControls": [
+        "定义详情补编码值含义、未知值规则、引用模型与固定版本对照",
+        "同名不同义、未知枚举和版本冲突提示及处理记录"
+      ],
+      "increment": "在当前标准代码和共享维度定义页面补值域语义、未知值处理及引用核验；沿用既有定义身份、修订与固定引用，不自动合并或替换历史引用。",
+      "components": [
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+        "source/dts-platform-webapp/src/pages/data-modeling/prototype/ConceptDimensionForm.tsx",
+        "source/dts-platform-webapp/src/api/dimensionDefinitionApi.ts"
+      ],
+      "handlers": [
+        "StandardsEditor.save → saveStandardsRow → createReferenceCode / updateReferenceCode",
+        "ModelWorkbenchCatalogList.onChooseDimension → 工作台维度编辑器 → saveDimensionDefinitionDraft",
+        "dimensionDefinitionApi：list/get/getRevision/create/update/confirm/retire/delete（版本并发控制）"
+      ],
+      "limits": "ConformedDimensionCatalogCard 由历史 SubjectAreasPage 使用；/governance/subjects 已重定向，不作为当前入口。共享维度定义按数据域复用，不等同于部门模型或新的共享审批平台。",
+      "evidence": [
+        {
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/StandardsPage.tsx",
+          "token": "action: \"新建标准代码\"",
+          "line": 43,
+          "sha256": "326594c83b38a53c6343b230ca579a5af52f70984bfa6f0ac68997bb2dbc29f3"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+          "token": "维度定义（共享）",
+          "line": 442,
+          "sha256": "552c1a01341682ce2b659e120007fb3a0f67ce1e0525a649181ad4035fb168bd"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelWorkbenchCatalogList.tsx",
+          "token": "key: \"dimension-clone\"",
+          "line": 548,
+          "sha256": "552c1a01341682ce2b659e120007fb3a0f67ce1e0525a649181ad4035fb168bd"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ModelingWorkbenchPage.tsx",
+          "token": "await saveDimensionDefinitionDraft",
+          "line": 439,
+          "sha256": "7846214406b05e2ebb1b601cffe19926542c62c90381fb42a0ccf27f906af050"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/api/dimensionDefinitionApi.ts",
+          "token": "export const getDimensionDefinitionRevision",
+          "line": 34,
+          "sha256": "b1a190a8fd83b551a331f2e38a62b1852bb7629d9880f4c19c356b01fa78d1d6"
+        }
+      ],
+      "routeEvidence": [
+        {
+          "route": "/data-modeling/standards/codes",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 187
+            }
+          ]
+        },
+        {
+          "route": "/data-modeling/dimensions/workbench",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 228
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F3-R03",
+      "name": "质量问题处理与复核",
+      "menus": [
+        "数据治理 → 质量管控 → 运行记录 → 运行详情",
+        "数据治理 → 质量报告（结果汇总）"
+      ],
+      "routes": [
+        "/governance/rules",
+        "/governance/rules/runs",
+        "/governance/rules/runs/:runId",
+        "/governance/quality"
+      ],
+      "clickPath": "质量管控 → 运行记录 → 选择异常运行 → 问题处置进度。",
+      "existing": "运行详情已有创建问题单、认领、追加处理意见、标记已解决、关闭问题以及处理记录；不是只有质量结果列表。",
+      "existingControls": [
+        "创建问题单",
+        "立即认领并处置",
+        "追加处理意见",
+        "标记已解决 / 关闭问题",
+        "刷新处置、处理记录"
+      ],
+      "proposedControls": [
+        "关联复查运行、查看原始失败与复查结果，按复查结论校验关闭",
+        "维护临时例外的对象范围、原因、有效期及到期复核"
+      ],
+      "increment": "复用现有问题单和处置流程，补运行批次/模型版本关联、复查证据和有期限的例外；未检查、不适用、失败与通过分开。",
+      "components": [
+        "source/dts-platform-webapp/src/pages/governance/QualityRulesPage.tsx",
+        "source/dts-platform-webapp/src/features/data-quality/RunPages.tsx",
+        "source/dts-platform-webapp/src/features/data-quality/RunIssueDisposition.tsx",
+        "source/dts-platform-webapp/src/features/data-quality/ReportPages.tsx"
+      ],
+      "handlers": [
+        "RunIssueDisposition.createForRun → createIssue",
+        "claim / appendNote / resolveIssue / closeResolvedIssue → updateIssue / appendIssueAction / closeIssue",
+        "运行详情与报告沿用现有质量运行查询；复查/例外关联合同待详细设计"
+      ],
+      "limits": "源码已有处置和关闭；F3不重建问题平台。现有去噪管理的持久化能力在 qualityRoutes 中明确尚不支持，不能把临时例外当作已具备。",
+      "evidence": [
+        {
+          "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+          "token": "/governance/rules/runs/:runId",
+          "line": 158,
+          "sha256": "d6d26c43819263a315ec64e05b96f2235cc750fc77c6f3254a9773388d075430"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/features/data-quality/RunPages.tsx",
+          "token": "RunIssueDisposition",
+          "line": 39,
+          "sha256": "5512d86fd54a565695e4b2d981b8c3e66b18517e3af4c80b505b27ee844e4c15"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/features/data-quality/RunIssueDisposition.tsx",
+          "token": "title=\"问题处置进度\"",
+          "line": 213,
+          "sha256": "3edacb9ac0ba88561d6128153227a7576e7703a8fd08fcb472d352621a6a5762"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/features/data-quality/RunIssueDisposition.tsx",
+          "token": "立即认领并处置",
+          "line": 262,
+          "sha256": "3edacb9ac0ba88561d6128153227a7576e7703a8fd08fcb472d352621a6a5762"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/features/data-quality/RunIssueDisposition.tsx",
+          "token": "closeIssue(issue.id",
+          "line": 176,
+          "sha256": "3edacb9ac0ba88561d6128153227a7576e7703a8fd08fcb472d352621a6a5762"
+        }
+      ],
+      "routeEvidence": [
+        {
+          "route": "/governance/rules",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 552
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 104
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 27
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 37
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 38
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 45
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 46
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 53
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 54
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 61
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 62
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 69
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 70
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 77
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 78
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 85
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 86
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 101
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 102
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 109
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 110
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 117
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 118
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 125
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 126
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 133
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 134
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 141
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 142
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 149
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 150
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 157
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 158
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 165
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 166
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 193
+            }
+          ]
+        },
+        {
+          "route": "/governance/rules/runs",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 1069
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 86
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 158
+            }
+          ]
+        },
+        {
+          "route": "/governance/rules/runs/:runId",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 1077
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 158
+            }
+          ]
+        },
+        {
+          "route": "/governance/quality",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 560
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 105
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 27
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 93
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 94
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 173
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 174
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 181
+            },
+            {
+              "file": "source/dts-platform-webapp/src/features/data-quality/qualityRoutes.ts",
+              "line": 182
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F3-R04",
+      "name": "来源时效与数据就绪展示",
+      "menus": [
+        "数据集成 → 接入概览 / 数据库接入 / API 接入 / 离线文件接入 → 任务详情",
+        "数据治理 → 数据地图与资产 → 数据资产目录 → 数据集详情 → 质量与SLA"
+      ],
+      "routes": [
+        "/foundation/data-sources",
+        "/foundation/data-sources/database",
+        "/foundation/data-sources/api",
+        "/foundation/data-sources/files",
+        "/foundation/data-sources/access/:taskId",
+        "/catalog/datasets/:id?tab=quality-sla"
+      ],
+      "clickPath": "接入列表 → 详情 → 概览 / 运行历史；资产目录 → 数据集详情 → 质量与SLA。",
+      "existing": "接入任务已有生命周期、健康状态、详情、运行历史、写入/拒绝行数和日志；资产质量与SLA已有刷新SLA与质量状态展示。",
+      "existingControls": [
+        "任务详情：概览、运行历史、异常数据 / 文件预检、变更记录",
+        "运行历史及执行日志、真实写入统计",
+        "数据集详情：质量与SLA、刷新SLA"
+      ],
+      "proposedControls": [
+        "配置或维护期望更新时间 / 最晚可用时间（复用已有SLA字段，补缺口）",
+        "同屏展示最近接入成功、必要下游加工完成、数据基准日和未就绪原因"
+      ],
+      "increment": "串联接入、加工及业务可用三个状态，复用现有运行历史与SLA字段；基于数据库时间判断延迟，区分合法零行、未接入、未采集与失败。",
+      "components": [
+        "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspace.tsx",
+        "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanDetailPage.tsx",
+        "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx"
+      ],
+      "handlers": [
+        "AccessWorkspace.openDetail → /foundation/data-sources/access/:taskId",
+        "AccessPlanDetailPage.loadDetail → ingestionTaskAPI.getTask / getTaskRevisions",
+        "ExecutionHistoryTable → ingestionTaskAPI.getExecutions / getExecutionLog",
+        "DatasetQualitySlaTab → 读取资产合同 expectedRefreshIntervalMinutes / maxStalenessMinutes"
+      ],
+      "limits": "ModelDataOperationsPanel 是模型产出登记面板，不是来源时效主入口。现有任务成功或资产登记成功不足以证明下游业务数据已就绪；本轮源码审查未验证后端时效计算或SLA持久化完整性。",
+      "evidence": [
+        {
+          "file": "source/dts-platform-webapp/src/pages/foundation/access/AccessWorkspace.tsx",
+          "token": "/foundation/data-sources/access/${row.taskId}",
+          "line": 189,
+          "sha256": "599bc2e12625e9d8b1899f0205684426338aa2028169747be6d578c0ba6cc8d1"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/foundation/access/AccessPlanDetailPage.tsx",
+          "token": "label: \"运行历史\"",
+          "line": 684,
+          "sha256": "35098e718158979368328e51bc9b344fbaa049d53839291f0f3d35819e8d9074"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/foundation/access/shared/ExecutionHistoryTable.tsx",
+          "token": "ingestionTaskAPI.getExecutions",
+          "line": 135,
+          "sha256": "2a1543e5e0ad110302b5d3ff91ea4f31b6aa9f77cc6c7d909e011adc1a0ace92"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx",
+          "token": "label: \"质量与SLA\"",
+          "line": 453,
+          "sha256": "84fc0408906c934004668d7a53fb5d89600f0113913bb9eb18674e8c0d92d438"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx",
+          "token": "assetContract?.maxStalenessMinutes",
+          "line": 600,
+          "sha256": "84fc0408906c934004668d7a53fb5d89600f0113913bb9eb18674e8c0d92d438"
+        }
+      ],
+      "routeEvidence": [
+        {
+          "route": "/foundation/data-sources",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 90
+            },
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 98
+            },
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 106
+            },
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 114
+            },
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 122
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 178
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 85
+            }
+          ]
+        },
+        {
+          "route": "/foundation/data-sources/database",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 98
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 186
+            }
+          ]
+        },
+        {
+          "route": "/foundation/data-sources/api",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 106
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 194
+            }
+          ]
+        },
+        {
+          "route": "/foundation/data-sources/files",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 114
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 202
+            }
+          ]
+        },
+        {
+          "route": "/foundation/data-sources/access/:taskId",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 226
+            }
+          ]
+        },
+        {
+          "route": "/catalog/datasets/:id?tab=quality-sla",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 141
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F3-R05",
+      "name": "血缘使用位置与变更影响",
+      "menus": [
+        "数据治理 → 数据地图与资产 → 血缘与影响分析 → 影响分析 / 血缘图谱",
+        "数据资产目录 → 数据集详情 → 血缘与影响"
+      ],
+      "routes": [
+        "/catalog/lineage/impact",
+        "/catalog/lineage/graph",
+        "/catalog/datasets/:id?tab=lineage-impact"
+      ],
+      "clickPath": "影响分析 → 选择资产、方向、深度等条件 → 节点与关系 → 点击节点；资产详情也可进入血缘与影响。",
+      "existing": "影响分析已有上下游方向、深度、分层、快照筛选、影响概览、分层影响、节点关系、节点抽屉和导出；已有血缘证据不完整提示。",
+      "existingControls": [
+        "方向 / 深度 / 分层 / 快照筛选",
+        "影响概览、分层影响、节点与关系、节点详情",
+        "导出结果、血缘图谱"
+      ],
+      "proposedControls": [
+        "补齐已登记的来源 → 模型 → 指标 → 报表/大屏的使用位置及版本跳转",
+        "补无引用 / 未采集 / 无权限 / 查询失败的准确区分与证据范围说明"
+      ],
+      "increment": "在现有影响分析中补消费关联与版本证据，核验已有覆盖；只展示有证据的影响，不另建关系图工作区或解析引擎。",
+      "components": [
+        "source/dts-platform-webapp/src/pages/catalog/LineageImpactPage.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/LineageGraphPage.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx"
+      ],
+      "handlers": [
+        "LineageImpactPage.loadImpact → getCatalogLineageImpact",
+        "节点行选择 → LineageNodeDrawer；导出结果 → 现有CSV导出",
+        "DatasetDetailPage → DatasetLineageImpactTab"
+      ],
+      "limits": "图谱、筛选、导出与已有证据不足提示直接复用。F2负责模型关系图精确导航；F3负责治理关联和证据补齐，不能宣称自动识别全部SQL字段血缘。",
+      "evidence": [
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/LineageImpactPage.tsx",
+          "token": "getCatalogLineageImpact(",
+          "line": 73,
+          "sha256": "8f4722aca377f62bff854cdcff2c91c57fe16841fd3a715ef8f6d3b193108951"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/LineageImpactPage.tsx",
+          "token": "血缘证据不完整",
+          "line": 188,
+          "sha256": "8f4722aca377f62bff854cdcff2c91c57fe16841fd3a715ef8f6d3b193108951"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/LineageImpactPage.tsx",
+          "token": "导出结果",
+          "line": 158,
+          "sha256": "8f4722aca377f62bff854cdcff2c91c57fe16841fd3a715ef8f6d3b193108951"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx",
+          "token": "label: \"血缘与影响\"",
+          "line": 465,
+          "sha256": "84fc0408906c934004668d7a53fb5d89600f0113913bb9eb18674e8c0d92d438"
+        }
+      ],
+      "routeEvidence": [
+        {
+          "route": "/catalog/lineage/impact",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 492
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 338
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 75
+            }
+          ]
+        },
+        {
+          "route": "/catalog/lineage/graph",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 500
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/static-routes.tsx",
+              "line": 346
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 76
+            }
+          ]
+        },
+        {
+          "route": "/catalog/datasets/:id?tab=lineage-impact",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 141
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "F3-R06",
+      "name": "资产停用与保留策略管理",
+      "menus": [
+        "数据治理 → 数据地图与资产 → 数据资产目录 → 数据集详情 → 治理信息 → 打开密级与生命周期 → 审批与回收站"
+      ],
+      "routes": [
+        "/catalog/search",
+        "/catalog/datasets/:id?tab=governance"
+      ],
+      "clickPath": "数据集详情 → 治理信息 → 打开密级与生命周期 → 审批与回收站；这是详情内抽屉，不是独立菜单或 /catalog/assets 的编辑表单。",
+      "existing": "生命周期工作台已有归档、临时销毁、恢复、永久销毁申请和审批/驳回、回收站、保留至、审计与执行证据。",
+      "existingControls": [
+        "打开密级与生命周期",
+        "审批与回收站：申请归档 / 申请临时销毁 / 申请恢复 / 申请永久销毁",
+        "已有审批 / 驳回、回收站状态、保留至、历史证据"
+      ],
+      "proposedControls": [
+        "补保留目的、责任人、期限依据及策略版本维护",
+        "申请停用或退役前展示引用影响与处置建议，关联已有生命周期历史"
+      ],
+      "increment": "复用现有生命周期和回收站，补保留策略元数据及退役前影响核验；不重复开发审批与销毁流程，不自动触发物理清理。",
+      "components": [
+        "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/OpenMetadataGovernanceTab.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+        "source/dts-platform-webapp/src/pages/catalog/assets/useAssetLifecycleWorkspace.ts"
+      ],
+      "handlers": [
+        "OpenMetadataGovernanceTab.onOpenLifecycle → DatasetDetailPage.setLifecycleWorkbenchOpen",
+        "AssetLifecycleWorkbenchDrawer.submitAction → submitCatalogLifecycleAction",
+        "既有审批/执行：approveCatalogLifecycleAction / rejectCatalogLifecycleAction / retryCatalogLifecycleDestruction"
+      ],
+      "limits": "既有程序确有永久销毁动作；本次不执行、不扩展、不自动调用这些动作。保留策略补齐不等于新建一套审批或销毁平台。",
+      "evidence": [
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/OpenMetadataGovernanceTab.tsx",
+          "token": "打开密级与生命周期",
+          "line": 444,
+          "sha256": "e8439228d8bea9d8900942a22b93752d9c6602c73e1f784b71f9865ddbfb898f"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/DatasetDetailPage.tsx",
+          "token": "onOpenLifecycle={() => setLifecycleWorkbenchOpen(true)}",
+          "line": 422,
+          "sha256": "84fc0408906c934004668d7a53fb5d89600f0113913bb9eb18674e8c0d92d438"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+          "token": "label: \"审批与回收站\"",
+          "line": 438,
+          "sha256": "6d64c8b90029d516d8512966becc879a379117904c7eae9679ea34942e3acb2e"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+          "token": "label=\"保留至\"",
+          "line": 454,
+          "sha256": "6d64c8b90029d516d8512966becc879a379117904c7eae9679ea34942e3acb2e"
+        },
+        {
+          "file": "source/dts-platform-webapp/src/pages/catalog/assets/AssetLifecycleWorkbenchDrawer.tsx",
+          "token": "submitCatalogLifecycleAction",
+          "line": 23,
+          "sha256": "6d64c8b90029d516d8512966becc879a379117904c7eae9679ea34942e3acb2e"
+        }
+      ],
+      "routeEvidence": [
+        {
+          "route": "/catalog/search",
+          "sources": [
+            {
+              "file": "source/dts-admin/src/main/resources/config/data/portal-menu-seed.json",
+              "line": 468
+            },
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 71
+            }
+          ]
+        },
+        {
+          "route": "/catalog/datasets/:id?tab=governance",
+          "sources": [
+            {
+              "file": "source/dts-platform-webapp/src/routes/sections/dashboard/dynamic-resolver.tsx",
+              "line": 141
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "runtimeAcceptance": "NOT_RUN",
+  "sourceState": "SOURCE_BACKED_FRONTEND_CALLS_ONLY"
+}
