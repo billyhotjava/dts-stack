@@ -161,14 +161,17 @@ public class ModelCheckService {
         Map<UUID, OdsPreparationService.Preparation> ods = (plan.odsPreparation() == null ? List.<OdsPreparationService.Preparation>of()
             : plan.odsPreparation()).stream().collect(Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item, (a, b) -> a));
         try {
-            for (TargetView target : structures.inspectTargets(models, ods)) targets.put(target.modelSpecId(), target);
+            for (TargetView target : structures.inspectTargets(tenantId, environment, models, ods)) targets.put(target.modelSpecId(), target);
         } catch (RuntimeException unavailable) {
             LOG.warn("event=model_check_target_inspection_unavailable plan={} reason={}", planId, unavailable.getClass().getSimpleName());
             general.add(new Issue(IssueCategory.TARGET, "TARGET_INSPECTION_UNAVAILABLE",
                 "无法读取目标表结构，请核对数仓连接后重新检查", true));
         }
         for (TargetView target : targets.values()) {
-            if (target.action() == TargetAction.REBUILD) {
+            if (target.action() == TargetAction.REBUILD && TargetView.NOT_RECORDED.equals(target.reason())) {
+                issues.get(target.modelSpecId()).add(new Issue(IssueCategory.TARGET, "TARGET_NOT_RECORDED",
+                    "表 " + target.targetTable() + " 已在库里，但平台没有它构建成功的记录（多为之前构建中途失败留下），构建时会重建为空表", false));
+            } else if (target.action() == TargetAction.REBUILD) {
                 issues.get(target.modelSpecId()).add(new Issue(IssueCategory.TARGET, "TARGET_COLUMNS_CHANGED",
                     "表 " + target.targetTable() + " 的字段与模型不一致，构建时会重建为空表", false));
             }

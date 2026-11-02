@@ -47,6 +47,46 @@ public class PhysicalRelationObservationRepository {
     }
 
     @Transactional(readOnly = true)
+    /**
+     * The table each model was last recorded as built into, by a release build of this environment and execution
+     * target, when that build verified it exists. A table found in the warehouse without such a record (left behind
+     * by a run that failed as a whole) cannot be referenced by a later build, which pins upstreams by this record.
+     */
+    public java.util.Map<UUID, String> builtRelations(
+        String tenantId,
+        String environment,
+        String executionTargetKey,
+        java.util.Collection<UUID> modelSpecIds
+    ) {
+        if (modelSpecIds == null || modelSpecIds.isEmpty()) return java.util.Map.of();
+        List<UUID> ids = List.copyOf(new java.util.LinkedHashSet<>(modelSpecIds));
+        List<Object> arguments = new ArrayList<>(List.of(tenantId, environment, executionTargetKey));
+        arguments.addAll(ids);
+        java.util.Map<UUID, String> built = new java.util.LinkedHashMap<>();
+        jdbcTemplate.query(
+            """
+            select distinct on (o.model_spec_id)
+                   o.model_spec_id, o.identifier, o.verified, o.relation_exists
+              from modeling_physical_relation_observation o
+              join modeling_model_release_candidate c
+                on c.tenant_id = o.tenant_id and c.id = o.release_candidate_id
+             where o.tenant_id = ?
+               and o.run_purpose = 'RELEASE_BUILD'
+               and c.environment = ?
+               and c.execution_target_key = ?
+               and o.model_spec_id in (%s)
+             order by o.model_spec_id, o.observed_at desc, o.created_date desc, o.id desc
+            """.formatted(String.join(",", java.util.Collections.nCopies(ids.size(), "?"))),
+            row -> {
+                if (row.getBoolean("verified") && row.getBoolean("relation_exists")) {
+                    built.put(row.getObject("model_spec_id", UUID.class), row.getString("identifier"));
+                }
+            },
+            arguments.toArray()
+        );
+        return java.util.Map.copyOf(built);
+    }
+
     public List<PersistedObservation> findCurrent(
         UUID pipelineRunGroupId
     ) {

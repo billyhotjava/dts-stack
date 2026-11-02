@@ -152,6 +152,33 @@ class ModelStructureBuildServiceTest {
     }
 
     @Test
+    void aMatchingTableIsKeptOnlyWhenABuildOfThisPlatformRecordedIt() {
+        var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
+        var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
+        properties.setExecutionTargetKey("pg-main");
+        service.useBuildRecords(records, properties);
+        var recorded = model(DIM, "dim_type", "dim_type", List.of("id"));
+        var leftOver = model(DWD, "dim_status", "dim_status", List.of("id"));
+        var renamed = model(DWS, "dim_level", "dim_level", List.of("id"));
+        var tables = Map.of(
+            "dim_type", table("dim_type", true, "id"),
+            "dim_status", table("dim_status", true, "id"),
+            "dim_level", table("dim_level", true, "id"));
+        when(schemas.inspect(List.of("dim_type", "dim_status", "dim_level"))).thenReturn(tables);
+        when(records.builtRelations(eq(TENANT), eq("dev"), eq("pg-main"), any()))
+            .thenReturn(Map.of(DIM, "dim_type", DWS, "dim_level_old"));
+
+        var targets = service.inspectTargets(TENANT, "dev", List.of(recorded, leftOver, renamed), Map.of());
+
+        assertThat(targets).extracting(ModelStructureBuildService.TargetView::modelName,
+                ModelStructureBuildService.TargetView::action, ModelStructureBuildService.TargetView::reason)
+            .containsExactly(
+                org.assertj.core.groups.Tuple.tuple("dim_level", TargetAction.REBUILD, "NOT_RECORDED"),
+                org.assertj.core.groups.Tuple.tuple("dim_status", TargetAction.REBUILD, "NOT_RECORDED"),
+                org.assertj.core.groups.Tuple.tuple("dim_type", TargetAction.KEEP, null));
+    }
+
+    @Test
     void replaysTheSameIntentWithoutResolvingAgain() {
         CandidateView existing = candidate(DeliveryStatus.BUILDING);
         when(repository.findByIdempotencyKey(TENANT, ModelStructureBuildService.key("intent-3", "create")))

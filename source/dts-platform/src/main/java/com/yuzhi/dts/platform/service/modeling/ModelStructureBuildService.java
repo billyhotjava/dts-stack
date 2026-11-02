@@ -50,7 +50,7 @@ public class ModelStructureBuildService {
         PREPARE_ODS,
         /** The table does not exist yet. */
         CREATE,
-        /** The table exists with other columns; it is rebuilt empty. */
+        /** The table exists with other columns, or no build of this platform recorded it; it is rebuilt empty. */
         REBUILD,
         /** The table exists with the model's columns and keeps its data. */
         KEEP,
@@ -72,7 +72,15 @@ public class ModelStructureBuildService {
         }
     }
 
-    public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action) {}
+    /** {@code reason} says why a table is rebuilt: {@link #COLUMNS_CHANGED} or {@link #NOT_RECORDED}; null otherwise. */
+    public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action, String reason) {
+        public static final String COLUMNS_CHANGED = "COLUMNS_CHANGED";
+        public static final String NOT_RECORDED = "NOT_RECORDED";
+
+        public TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action) {
+            this(modelSpecId, modelName, targetTable, action, action == TargetAction.REBUILD ? COLUMNS_CHANGED : null);
+        }
+    }
 
     /**
      * {@code build} is null when every selected table already exists with the model's columns. {@code waiting} models
@@ -92,6 +100,18 @@ public class ModelStructureBuildService {
     private final OdsPreparationService odsPreparation;
     private final OdsTargetSchemaInspector schemas;
     private final ModelBuildWaitRepository waits;
+    private com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository observations;
+    private com.yuzhi.dts.platform.config.ModelMaterializationProperties materialization;
+
+    /** Lets a table be kept only when a build of this platform recorded it, as the build of its downstreams requires. */
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useBuildRecords(
+        com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository observations,
+        com.yuzhi.dts.platform.config.ModelMaterializationProperties materialization
+    ) {
+        this.observations = observations;
+        this.materialization = materialization;
+    }
 
     public ModelStructureBuildService(
         ModelReleaseCandidateApplicationService access,
@@ -182,7 +202,7 @@ public class ModelStructureBuildService {
             }
         }
 
-        List<TargetView> targets = inspectTargets(models, ods);
+        List<TargetView> targets = inspectTargets(tenantId, command.environment().trim(), models, ods);
 
         // ODS tables are always included: dbt only reuses them, which records the verified relation that downstream
         // structure builds reference. KEEP tables are left alone and referenced as they are.
@@ -232,11 +252,24 @@ public class ModelStructureBuildService {
      * created when missing, rebuilt empty when their columns differ, and kept when they match. Read-only.
      */
     public List<TargetView> inspectTargets(List<ResolvedModel> models, Map<UUID, OdsPreparationService.Preparation> ods) {
+        return inspectTargets(null, null, models, ods);
+    }
+
+    /**
+     * As above; with a tenant and environment, a matching table is kept only when a release build of this environment
+     * recorded it as built. A table left by a run that failed as a whole has no such record, and the build of its
+     * downstreams, which pins upstream tables by that record, would stop with MODEL_UPSTREAM_MATERIALIZATION_REQUIRED.
+     */
+    public List<TargetView> inspectTargets(String tenantId, String environment, List<ResolvedModel> models,
+        Map<UUID, OdsPreparationService.Preparation> ods) {
         Map<UUID, String> targetTables = new LinkedHashMap<>();
         for (ResolvedModel model : models) {
             if (!ods.containsKey(model.model().id())) targetTables.put(model.model().id(), targetTable(model.implementation()));
         }
         Map<String, OdsTargetSchemaInspector.Observation> observed = schemas.inspect(List.copyOf(new LinkedHashSet<>(targetTables.values())));
+        Map<UUID, String> recorded = tenantId == null || environment == null || observations == null || materialization == null
+            ? null
+            : observations.builtRelations(tenantId, environment, materialization.getExecutionTargetKey(), targetTables.keySet());
 
         List<TargetView> targets = new ArrayList<>();
         for (ResolvedModel model : models) {
@@ -260,7 +293,15 @@ public class ModelStructureBuildService {
                 boolean matches = kind.equals(observation.structure().kind()) && existing.keySet().equals(declared) &&
                     model.model().fields().stream().allMatch(field -> ModelFieldPhysicalTypeContract.postgresTypesMatch(
                         field.dataType(), existing.get(field.name().toLowerCase(java.util.Locale.ROOT)).dataType()));
-                action = matches ? TargetAction.KEEP : TargetAction.REBUILD;
+                if (!matches) {
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.COLUMNS_CHANGED));
+                    continue;
+                }
+                if (recorded != null && !table.equals(recorded.get(id))) {
+                    targets.add(new TargetView(id, model.model().name(), table, TargetAction.REBUILD, TargetView.NOT_RECORDED));
+                    continue;
+                }
+                action = TargetAction.KEEP;
             }
             targets.add(new TargetView(id, model.model().name(), table, action));
         }

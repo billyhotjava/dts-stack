@@ -63,7 +63,7 @@ class ModelCheckServiceTest {
         when(lifecycle.compile(eq(TENANT), eq(ACTOR), eq(DIM), any(), any(), anyString()))
             .thenThrow(new ModelSpecException("MODEL_COMPILE_SQL_INVALID", "字段 code 不存在", ModelSpecException.Kind.UNPROCESSABLE));
         plan(new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWD, "等待 ODS 表接入数据：ods_patent", Map.of("waitingFor", List.of("ods_patent"))));
-        when(structures.inspectTargets(anyList(), anyMap())).thenReturn(List.of(
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
             new TargetView(DIM, "dim_type", "dim_type", TargetAction.KEEP),
             new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.CREATE),
             new TargetView(DWS, "dws_patent", "dws_patent", TargetAction.REBUILD)
@@ -90,10 +90,25 @@ class ModelCheckServiceTest {
     }
 
     @Test
+    void saysWhyATableWithoutABuildRecordIsRebuilt() {
+        resolve(node(DIM, "dim_type", ModelStatus.DRAFT));
+        plan();
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of(
+            new TargetView(DIM, "dim_type", "dim_type", TargetAction.REBUILD, TargetView.NOT_RECORDED)));
+
+        var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DIM), null));
+
+        assertThat(issues(result, DIM)).extracting(Issue::category, Issue::code, Issue::blocking)
+            .containsExactly(tuple(IssueCategory.TARGET, "TARGET_NOT_RECORDED", false));
+        assertThat(issues(result, DIM).getFirst().message()).contains("dim_type", "没有它构建成功的记录", "重建为空表");
+        assertThat(result.canBuild()).isTrue();
+    }
+
+    @Test
     void waitingForDataOrPublishingRequirementsDoNotStopTheBuild() {
         resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
         plan(new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWD, "等待", Map.of()));
-        when(structures.inspectTargets(anyList(), anyMap())).thenReturn(List.of());
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of());
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
 
@@ -105,7 +120,7 @@ class ModelCheckServiceTest {
     void anOdsTargetProblemAndAnUnreadableWarehouseStopTheBuild() {
         resolve(node(DWD, "ods_patent", ModelStatus.DRAFT));
         plan(new Blocker("ODS_TARGET_OWNERSHIP_REQUIRED", DWD, "ODS 目标表需要处理：ODS_TARGET_OWNERSHIP_REQUIRED", Map.of()));
-        when(structures.inspectTargets(anyList(), anyMap())).thenThrow(new IllegalStateException("connection refused"));
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenThrow(new IllegalStateException("connection refused"));
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
 
@@ -119,7 +134,7 @@ class ModelCheckServiceTest {
     void compilesEachImplementationRevisionOnceAndSkipsPublishedModels() {
         resolve(node(DIM, "dim_type", ModelStatus.PUBLISHED), node(DWD, "dwd_patent", ModelStatus.DRAFT));
         plan();
-        when(structures.inspectTargets(anyList(), anyMap())).thenReturn(List.of());
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of());
 
         var first = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DIM, DWD), null));
         service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DIM, DWD), null));
@@ -135,7 +150,7 @@ class ModelCheckServiceTest {
     void namesAnUpstreamProblemOutsideTheSelection() {
         resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
         plan(new Blocker("MODEL_MATERIALIZATION_CROSS_PLAN_UPSTREAM_NOT_CURRENT", DIM, "english", Map.of()));
-        when(structures.inspectTargets(anyList(), anyMap())).thenReturn(List.of());
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap())).thenReturn(List.of());
 
         var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
 
