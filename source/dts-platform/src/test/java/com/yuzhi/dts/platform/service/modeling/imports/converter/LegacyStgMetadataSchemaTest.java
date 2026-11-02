@@ -17,7 +17,7 @@ class LegacyStgMetadataSchemaTest {
         JsonNode metaSchema = mapper.readTree(getClass().getResourceAsStream("/modeling/dts-meta-v1.schema.json"));
         Set<String> allowed = new HashSet<>();
         metaSchema.at("/properties/modelType/enum").forEach(value -> allowed.add(value.asText()));
-        Path fixture = Path.of("../../worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-v4.zip");
+        Path fixture = Path.of("../../worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-v4.zip");
         assertThat(Files.exists(fixture)).isTrue();
         int legacyStg = 0;
         try (var zip = new ZipFile(fixture.toFile())) {

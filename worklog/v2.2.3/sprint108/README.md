@@ -10,7 +10,7 @@ ODS目标：在现有建模流程中检查旧表结构，默认保留数据完�
 
 ## 当前优先范围（2026-11-02）
 
-按用户要求，当前数据相关工作先集中于[数仓规划整改](../s10/it/planning/index.html)：分类与数据域、域内业务过程、数仓分层、集市内分析主题、建模归属联动和维护返回，承接 F2/S4/T01 的规划部分。
+按用户要求，当前数据相关工作先集中于[数仓规划整改](../s10/datagovernance/01-planning/index.html)：分类与数据域、域内业务过程、数仓分层、集市内分析主题、建模归属联动和维护返回，承接 F2/S4/T01 的规划部分。
 
 此前扩出的术语/关键数据项、共享维度与主数据、指标标准、质量运营、责任整改、来源 SLA、血缘和保留制度移入[F3 数据治理后续优化](features/F3-数据治理后续优化/README.md)。F3 为 DRAFT、待排期，0 Story/0 Task，不占本轮整改资源，也不作为本轮局部整改完成条件。F1 与 F2 既有任务编号、状态和历史证据保持不变；本次仅调整文档范围，没有程序实现或验收结果。
 
@@ -47,7 +47,7 @@ F2 的既有 ODS 设计路线先覆盖文件/API/数据库来源到 PostgreSQL �
 |---|---|
 | [F1 大屏重构 Feature（EPIC）](features/F1-大屏重构/README.md) | 统一范围、五个Story、依赖、历史编号映射与最终验收 |
 | [F2 数据建模完善与ODS迁移重建（EPIC）](features/F2-ODS兼容迁移与重建/README.md) | 6Story/24Task，旧ODS流程与dm原型补齐统一组织 |
-| [本轮数仓规划整改](../s10/it/planning/index.html) | 当前六项整改与八个待执行验收场景 |
+| [本轮数仓规划整改](../s10/datagovernance/01-planning/index.html) | 当前六项整改与八个待执行验收场景 |
 | [F3 数据治理后续优化](features/F3-数据治理后续优化/README.md) | 迁入治理扩展设计，DRAFT / 待排期，0Story/0Task |
 | [ODS 流程与共享设计](assets/03-ODS兼容迁移与重建流程设计.md) | 现有两条建模入口、结构预检、兼容迁移、显式重建和接入/下游恢复 |
 | [F2 ODS验收](it/F2-ODS兼容迁移与重建验收.md) / [DM验收](it/F2-dm原型补齐验收.md) | ODS22+DM24独立用例，全部NOT_RUN；原UI88和原型审阅不代替 |
@@ -144,17 +144,17 @@ F2累计6Story/24Task，原ODS9Task加本轮dm补齐15Task；人员、容量、�
 | L20 | 本模块 Liquibase 用四位序号命名：最新是 `0055_audit_outbox.xml`，`master.xml` 有 55 个 include | `src/main/resources/config/liquibase/` |
 | L21 | 后端写入校验 | `service/ScreenSpecValidator.java`（validateForWrite） |
 | L22 | 审计写法：`screenAuditService.log(screenId, userId, action, before, after, requestId)`；已有动作包括 `screen.create`、`screen.migrate`、`screen.rollback`。在 dts-admin 资源中没有搜到 `screen.*` 的登记 | `web/rest/ScreenResource.java:871,1089` |
-| L23 | 交付 JSON 用 `"databaseId": "{{DATABASE_ID}}"` 占位（设备跟踪屏有 15 处）；前端没有批量替换；后端遇到未替换的占位不会悄悄丢掉 SQL；交付步骤写的是“导入大屏，把 `{{DATABASE_ID}}` 绑定到实际查询数据库” | `worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json`；`service/AnalyticsConsumerClassificationService.java:758`；`worklog/v2.2.3/s10/it/README.md:39` |
+| L23 | 交付 JSON 用 `"databaseId": "{{DATABASE_ID}}"` 占位（设备跟踪屏有 15 处）；前端没有批量替换；后端遇到未替换的占位不会悄悄丢掉 SQL；交付步骤写的是“导入大屏，把 `{{DATABASE_ID}}` 绑定到实际查询数据库” | `worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json`；`service/AnalyticsConsumerClassificationService.java:758`；`worklog/v2.2.3/s10/_tools/datagovernance/reports/legacy/README-before-reorganization.md:39` |
 | L24 | 交付大屏共 19 个 JSON（PJM 12 张 + 旧设备屏 1 张、EQP 2 张、财务 4 张），每张 13–66 个组件，组件 id 全部是固定英文名，没有自动生成的 id。顶层 `id` 除两个设备跟踪屏为空外都有值（如 `gpmc-overview-v4`、`s10-fin-research-fund`），全部是 schemaVersion 1。最大的文件 86,856 字节（`gpmc-strategic-overview-v4.json`） | `worklog/v2.2.3/s10/it/{pjm,eqp,finance}/screens/` |
-| L25 | `it/README.md` 目前写着“大屏以 06patch 为准”：由 `sync_screens_from_06patch.py` 逐字节复制，`check_content.py` 发现复制件被改会报错 | `worklog/v2.2.3/s10/it/README.md:31-33` |
-| L26 | `check_screens.cjs` 用本分支前端的导入流程校验大屏 JSON | `worklog/v2.2.3/s10/it/README.md:53` |
+| L25 | `it/README.md` 目前写着“大屏以 06patch 为准”：由 `sync_screens_from_06patch.py` 逐字节复制，`check_content.py` 发现复制件被改会报错 | `worklog/v2.2.3/s10/_tools/datagovernance/reports/legacy/README-before-reorganization.md:31-33` |
+| L26 | `check_screens.cjs` 用本分支前端的导入流程校验大屏 JSON | `worklog/v2.2.3/s10/_tools/datagovernance/reports/legacy/README-before-reorganization.md:53` |
 | L27 | 生成脚本：`finance/screens/build_finance_screens.py`；`eqp/screens/build_risk_screen.py` 只作历史保留 | `worklog/v2.2.3/s10/it/` |
 | L28 | 可复用的前端部件：`components/DatabaseIdPicker.tsx`、`components/CreateScreenIntakeModal.tsx`、`components/VersionHistoryPanel.tsx`（512 行）、`components/GlobalVariableManager.tsx`；配置表单的自定义编辑器 `configSchema/editors/`（AxisConfigEditor、LegendConfigEditor、ColumnStyleEditor、`columnStyleSourceColumns.ts`） | `screens/` 下对应文件 |
 | L29 | 大屏密级分两层：`manual_classification_floor` 是人工设置的最低密级；`classification` 是实际密级，按大屏引用的数据来源向平台重新计算，不低于人工最低密级。创建、PUT 保存、回滚后都调用 `prepareScreenClassification` → `prepareScreenDraft`。来源没识别出来（如 `{{DATABASE_ID}}` 未绑定）记为 `BLOCKED_UNRESOLVED`，上游来源密级未定记为 `BLOCKED_UPSTREAM`，其他失败记为 `BLOCKED_SOURCE`；这时实际密级取“原实际密级”和“人工最低密级”中较高的，快照清空，导出被拒，预览和消费要求快照有效。编辑器里的密级只表示人工最低密级，走 `PATCH /{id}/classification`，后端拒绝降到实际密级以下。PUT 请求体里的 `classification` 不会被读取 | `web/rest/ScreenResource.java:806-819,962,1366-1409,2533-2547`；`service/AnalyticsConsumerClassificationService.java:245,291-355,407`；前端 `screens/components/screenHeader/ScreenHeader.tsx:581-600` |
 | L30 | 并发保存现状：编辑锁按用户判断（`currentBlockingLock(screenId, userId)`），同一用户在另一个标签页不受限。编辑器保存总带 `_conflict`（基线的 `updatedAt`、组件、变量、画布属性）；后端发现大屏的 `updatedAt` 晚于基线时，按组件做三方合并（组件增删也能正确处理），改到同一组件或同一属性时返回 409 `SCREEN_UPDATE_CONFLICT`。这套检查只覆盖组件、全局变量和画布的 7 个属性；`pages`、`carouselConfig`、`v2Spec`、`domainId` 不在内，旧基线保存时直接用请求体里的值。`ScreenResource` 类上有 `@Transactional`，但实体没有 `@Version`，保存时也不锁行 | `web/rest/ScreenResource.java:71,893-905,1868-1960,2041-2075`；`domain/AnalyticsScreen.java:19`；前端 `screens/components/screenHeader/ScreenHeader.tsx:568-572`、`screenHeader/helpers.ts:30-49` |
 | L31 | 设备甘特按数据库当天日期工作：`useEquipmentDay` 对同一个查询数据库、同一个查询上下文执行 `SELECT CURRENT_DATE AS equipment_today`，每 30 秒和窗口获得焦点时刷新；读不到时显示“无法读取数据源当前日期”，不退回电脑时间。日期通过 `EquipmentDateContext` 传给今日线、`resolveEquipmentTaskDates`（逾期/延期/提前天数）和明细弹窗。查询结果有计划完成、实际完成两列时，适配器按数据库当天重算状态，覆盖模型列 `delay_days`、`is_overdue_open` 等；没有这两列时才读模型列 | `project-cockpit/utils/useEquipmentDay.ts:10-60`；`project-cockpit/components/ProjectDetailGanttModal.tsx:69-86`；`project-cockpit/components/equipmentGanttDates.helpers.ts:17-40`；`project-cockpit/utils/equipmentGanttAdapter.ts:54-57,98-110` |
 | L32 | 除设备方式外，甘特图都在用电脑时间：项目汇总方式和 `renderMode=board` 的实际条“至今”终点、今日线用 `Date.now()`，时间轴也会拉到电脑当天；普通甘特图（不设 `renderMode`）用 `new Date()` 和 `Date.now()`。`resolveEquipmentTaskDates`、`buildEquipmentGanttProjects` 的 `now` 参数默认值是 `Date.now()`，漏传时会悄悄用电脑时间。只有数据库数据源的查询结果带 `databaseId`；组件库默认甘特是写在配置里的静态任务，项目管理指挥中心模板的甘特用接口数据源，两者都没有数据库可查日期。三张交付大屏的甘特都是数据库数据源，每屏一个。`specialCharts.tsx` 已有 787 行 | `project-cockpit/components/ProjectGanttBoard.tsx:471,480`；`HierarchicalGantt.tsx:154,473`；`GanttTimeline.tsx:77,145`；`equipmentGanttDates.helpers.ts:17`；`equipmentGanttAdapter.ts:52`；`screens/renderers/echarts/specialCharts.tsx:57-77,91,106-107`；`screens/hooks/useCardDataSource.ts:572`；`screens/componentLibrary.ts:67-78`；`screens/projectManagementCommandCenterTemplate.ts:636-643` |
-| L33 | 项目汇总甘特的延期天数取自模型列，前端不重算：交付屏 SQL 取 `COALESCE(d.delay_days, 0) AS "延期天数"`。`biz_dwd_project_node_v2` 是物化表，`delay_days` 在构建时算：已完成为“实际完成 − 计划完成”；未完成且计划日已过时为 `COALESCE(last_update_time, current_date) − plan_date`。没填过更新时间的未完成节点，延期天数停在构建那天 | `worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-execution-board-v4.json`（甘特 SQL）；`.../it/pjm/models/current/models/dwd/biz_dwd_project_node_v2.sql:1,32-39` |
+| L33 | 项目汇总甘特的延期天数取自模型列，前端不重算：交付屏 SQL 取 `COALESCE(d.delay_days, 0) AS "延期天数"`。`biz_dwd_project_node_v2` 是物化表，`delay_days` 在构建时算：已完成为“实际完成 − 计划完成”；未完成且计划日已过时为 `COALESCE(last_update_time, current_date) − plan_date`。没填过更新时间的未完成节点，延期天数停在构建那天 | `worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-execution-board-v4.json`（甘特 SQL）；`.../it/pjm/models/current/models/dwd/biz_dwd_project_node_v2.sql:1,32-39` |
 | L34 | 还有别的组件读建模当天的 `delay_days`、`is_due`：执行看板屏的逾期排行表 `gpmc-execution-top-overdue`（`delay_days`）、逾期率卡 `gpmc-execution-kpi-overdue-rate`（`is_due`）；战略总览屏 5 个组件；执行下钻屏 4 个组件。模型里的是否完成、是否超期完成、是否未完成来自完成情况字典，不依赖日期。执行看板屏现在的源头是 06patch `it/pjm/screens/gpmc-execution-board-v4.json` | `.../it/pjm/screens/current/project-management/gpmc-execution-board-v4.json`、`gpmc-strategic-overview-v4.json`、`gpmc-drill-execution-v4.json`；`biz_dwd_project_node_v2.sql:72-83`；`.../it/screens-from-06patch.json:74-75` |
 | L35 | 2026-10-31 S4调查基线为 `f00edb66e`，与L1–L34的历史基线分开。GitNexus CLI可启动，但门户query未给出可用执行流；本轮逐项读源码，未修改产品符号 | 84.99 `/opt/prod/s10/v2.2.3`；根AGENTS；S4共享设计§1 |
 | L36 | 大屏管理仍按domainId筛选；门户已有左侧目录、右侧已发布内容和全屏容器 | `screens/ScreensPage.tsx`、`DataPortalPage.tsx`、`PortalPreviewFrame.tsx` |

@@ -106,7 +106,7 @@ class DbtPackageDependencyCheckTest {
         Path repository = Path.of("").toAbsolutePath();
         while (repository != null && !Files.isRegularFile(repository.resolve("imgversion.conf"))) repository = repository.getParent();
         assertThat(repository).isNotNull();
-        byte[] delivered = Files.readAllBytes(repository.resolve("worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261019-integrated.zip"));
+        byte[] delivered = Files.readAllBytes(repository.resolve("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261019-integrated.zip"));
         var output = new java.io.ByteArrayOutputStream();
         try (
             var in = new java.util.zip.ZipInputStream(new java.io.ByteArrayInputStream(delivered));

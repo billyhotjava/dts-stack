@@ -28,7 +28,7 @@ class DbtArchiveInspectionReportProjectorTest {
     void reportsTheRealPjmArtifactArchiveAsImportable() throws Exception {
         Path module = Path.of("").toAbsolutePath().normalize();
         Path repository = module.endsWith(Path.of("source", "dts-platform")) ? module.getParent().getParent() : module;
-        Path fixture = repository.resolve("worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-v4.zip");
+        Path fixture = repository.resolve("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-v4.zip");
         org.junit.jupiter.api.Assumptions.assumeTrue(Files.isRegularFile(fixture), "PJM repository fixture is unavailable");
 
         ModelPackage modelPackage = inspector.inspect(

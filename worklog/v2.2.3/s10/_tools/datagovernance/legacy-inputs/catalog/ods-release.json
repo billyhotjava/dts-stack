@@ -1,0 +1,18 @@
+{
+  "packages": [
+    {
+      "domainPackage": "pjm",
+      "path": "../_tools/datagovernance/legacy-inputs/pjm/models/ods/pjm-ods-model.zip",
+      "sha256": "a8c926f3d33798d92521e6a910faa670d37a8b958b58de7b7ca1dc46493b4558",
+      "models": 14,
+      "sourceCommit": "0cbbf39b9bc3b9d507619d3dd3259a68aca5b5a3"
+    },
+    {
+      "domainPackage": "finance",
+      "path": "../_tools/datagovernance/legacy-inputs/finance/models/ods/finance-ods-model.zip",
+      "sha256": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513",
+      "models": 4,
+      "sourceCommit": "13230764787e01ce3b0ab2f079ffb259355d1bff"
+    }
+  ]
+}

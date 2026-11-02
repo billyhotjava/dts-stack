@@ -54,7 +54,7 @@ DTS_BUILD_TIMESTAMP=20261101221406 builds/dts-build.sh \
 
 该历史批次没有执行结果记录，GET该批次/apply返回404是“尚无应用结果”的既有接口约定；页面正确展示保留预览，不视为新的导入失败。JSON单独记录这一预期响应及浏览器控制台404；只有该精确路径和GET404被接受。切换页面取消一个未完成的汇总读取（net::ERR_ABORTED）也保留在记录中，没有实际接口500或页面脚本错误。
 
-历史预览保留原有诊断，不会在升级时重写。测试新逻辑须用最新[r3包](../../../s10/it/patent/models/patent-dbt-model-20261101-r3-integrated.zip)重新生成预览；现有专利模型在规划部公共层，重复导入应在所属部门进行。此轮只读验收未重新应用ZIP、创建模型或执行业务构建。真实r3导入/构建、Chrome95、现场HTTP和完整离线业务流程仍待单独验收。
+历史预览保留原有诊断，不会在升级时重写。测试新逻辑须用最新[r3包](../../../s10/datagovernance/06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip)重新生成预览；现有专利模型在规划部公共层，重复导入应在所属部门进行。此轮只读验收未重新应用ZIP、创建模型或执行业务构建。真实r3导入/构建、Chrome95、现场HTTP和完整离线业务流程仍待单独验收。
 
 截图：[目录](live-planning-catalog.png)、[贴源表筛选](live-source-filter.png)、[历史导入字段内容](live-retained-import-content.png)。
 

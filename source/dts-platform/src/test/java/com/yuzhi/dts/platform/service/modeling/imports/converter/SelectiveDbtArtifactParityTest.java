@@ -16,7 +16,7 @@ class SelectiveDbtArtifactParityTest {
         Path repository = Path.of("").toAbsolutePath();
         while (repository != null && !Files.isRegularFile(repository.resolve("imgversion.conf"))) repository = repository.getParent();
         assertThat(repository).isNotNull();
-        var fixture = repository.resolve("worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-v4.zip");
+        var fixture = repository.resolve("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-v4.zip");
         var limits = ModelImportLimits.defaults(); var mapper = new ObjectMapper();
         try (var archive = new SafeZipExtractor(limits).extract(
             new MockMultipartFile("archive", "pjm.zip", "application/zip", Files.readAllBytes(fixture)))) {

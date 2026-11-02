@@ -24,13 +24,13 @@ class ModelingIntegratedOdsBuildTest {
             "model.eqp_analytics_v1.ods_eqp_node_plan_import", artifacts)), List.of());
     }
     @Test void acceptsActualIntegratedOdsConfigurationWithoutAnySource() throws Exception {
-        String sql = Files.readString(repositoryFile("worklog/v2.2.3/s10/it/eqp/models/current/models/ods/ods_eqp_node_plan_import.sql"));
+        String sql = Files.readString(repositoryFile("worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt/models/ods/ods_eqp_node_plan_import.sql"));
         assertThatCode(() -> ModelingSqlReadSetGuard.requireDeclared(sql, List.of())).doesNotThrowAnyException();
     }
     @Test void acceptsIdenticalPlatformMaterializationAndInstalledDbtMacros() throws Exception {
         List<CandidateArtifact> artifacts = new ArrayList<>();
         artifacts.add(new CandidateArtifact("macros/dts_schema_only.sql", "fixture", schemaMacro()));
-        try (var zip = new ZipFile(repositoryFile("worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261017-integrated.zip").toFile())) {
+        try (var zip = new ZipFile(repositoryFile("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261017-integrated.zip").toFile())) {
             var manifestEntry = zip.stream().filter(e -> e.getName().endsWith("target/manifest.json")).findFirst().orElseThrow();
             var manifest = new ObjectMapper().readTree(zip.getInputStream(manifestEntry));
             for (String name : List.of("run_query", "statement")) {
@@ -53,9 +53,9 @@ class ModelingIntegratedOdsBuildTest {
     }
 
     @Test void acceptsTheActualEquipmentModelAndMacroClosure() throws Exception {
-        Path project = repositoryFile("worklog/v2.2.3/s10/it/eqp/models/current");
+        Path project = repositoryFile("worklog/v2.2.3/s10/datagovernance/03-modeling/eqp/dbt");
         List<CandidateArtifact> artifacts = new ArrayList<>();
-        try (var zip = new ZipFile(repositoryFile("worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261017-integrated.zip").toFile())) {
+        try (var zip = new ZipFile(repositoryFile("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261017-integrated.zip").toFile())) {
             var manifestEntry = zip.stream().filter(e -> e.getName().endsWith("target/manifest.json")).findFirst().orElseThrow();
             var manifest = new ObjectMapper().readTree(zip.getInputStream(manifestEntry));
             Set<String> macroIds = new LinkedHashSet<>();

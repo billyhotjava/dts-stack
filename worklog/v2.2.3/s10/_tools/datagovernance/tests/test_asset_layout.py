@@ -1,4 +1,5 @@
 """The governance layout must preserve the exact business delivery, independent of tooling."""
+import csv
 import hashlib
 import json
 import unittest
@@ -21,6 +22,16 @@ class GovernanceDeliveryPreservationTest(unittest.TestCase):
                 file = REPO / entry["destination"]
                 self.assertTrue(file.is_file(), str(file))
                 self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(), entry["sha256"])
+
+    def test_planning_codes_and_business_metadata_are_preserved(self):
+        baseline = json.loads(Path(__file__).with_name("business-baseline.json").read_text())
+        for entry in baseline["planningTables"]:
+            file = REPO / entry["destination"]
+            with file.open(encoding="utf-8-sig", newline="") as stream:
+                rows = list(csv.DictReader(stream))
+            self.assertEqual([{k: v for k, v in row.items() if k != "file"} for row in rows], entry["rows"])
+            for row in rows:
+                self.assertTrue((ASSETS / row["file"]).is_file(), row["file"])
 
     def test_business_directory_contains_no_engineering_scripts(self):
         self.assertTrue(ASSETS.is_dir())

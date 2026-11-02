@@ -561,7 +561,7 @@ class DbtScopedProjectServiceTest {
         var base = candidateEntry();
         List<DbtScopedProjectService.CandidateArtifact> artifacts = new java.util.ArrayList<>(base.artifacts());
         artifacts.add(artifact("macros/dts_schema_only.sql", macro));
-        try (var zip = new java.util.zip.ZipFile(repo.resolve("worklog/v2.2.3/s10/it/eqp/models/eqp-dbt-model-20261017-integrated.zip").toFile())) {
+        try (var zip = new java.util.zip.ZipFile(repo.resolve("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/eqp/models/eqp-dbt-model-20261017-integrated.zip").toFile())) {
             var entry = zip.stream().filter(e -> e.getName().endsWith("target/manifest.json")).findFirst().orElseThrow();
             var manifest = new com.fasterxml.jackson.databind.ObjectMapper().readTree(zip.getInputStream(entry));
             for (String name : List.of("run_query", "statement"))

@@ -1,0 +1,204 @@
+{
+  "assets": 261,
+  "modelCounts": {
+    "pjmIncludingEqp": 77,
+    "finance": 24,
+    "patent": 1
+  },
+  "metricCount": 93,
+  "fixtureRows": {
+    "ods_finance_aux_balance": 17,
+    "ods_finance_aux_balance_personal": 15,
+    "ods_finance_own_fund": 18,
+    "ods_finance_project_fund": 8,
+    "ods_eqp_node_plan_import": 83,
+    "ods_eqp_payment_plan": 48,
+    "ods_eqp_project_info": 20,
+    "ods_budget_v2": 25,
+    "ods_material_info_v2": 10,
+    "ods_progress_measure_v2": 10,
+    "ods_project_subject_domain_v2": 50,
+    "ods_quality_issue_v2": 10,
+    "ods_quality_measure_v2": 10,
+    "ods_risk_info_v2": 10,
+    "ods_risk_measure_v2": 10,
+    "ods_tech_state_measure_v2": 10,
+    "ods_tech_state_v2": 10
+  },
+  "screens": [
+    {
+      "file": "05-applications/pjm/drafts/gpmc-strategic-overview-v5-dark.json",
+      "queries": 20,
+      "relations": [
+        "biz_dwd_budget_v2",
+        "biz_dwd_project_node_v2",
+        "biz_dws_quality_monthly_v2",
+        "biz_dws_risk_monthly_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/drafts/gpmc-strategic-overview-v5-light.json",
+      "queries": 20,
+      "relations": [
+        "biz_dwd_budget_v2",
+        "biz_dwd_project_node_v2",
+        "biz_dws_quality_monthly_v2",
+        "biz_dws_risk_monthly_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
+      "queries": 13,
+      "relations": [
+        "biz_ads_eqp_tracking_board",
+        "biz_dwd_eqp_milestone",
+        "biz_dws_eqp_milestone_progress",
+        "biz_dws_eqp_payment_monthly"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-budget-board-v4.json",
+      "queries": 13,
+      "relations": [
+        "biz_dwd_budget_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-budget-v4.json",
+      "queries": 7,
+      "relations": [
+        "biz_dwd_budget_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
+      "queries": 8,
+      "relations": [
+        "biz_dwd_project_node_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-quality-v4.json",
+      "queries": 7,
+      "relations": [
+        "biz_dwd_quality_issue_v2",
+        "biz_dws_quality_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-risk-v4.json",
+      "queries": 7,
+      "relations": [
+        "biz_dwd_risk_info_v2",
+        "biz_dws_risk_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-tech-state-v4.json",
+      "queries": 7,
+      "relations": [
+        "biz_dwd_tech_state_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-execution-board-v4.json",
+      "queries": 13,
+      "relations": [
+        "biz_dwd_project_node_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-overview-v4.json",
+      "queries": 17,
+      "relations": [
+        "biz_ads_quality_kpi_v2",
+        "biz_ads_tech_state_kpi_v2",
+        "biz_dwd_budget_v2",
+        "biz_dwd_project_node_v2",
+        "biz_dws_progress_monthly_v2",
+        "biz_dws_quality_monthly_v2",
+        "biz_dws_risk_monthly_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-quality-board-v4.json",
+      "queries": 11,
+      "relations": [
+        "biz_dwd_project_node_v2",
+        "biz_dwd_quality_issue_v2",
+        "biz_dws_quality_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-risk-board-v4.json",
+      "queries": 12,
+      "relations": [
+        "biz_dwd_project_node_v2",
+        "biz_dwd_risk_info_v2",
+        "biz_dws_risk_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-strategic-overview-v4.json",
+      "queries": 19,
+      "relations": [
+        "biz_dwd_budget_v2",
+        "biz_dwd_project_node_v2",
+        "biz_dws_quality_monthly_v2",
+        "biz_dws_risk_monthly_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-tech-state-board-v4.json",
+      "queries": 13,
+      "relations": [
+        "biz_dwd_project_node_v2",
+        "biz_dwd_tech_state_v2",
+        "biz_dws_tech_state_monthly_v2"
+      ]
+    }
+  ],
+  "sqlQueryCount": 187,
+  "warehousePlanning": {
+    "menus": 5,
+    "dataDomains": 7,
+    "businessProcesses": 16,
+    "dataMarts": 3,
+    "subjectDomains": 14,
+    "packages": {
+      "pjm": {
+        "models": 63,
+        "odsTables": 10,
+        "screens": 14
+      },
+      "eqp": {
+        "models": 14,
+        "odsTables": 3,
+        "screens": 1
+      },
+      "finance": {
+        "models": 24,
+        "odsTables": 4,
+        "screens": 0
+      },
+      "patent": {
+        "models": 1,
+        "odsTables": 0,
+        "screens": 0
+      }
+    }
+  },
+  "odsStructure": {
+    "odsModels": 17,
+    "pjm": 13,
+    "finance": 4,
+    "buildMode": "SCHEMA_ONLY",
+    "writeMode": "existing model target; append only"
+  },
+  "scope": "static artifact consistency; runtime results are recorded separately"
+}

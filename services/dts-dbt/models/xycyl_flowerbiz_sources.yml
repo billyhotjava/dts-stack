@@ -10,7 +10,7 @@ sources:
 
       schema: public — 遵循 dts-stack 默认数据湖约定，所有层级（ODS/STG/DWD/DWS/ADS）
       落同一个 schema，靠表前缀（ods_ptr_mysql_*/xycyl_stg_*/xycyl_dwd_*/...）区分层次。
-      参考 worklog/v2.2.3/s10/it/pjm/models/dbt_model/models/pm_sources_v2.yml 的 schema=public 约定。
+      参考 worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/dbt_model/models/pm_sources_v2.yml 的 schema=public 约定。
     tables:
       - name: "flower_biz_info"
         identifier: "ods_ptr_mysql_t_flower_biz_info"

@@ -1,0 +1,63 @@
+{
+  "status": "DOCUMENT_REVIEW_PASS",
+  "reviewDate": "2026-11-02",
+  "scope": "WAREHOUSE_PLANNING_ONLY",
+  "basedOnCommit": "764ebd29c4e3eeae25760ff03f68566074cc399c",
+  "static": {
+    "passed": true,
+    "html": {
+      "worklog/v2.2.3/s10/datagovernance/01-planning/index.html": {
+        "sections": 8,
+        "links": 197,
+        "externalAssets": 0
+      },
+      "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/design.html": {
+        "sections": 8,
+        "links": 16,
+        "externalAssets": 0
+      }
+    },
+    "currentScopeItems": 6,
+    "productAcceptanceCases": 8,
+    "productAcceptanceStatus": "NOT_RUN",
+    "f3Status": "DRAFT_NOT_SCHEDULED",
+    "features": 3,
+    "stories": 11,
+    "tasks": 54,
+    "f3Stories": 0,
+    "f3Tasks": 0,
+    "existingTaskStatesPreserved": true,
+    "existingInlineScriptUnchanged": true,
+    "modelPackagesUnchanged": 4,
+    "newBrokenMarkdownLinks": 0
+  },
+  "browser": {
+    "passed": true,
+    "browser": "156.0.8078.79",
+    "checks": [
+      "主文档仅保留8章，治理扩展移出，模型字典默认折叠",
+      "只读附录可展开，99/128模型及业务筛选/重置正常",
+      "打印保持未展开附录折叠",
+      "当前规划→F3候选设计→返回规划的相对路径可用",
+      "两份HTML在1366/768/390宽度下无页面横向溢出"
+    ],
+    "scriptErrors": [],
+    "externalRequests": [],
+    "coreSections": 8,
+    "deferredSections": 8,
+    "modelRows": 128
+  },
+  "productAcceptance": "NOT_RUN",
+  "notPerformed": [
+    "程序修改",
+    "模型或数据库变更",
+    "构建与部署",
+    "真实产品页面和业务验收"
+  ],
+  "artifactSha256": {
+    "worklog/v2.2.3/s10/datagovernance/01-planning/index.html": "a58b3dbd9c63869f6d29ec9ebd7d80abe914c7e0e26ab1ea2c3cda1dda52aa16",
+    "worklog/v2.2.3/s10/datagovernance/01-planning/warehouse-planning-scope.json": "9c62ff8bba218e9f1b28a01a31e4792e9ea0e76c8ca5d652f15ce2e865e24812",
+    "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/design.html": "dd8c24e75a9a802ba94b5a3366739ca459f6a769ab07d60d58a373c6bd5b6fc1",
+    "worklog/v2.2.3/sprint108/features/F3-数据治理后续优化/governance-operating-plan.json": "a868bdbc553d59bdd166238b333a6cccfa8e53e03644758a2c97cdf0d0558a05"
+  }
+}

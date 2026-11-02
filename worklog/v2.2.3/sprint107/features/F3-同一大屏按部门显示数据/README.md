@@ -78,7 +78,7 @@
 | E12 | platform 会话在登录时固定部门和人员密级，续期时不更新；会话 30 分钟滑动续期，人一直在用，旧部门就一直有效 | [PortalOpaqueTokenIntrospector](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/security/session/PortalOpaqueTokenIntrospector.java#L51)、[PortalSessionRegistry](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/security/session/PortalSessionRegistry.java#L100) |
 | E13 | 部门键是编码和节点 ID 混用，由 F4 统一（FR06） | [F4](../F4-全平台统一部门编码/README.md) |
 | E14 | 平台资产权限中，研究所领导可读全部资产，研究所数据管理员可管理全部资产；工作台对研究所领导的说明是“所内大屏 / 全所” | [AssetPermissionService](../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/permission/AssetPermissionService.java#L118)、[KpiRow](../../../../../source/dts-platform-webapp/src/pages/workbench/components/KpiRow.tsx#L13) |
-| E15 | 大屏的 SQL 取自大屏配置，参数（`parameters`）与 SQL 分开提交；`it/` 中 pjm、eqp、finance、demo 的大屏都绑同一个查询数据库占位 `{{DATABASE_ID}}`，导入时绑定现场数据库（D-F3-08） | [useCardDataSource](../../../../../source/dts-platform-webapp/src/analytics/pages/screens/hooks/useCardDataSource.ts#L548)、[it/README](../../../s10/it/README.md) |
+| E15 | 大屏的 SQL 取自大屏配置，参数（`parameters`）与 SQL 分开提交；`it/` 中 pjm、eqp、finance、demo 的大屏都绑同一个查询数据库占位 `{{DATABASE_ID}}`，导入时绑定现场数据库（D-F3-08） | [useCardDataSource](../../../../../source/dts-platform-webapp/src/analytics/pages/screens/hooks/useCardDataSource.ts#L548)、[it/README](../../../s10/_tools/datagovernance/reports/legacy/README-before-reorganization.md) |
 
 PJM 包含 `dept`、`collab_dept`、`supervisor_dept` 等业务部门名称，部分 DWS 保留“项目 × 部门 × 月”粒度；还没有证明所有模型都能得到部门编码。模型的归属部门（信息部）不能当作业务记录的部门。模型包和已有构建问题见 [前端与导入验收记录](../../it/20261024-project-frontend-and-pjm-import.md)。
 

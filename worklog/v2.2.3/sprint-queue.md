@@ -211,4 +211,4 @@ F2 G0/G1=GAP、G2–G4=PENDING，22个用例全部NOT_RUN；默认保留数据�
 详见[设计04](sprint108/assets/04-dm原型差距与建模工作区补齐设计.md)和[审阅记录](sprint108/it/20261101-F2-dm原型差距/README.md)。原型多为静态/提示，已有真实标准/指标/代码/图能力不重复建设；默认覆盖表/FML/虚假成功不照搬。
 DM-R01–R15、DM-TC01–TC24已建，24项NOT_RUN；ODS22和UI88结果不回填。新增范围只规划，源码/测试、正式制品、部署、真实页面/业务验收未执行；G0/G1=GAP，G2–G4=PENDING。
 
-**2026-11-02 当前资源安排**：先完成[数仓规划整改](s10/it/planning/index.html)六项范围，承接 F2/S4/T01 的规划部分。新增治理标准、质量运营、责任与整改、SLA、血缘和保留制度移入 [F3](sprint108/features/F3-数据治理后续优化/README.md)，DRAFT、待排期、0Story/0Task。F1/F2原任务编号和状态保留，本次不增加开发工作量或工期承诺。
+**2026-11-02 当前资源安排**：先完成[数仓规划整改](s10/datagovernance/01-planning/index.html)六项范围，承接 F2/S4/T01 的规划部分。新增治理标准、质量运营、责任与整改、SLA、血缘和保留制度移入 [F3](sprint108/features/F3-数据治理后续优化/README.md)，DRAFT、待排期、0Story/0Task。F1/F2原任务编号和状态保留，本次不增加开发工作量或工期承诺。

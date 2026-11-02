@@ -22,8 +22,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 class PatentBuildReadSetCompatibilityTest {
     private static Path archive() throws Exception {
         Path repository = ModelingIntegratedOdsBuildTest.repositoryFile("imgversion.conf").getParent();
-        Path assets = repository.resolve("worklog/v2.2.3/s10/it");
-        var delivery = new ObjectMapper().readTree(assets.resolve("delivery-manifest.json").toFile());
+        Path assets = repository.resolve("worklog/v2.2.3/s10/datagovernance");
+        var delivery = new ObjectMapper().readTree(assets.resolve("06-delivery/delivery-manifest.json").toFile());
         return assets.resolve(delivery.path("modelPackages").path("patent").path("package").asText());
     }
 

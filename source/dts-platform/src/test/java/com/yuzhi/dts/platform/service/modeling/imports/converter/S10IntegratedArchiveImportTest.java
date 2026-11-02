@@ -115,7 +115,7 @@ class S10IntegratedArchiveImportTest {
     }
 
     private ModelPackage inspectIntegratedArchive() throws Exception {
-        Path relative = Path.of("worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261015-integrated.zip");
+        Path relative = Path.of("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-20261015-integrated.zip");
         Path archive = Files.isRegularFile(relative) ? relative : Path.of("../..").resolve(relative);
         return new DbtModelArchiveInspectService(mapper, new SafeZipExtractor()).inspect(
             new MockMultipartFile("archive", archive.getFileName().toString(), "application/zip", Files.readAllBytes(archive)));

@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 
 it("ships the device key hierarchy and keeps ancestor/no-plan rows in the authoritative screen", () => {
 	const source = readFileSync(
-		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"),
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json"),
 		"utf8",
 	);
 	const screen = JSON.parse(source);
@@ -20,11 +20,11 @@ it("ships the device key hierarchy and keeps ancestor/no-plan rows in the author
 
 it("keeps the dated EQP delivery equal to the 06patch screen in equipment tree mode", () => {
 	const source = readFileSync(
-		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/pjm/screens/current/eqp/gpmc-eqp-tracking-1014.json"),
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json"),
 		"utf8",
 	);
 	const delivered = readFileSync(
-		resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
+		resolve(process.cwd(), "../../worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json"),
 		"utf8",
 	);
 	expect(delivered).toBe(source);
@@ -44,7 +44,7 @@ it("keeps the dated EQP delivery equal to the 06patch screen in equipment tree m
 it("delivers the node status fields the equipment colors read, under the 06patch column names", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json"),
 			"utf8",
 		),
 	);
@@ -63,7 +63,7 @@ it("delivers the node status fields the equipment colors read, under the 06patch
 it("supplies the customer's completion dates and the existing derived planned start without an independent baseline", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json"),
 			"utf8",
 		),
 	);
@@ -77,7 +77,7 @@ it("supplies the customer's completion dates and the existing derived planned st
 it("ships the S10DC-190 layout: folded gantt, unfiltered node execution and emphasised overdue days", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json"),
 			"utf8",
 		),
 	);
@@ -98,7 +98,7 @@ it("ships the S10DC-190 layout: folded gantt, unfiltered node execution and emph
 it("lays the gantt across the middle and opens the contract detail popup from the device contract card", () => {
 	const screen = JSON.parse(
 		readFileSync(
-			resolve(process.cwd(), "../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json"),
+			resolve(process.cwd(), "../../worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json"),
 			"utf8",
 		),
 	);

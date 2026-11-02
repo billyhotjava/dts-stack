@@ -16,7 +16,7 @@
 
 ## 当前唯一专利交付包
 
-[patent-dbt-model-20261101-r3-integrated.zip](../../../s10/it/patent/models/patent-dbt-model-20261101-r3-integrated.zip)
+[patent-dbt-model-20261101-r3-integrated.zip](../../../s10/datagovernance/06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip)
 
 - 包源码提交：5f61a71550933ff109f0814897a5b2652ced191a。
 - SHA256：a6a068ef855d2e1d6fe28207ad34a1fe5fde8e22c768e63695f50319923e925d。
@@ -24,7 +24,7 @@
 - 用正式入口 build_other_domain_packages.py --domain patent --package-date 20261101-r3 和 deliver_model_packages.py 生成、交付；干净已提交源码，ARM64工具镜像严格取 imgversion.conf。
 - 删除三个旧专利ZIP及配套旧校验和/构建证据，见[退役清单](retired-packages.json)。历史可从Git追溯，其他领域交付保持原样。同步更新 manifest、delivery-manifest、content-index 与 CONTENT-SHA256SUMS。
 
-正式隔离QA证据：[包构建清单](../../../s10/it/patent/models/patent-integrated-build-evidence-20261101-r3.json)。network-none临时PostgreSQL完成parse、重复build、ODS单独重建保留原始行、100行Excel独立对账、重复接入200行、空表、异常日期/枚举和docs。19项dbt测试为18 PASS、1预期WARN，所有命令退出0；平台自身解析器读取6个可导入模型，无阻断性元数据诊断。没有向现场ODS执行DDL/DML。
+正式隔离QA证据：[包构建清单](../../../s10/datagovernance/06-delivery/packages/patent/patent-integrated-build-evidence-20261101-r3.json)。network-none临时PostgreSQL完成parse、重复build、ODS单独重建保留原始行、100行Excel独立对账、重复接入200行、空表、异常日期/枚举和docs。19项dbt测试为18 PASS、1预期WARN，所有命令退出0；平台自身解析器读取6个可导入模型，无阻断性元数据诊断。没有向现场ODS执行DDL/DML。
 
 ## 验证
 

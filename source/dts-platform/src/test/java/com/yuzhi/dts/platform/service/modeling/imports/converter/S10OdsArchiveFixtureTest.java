@@ -20,9 +20,9 @@ import org.springframework.mock.web.MockMultipartFile;
 /** Checks the delivered ZIPs through the actual archive inspector and canonical model projector. */
 class S10OdsArchiveFixtureTest {
     @ParameterizedTest
-    @CsvSource({"pjm,13", "finance,4"})
+    @CsvSource({"pjm,14", "finance,4"})
     void importsEveryOdsFromTheFormalPackage(String domain, int expected) throws Exception {
-        Path relative = Path.of("worklog/v2.2.3/s10/it", domain, "models/ods", domain + "-ods-model.zip");
+        Path relative = Path.of("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs", domain, "models/ods", domain + "-ods-model.zip");
         Path archive = Files.isRegularFile(relative) ? relative : Path.of("../..").resolve(relative);
         ObjectMapper mapper = new ObjectMapper();
         var service = new DbtModelArchiveInspectService(mapper, new SafeZipExtractor());

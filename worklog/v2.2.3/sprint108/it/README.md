@@ -138,6 +138,6 @@ F2累计6Story/24Task（2IN_PROGRESS、22DRAFT），新增S3–S5/15Task全部DR
 
 ## 2026-11-02 数仓规划范围收敛与 F3 分流
 
-当前只推进[数仓规划整改](../../s10/it/planning/index.html)六项范围；PLAN-TC01–TC08 见[当前清单](../../s10/it/planning/warehouse-planning-scope.json)，全部 NOT_RUN。它们是后续产品验收场景，不用本文档浏览器检查回填。
+当前只推进[数仓规划整改](../../s10/datagovernance/01-planning/index.html)六项范围；PLAN-TC01–TC08 见[当前清单](../../s10/datagovernance/01-planning/warehouse-planning-scope.json)，全部 NOT_RUN。它们是后续产品验收场景，不用本文档浏览器检查回填。
 
 其余治理标准、质量运营、SLA、血缘和保留设计移入 [F3](../features/F3-数据治理后续优化/README.md)，DRAFT / 待排期；0 Story / 0 Task，尚未建立或执行该能力的产品验收。本次仅检查文档范围、链接、计数和 HTML 阅读，未改程序或数据库，未构建部署。

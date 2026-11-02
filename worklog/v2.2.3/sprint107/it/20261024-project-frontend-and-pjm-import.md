@@ -36,7 +36,7 @@
 ## Chrome 模型导入
 
 - 使用用户提供的 gaoxin 账号正常登录，没有绕过认证或修改账号角色、人员密级。
-- 文件：[pjm-dbt-model-20261020-r2-integrated.zip](../../s10/it/pjm/models/pjm-dbt-model-20261020-r2-integrated.zip)。
+- 文件：[pjm-dbt-model-20261020-r2-integrated.zip](../../s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip)。
 - ZIP SHA256：6870a52309ebd5f43a4cf050b60652610d891cdcd218f9988ca26f7019811395。
 - 模型包原始正式构建源提交：bee8dacaa1631fd81229114afa49a85be199e870；本轮未改写 ZIP。模型原始源提交与本轮应用构建提交分别记录。
 - 首次识别：53 个可导入模型，192 个含测试的技术节点，结构阻断 0。SQL 模型节点总数为 73，不能把 192 当成 SQL 模型数。

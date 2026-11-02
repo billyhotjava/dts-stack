@@ -93,7 +93,7 @@ class ModelPackageOfflinePackTest {
     }
 
     private Path project() throws Exception {
-        Path fixture=Path.of("worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-v4.zip");
+        Path fixture=Path.of("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-v4.zip");
         if(!Files.exists(fixture)) fixture=Path.of("../..").resolve(fixture);
         Path destination=Files.createTempDirectory(workspace,"project-");
         try(var zip=new ZipInputStream(Files.newInputStream(fixture),StandardCharsets.UTF_8)) {

@@ -292,7 +292,7 @@ class S10UnboundIntegratedImportTest {
     }
 
     private ModelPackage inspect(boolean stripDomains) throws Exception {
-        Path relative = Path.of("worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261015-integrated.zip");
+        Path relative = Path.of("worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/pjm-dbt-model-20261015-integrated.zip");
         Path file = Files.isRegularFile(relative) ? relative : Path.of("../..").resolve(relative);
         byte[] bytes = Files.readAllBytes(file);
         assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))

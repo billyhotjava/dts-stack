@@ -18,7 +18,7 @@ class ModelOdsRuntimeCompatibilityTest {
     @Test
     void previouslyDeliveredPackageRemainsAReviewedRuntimeDependency() throws Exception {
         var path = ModelingIntegratedOdsBuildTest.repositoryFile(
-            "worklog/v2.2.3/s10/it/pjm/models/pjm-dbt-model-20261020-r2-integrated.zip");
+            "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/pjm/pjm-dbt-model-20261020-r2-integrated.zip");
         try (var zip = new ZipFile(path.toFile())) {
             var entry = zip.stream().filter(e -> e.getName().endsWith("macros/dts_schema_only.sql"))
                 .findFirst().orElseThrow();

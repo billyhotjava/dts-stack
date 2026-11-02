@@ -21,8 +21,8 @@ class PatentOfflineDeliveredPackageTest {
         }
         assertThat(repository).as("Run from the complete repository").isNotNull();
         var mapper = new ObjectMapper();
-        Path assets = repository.resolve("worklog/v2.2.3/s10/it");
-        var delivery = mapper.readTree(assets.resolve("delivery-manifest.json").toFile()).path("modelPackages").path("patent");
+        Path assets = repository.resolve("worklog/v2.2.3/s10/datagovernance");
+        var delivery = mapper.readTree(assets.resolve("06-delivery/delivery-manifest.json").toFile()).path("modelPackages").path("patent");
         Path fixture = assets.resolve(delivery.path("package").asText());
         byte[] bytes = Files.readAllBytes(fixture);
         assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes)))

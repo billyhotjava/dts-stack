@@ -120,6 +120,6 @@ F3 只做上述六项治理补齐。F2 已有的标准字段引用、指标三�
 - [development-scope.json](development-scope.json)：范围、入口、依赖、约束及验收用例。
 - [page-capability-matrix.json](page-capability-matrix.json)：六项对应的菜单、路由、现有控件、调用链与待补差异。
 - [治理研究清单](governance-operating-plan.json)：较宽的历史研究材料，仅在上述六项范围内取用；超出部分不自动进入 F3 开发。
-- [当前数仓规划整改](../../../s10/it/planning/index.html)：当前优先工作保持不变。
+- [当前数仓规划整改](../../../s10/datagovernance/01-planning/index.html)：当前优先工作保持不变。
 
 本次补齐 F3 页面、控件与源码调用对照，未改产品程序、模型、数据库、镜像或部署，未执行产品验收。

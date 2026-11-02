@@ -28,8 +28,11 @@ class ModelArchiveDeliveredPackagesTest {
         }
         assertThat(repository).as("Run acceptance tests from the complete Git repository").isNotNull();
         Path fixture = repository.resolve(
-            "worklog/v2.2.3/s10/it/" + domain + "/models/" + domain + "-dbt-model-20261020-r2-integrated.zip"
+            "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/" + domain + "/models/" + domain + "-dbt-model-20261020-r2-integrated.zip"
         );
+        if (!Files.isRegularFile(fixture)) {
+            fixture = repository.resolve("worklog/v2.2.3/s10/datagovernance/06-delivery/packages/" + domain + "/" + domain + "-dbt-model-20261020-r2-integrated.zip");
+        }
         assertThat(fixture).isRegularFile();
         byte[] bytes = Files.readAllBytes(fixture);
         assertThat(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes))).isEqualTo(expectedChecksum);

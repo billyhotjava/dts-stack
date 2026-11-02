@@ -7,7 +7,7 @@
  * - 不打扰: ℹ️ 默认浅色,hover 才展开;支持键盘焦点(a11y)
  * - 阈值感知: 根据 thresholds.rule 自动着色当前值
  *
- * 数据来源: worklog/v2.2.3/s10/it/pjm/models/metric-registry.json
+ * 数据来源: worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/pjm/models/metric-registry.json
  */
 
 import { Popover } from "antd";

@@ -465,7 +465,7 @@ const load = (path: string) =>
 describe("delivered screens (TC09, TC10)", () => {
 	it("merges equipment tracking r2 → r3 over on-site changes without a conflict", () => {
 		const r2 = load("../../worklog/v2.2.3/sprint108/it/fixtures/gpmc-eqp-tracking-20261026-r2.json");
-		const r3 = load("../../worklog/v2.2.3/s10/it/eqp/screens/gpmc-eqp-tracking-20261026-r3.json");
+		const r3 = load("../../worklog/v2.2.3/s10/datagovernance/05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json");
 		const site = JSON.parse(JSON.stringify(r2).split(`"${DATABASE_PLACEHOLDER}"`).join("7")) as ScreenConfig;
 		const gantt = site.components.find((item) => item.id === "eqp-gantt") as ScreenComponent;
 		gantt.y += 12;
@@ -490,7 +490,7 @@ describe("delivered screens (TC09, TC10)", () => {
 	});
 
 	it("merges the 66-component overview screen within 200 ms", () => {
-		const base = load("../../worklog/v2.2.3/s10/it/pjm/screens/current/project-management/gpmc-overview-v4.json");
+		const base = load("../../worklog/v2.2.3/s10/datagovernance/05-applications/pjm/current/gpmc-overview-v4.json");
 		expect(base.components.length).toBeGreaterThanOrEqual(60);
 		const local = JSON.parse(JSON.stringify(base)) as ScreenConfig;
 		const incoming = JSON.parse(JSON.stringify(base)) as ScreenConfig;

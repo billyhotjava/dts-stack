@@ -17,7 +17,7 @@ class PatentDeliveredPackageImportTest {
     void currentOnlyPatentPackageIsConvertibleAndPreservesTheExistingDimensionIdentity() throws Exception {
         Path root = Path.of("").toAbsolutePath();
         while (!Files.exists(root.resolve(".git"))) root = root.getParent();
-        Path models = root.resolve("worklog/v2.2.3/s10/it/patent/models");
+        Path models = root.resolve("worklog/v2.2.3/s10/datagovernance/06-delivery/packages/patent");
         java.util.List<Path> archives;
         try (var paths = Files.list(models)) {
             archives = paths.filter(p -> p.toString().endsWith(".zip")).toList();
