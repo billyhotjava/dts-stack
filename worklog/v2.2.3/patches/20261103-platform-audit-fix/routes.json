@@ -1,0 +1,352 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs",
+    "code": "PLATFORM_MODEL_SPEC_LIST",
+    "title": "查看模型列表",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/creation-context",
+    "code": "PLATFORM_MODEL_CONTEXT_VIEW",
+    "title": "查看建模上下文",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-specs/workbench-summaries",
+    "code": "PLATFORM_MODEL_SUMMARY_QUERY",
+    "title": "查询模型工作台摘要",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/([^/]+)",
+    "code": "PLATFORM_MODEL_SPEC_VIEW",
+    "title": "查看模型详情",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/([^/]+)/revisions/[^/]+",
+    "code": "PLATFORM_MODEL_SPEC_REVISION_VIEW",
+    "title": "查看模型版本",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/([^/]+)/stage-gates",
+    "code": "PLATFORM_MODEL_SPEC_GATES_VIEW",
+    "title": "查看模型阶段检查",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/([^/]+)/dependencies",
+    "code": "PLATFORM_MODEL_SPEC_DEPENDENCIES_VIEW",
+    "title": "查看模型依赖",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/dimension-definitions",
+    "code": "PLATFORM_DIMENSION_LIST",
+    "title": "查看维度定义列表",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/dimension-definitions/([^/]+)",
+    "code": "PLATFORM_DIMENSION_VIEW",
+    "title": "查看维度定义详情",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/standards",
+    "code": "PLATFORM_STANDARD_LIST",
+    "title": "查看数据标准列表",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/standards/([^/]+)",
+    "code": "PLATFORM_STANDARD_VIEW",
+    "title": "查看数据标准详情",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans",
+    "code": "PLATFORM_PLAN_LIST",
+    "title": "查看数仓规划列表",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/([^/]+)",
+    "code": "PLATFORM_PLAN_VIEW",
+    "title": "查看数仓规划详情",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/([^/]+)/materialization-plans/preview",
+    "code": "PLATFORM_MATERIALIZATION_PREVIEW",
+    "title": "预览模型物化计划",
+    "kind": "QUERY",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "GET",
+    "path": "/api/sql/saved-queries",
+    "code": "PLATFORM_SQL_SAVED_QUERY_LIST",
+    "title": "查看已保存查询列表",
+    "kind": "QUERY",
+    "module": "sql.workbench",
+    "label": "SQL 工作台",
+    "resource": "explore.savedQuery"
+  },
+  {
+    "method": "GET",
+    "path": "/api/sql/query-datasets/published",
+    "code": "PLATFORM_SQL_QUERY_DATASET_LIST",
+    "title": "查看可查询数据集列表",
+    "kind": "QUERY",
+    "module": "sql.workbench",
+    "label": "SQL 工作台",
+    "resource": "catalog.dataset"
+  },
+  {
+    "method": "GET",
+    "path": "/api/sql/saved-queries/([^/]+)",
+    "code": "PLATFORM_SQL_SAVED_QUERY_VIEW",
+    "title": "查看已保存查询",
+    "kind": "QUERY",
+    "module": "sql.workbench",
+    "label": "SQL 工作台",
+    "resource": "explore.savedQuery"
+  },
+  {
+    "method": "GET",
+    "path": "/api/infra/data-source-selections",
+    "code": "PLATFORM_DATA_SOURCE_SELECTION",
+    "title": "查看数据源选择",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks/list",
+    "code": "PLATFORM_INGESTION_TASK_LIST",
+    "title": "查看接入任务列表",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks",
+    "code": "PLATFORM_INGESTION_TASKS",
+    "title": "查看接入任务",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks/executions/governance-overview",
+    "code": "PLATFORM_INGESTION_GOVERNANCE",
+    "title": "查看接入治理概览",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks/executions/observability",
+    "code": "PLATFORM_INGESTION_OBSERVABILITY",
+    "title": "查看接入运行观测",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/connectors/capabilities",
+    "code": "PLATFORM_CONNECTOR_CAPABILITY",
+    "title": "查看连接器能力",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/default-destination",
+    "code": "PLATFORM_INGESTION_DEFAULT",
+    "title": "查看默认接入目标",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/templates",
+    "code": "PLATFORM_INGESTION_TEMPLATE",
+    "title": "查看接入模板",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/etl/dbt/sync/status",
+    "code": "PLATFORM_DBT_SYNC_STATUS",
+    "title": "查看模型同步状态",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/development/scripts",
+    "code": "PLATFORM_DEVELOPMENT_SCRIPT_LIST",
+    "title": "查看开发脚本列表",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks/([^/]+)",
+    "code": "PLATFORM_INGESTION_TASK_VIEW",
+    "title": "查看接入任务详情",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks/([^/]+)/executions/latest",
+    "code": "PLATFORM_INGESTION_TASK_EXECUTION_VIEW",
+    "title": "查看接入任务最新执行",
+    "kind": "QUERY",
+    "module": "foundation.integration",
+    "label": "数据接入与开发",
+    "resource": "integration_task"
+  },
+  {
+    "method": "GET",
+    "path": "/api/catalog/tables",
+    "code": "PLATFORM_CATALOG_TABLE_LIST",
+    "title": "查看数据表资产",
+    "kind": "QUERY",
+    "module": "catalog.assets",
+    "label": "数据资产目录",
+    "resource": "catalog.dataset"
+  },
+  {
+    "method": "GET",
+    "path": "/api/catalog/assets-v2",
+    "code": "PLATFORM_CATALOG_ASSET_LIST",
+    "title": "浏览数据资产目录",
+    "kind": "QUERY",
+    "module": "catalog.assets",
+    "label": "数据资产目录",
+    "resource": "catalog.dataset"
+  },
+  {
+    "method": "GET",
+    "path": "/api/catalog/access/requests/mine",
+    "code": "PLATFORM_CATALOG_ACCESS_REQUEST_LIST",
+    "title": "查看我的数据集访问申请",
+    "kind": "QUERY",
+    "module": "catalog.assets",
+    "label": "数据资产目录",
+    "resource": "catalog.dataset"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/[^/]+/release-candidates/([^/]+)/publish",
+    "code": "PLATFORM_RELEASE_CANDIDATE_PUBLISH",
+    "title": "发布模型候选版本",
+    "kind": "PUBLISH",
+    "module": "modeling.models",
+    "label": "模型工作台",
+    "resource": "model_spec"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/([^/]+)/release-candidates/structure-builds",
+    "code": "PLATFORM_STRUCTURE_BUILD_START",
+    "title": "启动模型结构构建",
+    "kind": "EXECUTE",
+    "module": "modeling.plan",
+    "label": "数据规划",
+    "resource": "modeling.plan"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/([^/]+)/release-candidates/build-waits",
+    "code": "PLATFORM_BUILD_WAIT_LIST",
+    "title": "查看模型构建等待",
+    "kind": "QUERY",
+    "module": "modeling.plan",
+    "label": "数据规划",
+    "resource": "modeling.plan"
+  }
+]

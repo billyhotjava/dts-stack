@@ -1,0 +1,28 @@
+{
+  "browser": "external Chrome/156.0.8078.79",
+  "connection": "CDP 127.0.0.1:9458",
+  "admin": {
+    "origin": "https://biadmin.test.yuzhicloud.com",
+    "account": "auditadmin",
+    "login": "PASS",
+    "page": "/admin/audit",
+    "audit_table": "visible",
+    "sample": {
+      "action": "发布plans",
+      "module": "未分类业务操作",
+      "result": "FAILED",
+      "status": 409,
+      "targetId": "structure-builds",
+      "classificationReason": "NO_CATALOG_MATCH"
+    },
+    "scope": "current deployment baseline; patched build not deployed"
+  },
+  "platform": {
+    "origin": "https://bi.test.yuzhicloud.com",
+    "login": "BLOCKED_BY_ROLE_POLICY",
+    "reason": "UI prohibits sysadmin/authadmin/auditadmin from business platform",
+    "required": "authorized business user login through external Chrome"
+  },
+  "secrets_saved": false,
+  "historical_records_modified": false
+}

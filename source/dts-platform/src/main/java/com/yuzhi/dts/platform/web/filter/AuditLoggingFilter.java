@@ -76,6 +76,8 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
     private final ObjectProvider<AuditForwarderService> auditServiceProvider;
     private final AuditFlowManager flowManager;
     private final boolean accessLogEnabled;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private io.micrometer.core.instrument.MeterRegistry auditMetrics = new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
 
     public AuditLoggingFilter(
         ObjectProvider<AuditForwarderService> auditServiceProvider,
@@ -134,11 +136,17 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
             failure = ex;
             throw ex;
         } finally {
-            try { responseWrapper.copyBodyToResponse(); } catch (Exception ignore) {}
             try {
                 boolean alreadyAudited = wasDomainAuditMarked();
                 boolean fallbackRequested = consumeFallbackRequest();
                 PendingAuditEvent event = buildEvent(wrapper, responseWrapper, System.nanoTime() - start);
+                if (failure != null) {
+                    event.result = "FAILED";
+                    event.payload = new HashMap<>((Map<String, Object>) event.payload);
+                    ((Map<String, Object>) event.payload).put("status", responseWrapper.getStatus() >= 400 ? responseWrapper.getStatus() : 500);
+                    ((Map<String, Object>) event.payload).put("errorCode", "UNHANDLED_REQUEST_EXCEPTION");
+                }
+                alreadyAudited = alreadyAudited && com.yuzhi.dts.platform.service.audit.AuditRequestContext.wasDomainAudited(event.result);
                 boolean suppressed = shouldSuppressAudit(wrapper, event);
                 // Auto-enable fallback for write operations (POST/PUT/DELETE/PATCH)
                 // so that even if business code forgets to call AuditService, a basic HTTP-level
@@ -165,20 +173,8 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
                         } else if (log.isDebugEnabled()) {
                             log.debug("Skip HTTP fallback audit for actor='{}', uri={}", actor, request.getRequestURI());
                         }
-                    } else if (log.isTraceEnabled()) {
-                        log.trace(
-                            "AuditForwarderService not available or fallback not requested (fallbackRequested={}, alreadyAudited={}, uri={})",
-                            fallbackRequested,
-                            alreadyAudited,
-                            request.getRequestURI()
-                        );
                     } else {
-                        log.trace("Audit fallback bypassed for {} {} (fallbackRequested={}, alreadyAudited={}, suppressed={})",
-                            request.getMethod(),
-                            request.getRequestURI(),
-                            fallbackRequested,
-                            alreadyAudited,
-                            suppressed);
+                        throw new IllegalStateException("AuditForwarderService is unavailable");
                     }
                 }
                 Map<String, Object> flowSummary = new HashMap<>();
@@ -190,9 +186,9 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
                 flowSummary.put("result", event.result);
                 if (failure != null) {
                     flowSummary.put("exception", failure.getClass().getSimpleName());
-                    flowSummary.put("errorMessage", failure.getMessage());
+                    flowSummary.put("errorCode", "UNHANDLED_REQUEST_EXCEPTION");
                 }
-                AuditStage effectiveStage = declaredStage;
+                AuditStage effectiveStage = "FAILED".equalsIgnoreCase(event.result) ? AuditStage.FAIL : declaredStage;
                 if (flowContext != null && effectiveStage == null) {
                     effectiveStage = "FAILED".equalsIgnoreCase(event.result) ? AuditStage.FAIL : AuditStage.SUCCESS;
                 }
@@ -222,10 +218,17 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
                     );
                 }
             } catch (Exception ex) {
-                log.warn("Failed to record audit trail for {} {}", request.getMethod(), request.getRequestURI(), ex);
+                auditMetrics.counter("dts.platform.audit.record.failure").increment();
+                log.error("event=platform_request_audit_failed method={} uri={} failureType={}", request.getMethod(), request.getRequestURI(), ex.getClass().getSimpleName());
+                if (!response.isCommitted()) response.setHeader("X-DTS-Audit-Status", "unavailable");
             } finally {
                 if (flowOwned) {
                     flowManager.clear();
+                }
+                try { responseWrapper.copyBodyToResponse(); }
+                catch (IOException copyFailure) {
+                    if (failure == null) throw copyFailure;
+                    log.error("event=platform_response_copy_failed uri={}", request.getRequestURI());
                 }
             }
         }
@@ -267,7 +270,7 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         if (!StringUtils.hasText(uri) || !uri.startsWith("/api/")) {
             return false;
         }
-        if (isSupplementaryQuery(request)) {
+        if (!"FAILED".equalsIgnoreCase(event.result) && isSupplementaryQuery(request)) {
             return false;
         }
         return StringUtils.hasText(event.action) && StringUtils.hasText(event.module);
@@ -295,6 +298,9 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         event.occurredAt = Instant.now();
         event.actor = SecurityUtils.getCurrentUserLogin().orElse("");
         event.actorRole = resolvePrimaryAuthority();
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        event.actorRoles = authentication == null ? List.of() : authentication.getAuthorities().stream()
+            .map(GrantedAuthority::getAuthority).distinct().sorted().toList();
         String uri = request.getRequestURI();
         String[] seg = splitSegments(uri);
         String module = resolveModuleFromSegments(seg);
@@ -330,6 +336,9 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         payload.put("requestSize", request.getContentLengthLong());
         event.payload = payload;
         applySemanticHints(event, request, defaultResourceId);
+        com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog.apply(request.getMethod(), request.getRequestURI(), event);
+        event.metadata = new java.util.LinkedHashMap<>(event.metadata == null ? Map.of() : event.metadata);
+        event.metadata.put("queryFingerprint", com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog.queryFingerprint(request));
         if (!StringUtils.hasText(event.resourceId) && !event.disableDefaultResourceFallback) {
             event.resourceId = defaultResourceId;
         }
@@ -337,7 +346,7 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
     }
 
     private boolean shouldSuppressAudit(ContentCachingRequestWrapper request, PendingAuditEvent event) {
-        if (request != null && isSupplementaryQuery(request)) {
+        if (request != null && !"FAILED".equalsIgnoreCase(event.result) && isSupplementaryQuery(request)) {
             return true;
         }
         String actor = event.actor;
@@ -358,11 +367,6 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
         String method = request.getMethod();
         if (!StringUtils.hasText(uri) || !StringUtils.hasText(method)) {
             return false;
-        }
-        if ("GET".equalsIgnoreCase(method) && uri.startsWith("/api/modeling/")) {
-            // 建模读取接口不记录 HTTP fallback；建模写操作仅在领域审计成功标记后去重，
-            // 未显式审计的写操作仍由 fallback 留下尽力而为的审计轨迹。
-            return true;
         }
         if (!"GET".equalsIgnoreCase(method)) {
             return false;

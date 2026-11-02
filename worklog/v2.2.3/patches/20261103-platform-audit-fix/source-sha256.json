@@ -1,0 +1,16 @@
+{
+  "source/dts-common/src/main/resources/config/audit-action-catalog.json": "580e00468cf43cd1e43befa7ab091f2d1cdf601b4953b31e226ed2a0461d630b",
+  "source/dts-platform/src/main/docker/dts-common-fallback/src/main/resources/config/audit-action-catalog.json": "580e00468cf43cd1e43befa7ab091f2d1cdf601b4953b31e226ed2a0461d630b",
+  "source/dts-admin/src/main/docker/dts-common-fallback/src/main/resources/config/audit-action-catalog.json": "580e00468cf43cd1e43befa7ab091f2d1cdf601b4953b31e226ed2a0461d630b",
+  "source/dts-admin/src/main/resources/config/liquibase/master.xml": "6ffd64c1069fb6cb8d04bcf797245656ba4e65908fd391a91dc801f0f23267cb",
+  "source/dts-admin/src/main/resources/config/liquibase/changelog/20261103-01_platform_audit_coverage.xml": "a278dcf367419151de1014947d17fc75619604e1eebc91f1c974eb74b69f61dd",
+  "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/PlatformAuditCatalogPostgresTest.java": "4e1c5138226522806bf1b13f4166083f544f046ec45cb8f6deeddc4b63061d56",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java": "f326c7e3e7b64d7c7fb3fadd95584fed4a7991e260422b4144d0f1a668cd63db",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditRequestContext.java": "fc1bd37630a43d2e99d1b27fd84d777168892f944b1abd409bcee540332f7307",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditService.java": "b43d3fdb6c2a759f84f6e77829c33ae47ba8d57d7c992b1dec22175fae87d182",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/PlatformHttpAuditCatalog.java": "cb4bac31b1484b47c25de59fc49a7fdb585ee5ed07792e5548a320c30bce7709",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelingPermissionAudit.java": "61f96b089aff6e0f60a4000d3b358e8829bbaceba74b14105ac75805788f78e9",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/filter/AuditLoggingFilter.java": "4423425d992e21ef45de03a80c3d07af897c638091e2f73e2b1ee6df1f0e94d2",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlWorkbenchResource.java": "4316a1b5c2d9c235320eac9e855a07872469ca947007a4753210f7066d32411f",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/audit/PlatformAuditRepairTest.java": "a39b334fd6bb42e837089db439ecc32bb65d6be342dbf8a1d425378a8e971017"
+}

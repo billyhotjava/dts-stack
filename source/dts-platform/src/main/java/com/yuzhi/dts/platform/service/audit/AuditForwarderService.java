@@ -49,6 +49,7 @@ public class AuditForwarderService {
         public Instant occurredAt;
         public String actor;
         public String actorRole;
+        public java.util.List<String> actorRoles;
         public String actorName;
         public String module;
         public String action;
@@ -75,6 +76,7 @@ public class AuditForwarderService {
     private final PlatformAuditOutboxRepository outbox;
     private final ObjectMapper objectMapper;
     private final AuditTenantResolver tenantResolver;
+    private final Object[] readLocks = java.util.stream.Stream.generate(Object::new).limit(64).toArray();
     private final ConcurrentHashMap<String, Long> recentReadEvents = new ConcurrentHashMap<>();
 
     public AuditForwarderService(
@@ -188,19 +190,22 @@ public class AuditForwarderService {
             }
             return null;
         }
-        if (applyReadDedupe && shouldSkipByDedupe(event)) {
-            if (log.isDebugEnabled()) {
-                log.debug(
-                    "Deduplicated audit event within {}ms window actor={} action={} resourceId={} uri={}",
-                    READ_DEDUPE_WINDOW.toMillis(),
-                    event.actor,
-                    event.action,
-                    event.resourceId,
-                    event.requestUri
-                );
+        if (applyReadDedupe && isSuccessfulRead(event)) {
+            String key = dedupKey(event);
+            synchronized (readLocks[Math.floorMod(key.hashCode(), readLocks.length)]) {
+                if (shouldSkipByDedupe(event)) return null;
+                UUID receipt = enqueue(event, strict);
+                if (receipt != null) {
+                    recentReadEvents.put(key, System.currentTimeMillis());
+                    if (recentReadEvents.size() > READ_DEDUPE_MAX_SIZE) pruneDedupeCache(System.currentTimeMillis());
+                }
+                return receipt;
             }
-            return null;
         }
+        return enqueue(event, strict);
+    }
+
+    private UUID enqueue(PendingAuditEvent event, boolean strict) {
         Instant occurredAt = event.occurredAt != null ? event.occurredAt : Instant.now();
         String eventId = StringUtils.hasText(event.eventId) ? event.eventId.trim() : UUID.randomUUID().toString();
         Map<String, Object> body = AuditPayloadSanitizer.sanitize(toRequestBody(event, eventId, occurredAt));
@@ -251,6 +256,7 @@ public class AuditForwarderService {
         body.put("occurredAt", occurredAt.toString());
         body.put("actor", event.actor);
         if (StringUtils.hasText(event.actorRole)) body.put("actorRole", event.actorRole);
+        if (event.actorRoles != null && !event.actorRoles.isEmpty()) body.put("actorRoles", event.actorRoles);
         if (StringUtils.hasText(event.actorName)) body.put("actorName", event.actorName);
         body.put("module", defaultString(event.module, "GENERAL"));
         body.put("action", defaultString(event.action, "UNKNOWN"));
@@ -339,20 +345,34 @@ public class AuditForwarderService {
         return StringUtils.hasText(raw) ? raw.trim().replace('_', ' ').toUpperCase(Locale.ROOT) : "";
     }
 
-    private boolean shouldSkipByDedupe(PendingAuditEvent event) {
-        if (event == null || READ_DEDUPE_WINDOW.isZero() || READ_DEDUPE_WINDOW.isNegative() || !isReadLike(event)) {
-            return false;
+    private boolean isSuccessfulRead(PendingAuditEvent event) {
+        if (event == null || !"SUCCESS".equalsIgnoreCase(event.result) || !isReadLike(event)) return false;
+        String action = defaultString(event.action, "").toLowerCase(Locale.ROOT);
+        return !"EXPORT".equalsIgnoreCase(event.operationType) && !"DOWNLOAD".equalsIgnoreCase(event.operationType)
+            && !action.contains("导出") && !action.contains("下载") && !action.contains("export") && !action.contains("download");
+    }
+
+    private String dedupKey(PendingAuditEvent event) {
+        try {
+            Map<String, Object> context = new LinkedHashMap<>();
+            context.put("actor", event.actor); context.put("roles", event.actorRoles); context.put("role", event.actorRole);
+            context.put("ip", event.clientIp); context.put("agent", event.clientAgent);
+            context.put("summary", event.summary); context.put("kind", event.operationType);
+            context.put("action", event.action); context.put("module", event.module);
+            context.put("resource", event.resourceType); context.put("id", event.resourceId);
+            context.put("uri", event.requestUri); context.put("method", event.httpMethod);
+            context.put("metadata", event.metadata); context.put("payload", event.payload);
+            context.put("attributes", event.attributes);
+            return sha256(serializeCanonical(context));
+        } catch (RuntimeException failure) {
+            return UUID.randomUUID().toString(); // Preserve evidence when a fingerprint cannot be computed.
         }
-        String actor = defaultString(event.actor, "");
-        if (!StringUtils.hasText(actor)) return false;
-        String resourceKey = firstNonBlank(event.resourceId, event.requestUri, event.action);
-        if (!StringUtils.hasText(resourceKey)) return false;
-        String key = actor + '|' + defaultString(event.module, "") + '|' + defaultString(event.action, "") + '|' + resourceKey;
-        long now = System.currentTimeMillis();
-        Long previous = recentReadEvents.put(key, now);
-        if (previous != null && (now - previous) <= READ_DEDUPE_WINDOW.toMillis()) return true;
-        if (recentReadEvents.size() > READ_DEDUPE_MAX_SIZE) pruneDedupeCache(now);
-        return false;
+    }
+
+    private boolean shouldSkipByDedupe(PendingAuditEvent event) {
+        if (!isSuccessfulRead(event)) return false;
+        Long previous = recentReadEvents.get(dedupKey(event));
+        return previous != null && System.currentTimeMillis() - previous <= READ_DEDUPE_WINDOW.toMillis();
     }
 
     private boolean isReadLike(PendingAuditEvent event) {
@@ -374,6 +394,10 @@ public class AuditForwarderService {
     private void pruneDedupeCache(long now) {
         long threshold = now - READ_DEDUPE_WINDOW.toMillis();
         recentReadEvents.entrySet().removeIf(entry -> entry.getValue() < threshold);
+        var entries = recentReadEvents.keySet().iterator();
+        while (recentReadEvents.size() > READ_DEDUPE_MAX_SIZE && entries.hasNext()) {
+            recentReadEvents.remove(entries.next());
+        }
     }
 
     private boolean isAnonymous(String actor) {

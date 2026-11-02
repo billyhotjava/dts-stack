@@ -2340,6 +2340,21 @@
               "supportsFlow": false
             }
           ]
+        },
+        {
+          "key": "modeling.columnMapping",
+          "title": "模型字段映射",
+          "actions": [
+            {
+              "code": "MODELING_COLUMN_SYNC",
+              "display": "同步模型字段映射",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
         }
       ]
     },

@@ -1,0 +1,21 @@
+Changes: 14 files, 36 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Class AuditForwarderService → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Class PendingAuditEvent → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Property actorName → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Method persist → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Method toRequestBody → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Method shouldSkipByDedupe → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Method isReadLike → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Method pruneDedupeCache → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Method isAnonymous → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Method defaultString → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Class AuditRequestContext → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditRequestContext.java
+  Property HTTP_FALLBACK_REQUESTED → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditRequestContext.java
+  Method clear → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditRequestContext.java
+  Method wasDomainAudited → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditRequestContext.java
+  Method requestHttpFallback → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditRequestContext.java
+... and 21 more

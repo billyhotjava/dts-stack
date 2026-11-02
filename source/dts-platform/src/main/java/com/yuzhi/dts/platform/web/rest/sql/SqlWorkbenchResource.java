@@ -163,7 +163,7 @@ public class SqlWorkbenchResource {
     @PostMapping("/saved-queries")
     public ApiResponse<SavedQueryResponse> saveQuery(@RequestBody SavedQueryRequest request, Principal principal) {
         SavedQueryResponse response = savedQueryService.save(request, principal);
-        auditService.auditAction("SQL_WORKBENCH_SAVED_QUERY_CREATE", AuditStage.SUCCESS, principal != null ? principal.getName() : "anonymous", null);
+        auditService.auditAction("SQL_WORKBENCH_SAVED_QUERY_CREATE", AuditStage.SUCCESS, response.id().toString(), null);
         return ApiResponses.ok(response);
     }
 
@@ -174,7 +174,7 @@ public class SqlWorkbenchResource {
         Principal principal
     ) {
         SavedQueryResponse response = savedQueryService.update(id, request, principal);
-        auditService.auditAction("SQL_WORKBENCH_SAVED_QUERY_UPDATE", AuditStage.SUCCESS, principal != null ? principal.getName() : "anonymous", null);
+        auditService.auditAction("SQL_WORKBENCH_SAVED_QUERY_UPDATE", AuditStage.SUCCESS, id.toString(), null);
         return ApiResponses.ok(response);
     }
 
@@ -193,7 +193,7 @@ public class SqlWorkbenchResource {
     @DeleteMapping("/saved-queries/{id}")
     public ApiResponse<Boolean> deleteSavedQuery(@PathVariable UUID id, Principal principal) {
         savedQueryService.delete(id, principal);
-        auditService.auditAction("SQL_WORKBENCH_SAVED_QUERY_DELETE", AuditStage.SUCCESS, principal != null ? principal.getName() : "anonymous", null);
+        auditService.auditAction("SQL_WORKBENCH_SAVED_QUERY_DELETE", AuditStage.SUCCESS, id.toString(), null);
         return ApiResponses.ok(Boolean.TRUE);
     }
 

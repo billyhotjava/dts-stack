@@ -491,6 +491,9 @@ public class AuditService {
         event.occurredAt = machineIdentity == null ? Instant.now() : machineIdentity.occurredAt();
         event.actor = safeActor;
         event.actorRole = machineIdentity == null ? resolvePrimaryAuthority() : "MACHINE";
+        Authentication currentAuthentication = SecurityContextHolder.getContext().getAuthentication();
+        event.actorRoles = machineIdentity != null ? java.util.List.of("MACHINE") : currentAuthentication == null
+            ? java.util.List.of() : currentAuthentication.getAuthorities().stream().map(GrantedAuthority::getAuthority).distinct().sorted().toList();
         event.module = StringUtils.hasText(module) ? module : "general";
         event.action = StringUtils.hasText(action) ? action : "READ";
         event.resourceType = resourceType;
@@ -581,26 +584,35 @@ public class AuditService {
                 event.metadata = new java.util.LinkedHashMap<>(effectiveExtraTags);
             }
         }
-        markDomainAuditSafe();
+        var requestAttributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (requestAttributes instanceof org.springframework.web.context.request.ServletRequestAttributes servlet) {
+            event.metadata = new java.util.LinkedHashMap<>(event.metadata == null ? Map.of() : event.metadata);
+            event.metadata.put("queryFingerprint", PlatformHttpAuditCatalog.queryFingerprint(servlet.getRequest()));
+        }
         AuditForwarderService svc = auditForwarderServiceProvider.getIfAvailable();
         if (svc != null) {
             if (machineIdentity == null) {
                 if (strict) {
-                    return svc.recordStrict(event);
+                    UUID receipt = svc.recordStrict(event);
+                    markDomainAuditSafe(result);
+                    return receipt;
                 }
                 svc.record(event);
+                markDomainAuditSafe(result);
             } else if (strict) {
-                return svc.recordTrustedMachineStrict(event, machineIdentity.eventIdentity());
+                UUID receipt = svc.recordTrustedMachineStrict(event, machineIdentity.eventIdentity());
+                markDomainAuditSafe(result);
+                return receipt;
             } else {
                 svc.recordTrustedMachine(event, machineIdentity.eventIdentity());
+                markDomainAuditSafe(result);
             }
         } else {
             if (strict) {
                 throw new IllegalStateException("AuditForwarderService is not available");
             }
-            if (log.isDebugEnabled()) {
-                log.debug("AuditForwarderService not available; skipping audit record action={} module={} resourceId={}", action, module, resourceId);
-            }
+            log.error("event=audit_enqueue_unavailable action={} module={}", action, module);
+            AuditRequestContext.requestHttpFallback();
         }
         return null;
     }
@@ -901,13 +913,13 @@ public class AuditService {
         }
     }
 
-    private void markDomainAuditSafe() {
+    private void markDomainAuditSafe(String result) {
         if (!AUDIT_CONTEXT_PRESENT) {
             return;
         }
         try {
             if (AUDIT_CONTEXT_CLASS != null) {
-                AUDIT_CONTEXT_CLASS.getMethod("markDomainAudit").invoke(null);
+                AUDIT_CONTEXT_CLASS.getMethod("markDomainAudit", String.class).invoke(null, result);
             }
         } catch (ReflectiveOperationException | NoClassDefFoundError ex) {
             // tolerate missing context helper at runtime
