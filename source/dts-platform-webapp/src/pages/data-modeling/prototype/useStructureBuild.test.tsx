@@ -15,9 +15,12 @@ const mocks = vi.hoisted(() => ({
 	trialStarted: vi.fn(),
 }));
 
+vi.mock("@/api/modelReleaseProgressApi", () => ({ startReleaseProgressBuild: mocks.start }));
 vi.mock("@/api/modelSpecApi", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/modelSpecApi")>()),
-	startStructureBuild: mocks.start,
+	startStructureBuild: vi.fn(() => {
+		throw new Error("Legacy structure endpoint must not be called");
+	}),
 	getReleaseCandidate: mocks.get,
 	listBuildWaits: mocks.waits,
 	cancelBuildWaits: mocks.cancel,
@@ -84,7 +87,11 @@ const targets = [
 
 it("builds the tables, then shows which models started and which ODS table the others wait for", async () => {
 	await mount();
-	mocks.start.mockResolvedValue({ build: { id: "sb-1", status: "BUILDING" }, targets, replayed: false, waiting: 3 });
+	mocks.start.mockResolvedValue({
+		started: true,
+		structureBuild: { build: { id: "sb-1", status: "BUILDING" }, targets, replayed: false, waiting: 3 },
+		progress: { summary: "正在建表并等待试算" },
+	});
 	mocks.get.mockResolvedValue({ id: "sb-1", status: "STRUCTURE_READY" });
 	mocks.waits.mockResolvedValue([wait("ods", "WAITING"), wait("dim", "WAITING"), wait("dwd", "WAITING")]);
 
@@ -109,7 +116,7 @@ it("builds the tables, then shows which models started and which ODS table the o
 	expect(container.textContent).toContain(
 		"表已建好（2 张）。2 个模型已开始试算；1 个模型等待 ods_patent 接入数据，数据到了自动试算。",
 	);
-	expect(mocks.trialStarted).toHaveBeenCalledTimes(1);
+	expect(mocks.trialStarted).toHaveBeenCalledTimes(2);
 	expect(hook.waiting).toBe(1);
 });
 
@@ -138,7 +145,11 @@ it("cancels the waiting models only", async () => {
 
 it("keeps the intent key for a retry after a failed request", async () => {
 	await mount();
-	mocks.start.mockRejectedValueOnce(new Error("network")).mockResolvedValue({ build: null, targets, replayed: true });
+	mocks.start.mockRejectedValueOnce(new Error("network")).mockResolvedValue({
+		started: true,
+		structureBuild: { build: null, targets, replayed: true },
+		progress: { summary: "等待试算" },
+	});
 
 	await act(async () => hook.start());
 	expect(hook.failure).not.toBe("");
@@ -154,4 +165,47 @@ it("lists the models that could not start automatically with the reason", () => 
 	);
 	expect(described.dropped).toEqual(["dwd_patent：模型在等待期间被修改，请重新构建"]);
 	expect(described.summary).toBe("");
+});
+
+it("uses the coordinated build flow to replace an obsolete failed release before building tables", async () => {
+	await mount();
+	mocks.start.mockResolvedValue({
+		started: true,
+		structureBuild: { build: null, targets, replayed: false, waiting: 3 },
+		progress: { summary: "等待 ods_patent 接入数据" },
+	});
+
+	await act(async () => hook.start());
+
+	expect(mocks.start).toHaveBeenCalledOnce();
+	expect(hook.failure).toBe("");
+	expect(hook.state).toBe("kept");
+	expect(mocks.trialStarted).toHaveBeenCalledOnce();
+});
+
+it("shows the server progress when a replay or an active trial leaves nothing new to build", async () => {
+	await mount();
+	mocks.start.mockResolvedValue({
+		started: false,
+		structureBuild: null,
+		progress: { summary: "试算中 2 个。建表和试算完成后自动刷新" },
+	});
+
+	await act(async () => hook.start());
+
+	expect(hook.failure).toBe("");
+	expect(container.textContent).toContain("试算中 2 个");
+	expect(container.textContent).not.toContain("表都已存在");
+	expect(mocks.trialStarted).toHaveBeenCalledOnce();
+});
+
+it("keeps a scope conflict visible without cancelling releases from the browser", async () => {
+	await mount();
+	mocks.start.mockRejectedValue(new Error("发布单还包含未选中的模型：other。请一起选中"));
+
+	await act(async () => hook.start());
+
+	expect(hook.failure).toContain("未选中的模型：other");
+	expect(hook.state).toBe("idle");
+	expect(mocks.trialStarted).not.toHaveBeenCalled();
 });

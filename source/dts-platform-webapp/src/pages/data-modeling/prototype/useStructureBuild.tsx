@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { startReleaseProgressBuild } from "@/api/modelReleaseProgressApi";
 import {
 	type BuildWait,
 	cancelBuildWaits,
@@ -6,7 +7,6 @@ import {
 	listBuildWaits,
 	type MaterializationPlanStrategy,
 	type StructureBuildResult,
-	startStructureBuild,
 } from "@/api/modelSpecApi";
 import type { CanonicalModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { compileSelectedModels } from "./services/compileSelectedModels";
@@ -65,6 +65,8 @@ export function useStructureBuild({
 	const [state, setState] = useState<StructureBuildState>("idle");
 	const [result, setResult] = useState<StructureBuildResult | null>(null);
 	const [failure, setFailure] = useState("");
+	/** The server's progress when nothing new had to be built (a replay, or trials already running). */
+	const [serverNote, setServerNote] = useState("");
 	const [pollTick, setPollTick] = useState(0);
 	const [waits, setWaits] = useState<BuildWait[]>([]);
 	// immediate: read now (dialog opened, build requested); otherwise read again after POLL_MS while something waits.
@@ -82,6 +84,7 @@ export function useStructureBuild({
 		setState("idle");
 		setResult(null);
 		setFailure("");
+		setServerNote("");
 		setWaits([]);
 		setWaitRead((read) => ({ tick: read.tick + 1, immediate: true }));
 		startedIds.current = new Set();
@@ -157,23 +160,29 @@ export function useStructureBuild({
 		try {
 			await compileSelectedModels(selection);
 			if (intent.current?.signature !== scopeKey) intent.current = { signature: scopeKey, key: crypto.randomUUID() };
-			const started = await startStructureBuild(planId, intent.current.key, {
+			// The coordinated entry also closes releases left behind by an earlier build of these models.
+			const response = await startReleaseProgressBuild(planId, intent.current.key, {
 				environment,
 				modelSpecIds: modelIds,
 				...(strategy ? { strategy } : {}),
 			});
 			intent.current = null;
+			const started = response.structureBuild;
 			setResult(started);
+			setServerNote(started ? "" : response.progress.summary);
 			setWaitRead((read) => ({ tick: read.tick + 1, immediate: true }));
 			setState(
-				!started.build
-					? "kept"
-					: RUNNING.has(started.build.status)
-						? "running"
-						: started.build.status === "STRUCTURE_READY"
-							? "ready"
-							: "failed",
+				!started
+					? "idle"
+					: !started.build
+						? "kept"
+						: RUNNING.has(started.build.status)
+							? "running"
+							: started.build.status === "STRUCTURE_READY"
+								? "ready"
+								: "failed",
 			);
+			onTrialStartedRef.current?.();
 		} catch (error) {
 			setFailure(normalizeModelingRequestFailure(error, "构建请求失败。").message);
 			setState("idle");
@@ -214,7 +223,7 @@ export function useStructureBuild({
 						: state === "failed"
 							? "建表失败，请到运维中心查看本次运行日志后重试。"
 							: "";
-	const message = [structureMessage, state === "running" || state === "starting" ? "" : described.summary]
+	const message = [structureMessage || serverNote, state === "running" || state === "starting" ? "" : described.summary]
 		.filter(Boolean)
 		.join("");
 	return {

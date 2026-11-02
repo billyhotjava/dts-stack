@@ -5,11 +5,9 @@ import com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.Wait;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.StructureBuild;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
-import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.OrderedEntry;
-import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Preview;
-import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.PreviewCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.BlockerView;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.EntryView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.WorkbenchView;
@@ -86,9 +84,11 @@ public class ModelReleaseProgressService {
         String note
     ) {}
 
+    /** {@code origin} tells the page which endpoint starts the quality check of a single-model release. */
     public record CandidateProgress(
         UUID id,
         int version,
+        CandidateOrigin origin,
         DeliveryStatus status,
         List<UUID> modelSpecIds,
         List<WorkspaceAction> allowedActions,
@@ -158,7 +158,7 @@ public class ModelReleaseProgressService {
         }
 
         List<CandidateProgress> involved = workspaces.values().stream().map(view -> new CandidateProgress(
-            view.candidate().id(), view.candidate().version(), view.candidate().status(),
+            view.candidate().id(), view.candidate().version(), view.candidate().origin(), view.candidate().status(),
             view.candidate().entries().stream().map(EntryView::modelSpecId).toList(),
             List.copyOf(view.allowedActions()), view.primaryBlocker())).toList();
         Primary primary = primary(rows, involved);
@@ -214,17 +214,11 @@ public class ModelReleaseProgressService {
         }
         List<UUID> toBuild = ids.stream().filter(rebuild::contains).toList();
 
-        // Tables of upstream models that the plan builds along with the selection are created too.
-        Preview plan = candidates.previewMaterializationPlan(tenantId, actorId, planId,
-            new PreviewCommand(planId, env, toBuild, strategy));
-        Set<UUID> structureIds = new TreeSet<>(toBuild);
-        for (OrderedEntry entry : plan.orderedEntries() == null ? List.<OrderedEntry>of() : plan.orderedEntries()) {
-            if (entry.action() == ModelMaterializationPlanContract.Action.BUILD) structureIds.add(entry.modelSpecId());
-        }
+        // The structure build adds the tables of missing upstreams itself; only the selected models wait for a trial.
         StructureBuildResult structure = structures.start(tenantId, actorId, planId, key(intent, "structure"),
-            new StructureBuildCommand(env, List.copyOf(structureIds), REASON, strategy, toBuild));
+            new StructureBuildCommand(env, toBuild, REASON, strategy, toBuild));
         LOG.info("event=model_release_progress_build plan={} models={} tables={} structureBuild={}", planId, toBuild.size(),
-            structureIds.size(), structure.build() == null ? null : structure.build().id());
+            structure.targets().size(), structure.build() == null ? null : structure.build().id());
         return new BuildResult(true, structure, null);
     }
 

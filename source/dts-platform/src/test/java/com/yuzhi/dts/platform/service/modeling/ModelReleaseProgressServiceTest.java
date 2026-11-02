@@ -21,6 +21,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.OrderedEntry;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Preview;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.BlockerView;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.EntryView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.WorkbenchView;
@@ -48,7 +49,6 @@ class ModelReleaseProgressServiceTest {
     private static final UUID PLAN = UUID.fromString("00000000-0000-0000-0000-0000000000a1");
     private static final UUID DWD = UUID.fromString("00000000-0000-0000-0000-000000000001");
     private static final UUID DWS = UUID.fromString("00000000-0000-0000-0000-000000000002");
-    private static final UUID UPSTREAM = UUID.fromString("00000000-0000-0000-0000-000000000003");
     private static final UUID OTHER = UUID.fromString("00000000-0000-0000-0000-000000000004");
     private static final UUID RELEASE = UUID.fromString("00000000-0000-0000-0000-0000000000c1");
     private static final UUID STRUCTURE = UUID.fromString("00000000-0000-0000-0000-0000000000b1");
@@ -174,11 +174,6 @@ class ModelReleaseProgressServiceTest {
         release(DeliveryStatus.BUILT, List.of(WorkspaceAction.REFRESH_CANDIDATE, WorkspaceAction.CANCEL_CANDIDATE), null,
             entry(DWD, 2), entry(DWS, 2));
         when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of(DWD, RELEASE, DWS, RELEASE));
-        OrderedEntry upstream = planEntry(UPSTREAM, Action.BUILD);
-        OrderedEntry reused = planEntry(OTHER, Action.REUSE);
-        Preview plan = mock(Preview.class);
-        when(plan.orderedEntries()).thenReturn(List.of(upstream, reused));
-        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(plan);
         StructureBuildResult started = new StructureBuildResult(null, List.of(), false, 1);
         when(structures.start(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), any())).thenReturn(started);
 
@@ -191,7 +186,8 @@ class ModelReleaseProgressServiceTest {
         ArgumentCaptor<StructureBuildCommand> command = ArgumentCaptor.forClass(StructureBuildCommand.class);
         verify(structures).start(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), command.capture());
         // dwd_order changed after its build; dws_order_day did not, but closing their release drops its trial too.
-        assertThat(command.getValue().modelSpecIds()).containsExactlyInAnyOrder(DWD, DWS, UPSTREAM);
+        // Upstream tables are added by the structure build itself.
+        assertThat(command.getValue().modelSpecIds()).containsExactly(DWD, DWS);
         assertThat(command.getValue().waitFor()).containsExactly(DWD, DWS);
     }
 
@@ -265,7 +261,7 @@ class ModelReleaseProgressServiceTest {
     }
 
     private static CandidateProgress candidate(DeliveryStatus status, List<WorkspaceAction> actions, BlockerView blocker) {
-        return new CandidateProgress(RELEASE, 4, status, List.of(DWD), actions, blocker);
+        return new CandidateProgress(RELEASE, 4, CandidateOrigin.BATCH_WORKBENCH, status, List.of(DWD), actions, blocker);
     }
 
     private static ModelProgress row(UUID model, DataState data, UUID candidate) {

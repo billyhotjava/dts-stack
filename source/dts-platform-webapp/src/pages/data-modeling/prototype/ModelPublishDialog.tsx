@@ -39,6 +39,7 @@ import { IN_FLIGHT_REFRESH_MS, isCandidateInFlight, ModelBuildProgressNotice } f
 import { type MaterializationBuildAction, ModelMaterializationActions } from "./ModelMaterializationActions";
 import { ModelBuildPlanPreview } from "./ModelBuildPlanPreview";
 import { ModelReleaseWorkflowPanel } from "./ModelReleaseWorkflowPanel";
+import { ModelReleaseProgressDialog } from "./ModelReleaseProgressDialog";
 import { ModelReleaseScopeNotice, ModelReleaseScopeSummary } from "./ModelReleaseScopeSummary";
 import { materializationScopeEntries, resolveMaterializationBuildAction, resolveReleaseCandidateScope } from "./modelReleaseCandidateScope";
 import { Button, RequestState } from "./PrototypePrimitives";
@@ -73,7 +74,28 @@ const PLAN_BOUND_BUILD_ACTIONS = new Set<MaterializationBuildAction>([
 const canonical = (model: ModelSpecView): model is CanonicalModelSpecView =>
 	model.compatibilityMode === "CANONICAL" && model.contractVersion === 2;
 
-export function ModelPublishDialog({
+/**
+ * Standalone build and release dialogs show the check, build and publish steps with the one action the server offers;
+ * the wizard step keeps its own delivery page.
+ */
+export function ModelPublishDialog(props: Parameters<typeof ModelPublishFlow>[0]) {
+	if (!props.step) {
+		return (
+			<ModelReleaseProgressDialog
+				canMaintain={props.canMaintain}
+				initialEnvironment={props.initialEnvironment}
+				mode={props.mode}
+				models={props.models}
+				onChanged={props.onChanged}
+				onClose={props.onClose}
+				onEnvironmentChange={props.onEnvironmentChange}
+			/>
+		);
+	}
+	return <ModelPublishFlow {...props} />;
+}
+
+function ModelPublishFlow({
 	models,
 	onClose,
 	canMaintain,
