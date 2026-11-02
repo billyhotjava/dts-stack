@@ -24,10 +24,15 @@ import java.util.Objects;
 import java.util.UUID;
 
 /**
- * Shared SOURCE/ODS preparation used by manual and imported materialization; preview is read-only.
+ * Shared SOURCE/ODS preparation used by manual and imported materialization. Preview does not
+ * change tables; its only write re-registers ownership of a table the platform itself created
+ * for the same model when that registration was lost (see {@link #recoverOwnCreation}).
  */
 @Service
 public class OdsPreparationService {
+    private static final org.slf4j.Logger LOG =
+            org.slf4j.LoggerFactory.getLogger(OdsPreparationService.class);
+    private static final String CREATION_MARKER = "dts:ods:";
     private final OdsTargetSchemaInspector schemas;
     private final OdsPreparationRepository registry;
     private final DbtConfigService config;
@@ -61,6 +66,21 @@ public class OdsPreparationService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.yuzhi.dts.platform.repository.modeling.OdsRebuildRepository rebuilds;
+
+    private OdsNativeStructureCreator creator;
+    private org.springframework.transaction.support.TransactionTemplate recoveryTransactions;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useCreationRecovery(
+            OdsNativeStructureCreator creator,
+            org.springframework.transaction.PlatformTransactionManager transactions) {
+        this.creator = creator;
+        var template = new org.springframework.transaction.support.TransactionTemplate(transactions);
+        // Preview runs inside read-only plan transactions; the recovery commits on its own.
+        template.setPropagationBehavior(
+                org.springframework.transaction.TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        this.recoveryTransactions = template;
+    }
 
     public record Preparation(
             UUID modelSpecId,
@@ -160,6 +180,9 @@ public class OdsPreparationService {
                             .filter(t -> t.table().equals(name))
                             .findFirst()
                             .orElse(null);
+            List<OdsSchemaDiff.Column> expected = columns(node.model(), node.implementation());
+            if (ownership == null && duplicates.get(name) == 1)
+                ownership = recoverOwnCreation(tenant, node, target, name, observed, expected);
             boolean managed =
                     ownership != null
                             && tenant.equals(ownership.tenantId())
@@ -167,7 +190,6 @@ public class OdsPreparationService {
                             && properties
                                     .getExecutionTargetKey()
                                     .equals(ownership.executionTargetKey());
-            List<OdsSchemaDiff.Column> expected = columns(node.model(), node.implementation());
             var plan = OdsSchemaDiff.plan(expected, observed.structure(), managed);
             List<String> blockers = new ArrayList<>(plan.blockers());
             if (ownership != null && !managed) blockers.add("ODS_TARGET_ALREADY_OWNED");
@@ -210,6 +232,97 @@ public class OdsPreparationService {
                             observed.inspectedAt()));
         }
         return List.copyOf(result);
+    }
+
+    /**
+     * Restores the ownership record of a table this platform created for the same model when the
+     * record was lost (2026-11-02: DDL committed on its own connection while the metadata write
+     * rolled back). Only an exact match is recovered: the table comment carries a CREATE approval
+     * of this tenant and model, and the table already matches the current definition without any
+     * change. Anything else keeps the explicit adoption path. Failures leave preview unchanged.
+     */
+    private OdsPreparationRepository.Target recoverOwnCreation(
+            String tenant,
+            ResolvedModel node,
+            DbtConfigService.DbtWorkspaceConfig target,
+            String name,
+            OdsTargetSchemaInspector.Observation observed,
+            List<OdsSchemaDiff.Column> expected) {
+        var structure = observed.structure();
+        if (creator == null
+                || recoveryTransactions == null
+                || !structure.exists()
+                || !"TABLE".equals(structure.kind())
+                || structure.objectId() == null) return null;
+        var reuse = OdsSchemaDiff.plan(expected, structure, true);
+        if (reuse.action() != OdsSchemaDiff.Action.REUSE || !reuse.blockers().isEmpty()) return null;
+        UUID modelId = node.model().id();
+        try {
+            String marker =
+                    creator.creationMarker(
+                            target.targetDataSourceId(), target.database(), target.schema(), name);
+            if (marker == null || !marker.startsWith(CREATION_MARKER)) return null;
+            UUID approval;
+            try {
+                approval = UUID.fromString(marker.substring(CREATION_MARKER.length()));
+            } catch (IllegalArgumentException malformed) {
+                return null;
+            }
+            if (!registry.createdFor(tenant, modelId, approval)) return null;
+            String dataState = schemas.hasRows(name) ? "EXISTING_UNVERIFIED" : "WAITING_INGESTION";
+            Boolean claimed =
+                    recoveryTransactions.execute(
+                            status ->
+                                    registry.claim(
+                                            tenant,
+                                            modelId,
+                                            target.targetDataSourceId(),
+                                            properties.getExecutionTargetKey(),
+                                            target.database(),
+                                            target.schema(),
+                                            name,
+                                            structure.objectId(),
+                                            observed.fingerprint(),
+                                            "ODS_CREATION_RECOVERY",
+                                            dataState));
+            if (!Boolean.TRUE.equals(claimed)) return null;
+            String relation = target.database() + "." + target.schema() + "." + name;
+            LOG.info(
+                    "event=ods_creation_ownership_recovered model={} target={} approval={} dataState={}",
+                    modelId,
+                    relation,
+                    approval,
+                    dataState);
+            audit.recordAs(
+                    ModelingIdentity.optional().map(user -> user.id()).orElse("system"),
+                    "ODS_TARGET_RECOVER",
+                    "modeling",
+                    "MODEL",
+                    modelId.toString(),
+                    "SUCCESS",
+                    Map.of(
+                            "target", relation,
+                            "approvalId", approval.toString(),
+                            "dataState", dataState),
+                    Map.of());
+            return registry
+                    .targets(
+                            target.targetDataSourceId(),
+                            target.database(),
+                            target.schema(),
+                            List.of(name))
+                    .stream()
+                    .filter(t -> t.table().equals(name))
+                    .findFirst()
+                    .orElse(null);
+        } catch (RuntimeException failure) {
+            LOG.warn(
+                    "event=ods_creation_ownership_recovery_failed model={} table={} reason={}",
+                    modelId,
+                    name,
+                    failure.toString());
+            return null;
+        }
     }
 
     public Preparation inspectForUser(String tenant, UUID modelId) {

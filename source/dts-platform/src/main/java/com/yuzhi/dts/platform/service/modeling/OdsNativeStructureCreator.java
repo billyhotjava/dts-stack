@@ -78,10 +78,24 @@ public class OdsNativeStructureCreator {
     }
 
     public boolean createdBy(OdsPreparationService.Preparation plan, UUID operation) {
+        return ("dts:ods:" + operation)
+                .equals(
+                        creationMarker(
+                                plan.dataSourceId(),
+                                plan.databaseName(),
+                                plan.schemaName(),
+                                plan.tableName()));
+    }
+
+    /**
+     * Returns the provenance comment written on tables this class creates ({@code dts:ods:<approval
+     * id>}), or null when the table is absent or the runtime target differs.
+     */
+    public String creationMarker(UUID dataSourceId, String database, String schema, String table) {
         var runtime = targets.resolveRuntimeTarget();
-        if (!Objects.equals(plan.dataSourceId(), runtime.dataSourceId())
-                || !Objects.equals(plan.databaseName(), runtime.database())
-                || !Objects.equals(plan.schemaName(), runtime.schema())) return false;
+        if (!Objects.equals(dataSourceId, runtime.dataSourceId())
+                || !Objects.equals(database, runtime.database())
+                || !Objects.equals(schema, runtime.schema())) return null;
         try (var c = targets.open(runtime);
                 var q =
                         c.prepareStatement(
@@ -90,10 +104,10 @@ select pg_catalog.obj_description(c.oid,'pg_class') from pg_catalog.pg_class c
   join pg_catalog.pg_namespace n on n.oid=c.relnamespace where n.nspname=? and c.relname=? and c.relkind='r'
 """)) {
             q.setQueryTimeout(8);
-            q.setString(1, plan.schemaName());
-            q.setString(2, plan.tableName());
+            q.setString(1, schema);
+            q.setString(2, table);
             try (var r = q.executeQuery()) {
-                return r.next() && ("dts:ods:" + operation).equals(r.getString(1));
+                return r.next() ? r.getString(1) : null;
             }
         } catch (SQLException failure) {
             throw OdsPreparationFailure.database("ODS_CREATION_PROVENANCE_UNAVAILABLE", failure);

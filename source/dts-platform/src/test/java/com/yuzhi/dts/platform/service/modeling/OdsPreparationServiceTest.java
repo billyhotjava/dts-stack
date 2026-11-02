@@ -72,6 +72,56 @@ class OdsPreparationServiceTest {
         assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.BLOCKED);
         assertThat(preview.blockers()).contains("ODS_TARGET_OWNERSHIP_REQUIRED");
     }
+    @Test void lostOwnershipOfATableThePlatformCreatedForThisModelIsRecovered() {
+        var approval=UUID.randomUUID();
+        var creator=recovery();
+        existing("text");
+        when(creator.creationMarker(sourceId,"warehouse","public","ods_probe")).thenReturn("dts:ods:"+approval);
+        when(registry.createdFor("tenant",modelId,approval)).thenReturn(true);
+        when(registry.claim(anyString(),any(),any(),anyString(),anyString(),anyString(),anyString(),nullable(Long.class),anyString(),anyString(),anyString())).thenReturn(true);
+        var owned=new OdsPreparationRepository.Target(UUID.randomUUID(),"tenant",modelId,sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),UUID.randomUUID(),"WAITING_INGESTION","ODS_CREATION_RECOVERY");
+        when(registry.targets(sourceId,"warehouse","public",List.of("ods_probe"))).thenReturn(List.of(),List.of(owned));
+        var preview=service.preview("tenant",List.of(node)).getFirst();
+        assertThat(preview.managed()).isTrue();
+        assertThat(preview.blockers()).isEmpty();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.REUSE);
+        assertThat(preview.dataState()).isEqualTo("WAITING_INGESTION");
+        verify(registry).claim("tenant",modelId,sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),"ODS_CREATION_RECOVERY","WAITING_INGESTION");
+        verify(audit).recordAs(eq("system"),eq("ODS_TARGET_RECOVER"),eq("modeling"),eq("MODEL"),eq(modelId.toString()),eq("SUCCESS"),anyMap(),anyMap());
+        verify(schemas,never()).migrate(anyString(),anyList(),anyString());
+    }
+    @Test void ownershipIsNotRecoveredWithoutThisModelsCreationMarkerOrAnExactStructure() {
+        var approval=UUID.randomUUID();
+        var creator=recovery();
+        existing("text");
+        when(creator.creationMarker(sourceId,"warehouse","public","ods_probe")).thenReturn("external table");
+        assertThat(service.preview("tenant",List.of(node)).getFirst().blockers()).contains("ODS_TARGET_OWNERSHIP_REQUIRED");
+        when(creator.creationMarker(sourceId,"warehouse","public","ods_probe")).thenReturn("dts:ods:"+approval);
+        when(registry.createdFor("tenant",modelId,approval)).thenReturn(false);
+        assertThat(service.preview("tenant",List.of(node)).getFirst().blockers()).contains("ODS_TARGET_OWNERSHIP_REQUIRED");
+        when(registry.createdFor("tenant",modelId,approval)).thenReturn(true);
+        existing("varchar(10)");
+        assertThat(service.preview("tenant",List.of(node)).getFirst().blockers()).contains("ODS_TARGET_OWNERSHIP_REQUIRED");
+        verify(registry,never()).claim(anyString(),any(),any(),anyString(),anyString(),anyString(),anyString(),nullable(Long.class),anyString(),anyString(),anyString());
+        verifyNoInteractions(audit);
+    }
+    @Test void failedRecoveryKeepsTheOwnershipBlocker() {
+        var approval=UUID.randomUUID();
+        var creator=recovery();
+        existing("text");
+        when(creator.creationMarker(sourceId,"warehouse","public","ods_probe")).thenReturn("dts:ods:"+approval);
+        when(registry.createdFor("tenant",modelId,approval)).thenReturn(true);
+        when(registry.claim(anyString(),any(),any(),anyString(),anyString(),anyString(),anyString(),nullable(Long.class),anyString(),anyString(),anyString())).thenThrow(new IllegalStateException("db down"));
+        assertThat(service.preview("tenant",List.of(node)).getFirst().blockers()).contains("ODS_TARGET_OWNERSHIP_REQUIRED");
+        verifyNoInteractions(audit);
+    }
+    private OdsNativeStructureCreator recovery() {
+        var creator=mock(OdsNativeStructureCreator.class);
+        var transactions=mock(org.springframework.transaction.PlatformTransactionManager.class);
+        when(transactions.getTransaction(any())).thenReturn(new org.springframework.transaction.support.SimpleTransactionStatus());
+        service.useCreationRecovery(creator,transactions);
+        return creator;
+    }
     @Test void knownTargetUsesItsOwnReadinessAndPhysicalGeneration() {
         var generation=UUID.randomUUID();
         when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(

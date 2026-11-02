@@ -163,6 +163,19 @@ update modeling_ods_target set data_state='READY_CONFIRMED',confirmed_by=?,confi
                 candidateId);
     }
 
+    /** True when the approval recorded this tenant's CREATE of the model's ODS table. */
+    public boolean createdFor(String tenant, UUID model, UUID approval) {
+        Integer found =
+                jdbc.queryForObject(
+                        "select count(*) from modeling_ods_preparation where id=? and tenant_id=?"
+                                + " and model_spec_id=? and action='CREATE'",
+                        Integer.class,
+                        approval,
+                        tenant,
+                        model);
+        return found != null && found > 0;
+    }
+
     @org.springframework.transaction.annotation.Transactional
     public void approve(
             String tenant,
