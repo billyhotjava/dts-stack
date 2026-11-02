@@ -1,0 +1,18 @@
+[
+  {
+    "name": "/dts-stack_dts-platform_1",
+    "id": "sha256:796cdcb516771573bc286630a9ead8e01050ef7df625961ba9b4e405c3c269cc",
+    "tag": "dts-platform:1.0.0",
+    "restarts": 0,
+    "health": "healthy",
+    "mountsUnchanged": true
+  },
+  {
+    "name": "/dts-stack_dts-platform-webapp_1",
+    "id": "sha256:74d8571959da7b260bc4ce88d8b8df7f2b398ae395fd45dd9801929b6669524d",
+    "tag": "dts-platform-webapp:1.0.0",
+    "restarts": 0,
+    "health": "not configured",
+    "mountsUnchanged": true
+  }
+]

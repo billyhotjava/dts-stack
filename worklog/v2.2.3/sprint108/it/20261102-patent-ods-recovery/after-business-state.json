@@ -1,0 +1,35 @@
+{
+  "warehouseOdsTables": [
+    "public|ods_budget_v2",
+    "public|ods_eqp_node_plan_import",
+    "public|ods_eqp_payment_plan",
+    "public|ods_eqp_project_info",
+    "public|ods_eqp_risk",
+    "public|ods_finance_aux_balance_personal",
+    "public|ods_finance_budget",
+    "public|ods_finance_contract_balance",
+    "public|ods_finance_research_fund",
+    "public|ods_material_info_v2",
+    "public|ods_progress_measure_v2",
+    "public|ods_project_subject_domain_v2",
+    "public|ods_quality_issue_v2",
+    "public|ods_quality_measure_v2",
+    "public|ods_risk_info_v2",
+    "public|ods_risk_measure_v2",
+    "public|ods_tech_state_measure_v2",
+    "public|ods_tech_state_v2"
+  ],
+  "patentRelations": [],
+  "patentIngestionTasks": [],
+  "patentModelStatus": [
+    "8c824249-ae53-31c5-9e68-eac666a5bd21|biz_ads_patent_board|ARCHIVED|1|93ab36a96afaa9d61dfea5df09b9558b876172a555bafaa27f57376402c48120",
+    "bf8fb395-0d99-38b2-8128-d88c539e9a5e|biz_dwd_patent_register|DRAFT|1|975c90440757886e0e88d3b10ad959ad0049f4748b8132eba52303f97dc3d1e1",
+    "ac6e79cb-3816-38ca-9d04-b556f9a18e50|biz_dws_patent_monthly|DRAFT|1|606e95776cc6bae8ac59baf51f4fd8d369ec1810e8254bd8a55329405a3096c0",
+    "fb41b390-6888-3bce-9d41-951614bfe766|dim_patent_lifecycle_status|DRAFT|1|ee56d100b4e869fcdd84b02133e5641b2e807c1021b46bae41c53c0cf59ad3c1",
+    "384259fc-3859-3f12-aedf-cb887e2faef6|dim_patent_type|DRAFT|1|98499a6329958a4b8321eb039d2adcfec9852923a7b82ec40003ad649ae456a4",
+    "c8f92323-1015-369b-9949-358c50cf3612|ods_patent_register|DRAFT|1|a9dbc99befbfe6acc910d7a670016160de74f25cc535bd4a906edd3edf1ad758"
+  ],
+  "candidate": [
+    "f8a615e5-3576-4354-866d-d6e7d440c7a5|BUILD_FAILED|7"
+  ]
+}

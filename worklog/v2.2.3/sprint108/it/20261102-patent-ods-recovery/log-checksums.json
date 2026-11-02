@@ -1,0 +1,37 @@
+[
+  {
+    "path": "/var/tmp/f2-patent-build-backend-20261102.log",
+    "sha256": "24850483bc956569f1161f8309cce19281adbcf1c4387c7a639112de758d91cb",
+    "bytes": 45136
+  },
+  {
+    "path": "/var/tmp/f2-patent-build-frontend-r4-20261102.log",
+    "sha256": "81b89e98b5c98873afc81ac079f7382a1093f92956d3dd14f85a8e52d49a8f94",
+    "bytes": 13337
+  },
+  {
+    "path": "/var/tmp/f2-patent-build-tsc-20261102.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "bytes": 0
+  },
+  {
+    "path": "/var/tmp/f2-patent-build-detect-20261102.txt",
+    "sha256": "67d8b7ba33b8e9e44696039cdde6b8af4a3a78850b062e7afa9248aca4bf7d9d",
+    "bytes": 1438
+  },
+  {
+    "path": "/var/tmp/f2-patent-recovery-20261102/build-r2.log",
+    "sha256": "60cfbc7d6865ddd001071466191e72fa5e67d7319ec97fdf01550909225bade1",
+    "bytes": 81661
+  },
+  {
+    "path": "/var/tmp/f2-patent-recovery-20261102/deploy-platform.log",
+    "sha256": "84a0f29ae8828787a7125f7029641951a77ecfa130c6de255e2009b29f3097a5",
+    "bytes": 423
+  },
+  {
+    "path": "/var/tmp/f2-patent-recovery-20261102/deploy-webapp.log",
+    "sha256": "c593265d16ed505e576fd3113b28eb515d4782668681629ff9ef5e6a31f05b18",
+    "bytes": 437
+  }
+]

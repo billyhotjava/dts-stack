@@ -1,0 +1,14 @@
+{
+  "allowedActions": [
+    "CANCEL_CANDIDATE"
+  ],
+  "candidateStatus": "BUILD_FAILED",
+  "beforeAckDisabled": true,
+  "afterAckEnabled": true,
+  "errors": [],
+  "scripts": [
+    "/assets/polyfills-H0o2X8G2.js",
+    "/assets/index-CK_r_cZL.js",
+    "/runtime-config.js"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "sourceCommit": "d52ef0f6ed7349e1ed65501bbc8fd40e758f2635",
+  "manifest": "/opt/prod/s10/v2.2.3/builds/legacy-dist/build-manifest-20261102190310.conf",
+  "images": [
+    {
+      "tag": "dts-platform:1.0.0",
+      "id": "sha256:796cdcb516771573bc286630a9ead8e01050ef7df625961ba9b4e405c3c269cc",
+      "arch": "arm64",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform_1.0.0-20261102190310.tar",
+      "sha256": "e44158893bb845279210cf3cff4e02e28f86cb8844cbc214b7fbc357f7f462c7"
+    },
+    {
+      "tag": "dts-platform-webapp:1.0.0",
+      "id": "sha256:74d8571959da7b260bc4ce88d8b8df7f2b398ae395fd45dd9801929b6669524d",
+      "arch": "arm64",
+      "archive": "/opt/prod/s10/v2.2.3/builds/legacy-dist/dts-platform-webapp_1.0.0-20261102190310.tar",
+      "sha256": "d12416771fa7ed3df06f74e67e2cc52ee62359f78d8285a6c2e857e7ef3d6029"
+    }
+  ]
+}

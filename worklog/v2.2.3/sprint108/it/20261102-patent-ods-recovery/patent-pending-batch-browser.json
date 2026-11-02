@@ -1,0 +1,25 @@
+{
+  "hasOdsDataBlocker": true,
+  "buttons": [
+    {
+      "text": "",
+      "disabled": false
+    },
+    {
+      "text": "刷新计划",
+      "disabled": false
+    },
+    {
+      "text": "仅预览贴源表结构（重新确认范围）",
+      "disabled": false
+    },
+    {
+      "text": "取 消",
+      "disabled": false
+    },
+    {
+      "text": "替换发布单并构建",
+      "disabled": true
+    }
+  ]
+}
