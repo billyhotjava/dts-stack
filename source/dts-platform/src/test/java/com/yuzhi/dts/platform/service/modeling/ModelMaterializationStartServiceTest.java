@@ -64,8 +64,13 @@ class ModelMaterializationStartServiceTest {
         String source = Files.readString(
             Path.of("src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelMaterializationBuildRepository.java")
         );
-        int from = source.indexOf("private List<ArtifactRow> loadArtifacts(");
-        int to = source.indexOf("private void validateInputs(", from);
+        int loadFrom = source.indexOf("private List<ArtifactRow> loadArtifacts(");
+        assertThat(loadFrom).isGreaterThanOrEqualTo(0);
+        assertThat(source.substring(loadFrom, source.indexOf("private void validateInputs(", loadFrom)))
+            .contains("queryArtifacts(");
+        // The artifact filter lives in the query shared by the build and the build-check preview.
+        int from = source.indexOf("private List<ArtifactRow> queryArtifacts(");
+        int to = source.indexOf("\n    }\n", from);
 
         assertThat(from).isGreaterThanOrEqualTo(0);
         assertThat(to).isGreaterThan(from);
