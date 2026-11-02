@@ -1,0 +1,212 @@
+{
+  "reviewed_base": "5fad73ff4",
+  "host": "116.204.84.99",
+  "workdir": "/opt/prod/s10/v2.2.3",
+  "branch": "v2.2.3",
+  "recorded_at_utc": "2026-11-02T16:24:33.139681+00:00",
+  "backend": {
+    "totals": {
+      "tests": 266,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    },
+    "suites": [
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelingBuildReviewRegressionTest",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelBuildWaitServiceTest",
+        "tests": 13,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelBuildWaitPostgresIT",
+        "tests": 7,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.repository.modeling.ModelPinnedStructureEvidencePostgresIT",
+        "tests": 3,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelStructureBuildServiceTest",
+        "tests": 8,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelCheckServiceTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressServiceTest",
+        "tests": 12,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildServiceTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanServiceTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelMaterializationStartServiceTest",
+        "tests": 14,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelMaterializationRuntimeSpecServiceTest",
+        "tests": 11,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelMaterializationRunArtifactServiceTest",
+        "tests": 43,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateApplicationServiceTest",
+        "tests": 54,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateServiceTest",
+        "tests": 37,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.repository.modeling.ModelSchemaDependencyArtifactsTest",
+        "tests": 2,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.modeling.ModelClassificationPublishGateTest",
+        "tests": 5,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      },
+      {
+        "name": "com.yuzhi.dts.platform.web.rest.ModelReleaseCandidateResourceTest",
+        "tests": 29,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    ],
+    "test_selection": "ModelingBuildReviewRegressionTest,ModelBuildWaitServiceTest,ModelBuildWaitPostgresIT,ModelPinnedStructureEvidencePostgresIT,ModelStructureBuildServiceTest,ModelCheckServiceTest,ModelReleaseProgressServiceTest,ModelReleaseCandidateBuildServiceTest,ModelMaterializationPlanServiceTest,ModelMaterializationStartServiceTest,ModelMaterializationRuntimeSpecServiceTest,ModelMaterializationRunArtifactServiceTest,ModelReleaseCandidateApplicationServiceTest,ModelReleaseCandidateServiceTest,ModelSchemaDependencyArtifactsTest,ModelClassificationPublishGateTest,ModelReleaseCandidateResourceTest",
+    "disposable_postgresql_tests": 10
+  },
+  "frontend": {
+    "passed": 68,
+    "skipped": 5,
+    "files": 3
+  },
+  "static": {
+    "modernizer": "PASS",
+    "git_diff_check": "PASS"
+  },
+  "source_sha256": {
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelBuildWaitRepository.java": "4006ff93dc059be4b87ac398826bb601a01c23cc461061b5d47bd96e3518e18c",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/repository/modeling/ModelMaterializationBuildRepository.java": "fff5a1b24668e7839db7239ed9c492c168191b67e8b3aae1e9a0a8cd54608f5a",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitService.java": "bd70f088a2226e2a0fb440bdf0a7e1f54319b1b619ec0041e050120ec538390b",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelCheckService.java": "7f496251a305d325825c1ae18ef9564b9e9754aca16372546327b215e1488e02",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressService.java": "92c967e9fb37f1fde854edc051fadaa5c87e92b3773584d72565deee47d31a96",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildService.java": "1117eb941ce2283221e1d5015551a760bf5e0414a79b9b2749681a7c82efcca8",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitServiceTest.java": "f40695528798a103e44c6c1ba7c6c00afbf3c451ad877f04b4350b09701bf302",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelReleaseProgressServiceTest.java": "e76d28f5fbaedc7834e7ec4af19d7c5a50a16e43757694bef2b0a1dbe7012e1a",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelStructureBuildServiceTest.java": "46deb8d22fe6f1897ba8e8170c1a86b2f8ae603004858e32129d5d0a5497d1e5",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelingBuildReviewRegressionTest.java": "6e6bd6c1854e1ac325e86e3f483cae42e69d0beb2f619e458196265422535d9c",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/modeling/ModelBuildWaitPostgresIT.java": "bb588c93799bea4fe89713da409256e815c9057f4fa3fa6d410a7b16efaca05a",
+    "source/dts-platform/src/test/java/com/yuzhi/dts/platform/repository/modeling/ModelPinnedStructureEvidencePostgresIT.java": "ef0f17d3eddd9fd0245be53120b97a75b617aec42547a45a54bc85947ee57538"
+  },
+  "unrelated_files_preserved": [
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/ExcelImportService.java",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/infra/OdsGenerationService.java",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/ingestion/IngestionAccessDecisionService.java",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/ExcelImportResource.java"
+  ],
+  "logs": {
+    "backend": {
+      "path": "/tmp/sprint108-f2-fix-verified.log",
+      "sha256": "e826e46a5c7ff8a30bfaecd1af3e57930a9d36951ce93518f38d821259e52242"
+    },
+    "modernizer": {
+      "path": "/tmp/sprint108-f2-fix-modernizer-final.log",
+      "sha256": "4dac5a32a3459b432aa8ccd6c390f598cd188e6a8b38c919ef7a1a75b0eeb0f6"
+    },
+    "frontend": {
+      "path": "/tmp/sprint108-f2-fix-frontend.log",
+      "sha256": "4e59a1bf55ad1f4998661041adaecf16c6d667c2ebdc434569916a88c2e8475d"
+    },
+    "initial_red": {
+      "path": "/tmp/sprint108-f2-fix-red.log",
+      "sha256": "167463e55d03a48ce316f9d5b6d90eaf6194c050b9335df70464125cc00ede8f"
+    },
+    "postgres_red": {
+      "path": "/tmp/sprint108-f2-fix-pg-red.log",
+      "sha256": "4dbc59d84b1dc080331066becaf47749cda5cffe1d56df2e37c975bd63cffd69"
+    },
+    "additional_red": {
+      "path": "/tmp/sprint108-f2-fix-additional-red.log",
+      "sha256": "68d742cd2283945b11b034b273788e436b11a31170e50daa9b9b03d5d7bdf5a5"
+    }
+  },
+  "formal_build": "NOT_RUN",
+  "delivery_package": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "real_page_acceptance": "NOT_RUN",
+  "limitations": [
+    "Spring Bean和MockMvc测试不代表完整平台启动验收",
+    "JaCoCo为当前累积数据，不作本轮独立或全仓覆盖率承诺",
+    "GitNexus图已刷新，全文检索不可用；影响分析结合源码复核"
+  ],
+  "gitnexus_precommit": {
+    "scope": "staged",
+    "files": 14,
+    "changed_symbols": 107,
+    "reported_affected_processes": 0,
+    "risk": "low",
+    "log_path": "/tmp/sprint108-f2-precommit-detect.txt",
+    "sha256": "d3a5a7c9af5b195845f1b9ccf446643a3b3f32d6d6c1db870030ba00ba7db434"
+  }
+}

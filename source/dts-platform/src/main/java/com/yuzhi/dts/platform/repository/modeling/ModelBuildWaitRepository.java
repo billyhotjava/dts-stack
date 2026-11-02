@@ -79,7 +79,7 @@ public class ModelBuildWaitRepository {
                  implementation_revision,strategy,requested_by,structure_candidate_id,status)
                 values(?,?,?,?,?,?,?,?,?,?,'WAITING')
                 on conflict (tenant_id,plan_id,environment,model_spec_id) where status='WAITING' do update set
-                 model_revision=excluded.model_revision,implementation_revision=excluded.implementation_revision,
+                 id=excluded.id,model_revision=excluded.model_revision,implementation_revision=excluded.implementation_revision,
                  strategy=excluded.strategy,requested_by=excluded.requested_by,
                  structure_candidate_id=excluded.structure_candidate_id,waiting_for=null,outcome_code=null,
                  outcome_message=null,attempt_count=0,updated_at=current_timestamp
@@ -121,6 +121,24 @@ public class ModelBuildWaitRepository {
             group.planId(),
             group.environment()
         );
+    }
+
+    /** Called inside the trial-start transaction, after taking the plan lock. Cancellation and replacement serialize here. */
+    public Optional<Wait> lockWaiting(Group group, UUID id) {
+        return jdbc.query(
+            "select " + COLUMNS + " from modeling_build_wait where tenant_id=? and plan_id=? and environment=?" +
+                " and id=? and status='WAITING' for update",
+            ModelBuildWaitRepository::map, group.tenantId(), group.planId(), group.environment(), id
+        ).stream().findFirst();
+    }
+
+    /** Verify the pins actually reserved by the build, rather than a current-version read made before it started. */
+    public boolean matchesBuild(Wait wait, UUID candidateId) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+            "select exists(select 1 from modeling_model_release_candidate_entry where tenant_id=? and candidate_id=?" +
+                " and model_spec_id=? and revision=? and implementation_revision=?)",
+            Boolean.class, wait.tenantId(), candidateId, wait.modelSpecId(), wait.modelRevision(), wait.implementationRevision()
+        ));
     }
 
     /** The latest wait of each model in the plan: open ones, and closed ones from the last seven days. */

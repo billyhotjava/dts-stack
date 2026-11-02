@@ -233,7 +233,9 @@ public class ModelReleaseProgressService {
         DataState data = DataState.NONE;
         String note = null;
         if (candidate != null && entry != null) {
-            boolean current = entry.revision() == model.revision();
+            // Processing can change without changing the definition revision. Respect the canonical drift check.
+            boolean current = entry.revision() == model.revision() && !(workspace.primaryBlocker() != null &&
+                ModelReleaseCandidateContract.STALE_ERROR_CODE.equals(workspace.primaryBlocker().code()));
             data = current ? data(candidate.status()) : DataState.OUTDATED;
             if (data == DataState.TRIAL_FAILED && workspace.primaryBlocker() != null) note = workspace.primaryBlocker().message();
         }

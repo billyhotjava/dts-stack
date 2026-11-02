@@ -103,6 +103,18 @@ class ModelReleaseProgressServiceTest {
     }
 
     @Test
+    void changedProcessingShowsOutdatedEvenWhenTheModelRevisionDidNotChange() {
+        release(DeliveryStatus.QUALITY_PASSED, List.of(WorkspaceAction.REFRESH_CANDIDATE),
+            new BlockerView(ModelReleaseCandidateContract.STALE_ERROR_CODE, "Processing changed after the build"), entry(DWD, 3));
+        when(lookups.latestDataCandidates(eq(TENANT), eq(PLAN), eq("dev"), any())).thenReturn(Map.of(DWD, RELEASE));
+
+        var view = service.progress(TENANT, ACTOR, PLAN, "dev", List.of(DWD));
+
+        assertThat(view.models().getFirst().data()).isEqualTo(DataState.OUTDATED);
+        assertThat(view.primary().action()).isEqualTo(PrimaryAction.BUILD);
+    }
+
+    @Test
     void aQueuedTrialShowsAsRunningUntilTheWaitJobLooksAtIt() {
         when(waits.latest(TENANT, PLAN, "dev")).thenReturn(List.of(wait(DWD, 3, Status.WAITING, null)));
 

@@ -21,20 +21,19 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Stage 5 trial runs that wait for ODS data.
@@ -55,7 +54,9 @@ public class ModelBuildWaitService {
     private static final Set<String> TEMPORARY_CODES = Set.of(
         WAITING_CODE,
         "ODS_SCHEMA_INSPECTION_UNAVAILABLE",
-        "MODELING_IDENTITY_UNAVAILABLE"
+        "MODELING_IDENTITY_UNAVAILABLE",
+        "MODEL_RELEASE_CANDIDATE_ACTIVE_EXISTS",
+        "MODEL_MATERIALIZATION_TARGET_CLAIM_CONFLICT"
     );
     private static final Set<String> STRUCTURE_RUNNING = Set.of("DRAFT", "BUILDING");
 
@@ -85,6 +86,7 @@ public class ModelBuildWaitService {
     private final ModelReleaseCandidateRepository repository;
     private final ModelReleaseCandidateBuildService builds;
     private final ModelingExecutionAuthorization authorization;
+    private final TransactionTemplate transactions;
     private Group cursor;
     /** Plans whose user just asked to build; the next ticks look at them before the round-robin. */
     private final java.util.Queue<Group> urgent = new java.util.concurrent.ConcurrentLinkedQueue<>();
@@ -95,7 +97,8 @@ public class ModelBuildWaitService {
         ModelReleaseCandidateApplicationService candidates,
         ModelReleaseCandidateRepository repository,
         ModelReleaseCandidateBuildService builds,
-        ModelingExecutionAuthorization authorization
+        ModelingExecutionAuthorization authorization,
+        PlatformTransactionManager transactionManager
     ) {
         this.waits = waits;
         this.dependencies = dependencies;
@@ -103,6 +106,7 @@ public class ModelBuildWaitService {
         this.repository = repository;
         this.builds = builds;
         this.authorization = authorization;
+        this.transactions = new TransactionTemplate(transactionManager);
     }
 
     public List<WaitView> list(String tenantId, String actorId, UUID planId, String environment) {
@@ -146,7 +150,7 @@ public class ModelBuildWaitService {
             cursor = null;
             return;
         }
-        cursor = next.get();
+        cursor = next.orElseThrow();
         try {
             advance(cursor);
         } catch (RuntimeException failure) {
@@ -158,113 +162,111 @@ public class ModelBuildWaitService {
     AdvanceResult advance(Group group) {
         List<Wait> rows = waits.waiting(group);
         if (rows.isEmpty()) return new AdvanceResult(Outcome.NOTHING_WAITING, List.of());
-
-        // The trial waits for the tables to exist; a failed structure build needs the user first.
-        List<Wait> live = new ArrayList<>();
-        Map<UUID, String> structures = new HashMap<>();
-        for (Wait row : rows) {
-            if (row.structureCandidateId() == null) {
-                live.add(row);
-                continue;
-            }
-            String status = structures.computeIfAbsent(row.structureCandidateId(),
-                id -> Objects.toString(waits.structureStatus(group.tenantId(), id), ""));
-            if (STRUCTURE_RUNNING.contains(status)) return new AdvanceResult(Outcome.STRUCTURE_RUNNING, List.of());
-            if ("STRUCTURE_FAILED".equals(status)) {
-                waits.markDropped(List.of(row.id()), "MODEL_STRUCTURE_BUILD_FAILED", "建表失败，请处理后重新构建");
-            } else {
-                live.add(row);
-            }
-        }
-
-        // Rows of one requester and strategy start together; others follow in the same tick.
-        Map<String, List<Wait>> byRequest = new TreeMap<>();
-        for (Wait row : live) byRequest.computeIfAbsent(row.requestedBy() + "\u0000" + row.strategy(), key -> new ArrayList<>()).add(row);
         List<UUID> started = new ArrayList<>();
-        boolean dropped = live.size() < rows.size();
-        for (List<Wait> request : byRequest.values()) {
-            Outcome outcome = advanceRequest(group, request, started);
+        boolean dropped = false;
+        boolean structureRunning = false;
+        // Independent roots get independent transactions and candidates. A bad model cannot cancel another trial.
+        for (Wait row : rows) {
+            Outcome outcome = advanceRequest(group, List.of(row), started);
             dropped |= outcome == Outcome.DROPPED;
+            structureRunning |= outcome == Outcome.STRUCTURE_RUNNING;
         }
         if (!started.isEmpty()) return new AdvanceResult(Outcome.STARTED, List.copyOf(started));
-        return new AdvanceResult(dropped ? Outcome.DROPPED : Outcome.STILL_WAITING, List.of());
+        return new AdvanceResult(dropped ? Outcome.DROPPED : structureRunning ? Outcome.STRUCTURE_RUNNING : Outcome.STILL_WAITING, List.of());
     }
 
     private Outcome advanceRequest(Group group, List<Wait> rows, List<UUID> started) {
-        String actor = rows.getFirst().requestedBy();
-        Strategy strategy = Strategy.valueOf(rows.getFirst().strategy());
-        List<Wait> involved = rows;
-        try (var identity = authorization.actor(group.tenantId(), actor, ids(rows))) {
-            var resolution = dependencies.resolvePlan(group.tenantId(), group.planId(), ids(rows));
-            List<Wait> changed = rows.stream().filter(row -> {
-                var node = resolution.models().get(row.modelSpecId());
-                return node == null || node.implementation() == null ||
-                    node.model().revision() != row.modelRevision() ||
-                    node.implementation().implementationRevision() != row.implementationRevision();
-            }).toList();
-            List<Wait> live = new ArrayList<>(rows);
-            if (!changed.isEmpty()) {
-                waits.markDropped(rowIds(changed), "MODEL_CHANGED_WHILE_WAITING", "模型在等待期间被修改，请重新构建");
-                live.removeAll(changed);
-            }
-
-            // A structure build still holding one of the models finishes first; another release already builds it.
-            Set<UUID> structureBusy = new HashSet<>();
-            Map<UUID, UUID> claimed = new HashMap<>();
-            for (CandidateView active : repository.listActiveForPlan(group.tenantId(), group.planId())) {
-                if (!group.environment().equals(active.environment())) continue;
-                for (var entry : active.entries()) {
-                    if (active.origin() != null && active.origin().structureBuild()) structureBusy.add(entry.modelSpecId());
-                    else claimed.put(entry.modelSpecId(), active.id());
-                }
-            }
-            if (live.stream().anyMatch(row -> structureBusy.contains(row.modelSpecId()))) return Outcome.STRUCTURE_RUNNING;
-            List<Wait> inRelease = live.stream().filter(row -> claimed.containsKey(row.modelSpecId())).toList();
-            if (!inRelease.isEmpty()) {
-                waits.markDropped(rowIds(inRelease), "MODEL_ALREADY_IN_RELEASE", "模型已在其他发布单中构建，不再自动试算");
-                live.removeAll(inRelease);
-            }
-            if (live.isEmpty()) return Outcome.DROPPED;
-
-            involved = live;
-            Preview preview = candidates.previewMaterializationPlan(group.tenantId(), actor, group.planId(),
-                new PreviewCommand(group.planId(), group.environment(), ids(live), strategy));
-            Map<UUID, Blocker> waiting = new HashMap<>();
-            for (Blocker blocker : preview.blockers() == null ? List.<Blocker>of() : preview.blockers()) {
-                if (WAITING_CODE.equals(blocker.code()) && blocker.modelSpecId() != null) waiting.put(blocker.modelSpecId(), blocker);
-            }
-            List<Wait> ready = new ArrayList<>();
-            for (Wait row : live) {
-                Blocker blocker = waiting.get(row.modelSpecId());
-                if (blocker == null) ready.add(row);
-                else waits.noteWaiting(List.of(row.id()), waitingFor(blocker));
-            }
-            if (ready.isEmpty()) return Outcome.STILL_WAITING;
-
-            involved = ready;
-            List<UUID> readyModels = ids(ready);
-            List<ScopeEntryCommand> entries = new ArrayList<>();
-            for (int index = 0; index < readyModels.size(); index++) {
-                entries.add(new ScopeEntryCommand(readyModels.get(index), index, REASON));
-            }
-            CommandResult build = builds.build(group.tenantId(), actor, group.planId(), intent(ready),
-                new BuildCommand(BuildAction.CREATE_CANDIDATE, null, null, group.environment(), entries, strategy, REASON));
-            waits.markStarted(rowIds(ready), build.candidate().id());
-            started.add(build.candidate().id());
-            LOG.info("event=model_build_wait_started plan={} candidate={} models={} stillWaiting={}", group.planId(),
-                build.candidate().id(), ready.size(), live.size() - ready.size());
-            return Outcome.STARTED;
+        Wait expected = rows.getFirst();
+        try {
+            AdvanceResult result = transactions.execute(transaction -> {
+                // Structure requests lock the plan before registering waits. Keep the same lock order here.
+                repository.lockPlanForCandidate(group.tenantId(), group.planId());
+                Wait current = waits.lockWaiting(group, expected.id()).orElse(null);
+                if (current == null) return new AdvanceResult(Outcome.NOTHING_WAITING, List.of());
+                return advanceLocked(group, current);
+            });
+            if (result == null) throw new IllegalStateException("Trial-start transaction returned no result");
+            started.addAll(result.startedCandidates());
+            return result.outcome();
         } catch (ModelingIdentityException failure) {
-            if (failure.status() == 503) return attempt(involved, failure.code(), failure.getMessage());
-            waits.markDropped(rowIds(involved), failure.code(), "发起构建的用户已无权限，不再自动试算");
+            if (failure.status() == 503) return attempt(rows, failure.code(), failure.getMessage());
+            waits.markDropped(rowIds(rows), failure.code(), "发起构建的用户已无权限，不再自动试算");
             return Outcome.DROPPED;
         } catch (ModelReleaseCandidateException failure) {
-            if (temporary(failure)) return attempt(involved, failure.code(), failure.getMessage());
-            waits.markDropped(rowIds(involved), failure.code(), failure.getMessage());
-            LOG.info("event=model_build_wait_dropped plan={} models={} code={}", group.planId(), involved.size(), failure.code());
+            if (temporary(failure)) return attempt(rows, failure.code(), failure.getMessage());
+            waits.markDropped(rowIds(rows), failure.code(), failure.getMessage());
+            LOG.info("event=model_build_wait_dropped plan={} model={} code={}", group.planId(), expected.modelSpecId(), failure.code());
+            return Outcome.DROPPED;
+        } catch (ModelSpecException failure) {
+            waits.markDropped(rowIds(rows), failure.code(), failure.getMessage());
             return Outcome.DROPPED;
         } catch (RuntimeException failure) {
-            return attempt(involved, "MODEL_BUILD_WAIT_START_FAILED", "自动试算暂时无法开始，稍后自动重试");
+            LOG.warn("event=model_build_wait_start_failed plan={} model={} reason={}", group.planId(), expected.modelSpecId(),
+                failure.getClass().getSimpleName(), failure);
+            return attempt(rows, "MODEL_BUILD_WAIT_START_FAILED", "自动试算暂时无法开始，稍后自动重试");
+        }
+    }
+
+    private AdvanceResult advanceLocked(Group group, Wait row) {
+        List<Wait> rows = List.of(row);
+        if (row.structureCandidateId() != null) {
+            String status = Objects.toString(waits.structureStatus(group.tenantId(), row.structureCandidateId()), "");
+            if (STRUCTURE_RUNNING.contains(status)) return new AdvanceResult(Outcome.STRUCTURE_RUNNING, List.of());
+            if (!"STRUCTURE_READY".equals(status)) {
+                waits.markDropped(rowIds(rows), "MODEL_STRUCTURE_BUILD_FAILED", "建表尚未成功或已取消，请处理后重新构建");
+                return new AdvanceResult(Outcome.DROPPED, List.of());
+            }
+        }
+        String actor = row.requestedBy();
+        Strategy strategy = Strategy.valueOf(row.strategy());
+        try (var identity = authorization.actor(group.tenantId(), actor, List.of(row.modelSpecId()))) {
+            var resolution = dependencies.resolvePlan(group.tenantId(), group.planId(), List.of(row.modelSpecId()));
+            var node = resolution.models().get(row.modelSpecId());
+            if (node == null || node.implementation() == null || node.model().revision() != row.modelRevision() ||
+                node.implementation().implementationRevision() != row.implementationRevision()) {
+                waits.markDropped(rowIds(rows), "MODEL_CHANGED_WHILE_WAITING", "模型在等待期间被修改，请重新构建");
+                return new AdvanceResult(Outcome.DROPPED, List.of());
+            }
+            for (CandidateView active : repository.listActiveForPlan(group.tenantId(), group.planId())) {
+                if (!group.environment().equals(active.environment()) || active.entries().stream()
+                    .noneMatch(entry -> row.modelSpecId().equals(entry.modelSpecId()))) continue;
+                if (active.origin() != null && active.origin().structureBuild()) {
+                    return new AdvanceResult(Outcome.STRUCTURE_RUNNING, List.of());
+                }
+                waits.markDropped(rowIds(rows), "MODEL_ALREADY_IN_RELEASE", "模型已在其他发布单中构建，不再自动试算");
+                return new AdvanceResult(Outcome.DROPPED, List.of());
+            }
+            Preview preview = candidates.previewMaterializationPlan(group.tenantId(), actor, group.planId(),
+                new PreviewCommand(group.planId(), group.environment(), List.of(row.modelSpecId()), strategy));
+            List<Blocker> blockers = preview.blockers() == null ? List.of() : preview.blockers();
+            List<Blocker> problems = blockers.stream().filter(blocker -> !WAITING_CODE.equals(blocker.code())).toList();
+            if (!problems.isEmpty()) {
+                Blocker problem = problems.getFirst();
+                if (problems.stream().allMatch(blocker -> TEMPORARY_CODES.contains(blocker.code()))) {
+                    return new AdvanceResult(attempt(rows, problem.code(), problem.message()), List.of());
+                }
+                waits.markDropped(rowIds(rows), problem.code(), problem.message());
+                return new AdvanceResult(Outcome.DROPPED, List.of());
+            }
+            List<Blocker> pending = blockers.stream().filter(blocker -> WAITING_CODE.equals(blocker.code())).toList();
+            if (!pending.isEmpty()) {
+                String tables = pending.stream().map(ModelBuildWaitService::waitingFor).filter(Objects::nonNull)
+                    .flatMap(value -> Arrays.stream(value.split(","))).distinct().sorted().collect(Collectors.joining(","));
+                waits.noteWaiting(rowIds(rows), tables.isEmpty() ? null : tables.substring(0, Math.min(tables.length(), 2000)));
+                return new AdvanceResult(Outcome.STILL_WAITING, List.of());
+            }
+            CommandResult build = builds.build(group.tenantId(), actor, group.planId(), intent(rows),
+                new BuildCommand(BuildAction.CREATE_CANDIDATE, null, null, group.environment(),
+                    List.of(new ScopeEntryCommand(row.modelSpecId(), 0, REASON)), strategy, REASON));
+            if (!waits.matchesBuild(row, build.candidate().id())) {
+                throw new ModelReleaseCandidateException("MODEL_CHANGED_WHILE_WAITING",
+                    "模型在启动试算前被修改，请重新构建", ModelReleaseCandidateException.Kind.CONFLICT);
+            }
+            if (waits.markStarted(rowIds(rows), build.candidate().id()) != 1) {
+                throw new IllegalStateException("The locked wait could not be marked started");
+            }
+            LOG.info("event=model_build_wait_started plan={} candidate={} model={}", group.planId(), build.candidate().id(), row.modelSpecId());
+            return new AdvanceResult(Outcome.STARTED, List.of(build.candidate().id()));
         }
     }
 

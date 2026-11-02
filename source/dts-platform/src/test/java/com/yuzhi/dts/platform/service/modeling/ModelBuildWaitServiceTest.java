@@ -61,7 +61,13 @@ class ModelBuildWaitServiceTest {
 
     @BeforeEach
     void setUp() {
-        service = new ModelBuildWaitService(waits, dependencies, candidates, repository, builds, authorization);
+        var transactionManager = mock(org.springframework.transaction.PlatformTransactionManager.class);
+        when(transactionManager.getTransaction(any())).thenAnswer(call -> new org.springframework.transaction.support.SimpleTransactionStatus());
+        service = new ModelBuildWaitService(waits, dependencies, candidates, repository, builds, authorization, transactionManager);
+        when(waits.lockWaiting(eq(GROUP), any())).thenAnswer(call -> waits.waiting(GROUP).stream()
+            .filter(row -> row.id().equals(call.getArgument(1))).findFirst());
+        when(waits.matchesBuild(any(), any())).thenReturn(true);
+        when(waits.markStarted(anyList(), any())).thenReturn(1);
         when(repository.listActiveForPlan(TENANT, PLAN)).thenReturn(List.of());
     }
 
@@ -107,7 +113,10 @@ class ModelBuildWaitServiceTest {
         resolve(node(DIM, 3, 2), node(DWD, 5, 4));
         Preview preview = preview(new Blocker("ODS_UPSTREAM_DATA_NOT_READY", DWD, "等待 ODS 表接入数据：ods_patent",
             Map.of("waitingFor", List.of("ods_patent"))));
-        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(preview);
+        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenAnswer(call -> {
+            ModelMaterializationPlanContract.PreviewCommand command = call.getArgument(3);
+            return command.requestedModelSpecIds().contains(DWD) ? preview : preview();
+        });
         CommandResult started = commandResult(UUID.randomUUID());
         when(builds.build(eq(TENANT), eq(ACTOR), eq(PLAN), anyString(), any())).thenReturn(started);
 
@@ -123,7 +132,8 @@ class ModelBuildWaitServiceTest {
             .containsExactly(DIM);
         verify(waits).markStarted(List.of(dimWait.id()), started.candidate().id());
         verify(waits).noteWaiting(List.of(dwdWait.id()), "ods_patent");
-        verify(authorization).actor(TENANT, ACTOR, List.of(DIM, DWD));
+        verify(authorization).actor(TENANT, ACTOR, List.of(DIM));
+        verify(authorization).actor(TENANT, ACTOR, List.of(DWD));
     }
 
     @Test
@@ -215,6 +225,46 @@ class ModelBuildWaitServiceTest {
         assertThat(result.outcome()).isEqualTo(ModelBuildWaitService.Outcome.DROPPED);
         verify(waits).markDropped(eq(List.of(tired.id())), eq("MODELING_IDENTITY_UNAVAILABLE"), anyString());
         verify(waits, never()).noteAttempt(anyList(), anyString(), anyString());
+    }
+
+    @Test
+    void listsTheTablesASelectedModelStillWaitsFor() {
+        Wait row = new Wait(dimWait.id(), TENANT, PLAN, "dev", DIM, 3, 2, "WITH_MISSING_UPSTREAMS", ACTOR, STRUCTURE,
+            Status.WAITING, null, "ods_a, ods_b", null, null, 0, Instant.now(), Instant.now());
+        when(waits.latest(TENANT, PLAN, "dev")).thenReturn(List.of(row));
+
+        var view = service.list(TENANT, ACTOR, PLAN, " dev ");
+
+        verify(candidates).requireMaintainer(TENANT, ACTOR, PLAN);
+        assertThat(view).singleElement().satisfies(wait -> {
+            assertThat(wait.modelSpecId()).isEqualTo(DIM);
+            assertThat(wait.waitingFor()).containsExactly("ods_a", "ods_b");
+        });
+    }
+
+    @Test
+    void cancellingDeduplicatesModelsAndRequiresPlanMaintenance() {
+        when(waits.cancel(TENANT, PLAN, "dev", List.of(DIM), ACTOR)).thenReturn(1);
+
+        assertThat(service.cancel(TENANT, ACTOR, PLAN, " dev ", List.of(DIM, DIM))).isEqualTo(1);
+
+        verify(candidates).requireMaintainer(TENANT, ACTOR, PLAN);
+        verify(waits).cancel(TENANT, PLAN, "dev", List.of(DIM), ACTOR);
+        verify(builds, never()).build(anyString(), anyString(), any(), anyString(), any());
+    }
+
+    @Test
+    void repeatedTemporaryPreviewFailuresEventuallyDropOnlyThatWait() {
+        Wait tired = new Wait(UUID.randomUUID(), TENANT, PLAN, "dev", DIM, 3, 2, "WITH_MISSING_UPSTREAMS", ACTOR, null,
+            Status.WAITING, null, null, null, null, ModelBuildWaitService.MAX_ATTEMPTS - 1, Instant.now(), Instant.now());
+        when(waits.waiting(GROUP)).thenReturn(List.of(tired));
+        resolve(node(DIM, 3, 2));
+        Preview preview = preview(new Blocker("ODS_SCHEMA_INSPECTION_UNAVAILABLE", DIM, "warehouse unavailable", Map.of()));
+        when(candidates.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(preview);
+
+        assertThat(service.advance(GROUP).outcome()).isEqualTo(ModelBuildWaitService.Outcome.DROPPED);
+        verify(waits).markDropped(eq(List.of(tired.id())), eq("ODS_SCHEMA_INSPECTION_UNAVAILABLE"), anyString());
+        verify(builds, never()).build(anyString(), anyString(), any(), anyString(), any());
     }
 
     private static Wait wait(UUID model, int revision, int implementationRevision, UUID structure) {

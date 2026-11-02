@@ -228,15 +228,28 @@ class ModelStructureBuildServiceTest {
         PlanResolution resolution = mock(PlanResolution.class);
         when(resolution.models()).thenReturn(byId);
         when(dependencies.resolvePlan(eq(TENANT), eq(PLAN), anyList())).thenReturn(resolution);
+        var preview = mock(ModelMaterializationPlanContract.Preview.class);
+        var entries = java.util.Arrays.stream(models).map(node -> {
+            var entry = mock(ModelMaterializationPlanContract.OrderedEntry.class);
+            UUID modelId = node.model().id();
+            when(entry.modelSpecId()).thenReturn(modelId);
+            when(entry.action()).thenReturn(ModelMaterializationPlanContract.Action.BUILD);
+            return entry;
+        }).toList();
+        when(preview.orderedEntries()).thenReturn(entries);
+        when(preview.blockers()).thenReturn(List.of());
+        when(access.previewMaterializationPlan(eq(TENANT), eq(ACTOR), eq(PLAN), any())).thenReturn(preview);
     }
 
     private static ResolvedModel model(UUID id, String name, String table, List<String> fields) {
         ModelSpecView spec = mock(ModelSpecView.class);
         when(spec.id()).thenReturn(id);
         when(spec.name()).thenReturn(name);
+        when(spec.planId()).thenReturn(PLAN);
         List<ModelField> modelFields = fields.stream().map(field -> {
             ModelField modelField = mock(ModelField.class);
             when(modelField.name()).thenReturn(field);
+            when(modelField.dataType()).thenReturn("text");
             return modelField;
         }).toList();
         when(spec.fields()).thenReturn(modelFields);
@@ -257,10 +270,12 @@ class ModelStructureBuildServiceTest {
         List<OdsSchemaDiff.Column> observed = java.util.Arrays.stream(columns).map(column -> {
             OdsSchemaDiff.Column value = mock(OdsSchemaDiff.Column.class);
             when(value.name()).thenReturn(column);
+            when(value.dataType()).thenReturn("text");
             return value;
         }).toList();
         OdsSchemaDiff.Table structure = mock(OdsSchemaDiff.Table.class);
         when(structure.exists()).thenReturn(exists);
+        when(structure.kind()).thenReturn("TABLE");
         when(structure.columns()).thenReturn(observed);
         return new OdsTargetSchemaInspector.Observation("db", "public", name, "f", Instant.EPOCH, structure);
     }

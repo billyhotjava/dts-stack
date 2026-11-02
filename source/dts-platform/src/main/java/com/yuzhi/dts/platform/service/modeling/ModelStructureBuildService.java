@@ -149,7 +149,20 @@ public class ModelStructureBuildService {
         repository.lockPlanForCandidate(tenantId, planId);
         var resolution = dependencies.resolvePlan(tenantId, planId, requested);
         List<ResolvedModel> models = new ArrayList<>();
-        for (UUID id : requested) {
+        var plan = access.previewMaterializationPlan(tenantId, actorId, planId,
+            new ModelMaterializationPlanContract.PreviewCommand(planId, command.environment(), requested, command.strategy()));
+        List<ModelMaterializationPlanContract.Blocker> problems = plan.blockers().stream()
+            .filter(blocker -> !"ODS_UPSTREAM_DATA_NOT_READY".equals(blocker.code())).toList();
+        if (!problems.isEmpty()) throw new ModelReleaseCandidateException("MODEL_MATERIALIZATION_PLAN_BLOCKED",
+            problems.stream().map(ModelMaterializationPlanContract.Blocker::message).collect(Collectors.joining("；")),
+            Kind.UNPROCESSABLE, Map.of("blockerCodes", problems.stream().map(ModelMaterializationPlanContract.Blocker::code).toList()));
+        Set<UUID> structureIds = new java.util.TreeSet<>(requested);
+        if (command.strategy() == null || command.strategy() == Strategy.WITH_MISSING_UPSTREAMS) {
+            plan.orderedEntries().stream().filter(entry -> entry.action() == ModelMaterializationPlanContract.Action.BUILD)
+                .map(ModelMaterializationPlanContract.OrderedEntry::modelSpecId).forEach(structureIds::add);
+        }
+        if (structureIds.size() > MAX_MODELS) throw invalid("At most " + MAX_MODELS + " models, including upstreams, can be built at once");
+        for (UUID id : structureIds) {
             ResolvedModel model = resolution.models().get(id);
             if (model == null || model.implementation() == null) {
                 throw new ModelReleaseCandidateException("MODEL_IMPLEMENTATION_CURRENT_REQUIRED",
@@ -159,7 +172,7 @@ public class ModelStructureBuildService {
         }
 
         Map<UUID, OdsPreparationService.Preparation> ods = odsPreparation.preview(tenantId, models).stream()
-            .filter(item -> requested.contains(item.modelSpecId()))
+            .filter(item -> structureIds.contains(item.modelSpecId()))
             .collect(Collectors.toMap(OdsPreparationService.Preparation::modelSpecId, item -> item, (a, b) -> a, LinkedHashMap::new));
         for (var item : ods.values()) {
             if (!item.blockers().isEmpty()) {
@@ -204,9 +217,9 @@ public class ModelStructureBuildService {
         List<ResolvedModel> models, UUID structureCandidateId) {
         if (waits == null) return 0;
         Strategy strategy = command.strategy() == null ? Strategy.WITH_MISSING_UPSTREAMS : command.strategy();
-        Set<UUID> waitFor = command.waitFor() == null ? null : Set.copyOf(command.waitFor());
+        Set<UUID> waitFor = Set.copyOf(command.waitFor() == null ? command.modelSpecIds() : command.waitFor());
         List<ModelBuildWaitRepository.NewWait> rows = models.stream()
-            .filter(model -> waitFor == null || waitFor.contains(model.model().id()))
+            .filter(model -> waitFor.contains(model.model().id()))
             .map(model -> new ModelBuildWaitRepository.NewWait(model.model().id(), model.model().revision(),
                 model.implementation().implementationRevision())).toList();
         if (rows.isEmpty()) return 0;
@@ -239,11 +252,15 @@ public class ModelStructureBuildService {
             if (observation == null || !observation.structure().exists()) {
                 action = TargetAction.CREATE;
             } else {
-                Set<String> existing = observation.structure().columns().stream()
-                    .map(column -> column.name().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
+                Map<String, OdsSchemaDiff.Column> existing = observation.structure().columns().stream().collect(
+                    Collectors.toMap(column -> column.name().toLowerCase(java.util.Locale.ROOT), column -> column));
                 Set<String> declared = model.model().fields().stream()
                     .map(field -> field.name().toLowerCase(java.util.Locale.ROOT)).collect(Collectors.toSet());
-                action = existing.equals(declared) ? TargetAction.KEEP : TargetAction.REBUILD;
+                String kind = "view".equalsIgnoreCase(model.implementation().materialization()) ? "v" : "TABLE";
+                boolean matches = kind.equals(observation.structure().kind()) && existing.keySet().equals(declared) &&
+                    model.model().fields().stream().allMatch(field -> ModelFieldPhysicalTypeContract.postgresTypesMatch(
+                        field.dataType(), existing.get(field.name().toLowerCase(java.util.Locale.ROOT)).dataType()));
+                action = matches ? TargetAction.KEEP : TargetAction.REBUILD;
             }
             targets.add(new TargetView(id, model.model().name(), table, action));
         }

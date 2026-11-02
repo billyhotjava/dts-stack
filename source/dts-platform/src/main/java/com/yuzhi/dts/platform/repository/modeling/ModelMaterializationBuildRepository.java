@@ -1601,6 +1601,7 @@ public class ModelMaterializationBuildRepository
                      where observation.tenant_id = current_candidate.tenant_id
                        and observation.model_spec_id = sr.model_spec_id
                        and observation.run_purpose = 'RELEASE_BUILD'
+                       and (current_candidate.origin = 'STRUCTURE_BUILD' or observed_candidate.origin <> 'STRUCTURE_BUILD')
                        and observed_candidate.environment = current_candidate.environment
                        and observed_candidate.execution_target_key = current_candidate.execution_target_key
                      order by observation.observed_at desc,

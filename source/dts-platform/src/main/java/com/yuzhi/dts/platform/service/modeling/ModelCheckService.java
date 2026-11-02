@@ -90,6 +90,7 @@ public class ModelCheckService {
     private final ModelStructureBuildService structures;
     private final Clock clock;
 
+    @org.springframework.beans.factory.annotation.Autowired
     public ModelCheckService(
         ModelReleaseCandidateApplicationService candidates,
         ModelImplementationDependencyService dependencies,
