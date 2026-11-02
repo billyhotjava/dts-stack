@@ -59,6 +59,8 @@ public class ModelReleaseCandidateResource {
     private com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateBuildService builds;
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService structureBuilds;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.ModelBuildWaitService buildWaits;
     private final CandidateQualityRuleContextService qualityContext;
     private final CandidateGovernanceQualityRerunService governanceQualityReruns;
     private final WarehousePlanActorProvider actorProvider;
@@ -230,12 +232,41 @@ public class ModelReleaseCandidateResource {
             planId,
             key,
             new com.yuzhi.dts.platform.service.modeling.ModelStructureBuildService.StructureBuildCommand(
-                body.environment(), body.modelSpecIds(), body.reason()
+                body.environment(), body.modelSpecIds(), body.reason(), body.strategy()
             )
         )));
     }
 
-    public record StructureBuildRequest(String environment, List<UUID> modelSpecIds, String reason) {}
+    public record StructureBuildRequest(
+        String environment,
+        List<UUID> modelSpecIds,
+        String reason,
+        com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy
+    ) {}
+
+    @GetMapping("/build-waits")
+    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
+    public ResponseEntity<ApiResponse<List<com.yuzhi.dts.platform.service.modeling.ModelBuildWaitService.WaitView>>> buildWaits(
+        @PathVariable UUID planId,
+        @RequestParam("environment") String environment
+    ) {
+        if (buildWaits == null) throw new IllegalStateException("Build wait service is not available");
+        return ResponseEntity.ok(ApiResponses.ok(buildWaits.list(serverTenantId, actorId(), planId, environment)));
+    }
+
+    @PostMapping("/build-waits/cancel")
+    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, Integer>>> cancelBuildWaits(
+        @PathVariable UUID planId,
+        @RequestBody(required = false) CancelBuildWaitRequest request
+    ) {
+        CancelBuildWaitRequest body = requiredRequest(request, "cancel request");
+        if (buildWaits == null) throw new IllegalStateException("Build wait service is not available");
+        int cancelled = buildWaits.cancel(serverTenantId, actorId(), planId, body.environment(), body.modelSpecIds());
+        return ResponseEntity.ok(ApiResponses.ok(Map.of("cancelled", cancelled)));
+    }
+
+    public record CancelBuildWaitRequest(String environment, List<UUID> modelSpecIds) {}
 
     @PostMapping("/builds")
     @PreAuthorize(RELEASE_DUTY_EXPRESSION)

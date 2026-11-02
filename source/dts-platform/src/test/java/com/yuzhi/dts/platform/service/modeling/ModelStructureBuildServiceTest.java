@@ -53,11 +53,13 @@ class ModelStructureBuildServiceTest {
     private final ModelImplementationDependencyService dependencies = mock(ModelImplementationDependencyService.class);
     private final OdsPreparationService ods = mock(OdsPreparationService.class);
     private final OdsTargetSchemaInspector schemas = mock(OdsTargetSchemaInspector.class);
+    private final com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository waits =
+        mock(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.class);
     private ModelStructureBuildService service;
 
     @BeforeEach
     void setUp() {
-        service = new ModelStructureBuildService(access, repository, commands, starts, dependencies, ods, schemas);
+        service = new ModelStructureBuildService(access, repository, commands, starts, dependencies, ods, schemas, waits);
         when(repository.findByIdempotencyKey(eq(TENANT), anyString())).thenReturn(Optional.empty());
     }
 
@@ -75,6 +77,8 @@ class ModelStructureBuildServiceTest {
             .isEqualTo(TargetAction.KEEP);
         verify(access).requireMaintainer(TENANT, ACTOR, PLAN);
         verifyNoInteractions(commands, starts);
+        assertThat(result.waiting()).isEqualTo(1);
+        verify(waits).register(eq(TENANT), eq(PLAN), eq("dev"), eq("WITH_MISSING_UPSTREAMS"), eq(ACTOR), eq(null), anyList());
     }
 
     @Test
@@ -122,6 +126,15 @@ class ModelStructureBuildServiceTest {
                 org.assertj.core.groups.Tuple.tuple(DWS, TargetAction.REBUILD),
                 org.assertj.core.groups.Tuple.tuple(DIM, TargetAction.KEEP)
             );
+        // Every selected model, kept tables included, waits for its trial build after this structure build.
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.NewWait>> registered =
+            ArgumentCaptor.forClass(List.class);
+        verify(waits).register(eq(TENANT), eq(PLAN), eq("dev"), eq("WITH_MISSING_UPSTREAMS"), eq(ACTOR), eq(draftId),
+            registered.capture());
+        assertThat(registered.getValue()).extracting(com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.NewWait::modelSpecId)
+            .containsExactlyInAnyOrder(ODS, DWD, DWS, DIM);
+        assertThat(result.waiting()).isEqualTo(4);
     }
 
     @Test
@@ -134,7 +147,7 @@ class ModelStructureBuildServiceTest {
 
         assertThat(result.replayed()).isTrue();
         assertThat(result.build()).isSameAs(existing);
-        verifyNoInteractions(dependencies, commands, starts);
+        verifyNoInteractions(dependencies, commands, starts, waits);
     }
 
     @Test

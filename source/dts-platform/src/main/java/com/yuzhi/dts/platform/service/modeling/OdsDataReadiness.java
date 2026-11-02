@@ -30,4 +30,31 @@ public final class OdsDataReadiness {
                 && node.dependencySnapshot().modelInputs().stream()
                         .anyMatch(input -> pending(input.modelSpecId(), resolution, views, visited));
     }
+
+    /** The ODS tables, directly or through other models, whose data the model still waits for. */
+    public static java.util.SortedSet<String> waitingFor(
+            UUID id,
+            ModelImplementationDependencyService.PlanResolution resolution,
+            Map<UUID, OdsPreparationService.Preparation> views) {
+        java.util.SortedSet<String> tables = new java.util.TreeSet<>();
+        collect(id, resolution, views, new java.util.HashSet<>(), tables);
+        return tables;
+    }
+
+    private static void collect(
+            UUID id,
+            ModelImplementationDependencyService.PlanResolution resolution,
+            Map<UUID, OdsPreparationService.Preparation> views,
+            Set<UUID> visited,
+            Set<String> tables) {
+        if (!visited.add(id)) return;
+        var view = views.get(id);
+        if (view != null) {
+            if (!ready(view)) tables.add(view.tableName());
+            return;
+        }
+        var node = resolution.models().get(id);
+        if (node == null) return;
+        for (var input : node.dependencySnapshot().modelInputs()) collect(input.modelSpecId(), resolution, views, visited, tables);
+    }
 }

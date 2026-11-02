@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261102-05-model-build-wait" author="claude" dbms="postgresql">
+        <preConditions onFail="HALT" onError="HALT">
+            <not><tableExists tableName="modeling_build_wait"/></not>
+        </preConditions>
+        <comment>
+            Stage 5 trial runs that wait for ODS data. One WAITING row per model and environment; a background job
+            starts the trial build once every ODS table the model reads has data, then marks the row STARTED.
+            DROPPED keeps the reason a wait could not continue; CANCELLED is the user's choice.
+        </comment>
+        <sql splitStatements="true" endDelimiter=";"><![CDATA[
+            CREATE TABLE modeling_build_wait (
+                id uuid PRIMARY KEY,
+                tenant_id varchar(128) NOT NULL,
+                plan_id uuid NOT NULL,
+                environment varchar(64) NOT NULL,
+                model_spec_id uuid NOT NULL,
+                model_revision integer NOT NULL,
+                implementation_revision integer NOT NULL,
+                strategy varchar(32) NOT NULL,
+                requested_by varchar(128) NOT NULL,
+                structure_candidate_id uuid,
+                status varchar(16) NOT NULL,
+                candidate_id uuid,
+                waiting_for varchar(2000),
+                outcome_code varchar(128),
+                outcome_message varchar(1000),
+                attempt_count integer NOT NULL DEFAULT 0,
+                created_at timestamptz NOT NULL DEFAULT current_timestamp,
+                updated_at timestamptz NOT NULL DEFAULT current_timestamp,
+                CONSTRAINT ck_modeling_build_wait_status CHECK (status IN ('WAITING','STARTED','DROPPED','CANCELLED')),
+                CONSTRAINT ck_modeling_build_wait_strategy CHECK (strategy IN ('WITH_MISSING_UPSTREAMS','CURRENT_ONLY')),
+                CONSTRAINT ck_modeling_build_wait_started CHECK ((status = 'STARTED') = (candidate_id IS NOT NULL))
+            );
+            CREATE UNIQUE INDEX uk_modeling_build_wait_active
+                ON modeling_build_wait (tenant_id, plan_id, environment, model_spec_id) WHERE status = 'WAITING';
+            CREATE INDEX ix_modeling_build_wait_plan ON modeling_build_wait (tenant_id, plan_id, environment, updated_at);
+        ]]></sql>
+        <rollback>
+            <sql>DROP TABLE modeling_build_wait;</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -205,8 +205,11 @@ public class ModelMaterializationPlanService {
                 for (var node : resolution.models().values()) {
                     if (included.contains(node.model().id()) && !odsById.containsKey(node.model().id()) &&
                         OdsDataReadiness.pending(node.model().id(), resolution, odsById, new java.util.HashSet<>())) {
+                        List<String> waiting = List.copyOf(OdsDataReadiness.waitingFor(node.model().id(), resolution, odsById));
                         blockers.add(new Blocker("ODS_UPSTREAM_DATA_NOT_READY",node.model().id(),
-                            "上游 ODS 尚待接入或核对数据；可先单独构建贴源表，数据就绪后重新生成计划",Map.of()));
+                            waiting.isEmpty() ? "上游 ODS 尚待接入或核对数据"
+                                : "等待 ODS 表接入数据：" + String.join("、", waiting),
+                            Map.of("waitingFor", waiting)));
                     }
                 }
             } catch (RuntimeException unavailable) {

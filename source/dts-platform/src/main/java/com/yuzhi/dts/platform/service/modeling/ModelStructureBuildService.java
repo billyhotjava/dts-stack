@@ -1,6 +1,8 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
+import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.ResolvedModel;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.GeneratedInput;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.ImplementationView;
@@ -54,12 +56,24 @@ public class ModelStructureBuildService {
         KEEP,
     }
 
-    public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason) {}
+    /** {@code strategy} is used for the trial builds that follow once ODS has data; null means with missing upstreams. */
+    public record StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason, Strategy strategy) {
+        public StructureBuildCommand(String environment, List<UUID> modelSpecIds, String reason) {
+            this(environment, modelSpecIds, reason, null);
+        }
+    }
 
     public record TargetView(UUID modelSpecId, String modelName, String targetTable, TargetAction action) {}
 
-    /** {@code build} is null when every selected table already exists with the model's columns. */
-    public record StructureBuildResult(CandidateView build, List<TargetView> targets, boolean replayed) {}
+    /**
+     * {@code build} is null when every selected table already exists with the model's columns. {@code waiting} models
+     * get a trial build as soon as their ODS tables have data (see {@link ModelBuildWaitService}).
+     */
+    public record StructureBuildResult(CandidateView build, List<TargetView> targets, boolean replayed, int waiting) {
+        public StructureBuildResult(CandidateView build, List<TargetView> targets, boolean replayed) {
+            this(build, targets, replayed, 0);
+        }
+    }
 
     private final ModelReleaseCandidateApplicationService access;
     private final ModelReleaseCandidateRepository repository;
@@ -68,6 +82,7 @@ public class ModelStructureBuildService {
     private final ModelImplementationDependencyService dependencies;
     private final OdsPreparationService odsPreparation;
     private final OdsTargetSchemaInspector schemas;
+    private final ModelBuildWaitRepository waits;
 
     public ModelStructureBuildService(
         ModelReleaseCandidateApplicationService access,
@@ -76,7 +91,8 @@ public class ModelStructureBuildService {
         ModelMaterializationStartService starts,
         ModelImplementationDependencyService dependencies,
         OdsPreparationService odsPreparation,
-        OdsTargetSchemaInspector schemas
+        OdsTargetSchemaInspector schemas,
+        ModelBuildWaitRepository waits
     ) {
         this.access = access;
         this.repository = repository;
@@ -85,6 +101,7 @@ public class ModelStructureBuildService {
         this.dependencies = dependencies;
         this.odsPreparation = odsPreparation;
         this.schemas = schemas;
+        this.waits = waits;
     }
 
     @Transactional
@@ -179,7 +196,8 @@ public class ModelStructureBuildService {
             .map(TargetView::modelSpecId).sorted().toList();
         if (build.isEmpty()) {
             LOG.info("event=model_structure_build_skipped plan={} models={}", planId, requested.size());
-            return new StructureBuildResult(null, List.copyOf(targets), false);
+            int waiting = registerWaits(tenantId, actorId, planId, command, models, null);
+            return new StructureBuildResult(null, List.copyOf(targets), false, waiting);
         }
         List<ScopeEntryCommand> entries = new ArrayList<>();
         for (int index = 0; index < build.size(); index++) {
@@ -194,9 +212,21 @@ public class ModelStructureBuildService {
         var started = starts.startWithBuild(
             tenantId, actorId, draft.candidate().id(), draft.candidate().version(), key(intent, "start"), reason
         );
+        int waiting = registerWaits(tenantId, actorId, planId, command, models, draft.candidate().id());
         LOG.info("event=model_structure_build_started plan={} candidate={} models={} kept={}", planId,
             draft.candidate().id(), build.size(), requested.size() - build.size());
-        return new StructureBuildResult(started.command().candidate(), List.copyOf(targets), false);
+        return new StructureBuildResult(started.command().candidate(), List.copyOf(targets), false, waiting);
+    }
+
+    /** Every selected model waits for its trial build; the wait job starts it once the tables and ODS data are there. */
+    private int registerWaits(String tenantId, String actorId, UUID planId, StructureBuildCommand command,
+        List<ResolvedModel> models, UUID structureCandidateId) {
+        if (waits == null) return 0;
+        Strategy strategy = command.strategy() == null ? Strategy.WITH_MISSING_UPSTREAMS : command.strategy();
+        waits.register(tenantId, planId, command.environment().trim(), strategy.name(), actorId, structureCandidateId,
+            models.stream().map(model -> new ModelBuildWaitRepository.NewWait(model.model().id(), model.model().revision(),
+                model.implementation().implementationRevision())).toList());
+        return models.size();
     }
 
     /** Same rule as the build snapshot: the visual target name wins when present, then settings, then the dbt name. */

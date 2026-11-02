@@ -93,6 +93,8 @@ vi.mock("@/api/modelSpecApi", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/modelSpecApi")>()),
 	abandonReleaseCandidateBuild: apiMocks.abandonBuild,
 	buildReleaseCandidate: apiMocks.buildCandidate,
+	// The build dialog reads trial-build waits; these tests have none.
+	listBuildWaits: vi.fn(async () => []),
 	cancelReleaseCandidate: apiMocks.cancelCandidate,
 	createReleaseCandidate: apiMocks.createCandidate,
 	createReplacementReleaseCandidate: apiMocks.createReplacementCandidate,

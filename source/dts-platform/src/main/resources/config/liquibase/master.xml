@@ -304,4 +304,5 @@
     <include file="config/liquibase/changelog/20261102_02_modeling_ods_rebuild.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261102_03_modeling_ods_ingestion_evidence.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261102_04_model_structure_build.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261102_05_model_build_wait.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

@@ -1371,13 +1371,44 @@ export type StructureBuildResult = {
 	build: ReleaseCandidate | null;
 	targets: { modelSpecId: string; modelName: string; targetTable: string; action: StructureBuildTargetAction }[];
 	replayed: boolean;
+	/** Selected models now waiting for their trial build; it starts once their ODS tables have data. */
+	waiting?: number;
 };
+
+export type BuildWaitStatus = "WAITING" | "STARTED" | "DROPPED" | "CANCELLED";
+
+export type BuildWait = {
+	modelSpecId: string;
+	status: BuildWaitStatus;
+	/** ODS tables the model still waits for; empty until the server has checked. */
+	waitingFor: string[];
+	/** The trial build started for this model. */
+	candidateId: string | null;
+	outcomeCode: string | null;
+	outcomeMessage: string | null;
+	updatedAt: string | null;
+};
+
+/** The latest trial-build wait of each model in the plan (open ones and those closed in the last 7 days). */
+export const listBuildWaits = (planId: string, environment: string) =>
+	api.get<BuildWait[]>({
+		url: `${releaseCandidateResource(planId)}/build-waits`,
+		params: { environment },
+		_skipErrorToast: true,
+	} as any);
+
+export const cancelBuildWaits = (planId: string, data: { environment: string; modelSpecIds: string[] }) =>
+	api.post<{ cancelled: number }>({
+		url: `${releaseCandidateResource(planId)}/build-waits/cancel`,
+		data,
+		_skipErrorToast: true,
+	} as any);
 
 /** Creates the selected tables without upstream data (dbt run --empty); it is not a release. */
 export const startStructureBuild = (
 	planId: string,
 	intentKey: string,
-	data: { environment: string; modelSpecIds: string[]; reason?: string },
+	data: { environment: string; modelSpecIds: string[]; reason?: string; strategy?: MaterializationPlanStrategy },
 ) =>
 	api.post<StructureBuildResult>({
 		url: `${releaseCandidateResource(planId)}/structure-builds`,

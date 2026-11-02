@@ -325,6 +325,12 @@ export function ModelPublishDialog({
 		environment,
 		selection: selection.filter(canonical),
 		modelIds: materializationRequestedIds,
+		strategy: materializationPlan?.strategy,
+		enabled: canMaintain && mode !== "release" && !embedded,
+		onTrialStarted: () => {
+			void load({ silent: true });
+			onChanged?.();
+		},
 	});
 	const build = async () => {
 		if (!canMaintain || !canBuild || !planId || !primary || !selection.every(canonical)) return;
@@ -549,6 +555,16 @@ export function ModelPublishDialog({
                 planState={planState} busy={Boolean(busy)} refreshMaterializationPlan={refreshMaterializationPlan}
                 planFailure={planFailure} materializationPlan={materializationPlan} />
 			{structure.message ? <output className="dmx-capability-note">{structure.message}</output> : null}
+			{structure.waiting && canMaintain ? (
+				<Button disabled={structure.busy} onClick={() => void structure.cancelWaiting()}>
+					{structure.cancelling ? "取消中…" : "取消等待"}
+				</Button>
+			) : null}
+			{structure.dropped.length ? (
+				<div className="dmx-inline-error" role="alert">
+					未能自动试算：{structure.dropped.join("；")}
+				</div>
+			) : null}
 			{structure.failure ? (
 				<div className="dmx-inline-error" role="alert">
 					{structure.failure}
