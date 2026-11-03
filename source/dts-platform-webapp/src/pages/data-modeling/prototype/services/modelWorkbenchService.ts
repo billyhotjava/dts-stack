@@ -561,7 +561,11 @@ export function modelDraftFromAuthoringSnapshot(
 		: versioned
 			? null
 			: structuredImplementationView(model, implementation);
-	const base = modelDraftFromView(model, visualView);
+	// Imported dbt SQL has no visual implementation. Keep it as code instead of deriving visual inputs
+	// from the model's dependencies, which would compile a second copy of the same dbt model.
+	const importedSql =
+		!visualSnapshot && implementation?.ownership === "DBT_MANAGED" && !retainedVisualImplementation(implementation);
+	const base = importedSql ? modelDraftFromView(model, implementation) : modelDraftFromView(model, visualView);
 	return {
 		...base,
 		planId: modelSnapshot.planId,

@@ -1385,6 +1385,43 @@ describe("model workbench draft validation", () => {
 		});
 	});
 
+	it("keeps imported SQL as code when a new draft version is hydrated from its authoring snapshot", () => {
+		const upstream = canonicalFactView();
+		const model = {
+			...canonicalFactView(),
+			id: "30000000-0000-0000-0000-000000000004",
+			modelType: "APPLICATION" as const,
+			layer: "ADS" as const,
+			warehouseLayerCode: "ADS",
+			implementationMode: "DBT_MANAGED" as const,
+			sourceRefs: [],
+			dependsOn: [{ modelSpecId: upstream.id, revision: upstream.revision }],
+		};
+		const implementation = generatedImplementation(model, {
+			ownership: "DBT_MANAGED",
+			inputMode: "GENERATED",
+			inputs: [{ generatorType: "DBT", config: { resourcePath: "models/ads/biz_ads_patent_board.sql" } }],
+			settings: { targetPhysicalName: "biz_ads_patent_board", loadStrategy: "FULL", partitionFields: [] },
+			materialization: "table",
+		});
+		const snapshot = { schemaVersion: 1 as const, modelSpec: { ...model } };
+
+		const hydrated = modelDraftFromAuthoringSnapshot(model, implementation, snapshot);
+
+		expect(hydrated).toMatchObject({
+			implementationInputMode: "",
+			physicalName: "biz_ads_patent_board",
+			implementationBase: implementation,
+			codeAuthoritative: false,
+		});
+		const resaved = modelDraftToAuthoringSnapshot(hydrated, {
+			ownerId: "owner-1",
+			dimensionDefinitions: [],
+			models: [upstream, model],
+		});
+		expect(resaved).not.toHaveProperty("visualImplementation");
+	});
+
 	it("creates a structured visual snapshot after an imported model explicitly selects visual inputs", () => {
 		const base = {
 			...canonicalFactView(),

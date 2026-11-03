@@ -106,7 +106,7 @@ public class ModelImplementationDependencyService {
                 if (implementation == null) {
                     throw new ModelSpecException(
                         "MODEL_IMPLEMENTATION_DEPENDENCY_PIN_STALE",
-                        "A materialization dependency has no current implementation",
+                        "模型 " + model.name() + " 的当前版本 r" + model.revision() + " 还没有提交加工配置，请先在工作台提交加工后再构建",
                         ModelSpecException.Kind.CONFLICT,
                         Map.of("modelSpecId", model.id(), "revision", model.revision())
                     );
