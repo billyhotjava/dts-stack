@@ -1312,6 +1312,28 @@ class ModelSpecImportPreviewServiceTest {
     }
 
     @Test
+    void pinsTheRestoredRevisionWhenTheSamePortableDefinitionWasRetired() {
+        stubCurrentContext("source-v1");
+        UUID retiredId = UUID.fromString("70000000-0000-0000-0000-000000000070");
+        when(
+            dimensionDefinitionResolver.resolveCurrent(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)
+        ).thenReturn(Optional.empty());
+        when(dimensionDefinitionResolver.resolveRetired(TENANT, PLAN_ID, DOMAIN_ID, DIMENSION_CODE)).thenReturn(
+            Optional.of(new com.yuzhi.dts.platform.service.modeling.imports.dimension.DimensionDefinitionImportResolver
+                .ResolvedDimensionDefinition(retiredId, 3, DIMENSION_CODE, DOMAIN_ID))
+        );
+
+        var response = service.preview(request(dimensionPackageWithBlueprint()));
+
+        assertThat(response.items()).singleElement().satisfies(item -> {
+            assertThat(item.action()).isEqualTo(Action.CREATE);
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("dimensionDefinitionId").asText())
+                .isEqualTo(retiredId.toString());
+            assertThat(item.proposedModelSpec().path("dimensionDefinitionRef").path("revision").asInt()).isEqualTo(4);
+        });
+    }
+
+    @Test
     void keepsMixedReadyAndBlockedCandidatesApplicable() {
         stubCurrentContext("source-v1");
 

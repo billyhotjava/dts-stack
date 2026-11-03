@@ -65,5 +65,47 @@ public class DimensionDefinitionImportResolver {
             .findFirst();
     }
 
+    /** A RETIRED definition with this code in the mapped domain, which importing the same package restores. */
+    @Transactional(readOnly = true)
+    public Optional<ResolvedDimensionDefinition> resolveRetired(
+        String tenantId,
+        UUID planId,
+        UUID domainId,
+        String systemCode
+    ) {
+        if (
+            tenantId == null ||
+            tenantId.isBlank() ||
+            planId == null ||
+            domainId == null ||
+            !ModelPackageContract.isDimensionDefinitionCode(systemCode)
+        ) {
+            return Optional.empty();
+        }
+        return jdbcTemplate
+            .query(
+                """
+                select d.id, d.revision, d.system_code, d.domain_id
+                  from modeling_dimension_definition d
+                 where d.tenant_id = ?
+                   and d.domain_id = ?
+                   and d.system_code = ?
+                   and d.status = 'RETIRED'
+                """,
+                (row, rowNumber) ->
+                    new ResolvedDimensionDefinition(
+                        row.getObject("id", UUID.class),
+                        row.getInt("revision"),
+                        row.getString("system_code"),
+                        row.getObject("domain_id", UUID.class)
+                ),
+                tenantId.trim(),
+                domainId,
+                systemCode
+            )
+            .stream()
+            .findFirst();
+    }
+
     public record ResolvedDimensionDefinition(UUID id, int revision, String systemCode, UUID domainId) {}
 }

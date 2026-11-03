@@ -322,7 +322,8 @@ public class ModelSpecImportCandidateTransactionWorker {
                 ScopeType.DOMAIN,
                 null,
                 attributes
-            )
+            ),
+            reference.revision()
         );
         if (
             !Objects.equals(imported.id(), reference.dimensionDefinitionId()) ||

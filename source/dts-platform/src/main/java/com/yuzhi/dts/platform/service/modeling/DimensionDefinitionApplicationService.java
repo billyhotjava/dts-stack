@@ -122,6 +122,31 @@ public class DimensionDefinitionApplicationService {
         String definitionSystemCode,
         CreateCommand command
     ) {
+        return importCurrent(
+            tenantId,
+            actorId,
+            definitionId,
+            definitionSystemCode,
+            command,
+            // A new imported definition becomes CURRENT at revision 2 (ModelPackageContract).
+            2
+        );
+    }
+
+    /**
+     * Makes the package's definition CURRENT at the revision its preview pinned. A new definition is created and
+     * confirmed; a CURRENT one must already be at that revision; a RETIRED one with identical content is restored
+     * as the next revision, so deleting models and importing their package again works.
+     */
+    @Transactional
+    public View importCurrent(
+        String tenantId,
+        String actorId,
+        UUID definitionId,
+        String definitionSystemCode,
+        CreateCommand command,
+        int pinnedRevision
+    ) {
         requireServerContext(tenantId, actorId);
         rejectIssues(DimensionDefinitionContract.validateCreate(command));
         if (definitionId == null || !Objects.equals(systemCode(definitionId), definitionSystemCode)) {
@@ -147,39 +172,52 @@ public class DimensionDefinitionApplicationService {
         }
         requireCompatibleImport(draftOrCurrent, definitionId, definitionSystemCode, command);
         if (draftOrCurrent.status() == Status.CURRENT) {
-            if (draftOrCurrent.revision() != 2) {
+            if (draftOrCurrent.revision() != pinnedRevision) {
                 throw importConflict();
             }
             return draftOrCurrent;
         }
+        if (draftOrCurrent.status() == Status.RETIRED) {
+            if (draftOrCurrent.revision() + 1 != pinnedRevision) {
+                throw importConflict();
+            }
+            requireUniqueName(tenantId, draftOrCurrent.domainId(), draftOrCurrent.name(), draftOrCurrent.id());
+            View restored = compareAndSet(tenantId, actorId, draftOrCurrent, lifecycle(draftOrCurrent, Status.CURRENT));
+            audit("MODELING_DIMENSION_DEFINITION_RESTORE", tenantId, actorId, restored);
+            return restored;
+        }
         if (draftOrCurrent.status() != Status.DRAFT || draftOrCurrent.revision() != 1) {
             throw importConflict();
         }
-        View confirmed = checksum(
-            new View(
-                draftOrCurrent.id(),
-                draftOrCurrent.systemCode(),
-                draftOrCurrent.domainId(),
-                draftOrCurrent.name(),
-                draftOrCurrent.abbreviation(),
-                draftOrCurrent.definition(),
-                draftOrCurrent.ownerId(),
-                draftOrCurrent.reuseScope(),
-                draftOrCurrent.hierarchies(),
-                Status.CURRENT,
-                2,
-                "",
-                draftOrCurrent.usageCount(),
-                draftOrCurrent.createdAt(),
-                databaseInstant(),
-                draftOrCurrent.scopeType(),
-                draftOrCurrent.dataMartId(),
-                draftOrCurrent.attributes()
-            )
-        );
-        View persisted = compareAndSet(tenantId, actorId, draftOrCurrent, confirmed);
+        View persisted = compareAndSet(tenantId, actorId, draftOrCurrent, lifecycle(draftOrCurrent, Status.CURRENT));
         audit("MODELING_DIMENSION_DEFINITION_CONFIRM", tenantId, actorId, persisted);
         return persisted;
+    }
+
+    /** The same content at the next revision with another lifecycle status. */
+    private View lifecycle(View current, Status target) {
+        return checksum(
+            new View(
+                current.id(),
+                current.systemCode(),
+                current.domainId(),
+                current.name(),
+                current.abbreviation(),
+                current.definition(),
+                current.ownerId(),
+                current.reuseScope(),
+                current.hierarchies(),
+                target,
+                current.revision() + 1,
+                "",
+                current.usageCount(),
+                current.createdAt(),
+                databaseInstant(),
+                current.scopeType(),
+                current.dataMartId(),
+                current.attributes()
+            )
+        );
     }
 
     private CreateResult persistDraft(

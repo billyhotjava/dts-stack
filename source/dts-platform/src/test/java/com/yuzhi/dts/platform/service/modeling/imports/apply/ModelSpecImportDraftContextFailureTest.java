@@ -55,4 +55,16 @@ class ModelSpecImportDraftContextFailureTest {
         assertThat(failure.allowlisted()).isFalse();
         assertThat(failure.message()).doesNotContain("private-object");
     }
+
+    @Test
+    void aDimensionDefinitionMismatchNamesItselfInsteadOfAnInternalFailure() {
+        var failure = ModelSpecImportApplyService.sanitizeCandidateFailure(new ModelSpecException(
+            "DIMENSION_DEFINITION_IMPORT_CONFLICT", "private-definition", ModelSpecException.Kind.CONFLICT
+        ));
+        assertThat(failure.code()).isEqualTo("DIMENSION_DEFINITION_IMPORT_CONFLICT");
+        assertThat(failure.category()).isEqualTo("CONFLICT");
+        assertThat(failure.retryable()).isFalse();
+        assertThat(failure.allowlisted()).isTrue();
+        assertThat(failure.message()).contains("维度定义").doesNotContain("private-definition");
+    }
 }

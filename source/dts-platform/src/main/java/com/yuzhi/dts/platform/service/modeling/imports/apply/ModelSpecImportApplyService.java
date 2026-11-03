@@ -1045,6 +1045,10 @@ public class ModelSpecImportApplyService {
             return new SanitizedFailure(modelFailure.code(), "VALIDATION", false,
                 "模型维护方已变化，请重新预览并确认后再应用", "REFRESH_PREVIEW", true);
         }
+        if (failure instanceof ModelSpecException modelFailure && "DIMENSION_DEFINITION_IMPORT_CONFLICT".equals(modelFailure.code())) {
+            return new SanitizedFailure(modelFailure.code(), "CONFLICT", false,
+                "系统中同编码的维度定义与包里的内容或版本不一致，请核对维度定义后重新生成预览", "REFRESH_PREVIEW", true);
+        }
         if (failure instanceof ModelSpecException modelFailure && modelFailure.kind() == ModelSpecException.Kind.UNPROCESSABLE) {
             String message = switch (modelFailure.code()) {
                 case "MODEL_SPEC_DATA_MART_REFERENCE_INVALID" -> "所选数据集市不可用，请重新选择后生成预览";

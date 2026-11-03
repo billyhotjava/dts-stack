@@ -295,7 +295,8 @@ class ModelSpecImportCandidateTransactionWorkerTest {
                 eq("actor"),
                 eq(definitionId),
                 eq("dim_70000000000000000000000000000070"),
-                any()
+                any(),
+                eq(2)
             )
         ).thenReturn(importedDefinition);
         ModelSpecView model = mock(ModelSpecView.class);
@@ -379,7 +380,8 @@ class ModelSpecImportCandidateTransactionWorkerTest {
             eq("actor"),
             eq(definitionId),
             eq("dim_70000000000000000000000000000070"),
-            any()
+            any(),
+            eq(2)
         );
         verify(artifactImports).importArtifacts(any());
     }

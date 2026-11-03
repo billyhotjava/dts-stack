@@ -49,6 +49,25 @@ class DimensionDefinitionImportResolverTest {
     }
 
     @Test
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    void findsARetiredDefinitionOfTheSameCodeInTheMappedDomain() {
+        JdbcTemplate jdbc = org.mockito.Mockito.mock(JdbcTemplate.class);
+        CatalogDomainResolutionPort domains = org.mockito.Mockito.mock(CatalogDomainResolutionPort.class);
+        DimensionDefinitionImportResolver resolver = new DimensionDefinitionImportResolver(jdbc, domains);
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class)))
+            .thenReturn(List.of(new ResolvedDimensionDefinition(DEFINITION_ID, 3, SYSTEM_CODE, DOMAIN_ID)));
+
+        assertThat(resolver.resolveRetired(" tenant-a ", PLAN_ID, DOMAIN_ID, SYSTEM_CODE))
+            .contains(new ResolvedDimensionDefinition(DEFINITION_ID, 3, SYSTEM_CODE, DOMAIN_ID));
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> arguments = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).query(sql.capture(), any(RowMapper.class), arguments.capture());
+        assertThat(sql.getValue()).contains("d.domain_id = ?", "d.system_code = ?", "d.status = 'RETIRED'");
+        assertThat(arguments.getValue()).containsExactly(TENANT, DOMAIN_ID, SYSTEM_CODE);
+        assertThat(resolver.resolveRetired(TENANT, PLAN_ID, DOMAIN_ID, "quality_status")).isEmpty();
+    }
+
+    @Test
     void rejectsUnavailableDomainBeforeDatabaseAccess() {
         JdbcTemplate jdbc = org.mockito.Mockito.mock(JdbcTemplate.class);
         CatalogDomainResolutionPort domains = org.mockito.Mockito.mock(CatalogDomainResolutionPort.class);

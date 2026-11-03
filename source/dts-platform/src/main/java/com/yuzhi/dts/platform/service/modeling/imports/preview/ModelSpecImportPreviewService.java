@@ -1317,6 +1317,11 @@ public class ModelSpecImportPreviewService {
                     ? owner.currentDimensionDefinitionRevision() : definition.revision());
         }
         if (model.semantics().dimensionDefinition() != null) {
+            // Importing the same package again restores a retired definition; apply checks the content is unchanged.
+            var retired = dimensionDefinitionResolver.resolveRetired(serverTenantId, plan.id(), domain.domainId(), systemCode);
+            if (retired.isPresent()) {
+                return new DimensionDefinitionRef(retired.orElseThrow().id(), retired.orElseThrow().revision() + 1);
+            }
             return ModelPackageContract
                 .dimensionDefinitionId(systemCode)
                 .map(id -> new DimensionDefinitionRef(id, ModelPackageContract.IMPORTED_DIMENSION_DEFINITION_CURRENT_REVISION))

@@ -163,6 +163,81 @@ class DimensionDefinitionApplicationServiceTest {
     }
 
     @Test
+    void importingTheSamePackageRestoresARetiredDefinitionAsItsNextRevision() {
+        UUID importedId = UUID.fromString("70000000-0000-0000-0000-000000000071");
+        String systemCode = "dim_70000000000000000000000000000071";
+        CreateCommand command = portableCommand(systemCode, "跨系统稳定的状态编码。");
+        View retired = retiredImport(importedId, systemCode, command);
+        assertThat(retired.status()).isEqualTo(Status.RETIRED);
+        assertThat(retired.revision()).isEqualTo(3);
+        reset(repository, auditService);
+        when(repository.findCurrent(TENANT, importedId)).thenReturn(Optional.of(stored(retired, null, null)));
+        when(repository.compareAndSet(eq(TENANT), eq(ACTOR), any(), any())).thenReturn(1);
+
+        View restored = service.importCurrent(TENANT, ACTOR, importedId, systemCode, command, 4);
+
+        assertThat(restored.status()).isEqualTo(Status.CURRENT);
+        assertThat(restored.revision()).isEqualTo(4);
+        assertThat(restored.attributes()).isEqualTo(retired.attributes());
+        verify(repository).existsByDomainAndName(TENANT, DOMAIN_ID, command.name(), importedId);
+        verify(repository).compareAndSet(eq(TENANT), eq(ACTOR), any(), eq(restored));
+        verify(auditService).auditAction(
+            eq("MODELING_DIMENSION_DEFINITION_RESTORE"),
+            eq(AuditStage.SUCCESS),
+            eq(importedId.toString()),
+            any()
+        );
+    }
+
+    @Test
+    void aRetiredDefinitionStaysRetiredWhenThePackageChangedItOrPinnedAnotherRevision() {
+        UUID importedId = UUID.fromString("70000000-0000-0000-0000-000000000072");
+        String systemCode = "dim_70000000000000000000000000000072";
+        CreateCommand command = portableCommand(systemCode, "跨系统稳定的状态编码。");
+        View retired = retiredImport(importedId, systemCode, command);
+        reset(repository, auditService);
+        when(repository.findCurrent(TENANT, importedId)).thenReturn(Optional.of(stored(retired, null, null)));
+
+        CreateCommand changed = portableCommand(systemCode, "包里改过的属性说明。");
+        assertThatThrownBy(() -> service.importCurrent(TENANT, ACTOR, importedId, systemCode, changed, 4))
+            .isInstanceOfSatisfying(ModelSpecException.class,
+                error -> assertThat(error.code()).isEqualTo("DIMENSION_DEFINITION_IMPORT_CONFLICT"));
+        assertThatThrownBy(() -> service.importCurrent(TENANT, ACTOR, importedId, systemCode, command))
+            .isInstanceOfSatisfying(ModelSpecException.class,
+                error -> assertThat(error.code()).isEqualTo("DIMENSION_DEFINITION_IMPORT_CONFLICT"));
+        verify(repository, never()).compareAndSet(any(), any(), any(), any());
+    }
+
+    /** Imports the portable definition (revision 2) and retires it (revision 3). */
+    private View retiredImport(UUID importedId, String systemCode, CreateCommand command) {
+        when(repository.findCurrent(TENANT, importedId)).thenReturn(Optional.empty());
+        when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
+        when(repository.insert(eq(TENANT), eq(ACTOR), eq(command), any(), anyString())).thenReturn(1);
+        when(repository.compareAndSet(eq(TENANT), eq(ACTOR), any(), any())).thenReturn(1);
+        View current = service.importCurrent(TENANT, ACTOR, importedId, systemCode, command);
+        reset(repository);
+        when(repository.findCurrent(TENANT, importedId)).thenReturn(Optional.of(stored(current, null, null)));
+        when(repository.compareAndSet(eq(TENANT), eq(ACTOR), any(), any())).thenReturn(1);
+        return service.retire(TENANT, ACTOR, importedId, expected(current));
+    }
+
+    private static CreateCommand portableCommand(String systemCode, String attributeDefinition) {
+        return new CreateCommand(
+            DOMAIN_ID,
+            "测试状态维度",
+            "测试状态",
+            "用于验证可移植导入契约的中性状态维度。",
+            ACTOR,
+            ReuseScope.DOMAIN,
+            List.of(),
+            "model-import:dimension:" + systemCode,
+            DimensionDefinitionContract.ScopeType.DOMAIN,
+            null,
+            List.of(new DimensionDefinitionContract.AttributeSemantic("STATUS_CODE", "状态编码", attributeDefinition, true, null, null, 1))
+        );
+    }
+
+    @Test
     void recordsCanonicalWriteAuditsOnlyAfterCreateUpdateConfirmAndRetirePersistence() {
         CreateCommand command = createCommand("audit-lifecycle", "Customer");
         when(repository.findByIdempotencyKey(TENANT, command.idempotencyKey())).thenReturn(Optional.empty());
