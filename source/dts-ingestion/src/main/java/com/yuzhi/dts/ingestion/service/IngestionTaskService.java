@@ -4052,9 +4052,14 @@ public class IngestionTaskService {
         if (dto == null) {
             throw new IllegalArgumentException("ingestion task is required");
         }
-        IngestionSensitiveConfigSupport.assertNoRawSecrets(dto.getSourceConfig(), "sourceConfig");
-        IngestionSensitiveConfigSupport.assertNoRawSecrets(dto.getDestinationConfig(), "destinationConfig");
-        IngestionSensitiveConfigSupport.assertNoRawSecrets(dto.getAddaxConfig(), "addaxConfig");
+        JsonNode fieldClassifications = OBJECT_MAPPER.createObjectNode()
+            .set("fieldClassifications", dto.getFieldClassifications());
+        if (IngestionSensitiveConfigSupport.containsRawSecrets(dto.getSourceConfig())
+            || IngestionSensitiveConfigSupport.containsRawSecrets(dto.getDestinationConfig())
+            || IngestionSensitiveConfigSupport.containsRawSecrets(dto.getAddaxConfig())
+            || IngestionSensitiveConfigSupport.containsRawSecrets(fieldClassifications)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+        }
     }
 
     private JsonNode stripRawSecrets(JsonNode config) {

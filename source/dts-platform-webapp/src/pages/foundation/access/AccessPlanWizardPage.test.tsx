@@ -109,3 +109,8 @@ describe("AccessPlanWizardPage", () => {
 		expect(SOURCE).toMatch(/finally \{\s*releaseSingleFlight\(submitLockRef\)/);
 	});
 });
+
+it("identifies a pre-save failure without implying that a task draft was persisted", () => {
+	expect(SOURCE).toContain("接入任务保存失败，请核对配置后重试；当前输入已保留。");
+	expect(SOURCE).not.toContain("接入任务保存或生效失败");
+});

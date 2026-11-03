@@ -243,4 +243,95 @@ class IngestionSensitiveConfigSupportTest {
         assertThat(sanitized.has("passwordReference")).isFalse();
         assertThat(sanitized.path("safe").asText()).isEqualTo("ok");
     }
+
+    @Test
+    void shouldPreserveFileAndModelSchemaFieldsAcrossTaskAndResponseWrappers() throws Exception {
+        JsonNode source = objectMapper.readTree("""
+            {
+              "_fileId":"file-218",
+              "_fileColumns":[{"name":"authorization_date","type":"string","label":"授权日期","length":500}],
+              "_fileLanding":{"version":1,"targetTable":"ods_patent_register",
+                "columns":[{"name":"authorization_date","type":"string","label":"授权日期","length":500}]},
+              "fieldClassifications":{"authorization_date":"INTERNAL","password":"PUBLIC","token":"DATA_SECRET"}
+            }
+            """);
+        var task = objectMapper.createObjectNode();
+        task.put("id", 219).put("sourceType", "txtfilereader");
+        task.set("sourceConfig", source);
+        task.set("fieldClassifications", source.path("fieldClassifications"));
+        task.set("destinationConfig", objectMapper.readTree("""
+            {"modelTarget":{"schemaVersion":1,"modelSpecId":"patent-model",
+              "columns":[{"name":"authorization_date","dataType":"varchar(500)","nullable":true,"primaryKey":false}]}}
+            """));
+        var response = objectMapper.createObjectNode();
+        response.putObject("data").set("task", task);
+        var snapshot = objectMapper.createObjectNode();
+        snapshot.set("taskSnapshot", task);
+        snapshot.putObject("effectiveConfig").set("plan", task);
+
+        for (JsonNode input : java.util.List.of(source, task, response, snapshot)) {
+            assertThat(IngestionSensitiveConfigSupport.containsRawSecrets(input)).isFalse();
+            assertThat(IngestionSensitiveConfigSupport.sanitize(input)).isEqualTo(input);
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PUBLIC", "INTERNAL", "SECRET", "CONFIDENTIAL", "DATA_INTERNAL", "内部", "0", "3"})
+    void shouldPreserveDeclaredCatalogTokensInFieldClassificationMaps(String level) {
+        var input = objectMapper.createObjectNode();
+        input.putObject("fieldClassifications").put("authorization_date", level);
+
+        assertThat(IngestionSensitiveConfigSupport.containsRawSecrets(input)).isFalse();
+        assertThat(IngestionSensitiveConfigSupport.sanitize(input)).isEqualTo(input);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"opaque-password", "Bearer opaque-token", "999999", "", "{\"token\":\"opaque\"}"})
+    void shouldRejectArbitraryValuesDisguisedAsFieldClassifications(String value) {
+        var input = objectMapper.createObjectNode();
+        input.putObject("fieldClassifications").put("ordinary_field", value);
+
+        assertThat(IngestionSensitiveConfigSupport.containsRawSecrets(input)).isTrue();
+    }
+
+    @Test
+    void shouldRejectNestedClassificationValuesAndUnknownMetadataContexts() throws Exception {
+        for (String json : java.util.List.of(
+            "{\"fieldClassifications\":{\"ordinary_field\":{\"safe\":\"opaque-password\"}}}",
+            "{\"metadata\":{\"fieldClassifications\":{\"authorization_date\":\"INTERNAL\"}}}",
+            "{\"metadata\":{\"name\":\"Authorization\",\"value\":\"opaque-password\"}}",
+            "{\"extra\":[{\"key\":\"X-API-Key\",\"value\":\"opaque-key\"}]}"
+        )) {
+            assertThat(IngestionSensitiveConfigSupport.containsRawSecrets(objectMapper.readTree(json))).isTrue();
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"value", "values", "headerValue"})
+    void shouldRejectCredentialPayloadsAddedToOtherwiseValidSchemaDescriptors(String valueKey) {
+        var column = objectMapper.createObjectNode().put("name", "authorization_date").put("type", "string");
+        column.put(valueKey, "opaque-password");
+        var source = objectMapper.createObjectNode().put("_fileId", "file-218");
+        source.putArray("_fileColumns").add(column);
+        source.putObject("_fileLanding").putArray("columns").add(column.deepCopy());
+        var model = objectMapper.createObjectNode();
+        model.putObject("modelTarget").putArray("columns").add(
+            column.deepCopy().put("dataType", "varchar(500)").put("nullable", true).put("primaryKey", false)
+        );
+
+        assertThat(IngestionSensitiveConfigSupport.containsRawSecrets(source)).isTrue();
+        assertThat(IngestionSensitiveConfigSupport.containsRawSecrets(model)).isTrue();
+    }
+
+    @Test
+    void shouldKeepExistingNonSensitiveColumnMetadataWithoutValidatingTheWholeSchema() throws Exception {
+        JsonNode input = objectMapper.readTree("""
+            {"_fileId":"file-218",
+              "_fileColumns":[{"name":"patent_name","type":"string","sourceIndex":2}],
+              "_fileLanding":{"columns":[{"name":"seq_no","type":"long","nullable":true}]}}
+            """);
+
+        assertThat(IngestionSensitiveConfigSupport.containsRawSecrets(input)).isFalse();
+        assertThat(IngestionSensitiveConfigSupport.sanitize(input)).isEqualTo(input);
+    }
 }

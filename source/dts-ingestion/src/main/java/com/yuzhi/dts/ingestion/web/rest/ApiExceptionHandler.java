@@ -3,6 +3,7 @@ package com.yuzhi.dts.ingestion.web.rest;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiHttpException;
 import com.yuzhi.dts.ingestion.service.security.IngestionSensitiveConfigSupport;
 import jakarta.validation.ConstraintViolationException;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -21,6 +22,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class ApiExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(ApiExceptionHandler.class);
+    private static final Pattern FILE_TARGET_EXISTS_REASON = Pattern.compile(
+        "目标表 (?:[A-Za-z_][A-Za-z0-9_]*\\.)?[A-Za-z_][A-Za-z0-9_]* 已存在，且不是本任务建的；"
+            + "“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认"
+    );
 
     @ExceptionHandler(ApiHttpException.class)
     public ResponseEntity<ApiResponse<Object>> handleApiHttp(ApiHttpException ex) {
@@ -42,6 +47,13 @@ public class ApiExceptionHandler {
             status,
             IngestionSensitiveConfigSupport.sanitizeText(ex.getMessage())
         );
+        if (status == HttpStatus.BAD_REQUEST.value() && "INGESTION_RAW_CREDENTIALS_FORBIDDEN".equals(ex.getReason())) {
+            return stableError(status, "接入配置不能包含明文凭据，请使用托管连接或密钥引用", "INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+        }
+        if (status == HttpStatus.CONFLICT.value() && ex.getReason() != null
+            && FILE_TARGET_EXISTS_REASON.matcher(ex.getReason()).matches()) {
+            return stableError(status, "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。", "INGESTION_FILE_TARGET_EXISTS");
+        }
         return stableError(status, stableStatusMessage(status), "HTTP_" + status);
     }
 

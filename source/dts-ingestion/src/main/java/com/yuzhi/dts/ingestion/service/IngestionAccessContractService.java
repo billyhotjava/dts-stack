@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.fasterxml.jackson.databind.node.TextNode;
 import com.yuzhi.dts.ingestion.domain.IngestionAccessDefaultPolicy;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
@@ -19,6 +18,7 @@ import com.yuzhi.dts.ingestion.service.dto.IngestionEffectiveConfigDTO;
 import com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO;
 import com.yuzhi.dts.ingestion.service.dto.IngestionTaskRevisionDTO;
 import com.yuzhi.dts.ingestion.service.infra.InfraSettingsCryptoService;
+import com.yuzhi.dts.ingestion.service.security.IngestionSensitiveConfigSupport;
 import java.io.IOException;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
@@ -31,9 +31,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
-import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -57,26 +55,6 @@ public class IngestionAccessContractService {
     public static final String DAG_DEPLOYMENT_RESTAGE_REQUIRED = "RESTAGE_REQUIRED";
     public static final String DAG_DEPLOYMENT_RECONCILIATION_REQUIRED = "RECONCILIATION_REQUIRED";
     public static final String DAG_DEPLOYMENT_ACTIVE = "ACTIVE";
-
-    private static final Set<String> SECRET_KEYS = Set.of(
-        "password",
-        "passwd",
-        "pwd",
-        "secret",
-        "token",
-        "accesstoken",
-        "refreshtoken",
-        "apikey",
-        "api-key",
-        "authorization",
-        "clientsecret",
-        "privatekey"
-    );
-    private static final Pattern URL_USER_INFO = Pattern.compile("(?i)(//)[^/@\\s:]+:[^/@\\s]+@");
-    private static final Pattern SENSITIVE_VALUE = Pattern.compile(
-        "(?i)([?;&](?:password|passwd|pwd|secret|token|access_token|refresh_token|api[_-]?key)=)[^&#;\\s]+"
-    );
-    private static final Pattern AUTH_VALUE = Pattern.compile("(?i)^\\s*(?:bearer|basic)\\s+.+$");
 
     private final IngestionAccessDefaultPolicyRepository policyRepository;
     private final IngestionTaskRevisionRepository revisionRepository;
@@ -159,11 +137,7 @@ public class IngestionAccessContractService {
                 ? null
                 : sanitize(task.getClassificationSeal())
         );
-        revision.setFieldClassifications(
-            task.getFieldClassifications() == null || task.getFieldClassifications().isNull()
-                ? null
-                : sanitize(task.getFieldClassifications())
-        );
+        revision.setFieldClassifications(snapshot.get("fieldClassifications"));
         captureRuntimeSnapshot(revision, task);
         revision.setQualityPolicyRef(resolvedQualityPolicyRef);
         revision.setTargetDatasetId(resolveTargetDatasetId(task.getTargetDatasetId(), resolvedQualityPolicyRef));
@@ -370,11 +344,7 @@ public class IngestionAccessContractService {
                 ? null
                 : sanitize(admittedPlan.getClassificationSeal())
         );
-        draft.setFieldClassifications(
-            admittedPlan.getFieldClassifications() == null || admittedPlan.getFieldClassifications().isNull()
-                ? null
-                : sanitize(admittedPlan.getFieldClassifications())
-        );
+        draft.setFieldClassifications(taskSnapshot.get("fieldClassifications"));
         captureRuntimeSnapshot(draft, admittedPlan);
         return revisionRepository.save(draft);
     }
@@ -752,43 +722,7 @@ public class IngestionAccessContractService {
     }
 
     private JsonNode sanitize(JsonNode node) {
-        if (node == null || node.isNull()) {
-            return objectMapper.nullNode();
-        }
-        if (node.isObject()) {
-            ObjectNode sanitized = objectMapper.createObjectNode();
-            node.fields().forEachRemaining(entry -> {
-                String normalizedKey = entry.getKey().replace("_", "").replace("-", "").toLowerCase(Locale.ROOT);
-                if (!isSecretKey(normalizedKey)) {
-                    sanitized.set(entry.getKey(), sanitize(entry.getValue()));
-                }
-            });
-            return sanitized;
-        }
-        if (node.isArray()) {
-            ArrayNode sanitized = objectMapper.createArrayNode();
-            node.forEach(item -> sanitized.add(sanitize(item)));
-            return sanitized;
-        }
-        if (node.isTextual()) {
-            if (AUTH_VALUE.matcher(node.asText()).matches()) {
-                return TextNode.valueOf("[redacted]");
-            }
-            String value = URL_USER_INFO.matcher(node.asText()).replaceAll("$1[redacted]@");
-            value = SENSITIVE_VALUE.matcher(value).replaceAll("$1[redacted]");
-            return TextNode.valueOf(value);
-        }
-        return node.deepCopy();
-    }
-
-    private boolean isSecretKey(String normalizedKey) {
-        return SECRET_KEYS.contains(normalizedKey)
-            || normalizedKey.contains("password")
-            || normalizedKey.contains("secret")
-            || normalizedKey.contains("token")
-            || normalizedKey.contains("apikey")
-            || normalizedKey.contains("authorization")
-            || normalizedKey.contains("privatekey");
+        return IngestionSensitiveConfigSupport.sanitize(node);
     }
 
     private JsonNode canonicalize(JsonNode node) {
@@ -947,7 +881,12 @@ public class IngestionAccessContractService {
 
     private void set(ObjectNode target, String key, JsonNode value) {
         if (value != null && !value.isNull()) {
-            target.set(key, sanitize(value));
+            ObjectNode field = objectMapper.createObjectNode();
+            field.set(key, value);
+            JsonNode sanitized = sanitize(field).get(key);
+            if (sanitized != null) {
+                target.set(key, sanitized);
+            }
         }
     }
 

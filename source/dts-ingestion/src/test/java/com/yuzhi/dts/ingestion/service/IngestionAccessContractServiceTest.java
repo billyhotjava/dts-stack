@@ -107,6 +107,59 @@ class IngestionAccessContractServiceTest {
             .isEqualTo("dataset:00000000-0000-0000-0000-000000000041");
     }
 
+
+    @Test
+    void fileRevisionAndDtoShouldKeepBusinessColumnNamesAndClassificationMaps() throws Exception {
+        IngestionTask task = task(218L, "txtfilereader");
+        task.setSourceConfig(objectMapper.readTree("""
+            {"_fileId":"file-218",
+              "_fileColumns":[{"name":"authorization_date","type":"string","label":"授权日期"}],
+              "_fileLanding":{"version":1,"targetTable":"ods_patent_register",
+                "columns":[{"name":"authorization_date","type":"string","label":"授权日期"}]},
+              "fieldClassifications":{"authorization_date":"INTERNAL"}}
+            """));
+        task.setFieldClassifications(objectMapper.readTree("{\"authorization_date\":\"INTERNAL\"}"));
+        task.setDestinationConfig(objectMapper.readTree("""
+            {"modelTarget":{"schemaVersion":1,"modelSpecId":"patent-model",
+              "columns":[{"name":"authorization_date","dataType":"varchar(500)","nullable":true,"primaryKey":false}]}}
+            """));
+        when(revisionRepository.findAllByTaskIdForUpdate(218L)).thenReturn(List.of());
+        when(policyRepository.findFirstByPolicyKeyAndStatusOrderByVersionDesc("GLOBAL", "ACTIVE"))
+            .thenReturn(Optional.of(policy()));
+        when(revisionRepository.save(any(IngestionTaskRevision.class))).thenAnswer(invocation -> {
+            IngestionTaskRevision revision = invocation.getArgument(0);
+            revision.setId(1218L);
+            return revision;
+        });
+
+        IngestionTaskRevision revision = service.recordDraftRevision(task, null, false);
+
+        assertThat(revision.getTaskSnapshot().path("sourceConfig")).isEqualTo(task.getSourceConfig());
+        assertThat(revision.getTaskSnapshot().path("destinationConfig")).isEqualTo(task.getDestinationConfig());
+        assertThat(revision.getTaskSnapshot().path("fieldClassifications")).isEqualTo(task.getFieldClassifications());
+        assertThat(revision.getFieldClassifications()).isEqualTo(task.getFieldClassifications());
+        assertThat(revision.getEffectiveConfig().path("task").path("fieldClassifications"))
+            .isEqualTo(task.getFieldClassifications());
+
+        when(revisionRepository.findAllByTaskIdForUpdate(218L)).thenReturn(List.of(revision));
+        IngestionTaskRevision refreshed = service.refreshDraftRuntimeSnapshot(218L, task);
+        assertThat(refreshed.getTaskSnapshot().path("sourceConfig")).isEqualTo(task.getSourceConfig());
+        assertThat(refreshed.getTaskSnapshot().path("destinationConfig")).isEqualTo(task.getDestinationConfig());
+        assertThat(refreshed.getTaskSnapshot().path("fieldClassifications")).isEqualTo(task.getFieldClassifications());
+        assertThat(refreshed.getFieldClassifications()).isEqualTo(task.getFieldClassifications());
+        assertThat(refreshed.getEffectiveConfig().path("task").path("fieldClassifications"))
+            .isEqualTo(task.getFieldClassifications());
+
+        when(revisionRepository.findFirstByTaskIdAndStateOrderByRevisionNumberDesc(218L, "DRAFT"))
+            .thenReturn(Optional.of(refreshed));
+        var dto = new com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO();
+        dto.setId(218L);
+        service.enrichTaskDtoForRevisionState(dto, "DRAFT");
+        assertThat(dto.getSourceConfig()).isEqualTo(task.getSourceConfig());
+        assertThat(dto.getDestinationConfig()).isEqualTo(task.getDestinationConfig());
+        assertThat(dto.getFieldClassifications()).isEqualTo(task.getFieldClassifications());
+    }
+
     @Test
     void qualityBindingMustParticipateInPlanChecksum() {
         IngestionTask task = task(51L, "mysqlreader");

@@ -299,17 +299,40 @@ class IngestionTaskServiceTest {
         create.setSourceConfig(objectMapper.createObjectNode().put("password", "raw-secret"));
 
         assertThatThrownBy(() -> ingestionTaskService.create(create))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("managed data source or secret reference");
+            .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST);
+                assertThat(exception.getReason()).isEqualTo("INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+            });
         verify(taskRepository, never()).save(any());
 
         IngestionTaskDTO update = createTestTaskDTO();
         update.setId(9L);
         update.setDestinationConfig(objectMapper.createObjectNode().put("clientSecret", "raw-secret"));
         assertThatThrownBy(() -> ingestionTaskService.update(9L, update))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("managed data source or secret reference");
+            .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST);
+                assertThat(exception.getReason()).isEqualTo("INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+            });
         verify(taskRepository, never()).findByIdForUpdate(9L);
+
+        IngestionTaskDTO classifiedCreate = createTestTaskDTO();
+        classifiedCreate.setFieldClassifications(objectMapper.createObjectNode().put("authorization_date", "opaque-secret"));
+        assertThatThrownBy(() -> ingestionTaskService.create(classifiedCreate))
+            .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST);
+                assertThat(exception.getReason()).isEqualTo("INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+            });
+        verify(taskRepository, never()).save(any());
+
+        IngestionTaskDTO classifiedUpdate = createTestTaskDTO();
+        classifiedUpdate.setId(19L);
+        classifiedUpdate.setFieldClassifications(objectMapper.createObjectNode().put("authorization_date", "opaque-secret"));
+        assertThatThrownBy(() -> ingestionTaskService.update(19L, classifiedUpdate))
+            .isInstanceOfSatisfying(org.springframework.web.server.ResponseStatusException.class, exception -> {
+                assertThat(exception.getStatusCode()).isEqualTo(org.springframework.http.HttpStatus.BAD_REQUEST);
+                assertThat(exception.getReason()).isEqualTo("INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+            });
+        verify(taskRepository, never()).findByIdForUpdate(19L);
     }
 
     @Test

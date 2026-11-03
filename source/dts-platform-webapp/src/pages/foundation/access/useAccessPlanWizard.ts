@@ -81,6 +81,8 @@ export async function loadAccessPlanEdit(editId: number, expectedKind: AccessKin
 type EditResult = Awaited<ReturnType<typeof loadAccessPlanEdit>>;
 
 const SAFE_ACCESS_PLAN_MESSAGES = new Set([
+	"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
+	"接入配置不能包含明文凭据，请使用托管连接或密钥引用",
 	"缺少 API 资源路径",
 	"API 资源路径必须是站内相对路径",
 	"API 资源路径格式无效",
@@ -136,18 +138,23 @@ const SAFE_ACCESS_PLAN_MESSAGES = new Set([
 
 export const safeAccessPlanErrorMessage = (error: unknown, fallback: string) => {
 	if (error instanceof AccessPlanAdmissionError) return error.message;
-	const message = error instanceof Error ? normalizeText(error.message) : "";
-	const detail = (error as { response?: { data?: { detail?: unknown } } } | null)?.response?.data?.detail;
-	if (
-		/\bCLASSIFICATION_SEAL_STALE\b/.test(message) ||
-		(typeof detail === "string" && /\bCLASSIFICATION_SEAL_STALE\b/.test(detail))
-	) {
+	const data = (error as { response?: { data?: { code?: unknown; detail?: unknown; message?: unknown } } } | null)
+		?.response?.data;
+	const messages = [
+		error instanceof Error ? normalizeText(error.message) : "",
+		...[data?.detail, data?.message].filter((value): value is string => typeof value === "string").map(normalizeText),
+	];
+	if (messages.some((message) => /\bCLASSIFICATION_SEAL_STALE\b/.test(message))) {
 		return "数据密级记录已变化，本次配置尚未生效。请重新进入编辑页核对配置；如更换文件或调整字段密级，请重新上传并确认封存后保存。";
 	}
-	const knownTaskKindMessage = /^任务类型为(?:数据库|API|离线文件)，请从对应入口编辑$/.test(message);
-	return message && (SAFE_ACCESS_PLAN_MESSAGES.has(message) || knownTaskKindMessage)
-		? message.replace(/文件密级/g, "数据密级")
-		: fallback;
+	if (data?.code === "INGESTION_RAW_CREDENTIALS_FORBIDDEN") {
+		return "接入配置不能包含明文凭据，请使用托管连接或密钥引用";
+	}
+	const message = messages.find(
+		(value) =>
+			SAFE_ACCESS_PLAN_MESSAGES.has(value) || /^任务类型为(?:数据库|API|离线文件)，请从对应入口编辑$/.test(value),
+	);
+	return message ? message.replace(/文件密级/g, "数据密级") : fallback;
 };
 
 export class AccessPlanAdmissionError extends Error {

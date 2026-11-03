@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.ingestion.service.etl.FileUploadService;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
@@ -50,5 +52,64 @@ class IngestionJsonResponseSanitizerAdviceTest {
         assertThat(config.has("secrets")).isFalse();
         assertThat(config.has("password")).isFalse();
         assertThat(config.has("accessToken")).isFalse();
+    }
+
+    @Test
+    void typedFileUploadShouldKeepAuthorizationDateColumnAndNullLabel() {
+        var body = new FileUploadService.FileUploadResult(
+            "/host/file-218", "/container/file-218", "xlsx",
+            List.of(
+                new FileUploadService.FileColumn("authorization_date", "string", "授权日期"),
+                new FileUploadService.FileColumn("patent_name", "string", null)
+            ),
+            "patent.xlsx", "file-218", "batch-218", "Sheet1", 0,
+            List.of(new FileUploadService.SheetMetadata(0, "Sheet1", 100)),
+            "test-v1", true, "file-hash-218", 123L, 100, 0,
+            List.of(List.of("2026-11-03", "专利")), null, "ods_patent_register"
+        );
+
+        JsonNode result = (JsonNode) advice.beforeBodyWrite(body, null, MediaType.APPLICATION_JSON,
+            MappingJackson2HttpMessageConverter.class, null, null);
+
+        assertThat(result.path("columns").size()).isEqualTo(2);
+        assertThat(result.path("columns").get(0).path("name").asText()).isEqualTo("authorization_date");
+        assertThat(result.path("columns").get(0).path("label").asText()).isEqualTo("授权日期");
+        assertThat(result.path("columns").get(1).path("label").isNull()).isTrue();
+        assertThat(result.path("fileId").asText()).isEqualTo("file-218");
+    }
+
+    @Test
+    void typedFileUploadShouldStillRedactCredentialTextWithinColumnLabels() {
+        var body = new FileUploadService.FileUploadResult(
+            "/host/file-218", "/container/file-218", "xlsx",
+            List.of(new FileUploadService.FileColumn("authorization_date", "string", "password=opaque-password")),
+            "patent.xlsx", "file-218", "batch-218", "Sheet1", 0, List.of(),
+            "test-v1", true, "file-hash-218", 123L, 100, 0, List.of(), null, "ods_patent_register"
+        );
+
+        JsonNode result = (JsonNode) advice.beforeBodyWrite(body, null, MediaType.APPLICATION_JSON,
+            MappingJackson2HttpMessageConverter.class, null, null);
+
+        assertThat(result.path("columns").size()).isEqualTo(1);
+        assertThat(result.path("columns").get(0).path("name").asText()).isEqualTo("authorization_date");
+        assertThat(result.path("columns").get(0).path("label").asText()).isEqualTo("password=[redacted]");
+        assertThat(result.toString()).doesNotContain("opaque-password");
+    }
+
+    @Test
+    void untypedColumnsAndFakeUploadWrappersShouldNotReceiveSchemaExceptions() {
+        Object body = Map.of(
+            "columns", List.of(Map.of("name", "authorization_date", "type", "string", "label", "授权日期")),
+            "extra", Map.of("columns", List.of(Map.of("name", "Authorization", "value", "opaque-password"))),
+            "fileUpload", Map.of("columns", List.of(Map.of("name", "authorization_date", "type", "string")))
+        );
+
+        JsonNode result = (JsonNode) advice.beforeBodyWrite(body, null, MediaType.APPLICATION_JSON,
+            MappingJackson2HttpMessageConverter.class, null, null);
+
+        assertThat(result.path("columns").isEmpty()).isTrue();
+        assertThat(result.path("extra").path("columns").isEmpty()).isTrue();
+        assertThat(result.path("fileUpload").path("columns").isEmpty()).isTrue();
+        assertThat(result.toString()).doesNotContain("opaque-password");
     }
 }

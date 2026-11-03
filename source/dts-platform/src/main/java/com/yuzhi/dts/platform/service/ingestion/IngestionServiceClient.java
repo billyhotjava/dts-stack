@@ -2,6 +2,10 @@ package com.yuzhi.dts.platform.service.ingestion;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.DtsIngestionProperties;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
@@ -788,7 +792,7 @@ public class IngestionServiceClient {
             return new ApiResponse<>(503, "数据采集服务暂时不可用，请稍后重试", null);
         } catch (HttpStatusCodeException ex) {
             logFailure("INGESTION_HTTP_ERROR", ex.getStatusCode().value(), responseRequestId(ex, requestId));
-            return new ApiResponse<>(ex.getStatusCode().value(), "ingestion service error", null);
+            return safeManagedTaskHttpFailure(ex);
         } catch (Exception ex) {
             Throwable cause = ex.getCause() != null ? ex.getCause() : ex;
             if (cause instanceof HttpStatusCodeException hsce) {
@@ -797,11 +801,45 @@ public class IngestionServiceClient {
                     hsce.getStatusCode().value(),
                     responseRequestId(hsce, requestId)
                 );
-                return new ApiResponse<>(hsce.getStatusCode().value(), "ingestion service error", null);
+                return safeManagedTaskHttpFailure(hsce);
             }
             logFailure("INGESTION_REQUEST_ERROR", statusCode(cause, 500), responseRequestId(cause, requestId));
             return new ApiResponse<>(500, "ingestion service error", null);
         }
+    }
+
+    private static <T> ApiResponse<T> safeManagedTaskHttpFailure(HttpStatusCodeException failure) {
+        int status = failure.getStatusCode().value();
+        ApiResponse<T> generic = new ApiResponse<>(status, "ingestion service error", null);
+        if (status != 400 && status != 409) {
+            return generic;
+        }
+        JsonNode body;
+        try {
+            body = new ObjectMapper().reader()
+                .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                .readTree(failure.getResponseBodyAsString());
+        } catch (JsonProcessingException invalidJson) {
+            // Malformed upstream errors keep the existing generic response; raw text must not leave this boundary.
+            return generic;
+        }
+        if (body == null || !body.isObject() || body.size() != 4 ||
+            !body.path("status").isInt() || body.path("status").intValue() != status || !body.path("data").isNull()) {
+            return generic;
+        }
+        String code = body.path("code").textValue();
+        String message = body.path("message").textValue();
+        if (status == 400 && "INGESTION_RAW_CREDENTIALS_FORBIDDEN".equals(code) &&
+            "接入配置不能包含明文凭据，请使用托管连接或密钥引用".equals(message)) {
+            return new ApiResponse<>(400, "接入配置不能包含明文凭据，请使用托管连接或密钥引用",
+                "INGESTION_RAW_CREDENTIALS_FORBIDDEN", null);
+        }
+        if (status == 409 && "INGESTION_FILE_TARGET_EXISTS".equals(code) &&
+            "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。".equals(message)) {
+            return new ApiResponse<>(409, "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
+                "INGESTION_FILE_TARGET_EXISTS", null);
+        }
+        return generic;
     }
 
     private void applyForwardHeaders(HttpHeaders headers, Map<String, String> forwardHeaders) {

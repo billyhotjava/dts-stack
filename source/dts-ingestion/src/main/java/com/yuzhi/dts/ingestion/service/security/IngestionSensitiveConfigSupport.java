@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.fasterxml.jackson.databind.node.TextNode;
+import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import java.text.Normalizer;
 import java.util.List;
 import java.util.Locale;
@@ -41,6 +42,22 @@ public final class IngestionSensitiveConfigSupport {
         "idtoken", "authtoken", "bearertoken", "sessionkey", "cookie"
     );
     private static final Set<String> HEADER_NAME_KEYS = Set.of("name", "key", "headername");
+    private static final String CONTRACT_WRAPPERS =
+        "(?:\\[\\]\\.)?(?:(?:data|task|taskSnapshot|effectiveConfig|plan|defaults|content|items|tasks)(?:\\[\\])?\\.)*";
+    private static final Pattern FILE_COLUMN_PATH = Pattern.compile(
+        CONTRACT_WRAPPERS + "(?:sourceConfig\\.)?(?:_fileColumns|_fileLanding\\.columns)\\[\\]"
+    );
+    private static final Pattern MODEL_COLUMN_PATH = Pattern.compile(
+        CONTRACT_WRAPPERS + "(?:destinationConfig\\.)?modelTarget\\.columns\\[\\]"
+    );
+    private static final Pattern FIELD_CLASSIFICATIONS_PATH = Pattern.compile(
+        CONTRACT_WRAPPERS + "(?:sourceConfig\\.)?fieldClassifications"
+    );
+    private static final Set<String> FILE_COLUMN_KEYS = Set.of(
+        "name", "type", "label", "description", "length", "precision", "scale", "_odsMatched"
+    );
+    private static final Set<String> MODEL_COLUMN_KEYS = Set.of("name", "dataType", "nullable", "primaryKey");
+    private static final Set<String> UPLOADED_COLUMN_KEYS = Set.of("name", "type", "label");
     private static final Pattern SAFE_REFERENCE_VALUE = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:/@-]{0,511}");
     private static final Pattern URL_USER_INFO = Pattern.compile("(?i)(//)[^/@\\s:]+:[^/@\\s]+@");
     private static final Pattern SENSITIVE_VALUE = Pattern.compile(
@@ -99,22 +116,38 @@ public final class IngestionSensitiveConfigSupport {
         if (node == null || node.isNull()) {
             return JsonNodeFactory.instance.nullNode();
         }
-        JsonNode sanitized = sanitizeNode(node);
+        JsonNode sanitized = sanitizeNode(node, "", false);
         return sanitized == null ? JsonNodeFactory.instance.nullNode() : sanitized;
     }
 
-    private static JsonNode sanitizeNode(JsonNode node) {
+    /** Only the REST boundary holding a real FileUploadResult uses this typed response context. */
+    public static JsonNode sanitizeManagedFileUploadResponse(JsonNode node) {
+        JsonNode sanitized = sanitizeNode(node, "", true);
+        return sanitized == null ? JsonNodeFactory.instance.nullNode() : sanitized;
+    }
+
+    private static JsonNode sanitizeNode(JsonNode node, String path, boolean managedFileUpload) {
         if (node == null || node.isNull()) {
             return JsonNodeFactory.instance.nullNode();
         }
+        boolean fileColumn = FILE_COLUMN_PATH.matcher(path).matches();
+        boolean modelColumn = MODEL_COLUMN_PATH.matcher(path).matches();
+        boolean uploadedColumn = managedFileUpload && "columns[]".equals(path);
+        boolean schemaColumn = (fileColumn || modelColumn || uploadedColumn)
+            && isSchemaColumn(node, fileColumn || uploadedColumn, uploadedColumn);
         if (node.isObject()) {
-            if (isSensitiveHeaderEntry(node)) {
+            if (!schemaColumn && isSensitiveHeaderEntry(node)) {
                 return null;
             }
             ObjectNode sanitized = JsonNodeFactory.instance.objectNode();
             node.fields().forEachRemaining(entry -> {
                 String normalizedKey = normalizeKey(entry.getKey());
                 JsonNode value = entry.getValue();
+                String childPath = path.isEmpty() ? entry.getKey() : path + "." + entry.getKey();
+                if (FIELD_CLASSIFICATIONS_PATH.matcher(childPath).matches()) {
+                    sanitized.set(entry.getKey(), sanitizeFieldClassifications(value));
+                    return;
+                }
                 if (isAllowedReference(normalizedKey, value)) {
                     sanitized.set(entry.getKey(), value.deepCopy());
                     return;
@@ -123,8 +156,8 @@ public final class IngestionSensitiveConfigSupport {
                     return;
                 }
                 JsonNode child = HEADER_CONTAINER_KEYS.contains(normalizedKey)
-                    ? sanitizeHeaderContainer(value)
-                    : sanitizeNode(value);
+                    ? sanitizeHeaderContainer(value, childPath, managedFileUpload)
+                    : sanitizeNode(value, childPath, managedFileUpload);
                 if (child != null) {
                     sanitized.set(entry.getKey(), child);
                 }
@@ -134,7 +167,7 @@ public final class IngestionSensitiveConfigSupport {
         if (node.isArray()) {
             ArrayNode sanitized = JsonNodeFactory.instance.arrayNode();
             node.forEach(item -> {
-                JsonNode child = sanitizeNode(item);
+                JsonNode child = sanitizeNode(item, path + "[]", managedFileUpload);
                 if (child != null) {
                     sanitized.add(child);
                 }
@@ -147,15 +180,75 @@ public final class IngestionSensitiveConfigSupport {
         return node.deepCopy();
     }
 
-    private static JsonNode sanitizeHeaderContainer(JsonNode node) {
+    private static boolean isSchemaColumn(JsonNode node, boolean fileColumn, boolean uploadedColumn) {
+        if (!node.isObject() || !node.path("name").isTextual() || node.path("name").asText().isBlank()) {
+            return false;
+        }
+        String typeKey = fileColumn ? "type" : "dataType";
+        if (!node.path(typeKey).isTextual() || node.path(typeKey).asText().isBlank()) {
+            return false;
+        }
+        if (!fileColumn && (!node.path("nullable").isBoolean() || !node.path("primaryKey").isBoolean())) {
+            return false;
+        }
+        if (fileColumn) {
+            for (String key : List.of("label", "description")) {
+                if (node.hasNonNull(key) && !node.path(key).isTextual()) {
+                    return false;
+                }
+            }
+            for (String key : List.of("length", "precision", "scale")) {
+                if (node.hasNonNull(key) && !node.path(key).isIntegralNumber()) {
+                    return false;
+                }
+            }
+            if (node.hasNonNull("_odsMatched") && !node.path("_odsMatched").isBoolean()) {
+                return false;
+            }
+        }
+        Set<String> allowedKeys = uploadedColumn ? UPLOADED_COLUMN_KEYS : fileColumn ? FILE_COLUMN_KEYS : MODEL_COLUMN_KEYS;
+        var fields = node.fieldNames();
+        while (fields.hasNext()) {
+            if (!allowedKeys.contains(fields.next())) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static JsonNode sanitizeFieldClassifications(JsonNode node) {
+        if (node == null || !node.isObject()) {
+            return JsonNodeFactory.instance.nullNode();
+        }
+        ObjectNode sanitized = JsonNodeFactory.instance.objectNode();
+        node.fields().forEachRemaining(entry -> {
+            JsonNode value = entry.getValue();
+            if (entry.getKey().isBlank() || !value.isTextual()) {
+                return;
+            }
+            String token = value.asText().trim().toUpperCase(Locale.ROOT);
+            for (SecurityLevelCatalog.DataSecurityLevel level : SecurityLevelCatalog.DataSecurityLevel.values()) {
+                if (level.tokens().contains(token)) {
+                    sanitized.set(entry.getKey(), value.deepCopy());
+                    return;
+                }
+            }
+        });
+        return sanitized;
+    }
+
+    private static JsonNode sanitizeHeaderContainer(JsonNode node, String path, boolean managedFileUpload) {
         if (node == null || node.isNull()) {
             return JsonNodeFactory.instance.nullNode();
         }
         if (node.isObject()) {
+            if (isSensitiveHeaderEntry(node)) {
+                return null;
+            }
             ObjectNode sanitized = JsonNodeFactory.instance.objectNode();
             node.fields().forEachRemaining(entry -> {
                 if (!isSensitiveHeaderName(entry.getKey())) {
-                    JsonNode child = sanitizeNode(entry.getValue());
+                    JsonNode child = sanitizeNode(entry.getValue(), path + "." + entry.getKey(), managedFileUpload);
                     if (child != null) {
                         sanitized.set(entry.getKey(), child);
                     }
@@ -166,14 +259,14 @@ public final class IngestionSensitiveConfigSupport {
         if (node.isArray()) {
             ArrayNode sanitized = JsonNodeFactory.instance.arrayNode();
             node.forEach(item -> {
-                JsonNode child = sanitizeNode(item);
+                JsonNode child = sanitizeNode(item, path + "[]", managedFileUpload);
                 if (child != null) {
                     sanitized.add(child);
                 }
             });
             return sanitized;
         }
-        return sanitizeNode(node);
+        return sanitizeNode(node, path, managedFileUpload);
     }
 
     private static boolean isSensitiveHeaderEntry(JsonNode node) {

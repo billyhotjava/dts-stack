@@ -2,6 +2,7 @@ package com.yuzhi.dts.ingestion.web.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.ingestion.service.etl.FileUploadService;
 import com.yuzhi.dts.ingestion.service.security.IngestionSensitiveConfigSupport;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
@@ -44,7 +45,9 @@ public class IngestionJsonResponseSanitizerAdvice implements ResponseBodyAdvice<
         }
         try {
             JsonNode tree = body instanceof JsonNode jsonNode ? jsonNode : objectMapper.valueToTree(body);
-            return IngestionSensitiveConfigSupport.sanitize(tree);
+            return body instanceof FileUploadService.FileUploadResult
+                ? IngestionSensitiveConfigSupport.sanitizeManagedFileUploadResponse(tree)
+                : IngestionSensitiveConfigSupport.sanitize(tree);
         } catch (RuntimeException ex) {
             throw new IllegalStateException("INGESTION_RESPONSE_SANITIZATION_FAILED", ex);
         }

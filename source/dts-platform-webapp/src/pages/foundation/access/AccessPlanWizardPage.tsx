@@ -116,21 +116,23 @@ export default function AccessPlanWizardPage() {
 	};
 
 	const submit = async () => {
+		let result: Awaited<ReturnType<typeof wizard.submit>>;
 		if (!acquireSingleFlight(submitLockRef)) return;
 		setSubmitError("");
 		try {
 			await validateCurrentStep();
-			const result = await wizard.submit();
-			toast.success(result.updated ? "接入计划已更新并生效" : "接入计划已保存并生效");
-			if (result.taskId) router.push(`/foundation/data-sources/access/${result.taskId}`);
-			else router.push(listPath);
+			result = await wizard.submit();
 		} catch (error: unknown) {
-			const message = safeAccessPlanErrorMessage(error, "接入任务保存或生效失败，请核对配置后重试；当前输入已保留。");
+			const message = safeAccessPlanErrorMessage(error, "接入任务保存失败，请核对配置后重试；当前输入已保留。");
 			setSubmitError(message);
 			toast.error(message);
+			return;
 		} finally {
 			releaseSingleFlight(submitLockRef);
 		}
+		toast.success(result.updated ? "接入计划已更新并生效" : "接入计划已保存并生效");
+		if (result.taskId) router.push(`/foundation/data-sources/access/${result.taskId}`);
+		else router.push(listPath);
 	};
 
 	const sourceStep =

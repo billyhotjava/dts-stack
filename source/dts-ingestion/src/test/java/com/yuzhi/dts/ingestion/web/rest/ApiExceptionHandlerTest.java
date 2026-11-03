@@ -54,4 +54,48 @@ class ApiExceptionHandlerTest {
         assertThat(statusBody.getMessage() + readableBody.getMessage())
             .doesNotContain("line-secret", "json-secret", "client_secret", "token");
     }
+
+    @Test
+    void shouldReturnSafeActionableBadRequestForRawTaskCredentials() {
+        var response = handler.handleStatus(
+            new ResponseStatusException(HttpStatus.BAD_REQUEST, "INGESTION_RAW_CREDENTIALS_FORBIDDEN")
+        );
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getStatus()).isEqualTo(400);
+        assertThat(response.getBody().getCode()).isEqualTo("INGESTION_RAW_CREDENTIALS_FORBIDDEN");
+        assertThat(response.getBody().getMessage()).isEqualTo("接入配置不能包含明文凭据，请使用托管连接或密钥引用");
+    }
+
+    @Test
+    void shouldExplainExistingFileTargetWithoutSuggestingDataReplacement() {
+        var response = handler.handleStatus(new ResponseStatusException(HttpStatus.CONFLICT,
+            "目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。"
+                + "请换一个表名，或改用“全量重建原表”并确认"));
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.CONFLICT);
+        assertThat(response.getBody()).isNotNull();
+        assertThat(response.getBody().getCode()).isEqualTo("INGESTION_FILE_TARGET_EXISTS");
+        assertThat(response.getBody().getMessage())
+            .isEqualTo("目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。");
+        assertThat(response.getBody().getMessage()).doesNotContain("ods_patent_register", "全量重建");
+    }
+
+    @Test
+    void shouldKeepUnknownAndTamperedConflictReasonsGeneric() {
+        String knownReason = "目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。"
+            + "请换一个表名，或改用“全量重建原表”并确认";
+        for (String reason : java.util.List.of(
+            "unknown-conflict-detail",
+            knownReason + "; password=opaque-password",
+            knownReason.replace("public.ods_patent_register", "public.ods_patent_register;token=opaque-token")
+        )) {
+            var response = handler.handleStatus(new ResponseStatusException(HttpStatus.CONFLICT, reason));
+            assertThat(response.getBody()).isNotNull();
+            assertThat(response.getBody().getCode()).isEqualTo("HTTP_409");
+            assertThat(response.getBody().getMessage()).isEqualTo("请求状态冲突");
+            assertThat(response.getBody().getMessage()).doesNotContain("opaque-", "unknown-", "ods_patent_register");
+        }
+    }
 }

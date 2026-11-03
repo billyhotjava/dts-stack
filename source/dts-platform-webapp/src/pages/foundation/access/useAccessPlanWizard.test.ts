@@ -457,3 +457,139 @@ describe("saveAccessPlan", () => {
 		expect(mocks.updateTask).not.toHaveBeenCalled();
 	});
 });
+
+describe("access save diagnostics (S10DC-218/219)", () => {
+	it.each([
+		["plain proxy-envelope error", new Error("接入配置不能包含明文凭据，请使用托管连接或密钥引用")],
+		[
+			"HTTP safe message",
+			Object.assign(new Error("Request failed with status code 400"), {
+				response: {
+					status: 400,
+					data: {
+						status: 400,
+						code: "INGESTION_HTTP_ERROR",
+						message: "接入配置不能包含明文凭据，请使用托管连接或密钥引用",
+					},
+				},
+			}),
+		],
+		[
+			"known code with unsafe detail",
+			Object.assign(new Error("Request failed with status code 400"), {
+				response: {
+					status: 400,
+					data: {
+						code: "INGESTION_RAW_CREDENTIALS_FORBIDDEN",
+						detail: "password=never-display; jdbc:postgresql://internal-host/private",
+					},
+				},
+			}),
+		],
+	])("uses a static safe explanation for %s", (_label, error) => {
+		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe("接入配置不能包含明文凭据，请使用托管连接或密钥引用");
+	});
+
+	it.each([
+		["proxy message", new Error("目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。")],
+		[
+			"HTTP safe message",
+			Object.assign(new Error("Request failed with status code 409"), {
+				response: {
+					status: 409,
+					data: {
+						status: 409,
+						code: "INGESTION_FILE_TARGET_EXISTS",
+						message: "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
+					},
+				},
+			}),
+		],
+	])("shows the fixed safe existing-table guidance (%s)", (_label, error) => {
+		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
+			"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。",
+		);
+	});
+
+	it.each([
+		{
+			response: {
+				status: 400,
+				data: {
+					code: "INGESTION_HTTP_ERROR",
+					detail: "SQL exception: password=never-display; select * from private_table",
+				},
+			},
+		},
+		Object.assign(new Error("SQL exception: password=never-display; SELECT * FROM private_table"), {
+			response: { status: 500, data: { detail: "SQLSTATE 42P07: relation already exists" } },
+		}),
+		new Error("接入配置不能包含明文凭据，请使用托管连接或密钥引用 password=never-display"),
+		new Error(
+			"目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认",
+		),
+		Object.assign(new Error("Request failed with status code 409"), {
+			response: {
+				status: 409,
+				data: {
+					detail:
+						"目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认",
+				},
+			},
+		}),
+		new Error("目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。 password=never-display"),
+		Object.assign(new Error("请求状态冲突"), {
+			response: { status: 409, data: { code: "HTTP_409", detail: "SQLSTATE 42P07 password=never-display" } },
+		}),
+		new Error(
+			"目标表 public.ods_patent_register 已存在，且不是本任务建的；“新建目标表”不会覆盖已有表。请换一个表名，或改用“全量重建原表”并确认 password=never-display",
+		),
+	])("does not expose unknown or augmented backend details", (error) => {
+		expect(safeAccessPlanErrorMessage(error, "保存失败；当前输入已保留")).toBe("保存失败；当前输入已保留");
+	});
+
+	it("keeps a create rejection distinct from an already-saved draft and preserves its input", async () => {
+		const error = new Error("接入配置不能包含明文凭据，请使用托管连接或密钥引用");
+		mocks.createTask.mockRejectedValueOnce(error);
+		const onTaskSaved = vi.fn();
+		const input = {
+			kind: "database" as const,
+			values: { ...values },
+			defaultDestination: destination,
+			existingTask: null,
+			onTaskSaved,
+		};
+		const before = JSON.stringify(input.values);
+		await expect(saveAccessPlan(input)).rejects.toBe(error);
+		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe("接入配置不能包含明文凭据，请使用托管连接或密钥引用");
+		expect(mocks.admitTask).not.toHaveBeenCalled();
+		expect(onTaskSaved).not.toHaveBeenCalled();
+		expect(JSON.stringify(input.values)).toBe(before);
+	});
+
+	it("keeps the saved draft number and safe reason when activation fails", async () => {
+		mocks.createTask.mockResolvedValueOnce({ taskId: 31 });
+		mocks.admitTask.mockRejectedValueOnce(
+			new Error("目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。"),
+		);
+		const onTaskSaved = vi.fn();
+		let failure: unknown;
+		try {
+			await saveAccessPlan({
+				kind: "database",
+				values,
+				defaultDestination: destination,
+				existingTask: null,
+				onTaskSaved,
+			});
+		} catch (error) {
+			failure = error;
+		}
+		const message = safeAccessPlanErrorMessage(failure, "保存失败");
+		expect(message).toContain("任务草稿 31 已保存，但尚未生效");
+		expect(message).toContain("请选择已有模型表或更换新表名");
+		expect(message).not.toContain("public.ods_patent_register");
+		expect(message).not.toContain("全量重建");
+		expect(onTaskSaved).toHaveBeenCalledWith(31);
+	});
+});

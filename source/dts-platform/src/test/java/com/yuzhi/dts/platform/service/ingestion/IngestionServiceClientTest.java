@@ -13,10 +13,14 @@ import com.yuzhi.dts.platform.config.DtsIngestionProperties;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -292,6 +296,66 @@ class IngestionServiceClientTest {
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(response.getData()).containsEntry("planChecksum", "checksum-r5");
         server.verify();
+    }
+
+    @ParameterizedTest
+    @MethodSource("managedTaskCreateErrors")
+    void shouldProjectOnlyExactSafeManagedTaskCreateErrors(
+        HttpStatus status,
+        String downstreamBody,
+        String expectedMessage,
+        String expectedCode,
+        CapturedOutput output
+    ) {
+        longServer
+            .expect(requestTo("http://ingestion.test/api/ingestion/tasks"))
+            .andExpect(method(POST))
+            .andRespond(
+                withStatus(status)
+                    .header("X-Request-Id", "req-managed-task-rejection")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(downstreamBody)
+            );
+
+        ApiResponse<Map<String, Object>> response = client.createIngestionTask(Map.of("name", "file-access", "draft", true));
+
+        assertThat(response.getStatus()).isEqualTo(status.value());
+        assertThat(response.getMessage()).isEqualTo(expectedMessage);
+        assertThat(response.getCode()).isEqualTo(expectedCode);
+        assertThat(response.getData()).isNull();
+        assertThat(output.getAll())
+            .doesNotContain("opaque-secret", "SELECT raw_sql", "private_table", "raw-token");
+        longServer.verify();
+    }
+
+    private static Stream<Arguments> managedTaskCreateErrors() {
+        String rawMessage = "接入配置不能包含明文凭据，请使用托管连接或密钥引用";
+        String targetMessage = "目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。";
+        String generic = "ingestion service error";
+        String rawBody = """
+            {"status":400,"code":"INGESTION_RAW_CREDENTIALS_FORBIDDEN","message":"接入配置不能包含明文凭据，请使用托管连接或密钥引用","data":null}
+            """;
+        String targetBody = """
+            {"status":409,"code":"INGESTION_FILE_TARGET_EXISTS","message":"目标表已存在，新建模式不会覆盖已有表。请选择已有模型表或更换新表名。","data":null}
+            """;
+        return Stream.of(
+            Arguments.of(HttpStatus.BAD_REQUEST, rawBody, rawMessage, "INGESTION_RAW_CREDENTIALS_FORBIDDEN"),
+            Arguments.of(HttpStatus.CONFLICT, targetBody, targetMessage, "INGESTION_FILE_TARGET_EXISTS"),
+            Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("INGESTION_RAW_CREDENTIALS_FORBIDDEN", "REMOTE_REJECTED"), generic, null),
+            Arguments.of(HttpStatus.CONFLICT, rawBody, generic, null),
+            Arguments.of(HttpStatus.BAD_REQUEST, targetBody, generic, null),
+            Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("\"status\":400", "\"status\":409"), generic, null),
+            Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace(rawMessage, rawMessage + " password=opaque-secret"), generic, null),
+            Arguments.of(HttpStatus.CONFLICT, targetBody.replace(targetMessage, targetMessage + " SELECT raw_sql"), generic, null),
+            Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("\"data\":null", "\"data\":{\"password\":\"opaque-secret\"}"), generic, null),
+            Arguments.of(HttpStatus.CONFLICT, targetBody.replace("\"data\":null", "\"data\":null,\"detail\":\"SELECT raw_sql\""), generic, null),
+            Arguments.of(HttpStatus.BAD_REQUEST, rawBody.replace("\"code\":\"INGESTION_RAW_CREDENTIALS_FORBIDDEN\",", ""), generic, null),
+            Arguments.of(HttpStatus.CONFLICT, "{\"status\":409,\"code\":\"HTTP_409\",\"message\":\"请求状态冲突\",\"data\":null}", generic, null),
+            Arguments.of(HttpStatus.BAD_REQUEST, "{not-json password=opaque-secret", generic, null),
+            Arguments.of(HttpStatus.CONFLICT, targetBody + "{\"password\":\"opaque-secret\"}", generic, null),
+            Arguments.of(HttpStatus.BAD_REQUEST, "[]", generic, null),
+            Arguments.of(HttpStatus.BAD_REQUEST, "null", generic, null)
+        );
     }
 
     @Test
