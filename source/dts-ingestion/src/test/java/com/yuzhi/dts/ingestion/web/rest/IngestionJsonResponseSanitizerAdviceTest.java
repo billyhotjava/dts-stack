@@ -97,6 +97,68 @@ class IngestionJsonResponseSanitizerAdviceTest {
     }
 
     @Test
+    void typedOdsReadinessEvidenceShouldKeepEveryModelColumnOfTheBoundTarget() throws Exception {
+        JsonNode target = objectMapper.readTree(
+            """
+            {"schemaVersion":1,"modelSpecId":"615777c9-1ff3-329d-a26a-2b4f1fa501b6","tableName":"ods_patent_register",
+             "columns":[
+               {"name":"patent_name","dataType":"text","nullable":true,"primaryKey":false},
+               {"name":"authorization_date","dataType":"text","nullable":true,"primaryKey":false},
+               {"name":"secret_level","dataType":"text","nullable":true,"primaryKey":false}
+             ]}
+            """
+        );
+        var body = new OdsReadinessEvidenceResource.Evidence(
+            true, 38L, 48L, "b".repeat(64), null, 100L, target
+        );
+
+        JsonNode result = (JsonNode) advice.beforeBodyWrite(body, null, MediaType.APPLICATION_JSON,
+            MappingJackson2HttpMessageConverter.class, null, null);
+
+        assertThat(result.path("target")).isEqualTo(target);
+        assertThat(result.path("rowsWritten").asLong()).isEqualTo(100L);
+    }
+
+    @Test
+    void typedOdsReadinessEvidenceShouldStillDropCredentialsDisguisedAsColumns() throws Exception {
+        JsonNode target = objectMapper.readTree(
+            """
+            {"columns":[
+               {"name":"authorization_date","dataType":"text","nullable":true,"primaryKey":false},
+               {"name":"Authorization","value":"Bearer opaque-token"},
+               {"name":"authorization_date","dataType":"text","nullable":true,"primaryKey":false,"value":"opaque-password"}
+             ],
+             "headers":[{"name":"Authorization","value":"Bearer opaque-token"}]}
+            """
+        );
+        var body = new OdsReadinessEvidenceResource.Evidence(
+            true, 38L, 48L, "b".repeat(64), null, 100L, target
+        );
+
+        JsonNode result = (JsonNode) advice.beforeBodyWrite(body, null, MediaType.APPLICATION_JSON,
+            MappingJackson2HttpMessageConverter.class, null, null);
+
+        assertThat(result.path("target").path("columns").size()).isEqualTo(1);
+        assertThat(result.path("target").path("columns").get(0).path("name").asText()).isEqualTo("authorization_date");
+        assertThat(result.path("target").path("headers").isEmpty()).isTrue();
+        assertThat(result.toString()).doesNotContain("opaque-token").doesNotContain("opaque-password");
+    }
+
+    @Test
+    void untypedTargetColumnsShouldNotReceiveTheReadinessException() throws Exception {
+        JsonNode body = objectMapper.readTree(
+            """
+            {"target":{"columns":[{"name":"authorization_date","dataType":"text","nullable":true,"primaryKey":false}]}}
+            """
+        );
+
+        JsonNode result = (JsonNode) advice.beforeBodyWrite(body, null, MediaType.APPLICATION_JSON,
+            MappingJackson2HttpMessageConverter.class, null, null);
+
+        assertThat(result.path("target").path("columns").isEmpty()).isTrue();
+    }
+
+    @Test
     void untypedColumnsAndFakeUploadWrappersShouldNotReceiveSchemaExceptions() {
         Object body = Map.of(
             "columns", List.of(Map.of("name", "authorization_date", "type", "string", "label", "授权日期")),

@@ -116,23 +116,35 @@ public final class IngestionSensitiveConfigSupport {
         if (node == null || node.isNull()) {
             return JsonNodeFactory.instance.nullNode();
         }
-        JsonNode sanitized = sanitizeNode(node, "", false);
+        JsonNode sanitized = sanitizeNode(node, "", ResponseContext.GENERAL);
         return sanitized == null ? JsonNodeFactory.instance.nullNode() : sanitized;
     }
 
     /** Only the REST boundary holding a real FileUploadResult uses this typed response context. */
     public static JsonNode sanitizeManagedFileUploadResponse(JsonNode node) {
-        JsonNode sanitized = sanitizeNode(node, "", true);
+        JsonNode sanitized = sanitizeNode(node, "", ResponseContext.MANAGED_FILE_UPLOAD);
         return sanitized == null ? JsonNodeFactory.instance.nullNode() : sanitized;
     }
 
-    private static JsonNode sanitizeNode(JsonNode node, String path, boolean managedFileUpload) {
+    /**
+     * Only the REST boundary holding a real ODS readiness proof uses this typed response context.
+     * Its target columns are the model columns the platform compares against the bound table.
+     */
+    public static JsonNode sanitizeOdsReadinessEvidenceResponse(JsonNode node) {
+        JsonNode sanitized = sanitizeNode(node, "", ResponseContext.ODS_READINESS_EVIDENCE);
+        return sanitized == null ? JsonNodeFactory.instance.nullNode() : sanitized;
+    }
+
+    private enum ResponseContext { GENERAL, MANAGED_FILE_UPLOAD, ODS_READINESS_EVIDENCE }
+
+    private static JsonNode sanitizeNode(JsonNode node, String path, ResponseContext context) {
         if (node == null || node.isNull()) {
             return JsonNodeFactory.instance.nullNode();
         }
         boolean fileColumn = FILE_COLUMN_PATH.matcher(path).matches();
-        boolean modelColumn = MODEL_COLUMN_PATH.matcher(path).matches();
-        boolean uploadedColumn = managedFileUpload && "columns[]".equals(path);
+        boolean modelColumn = MODEL_COLUMN_PATH.matcher(path).matches()
+            || context == ResponseContext.ODS_READINESS_EVIDENCE && "target.columns[]".equals(path);
+        boolean uploadedColumn = context == ResponseContext.MANAGED_FILE_UPLOAD && "columns[]".equals(path);
         boolean schemaColumn = (fileColumn || modelColumn || uploadedColumn)
             && isSchemaColumn(node, fileColumn || uploadedColumn, uploadedColumn);
         if (node.isObject()) {
@@ -156,8 +168,8 @@ public final class IngestionSensitiveConfigSupport {
                     return;
                 }
                 JsonNode child = HEADER_CONTAINER_KEYS.contains(normalizedKey)
-                    ? sanitizeHeaderContainer(value, childPath, managedFileUpload)
-                    : sanitizeNode(value, childPath, managedFileUpload);
+                    ? sanitizeHeaderContainer(value, childPath, context)
+                    : sanitizeNode(value, childPath, context);
                 if (child != null) {
                     sanitized.set(entry.getKey(), child);
                 }
@@ -167,7 +179,7 @@ public final class IngestionSensitiveConfigSupport {
         if (node.isArray()) {
             ArrayNode sanitized = JsonNodeFactory.instance.arrayNode();
             node.forEach(item -> {
-                JsonNode child = sanitizeNode(item, path + "[]", managedFileUpload);
+                JsonNode child = sanitizeNode(item, path + "[]", context);
                 if (child != null) {
                     sanitized.add(child);
                 }
@@ -237,7 +249,7 @@ public final class IngestionSensitiveConfigSupport {
         return sanitized;
     }
 
-    private static JsonNode sanitizeHeaderContainer(JsonNode node, String path, boolean managedFileUpload) {
+    private static JsonNode sanitizeHeaderContainer(JsonNode node, String path, ResponseContext context) {
         if (node == null || node.isNull()) {
             return JsonNodeFactory.instance.nullNode();
         }
@@ -248,7 +260,7 @@ public final class IngestionSensitiveConfigSupport {
             ObjectNode sanitized = JsonNodeFactory.instance.objectNode();
             node.fields().forEachRemaining(entry -> {
                 if (!isSensitiveHeaderName(entry.getKey())) {
-                    JsonNode child = sanitizeNode(entry.getValue(), path + "." + entry.getKey(), managedFileUpload);
+                    JsonNode child = sanitizeNode(entry.getValue(), path + "." + entry.getKey(), context);
                     if (child != null) {
                         sanitized.set(entry.getKey(), child);
                     }
@@ -259,14 +271,14 @@ public final class IngestionSensitiveConfigSupport {
         if (node.isArray()) {
             ArrayNode sanitized = JsonNodeFactory.instance.arrayNode();
             node.forEach(item -> {
-                JsonNode child = sanitizeNode(item, path + "[]", managedFileUpload);
+                JsonNode child = sanitizeNode(item, path + "[]", context);
                 if (child != null) {
                     sanitized.add(child);
                 }
             });
             return sanitized;
         }
-        return sanitizeNode(node, path, managedFileUpload);
+        return sanitizeNode(node, path, context);
     }
 
     private static boolean isSensitiveHeaderEntry(JsonNode node) {

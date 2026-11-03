@@ -45,9 +45,13 @@ public class IngestionJsonResponseSanitizerAdvice implements ResponseBodyAdvice<
         }
         try {
             JsonNode tree = body instanceof JsonNode jsonNode ? jsonNode : objectMapper.valueToTree(body);
-            return body instanceof FileUploadService.FileUploadResult
-                ? IngestionSensitiveConfigSupport.sanitizeManagedFileUploadResponse(tree)
-                : IngestionSensitiveConfigSupport.sanitize(tree);
+            if (body instanceof FileUploadService.FileUploadResult) {
+                return IngestionSensitiveConfigSupport.sanitizeManagedFileUploadResponse(tree);
+            }
+            if (body instanceof OdsReadinessEvidenceResource.Evidence) {
+                return IngestionSensitiveConfigSupport.sanitizeOdsReadinessEvidenceResponse(tree);
+            }
+            return IngestionSensitiveConfigSupport.sanitize(tree);
         } catch (RuntimeException ex) {
             throw new IllegalStateException("INGESTION_RESPONSE_SANITIZATION_FAILED", ex);
         }
