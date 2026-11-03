@@ -8,9 +8,21 @@ import { getReleaseCandidate, cancelReleaseCandidate, type ReleaseCandidate } fr
 export type ArchivedImportRecovery = {
 	scope: ModelSpecImportResetPreview;
 	candidates: ReleaseCandidate[];
+	/** Old batches with a passed trial that the reset marks as expired. */
+	retiring: number;
 	blockers: string[];
 };
-const cancellable = new Set(["DRAFT", "LOCKED", "BUILD_FAILED", "BUILT"]);
+const cancellable = new Set(["DRAFT", "LOCKED", "BUILD_FAILED", "BUILT", "QUALITY_FAILED"]);
+const busyLabels: Record<string, string> = {
+	BUILDING: "还在构建中",
+	QUALITY_RUNNING: "正在试算检查",
+	QUALITY_PASSED: "已通过试算",
+	REVIEW_PENDING: "正在等待审核",
+	APPROVED: "已审核待发布",
+	PUBLISHING: "正在发布",
+	PARTIAL: "部分已发布",
+	PUBLISHED: "已发布",
+};
 export async function prepareArchivedImportRecovery(
 	planId: string,
 	projectKey: string,
@@ -21,11 +33,11 @@ export async function prepareArchivedImportRecovery(
 	}
 	const ids = new Set(scope.items.map((item) => item.modelSpecId));
 	const candidates: ReleaseCandidate[] = [];
-	const blockers: string[] = [];
+	const blockers = new Set<string>();
 	const seen = new Set<string>();
 	for (const blocker of scope.blockers) {
 		if (blocker.code !== "MODEL_IMPORT_RESET_ACTIVE_CANDIDATE" || !blocker.candidateId) {
-			blockers.push(`${blocker.modelName}：请先在模型工作台处理引用、发布或调度占用。`);
+			blockers.add(`${blocker.modelName}：请先在模型工作台处理引用、发布或调度占用。`);
 			continue;
 		}
 		if (seen.has(blocker.candidateId)) continue;
@@ -36,12 +48,14 @@ export async function prepareArchivedImportRecovery(
 			!candidate.entries.length ||
 			candidate.entries.some((entry) => !ids.has(entry.modelSpecId))
 		) {
-			blockers.push("旧构建批次还包含其他模型，请先在模型工作台单独处理。");
+			blockers.add(`${blocker.modelName}：旧构建批次还包含其他模型，请先在模型工作台单独处理。`);
 		} else if (!cancellable.has(candidate.status)) {
-			blockers.push("旧批次处于构建中或发布状态，请先在模型工作台处理。");
+			const state = busyLabels[candidate.status] ?? `处于 ${candidate.status} 状态`;
+			blockers.add(`${blocker.modelName}：旧批次${state}，请先在模型工作台处理。`);
 		} else candidates.push(candidate);
 	}
-	return { scope, candidates, blockers };
+	const retiring = new Set((scope.retiredCandidates ?? []).map((item) => item.candidateId)).size;
+	return { scope, candidates, retiring, blockers: [...blockers] };
 }
 
 export async function executeArchivedImportRecovery(

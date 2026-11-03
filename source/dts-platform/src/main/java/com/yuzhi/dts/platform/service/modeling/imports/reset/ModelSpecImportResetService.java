@@ -1,6 +1,9 @@
 package com.yuzhi.dts.platform.service.modeling.imports.reset;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.TransitionCommand;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService.ExpectedVersion;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
@@ -16,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -32,7 +36,17 @@ import org.springframework.util.StringUtils;
 public class ModelSpecImportResetService {
 
     /** Candidate states that no longer hold the model. PUBLISHED still does and must be rolled back first. */
-    private static final Set<String> RELEASED_CANDIDATE_STATES = Set.of("CANCELLED", "STALE", "REJECTED", "ROLLED_BACK");
+    private static final Set<String> RELEASED_CANDIDATE_STATES = Set.of(
+        "CANCELLED", "STALE", "REJECTED", "ROLLED_BACK",
+        // A finished structure build is a record of created tables; it holds no model and cannot be cancelled.
+        "STRUCTURE_READY", "STRUCTURE_FAILED"
+    );
+
+    /**
+     * A passed trial cannot be cancelled and has no way forward once its models are deleted. When the batch holds only
+     * archived models of this reset, the reset itself marks it STALE; the reimported models get new ids.
+     */
+    private static final Set<String> RETIRED_WITH_RESET_STATES = Set.of("QUALITY_PASSED");
 
     /**
      * {@code dbtUniqueIds} narrows the scope to selected models (S106 F5-T03: retiring models a package declares
@@ -59,7 +73,19 @@ public class ModelSpecImportResetService {
 
     public record ResetItem(UUID modelSpecId, String name, String dbtUniqueId, String status, int revision) {}
 
-    public record ResetPreview(UUID planId, String projectKey, String scopeChecksum, List<ResetItem> items, List<Blocker> blockers) {
+    /** {@code retiredCandidates} lists the old batches the reset marks STALE; they do not block the reset. */
+    public record ResetPreview(
+        UUID planId,
+        String projectKey,
+        String scopeChecksum,
+        List<ResetItem> items,
+        List<Blocker> blockers,
+        List<Blocker> retiredCandidates
+    ) {
+        public ResetPreview {
+            retiredCandidates = retiredCandidates == null ? List.of() : List.copyOf(retiredCandidates);
+        }
+
         public boolean resettable() {
             return !items.isEmpty() && blockers.isEmpty();
         }
@@ -74,6 +100,7 @@ public class ModelSpecImportResetService {
     private final ObjectMapper objectMapper;
     private final ModelSpecPlanWriteAccessPort planAccess;
     private final Clock clock;
+    private ModelReleaseCandidateService candidates;
 
     @Autowired
     public ModelSpecImportResetService(
@@ -97,6 +124,11 @@ public class ModelSpecImportResetService {
         this.objectMapper = objectMapper;
         this.planAccess = planAccess;
         this.clock = clock;
+    }
+
+    @Autowired(required = false)
+    void useCandidates(ModelReleaseCandidateService candidates) {
+        this.candidates = candidates;
     }
 
     @Transactional(readOnly = true)
@@ -139,6 +171,7 @@ public class ModelSpecImportResetService {
         if (!preview.blockers().isEmpty()) {
             throw failure("MODEL_IMPORT_RESET_BLOCKED", "Resolve the listed blockers before resetting", ModelSpecException.Kind.CONFLICT, Map.of("blockers", preview.blockers()));
         }
+        retireOldCandidates(tenantId, actorId, idempotencyKey, preview.retiredCandidates(), request.reason());
         UUID resetId = UUID.randomUUID();
         Map<UUID, ScopeRow> scope = new LinkedHashMap<>();
         loadScope(tenantId, request.planId(), projectKey, subset).forEach(row -> scope.put(row.modelSpecId(), row));
@@ -176,12 +209,20 @@ public class ModelSpecImportResetService {
         rows.forEach(row -> ids.add(row.modelSpecId()));
         Map<UUID, String> names = new LinkedHashMap<>();
         rows.forEach(row -> names.put(row.modelSpecId(), row.name()));
+        Set<UUID> archived = new HashSet<>();
+        rows.stream().filter(row -> "ARCHIVED".equals(row.status())).forEach(row -> archived.add(row.modelSpecId()));
         List<Blocker> blockers = new ArrayList<>();
+        List<Blocker> retired = new ArrayList<>();
         if (!ids.isEmpty()) {
             String[] idArray = ids.stream().map(UUID::toString).toArray(String[]::new);
             jdbcTemplate.query(
                 """
-                select distinct e.model_spec_id, c.status, c.id
+                select distinct e.model_spec_id, c.status, c.id,
+                       not exists (
+                           select 1 from modeling_model_release_candidate_entry other
+                            where other.tenant_id = c.tenant_id and other.candidate_id = c.id
+                              and not (other.model_spec_id = any (cast(? as uuid[])))
+                       ) as only_scope
                   from modeling_model_release_candidate_entry e
                   join modeling_model_release_candidate c on c.tenant_id = e.tenant_id and c.id = e.candidate_id
                  where e.tenant_id = ? and e.model_spec_id = any (cast(? as uuid[]))
@@ -191,6 +232,16 @@ public class ModelSpecImportResetService {
                     String status = result.getString("status");
                     if (RELEASED_CANDIDATE_STATES.contains(status)) return;
                     UUID modelSpecId = result.getObject("model_spec_id", UUID.class);
+                    if (RETIRED_WITH_RESET_STATES.contains(status) && result.getBoolean("only_scope") && archived.contains(modelSpecId)) {
+                        retired.add(new Blocker(
+                            "MODEL_IMPORT_RESET_RETIRES_CANDIDATE",
+                            modelSpecId,
+                            names.get(modelSpecId),
+                            "Release candidate " + result.getObject("id", UUID.class) + " (" + status + ") becomes STALE with the reset",
+                            result.getObject("id", UUID.class)
+                        ));
+                        return;
+                    }
                     blockers.add(new Blocker(
                         "PUBLISHED".equals(status) ? "MODEL_IMPORT_RESET_PUBLISHED" : "MODEL_IMPORT_RESET_ACTIVE_CANDIDATE",
                         modelSpecId,
@@ -201,6 +252,7 @@ public class ModelSpecImportResetService {
                         result.getObject("id", UUID.class)
                     ));
                 },
+                idArray,
                 tenantId,
                 idArray
             );
@@ -247,7 +299,50 @@ public class ModelSpecImportResetService {
             .toList();
         StringBuilder scopeIdentity = new StringBuilder(planId + "\n" + projectKey + "\n");
         rows.forEach(row -> scopeIdentity.append(row.modelSpecId()).append(':').append(row.revision()).append(':').append(row.checksum()).append('\n'));
-        return new ResetPreview(planId, projectKey, ModelPackageChecksum.sha256Text(scopeIdentity.toString()), items, List.copyOf(blockers));
+        // The batches the reset ends are part of what the user confirms.
+        retiredCandidateIds(retired).forEach(id -> scopeIdentity.append("retire:").append(id).append('\n'));
+        return new ResetPreview(
+            planId,
+            projectKey,
+            ModelPackageChecksum.sha256Text(scopeIdentity.toString()),
+            items,
+            List.copyOf(blockers),
+            List.copyOf(retired)
+        );
+    }
+
+    private static Set<UUID> retiredCandidateIds(List<Blocker> retired) {
+        Set<UUID> ids = new TreeSet<>();
+        retired.forEach(candidate -> ids.add(candidate.candidateId()));
+        return ids;
+    }
+
+    private void retireOldCandidates(String tenantId, String actorId, String idempotencyKey, List<Blocker> retired, String reason) {
+        Set<UUID> candidateIds = retiredCandidateIds(retired);
+        if (candidateIds.isEmpty()) return;
+        if (candidates == null) {
+            throw new IllegalStateException("Release candidate service is required to retire old batches");
+        }
+        String text = StringUtils.hasText(reason) ? reason.strip() : "重新导入已删除模型";
+        for (UUID candidateId : candidateIds) {
+            int version = jdbcTemplate.queryForObject(
+                "select version from modeling_model_release_candidate where tenant_id = ? and id = ?",
+                Integer.class,
+                tenantId,
+                candidateId
+            );
+            candidates.retireForImportReset(
+                tenantId,
+                actorId,
+                candidateId,
+                new TransitionCommand(
+                    version,
+                    DeliveryStatus.STALE,
+                    "import-reset-retire:" + ModelPackageChecksum.sha256Text(idempotencyKey + "\n" + candidateId),
+                    text
+                )
+            );
+        }
     }
 
     private List<ScopeRow> loadScope(String tenantId, UUID planId, String projectKey, List<String> subset) {

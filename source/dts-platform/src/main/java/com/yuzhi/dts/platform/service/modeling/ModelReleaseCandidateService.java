@@ -797,6 +797,35 @@ public class ModelReleaseCandidateService {
         );
     }
 
+    /**
+     * Ends an unpublished candidate whose models an import reset retires. The archived models are the drift evidence,
+     * so the candidate becomes STALE through the ordinary drift check, and nothing happens while a model is still
+     * current. Access follows the cancellation rule, which lets a plan maintainer end batches of archived models.
+     */
+    @Transactional
+    public CommandResult retireForImportReset(
+        String tenantId,
+        String actorId,
+        UUID candidateId,
+        TransitionCommand command
+    ) {
+        if (command == null || command.targetStatus() != DeliveryStatus.STALE) {
+            throw invalid("import reset retirement must target STALE");
+        }
+        return transition(
+            tenantId,
+            actorId,
+            candidateId,
+            command,
+            CommandEventType.STATUS_CHANGED,
+            true,
+            false,
+            null,
+            false,
+            true
+        );
+    }
+
     private CommandResult transition(
         String tenantId,
         String actorId,
@@ -808,6 +837,32 @@ public class ModelReleaseCandidateService {
         CandidateQualityEvidenceSnapshot evidenceSnapshot,
         boolean availabilityStale
     ) {
+        return transition(
+            tenantId,
+            actorId,
+            candidateId,
+            command,
+            requestedEventType,
+            auditStatusChange,
+            explicitRematerialization,
+            evidenceSnapshot,
+            availabilityStale,
+            false
+        );
+    }
+
+    private CommandResult transition(
+        String tenantId,
+        String actorId,
+        UUID candidateId,
+        TransitionCommand command,
+        CommandEventType requestedEventType,
+        boolean auditStatusChange,
+        boolean explicitRematerialization,
+        CandidateQualityEvidenceSnapshot evidenceSnapshot,
+        boolean availabilityStale,
+        boolean importRetirement
+    ) {
         String tenant = requiredText(tenantId, "tenantId");
         String actor = requiredText(actorId, "actorId");
         if (candidateId == null) throw notFound(null);
@@ -816,7 +871,7 @@ public class ModelReleaseCandidateService {
         if (com.yuzhi.dts.platform.security.modeling.ModelingIdentity.optional().isPresent() ||
             Set.of(DeliveryStatus.BUILDING, DeliveryStatus.REVIEW_PENDING, DeliveryStatus.PUBLISHING, DeliveryStatus.CANCELLED, DeliveryStatus.ROLLED_BACK).contains(command.targetStatus())) {
             CandidateView authorized = repository.find(tenant, candidateId).orElseThrow(() -> notFound(candidateId));
-            if (command.targetStatus() == DeliveryStatus.CANCELLED) {
+            if (command.targetStatus() == DeliveryStatus.CANCELLED || importRetirement) {
                 modelAccess.requireRetirement(tenant, authorized.entries().stream().map(EntryView::modelSpecId).toList(), actor);
             } else {
                 modelAccess.requireOperation(tenant, authorized.entries().stream().map(EntryView::modelSpecId).toList(), actor);

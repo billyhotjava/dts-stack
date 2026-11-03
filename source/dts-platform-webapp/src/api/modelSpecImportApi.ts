@@ -608,6 +608,14 @@ export type ModelSpecImportResetPreview = {
 		detail: string;
 		candidateId?: string | null;
 	}>;
+	/** Old batches the reset marks as expired; they do not block it. */
+	retiredCandidates?: Array<{
+		code: string;
+		modelSpecId: string;
+		modelName: string;
+		detail: string;
+		candidateId?: string | null;
+	}>;
 };
 export const previewModelSpecImportReset = (planId: string, projectKey: string) =>
 	api.post<ModelSpecImportResetPreview>(

@@ -47,6 +47,31 @@ describe("archived import recovery", () => {
 		vi.mocked(getReleaseCandidate).mockResolvedValue(candidate({ status: "BUILDING" }) as never);
 		expect((await prepareArchivedImportRecovery("plan", "eqp")).blockers.join()).toContain("构建中");
 	});
+	it("names the model and the batch state, lists each one once and counts the batches the reset expires", async () => {
+		vi.mocked(previewModelSpecImportReset).mockResolvedValue(
+			scope({
+				blockers: [
+					{ code: "MODEL_IMPORT_RESET_ACTIVE_CANDIDATE", candidateId: "a", modelName: "专利登记" },
+					{ code: "MODEL_IMPORT_RESET_ACTIVE_CANDIDATE", candidateId: "b", modelName: "专利登记" },
+					{ code: "MODEL_IMPORT_RESET_ACTIVE_CANDIDATE", candidateId: "failed", modelName: "专利类型" },
+				],
+				retiredCandidates: [
+					{ code: "MODEL_IMPORT_RESET_RETIRES_CANDIDATE", candidateId: "trial", modelName: "专利状态" },
+					{ code: "MODEL_IMPORT_RESET_RETIRES_CANDIDATE", candidateId: "trial", modelName: "专利类型" },
+				],
+			}) as never,
+		);
+		vi.mocked(getReleaseCandidate).mockImplementation(
+			async (_plan, id) =>
+				(id === "failed"
+					? candidate({ id, status: "QUALITY_FAILED" })
+					: candidate({ id, status: "REVIEW_PENDING" })) as never,
+		);
+		const prepared = await prepareArchivedImportRecovery("plan", "eqp");
+		expect(prepared.blockers).toEqual(["专利登记：旧批次正在等待审核，请先在模型工作台处理。"]);
+		expect(prepared.candidates.map((item) => item.id)).toEqual(["failed"]);
+		expect(prepared.retiring).toBe(1);
+	});
 	it("never mutates when confirmation scope has drifted", async () => {
 		vi.mocked(previewModelSpecImportReset).mockResolvedValue(scope({ scopeChecksum: "changed" }) as never);
 		await expect(executeArchivedImportRecovery("plan", "eqp", "scope", "op")).rejects.toThrow("变化");

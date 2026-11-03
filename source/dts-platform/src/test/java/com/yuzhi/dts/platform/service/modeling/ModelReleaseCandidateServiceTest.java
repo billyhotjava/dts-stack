@@ -554,6 +554,57 @@ class ModelReleaseCandidateServiceTest {
     }
 
     @Test
+    void anImportResetEndsAPassedTrialOfAnArchivedModelUnderTheCancellationAccessRule() {
+        var directory = org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.class);
+        var identities = new com.yuzhi.dts.platform.security.modeling.ModelingIdentityService(directory);
+        when(directory.currentModelingUser(ACTOR)).thenReturn(
+            new com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.ModelingUser(
+                ACTOR, "maintainer", "维护人", "dept-a", "部门甲",
+                List.of(com.yuzhi.dts.platform.security.AuthoritiesConstants.DEPT_DATA_OWNER), true, "GENERAL"));
+        var access = org.mockito.Mockito.mock(ModelSpecPlanWriteAccessPort.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "modelAccess", access);
+        CandidateView passed = candidate(DeliveryStatus.QUALITY_PASSED, 6, createdAudit(),
+            List.of(entry(DeliveryStatus.QUALITY_PASSED, 1, CHECKSUM)));
+        when(repository.findCommandByIdempotencyKey(TENANT, "reset-retire-key")).thenReturn(Optional.empty());
+        when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(passed));
+        // An archived model has no current reference.
+        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID))).thenReturn(Map.of());
+        when(repository.transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any())).thenReturn(1);
+
+        CommandResult result;
+        try (var ignored = identities.openCurrentUser(ACTOR)) {
+            result = service.retireForImportReset(TENANT, ACTOR, CANDIDATE_ID,
+                new TransitionCommand(6, DeliveryStatus.STALE, "reset-retire-key", "重新导入已删除模型"));
+        }
+
+        assertThat(result.candidate().status()).isEqualTo(DeliveryStatus.STALE);
+        assertThat(result.driftReasons()).extracting(DriftReasonView::code)
+            .containsExactly("MODEL_RELEASE_CANDIDATE_MODEL_MISSING");
+        verify(access).requireRetirement(TENANT, List.of(MODEL_ID), ACTOR);
+        verify(access, org.mockito.Mockito.never()).requireOperation(eq(TENANT), any(java.util.Collection.class), anyString());
+        verify(repository).transitionAndAppend(eq(passed), eq(6), eq(DeliveryStatus.STALE), any(), eq(ACTOR), eq(NOW), any());
+    }
+
+    @Test
+    void anImportResetCannotEndATrialWhoseModelIsStillCurrent() {
+        CandidateView passed = candidate(DeliveryStatus.QUALITY_PASSED, 6, createdAudit(),
+            List.of(entry(DeliveryStatus.QUALITY_PASSED, 1, CHECKSUM)));
+        when(repository.findCommandByIdempotencyKey(TENANT, "reset-retire-key")).thenReturn(Optional.empty());
+        when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(passed));
+        when(repository.findCurrentModelReferences(TENANT, PLAN_ID, List.of(MODEL_ID)))
+            .thenReturn(Map.of(MODEL_ID, currentReference(1, CHECKSUM)));
+
+        assertThatThrownBy(() -> service.retireForImportReset(TENANT, ACTOR, CANDIDATE_ID,
+            new TransitionCommand(6, DeliveryStatus.STALE, "reset-retire-key", "重新导入已删除模型")))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                error -> assertThat(error.code()).isEqualTo("MODEL_RELEASE_CANDIDATE_DRIFT_REQUIRED"));
+        assertThatThrownBy(() -> service.retireForImportReset(TENANT, ACTOR, CANDIDATE_ID,
+            new TransitionCommand(6, DeliveryStatus.CANCELLED, "reset-retire-key", "重新导入已删除模型")))
+            .isInstanceOf(ModelReleaseCandidateException.class);
+        verify(repository, org.mockito.Mockito.never()).transitionAndAppend(any(), anyInt(), any(), any(), anyString(), any(), any());
+    }
+
+    @Test
     void explicitRematerializationRestartsTheBuiltCandidateWithoutInventingCanonicalDrift() {
         CandidateView built = candidate(
             DeliveryStatus.BUILT,
