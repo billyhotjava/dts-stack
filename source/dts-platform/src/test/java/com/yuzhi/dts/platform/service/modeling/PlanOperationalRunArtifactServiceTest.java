@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -28,6 +29,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 class PlanOperationalRunArtifactServiceTest {
 
@@ -150,6 +153,67 @@ class PlanOperationalRunArtifactServiceTest {
         verify(observations).appendAll(any());
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {"dts_schema_only", "dts_structure_table"})
+    void aPublishedOdsOrStructureTableIsVerifiedAsATable(String materialized)
+        throws Exception {
+        writeRuntimeArtifacts(materialized);
+
+        var result = service.syncAndProbe(
+            GROUP_ID,
+            new SyncProbeCommand("OPERATIONAL_RUN", BUNDLE_CHECKSUM)
+        );
+
+        assertThat(result.status()).isEqualTo("BUILT");
+        verify(inspector).observe(
+            any(),
+            org.mockito.ArgumentMatchers.argThat(locator ->
+                locator.expectedType() == ExpectedRelationType.TABLE
+            )
+        );
+    }
+
+    @Test
+    void aStructureViewIsVerifiedAsAView() throws Exception {
+        writeRuntimeArtifacts("dts_structure_view");
+        when(inspector.observe(any(), any())).thenReturn(
+            new PhysicalRelationObservation(
+                true,
+                ExpectedRelationType.VIEW,
+                List.of(
+                    new PhysicalColumn(1, "change_category_id", "text", false),
+                    new PhysicalColumn(2, "code", "text", false)
+                ),
+                "d".repeat(64),
+                NOW,
+                null
+            )
+        );
+
+        var result = service.syncAndProbe(
+            GROUP_ID,
+            new SyncProbeCommand("OPERATIONAL_RUN", BUNDLE_CHECKSUM)
+        );
+
+        assertThat(result.status()).isEqualTo("BUILT");
+    }
+
+    @Test
+    void anUnknownMaterializationIsStillRejected() throws Exception {
+        writeRuntimeArtifacts("ephemeral");
+
+        assertThatThrownBy(() ->
+            service.syncAndProbe(
+                GROUP_ID,
+                new SyncProbeCommand("OPERATIONAL_RUN", BUNDLE_CHECKSUM)
+            )
+        )
+            .isInstanceOfSatisfying(PlanExecutionException.class, failure ->
+                assertThat(failure.code()).isEqualTo("MODEL_DBT_MANIFEST_LOCATOR_INVALID")
+            )
+            .hasMessageContaining("dbt materialization is unsupported");
+    }
+
     private EvidenceScope scope() {
         return new EvidenceScope(
             GROUP_ID,
@@ -178,6 +242,10 @@ class PlanOperationalRunArtifactServiceTest {
     }
 
     private void writeRuntimeArtifacts() throws Exception {
+        writeRuntimeArtifacts("table");
+    }
+
+    private void writeRuntimeArtifacts(String materialized) throws Exception {
         Path target = Files.createDirectories(project.resolve("target"));
         Files.writeString(
             target.resolve("manifest.json"),
@@ -192,7 +260,7 @@ class PlanOperationalRunArtifactServiceTest {
                   "schema": "public",
                   "alias": "dim_change_category_v2",
                   "config": {
-                    "materialized": "table",
+                    "materialized": "%s",
                     "meta": {
                       "modelSpecId": "%s",
                       "modelRevision": 2,
@@ -209,6 +277,7 @@ class PlanOperationalRunArtifactServiceTest {
                 INVOCATION_ID,
                 RUNTIME_UNIQUE_ID,
                 RUNTIME_UNIQUE_ID,
+                materialized,
                 MODEL_ID,
                 MODEL_CHECKSUM,
                 IMPLEMENTATION_CHECKSUM

@@ -32,6 +32,7 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -667,18 +668,20 @@ public class PlanOperationalRunArtifactService {
         return null;
     }
 
+    // Same relation types as the release build (ModelMaterializationRunArtifactService): a published
+    // ODS model runs as dts_schema_only and a structure build leaves dts_structure_* relations.
     private static ExpectedRelationType expectedType(
         String materialized
     ) {
         return switch (
             materialized == null
                 ? ""
-                : materialized.trim().toLowerCase()
+                : materialized.trim().toLowerCase(Locale.ROOT)
         ) {
-            case "view" -> ExpectedRelationType.VIEW;
+            case "view", "dts_structure_view" -> ExpectedRelationType.VIEW;
             case "materialized_view" ->
                 ExpectedRelationType.MATERIALIZED_VIEW;
-            case "table", "incremental" ->
+            case "table", "incremental", "dts_schema_only", "dts_structure_table" ->
                 ExpectedRelationType.TABLE;
             default -> throw failure(
                 "MODEL_DBT_MANIFEST_LOCATOR_INVALID",
