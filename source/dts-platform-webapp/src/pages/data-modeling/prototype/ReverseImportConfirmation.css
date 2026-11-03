@@ -1,0 +1,73 @@
+.dmx-confirm-report {
+	margin-bottom: 14px;
+	padding: 16px;
+	border: 1px solid var(--dmx-border);
+	border-radius: 6px;
+	background: var(--dmx-surface);
+}
+.dmx-confirm-report > h3 {
+	margin: 0 0 10px;
+	font-size: 15px;
+}
+.dmx-confirm-report > strong {
+	display: block;
+	margin-bottom: 10px;
+}
+.dmx-confirm-report .dmx-inspection-summary {
+	margin-bottom: 10px;
+}
+.dmx-confirm-technical > summary,
+.dmx-confirm-model-detail > summary {
+	cursor: pointer;
+	color: var(--dmx-muted);
+	font-size: 12px;
+}
+.dmx-confirm-technical > p,
+.dmx-confirm-model-detail > p {
+	overflow-wrap: anywhere;
+	font-size: 12px;
+}
+.dmx-confirm-technical > .dmx-inspection-axes {
+	margin-top: 12px;
+}
+.dmx-confirm-scope {
+	min-width: 0;
+	margin-bottom: 14px;
+}
+.dmx-confirm-ownership {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 6px 10px;
+	margin: 0 0 12px;
+}
+.dmx-confirm-ownership > output {
+	font-weight: 600;
+}
+.dmx-confirm-ownership > small {
+	color: var(--dmx-muted);
+}
+.dmx-confirm-model,
+.dmx-confirm-import-status {
+	display: grid;
+	gap: 6px;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.dmx-confirm-model > strong {
+	font-weight: 600;
+}
+.dmx-confirm-model > button {
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--dmx-blue);
+	font: inherit;
+	font-size: 12px;
+	text-align: left;
+	cursor: pointer;
+}
+.dmx-confirm-import-status > small {
+	color: var(--dmx-muted);
+	line-height: 1.5;
+}

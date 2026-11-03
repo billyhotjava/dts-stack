@@ -106,3 +106,12 @@ describe("reverse-modeling entry and import history layout", () => {
 		expect(history).toContain("<CompactTable<ImportDeliveryHistory>");
 	});
 });
+
+it("uses an isolated confirmation stylesheet and exposes separate model and import-status columns", () => {
+	expect(inspectionSource).toContain('import "./ReverseImportConfirmation.css"');
+	expect(tableSource).toMatch(/title:\s*"模型"/);
+	expect(tableSource).toMatch(/title:\s*"导入状态"/);
+	const confirmationStyles = readFileSync(new URL("./ReverseImportConfirmation.css", import.meta.url), "utf8");
+	expect(confirmationStyles).toContain(".dmx-confirm-report");
+	expect(confirmationStyles).not.toMatch(/:has\(|\b(?:dvh|svh|lvh)\b/);
+});

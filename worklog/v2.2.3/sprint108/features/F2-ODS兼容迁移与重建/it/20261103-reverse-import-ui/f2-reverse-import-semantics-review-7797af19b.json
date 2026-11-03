@@ -1,0 +1,56 @@
+{
+  "baseline": "root@116.204.84.99:/opt/prod/s10/v2.2.3 HEAD7797af19b",
+  "mode": "只读源码/已有文档审查；未改仓库、运行Maven、调用API或构建部署",
+  "gitnexus": "query已执行，索引4commits behind且符号结果错配；未重建索引，结论来自精确源码调用链",
+  "confirmed_findings": [
+    {
+      "id": "RIMPORT-01",
+      "problem": "维度空选择称稍后完善，但已映射数据域时后端仍按包内代码自动复用/新建定义",
+      "ui": "ReverseImportKeyMappings.tsx:238",
+      "chain": [
+        "ModelImportDimensionSelection.apply保留原semantics",
+        "ModelSpecImportSemanticOverrideResolver保持原code/blueprint",
+        "ModelSpecImportPreviewService.resolveDimensionDefinition",
+        "ModelSpecImportCandidateTransactionWorker.importPortableDimensionDefinition",
+        "DimensionDefinitionApplicationService.importCurrent"
+      ],
+      "recommendation": "空值准确称自动匹配；显式展示新建/复用/保持结果。若要真正稍后完善，需明确受支持的后端输入，不可只改文案假定已支持。"
+    },
+    {
+      "id": "RIMPORT-02",
+      "problem": "维度复用选项当前未按最终数据域过滤；后端严格同租户/数据域/CURRENT，不支持任意跨域复用",
+      "ui": "ReverseImportKeyMappings.keyMappingOptions",
+      "backend": "DimensionDefinitionImportResolver.resolveCurrent",
+      "recommendation": "按最终数据域筛选，或显示域名及不可选原因；同一包键可能覆盖多个最终域时应提示逐模型确认。"
+    },
+    {
+      "id": "RIMPORT-03",
+      "problem": "dbt对象列混排技术身份、中文资格、原始转换原因码和目录规则号，容易把保留SQL原因当错误",
+      "ui": "ReverseImportSemanticsTable.tsx:139",
+      "backend": "ModelConversionClassifier.classify",
+      "recommendation": "业务名/模型名作为主信息，资格中文独立展示；SQL_AGGREGATION等译为含聚合计算等实际含义，原始dbtUniqueId/原因码放详情。"
+    }
+  ],
+  "actual_semantics": {
+    "department": "GET creation-context按当前建模部门只读查plan；POST initialize用modeling-context:dept:<department>:v1幂等建立/复用。模型planId归属不随来源表变化，不能任意选择其他部门公共层。",
+    "sources": "resolve source候选/登记确认->modeling_warehouse_plan_source->preview按包内source节点映射bindingId，并复验可见性/版本/执行目标。不是创建来源表、采集数据或迁移数据。无外部source的包无需来源映射。",
+    "dimension_new": "最终数据域已指定、无同code CURRENT且包含blueprint，preview冻结导入ID；CREATE/UPDATE应用事务importCurrent创建共享逻辑定义并置CURRENT，然后保存物理模型DRAFT。",
+    "dimension_reuse": "选择已有定义ID换算systemCode，选择不同ID时清除包内blueprint；后端在最终域解析CURRENT定义并固定revision。不会覆盖已有定义内容。",
+    "dimension_keep": "已有模型同定义重导保留原revision；空选不清除绑定；更换已固定定义被IMMUTABLE阻断。未绑定DRAFT可补首次合法引用。",
+    "dimension_defer": "未指定最终数据域时不建定义并可留未绑定草稿；已指定域但既无可用CURRENT又无blueprint则预览报错。",
+    "dbt": "dbtUniqueId为包内节点身份，用于重导归属/依赖追踪。SQL_*或CUSTOM_MATERIALIZATION等通常表示SQL代码方式保留导入，不等于失败；SAFE_SQL_SUBSET为设计器可表达；技术节点不作为独立业务模型。"
+  },
+  "ui_decisions_to_preserve": [
+    "固定显示当前部门模型归属及创建入口",
+    "仅包需外部输入时显示来源确认及具体物理来源",
+    "维度按最终数据域明确显示新建/复用/保持，区分逻辑共享定义与维度表",
+    "保留模型选择、中文可导入/待补充/阻断原因",
+    "技术身份/诊断可追溯但放详情",
+    "导入保存草稿、建表、试算、发布分开表述"
+  ],
+  "docs": [
+    "worklog/v2.2.3/sprint108/it/20261101-F2-公共层与来源登记/README.md",
+    "worklog/v2.2.3/sprint108/it/20261101-F2-导入归属与继承优化/README.md",
+    "worklog/v2.2.3/sprint108/it/20261101-F2-草稿与重导修复/README.md"
+  ]
+}

@@ -268,3 +268,146 @@ it("keeps group differences optional and displays dimension definitions by busin
 	expect(definitions?.textContent).toContain("使用包内定义新建");
 	expect(host.textContent).not.toContain("3 个未确认");
 });
+
+it("does not offer source registration when selected models have no external sources", async () => {
+	await act(async () => root.render(<ConfirmStep {...props()} onSourcesChanged={vi.fn()} />));
+	expect(host.textContent).not.toContain("登记并确认来源");
+	expect(host.querySelector(".dmx-confirm-ownership")?.textContent).toContain("当前部门公共层");
+	expect(host.querySelector('[aria-label="外部来源映射"]')).toBeNull();
+});
+
+it("keeps source registration available for required sources even when none are registered", async () => {
+	const p = props();
+	const withSource = {
+		...inspection,
+		package: {
+			...inspection.package,
+			sources: [{ dbtUniqueId: "source.raw.patents", name: "raw.patents" }],
+			models: inspection.package.models.map((model) =>
+				model.dbtUniqueId === "fact" ? { ...model, dependencies: ["source.raw.patents"] } : model,
+			),
+		},
+	} as unknown as DbtArchiveInspection;
+	await act(async () => root.render(<ConfirmStep {...p} inspection={withSource} onSourcesChanged={vi.fn()} />));
+	const sources = host.querySelector('[aria-label="外部来源映射"]');
+	expect(sources?.textContent).toContain("登记并确认来源");
+	expect(sources?.textContent).toContain("没有已确认的来源");
+});
+
+it("uses per-model import counts and keeps runtime details collapsed", async () => {
+	const p = props();
+	const mixed = {
+		...inspection,
+		report: {
+			packageProfile: "ARTIFACT_RICH",
+			summary: { discovered: 2, technicalOnly: 0, eligible: 1, requiresMapping: 0, blocked: 1 },
+			candidates: [
+				{ dbtUniqueId: "fact", eligibility: "ELIGIBLE", diagnosticCodes: [] },
+				{ dbtUniqueId: "app", eligibility: "BLOCKED", diagnosticCodes: ["DEPENDENCY_CYCLE"] },
+			],
+			diagnostics: [
+				{
+					code: "DEPENDENCY_CYCLE",
+					severity: "ERROR",
+					axis: "IMPORT_PROJECTION",
+					blocksImport: true,
+					modelUniqueId: "app",
+					affectedUniqueIds: ["app"],
+					message: "模型依赖存在循环，请调整模型引用",
+					recoveryAction: "REUPLOAD",
+					retryable: false,
+				},
+			],
+		},
+	} as unknown as DbtArchiveInspection;
+	await act(async () => root.render(<ConfirmStep {...p} inspection={mixed} />));
+	const report = host.querySelector('[aria-label="包检查结果"]');
+	expect(report?.textContent).toContain("可导入 1");
+	expect(report?.textContent).toContain("不可导入 1");
+	expect(report?.textContent).not.toContain("待补充 0");
+	expect(host.textContent).toContain("模型依赖存在循环，请调整模型引用");
+	const technical = host.querySelector<HTMLDetailsElement>('details[aria-label="包技术检查详情"]');
+	expect(technical).not.toBeNull();
+	expect(technical?.open).toBe(false);
+	expect(technical?.textContent).toContain("构建环境检查记录");
+});
+
+it("describes shared business definitions and their automatic default without suggesting a physical table choice", async () => {
+	const dimInspection = {
+		...inspection,
+		package: {
+			...inspection.package,
+			models: [
+				{
+					dbtUniqueId: "dim",
+					name: "专利类型",
+					columns: [],
+					semantics: { modelType: "DIMENSION", domainCode: "PATENT", dimensionDefinitionCode: "TYPE" },
+				},
+			],
+		},
+	} as unknown as DbtArchiveInspection;
+	await act(async () =>
+		root.render(
+			<ReverseImportKeyMappings
+				keys={packageGroupKeys(dimInspection)}
+				context={context}
+				mappings={{}}
+				defaults={defaults}
+				onChange={vi.fn()}
+			/>,
+		),
+	);
+	const definitions = host.querySelector('[aria-label="维度定义引用"]');
+	expect(definitions?.textContent).toContain("业务定义");
+	expect(definitions?.textContent).toContain("自动匹配或按包内定义创建");
+	expect(definitions?.textContent).toContain("已有绑定保持");
+	expect(definitions?.textContent).toContain("与模型所属数据域一致");
+	expect(definitions?.textContent).not.toContain("稍后完善");
+	expect(definitions?.textContent).toContain("选择数据域且包内提供定义时");
+	expect(definitions?.textContent).toContain("未选数据域可先保存未绑定草稿");
+});
+
+it("prioritizes a package import block over otherwise eligible model counts", async () => {
+	const blocked = {
+		...inspection,
+		compatibility: { ...inspection.compatibility, importProjection: "BLOCKED" },
+	} as DbtArchiveInspection;
+	await act(async () => root.render(<ConfirmStep {...props()} inspection={blocked} />));
+	const headline = host.querySelector('[aria-label="包检查结果"] > strong');
+	expect(headline?.textContent).toContain("导入受阻");
+	expect(headline?.textContent).not.toContain("请确认导入信息");
+});
+
+it("keeps a blocking SQL diagnostic visible even when its model is otherwise eligible", async () => {
+	const blockedSql = {
+		...inspection,
+		report: {
+			packageProfile: "ARTIFACT_RICH",
+			summary: { discovered: 2, technicalOnly: 0, eligible: 2, requiresMapping: 0, blocked: 0 },
+			candidates: [
+				{ dbtUniqueId: "fact", eligibility: "ELIGIBLE", diagnosticCodes: ["SQL_MACRO"] },
+				{ dbtUniqueId: "app", eligibility: "ELIGIBLE", diagnosticCodes: [] },
+			],
+			diagnostics: [
+				{
+					code: "SQL_MACRO",
+					severity: "ERROR",
+					axis: "IMPORT_PROJECTION",
+					blocksImport: true,
+					modelUniqueId: "fact",
+					affectedUniqueIds: ["fact"],
+					message: "SQL 宏引用未通过检查，请修正后重新上传",
+					recoveryAction: "REUPLOAD",
+					retryable: false,
+				},
+			],
+		},
+	} as unknown as DbtArchiveInspection;
+	await act(async () => root.render(<ConfirmStep {...props()} inspection={blockedSql} />));
+	const report = host.querySelector('[aria-label="包检查结果"]');
+	const visible = report?.querySelector(".dmx-inspection-diagnostics");
+	expect(visible?.closest("details")).toBeNull();
+	expect(visible?.textContent).toContain("SQL 宏引用未通过检查，请修正后重新上传");
+	expect(visible?.textContent).toContain("需处理");
+});

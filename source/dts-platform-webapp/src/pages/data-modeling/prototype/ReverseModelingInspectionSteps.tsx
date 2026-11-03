@@ -1,5 +1,6 @@
 import { FileArchive } from "lucide-react";
-import { type ReactNode } from "react";
+import "./ReverseImportConfirmation.css";
+import type { ReactNode } from "react";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
 import type {
 	ModelingImportContextHeader,
@@ -10,22 +11,21 @@ import type { Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
 import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
 import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
 import { Button, Status } from "./PrototypePrimitives";
-import { createRenameMapping, type RenameMapping } from "./services/modelImportUiState";
-import { candidateEligibility, inspectionSummary, packageProfileLabel } from "./services/reverseModelingInspection";
-
-import { ReverseImportBatchSettings, type ImportBatchControls } from "./ReverseImportBatchSettings";
+import { type ImportBatchControls, ReverseImportBatchSettings } from "./ReverseImportBatchSettings";
+import { kitSourcesToCheck, ReverseImportKitFreshness } from "./ReverseImportKitFreshness";
+import { ReverseImportSection } from "./ReverseImportSection";
+import { ImportSemanticsTable } from "./ReverseImportSemanticsTable";
+import { ReverseImportSourceCandidates } from "./ReverseImportSourceCandidates";
+import { ReverseImportSourceMappingSheet } from "./ReverseImportSourceMappingSheet";
+import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
+import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
 import {
 	type PreviewReadinessInput,
 	requiredImportSources,
 	resolveImportSourceReadiness,
 } from "./services/importSourceMapping";
-import { kitSourcesToCheck, ReverseImportKitFreshness } from "./ReverseImportKitFreshness";
-import { ReverseImportSourceCandidates } from "./ReverseImportSourceCandidates";
-import { ReverseImportSourceMappingSheet } from "./ReverseImportSourceMappingSheet";
-import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
-import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
-import { ImportSemanticsTable } from "./ReverseImportSemanticsTable";
-import { ReverseImportSection } from "./ReverseImportSection";
+import { createRenameMapping, type RenameMapping } from "./services/modelImportUiState";
+import { candidateEligibility, inspectionSummary, packageProfileLabel } from "./services/reverseModelingInspection";
 
 type ImportStandardBinding = NonNullable<ModelSpecImportSemanticOverride["standardBindings"]>[number];
 
@@ -160,7 +160,7 @@ type ConfirmStepProps = {
 	/** Rendered in place of the empty plan hint, e.g. the department public-layer initializer. */
 	planInitializer?: ReactNode;
 	/** Compatibility for embedded callers; department ownership is no longer selectable here. */
-    onPlanId?: (value: string) => void;
+	onPlanId?: (value: string) => void;
 	selected: string[];
 	onSelected: (ids: string[]) => void;
 	domains: ModelingImportDomainBinding[];
@@ -219,7 +219,7 @@ export function ConfirmStep(props: ConfirmStepProps) {
 	const packageSources = requiredImportSources(inspection.package, selected);
 	const mappedSources = packageSources.filter(([sourceId]) => sourceMappings[sourceId]).length;
 	const currentPlan = plans.find((plan) => plan.id === planId);
-    const planName = currentPlan?.name?.endsWith("公共层") ? currentPlan.name : "当前部门公共层";
+	const planName = currentPlan?.name?.endsWith("公共层") ? currentPlan.name : "当前部门公共层";
 	const diagnostics =
 		inspection.report?.diagnostics ||
 		inspection.compatibility.issues.map((issue) => ({
@@ -231,7 +231,8 @@ export function ConfirmStep(props: ConfirmStepProps) {
 			affectedUniqueIds: [],
 		}));
 	const sqlNotices = diagnostics.filter((diagnostic) => {
-		if (diagnostic.axis !== "IMPORT_PROJECTION" || !diagnostic.code.startsWith("SQL_")) return false;
+		if (diagnostic.blocksImport || diagnostic.axis !== "IMPORT_PROJECTION" || !diagnostic.code.startsWith("SQL_"))
+			return false;
 		const ids = diagnostic.modelUniqueId ? [diagnostic.modelUniqueId] : diagnostic.affectedUniqueIds;
 		const models = ids.length
 			? ids.map((id) => inspection.package.models.find((model) => model.dbtUniqueId === id))
@@ -247,192 +248,187 @@ export function ConfirmStep(props: ConfirmStepProps) {
 		);
 	});
 	const remaining = diagnostics.filter((diagnostic) => !sqlNotices.includes(diagnostic));
+	const modelNames = Object.fromEntries(
+		inspection.package.models.map((model) => [
+			model.dbtUniqueId,
+			semanticOverrides[model.dbtUniqueId]?.businessName || model.name,
+		]),
+	);
 	const groups = [
 		{ title: "导入前需处理", blocking: true, items: remaining.filter((item) => item.blocksImport) },
 		{
-			title: "导入说明（不阻断草稿导入）",
+			title: "待补充的模型信息",
 			blocking: false,
-			items: remaining.filter((item) => !item.blocksImport && item.axis !== "MATERIALIZATION"),
-		},
-		{
-			title: "后续构建注意事项（不阻断草稿导入）",
-			blocking: false,
-			items: remaining.filter((item) => !item.blocksImport && item.axis === "MATERIALIZATION"),
+			items: remaining.filter((item) => !item.blocksImport && item.recoveryAction === "COMPLETE_MAPPING"),
 		},
 	];
+	const notices = remaining.filter((item) => !item.blocksImport && item.recoveryAction !== "COMPLETE_MAPPING");
 	return (
 		<>
-			<div className="dmx-wizard-heading">
-				<div>
-					<h3>检查报告与模型映射</h3>
+			<section className="dmx-confirm-report" aria-label="包检查结果">
+				<h3>包检查结果</h3>
+				<strong>
+					{inspection.compatibility.importProjection === "BLOCKED"
+						? "导入受阻，请先处理下方提示"
+						: summary.blocked || summary.requiresMapping || diagnostics.some((item) => item.blocksImport)
+							? `已识别 ${summary.discovered} 个模型，请先处理下方提示`
+							: summary.eligible
+								? `已识别 ${summary.discovered} 个模型，请确认导入信息`
+								: "未发现可导入的模型"}
+				</strong>
+				<div className="dmx-inspection-summary">
+					{summary.eligible > 0 ? <Status tone="success">可导入 {summary.eligible}</Status> : null}
+					{summary.requiresMapping > 0 ? <Status tone="warning">待补充 {summary.requiresMapping}</Status> : null}
+					{summary.blocked > 0 ? <Status tone="danger">不可导入 {summary.blocked}</Status> : null}
 				</div>
-				<Status tone={inspection.compatibility.importProjection === "BLOCKED" ? "danger" : "info"}>
-					{packageProfileLabel(profile)}
-				</Status>
-			</div>
-			<div className="dmx-inspection-axes">
-				<div>
-					<small>包结构检查</small>
-					<strong>
-						{inspection.compatibility.inspection === "SUPPORTED"
-							? "支持检查"
-							: inspection.compatibility.inspection === "UNSUPPORTED"
-								? "不支持"
-								: "待确认"}
-					</strong>
-				</div>
-				<div>
-					<small>草稿导入能力</small>
-					<strong>
-						{inspection.compatibility.importProjection === "IMPORTABLE"
-							? "可导入草稿"
-							: inspection.compatibility.importProjection === "BLOCKED"
-								? "导入受阻"
-								: "仅可查看结构"}
-					</strong>
-				</div>
-				<div>
-					<small>后续构建环境</small>
-					<strong>
-						{inspection.compatibility.materialization === "CERTIFIED"
-							? "已认证"
-							: inspection.compatibility.materialization === "NOT_CERTIFIED"
-								? "尚未认证"
-								: inspection.compatibility.materialization === "UNSUPPORTED"
-									? "不支持构建"
-									: "待确认"}
-					</strong>
-				</div>
-			</div>
-			<div className="dmx-inspection-summary">
-				<Status tone="info">识别 {summary.discovered}</Status>
-				<Status>技术节点 {summary.technicalOnly}</Status>
-				<Status tone="success">可导入 {summary.eligible}</Status>
-				<Status tone="warning">待补充 {summary.requiresMapping}</Status>
-				<Status tone={summary.blocked ? "danger" : "neutral"}>阻断 {summary.blocked}</Status>
-			</div>
-			{sqlNotices.length > 0 ? (
-				<p className="dmx-capability-note">部分 SQL 将保留原文导入，可在代码模式中编辑。</p>
-			) : null}
-			<ReverseModelingDiagnostics
-				groups={groups}
-				modelNames={Object.fromEntries(
-					inspection.package.models.map((model) => [
-						model.dbtUniqueId,
-						semanticOverrides[model.dbtUniqueId]?.businessName || model.name,
-					]),
-				)}
-			/>
-			{diagnostics.length > 0 ? (
-				<details>
-					<summary>查看技术诊断详情</summary>
+				<ReverseModelingDiagnostics groups={groups} modelNames={modelNames} />
+				<details aria-label="包技术检查详情" className="dmx-confirm-technical">
+					<summary>技术检查详情</summary>
+					<p>{packageProfileLabel(profile)}</p>
+					<div className="dmx-inspection-axes">
+						<div>
+							<small>包结构检查</small>
+							<strong>
+								{inspection.compatibility.inspection === "SUPPORTED"
+									? "支持检查"
+									: inspection.compatibility.inspection === "UNSUPPORTED"
+										? "不支持"
+										: "待确认"}
+							</strong>
+						</div>
+						<div>
+							<small>草稿导入检查</small>
+							<strong>
+								{inspection.compatibility.importProjection === "IMPORTABLE"
+									? "具备草稿导入能力，具体范围以模型状态为准"
+									: inspection.compatibility.importProjection === "BLOCKED"
+										? "导入受阻"
+										: "仅可查看结构"}
+							</strong>
+						</div>
+						<div>
+							<small>构建环境检查记录</small>
+							<strong>
+								{inspection.compatibility.materialization === "CERTIFIED"
+									? "已认证"
+									: inspection.compatibility.materialization === "NOT_CERTIFIED"
+										? "尚未认证"
+										: inspection.compatibility.materialization === "UNSUPPORTED"
+											? "不支持构建"
+											: "待确认"}
+							</strong>
+						</div>
+					</div>
+					<p>此记录不影响草稿导入；能否建表和试算，以导入后的实际检查结果为准。</p>
+					{summary.technicalOnly > 0 ? (
+						<p>辅助加工节点 {summary.technicalOnly} 个，随相关模型导入，不单独创建业务模型。</p>
+					) : null}
+					{sqlNotices.length ? <p>部分 SQL 将保留原文导入，可在代码模式中编辑。</p> : null}
+					<ReverseModelingDiagnostics
+						groups={[{ title: "导入与后续构建说明", blocking: false, items: notices }]}
+						modelNames={modelNames}
+					/>
 					{diagnostics.map((diagnostic, index) => (
 						<p key={`${diagnostic.code}-${index}`}>
 							{diagnostic.axis} · {diagnostic.code}：{diagnostic.message}
 						</p>
 					))}
 				</details>
-			) : null}
-			<ReverseImportSection
-				title="部门公共层与数据来源"
-				summary={
-					<>
-						{currentPlan ? planName : "尚未建立部门公共层"}
-						{packageSources.length ? ` · 来源已映射 ${mappedSources}/${packageSources.length}` : ""}
-					</>
-				}
-			>
-				<div className="dmx-mapping-grid">
-					<label className="dmx-reverse-plan">
-						<span>导入所属部门公共层</span>
-                        <output aria-label="导入所属部门公共层">
-                            {plansLoading ? "正在读取部门公共层…" : currentPlan ? planName : "尚未建立部门公共层"}
-                        </output>
-                        <small className="dmx-capability-note">模型归属当前部门公共层；来源表在下方独立登记和选择。切换部门请返回模型工作台。</small>
-					</label>
-					{!plansLoading && !currentPlan
-						? planInitializer || (
-								<small className="dmx-reverse-plan-init" role="alert">
-									当前部门尚未建立部门公共层，请先创建后继续导入。
-								</small>
-							)
-						: null}
-					{!batchControls
-						? packageDomains.map((code) => (
-								<label key={code}>
-									<span>数据域 {code}</span>
-									<select
-										onChange={(event) => onDomainMapping(code, event.target.value)}
-										value={domainMappings[code] || ""}
-									>
-										<option value="">请选择已确认数据域</option>
-										{domains.map((domain) => (
-											<option key={domain.domainId} value={domain.domainId}>
-												{domain.name || domain.code || domain.domainId}
-											</option>
-										))}
-									</select>
-								</label>
-							))
-						: null}
-				</div>
-				<ReverseImportSourceCandidates
-					onSourceMapping={onSourceMapping}
-					onSourcesChanged={onSourcesChanged}
-					planId={planId}
-					relations={packageSources}
-				/>
-				{onSourcesChanged ? (
-					<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
+			</section>
+			<section aria-label="部门公共层与数据来源" className="dmx-confirm-scope">
+				<p className="dmx-confirm-ownership">
+					<span>模型归属：</span>
+					<output aria-label="导入所属部门公共层">
+						{plansLoading ? "正在读取部门公共层…" : currentPlan ? planName : "尚未建立部门公共层"}
+					</output>
+					<small>切换部门请返回模型工作台。</small>
+				</p>
+				{!plansLoading && !currentPlan
+					? planInitializer || <small role="alert">当前部门尚未建立部门公共层，请先创建后继续导入。</small>
+					: null}
+				{!batchControls && packageDomains.length ? (
+					<div className="dmx-mapping-grid">
+						{packageDomains.map((code) => (
+							<label key={code}>
+								<span>数据域 {code}</span>
+								<select
+									onChange={(event) => onDomainMapping(code, event.target.value)}
+									value={domainMappings[code] || ""}
+								>
+									<option value="">请选择已确认数据域</option>
+									{domains.map((domain) => (
+										<option key={domain.domainId} value={domain.domainId}>
+											{domain.name || domain.code || domain.domainId}
+										</option>
+									))}
+								</select>
+							</label>
+						))}
+					</div>
 				) : null}
-				{!sources.length && packageSources.length ? (
-					<p role="alert">当前部门公共层没有已确认的来源，请先登记来源。</p>
-				) : null}
-				{packageSources.length ? (
-					// Same-name sources are matched automatically (the selects show the resolved binding); this is for the rest.
-					<ReverseImportSection
-						nested
-						title="手动指定来源"
-						summary={`已匹配 ${mappedSources}/${packageSources.length}`}
-						defaultOpen={sources.length > 0 && mappedSources < packageSources.length}
-					>
-						<div className="dmx-mapping-grid">
-							{packageSources.map(([sourceId, sourceName]) => (
-								<label key={sourceId}>
-									<span>来源 {sourceName}</span>
-									<select
-										onChange={(event) => onSourceMapping(sourceId, event.target.value)}
-										value={sourceMappings[sourceId] || ""}
-									>
-										<option value="">未匹配</option>
-										{sources.map((binding) => (
-											<option key={binding.bindingId} value={binding.bindingId}>
-												{binding.displayName || binding.sourceId || binding.bindingId}
-											</option>
-										))}
-									</select>
-								</label>
-							))}
-						</div>
-						{sources.length ? (
-							<ReverseImportSourceMappingSheet
-								fileName={inspection.package.dbt?.projectName || "dbt"}
-								mappings={sourceMappings}
-								onApply={(applied) => Object.entries(applied).forEach(([id, binding]) => onSourceMapping(id, binding))}
-								relations={packageSources}
-								sources={sources}
-							/>
+				{packageSources.length > 0 ? (
+					<ReverseImportSection title="外部来源映射" summary={`已匹配 ${mappedSources}/${packageSources.length}`}>
+						<ReverseImportSourceCandidates
+							onSourceMapping={onSourceMapping}
+							onSourcesChanged={onSourcesChanged}
+							planId={planId}
+							relations={packageSources}
+						/>
+						{onSourcesChanged ? (
+							<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
 						) : null}
+						{!sources.length && packageSources.length ? (
+							<p role="alert">当前部门公共层没有已确认的来源，请先登记来源。</p>
+						) : null}
+						{packageSources.length ? (
+							// Same-name sources are matched automatically (the selects show the resolved binding); this is for the rest.
+							<ReverseImportSection
+								nested
+								title="手动指定来源"
+								summary={`已匹配 ${mappedSources}/${packageSources.length}`}
+								defaultOpen={sources.length > 0 && mappedSources < packageSources.length}
+							>
+								<div className="dmx-mapping-grid">
+									{packageSources.map(([sourceId, sourceName]) => (
+										<label key={sourceId}>
+											<span>来源 {sourceName}</span>
+											<select
+												onChange={(event) => onSourceMapping(sourceId, event.target.value)}
+												value={sourceMappings[sourceId] || ""}
+											>
+												<option value="">未匹配</option>
+												{sources.map((binding) => (
+													<option key={binding.bindingId} value={binding.bindingId}>
+														{binding.displayName || binding.sourceId || binding.bindingId}
+													</option>
+												))}
+											</select>
+										</label>
+									))}
+								</div>
+								{sources.length ? (
+									<ReverseImportSourceMappingSheet
+										fileName={inspection.package.dbt?.projectName || "dbt"}
+										mappings={sourceMappings}
+										onApply={(applied) =>
+											Object.entries(applied).forEach(([id, binding]) => onSourceMapping(id, binding))
+										}
+										relations={packageSources}
+										sources={sources}
+									/>
+								) : null}
+							</ReverseImportSection>
+						) : null}
+						<ReverseImportKitFreshness
+							planId={planId}
+							sources={kitSourcesToCheck(
+								inspection.package,
+								packageSources.map(([sourceId]) => sourceId),
+							)}
+						/>
 					</ReverseImportSection>
 				) : null}
-				<ReverseImportKitFreshness
-					planId={planId}
-					sources={kitSourcesToCheck(
-						inspection.package,
-						packageSources.map(([sourceId]) => sourceId),
-					)}
-				/>
-			</ReverseImportSection>
+			</section>
 			{batchControls || keyMappingPanel ? (
 				<ReverseImportSection title="业务归属与发布设置">
 					{batchControls ? (

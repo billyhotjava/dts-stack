@@ -1,0 +1,167 @@
+src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:267:17 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    265 │ 		const value = inherited[item.type];
+    266 │ 		const name = keyMappingOptions(item.type, context).find((option) => option.value === value)?.label;
+  > 267 │ 		return name ? "沿用整包设置：" + name : "沿用整包设置（尚未设置）";
+        │ 		              ^^^^^^^^^^^^^^^^^^^^^^^
+    268 │ 	};
+    269 │ 	const field = (item: PackageGroupKey) => (
+
+  i Unsafe fix: Use a template literal.
+
+    265 265 │   		const value = inherited[item.type];
+    266 266 │   		const name = keyMappingOptions(item.type, context).find((option) => option.value === value)?.label;
+    267     │ - → → return·name·?·"沿用整包设置："·+·name·:·"沿用整包设置（尚未设置）";
+        267 │ + → → return·name·?·`沿用整包设置：${name}`·:·"沿用整包设置（尚未设置）";
+    268 268 │   	};
+    269 269 │   	const field = (item: PackageGroupKey) => (
+
+
+src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:270:15 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    268 │ 	};
+    269 │ 	const field = (item: PackageGroupKey) => (
+  > 270 │ 		<label key={item.type + ":" + item.key}>
+        │ 		            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+    271 │ 			<span>
+    272 │ 				{item.type === "DIMENSION_DEFINITION"
+
+  i Unsafe fix: Use a template literal.
+
+    268 268 │   	};
+    269 269 │   	const field = (item: PackageGroupKey) => (
+    270     │ - → → <label·key={item.type·+·":"·+·item.key}>
+        270 │ + → → <label·key={`${item.type}:${item.key}`}>
+    271 271 │   			<span>
+    272 272 │   				{item.type === "DIMENSION_DEFINITION"
+
+
+src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:274:8 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    272 │ 				{item.type === "DIMENSION_DEFINITION"
+    273 │ 					? item.portableDefinitionName || item.key
+  > 274 │ 					: KEY_TYPE_LABELS[item.type] + " " + item.key}
+        │ 					  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    275 │ 				（{item.models} 个模型）
+    276 │ 			</span>
+
+  i Unsafe fix: Use a template literal.
+
+    272 272 │   				{item.type === "DIMENSION_DEFINITION"
+    273 273 │   					? item.portableDefinitionName || item.key
+    274     │ - → → → → → :·KEY_TYPE_LABELS[item.type]·+·"·"·+·item.key}
+        274 │ + → → → → → :·`${KEY_TYPE_LABELS[item.type]}·${item.key}`}
+    275 275 │   				（{item.models} 个模型）
+    276 276 │   			</span>
+
+
+src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:278:17 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    276 │ 			</span>
+    277 │ 			<select
+  > 278 │ 				aria-label={KEY_TYPE_LABELS[item.type] + "键 " + item.key}
+        │ 				            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    279 │ 				value={mappings[item.type]?.[item.key] || ""}
+    280 │ 				onChange={(event) => onChange(item.type, item.key, event.target.value)}
+
+  i Unsafe fix: Use a template literal.
+
+    276 276 │   			</span>
+    277 277 │   			<select
+    278     │ - → → → → aria-label={KEY_TYPE_LABELS[item.type]·+·"键·"·+·item.key}
+        278 │ + → → → → aria-label={`${KEY_TYPE_LABELS[item.type]}键·${item.key}`}
+    279 279 │   				value={mappings[item.type]?.[item.key] || ""}
+    280 280 │   				onChange={(event) => onChange(item.type, item.key, event.target.value)}
+
+
+src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:297:18 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    295 │ 			{item.type === "DOMAIN" && onDomainLevelChange ? (
+    296 │ 				<select
+  > 297 │ 					aria-label={"数据域键 " + item.key + " 发布密级"}
+        │ 					            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    298 │ 					value={domainLevels[item.key] || ""}
+    299 │ 					onChange={(event) => onDomainLevelChange(item.key, event.target.value)}
+
+  i Unsafe fix: Use a template literal.
+
+    295 295 │   			{item.type === "DOMAIN" && onDomainLevelChange ? (
+    296 296 │   				<select
+    297     │ - → → → → → aria-label={"数据域键·"·+·item.key·+·"·发布密级"}
+        297 │ + → → → → → aria-label={`数据域键·${item.key}·发布密级`}
+    298 298 │   					value={domainLevels[item.key] || ""}
+    299 299 │   					onChange={(event) => onDomainLevelChange(item.key, event.target.value)}
+
+
+src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:329:29 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    327 │ 					nested
+    328 │ 					defaultOpen={false}
+  > 329 │ 					summary={differences ? "已单独设置 " + differences + " 组" : "全部沿用整包设置"}
+        │ 					                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    330 │ 				>
+    331 │ 					<p className="dmx-capability-note">
+
+  i Unsafe fix: Use a template literal.
+
+    327 327 │   					nested
+    328 328 │   					defaultOpen={false}
+    329     │ - → → → → → summary={differences·?·"已单独设置·"·+·differences·+·"·组"·:·"全部沿用整包设置"}
+        329 │ + → → → → → summary={differences·?·`已单独设置·${differences}·组`·:·"全部沿用整包设置"}
+    330 330 │   				>
+    331 331 │   					<p className="dmx-capability-note">
+
+
+src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx:265:21 lint/style/useTemplate  FIXABLE  ━━━━━━━━━━
+
+  i Template literals are preferred over string concatenation.
+
+    263 │ 						<div className="dmx-import-value-field">
+    264 │ 							<select
+  > 265 │ 								aria-label={model.dbtUniqueId + " 数据域"}
+        │ 								            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    266 │ 								value={importModelDomainId(model, settings, domainMappings)}
+    267 │ 								onChange={(event) =>
+
+  i Unsafe fix: Use a template literal.
+
+    263 263 │   						<div className="dmx-import-value-field">
+    264 264 │   							<select
+    265     │ - → → → → → → → → aria-label={model.dbtUniqueId·+·"·数据域"}
+        265 │ + → → → → → → → → aria-label={`${model.dbtUniqueId}·数据域`}
+    266 266 │   								value={importModelDomainId(model, settings, domainMappings)}
+    267 267 │   								onChange={(event) =>
+
+
+src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx:121:68 lint/a11y/useSemanticElements ━━━━━━━━━━
+
+  × The elements with this role can be changed to the following elements:
+    <output>
+
+    119 │ 	if (!issues.length) return null;
+    120 │ 	return (
+  > 121 │ 		<section className="dmx-reverse-readiness" aria-label="生成预览前待完成" role="status">
+        │ 		                                                                         ^^^^^^^^^^^^^
+    122 │ 			<strong>生成预览前还需完成</strong>
+    123 │ 			<ul>
+
+  i For examples and more information, see WAI-ARIA Roles
+
+
+Checked 8 files in 376ms. No fixes applied.
+Found 1 error.
+check ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Some errors were emitted while running checks.

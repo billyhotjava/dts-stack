@@ -104,6 +104,15 @@ class DbtArchiveInspectionReportProjectorTest {
 
         assertThat(artifactReport.packageProfile()).isEqualTo(PackageProfile.ARTIFACT_RICH);
         assertThat(artifactReport.candidates()).singleElement().extracting("eligibility").isEqualTo(CandidateEligibility.ELIGIBLE);
+        assertThat(artifactReport.diagnostics())
+            .filteredOn(diagnostic -> "SAFE_SQL_SUBSET".equals(diagnostic.code()))
+            .singleElement()
+            .satisfies(diagnostic -> {
+                assertThat(diagnostic.message()).isEqualTo("SQL 可转换为可视化模型");
+                assertThat(diagnostic.severity()).isEqualTo(DbtArchiveInspectionContract.DiagnosticSeverity.INFO);
+                assertThat(diagnostic.axis()).isEqualTo(DbtArchiveInspectionContract.DiagnosticAxis.IMPORT_PROJECTION);
+                assertThat(diagnostic.blocksImport()).isFalse();
+            });
         assertThat(mappingReport.candidates())
             .singleElement()
             .extracting("eligibility")

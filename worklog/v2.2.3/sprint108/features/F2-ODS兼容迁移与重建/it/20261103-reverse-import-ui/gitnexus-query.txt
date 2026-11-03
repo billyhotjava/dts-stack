@@ -1,0 +1,201 @@
+
+  GitNexus Query (1.6.12)
+{
+  "processes": [
+    {
+      "id": "proc_66_handleimportintakesu",
+      "summary": "HandleImportIntakeSubmit → ContentTypeFromFileName",
+      "priority": 0.095,
+      "symbol_count": 1,
+      "process_type": "cross_community",
+      "step_count": 5
+    },
+    {
+      "id": "proc_67_handleimportintakesu",
+      "summary": "HandleImportIntakeSubmit → LoadZip",
+      "priority": 0.095,
+      "symbol_count": 1,
+      "process_type": "cross_community",
+      "step_count": 5
+    },
+    {
+      "id": "proc_68_handleimportintakesu",
+      "summary": "HandleImportIntakeSubmit → SanitizePackageFileName",
+      "priority": 0.095,
+      "symbol_count": 1,
+      "process_type": "cross_community",
+      "step_count": 5
+    }
+  ],
+  "process_symbols": [
+    {
+      "id": "Function:source/dts-platform-webapp/src/analytics/pages/screens/utils/screenPackage.ts:parseZipImportFile",
+      "name": "parseZipImportFile",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/utils/screenPackage.ts",
+      "startLine": 317,
+      "endLine": 367,
+      "module": "Screens",
+      "process_id": "proc_66_handleimportintakesu",
+      "step_index": 4
+    }
+  ],
+  "definitions": [
+    {
+      "id": "Variable:worklog/v2.2.3/s10/_tools/datagovernance/generators/build_other_domain_packages.py:QA_CONNECTION",
+      "name": "RuntimeUpdateService",
+      "filePath": "opmanager/src/main/java/com/yuzhi/dts/opmanager/workspace/RuntimeUpdateService.java",
+      "startLine": 22,
+      "endLine": 25
+    },
+    {
+      "id": "Variable:worklog/v2.2.3/s10/_tools/datagovernance/generators/build_other_domain_packages.py:INPUTS",
+      "name": "INPUTS",
+      "filePath": "worklog/v2.2.3/s10/_tools/datagovernance/generators/build_other_domain_packages.py",
+      "startLine": 38,
+      "endLine": 41
+    },
+    {
+      "id": "Variable:worklog/v2.2.3/s10/_tools/datagovernance/generators/build_other_domain_packages.py:SOURCE_CALL",
+      "name": "SOURCE_CALL",
+      "filePath": "worklog/v2.2.3/s10/_tools/datagovernance/generators/build_other_domain_packages.py",
+      "startLine": 35,
+      "endLine": 35
+    },
+    {
+      "id": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+      "name": "TargetedCrossFilter",
+      "startLine": 1,
+      "endLine": 6
+    },
+    {
+      "id": "Class:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphContract.java:WarehousePlanRelationshipGraphContract",
+      "name": "WarehousePlanRelationshipGraphContract",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphContract.java",
+      "startLine": 7,
+      "endLine": 65
+    },
+    {
+      "id": "Enum:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphContract.java:NodeKind",
+      "name": "NodeKind",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphContract.java",
+      "startLine": 11,
+      "endLine": 17
+    },
+    {
+      "id": "Enum:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphContract.java:EdgeKind",
+      "name": "EdgeKind",
+      "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/warehouse/WarehousePlanRelationshipGraphContract.java",
+      "startLine": 19,
+      "endLine": 27
+    },
+    {
+      "id": "\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000",
+      "name": "QualityRouteKey",
+      "startLine": 1,
+      "endLine": 20
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/analytics/pages/screens/utils/screenPackage.ts:buildScreenPackageZip",
+      "name": "buildScreenPackageZip",
+      "filePath": "source/dts-platform-webapp/src/analytics/pages/screens/utils/screenPackage.ts",
+      "startLine": 197,
+      "endLine": 256,
+      "module": "Screens"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:modelKey",
+      "name": "modelKey",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx",
+      "startLine": 43,
+      "endLine": 55,
+      "module": "Prototype"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:keyMappingOptions",
+      "name": "keyMappingOptions",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx",
+      "startLine": 160,
+      "endLine": 173,
+      "module": "Prototype"
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx:ReverseImportKeyMappings.field@223:1",
+      "name": "field",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx",
+      "startLine": 224,
+      "endLine": 265,
+      "module": "Prototype"
+    },
+    {
+      "id": "Variable:worklog/v2.2.3/sprint-104-202609-modeling-contract-consistency/it/scripts/f9-permission-preflight.py:platform",
+      "name": "platform",
+      "filePath": "worklog/v2.2.3/sprint-104-202609-modeling-contract-consistency/it/scripts/f9-permission-preflight.py",
+      "startLine": 21,
+      "endLine": 29
+    },
+    {
+      "id": "Variable:worklog/v2.2.3/sprint-104-202609-modeling-contract-consistency/it/scripts/f9-permission-preflight.py:report",
+      "name": "report",
+      "filePath": "worklog/v2.2.3/sprint-104-202609-modeling-contract-consistency/it/scripts/f9-permission-preflight.py",
+      "startLine": 41,
+      "endLine": 43
+    },
+    {
+      "id": "Variable:worklog/v2.2.3/weekly-report/build-weekly-docx.py:REF",
+      "name": "REF",
+      "filePath": "worklog/v2.2.3/weekly-report/build-weekly-docx.py",
+      "startLine": 6,
+      "endLine": 6
+    },
+    {
+      "id": "Variable:worklog/v2.2.3/weekly-report/build-weekly-docx.py:OUT",
+      "name": "OUT",
+      "filePath": "worklog/v2.2.3/weekly-report/build-weekly-docx.py",
+      "startLine": 7,
+      "endLine": 7
+    },
+    {
+      "id": "Macro:docs/intergration/pki/PKIdemo0531/H9Y-pki/app/Demo/testAgent/doctest.h:DOCTEST_SYMBOL_EXPORT",
+      "name": "DOCTEST_SYMBOL_EXPORT",
+      "filePath": "docs/intergration/pki/PKIdemo0531/H9Y-pki/app/Demo/testAgent/doctest.h",
+      "startLine": 441,
+      "endLine": 442
+    },
+    {
+      "id": "Macro:docs/intergration/pki/PKIdemo0531/H9Y-pki/app/Demo/testAgent/doctest.h:DOCTEST_SYMBOL_IMPORT",
+      "name": "DOCTEST_SYMBOL_IMPORT",
+      "filePath": "docs/intergration/pki/PKIdemo0531/H9Y-pki/app/Demo/testAgent/doctest.h",
+      "startLine": 442,
+      "endLine": 443
+    },
+    {
+      "id": "Struct:docs/intergration/pki/PKIdemo0531/H9Y-pki/app/Demo/testAgent/doctest.h:detail.ContextState",
+      "name": "ContextState",
+      "filePath": "docs/intergration/pki/PKIdemo0531/H9Y-pki/app/Demo/testAgent/doctest.h",
+      "startLine": 3422,
+      "endLine": 3494
+    },
+    {
+      "id": "Function:source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricOwnershipSelect.tsx:MetricOwnershipSelect",
+      "name": "MetricOwnershipSelect",
+      "filePath": "source/dts-platform-webapp/src/pages/data-modeling/prototype/MetricOwnershipSelect.tsx",
+      "startLine": 6,
+      "endLine": 69,
+      "module": "Prototype"
+    }
+  ],
+  "timing": {
+    "vector": 7.9,
+    "bm25": 1066.9,
+    "merge": 0.2,
+    "symbol_lookup": 62.2,
+    "ranking": 0.1,
+    "formatting": 0.1,
+    "wall": 1130
+  },
+  "staleness": {
+    "status": "behind",
+    "commitsBehind": 4,
+    "hint": "⚠️ Index is 4 commits behind HEAD. Run analyze tool to update."
+  }
+}

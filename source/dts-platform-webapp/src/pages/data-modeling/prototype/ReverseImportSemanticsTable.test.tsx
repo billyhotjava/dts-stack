@@ -179,3 +179,62 @@ it("keeps model rows and bulk settings above the sealed upstream floor", async (
 	expect(apply).not.toHaveBeenCalled();
 	expect(host.querySelector('[role="alert"]')?.textContent).toContain("上游封存密级");
 });
+
+it("separates model names from import status and confines raw identifiers and codes to row details", async () => {
+	const inspected = {
+		package: {
+			models: [
+				{
+					dbtUniqueId: "model.pm.dim_types",
+					name: "dim_types",
+					columns: [{ name: "id" }],
+					semantics: { modelType: "DIMENSION", layer: "DIM" },
+					conversion: { mode: "DBT_BACKED", reasonCodes: ["SQL_VALUES", "SQL_CONSTANT"] },
+				},
+				{
+					dbtUniqueId: "model.pm.incomplete",
+					name: "incomplete",
+					columns: [{ name: "id" }],
+					semantics: {},
+					conversion: { mode: "BLOCKED", reasonCodes: ["MISSING_GRAIN"] },
+				},
+				{
+					dbtUniqueId: "model.pm.cycle",
+					name: "cycle",
+					columns: [{ name: "id" }],
+					semantics: {},
+					conversion: { mode: "BLOCKED", reasonCodes: ["DEPENDENCY_CYCLE"] },
+				},
+			],
+		},
+	} as unknown as DbtArchiveInspection;
+	await act(async () =>
+		root.render(
+			<ImportSemanticsTable
+				inspection={inspected}
+				selected={["model.pm.dim_types"]}
+				onSelected={vi.fn()}
+				semanticOverrides={{}}
+				onSemanticOverride={vi.fn()}
+				businessProcesses={[]}
+				dataMarts={[]}
+				subjectDomains={[]}
+				domainMappings={{}}
+			/>,
+		),
+	);
+	const name = host.querySelector(".dmx-confirm-model > strong");
+	expect(name?.textContent).toContain("dim_types");
+	expect(name?.textContent).not.toContain("model.pm.dim_types");
+	const statuses = host.querySelectorAll(".dmx-confirm-import-status");
+	const status = statuses[0];
+	expect(status?.textContent).toContain("可导入");
+	expect(status?.textContent).toContain("保留 SQL");
+	expect(status?.textContent).not.toContain("SQL_VALUES");
+	expect(statuses[1]?.textContent).toContain("请补充粒度说明和业务主键");
+	expect(statuses[2]?.textContent).toContain("模型依赖存在循环");
+	const detail = host.querySelector<HTMLDetailsElement>('details[aria-label="模型技术详情 model.pm.dim_types"]');
+	expect(detail?.open).toBe(false);
+	expect(detail?.textContent).toContain("model.pm.dim_types");
+	expect(detail?.textContent).toContain("SQL_VALUES");
+});

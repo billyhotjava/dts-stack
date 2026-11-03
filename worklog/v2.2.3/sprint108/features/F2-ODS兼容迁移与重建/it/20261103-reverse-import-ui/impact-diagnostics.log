@@ -1,0 +1,11 @@
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'ReverseModelingDiagnostics' not found",
+  "target": {
+    "name": "ReverseModelingDiagnostics"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

@@ -3,6 +3,7 @@ import type { DbtArchiveInspection } from "@/api/modelSpecImportApi";
 import {
 	applyKeyMappings,
 	effectiveDomainMappings,
+	keyMappingOptions,
 	packageGroupKeys,
 	previewKeyMappings,
 	retainAvailableKeyMappings,
@@ -45,7 +46,11 @@ describe("package group key mapping (S106 F2-T01)", () => {
 
 	it("applies item override > key mapping > whole-package default", () => {
 		const effective = {
-			"model.p.fact_budget": { modelUniqueId: "model.p.fact_budget", modelType: "FACT", businessProcessId: "bp-default" },
+			"model.p.fact_budget": {
+				modelUniqueId: "model.p.fact_budget",
+				modelType: "FACT",
+				businessProcessId: "bp-default",
+			},
 			"model.p.fact_cost": { modelUniqueId: "model.p.fact_cost", modelType: "FACT", businessProcessId: "bp-custom" },
 			"model.p.app_board": { modelUniqueId: "model.p.app_board", modelType: "APPLICATION" },
 		};
@@ -73,13 +78,21 @@ describe("package group key mapping (S106 F2-T01)", () => {
 
 	it("lets a confirmed domain key override the whole-package domain", () => {
 		expect(
-			effectiveDomainMappings(["FINANCE", "PROJECT"], { FINANCE: "d-default", PROJECT: "d-default" }, { DOMAIN: { FINANCE: "d-fin" } }),
+			effectiveDomainMappings(
+				["FINANCE", "PROJECT"],
+				{ FINANCE: "d-default", PROJECT: "d-default" },
+				{ DOMAIN: { FINANCE: "d-fin" } },
+			),
 		).toEqual({ FINANCE: "d-fin", PROJECT: "d-default" });
 	});
 
 	it("re-offers only remembered mappings whose target still exists and sends non-domain keys separately", () => {
 		const retained = retainAvailableKeyMappings(
-			{ DOMAIN: { FINANCE: "d-fin", OLD: "d-gone" }, BUSINESS_PROCESS: { BUDGET: "bp-1" }, DATA_MART: { PM: "mart-gone" } },
+			{
+				DOMAIN: { FINANCE: "d-fin", OLD: "d-gone" },
+				BUSINESS_PROCESS: { BUDGET: "bp-1" },
+				DATA_MART: { PM: "mart-gone" },
+			},
 			context,
 		);
 
@@ -95,11 +108,32 @@ describe("package group key mapping (S106 F2-T01)", () => {
 		};
 		const result = applyKeyMappings(inspection, effective, {}, ["model.p.fact_cost"], { FINANCE: "SECRET" });
 
-		expect(result["model.p.fact_budget"].standardBindings?.map((binding) => [binding.fieldName, binding.securityLevel])).toEqual([
+		expect(
+			result["model.p.fact_budget"].standardBindings?.map((binding) => [binding.fieldName, binding.securityLevel]),
+		).toEqual([
 			["id", "SECRET"],
 			["amount", "SECRET"],
 		]);
 		expect(result["model.p.fact_cost"].standardBindings).toBeUndefined();
 		expect(result["model.p.app_board"].standardBindings).toBeUndefined();
+	});
+});
+
+it("labels dimension definitions by their data domain while preserving mapping identities", () => {
+	const definitionContext = {
+		domains: [{ domainId: "patent", name: "专利域", code: "PATENT" }],
+		businessProcesses: [],
+		dataMarts: [],
+		subjectDomains: [],
+		dimensionDefinitions: [{ id: "definition-id", name: "专利类型", systemCode: "dim_internal", domainId: "patent" }],
+	} as never;
+	expect(keyMappingOptions("DIMENSION_DEFINITION", definitionContext)).toEqual([
+		{ value: "definition-id", label: "专利类型 · 专利域" },
+	]);
+	expect(retainAvailableKeyMappings({ DIMENSION_DEFINITION: { TYPE: "definition-id" } }, definitionContext)).toEqual({
+		DIMENSION_DEFINITION: { TYPE: "definition-id" },
+	});
+	expect(previewKeyMappings({ DIMENSION_DEFINITION: { TYPE: "definition-id" } })).toEqual({
+		DIMENSION_DEFINITION: { TYPE: "definition-id" },
 	});
 });

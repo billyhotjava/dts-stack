@@ -173,6 +173,7 @@ public class DbtArchiveInspectionReportProjector {
 
     private static String message(String code) {
         return switch (code) {
+            case "SAFE_SQL_SUBSET" -> "SQL 可转换为可视化模型";
             case "ODS_STRUCTURE_SOURCE_FREE" -> "作为来源表结构导入，无需额外映射物理来源";
             case "CUSTOM_MATERIALIZATION" -> "使用自定义物化，构建前请确认运行环境支持";
             case "SOURCE_FIELDS_UNVERIFIED" -> "模型缺少 enforced 且字段 name/data_type 完整唯一的 schema 契约";

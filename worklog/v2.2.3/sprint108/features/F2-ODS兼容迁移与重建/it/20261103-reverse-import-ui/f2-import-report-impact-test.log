@@ -1,0 +1,11 @@
+
+  GitNexus Impact (1.6.12)
+{
+  "error": "Target 'distinguishesEligibleAndBusinessMappingCandidatesWithoutWeakeningTechnicalBlocks' not found",
+  "target": {
+    "name": "distinguishesEligibleAndBusinessMappingCandidatesWithoutWeakeningTechnicalBlocks"
+  },
+  "direction": "upstream",
+  "impactedCount": null,
+  "risk": "UNKNOWN"
+}

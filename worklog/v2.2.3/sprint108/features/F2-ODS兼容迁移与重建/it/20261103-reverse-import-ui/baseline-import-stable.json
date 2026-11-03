@@ -1,0 +1,42 @@
+{
+  "browser": "156.0.8078.79",
+  "url": "https://bi.test.yuzhicloud.com/#/data-modeling/dimensions/reverse",
+  "viewport": {
+    "width": 1366,
+    "height": 768
+  },
+  "body": "BI数智平台\n机密 (CONFIDENTIAL)\n收起\n工作台\n我的概览\n待办事项\n数仓规划\n数据集成\n数据建模\n数据开发与运维\n数据治理\n数据分析与服务\n数据大屏\n数据建模\n维度建模\n逆向建模\n搜索页面与帮助\nCtrl / ⌘ K\n全局搜索\n\n搜索有权限访问的页面和 DTS 帮助主题\n\n数据建模 / 维度建模\n逆向建模\n\n导入外部 dbt 项目 ZIP，识别结构记录并生成可视化模型草稿。\n\n逆向策略\n2\n确认模型信息\n3\n生成模型\n4\n完成\n检查报告与模型映射\n制品完整包\n包结构检查\n支持检查\n草稿导入能力\n可导入草稿\n后续构建环境\n尚未认证\n识别 6\n技术节点 32\n可导入 6\n待补充 0\n阻断 0\n\n部分 SQL 将保留原文导入，可在代码模式中编辑。\n\n导入说明（不阻断草稿导入）\n提示\n作为来源表结构导入，无需额外映射物理来源\nods_patent_register（model.patent_reverse_model.ods_patent_register）\n后续构建注意事项（不阻断草稿导入）\n提示\n当前运行环境尚未通过对应认证。请在构建与检查阶段由管理员确认环境。检查结果未标明具体对象，请查看技术诊断详情。\n提示\n使用自定义物化，构建前请确认运行环境支持\nods_patent_register（model.patent_reverse_model.ods_patent_register）\n查看技术诊断详情\n部门公共层与数据来源\n规划部公共层\n导入所属部门公共层\n规划部公共层\n模型归属当前部门公共层；来源表在下方独立登记和选择。切换部门请返回模型工作台。\n登记并确认来源\n业务归属与发布设置\n整包统一设置\n数据域\n请选择数据域\n专利域\n业务过程（明细表）\n请选择业务过程\n数据集市（应用表）\n请选择数据集市\n专利管理集市 · PATENT_MART\n主题域（应用表）\n请先选择数据集市\n发布密级\n请明确确认发布密级\n公开\n内部\n秘密\n机密\n维度定义引用\n\n已绑定的维度表重导时保留原有引用；新维度表可复用已有定义或使用包内定义创建，也可先导入草稿再完善。\n\n专利类型（1 个模型）\n稍后完善；已有绑定保持不变\n使用包内定义新建：专利类型\n专利生命周期状态（1 个模型）\n稍后完善；已有绑定保持不变\n使用包内定义新建：专利生命周期状态\n分组差异设置（可选）\n已单独设置 1 组\n模型清单\n已选择 6 / 6\n全选可导入模型\n取消全选\n已选择 6 个模型\n批量设置\n6 个已勾选模型\n选择\tdbt 对象\t业务名称\t数据域\t模型类型\t目标分层\t粒度说明\t业务主键\t发布密级\t规划归属\t字段数\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\t\n \n\n\tmodel.patent_reverse_model.biz_ads_patent_board可导入SQL_MACRO、SQL_CONSTANT、SQL_COMPLEX_EXPRESSION\t\n包内声明\n\t\n恢复继承 / 暂不绑定\n专利域\n按键确认\n\t\n请选择\n来源表\n维度表\n明细表\n汇总表\n应用表\n包内声明\n\t\n请选择\nODS\nDWD\nDWS\nADS\n包内声明\n\t\n包内声明\n\t\n包内声明\n\t\n请确认\n公开\n内部\n秘密\n机密\n尚未设置\n\t\n数据集市\n请选择数据集市\n专利管理集市 · PATENT_MART\n尚未设置\n主题域\n请选择主题域\n尚未设置\n\t28\n\tmodel.patent_reverse_model.biz_dwd_patent_register可导入SQL_AGGREGATION、SQL_WINDOW、SQL_CASE、SQL_MACRO、SQL_CONSTANT、SQL_COMPLEX_EXPRESSION\t\n包内声明\n\t\n恢复继承 / 暂不绑定\n专利域\n按键确认\n\t\n请选择\n来源表\n维度表\n明细表\n汇总表\n应用表\n包内声明\n\t\n请选择\nODS\nDWD\nDWS\nADS\n包内声明\n\t\n包内声明\n\t\n包内声明\n\t\n请确认\n公开\n内部\n秘密\n机密\n尚未设置\n\t\n业务过程\n请选择\n专利台账 · patent_register\n尚未设置\n\t25\n\tmodel.patent_reverse_model.biz_dws_patent_monthly可导入SQL_AGGREGATION、SQL_MACRO、SQL_CONSTANT、SQL_COMPLEX_EXPRESSION\t\n包内声明\n\t\n恢复继承 / 暂不绑定\n专利域\n按键确认\n\t\n请选择\n来源表\n维度表\n明细表\n汇总表\n应用表\n包内声明\n\t\n请选择\nODS\nDWD\nDWS\nADS\n包内声明\n\t\n包内声明\n\t\n包内声明\n\t\n请确认\n公开\n内部\n秘密\n机密\n尚未设置\n\t由上游模型继承\t8\n\tmodel.patent_reverse_model.dim_patent_lifecycle_status可导入SQL_VALUES、SQL_CONSTANT、SQL_COMPLEX_EXPRESSION\t\n包内声明\n\t\n恢复继承 / 暂不绑定\n专利域\n按键确认\n\t\n请选择\n来源表\n维度表\n明细表\n汇总表\n应用表\n包内声明\n\t\n请选择\nODS\nDWD\nDWS\nADS\n包内声明\n\t\n包内声明\n\t\n包内声明\n\t\n请确认\n公开\n内部\n秘密\n机密\n尚未设置\n\t由上游模型继承\t4\n\tmodel.patent_reverse_model.dim_patent_type可导入SQL_VALUES、SQL_CONSTANT、SQL_COMPLEX_EXPRESSION\t\n包内声明\n\t\n恢复继承 / 暂不绑定\n专利域\n按键确认\n\t\n请选择\n来源表\n维度表\n明细表\n汇总表\n应用表\n包内声明\n\t\n请选择\nODS\nDWD\nDWS\nADS\n包内声明\n\t\n包内声明\n\t\n包内声明\n\t\n请确认\n公开\n内部\n秘密\n机密\n尚未设置\n\t由上游模型继承\t4\n\tmodel.patent_reverse_model.ods_patent_register可导入ODS_STRUCTURE_SOURCE_FREE、CUSTOM_MATERIALIZATION\t\n包内声明\n\t\n恢复继承 / 暂不绑定\n专利域\n按键确认\n\t\n请选择\n来源表\n维度表\n明细表\n汇总表\n应用表\n包内声明\n\t\n请选择\nODS\nDWD\nDWS\nADS\n包内声明\n\t\n包内声明\n\t\n包内声明\n\t\n请确认\n公开\n内部\n秘密\n机密\n尚未设置\n\t由上游模型继承\t23\n高级选项\n字段密级 · 表格批量编辑 · 重命名映射\n生成预览前还需完成\n请确认发布密级（6 项：biz_ads_patent_board、biz_dwd_patent_register、biz_dws_patent_monthly 等）\n取 消\n上一步\n生成预览\n导入历史与批次进度\n\n展示最近 50 个导入批次，可查看各批次的模型与处理进度。\n\n刷新\n收起\n导入时间\t批次编号\t模型数\t预览状态\t操作\n\n \n\t\n \n\t\n \n\t\n \n\t\n \n\n2026-11-02 02:11:17\tcc3410ef-1a53-41c4-8aaf-b993f590a56e\t6\t已生成预览\t\n查看批次进度\n共 1 条\n1\n10 条/页",
+  "details": [
+    {
+      "summary": "查看技术诊断详情",
+      "open": false
+    },
+    {
+      "summary": "部门公共层与数据来源规划部公共层",
+      "open": true
+    },
+    {
+      "summary": "业务归属与发布设置",
+      "open": true
+    },
+    {
+      "summary": "分组差异设置（可选）已单独设置 1 组",
+      "open": false
+    },
+    {
+      "summary": "模型清单已选择 6 / 6",
+      "open": true
+    },
+    {
+      "summary": "批量设置6 个已勾选模型",
+      "open": false
+    },
+    {
+      "summary": "高级选项字段密级 · 表格批量编辑 · 重命名映射",
+      "open": false
+    }
+  ],
+  "modelRows": 7,
+  "sourceRegistration": 1,
+  "nextDisabled": true
+}

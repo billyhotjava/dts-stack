@@ -1,0 +1,11 @@
+{
+  "baseline": "c35490a573dd181c94ddf55e9f7bf42612bde257",
+  "method": "TypeScript AST comparison excluding positions/trivia and transparent parenthesis wrappers, preserving grouped operator trees",
+  "result": {
+    "modelKey": true,
+    "packageGroupKeys": true,
+    "effectiveDomainMappings": true,
+    "applyKeyMappings": true,
+    "retainAvailableKeyMappings": true
+  }
+}

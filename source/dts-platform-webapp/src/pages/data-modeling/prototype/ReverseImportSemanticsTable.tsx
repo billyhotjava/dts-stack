@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
-import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
-import { importModelDomainId } from "./ReverseImportDomain";
 import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
+import type { ModelingImportContext } from "@/api/services/modelingImportContextService";
 import type { Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
 import { type CompactColumns, CompactTable } from "@/components/table";
 import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
@@ -13,6 +12,7 @@ import {
 	ImportSubjectDomainNotice,
 } from "./ReverseImportBatchSettings";
 import { type ImportSourceFilter, ReverseImportBulkSettings } from "./ReverseImportBulkSettings";
+import { importModelDomainId } from "./ReverseImportDomain";
 import { useImportListPaging } from "./ReverseImportLargeList";
 import { belowImportFloor } from "./ReverseImportPackageMetadata";
 import {
@@ -61,7 +61,7 @@ export function ImportSemanticsTable({
 	businessProcesses,
 	dataMarts,
 	domainMappings,
-    domains = [],
+	domains = [],
 	subjectDomains,
 }: {
 	batchControls?: ImportBatchControls;
@@ -73,7 +73,7 @@ export function ImportSemanticsTable({
 	businessProcesses: Sprint64BusinessProcess[];
 	dataMarts: DataMartView[];
 	domainMappings: Record<string, string>;
-    domains?: ModelingImportContext["domains"];
+	domains?: ModelingImportContext["domains"];
 	subjectDomains: SubjectDomainView[];
 }) {
 	const [sourceFilter, setSourceFilter] = useState<ImportSourceFilter>({ field: "businessName", source: "" });
@@ -136,29 +136,101 @@ export function ImportSemanticsTable({
 				},
 			},
 			{
-				title: "dbt 对象",
-				width: 280,
+				title: "模型",
+				width: 240,
 				key: "object",
+				render: (_, { model }) => (
+					<div className="dmx-confirm-model">
+						<strong>{model.name || model.dbtUniqueId}</strong>
+						{batchControls?.custom.includes(model.dbtUniqueId) ? (
+							<button type="button" onClick={() => batchControls.onInherit(model.dbtUniqueId)}>
+								包含单项设置 · 恢复继承
+							</button>
+						) : null}
+						<details aria-label={`模型技术详情 ${model.dbtUniqueId}`} className="dmx-confirm-model-detail">
+							<summary>技术详情</summary>
+							<p>{model.dbtUniqueId}</p>
+							{model.conversion?.reasonCodes?.length ? <p>{model.conversion.reasonCodes.join("、")}</p> : null}
+							{(inspection.report?.diagnostics || [])
+								.filter(
+									(item) =>
+										item.modelUniqueId === model.dbtUniqueId || item.affectedUniqueIds.includes(model.dbtUniqueId),
+								)
+								.map((item) => (
+									<p
+										key={JSON.stringify([
+											item.axis,
+											item.code,
+											item.modelUniqueId,
+											item.affectedUniqueIds,
+											item.message,
+										])}
+									>
+										{item.code}：{item.message}
+									</p>
+								))}
+							{conventionRuleNumbers(model) ? <p>目录规则 {conventionRuleNumbers(model)}</p> : null}
+						</details>
+					</div>
+				),
+			},
+			{
+				title: "导入状态",
+				width: 200,
+				key: "importStatus",
 				render: (_, { model }) => {
 					const eligibility = candidateEligibility(inspection, model.dbtUniqueId);
+					const labels: Record<string, string> = {
+						MISSING_MODEL_TYPE: "请补充模型类型",
+						MISSING_LAYER: "请补充目标分层",
+						MISSING_GRAIN: "请补充粒度说明和业务主键",
+						MISSING_SOURCE: "请补充数据来源",
+						MISSING_CONSUMPTION_SCENARIO: "请补充应用场景",
+						MISSING_DIMENSION_DEFINITION_CODE: "请补充维度定义",
+						INVALID_DIMENSION_DEFINITION_CODE: "维度定义编码格式不正确",
+						SOURCE_SEMANTICS_INCOMPLETE: "请补充模型类型、分层和粒度等业务信息",
+						DEPENDENCY_CYCLE: "模型依赖存在循环，请调整模型引用",
+					};
+					const affected = (inspection.report?.diagnostics || []).filter(
+						(item) => item.modelUniqueId === model.dbtUniqueId || item.affectedUniqueIds.includes(model.dbtUniqueId),
+					);
+					const reasonCodes = Array.from(
+						new Set([
+							...(model.conversion?.reasonCodes || []),
+							...(inspection.report?.candidates.find((item) => item.dbtUniqueId === model.dbtUniqueId)
+								?.diagnosticCodes || []),
+						]),
+					);
+					const reasons = Array.from(
+						new Set(
+							reasonCodes
+								.map(
+									(code) =>
+										labels[code] ||
+										affected.find((item) => item.code === code && !item.message.includes(code))?.message,
+								)
+								.filter((message): message is string => Boolean(message)),
+						),
+					);
 					return (
-						<>
-							{model.dbtUniqueId}
-							{batchControls?.custom.includes(model.dbtUniqueId) ? (
-								<div>
-									<button type="button" onClick={() => batchControls.onInherit(model.dbtUniqueId)}>
-										包含单项设置 · 恢复继承
-									</button>
-								</div>
-							) : null}
+						<div className="dmx-confirm-import-status">
 							<Status
 								tone={eligibility === "BLOCKED" ? "danger" : eligibility === "REQUIRES_MAPPING" ? "warning" : "success"}
 							>
 								{eligibility === "BLOCKED" ? "不可导入" : eligibility === "REQUIRES_MAPPING" ? "待补充" : "可导入"}
 							</Status>
-							<small>{model.conversion?.reasonCodes?.join("、")}</small>
-							{conventionRuleNumbers(model) ? <small>目录规则 {conventionRuleNumbers(model)}</small> : null}
-						</>
+							{eligibility === "ELIGIBLE" ? (
+								<small>
+									{model.conversion?.mode === "DBT_BACKED" ? "保留 SQL，导入后在代码模式编辑" : "可在图形模式编辑"}
+								</small>
+							) : reasons.length ? (
+								reasons.map((reason) => <small key={reason}>{reason}</small>)
+							) : (
+								<small>
+									{eligibility === "REQUIRES_MAPPING" ? "请补充模型信息后生成预览" : "请查看技术详情，处理后重新检查"}
+								</small>
+							)}
+						</div>
 					);
 				},
 			},
@@ -181,21 +253,37 @@ export function ImportSemanticsTable({
 					);
 				},
 			},
-            {
-                title: "数据域", key: "domainId", width: 230,
-                render: (_, { model }) => {
-                    const settings = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
-                    return <div className="dmx-import-value-field">
-                        <select aria-label={model.dbtUniqueId + " 数据域"} value={importModelDomainId(model, settings, domainMappings)}
-                            onChange={(event) => onSemanticOverride(model.dbtUniqueId,
-                                { ...settings, domainId: event.target.value || undefined, businessProcessId: undefined })}>
-                            <option value="">恢复继承 / 暂不绑定</option>
-                            {domains.map((domain) => <option key={domain.domainId} value={domain.domainId}>{domain.name || domain.code}</option>)}
-                        </select>
-                        <ImportFieldSource model={model} field="domainId" controls={batchControls} />
-                    </div>;
-                },
-            },
+			{
+				title: "数据域",
+				key: "domainId",
+				width: 230,
+				render: (_, { model }) => {
+					const settings = semanticOverrides[model.dbtUniqueId] || { modelUniqueId: model.dbtUniqueId };
+					return (
+						<div className="dmx-import-value-field">
+							<select
+								aria-label={model.dbtUniqueId + " 数据域"}
+								value={importModelDomainId(model, settings, domainMappings)}
+								onChange={(event) =>
+									onSemanticOverride(model.dbtUniqueId, {
+										...settings,
+										domainId: event.target.value || undefined,
+										businessProcessId: undefined,
+									})
+								}
+							>
+								<option value="">恢复继承 / 暂不绑定</option>
+								{domains.map((domain) => (
+									<option key={domain.domainId} value={domain.domainId}>
+										{domain.name || domain.code}
+									</option>
+								))}
+							</select>
+							<ImportFieldSource model={model} field="domainId" controls={batchControls} />
+						</div>
+					);
+				},
+			},
 			{
 				title: "模型类型",
 				width: 130,
@@ -439,7 +527,7 @@ export function ImportSemanticsTable({
 			businessProcesses,
 			dataMarts,
 			domainMappings,
-            domains,
+			domains,
 			inspection,
 			onSelected,
 			onSemanticOverride,
@@ -480,7 +568,7 @@ export function ImportSemanticsTable({
 				dataMarts={dataMarts}
 				subjectDomains={subjectDomains}
 				domainMappings={domainMappings}
-                domains={domains}
+				domains={domains}
 			/>
 			{list.filter}
 			<CompactTable

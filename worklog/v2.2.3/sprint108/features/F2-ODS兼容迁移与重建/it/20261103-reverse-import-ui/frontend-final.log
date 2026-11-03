@@ -1,0 +1,345 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/v2.2.3/source/dts-platform-webapp
+
+ ✓ src/pages/data-modeling/prototype/ReverseModelingPage.layout.source-contract.test.ts (10 tests) 19ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportSection.test.tsx (2 tests) 64ms
+ ✓ src/pages/data-modeling/prototype/ReverseModelingDiagnostics.test.tsx (3 tests) 15ms
+ ✓ src/pages/data-modeling/prototype/ReverseModelingUnboundImport.test.ts (3 tests) 7ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportKeyMappings.test.ts (7 tests) 12ms
+ ✓ src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.test.ts (9 tests) 13ms
+ ✓ src/pages/data-modeling/prototype/ReverseModelingSourceReadiness.test.ts (15 tests) 13ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportKeyMappingSheet.test.ts (4 tests) 38ms
+stdout | src/pages/data-modeling/prototype/ReverseModelingPlanInitializer.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+ ✓ src/pages/data-modeling/prototype/ReverseImportSourceRegistration.test.tsx (1 test) 601ms
+   ✓ registers sources for the selected import context without any model and refreshes its parent  600ms
+stdout | src/pages/data-modeling/prototype/ReverseModelingPage.planBootstrap.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+stdout | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx
+i18next: languageChanged zh_CN
+i18next: initialized {
+  debug: true,
+  initImmediate: true,
+  ns: [ 'translation' ],
+  defaultNS: [ 'translation' ],
+  fallbackLng: [ 'zh_CN' ],
+  fallbackNS: false,
+  supportedLngs: false,
+  nonExplicitSupportedLngs: false,
+  load: 'all',
+  preload: false,
+  simplifyPluralSuffix: true,
+  keySeparator: '.',
+  nsSeparator: ':',
+  pluralSeparator: '_',
+  contextSeparator: '_',
+  partialBundledLanguages: false,
+  saveMissing: false,
+  updateMissing: false,
+  saveMissingTo: 'fallback',
+  saveMissingPlurals: true,
+  missingKeyHandler: false,
+  missingInterpolationHandler: false,
+  postProcess: false,
+  postProcessPassResolved: false,
+  returnNull: false,
+  returnEmptyString: true,
+  returnObjects: false,
+  joinArrays: false,
+  returnedObjectHandler: false,
+  parseMissingKeyHandler: false,
+  appendNamespaceToMissingKey: false,
+  appendNamespaceToCIMode: false,
+  overloadTranslationOptionHandler: [Function: overloadTranslationOptionHandler],
+  interpolation: {
+    escapeValue: false,
+    format: [Function: bound format],
+    prefix: '{{',
+    suffix: '}}',
+    formatSeparator: ',',
+    unescapePrefix: '-',
+    nestingPrefix: '$t(',
+    nestingSuffix: ')',
+    nestingOptionsSeparator: ',',
+    maxReplaces: 1000,
+    skipOnVariables: true
+  },
+  lng: 'zh_CN',
+  detection: {
+    order: [ 'localStorage', 'htmlTag', 'navigator' ],
+    caches: [ 'localStorage' ],
+    lookupLocalStorage: 'i18nextLng',
+    lookupQuerystring: 'lng',
+    lookupCookie: 'i18next',
+    lookupSessionStorage: 'i18nextLng',
+    excludeCacheFor: [ 'cimode' ],
+    convertDetectedLanguage: [Function: convertDetectedLanguage]
+  },
+  resources: {
+    en_US: { translation: [Object] },
+    zh_CN: { translation: [Object] }
+  },
+  ignoreJSONStructure: true
+}
+
+ ✓ src/pages/data-modeling/prototype/ReverseImportSourceCandidates.test.tsx (2 tests) 691ms
+   ✓ registers unique matches in bounded requests and maps each dbt source to its new binding  687ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx (17 tests) 869ms
+   ✓ shows one fixed department public layer rather than offering legacy or foreign plan names  607ms
+Not implemented: Window's getComputedStyle() method: with pseudo-elements
+ ✓ src/pages/data-modeling/prototype/ReverseModelingPlanInitializer.test.tsx (4 tests) 572ms
+     ✓ creates the user's department public layer and hands the plan back to reverse import  486ms
+ ✓ src/pages/data-modeling/prototype/ReverseModelingPlanning.test.tsx (1 test) 1529ms
+   ✓ retains business process and both application mappings and clears preview blockers  1527ms
+stdout | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx > restored preview field decisions (S106 R09) > prevents applying decisions that have not been repreviewed
+API Request: {
+  method: 'GET',
+  baseURL: '/api',
+  url: '/modeling/model-spec-imports/dbt/inspection-jobs',
+  headers: {
+    Accept: 'application/json, text/plain, */*',
+    'Content-Type': 'application/json;charset=utf-8'
+  }
+}
+
+stdout | src/pages/data-modeling/prototype/ReverseModelingPage.planBootstrap.test.tsx > reverse import in an environment without any warehouse plan > offers the department public layer on the first step so inspection can start
+API Request: {
+  method: 'GET',
+  baseURL: '/api',
+  url: '/modeling/model-spec-imports/dbt/inspection-jobs',
+  headers: {
+    Accept: 'application/json, text/plain, */*',
+    'Content-Type': 'application/json;charset=utf-8'
+  }
+}
+
+stdout | src/pages/data-modeling/prototype/ReverseModelingPage.planBootstrap.test.tsx > reverse import in an environment without any warehouse plan > offers the department public layer on the first step so inspection can start
+API Request: {
+  method: 'GET',
+  baseURL: '/api',
+  url: '/modeling/model-spec-imports/delivery-history',
+  headers: {
+    Accept: 'application/json, text/plain, */*',
+    'Content-Type': 'application/json;charset=utf-8'
+  }
+}
+
+stdout | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx > restored preview field decisions (S106 R09) > prevents applying decisions that have not been repreviewed
+API Request: {
+  method: 'GET',
+  baseURL: '/api',
+  url: '/modeling/model-spec-imports/delivery-history',
+  headers: {
+    Accept: 'application/json, text/plain, */*',
+    'Content-Type': 'application/json;charset=utf-8'
+  }
+}
+
+stderr | src/pages/data-modeling/prototype/ReverseModelingPage.planBootstrap.test.tsx > reverse import in an environment without any warehouse plan > offers the department public layer on the first step so inspection can start
+API Response Error: {
+  status: undefined,
+  url: '/modeling/model-spec-imports/dbt/inspection-jobs',
+  message: 'Network Error'
+}
+
+stderr | src/pages/data-modeling/prototype/ReverseModelingPage.planBootstrap.test.tsx
+API Response Error: {
+  status: undefined,
+  url: '/modeling/model-spec-imports/delivery-history',
+  message: 'Network Error'
+}
+
+ ✓ src/pages/data-modeling/prototype/ReverseModelingPage.planBootstrap.test.tsx (1 test) 1046ms
+     ✓ offers the department public layer on the first step so inspection can start  1044ms
+stderr | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx > restored preview field decisions (S106 R09) > prevents applying decisions that have not been repreviewed
+API Response Error: {
+  status: undefined,
+  url: '/modeling/model-spec-imports/dbt/inspection-jobs',
+  message: 'Network Error'
+}
+
+stderr | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx > restored preview field decisions (S106 R09) > prevents applying decisions that have not been repreviewed
+API Response Error: {
+  status: undefined,
+  url: '/modeling/model-spec-imports/delivery-history',
+  message: 'Network Error'
+}
+
+stdout | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx > restored preview field decisions (S106 R09) > repreviews a restored run without re-uploading the archive
+API Request: {
+  method: 'GET',
+  baseURL: '/api',
+  url: '/modeling/model-spec-imports/dbt/inspection-jobs',
+  headers: {
+    Accept: 'application/json, text/plain, */*',
+    'Content-Type': 'application/json;charset=utf-8'
+  }
+}
+
+stdout | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx > restored preview field decisions (S106 R09) > repreviews a restored run without re-uploading the archive
+API Request: {
+  method: 'GET',
+  baseURL: '/api',
+  url: '/modeling/model-spec-imports/delivery-history',
+  headers: {
+    Accept: 'application/json, text/plain, */*',
+    'Content-Type': 'application/json;charset=utf-8'
+  }
+}
+
+stderr | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx > restored preview field decisions (S106 R09) > repreviews a restored run without re-uploading the archive
+API Response Error: {
+  status: undefined,
+  url: '/modeling/model-spec-imports/dbt/inspection-jobs',
+  message: 'Network Error'
+}
+
+stderr | src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx > restored preview field decisions (S106 R09) > repreviews a restored run without re-uploading the archive
+API Response Error: {
+  status: undefined,
+  url: '/modeling/model-spec-imports/delivery-history',
+  message: 'Network Error'
+}
+
+ ✓ src/pages/data-modeling/prototype/ReverseModelingPage.repreview.test.tsx (2 tests) 1247ms
+     ✓ prevents applying decisions that have not been repreviewed  1073ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx (6 tests) 2679ms
+   ✓ filters provenance and sets/restores the entire 500-model result rather than its mounted page  1791ms
+   ✓ excludes unselected and blocked models across every filtered page  392ms
+
+ Test Files  16 passed (16)
+      Tests  87 passed (87)
+   Start at  10:04:47
+   Duration  8.67s (transform 12.28s, setup 0ms, import 73.98s, tests 9.41s, environment 10.25s)

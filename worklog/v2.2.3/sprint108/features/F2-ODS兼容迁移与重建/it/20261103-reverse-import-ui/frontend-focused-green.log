@@ -1,0 +1,17 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/v2.2.3/source/dts-platform-webapp
+
+ ✓ src/pages/data-modeling/prototype/ReverseModelingPage.layout.source-contract.test.ts (10 tests) 13ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportKeyMappings.test.ts (7 tests) 8ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx (17 tests) 630ms
+   ✓ shows one fixed department public layer rather than offering legacy or foreign plan names  416ms
+ ✓ src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx (6 tests) 1868ms
+   ✓ filters provenance and sets/restores the entire 500-model result rather than its mounted page  1159ms
+   ✓ excludes unselected and blocked models across every filtered page  325ms
+
+ Test Files  4 passed (4)
+      Tests  40 passed (40)
+   Start at  10:03:26
+   Duration  6.20s (transform 1.17s, setup 0ms, import 10.59s, tests 2.52s, environment 2.32s)

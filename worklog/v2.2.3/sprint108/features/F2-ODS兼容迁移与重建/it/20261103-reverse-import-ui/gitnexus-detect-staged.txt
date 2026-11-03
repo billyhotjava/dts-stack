@@ -1,0 +1,31 @@
+
+  GitNexus Detect Changes (1.6.12)
+Changes: 42 files, 11 symbols
+Affected processes: 92
+Risk level: critical
+
+Changed symbols:
+  Function modelKey → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function packageGroupKeys → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function effectiveDomainMappings → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function applyKeyMappings → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function keyMappingOptions → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function retainAvailableKeyMappings → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Function ReverseImportKeyMappings → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx
+  Property securityLevel → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx
+  Property apply → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx
+  Property restore → source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx
+  Class DbtArchiveInspectionReportProjector → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/modeling/imports/converter/DbtArchiveInspectionReportProjector.java
+
+Affected execution flows:
+  • RenderSpecialChart → Get (10 steps) — changed: DbtArchiveInspectionReportProjector
+  • RenderSpecialChart → ApiGet (10 steps) — changed: DbtArchiveInspectionReportProjector
+  • ModelingWorkbenchBody → RouterPush (6 steps) — changed: DbtArchiveInspectionReportProjector
+  • OpsLogCenterPage → Normalize (5 steps) — changed: DbtArchiveInspectionReportProjector
+  • PropertyPanel → Get (9 steps) — changed: DbtArchiveInspectionReportProjector
+  • AssetLedgerView → ApiGet (6 steps) — changed: DbtArchiveInspectionReportProjector
+  • MetricsPage → RouterPush (5 steps) — changed: DbtArchiveInspectionReportProjector
+  • ScreensPage → Get (7 steps) — changed: DbtArchiveInspectionReportProjector
+  • ConnectorRegistryPage → ApiGet (6 steps) — changed: DbtArchiveInspectionReportProjector
+  • HandlePkiLogin → RouterPush (5 steps) — changed: DbtArchiveInspectionReportProjector
+... and 82 more

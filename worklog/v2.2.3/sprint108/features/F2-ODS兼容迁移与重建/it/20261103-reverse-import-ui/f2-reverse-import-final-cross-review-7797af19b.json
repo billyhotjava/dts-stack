@@ -1,0 +1,130 @@
+{
+  "title": "逆向建模ZIP导入页最终语义与交叉审查",
+  "requested_baseline": "7797af19b",
+  "reviewed_repository": "root@116.204.84.99:/opt/prod/s10/v2.2.3",
+  "reviewed_head": "c35490a573dd181c94ddf55e9f7bf42612bde257",
+  "baseline_note": "任务文件名沿用7797af19b；最终只读核对时HEAD已前进到c35490a57，审查对象为该HEAD上的B冻结工作区差异。",
+  "conclusion": "四项最终修正已由源码确认落地，本轮交叉核对无新增确定缺陷。",
+  "final_corrections": [
+    {
+      "id": "GLOBAL_BLOCKER",
+      "status": "SOURCE_CONFIRMED",
+      "location": "ReverseModelingInspectionSteps.tsx:272",
+      "result": "hero先判断compatibility.importProjection=BLOCKED；否则模型阻断/待补充数量或任一blocksImport诊断均提示先处理。真阻断仍在主区域“导入前需处理”显示。"
+    },
+    {
+      "id": "SQL_BLOCKER_NOT_HIDDEN",
+      "status": "SOURCE_CONFIRMED",
+      "location": "ReverseModelingInspectionSteps.tsx:235",
+      "result": "sqlNotices首先排除blocksImport=true；仅非阻断、IMPORT_PROJECTION的SQL_*且所有受影响模型DBT_BACKED+ELIGIBLE才下沉为保留SQL说明。"
+    },
+    {
+      "id": "DIMENSION_PRECONDITIONS",
+      "status": "SOURCE_CONFIRMED",
+      "location": "ReverseImportKeyMappings.tsx:318",
+      "result": "默认项为按数据域与包内定义自动处理；说明明确选数据域且包内提供定义才自动匹配/创建、未选域可保存未绑定草稿、已有引用保持，且共享逻辑定义CURRENT不等于模型已发布或物理表已创建。"
+    },
+    {
+      "id": "RUNTIME_NOT_BUILD_PROOF",
+      "status": "SOURCE_CONFIRMED",
+      "location": "ReverseModelingInspectionSteps.tsx:311",
+      "result": "标题改为构建环境检查记录，并明确记录不影响草稿导入、能否建表与试算以导入后的实际检查结果为准；未将CERTIFIED当作已构建。"
+    }
+  ],
+  "semantic_boundaries": [
+    {
+      "area": "部门公共层",
+      "behavior": "当前建模部门的planId是模型归属容器，与物理来源表独立。GET creation-context只读查找；POST initialize以modeling-context:dept:<department>:v1幂等创建/复用。",
+      "call_chain": [
+        "ModelSpecResource.creation-context",
+        "ModelingContextInitializationService.context/initialize",
+        "WarehousePlanApplicationService.create"
+      ],
+      "ui_review": "归属和planInitializer位于packageSources条件之外；缺公共层仍显示初始化入口，previewReadinessIssues仍拒绝空planId。"
+    },
+    {
+      "area": "物理来源",
+      "behavior": "来源候选/登记确认写plan_source引用，导入把包内source映射为bindingId并验证可见性、CONFIRMED、AVAILABLE、当前版本和执行数据源；不创建/采集/复制来源数据。",
+      "call_chain": [
+        "ModelImportSourceCandidateService.resolve",
+        "WarehousePlanSourceBatchRegistrationService.register",
+        "WarehousePlanApplicationService.saveSources",
+        "ModelSpecImportPreviewService.resolveSourcesForModel/addExecutionTargetIssues"
+      ],
+      "ui_review": "来源区域与预览校验共用requiredImportSources；递归选中模型、上游模型和技术节点，保留真实外部输入要求。无外部source时隐藏来源区域，不影响部门初始化。"
+    },
+    {
+      "area": "维度新建",
+      "behavior": "最终域已映射、无同code CURRENT且有blueprint时冻结ref；应用CREATE/UPDATE事务调用importCurrent建立共享CURRENT定义，再保存部门物理模型DRAFT。",
+      "call_chain": [
+        "ModelImportDimensionSelection.apply",
+        "ModelSpecImportSemanticOverrideResolver",
+        "ModelSpecImportPreviewService.resolveDimensionDefinition",
+        "ModelSpecImportCandidateTransactionWorker.importPortableDimensionDefinition",
+        "DimensionDefinitionApplicationService.importCurrent"
+      ]
+    },
+    {
+      "area": "维度复用/保持",
+      "behavior": "显式ID转为systemCode，跨域不会成功复用；后端按tenant/domain/code/CURRENT解析。已有固定引用保持其定义及revision，更换被IMMUTABLE拒绝；未绑定DRAFT可补首次引用。",
+      "ui_review": "选项显示name+domain，明确仅可复用同数据域定义。当前未新增按最终域过滤，不应宣称已过滤；后端严格校验保持。"
+    },
+    {
+      "area": "维度同名与CSV",
+      "behavior": "正式数据库uk_dimension_definition_tenant_domain_name_ci和服务requireUniqueName拒绝同tenant/domain/lower(name)重复，所以不能据同域不同code同名假定本轮新增歧义。",
+      "evidence": [
+        "20260724_05_dimension_definition_name_uniqueness.xml",
+        "DimensionDefinitionApplicationService.requireUniqueName",
+        "DimensionDefinitionRepository.existsByDomainAndName"
+      ],
+      "csv_review": "ReverseImportKeyMappingSheet.targets独立维护[id,systemCode]，CSV导出target_code、导入按code唯一匹配后取id；不读取keyMappingOptions.label，标签变化不影响身份/往返。"
+    },
+    {
+      "area": "模型清单与技术信息",
+      "behavior": "dbtUniqueId用于节点身份、依赖和重导归属；SQL_*转换原因通常说明SQL代码方式保留，不等于失败。",
+      "ui_review": "模型及中文导入状态分列，原始ID/原因码/规则号保留技术详情；真阻断诊断保留主区。"
+    }
+  ],
+  "validation": {
+    "review_agent_executed": [
+      "只读远程源码/diff与正式约束检查",
+      "源码SHA256采集",
+      "保存本地审查JSON"
+    ],
+    "tests_owner": "root集中执行；本agent未运行测试",
+    "root_reported_backend": {
+      "tests": 17,
+      "result": "PASS",
+      "independent_rerun": false
+    },
+    "root_reported_ui_related_tests": "RUNNING（保存本报告时）",
+    "root_reported_typecheck": "RUNNING（保存本报告时）",
+    "not_executed_here": [
+      "Maven",
+      "前端测试",
+      "TypeScript typecheck",
+      "API请求/测试",
+      "dbt",
+      "构建部署",
+      "真实页面本轮验收"
+    ]
+  },
+  "limitations": [
+    "结论为冻结源码语义核对，不等于UI测试、正式构建、部署或真实页面验收通过。",
+    "GitNexus查询已执行但索引滞后且返回错配符号；按授权未维护索引，实际语义以精确源码调用链补证。",
+    "name+domain未读取现场数据，不对历史未迁移环境或重复域显示名作已验证无歧义承诺。"
+  ],
+  "source_snapshot": [
+    "c35490a573dd181c94ddf55e9f7bf42612bde257",
+    "0fddd7c474176651f77c53f7bb42d4a632c894fe66cf77a04a3a326b57156a81  source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseModelingInspectionSteps.tsx",
+    "24c696ed1f585747c561e732b5cd40c1041e37cc47bcce93e3421de200ca8b29  source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappings.tsx",
+    "e0d62ddb095dc3de54f0686f956d2e8cd11f5400da88074894f2ba71cdc54a1c  source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportSemanticsTable.tsx",
+    "e389b196b86bbcc0c3c988939eb9c829419917854f71ff5d2ba0e6d9151a573a  source/dts-platform-webapp/src/pages/data-modeling/prototype/ReverseImportKeyMappingSheet.ts"
+  ],
+  "prior_semantic_report": "/tmp/f2-reverse-import-semantics-review-7797af19b.json",
+  "reference_docs": [
+    "worklog/v2.2.3/sprint108/it/20261101-F2-公共层与来源登记/README.md",
+    "worklog/v2.2.3/sprint108/it/20261101-F2-导入归属与继承优化/README.md",
+    "worklog/v2.2.3/sprint108/it/20261101-F2-草稿与重导修复/README.md"
+  ]
+}

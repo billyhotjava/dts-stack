@@ -1,0 +1,676 @@
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+[dev-proxy] target=http://localhost:18082 prefix= base=/
+
+ RUN  v4.1.0 /opt/prod/s10/v2.2.3/source/dts-platform-webapp
+
+ ❯ src/pages/data-modeling/prototype/ReverseModelingPage.layout.source-contract.test.ts (10 tests | 1 failed) 34ms
+     ✓ keeps package settings responsive and exposes source registration in the wizard 2ms
+     ✓ keeps the wizard and body within their route container 2ms
+     ✓ assigns horizontal scrolling to the wide model mapping table 1ms
+     ✓ guards both the apply handler and button with the server PREVIEWED state 1ms
+     ✓ checks current selected sources and submits the resolved binding IDs 1ms
+     ✓ uses the recoverable polling loop and stops it when the page leaves the running attempt 0ms
+   ✓ keeps subject-domain empty-state guidance available for package and per-model mappings 0ms
+     ✓ keeps the empty entry compact with room around its content 1ms
+     ✓ separates the history card and lets its header wrap on narrow screens 2ms
+   × uses an isolated confirmation stylesheet and exposes separate model and import-status columns 21ms
+ ❯ src/pages/data-modeling/prototype/ReverseImportKeyMappings.test.ts (7 tests | 1 failed) 15ms
+     ✓ lists each key once with the number of models that carry it 2ms
+     ✓ applies item override > key mapping > whole-package default 1ms
+     ✓ never fills a key from a same-named target object 0ms
+     ✓ lets a confirmed domain key override the whole-package domain 0ms
+     ✓ re-offers only remembered mappings whose target still exists and sends non-domain keys separately 1ms
+     ✓ applies a domain key's release level to inheriting models only (S106 F2-T05) 1ms
+   × labels dimension definitions by their data domain while preserving mapping identities 8ms
+ ❯ src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx (15 tests | 4 failed) 643ms
+   ✓ applies the explicitly chosen batch domain to models carrying a portable package domain key 13ms
+   ✓ keeps all inherited business context when group mappings have not been customized 4ms
+   ✓ sends inherited domains as package-key mappings and lets explicit group choices override them 3ms
+   ✓ updates inherited domains after a batch change without changing an explicit group 2ms
+   ✓ keeps a model's explicit domain and process above group and batch defaults 3ms
+   ✓ clears an inherited process or subject only when an explicit group changes its owning domain or mart 2ms
+   ✓ clears process overrides for batch-affected keyed models but preserves independently scoped models 2ms
+   ✓ does not erase a provided dimension reference when no replacement group mapping was selected 1ms
+   ✓ shows one fixed department public layer rather than offering legacy or foreign plan names  468ms
+   ✓ retains explicit initialization for an uninitialized department without offering another department 33ms
+   ✓ keeps group differences optional and displays dimension definitions by business name 20ms
+   × does not offer source registration when selected models have no external sources 34ms
+   × keeps source registration available for required sources even when none are registered 26ms
+   × uses per-model import counts and keeps runtime details collapsed 25ms
+   × describes shared business definitions and their automatic default without suggesting a physical table choice 4ms
+ ❯ src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx (6 tests | 1 failed) 2167ms
+   ✓ filters provenance and sets/restores the entire 500-model result rather than its mounted page  1246ms
+   ✓ rejects a planning assignment for mixed model types without partially applying it 100ms
+   ✓ excludes unselected and blocked models across every filtered page  395ms
+   ✓ retains keyword filtering when a provenance filter reduces the list below the paging threshold  302ms
+   ✓ keeps model rows and bulk settings above the sealed upstream floor 69ms
+   × separates model names from import status and confines raw identifiers and codes to row details 53ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 7 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportKeyMappings.test.ts > labels dimension definitions by their data domain while preserving mapping identities
+AssertionError: expected [ { value: 'definition-id', …(1) } ] to deeply equal [ { value: 'definition-id', …(1) } ]
+
+- Expected
++ Received
+
+  [
+    {
+-     "label": "专利类型 · 专利域",
++     "label": "专利类型 · dim_internal",
+      "value": "definition-id",
+    },
+  ]
+
+ ❯ src/pages/data-modeling/prototype/ReverseImportKeyMappings.test.ts:115:74
+    113|         dimensionDefinitions: [{ id: "definition-id", name: "专利类型", sy…
+    114|     } as never;
+    115|     expect(keyMappingOptions("DIMENSION_DEFINITION", definitionContext…
+       |                                                                          ^
+    116|         { value: "definition-id", label: "专利类型 · 专利域" },
+    117|     ]);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/7]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx > does not offer source registration when selected models have no external sources
+AssertionError: expected '检查报告与模型映射制品完整包包结构检查支持检查草稿导入能力可导入草稿后续构…' not to contain '登记并确认来源'
+
+Expected: "登记并确认来源"
+Received: "检查报告与模型映射制品完整包包结构检查支持检查草稿导入能力可导入草稿后续构建环境已认证识别 2技术节点 0可导入 2待补充 0阻断 0部门公共层与数据来源当前部门公共层导入所属部门公共层当前部门公共层模型归属当前部门公共层；来源表在下方独立登记和选择。切换部门请返回模型工作台。数据域 PATENT请选择已确认数据域项目管理域财务域登记并确认来源模型清单已选择 2 / 2高级选项字段密级 · 表格批量编辑 · 重命名映射重新导入重命名映射新增映射"
+
+ ❯ src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:274:34
+    272| it("does not offer source registration when selected models have no ex…
+    273|     await act(async () => root.render(<ConfirmStep {...props()} onSour…
+    274|     expect(host.textContent).not.toContain("登记并确认来源");
+       |                                  ^
+    275|     expect(host.querySelector('[aria-label="模型导入归属"]')?.textContent).t…
+    276|     expect(host.querySelector('[aria-label="外部来源映射"]')).toBeNull();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/7]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx > keeps source registration available for required sources even when none are registered
+AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:292:34
+    290|     await act(async () => root.render(<ConfirmStep {...p} inspection={…
+    291|     const sources = host.querySelector('[aria-label="外部来源映射"]');
+    292|     expect(sources?.textContent).toContain("登记并确认来源");
+       |                                  ^
+    293|     expect(sources?.textContent).toContain("没有已确认的来源");
+    294| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/7]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx > uses per-model import counts and keeps runtime details collapsed
+AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:316:33
+    314|     await act(async () => root.render(<ConfirmStep {...p} inspection={…
+    315|     const report = host.querySelector('[aria-label="包检查结果"]');
+    316|     expect(report?.textContent).toContain("可导入 1");
+       |                                 ^
+    317|     expect(report?.textContent).toContain("不可导入 1");
+    318|     expect(report?.textContent).not.toContain("待补充 0");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/7]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx > describes shared business definitions and their automatic default without suggesting a physical table choice
+AssertionError: expected '维度定义引用已绑定的维度表重导时保留原有引用；新维度表可复用已有定义或使用…' to contain '业务定义'
+
+Expected: "业务定义"
+Received: "维度定义引用已绑定的维度表重导时保留原有引用；新维度表可复用已有定义或使用包内定义创建，也可先导入草稿再完善。TYPE（1 个模型）稍后完善；已有绑定保持不变"
+
+ ❯ src/pages/data-modeling/prototype/ReverseImportScopeInheritance.test.tsx:340:38
+    338|         context={context} mappings={{}} defaults={defaults} onChange={…
+    339|     const definitions = host.querySelector('[aria-label="维度定义引用"]');
+    340|     expect(definitions?.textContent).toContain("业务定义");
+       |                                      ^
+    341|     expect(definitions?.textContent).toContain("自动匹配或按包内定义创建");
+    342|     expect(definitions?.textContent).toContain("已有绑定保持");
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/7]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx > separates model names from import status and confines raw identifiers and codes to row details
+AssertionError: the given combination of arguments (undefined and string) is invalid for this assertion. You can use an array, a map, an object, a set, a string, or a weakset instead of a string
+ ❯ src/pages/data-modeling/prototype/ReverseImportSemanticsTable.test.tsx:202:31
+    200|         domainMappings={{}} />));
+    201|     const name = host.querySelector('[aria-label="模型 dim_types"]');
+    202|     expect(name?.textContent).toContain("dim_types");
+       |                               ^
+    203|     expect(name?.textContent).not.toContain("model.pm.dim_types");
+    204|     const status = host.querySelector('[aria-label="导入状态 model.pm.dim_…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/7]⎯
+
+ FAIL  src/pages/data-modeling/prototype/ReverseModelingPage.layout.source-contract.test.ts > uses an isolated confirmation stylesheet and exposes separate model and import-status columns
+AssertionError: expected 'import { FileArchive } from "lucide-r…' to contain 'import "./ReverseImportConfirmation.c…'
+
+- Expected
++ Received
+
+- import "./ReverseImportConfirmation.css"
++ import { FileArchive } from "lucide-react";
++ import { type ReactNode } from "react";
++ import type { DbtArchiveInspection, ModelSpecImportSemanticOverride } from "@/api/modelSpecImportApi";
++ import type {
++ 	ModelingImportContextHeader,
++ 	ModelingImportDomainBinding,
++ 	ModelingImportSourceBinding,
++ } from "@/api/services/modelingImportContextService";
++ import type { Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
++ import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
++ import type { SubjectDomainView } from "@/features/modeling/contracts/subjectDomainContract";
++ import { Button, Status } from "./PrototypePrimitives";
++ import { createRenameMapping, type RenameMapping } from "./services/modelImportUiState";
++ import { candidateEligibility, inspectionSummary, packageProfileLabel } from "./services/reverseModelingInspection";
++
++ import { ReverseImportBatchSettings, type ImportBatchControls } from "./ReverseImportBatchSettings";
++ import {
++ 	type PreviewReadinessInput,
++ 	requiredImportSources,
++ 	resolveImportSourceReadiness,
++ } from "./services/importSourceMapping";
++ import { kitSourcesToCheck, ReverseImportKitFreshness } from "./ReverseImportKitFreshness";
++ import { ReverseImportSourceCandidates } from "./ReverseImportSourceCandidates";
++ import { ReverseImportSourceMappingSheet } from "./ReverseImportSourceMappingSheet";
++ import { ReverseImportSourceRegistration } from "./ReverseImportSourceRegistration";
++ import { ReverseModelingDiagnostics } from "./ReverseModelingDiagnostics";
++ import { ImportSemanticsTable } from "./ReverseImportSemanticsTable";
++ import { ReverseImportSection } from "./ReverseImportSection";
++
++ type ImportStandardBinding = NonNullable<ModelSpecImportSemanticOverride["standardBindings"]>[number];
++
++ function hasBindingEvidence(binding: ImportStandardBinding): boolean {
++ 	return Object.entries(binding).some(
++ 		([key, value]) => key !== "fieldName" && value !== undefined && value !== null && value !== "",
++ 	);
++ }
++
++ export function applyModelSecurityLevel(
++ 	override: ModelSpecImportSemanticOverride,
++ 	fieldNames: string[],
++ 	securityLevel: string,
++ ): ModelSpecImportSemanticOverride {
++ 	const current = new Map((override.standardBindings || []).map((binding) => [binding.fieldName, binding]));
++ 	const targetFields = new Set(fieldNames.filter(Boolean));
++ 	const untouched = (override.standardBindings || []).filter((binding) => !targetFields.has(binding.fieldName));
++ 	const updated = fieldNames
++ 		.filter(Boolean)
++ 		.map((fieldName) => ({
++ 			...(current.get(fieldName) || { fieldName }),
++ 			securityLevel: securityLevel || undefined,
++ 		}))
++ 		.filter(hasBindingEvidence);
++ 	return { ...override, standardBindings: [...untouched, ...updated] };
++ }
++
++ export function modelSecurityLevel(override: ModelSpecImportSemanticOverride, fieldNames: string[]): string {
++ 	if (!fieldNames.length) return "";
++ 	const levels = fieldNames.map(
++ 		(fieldName) => override.standardBindings?.find((binding) => binding.fieldName === fieldName)?.securityLevel || "",
++ 	);
++ 	return levels.every((level) => level && level === levels[0]) ? levels[0] : "";
++ }
++
++ /** Every field carries a confirmed level; field-level confirmation may leave them different. */
++ export function modelFieldsClassified(override: ModelSpecImportSemanticOverride, fieldNames: string[]): boolean {
++ 	const levels = new Map(
++ 		(override.standardBindings || []).map((binding) => [binding.fieldName, binding.securityLevel]),
++ 	);
++ 	return fieldNames.length > 0 && fieldNames.every((fieldName) => Boolean(levels.get(fieldName)));
++ }
++
++ const NO_FIELD_CONTRACT_HINT =
++ 	"dbt 包未提供带类型的字段定义（需 contract.enforced 且各列声明 data_type），无法确认字段发布密级";
++
++ /** Everything still blocking 生成预览, in the order a user can resolve it; empty means ready. */
++ export function previewReadinessIssues({
++ 	inspection,
++ 	planId,
++ 	selected,
++ 	semanticOverrides,
++ 	sources = [],
++ 	sourceMappings = {},
++ }: PreviewReadinessInput): string[] {
++ 	if (!inspection) return ["请先完成包检查"];
++ 	const issues: string[] = [];
++ 	if (!planId) issues.push("请先建立当前部门公共层");
++ 	if (!selected.length) issues.push("请至少勾选一个可导入模型");
++ 	issues.push(...resolveImportSourceReadiness(inspection.package, selected, sources, sourceMappings).issues);
++ 	const byId = new Map(inspection.package.models.map((model) => [model.dbtUniqueId, model]));
++ 	for (const uniqueId of selected) {
++ 		const model = byId.get(uniqueId);
++ 		if (!model) continue;
++ 		const label = model.name || uniqueId;
++ 		const override = semanticOverrides[uniqueId] || { modelUniqueId: uniqueId };
++ 		const fieldNames = (model.columns || []).map((column) => column.name);
++ 		if (!fieldNames.length) issues.push(`${label}：${NO_FIELD_CONTRACT_HINT}，请取消勾选或补充后重新上传`);
++ 		else if (!modelFieldsClassified(override, fieldNames)) issues.push(`${label}：请确认发布密级`);
++ 	}
++ 	return issues;
++ }
++
++ /** Per-object issues sharing one reason collapse into a single line, so a large package lists each reason once. */
++ export function summarizeReadinessIssues(issues: string[], shown = 3): string[] {
++ 	const byReason = new Map<string, string[]>();
++ 	for (const issue of issues) {
++ 		const at = issue.indexOf("：");
++ 		const reason = at < 0 ? issue : issue.slice(at + 1);
++ 		byReason.set(reason, [...(byReason.get(reason) || []), at < 0 ? "" : issue.slice(0, at)]);
++ 	}
++ 	return Array.from(byReason, ([reason, subjects]) =>
++ 		subjects.length > shown
++ 			? [`${reason}（${subjects.length} 项：${subjects.slice(0, shown).join("、")} 等）`]
++ 			: subjects.map((subject) => (subject ? `${subject}：${reason}` : reason)),
++ 	).flat();
++ }
++
++ /** What still blocks 生成预览, one line per reason. */
++ export function PreviewReadiness({ issues }: { issues: string[] }) {
++ 	if (!issues.length) return null;
++ 	return (
++ 		<section className="dmx-reverse-readiness" aria-label="生成预览前待完成" role="status">
++ 			<strong>生成预览前还需完成</strong>
++ 			<ul>
++ 				{summarizeReadinessIssues(issues).map((issue) => (
++ 					<li key={issue}>{issue}</li>
++ 				))}
++ 			</ul>
++ 		</section>
++ 	);
++ }
++
++ export function StrategyStep({ archive, onArchive }: { archive: File | null; onArchive: (file: File | null) => void }) {
++ 	return (
++ 		<div className="dmx-dbt-drop">
++ 			<input
++ 				accept=".zip,application/zip"
++ 				aria-label="选择 dbt ZIP"
++ 				className="dmx-dropzone-input"
++ 				onChange={(event) => onArchive(event.target.files?.[0] || null)}
++ 				type="file"
++ 			/>
++ 			<FileArchive size={30} />
++ 			<strong>选择 dbt 项目 ZIP</strong>
++ 			{archive ? <small>已选择：{archive.name}</small> : null}
++ 		</div>
++ 	);
++ }
++
++ type ConfirmStepProps = {
++ 	batchControls?: ImportBatchControls;
++ 	/** Per-key target mapping of package-local grouping keys (S106 F2-T01), shown after the batch defaults. */
++ 	keyMappingPanel?: ReactNode;
++ 	/** Field classification confirmation and the CSV worksheets, shown under 高级选项 after the model list. */
++ 	worksheetPanel?: ReactNode;
++ 	onSourcesChanged?: (sources: ModelingImportSourceBinding[], planId: string) => void;
++ 	inspection: DbtArchiveInspection;
++ 	plans: ModelingImportContextHeader[];
++ 	planId: string;
++ 	plansLoading: boolean;
++ 	/** Rendered in place of the empty plan hint, e.g. the department public-layer initializer. */
++ 	planInitializer?: ReactNode;
++ 	/** Compatibility for embedded callers; department ownership is no longer selectable here. */
++     onPlanId?: (value: string) => void;
++ 	selected: string[];
++ 	onSelected: (ids: string[]) => void;
++ 	domains: ModelingImportDomainBinding[];
++ 	domainMappings: Record<string, string>;
++ 	onDomainMapping: (code: string, value: string) => void;
++ 	sources: ModelingImportSourceBinding[];
++ 	sourceMappings: Record<string, string>;
++ 	onSourceMapping: (code: string, value: string) => void;
++ 	businessProcesses: Sprint64BusinessProcess[];
++ 	dataMarts: DataMartView[];
++ 	subjectDomains: SubjectDomainView[];
++ 	renameMappings: RenameMapping[];
++ 	onRenameMappings: (mappings: RenameMapping[]) => void;
++ 	semanticOverrides: Record<string, ModelSpecImportSemanticOverride>;
++ 	onSemanticOverride: (id: string, value: ModelSpecImportSemanticOverride) => void;
++ };
++
++ export function ConfirmStep(props: ConfirmStepProps) {
++ 	const {
++ 		inspection,
++ 		batchControls,
++ 		keyMappingPanel,
++ 		worksheetPanel,
++ 		onSourcesChanged,
++ 		plans,
++ 		planId,
++ 		plansLoading,
++ 		planInitializer,
++ 		selected,
++ 		onSelected,
++ 		domains,
++ 		domainMappings,
++ 		onDomainMapping,
++ 		sources,
++ 		sourceMappings,
++ 		onSourceMapping,
++ 		businessProcesses,
++ 		dataMarts,
++ 		subjectDomains,
++ 		renameMappings,
++ 		onRenameMappings,
++ 		semanticOverrides,
++ 		onSemanticOverride,
++ 	} = props;
++ 	const summary = inspectionSummary(inspection);
++ 	const profile =
++ 		inspection.report?.packageProfile ||
++ 		(inspection.package.dbt.manifestVersion === "source-project/v1" ? "SOURCE_ONLY" : "ARTIFACT_RICH");
++ 	const packageDomains = Array.from(
++ 		new Set(
++ 			inspection.package.models
++ 				.map((model) => model.semantics?.domainCode?.trim())
++ 				.filter((value): value is string => Boolean(value)),
++ 		),
++ 	);
++ 	const packageSources = requiredImportSources(inspection.package, selected);
++ 	const mappedSources = packageSources.filter(([sourceId]) => sourceMappings[sourceId]).length;
++ 	const currentPlan = plans.find((plan) => plan.id === planId);
++     const planName = currentPlan?.name?.endsWith("公共层") ? currentPlan.name : "当前部门公共层";
++ 	const diagnostics =
++ 		inspection.report?.diagnostics ||
++ 		inspection.compatibility.issues.map((issue) => ({
++ 			...issue,
++ 			axis: "IMPORT_PROJECTION" as const,
++ 			severity: "ERROR" as const,
++ 			blocksImport: true,
++ 			modelUniqueId: null,
++ 			affectedUniqueIds: [],
++ 		}));
++ 	const sqlNotices = diagnostics.filter((diagnostic) => {
++ 		if (diagnostic.axis !== "IMPORT_PROJECTION" || !diagnostic.code.startsWith("SQL_")) return false;
++ 		const ids = diagnostic.modelUniqueId ? [diagnostic.modelUniqueId] : diagnostic.affectedUniqueIds;
++ 		const models = ids.length
++ 			? ids.map((id) => inspection.package.models.find((model) => model.dbtUniqueId === id))
++ 			: inspection.package.models;
++ 		return (
++ 			models.length > 0 &&
++ 			models.every(
++ 				(model) =>
++ 					model &&
++ 					model.conversion?.mode === "DBT_BACKED" &&
++ 					candidateEligibility(inspection, model.dbtUniqueId) === "ELIGIBLE",
++ 			)
++ 		);
++ 	});
++ 	const remaining = diagnostics.filter((diagnostic) => !sqlNotices.includes(diagnostic));
++ 	const groups = [
++ 		{ title: "导入前需处理", blocking: true, items: remaining.filter((item) => item.blocksImport) },
++ 		{
++ 			title: "导入说明（不阻断草稿导入）",
++ 			blocking: false,
++ 			items: remaining.filter((item) => !item.blocksImport && item.axis !== "MATERIALIZATION"),
++ 		},
++ 		{
++ 			title: "后续构建注意事项（不阻断草稿导入）",
++ 			blocking: false,
++ 			items: remaining.filter((item) => !item.blocksImport && item.axis === "MATERIALIZATION"),
++ 		},
++ 	];
++ 	return (
++ 		<>
++ 			<div className="dmx-wizard-heading">
++ 				<div>
++ 					<h3>检查报告与模型映射</h3>
++ 				</div>
++ 				<Status tone={inspection.compatibility.importProjection === "BLOCKED" ? "danger" : "info"}>
++ 					{packageProfileLabel(profile)}
++ 				</Status>
++ 			</div>
++ 			<div className="dmx-inspection-axes">
++ 				<div>
++ 					<small>包结构检查</small>
++ 					<strong>
++ 						{inspection.compatibility.inspection === "SUPPORTED"
++ 							? "支持检查"
++ 							: inspection.compatibility.inspection === "UNSUPPORTED"
++ 								? "不支持"
++ 								: "待确认"}
++ 					</strong>
++ 				</div>
++ 				<div>
++ 					<small>草稿导入能力</small>
++ 					<strong>
++ 						{inspection.compatibility.importProjection === "IMPORTABLE"
++ 							? "可导入草稿"
++ 							: inspection.compatibility.importProjection === "BLOCKED"
++ 								? "导入受阻"
++ 								: "仅可查看结构"}
++ 					</strong>
++ 				</div>
++ 				<div>
++ 					<small>后续构建环境</small>
++ 					<strong>
++ 						{inspection.compatibility.materialization === "CERTIFIED"
++ 							? "已认证"
++ 							: inspection.compatibility.materialization === "NOT_CERTIFIED"
++ 								? "尚未认证"
++ 								: inspection.compatibility.materialization === "UNSUPPORTED"
++ 									? "不支持构建"
++ 									: "待确认"}
++ 					</strong>
++ 				</div>
++ 			</div>
++ 			<div className="dmx-inspection-summary">
++ 				<Status tone="info">识别 {summary.discovered}</Status>
++ 				<Status>技术节点 {summary.technicalOnly}</Status>
++ 				<Status tone="success">可导入 {summary.eligible}</Status>
++ 				<Status tone="warning">待补充 {summary.requiresMapping}</Status>
++ 				<Status tone={summary.blocked ? "danger" : "neutral"}>阻断 {summary.blocked}</Status>
++ 			</div>
++ 			{sqlNotices.length > 0 ? (
++ 				<p className="dmx-capability-note">部分 SQL 将保留原文导入，可在代码模式中编辑。</p>
++ 			) : null}
++ 			<ReverseModelingDiagnostics
++ 				groups={groups}
++ 				modelNames={Object.fromEntries(
++ 					inspection.package.models.map((model) => [
++ 						model.dbtUniqueId,
++ 						semanticOverrides[model.dbtUniqueId]?.businessName || model.name,
++ 					]),
++ 				)}
++ 			/>
++ 			{diagnostics.length > 0 ? (
++ 				<details>
++ 					<summary>查看技术诊断详情</summary>
++ 					{diagnostics.map((diagnostic, index) => (
++ 						<p key={`${diagnostic.code}-${index}`}>
++ 							{diagnostic.axis} · {diagnostic.code}：{diagnostic.message}
++ 						</p>
++ 					))}
++ 				</details>
++ 			) : null}
++ 			<ReverseImportSection
++ 				title="部门公共层与数据来源"
++ 				summary={
++ 					<>
++ 						{currentPlan ? planName : "尚未建立部门公共层"}
++ 						{packageSources.length ? ` · 来源已映射 ${mappedSources}/${packageSources.length}` : ""}
++ 					</>
++ 				}
++ 			>
++ 				<div className="dmx-mapping-grid">
++ 					<label className="dmx-reverse-plan">
++ 						<span>导入所属部门公共层</span>
++                         <output aria-label="导入所属部门公共层">
++                             {plansLoading ? "正在读取部门公共层…" : currentPlan ? planName : "尚未建立部门公共层"}
++                         </output>
++                         <small className="dmx-capability-note">模型归属当前部门公共层；来源表在下方独立登记和选择。切换部门请返回模型工作台。</small>
++ 					</label>
++ 					{!plansLoading && !currentPlan
++ 						? planInitializer || (
++ 								<small className="dmx-reverse-plan-init" role="alert">
++ 									当前部门尚未建立部门公共层，请先创建后继续导入。
++ 								</small>
++ 							)
++ 						: null}
++ 					{!batchControls
++ 						? packageDomains.map((code) => (
++ 								<label key={code}>
++ 									<span>数据域 {code}</span>
++ 									<select
++ 										onChange={(event) => onDomainMapping(code, event.target.value)}
++ 										value={domainMappings[code] || ""}
++ 									>
++ 										<option value="">请选择已确认数据域</option>
++ 										{domains.map((domain) => (
++ 											<option key={domain.domainId} value={domain.domainId}>
++ 												{domain.name || domain.code || domain.domainId}
++ 											</option>
++ 										))}
++ 									</select>
++ 								</label>
++ 							))
++ 						: null}
++ 				</div>
++ 				<ReverseImportSourceCandidates
++ 					onSourceMapping={onSourceMapping}
++ 					onSourcesChanged={onSourcesChanged}
++ 					planId={planId}
++ 					relations={packageSources}
++ 				/>
++ 				{onSourcesChanged ? (
++ 					<ReverseImportSourceRegistration key={planId} planId={planId} onSourcesChanged={onSourcesChanged} />
++ 				) : null}
++ 				{!sources.length && packageSources.length ? (
++ 					<p role="alert">当前部门公共层没有已确认的来源，请先登记来源。</p>
++ 				) : null}
++ 				{packageSources.length ? (
++ 					// Same-name sources are matched automatically (the selects show the resolved binding); this is for the rest.
++ 					<ReverseImportSection
++ 						nested
++ 						title="手动指定来源"
++ 						summary={`已匹配 ${mappedSources}/${packageSources.length}`}
++ 						defaultOpen={sources.length > 0 && mappedSources < packageSources.length}
++ 					>
++ 						<div className="dmx-mapping-grid">
++ 							{packageSources.map(([sourceId, sourceName]) => (
++ 								<label key={sourceId}>
++ 									<span>来源 {sourceName}</span>
++ 									<select
++ 										onChange={(event) => onSourceMapping(sourceId, event.target.value)}
++ 										value={sourceMappings[sourceId] || ""}
++ 									>
++ 										<option value="">未匹配</option>
++ 										{sources.map((binding) => (
++ 											<option key={binding.bindingId} value={binding.bindingId}>
++ 												{binding.displayName || binding.sourceId || binding.bindingId}
++ 											</option>
++ 										))}
++ 									</select>
++ 								</label>
++ 							))}
++ 						</div>
++ 						{sources.length ? (
++ 							<ReverseImportSourceMappingSheet
++ 								fileName={inspection.package.dbt?.projectName || "dbt"}
++ 								mappings={sourceMappings}
++ 								onApply={(applied) => Object.entries(applied).forEach(([id, binding]) => onSourceMapping(id, binding))}
++ 								relations={packageSources}
++ 								sources={sources}
++ 							/>
++ 						) : null}
++ 					</ReverseImportSection>
++ 				) : null}
++ 				<ReverseImportKitFreshness
++ 					planId={planId}
++ 					sources={kitSourcesToCheck(
++ 						inspection.package,
++ 						packageSources.map(([sourceId]) => sourceId),
++ 					)}
++ 				/>
++ 			</ReverseImportSection>
++ 			{batchControls || keyMappingPanel ? (
++ 				<ReverseImportSection title="业务归属与发布设置">
++ 					{batchControls ? (
++ 						<ReverseImportBatchSettings
++ 							controls={batchControls}
++ 							context={{ domains, businessProcesses, dataMarts, subjectDomains }}
++ 						/>
++ 					) : null}
++ 					{keyMappingPanel}
++ 				</ReverseImportSection>
++ 			) : null}
++ 			<ReverseImportSection
++ 				title="模型清单"
++ 				summary={`已选择 ${selected.length} / ${inspection.package.models.length}`}
++ 			>
++ 				<ImportSemanticsTable
++ 					batchControls={batchControls}
++ 					inspection={inspection}
++ 					domains={domains}
++ 					onSelected={onSelected}
++ 					onSemanticOverride={onSemanticOverride}
++ 					selected={selected}
++ 					semanticOverrides={semanticOverrides}
++ 					businessProcesses={businessProcesses}
++ 					dataMarts={dataMarts}
++ 					domainMappings={domainMappings}
++ 					subjectDomains={subjectDomains}
++ 				/>
++ 			</ReverseImportSection>
++ 			<ReverseImportSection
++ 				title="高级选项"
++ 				summary={`字段密级 · 表格批量编辑 · 重命名映射${renameMappings.length ? ` ${renameMappings.length} 条` : ""}`}
++ 				defaultOpen={renameMappings.length > 0}
++ 			>
++ 				{worksheetPanel}
++ 				<section aria-label="重新导入重命名映射" className="dmx-rename-mappings">
++ 					<h4>重新导入重命名映射</h4>
++ 					<Button onClick={() => onRenameMappings([...renameMappings, createRenameMapping()])}>新增映射</Button>
++ 					{renameMappings.map((mapping, index) => (
++ 						<div className="dmx-rename-mapping-row" key={mapping._clientId}>
++ 							<input
++ 								aria-label={`旧 unique_id ${index + 1}`}
++ 								onChange={(event) =>
++ 									onRenameMappings(
++ 										renameMappings.map((item, row) =>
++ 											row === index ? { ...item, oldUniqueId: event.target.value } : item,
++ 										),
++ 									)
++ 								}
++ 								placeholder="旧 unique_id"
++ 								value={mapping.oldUniqueId}
++ 							/>
++ 							<span>→</span>
++ 							<input
++ 								aria-label={`新 unique_id ${index + 1}`}
++ 								onChange={(event) =>
++ 									onRenameMappings(
++ 										renameMappings.map((item, row) =>
++ 											row === index ? { ...item, newUniqueId: event.target.value } : item,
++ 										),
++ 									)
++ 								}
++ 								placeholder="新 unique_id"
++ 								value={mapping.newUniqueId}
++ 							/>
++ 							<Button danger onClick={() => onRenameMappings(renameMappings.filter((_, row) => row !== index))}>
++ 								删除
++ 							</Button>
++ 						</div>
++ 					))}
++ 				</section>
++ 			</ReverseImportSection>
++ 		</>
++ 	);
++ }
++
+
+ ❯ src/pages/data-modeling/prototype/ReverseModelingPage.layout.source-contract.test.ts:111:30
+    109|
+    110| it("uses an isolated confirmation stylesheet and exposes separate mode…
+    111|     expect(inspectionSource).toContain('import "./ReverseImportConfirm…
+       |                              ^
+    112|     expect(tableSource).toMatch(/title:\s*"模型"/);
+    113|     expect(tableSource).toMatch(/title:\s*"导入状态"/);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/7]⎯
+
+
+ Test Files  4 failed (4)
+      Tests  7 failed | 31 passed (38)
+   Start at  09:51:11
+   Duration  6.30s (transform 1.08s, setup 0ms, import 9.82s, tests 2.86s, environment 1.71s)
