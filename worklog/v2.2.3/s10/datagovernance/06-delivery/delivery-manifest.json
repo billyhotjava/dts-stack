@@ -1149,8 +1149,9 @@
     },
     {
       "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
-      "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0",
-      "origin": "../_tools/datagovernance/generators/eqp/build_risk_screen.py"
+      "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
     },
     {
       "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json.sha256",
@@ -1262,14 +1263,32 @@
       "file": "06-delivery/packages/patent/patent-integrated-build-evidence-20261101-r3.json",
       "sha256": "3035c552cb1fdadd433001570752b2024920f787546132c10172bbda04ed7f07",
       "origin": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip#package-build-evidence.json"
+    },
+    {
+      "file": "05-applications/finance/current/s10-fin-budget-execution.json",
+      "sha256": "b15d13a8a7c271540c8a9e641ecaba99ec4bb61a9577dac0e71ef43be7e9819d",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/finance/current/s10-fin-personal-balance.json",
+      "sha256": "477ace234fa2274cf25808e744b089ad8577d6421b3009eb5f8fec888f4df478",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/finance/current/s10-fin-research-fund.json",
+      "sha256": "2b3862746ce6bb023659b17567910fd6ece4453bd48e2d5a2f9e68eea56f468d",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
     }
   ],
   "equipmentRiskScreen": {
     "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
-    "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0",
-    "generator": "../_tools/datagovernance/generators/eqp/build_risk_screen.py",
+    "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f",
     "databaseBinding": "{{DATABASE_ID}}",
     "requiredModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
-    "note": "S10DC-191 first version for customer discussion"
+    "note": "S10DC-210 v2.2.3 source patch; import the updated screen to apply it to a saved instance.",
+    "provenance": "06-delivery/provenance/screens-from-06patch.json"
   }
 }

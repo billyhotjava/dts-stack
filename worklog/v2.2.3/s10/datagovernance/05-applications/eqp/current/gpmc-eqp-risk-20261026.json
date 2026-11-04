@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "gpmc-eqp-risk",
   "name": "设备采购风险管控驾驶舱",
-  "description": "设备风险台账：按一级设备、牵头部门、风险级别和完成情况查看风险数量、逾期未完成和临期风险、分类分布与按月到期完成情况。项目编号即设备编号，状态以当日为基准。",
+  "description": "设备风险台账：按项目编码、牵头部门、风险级别和完成情况查看风险数量、逾期未完成和临期风险、分类分布与按月到期完成情况。项目编号即设备编号，状态以当日为基准。",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#115AAD",
@@ -86,7 +86,7 @@
     {
       "id": "risk-filter-root",
       "type": "filter-select",
-      "name": "一级设备",
+      "name": "项目编码",
       "x": 940,
       "y": 20,
       "width": 220,
@@ -95,7 +95,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "label": "一级设备",
+        "label": "项目编码",
         "variableKey": "rootDeviceNo",
         "labelColor": "#ffffff",
         "labelFontSize": 16,
@@ -114,7 +114,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT root_task_name AS label, root_task_no AS value FROM public.biz_ads_eqp_risk_board WHERE root_task_no IS NOT NULL ORDER BY root_task_no",
+          "query": "SELECT DISTINCT device_no AS label, device_no AS value FROM public.biz_ads_eqp_risk_board WHERE device_no IS NOT NULL ORDER BY device_no",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": []
@@ -309,7 +309,7 @@
           "direction": "NEUTRAL",
           "definition": "风险台账中的风险条数",
           "formula": "Σ 风险",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null
@@ -319,7 +319,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]]",
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -374,7 +374,7 @@
           "direction": "DOWN",
           "definition": "还没有实际完成时间的风险",
           "formula": "Σ 未完成风险",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null
@@ -384,7 +384,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND NOT b.is_completed",
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND NOT b.is_completed",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -439,7 +439,7 @@
           "direction": "DOWN",
           "definition": "风险级别为高且未完成的风险",
           "formula": "Σ 高风险未完成",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null
@@ -449,7 +449,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND NOT b.is_completed AND b.risk_level = '高'",
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND NOT b.is_completed AND b.risk_level = '高'",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -504,7 +504,7 @@
           "direction": "DOWN",
           "definition": "管控完成时间已过、仍未完成的风险",
           "formula": "Σ（基准日 > 管控完成时间 且 无实际完成时间）",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null
@@ -514,7 +514,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND b.status_code = 'OVERDUE'",
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND b.status_code = 'OVERDUE'",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -569,7 +569,7 @@
           "direction": "DOWN",
           "definition": "未完成且管控完成时间在 30 天内的风险",
           "formula": "Σ（基准日 ≤ 管控完成时间 ≤ 基准日 + 30 天 且 无实际完成时间）",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null
@@ -579,7 +579,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND b.status_code = 'DUE_SOON'",
+          "query": "SELECT count(*) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] AND b.status_code = 'DUE_SOON'",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -634,7 +634,7 @@
           "direction": "UP",
           "definition": "按期完成的风险占有管控完成时间的已完成风险的比例",
           "formula": "按期完成 ÷（按期完成 + 逾期完成）× 100%",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）",
           "thresholds": null
@@ -644,7 +644,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT round(100.0 * sum(CASE WHEN b.status_code = 'DONE_ON_TIME' THEN 1 ELSE 0 END) / NULLIF(sum(CASE WHEN b.status_code IN ('DONE_ON_TIME', 'DONE_LATE') THEN 1 ELSE 0 END), 0), 1) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]]",
+          "query": "SELECT round(100.0 * sum(CASE WHEN b.status_code = 'DONE_ON_TIME' THEN 1 ELSE 0 END) / NULLIF(sum(CASE WHEN b.status_code IN ('DONE_ON_TIME', 'DONE_LATE') THEN 1 ELSE 0 END), 0), 1) AS v FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]]",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -765,7 +765,7 @@
         "metricNote": {
           "displayName": "风险分类分布",
           "definition": "各风险分类的风险数，按完成状态分段",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）"
         }
@@ -774,7 +774,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.risk_category AS \"分类\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\", sum(CASE WHEN b.is_completed THEN 1 ELSE 0 END) AS \"已完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.risk_category IS NOT NULL [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.risk_category ORDER BY CASE b.risk_category WHEN '技术' THEN 1 WHEN '进度' THEN 2 WHEN '成本' THEN 3 WHEN '设计' THEN 4 WHEN '质量' THEN 5 ELSE 6 END",
+          "query": "SELECT b.risk_category AS \"分类\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\", sum(CASE WHEN b.is_completed THEN 1 ELSE 0 END) AS \"已完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.risk_category IS NOT NULL [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.risk_category ORDER BY CASE b.risk_category WHEN '技术' THEN 1 WHEN '进度' THEN 2 WHEN '成本' THEN 3 WHEN '设计' THEN 4 WHEN '质量' THEN 5 ELSE 6 END",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -895,7 +895,7 @@
         "metricNote": {
           "displayName": "风险级别与完成情况",
           "definition": "高、中、低各级别的风险数，按完成状态分段",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）"
         }
@@ -904,7 +904,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.risk_level AS \"级别\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\", sum(CASE WHEN b.is_completed THEN 1 ELSE 0 END) AS \"已完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.risk_level IS NOT NULL [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.risk_level ORDER BY CASE b.risk_level WHEN '高' THEN 1 WHEN '中' THEN 2 ELSE 3 END",
+          "query": "SELECT b.risk_level AS \"级别\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\", sum(CASE WHEN b.is_completed THEN 1 ELSE 0 END) AS \"已完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.risk_level IS NOT NULL [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.risk_level ORDER BY CASE b.risk_level WHEN '高' THEN 1 WHEN '中' THEN 2 ELSE 3 END",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1020,7 +1020,7 @@
         "metricNote": {
           "displayName": "牵头部门未完成风险",
           "definition": "各牵头部门未完成的风险数，未完成多的排在前面",
-          "scope": "受一级设备、牵头部门、风险级别、完成情况筛选控制",
+          "scope": "受项目编码、牵头部门、风险级别、完成情况筛选控制",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）"
         }
@@ -1029,7 +1029,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.lead_dept AS \"牵头部门\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.lead_dept IS NOT NULL AND NOT b.is_completed [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.lead_dept ORDER BY count(*), b.lead_dept DESC",
+          "query": "SELECT b.lead_dept AS \"牵头部门\", sum(CASE WHEN b.status_code = 'OVERDUE' THEN 1 ELSE 0 END) AS \"逾期未完成\", sum(CASE WHEN b.status_code = 'DUE_SOON' THEN 1 ELSE 0 END) AS \"临期未完成\", sum(CASE WHEN b.status_code IN ('PENDING', 'NO_PLAN') THEN 1 ELSE 0 END) AS \"其他未完成\" FROM public.biz_ads_eqp_risk_board b WHERE b.lead_dept IS NOT NULL AND NOT b.is_completed [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] GROUP BY b.lead_dept ORDER BY count(*), b.lead_dept DESC",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1231,7 +1231,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT b.risk_name AS \"风险名称\", b.device_name AS \"设备\", b.risk_category AS \"分类\", b.risk_level AS \"级别\", to_char(b.control_finish_date, 'YYYY-MM-DD') AS \"管控完成\", to_char(b.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成\", b.status_label AS \"完成情况\", CASE WHEN b.is_overdue_open THEN b.overdue_days END AS \"逾期天数\", b.lead_dept AS \"牵头部门\", b.resp_person AS \"责任人\" FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.root_task_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] ORDER BY b.attention_order",
+          "query": "SELECT b.risk_name AS \"风险名称\", b.device_name AS \"设备\", b.risk_category AS \"分类\", b.risk_level AS \"级别\", to_char(b.control_finish_date, 'YYYY-MM-DD') AS \"管控完成\", to_char(b.actual_finish_date, 'YYYY-MM-DD') AS \"实际完成\", b.status_label AS \"完成情况\", CASE WHEN b.is_overdue_open THEN b.overdue_days END AS \"逾期天数\", b.lead_dept AS \"牵头部门\", b.resp_person AS \"责任人\" FROM public.biz_ads_eqp_risk_board b WHERE 1=1 [[AND b.device_no = {{rootDeviceNo}}]] [[AND b.lead_dept = {{leadDept}}]] [[AND b.risk_level = {{riskLevel}}]] [[AND b.status_group = {{doneGroup}}]] ORDER BY b.attention_order",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1347,7 +1347,7 @@
         "metricNote": {
           "displayName": "按月管控到期与实际完成",
           "definition": "管控到期按管控完成时间所在月计数，实际完成按实际完成时间所在月计数，逾期未完成记在管控完成时间所在月",
-          "scope": "受一级设备、牵头部门、风险级别筛选控制，不受完成情况筛选影响",
+          "scope": "受项目编码、牵头部门、风险级别筛选控制，不受完成情况筛选影响",
           "sourceTable": "设备风险台账（S10DC-191 测试数据）",
           "frequency": "随入湖批次刷新（当日基准）"
         }
@@ -1356,7 +1356,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT m.stat_month AS \"月份\", sum(m.due_cnt) AS \"管控到期\", sum(m.done_cnt) AS \"实际完成\", sum(m.overdue_open_cnt) AS \"逾期未完成\" FROM public.biz_dws_eqp_risk_monthly m WHERE 1=1 [[AND m.root_task_no = {{rootDeviceNo}}]] [[AND m.lead_dept = {{leadDept}}]] [[AND m.risk_level = {{riskLevel}}]] GROUP BY m.stat_month ORDER BY m.stat_month",
+          "query": "WITH filtered AS (SELECT m.control_month, m.actual_month, m.status_code FROM public.biz_dwd_eqp_risk m WHERE 1=1 [[AND m.device_no = {{rootDeviceNo}}]] [[AND m.lead_dept = {{leadDept}}]] [[AND m.risk_level = {{riskLevel}}]]), events AS (SELECT control_month AS stat_month, 1 AS due_cnt, 0 AS done_cnt, CASE WHEN status_code = 'OVERDUE' THEN 1 ELSE 0 END AS overdue_open_cnt FROM filtered WHERE control_month IS NOT NULL UNION ALL SELECT actual_month AS stat_month, 0 AS due_cnt, 1 AS done_cnt, 0 AS overdue_open_cnt FROM filtered WHERE actual_month IS NOT NULL) SELECT stat_month AS \"月份\", sum(due_cnt) AS \"管控到期\", sum(done_cnt) AS \"实际完成\", sum(overdue_open_cnt) AS \"逾期未完成\" FROM events GROUP BY stat_month ORDER BY stat_month",
           "queryTimeoutSeconds": 30,
           "maxRows": 2000,
           "parameterBindings": [
@@ -1381,7 +1381,7 @@
   "globalVariables": [
     {
       "key": "rootDeviceNo",
-      "label": "一级设备",
+      "label": "项目编码",
       "type": "string",
       "defaultValue": ""
     },

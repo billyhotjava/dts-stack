@@ -922,7 +922,7 @@ describe("model workbench draft validation", () => {
 		vi.mocked(listSubjectDomains).mockResolvedValue([]);
 
 		const context = await loadModelWorkbenchContext();
-
+		expect(catalogDomainService.list).toHaveBeenCalledWith({ activeOnly: true });
 		expect(context.warehouseLayers).toEqual([customLayer]);
 		expect(listModelSpecs).toHaveBeenCalledWith({ planId: "plan-1" });
 		expect(context.planId).toBe("plan-1");

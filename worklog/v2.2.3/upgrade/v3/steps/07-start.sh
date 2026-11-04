@@ -24,6 +24,9 @@ done
 [[ $EUID == 0 ]] || { echo 'STOP: run as root' >&2; exit 2; }
 load_run "$RUN_ARG"
 require_done 06-resume
+if [[ -n ${LEGACY_DOMAIN_IDS:-} ]]; then
+ sha256sum --quiet -c "$RUN/domain-source.sha256" || { echo 'STOP: legacy-domain source evidence changed since step 01' >&2; exit 2; }
+fi
 begin_step 'Start ingestion, then platform' changes
 resolve_pg
 STAGE=images
@@ -93,4 +96,11 @@ for SERVICE in dts-ingestion dts-platform; do
  printf '%s\thealthy\n' "$SERVICE" >> "$RUN/runtime.tsv"
  note "$SERVICE healthy after $((SECONDS-T0))s; changesets #$FROM -> #$(migration_probe '' 2>> "$RUN/private/probe.stderr" | awk -F '|' '$1 == "L" { print $2 }'); container ${CID:0:12}$( ((PFAILS)) && printf '; %s progress probes failed' "$PFAILS")"
 done
+if [[ -n ${LEGACY_DOMAIN_IDS:-} ]]; then
+ STAGE=legacy-domains
+ N=1; DOMAIN_OUT=$RUN/legacy-domains
+ while [[ -e $DOMAIN_OUT ]]; do N=$((N+1)); DOMAIN_OUT=$RUN/legacy-domains-$N; done
+ bash "$V3/lib/legacy-domain-retirement.sh" apply "$PG" dts_platform "$LEGACY_DOMAIN_IDS" "$DOMAIN_OUT"
+ note "legacy domains: explicit 06patch IDs archived; current IDs/references retained; $DOMAIN_OUT"
+fi
 STAGE=done

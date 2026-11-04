@@ -950,6 +950,12 @@
             "width": 176
           },
           {
+            "source": "采购名称",
+            "alias": "采购名称",
+            "align": "left",
+            "width": 180
+          },
+          {
             "source": "科室",
             "alias": "科室",
             "align": "left",
@@ -962,10 +968,10 @@
             "width": 112
           },
           {
-            "source": "执行率%",
-            "alias": "执行率%",
+            "source": "账面成本(万)",
+            "alias": "账面成本(万)",
             "align": "right",
-            "width": 88
+            "width": 128
           }
         ]
       },
@@ -973,7 +979,7 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT d.project_no AS \"项目号\", d.budget_no AS \"预算编号\", d.dept_name AS \"科室\", TO_CHAR(d.total_budget, 'FM999,999,999,990.00') AS \"预算金额(万)\", COALESCE(d.execution_rate, 0) AS \"执行率%\" FROM public.biz_dwd_budget d WHERE 1=1 [[ AND d.project_no = {{projectNo}} ]] [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] ORDER BY d.project_no, d.budget_no",
+          "query": "SELECT d.project_no AS \"项目号\", d.budget_no AS \"预算编号\", d.budget_content AS \"采购名称\", d.dept_name AS \"科室\", TO_CHAR(d.total_budget, 'FM999,999,999,990.00') AS \"预算金额(万)\", TO_CHAR(d.book_cost, 'FM999,999,999,990.00') AS \"账面成本(万)\" FROM public.biz_dwd_budget d WHERE 1=1 [[ AND d.project_no = {{projectNo}} ]] [[ AND d.dept_name = {{filterDept}} ]] [[ AND d.is_major_project = CAST({{filterMajor}} AS BOOLEAN) ]] ORDER BY d.project_no, d.budget_no",
           "queryTimeoutSeconds": 30,
           "maxRows": 500,
           "parameterBindings": [

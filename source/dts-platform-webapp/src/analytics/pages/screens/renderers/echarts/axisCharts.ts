@@ -269,7 +269,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                             distance: isTinyCanvas ? 2 : 6,
                             formatter: axisSeriesLabelFormatter,
                         },
-                        labelLayout: { hideOverlap: true },
+                        labelLayout: { hideOverlap: String(c.axisSeriesLabelStrategy ?? 'auto').trim().toLowerCase() !== 'all' },
                         itemStyle: {
                             // c.barBorderRadius 控制圆角，横向柱子顶部在右，纵向柱子顶部在上
                             borderRadius: barHorizontal

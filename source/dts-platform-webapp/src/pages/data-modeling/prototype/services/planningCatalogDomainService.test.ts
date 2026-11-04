@@ -10,11 +10,13 @@ describe("normalizePlanningCatalogDomains", () => {
 					id: "category-1",
 					code: "FINANCE",
 					name: "财务管理",
+					lifecycleStatus: "ACTIVE",
 					children: [
 						{
 							id: "domain-1",
 							code: "FIN",
 							name: "财务域",
+							lifecycleStatus: "ACTIVE",
 							description: "财务分析数据域",
 						},
 					],
@@ -41,4 +43,27 @@ describe("normalizePlanningCatalogDomains", () => {
 			},
 		]);
 	});
+	it("excludes archived domains while preserving an active child's actual parent", () => {
+		const domains = normalizePlanningCatalogDomains([{
+			id: "legacy-root", code: "OLD", name: "旧版分类", lifecycleStatus: "ARCHIVED",
+			children: [{
+				id: "current-child", code: "NEW", name: "新版子域", lifecycleStatus: "ACTIVE",
+			}],
+		}, {
+			id: "current-root", code: "CURRENT", name: "新版分类", lifecycleStatus: "ACTIVE",
+		}]);
+
+		expect(domains.map(({ id, parentId, parentCode }) => ({ id, parentId, parentCode }))).toEqual([
+			{ id: "current-child", parentId: "legacy-root", parentCode: "OLD" },
+			{ id: "current-root", parentId: null, parentCode: null },
+		]);
+	});
+
+	it("does not treat unknown lifecycle as an active candidate", () => {
+		expect(normalizePlanningCatalogDomains([
+			{ id: "unknown", code: "UNKNOWN", name: "未确认来源" },
+			{ id: "invalid", code: "INVALID", name: "无效状态", lifecycleStatus: "DRAFT" },
+		])).toEqual([]);
+	});
+
 });

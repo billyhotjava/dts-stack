@@ -318,13 +318,13 @@ function ModalSidebar({
 					{!hideEmpty || project.kpi?.highRiskCount != null ? (
 						<KpiMini label="高风险" value={project.kpi?.highRiskCount ?? 0} suffix="项" />
 					) : null}
-					<KpiMini label={equipment ? "延期时间" : "累计延期"} value={project.kpi?.delayDays ?? 0} suffix="天" />
+					<KpiMini label={equipment ? "逾期时间" : "累计延期"} value={project.kpi?.delayDays ?? 0} suffix="天" />
 				</div>
 			</section>
 
 			{/* 风险列表 */}
 			<section>
-				<h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">风险与延期</h3>
+				<h3 className="text-xs font-semibold text-slate-400 uppercase tracking-wide mb-2">{equipment ? "逾期与延期" : "风险与延期"}</h3>
 				<ul className="flex flex-col gap-1.5">
 					{(project.risks ?? []).length === 0 ? (
 						<li className="text-xs text-slate-400">暂无风险项</li>

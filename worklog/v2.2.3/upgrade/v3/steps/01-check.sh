@@ -3,7 +3,7 @@
 if [[ ${1:-} == -h || ${1:-} == --help ]]; then
  cat <<'HELP'
 Usage: bash steps/01-check.sh [--target DIR] [--project NAME] [--compose-file FILE]... [--output DIR]
-                               [--timeout SECONDS] [--classification-wait SECONDS] [--drop-old-models]
+                               [--timeout SECONDS] [--classification-wait SECONDS] [--drop-old-models] [--legacy-domain-ids FILE]
                                [--resume-airflow|--hold-airflow]
 Read-only, like fix-platform-ingestion.sh check: images and programs, Compose dependencies, which
 services run and whether what platform/ingestion need is ready, the old-model preview, screen
@@ -21,15 +21,15 @@ HELP
  exit 0
 fi
 source "$(dirname -- "${BASH_SOURCE[0]}")/common.sh"
-TARGET=/data/dts-stack; PROJECT=''; ROOT_OUT=/data/dts-upgrade-evidence; WAIT=600; CLASS_WAIT=600; DROP=no; HOLD_AIRFLOW=yes; FILES=()
+TARGET=/data/dts-stack; PROJECT=''; ROOT_OUT=/data/dts-upgrade-evidence; WAIT=600; CLASS_WAIT=600; DROP=no; HOLD_AIRFLOW=yes; LEGACY_DOMAIN_IDS=''; FILES=()
 while (( $# )); do
  case "$1" in
  --drop-old-models) DROP=yes; shift ;;
  --resume-airflow) HOLD_AIRFLOW=no; shift ;;
  --hold-airflow) HOLD_AIRFLOW=yes; shift ;;
- --target|--project|--compose-file|--output|--timeout|--classification-wait)
+ --target|--project|--compose-file|--output|--timeout|--classification-wait|--legacy-domain-ids)
   [[ $# -ge 2 && -n $2 && $2 != --* ]] || { echo "STOP: missing value for $1" >&2; exit 2; }
-  case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) ROOT_OUT=$2;; --timeout) WAIT=$2;; --classification-wait) CLASS_WAIT=$2;; esac
+  case "$1" in --target) TARGET=$2;; --project) PROJECT=$2;; --compose-file) FILES+=("$2");; --output) ROOT_OUT=$2;; --timeout) WAIT=$2;; --classification-wait) CLASS_WAIT=$2;; --legacy-domain-ids) LEGACY_DOMAIN_IDS=$2;; esac
   shift 2 ;;
  *) echo "STOP: unknown option: $1 (see --help)" >&2; exit 2 ;;
  esac
@@ -47,19 +47,31 @@ RUN=$ROOT_OUT/fix-platform-ingestion-steps-$(date +%Y%m%d-%H%M%S)-$$
 canonical "$RUN" && [[ ! -e $RUN && ! -L $RUN && $TARGET != "$RUN"/* ]] || { echo 'STOP: the run directory must be NEW and outside the deployment' >&2; exit 2; }
 install -d -m 700 "$RUN" "$RUN/private" "$RUN/steps"
 OUT=$RUN
+if [[ -n $LEGACY_DOMAIN_IDS ]]; then
+ bash "$V3/lib/legacy-domain-retirement.sh" validate "$LEGACY_DOMAIN_IDS"
+ cp -- "$LEGACY_DOMAIN_IDS" "$RUN/private/legacy-domain-ids"
+ cp -- "$LEGACY_DOMAIN_IDS.meta" "$RUN/private/legacy-domain-ids.meta"
+ LEGACY_DOMAIN_IDS=$RUN/private/legacy-domain-ids
+ DOMAIN_EVIDENCE=$(awk -F= '$1=="source_evidence"{print substr($0,length($1)+2)}' "$LEGACY_DOMAIN_IDS.meta")
+ sha256sum "$LEGACY_DOMAIN_IDS" "$LEGACY_DOMAIN_IDS.meta" "$DOMAIN_EVIDENCE" > "$RUN/domain-source.sha256"
+fi
 {
  printf 'declare -g TARGET=%q PROJECT=%q ROOT_OUT=%q WAIT=%q CLASS_WAIT=%q DROP=%q HOLD_AIRFLOW=%q\n' "$TARGET" "$PROJECT" "$ROOT_OUT" "$WAIT" "$CLASS_WAIT" "$DROP" "$HOLD_AIRFLOW"
  printf 'declare -ga FILES=('; printf '%q ' "${FILES[@]}"; printf ')\n'
 } > "$RUN/run.env"
+printf 'declare -g LEGACY_DOMAIN_IDS=%q\n' "$LEGACY_DOMAIN_IDS" >> "$RUN/run.env"
 printf 'mode=steps\ntarget=%s\nproject=%s\nhold_airflow=%s\ndrop_old_models=%s\ntimeout=%s\n' "$TARGET" "$PROJECT" "$HOLD_AIRFLOW" "$DROP" "$WAIT" > "$RUN/run.meta"
 begin_step 'Preflight and read-only preview'
 DROP_MODELS=(); [[ $DROP == no ]] || DROP_MODELS=(--drop-old-models)
-sha256sum "$STEPS_DIR"/*.sh "$RETIRE" "$CAPTURE" "$COMPARE" "$STATE_LIB" "$CONSOLE_LIB" "$PROBE_SQL" "$RELEASE_SQL" "$REPAIR_SQL" "$CLASSIFY_LIB" "$V3"/sql/{screen,catalog}-classification-check.sql > "$RUN/scripts.sha256"
+sha256sum "$V3/lib/legacy-domain-retirement.sh" "$STEPS_DIR"/*.sh "$RETIRE" "$CAPTURE" "$COMPARE" "$STATE_LIB" "$CONSOLE_LIB" "$PROBE_SQL" "$RELEASE_SQL" "$REPAIR_SQL" "$CLASSIFY_LIB" "$V3"/sql/{screen,catalog}-classification-check.sql > "$RUN/scripts.sha256"
 (cd "$TARGET"; "${COMPOSE[@]}" config) > "$RUN/private/compose.yml" 2> "$RUN/private/compose.stderr"
 (cd "$TARGET"; "${COMPOSE[@]}" config --services) > "$RUN/services.txt"
 for SERVICE in dts-pg dts-platform dts-ingestion; do grep -Fxq -- "$SERVICE" "$RUN/services.txt" || { echo "STOP: missing Compose service $SERVICE" >&2; exit 1; }; done
 awk '/^services:$/ {s=1;next} s&&/^[^ ]/{s=0} s&&/^  [A-Za-z0-9_.-]+:$/ {svc=$0;sub(/^  /,"",svc);sub(/:$/,"",svc);d=0;next} s&&/^    depends_on:/ {d=1;next} s&&d&&/^    [^ ]/ {d=0} s&&d&&/^      [A-Za-z0-9_.-]+:$/ {x=$0;sub(/^ +/,"",x);sub(/:$/,"",x);print svc "\t" x} s&&d&&/^      - [A-Za-z0-9_.-]+$/ {x=$0;sub(/^ +- /,"",x);print svc "\t" x}' "$RUN/private/compose.yml" > "$RUN/depends-on.tsv"
 resolve_pg
+if [[ -n $LEGACY_DOMAIN_IDS ]]; then
+ bash "$V3/lib/legacy-domain-retirement.sh" preview "$PG" dts_platform "$LEGACY_DOMAIN_IDS" "$RUN/domain-preview"
+fi
 docker exec "$PG" sh -c 'pg_isready -U "$POSTGRES_USER" -d postgres && command -v pg_dumpall && command -v pg_restore' > "$RUN/private/pg-tools.log" 2>&1
 awk '/^services:$/ {s=1;next} s&&/^[^ ]/{s=0} s&&/^  [A-Za-z0-9_.-]+:$/ {svc=$0;sub(/^  /,"",svc);sub(/:$/,"",svc)} s&&/^    image: / {r=$0;sub(/^    image: /,"",r);gsub(/["\047]/,"",r);print svc "\t" r}' "$RUN/private/compose.yml" > "$RUN/private/resolved-images.tsv"
 : > "$RUN/images.tsv"

@@ -22,6 +22,15 @@ setup() {
  mkdir -p "$B/images" "$B/pkg/dts-stack" "$B/pkg/extra" "$TARGET/services/dts-pg/data" "$TOOLS/lib" "$TOOLS/steps" "$W/bin" "$W/state"
  cp "$HERE/upgrade-all.sh" "$TOOLS/"
  cp "$HERE/lib/release-images.sh" "$TOOLS/lib/"
+ cp "$HERE/lib/legacy-domain-retirement.sh" "$TOOLS/lib/"
+ : > "$W/source-domain-ids"
+ printf 'explicit empty 06patch domain export fixture\n' > "$W/source-domain-evidence"
+ cat > "$W/source-domain-ids.meta" <<META
+source_version=06patch
+source_evidence=$W/source-domain-evidence
+source_evidence_sha256=$(sha256sum "$W/source-domain-evidence" | cut -d' ' -f1)
+ids_sha256=$(sha256sum "$W/source-domain-ids" | cut -d' ' -f1)
+META
  echo "$REV" > "$TOOLS/SOURCE_COMMIT"
  printf 'IMAGE_POSTGRES=postgres:17.6\nIMAGE_DTS_PLATFORM=dts-platform:1.0.0\nIMAGE_DTS_INGESTION=dts-ingestion:1.0.0\nIMAGE_DTS_PLATFORM_WEBAPP=dts-platform-webapp:1.0.0\n' > "$B/pkg/dts-stack/imgversion.conf"
  printf 'services:\n  dts-pg:\n    image: ${IMAGE_POSTGRES}\n  dts-platform:\n    image: ${IMAGE_DTS_PLATFORM}\n    depends_on:\n      dts-ingestion:\n        condition: service_healthy\n  dts-ingestion:\n    image: ${IMAGE_DTS_INGESTION}\n    depends_on:\n      dts-pg:\n        condition: service_healthy\n  dts-platform-webapp:\n    image: ${IMAGE_DTS_PLATFORM_WEBAPP}\n    depends_on:\n      dts-platform:\n        condition: service_healthy\n' > "$B/pkg/dts-stack/docker-compose.legacy.yml"
@@ -141,14 +150,39 @@ MOCK
  PATH=$W/bin:$ORIGINAL_PATH; export PATH
 }
 ORIGINAL_PATH=$PATH
-run() { set +e; bash "$TOOLS/upgrade-all.sh" "$@" > "$W/out" 2>&1; RC=$?; set -e; }
+run() {
+ local args=("$@")
+ if [[ $CASE != legacy_domains_missing_evidence && ( ${1:-} == check || ${1:-} == apply ) ]]; then
+  args+=(--legacy-domain-ids "$W/source-domain-ids")
+ fi
+ set +e; bash "$TOOLS/upgrade-all.sh" "${args[@]}" > "$W/out" 2>&1; RC=$?; set -e
+}
 expect() { [[ $RC == "$1" ]] || fail "exit=$RC expected=$1"; }
 find_run() { RUN=$(find "$B/evidence" -maxdepth 1 -type d -name 'upgrade-all-*' | sort | tail -1); [[ -n $RUN ]] || fail 'no run directory'; }
 N=0
-for CASE in help default_bundle no_args_help default_apply latest_status_empty latest_resume_empty latest_resume latest_status latest_rollback latest_invalid latest_target_mismatch latest_bundle_mismatch latest_custom_output rolled_back_resume needs_yes host_only host_timezone host_empty_anonymous check bad_checksum wrong_revision wrong_arch unknown_tag missing_dts checksum_omits package_tampered config_digest external_bind external_volume project_mismatch apply tool_tamper compose_swap backup_failure compose_review load_drift resume resume_drift partial_install status rollback rollback_needs_yes drop_models exceptions; do
+for CASE in help default_bundle no_args_help default_apply latest_status_empty latest_resume_empty latest_resume latest_status latest_rollback latest_invalid latest_target_mismatch latest_bundle_mismatch latest_custom_output rolled_back_resume needs_yes host_only host_timezone host_empty_anonymous check bad_checksum wrong_revision wrong_arch unknown_tag missing_dts checksum_omits package_tampered config_digest external_bind external_volume project_mismatch apply tool_tamper compose_swap backup_failure compose_review load_drift resume resume_drift partial_install status rollback rollback_needs_yes drop_models exceptions legacy_domains_missing_evidence legacy_domains_source_drift legacy_domains_copy_drift; do
  unset FAKE_OUTSIDE FAKE_PROJECT FAKE_FAIL FAKE_LOAD_DRIFT FAKE_PARTIAL_INSTALL FAKE_EXCEPTIONS FAKE_COMPOSE_SWAP
  setup
  case $CASE in
+ legacy_domains_source_drift|legacy_domains_copy_drift)
+  export FAKE_FAIL=07-start
+  run apply --target "$TARGET" --bundle "$B" --accept-compose --yes
+  [[ $RC != 0 ]] || fail 'failure injection ineffective'; find_run
+  [[ -f $RUN/private/legacy-domain-ids && -f $RUN/private/legacy-domain-ids.meta ]] || fail 'source facts were not retained'
+  grep -q '^step 01-check .*--legacy-domain-ids' "$FAKE_CALLS" || fail 'domain source not passed into migration plan'
+  before=$(grep -c '^step 07-start ' "$FAKE_CALLS")
+  if [[ $CASE == legacy_domains_source_drift ]]; then
+   printf 'changed\n' >> "$W/source-domain-evidence"
+  else
+   printf '11111111-1111-4111-8111-111111111111\n' >> "$RUN/private/legacy-domain-ids"
+  fi
+  run resume --run "$RUN" --yes; expect 2
+  [[ $(grep -c '^step 07-start ' "$FAKE_CALLS") == "$before" ]] || fail 'migration resumed after source drift' ;;
+ legacy_domains_missing_evidence)
+  run apply --target "$TARGET" --bundle "$B" --accept-compose --yes
+  expect 2
+  ! grep -q '^phase backup$' "$FAKE_CALLS" || fail 'stopped deployment before proving legacy domain source'
+  grep -q 'legacy-domain-ids' "$W/out" || fail 'missing source evidence is not explained' ;;
  help) run --help; expect 0 ;;
  no_args_help) run; expect 0; grep -q 'apply' "$W/out" || fail 'no-argument invocation lacks operator help' ;;
  default_bundle)

@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CardData } from "../../screens/types";
-import { BoardHierarchicalGanttWithModal } from "./ProjectDetailGanttModal";
+import { BoardHierarchicalGanttWithModal, ProjectDetailGanttModal } from "./ProjectDetailGanttModal";
 import { resolveGanttViewOptions } from "./projectGanttBoard.helpers";
 
 
@@ -267,7 +267,7 @@ it("puts the zoom buttons, expand/collapse buttons and colour legend on one tool
 	expect(toolbar?.querySelector('[aria-label="甘特条颜色说明"]')).not.toBeNull();
 });
 
-it("shows 延期时间 instead of the summed delay and no milestone rate in the equipment detail", async () => {
+it("shows 逾期时间 instead of the summed delay and no milestone rate in the equipment detail", async () => {
 	const source = data([row("LEAF", null, "1", "逾期设备", 1), row("LEAF", null, "1", "逾期设备", 1)]);
 	source.cols.push(...["is_overdue_open", "delay_days"].map((name) => ({ name, base_type: "type/Text" })));
 	source.rows[0].push(true, 999);
@@ -286,8 +286,10 @@ it("shows 延期时间 instead of the summed delay and no milestone rate in the 
 			host.querySelector<HTMLElement>('[data-equipment-id="LEAF"]')?.click();
 		});
 		const labels = [...document.querySelectorAll(".pgm-modal-window aside div")];
-		const tile = labels.find((element) => element.textContent === "延期时间");
+		const tile = labels.find((element) => element.textContent === "逾期时间");
 		expect(tile?.nextElementSibling?.textContent).toBe("12天");
+		expect(document.querySelector(".pgm-modal-window aside")?.textContent).toContain("逾期与延期");
+		expect(document.querySelector(".pgm-modal-window aside")?.textContent).not.toContain("风险与延期");
 		expect(labels.some((element) => element.textContent === "累计延期")).toBe(false);
 		expect(labels.some((element) => element.textContent === "里程碑")).toBe(false);
 	} finally {
@@ -392,4 +394,23 @@ it("fits the whole range into the visible track when the screen's default zoom i
 			root.unmount();
 		});
 	}
+});
+
+it("keeps ordinary project sidebar labels unchanged", async () => {
+ const host = document.createElement("div");
+ document.body.append(host);
+ const root = createRoot(host);
+ try {
+  await act(async () => root.render(<ProjectDetailGanttModal
+   project={{ name: "项目A", subprojects: [], kpi: { delayDays: 12 } }}
+   onClose={() => undefined}
+  />));
+  const sidebar = document.querySelector(".pgm-modal-window aside");
+  expect(sidebar?.textContent).toContain("累计延期");
+  expect(sidebar?.textContent).toContain("风险与延期");
+  expect(sidebar?.textContent).not.toContain("逾期时间");
+  expect(sidebar?.textContent).not.toContain("逾期与延期");
+ } finally {
+  await act(async () => root.unmount());
+ }
 });

@@ -877,7 +877,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         })();
         const axisSeriesLabelStep = Number.isFinite(axisSeriesLabelStepRaw) && axisSeriesLabelStepRaw > 0
             ? Math.max(1, Math.round(axisSeriesLabelStepRaw))
-            : autoAxisSeriesLabelStep;
+            : (axisSeriesLabelStrategy === 'all' ? 1 : autoAxisSeriesLabelStep);
         const axisLineLabelPosition = seriesLabelPosition === 'inside' ? 'inside' : 'top';
         const axisBarLabelPosition = seriesLabelPosition === 'inside' ? 'insideTop' : 'top';
         const axisBarLabelColor = axisBarLabelPosition === 'insideTop' ? '#ffffff' : t.textPrimary;

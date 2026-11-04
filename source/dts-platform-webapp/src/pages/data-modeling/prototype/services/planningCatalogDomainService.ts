@@ -48,7 +48,7 @@ export function normalizePlanningCatalogDomains(raw: unknown): PlanningCatalogDo
 				parentId: parent?.id || null,
 				parentCode: parent?.code || null,
 			};
-			result.push(normalized);
+			if (text(node.lifecycleStatus).toUpperCase() === "ACTIVE") result.push(normalized);
 			if (Array.isArray(node.children)) visit(node.children, normalized);
 		}
 	};

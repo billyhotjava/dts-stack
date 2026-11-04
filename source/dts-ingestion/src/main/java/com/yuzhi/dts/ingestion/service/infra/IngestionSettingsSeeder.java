@@ -47,7 +47,12 @@ public class IngestionSettingsSeeder implements ApplicationRunner {
     }
 
     private void seedIfMissing(String service, Map<String, Object> settings) {
-        if (repository.findByService(service).isPresent()) {
+        try {
+            if (repository.findByService(service).isPresent()) {
+                return;
+            }
+        } catch (InfraServiceSettingsRepository.SettingsReadException ex) {
+            LOG.error("[ingestion] Skipped seeding unreadable settings for service={}: {}", service, ex.getMessage());
             return;
         }
         if (settings == null || settings.isEmpty()) {

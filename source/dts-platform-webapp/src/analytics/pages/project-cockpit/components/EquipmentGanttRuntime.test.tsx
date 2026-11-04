@@ -37,7 +37,7 @@ const response = (day: string) => ({
 	data: { cols: [{ name: "equipment_today" }], rows: [[day]] },
 });
 const delay = () =>
-	[...document.querySelectorAll(".pgm-modal-window aside div")].find((node) => node.textContent === "延期时间")
+	[...document.querySelectorAll(".pgm-modal-window aside div")].find((node) => node.textContent === "逾期时间")
 		?.nextElementSibling?.textContent;
 
 it("keeps the table dates, sidebar delay, risks and today marker on the database day when the PC clock changes", async () => {

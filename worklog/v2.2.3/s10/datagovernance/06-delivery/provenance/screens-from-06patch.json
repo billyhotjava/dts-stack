@@ -4,7 +4,7 @@
     "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
     "root": "worklog/06patch/it"
   },
-  "rule": "edit the screens in 06patch only; this directory holds byte-for-byte copies",
+  "rule": "Unpatched screens remain byte-for-byte copies of the recorded 06patch source; patched screens retain that base origin and record the v2.2.3 source patch and result hash. This record does not update saved screen instances.",
   "files": {
     "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json": {
       "source": "worklog/06patch/it/eqp/screens/eqp-tracking-06patch-20261026-r3.json",
@@ -13,13 +13,41 @@
     },
     "05-applications/eqp/current/gpmc-eqp-risk-20261026.json": {
       "source": "worklog/06patch/it/eqp/screens/eqp-risk-06patch-20261026.json",
-      "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0",
-      "schemaVersion": 1
+      "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f",
+      "schemaVersion": 1,
+      "base": {
+        "branch": "06patch",
+        "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
+        "path": "worklog/06patch/it/eqp/screens/eqp-risk-06patch-20261026.json",
+        "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0"
+      },
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "issues": [
+          "S10DC-210"
+        ],
+        "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f"
+      }
     },
     "05-applications/finance/current/s10-fin-budget-execution.json": {
       "source": "worklog/06patch/it/finance/screens/s10-fin-budget-execution.json",
-      "sha256": "e5bbe617107fd504a491b93398874a5d732cc8a5180b6025b4344c557d1d7ab9",
-      "schemaVersion": 1
+      "sha256": "b15d13a8a7c271540c8a9e641ecaba99ec4bb61a9577dac0e71ef43be7e9819d",
+      "schemaVersion": 1,
+      "base": {
+        "branch": "06patch",
+        "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
+        "path": "worklog/06patch/it/finance/screens/s10-fin-budget-execution.json",
+        "sha256": "e5bbe617107fd504a491b93398874a5d732cc8a5180b6025b4344c557d1d7ab9"
+      },
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "issues": [
+          "S10DC-213"
+        ],
+        "sha256": "b15d13a8a7c271540c8a9e641ecaba99ec4bb61a9577dac0e71ef43be7e9819d"
+      }
     },
     "05-applications/finance/current/s10-fin-contract-balance.json": {
       "source": "worklog/06patch/it/finance/screens/s10-fin-contract-balance.json",
@@ -28,13 +56,41 @@
     },
     "05-applications/finance/current/s10-fin-personal-balance.json": {
       "source": "worklog/06patch/it/finance/screens/s10-fin-personal-balance.json",
-      "sha256": "f2f62a2e838ac69e886330f5f6a42541b68b8a5c0a1d93b162677a58d6a2d080",
-      "schemaVersion": 1
+      "sha256": "477ace234fa2274cf25808e744b089ad8577d6421b3009eb5f8fec888f4df478",
+      "schemaVersion": 1,
+      "base": {
+        "branch": "06patch",
+        "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
+        "path": "worklog/06patch/it/finance/screens/s10-fin-personal-balance.json",
+        "sha256": "f2f62a2e838ac69e886330f5f6a42541b68b8a5c0a1d93b162677a58d6a2d080"
+      },
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "issues": [
+          "S10DC-214"
+        ],
+        "sha256": "477ace234fa2274cf25808e744b089ad8577d6421b3009eb5f8fec888f4df478"
+      }
     },
     "05-applications/finance/current/s10-fin-research-fund.json": {
       "source": "worklog/06patch/it/finance/screens/s10-fin-research-fund.json",
-      "sha256": "dfb82b1819a161c4aae4e6081726a90790d95ca0f9a4b17a6502549c41e91964",
-      "schemaVersion": 1
+      "sha256": "2b3862746ce6bb023659b17567910fd6ece4453bd48e2d5a2f9e68eea56f468d",
+      "schemaVersion": 1,
+      "base": {
+        "branch": "06patch",
+        "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
+        "path": "worklog/06patch/it/finance/screens/s10-fin-research-fund.json",
+        "sha256": "dfb82b1819a161c4aae4e6081726a90790d95ca0f9a4b17a6502549c41e91964"
+      },
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "issues": [
+          "S10DC-211"
+        ],
+        "sha256": "2b3862746ce6bb023659b17567910fd6ece4453bd48e2d5a2f9e68eea56f468d"
+      }
     },
     "05-applications/pjm/current/gpmc-budget-board-v4.json": {
       "source": "worklog/06patch/it/pjm/screens/gpmc-budget-board-v4.json",

@@ -9,10 +9,13 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 
 import com.yuzhi.dts.ingestion.config.AirflowProperties;
 import com.yuzhi.dts.ingestion.service.infra.IngestionSettingsService;
+import java.time.Duration;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.web.client.RestTemplateBuilder;
@@ -42,6 +45,41 @@ class AirflowClientTest {
         client = new AirflowClient(new RestTemplateBuilder(), properties, settingsService);
         RestTemplate restTemplate = (RestTemplate) ReflectionTestUtils.getField(client, "restTemplate");
         server = MockRestServiceServer.createServer(restTemplate);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {401, 403})
+    void authenticationFailureCannotBeReportedAsDagRegistrationTimeout(int status) {
+        server.expect(requestTo("http://airflow.example/api/v1/dags/orders"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.valueOf(status)).body("password=fixture-secret"));
+
+        assertThatThrownBy(() -> client.waitForDag("orders", Duration.ZERO, Duration.ZERO))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageStartingWith("AIRFLOW_ACCESS_DENIED:")
+            .hasCauseInstanceOf(org.springframework.web.client.HttpStatusCodeException.class)
+            .message().doesNotContain("fixture-secret", "password", "TIMEOUT");
+        server.verify();
+    }
+
+    @Test
+    void anUnparsedDagStillReturnsNotReady() {
+        server.expect(requestTo("http://airflow.example/api/v1/dags/orders"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.NOT_FOUND));
+
+        assertThat(client.waitForDag("orders", Duration.ZERO, Duration.ZERO)).isFalse();
+        server.verify();
+    }
+
+    @Test
+    void aRegisteredDagStillReturnsReady() {
+        server.expect(requestTo("http://airflow.example/api/v1/dags/orders"))
+            .andExpect(method(HttpMethod.GET))
+            .andRespond(withStatus(HttpStatus.OK));
+
+        assertThat(client.waitForDag("orders", Duration.ZERO, Duration.ZERO)).isTrue();
+        server.verify();
     }
 
     @Test

@@ -42,16 +42,21 @@ function pickName(raw: unknown): string {
 	return "";
 }
 
-function flattenTree(nodes: unknown, parentCode: string | null, out: CatalogDomain[]): void {
+function isActiveDomain(node: Record<string, unknown>): boolean {
+	return typeof node.lifecycleStatus === "string" && node.lifecycleStatus.trim().toUpperCase() === "ACTIVE";
+}
+
+function flattenTree(nodes: unknown, parentCode: string | null, out: CatalogDomain[], activeOnly: boolean): void {
 	if (!Array.isArray(nodes)) return;
 	for (const node of nodes) {
 		const code = pickKey(node);
 		const name = pickName(node);
 		if (!code || !name) continue;
-		out.push({ id: pickId(node), code, name, parentCode });
+		if (!activeOnly || isActiveDomain(node as Record<string, unknown>))
+			out.push({ id: pickId(node), code, name, parentCode });
 		const children = (node as Record<string, unknown>).children;
 		if (Array.isArray(children) && children.length) {
-			flattenTree(children, code, out);
+			flattenTree(children, code, out, activeOnly);
 		}
 	}
 }
@@ -70,43 +75,58 @@ function extractListPayload(raw: unknown): unknown {
 	return [];
 }
 
-async function fetchFromTree(): Promise<CatalogDomain[]> {
+async function fetchFromTree(activeOnly: boolean): Promise<CatalogDomain[]> {
 	const raw = await getDomainTree();
 	const payload = extractListPayload(raw);
 	const out: CatalogDomain[] = [];
-	flattenTree(payload, null, out);
+	flattenTree(payload, null, out, activeOnly);
 	return out;
 }
 
-async function fetchFromList(): Promise<CatalogDomain[]> {
+async function fetchFromList(activeOnly: boolean): Promise<CatalogDomain[]> {
 	const raw = await listDomains(0, 500, "");
 	const payload = extractListPayload(raw);
 	const out: CatalogDomain[] = [];
 	if (Array.isArray(payload)) {
+		const parentCodes = new Map<string, string>();
+		if (activeOnly) {
+			for (const node of payload) {
+				const id = pickId(node);
+				const code = pickKey(node);
+				if (id && code) parentCodes.set(id, code);
+			}
+		}
 		for (const node of payload) {
 			const code = pickKey(node);
 			const name = pickName(node);
 			if (!code || !name) continue;
-			out.push({ id: pickId(node), code, name, parentCode: null });
+			if (activeOnly && !isActiveDomain(node as Record<string, unknown>)) continue;
+			const parentId = activeOnly ? pickId((node as Record<string, unknown>).parent) : "";
+			const parentCode = parentId ? parentCodes.get(parentId) || null : null;
+			if (parentId && !parentCode) {
+				throw new Error("数据域目录不完整，无法确认所属分类，请刷新后重试");
+			}
+			out.push({ id: pickId(node), code, name, parentCode });
 		}
 	}
 	return out;
 }
 
-async function list(): Promise<CatalogDomain[]> {
+async function list({ activeOnly = false }: { activeOnly?: boolean } = {}): Promise<CatalogDomain[]> {
+	let tree: CatalogDomain[];
 	try {
-		const tree = await fetchFromTree();
-		if (tree.length > 0) return tree;
-		// Tree call succeeded but returned no items — try the flat list as a fallback.
-		return await fetchFromList();
+		tree = await fetchFromTree(activeOnly);
 	} catch (treeError) {
-		// Fallback to the flat list once before surfacing the failure.
+		// Retain the existing historical read fallback and its original error.
 		try {
-			return await fetchFromList();
-		} catch {
+			return await fetchFromList(activeOnly);
+		} catch (fallbackError) {
+			if (activeOnly) throw fallbackError;
 			throw treeError;
 		}
 	}
+	if (tree.length > 0) return tree;
+	return fetchFromList(activeOnly);
 }
 
 const catalogDomainService = {

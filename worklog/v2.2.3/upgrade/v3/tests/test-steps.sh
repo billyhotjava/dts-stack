@@ -23,6 +23,7 @@ setup() {
  C=$T/$CASE; P=$C/v3
  mkdir -p "$P/lib" "$P/sql" "$P/steps" "$C/target" "$C/state" "$C/output"
  cp "$HERE"/steps/*.sh "$P/steps/"
+ cp "$HERE/lib/legacy-domain-retirement.sh" "$P/lib/"
  cp "$HERE/lib/capture-preservation.sh" "$HERE/lib/compare-preservation.sh" "$HERE/lib/startup-failure.awk" "$HERE/lib/migration-state.sh" "$HERE/lib/console.sh" "$HERE/lib/classification-check.sh" "$P/lib/"
  cp "$HERE"/sql/*.sql "$P/sql/"
  cp "$T/retire-mock.sh" "$P/lib/legacy-model-retirement.sh"

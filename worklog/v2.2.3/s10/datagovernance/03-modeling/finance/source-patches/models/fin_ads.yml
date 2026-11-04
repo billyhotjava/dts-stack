@@ -1,0 +1,135 @@
+version: 2
+models:
+- name: biz_ads_budget_project_progress
+  description: 项目序时进度与预算执行率，按查询当天计算。
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: project_no
+    description: 项目号
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: error
+    - not_null:
+        config:
+          severity: error
+  - name: dept_name
+    description: 主责科室
+    data_type: text
+  - name: dept_count
+    description: 涉及科室数
+    data_type: bigint
+  - name: is_major_project
+    description: 是否重大项目
+    data_type: boolean
+  - name: cycle_start_date
+    description: 研制开始日期
+    data_type: date
+  - name: cycle_end_date
+    description: 研制结束日期
+    data_type: date
+  - name: total_budget
+    description: 总预算（万元）
+    data_type: numeric
+  - name: book_cost
+    description: 账面成本（万元）
+    data_type: numeric
+  - name: remaining_budget
+    description: 剩余预算（万元）
+    data_type: numeric
+  - name: execution_rate
+    description: 预算执行率（%）
+    data_type: numeric
+  - name: time_progress_rate
+    description: 序时进度（%），0–100
+    data_type: numeric
+  - name: as_of_date
+    description: 计算日期
+    data_type: date
+- name: biz_ads_research_fund_status
+  description: 科研项目经费状态，按查询当天推算项目阶段。
+  config:
+    contract:
+      enforced: true
+  columns:
+  - name: research_fund_id
+    description: 经费记录键
+    data_type: bigint
+    tests:
+    - unique:
+        config:
+          severity: error
+    - not_null:
+        config:
+          severity: error
+  - name: project_model
+    description: 科研事业型号
+    data_type: text
+  - name: channel
+    description: 经费渠道
+    data_type: text
+  - name: dept_name
+    description: 科室
+    data_type: text
+  - name: client_unit
+    description: 甲方单位
+    data_type: text
+  - name: is_major_project
+    description: 是否重大项目
+    data_type: boolean
+  - name: project_attribute
+    description: 项目属性
+    data_type: text
+  - name: cycle_start_date
+    description: 研制开始日期
+    data_type: date
+  - name: cycle_end_date
+    description: 研制结束日期
+    data_type: date
+  - name: total_fund
+    description: 总经费（元）
+    data_type: numeric
+  - name: total_spent
+    description: 总支出（元）
+    data_type: numeric
+  - name: received_fund
+    description: 累计收款（元）
+    data_type: numeric
+  - name: arrears_fund
+    description: 欠拨费用（元）
+    data_type: numeric
+  - name: remaining_fund
+    description: 剩余经费（元）
+    data_type: numeric
+  - name: pending_receipt
+    description: 待收经费（元）
+    data_type: numeric
+  - name: is_overspent
+    description: 是否超支
+    data_type: boolean
+  - name: project_phase_code
+    description: 项目阶段编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        arguments:
+          values:
+          - CLOSED_PRIOR_YEAR
+          - CLOSED_THIS_YEAR
+          - ACTIVE
+          - NOT_STARTED
+          - UNKNOWN
+        config:
+          severity: error
+  - name: project_phase_label
+    description: 项目阶段
+    data_type: text
+  - name: as_of_date
+    description: 计算日期
+    data_type: date

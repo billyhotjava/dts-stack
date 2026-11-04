@@ -471,7 +471,11 @@ public class AirflowClient {
             recordSuccess();
             return response.getStatusCode().is2xxSuccessful();
         } catch (HttpStatusCodeException ex) {
-            if (ex.getStatusCode().value() == 404) {
+            int status = ex.getStatusCode().value();
+            if (status == 401 || status == 403) {
+                throw new DagAccessException(ex);
+            }
+            if (status == 404) {
                 recordSuccess(); // 404 = Airflow is reachable, DAG just not there yet
                 return false;
             }
@@ -484,6 +488,13 @@ public class AirflowClient {
             recordFailure();
         }
         return false;
+    }
+
+    public static final class DagAccessException extends IllegalStateException {
+
+        public DagAccessException(Throwable cause) {
+            super("AIRFLOW_ACCESS_DENIED: Airflow认证或访问权限校验失败，请联系管理员检查集成配置。", cause);
+        }
     }
 
     private HttpHeaders defaultHeaders(AirflowSettings settings) {

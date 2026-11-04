@@ -266,6 +266,7 @@ export default function ScreensPage() {
 			.listScreens()
 			.then((data) => {
 				setScreens(data);
+				setError(null);
 				setLoading(false);
 			})
 			.catch((err) => {
@@ -274,7 +275,6 @@ export default function ScreensPage() {
 				setLoading(false);
 			});
 	}, []);
-
 	useEffect(() => {
 		loadScreens();
 	}, [loadScreens]);

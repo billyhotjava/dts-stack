@@ -8,8 +8,8 @@ usage() {
 06patch → v2.2.3：在解压后的 dts-upgrade-v3 目录执行。
 
 正常升级：
-  bash upgrade-all.sh check
-  bash upgrade-all.sh apply --accept-compose --yes
+  bash upgrade-all.sh check --legacy-domain-ids /absolute/06patch-domain-ids
+  bash upgrade-all.sh apply --legacy-domain-ids /absolute/06patch-domain-ids --accept-compose --yes
   bash upgrade-all.sh status
 
 中断后继续（保留首次备份，不重新执行 apply）：
@@ -28,6 +28,7 @@ usage() {
 指定历史记录：--run DIR；仅检查主机：check --host-only。
 等待时间：--timeout 600、--classification-wait 600。
 --yes 确认停机、外部停写及旧建模流程已停用；--accept-compose 确认正式 Compose 替换。
+--legacy-domain-ids FILE：明确06patch来源的UUID清单及FILE.meta，完整check/apply必填；不从目标全量猜测旧域。
 --drop-old-models 仅用于明确要求归档并清空全部旧模型的场景，默认不启用。
 升级结束后 Airflow 保持停止，完成页面、数据和权限验收后再恢复。
 详细说明见 ONE-COMMAND.md；手工排障见 MANUAL.md。
@@ -39,13 +40,13 @@ apart() { [[ $1 != "$2" && $1 != "$2"/* && $2 != "$1"/* ]]; }
 ((BASH_VERSINFO[0]>4 || (BASH_VERSINFO[0]==4 && BASH_VERSINFO[1]>=4))) || die 'Bash 4.4+ is required'
 MODE=${1:-help}
 case $MODE in -h|--help|help) usage; exit 0;; check|apply|resume|status|rollback) shift;; *) usage >&2; exit 2;; esac
-TARGET=/data/dts-stack; BUNDLE=''; OUTPUT=''; RUN=''; PROJECT=''; YES=no; ACCEPT=no; DROP=no; HOST_ONLY=no; WAIT=600; CLASS_WAIT=600
+TARGET=/data/dts-stack; BUNDLE=''; OUTPUT=''; RUN=''; PROJECT=''; YES=no; ACCEPT=no; DROP=no; HOST_ONLY=no; WAIT=600; CLASS_WAIT=600; LEGACY_DOMAIN_IDS=''
 while (($#)); do
  case $1 in
  --yes) YES=yes; shift;; --accept-compose) ACCEPT=yes; shift;; --drop-old-models) DROP=yes; shift;; --host-only) HOST_ONLY=yes; shift;;
- --target|--bundle|--output|--run|--project|--timeout|--classification-wait)
+ --target|--bundle|--output|--run|--project|--timeout|--classification-wait|--legacy-domain-ids)
   (($#>=2)) && [[ -n $2 && $2 != --* ]] || die "missing value for $1"
-  case $1 in --target) TARGET=$2;; --bundle) BUNDLE=$2;; --output) OUTPUT=$2;; --run) RUN=$2;; --project) PROJECT=$2;; --timeout) WAIT=$2;; --classification-wait) CLASS_WAIT=$2;; esac
+  case $1 in --target) TARGET=$2;; --bundle) BUNDLE=$2;; --output) OUTPUT=$2;; --run) RUN=$2;; --project) PROJECT=$2;; --timeout) WAIT=$2;; --classification-wait) CLASS_WAIT=$2;; --legacy-domain-ids) LEGACY_DOMAIN_IDS=$2;; esac
   shift 2;;
  *) die "unknown option: $1";;
  esac
@@ -178,6 +179,12 @@ finish() {
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
+if [[ $MODE == apply || ( $MODE == check && $HOST_ONLY == no ) ]]; then
+ [[ -n $LEGACY_DOMAIN_IDS ]] || die '完整06patch升级需 --legacy-domain-ids FILE 及来源meta/hash；来源不明不执行旧域归档'
+ bash "$HERE/lib/legacy-domain-retirement.sh" validate "$LEGACY_DOMAIN_IDS"
+ DOMAIN_EVIDENCE=$(meta "$LEGACY_DOMAIN_IDS.meta" source_evidence)
+ apart "$TARGET" "$LEGACY_DOMAIN_IDS" && apart "$TARGET" "$DOMAIN_EVIDENCE" || die 'legacy-domain-ids and source evidence must remain outside deployment'
+fi
 if [[ $MODE == check ]]; then
  host_check
  if [[ $HOST_ONLY == yes ]]; then printf 'HOST ONLY: release files, revisions and upgrade readiness were NOT checked.\n'; else bundle_check; fi
@@ -189,14 +196,20 @@ if [[ $MODE == apply ]]; then
  canonical "$OUTPUT" && apart "$TARGET" "$OUTPUT" || die 'output must be canonical and outside the deployment'
  RUN=$OUTPUT/upgrade-all-$(date +%Y%m%d-%H%M%S)-$$
  [[ ! -e $RUN ]] || die 'run directory already exists'
- install -d -m 700 "$RUN" "$RUN/done" "$RUN/selected-images"
+ install -d -m 700 "$RUN" "$RUN/done" "$RUN/selected-images" "$RUN/private"
+ DOMAIN_INPUT=$LEGACY_DOMAIN_IDS
+ cp -- "$DOMAIN_INPUT" "$RUN/private/legacy-domain-ids"
+ cp -- "$DOMAIN_INPUT.meta" "$RUN/private/legacy-domain-ids.meta"
+ LEGACY_DOMAIN_IDS=$RUN/private/legacy-domain-ids
  cp "$TMP/release/catalog.tsv" "$RUN/catalog.tsv"
  cp "$TMP/containers.tsv" "$RUN/containers-before.tsv"
  {
   printf 'declare -g TARGET=%q PROJECT=%q BUNDLE=%q OUTPUT=%q DROP=%q ACCEPT=%q WAIT=%q CLASS_WAIT=%q RELEASE_SHA=%q\n' "$TARGET" "$PROJECT" "$BUNDLE" "$OUTPUT" "$DROP" "$ACCEPT" "$WAIT" "$CLASS_WAIT" "$RELEASE_SHA"
  } > "$RUN/run.env"
- (cd "$RUN"; sha256sum run.env catalog.tsv containers-before.tsv > run.sha256)
- { find "$HERE" -type f -name '*.sh' -print0
+ printf 'declare -g LEGACY_DOMAIN_IDS=%q\n' "$LEGACY_DOMAIN_IDS" >> "$RUN/run.env"
+ (cd "$RUN"; sha256sum run.env catalog.tsv containers-before.tsv private/legacy-domain-ids private/legacy-domain-ids.meta > run.sha256)
+ { printf '%s\0' "$DOMAIN_INPUT" "$DOMAIN_INPUT.meta" "$DOMAIN_EVIDENCE"
+   find "$HERE" -type f -name '*.sh' -print0
    printf '%s\0' "$BUNDLE/pkg/extra/files-checksums.txt"
    (cd "$BUNDLE/pkg"; awk '{print $2}' extra/files-checksums.txt | while IFS= read -r f; do printf '%s\0' "$BUNDLE/pkg/$f"; done)
    find "$BUNDLE/images" -maxdepth 1 -type f -print0
@@ -332,7 +345,7 @@ PHASE=migration
 if [[ ! -f $RUN/migration.path ]]; then
  out=$RUN/migration-$(date +%Y%m%d-%H%M%S)-$$
  install -d -m 700 "$out"
- extra=(); [[ $DROP == no ]] || extra+=(--drop-old-models)
+ extra=(--legacy-domain-ids "$LEGACY_DOMAIN_IDS"); [[ $DROP == no ]] || extra+=(--drop-old-models)
  STEP=01-check
  bash "$HERE/steps/01-check.sh" --target "$TARGET" --project "$PROJECT" --output "$out" --timeout "$WAIT" --classification-wait "$CLASS_WAIT" --hold-airflow "${extra[@]}"
  mapfile -t runs < <(find "$out" -mindepth 1 -maxdepth 1 -type d -name 'fix-platform-ingestion-steps-*')

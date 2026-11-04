@@ -1,10 +1,13 @@
 package com.yuzhi.dts.ingestion.service.infra;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -91,32 +94,46 @@ public class InfraServiceSettingsRepository {
         jdbcTemplate.update(sql, service.trim(), storeJson, secureProps, secureIv, keyVersion, updatedAt, updatedBy);
     }
 
-    private Optional<Map<String, Object>> readSettings(ResultSet rs, String service) {
-        try {
-            if (!rs.next()) {
-                return Optional.empty();
-            }
-            byte[] secureProps = rs.getBytes("secure_props");
-            byte[] secureIv = rs.getBytes("secure_iv");
-            String keyVersion = rs.getString("secure_key_version");
-            if (secureProps != null && secureProps.length > 0 && secureIv != null && secureIv.length > 0) {
-                try {
-                    byte[] plain = cryptoService.decrypt(secureProps, secureIv);
-                    return Optional.of(objectMapper.readValue(new String(plain, StandardCharsets.UTF_8), MAP_TYPE));
-                } catch (Exception ex) {
-                    LOG.warn("Failed to decrypt settings for {}: {}", service, ex.getMessage());
-                }
-            } else if (StringUtils.hasText(keyVersion)) {
-                LOG.debug("Settings for {} stored without encryption (keyVersion={})", service, keyVersion);
-            }
-            String json = rs.getString("settings_json");
-            if (!StringUtils.hasText(json)) {
-                return Optional.empty();
-            }
-            return Optional.of(objectMapper.readValue(json, MAP_TYPE));
-        } catch (Exception ex) {
-            LOG.warn("Failed to read settings for {}: {}", service, ex.getMessage());
+    private Optional<Map<String, Object>> readSettings(ResultSet rs, String service) throws SQLException {
+        if (!rs.next()) {
             return Optional.empty();
+        }
+        byte[] secureProps = rs.getBytes("secure_props");
+        byte[] secureIv = rs.getBytes("secure_iv");
+        String keyVersion = rs.getString("secure_key_version");
+        boolean hasProps = secureProps != null && secureProps.length > 0;
+        boolean hasIv = secureIv != null && secureIv.length > 0;
+        boolean encrypted = hasProps || hasIv ||
+            (StringUtils.hasText(keyVersion) && !cryptoService.plaintextKeyVersion().equals(keyVersion));
+        try {
+            String json;
+            if (encrypted) {
+                if (!hasProps || !hasIv) {
+                    throw new GeneralSecurityException("Encrypted integration settings payload is incomplete");
+                }
+                byte[] plain = cryptoService.decryptStrict(secureProps, secureIv);
+                json = new String(plain, StandardCharsets.UTF_8);
+            } else {
+                json = rs.getString("settings_json");
+                if (!StringUtils.hasText(json)) {
+                    return Optional.empty();
+                }
+            }
+            Map<String, Object> settings = objectMapper.readValue(json, MAP_TYPE);
+            if (settings == null) {
+                throw new SettingsReadException(new IllegalArgumentException("Integration settings must be a JSON object"));
+            }
+            return Optional.of(settings);
+        } catch (GeneralSecurityException | JsonProcessingException ex) {
+            LOG.error("Unable to read persisted integration settings service={} cause={}", service, ex.getClass().getSimpleName());
+            throw new SettingsReadException(ex);
+        }
+    }
+
+    public static final class SettingsReadException extends IllegalStateException {
+
+        public SettingsReadException(Throwable cause) {
+            super("INFRA_SETTINGS_UNREADABLE: 集成配置无法读取，请联系管理员检查配置密钥与已保存配置。", cause);
         }
     }
 

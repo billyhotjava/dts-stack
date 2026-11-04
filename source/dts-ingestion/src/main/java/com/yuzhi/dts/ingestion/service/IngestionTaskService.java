@@ -37,6 +37,7 @@ import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
 import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnector;
 import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnectorContext;
 import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnectorRegistry;
+import com.yuzhi.dts.ingestion.service.infra.InfraServiceSettingsRepository;
 import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import com.yuzhi.dts.ingestion.service.mapper.IngestionExecutionMapper;
 import com.yuzhi.dts.ingestion.service.mapper.IngestionTaskMapper;
@@ -1101,8 +1102,13 @@ public class IngestionTaskService {
             log.info("Completed API execution {} for task ID: {}", completedExecution.getExecutionId(), taskId);
         } catch (Exception ex) {
             String failureMessage = extractFailureMessage(ex);
+            String integrationFailure = integrationFailureMessage(ex);
             if (executionSucceeded) {
-                log.warn("[api-execution] post-success hook failed for task {}: {}", taskId, failureMessage, ex);
+                if (integrationFailure != null) {
+                    log.warn("[api-execution] post-success hook failed for task {}: {}", taskId, failureMessage);
+                } else {
+                    log.warn("[api-execution] post-success hook failed for task {}: {}", taskId, failureMessage, ex);
+                }
                 return;
             }
             IngestionTask failedTask = runtimeTask;
@@ -1113,7 +1119,11 @@ public class IngestionTaskService {
                 syncExecutionLineageQuietly(failedTask, failedExecution);
                 auditApiExecution(failedTask, failedExecution, false, failureMessage);
             }
-            log.error("[api-execution] failed for task {}: {}", taskId, failureMessage, ex);
+            if (integrationFailure != null) {
+                log.error("[api-execution] failed for task {}: {}", taskId, failureMessage);
+            } else {
+                log.error("[api-execution] failed for task {}: {}", taskId, failureMessage, ex);
+            }
         }
     }
 
@@ -1322,11 +1332,20 @@ public class IngestionTaskService {
             auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, task.getName(), auditMeta);
 
         } catch (Exception e) {
+            String integrationFailure = integrationFailureMessage(e);
             if (airflowTriggered) {
-                log.warn("Post-trigger error for task {} — DAG already running, keeping status=running", taskId, e);
+                if (integrationFailure != null) {
+                    log.warn("Post-trigger error for task {} — DAG already running, keeping status=running: {}", taskId, integrationFailure);
+                } else {
+                    log.warn("Post-trigger error for task {} — DAG already running, keeping status=running", taskId, e);
+                }
                 return;
             }
-            log.error("[async-trigger] failed for task {}: {}", taskId, e.getMessage(), e);
+            if (integrationFailure != null) {
+                log.error("[async-trigger] failed for task {}: {}", taskId, integrationFailure);
+            } else {
+                log.error("[async-trigger] failed for task {}: {}", taskId, e.getMessage(), e);
+            }
             markExecutionFailed(execution, task, extractFailureMessage(e));
         }
     }
@@ -2433,9 +2452,27 @@ public class IngestionTaskService {
         return StringUtils.hasText(text) ? text : null;
     }
 
+    private String integrationFailureMessage(Throwable throwable) {
+        Throwable cursor = throwable;
+        int hops = 0;
+        while (cursor != null && hops < 8) {
+            if (cursor instanceof InfraServiceSettingsRepository.SettingsReadException ||
+                cursor instanceof AirflowClient.DagAccessException) {
+                return cursor.getMessage();
+            }
+            cursor = cursor.getCause();
+            hops++;
+        }
+        return null;
+    }
+
     private String extractFailureMessage(Throwable throwable) {
         if (throwable == null) {
             return "Unknown error";
+        }
+        String integrationFailure = integrationFailureMessage(throwable);
+        if (integrationFailure != null) {
+            return integrationFailure;
         }
         java.util.LinkedHashSet<String> parts = new java.util.LinkedHashSet<>();
         Throwable cursor = throwable;

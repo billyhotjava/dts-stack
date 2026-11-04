@@ -495,6 +495,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                                     role="separator"
                                                     aria-orientation="vertical"
                                                     title="拖拽调整列宽"
+                                                    onPointerDown={(event) => event.stopPropagation()}
                                                     onMouseDown={(event) => handleColumnResizeMouseDown(event, i)}
                                                     style={{
                                                         position: 'absolute',

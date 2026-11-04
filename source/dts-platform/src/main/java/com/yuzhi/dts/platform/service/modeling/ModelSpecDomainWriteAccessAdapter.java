@@ -17,7 +17,7 @@ public class ModelSpecDomainWriteAccessAdapter implements ModelSpecDomainWriteAc
 
     @Override
     public boolean canMaintain(UUID domainId) {
-        // Referencing a visible data domain does not require editing the catalog domain itself.
-        return domains.canRead(domainId);
+        // New model/dimension references require a visible active domain; historical reads remain available.
+        return domainId != null && domains.resolve(domainId).status() == CatalogDomainAccessReadPort.DomainStatus.AVAILABLE;
     }
 }

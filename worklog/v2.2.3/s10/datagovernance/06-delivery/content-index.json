@@ -357,14 +357,22 @@
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
       "kind": "screen",
-      "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0",
+      "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/eqp/screens/eqp-risk-06patch-20261026.json",
         "sha256": "fd995aca7e5e60e28ff6aa6bf8511ce1dff24dee9745996867f23bfe901d27f0"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "issues": [
+          "S10DC-210"
+        ],
+        "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f"
+      }
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
@@ -562,14 +570,22 @@
     {
       "path": "05-applications/finance/current/s10-fin-budget-execution.json",
       "kind": "screen",
-      "sha256": "e5bbe617107fd504a491b93398874a5d732cc8a5180b6025b4344c557d1d7ab9",
+      "sha256": "b15d13a8a7c271540c8a9e641ecaba99ec4bb61a9577dac0e71ef43be7e9819d",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/finance/screens/s10-fin-budget-execution.json",
         "sha256": "e5bbe617107fd504a491b93398874a5d732cc8a5180b6025b4344c557d1d7ab9"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "issues": [
+          "S10DC-213"
+        ],
+        "sha256": "b15d13a8a7c271540c8a9e641ecaba99ec4bb61a9577dac0e71ef43be7e9819d"
+      }
     },
     {
       "path": "05-applications/finance/current/s10-fin-contract-balance.json",
@@ -586,26 +602,42 @@
     {
       "path": "05-applications/finance/current/s10-fin-personal-balance.json",
       "kind": "screen",
-      "sha256": "f2f62a2e838ac69e886330f5f6a42541b68b8a5c0a1d93b162677a58d6a2d080",
+      "sha256": "477ace234fa2274cf25808e744b089ad8577d6421b3009eb5f8fec888f4df478",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/finance/screens/s10-fin-personal-balance.json",
         "sha256": "f2f62a2e838ac69e886330f5f6a42541b68b8a5c0a1d93b162677a58d6a2d080"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "issues": [
+          "S10DC-214"
+        ],
+        "sha256": "477ace234fa2274cf25808e744b089ad8577d6421b3009eb5f8fec888f4df478"
+      }
     },
     {
       "path": "05-applications/finance/current/s10-fin-research-fund.json",
       "kind": "screen",
-      "sha256": "dfb82b1819a161c4aae4e6081726a90790d95ca0f9a4b17a6502549c41e91964",
+      "sha256": "2b3862746ce6bb023659b17567910fd6ece4453bd48e2d5a2f9e68eea56f468d",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/finance/screens/s10-fin-research-fund.json",
         "sha256": "dfb82b1819a161c4aae4e6081726a90790d95ca0f9a4b17a6502549c41e91964"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
+        "issues": [
+          "S10DC-211"
+        ],
+        "sha256": "2b3862746ce6bb023659b17567910fd6ece4453bd48e2d5a2f9e68eea56f468d"
+      }
     },
     {
       "path": "02-ingestion/finance/ods_finance_aux_balance_personal.csv",
@@ -1381,7 +1413,84 @@
     {
       "path": "06-delivery/provenance/screens-from-06patch.json",
       "kind": "support",
-      "sha256": "ce796b372b09df97ffc2e273a4795b2c097f45f8f319ae9cce45e23b01b9e9aa"
+      "sha256": "ad41178fe518f4410b428cc789383c81d098caceb658ba74da9d476987782dd4"
+    },
+    {
+      "path": "03-modeling/finance/source-patches/macros/fin_parse_numeric_safe.sql",
+      "kind": "support",
+      "sha256": "8e2abbff1577f865befb17114b89b171f57ff7c9a188b6929bbb251ca2cfc599",
+      "sourceBranch": "v2.2.3",
+      "issues": [
+        "S10DC-211",
+        "S10DC-212"
+      ],
+      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/source-patches/models/fin_ads.yml",
+      "kind": "support",
+      "sha256": "5e3b3c0c08f93f58695f1e2c16d35bf035af8b24c2f51de04628a455512884b8",
+      "sourceBranch": "v2.2.3",
+      "issues": [
+        "S10DC-211",
+        "S10DC-212"
+      ],
+      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/source-patches/models/fin_dwd.yml",
+      "kind": "support",
+      "sha256": "41317ba55cb2f1081a619f8004c5f9cf1504efa1380ef2465c83513496e774f2",
+      "sourceBranch": "v2.2.3",
+      "issues": [
+        "S10DC-211",
+        "S10DC-212"
+      ],
+      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/source-patches/models/fin_dws.yml",
+      "kind": "support",
+      "sha256": "f47efce4feadeb7d0856045ade6de61d7be57ba13d23e3087d561ea587497ca7",
+      "sourceBranch": "v2.2.3",
+      "issues": [
+        "S10DC-211",
+        "S10DC-212"
+      ],
+      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/source-patches/models/fin_stg.yml",
+      "kind": "support",
+      "sha256": "44f5d4ccfaf7db26f5ea0e216a62509bb18cf0199f93c1f4078f070ab2dd81c2",
+      "sourceBranch": "v2.2.3",
+      "issues": [
+        "S10DC-211",
+        "S10DC-212"
+      ],
+      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/source-patches/models/stg/stg_fin__budget.sql",
+      "kind": "support",
+      "sha256": "c383f4114caeb17f8b46e5b5499a2374ab9ea91a81475715eac7c2e216e695fe",
+      "sourceBranch": "v2.2.3",
+      "issues": [
+        "S10DC-211",
+        "S10DC-212"
+      ],
+      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/source-patches/models/stg/stg_fin__research_fund.sql",
+      "kind": "support",
+      "sha256": "4404df4fc1ef9667340ccfc6904fa49d63cb4071322c6c1c3637603c3062e1c6",
+      "sourceBranch": "v2.2.3",
+      "issues": [
+        "S10DC-211",
+        "S10DC-212"
+      ],
+      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
     }
   ],
   "scope": "Current import files; patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment."

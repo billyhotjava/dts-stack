@@ -19,16 +19,31 @@
 
 ## 2. 检查，然后升级
 
+先从**明确的06patch源库或其冷备恢复的隔离库**导出 catalog_domain.id，每行一个小写UUID，保存到部署目录外的绝对路径。不要从已经升级的目标库导出全量ID，也不要按名称、创建时间或名称前缀猜测旧域。保留源导出或冷备的来源证据文件；建议使用不含凭据的精简源导出记录，避免重复校验大型冷备的成本。明确源库没有数据域时允许空清单，仍需来源证明。
+
+清单旁放置同名 .meta，只包含以下四行，哈希分别对应实际来源证据和UUID清单：
+
+~~~text
+source_version=06patch
+source_evidence=/absolute/06patch-domain-source-evidence
+source_evidence_sha256=<来源证据文件SHA256>
+ids_sha256=<UUID清单SHA256>
+~~~
+
+来源证据和清单须在后续 resume 时继续可读；工具会保留清单副本并绑定全部输入哈希。未提供、来源不是06patch、UUID非法或文件漂移时，完整升级会停止，不能替换清单后继续原运行记录。--help、check --host-only、状态查询及其它镜像更新入口不要求域清单。
+
+域预览会列出指定旧UUID及其引用；正式生命周期迁移完成后，仅把这些旧ID由 ACTIVE 改为 ARCHIVED，并保留变更前行证据。新ID、父子关系、集市、指标和语义资产引用均保留。归档域退出新建模和维度候选，管理台及历史读取仍可见；归档父域下的新ACTIVE子域不会被删除或改父ID。回滚沿用本次升级原有整套冷备机制，不使用删除数据域或重建引用的方式。
+
 root 登录服务器，进入解压后的 `dts-upgrade-v3` 目录，先执行只读检查：
 
 ```bash
-bash upgrade-all.sh check
+bash upgrade-all.sh check --legacy-domain-ids /absolute/06patch-domain-ids
 ```
 
 检查通过后，核对现场主机名、端口和挂载，在维护窗口冻结用户操作及外部写入，再执行：
 
 ```bash
-bash upgrade-all.sh apply --accept-compose --yes
+bash upgrade-all.sh apply --legacy-domain-ids /absolute/06patch-domain-ids --accept-compose --yes
 ```
 
 脚本自动识别上一级交付目录，依次完成镜像回退点、停服务冷备、安装、数据库迁移和技术检查。

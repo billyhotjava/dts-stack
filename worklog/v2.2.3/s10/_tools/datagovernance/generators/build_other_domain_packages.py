@@ -40,6 +40,13 @@ INPUTS = {
                 "ods/finance-ods-model.zip": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513"},
 }
 EXPECTED = {"finance": (25, 21)}
+FINANCE_SOURCE_PATCHES = (
+    "macros/fin_parse_numeric_safe.sql",
+    "models/stg/stg_fin__budget.sql",
+    "models/stg/stg_fin__research_fund.sql",
+    "models/fin_stg.yml", "models/fin_dwd.yml", "models/fin_dws.yml", "models/fin_ads.yml",
+)
+FINANCE_PATCH_DIRECTORY = ASSETS / "03-modeling/finance/source-patches"
 
 
 def extract(domain, project):
@@ -68,6 +75,11 @@ def extract(domain, project):
             dest.write_bytes(data)
     if domain == "finance":
         assert len(lookup) == 4
+        for relative in FINANCE_SOURCE_PATCHES:
+            data = (FINANCE_PATCH_DIRECTORY / relative).read_bytes()
+            (project / relative).write_bytes(data)
+            if relative.startswith("models/") and relative.endswith(".sql"):
+                original_sql[relative] = data
         for relative, original in original_sql.items():
             replaced = SOURCE_CALL.sub(lambda m: "{{ ref('" + lookup[(m[2], m[4])] + "') }}", original.decode())
             (project / relative).write_text(replaced)
@@ -126,10 +138,10 @@ def add_internal_semantic_refs(project):
         path.write_text(yaml.safe_dump(payload, allow_unicode=True, sort_keys=False))
 
 
-def qa_python(pg_name, work, program):
+def qa_python(pg_name, work, program, image_id):
     subprocess.run(["docker", "run", "--rm", "--interactive", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined",
                     "-v", str(ROOT) + ":/qa-tools:ro", "-v", str(ROOT / "02-ingestion/finance") + ":/fixtures:ro", "-v", str(work) + ":/qa",
-                    "--entrypoint", "python", DBT_IMAGE, "-"], input=program, text=True, check=True)
+                    "--entrypoint", "python", image_id, "-"], input=program, text=True, check=True)
 
 
 QA_CONNECTION = """import csv,json,sys
@@ -192,7 +204,21 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
         spec.loader.exec_module(module)
         return module.build_patent_package(repo, source_commit, output_dir, package_date)
     base = LEGACY / domain / "models"
-    if domain == "finance": require_contract(source_commit)
+    if domain == "finance":
+        image_lines = (repo / "imgversion.conf").read_text().splitlines()
+        image_tags, image_ids = {}, {}
+        for key in ("IMAGE_DBT", "IMAGE_POSTGRES"):
+            declared = [line.split("=", 1)[1].strip() for line in image_lines if line.startswith(key + "=")]
+            if len(declared) != 1 or not declared[0]:
+                raise ValueError("imgversion.conf must declare exactly one nonempty " + key)
+            image_tags[key] = declared[0]
+        for key, tag in image_tags.items():
+            image = json.loads(subprocess.check_output(["docker", "image", "inspect", tag], text=True))[0]
+            if image.get("Os") != "linux" or image.get("Architecture") != "arm64":
+                raise ValueError("Finance package image must be linux/arm64: " + tag)
+            image_ids[key] = image["Id"]
+        dbt_image_id, postgres_image_id = image_ids["IMAGE_DBT"], image_ids["IMAGE_POSTGRES"]
+        require_contract(source_commit)
     inputs = {name: sha((base / name).read_bytes()) for name in INPUTS[domain]}
     assert inputs == INPUTS[domain], "Committed input ZIP checksum drift"
     with tempfile.TemporaryDirectory(prefix=domain + "-package-", dir=repo / "builds/offline") as tmp:
@@ -205,17 +231,24 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
         profiles = work / "profiles"
         profiles.mkdir()
         (profiles / "profiles.yml").write_text("dts:\n  target: qa\n  outputs:\n    qa:\n      type: postgres\n      host: 127.0.0.1\n      port: 5432\n      user: postgres\n      password: isolated_package_qa\n      dbname: biadmin\n      schema: public\n      threads: 4\n")
-        evidence = {"sourceCommit": source_commit, "domain": domain, "inputPackages": inputs, "dbtImageId": DBT_IMAGE, "postgresImageId": PG_IMAGE,
+        evidence = {"sourceCommit": source_commit, "domain": domain, "inputPackages": inputs, "dbtImageTag": image_tags["IMAGE_DBT"], "dbtImageId": dbt_image_id,
+                    "postgresImageTag": image_tags["IMAGE_POSTGRES"], "postgresImageId": postgres_image_id,
                     "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection", "commands": [],
                     "platformMacroCopies": platform_copies, "dbtPackageDependencies": [],
                     "testSeverity": dict(policy="ALL_DATA_TESTS_WARN", **severity)}
+        if domain == "finance":
+            evidence["sourcePatches"] = {
+                str((FINANCE_PATCH_DIRECTORY / path).relative_to(repo)):
+                    sha((FINANCE_PATCH_DIRECTORY / path).read_bytes())
+                for path in FINANCE_SOURCE_PATCHES
+            }
         pg_name = "s10-" + domain + "-package-qa-" + str(time.time_ns())
 
         def execute(*args):
             log = output_dir / (domain + "-" + "-".join(args).replace(":", "-").replace("/", "-") + ".log")
             with log.open("w") as stream:
                 result = subprocess.run(["docker", "run", "--rm", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined", "-e", "DBT_SEND_ANONYMOUS_USAGE_STATS=false",
-                    "-v", str(project) + ":/workspace", "-v", str(profiles) + ":/profiles:ro", "-w", "/workspace", "--entrypoint", "dbt", DBT_IMAGE, *args,
+                    "-v", str(project) + ":/workspace", "-v", str(profiles) + ":/profiles:ro", "-w", "/workspace", "--entrypoint", "dbt", dbt_image_id, *args,
                     "--project-dir", "/workspace", "--profiles-dir", "/profiles", "--no-use-colors"], stdout=stream, stderr=subprocess.STDOUT)
             item = {"command": "dbt " + " ".join(args), "exitCode": result.returncode}
             if args[0] in {"build", "run"} and (project / "target/run_results.json").exists():
@@ -228,7 +261,7 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
                 raise RuntimeError("Failed QA command; see " + str(log))
 
         try:
-            subprocess.run(["docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", PG_IMAGE], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run(["docker", "run", "--detach", "--name", pg_name, "--network", "none", "--security-opt", "seccomp=unconfined", "--tmpfs", "/var/lib/postgresql/data", "-e", "POSTGRES_DB=biadmin", "-e", "POSTGRES_PASSWORD=isolated_package_qa", postgres_image_id], check=True, stdout=subprocess.DEVNULL)
             for attempt in range(30):
                 if subprocess.run(["docker", "exec", pg_name, "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "biadmin"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
                     break
@@ -239,19 +272,19 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
             if domain == "finance":
                 add_internal_semantic_refs(project)
             if domain == "finance":
-                qa_python(pg_name, work, LOAD_FIXTURES)
+                qa_python(pg_name, work, LOAD_FIXTURES, dbt_image_id)
                 evidence["odsLandingValidation"] = "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT"
             execute("build", "--no-partial-parse")
             if domain == "finance":
                 execute("build", "--no-partial-parse")
                 execute("run", "--select", "path:models/ods")
-                qa_python(pg_name, work, CHECK_BUSINESS)
+                qa_python(pg_name, work, CHECK_BUSINESS, dbt_image_id)
                 evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
                 evidence["fixtureSha256"] = {p.name: sha(p.read_bytes()) for p in sorted((ROOT / "02-ingestion/finance").glob("ods_*.csv"))}
                 evidence["semanticContractSha256"] = sha((ASSETS / "03-modeling/finance/integrated-model-semantics.json").read_bytes())
                 evidence["businessOracleSha256"] = sha((ROOT / '../_tools/datagovernance/business_assertions.py').read_bytes())
             else:
-                qa_python(pg_name, work, CHECK_PATENT)
+                qa_python(pg_name, work, CHECK_PATENT, dbt_image_id)
             evidence["businessChecks"] = json.loads((work / "business-checks.json").read_text())
             execute("docs", "generate")
             manifest = json.loads((project / "target/manifest.json").read_text())
@@ -287,7 +320,7 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
                 "reverseModeling": {"domainCodePolicy": "BUSINESS_HINT_NO_TARGET_RECORD_IDS", "planningBindingPolicy": "OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY", "governanceMappingPolicy": "EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE", "doesNotExecuteSqlDuringInspection": True}}
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n")
-            (project / "README.md").write_text("# " + domain + " 导入测试包（" + package_date[:4] + "-" + package_date[4:6] + "-" + package_date[6:8] + "）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；只改来源关系和明确的导入语义，不修改业务 SQL 计算。财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n全部 dbt 数据质量测试为 WARN（与 06patch 一致），数据异常记录告警并继续构建；ODS 结构检查和 SQL 执行错误仍会阻止构建，降级不会修正数据。\n\n本包不声明 dbt 依赖包，也不携带 dbt_packages/。" + ("随包的 " + "、".join(sorted(platform_copies)) + " 与平台运行时逐字节一致，只供隔离构建使用。" if platform_copies else "") + "\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
+            (project / "README.md").write_text("# " + domain + " 导入测试包（" + package_date[:4] + "-" + package_date[4:6] + "-" + package_date[6:8] + "）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；" + ("财务金额精度和科研经费单位采用已提交源码补丁，输入路径和哈希见 package-build-evidence.json。" if domain == "finance" else "只改来源关系和明确的导入语义，不修改业务 SQL 计算。") + "财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n全部 dbt 数据质量测试为 WARN（与 06patch 一致），数据异常记录告警并继续构建；ODS 结构检查和 SQL 执行错误仍会阻止构建，降级不会修正数据。\n\n本包不声明 dbt 依赖包，也不携带 dbt_packages/。" + ("随包的 " + "、".join(sorted(platform_copies)) + " 与平台运行时逐字节一致，只供隔离构建使用。" if platform_copies else "") + "\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
             output = output_dir / (domain + "-dbt-model-" + package_date + "-integrated.zip")
             if output.exists():
                 raise FileExistsError(output)
