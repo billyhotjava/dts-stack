@@ -8,7 +8,7 @@ import { getReleaseCandidate, cancelReleaseCandidate, type ReleaseCandidate } fr
 export type ArchivedImportRecovery = {
 	scope: ModelSpecImportResetPreview;
 	candidates: ReleaseCandidate[];
-	/** Old batches with a passed trial that the reset marks as expired. */
+	/** Old passed-trial or published batches of these models that the reset marks as expired. */
 	retiring: number;
 	blockers: string[];
 };
@@ -23,6 +23,23 @@ const busyLabels: Record<string, string> = {
 	PARTIAL: "部分已发布",
 	PUBLISHED: "已发布",
 };
+type ResetBlocker = ModelSpecImportResetPreview["blockers"][number];
+/** Says which batch, schedule or model holds the archived model, so the user knows what to clear first. */
+export function resetBlockerText(blocker: ResetBlocker): string {
+	const batch = blocker.candidateId ? ` ${blocker.candidateId.slice(0, 8)}` : "";
+	switch (blocker.code) {
+		case "MODEL_IMPORT_RESET_PUBLISHED":
+			return `${blocker.modelName}：发布批次${batch}还包含本次范围以外的模型，请先在模型工作台回滚该发布。`;
+		case "MODEL_IMPORT_RESET_EXECUTION_BINDING":
+			return `${blocker.modelName}：仍在调度计划中，请先回滚它的发布。`;
+		case "MODEL_IMPORT_RESET_EXTERNAL_REFERENCE": {
+			const referrer = /Referenced by model (.+?) \(/.exec(blocker.detail ?? "")?.[1];
+			return `${blocker.modelName}：被本次范围以外的模型${referrer ? ` ${referrer} ` : ""}引用，请先删除该引用。`;
+		}
+		default:
+			return `${blocker.modelName}：请先在模型工作台处理引用、发布或调度占用。`;
+	}
+}
 export async function prepareArchivedImportRecovery(
 	planId: string,
 	projectKey: string,
@@ -37,7 +54,7 @@ export async function prepareArchivedImportRecovery(
 	const seen = new Set<string>();
 	for (const blocker of scope.blockers) {
 		if (blocker.code !== "MODEL_IMPORT_RESET_ACTIVE_CANDIDATE" || !blocker.candidateId) {
-			blockers.add(`${blocker.modelName}：请先在模型工作台处理引用、发布或调度占用。`);
+			blockers.add(resetBlockerText(blocker));
 			continue;
 		}
 		if (seen.has(blocker.candidateId)) continue;

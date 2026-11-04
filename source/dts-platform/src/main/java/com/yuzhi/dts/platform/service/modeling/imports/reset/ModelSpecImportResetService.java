@@ -35,7 +35,7 @@ import org.springframework.util.StringUtils;
 @Service
 public class ModelSpecImportResetService {
 
-    /** Candidate states that no longer hold the model. PUBLISHED still does and must be rolled back first. */
+    /** Candidate states that no longer hold the model. PUBLISHED still does and is rolled back first, unless its models are archived. */
     private static final Set<String> RELEASED_CANDIDATE_STATES = Set.of(
         "CANCELLED", "STALE", "REJECTED", "ROLLED_BACK",
         // A finished structure build is a record of created tables; it holds no model and cannot be cancelled.
@@ -43,10 +43,12 @@ public class ModelSpecImportResetService {
     );
 
     /**
-     * A passed trial cannot be cancelled and has no way forward once its models are deleted. When the batch holds only
-     * archived models of this reset, the reset itself marks it STALE; the reimported models get new ids.
+     * A passed trial cannot be cancelled and has no way forward once its models are deleted. A published batch of models
+     * that were archived without a rollback cannot be rolled back either: the workbench does not open archived models.
+     * When the batch holds only archived models of this reset, the reset itself marks it STALE; the reimported models
+     * get new ids, and a plan's published scope already leaves archived models out.
      */
-    private static final Set<String> RETIRED_WITH_RESET_STATES = Set.of("QUALITY_PASSED");
+    private static final Set<String> RETIRED_WITH_RESET_STATES = Set.of("QUALITY_PASSED", "PUBLISHED");
 
     /**
      * {@code dbtUniqueIds} narrows the scope to selected models (S106 F5-T03: retiring models a package declares
@@ -264,6 +266,8 @@ public class ModelSpecImportResetService {
                 """,
                 result -> {
                     UUID modelSpecId = result.getObject("model_spec_id", UUID.class);
+                    // An archived model is already out of its plan's published scope; the next deploy drops the entry.
+                    if (archived.contains(modelSpecId)) return;
                     blockers.add(new Blocker("MODEL_IMPORT_RESET_EXECUTION_BINDING", modelSpecId, names.get(modelSpecId),
                         "Remove the model from execution binding " + result.getObject("binding_id", UUID.class) + " first"));
                 },

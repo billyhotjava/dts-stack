@@ -160,6 +160,47 @@ class ModelSpecImportResetPostgresIT {
         verify(candidates, never()).retireForImportReset(any(), any(), any(), any());
     }
 
+    @Test
+    void aPublishedBatchOfModelsArchivedWithoutRollbackIsEndedAndTheirScheduleEntriesDoNotBlock() {
+        UUID ads = addCandidate("PUBLISHED", 9, ods);
+        UUID dims = addCandidate("PUBLISHED", 4, dim);
+        jdbc.update("insert into modeling_plan_execution_binding_entry values (?,?,?)", TENANT, UUID.randomUUID(), ods);
+        jdbc.update("insert into modeling_plan_execution_binding_entry values (?,?,?)", TENANT, UUID.randomUUID(), dim);
+
+        var preview = service.preview(TENANT, ACTOR, new ResetScopeRequest(plan, PROJECT));
+
+        assertThat(preview.blockers()).isEmpty();
+        assertThat(preview.retiredCandidates()).extracting(Blocker::candidateId).containsExactlyInAnyOrder(ads, dims);
+        service.reset(TENANT, ACTOR, "reset-key", new ResetRequest(plan, PROJECT, preview.scopeChecksum(), "重新导入已删除模型"));
+        verify(candidates).retireForImportReset(eq(TENANT), eq(ACTOR), eq(ads), any());
+        verify(candidates).retireForImportReset(eq(TENANT), eq(ACTOR), eq(dims), any());
+    }
+
+    @Test
+    void aPublishedBatchOrScheduleOfAModelStillInUseBlocks() {
+        jdbc.update("update modeling_model_spec set status = 'PUBLISHED' where id = ?", dim);
+        UUID published = addCandidate("PUBLISHED", 4, dim);
+        jdbc.update("insert into modeling_plan_execution_binding_entry values (?,?,?)", TENANT, UUID.randomUUID(), dim);
+
+        var preview = service.preview(TENANT, ACTOR, new ResetScopeRequest(plan, PROJECT));
+
+        assertThat(preview.retiredCandidates()).isEmpty();
+        assertThat(preview.blockers()).extracting(Blocker::code)
+            .containsExactlyInAnyOrder("MODEL_IMPORT_RESET_PUBLISHED", "MODEL_IMPORT_RESET_EXECUTION_BINDING");
+        assertThat(preview.blockers()).extracting(Blocker::candidateId).contains(published);
+    }
+
+    @Test
+    void aPublishedBatchThatAlsoHoldsAModelOutsideTheResetStillBlocks() {
+        UUID published = addCandidate("PUBLISHED", 4, dim, UUID.randomUUID());
+
+        var preview = service.preview(TENANT, ACTOR, new ResetScopeRequest(plan, PROJECT));
+
+        assertThat(preview.retiredCandidates()).isEmpty();
+        assertThat(preview.blockers()).extracting(Blocker::code, Blocker::candidateId)
+            .containsExactly(org.assertj.core.groups.Tuple.tuple("MODEL_IMPORT_RESET_PUBLISHED", published));
+    }
+
     private void addModel(UUID id, String name, String status) {
         jdbc.update("insert into modeling_model_spec values (?,?,?,?,?,1,?,'[]'::jsonb,'[]'::jsonb,null,2)",
             TENANT, id, plan, name, status, "c".repeat(64));

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { prepareArchivedImportRecovery, executeArchivedImportRecovery } from "./modelImportRecovery";
+import { prepareArchivedImportRecovery, executeArchivedImportRecovery, resetBlockerText } from "./modelImportRecovery";
 import { previewModelSpecImportReset, resetModelSpecImport } from "@/api/modelSpecImportApi";
 import { getReleaseCandidate, cancelReleaseCandidate } from "@/api/modelSpecApi";
 vi.mock("@/api/modelSpecImportApi", () => ({ previewModelSpecImportReset: vi.fn(), resetModelSpecImport: vi.fn() }));
@@ -112,5 +112,25 @@ describe("archived import recovery", () => {
 		vi.mocked(cancelReleaseCandidate).mockRejectedValue(new Error("版本冲突"));
 		await expect(executeArchivedImportRecovery("plan", "eqp", "scope", "op")).rejects.toThrow("版本冲突");
 		expect(resetModelSpecImport).not.toHaveBeenCalled();
+	});
+	it("names the batch, schedule or referring model that holds an archived model", async () => {
+		const base = { modelSpecId: "model", modelName: "ods_patent_register", detail: "" };
+		expect(resetBlockerText({ ...base, code: "MODEL_IMPORT_RESET_PUBLISHED", candidateId: "f24aac33-ab4c" })).toBe(
+			"ods_patent_register：发布批次 f24aac33还包含本次范围以外的模型，请先在模型工作台回滚该发布。",
+		);
+		expect(resetBlockerText({ ...base, code: "MODEL_IMPORT_RESET_EXECUTION_BINDING" })).toContain("仍在调度计划中");
+		expect(
+			resetBlockerText({
+				...base,
+				code: "MODEL_IMPORT_RESET_EXTERNAL_REFERENCE",
+				detail: "Referenced by model biz_dwd_other (0b37238f-d95e) outside this import",
+			}),
+		).toBe("ods_patent_register：被本次范围以外的模型 biz_dwd_other 引用，请先删除该引用。");
+		vi.mocked(previewModelSpecImportReset).mockResolvedValue(
+			scope({ blockers: [{ ...base, code: "MODEL_IMPORT_RESET_EXECUTION_BINDING" }] }) as never,
+		);
+		expect((await prepareArchivedImportRecovery("plan", "eqp")).blockers).toEqual([
+			"ods_patent_register：仍在调度计划中，请先回滚它的发布。",
+		]);
 	});
 });

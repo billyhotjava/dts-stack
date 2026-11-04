@@ -2020,6 +2020,23 @@ class ModelSpecApplicationServiceTest {
     }
 
     @Test
+    void refusesToArchiveAModelWhoseReleaseIsStillLive() {
+        ModelSpecView current = codec.toCreatedView(MODEL_ID, command("archive-published", "customer_detail"), NOW);
+        when(repository.findCurrent(TENANT, MODEL_ID)).thenReturn(Optional.of(stored(current, null, null)));
+        when(compatibilityReader.read(any())).thenReturn(current);
+        when(repository.hasReclassificationEvidence(TENANT, MODEL_ID)).thenReturn(true);
+        when(repository.hasLiveRelease(TENANT, MODEL_ID)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.archive(
+            TENANT, ACTOR, MODEL_ID, new ExpectedVersion(MODEL_ID, current.revision(), current.checksum())
+        ))
+            .isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_SPEC_ARCHIVE_PUBLISHED");
+        verify(repository, never()).compareAndSetLifecycle(any(), any(), anyInt(), anyString(), any(), any());
+    }
+
+    @Test
     void startsANewDraftRevisionWhenPublishedDbtSchemaAddsFields() {
         CreateModelSpecCommand base = command("dbt-schema-revision", "progress_kpi");
         CreateModelSpecCommand dbtManaged = new CreateModelSpecCommand(

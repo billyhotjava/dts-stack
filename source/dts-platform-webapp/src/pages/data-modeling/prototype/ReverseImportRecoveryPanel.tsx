@@ -68,7 +68,7 @@ export function ReverseImportRecoveryPanel({
 				<>
 					<p>
 						已删除模型 {prepared.scope.items.length} 个，需要取消的旧构建批次 {prepared.candidates.length} 个
-						{prepared.retiring ? `，已通过试算但未发布的旧批次 ${prepared.retiring} 个将标为已过期` : ""}。
+						{prepared.retiring ? `，已通过试算或已发布的旧批次 ${prepared.retiring} 个将标为已过期` : ""}。
 					</p>
 					{prepared.blockers.length ? (
 						<ul>

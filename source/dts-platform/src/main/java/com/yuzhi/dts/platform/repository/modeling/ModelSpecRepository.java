@@ -157,6 +157,38 @@ public class ModelSpecRepository {
         return Boolean.TRUE.equals(referenced);
     }
 
+    /**
+     * A model is still live when its latest release was not rolled back (a later draft revision keeps the published one
+     * running) or a plan schedule still runs it. Archiving such a model leaves a publication nobody can roll back.
+     */
+    public boolean hasLiveRelease(String tenantId, UUID modelSpecId) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject(
+            """
+            select exists (
+                select 1
+                  from (
+                        select event.event_type, event.status
+                          from modeling_model_lifecycle_event event
+                         where event.tenant_id = ? and event.model_spec_id = ?
+                           and event.event_type in ('RELEASE', 'ROLLBACK')
+                         order by event.created_date desc, event.id desc
+                         limit 1
+                  ) latest
+                 where latest.event_type = 'RELEASE' and latest.status = 'PUBLISHED'
+            )
+            or exists (
+                select 1 from modeling_plan_execution_binding_entry entry
+                 where entry.tenant_id = ? and entry.model_spec_id = ?
+            )
+            """,
+            Boolean.class,
+            tenantId,
+            modelSpecId,
+            tenantId,
+            modelSpecId
+        ));
+    }
+
     /** Saved implementation drafts may be rebound; executed or candidate-bound models may not. */
     public boolean hasDomainCorrectionEvidence(String tenantId, UUID modelSpecId) {
         return Boolean.TRUE.equals(jdbcTemplate.queryForObject(

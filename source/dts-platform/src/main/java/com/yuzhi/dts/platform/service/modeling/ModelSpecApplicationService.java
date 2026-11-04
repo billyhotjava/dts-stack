@@ -1414,6 +1414,14 @@ public class ModelSpecApplicationService {
                 ModelSpecException.Kind.CONFLICT
             );
         }
+        // The workbench cannot open an archived model, so its release could never be rolled back afterwards.
+        if (repository.hasLiveRelease(serverTenantId, modelSpecId)) {
+            throw new ModelSpecException(
+                "MODEL_SPEC_ARCHIVE_PUBLISHED",
+                "模型还有生效中的发布或仍在调度计划中，请先在发布对话框回滚发布，再删除模型",
+                ModelSpecException.Kind.CONFLICT
+            );
+        }
 
         ModelSpecView archived = codec.toLifecycleView(current, ModelStatus.ARCHIVED, current.revision(), clock.instant());
         int head = repository.compareAndSetLifecycle(
