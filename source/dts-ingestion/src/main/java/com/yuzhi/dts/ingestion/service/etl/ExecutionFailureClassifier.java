@@ -1,6 +1,7 @@
 package com.yuzhi.dts.ingestion.service.etl;
 
 import java.util.Locale;
+import java.util.regex.Pattern;
 import org.springframework.util.StringUtils;
 
 public final class ExecutionFailureClassifier {
@@ -16,6 +17,8 @@ public final class ExecutionFailureClassifier {
     /** The target is owned by a model or no longer matches its binding; the same run fails again until it is reconfigured. */
     public static final String CATEGORY_MODEL_TARGET = "MODEL_TARGET_ERROR";
 
+    private static final Pattern MODEL_TARGET_CODE = Pattern.compile("\\bmodel_ingestion_[a-z0-9_]+\\b");
+
     private ExecutionFailureClassifier() {}
 
     public static String classify(String errorMessage) {
@@ -29,10 +32,13 @@ public final class ExecutionFailureClassifier {
             return apiRuntimeCategory;
         }
 
-        // A model target rejection depends on the task's target and the model's state, so retrying cannot pass.
-        // Only an unreachable policy or validator ("..._UNAVAILABLE") is transient and stays a runtime error.
-        if (containsAny(text, "model_ingestion_") && !containsAny(text, "_unavailable")) {
-            return CATEGORY_MODEL_TARGET;
+        // Classify the primary model error code; target/column names cannot turn a conflict into a transient error.
+        var modelTargetCode = MODEL_TARGET_CODE.matcher(text);
+        if (modelTargetCode.find()) {
+            return switch (modelTargetCode.group()) {
+                case "model_ingestion_target_policy_unavailable", "model_ingestion_target_validator_unavailable" -> CATEGORY_RUNTIME;
+                default -> CATEGORY_MODEL_TARGET;
+            };
         }
 
         // Executor rejected rows as dirty data (S10DC-168): the source data must be fixed.

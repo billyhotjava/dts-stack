@@ -76,4 +76,30 @@ class ExecutionFailureClassifierTest {
         assertThat(ExecutionFailureClassifier.advice(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET))
             .contains("重试不会成功").contains("新表名");
     }
+    @Test
+    void tableAndColumnNamesCannotMakeAModelTargetConflictRetryable() {
+        for (String table : new String[] {
+            "public.ods_unavailable_test",
+            "schema_unavailable.ods_patent_register",
+            "public.model_ingestion_target_validator_unavailable"
+        }) {
+            String message = "自动建表失败: MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING：目标表 " + table + " 已登记为模型贴源表";
+            assertThat(ExecutionFailureClassifier.classify(message)).isEqualTo(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET);
+        }
+        assertThat(ExecutionFailureClassifier.classify(
+            "MODEL_INGESTION_TARGET_STRUCTURE_DRIFT: model_ingestion_target_validator_unavailable"))
+            .isEqualTo(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET);
+    }
+
+    @Test
+    void explicitUnavailableCodesStayRuntimeFailuresRegardlessOfDiagnosticText() {
+        for (String code : new String[] {
+            "MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE",
+            "MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE"
+        }) {
+            assertThat(ExecutionFailureClassifier.classify("自动建表失败: " + code + ": relation does not exist"))
+                .isEqualTo(ExecutionFailureClassifier.CATEGORY_RUNTIME);
+        }
+    }
+
 }
