@@ -62,4 +62,18 @@ class ExecutionFailureClassifierTest {
                 ExecutionFailureClassifier.CATEGORY_GOVERNANCE_LIMIT
             );
     }
+
+    @Test
+    void modelTargetRejectionsAreNotRetriedButAnUnreachablePolicyIs() {
+        String blocked = "自动建表失败: MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING：目标表 public.ods_patent_register 已登记为模型贴源表";
+        assertThat(ExecutionFailureClassifier.classify(blocked)).isEqualTo(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET);
+        assertThat(ExecutionFailureClassifier.classify("MODEL_INGESTION_TARGET_STRUCTURE_DRIFT: name：请核对模型版本"))
+            .isEqualTo(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET);
+        assertThat(ExecutionFailureClassifier.classify("MODEL_INGESTION_TARGET_POLICY_UNAVAILABLE：无法核实目标保护，请核对服务与数仓连接"))
+            .isEqualTo(ExecutionFailureClassifier.CATEGORY_RUNTIME);
+        assertThat(new IngestionProperties().getAutoRetry().getRetryableCategorySet())
+            .doesNotContain(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET);
+        assertThat(ExecutionFailureClassifier.advice(ExecutionFailureClassifier.CATEGORY_MODEL_TARGET))
+            .contains("重试不会成功").contains("新表名");
+    }
 }

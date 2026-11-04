@@ -66,8 +66,17 @@ public class PlatformInfraClient {
         JsonNode body=response.getBody();
         if(!response.getStatusCode().is2xxSuccessful() || body==null ||
             !body.path("data").path("structureMutationAllowed").asBoolean(false)) {
-            throw new IllegalStateException("MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING：目标由建模管理，请绑定已物化贴源表；接入任务不能自行变更其结构");
+            throw new IllegalStateException("MODEL_INGESTION_MANAGED_TARGET_REQUIRES_BINDING：目标表 " + targetNames(targets) +
+                " 已登记为模型贴源表，请在任务中绑定该模型，或改用未被模型使用的新表名；接入任务不能自行变更其结构");
         }
+    }
+
+    private static String targetNames(JsonNode request) {
+        List<String> names = new ArrayList<>();
+        for (JsonNode target : request.path("targets")) {
+            names.add(target.path("schema").asText() + "." + target.path("table").asText());
+        }
+        return String.join("、", names);
     }
 
     public void validateModelIngestionTarget(JsonNode target) {

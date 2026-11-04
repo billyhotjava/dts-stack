@@ -34,8 +34,30 @@ public class ModelTargetGuard {
                 request.put("dataSourceId",task.getDestinationConfig().path(key).asText());break;
             }
         }
-        request.putArray("targets").addObject().put("database",connection.getCatalog()).put("schema",schema).put("table",table);
+        var target=request.putArray("targets").addObject().put("database",connection.getCatalog()).put("schema",schema).put("table",table);
+        describeRelation(connection,schema,table,target);
         platform.requireUnmanagedModelTargets(request);
+    }
+
+    /**
+     * Tells the platform which table currently holds the name, so a model that was archived after its table was
+     * dropped stops protecting the name. Only PostgreSQL targets are inspected; others keep the strict rule.
+     */
+    private static void describeRelation(Connection connection,String schema,String table,
+        com.fasterxml.jackson.databind.node.ObjectNode target) throws java.sql.SQLException {
+        var metadata=connection.getMetaData();
+        String product=metadata==null ? null : metadata.getDatabaseProductName();
+        if(product==null || !product.toLowerCase(Locale.ROOT).contains("postgres")) return;
+        try(var query=connection.prepareStatement("""
+            select c.oid::bigint from pg_catalog.pg_class c join pg_catalog.pg_namespace n on n.oid=c.relnamespace
+             where n.nspname=? and c.relname=?
+            """)) {
+            query.setString(1,schema);query.setString(2,table);
+            try(var rows=query.executeQuery()) {
+                if(rows.next()) target.put("objectId",rows.getLong(1));
+                target.put("relationInspected",true);
+            }
+        }
     }
 
     public void validate(IngestionTask task, Connection connection, String schema, String table,

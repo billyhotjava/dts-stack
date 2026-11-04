@@ -13,6 +13,8 @@ public final class ExecutionFailureClassifier {
     public static final String CATEGORY_GOVERNANCE_LIMIT = "GOVERNANCE_LIMIT";
     public static final String CATEGORY_GOVERNANCE_QUEUE_TIMEOUT = "GOVERNANCE_QUEUE_TIMEOUT";
     public static final String CATEGORY_RUNTIME = "RUNTIME_ERROR";
+    /** The target is owned by a model or no longer matches its binding; the same run fails again until it is reconfigured. */
+    public static final String CATEGORY_MODEL_TARGET = "MODEL_TARGET_ERROR";
 
     private ExecutionFailureClassifier() {}
 
@@ -25,6 +27,12 @@ public final class ExecutionFailureClassifier {
         String apiRuntimeCategory = classifyApiRuntime(text);
         if (apiRuntimeCategory != null) {
             return apiRuntimeCategory;
+        }
+
+        // A model target rejection depends on the task's target and the model's state, so retrying cannot pass.
+        // Only an unreachable policy or validator ("..._UNAVAILABLE") is transient and stays a runtime error.
+        if (containsAny(text, "model_ingestion_") && !containsAny(text, "_unavailable")) {
+            return CATEGORY_MODEL_TARGET;
         }
 
         // Executor rejected rows as dirty data (S10DC-168): the source data must be fixed.
@@ -98,6 +106,7 @@ public final class ExecutionFailureClassifier {
             case CATEGORY_DATA_QUALITY -> "请检查源数据字段类型、空值与格式是否符合目标表定义。";
             case CATEGORY_GOVERNANCE_LIMIT -> "触发治理策略限制，请调整并发上限、执行窗口或降低调度频率。";
             case CATEGORY_GOVERNANCE_QUEUE_TIMEOUT -> "治理队列等待超时，请扩容执行资源或提升并发配额。";
+            case CATEGORY_MODEL_TARGET -> "目标表由建模管理或与绑定的模型不一致，重试不会成功。请绑定对应的贴源模型、改用未被模型使用的新表名，或核对模型版本与字段映射。";
             default -> "请查看节点日志定位异常并重试，必要时执行整批重跑。";
         };
     }

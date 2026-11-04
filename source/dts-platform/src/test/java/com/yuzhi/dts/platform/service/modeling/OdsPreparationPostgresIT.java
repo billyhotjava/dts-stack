@@ -39,7 +39,7 @@ class OdsPreparationPostgresIT {
         schema="qa_f2_"+UUID.randomUUID().toString().replace("-","");
         try(var c=open();var s=c.createStatement()) {
             s.execute("create schema "+schema);s.execute("set search_path to "+schema);
-            s.execute("create table modeling_model_spec(id uuid primary key,tenant_id text,model_type text,layer text)");
+            s.execute("create table modeling_model_spec(id uuid primary key,tenant_id text,model_type text,layer text,status text)");
             s.execute("create table modeling_model_release_candidate(id uuid primary key,tenant_id text,execution_target_key text)");
             var db=DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(c));
             db.setDefaultSchemaName(schema);db.setLiquibaseSchemaName(schema);
@@ -154,6 +154,31 @@ class OdsPreparationPostgresIT {
         assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isFalse();
         jdbc.update("update modeling_physical_relation_observation set verified=false");
         assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isTrue();
+    }
+    @Test void archivedModelKeepsItsRegisteredTableButReleasesTheNameOnceThatTableIsGone() {
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
+        assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
+        assertThat(allowed(true,10L)).isFalse();
+        assertThat(allowed(true,null)).isTrue();
+        assertThat(allowed(true,11L)).isTrue();
+        assertThat(allowed(null,null)).isFalse();
+        jdbc.update("update modeling_model_spec set status='PUBLISHED' where id=?",model);
+        assertThat(allowed(true,null)).isFalse();
+        assertThat(allowed(true,11L)).isFalse();
+    }
+    @Test void archivedModelEvidenceWithoutRegistrationReleasesAnInspectedName() {
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',model_type='SOURCE',layer='ODS',status='ARCHIVED' where id=?",model);
+        jdbc.update("update modeling_model_release_candidate set tenant_id='tenant',execution_target_key='pg-main' where id=?",candidate);
+        jdbc.update("insert into modeling_physical_relation_observation values (?,?,'tenant','f2_ods_probe',?,'ods_probe',true,true)",model,candidate,schema);
+        assertThat(allowed(true,null)).isTrue();
+        assertThat(allowed(true,12L)).isTrue();
+        assertThat(allowed(null,null)).isFalse();
+        jdbc.update("update modeling_model_spec set status='PUBLISHED' where id=?",model);
+        assertThat(allowed(true,null)).isFalse();
+    }
+    private boolean allowed(Boolean inspected,Long objectId) {
+        var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe",inspected,objectId);
+        return policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed();
     }
     private OdsManagedTargetPolicy policy() {
         var config=mock(com.yuzhi.dts.platform.service.etl.DbtConfigService.class);
