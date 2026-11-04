@@ -51,6 +51,7 @@ class OdsPreparationPostgresIT {
         jdbc.update("insert into modeling_model_spec(id) values (?)",model);
         jdbc.update("insert into modeling_model_release_candidate(id) values (?)",candidate);
         registry=new OdsPreparationRepository(jdbc);
+        jdbc.execute("create table modeling_ods_rebuild(id uuid primary key,target_id uuid references modeling_ods_target(id),state text)");
         jdbc.execute("create table modeling_physical_relation_observation(model_spec_id uuid,release_candidate_id uuid,tenant_id text,database_name text,schema_name text,identifier text,verified boolean,relation_exists boolean)");
         var factory=mock(DbtTargetConnectionFactory.class);
         var runtime=new DbtTargetConnectionFactory.RuntimeTarget(source,"f2_ods_probe",schema,"postgres",url,user,password,"credential-v1");
@@ -116,6 +117,48 @@ class OdsPreparationPostgresIT {
         assertThat(target().dataState()).isEqualTo("EXISTING_UNVERIFIED");
         assertThat(target().physicalVersion()).isNotEqualTo(before.physicalVersion());
         assertThatThrownBy(()->registry.confirmData(before.id(),"f1","owner")).hasMessageContaining("ODS_DATA_CONFIRMATION_STALE");
+    }
+    @Test void newModelTakesOverTheNameOfADeletedModelWhoseTableIsGone() {
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
+        assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
+        var old=target();
+        var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
+        assertThat(old.ownerArchived()).isTrue();
+        assertThat(old.releasedFor("tenant",successor,"pg-main",null)).isTrue();
+        assertThat(old.releasedFor("tenant",successor,"pg-main",10L)).isFalse();
+        assertThat(old.releasedFor("tenant",model,"pg-main",null)).isFalse();
+        assertThat(old.releasedFor("other",successor,"pg-main",null)).isFalse();
+        // CREATE reservation of the successor, then the created table
+        assertThat(claim("tenant",successor,null,"f0","WAITING_INGESTION")).isTrue();
+        var reserved=target();
+        assertThat(reserved.id()).isEqualTo(old.id());
+        assertThat(reserved.modelId()).isEqualTo(successor);
+        assertThat(reserved.objectId()).isNull();
+        assertThat(reserved.dataState()).isEqualTo("WAITING_INGESTION");
+        assertThat(reserved.physicalVersion()).isNotEqualTo(old.physicalVersion());
+        assertThat(reserved.ownerArchived()).isFalse();
+        assertThat(claim("tenant",successor,11L,"f1","EXISTING_UNVERIFIED")).isTrue();
+        assertThat(target().physicalVersion()).isEqualTo(reserved.physicalVersion());
+        assertThat(target().dataState()).isEqualTo("WAITING_INGESTION");
+        // the old owner cannot take it back
+        assertThat(claim("tenant",model,11L,"f1","READY_INGESTED")).isFalse();
+    }
+    @Test void deletedModelKeepsTheNameWhileItsTableRemainsOrIsBeingRebuilt() {
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
+        assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
+        var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
+        assertThat(claim("tenant",successor,10L,"f1","EXISTING_UNVERIFIED")).isFalse();
+        assertThat(claim("other",successor,null,"f0","WAITING_INGESTION")).isFalse();
+        jdbc.update("insert into modeling_ods_rebuild(id,target_id,state) values (?,?,'ACTIVE')",UUID.randomUUID(),target().id());
+        assertThat(claim("tenant",successor,null,"f0","WAITING_INGESTION")).isFalse();
+        assertThat(target().modelId()).isEqualTo(model);
+    }
+    @Test void liveOwnerKeepsTheNameEvenWhenItsTableIsGone() {
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='PUBLISHED' where id=?",model);
+        assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
+        var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
+        assertThat(target().releasedFor("tenant",successor,"pg-main",null)).isFalse();
+        assertThat(claim("tenant",successor,null,"f0","WAITING_INGESTION")).isFalse();
     }
     @Test void initialCreationKeepsReservedPhysicalGenerationAndWaitsForIngestion() {
         assertThat(claim("tenant",model,null,"f0","WAITING_INGESTION")).isTrue();

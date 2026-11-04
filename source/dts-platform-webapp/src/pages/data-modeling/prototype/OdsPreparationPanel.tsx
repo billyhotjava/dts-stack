@@ -20,6 +20,8 @@ const REASONS: Record<string, string> = {
  ODS_TARGET_REBUILDING: "本表或依赖表正在重建，请继续原重建作业",
 	ODS_TARGET_OWNERSHIP_REQUIRED: "该表尚未确认管理归属，请由数仓管理员核对后接管",
 	ODS_PHYSICAL_OBJECT_CHANGED: "实际表已被替换，请重新核对管理归属和数据",
+	ODS_TARGET_ALREADY_OWNED: "该表已登记给另一个模型。若原模型已删除，请先删除或改名这张旧表再构建；否则请改用新表名",
+	ODS_TARGET_DUPLICATE: "同一批次里有多个模型使用这张表",
 	ODS_TARGET_REQUIRES_ORDINARY_TABLE: "目标不是普通表，需人工处理",
 };
 export function OdsPreparationPanel({

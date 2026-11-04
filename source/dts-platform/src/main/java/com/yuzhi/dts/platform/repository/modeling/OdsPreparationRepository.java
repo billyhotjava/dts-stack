@@ -32,7 +32,38 @@ public class OdsPreparationRepository {
             String fingerprint,
             UUID physicalVersion,
             String dataState,
-            String confirmedBy) {}
+            String confirmedBy,
+            boolean ownerArchived) {
+        public Target(
+                UUID id,
+                String tenantId,
+                UUID modelId,
+                UUID dataSourceId,
+                String executionTargetKey,
+                String database,
+                String schema,
+                String table,
+                Long objectId,
+                String fingerprint,
+                UUID physicalVersion,
+                String dataState,
+                String confirmedBy) {
+            this(id, tenantId, modelId, dataSourceId, executionTargetKey, database, schema, table, objectId,
+                    fingerprint, physicalVersion, dataState, confirmedBy, false);
+        }
+
+        /**
+         * A deleted model keeps its name only while its own table is still there. Once that table is gone or replaced,
+         * another model of the same tenant and execution target may take the name over.
+         */
+        public boolean releasedFor(String tenant, UUID model, String executionKey, Long currentObjectId) {
+            return ownerArchived
+                    && tenant.equals(tenantId)
+                    && executionKey.equals(executionTargetKey)
+                    && !model.equals(modelId)
+                    && (objectId == null || !objectId.equals(currentObjectId));
+        }
+    }
 
     public List<Target> targets(
             UUID sourceId, String database, String schema, List<String> tables) {
@@ -42,8 +73,10 @@ public class OdsPreparationRepository {
         return new NamedParameterJdbcTemplate(jdbc)
                 .query(
                         """
-select * from modeling_ods_target where data_source_id=:source and database_name=:database
-  and schema_name=:schema and identifier in (:tables)
+select t.*, exists(select 1 from modeling_model_spec m
+    where m.id=t.model_spec_id and m.tenant_id=t.tenant_id and m.status='ARCHIVED') as owner_archived
+  from modeling_ods_target t where t.data_source_id=:source and t.database_name=:database
+  and t.schema_name=:schema and t.identifier in (:tables)
 """,
                         Map.of(
                                 "source",
@@ -68,7 +101,8 @@ select * from modeling_ods_target where data_source_id=:source and database_name
                                         r.getString("schema_fingerprint"),
                                         r.getObject("physical_version", UUID.class),
                                         r.getString("data_state"),
-                                        r.getString("confirmed_by")));
+                                        r.getString("confirmed_by"),
+                                        r.getBoolean("owner_archived")));
     }
 
     @org.springframework.transaction.annotation.Transactional
@@ -90,15 +124,26 @@ insert into modeling_ods_target(id,tenant_id,model_spec_id,data_source_id,execut
   database_name,schema_name,identifier,object_id,schema_fingerprint,physical_version,data_state,confirmed_by,updated_at)
 values (?,?,?,?,?,?,?,?,?,?,?, ?,?,current_timestamp)
 on conflict(data_source_id,database_name,schema_name,identifier) do update
-  set object_id=excluded.object_id,schema_fingerprint=excluded.schema_fingerprint,updated_at=current_timestamp,
-      physical_version=case when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
+  set model_spec_id=excluded.model_spec_id,
+      object_id=excluded.object_id,schema_fingerprint=excluded.schema_fingerprint,updated_at=current_timestamp,
+      physical_version=case when modeling_ods_target.model_spec_id<>excluded.model_spec_id then excluded.physical_version
+        when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
         then excluded.physical_version else modeling_ods_target.physical_version end,
-      data_state=case when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
+      data_state=case when modeling_ods_target.model_spec_id<>excluded.model_spec_id then excluded.data_state
+        when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
         then 'EXISTING_UNVERIFIED' else modeling_ods_target.data_state end,
-      confirmed_by=case when modeling_ods_target.object_id is distinct from excluded.object_id then null else modeling_ods_target.confirmed_by end,
-      confirmed_at=case when modeling_ods_target.object_id is distinct from excluded.object_id then null else modeling_ods_target.confirmed_at end
-  where modeling_ods_target.tenant_id=excluded.tenant_id and modeling_ods_target.model_spec_id=excluded.model_spec_id
+      confirmed_by=case when modeling_ods_target.model_spec_id<>excluded.model_spec_id then excluded.confirmed_by
+        when modeling_ods_target.object_id is distinct from excluded.object_id then null else modeling_ods_target.confirmed_by end,
+      confirmed_at=case when modeling_ods_target.model_spec_id<>excluded.model_spec_id
+        or modeling_ods_target.object_id is distinct from excluded.object_id then null else modeling_ods_target.confirmed_at end
+  where modeling_ods_target.tenant_id=excluded.tenant_id
     and modeling_ods_target.execution_target_key=excluded.execution_target_key
+    and (modeling_ods_target.model_spec_id=excluded.model_spec_id
+      -- takeover: the old owner is deleted and the table it registered is gone or replaced
+      or ((modeling_ods_target.object_id is null or modeling_ods_target.object_id is distinct from excluded.object_id)
+        and exists(select 1 from modeling_model_spec m where m.id=modeling_ods_target.model_spec_id
+          and m.tenant_id=modeling_ods_target.tenant_id and m.status='ARCHIVED')
+        and not exists(select 1 from modeling_ods_rebuild j where j.target_id=modeling_ods_target.id and j.state='ACTIVE')))
 """,
                         UUID.randomUUID(),
                         tenant,

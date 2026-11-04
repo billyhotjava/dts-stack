@@ -180,6 +180,13 @@ public class OdsPreparationService {
                             .filter(t -> t.table().equals(name))
                             .findFirst()
                             .orElse(null);
+            // A deleted model whose table is gone (or replaced) no longer holds the name; plan as a new target.
+            if (ownership != null
+                    && ownership.releasedFor(
+                            tenant,
+                            node.model().id(),
+                            properties.getExecutionTargetKey(),
+                            observed.structure().objectId())) ownership = null;
             List<OdsSchemaDiff.Column> expected = columns(node.model(), node.implementation(), implementations);
             if ((ownership == null || ownership.objectId() == null) && duplicates.get(name) == 1) {
                 var recovered = recoverOwnCreation(tenant, node, target, name, observed, expected);

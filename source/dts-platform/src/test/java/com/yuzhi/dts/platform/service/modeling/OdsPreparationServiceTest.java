@@ -140,6 +140,24 @@ class OdsPreparationServiceTest {
             new OdsSchemaDiff.Table(true,"TABLE",10L,List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE",null)),List.of()));
         assertThat(service.preview("tenant",List.of(node)).getFirst().blockers()).contains("ODS_PHYSICAL_OBJECT_CHANGED");
     }
+    @Test void aDeletedModelWhoseTableIsGoneNoLongerHoldsTheName() {
+        when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
+            UUID.randomUUID(),"tenant",UUID.randomUUID(),sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),UUID.randomUUID(),"READY_INGESTED","actor",true)));
+        var preview=service.preview("tenant",List.of(node)).getFirst();
+        assertThat(preview.blockers()).isEmpty();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.CREATE);
+        assertThat(preview.managed()).isFalse();
+    }
+    @Test void aDeletedModelWhoseTableRemainsStillHoldsTheName() {
+        when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
+            UUID.randomUUID(),"tenant",UUID.randomUUID(),sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),UUID.randomUUID(),"READY_INGESTED","actor",true)));
+        observed=new OdsTargetSchemaInspector.Observation("warehouse","public","ods_probe","c".repeat(64),Instant.EPOCH,
+            new OdsSchemaDiff.Table(true,"TABLE",10L,List.of(new OdsSchemaDiff.Column("name","text",true,false,"NONE",null)),List.of()));
+        var preview=service.preview("tenant",List.of(node)).getFirst();
+        assertThat(preview.managed()).isFalse();
+        assertThat(preview.action()).isEqualTo(OdsSchemaDiff.Action.BLOCKED);
+        assertThat(preview.blockers()).isNotEmpty();
+    }
     @Test void aDifferentTenantOrModelDoesNotBecomeTheOwner() {
         when(registry.targets(any(),anyString(),anyString(),anyList())).thenReturn(List.of(new OdsPreparationRepository.Target(
             UUID.randomUUID(),"other",UUID.randomUUID(),sourceId,"pg-main","warehouse","public","ods_probe",10L,"c".repeat(64),UUID.randomUUID(),"READY_CONFIRMED","actor")));
