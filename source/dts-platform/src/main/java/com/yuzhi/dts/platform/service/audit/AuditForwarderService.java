@@ -347,6 +347,8 @@ public class AuditForwarderService {
 
     private boolean isSuccessfulRead(PendingAuditEvent event) {
         if (event == null || !"SUCCESS".equalsIgnoreCase(event.result) || !isReadLike(event)) return false;
+        // POST queries carry conditions in their body, which is deliberately absent from the read fingerprint.
+        if (StringUtils.hasText(event.httpMethod) && !"GET".equalsIgnoreCase(event.httpMethod)) return false;
         String action = defaultString(event.action, "").toLowerCase(Locale.ROOT);
         return !"EXPORT".equalsIgnoreCase(event.operationType) && !"DOWNLOAD".equalsIgnoreCase(event.operationType)
             && !action.contains("导出") && !action.contains("下载") && !action.contains("export") && !action.contains("download");

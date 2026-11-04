@@ -1,0 +1,64 @@
+{
+  "browser": "external Chrome/156.0.8078.79",
+  "cdp": "127.0.0.1:9458",
+  "account": "xiezm",
+  "login": "PASS",
+  "landed": "https://bi.test.yuzhicloud.com/#/workbench",
+  "requests": [
+    {
+      "path": "/api/session/status",
+      "status": 200
+    },
+    {
+      "path": "/api/keycloak/auth/login",
+      "status": 200
+    },
+    {
+      "path": "/api/keycloak/localization/zh-CN",
+      "status": 200
+    },
+    {
+      "path": "/api/menu/tree",
+      "status": 200
+    },
+    {
+      "path": "/api/menu/tree",
+      "status": 200
+    },
+    {
+      "path": "/api/workbench/audit",
+      "status": 200
+    },
+    {
+      "path": "/api/catalog/domains/tree",
+      "status": 200
+    },
+    {
+      "path": "/api/directory/orgs",
+      "status": 200
+    },
+    {
+      "path": "/api/directory/users",
+      "status": 200
+    },
+    {
+      "path": "/bi/api/screens",
+      "status": 200
+    },
+    {
+      "path": "/api/workbench/leader-overview",
+      "status": 200
+    }
+  ],
+  "model_workbench": "NOT_COMPLETED: page navigation redirected or timed out",
+  "patched_build": "NOT_DEPLOYED",
+  "secrets_saved": false,
+  "admin": {
+    "origin": "https://biadmin.test.yuzhicloud.com",
+    "account": "auditadmin",
+    "login": "PASS",
+    "landed": "/admin/audit",
+    "audit_table_visible": true,
+    "unclassified_visible_on_current_deployment": true
+  }
+}

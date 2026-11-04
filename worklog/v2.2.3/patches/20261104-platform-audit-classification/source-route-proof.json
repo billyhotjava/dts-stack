@@ -1,0 +1,500 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/modeling/authorization",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+    "mapping": "/api/modeling/authorization"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/workbench",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelWorkbenchCatalogResource.java",
+    "mapping": "/api/modeling/model-specs/workbench"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/access-capabilities",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+    "mapping": "/api/modeling/model-specs/access-capabilities"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/implementation/capabilities",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelLifecycleResource.java",
+    "mapping": "/api/modeling/model-specs/implementation/capabilities"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/similar",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+    "mapping": "/api/modeling/model-specs/similar"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/build-status",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDeliveryStatusResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/build-status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/lifecycle",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelLifecycleResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/lifecycle"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/definition-inputs",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/definition-inputs"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/modeling/model-specs/{uuid}/definition-inputs",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDefinitionInputsResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/definition-inputs"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/authoring-context",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAuthoringDraftResource.java",
+    "mapping": "/api/modeling/model-specs/{modelSpecId}/authoring-context"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-specs/{uuid}/authoring-drafts",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelAuthoringDraftResource.java",
+    "mapping": "/api/modeling/model-specs/{modelSpecId}/authoring-drafts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/data-registration",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDataRegistrationResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/data-registration"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/delivery-status",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelDeliveryStatusResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/delivery-status"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/access-grants",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/access-grants"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/access-candidates",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelingAccessResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/access-candidates"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/serving-sync",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogModelSemanticSyncResource.java",
+    "mapping": "/api/modeling/model-specs/{modelSpecId}/serving-sync"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-specs/upstream-availability",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+    "mapping": "/api/modeling/model-specs/upstream-availability"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-specs/upstream-fields",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelInputInspectionResource.java",
+    "mapping": "/api/modeling/model-specs/upstream-fields"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-specs/creation-context",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+    "mapping": "/api/modeling/model-specs/creation-context"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/modeling/model-specs/{uuid}",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+    "mapping": "/api/modeling/model-specs/{id}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-specs/{uuid}/archive",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/archive"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/data-marts",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DataMartResource.java",
+    "mapping": "/api/modeling/data-marts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/subject-domains",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/SubjectDomainResource.java",
+    "mapping": "/api/modeling/subject-domains"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/warehouse-layers",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehouseLayerResource.java",
+    "mapping": "/api/modeling/warehouse-layers"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehousePlanResource.java",
+    "mapping": "/api/modeling/warehouse-plans"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans/{uuid}",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehousePlanResource.java",
+    "mapping": "/api/modeling/warehouse-plans/{id}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans/{uuid}/baseline/sources",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehousePlanResource.java",
+    "mapping": "/api/modeling/warehouse-plans/{id}/baseline/sources"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans/{uuid}/baseline/categories",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehousePlanResource.java",
+    "mapping": "/api/modeling/warehouse-plans/{id}/baseline/categories"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/warehouse-plans/{uuid}/relationship-graph",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/WarehousePlanResource.java",
+    "mapping": "/api/modeling/warehouse-plans/{id}/relationship-graph"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/progress",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/progress"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/checks",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/checks"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/progress/build",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/progress/build"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/materializations",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/materializations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/{uuid}",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/{candidateId}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/{uuid}/publication/retry",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/{candidateId}/publication/retry"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/{uuid}/rollback",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/{candidateId}/rollback"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/build-waits/cancel",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/build-waits/cancel"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/workspace",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/workspace"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/workspace/scope",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/workspace/scope"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/{uuid}/release-candidates/build-workspace",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelReleaseCandidateResource.java",
+    "mapping": "/api/modeling/plans/{planId}/release-candidates/build-workspace"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/{uuid}/execution-bindings/workspace",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlanExecutionBindingResource.java",
+    "mapping": "/api/modeling/plans/{planId}/execution-bindings/workspace"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/plans/{uuid}/execution-bindings/publications",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlanExecutionDeploymentResource.java",
+    "mapping": "/api/modeling/plans/{planId}/execution-bindings/publications"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/execution-bindings/deploy",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlanExecutionDeploymentResource.java",
+    "mapping": "/api/modeling/plans/{planId}/execution-bindings/deploy"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/execution-bindings/{uuid}/enable",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlanExecutionDeploymentResource.java",
+    "mapping": "/api/modeling/plans/{planId}/execution-bindings/{bindingId}/enable"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/plans/{uuid}/execution-bindings/{uuid}/runs",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/PlanExecutionBindingResource.java",
+    "mapping": "/api/modeling/plans/{planId}/execution-bindings/{bindingId}/runs"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportInspectionJobResource.java",
+    "mapping": "/api/modeling/model-spec-imports/dbt/inspection-jobs"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportInspectionJobResource.java",
+    "mapping": "/api/modeling/model-spec-imports/dbt/inspection-jobs"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs/{uuid}",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportInspectionJobResource.java",
+    "mapping": "/api/modeling/model-spec-imports/dbt/inspection-jobs/{id}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/dbt/inspection-jobs/{uuid}/result",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportInspectionJobResource.java",
+    "mapping": "/api/modeling/model-spec-imports/dbt/inspection-jobs/{id}/result"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/dbt/preview-jobs"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/dbt/preview-jobs"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/dbt/preview-jobs/{uuid}",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/dbt/preview-jobs/{jobId}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-spec-imports/configurations",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/configurations"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/delivery-history",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+    "mapping": "/api/modeling/model-spec-imports/delivery-history"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/key-mappings",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/key-mappings"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/{uuid}",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/{runId}"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/{uuid}/apply",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/{runId}/apply"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-spec-imports/dbt/apply",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/dbt/apply"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-spec-imports/resets/preview",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResetResource.java",
+    "mapping": "/api/modeling/model-spec-imports/resets/preview"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-spec-imports/{uuid}/delivery",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelImportBatchDeliveryResource.java",
+    "mapping": "/api/modeling/model-spec-imports/{runId}/delivery"
+  },
+  {
+    "method": "POST",
+    "path": "/api/modeling/model-spec-imports/{uuid}/retry",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelSpecImportResource.java",
+    "mapping": "/api/modeling/model-spec-imports/{runId}/retry"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks/{number}/revisions",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/tasks/{id}/revisions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks/{number}/executions",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/tasks/{id}/executions"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/tasks/{number}/executions/{number}/logs",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/tasks/{id}/executions/{executionId}/logs"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ingestion/files/upload-and-parse",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/files/upload-and-parse"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ingestion/tasks",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/tasks"
+  },
+  {
+    "method": "PUT",
+    "path": "/api/ingestion/tasks/{number}",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/tasks/{id}"
+  },
+  {
+    "method": "DELETE",
+    "path": "/api/ingestion/tasks/{number}",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/tasks/{id}"
+  },
+  {
+    "method": "POST",
+    "path": "/api/ingestion/tasks/{number}/execute/async",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/tasks/{id}/execute/async"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/api/contract",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/api/contract"
+  },
+  {
+    "method": "GET",
+    "path": "/api/ingestion/access/default-policy",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/IngestionTaskProxyResource.java",
+    "mapping": "/api/ingestion/access/default-policy"
+  },
+  {
+    "method": "GET",
+    "path": "/api/sql/v2/executions/{uuid}/meta",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlIdeExecutionController.java",
+    "mapping": "/api/sql/v2/executions/{id}/meta"
+  },
+  {
+    "method": "GET",
+    "path": "/api/sql/v2/executions/{uuid}/page",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlIdeExecutionController.java",
+    "mapping": "/api/sql/v2/executions/{id}/page"
+  },
+  {
+    "method": "GET",
+    "path": "/api/sql/v2/history",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/sql/SqlIdeResource.java",
+    "mapping": "/api/sql/v2/history"
+  },
+  {
+    "method": "GET",
+    "path": "/api/catalog/tag-categories",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogTagResource.java",
+    "mapping": "/api/catalog/tag-categories"
+  },
+  {
+    "method": "GET",
+    "path": "/api/catalog/tags",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogTagResource.java",
+    "mapping": "/api/catalog/tags"
+  },
+  {
+    "method": "GET",
+    "path": "/api/catalog/asset-tags",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogTagResource.java",
+    "mapping": "/api/catalog/asset-tags"
+  },
+  {
+    "method": "POST",
+    "path": "/api/catalog/governance-workbench/classification-facts",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/catalog/CatalogGovernanceWorkbenchResource.java",
+    "mapping": "/api/catalog/governance-workbench/classification-facts"
+  },
+  {
+    "method": "GET",
+    "path": "/api/catalog/sync/pipelines",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogSyncResource.java",
+    "mapping": "/api/catalog/sync/pipelines"
+  },
+  {
+    "method": "GET",
+    "path": "/api/catalog/sync/config",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/CatalogSyncResource.java",
+    "mapping": "/api/catalog/sync/config"
+  },
+  {
+    "method": "GET",
+    "path": "/api/infra/jdbc-drivers",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/infra/InfraJdbcDriverResource.java",
+    "mapping": "/api/infra/jdbc-drivers"
+  },
+  {
+    "method": "GET",
+    "path": "/api/directory/users/resolve",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/DirectoryResource.java",
+    "mapping": "/api/directory/users/resolve"
+  },
+  {
+    "method": "GET",
+    "path": "/api/modeling/model-specs/{uuid}/ingestion-target",
+    "controller": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/web/rest/ModelIngestionTargetResource.java",
+    "mapping": "/api/modeling/model-specs/{id}/ingestion-target"
+  }
+]

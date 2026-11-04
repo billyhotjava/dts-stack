@@ -1823,6 +1823,14 @@
               "supportsFlow": false
             },
             {
+              "code": "MODELING_DIMENSION_DEFINITION_RESTORE",
+              "display": "恢复业务维度",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
               "code": "MODELING_DIMENSION_DEFINITION_RETIRE",
               "display": "停用业务维度",
               "phases": [

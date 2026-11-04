@@ -1,0 +1,14 @@
+Changes: 12 files, 9 symbols
+Affected processes: 0
+Risk level: low
+
+Changed symbols:
+  Class AuditForwarderService → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Method isSuccessfulRead → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java
+  Class PlatformHttpAuditCatalog → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/PlatformHttpAuditCatalog.java
+  Property ROUTES → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/PlatformHttpAuditCatalog.java
+  Method route → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/PlatformHttpAuditCatalog.java
+  Method apply → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/PlatformHttpAuditCatalog.java
+  Method queryFingerprint → source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/PlatformHttpAuditCatalog.java
+  Class PlatformAuditRepairTest → source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/audit/PlatformAuditRepairTest.java
+  Method reviewedRequestsHaveRegisteredSemanticCodes → source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/audit/PlatformAuditRepairTest.java

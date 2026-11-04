@@ -53,8 +53,8 @@ class PlatformAuditRepairTest {
     }
     @ParameterizedTest @CsvSource({
         "GET,/api/modeling/model-specs,PLATFORM_MODEL_SPEC_LIST,QUERY",
-        "GET,/api/modeling/model-specs/123,PLATFORM_MODEL_SPEC_VIEW,QUERY",
-        "GET,/api/modeling/model-specs/123/revisions/4,PLATFORM_MODEL_SPEC_REVISION_VIEW,QUERY",
+        "GET,/api/modeling/model-specs/00000001-1111-4111-8111-111111111111,PLATFORM_MODEL_SPEC_VIEW,QUERY",
+        "GET,/api/modeling/model-specs/00000001-1111-4111-8111-111111111111/revisions/4,PLATFORM_MODEL_SPEC_REVISION_VIEW,QUERY",
         "POST,/api/modeling/model-specs/workbench-summaries,PLATFORM_MODEL_SUMMARY_QUERY,QUERY",
         "GET,/api/sql/saved-queries,PLATFORM_SQL_SAVED_QUERY_LIST,QUERY",
         "GET,/api/etl/dbt/sync/status,PLATFORM_DBT_SYNC_STATUS,QUERY",

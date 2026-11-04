@@ -1,0 +1,667 @@
+[
+  {
+    "hits": 606,
+    "last_seen": "2026-11-04T13:04:48.537619+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/authorization",
+    "operation_name": "查看authorization"
+  },
+  {
+    "hits": 276,
+    "last_seen": "2026-11-04T13:03:48.372359+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/progress",
+    "operation_name": "发布plans"
+  },
+  {
+    "hits": 192,
+    "last_seen": "2026-11-04T13:02:02.62762+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/checks",
+    "operation_name": "发布plans"
+  },
+  {
+    "hits": 121,
+    "last_seen": "2026-11-04T13:04:34.489408+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/data-marts",
+    "operation_name": "查看data-marts列表"
+  },
+  {
+    "hits": 117,
+    "last_seen": "2026-11-04T13:04:34.45027+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/subject-domains",
+    "operation_name": "查看subject-domains列表"
+  },
+  {
+    "hits": 103,
+    "last_seen": "2026-10-27T11:09:34.659466+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/tasks/{number}/executions/latest",
+    "operation_name": "查看任务"
+  },
+  {
+    "hits": 100,
+    "last_seen": "2026-11-04T13:04:34.499169+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/warehouse-layers",
+    "operation_name": "查看warehouse-layers"
+  },
+  {
+    "hits": 96,
+    "last_seen": "2026-11-04T13:04:34.461082+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/implementation/capabilities",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 95,
+    "last_seen": "2026-11-04T13:04:34.509316+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/warehouse-plans/{uuid}/baseline/sources",
+    "operation_name": "查看warehouse-plans列表"
+  },
+  {
+    "hits": 75,
+    "last_seen": "2026-11-02T20:53:45.292646+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/infra/data-source-selections",
+    "operation_name": "查看data-source-selections"
+  },
+  {
+    "hits": 63,
+    "last_seen": "2026-11-02T21:52:48.830415+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/tasks/list",
+    "operation_name": "查看任务列表"
+  },
+  {
+    "hits": 58,
+    "last_seen": "2026-11-02T21:52:48.79652+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/tasks/executions/governance-overview",
+    "operation_name": "查看任务"
+  },
+  {
+    "hits": 58,
+    "last_seen": "2026-11-02T21:52:48.814046+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/tasks/executions/observability",
+    "operation_name": "查看任务"
+  },
+  {
+    "hits": 56,
+    "last_seen": "2026-11-04T13:03:48.262597+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/lifecycle",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 43,
+    "last_seen": "2026-11-03T02:29:55.694369+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-specs/workbench-summaries",
+    "operation_name": "新增model-specs"
+  },
+  {
+    "hits": 43,
+    "last_seen": "2026-11-04T13:03:48.333929+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/build-status",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 40,
+    "last_seen": "2026-11-03T23:13:09.13021+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/plans/{uuid}/execution-bindings/workspace",
+    "operation_name": "查看plans"
+  },
+  {
+    "hits": 40,
+    "last_seen": "2026-11-03T23:13:09.147016+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/plans/{uuid}/execution-bindings/publications",
+    "operation_name": "查看plans"
+  },
+  {
+    "hits": 34,
+    "last_seen": "2026-11-03T02:24:33.428235+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/materialization-plans/preview",
+    "operation_name": "查询plans"
+  },
+  {
+    "hits": 32,
+    "last_seen": "2026-11-04T13:03:48.291852+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/authoring-context",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 30,
+    "last_seen": "2026-11-03T16:53:10.62828+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+    "operation_name": "查看model-spec-imports"
+  },
+  {
+    "hits": 30,
+    "last_seen": "2026-11-04T13:03:48.274677+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/definition-inputs",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 29,
+    "last_seen": "2026-11-04T13:03:13.307167+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-specs/upstream-availability",
+    "operation_name": "新增model-specs"
+  },
+  {
+    "hits": 27,
+    "last_seen": "2026-10-27T11:08:54.54147+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/templates",
+    "operation_name": "查看模板"
+  },
+  {
+    "hits": 27,
+    "last_seen": "2026-10-27T11:08:59.067145+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/ingestion/files/upload-and-parse",
+    "operation_name": "导入文件"
+  },
+  {
+    "hits": 27,
+    "last_seen": "2026-10-27T11:08:54.558258+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/connectors/capabilities",
+    "operation_name": "查看connectors"
+  },
+  {
+    "hits": 27,
+    "last_seen": "2026-10-27T11:08:54.559363+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/default-destination",
+    "operation_name": "查看default-destination"
+  },
+  {
+    "hits": 26,
+    "last_seen": "2026-11-02T10:47:41.84148+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/sql/saved-queries",
+    "operation_name": "保存saved-queries"
+  },
+  {
+    "hits": 24,
+    "last_seen": "2026-10-26T13:02:29.779208+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/ingestion/tasks",
+    "operation_name": "同步 ODS 映射"
+  },
+  {
+    "hits": 23,
+    "last_seen": "2026-11-03T22:28:35.223068+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/materializations",
+    "operation_name": "发布plans"
+  },
+  {
+    "hits": 22,
+    "last_seen": "2026-10-27T11:09:59.229366+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/etl/dbt/sync/status",
+    "operation_name": "同步dbt模型"
+  },
+  {
+    "hits": 21,
+    "last_seen": "2026-11-04T10:00:42.954742+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/warehouse-plans",
+    "operation_name": "查看warehouse-plans"
+  },
+  {
+    "hits": 19,
+    "last_seen": "2026-11-03T16:53:10.616201+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+    "operation_name": "查询model-spec-imports"
+  },
+  {
+    "hits": 18,
+    "last_seen": "2026-11-03T16:53:10.684982+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/delivery-history",
+    "operation_name": "查看model-spec-imports"
+  },
+  {
+    "hits": 18,
+    "last_seen": "2026-11-03T16:43:51.914275+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/dbt/inspection-jobs/{uuid}",
+    "operation_name": "查看model-spec-imports"
+  },
+  {
+    "hits": 16,
+    "last_seen": "2026-11-03T16:53:10.666442+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/warehouse-plans/{uuid}",
+    "operation_name": "查看warehouse-plans"
+  },
+  {
+    "hits": 16,
+    "last_seen": "2026-11-04T13:02:20.697014+08:00",
+    "http_method": "DELETE",
+    "request_uri": "/api/modeling/model-specs/{uuid}",
+    "operation_name": "删除model-specs"
+  },
+  {
+    "hits": 15,
+    "last_seen": "2026-10-27T11:09:34.725484+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/tasks/{number}",
+    "operation_name": "查看任务"
+  },
+  {
+    "hits": 14,
+    "last_seen": "2026-11-03T16:43:49.877369+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-spec-imports/dbt/inspection-jobs",
+    "operation_name": "新增model-spec-imports"
+  },
+  {
+    "hits": 14,
+    "last_seen": "2026-11-03T20:50:37.785666+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/tasks/{number}/executions",
+    "operation_name": "查看任务列表"
+  },
+  {
+    "hits": 13,
+    "last_seen": "2026-11-03T10:11:40.140471+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/{uuid}",
+    "operation_name": "发布plans"
+  },
+  {
+    "hits": 12,
+    "last_seen": "2026-11-04T13:04:52.615306+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/tasks/{number}/revisions",
+    "operation_name": "查看任务"
+  },
+  {
+    "hits": 12,
+    "last_seen": "2026-11-03T16:28:55.825564+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/dbt/preview-jobs/{uuid}",
+    "operation_name": "查询model-spec-imports"
+  },
+  {
+    "hits": 11,
+    "last_seen": "2026-11-03T16:43:51.962496+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/key-mappings",
+    "operation_name": "查看model-spec-imports"
+  },
+  {
+    "hits": 11,
+    "last_seen": "2026-11-03T16:43:51.943689+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/warehouse-plans/{uuid}/baseline/categories",
+    "operation_name": "查看warehouse-plans"
+  },
+  {
+    "hits": 11,
+    "last_seen": "2026-11-03T16:28:55.839572+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/{uuid}",
+    "operation_name": "查看model-spec-imports"
+  },
+  {
+    "hits": 11,
+    "last_seen": "2026-11-03T16:43:51.926126+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/dbt/inspection-jobs/{uuid}/result",
+    "operation_name": "查看model-spec-imports"
+  },
+  {
+    "hits": 10,
+    "last_seen": "2026-11-02T01:24:48.120602+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/sql/v2/executions/{uuid}/meta",
+    "operation_name": "查看v2"
+  },
+  {
+    "hits": 9,
+    "last_seen": "2026-11-03T16:28:53.784294+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-spec-imports/dbt/preview-jobs",
+    "operation_name": "查询model-spec-imports"
+  },
+  {
+    "hits": 9,
+    "last_seen": "2026-11-03T16:28:53.767485+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-spec-imports/configurations",
+    "operation_name": "新增model-spec-imports"
+  },
+  {
+    "hits": 8,
+    "last_seen": "2026-11-03T16:29:06.105161+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/{uuid}/apply",
+    "operation_name": "执行model-spec-imports"
+  },
+  {
+    "hits": 7,
+    "last_seen": "2026-11-04T13:01:52.581468+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-specs/upstream-fields",
+    "operation_name": "新增model-specs"
+  },
+  {
+    "hits": 6,
+    "last_seen": "2026-11-03T16:29:03.873478+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-spec-imports/dbt/apply",
+    "operation_name": "执行model-spec-imports"
+  },
+  {
+    "hits": 6,
+    "last_seen": "2026-11-03T18:49:21.809093+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/tasks/{number}/executions/{number}/logs",
+    "operation_name": "查看任务"
+  },
+  {
+    "hits": 4,
+    "last_seen": "2026-11-03T02:24:37.539761+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/structure-builds",
+    "operation_name": "发布plans"
+  },
+  {
+    "hits": 4,
+    "last_seen": "2026-11-03T10:11:40.166744+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-spec-imports/resets/preview",
+    "operation_name": "查询model-spec-imports"
+  },
+  {
+    "hits": 4,
+    "last_seen": "2026-11-02T10:46:53.787879+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/internal/modeling/governance-policy",
+    "operation_name": "查看modeling"
+  },
+  {
+    "hits": 4,
+    "last_seen": "2026-11-03T12:13:06.036738+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-spec-imports/{uuid}/delivery",
+    "operation_name": "查看model-spec-imports"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-11-03T22:41:56.777066+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/data-registration",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-11-03T22:22:46.629872+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/{uuid}/publication/retry",
+    "operation_name": "发布plans"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-11-03T22:41:48.650279+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/catalog/tag-categories",
+    "operation_name": "查看tag-categories"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-11-03T22:41:48.666222+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/catalog/tags",
+    "operation_name": "查看tags列表"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-11-02T01:24:37.927721+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/development/scripts",
+    "operation_name": "查看scripts"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-10-26T13:20:29.222855+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/sql-models/batch-import",
+    "operation_name": "模型字段草稿同步"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-11-03T22:41:56.768212+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/delivery-status",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-10-27T11:09:14.076218+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/ingestion/tasks/{number}/execute/async",
+    "operation_name": "执行任务"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-10-27T11:09:12.600943+08:00",
+    "http_method": "PUT",
+    "request_uri": "/api/ingestion/tasks/{number}",
+    "operation_name": "同步 ODS 映射"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-11-03T22:42:19.047449+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-specs/{uuid}/authoring-drafts",
+    "operation_name": "新增model-specs"
+  },
+  {
+    "hits": 3,
+    "last_seen": "2026-11-02T01:24:42.018536+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/sql/v2/executions/{uuid}/page",
+    "operation_name": "查看v2列表"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T11:37:23.067912+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-specs/creation-context",
+    "operation_name": "新增model-specs"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T11:40:21.844614+08:00",
+    "http_method": "POST",
+    "request_uri": "",
+    "operation_name": "MODELING_DIMENSION_DEFINITION_RESTORE"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T18:46:53.294554+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/ingestion-target",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T23:11:06.965498+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/execution-bindings/{uuid}/runs",
+    "operation_name": "执行plans"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T23:11:02.903868+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/execution-bindings/{uuid}/enable",
+    "operation_name": "新增plans"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T21:30:52.796829+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/progress/build",
+    "operation_name": "发布plans"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-10-23T12:57:43.650744+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/sql/v2/history",
+    "operation_name": "查看v2"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T23:10:50.717019+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/execution-bindings/deploy",
+    "operation_name": "新增plans"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T22:28:12.764815+08:00",
+    "http_method": "PUT",
+    "request_uri": "/api/modeling/model-specs/{uuid}/definition-inputs",
+    "operation_name": "修改model-specs"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-11-03T22:41:42.637484+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/catalog/governance-workbench/classification-facts",
+    "operation_name": "新增governance-workbench"
+  },
+  {
+    "hits": 2,
+    "last_seen": "2026-10-26T10:53:31.769774+08:00",
+    "http_method": "DELETE",
+    "request_uri": "/api/ingestion/tasks/{number}",
+    "operation_name": "删除入湖运行日志失败"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T22:41:34.579057+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/directory/users/resolve",
+    "operation_name": "查看users"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T21:07:41.465813+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/api/contract",
+    "operation_name": "查看api"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T21:07:41.456109+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/ingestion/access/default-policy",
+    "operation_name": "查看数据集访问审批"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-10-23T16:16:26.451237+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/catalog/sync/pipelines",
+    "operation_name": "查看采集任务列表"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T22:41:34.612446+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/catalog/asset-tags",
+    "operation_name": "查看asset-tags"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-04T10:00:42.978342+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/warehouse-plans/{uuid}/relationship-graph",
+    "operation_name": "查看warehouse-plans列表"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-10-23T16:16:26.443463+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/catalog/sync/config",
+    "operation_name": "查看采集配置"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T22:41:04.384939+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/access-grants",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T22:41:56.742503+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/serving-sync",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T22:22:36.559682+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/{uuid}/rollback",
+    "operation_name": "发布plans"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T22:41:04.398736+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/modeling/model-specs/{uuid}/access-candidates",
+    "operation_name": "查看model-specs"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T10:12:50.741196+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-spec-imports/{uuid}/retry",
+    "operation_name": "新增model-spec-imports"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-04T13:02:42.974289+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/model-specs/{uuid}/archive",
+    "operation_name": "归档model-specs"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-10-23T16:16:25.039911+08:00",
+    "http_method": "GET",
+    "request_uri": "/api/infra/jdbc-drivers",
+    "operation_name": "查看jdbc-drivers"
+  },
+  {
+    "hits": 1,
+    "last_seen": "2026-11-03T09:30:01.00149+08:00",
+    "http_method": "POST",
+    "request_uri": "/api/modeling/plans/{uuid}/release-candidates/build-waits/cancel",
+    "operation_name": "发布plans"
+  }
+]

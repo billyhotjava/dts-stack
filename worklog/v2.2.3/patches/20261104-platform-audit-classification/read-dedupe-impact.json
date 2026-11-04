@@ -1,0 +1,115 @@
+{
+  "target": {
+    "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java:AuditForwarderService.isSuccessfulRead#1",
+    "name": "isSuccessfulRead",
+    "type": "Method",
+    "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java"
+  },
+  "direction": "upstream",
+  "impactedCount": 8,
+  "risk": "LOW",
+  "riskSharedAxes": "LOW",
+  "riskScale": {
+    "comparableAcrossKinds": true,
+    "unusedAxes": []
+  },
+  "epistemic": "exact",
+  "summary": {
+    "direct": 2,
+    "processes_affected": 0,
+    "modules_affected": 1
+  },
+  "byDepthCounts": {
+    "1": 2,
+    "2": 3,
+    "3": 3
+  },
+  "affected_processes": [],
+  "affected_modules": [
+    {
+      "name": "Audit",
+      "hits": 8,
+      "impact": "direct"
+    }
+  ],
+  "byDepth": {
+    "1": [
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java:AuditForwarderService.persist#3",
+        "name": "persist",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 1,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java:AuditForwarderService.shouldSkipByDedupe#1",
+        "name": "shouldSkipByDedupe",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "2": [
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java:AuditForwarderService.persist#2",
+        "name": "persist",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java:AuditForwarderService.recordStrict#1",
+        "name": "recordStrict",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 2,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java:AuditForwarderService.recordTrustedMachineStrict#2",
+        "name": "recordTrustedMachineStrict",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ],
+    "3": [
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java:AuditForwarderService.record#1",
+        "name": "record",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java:AuditForwarderService.recordTrustedMachine#2",
+        "name": "recordTrustedMachine",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      },
+      {
+        "depth": 3,
+        "id": "Method:source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditService.java:AuditService.submitAuditInternal#11",
+        "name": "submitAuditInternal",
+        "filePath": "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditService.java",
+        "relationType": "CALLS",
+        "confidence": 0.85,
+        "processes": []
+      }
+    ]
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "source/dts-admin/src/main/docker/dts-common-fallback/src/main/resources/config/audit-action-catalog.json": "fe27361eaf7bcdff97b6f76d437ce2d78bb997c4ed5b0ae9df07fc1c8aeb8b94",
+  "source/dts-admin/src/main/resources/config/liquibase/changelog/20261104_01_platform_http_audit_catalog.xml": "7857952dca67297ee5ed82aef11a84a5115b89c8aa3ffe87d9979bb4da2531d3",
+  "source/dts-admin/src/main/resources/config/liquibase/master.xml": "a089377e47548c19acbb1e317d685a659510177f56eb247101e72e64cb88f545",
+  "source/dts-admin/src/test/java/com/yuzhi/dts/admin/service/audit/PlatformAuditObservedCatalogPostgresTest.java": "350a0118da116d252f1341d15f57622224e888a45d1aa37054c53eca43f666df",
+  "source/dts-admin/src/test/resources/audit/platform-http-20261104.csv": "e5370b54100fb614880992cb601f3987799690ae04e551d0cbff38a3ebc96a1c",
+  "source/dts-common/src/main/resources/config/audit-action-catalog.json": "fe27361eaf7bcdff97b6f76d437ce2d78bb997c4ed5b0ae9df07fc1c8aeb8b94",
+  "source/dts-platform/src/main/docker/dts-common-fallback/src/main/resources/config/audit-action-catalog.json": "fe27361eaf7bcdff97b6f76d437ce2d78bb997c4ed5b0ae9df07fc1c8aeb8b94",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/AuditForwarderService.java": "08e23465a6be317651966e9498a9ed3c0a1fa5cc24436e9f4f5ce84a556547b5",
+  "source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/audit/PlatformHttpAuditCatalog.java": "5b7d889c07bd612b3f101ed27f29b898a15ac516c857399eceb002709e26779f",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/audit/PlatformAuditObservedCoverageTest.java": "b16811da0900aaba2e1fc6d9dc4a3cf906353af4185395530bd07298677990a5",
+  "source/dts-platform/src/test/java/com/yuzhi/dts/platform/service/audit/PlatformAuditRepairTest.java": "947f776b117818837589b43d60f4d667749f5d0a77b59e2c2f7bc511157bdb01",
+  "source/dts-platform/src/test/resources/audit/platform-http-20261104.csv": "e5370b54100fb614880992cb601f3987799690ae04e551d0cbff38a3ebc96a1c"
+}

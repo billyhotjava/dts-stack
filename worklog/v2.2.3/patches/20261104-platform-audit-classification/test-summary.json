@@ -1,0 +1,264 @@
+{
+  "dts-common": {
+    "suites": [
+      {
+        "name": "com.yuzhi.dts.common.audit.AuditActionCatalogIntegrityTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.04"
+      },
+      {
+        "name": "com.yuzhi.dts.common.audit.AuditActionCatalogResourceTest",
+        "tests": "7",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.026"
+      },
+      {
+        "name": "com.yuzhi.dts.common.audit.AuditPayloadSanitizerTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.062"
+      }
+    ],
+    "totals": {
+      "tests": 14,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "dts-platform": {
+    "suites": [
+      {
+        "name": "com.yuzhi.dts.platform.security.modeling.ModelingIdentityFilterTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.733"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.audit.AuditForwarderServiceTest",
+        "tests": "26",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "2.559"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.audit.AuditOutboxDispatcherTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.066"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.audit.AuditOutboxMetricsTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.03"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.audit.AuditServiceTest",
+        "tests": "12",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.37"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.audit.PlatformAuditObservedCoverageTest",
+        "tests": "85",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.075"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.service.audit.PlatformAuditRepairTest",
+        "tests": "20",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.239"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.web.filter.AuditLoggingFilterTest",
+        "tests": "6",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.022"
+      },
+      {
+        "name": "com.yuzhi.dts.platform.web.filter.GovernancePolicyAuditClassificationTest",
+        "tests": "9",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.032"
+      }
+    ],
+    "totals": {
+      "tests": 168,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  },
+  "dts-admin": {
+    "suites": [
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditActionCatalogBootstrapServiceTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "1.585"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditActionCatalogLiquibaseSeedTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.031"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditActionCatalogServiceTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.086"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditEntryActionRecorderTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.425"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditEntryViewMapperTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.104"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditIngestFingerprintTest",
+        "tests": "2",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.02"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditIngestIdempotencyServiceTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.203"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditRetentionSchedulerPostgresTest",
+        "tests": "8",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "9.761"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.AuditV2ServiceTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.177"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.PlatformAuditCatalogPostgresTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "3.12"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.service.audit.PlatformAuditObservedCatalogPostgresTest",
+        "tests": "5",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "8.474"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.web.filter.AuditIngestPreAuthenticationFilterTest",
+        "tests": "4",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.099"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.web.rest.AuditEntryPurgeRegressionTest",
+        "tests": "1",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.581"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.web.rest.AuditEntryResourceVisibilityScopeTest",
+        "tests": "17",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.025"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.web.rest.AuditIngestAnalyticsProducerContractTest",
+        "tests": "3",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.547"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.web.rest.AuditIngestResourceTest",
+        "tests": "15",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.219"
+      },
+      {
+        "name": "com.yuzhi.dts.admin.web.rest.AuditIngestSemanticPublishActorTest",
+        "tests": "11",
+        "failures": "0",
+        "errors": "0",
+        "skipped": "0",
+        "time": "0.149"
+      }
+    ],
+    "totals": {
+      "tests": 88,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0
+    }
+  }
+}
