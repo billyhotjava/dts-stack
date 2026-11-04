@@ -31,6 +31,12 @@ export type CatalogActionOptions = {
 	reload: () => Promise<void>;
 };
 
+/** What happens to an ODS model's table once the model is archived (one ownership rule on the backend). */
+export const archivedTableNote = (model: Pick<ModelSpecView, "layer">): string =>
+	model.layer === "ODS"
+		? "\n\n归档后该模型不再占用贴源表：表和数据都会保留，以后同名的模型会直接接手这张表；不再需要时可删除这张表。"
+		: "";
+
 export function useCatalogActions(options: CatalogActionOptions) {
 	const {
 		navigate,
@@ -93,7 +99,7 @@ export function useCatalogActions(options: CatalogActionOptions) {
 					if (failure.code !== "MODEL_SPEC_DELETE_IN_USE") throw error;
 					if (
 						!window.confirm(
-							`模型「${model.name}」已有加工或运行记录，无法永久删除。是否改为归档？归档后从默认列表隐藏，保留历史记录和物理表，可通过“已归档”筛选查看。`,
+							`模型「${model.name}」已有加工或运行记录，无法永久删除。是否改为归档？归档后从默认列表隐藏，保留历史记录和物理表，可通过“已归档”筛选查看。${archivedTableNote(model)}`,
 						)
 					)
 						return;
@@ -139,7 +145,7 @@ export function useCatalogActions(options: CatalogActionOptions) {
 				return;
 			if (
 				!window.confirm(
-					`确认归档模型「${model.name}」？归档后将从默认列表隐藏，不影响已存在的物理表，可通过“已归档”筛选查看。`,
+					`确认归档模型「${model.name}」？归档后将从默认列表隐藏，不影响已存在的物理表，可通过“已归档”筛选查看。${archivedTableNote(model)}`,
 				)
 			)
 				return;

@@ -219,22 +219,20 @@ class OdsPreparationPostgresIT {
     @Test void deletedModelNoLongerProtectsItsNameFromPlainLanding() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
         assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
-        assertThat(allowed(true,10L)).isTrue();
-        assertThat(allowed(null,null)).isTrue();
+        assertThat(allowed()).isTrue();
         jdbc.update("update modeling_model_spec set status='PUBLISHED' where id=?",model);
-        assertThat(allowed(true,null)).isFalse();
-        assertThat(allowed(null,null)).isFalse();
+        assertThat(allowed()).isFalse();
     }
     @Test void deletedModelEvidenceWithoutRegistrationProtectsNothing() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',model_type='SOURCE',layer='ODS',status='ARCHIVED' where id=?",model);
         jdbc.update("update modeling_model_release_candidate set tenant_id='tenant',execution_target_key='pg-main' where id=?",candidate);
         jdbc.update("insert into modeling_physical_relation_observation values (?,?,'tenant','f2_ods_probe',?,'ods_probe',true,true)",model,candidate,schema);
-        assertThat(allowed(null,null)).isTrue();
+        assertThat(allowed()).isTrue();
         jdbc.update("update modeling_model_spec set status='PUBLISHED' where id=?",model);
-        assertThat(allowed(null,null)).isFalse();
+        assertThat(allowed()).isFalse();
     }
-    private boolean allowed(Boolean inspected,Long objectId) {
-        var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe",inspected,objectId);
+    private boolean allowed() {
+        var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe");
         return policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed();
     }
     private OdsManagedTargetPolicy policy() {

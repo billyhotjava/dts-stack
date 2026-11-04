@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { archiveModelSpec, deleteModelSpec } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
-import { type CatalogActionOptions, useCatalogActions } from "./useCatalogActions";
+import { archivedTableNote, type CatalogActionOptions, useCatalogActions } from "./useCatalogActions";
 
 vi.mock("react", () => ({ useCallback: (callback: unknown) => callback }));
 vi.mock("@/api/modelSpecApi", () => ({ archiveModelSpec: vi.fn(), deleteModelSpec: vi.fn() }));
@@ -109,5 +109,10 @@ describe("removing a model with delivery history", () => {
 		expect(options.show).not.toHaveBeenCalled();
 		expect(options.requestedModelIdRef.current).toBe(model.id);
 		expect(options.savingRef.current).toBe(false);
+	});
+
+	it("tells that an archived ODS model leaves its table for the next model of the same name", () => {
+		expect(archivedTableNote({ layer: "ODS" } as any)).toContain("以后同名的模型会直接接手这张表");
+		expect(archivedTableNote({ layer: "DWD" } as any)).toBe("");
 	});
 });

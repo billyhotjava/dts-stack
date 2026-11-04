@@ -65,45 +65,17 @@ class ModelTargetGuardTest {
             .hasMessageContaining("MODEL_INGESTION_TARGET_PHYSICAL_OBJECT_CHANGED");
         verify(c,never()).createStatement();
     }
-    @Test void unboundWriterTellsThePlatformWhichTableHoldsTheName() throws Exception {
+    @Test void unboundWriterSendsOnlyTheTableName() throws Exception {
         var platform=mock(PlatformInfraClient.class);
         var task=new IngestionTask();task.setDestinationConfig(new ObjectMapper().readTree("{\"targetDataSourceId\":\"source\"}"));
         var c=postgres("warehouse");
-        var query=mock(PreparedStatement.class);when(c.prepareStatement(startsWith("select c.oid"))).thenReturn(query);
-        var rows=mock(ResultSet.class);when(query.executeQuery()).thenReturn(rows);
-        when(rows.next()).thenReturn(true);when(rows.getLong(1)).thenReturn(108052L);
         new ModelTargetGuard(platform).requireUnboundAllowed(task,c,"public","ods_patent_register");
         var sent=ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);
         verify(platform).requireUnmanagedModelTargets(sent.capture());
         var target=sent.getValue().path("targets").get(0);
         assertThat(sent.getValue().path("dataSourceId").asText()).isEqualTo("source");
+        assertThat(target.path("database").asText()).isEqualTo("warehouse");
         assertThat(target.path("table").asText()).isEqualTo("ods_patent_register");
-        assertThat(target.path("relationInspected").asBoolean()).isTrue();
-        assertThat(target.path("objectId").asLong()).isEqualTo(108052L);
-        verify(query).setString(1,"public");verify(query).setString(2,"ods_patent_register");
-    }
-    @Test void aMissingTableIsReportedAsInspectedWithoutAnObject() throws Exception {
-        var platform=mock(PlatformInfraClient.class);
-        var task=new IngestionTask();task.setDestinationConfig(new ObjectMapper().readTree("{}"));
-        var c=postgres("warehouse");
-        var query=mock(PreparedStatement.class);when(c.prepareStatement(anyString())).thenReturn(query);
-        var rows=mock(ResultSet.class);when(query.executeQuery()).thenReturn(rows);when(rows.next()).thenReturn(false);
-        new ModelTargetGuard(platform).requireUnboundAllowed(task,c,"public","ods_patent_register");
-        var sent=ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);
-        verify(platform).requireUnmanagedModelTargets(sent.capture());
-        var target=sent.getValue().path("targets").get(0);
-        assertThat(target.path("relationInspected").asBoolean()).isTrue();
-        assertThat(target.has("objectId")).isFalse();
-    }
-    @Test void otherEnginesAreNotInspectedAndKeepTheStrictRule() throws Exception {
-        var platform=mock(PlatformInfraClient.class);
-        var task=new IngestionTask();task.setDestinationConfig(new ObjectMapper().readTree("{}"));
-        var c=mock(Connection.class);when(c.getCatalog()).thenReturn("warehouse");
-        var metadata=mock(DatabaseMetaData.class);when(c.getMetaData()).thenReturn(metadata);when(metadata.getDatabaseProductName()).thenReturn("MySQL");
-        new ModelTargetGuard(platform).requireUnboundAllowed(task,c,"ods","orders");
-        var sent=ArgumentCaptor.forClass(com.fasterxml.jackson.databind.JsonNode.class);
-        verify(platform).requireUnmanagedModelTargets(sent.capture());
-        var target=sent.getValue().path("targets").get(0);
         assertThat(target.has("relationInspected")).isFalse();assertThat(target.has("objectId")).isFalse();
         verify(c,never()).prepareStatement(anyString());
     }

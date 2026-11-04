@@ -20,17 +20,11 @@ public class OdsManagedTargetPolicy {
     public OdsManagedTargetPolicy(JdbcTemplate jdbc,DbtConfigService config,ModelMaterializationProperties properties) {
         this.jdbc=new NamedParameterJdbcTemplate(jdbc);this.config=config;this.properties=properties;
     }
-    /**
-     * relationInspected and objectId are still accepted from older writers but no longer change the decision: the
-     * rule is only whether a live model holds the name (see OdsPreparationRepository.Holding).
-     */
+    /** Older writers may still send relationInspected/objectId; they are ignored. */
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
     public record Target(@NotBlank @Size(max=128) String database,
         @NotBlank @Pattern(regexp="[A-Za-z_][A-Za-z0-9_]{0,62}") String schema,
-        @NotBlank @Pattern(regexp="[A-Za-z_][A-Za-z0-9_]{0,62}") String table,
-        Boolean relationInspected,
-        @Positive Long objectId) {
-        public Target(String database,String schema,String table) { this(database,schema,table,null,null); }
-    }
+        @NotBlank @Pattern(regexp="[A-Za-z_][A-Za-z0-9_]{0,62}") String table) {}
     public record Request(UUID dataSourceId,@NotEmpty @Size(max=100) List<@NotNull @Valid Target> targets) {}
     public record Decision(boolean structureMutationAllowed) {}
     public Decision inspect(Request request) {
