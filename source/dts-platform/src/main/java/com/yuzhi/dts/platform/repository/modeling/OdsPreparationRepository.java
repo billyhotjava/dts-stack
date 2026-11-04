@@ -52,17 +52,36 @@ public class OdsPreparationRepository {
                     fingerprint, physicalVersion, dataState, confirmedBy, false);
         }
 
-        /**
-         * A deleted model keeps its name only while its own table is still there. Once that table is gone or replaced,
-         * another model of the same tenant and execution target may take the name over.
-         */
-        public boolean releasedFor(String tenant, UUID model, String executionKey, Long currentObjectId) {
-            return ownerArchived
-                    && tenant.equals(tenantId)
-                    && executionKey.equals(executionTargetKey)
-                    && !model.equals(modelId)
-                    && (objectId == null || !objectId.equals(currentObjectId));
+        /** Who holds this table name for the given model; see {@link Holding}. */
+        public Holding holding(String tenant, UUID model, String executionKey, Long currentObjectId) {
+            boolean sameScope = tenant.equals(tenantId) && executionKey.equals(executionTargetKey);
+            if (sameScope && model.equals(modelId)) return Holding.OWN;
+            if (!ownerArchived) return Holding.OTHER;
+            // A deleted model holds nothing. Its table, while still there, passes as is to the next model of the
+            // same tenant that uses the name (data state included); otherwise the name is simply free.
+            if (sameScope && objectId != null && objectId.equals(currentObjectId)) return Holding.OWN;
+            return Holding.FREE;
         }
+    }
+
+    /**
+     * The single ownership rule for an ODS table name: a name belongs to one live (not deleted) model. A deleted
+     * model holds nothing; if its table is still there, the next model of the same tenant takes the table over as
+     * it is. Every check (preparation preview, claim, the unbound-writer policy) applies this rule.
+     */
+    public enum Holding {
+        /** Registered to this model, or inherited from a deleted model together with its table. */
+        OWN,
+        /** Held by another live model. */
+        OTHER,
+        /** Not held by anyone. */
+        FREE
+    }
+
+    /** SQL condition: the model owning the registration row {@code alias} is deleted. */
+    public static String ownerDeleted(String alias) {
+        return "exists(select 1 from modeling_model_spec dm where dm.id=%1$s.model_spec_id and dm.tenant_id=%1$s.tenant_id and dm.status='ARCHIVED')"
+                .formatted(alias);
     }
 
     public List<Target> targets(
@@ -73,11 +92,10 @@ public class OdsPreparationRepository {
         return new NamedParameterJdbcTemplate(jdbc)
                 .query(
                         """
-select t.*, exists(select 1 from modeling_model_spec m
-    where m.id=t.model_spec_id and m.tenant_id=t.tenant_id and m.status='ARCHIVED') as owner_archived
+select t.*, %s as owner_archived
   from modeling_ods_target t where t.data_source_id=:source and t.database_name=:database
   and t.schema_name=:schema and t.identifier in (:tables)
-""",
+""".formatted(ownerDeleted("t")),
                         Map.of(
                                 "source",
                                 sourceId,
@@ -105,6 +123,15 @@ select t.*, exists(select 1 from modeling_model_spec m
                                         r.getBoolean("owner_archived")));
     }
 
+    /**
+     * The row passes to another model and is not the same table in the same scope, so it starts over: new physical
+     * version and the caller's data state. Inheriting the very same table keeps its version and data state.
+     */
+    private static final String FRESH_OWNER =
+            "(modeling_ods_target.model_spec_id<>excluded.model_spec_id and (modeling_ods_target.tenant_id<>excluded.tenant_id"
+                    + " or modeling_ods_target.execution_target_key<>excluded.execution_target_key"
+                    + " or modeling_ods_target.object_id is null or modeling_ods_target.object_id is distinct from excluded.object_id))";
+
     @org.springframework.transaction.annotation.Transactional
     public boolean claim(
             String tenant,
@@ -124,27 +151,24 @@ insert into modeling_ods_target(id,tenant_id,model_spec_id,data_source_id,execut
   database_name,schema_name,identifier,object_id,schema_fingerprint,physical_version,data_state,confirmed_by,updated_at)
 values (?,?,?,?,?,?,?,?,?,?,?, ?,?,current_timestamp)
 on conflict(data_source_id,database_name,schema_name,identifier) do update
-  set model_spec_id=excluded.model_spec_id,
+  set tenant_id=excluded.tenant_id,model_spec_id=excluded.model_spec_id,execution_target_key=excluded.execution_target_key,
       object_id=excluded.object_id,schema_fingerprint=excluded.schema_fingerprint,updated_at=current_timestamp,
-      physical_version=case when modeling_ods_target.model_spec_id<>excluded.model_spec_id then excluded.physical_version
+      physical_version=case when %1$s then excluded.physical_version
         when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
         then excluded.physical_version else modeling_ods_target.physical_version end,
-      data_state=case when modeling_ods_target.model_spec_id<>excluded.model_spec_id then excluded.data_state
+      data_state=case when %1$s then excluded.data_state
         when modeling_ods_target.object_id is not null and modeling_ods_target.object_id is distinct from excluded.object_id
         then 'EXISTING_UNVERIFIED' else modeling_ods_target.data_state end,
-      confirmed_by=case when modeling_ods_target.model_spec_id<>excluded.model_spec_id then excluded.confirmed_by
+      confirmed_by=case when %1$s then excluded.confirmed_by
         when modeling_ods_target.object_id is distinct from excluded.object_id then null else modeling_ods_target.confirmed_by end,
-      confirmed_at=case when modeling_ods_target.model_spec_id<>excluded.model_spec_id
-        or modeling_ods_target.object_id is distinct from excluded.object_id then null else modeling_ods_target.confirmed_at end
-  where modeling_ods_target.tenant_id=excluded.tenant_id
-    and modeling_ods_target.execution_target_key=excluded.execution_target_key
-    and (modeling_ods_target.model_spec_id=excluded.model_spec_id
-      -- takeover: the old owner is deleted and the table it registered is gone or replaced
-      or ((modeling_ods_target.object_id is null or modeling_ods_target.object_id is distinct from excluded.object_id)
-        and exists(select 1 from modeling_model_spec m where m.id=modeling_ods_target.model_spec_id
-          and m.tenant_id=modeling_ods_target.tenant_id and m.status='ARCHIVED')
-        and not exists(select 1 from modeling_ods_rebuild j where j.target_id=modeling_ods_target.id and j.state='ACTIVE')))
-""",
+      confirmed_at=case when %1$s or modeling_ods_target.object_id is distinct from excluded.object_id
+        then null else modeling_ods_target.confirmed_at end
+  where (modeling_ods_target.tenant_id=excluded.tenant_id and modeling_ods_target.model_spec_id=excluded.model_spec_id
+      and modeling_ods_target.execution_target_key=excluded.execution_target_key)
+    -- a deleted model holds nothing, unless its table is being rebuilt right now
+    or (%2$s
+      and not exists(select 1 from modeling_ods_rebuild j where j.target_id=modeling_ods_target.id and j.state='ACTIVE'))
+""".formatted(FRESH_OWNER, ownerDeleted("modeling_ods_target")),
                         UUID.randomUUID(),
                         tenant,
                         model,

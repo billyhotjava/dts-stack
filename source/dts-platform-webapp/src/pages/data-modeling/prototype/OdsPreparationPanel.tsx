@@ -14,16 +14,6 @@ const DATA: Record<string, string> = {
 	READY_INGESTED: "接入已完成",
 	READY_EMPTY: "接入完成（零行）",
 };
-const REASONS: Record<string, string> = {
- ODS_EMPTY_DATA_EVIDENCE_REQUIRED: "空表需要有效的接入完成证据，不能直接确认数据就绪",
- ODS_TARGET_COLUMN_UNSUPPORTED_TYPE: "实际表包含当前不支持的类型，本表需人工核对；其他表可继续检查",
- ODS_TARGET_REBUILDING: "本表或依赖表正在重建，请继续原重建作业",
-	ODS_TARGET_OWNERSHIP_REQUIRED: "该表尚未确认管理归属，请由数仓管理员核对后接管",
-	ODS_PHYSICAL_OBJECT_CHANGED: "实际表已被替换，请重新核对管理归属和数据",
-	ODS_TARGET_ALREADY_OWNED: "该表已登记给另一个模型。若原模型已删除，请先删除或改名这张旧表再构建；否则请改用新表名",
-	ODS_TARGET_DUPLICATE: "同一批次里有多个模型使用这张表",
-	ODS_TARGET_REQUIRES_ORDINARY_TABLE: "目标不是普通表，需人工处理",
-};
 export function OdsPreparationPanel({
 	preparations,
 	canMaintain,
@@ -104,9 +94,9 @@ export function OdsPreparationPanel({
 					) : null}
 					{p.blockers.length ? (
 						<ul>
-							{p.blockers.map((code) => (
+							{p.blockers.map((code, i) => (
 								<li key={code}>
-									{code.startsWith("ODS_COLUMN_TYPE_UNSUPPORTED:")?"字段 "+code.split(":")[1]+" 的实际类型尚不支持，请核对下方结构；其他表可继续检查":REASONS[code] || "字段结构不兼容，请核对下方声明与实际结构"}
+									{p.reasons?.[i] || "字段结构不兼容，请核对下方声明与实际结构"}
 									<small>（{code}）</small>
 								</li>
 							))}

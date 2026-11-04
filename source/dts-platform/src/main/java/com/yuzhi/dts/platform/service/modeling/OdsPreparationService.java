@@ -82,6 +82,7 @@ public class OdsPreparationService {
         this.recoveryTransactions = template;
     }
 
+    @com.fasterxml.jackson.annotation.JsonIgnoreProperties(value = "reasons", allowGetters = true)
     public record Preparation(
             UUID modelSpecId,
             String modelName,
@@ -102,6 +103,12 @@ public class OdsPreparationService {
             List<OdsSchemaDiff.Change> changes,
             List<String> blockers,
             Instant inspectedAt) {
+        /** Plain text for each blocker, in the same order; the single source the UI shows. */
+        @com.fasterxml.jackson.annotation.JsonProperty("reasons")
+        public List<String> reasons() {
+            return OdsBlockerText.texts(blockers);
+        }
+
         public Preparation {
             declaredColumns = List.copyOf(declaredColumns);
             actualColumns = List.copyOf(actualColumns);
@@ -180,31 +187,30 @@ public class OdsPreparationService {
                             .filter(t -> t.table().equals(name))
                             .findFirst()
                             .orElse(null);
-            // A deleted model whose table is gone (or replaced) no longer holds the name; plan as a new target.
-            if (ownership != null
-                    && ownership.releasedFor(
-                            tenant,
-                            node.model().id(),
-                            properties.getExecutionTargetKey(),
-                            observed.structure().objectId())) ownership = null;
+            var holding =
+                    ownership == null
+                            ? OdsPreparationRepository.Holding.FREE
+                            : ownership.holding(
+                                    tenant,
+                                    node.model().id(),
+                                    properties.getExecutionTargetKey(),
+                                    observed.structure().objectId());
+            if (holding == OdsPreparationRepository.Holding.FREE) ownership = null;
             List<OdsSchemaDiff.Column> expected = columns(node.model(), node.implementation(), implementations);
             if ((ownership == null || ownership.objectId() == null) && duplicates.get(name) == 1) {
                 var recovered = recoverOwnCreation(tenant, node, target, name, observed, expected);
-                if (recovered != null) ownership = recovered;
+                if (recovered != null) {
+                    ownership = recovered;
+                    holding = OdsPreparationRepository.Holding.OWN;
+                }
             }
-            boolean ownerMatches =
-                    ownership != null
-                            && tenant.equals(ownership.tenantId())
-                            && node.model().id().equals(ownership.modelId())
-                            && properties
-                                    .getExecutionTargetKey()
-                                    .equals(ownership.executionTargetKey());
+            boolean ownerMatches = holding == OdsPreparationRepository.Holding.OWN;
             // A pre-CREATE reservation is not proof that a table appearing later belongs to this model.
             boolean managed = ownerMatches
                     && (!observed.structure().exists() || ownership.objectId() != null);
             var plan = OdsSchemaDiff.plan(expected, observed.structure(), managed);
             List<String> blockers = new ArrayList<>(plan.blockers());
-            if (ownership != null && !ownerMatches) blockers.add("ODS_TARGET_ALREADY_OWNED");
+            if (holding == OdsPreparationRepository.Holding.OTHER) blockers.add("ODS_TARGET_ALREADY_OWNED");
             if (rebuilds != null && rebuilds.active(tenant, node.model().id()))
                 blockers.add("ODS_TARGET_REBUILDING");
             if (duplicates.get(name) > 1) blockers.add("ODS_TARGET_DUPLICATE");

@@ -27,6 +27,8 @@ export type OdsPreparation = {
 	actualColumns: OdsColumn[];
 	changes: { kind: string; field: string; beforeType?: string | null; afterType?: string | null }[];
 	blockers: string[];
+	/** Plain text for each blocker, same order, from the backend. */
+	reasons?: string[];
 	inspectedAt: string;
 };
 const resource = (id: string) => `/modeling/model-specs/${encodeURIComponent(id)}/ods-preparation`;

@@ -130,3 +130,16 @@ it("disables maintenance commands for read-only users", async () => {
 	).toBe(true);
 	expect(mocks.confirm).not.toHaveBeenCalled();
 });
+it("shows the backend's plain text for each blocker", async () => {
+	await mount([
+		{
+			...preparation(),
+			managed: false,
+			action: "BLOCKED",
+			blockers: ["ODS_TARGET_ALREADY_OWNED", "ODS_EXTRA_COLUMN:remark"],
+			reasons: ["该表正被另一个模型使用。请改用新表名，或先删除那个模型"],
+		},
+	]);
+	expect(host.textContent).toContain("该表正被另一个模型使用。请改用新表名，或先删除那个模型（ODS_TARGET_ALREADY_OWNED）");
+	expect(host.textContent).toContain("字段结构不兼容，请核对下方声明与实际结构（ODS_EXTRA_COLUMN:remark）");
+});

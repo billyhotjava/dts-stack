@@ -197,7 +197,7 @@ public class ModelMaterializationPlanService {
                     .sorted(java.util.Comparator.comparing(node -> node.model().id())).toList());
                 for (var item : ods) {
                     if (included.contains(item.modelSpecId())) for (String code : item.blockers()) {
-                        blockers.add(new Blocker(code, item.modelSpecId(), odsBlockerText(code, item.targetRelation()), Map.of("target",item.targetRelation())));
+                        blockers.add(new Blocker(code, item.modelSpecId(), "ODS 目标表 " + item.targetRelation() + " 需要处理：" + OdsBlockerText.text(code) + "（" + code + "）", Map.of("target",item.targetRelation())));
                     }
                 }
                 Map<UUID, OdsPreparationService.Preparation> odsById = ods.stream().collect(
@@ -611,14 +611,5 @@ public class ModelMaterializationPlanService {
         public ValidatedPlan {
             buildEntries = List.copyOf(buildEntries == null ? List.of() : buildEntries);
         }
-    }
-
-    private static String odsBlockerText(String code, String target) {
-        return switch (code) {
-            case "ODS_TARGET_ALREADY_OWNED" -> "ODS 目标表需要处理：" + code + "：表 " + target
-                + " 已登记给另一个模型。若原模型已删除，请先删除或改名这张旧表再构建；否则请改用新表名";
-            case "ODS_TARGET_DUPLICATE" -> "ODS 目标表需要处理：" + code + "：同一批次里有多个模型使用表 " + target;
-            default -> "ODS 目标表需要处理：" + code;
-        };
     }
 }

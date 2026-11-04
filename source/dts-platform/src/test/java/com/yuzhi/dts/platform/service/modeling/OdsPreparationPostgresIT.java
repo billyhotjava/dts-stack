@@ -118,17 +118,17 @@ class OdsPreparationPostgresIT {
         assertThat(target().physicalVersion()).isNotEqualTo(before.physicalVersion());
         assertThatThrownBy(()->registry.confirmData(before.id(),"f1","owner")).hasMessageContaining("ODS_DATA_CONFIRMATION_STALE");
     }
-    @Test void newModelTakesOverTheNameOfADeletedModelWhoseTableIsGone() {
+    @Test void deletedModelHoldsNothingAndItsMissingTableFreesTheName() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
         assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
         var old=target();
         var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
         assertThat(old.ownerArchived()).isTrue();
-        assertThat(old.releasedFor("tenant",successor,"pg-main",null)).isTrue();
-        assertThat(old.releasedFor("tenant",successor,"pg-main",10L)).isFalse();
-        assertThat(old.releasedFor("tenant",model,"pg-main",null)).isFalse();
-        assertThat(old.releasedFor("other",successor,"pg-main",null)).isFalse();
-        // CREATE reservation of the successor, then the created table
+        assertThat(old.holding("tenant",successor,"pg-main",null)).isEqualTo(OdsPreparationRepository.Holding.FREE);
+        assertThat(old.holding("tenant",successor,"pg-main",11L)).isEqualTo(OdsPreparationRepository.Holding.FREE);
+        assertThat(old.holding("tenant",successor,"pg-main",10L)).isEqualTo(OdsPreparationRepository.Holding.OWN);
+        assertThat(old.holding("other",successor,"pg-main",10L)).isEqualTo(OdsPreparationRepository.Holding.FREE);
+        // CREATE reservation of the successor starts over, then the created table keeps that version
         assertThat(claim("tenant",successor,null,"f0","WAITING_INGESTION")).isTrue();
         var reserved=target();
         assertThat(reserved.id()).isEqualTo(old.id());
@@ -140,24 +140,42 @@ class OdsPreparationPostgresIT {
         assertThat(claim("tenant",successor,11L,"f1","EXISTING_UNVERIFIED")).isTrue();
         assertThat(target().physicalVersion()).isEqualTo(reserved.physicalVersion());
         assertThat(target().dataState()).isEqualTo("WAITING_INGESTION");
-        // the old owner cannot take it back
+        // the deleted model cannot take it back
         assertThat(claim("tenant",model,11L,"f1","READY_INGESTED")).isFalse();
     }
-    @Test void deletedModelKeepsTheNameWhileItsTableRemainsOrIsBeingRebuilt() {
+    @Test void deletedModelsRemainingTablePassesWithItsDataToTheNextModel() {
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
+        assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
+        var old=target();
+        var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
+        assertThat(claim("tenant",successor,10L,"f1","EXISTING_UNVERIFIED")).isTrue();
+        assertThat(target().modelId()).isEqualTo(successor);
+        assertThat(target().physicalVersion()).isEqualTo(old.physicalVersion());
+        assertThat(target().dataState()).isEqualTo("READY_INGESTED");
+    }
+    @Test void anotherTenantTakingADeletedModelsNameStartsOver() {
+        jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
+        assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
+        var old=target();
+        var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'other')",successor);
+        assertThat(claim("other",successor,10L,"f1","EXISTING_UNVERIFIED")).isTrue();
+        assertThat(target().tenantId()).isEqualTo("other");
+        assertThat(target().physicalVersion()).isNotEqualTo(old.physicalVersion());
+        assertThat(target().dataState()).isEqualTo("EXISTING_UNVERIFIED");
+    }
+    @Test void aDeletedModelsTableUnderRebuildIsNotTakenOver() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
         assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
         var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
-        assertThat(claim("tenant",successor,10L,"f1","EXISTING_UNVERIFIED")).isFalse();
-        assertThat(claim("other",successor,null,"f0","WAITING_INGESTION")).isFalse();
         jdbc.update("insert into modeling_ods_rebuild(id,target_id,state) values (?,?,'ACTIVE')",UUID.randomUUID(),target().id());
-        assertThat(claim("tenant",successor,null,"f0","WAITING_INGESTION")).isFalse();
+        assertThat(claim("tenant",successor,10L,"f1","EXISTING_UNVERIFIED")).isFalse();
         assertThat(target().modelId()).isEqualTo(model);
     }
     @Test void liveOwnerKeepsTheNameEvenWhenItsTableIsGone() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',status='PUBLISHED' where id=?",model);
         assertThat(claim("tenant",model,10L,"f1","READY_INGESTED")).isTrue();
         var successor=UUID.randomUUID();jdbc.update("insert into modeling_model_spec(id,tenant_id) values (?,'tenant')",successor);
-        assertThat(target().releasedFor("tenant",successor,"pg-main",null)).isFalse();
+        assertThat(target().holding("tenant",successor,"pg-main",null)).isEqualTo(OdsPreparationRepository.Holding.OTHER);
         assertThat(claim("tenant",successor,null,"f0","WAITING_INGESTION")).isFalse();
     }
     @Test void initialCreationKeepsReservedPhysicalGenerationAndWaitsForIngestion() {
@@ -198,26 +216,22 @@ class OdsPreparationPostgresIT {
         jdbc.update("update modeling_physical_relation_observation set verified=false");
         assertThat(policy().inspect(new OdsManagedTargetPolicy.Request(source,List.of(target))).structureMutationAllowed()).isTrue();
     }
-    @Test void archivedModelKeepsItsRegisteredTableButReleasesTheNameOnceThatTableIsGone() {
+    @Test void deletedModelNoLongerProtectsItsNameFromPlainLanding() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',status='ARCHIVED' where id=?",model);
         assertThat(claim("tenant",model,10L,"f1","READY_CONFIRMED")).isTrue();
-        assertThat(allowed(true,10L)).isFalse();
-        assertThat(allowed(true,null)).isTrue();
-        assertThat(allowed(true,11L)).isTrue();
-        assertThat(allowed(null,null)).isFalse();
+        assertThat(allowed(true,10L)).isTrue();
+        assertThat(allowed(null,null)).isTrue();
         jdbc.update("update modeling_model_spec set status='PUBLISHED' where id=?",model);
         assertThat(allowed(true,null)).isFalse();
-        assertThat(allowed(true,11L)).isFalse();
+        assertThat(allowed(null,null)).isFalse();
     }
-    @Test void archivedModelEvidenceWithoutRegistrationReleasesAnInspectedName() {
+    @Test void deletedModelEvidenceWithoutRegistrationProtectsNothing() {
         jdbc.update("update modeling_model_spec set tenant_id='tenant',model_type='SOURCE',layer='ODS',status='ARCHIVED' where id=?",model);
         jdbc.update("update modeling_model_release_candidate set tenant_id='tenant',execution_target_key='pg-main' where id=?",candidate);
         jdbc.update("insert into modeling_physical_relation_observation values (?,?,'tenant','f2_ods_probe',?,'ods_probe',true,true)",model,candidate,schema);
-        assertThat(allowed(true,null)).isTrue();
-        assertThat(allowed(true,12L)).isTrue();
-        assertThat(allowed(null,null)).isFalse();
+        assertThat(allowed(null,null)).isTrue();
         jdbc.update("update modeling_model_spec set status='PUBLISHED' where id=?",model);
-        assertThat(allowed(true,null)).isFalse();
+        assertThat(allowed(null,null)).isFalse();
     }
     private boolean allowed(Boolean inspected,Long objectId) {
         var target=new OdsManagedTargetPolicy.Target("f2_ods_probe",schema,"ods_probe",inspected,objectId);
