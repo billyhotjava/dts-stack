@@ -141,7 +141,7 @@ public final class OdsSchemaDiff {
                 blockers.add("ODS_COLUMN_KEY_DIFFERENCE:" + field.name());
             if (!sameGeneration(field, before))
                 blockers.add("ODS_COLUMN_GENERATION_DIFFERENCE:" + field.name());
-            if (!Objects.equals(field.defaultValue(), before.defaultValue()))
+            if (!sameDefault(field, before))
                 blockers.add("ODS_COLUMN_DEFAULT_DIFFERENCE:" + field.name());
             if (!field.dataType().equals(before.dataType())) {
                 long required = stringCapacity(field.dataType()),
@@ -190,6 +190,22 @@ public final class OdsSchemaDiff {
         if (type.equals("text")) return Long.MAX_VALUE;
         if (!type.startsWith("varchar(")) return -1;
         return Long.parseLong(type.substring(8, type.length() - 1));
+    }
+
+    /** Legacy ingestion stores run context as defaults; reuse it without changing the table or its data. */
+    private static boolean sameDefault(Column expected, Column actual) {
+        if (Objects.equals(expected.defaultValue(), actual.defaultValue())) return true;
+        String observed = actual.defaultValue();
+        if (expected.defaultValue() == null && TECHNICAL_STRINGS.contains(expected.name())
+                && stringCapacity(expected.dataType()) > 0 && stringCapacity(actual.dataType()) > 0
+                && observed != null && (observed.startsWith("INGESTION_TEXT_LITERAL:") || observed.equals("EXCEL_SOURCE"))) {
+            return true;
+        }
+        return expected.name().equals("_dts_import_time")
+                && expected.dataType().equals("timestamp without time zone")
+                && actual.dataType().equals(expected.dataType())
+                && "CURRENT_TIMESTAMP".equals(expected.defaultValue())
+                && "SHANGHAI_CURRENT_TIMESTAMP".equals(observed);
     }
 
     private static boolean sameGeneration(Column expected, Column actual) {

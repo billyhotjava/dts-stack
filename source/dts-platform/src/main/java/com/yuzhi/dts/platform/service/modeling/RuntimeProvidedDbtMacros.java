@@ -19,7 +19,8 @@ public final class RuntimeProvidedDbtMacros {
         // Retain the reviewed legacy revision so existing delivered ZIPs remain runtime dependencies.
         SCHEMA_PATH, Set.of(
             "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
-            "95bde7484e10db54503e047eb9588ef68228c15d21f332991c85085d613d142b"),
+            "95bde7484e10db54503e047eb9588ef68228c15d21f332991c85085d613d142b",
+            "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb"),
         "macros/etc/statement.sql", Set.of(
             "591b86fe5fcb7af5a62b5707c04931c9c1be0ae7c0a947b35276a314b5489c60",
             "9a90e650fc6c6e5388a739d3c3677b9fe62dc93981e4d61a522ddcbd7b20e257",

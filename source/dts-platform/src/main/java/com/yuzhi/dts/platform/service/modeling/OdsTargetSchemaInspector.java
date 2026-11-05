@@ -306,8 +306,13 @@ select c.relname, 'DEPENDENCY' as dependency_kind
         String value = expression.trim().toLowerCase(java.util.Locale.ROOT);
         if (Set.of("current_timestamp", "now()", "transaction_timestamp()").contains(value))
             return "CURRENT_TIMESTAMP";
-        if (value.matches("'excel'::(?:text|character varying|varchar)(?:\\([0-9]+\\))?"))
-            return "EXCEL_SOURCE";
+        if (value.matches("timezone\\s*\\(\\s*'asia/shanghai'(?:\\s*::\\s*text)?\\s*,\\s*now\\s*\\(\\s*\\)\\s*\\)"))
+            return "SHANGHAI_CURRENT_TIMESTAMP";
+        String textCast = "(?:\\s*::\\s*(?:text|varchar|character\\s+varying)(?:\\s*\\([1-9][0-9]*\\))?)?";
+        if (value.matches("'excel'" + textCast)) return "EXCEL_SOURCE";
+        // Keep the literal hashed in the fingerprint; only the reviewed technical fields may reuse it.
+        if (value.matches("'(?:[^']|'')*'" + textCast))
+            return "INGESTION_TEXT_LITERAL:" + hash(value);
         return "UNRECOGNIZED:" + hash(value);
     }
 

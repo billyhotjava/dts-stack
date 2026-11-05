@@ -41,13 +41,14 @@ public class OdsManagedTargetPolicy {
             parameters.put("d"+i,t.database());parameters.put("s"+i,t.schema());parameters.put("t"+i,t.table());
             rows.add("(cast(:d"+i+" as text),cast(:s"+i+" as text),cast(:t"+i+" as text))");
         }
-        // A name is protected only while a live model holds it; a deleted model holds nothing.
+        // A live owner or an active rebuild protects the target; otherwise a deleted model holds nothing.
         Boolean managed=jdbc.queryForObject("""
             with requested(database_name,schema_name,identifier) as (values %s)
             select exists(select 1 from modeling_ods_target t
                 join requested r on (r.database_name,r.schema_name,r.identifier)=(t.database_name,t.schema_name,t.identifier)
               where (cast(:source as uuid) is null or t.data_source_id=cast(:source as uuid))
-                and not %s)
+                and (not %s or exists(select 1 from modeling_ods_rebuild j
+                    where j.target_id=t.id and j.state='ACTIVE')))
             or (:legacy and exists(select 1 from modeling_physical_relation_observation o
                 join requested r on (r.database_name,r.schema_name,r.identifier)=(o.database_name,o.schema_name,o.identifier)
                 join modeling_model_release_candidate c on c.id=o.release_candidate_id and c.tenant_id=o.tenant_id
