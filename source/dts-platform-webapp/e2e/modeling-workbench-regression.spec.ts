@@ -674,3 +674,127 @@ test("builds and submits a release candidate, then opens advanced dbt inside dat
 	expect(requestFailures).toEqual([]);
 	expect(consoleErrors).toEqual([]);
 });
+
+/** Global-catalog fixture regression only; these responses do not prove deployed data or authorization. */
+async function installGlobalCatalogFixture(page: Page) {
+	await installMockAuthenticatedState(page);
+	await installControlledMaterializationProxy(page);
+	const otherPlan = "20000000-0000-0000-0000-000000000002";
+	const otherDomain = "30000000-0000-0000-0000-000000000002";
+	const models = [
+		{ ...controlledDateModel, name: "专利部门模型", domainId: CONTROLLED_DOMAIN_ID },
+		{
+			...controlledDateModel,
+			id: "10000000-0000-0000-0000-000000000002",
+			planId: otherPlan,
+			domainId: otherDomain,
+			name: "财务部门模型",
+		},
+	];
+	const domains = [
+		{ id: CONTROLLED_DOMAIN_ID, code: "PATENT", name: "专利数据域", lifecycleStatus: "ACTIVE", children: [] },
+		{ id: otherDomain, code: "FINANCE", name: "财务数据域", lifecycleStatus: "ACTIVE", children: [] },
+	];
+	const network: Array<{ method: string; path: string; query: string; status?: number }> = [];
+	const errors: string[] = [];
+	page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
+	page.on("pageerror", (error) => errors.push(error.message));
+	page.on("requestfailed", (request) =>
+		errors.push(`${request.method()} ${new URL(request.url()).pathname}: ${request.failure()?.errorText}`),
+	);
+	page.on("response", (response) => {
+		const url = new URL(response.url());
+		if (url.pathname.startsWith("/api/"))
+			network.push({ method: response.request().method(), path: url.pathname, query: url.search, status: response.status() });
+	});
+	await page.route((url) => url.pathname.startsWith("/api/"), async (route) => {
+		const url = new URL(route.request().url());
+		const path = url.pathname;
+		const send = (data: unknown) => route.fulfill({
+			status: 200, contentType: "application/json", body: JSON.stringify({ status: 200, data, message: "OK" }),
+		});
+		if (path === "/api/modeling/authorization")
+			return send({
+				canModel: true, canSelectDepartment: true, departmentCode: "PATENT",
+				departments: [{ code: "PATENT", name: "专利部门" }, { code: "FINANCE", name: "财务部门" }],
+			});
+		if (path === "/api/modeling/model-specs/creation-context")
+			return send({ planId: CONTROLLED_PLAN_ID, departmentCode: "PATENT", writable: true });
+		if (path === "/api/modeling/model-specs/access-capabilities")
+			return send(Object.fromEntries(models.map((model) => [
+				model.id,
+				{
+					canEdit: true, canManage: true, ownerId: "fixture-owner", ownerName: "模拟维护者",
+					departmentCode: model.planId === otherPlan ? "FINANCE" : "PATENT",
+				},
+			])));
+		if (path === "/api/catalog/domains/tree") return send(domains);
+		if (path === "/api/catalog/domains") return send({ content: domains, totalElements: domains.length });
+		if (path === "/api/modeling/dimension-definitions") return send([]);
+		if (/\/warehouse-plans\/[^/]+\/baseline\/sources$/.test(path)) return send({ bindings: [], totalPages: 0 });
+		if (path === "/api/modeling/model-specs" || path === "/api/modeling/model-specs/workbench") {
+			const selected = models.filter((model) =>
+				(!url.searchParams.get("planId") || model.planId === url.searchParams.get("planId")) &&
+				(!url.searchParams.get("domainId") || model.domainId === url.searchParams.get("domainId")));
+			if (path.endsWith("/workbench")) return send({
+				content: selected.map((model) => ({
+					kind: "MODEL_SPEC", id: model.id, name: model.name, code: `fixture_${model.id.slice(-1)}`,
+					planId: model.planId, domainId: model.domainId, objectType: model.modelType,
+					layer: model.layer, status: model.status, revision: model.revision,
+				})),
+				totalElements: selected.length, page: Number(url.searchParams.get("page") || 0),
+				size: Number(url.searchParams.get("size") || 10), totalPages: selected.length ? 1 : 0,
+			});
+			return send(selected);
+		}
+		return route.fallback();
+	});
+	return { models, otherDomain, network, errors };
+}
+
+for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 }]) {
+	test(`mock global catalog at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
+		await page.setViewportSize(viewport);
+		const fixture = await installGlobalCatalogFixture(page);
+		try {
+			await page.goto("/#/data-modeling/dimensions/workbench");
+			await page.getByRole("button", { name: "列表管理", exact: true }).click();
+			const list = page.getByRole("region", { name: "模型列表管理" });
+			await expect(list.getByText(fixture.models[0].name, { exact: true })).toBeVisible();
+			await expect(list.getByText(fixture.models[1].name, { exact: true })).toBeVisible();
+			await expect(list.getByRole("button", { name: "新建模型", exact: true })).toBeEnabled();
+			const globalReads = fixture.network.filter((request) =>
+				request.path === "/api/modeling/model-specs" || request.path === "/api/modeling/model-specs/workbench");
+			expect(globalReads.some((request) => request.path.endsWith("/workbench"))).toBeTruthy();
+			expect(globalReads.some((request) => request.path.endsWith("/model-specs"))).toBeTruthy();
+			expect(globalReads.every((request) => !new URLSearchParams(request.query).has("planId"))).toBeTruthy();
+			await list.getByRole("checkbox", { name: "选择当前页", exact: true }).check();
+			await expect(list.getByRole("checkbox", { name: `选择 ${fixture.models[0].name}`, exact: true })).toBeChecked();
+			await expect(list.getByRole("checkbox", { name: `选择 ${fixture.models[1].name}`, exact: true })).not.toBeChecked();
+			await expect(list.getByRole("button", { name: "生成构建发布单（1）", exact: true })).toBeEnabled();
+			await list.getByRole("button", { name: "清空已选", exact: true }).click();
+			await list.getByRole("combobox", { name: "按数据域筛选", exact: true }).selectOption(fixture.otherDomain);
+			await expect(list.getByText(fixture.models[0].name, { exact: true })).toHaveCount(0);
+			await expect(list.getByText(fixture.models[1].name, { exact: true })).toBeVisible();
+			expect(fixture.network.some((request) => request.path.endsWith("/workbench") &&
+				new URLSearchParams(request.query).get("domainId") === fixture.otherDomain)).toBeTruthy();
+			await list.getByRole("checkbox", { name: "选择当前页", exact: true }).check();
+			await expect(list.getByRole("checkbox", { name: `选择 ${fixture.models[1].name}`, exact: true })).toBeChecked();
+			await list.getByRole("button", { name: "清空已选", exact: true }).click();
+			await list.getByRole("combobox", { name: "按数据域筛选", exact: true }).selectOption("");
+			await expect(list.getByText(fixture.models[0].name, { exact: true })).toBeVisible();
+			await expect(list.getByText(fixture.models[1].name, { exact: true })).toBeVisible();
+			expect(fixture.errors).toEqual([]);
+			expect(fixture.network.filter((request) => (request.status || 0) >= 400)).toEqual([]);
+		} finally {
+			await page.screenshot({
+				path: testInfo.outputPath(`global-catalog-mock-${viewport.width}x${viewport.height}.png`),
+				fullPage: true,
+			});
+			await testInfo.attach("global-catalog-mock-observations", {
+				body: JSON.stringify({ fixtureOnly: true, viewport, network: fixture.network, errors: fixture.errors }, null, 2),
+				contentType: "application/json",
+			});
+		}
+	});
+}

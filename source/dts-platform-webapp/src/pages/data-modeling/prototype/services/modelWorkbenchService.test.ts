@@ -910,7 +910,7 @@ describe("model workbench draft validation", () => {
 		});
 	});
 
-	it.each(["plan-1", null])("loads all visible models while keeping %s as the creation context", async (planId) => {
+	it.each(["plan-1", ""])("loads all visible models while keeping %s as the creation context", async (planId) => {
 		vi.mocked(resolveDefaultModelingContextId).mockResolvedValue(planId);
 		vi.mocked(collectCurrentWarehousePlanSources).mockResolvedValue([physicalSource]);
 		vi.mocked(listWarehouseLayers).mockResolvedValue([customLayer]);

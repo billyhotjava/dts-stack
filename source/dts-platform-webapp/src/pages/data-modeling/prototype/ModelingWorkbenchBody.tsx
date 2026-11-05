@@ -107,7 +107,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 		removeBlankFields,
 		save,
 		updateStandardBinding,
-		setContext,
+		setEditorSources,
 		updateField,
 		validationErrors,
 		discardConfirmedRef,
@@ -318,9 +318,7 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 									onStandardChange={updateStandardBinding}
 									onSourcesChanged={(sources, sourcePlanId) => {
 										if (savingRef.current) return;
-										setContext((current) =>
-											current ? { ...current, planId: sourcePlanId || current.planId, sources } : current,
-										);
+										setEditorSources(sources, sourcePlanId);
 										setDraft((current) => {
 											if (!current || !isModelSpecDraft(current)) return current;
 											const next = reconcileModelDraftSources(current, sourcePlanId, sources);

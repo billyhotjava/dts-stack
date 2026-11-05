@@ -405,7 +405,7 @@ export function ModelImplementationBindingFields({
 				<ModelSourceInventoryDialog
 					onClose={() => setSourceDialogOpen(false)}
 					onSourcesChanged={onSourcesChanged}
-					planId={context.planId}
+					planId={draft.planId || context.planId}
 				/>
 			) : null}
 		</section>

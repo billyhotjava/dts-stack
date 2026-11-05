@@ -61,6 +61,7 @@ import { useConceptDimensionWorkflow } from "./useConceptDimensionWorkflow";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { useModelAuthoringSession } from "./useModelAuthoringSession";
 import { resolveWorkbenchEditorAccess } from "./workbenchEditorAccess";
+import { loadModelSourceContext, useModelSourceContext } from "./useModelSourceContext";
 
 const DISCARD_PROMPT = "当前工作区有未保存修改，确认放弃吗？";
 
@@ -144,6 +145,8 @@ export function useModelingWorkbenchController() {
 	const draftCreateKind = draft?.createKind || null;
 	const draftDimensionDefinitionId = draft && isDimensionTableDraft(draft) ? draft.dimensionDefinitionId : "";
 	const draftDomainId = draft?.domainId || "";
+	const draftPlanId = draft && isModelSpecDraft(draft) ? draft.planId : "";
+	const { editorContext, setEditorSources, setModelSourceContext } = useModelSourceContext(context, draftPlanId, setContext);
 	const editorAccess = useMemo(() => resolveWorkbenchEditorAccess(canMaintain, draft), [canMaintain, draft]);
 	const dirty = draft !== null && cleanFingerprint !== null && modelDraftFingerprint(draft) !== cleanFingerprint;
 	const saveNeeded = dirty || modelDraftNeedsImplementationRecovery(draft, context?.implementationCapabilities);
@@ -184,6 +187,7 @@ export function useModelingWorkbenchController() {
 				});
 				if (requestEpoch.current !== epoch) return null;
 				setContext(next);
+				setModelSourceContext(null);
 				setContextReady(true);
 				if (!preferredModelId && requestedDimensionIdRef.current) {
 					let dimension = next.dimensions.find((item) => item.id === requestedDimensionIdRef.current);
@@ -248,15 +252,17 @@ export function useModelingWorkbenchController() {
 				setSelectedDimensionId("");
 				if (selectedModel) {
 					try {
-						const nextDraft = revision
-							? modelDraftFromView(selectedModel)
-							: await loadModelWorkbenchDraft(selectedModel);
+						const [nextDraft, sourceContext] = await Promise.all([
+							revision ? modelDraftFromView(selectedModel) : loadModelWorkbenchDraft(selectedModel),
+							loadModelSourceContext(selectedModel.planId, next),
+						]);
 						if (requestEpoch.current !== epoch) return null;
+						setModelSourceContext(sourceContext);
 						replaceDraft(nextDraft);
 					} catch (error) {
 						if (requestEpoch.current !== epoch) return null;
 						replaceDraft(modelDraftFromView(selectedModel));
-						setFailure(normalizeModelingRequestFailure(error, "模型代码信息读取失败。"));
+						setFailure(normalizeModelingRequestFailure(error, "模型编辑信息读取失败。"));
 					}
 				} else replaceDraft(null);
 				if (normalizedModelId !== requestedModelIdRef.current) {
@@ -285,7 +291,7 @@ export function useModelingWorkbenchController() {
 	);
 	const authoring = useModelAuthoringSession({
 		canMaintain,
-		context,
+		context: editorContext,
 		dimensionDefinitions,
 		dirty,
 		draft,
@@ -364,6 +370,7 @@ export function useModelingWorkbenchController() {
 		setSelectedModelId(model.id);
 		setSelectedDimensionId("");
 		setEditorLoading(true);
+		setModelSourceContext(null);
 		setFailure(null);
 		requestedModelIdRef.current = model.id;
 		requestedDimensionIdRef.current = "";
@@ -372,12 +379,18 @@ export function useModelingWorkbenchController() {
 			params.delete("dimensionDefinitionId");
 		});
 		try {
-			const nextDraft = await loadModelWorkbenchDraft(model);
-			if (requestEpoch.current === epoch) replaceDraft(nextDraft);
+			const [nextDraft, sourceContext] = await Promise.all([
+				loadModelWorkbenchDraft(model),
+				loadModelSourceContext(model.planId, context),
+			]);
+			if (requestEpoch.current === epoch) {
+				setModelSourceContext(sourceContext);
+				replaceDraft(nextDraft);
+			}
 		} catch (error) {
 			if (requestEpoch.current === epoch) {
 				replaceDraft(modelDraftFromView(model));
-				setFailure(normalizeModelingRequestFailure(error, "模型代码信息读取失败。"));
+				setFailure(normalizeModelingRequestFailure(error, "模型编辑信息读取失败。"));
 			}
 		} finally {
 			if (requestEpoch.current === epoch) setEditorLoading(false);
@@ -641,11 +654,17 @@ export function useModelingWorkbenchController() {
 		});
 	const listContext = contextReady ? context : catalogContext;
 	const showEarlyList = Boolean(listContext && !draft && !editorLoading && !requestedModelId && !requestedDimensionId);
-    const refreshReferences=async()=>{
-        tabScopeRef.current?.invalidateContext();
-        const refreshed=await loadContext();
-        setContext(refreshed);setDimensionDefinitions(refreshed.dimensions);setDimensionDefinitionFailure("");
-    };
+	const refreshReferences = async () => {
+		const epoch = ++requestEpoch.current;
+		tabScopeRef.current?.invalidateContext();
+		const refreshed = await loadContext();
+		const sourceContext = await loadModelSourceContext(draftPlanId, refreshed);
+		if (requestEpoch.current !== epoch) return;
+		setContext(refreshed);
+		setModelSourceContext(sourceContext);
+		setDimensionDefinitions(refreshed.dimensions);
+		setDimensionDefinitionFailure("");
+	};
 	const openRevision = (revision: number) => {
 		if (!selectedModel || !Number.isSafeInteger(revision) || revision < 1) return;
 		setDialog(null);
@@ -688,7 +707,7 @@ export function useModelingWorkbenchController() {
 		draft,
 		editorLoading,
 		saving,
-		context,
+		context: editorContext,
 		contextReady,
 		canMaintain,
 		materializationRefreshKey,
@@ -749,6 +768,7 @@ export function useModelingWorkbenchController() {
 		save,
 		updateStandardBinding,
 		setContext,
+		setEditorSources,
 		updateField,
 		validationErrors,
 		discardConfirmedRef,
