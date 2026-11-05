@@ -355,8 +355,15 @@ describe("ModelWorkbenchCatalogList", () => {
 		expect(container.textContent).toContain("订单明细表");
 	});
 
-	it("multi-selects physical models from one plan and opens one batch materialization", async () => {
+	it.each(["individual", "page"])("selects models from one plan using %s selection", async (selection) => {
 		const onMaterialize = vi.fn();
+		const otherPlanModel = { ...publishedModel, id: "other-plan-model", name: "其他规划模型", planId: "plan-2" };
+		const originalPage = await apiMocks.listWorkbenchCatalogPage({ page: 0, size: 10 });
+		apiMocks.listWorkbenchCatalogPage.mockResolvedValue({ ...originalPage, content: [...originalPage.content, {
+			kind: "MODEL_SPEC", id: otherPlanModel.id, name: otherPlanModel.name, planId: otherPlanModel.planId,
+			domainId: otherPlanModel.domainId, objectType: otherPlanModel.modelType, layer: otherPlanModel.layer,
+			status: otherPlanModel.status, revision: otherPlanModel.revision,
+		}], totalElements: originalPage.totalElements + 1 });
 		apiMocks.getSummaries.mockImplementation(async (ids: string[]) => ids.map((id) => summaryFor(id, "SUCCEEDED")));
 
 		await act(async () =>
@@ -367,7 +374,7 @@ describe("ModelWorkbenchCatalogList", () => {
 					dimensions={[currentDimension]}
 					domains={[{ id: "domain-1", code: "finance", name: "财务域" }] as never}
 					failureMessage=""
-					models={[draftModel, publishedModel]}
+					models={[draftModel, publishedModel, otherPlanModel]}
 					onArchiveModel={vi.fn()}
 					onCloneDimension={vi.fn()}
 					onChooseDimension={vi.fn()}
@@ -388,8 +395,13 @@ describe("ModelWorkbenchCatalogList", () => {
 		expect(container.textContent).toContain("构建完成");
 		const dateSelection = container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]');
 		const orderSelection = container.querySelector<HTMLInputElement>('input[aria-label="选择 订单明细表"]');
-		await act(async () => dateSelection?.click());
-		await act(async () => orderSelection?.click());
+		if (selection === "individual") {
+			await act(async () => dateSelection?.click());
+			await act(async () => orderSelection?.click());
+		} else {
+			await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择当前页"]')?.click());
+		}
+		expect(container.querySelector<HTMLInputElement>('input[aria-label="选择 其他规划模型"]')?.checked).toBe(false);
 		const materialize = Array.from(container.querySelectorAll("button")).find((item) =>
 			item.textContent?.includes("生成构建发布单（2）"),
 		);

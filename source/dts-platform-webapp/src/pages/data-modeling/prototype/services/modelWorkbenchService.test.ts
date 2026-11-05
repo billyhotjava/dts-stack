@@ -910,12 +910,13 @@ describe("model workbench draft validation", () => {
 		});
 	});
 
-	it("loads the governed warehouse layers into the workbench context", async () => {
-		vi.mocked(resolveDefaultModelingContextId).mockResolvedValue("plan-1");
+	it.each(["plan-1", null])("loads all visible models while keeping %s as the creation context", async (planId) => {
+		vi.mocked(resolveDefaultModelingContextId).mockResolvedValue(planId);
 		vi.mocked(collectCurrentWarehousePlanSources).mockResolvedValue([physicalSource]);
 		vi.mocked(listWarehouseLayers).mockResolvedValue([customLayer]);
 		vi.mocked(catalogDomainService.list).mockResolvedValue([]);
-		vi.mocked(listModelSpecs).mockResolvedValue([]);
+		const visibleModels = [canonicalFactView(), { ...canonicalFactView(), id: "other-model", planId: "plan-2" }];
+		vi.mocked(listModelSpecs).mockResolvedValue(visibleModels);
 		vi.mocked(listDimensionDefinitions).mockResolvedValue([]);
 		vi.mocked(listModelFieldStandardOptions).mockResolvedValue([]);
 		vi.mocked(listDataMarts).mockResolvedValue([]);
@@ -924,14 +925,16 @@ describe("model workbench draft validation", () => {
 		const context = await loadModelWorkbenchContext();
 		expect(catalogDomainService.list).toHaveBeenCalledWith({ activeOnly: true });
 		expect(context.warehouseLayers).toEqual([customLayer]);
-		expect(listModelSpecs).toHaveBeenCalledWith({ planId: "plan-1" });
-		expect(context.planId).toBe("plan-1");
-		expect(context.sources).toEqual([physicalSource]);
+		expect(listModelSpecs).toHaveBeenCalledWith();
+		expect(context.models).toEqual(visibleModels);
+		expect(context.planId).toBe(planId);
+		expect(context.sources).toEqual(planId ? [physicalSource] : []);
 		expect(context.dimensions).toEqual([]);
 		expect(context.dataMarts).toEqual([]);
 		expect(context.subjectDomains).toEqual([]);
 		expect(context.implementationCapabilities).toEqual(implementationCapabilities);
-		expect(collectCurrentWarehousePlanSources).toHaveBeenCalledWith("plan-1");
+		if (planId) expect(collectCurrentWarehousePlanSources).toHaveBeenCalledWith(planId);
+		else expect(collectCurrentWarehousePlanSources).not.toHaveBeenCalled();
 		expect(listWarehouseLayers).toHaveBeenCalledTimes(1);
 		expect(listDimensionDefinitions).toHaveBeenCalledWith({ offset: 0, limit: 100 });
 		expect(listDataMarts).toHaveBeenCalledWith({ status: "CURRENT", offset: 0, limit: 100 });

@@ -252,3 +252,8 @@ it("still resets paging when the user changes search conditions", async () => {
 	expect(container.textContent).toContain("Model-01");
 	expect(container.textContent).not.toContain("Model-31");
 });
+
+it("queries all visible plans even when a default creation plan exists", async () => {
+	await render();
+	expect(mocks.listPage).toHaveBeenCalledWith(expect.objectContaining({ planId: undefined, domainId: undefined }));
+});
