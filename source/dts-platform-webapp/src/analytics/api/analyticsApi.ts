@@ -1957,8 +1957,8 @@ export type PlatformRole = {
 	operations?: string[];
 	source?: "builtin" | "custom" | "assignment" | string;
 };
-
 export type PlatformOrgNode = {
+	disabled?: boolean;
 	id: number | string;
 	name: string;
 	deptCode?: string;

@@ -31,7 +31,7 @@ test("picking an owner implies the department and a conflicting department is de
 });
 
 test("defaults apply only where the asset has no owner or department", () => {
-	assert.deepEqual(defaultOwnerFields({ owner: "", ownerDept: null }, { username: "gaoxin", deptCode: "IT" }), {
+	assert.deepEqual(defaultOwnerFields({ owner: "", ownerDept: null }, { username: "gaoxin", deptCode: "IT" }, users), {
 		businessOwner: "gaoxin",
 		ownerDept: "IT",
 	});
@@ -46,7 +46,7 @@ test("defaults apply only where the asset has no owner or department", () => {
 
 test("department labels use known directory names even when the department page omitted that code", () => {
 	assert.deepEqual(deptSelectOptions([], "OPS", [{ username: "xiezm", deptCode: "OPS", deptName: "运维部" }]), [
-		{ value: "OPS", label: "运维部（OPS）" },
+		{ value: "OPS", label: "运维部（OPS）", disabled: true },
 	]);
 	assert.deepEqual(
 		deptSelectOptions([{ code: "OPS", nameZh: "运维中心" }], "OPS", [
@@ -63,4 +63,34 @@ test("changing a department clears an unknown owner but clearing the department 
 		ownerSelectOptions(users, "OPS").map((option) => option.value),
 		["xiezm"],
 	);
+});
+
+test("resolved unavailable people remain readable only as disabled saved owners", () => {
+	const former = [{ username: "former", displayName: "原负责人", deptCode: "IT", disabled: true }];
+	assert.deepEqual(ownerSelectOptions(former, "IT", undefined, [{ code: "IT" }]), []);
+	const saved = ownerSelectOptions(former, "IT", "former", [{ code: "IT" }]);
+	assert.equal(saved.length, 1);
+	assert.equal(saved[0].value, "former");
+	assert.equal(saved[0].disabled, true);
+	assert.match(saved[0].label, /原负责人/);
+});
+
+test("an unavailable or unresolved viewer never defaults into a new assignment", () => {
+	assert.equal(
+		defaultOwnerFields(
+			{},
+			{ username: "former", deptCode: "IT" },
+			[{ username: "former", deptCode: "IT", disabled: true }],
+			[{ code: "IT" }],
+		).businessOwner,
+		undefined,
+	);
+	assert.equal(
+		defaultOwnerFields({}, { username: "unknown", deptCode: "IT" }, [], [{ code: "IT" }]).businessOwner,
+		undefined,
+	);
+});
+
+test("a saved unavailable department is visible but cannot become a new candidate", () => {
+	assert.equal(deptSelectOptions([{ code: "CURRENT", nameZh: "当前部门" }], "OLD")[0].disabled, true);
 });

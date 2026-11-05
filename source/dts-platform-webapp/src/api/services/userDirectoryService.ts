@@ -1,6 +1,7 @@
 import apiClient from "../apiClient";
 
 export interface UserDirectoryEntry {
+	disabled?: boolean;
 	id: string;
 	username: string;
 	displayName?: string;
@@ -15,9 +16,12 @@ const unwrap = (payload: any): any[] => {
 	return [];
 };
 
-export async function searchUsers(keyword?: string, options: { strict?: boolean } = {}): Promise<UserDirectoryEntry[]> {
+export async function searchUsers(
+	keyword?: string,
+	options: { strict?: boolean; availableOnly?: boolean } = {},
+): Promise<UserDirectoryEntry[]> {
 	try {
-		const params: Record<string, string> = {};
+		const params: Record<string, string | boolean> = { availableOnly: options.availableOnly ?? true };
 		if (keyword && keyword.trim()) {
 			params.keyword = keyword.trim();
 		}

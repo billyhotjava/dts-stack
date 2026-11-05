@@ -56,3 +56,18 @@ test("publication blocker names the affected component instead of exposing an En
 	);
 	assert.equal(message, "组件“预算剩余可用”不是已发布的治理分析，请替换后重新校验。");
 });
+
+test("unavailable department ancestors provide path context without becoming new audiences", () => {
+	assert.deepEqual(
+		flattenDepartmentOptions([
+			{
+				id: 1,
+				name: "旧部门",
+				deptCode: "OLD",
+				disabled: true,
+				children: [{ id: 2, parentId: 1, name: "当前部门", deptCode: "CURRENT" }],
+			},
+		]),
+		[{ value: "CURRENT", label: "旧部门 / 当前部门" }],
+	);
+});

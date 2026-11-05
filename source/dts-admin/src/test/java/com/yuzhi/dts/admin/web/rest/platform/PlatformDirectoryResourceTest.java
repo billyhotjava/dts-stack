@@ -88,4 +88,58 @@ class PlatformDirectoryResourceTest {
             .isEqualTo(new PlatformDirectoryResource.UserSummary("kc-100", "alice", "Alice", "authoritative-dept", "权威部门"));
         verify(keycloakAdminClient).findById("kc-100", "token");
     }
+
+    @Test
+    void availablePersonnelCandidatesUseMdmStatusIndependentlyOfLoginEnabled() throws Exception {
+        KeycloakUserDTO usable = new KeycloakUserDTO();
+        usable.setId("u1"); usable.setUsername("usable"); usable.setEnabled(false);
+        KeycloakUserDTO unavailable = new KeycloakUserDTO();
+        unavailable.setId("u2"); unavailable.setUsername("unavailable"); unavailable.setEnabled(true);
+        when(keycloakAuthService.obtainClientCredentialsToken("admin-cli", "secret"))
+            .thenReturn(new TokenResponse("token", null, null, null, null, null, null, null));
+        when(keycloakAdminClient.listUsers(0, 200, "token")).thenReturn(List.of(usable, unavailable));
+        org.mockito.Mockito.lenient().when(adminUserService.resolveMdmEnabled(List.of("usable", "unavailable")))
+            .thenReturn(Map.of("usable", 1, "unavailable", 0));
+
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(resource).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/platform/directory/users").param("availableOnly", "true"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data.length()").value(1))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].username").value("usable"));
+    }
+
+    @Test
+    void completePersonnelDirectoryStillIncludesUnavailableRecords() throws Exception {
+        KeycloakUserDTO user = new KeycloakUserDTO();
+        user.setId("u1"); user.setUsername("former");
+        when(keycloakAuthService.obtainClientCredentialsToken("admin-cli", "secret"))
+            .thenReturn(new TokenResponse("token", null, null, null, null, null, null, null));
+        when(keycloakAdminClient.listUsers(0, 200, "token")).thenReturn(List.of(user));
+
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(resource).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/platform/directory/users"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].username").value("former"));
+        org.mockito.Mockito.verify(adminUserService, org.mockito.Mockito.never()).resolveMdmEnabled(org.mockito.ArgumentMatchers.anyCollection());
+    }
+
+    @Test
+    void unavailableSnapshotDoesNotBecomeAnAvailableCandidateOrTriggerAnotherStoreFallback() throws Exception {
+        when(keycloakAuthService.obtainClientCredentialsToken("admin-cli", "secret"))
+            .thenReturn(new TokenResponse("token", null, null, null, null, null, null, null));
+        when(keycloakAdminClient.listUsers(0, 200, "token")).thenReturn(List.of());
+        var former = new com.yuzhi.dts.admin.domain.AdminKeycloakUser();
+        former.setUsername("former"); former.setMdmEnabled(0);
+        when(adminUserService.listSnapshots(0, 200, "", null))
+            .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(former)));
+        org.mockito.Mockito.lenient().when(adminUserService.resolveMdmEnabled(List.of("former"))).thenReturn(Map.of("former", 0));
+
+        org.springframework.test.web.servlet.setup.MockMvcBuilders.standaloneSetup(resource).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .get("/api/platform/directory/users").param("availableOnly", "true"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data").isEmpty());
+        org.mockito.Mockito.verifyNoInteractions(stores);
+    }
 }

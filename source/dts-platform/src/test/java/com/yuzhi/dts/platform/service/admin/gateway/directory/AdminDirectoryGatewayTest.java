@@ -195,4 +195,60 @@ class AdminDirectoryGatewayTest {
                 )
             );
     }
+
+    @Test
+    void availableUserCandidateReadPreservesAnEmptyResultWithoutLegacyFallback() throws Exception {
+        server.expect(requestTo("http://dts-admin.test:8081/api/platform/directory/users?keyword=alice&availableOnly=true"))
+            .andExpect(method(GET)).andRespond(withSuccess("{\"status\":\"SUCCESS\",\"data\":[]}", MediaType.APPLICATION_JSON));
+
+        org.springframework.test.web.servlet.setup.MockMvcBuilders
+            .standaloneSetup(new com.yuzhi.dts.platform.web.rest.DirectoryResource(gateway)).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/directory/users").param("keyword", "alice"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data").isEmpty());
+        server.verify();
+    }
+
+    @Test
+    void availableOrganizationCandidateReadPreservesAnEmptyResultWithoutStartingSync() throws Exception {
+        server.expect(requestTo("http://dts-admin.test:8081/api/admin/platform/orgs?availableOnly=true"))
+            .andExpect(method(GET)).andRespond(withSuccess("{\"status\":\"SUCCESS\",\"data\":[]}", MediaType.APPLICATION_JSON));
+
+        org.springframework.test.web.servlet.setup.MockMvcBuilders
+            .standaloneSetup(new com.yuzhi.dts.platform.web.rest.DirectoryResource(gateway)).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/directory/orgs"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data").isEmpty());
+        server.verify();
+    }
+
+    @Test
+    void candidateOrganizationTreeRetainsDisabledAncestorAndRealParentIdentity() throws Exception {
+        server.expect(requestTo("http://dts-admin.test:8081/api/admin/platform/orgs?availableOnly=true"))
+            .andExpect(method(GET)).andRespond(withSuccess("""
+                {"status":"SUCCESS","data":[{"id":1,"deptCode":"OLD","name":"旧部门","disabled":true,
+                  "children":[{"id":2,"parentId":1,"deptCode":"CURRENT","name":"当前部门"}]}]}
+                """, MediaType.APPLICATION_JSON));
+
+        org.springframework.test.web.servlet.setup.MockMvcBuilders
+            .standaloneSetup(new com.yuzhi.dts.platform.web.rest.DirectoryResource(gateway)).build()
+            .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/directory/orgs"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].disabled").value(true))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].children[0].parentId").value(1));
+        server.verify();
+    }
+
+    @Test
+    void availableDirectoryFailuresPropagateWithoutFallbackOrSync() {
+        server.expect(requestTo("http://dts-admin.test:8081/api/platform/directory/users?keyword=alice&availableOnly=true"))
+            .andExpect(method(GET)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+        var mvc = org.springframework.test.web.servlet.setup.MockMvcBuilders
+            .standaloneSetup(new com.yuzhi.dts.platform.web.rest.DirectoryResource(gateway)).build();
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> mvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/directory/users").param("keyword", "alice")))
+            .hasCauseInstanceOf(com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayException.class);
+        server.verify();
+    }
 }

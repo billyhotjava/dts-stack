@@ -1,4 +1,5 @@
 export type OwnerDirectoryUser = {
+	disabled?: boolean;
 	id?: string;
 	username: string;
 	displayName?: string;
@@ -52,13 +53,14 @@ export function deptSelectOptions(
 			if (code && user.deptName?.trim() && !known.has(code)) known.set(code, { code, nameZh: user.deptName.trim() });
 		}
 	const rows = [...known.values()];
-	const options = rows.map((dept) => ({
+	const options: SelectOption[] = rows.map((dept) => ({
 		value: dept.code,
 		label: dept.nameZh ? `${dept.nameZh}（${dept.code}）` : dept.code,
+		...(!depts.length ? { disabled: true } : {}),
 	}));
 	const key = current?.trim();
 	if (key && !normalizeOwnerDept(depts, key) && !options.some((option) => option.value === key))
-		options.unshift({ value: key, label: `${key}（部门待确认）` });
+		options.unshift({ value: key, label: `${key}（部门待确认）`, disabled: true });
 	return options;
 }
 
@@ -72,6 +74,7 @@ export function ownerSelectOptions(
 	const options: SelectOption[] = users
 		.filter(
 			(user) =>
+				!user.disabled &&
 				!isServiceOwner(user.username) &&
 				(!deptCode?.trim() || (dept && normalizeOwnerDept(depts, user.deptCode) === dept)),
 		)
@@ -114,7 +117,8 @@ export function defaultOwnerFields(
 	const signedIn = person(users, user.username);
 	const viewerDept = normalizeOwnerDept(depts, signedIn?.deptCode || user.deptCode);
 	return {
-		businessOwner: !ownerDept || ownerDept === viewerDept ? user.username?.trim() || undefined : undefined,
+		businessOwner:
+			signedIn && !signedIn.disabled && (!ownerDept || ownerDept === viewerDept) ? signedIn.username : undefined,
 		ownerDept: ownerDept || viewerDept,
 	};
 }

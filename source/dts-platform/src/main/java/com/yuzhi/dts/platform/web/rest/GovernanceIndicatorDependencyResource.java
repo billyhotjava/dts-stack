@@ -43,11 +43,11 @@ public class GovernanceIndicatorDependencyResource {
         @RequestParam(name = "includeUsers", defaultValue = "false") boolean includeUsers
     ) {
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("orgTree", adminDirectoryGateway.fetchOrgTree());
+        payload.put("orgTree", adminDirectoryGateway.fetchOrgTree(true));
         payload.put("domainTree", buildDomainTree(visibilityService.findAllVisible()));
 
         if (includeUsers || StringUtils.hasText(userKeyword)) {
-            payload.put("users", adminDirectoryGateway.searchUsers(userKeyword));
+            payload.put("users", adminDirectoryGateway.searchUsers(userKeyword, true));
         } else {
             payload.put("users", List.of());
         }

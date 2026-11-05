@@ -13,11 +13,11 @@ class DirectoryResourceTest {
     @Test
     void orgsShouldReturnPlatformApiResponseWrappedAroundGatewayData() {
         AdminDirectoryGateway gateway = mock(AdminDirectoryGateway.class);
-        when(gateway.fetchOrgTree()).thenReturn(List.of(node(1L, "研究所", "1000")));
+        when(gateway.fetchOrgTree(false)).thenReturn(List.of(node(1L, "研究所", "1000")));
 
         DirectoryResource resource = new DirectoryResource(gateway);
 
-        ApiResponse<List<AdminDirectoryGateway.OrgNode>> response = resource.orgs();
+        ApiResponse<List<AdminDirectoryGateway.OrgNode>> response = resource.orgs(false);
 
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(response.getData()).hasSize(1);
@@ -27,14 +27,14 @@ class DirectoryResourceTest {
     @Test
     void usersAndRolesShouldDelegateToGateway() {
         AdminDirectoryGateway gateway = mock(AdminDirectoryGateway.class);
-        when(gateway.searchUsers("alice"))
+        when(gateway.searchUsers("alice", false))
             .thenReturn(List.of(new AdminDirectoryGateway.UserSummary("u1", "alice", "Alice", "1001", null)));
         when(gateway.listRoles())
             .thenReturn(List.of(new AdminDirectoryGateway.RoleSummary("r1", "ROLE_DATA_ADMIN", "管理员", null, List.of(), "platform")));
 
         DirectoryResource resource = new DirectoryResource(gateway);
 
-        ApiResponse<List<AdminDirectoryGateway.UserSummary>> userResponse = resource.users("alice");
+        ApiResponse<List<AdminDirectoryGateway.UserSummary>> userResponse = resource.users("alice", false);
         ApiResponse<List<AdminDirectoryGateway.RoleSummary>> roleResponse = resource.roles();
 
         assertThat(userResponse.getData()).containsExactly(new AdminDirectoryGateway.UserSummary("u1", "alice", "Alice", "1001", null));

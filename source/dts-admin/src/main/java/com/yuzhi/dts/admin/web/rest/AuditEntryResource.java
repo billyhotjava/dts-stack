@@ -4,6 +4,7 @@ import com.yuzhi.dts.admin.security.AuthoritiesConstants;
 import com.yuzhi.dts.admin.security.SecurityUtils;
 import com.yuzhi.dts.admin.security.TriadAccountRegistry;
 import com.yuzhi.dts.admin.service.audit.AuditEntryQueryService;
+import com.yuzhi.dts.admin.service.audit.AuditActorIdentity;
 import com.yuzhi.dts.admin.service.audit.AuditCategoryOption;
 import com.yuzhi.dts.admin.service.audit.AuditEntryView;
 import com.yuzhi.dts.admin.service.audit.AuditEntryViewMapper;
@@ -119,7 +120,7 @@ public class AuditEntryResource {
             actor, module, operationType, actionCode, operationGroup, sourceSystem, result,
             targetTable, targetId, clientIp, keyword, fromDate, toDate,
             scope.allowedActors(), scope.excludedActors(), false,
-            changeRequestRef, hasChangeRequest, request != null ? request.getParameter("actorType") : null
+            changeRequestRef, hasChangeRequest, scope.humanOnly() ? "HUMAN" : (request != null ? request.getParameter("actorType") : null)
         );
         Page<AuditEntryView> resultPage = auditQueryService.search(criteria, pageable);
         List<AuditEntryView> views = resultPage.getContent();
@@ -193,7 +194,7 @@ public class AuditEntryResource {
             actor, module, operationType, actionCode, operationGroup, sourceSystem, result,
             targetTable, targetId, clientIp, keyword, fromDate, toDate,
             scope.allowedActors(), scope.excludedActors(), true,
-            changeRequestRef, hasChangeRequest, request != null ? request.getParameter("actorType") : null
+            changeRequestRef, hasChangeRequest, scope.humanOnly() ? "HUMAN" : (request != null ? request.getParameter("actorType") : null)
         );
         Page<AuditEntryView> exportPage = auditQueryService.search(criteria, Pageable.unpaged());
         List<AuditEntryView> views = exportPage.getContent();
@@ -336,6 +337,9 @@ public class AuditEntryResource {
     }
 
     private void ensureReadable(VisibilityScope scope, AuditEntryView view) {
+        if (scope.humanOnly() && AuditActorIdentity.isSystem(view.actorId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无权限访问该审计日志");
+        }
         if (scope.allowedActors().isEmpty() && scope.excludedActors().isEmpty()) {
             return;
         }
@@ -433,7 +437,7 @@ public class AuditEntryResource {
      * <pre>
      * Single SYS_ADMIN          → can only see own records (self-audit)
      * Single AUTH_ADMIN         → can only see auditadmin's records (oversees the auditor)
-     * Single AUDITOR_ADMIN      → can see everyone EXCEPT self (cannot audit self)
+     * Single AUDITOR_ADMIN      → personnel records EXCEPT self; system events remain in operational views
      * Multiple triad roles      → 403 — violates SoD; should never be assigned together
      * No triad role             → 403 — should never reach here, but fail-secure if @PreAuthorize ever loosens
      * </pre>
@@ -461,16 +465,16 @@ public class AuditEntryResource {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无法识别当前系统管理员账号");
             }
             // 系统管理员仅能审视自己的操作（自查），不能看授权管理员或审计员的记录。
-            return new VisibilityScope(Set.of(normalizedLogin), Set.of());
+            return new VisibilityScope(Set.of(normalizedLogin), Set.of(), false);
         }
         if (hasAuthRole) {
-            return new VisibilityScope(Set.of("auditadmin"), Set.of());
+            return new VisibilityScope(Set.of("auditadmin"), Set.of(), false);
         }
-        // 审计员：除自己以外所有人。
+        // 审计员只查看其他人员的操作；系统事件仍保留，不属于此读取范围。
         if (normalizedLogin == null) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无法识别当前审计员账号");
         }
-        return new VisibilityScope(Set.of(), Set.of(normalizedLogin));
+        return new VisibilityScope(Set.of(), Set.of(normalizedLogin), true);
     }
 
     private String resolveGroupKey(RuleSummary summary) {
@@ -712,9 +716,9 @@ public class AuditEntryResource {
 
     private record CategoryView(String moduleKey, String moduleTitle, String entryKey, String entryTitle) {}
 
-    record VisibilityScope(Set<String> allowedActors, Set<String> excludedActors) {
+    record VisibilityScope(Set<String> allowedActors, Set<String> excludedActors, boolean humanOnly) {
         static VisibilityScope unrestricted() {
-            return new VisibilityScope(Set.of(), Set.of());
+            return new VisibilityScope(Set.of(), Set.of(), false);
         }
     }
 }

@@ -92,6 +92,18 @@ public class AdminDirectoryGateway {
         return result;
     }
 
+    /** Candidate reads must preserve a valid empty result and never synchronize the directory. */
+    public List<OrgNode> fetchOrgTree(boolean availableOnly) {
+        if (!availableOnly) return fetchOrgTree();
+        if (!properties.isEnabled()) return List.of();
+        List<OrgNode> tree = transport.exchangeEnvelopeData(
+            AdminGatewayTarget.ADMIN_API, HttpMethod.GET, "/platform/orgs?availableOnly=true",
+            null, ORG_TREE_ENVELOPE, AdminGatewayRequestOptions.defaults());
+        if (tree == null) throw new AdminGatewayException("Organization candidate response is incomplete");
+        backfillDeptCodes(tree);
+        return tree;
+    }
+
     public List<OrgNode> fetchOrgTree() {
         if (!properties.isEnabled()) {
             return List.of();
@@ -143,6 +155,19 @@ public class AdminDirectoryGateway {
             }
             backfillDeptCodes(node.getChildren());
         }
+    }
+
+    /** Available candidates use the authoritative MDM filter, never the unfiltered legacy directory. */
+    public List<UserSummary> searchUsers(String keyword, boolean availableOnly) {
+        if (!availableOnly) return searchUsers(keyword);
+        if (!properties.isEnabled()) return List.of();
+        String path = UriComponentsBuilder.fromPath("/platform/directory/users")
+            .queryParam("keyword", keyword == null ? "" : keyword.trim()).queryParam("availableOnly", true).build().encode().toUriString();
+        List<PlatformUser> users = transport.exchangeEnvelopeData(
+            AdminGatewayTarget.API, HttpMethod.GET, path,
+            null, PLATFORM_USER_LIST, AdminGatewayRequestOptions.defaults());
+        if (users == null) throw new AdminGatewayException("Personnel candidate response is incomplete");
+        return normalizePlatformUsers(users);
     }
 
     public List<UserSummary> searchUsers(String keyword) {
@@ -465,6 +490,7 @@ public class AdminDirectoryGateway {
         @JsonProperty("isRoot")
         private Boolean isRoot;
         private String groupPath;
+        private Boolean disabled;
 
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
@@ -478,6 +504,8 @@ public class AdminDirectoryGateway {
         public void setChildren(List<OrgNode> children) { this.children = children; }
         public Boolean getIsRoot() { return isRoot; }
         public void setIsRoot(Boolean isRoot) { this.isRoot = isRoot; }
+        public Boolean getDisabled() { return disabled; }
+        public void setDisabled(Boolean disabled) { this.disabled = disabled; }
         public String getGroupPath() { return groupPath; }
         public void setGroupPath(String groupPath) { this.groupPath = groupPath; }
     }

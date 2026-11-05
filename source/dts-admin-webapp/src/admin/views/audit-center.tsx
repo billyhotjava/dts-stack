@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from "react";
 import { Button, Table } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 import { Calendar as CalendarIcon, Clock3 } from "lucide-react";
 import { toast } from "sonner";
 import { AuditLogService } from "@/api/services/auditLogService";
+import { AdminSessionContext } from "@/admin/lib/session-context";
 import type { AuditLog, AuditLogPageResponse, AuditLogDetail } from "#/entity";
 import { Badge } from "@/ui/badge";
 import { Calendar } from "@/ui/calendar";
@@ -324,6 +325,7 @@ function translateModuleLabel(key?: string, fallback?: string): string {
 }
 
 export default function AuditCenterView() {
+	const humanOnly = useContext(AdminSessionContext)?.role === "AUDITADMIN";
 	const [filters, setFilters] = useState<FilterState>({});
 	const [logs, setLogs] = useState<AuditLog[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -641,9 +643,9 @@ export default function AuditCenterView() {
 							)}
 							<SelectField
 								label="操作主体"
-								value={filters.actorType || ""}
+								value={humanOnly ? "HUMAN" : filters.actorType || ""}
 								onChange={(value) => setFilters((prev) => ({ ...prev, actorType: value || undefined }))}
-								options={[
+								options={humanOnly ? [{ value: "HUMAN", label: "用户操作" }] : [
 									{ value: "", label: "全部主体" },
 									{ value: "HUMAN", label: "用户操作" },
 									{ value: "SYSTEM", label: "系统任务" },

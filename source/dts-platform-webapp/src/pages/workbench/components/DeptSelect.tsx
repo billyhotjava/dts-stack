@@ -32,15 +32,18 @@ interface OrgNode {
 	parentId?: number | string;
 	children?: OrgNode[];
 	isRoot?: boolean;
+	disabled?: boolean;
 }
 
 interface DeptTreeNode {
+	disabled?: boolean;
 	code: string;
 	name: string;
 	children?: DeptTreeNode[];
 }
 
 interface TreeSelectOption {
+	disabled?: boolean;
 	value: string;
 	title: string;
 	children?: TreeSelectOption[];
@@ -82,7 +85,7 @@ function mapOrgToDept(nodes: OrgNode[] | undefined): DeptTreeNode[] {
 		const name = resolveOrgName(raw, code);
 		if (!code) continue;
 		const children = mapOrgToDept(raw.children);
-		out.push(children.length ? { code, name, children } : { code, name });
+		out.push({ code, name, disabled: raw.disabled, ...(children.length ? { children } : {}) });
 	}
 	return out;
 }
@@ -105,14 +108,18 @@ function extractOrgList(raw: unknown): OrgNode[] {
 	return [];
 }
 
-async function fetchOrgTree(): Promise<DeptTreeNode[]> {
-	const raw = await apiClient.get<unknown>({ url: "/directory/orgs", withCredentials: true });
+async function fetchOrgTree(availableOnly: boolean): Promise<DeptTreeNode[]> {
+	const raw = await apiClient.get<unknown>({
+		url: "/directory/orgs",
+		params: { availableOnly },
+		withCredentials: true,
+	});
 	return mapOrgToDept(extractOrgList(raw));
 }
 
 function toTreeSelectData(nodes: DeptTreeNode[]): TreeSelectOption[] {
 	return nodes.map((n) => {
-		const base: TreeSelectOption = { value: n.code, title: n.name };
+		const base: TreeSelectOption = { value: n.code, title: n.name, disabled: n.disabled };
 		if (n.children?.length) {
 			return { ...base, children: toTreeSelectData(n.children) };
 		}
@@ -152,11 +159,11 @@ export function DeptSelect({ value, onChange }: DeptSelectProps) {
 		if (!isInstLeader && deptName) return;
 		let cancelled = false;
 		setLoading(true);
-		fetchOrgTree()
+		fetchOrgTree(isInstLeader)
 			.then((list) => {
 				if (cancelled) return;
 				setTree(list);
-				setApiFailed(list.length === 0);
+				setApiFailed(false);
 			})
 			.catch(() => {
 				if (cancelled) return;
@@ -178,7 +185,7 @@ export function DeptSelect({ value, onChange }: DeptSelectProps) {
 			return;
 		}
 		let cancelled = false;
-		searchUsers(userKeyword)
+		searchUsers(userKeyword, { availableOnly: false })
 			.then((users) => {
 				if (cancelled) return;
 				const normalizedKeyword = userKeyword.toLowerCase();
@@ -222,11 +229,7 @@ export function DeptSelect({ value, onChange }: DeptSelectProps) {
 		);
 	}
 
-	const selfName = deptName ?? (deptCode ? flatDeptNames.get(deptCode) : undefined);
-	const selfLabel = selfName && deptCode ? `本部门：${selfName}` : `本部门：${deptCode ?? ""}`;
-	const treeData: TreeSelectOption[] = apiFailed
-		? [{ value: "ALL", title: "全所（默认）" }, ...(deptCode ? [{ value: deptCode, title: selfLabel }] : [])]
-		: [{ value: "ALL", title: "全所（默认）" }, ...toTreeSelectData(tree)];
+	const treeData: TreeSelectOption[] = [{ value: "ALL", title: "全所（默认）" }, ...toTreeSelectData(tree)];
 
 	return (
 		<TreeSelect
@@ -234,6 +237,7 @@ export function DeptSelect({ value, onChange }: DeptSelectProps) {
 			onChange={(v) => onChange?.(typeof v === "string" && v ? v : "ALL")}
 			treeData={treeData}
 			loading={loading}
+			status={apiFailed ? "error" : undefined}
 			style={{ minWidth: 220 }}
 			treeDefaultExpandAll
 			showSearch

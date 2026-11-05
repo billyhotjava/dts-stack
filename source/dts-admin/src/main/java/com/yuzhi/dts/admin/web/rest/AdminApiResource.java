@@ -17,6 +17,7 @@ import com.yuzhi.dts.admin.service.audit.ChangeSnapshotFormatter;
 import com.yuzhi.dts.admin.service.audit.ButtonCodes;
 import com.yuzhi.dts.admin.service.audit.AdminAuditOperation;
 import com.yuzhi.dts.admin.web.rest.api.ApiResponse;
+import com.yuzhi.dts.admin.web.rest.platform.DirectoryCandidateProjection;
 import com.yuzhi.dts.admin.web.rest.api.ResultStatus;
 import com.yuzhi.dts.common.net.IpAddressUtils;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
@@ -1266,11 +1267,11 @@ public class AdminApiResource {
         }
         return ResponseEntity.ok(ApiResponse.ok(tree));
     }
-
     // Platform-friendly orgs endpoint (no triad token required; see SecurityConfiguration)
     @GetMapping("/platform/orgs")
-    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> orgsForPlatform(HttpServletRequest request) {
+    public ResponseEntity<ApiResponse<List<Map<String, Object>>>> orgsForPlatform(HttpServletRequest request, @RequestParam(name = "availableOnly", defaultValue = "false") boolean availableOnly) {
         List<Map<String, Object>> tree = buildOrgTree();
+        if (availableOnly) tree = DirectoryCandidateProjection.availableOrganizationTree(tree);
         if (!isAuditSuppressed(request)) {
             recordOrgViewV2(
                 SecurityUtils.getCurrentAuditableLogin(),
@@ -1281,7 +1282,6 @@ public class AdminApiResource {
         }
         return ResponseEntity.ok(ApiResponse.ok(tree));
     }
-
     @PostMapping("/platform/orgs/sync")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> syncOrgsForPlatform(HttpServletRequest request) {
         try {

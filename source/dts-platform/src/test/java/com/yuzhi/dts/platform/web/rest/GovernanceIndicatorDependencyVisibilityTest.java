@@ -41,7 +41,7 @@ class GovernanceIndicatorDependencyVisibilityTest {
         visibleChild.setParent(hiddenParent);
         lenient().when(domainRepository.findAll()).thenReturn(List.of(hiddenParent, visibleChild));
         lenient().when(visibilityService.findAllVisible()).thenReturn(List.of(visibleChild));
-        when(adminDirectoryGateway.fetchOrgTree()).thenReturn(List.of());
+        when(adminDirectoryGateway.fetchOrgTree(true)).thenReturn(List.of());
 
         Map<String, Object> payload = resource.dependencies(null, false).getData();
 
@@ -65,5 +65,21 @@ class GovernanceIndicatorDependencyVisibilityTest {
         domain.setCode(name);
         domain.setAccessPolicy(accessPolicy);
         return domain;
+    }
+
+    @Test
+    void responsibilityCandidatesUseAvailableDirectoryReadsWithoutTheHistoricalWrappers() {
+        var department = new AdminDirectoryGateway.OrgNode();
+        department.setId(2L); department.setDeptCode("CURRENT"); department.setName("当前部门");
+        var person = new AdminDirectoryGateway.UserSummary("u1", "alice", "Alice", "CURRENT", null);
+        lenient().when(adminDirectoryGateway.fetchOrgTree(true)).thenReturn(List.of(department));
+        lenient().when(adminDirectoryGateway.searchUsers("alice", true)).thenReturn(List.of(person));
+
+        Map<String, Object> result = resource.dependencies("alice", true).getData();
+
+        assertThat(result.get("orgTree")).isEqualTo(List.of(department));
+        assertThat(result.get("users")).isEqualTo(List.of(person));
+        org.mockito.Mockito.verify(adminDirectoryGateway, org.mockito.Mockito.never()).fetchOrgTree();
+        org.mockito.Mockito.verify(adminDirectoryGateway, org.mockito.Mockito.never()).searchUsers("alice");
     }
 }

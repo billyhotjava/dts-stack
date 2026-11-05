@@ -24,14 +24,15 @@ public class DirectoryResource {
     }
 
     @GetMapping("/orgs")
-    public ApiResponse<List<OrgNode>> orgs() {
-        List<OrgNode> tree = adminDirectoryGateway.fetchOrgTree();
+    public ApiResponse<List<OrgNode>> orgs(@RequestParam(name = "availableOnly", defaultValue = "true") boolean availableOnly) {
+        List<OrgNode> tree = adminDirectoryGateway.fetchOrgTree(availableOnly);
         return ApiResponses.ok(tree);
     }
 
     @GetMapping("/users")
-    public ApiResponse<List<UserSummary>> users(@RequestParam(name = "keyword", required = false) String keyword) {
-        List<UserSummary> list = adminDirectoryGateway.searchUsers(keyword);
+    public ApiResponse<List<UserSummary>> users(@RequestParam(name = "keyword", required = false) String keyword,
+        @RequestParam(name = "availableOnly", defaultValue = "true") boolean availableOnly) {
+        List<UserSummary> list = adminDirectoryGateway.searchUsers(keyword, availableOnly);
         return ApiResponses.ok(list);
     }
 

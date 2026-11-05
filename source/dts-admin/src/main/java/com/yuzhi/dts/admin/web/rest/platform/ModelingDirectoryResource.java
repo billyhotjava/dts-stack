@@ -199,7 +199,7 @@ public class ModelingDirectoryResource {
 
     private boolean activeDepartment(OrganizationNode node) {
         return node.getId() != null && !node.isRoot() &&
-            !Set.of("DISABLED", "INACTIVE", "DELETED").contains(Objects.toString(node.getStatus(), "").toUpperCase(Locale.ROOT));
+            DirectoryCandidateProjection.availableDepartmentStatus(node.getStatus());
     }
 
     private static String attribute(KeycloakUserDTO user, String... keys) {

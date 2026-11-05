@@ -44,7 +44,7 @@ export function flattenDepartmentOptions(
 		const name = node.name?.trim();
 		const value = node.deptCode?.trim() || String(node.id ?? "").trim();
 		const path = name ? [...parentNames, name] : parentNames;
-		if (value && name) {
+		if (value && name && !node.disabled) {
 			options.push({ value, label: path.join(" / ") });
 		}
 		if (Array.isArray(node.children) && node.children.length > 0) {

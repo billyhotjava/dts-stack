@@ -123,7 +123,7 @@ export function OpenMetadataGovernanceTab({
 				if (cancelled) return;
 				if (!depts.length) throw new Error("No organization directory available");
 				const byName = new Map(users.map((user) => [user.username, user]));
-				for (const user of exact) if (user) byName.set(user.username, user);
+				for (const user of exact) if (user && !byName.has(user.username)) byName.set(user.username, { ...user, disabled: true });
 				loadedDirectory.current = `${assetIdentity}:${userInfo.username}`;
 				setDepartments(depts);
 				setDirectoryUsers([...byName.values()]);

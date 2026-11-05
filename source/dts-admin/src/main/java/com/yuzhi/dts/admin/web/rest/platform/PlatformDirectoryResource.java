@@ -114,9 +114,17 @@ public class PlatformDirectoryResource {
     }
 
     @GetMapping("/users")
-    public ResponseEntity<ApiResponse<List<UserSummary>>> listUsers(@RequestParam(name = "keyword", required = false) String keyword) {
+    public ResponseEntity<ApiResponse<List<UserSummary>>> listUsers(
+        @RequestParam(name = "keyword", required = false) String keyword,
+        @RequestParam(name = "availableOnly", defaultValue = "false") boolean availableOnly
+    ) {
         List<KeycloakUserDTO> raw = searchUsers(keyword);
-        return ResponseEntity.ok(ApiResponse.ok(summarizeUsers(raw)));
+        List<UserSummary> summaries = summarizeUsers(raw);
+        if (availableOnly && !summaries.isEmpty()) {
+            Map<String, Integer> statuses = adminUserService.resolveMdmEnabled(summaries.stream().map(UserSummary::username).toList());
+            summaries = summaries.stream().filter(user -> Integer.valueOf(1).equals(statuses.get(user.username()))).toList();
+        }
+        return ResponseEntity.ok(ApiResponse.ok(summaries));
     }
 
     @GetMapping("/users/resolve")

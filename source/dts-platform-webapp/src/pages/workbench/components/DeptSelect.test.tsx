@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { act } from "react-dom/test-utils";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkbenchRoleInfo } from "../hooks/useWorkbenchRole";
+
 // jsdom + antd 的整树渲染在并行跑批下会超过 vitest 默认的 5s，
 // 这些用例本身很快，单跑 <1s，放宽文件级超时避免假红。
 vi.setConfig({ testTimeout: 20_000 });
@@ -192,6 +193,47 @@ describe("DeptSelect", () => {
 		const { container, unmount } = await renderAndFlush(<DeptSelect value={null} onChange={() => {}} />);
 		// Fallback default title is "全所（默认）"; with empty tree + null value, it still shows.
 		expect(container.textContent).toContain("全所");
+		unmount();
+	});
+
+	it("keeps an unavailable ancestor visible but unselectable while its available child remains selectable", async () => {
+		mockState.orgResponse = Promise.resolve([
+			{
+				id: 1,
+				name: "原部门",
+				deptCode: "OLD",
+				disabled: true,
+				children: [{ id: 2, parentId: 1, name: "当前部门", deptCode: "CURRENT" }],
+			},
+		]);
+		const onChange = vi.fn();
+		const { DeptSelect } = await import("./DeptSelect");
+		const { container, unmount } = await renderAndFlush(<DeptSelect value={null} onChange={onChange} />);
+		await act(async () => {
+			container.querySelector(".ant-select-selector")?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+		});
+		const titles = [...document.querySelectorAll(".ant-select-tree-title")];
+		const former = titles.find((element) => element.textContent === "原部门");
+		const current = titles.find((element) => element.textContent === "当前部门");
+		expect(former?.closest(".ant-select-tree-treenode")?.className).toContain("disabled");
+		expect(current).toBeDefined();
+		await act(async () => former?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+		expect(onChange).not.toHaveBeenCalled();
+		await act(async () => current?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+		expect(onChange).toHaveBeenCalledWith("CURRENT");
+		unmount();
+	});
+
+	it("does not recreate a session department after a successful empty available-candidate response", async () => {
+		mockState.role = { ...defaultInstLeader, deptCode: "OLD", deptName: "停用部门" };
+		mockState.orgResponse = Promise.resolve([]);
+		const { DeptSelect } = await import("./DeptSelect");
+		const { container, unmount } = await renderAndFlush(<DeptSelect value={null} onChange={vi.fn()} />);
+		await act(async () => {
+			container.querySelector(".ant-select-selector")?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+		});
+		expect(document.body.textContent).toContain("全所");
+		expect(document.body.textContent).not.toContain("停用部门");
 		unmount();
 	});
 });

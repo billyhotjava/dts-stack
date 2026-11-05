@@ -118,9 +118,9 @@ export default function ProfilePage() {
 	useEffect(() => {
 		let alive = true;
 		void Promise.all([
-			listDepartments(),
+			listDepartments(undefined, { availableOnly: false }),
 			listRealmRoles(),
-			username ? searchUsers(username) : Promise.resolve([]),
+			username ? searchUsers(username, { availableOnly: false }) : Promise.resolve([]),
 		])
 			.then(([deptList, rolesList, users]) => {
 				if (!alive) return;

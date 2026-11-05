@@ -91,4 +91,13 @@ class ModelingDirectoryResourceTest {
     private PersonProfile profile(){var p=new PersonProfile();p.setId(10L);p.setAccount("alice");p.setDeptCode("current-dept");p.setLifecycleStatus(PersonLifecycleStatus.ACTIVE);return p;}
     private OrganizationNode department(Long id,String code){var d=new OrganizationNode();d.setId(id);d.setDeptCode(code);d.setName("部门");return d;}
     private void assertStatus(int status,Runnable action){assertThatThrownBy(action::run).isInstanceOfSatisfying(ResponseStatusException.class,ex->assertThat(ex.getStatusCode().value()).isEqualTo(status));}
+
+    @Test void mdmUnavailableDepartmentsAreNotNewModelingCandidates() {
+        var inactive=department(1L,"old-dept"); inactive.setStatus("0");
+        var active=department(2L,"current-dept"); active.setStatus("1");
+        when(organizations.findAll()).thenReturn(List.of(inactive,active));
+        assertThat(resource.departments(request).getData()).extracting(ModelingDirectoryResource.Department::code)
+            .containsExactly("current-dept");
+        assertThat(resource.resolve("stable-id",request).getData().deptCode()).isNull();
+    }
 }

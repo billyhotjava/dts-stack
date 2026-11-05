@@ -19,8 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 // import removed: @Value no longer used
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -46,8 +44,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 @RequestMapping("/api/user")
 @Transactional
 public class UserResource {
-
-    private static final Logger LOG = LoggerFactory.getLogger(UserResource.class);
 
     private final AnalyticsSessionService sessionService;
     private final AnalyticsUserRepository userRepository;
@@ -111,10 +107,8 @@ public class UserResource {
     }
 
     /**
-     * Lightweight user search for sharing — accessible to any authenticated user.
-     * Returns only id, email and common_name for each active user matching the query.
-     * Merges results from both the local analytics_user table and the platform admin API
-     * so that platform users who haven't yet logged into analytics are discoverable.
+     * Sharing candidates come from the available platform directory.
+     * Existing local ACL identities are retained, but local accounts cannot bypass MDM availability.
      */
     @GetMapping(path = "/search", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> search(@RequestParam(name = "q", defaultValue = "") String query,
@@ -124,78 +118,31 @@ public class UserResource {
             return ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthenticated");
         }
         String q = query == null ? "" : query.trim().toLowerCase(java.util.Locale.ROOT);
+        List<Map<String, Object>> candidates = fetchPlatformUsers(q, request);
+        List<Map<String, Object>> results = new java.util.ArrayList<>();
+        Set<Long> seenIds = new LinkedHashSet<>();
+        for (Map<String, Object> candidate : candidates) {
+            if (results.size() >= 50) break;
+            String username = candidate.get("username") == null ? null : candidate.get("username").toString().trim();
+            if (username == null || username.isEmpty()) continue;
+            String email = candidate.get("email") == null ? null : candidate.get("email").toString().trim();
+            String fullName = candidate.get("displayName") == null
+                    ? (candidate.get("fullName") == null ? null : candidate.get("fullName").toString().trim())
+                    : candidate.get("displayName").toString().trim();
 
-        // 1) Local analytics_user results
-        Set<String> seenEmails = new LinkedHashSet<>();
-        List<Map<String, Object>> localResults = userRepository.findAll().stream()
-                .filter(AnalyticsUser::isActive)
-                .filter(u -> {
-                    if (q.isEmpty()) return true;
-                    String email = u.getEmail() == null ? "" : u.getEmail().toLowerCase(java.util.Locale.ROOT);
-                    String first = u.getFirstName() == null ? "" : u.getFirstName().toLowerCase(java.util.Locale.ROOT);
-                    String last = u.getLastName() == null ? "" : u.getLastName().toLowerCase(java.util.Locale.ROOT);
-                    String common = (first + " " + last).trim();
-                    return email.contains(q) || first.contains(q) || last.contains(q) || common.contains(q);
-                })
-                .limit(50)
-                .map(u -> {
-                    Map<String, Object> item = new LinkedHashMap<>();
-                    item.put("id", u.getId());
-                    item.put("email", u.getEmail());
-                    item.put("common_name", "%s %s".formatted(
-                            u.getFirstName() == null ? "" : u.getFirstName(),
-                            u.getLastName() == null ? "" : u.getLastName()).trim());
-                    if (u.getEmail() != null) {
-                        seenEmails.add(u.getEmail().toLowerCase(java.util.Locale.ROOT));
-                    }
-                    return item;
-                })
-                .toList();
-
-        // 2) Platform admin users — provision into analytics_user if needed, then merge
-        List<Map<String, Object>> merged = new java.util.ArrayList<>(localResults);
-        try {
-            List<Map<String, Object>> platformUsers = fetchPlatformUsers(q, request);
-            for (Map<String, Object> pu : platformUsers) {
-                if (merged.size() >= 50) break;
-
-                String email = pu.get("email") == null ? null
-                        : pu.get("email").toString().trim().toLowerCase(java.util.Locale.ROOT);
-                String username = pu.get("username") == null ? null : pu.get("username").toString().trim();
-                String fullName = pu.get("displayName") == null
-                        ? (pu.get("fullName") == null ? null : pu.get("fullName").toString().trim())
-                        : pu.get("displayName").toString().trim();
-                if (username == null || username.isEmpty()) continue;
-
-                // Check if already present by email or username-derived email
-                boolean duplicate = email != null && !email.isEmpty() && seenEmails.contains(email);
-                if (!duplicate) {
-                    String lcUser = username.toLowerCase(java.util.Locale.ROOT);
-                    duplicate = seenEmails.stream().anyMatch(e -> e.startsWith(lcUser + "@"));
-                }
-                if (duplicate) continue;
-
-                // Auto-provision into analytics_user so we always have a numeric ID for ACL
-                AnalyticsUser provisioned = provisionPlatformUser(username, fullName, email);
-                if (provisioned == null) continue;
-
-                Map<String, Object> item = new LinkedHashMap<>();
-                item.put("id", provisioned.getId());
-                item.put("email", provisioned.getEmail());
-                String commonName = "%s %s".formatted(
-                        provisioned.getFirstName() == null ? "" : provisioned.getFirstName(),
-                        provisioned.getLastName() == null ? "" : provisioned.getLastName()).trim();
-                item.put("common_name", commonName.isEmpty() ? username : commonName);
-                merged.add(item);
-                if (provisioned.getEmail() != null) {
-                    seenEmails.add(provisioned.getEmail().toLowerCase(java.util.Locale.ROOT));
-                }
-            }
-        } catch (Exception ex) {
-            LOG.debug("Failed to fetch platform users for search: {}", ex.getMessage());
+            String platformUserId = candidate.get("id") == null ? null : candidate.get("id").toString().trim();
+            AnalyticsUser provisioned = provisionPlatformUser(platformUserId, username, fullName, email);
+            if (provisioned == null || !provisioned.isActive() || !seenIds.add(provisioned.getId())) continue;
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", provisioned.getId());
+            item.put("email", provisioned.getEmail());
+            String commonName = "%s %s".formatted(
+                    provisioned.getFirstName() == null ? "" : provisioned.getFirstName(),
+                    provisioned.getLastName() == null ? "" : provisioned.getLastName()).trim();
+            item.put("common_name", commonName.isEmpty() ? username : commonName);
+            results.add(item);
         }
-
-        return ResponseEntity.ok(merged);
+        return ResponseEntity.ok(results);
     }
 
     /**
@@ -207,6 +154,7 @@ public class UserResource {
         URI uri = UriComponentsBuilder.fromHttpUrl(platformBaseUrl)
                 .path("/api/platform/directory/users")
                 .queryParam("keyword", keyword)
+                .queryParam("availableOnly", true)
                 .build()
                 .toUri();
 
@@ -218,7 +166,7 @@ public class UserResource {
         ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.GET,
                 new HttpEntity<>(headers), Map.class);
         Map<String, Object> body = response.getBody();
-        if (body == null) return List.of();
+        if (body == null) throw new IllegalStateException("Personnel candidate response is incomplete");
 
         // ApiResponse wrapper: { code, data: [UserSummary...] }
         Object dataObj = body.get("data");
@@ -238,7 +186,7 @@ public class UserResource {
                         .toList();
             }
         }
-        return List.of();
+        throw new IllegalStateException("Personnel candidate response is incomplete");
     }
 
     /**
@@ -246,9 +194,13 @@ public class UserResource {
      * be referenced by numeric ID in ACL entries. Idempotent — returns the
      * existing row if the email is already taken.
      */
-    private AnalyticsUser provisionPlatformUser(String username, String fullName, String email) {
+    private AnalyticsUser provisionPlatformUser(String platformUserId, String username, String fullName, String email) {
         String effectiveEmail;
-        if (email != null && !email.isBlank() && email.contains("@")) {
+        if (platformUserId != null && !platformUserId.isBlank()) {
+            String identity = platformUserId.trim();
+            effectiveEmail = (identity.contains("@") ? identity : identity + "@" + authProperties.emailDomain())
+                    .toLowerCase(java.util.Locale.ROOT);
+        } else if (email != null && !email.isBlank() && email.contains("@")) {
             effectiveEmail = email.trim().toLowerCase(java.util.Locale.ROOT);
         } else {
             effectiveEmail = (username.trim() + "@" + authProperties.emailDomain())
@@ -265,6 +217,7 @@ public class UserResource {
 
         AnalyticsUser user = new AnalyticsUser();
         user.setEmail(effectiveEmail);
+        user.setPlatformUsername(username);
         user.setFirstName(displayName);
         user.setLastName("");
         user.setSuperuser(false);

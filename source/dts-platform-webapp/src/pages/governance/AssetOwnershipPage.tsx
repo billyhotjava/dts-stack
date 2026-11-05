@@ -4,7 +4,7 @@ import { Button, Card, Input, Modal, Select, Space, Tag } from "antd";
 import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import { listAssetOwnership, updateAssetOwnership, batchUpdateAssetOwnership } from "@/api/platformApi";
-import { getOrgTree } from "@/api/services/directoryService";
+import { listDepartments } from "@/api/services/deptService";
 import { assetTypeLabel } from "@/utils/customerDisplayLabels";
 
 const ASSET_TYPE_OPTIONS = [
@@ -26,8 +26,6 @@ type AssetOwnership = {
 	lastModifiedDate?: string;
 };
 
-type OrgNode = { id: number; name: string; deptCode?: string; children?: OrgNode[] };
-
 export default function AssetOwnershipPage() {
 	const [items, setItems] = useState<AssetOwnership[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -46,15 +44,11 @@ export default function AssetOwnershipPage() {
 
 	const loadDepts = useCallback(async () => {
 		try {
-			const tree = (await getOrgTree()) as OrgNode[];
-			const flat: { label: string; value: string }[] = [];
-			const walk = (nodes: OrgNode[]) => {
-				for (const n of nodes) {
-					if (n.deptCode) flat.push({ label: n.name, value: n.deptCode });
-					if (n.children) walk(n.children);
-				}
-			};
-			walk(Array.isArray(tree) ? tree : []);
+			const departments = await listDepartments(undefined, { strict: true });
+			const flat = departments.map((department) => ({
+				label: department.nameZh || department.code,
+				value: department.code,
+			}));
 			setDepts(flat);
 		} catch {
 			/* ignore */

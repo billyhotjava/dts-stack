@@ -29,7 +29,7 @@ import dataSourcesService, {
 	type ExcelImportPrepareResponse,
 	type InfraDataSource,
 } from "@/api/services/dataSourcesService";
-import { getOrgTree, type OrgNode } from "@/api/services/directoryService";
+import { listDepartments } from "@/api/services/deptService";
 import jdbcDriversService, { type InfraJdbcDriver } from "@/api/services/jdbcDriversService";
 import { Upload } from "@/components/upload";
 import { useRouter } from "@/routes/hooks";
@@ -188,15 +188,11 @@ export default function ConnectionProfileFormModal({
 
 	const loadDepts = useCallback(async () => {
 		try {
-			const tree = (await getOrgTree()) as OrgNode[];
-			const flat: { label: string; value: string }[] = [];
-			const walk = (nodes: OrgNode[]) => {
-				for (const n of nodes) {
-					if (n.deptCode) flat.push({ label: n.name, value: n.deptCode });
-					if (n.children) walk(n.children);
-				}
-			};
-			walk(Array.isArray(tree) ? tree : []);
+			const departments = await listDepartments(undefined, { strict: true });
+			const flat = departments.map((department) => ({
+				label: department.nameZh || department.code,
+				value: department.code,
+			}));
 			setDeptOptions(flat);
 		} catch {
 			/* ignore */
