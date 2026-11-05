@@ -65,3 +65,9 @@ test("chart style helpers keep only usable values", () => {
 	assert.equal(readPositivePaddingOverride({ chartPaddingLeft: 24.4 }, "chartPaddingLeft"), 24);
 	assert.equal(readPositivePaddingOverride({ chartPaddingLeft: 0 }, "chartPaddingLeft"), undefined);
 });
+
+test("S10DC-216: axis labels default to 17px and an explicit size still wins", () => {
+	assert.equal(resolveAxisStyleConfig({}).axisFontSize, 17);
+	assert.equal(resolveAxisStyleConfig({ axisFontSize: 13 }).axisFontSize, 13);
+	assert.equal(resolveAxisStyleConfig({ yAxis: { labelFontSize: 12 } }).axisFontSize, 12);
+});

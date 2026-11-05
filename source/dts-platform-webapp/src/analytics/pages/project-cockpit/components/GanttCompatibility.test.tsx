@@ -190,3 +190,39 @@ it("lets a project screen rename, hide and size the left-grid columns and change
 		),
 	).toContain("暂无项目数据");
 });
+
+it("applies the S10DC-216 timeline and task-column sizes only when the screen sets them", () => {
+	const render = (styleOptions?: Record<string, number>) => {
+		document.body.innerHTML = renderToStaticMarkup(
+			<ProjectGanttBoard
+				renderMode="hierarchical"
+				majorProjects={[project("字号项目")]}
+				defaultZoom="month"
+				styleOptions={styleOptions}
+			/>,
+		);
+		const style = (element: Element | null | undefined) => element?.getAttribute("style") ?? "";
+		const row = document.querySelector('[role="button"], .flex[style*="height:64px"]');
+		return {
+			tick: style(document.querySelector("span.select-none")),
+			header: style(document.querySelector(".sticky.z-30")),
+			name: style(document.querySelector("strong")),
+			sideTexts: [...(row?.querySelectorAll(":scope > div > span") ?? [])].map(style),
+			bar: style(document.querySelector(".rounded-full.absolute")),
+		};
+	};
+
+	const builtIn = render();
+	expect(builtIn.tick).not.toContain("font-size");
+	expect(builtIn.header).not.toContain("font-size");
+	expect(builtIn.name).not.toContain("font-size");
+
+	const sized = render({ axisFontSize: 17, labelFontSize: 17, fontScale: 1.5 });
+	expect(sized.tick).toContain("font-size:17px");
+	expect(sized.header).toContain("font-size:17px");
+	expect(sized.name).toContain("font-size:17px");
+	expect(sized.sideTexts.length).toBeGreaterThan(0);
+	for (const text of sized.sideTexts) expect(text).toContain("font-size:17px");
+	// Bar text is not part of the axis or task column and keeps following the scale (12px x 1.5).
+	expect(sized.bar).toContain("font-size:18px");
+});

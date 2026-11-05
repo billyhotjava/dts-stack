@@ -128,7 +128,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_risk_total",
           "displayName": "风险总数",
@@ -145,7 +145,7 @@
           "excelRef": "(衍生)新增风险计数"
         },
         "metricCode": "pjm_risk_total",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -197,7 +197,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_risk_high",
           "displayName": "高风险数",
@@ -214,7 +214,7 @@
           "excelRef": "(衍生)高风险计数"
         },
         "metricCode": "pjm_risk_high",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -266,7 +266,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_risk_mid",
           "displayName": "中风险数",
@@ -283,7 +283,7 @@
           "excelRef": "(衍生)中风险计数"
         },
         "metricCode": "pjm_risk_mid",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -335,7 +335,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_risk_low",
           "displayName": "低风险数",
@@ -352,7 +352,7 @@
           "excelRef": "(衍生)低风险计数"
         },
         "metricCode": "pjm_risk_low",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -411,7 +411,7 @@
           "滞留天数"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -529,7 +529,7 @@
         },
         "description": "事实明细表：展示统计周期内风险事实、等级、类别、状态、应对措施和滞留天数。",
         "tableRole": "事实明细表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 126,
@@ -587,7 +587,7 @@
           "说明"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -694,7 +694,7 @@
         },
         "description": "指标摘要表：按风险月度汇总展示总量、等级分布、已释放和未释放规模。",
         "tableRole": "指标摘要表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 116,
@@ -756,7 +756,7 @@
           "滞留天数"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -874,7 +874,7 @@
         },
         "description": "跟进处置表：聚焦仍未释放风险的应对措施、月度管控和周度释放计划。",
         "tableRole": "跟进处置表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 130,

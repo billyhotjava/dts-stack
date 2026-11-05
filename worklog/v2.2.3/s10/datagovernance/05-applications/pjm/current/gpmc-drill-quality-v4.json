@@ -128,7 +128,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_qual_zero_rate",
           "displayName": "质量问题归零率",
@@ -150,7 +150,7 @@
         },
         "metricCode": "pjm_qual_zero_rate",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -202,7 +202,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_qual_remaining_ratio",
           "displayName": "现存质量问题比率",
@@ -224,7 +224,7 @@
         },
         "metricCode": "pjm_qual_remaining_ratio",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -276,7 +276,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_qual_plan_submit_rate",
           "displayName": "归零计划提交率",
@@ -298,7 +298,7 @@
         },
         "metricCode": "pjm_qual_plan_submit_rate",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -350,7 +350,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_qual_health_score",
           "displayName": "质量健康度评分",
@@ -371,7 +371,7 @@
           "excelRef": "二次指标 #11 pjm_qual_health_score"
         },
         "metricCode": "pjm_qual_health_score",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -430,7 +430,7 @@
           "滞留天数"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -568,7 +568,7 @@
         },
         "description": "事实明细表：展示统计周期内质量问题的项目、分类、归零状态、当前进展和滞留天数。",
         "tableRole": "事实明细表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 126,
@@ -622,7 +622,7 @@
           "说明"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -744,7 +744,7 @@
         },
         "description": "指标摘要表：将质量月度汇总指标转成纵向摘要，快速判断新增、现存、归零和计划提交情况。",
         "tableRole": "指标摘要表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 116,
@@ -805,7 +805,7 @@
           "滞留天数"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -943,7 +943,7 @@
         },
         "description": "跟进处置表：聚焦未归零问题的归零计划和当前进展，按滞留天数倒序推进闭环。",
         "tableRole": "跟进处置表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 126,

@@ -71,7 +71,8 @@ export function resolveAxisStyleConfig(config: Record<string, unknown>): AxisSty
         axisFontSize: pickFiniteNumber(xAxisCfg.labelFontSize)
             ?? pickFiniteNumber(yAxisCfg.labelFontSize)
             ?? pickFiniteNumber(config.axisFontSize)
-            ?? 15,
+            // S10DC-216 screen standard: axis labels 17px unless the chart sets its own size.
+            ?? 17,
         axisLabelColor: pickTrimmedString(xAxisCfg.labelColor)
             ?? pickTrimmedString(yAxisCfg.labelColor)
             ?? pickTrimmedString(config.axisLabelColor),

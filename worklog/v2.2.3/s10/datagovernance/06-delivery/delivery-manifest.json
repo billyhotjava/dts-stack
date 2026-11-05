@@ -143,7 +143,7 @@
   },
   "equipmentScreen": {
     "file": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
-    "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9",
+    "sha256": "874add30fa6a980326aa942bb8a07baeaecfb5a52dbe06b3049d7dd6b65f3948",
     "canonicalCompatibilityFile": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
     "databaseBinding": "{{DATABASE_ID}}",
     "requiredFrontendSourceCommit": "3a8c2bd21181488709b261efd83edff8e26e848d"
@@ -151,12 +151,13 @@
   "files": [
     {
       "file": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
-      "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9",
-      "origin": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json"
+      "sha256": "874add30fa6a980326aa942bb8a07baeaecfb5a52dbe06b3049d7dd6b65f3948",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
     },
     {
       "file": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json.sha256",
-      "sha256": "2e380d99add8e6a500f2f3e11752c0f39ec70fc14a858d1a10ac2814bdd6d8c6",
+      "sha256": "7f34c17e3624e9bfe3dfc68a941f6b88cb6235a51338bb42112d8db16ed448dc",
       "origin": "delivery-checksum"
     },
     {
@@ -1149,13 +1150,13 @@
     },
     {
       "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
-      "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f",
+      "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb",
       "origin": "v2.2.3 source patch on the recorded 06patch base",
       "provenance": "06-delivery/provenance/screens-from-06patch.json"
     },
     {
       "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json.sha256",
-      "sha256": "73b3bd58346484583b1a5f2c9ea66cf705a71f227cf7ea0e811dcde59c359786",
+      "sha256": "6d3e88c9ccac32ed177c4e2867d3d572af24171eb64166f70b6ed33b8f55aab6",
       "origin": "delivery-checksum"
     },
     {
@@ -1266,26 +1267,110 @@
     },
     {
       "file": "05-applications/finance/current/s10-fin-budget-execution.json",
-      "sha256": "b15d13a8a7c271540c8a9e641ecaba99ec4bb61a9577dac0e71ef43be7e9819d",
+      "sha256": "cb5e9a33e873d57dc95e69eb81d48b36d5f9fff41e05c301badf403b9da0f394",
       "origin": "v2.2.3 source patch on the recorded 06patch base",
       "provenance": "06-delivery/provenance/screens-from-06patch.json"
     },
     {
       "file": "05-applications/finance/current/s10-fin-personal-balance.json",
-      "sha256": "477ace234fa2274cf25808e744b089ad8577d6421b3009eb5f8fec888f4df478",
+      "sha256": "fbe702370704dfffb571645c6b0a695eb606c990fb22def084090524cd1edb58",
       "origin": "v2.2.3 source patch on the recorded 06patch base",
       "provenance": "06-delivery/provenance/screens-from-06patch.json"
     },
     {
       "file": "05-applications/finance/current/s10-fin-research-fund.json",
-      "sha256": "2b3862746ce6bb023659b17567910fd6ece4453bd48e2d5a2f9e68eea56f468d",
+      "sha256": "f3f4b3283c7522ac4feed70dc23aaf2f4502d835981a7c659dc50fdfc94c369e",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/finance/current/s10-fin-contract-balance.json",
+      "sha256": "c243f4bd228a50cbfc15fab134b083a3ede219e6be208fc1c59a6c3d9edeb7bd",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/patent/current/s10-patent-overview.json",
+      "sha256": "7242152f8fd606c0a78c562a2af3d944725652cfc8f6957cef3e24267ba72c5a",
+      "origin": "v2.2.3 source patch on the recorded base",
+      "provenance": "06-delivery/content-index.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-budget-board-v4.json",
+      "sha256": "97506bd5b80ca5d257380b186b1f0a884bf3907013461ef9c466440bf98d9eba",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-budget-v4.json",
+      "sha256": "2ee638aef4803e58abccb3808e48e0adad2f9dcf028dd8769e695a382e3a4277",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
+      "sha256": "e0cfcaa82abf7e028f2228a7f07a6febc9b3a6ae8fc779b0e788cec090ebb1b2",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-quality-v4.json",
+      "sha256": "6892bd610878ece1503a8c250b2891aa8e6fa5159b9f3cd1a89cb1ef619370c2",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-risk-v4.json",
+      "sha256": "c0d9c126ae60c4aacdf5bb4f5ec8f185940f3a9a02151dc883ad2067e44e8f76",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-drill-tech-state-v4.json",
+      "sha256": "1ea216499df7a43a54308c41e784e9ce32ffec2a51a2af8028177dbee5e9e09f",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-execution-board-v4.json",
+      "sha256": "c6c0d44126f1c696941825ccf778c221d41468b6ba9d771686d2bdf7dbe81f14",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-overview-v4.json",
+      "sha256": "8d73d34d21d248b796915e4f165059c6b720855569a109a93ad3605d58821894",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-quality-board-v4.json",
+      "sha256": "218be8b20078f0e58561eef046ba6b00662d69e56e9f607466f95247cc103937",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-risk-board-v4.json",
+      "sha256": "87bb8a53ba1970858616162ba789fccf1c2e8824546bb51727919ac6c507b24a",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-strategic-overview-v4.json",
+      "sha256": "9e6bcd6c254276c63114393dee881536802d5213648ecf2bc3141452952d5823",
+      "origin": "v2.2.3 source patch on the recorded 06patch base",
+      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "05-applications/pjm/current/gpmc-tech-state-board-v4.json",
+      "sha256": "f9fc7f7057e436981489138fcbfa73bfc8163aae9c5fc2e084d96ad1a26db6f6",
       "origin": "v2.2.3 source patch on the recorded 06patch base",
       "provenance": "06-delivery/provenance/screens-from-06patch.json"
     }
   ],
   "equipmentRiskScreen": {
     "file": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
-    "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f",
+    "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb",
     "databaseBinding": "{{DATABASE_ID}}",
     "requiredModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip",
     "note": "S10DC-210 v2.2.3 source patch; import the updated screen to apply it to a saved instance.",

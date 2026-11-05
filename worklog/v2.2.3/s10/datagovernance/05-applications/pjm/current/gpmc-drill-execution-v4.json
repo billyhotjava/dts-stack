@@ -128,7 +128,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_prog_completion_rate",
           "displayName": "节点完成百分比",
@@ -150,7 +150,7 @@
         },
         "metricCode": "pjm_prog_completion_rate",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -202,7 +202,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_prog_milestone_completion_rate",
           "displayName": "里程碑节点完成总百分比",
@@ -224,7 +224,7 @@
         },
         "metricCode": "pjm_prog_milestone_completion_rate",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -276,7 +276,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_prog_abnormal_rate",
           "displayName": "节点不正常率",
@@ -298,7 +298,7 @@
         },
         "metricCode": "pjm_prog_abnormal_rate",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -354,7 +354,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_risk_warning_index",
           "displayName": "项目风险预警指数",
@@ -375,7 +375,7 @@
           "excelRef": "二次指标 #18 pjm_risk_warning_index"
         },
         "metricCode": "pjm_risk_warning_index",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -438,7 +438,7 @@
           "未完成原因"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -567,7 +567,7 @@
         },
         "description": "事实明细表：展示统计周期内已超期且仍未完成的非一般节点，按超期天数倒序定位优先处置对象。",
         "tableRole": "事实明细表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 126,
@@ -628,7 +628,7 @@
           "超期未完成"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -690,7 +690,7 @@
         },
         "description": "汇总分析表：按责任科室汇总正常完成、超期完成、正常待完成和超期未完成节点。",
         "tableRole": "汇总分析表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 112,
@@ -750,7 +750,7 @@
           "完成情况"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -879,7 +879,7 @@
         },
         "description": "事实明细表：展示统计周期内按计划完成的节点，用于核对正常闭环样本和责任人。",
         "tableRole": "事实明细表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 118,
@@ -1173,8 +1173,8 @@
           "完成情况",
           "未完成原因"
         ],
-        "fontSize": 14,
-        "headerFontSize": 14,
+        "fontSize": 16,
+        "headerFontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",

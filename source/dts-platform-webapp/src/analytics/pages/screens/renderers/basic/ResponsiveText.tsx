@@ -89,7 +89,7 @@ export function NumberCardBasic({
     // 用数字本体的自适应驱动整卡；标题字号按 50% 比例从数字字号派生
     const valueCfg = pickFontSize(
         c,
-        (c.valueFontSize as number) || 34,
+        (c.valueFontSize as number) || 30,
         "valueFontSizeRatio",
         "valueFontSizeMin",
         "valueFontSizeMax",
@@ -216,7 +216,7 @@ export function StatCardBasic({
 
     const valueCfg = pickFontSize(
         c,
-        28,
+        (c.valueFontSize as number) || 30,
         "valueFontSizeRatio",
         "valueFontSizeMin",
         "valueFontSizeMax",
@@ -224,7 +224,7 @@ export function StatCardBasic({
     );
     const titleCfg = pickFontSize(
         c,
-        12,
+        (c.titleFontSize as number) || 12,
         "titleFontSizeRatio",
         "titleFontSizeMin",
         "titleFontSizeMax",

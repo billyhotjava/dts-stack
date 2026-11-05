@@ -51,6 +51,10 @@ export type GanttStyleOptions = {
 	rowHeight?: number;
 	barHeight?: number;
 	fontScale?: number;
+	/** Timeline tick labels (时间轴字号), px; wins over fontScale there. */
+	axisFontSize?: number;
+	/** Left grid text and its header row (任务列字号), px; wins over fontScale there. */
+	labelFontSize?: number;
 };
 
 const configText = (value: unknown): string | undefined =>
@@ -79,6 +83,8 @@ export function resolveGanttStyleOptions(config: Record<string, unknown>): Gantt
 		rowHeight: configNumber(config.ganttRowHeight, 40, 160),
 		barHeight: configNumber(config.ganttBarHeight, 8, 60),
 		fontScale: configNumber(config.ganttFontScale, 0.6, 2),
+		axisFontSize: configNumber(config.ganttAxisFontSize, 10, 40),
+		labelFontSize: configNumber(config.ganttLabelFontSize, 10, 40),
 	};
 }
 

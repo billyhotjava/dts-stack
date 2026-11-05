@@ -324,7 +324,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 14,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -384,7 +384,7 @@
         "suffix": "%",
         "precision": 2,
         "titleFontSize": 14,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -461,7 +461,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 14,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -521,7 +521,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 14,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -581,7 +581,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 14,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -671,12 +671,12 @@
         "horizontal": false,
         "xAxis": {
           "show": true,
-          "labelFontSize": 11,
+          "labelFontSize": 17,
           "labelRotate": -20
         },
         "yAxis": {
           "show": true,
-          "labelFontSize": 11,
+          "labelFontSize": 17,
           "nameTruncate": false
         },
         "axisLabelColor": "#ffffff",
@@ -716,7 +716,8 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -782,12 +783,12 @@
         },
         "xAxis": {
           "show": true,
-          "labelFontSize": 11,
+          "labelFontSize": 17,
           "labelRotate": -20
         },
         "yAxis": {
           "show": true,
-          "labelFontSize": 11,
+          "labelFontSize": 17,
           "nameTruncate": false
         },
         "axisLabelColor": "#ffffff",
@@ -827,7 +828,8 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -867,7 +869,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 13,
-        "valueFontSize": 42,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -912,7 +914,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 13,
-        "valueFontSize": 42,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -957,7 +959,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 13,
-        "valueFontSize": 42,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1002,7 +1004,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 13,
-        "valueFontSize": 42,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1047,7 +1049,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 13,
-        "valueFontSize": 42,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1092,7 +1094,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 13,
-        "valueFontSize": 42,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1183,12 +1185,12 @@
         "horizontal": false,
         "xAxis": {
           "show": true,
-          "labelFontSize": 11,
+          "labelFontSize": 17,
           "labelRotate": -20
         },
         "yAxis": {
           "show": true,
-          "labelFontSize": 11
+          "labelFontSize": 17
         },
         "axisLabelColor": "#ffffff",
         "metricNote": {
@@ -1220,7 +1222,8 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -1609,7 +1612,7 @@
         "rowNum": 8,
         "waitTime": 2500,
         "headerHeight": 36,
-        "fontSize": 13,
+        "fontSize": 16,
         "color": "#ffffff",
         "header": [
           "项目名称",
@@ -1671,7 +1674,8 @@
         "sourceType": "data",
         "headerBackground": "#0f2a55",
         "headerColor": "#ffffff",
-        "headerSourceMode": "manual"
+        "headerSourceMode": "manual",
+        "headerFontSize": 16
       },
       "dataSource": {
         "type": "sql",
@@ -2029,12 +2033,12 @@
         },
         "xAxis": {
           "show": true,
-          "labelFontSize": 11,
+          "labelFontSize": 17,
           "labelRotate": -15
         },
         "yAxis": {
           "show": true,
-          "labelFontSize": 11
+          "labelFontSize": 17
         },
         "axisLabelColor": "#ffffff",
         "series": [
@@ -2106,7 +2110,8 @@
           "thresholds": null,
           "excelRef": "(待定)"
         },
-        "xAxisField": "科室"
+        "xAxisField": "科室",
+        "axisFontSize": 17
       }
     },
     {
@@ -2150,12 +2155,12 @@
         "horizontal": false,
         "xAxis": {
           "show": true,
-          "labelFontSize": 11,
+          "labelFontSize": 17,
           "labelRotate": -20
         },
         "yAxis": {
           "show": true,
-          "labelFontSize": 11
+          "labelFontSize": 17
         },
         "axisLabelColor": "#ffffff",
         "metricNote": {
@@ -2180,7 +2185,8 @@
               "unit": "万元"
             }
           ]
-        }
+        },
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",

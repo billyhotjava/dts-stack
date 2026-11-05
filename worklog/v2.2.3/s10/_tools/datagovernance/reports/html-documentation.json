@@ -347,9 +347,9 @@
       "source": "06-delivery/content-index.json",
       "html": "01-planning/references/content-index.html",
       "title": "内容索引",
-      "sourceSha256": "b37e9d81b88154faa6db52b2a560ac1f8a926268e7b8d3703e70c139a0fa31f7",
+      "sourceSha256": "c600972288f0b1d37469cfd108b88d72f779cb2b42f726dc7b880629cbdfc7c8",
       "recordCounts": {
-        "registeredFiles": 111,
+        "registeredFiles": 118,
         "workbooks": 19,
         "fixtureRows": 520,
         "currentScreens": 19
@@ -359,10 +359,10 @@
       "source": "06-delivery/delivery-manifest.json",
       "html": "01-planning/references/delivery-manifest.html",
       "title": "交付清单",
-      "sourceSha256": "bf28948f0ee4d452e6b9bb3eda4267fcf5d768d52a6261895c28ebe0b1686d0e",
+      "sourceSha256": "e8ec60de600884d081e97ae9d4bb445a46bf6bd3a1d37792d4d21a7095ba013d",
       "recordCounts": {
         "packages": 4,
-        "registeredFiles": 222,
+        "registeredFiles": 239,
         "canonicalModels": 99
       }
     }

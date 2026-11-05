@@ -107,6 +107,7 @@ export function HierarchicalGantt({
 	// Completion and date follow 侧边文字色 when it is set, otherwise the grid text color.
 	const sideTextStyle = resolveGanttSideTextStyle(sideTextColor) ?? resolveGanttSideTextStyle(view.colors.text);
 	const fontScale = styleOptions?.fontScale ?? 1;
+	const labelFontSize = styleOptions?.labelFontSize;
 	const rowHeight = styleOptions?.rowHeight ?? (equipment ? 72 : HIER_ROW_HEIGHT);
 	const barHeight = Math.min(styleOptions?.barHeight ?? 28, rowHeight - 4);
 	const grid = hierGridLayout(equipment, compact, leftWidth, view);
@@ -265,6 +266,7 @@ export function HierarchicalGantt({
 							headerBg={headerBg}
 							lineColor={lineColor}
 							fontScale={fontScale}
+							labelFontSize={labelFontSize}
 							grid={grid}
 							textColor={view.colors.headerText}
 						/>
@@ -272,7 +274,7 @@ export function HierarchicalGantt({
 							scale={scale}
 							dark={dark}
 							largeText={equipment}
-							fontSize={scaledFontSize(fontScale, equipment ? 14 : undefined, 11)}
+							fontSize={styleOptions?.axisFontSize ?? scaledFontSize(fontScale, equipment ? 14 : undefined, 11)}
 							textColor={view.colors.headerText}
 							lineColor={view.colors.line}
 						/>
@@ -296,6 +298,7 @@ export function HierarchicalGantt({
 							rowHeight={rowHeight}
 							barHeight={barHeight}
 							fontScale={fontScale}
+							labelFontSize={labelFontSize}
 							toneColors={styleOptions?.toneColors}
 							grid={grid}
 							view={view}
@@ -360,6 +363,7 @@ function HierGridHeader({
 	headerBg,
 	lineColor,
 	fontScale,
+	labelFontSize,
 	grid,
 	textColor,
 }: {
@@ -370,6 +374,7 @@ function HierGridHeader({
 	headerBg: string;
 	lineColor: string;
 	fontScale: number;
+	labelFontSize?: number;
 	grid: HierGridLayout;
 	textColor?: string;
 }) {
@@ -383,7 +388,7 @@ function HierGridHeader({
 				gap: 12,
 				padding: "0 16px",
 				height: HEADER_HEIGHT,
-				fontSize: scaledFontSize(fontScale, equipment ? (compact ? 14 : 16) : undefined, 12),
+				fontSize: labelFontSize ?? scaledFontSize(fontScale, equipment ? (compact ? 14 : 16) : undefined, 12),
 				gridTemplateColumns: grid.template,
 				background: headerBg,
 				borderRight: `1px solid ${lineColor}`,
@@ -414,6 +419,7 @@ function HierGanttRow({
 	rowHeight,
 	barHeight,
 	fontScale,
+	labelFontSize,
 	toneColors,
 	grid,
 	view,
@@ -433,12 +439,15 @@ function HierGanttRow({
 	rowHeight: number;
 	barHeight: number;
 	fontScale: number;
+	labelFontSize?: number;
 	toneColors?: GanttStyleOptions["toneColors"];
 	grid: HierGridLayout;
 	view: GanttViewOptions;
 }) {
 	const today = useContext(EquipmentDateContext);
 	const font = (px: number | undefined, classPx: number) => scaledFontSize(fontScale, px, classPx);
+	// Left grid text: a configured 任务列字号 replaces every built-in size there; unset keeps them.
+	const labelFont = (px: number | undefined, classPx: number) => labelFontSize ?? font(px, classPx);
 	const allTasks = project.subprojects.flatMap((sp) => sp.tasks);
 	const dates = (
 		treeRow
@@ -536,7 +545,7 @@ function HierGanttRow({
 			>
 				<div
 					className={`flex flex-col gap-0.5 min-w-0 text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
-					style={{ fontSize: font(treeRow ? 14 : undefined, 12), color: view.colors.text }}
+					style={{ fontSize: labelFont(treeRow ? 14 : undefined, 12), color: view.colors.text }}
 				>
 					<div
 						className="flex items-center min-w-0"
@@ -564,7 +573,7 @@ function HierGanttRow({
 						{treeRow ? <span className="mr-1.5 flex-shrink-0">{project.seqNo}</span> : null}
 						<strong
 							className={`truncate text-[14px] ${dark ? "text-[#e8ecf2]" : "text-[#0f172a]"}`}
-							style={{ fontSize: font(treeRow ? (compact ? 16 : 18) : undefined, 14), color: view.colors.text }}
+							style={{ fontSize: labelFont(treeRow ? (compact ? 16 : 18) : undefined, 14), color: view.colors.text }}
 							title={project.name}
 						>
 							{project.name}
@@ -581,7 +590,7 @@ function HierGanttRow({
 				<span
 					hidden={!grid.show.unit}
 					className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
-					style={{ fontSize: font(treeRow ? 16 : undefined, 12), color: view.colors.text }}
+					style={{ fontSize: labelFont(treeRow ? 16 : undefined, 12), color: view.colors.text }}
 				>
 					{project.responsibleDept ?? ""}
 					{project.manager ? ` · ${project.manager}` : ""}
@@ -589,14 +598,14 @@ function HierGanttRow({
 				<span
 					hidden={!grid.show.rate}
 					className="text-right text-[18px] font-bold"
-					style={{ ...sideTextStyle, fontSize: font(treeRow ? (compact ? 18 : 20) : undefined, 18) }}
+					style={{ ...sideTextStyle, fontSize: labelFont(treeRow ? (compact ? 18 : 20) : undefined, 18) }}
 				>
 					{treeRow && project.kpi?.completionRate == null ? "—" : `${project.kpi?.completionRate ?? 0}%`}
 				</span>
 				<span
 					hidden={!grid.show.date}
 					className="text-right text-xs"
-					style={{ ...sideTextStyle, fontSize: font(treeRow ? 16 : undefined, 12) }}
+					style={{ ...sideTextStyle, fontSize: labelFont(treeRow ? 16 : undefined, 12) }}
 				>
 					{project.plannedDeliveryDate ?? "--"}
 				</span>

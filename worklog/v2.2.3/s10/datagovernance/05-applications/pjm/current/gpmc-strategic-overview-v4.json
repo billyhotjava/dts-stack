@@ -513,7 +513,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -581,7 +581,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -649,7 +649,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -717,7 +717,7 @@
         "suffix": "%",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -789,7 +789,7 @@
         "suffix": "",
         "precision": 1,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -930,7 +930,8 @@
               "unit": "个"
             }
           ]
-        }
+        },
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -1198,7 +1199,8 @@
             "thresholds": null,
             "excelRef": "原始指标 #48"
           }
-        }
+        },
+        "headerFontSize": 16
       },
       "dataSource": {
         "type": "sql",
@@ -1373,7 +1375,8 @@
             "sourceTable": "风险信息汇总表 / 进度信息汇总表(节点风险)",
             "note": null
           }
-        }
+        },
+        "headerFontSize": 16
       },
       "dataSource": {
         "type": "sql",
@@ -1488,7 +1491,7 @@
         "suffix": "%",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1559,7 +1562,7 @@
         "suffix": "%",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1630,7 +1633,7 @@
         "suffix": "%",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1767,7 +1770,8 @@
             }
           ]
         },
-        "smooth": true
+        "smooth": true,
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -1837,7 +1841,7 @@
           "#2ee6a6"
         ],
         "titleFontSize": 19,
-        "axisFontSize": 15,
+        "axisFontSize": 17,
         "chartPaddingTop": 22,
         "chartPaddingRight": 14,
         "chartPaddingBottom": 20,
@@ -1938,7 +1942,7 @@
           "#2ee6a6"
         ],
         "titleFontSize": 19,
-        "axisFontSize": 15,
+        "axisFontSize": 17,
         "chartPaddingTop": 22,
         "chartPaddingRight": 14,
         "chartPaddingBottom": 18,
@@ -2042,7 +2046,7 @@
             "需关注"
           ]
         ],
-        "fontSize": 17,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#0f2a55",
@@ -2146,7 +2150,8 @@
             "thresholds": null,
             "excelRef": "(衍生)未释放风险计数"
           }
-        }
+        },
+        "headerFontSize": 16
       },
       "dataSource": {
         "type": "sql",
@@ -2286,7 +2291,8 @@
             "thresholds": null,
             "excelRef": "原始指标 #12 + #13"
           }
-        }
+        },
+        "headerFontSize": 16
       },
       "dataSource": {
         "type": "sql",
@@ -2371,7 +2377,7 @@
           "#ff5d73"
         ],
         "titleFontSize": 0,
-        "axisFontSize": 15,
+        "axisFontSize": 17,
         "chartPaddingTop": 22,
         "chartPaddingRight": 14,
         "chartPaddingBottom": 20,

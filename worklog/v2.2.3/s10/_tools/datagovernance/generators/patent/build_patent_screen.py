@@ -24,6 +24,25 @@ WHERE = ("WHERE 1=1 [[ AND d.department_name = {{department}} ]] "
          "[[ AND d.patent_type_code = {{patentType}} ]] "
          "[[ AND d.application_year::text = {{reportYear}} ]]")
 
+def apply_font_standard(components):
+    """S10DC-216 screen font standard: indicator value 30, chart axis 17, table body and header 16.
+
+    The shared finance helpers keep their own sizes, so the patent screen applies the standard here.
+    """
+    for item in components:
+        cfg = item["config"]
+        if item["type"] == "number-card":
+            cfg["valueFontSize"] = 30
+        elif item["type"] in ("bar-chart", "line-chart"):
+            cfg["axisFontSize"] = 17
+            for axis in ("xAxis", "yAxis"):
+                if isinstance(cfg.get(axis), dict) and "labelFontSize" in cfg[axis]:
+                    cfg[axis]["labelFontSize"] = 17
+        elif item["type"] == "table":
+            cfg["fontSize"] = 16
+            cfg["headerFontSize"] = 16
+    return components
+
 def build_patent_screen():
     c = ui.header("pat", "专利数据中心", "专利台账 · 申请、授权与数据核对", "")
     c += ui.filter_bar("pat", [
@@ -71,7 +90,7 @@ def build_patent_screen():
     c += [ui.component("pat-monthly-trend", "line-chart", "申请授权趋势", 656, 346, 608, 246, 20,
         {"title": "", "xAxisField": "月份", "series": [{"name": "申请", "field": "申请"}, {"name": "授权", "field": "授权"}],
          "xAxisData": [], "smooth": False, "seriesColors": [ui.C["blue"], ui.C["green"]],
-         "axisLabelColor": ui.C["muted"], "axisFontSize": 11, "legendFontSize": 13, "chartPaddingBottom": 30},
+         "axisLabelColor": ui.C["muted"], "axisFontSize": 17, "legendFontSize": 13, "chartPaddingBottom": 30},
         trend_sql, VARIABLES)]
     c += [ui.bar("pat-department-ranking", "部门排行", (1316, 346, 558, 246),
         f"SELECT department_name AS 部门, count(*) AS 申请, count(*) filter (where is_authorized) AS 授权 "
@@ -92,12 +111,13 @@ def build_patent_screen():
          [("申请日", "center", 96), ("专利号", "left", 90), ("专利名称", "left", 230), ("类型", "left", 80), ("状态", "left", 80)]),
         ("pat-quality-table", "待核对记录", (1316, 676, 558, 328), quality,
          [("专利号", "left", 90), ("专利名称", "left", 200), ("待核对事项", "left", 240)])]:
-        c += [ui.table(cid, name, box, query, VARIABLES, columns, font=13)]
+        c += [ui.table(cid, name, box, query, VARIABLES, columns, font=16)]
     c += [ui.text("pat-footer-note", "数据核对说明", 40, 1030, 1840, 28,
         "专利类型按原表四类保留。“待核对”提示不修正原始数据；未提供受理日和期限规则，暂不计算受理超期。", 14, ui.C["muted"])]
     for item in c:
         if "metricNote" in item["config"]:
             item["config"]["metricNote"]["frequency"] = "随专利台账接入及模型构建刷新"
+    apply_font_standard(c)
     screen = ui.screen("s10-patent-overview", "专利数据中心", "基于正式专利离线 Excel；类型按原表四类，按专利号取最新记录。",
                        [ui.variable(k, label) for k, label in zip(VARIABLES, ["部门", "专利类型", "申请年度"])], c)
     screen["pages"] = []

@@ -69,7 +69,7 @@ const numberCardSchema: ComponentConfigSchema = {
         { key: 'titleFontSizeMin',   label: '标题自适应最小值', type: 'number', group: 'typography', min: 8,  max: 40,  defaultValue: 12 },
         { key: 'titleFontSizeMax',   label: '标题自适应最大值', type: 'number', group: 'typography', min: 12, max: 120, defaultValue: 20 },
         { key: 'titleColor',      label: '标题颜色',   type: 'color',  group: 'typography', themeTokenKey: 'numberCard.titleColor' },
-        { key: 'valueFontSize',   label: '数值字号（固定）',   type: 'number', group: 'typography', min: 12, max: 120, defaultValue: 34 },
+        { key: 'valueFontSize',   label: '数值字号（固定）',   type: 'number', group: 'typography', min: 12, max: 120, defaultValue: 30 },
         { key: 'valueFontSizeRatio', label: '数值自适应比例', type: 'number', group: 'typography', min: 0, max: 0.4, step: 0.005, defaultValue: 0 },
         { key: 'valueFontSizeMin',   label: '数值自适应最小值', type: 'number', group: 'typography', min: 10, max: 60,  defaultValue: 16 },
         { key: 'valueFontSizeMax',   label: '数值自适应最大值', type: 'number', group: 'typography', min: 16, max: 240, defaultValue: 96 },

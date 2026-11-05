@@ -308,6 +308,8 @@ const ganttChartSchema: ComponentConfigSchema = {
         { key: 'ganttRowHeight',   label: '行高',         type: 'number', group: 'layout', min: 40,  max: 160,  step: 2,  placeholder: '自动', showIf: isHierarchicalGantt },
         { key: 'ganttBarHeight',   label: '条形高度',     type: 'number', group: 'layout', min: 8,   max: 60,   step: 1,  placeholder: '自动', showIf: isHierarchicalGantt },
         { key: 'ganttFontScale',   label: '字号缩放',     type: 'number', group: 'layout', min: 0.6, max: 2,    step: 0.05, placeholder: '1', unit: '倍', showIf: isHierarchicalGantt },
+        { key: 'ganttAxisFontSize',  label: '时间轴字号', type: 'number', group: 'layout', min: 10, max: 40, step: 1, placeholder: '自动', showIf: isHierarchicalGantt },
+        { key: 'ganttLabelFontSize', label: '任务列字号', type: 'number', group: 'layout', min: 10, max: 40, step: 1, placeholder: '自动', showIf: isHierarchicalGantt },
 
         // Detail popup
         { key: 'detailColumns', label: '明细列',     type: 'select', group: 'ganttDetail', options: [

@@ -128,7 +128,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_budg_total",
           "displayName": "预算总额(调整后)",
@@ -145,7 +145,7 @@
           "excelRef": "(预算台账)预算金额(调整后)"
         },
         "metricCode": "pjm_budg_total",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -193,7 +193,7 @@
         "valueColor": "#27d8ff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_budg_executed",
           "displayName": "已执行金额",
@@ -210,7 +210,7 @@
           "excelRef": "(预算台账)派生:已执行"
         },
         "metricCode": "pjm_budg_executed",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -258,7 +258,7 @@
         "valueColor": "#ff5d73",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_budg_overrun_cnt",
           "displayName": "超支条目数",
@@ -279,7 +279,7 @@
           "excelRef": "(预算台账)派生:超支条目数"
         },
         "metricCode": "pjm_budg_overrun_cnt",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -327,7 +327,7 @@
         "valueColor": "#2ee6a6",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_budg_health_score",
           "displayName": "预算健康度评分",
@@ -348,7 +348,7 @@
           "excelRef": "(预算台账)派生:健康分"
         },
         "metricCode": "pjm_budg_health_score",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -404,7 +404,7 @@
           "状态"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -455,7 +455,7 @@
         },
         "description": "事实明细表：展示统计周期内风险事实、等级、类别、状态、应对措施和滞留天数。",
         "tableRole": "事实明细表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 126,
@@ -505,7 +505,7 @@
           "说明"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -521,7 +521,7 @@
         "columnNotes": {},
         "description": "指标摘要表：按风险月度汇总展示总量、等级分布、已释放和未释放规模。",
         "tableRole": "指标摘要表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 116,
@@ -576,7 +576,7 @@
           "执行率%"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -612,7 +612,7 @@
         },
         "description": "跟进处置表：聚焦仍未释放风险的应对措施、月度管控和周度释放计划。",
         "tableRole": "跟进处置表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 130,

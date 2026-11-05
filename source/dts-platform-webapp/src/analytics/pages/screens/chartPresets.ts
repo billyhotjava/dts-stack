@@ -31,7 +31,7 @@ export const CHART_COMPONENT_TYPES: ReadonlySet<ComponentType> = new Set([
 const CHART_PRESET_PATCH: Record<ChartPreset, Record<string, unknown>> = {
     business: {
         titleFontSize: 16,
-        axisFontSize: 12,
+        axisFontSize: 17,
         legendFontSize: 12,
         legendDisplay: 'auto',
         autoLegendAvoid: true,
@@ -43,7 +43,7 @@ const CHART_PRESET_PATCH: Record<ChartPreset, Record<string, unknown>> = {
     },
     compact: {
         titleFontSize: 13,
-        axisFontSize: 11,
+        axisFontSize: 17,
         legendFontSize: 11,
         legendDisplay: 'auto',
         autoLegendAvoid: true,

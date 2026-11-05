@@ -128,7 +128,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_tech_signature_rate",
           "displayName": "技术状态变更单签署完成率",
@@ -150,7 +150,7 @@
         },
         "metricCode": "pjm_tech_signature_rate",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -202,7 +202,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_tech_reform_rate",
           "displayName": "整改落实完成率(I, II类)",
@@ -224,7 +224,7 @@
         },
         "metricCode": "pjm_tech_reform_rate",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -276,7 +276,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_tech_unsigned_ratio",
           "displayName": "变更单未签署比率",
@@ -298,7 +298,7 @@
         },
         "metricCode": "pjm_tech_unsigned_ratio",
         "suffix": "%",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -350,7 +350,7 @@
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
         "borderRadius": 12,
-        "fontSize": 36,
+        "fontSize": 30,
         "metricNote": {
           "code": "pjm_tech_health_score",
           "displayName": "技术状态健康度评分",
@@ -371,7 +371,7 @@
           "excelRef": "二次指标 #16 pjm_tech_health_score"
         },
         "metricCode": "pjm_tech_health_score",
-        "valueFontSize": 36,
+        "valueFontSize": 30,
         "componentBorderRadius": 12
       },
       "dataSource": {
@@ -430,7 +430,7 @@
           "签署闭环日期"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -548,7 +548,7 @@
         },
         "description": "事实明细表：展示统计周期内技术状态变更事实、签署状态、整改状态和闭环日期。",
         "tableRole": "事实明细表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 130,
@@ -602,7 +602,7 @@
           "说明"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -739,7 +739,7 @@
         },
         "description": "指标摘要表：按月度汇总展示变更类别、签署完成和整改落实情况。",
         "tableRole": "指标摘要表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 116,
@@ -802,7 +802,7 @@
           "计划整改闭环"
         ],
         "data": [],
-        "fontSize": 14,
+        "fontSize": 16,
         "headerAlign": "center",
         "headerColor": "#ffffff",
         "headerBackground": "#092657",
@@ -920,7 +920,7 @@
         },
         "description": "跟进处置表：聚焦未签署或待整改变更单，展示受影响文件、对象和计划闭环时间。",
         "tableRole": "跟进处置表",
-        "headerFontSize": 14,
+        "headerFontSize": 16,
         "rowHoverBackground": "rgba(74, 158, 255, 0.22)",
         "autoPageSize": true,
         "minColumnWidth": 132,

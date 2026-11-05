@@ -357,7 +357,7 @@
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
       "kind": "screen",
-      "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f",
+      "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
@@ -369,21 +369,30 @@
         "branch": "v2.2.3",
         "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
         "issues": [
-          "S10DC-210"
+          "S10DC-210",
+          "S10DC-216"
         ],
-        "sha256": "ffa91554e028134a9b850ab657b15f59d786cfc1c873e7591cb4a03f4407822f"
+        "sha256": "e69194a861c1ef236da5c6be341d013bec2618fb95147de3d3238624f3c750cb"
       }
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
       "kind": "screen",
-      "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9",
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)",
+      "sha256": "874add30fa6a980326aa942bb8a07baeaecfb5a52dbe06b3049d7dd6b65f3948",
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/eqp/screens/eqp-tracking-06patch-20261026-r3.json",
         "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9"
+      },
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "874add30fa6a980326aa942bb8a07baeaecfb5a52dbe06b3049d7dd6b65f3948"
       }
     },
     {
@@ -570,7 +579,7 @@
     {
       "path": "05-applications/finance/current/s10-fin-budget-execution.json",
       "kind": "screen",
-      "sha256": "b15d13a8a7c271540c8a9e641ecaba99ec4bb61a9577dac0e71ef43be7e9819d",
+      "sha256": "cb5e9a33e873d57dc95e69eb81d48b36d5f9fff41e05c301badf403b9da0f394",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
@@ -582,27 +591,36 @@
         "branch": "v2.2.3",
         "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
         "issues": [
-          "S10DC-213"
+          "S10DC-213",
+          "S10DC-216"
         ],
-        "sha256": "b15d13a8a7c271540c8a9e641ecaba99ec4bb61a9577dac0e71ef43be7e9819d"
+        "sha256": "cb5e9a33e873d57dc95e69eb81d48b36d5f9fff41e05c301badf403b9da0f394"
       }
     },
     {
       "path": "05-applications/finance/current/s10-fin-contract-balance.json",
       "kind": "screen",
-      "sha256": "26a138845b105528cfa8dc38883c8c5d73980415d5944aa7d952436a1451de19",
+      "sha256": "c243f4bd228a50cbfc15fab134b083a3ede219e6be208fc1c59a6c3d9edeb7bd",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/finance/screens/s10-fin-contract-balance.json",
         "sha256": "26a138845b105528cfa8dc38883c8c5d73980415d5944aa7d952436a1451de19"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "c243f4bd228a50cbfc15fab134b083a3ede219e6be208fc1c59a6c3d9edeb7bd"
+      }
     },
     {
       "path": "05-applications/finance/current/s10-fin-personal-balance.json",
       "kind": "screen",
-      "sha256": "477ace234fa2274cf25808e744b089ad8577d6421b3009eb5f8fec888f4df478",
+      "sha256": "fbe702370704dfffb571645c6b0a695eb606c990fb22def084090524cd1edb58",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
@@ -614,15 +632,16 @@
         "branch": "v2.2.3",
         "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
         "issues": [
-          "S10DC-214"
+          "S10DC-214",
+          "S10DC-216"
         ],
-        "sha256": "477ace234fa2274cf25808e744b089ad8577d6421b3009eb5f8fec888f4df478"
+        "sha256": "fbe702370704dfffb571645c6b0a695eb606c990fb22def084090524cd1edb58"
       }
     },
     {
       "path": "05-applications/finance/current/s10-fin-research-fund.json",
       "kind": "screen",
-      "sha256": "2b3862746ce6bb023659b17567910fd6ece4453bd48e2d5a2f9e68eea56f468d",
+      "sha256": "f3f4b3283c7522ac4feed70dc23aaf2f4502d835981a7c659dc50fdfc94c369e",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
@@ -634,9 +653,10 @@
         "branch": "v2.2.3",
         "sourceBaseCommit": "f5df35b3a0234e975f78bc3d32da9f5481704fd4",
         "issues": [
-          "S10DC-211"
+          "S10DC-211",
+          "S10DC-216"
         ],
-        "sha256": "2b3862746ce6bb023659b17567910fd6ece4453bd48e2d5a2f9e68eea56f468d"
+        "sha256": "f3f4b3283c7522ac4feed70dc23aaf2f4502d835981a7c659dc50fdfc94c369e"
       }
     },
     {
@@ -936,7 +956,7 @@
     {
       "path": "05-applications/patent/current/SHA256SUMS",
       "kind": "support",
-      "sha256": "080eb5bfb59f20524aa94a63a19942377f6ef73c33a3f3fa55c948f41bc927b2",
+      "sha256": "42cf85823b2944b4eae45984539a7b8415c9866cf61febeac9e28b87f43689c1",
       "origin": {
         "commit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
         "path": "worklog/v2.2.3/s10/it/patent/screens/current/SHA256SUMS",
@@ -946,11 +966,20 @@
     {
       "path": "05-applications/patent/current/s10-patent-overview.json",
       "kind": "screen",
-      "sha256": "c09190e6c3124349553ab9802d4dd1e6ae2e2dd16805d688aa6b2b848c98e16c",
+      "sha256": "7242152f8fd606c0a78c562a2af3d944725652cfc8f6957cef3e24267ba72c5a",
       "origin": {
         "commit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
         "path": "worklog/v2.2.3/s10/it/patent/screens/current/s10-patent-overview.json",
         "sha256": "c09190e6c3124349553ab9802d4dd1e6ae2e2dd16805d688aa6b2b848c98e16c"
+      },
+      "transform": "v2.2.3 source patch on the recorded base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "7242152f8fd606c0a78c562a2af3d944725652cfc8f6957cef3e24267ba72c5a"
       }
     },
     {
@@ -1069,146 +1098,242 @@
     {
       "path": "05-applications/pjm/current/gpmc-budget-board-v4.json",
       "kind": "screen",
-      "sha256": "a6dda499cb099345812d30154b8fb3bbd79f8e78f3bb19f1ce22527bfe4d6fe7",
+      "sha256": "97506bd5b80ca5d257380b186b1f0a884bf3907013461ef9c466440bf98d9eba",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-budget-board-v4.json",
         "sha256": "a6dda499cb099345812d30154b8fb3bbd79f8e78f3bb19f1ce22527bfe4d6fe7"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "97506bd5b80ca5d257380b186b1f0a884bf3907013461ef9c466440bf98d9eba"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-drill-budget-v4.json",
       "kind": "screen",
-      "sha256": "f90e3ecb7b9c35f90079b94da21723a1128296b99926dafe5d10a152e772e762",
+      "sha256": "2ee638aef4803e58abccb3808e48e0adad2f9dcf028dd8769e695a382e3a4277",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-budget-v4.json",
         "sha256": "f90e3ecb7b9c35f90079b94da21723a1128296b99926dafe5d10a152e772e762"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "2ee638aef4803e58abccb3808e48e0adad2f9dcf028dd8769e695a382e3a4277"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
       "kind": "screen",
-      "sha256": "ab2963338533a9bf884630e278997dfc99a127dba6a879f52c9b3917f0de2e36",
+      "sha256": "e0cfcaa82abf7e028f2228a7f07a6febc9b3a6ae8fc779b0e788cec090ebb1b2",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-execution-v4.json",
         "sha256": "ab2963338533a9bf884630e278997dfc99a127dba6a879f52c9b3917f0de2e36"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "e0cfcaa82abf7e028f2228a7f07a6febc9b3a6ae8fc779b0e788cec090ebb1b2"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-drill-quality-v4.json",
       "kind": "screen",
-      "sha256": "ddf811bd394a06065b0018c0c347da9ab998f119cbba947d4c77875987739c0c",
+      "sha256": "6892bd610878ece1503a8c250b2891aa8e6fa5159b9f3cd1a89cb1ef619370c2",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-quality-v4.json",
         "sha256": "ddf811bd394a06065b0018c0c347da9ab998f119cbba947d4c77875987739c0c"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "6892bd610878ece1503a8c250b2891aa8e6fa5159b9f3cd1a89cb1ef619370c2"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-drill-risk-v4.json",
       "kind": "screen",
-      "sha256": "eab64d92e2595ab0f3e4c2723538137ac3830df387cf8870a82cc64b8798373c",
+      "sha256": "c0d9c126ae60c4aacdf5bb4f5ec8f185940f3a9a02151dc883ad2067e44e8f76",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-risk-v4.json",
         "sha256": "eab64d92e2595ab0f3e4c2723538137ac3830df387cf8870a82cc64b8798373c"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "c0d9c126ae60c4aacdf5bb4f5ec8f185940f3a9a02151dc883ad2067e44e8f76"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-drill-tech-state-v4.json",
       "kind": "screen",
-      "sha256": "01910dea8f8e543aa0e02cb48ef4ece658c58df81907f5105913a83e8bee601a",
+      "sha256": "1ea216499df7a43a54308c41e784e9ce32ffec2a51a2af8028177dbee5e9e09f",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-drill-tech-state-v4.json",
         "sha256": "01910dea8f8e543aa0e02cb48ef4ece658c58df81907f5105913a83e8bee601a"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "1ea216499df7a43a54308c41e784e9ce32ffec2a51a2af8028177dbee5e9e09f"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-execution-board-v4.json",
       "kind": "screen",
-      "sha256": "338d923305de9f32780aa793daa0dc61028abe8f9f26ab2ec525764fc3223029",
+      "sha256": "c6c0d44126f1c696941825ccf778c221d41468b6ba9d771686d2bdf7dbe81f14",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-execution-board-v4.json",
         "sha256": "338d923305de9f32780aa793daa0dc61028abe8f9f26ab2ec525764fc3223029"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "c6c0d44126f1c696941825ccf778c221d41468b6ba9d771686d2bdf7dbe81f14"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-overview-v4.json",
       "kind": "screen",
-      "sha256": "953dbcac23cca96f6a8e09c30d9141eae9e8ef8e6677d11c1f9d99d0b8b975ad",
+      "sha256": "8d73d34d21d248b796915e4f165059c6b720855569a109a93ad3605d58821894",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-overview-v4.json",
         "sha256": "953dbcac23cca96f6a8e09c30d9141eae9e8ef8e6677d11c1f9d99d0b8b975ad"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "8d73d34d21d248b796915e4f165059c6b720855569a109a93ad3605d58821894"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-quality-board-v4.json",
       "kind": "screen",
-      "sha256": "f036c6bc46a8be0030494ed2ed3b765040a91f4c438aa02375bb3f75d25255dc",
+      "sha256": "218be8b20078f0e58561eef046ba6b00662d69e56e9f607466f95247cc103937",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-quality-board-v4.json",
         "sha256": "f036c6bc46a8be0030494ed2ed3b765040a91f4c438aa02375bb3f75d25255dc"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "218be8b20078f0e58561eef046ba6b00662d69e56e9f607466f95247cc103937"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-risk-board-v4.json",
       "kind": "screen",
-      "sha256": "e9990191b84555b577c71e2f94c762864704d62fa755eb1004c96a89b87a6958",
+      "sha256": "87bb8a53ba1970858616162ba789fccf1c2e8824546bb51727919ac6c507b24a",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-risk-board-v4.json",
         "sha256": "e9990191b84555b577c71e2f94c762864704d62fa755eb1004c96a89b87a6958"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "87bb8a53ba1970858616162ba789fccf1c2e8824546bb51727919ac6c507b24a"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-strategic-overview-v4.json",
       "kind": "screen",
-      "sha256": "768aa79b28ea85d63ce76d9777f352d8992beddb5d0f9157a6e6287124cc4cf1",
+      "sha256": "9e6bcd6c254276c63114393dee881536802d5213648ecf2bc3141452952d5823",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-strategic-overview-v4.json",
         "sha256": "768aa79b28ea85d63ce76d9777f352d8992beddb5d0f9157a6e6287124cc4cf1"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "9e6bcd6c254276c63114393dee881536802d5213648ecf2bc3141452952d5823"
+      }
     },
     {
       "path": "05-applications/pjm/current/gpmc-tech-state-board-v4.json",
       "kind": "screen",
-      "sha256": "c0abc2d8c5490bdfa60a14fa4803d200e5eafb798a15cf4a525f115eef307a9b",
+      "sha256": "f9fc7f7057e436981489138fcbfa73bfc8163aae9c5fc2e084d96ad1a26db6f6",
       "origin": {
         "branch": "06patch",
         "commit": "286ed1947a63cf2938214551b76e221b7464c29c",
         "path": "worklog/06patch/it/pjm/screens/gpmc-tech-state-board-v4.json",
         "sha256": "c0abc2d8c5490bdfa60a14fa4803d200e5eafb798a15cf4a525f115eef307a9b"
       },
-      "transform": "copied byte for byte from 06patch (single source since 2026-10-26)"
+      "transform": "v2.2.3 source patch on the recorded 06patch base; saved instances require importing the updated screen",
+      "patch": {
+        "branch": "v2.2.3",
+        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "issues": [
+          "S10DC-216"
+        ],
+        "sha256": "f9fc7f7057e436981489138fcbfa73bfc8163aae9c5fc2e084d96ad1a26db6f6"
+      }
     },
     {
       "path": "02-ingestion/pjm/ods_budget_v2.csv",
@@ -1413,7 +1538,7 @@
     {
       "path": "06-delivery/provenance/screens-from-06patch.json",
       "kind": "support",
-      "sha256": "ad41178fe518f4410b428cc789383c81d098caceb658ba74da9d476987782dd4"
+      "sha256": "b0702ec685eb5dc32c1b637ab50c3f0c46bd2b5ee7d7a70e31de2f6b10cfb6cd"
     },
     {
       "path": "03-modeling/finance/source-patches/macros/fin_parse_numeric_safe.sql",

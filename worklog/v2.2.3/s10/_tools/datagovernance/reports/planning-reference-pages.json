@@ -51,9 +51,9 @@
       "source": "06-delivery/content-index.json",
       "html": "01-planning/references/content-index.html",
       "title": "内容索引",
-      "sourceSha256": "b37e9d81b88154faa6db52b2a560ac1f8a926268e7b8d3703e70c139a0fa31f7",
+      "sourceSha256": "c600972288f0b1d37469cfd108b88d72f779cb2b42f726dc7b880629cbdfc7c8",
       "recordCounts": {
-        "registeredFiles": 111,
+        "registeredFiles": 118,
         "workbooks": 19,
         "fixtureRows": 520,
         "currentScreens": 19
@@ -63,10 +63,10 @@
       "source": "06-delivery/delivery-manifest.json",
       "html": "01-planning/references/delivery-manifest.html",
       "title": "交付清单",
-      "sourceSha256": "bf28948f0ee4d452e6b9bb3eda4267fcf5d768d52a6261895c28ebe0b1686d0e",
+      "sourceSha256": "e8ec60de600884d081e97ae9d4bb445a46bf6bd3a1d37792d4d21a7095ba013d",
       "recordCounts": {
         "packages": 4,
-        "registeredFiles": 222,
+        "registeredFiles": 239,
         "canonicalModels": 99
       }
     }
@@ -77,172 +77,12 @@
     "01-planning/warehouse-layers.json": "f719cd2316ae143da3195246565e11d0859a2da2ac2c1eb271af46a5ce019188",
     "01-planning/data-marts.json": "cbfd99e287bda2c0473e63aec7e31a733832c94a50c202a885939dcb47f3d17a",
     "01-planning/subject-domains.json": "92f4c4351fdd7b632b7dd38441abb6f06b560ed37a58797d757ae592417e3301",
-    "06-delivery/content-index.json": "b37e9d81b88154faa6db52b2a560ac1f8a926268e7b8d3703e70c139a0fa31f7",
-    "06-delivery/delivery-manifest.json": "bf28948f0ee4d452e6b9bb3eda4267fcf5d768d52a6261895c28ebe0b1686d0e",
+    "06-delivery/content-index.json": "c600972288f0b1d37469cfd108b88d72f779cb2b42f726dc7b880629cbdfc7c8",
+    "06-delivery/delivery-manifest.json": "e8ec60de600884d081e97ae9d4bb445a46bf6bd3a1d37792d4d21a7095ba013d",
     "01-planning/warehouse-planning-scope.json": "9c62ff8bba218e9f1b28a01a31e4792e9ea0e76c8ca5d652f15ce2e865e24812",
     "01-planning/patent/asset-map.json": "57ad0d092b9efdcd6f43bc82df6be1fbb72bd8f5029ce29a2257d587ef4ce73d",
     "../_tools/datagovernance/reports/warehouse-manual-review.json": "d2e6da73c75594db5f0f1394c0e31bf8d24039edc7a6b757fd9e30c54fe34537"
   },
   "primaryJsonLinksReplaced": true,
-  "onsiteBusinessOperationsExecuted": false,
-  "verification": {
-    "browser": {
-      "browser": "156.0.8078.79",
-      "sourceRepository": "/opt/prod/s10/v2.2.3/builds/offline/planning-reference-html-20261102/source",
-      "transport": "exact remote bytes over SSH; no copied local source",
-      "scope": "documentation browser acceptance; no deployed application or model release acceptance",
-      "viewports": [
-        {
-          "width": 1366,
-          "overflow": false,
-          "menuSearch": "PASS",
-          "departmentNavigation": "PASS"
-        },
-        {
-          "width": 768,
-          "overflow": false,
-          "menuSearch": "PASS",
-          "departmentNavigation": "PASS"
-        },
-        {
-          "width": 390,
-          "overflow": false,
-          "menuSearch": "PASS",
-          "departmentNavigation": "PASS"
-        }
-      ],
-      "departments": [
-        {
-          "code": "pjm",
-          "modules": 6,
-          "ingestionNavigation": "PASS"
-        },
-        {
-          "code": "eqp",
-          "modules": 6,
-          "ingestionNavigation": "PASS"
-        },
-        {
-          "code": "finance",
-          "modules": 6,
-          "ingestionNavigation": "PASS"
-        },
-        {
-          "code": "patent",
-          "modules": 6,
-          "ingestionNavigation": "PASS"
-        }
-      ],
-      "details": [
-        "01-planning/overview.html",
-        "01-planning/eqp/index.html",
-        "01-planning/finance/index.html",
-        "01-planning/patent/index.html",
-        "01-planning/pjm/index.html",
-        "02-ingestion/index.html",
-        "02-ingestion/eqp/index.html",
-        "02-ingestion/eqp/preparation/node-plan/verification.html",
-        "02-ingestion/finance/index.html",
-        "02-ingestion/patent/index.html",
-        "02-ingestion/pjm/index.html",
-        "03-modeling/index.html",
-        "03-modeling/eqp/index.html",
-        "03-modeling/eqp/dbt/index.html",
-        "03-modeling/eqp/extensions/risk/index.html",
-        "03-modeling/finance/index.html",
-        "03-modeling/finance/dbt/index.html",
-        "03-modeling/patent/index.html",
-        "03-modeling/patent/dbt/index.html",
-        "03-modeling/pjm/index.html",
-        "03-modeling/pjm/dbt/index.html",
-        "04-quality/index.html",
-        "04-quality/patent/domain-profile.html",
-        "05-applications/index.html",
-        "05-applications/eqp/index.html",
-        "05-applications/finance/index.html",
-        "05-applications/patent/index.html",
-        "05-applications/pjm/index.html",
-        "06-delivery/index.html",
-        "06-delivery/acceptance/patent/20261102-build-read-set-fix.html",
-        "06-delivery/acceptance/patent/VERIFICATION.html",
-        "guide.html"
-      ],
-      "formalPackageDownload": "PASS",
-      "narrowDocuments": [
-        "05-applications/eqp/index.html",
-        "02-ingestion/finance/index.html",
-        "03-modeling/pjm/dbt/index.html"
-      ],
-      "manualMenusAndDictionary": "PASS",
-      "planningRoundtrip": "PASS",
-      "referencePages": [
-        {
-          "title": "业务分类与数据域",
-          "records": "PASS",
-          "desktop": true,
-          "mobile": true,
-          "print": true
-        },
-        {
-          "title": "业务过程",
-          "records": "PASS",
-          "desktop": true,
-          "mobile": true,
-          "print": true
-        },
-        {
-          "title": "数仓分层",
-          "records": "PASS",
-          "desktop": true,
-          "mobile": true,
-          "print": true
-        },
-        {
-          "title": "数据集市",
-          "records": "PASS",
-          "desktop": true,
-          "mobile": true,
-          "print": true
-        },
-        {
-          "title": "主题域",
-          "records": "PASS",
-          "desktop": true,
-          "mobile": true,
-          "print": true
-        },
-        {
-          "title": "内容索引",
-          "records": "PASS",
-          "desktop": true,
-          "mobile": true,
-          "print": true
-        },
-        {
-          "title": "交付清单",
-          "records": "PASS",
-          "desktop": true,
-          "mobile": true,
-          "print": true
-        }
-      ],
-      "printLayout": "PASS",
-      "scriptErrors": [],
-      "failedResponses": [],
-      "externalRequests": [],
-      "status": "PASS"
-    },
-    "links": {
-      "status": "PASS",
-      "convertedDocuments": 32,
-      "departmentPages": 4,
-      "referencePages": 7,
-      "checkedLinks": 2620,
-      "sourceSnapshotFiles": 200,
-      "errors": []
-    },
-    "originalSourcesUnchanged": true,
-    "repeatedGenerationIdentical": true,
-    "servicesDeployed": false
-  }
+  "onsiteBusinessOperationsExecuted": false
 }

@@ -505,7 +505,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -572,7 +572,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -639,7 +639,7 @@
         "suffix": "%",
         "precision": 2,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -710,7 +710,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -777,7 +777,7 @@
         "suffix": "%",
         "precision": 2,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -921,7 +921,8 @@
           "#ffc645",
           "#2ee6a6"
         ],
-        "horizontal": false
+        "horizontal": false,
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -1012,7 +1013,8 @@
         "seriesColors": [
           "#ff5d73"
         ],
-        "horizontal": false
+        "horizontal": false,
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -1119,7 +1121,8 @@
           "#2ee6a6",
           "#ff5d73"
         ],
-        "horizontal": false
+        "horizontal": false,
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -1234,7 +1237,8 @@
           "#45a4ff",
           "#2ee6a6",
           "#ff5d73"
-        ]
+        ],
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -1317,7 +1321,8 @@
         "seriesColors": [
           "#45a4ff"
         ],
-        "horizontal": false
+        "horizontal": false,
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -1485,7 +1490,9 @@
         "headerBackground": "#0f2a55",
         "bodyBackground": "rgba(9,36,90,0.50)",
         "oddRowBackground": "rgba(9,36,90,0.50)",
-        "evenRowBackground": "rgba(88,180,255,0.08)"
+        "evenRowBackground": "rgba(88,180,255,0.08)",
+        "fontSize": 16,
+        "headerFontSize": 16
       },
       "dataSource": {
         "type": "sql",

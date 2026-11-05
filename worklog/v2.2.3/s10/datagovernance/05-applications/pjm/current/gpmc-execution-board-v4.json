@@ -625,7 +625,8 @@
           "#45a4ff",
           "#ff5d73",
           "#a978ff"
-        ]
+        ],
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -771,7 +772,8 @@
           "#ff5d73"
         ],
         "horizontal": true,
-        "stackMode": "stack"
+        "stackMode": "stack",
+        "axisFontSize": 17
       },
       "dataSource": {
         "type": "sql",
@@ -944,7 +946,9 @@
             "note": "SQL 使用 is_high_risk=true 约束高风险口径。"
           }
         },
-        "headerBackground": "#0f2a55"
+        "headerBackground": "#0f2a55",
+        "fontSize": 16,
+        "headerFontSize": 16
       },
       "dataSource": {
         "type": "sql",
@@ -992,7 +996,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1059,7 +1063,7 @@
         "suffix": "%",
         "precision": 2,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1136,7 +1140,7 @@
         "suffix": "%",
         "precision": 2,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1207,7 +1211,7 @@
         "suffix": "%",
         "precision": 2,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1278,7 +1282,7 @@
         "suffix": "%",
         "precision": 2,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1349,7 +1353,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1416,7 +1420,7 @@
         "suffix": "",
         "precision": 0,
         "titleFontSize": 17,
-        "valueFontSize": 34,
+        "valueFontSize": 30,
         "titleColor": "#ffffff",
         "valueColor": "#ffffff",
         "backgroundColor": "transparent",
@@ -1500,7 +1504,9 @@
               "unit": "天"
             }
           ]
-        }
+        },
+        "ganttAxisFontSize": 17,
+        "ganttLabelFontSize": 17
       },
       "dataSource": {
         "type": "sql",

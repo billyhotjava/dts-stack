@@ -25,6 +25,8 @@ const statCardSchema: ComponentConfigSchema = {
         // Typography
         { key: 'titleColor',     label: '标题颜色',   type: 'color',   group: 'typography', themeTokenKey: 'textSecondary' },
         { key: 'valueColor',     label: '数值颜色',   type: 'color',   group: 'typography', themeTokenKey: 'textPrimary' },
+        { key: 'titleFontSize',  label: '标题字号（固定）', type: 'number', group: 'typography', min: 10, max: 60,  defaultValue: 12 },
+        { key: 'valueFontSize',  label: '数值字号（固定）', type: 'number', group: 'typography', min: 12, max: 120, defaultValue: 30 },
         // v2 自适应字号（ratio > 0 时启用）
         { key: 'titleFontSizeRatio', label: '标题自适应比例', type: 'number', group: 'typography', min: 0, max: 0.15, step: 0.005, defaultValue: 0 },
         { key: 'titleFontSizeMin',   label: '标题自适应最小值', type: 'number', group: 'typography', min: 8,  max: 24,  defaultValue: 11 },

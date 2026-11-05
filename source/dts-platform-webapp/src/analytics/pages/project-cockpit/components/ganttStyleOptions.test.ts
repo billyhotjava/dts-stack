@@ -47,6 +47,8 @@ it("exposes the zoom and look fields in the editor only for the board renderings
 		"ganttRowHeight",
 		"ganttBarHeight",
 		"ganttFontScale",
+		"ganttAxisFontSize",
+		"ganttLabelFontSize",
 	];
 	for (const key of styleKeys) {
 		expect(field(key)?.showIf?.({ renderMode: "board-hierarchical" }), key).toBe(true);
@@ -163,4 +165,18 @@ it("reads every gantt-chart editor field in the gantt renderer", () => {
 		.map((field) => field.key)
 		.filter((key) => key !== "title" && !new RegExp(`[."']${key}\\b`).test(reader));
 	expect(unread).toEqual([]);
+});
+
+it("reads the S10DC-216 timeline and task-column sizes and clamps them to a readable range", () => {
+	expect(resolveGanttStyleOptions({ ganttAxisFontSize: 17, ganttLabelFontSize: "17" })).toMatchObject({
+		axisFontSize: 17,
+		labelFontSize: 17,
+	});
+	expect(resolveGanttStyleOptions({ ganttAxisFontSize: 4, ganttLabelFontSize: 99 })).toMatchObject({
+		axisFontSize: 10,
+		labelFontSize: 40,
+	});
+	const cleared = resolveGanttStyleOptions({ ganttAxisFontSize: "", ganttLabelFontSize: null });
+	expect(cleared.axisFontSize).toBeUndefined();
+	expect(cleared.labelFontSize).toBeUndefined();
 });

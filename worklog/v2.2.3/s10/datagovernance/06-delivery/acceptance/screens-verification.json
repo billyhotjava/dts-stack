@@ -2,7 +2,7 @@
   "status": "PASS",
   "schemaVersion": 1,
   "validator": "/opt/prod/s10/v2.2.3/source/dts-platform-webapp/src/analytics/pages/screens/screenSpec.ts",
-  "validatorSha256": "b67b84a49a4fa367378d50884d258e72974866270646ca7b6e2cce4e0fb29484",
+  "validatorSha256": "b613bdda60c0d04030ab1ca67dba2eb8e6e896f43a69032d9d01b7ec74b3a564",
   "screens": [
     {
       "path": "05-applications/pjm/current/gpmc-budget-board-v4.json",
@@ -311,6 +311,22 @@
         "stable": true,
         "allowedDiffs": [
           "added $.pages",
+          "removed $.id"
+        ]
+      }
+    },
+    {
+      "path": "05-applications/patent/current/s10-patent-overview.json",
+      "components": 51,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "added $.components[].dataSource.sourceType",
+          "changed $.schemaVersion",
           "removed $.id"
         ]
       }

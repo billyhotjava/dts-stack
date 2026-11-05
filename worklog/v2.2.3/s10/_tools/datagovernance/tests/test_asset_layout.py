@@ -17,11 +17,21 @@ class GovernanceDeliveryPreservationTest(unittest.TestCase):
 
     def test_business_payload_bytes_are_preserved(self):
         baseline = json.loads(Path(__file__).with_name("business-baseline.json").read_text())
+        index = json.loads((ASSETS / "06-delivery/content-index.json").read_text())
+        # A screen later patched in v2.2.3 (content-index "patch", e.g. S10DC-210, S10DC-216) must still name the
+        # baseline bytes as its base, and the file must be exactly the recorded patch result.
+        patched = {(ASSETS / item["path"]).resolve(): item for item in index["files"] if "patch" in item}
         for entry in baseline["files"]:
             with self.subTest(source=entry["source"]):
                 file = REPO / entry["destination"]
                 self.assertTrue(file.is_file(), str(file))
-                self.assertEqual(hashlib.sha256(file.read_bytes()).hexdigest(), entry["sha256"])
+                digest = hashlib.sha256(file.read_bytes()).hexdigest()
+                item = patched.get(file.resolve())
+                if item is None:
+                    self.assertEqual(digest, entry["sha256"])
+                else:
+                    self.assertEqual(item["origin"]["sha256"], entry["sha256"])
+                    self.assertEqual(digest, item["patch"]["sha256"])
 
     def test_planning_codes_and_business_metadata_are_preserved(self):
         baseline = json.loads(Path(__file__).with_name("business-baseline.json").read_text())
