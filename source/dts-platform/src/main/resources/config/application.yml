@@ -513,6 +513,7 @@ dts:
         storage-strategy: ${DATA_STANDARD_ATTACHMENT_STORAGE_STRATEGY:filesystem}
         storage-dir: ${DATA_STANDARD_STORAGE_DIR:/opt/dts/upload}
     governance:
+      relaxed: ${DTS_PLATFORM_GOVERNANCE_RELAXED:true}
       quality:
         enabled: ${DTS_GOVERNANCE_QUALITY_ENABLED:true}
         default-executor: ${DTS_GOVERNANCE_QUALITY_EXECUTOR:hive}

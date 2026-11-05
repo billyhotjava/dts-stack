@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.catalog;
 
 import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogLifecycleRequest;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
@@ -42,6 +43,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class CatalogLifecycleRequestService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private GovernanceProperties governanceProperties = new GovernanceProperties();
 
     private static final String STATUS_PENDING = "PENDING";
     private static final String STATUS_APPROVED = "APPROVED";
@@ -180,6 +184,12 @@ public class CatalogLifecycleRequestService {
         payload.put("ownerDept", dataset.getOwnerDept());
         auditService.auditAction("CATALOG_LIFECYCLE_REQUEST_SUBMIT", AuditStage.SUCCESS, request.getId().toString(), payload);
 
+        if (governanceProperties.isRelaxed()) {
+            LifecycleRequestDecisionRequest confirmation = new LifecycleRequestDecisionRequest();
+            confirmation.setApproved(true);
+            confirmation.setNotes(input.getNotes());
+            return decide(request.getId(), confirmation, actor, activeDeptHeader);
+        }
         return toDto(request, dataset);
     }
 
@@ -195,7 +205,7 @@ public class CatalogLifecycleRequestService {
         String notes = decision != null ? StringUtils.trimToNull(decision.getNotes()) : null;
         String effectiveActor = StringUtils.defaultIfBlank(actor, SecurityUtils.getCurrentUserLogin().orElse("system"));
         if (
-            approved &&
+            approved && !governanceProperties.isRelaxed() &&
             StringUtils.equalsIgnoreCase(
                 StringUtils.trimToNull(request.getCreatedBy()),
                 StringUtils.trimToNull(effectiveActor)
@@ -210,8 +220,10 @@ public class CatalogLifecycleRequestService {
         }
         ensureDatasetAllowed(dataset, activeDeptHeader);
 
-        if (approved) {
+        if (approved || governanceProperties.isRelaxed()) {
             ensureActionAllowed(dataset, actionForRequestType(request.getRequestType()));
+        }
+        if (approved) {
             applyApprovedChange(request, dataset, effectiveActor);
             request.setStatus(STATUS_APPROVED);
         } else {
@@ -225,7 +237,8 @@ public class CatalogLifecycleRequestService {
         datasetRepository.save(dataset);
 
         Map<String, Object> payload = new LinkedHashMap<>();
-        payload.put("summary", "审批生命周期申请");
+        payload.put("summary", governanceProperties.isRelaxed() ? "确认生命周期操作" : "审批生命周期申请");
+        payload.put("effectiveApprovalPolicy", governanceProperties.isRelaxed() ? "SELF_CONFIRMATION" : "DEPARTMENT_APPROVAL");
         payload.put("requestId", id.toString());
         payload.put("datasetId", dataset.getId().toString());
         payload.put("datasetName", dataset.getName());
@@ -295,6 +308,7 @@ public class CatalogLifecycleRequestService {
     }
 
     private void ensureDecisionAllowed(CatalogLifecycleRequest request, String activeDeptHeader) {
+        if (governanceProperties.isRelaxed()) return;
         if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.CATALOG_MAINTAINERS)) {
             throw new AccessDeniedException("无权审批生命周期申请");
         }

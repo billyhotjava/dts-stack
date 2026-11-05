@@ -1,18 +1,19 @@
+import { Alert, Button } from "antd";
+import { Check } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button } from "antd";
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
-import { Label } from "@/ui/label";
-import { Input } from "@/ui/input";
-import { Textarea } from "@/ui/textarea";
-import { Checkbox } from "@/ui/checkbox";
-import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
-import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/ui/command";
+import { type GovernanceControlPolicy, getGovernanceControlPolicy } from "@/api/governanceControlPolicyApi";
 import { createDatasetAccessRequest, getDatasetAccessWorkflowPreview } from "@/api/platformApi";
 import userDirectoryService, { type UserDirectoryEntry } from "@/api/services/userDirectoryService";
 import { useUserInfo } from "@/store/userStore";
+import { Checkbox } from "@/ui/checkbox";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/ui/command";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
+import { Input } from "@/ui/input";
+import { Label } from "@/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/ui/popover";
+import { Textarea } from "@/ui/textarea";
 import { cn } from "@/utils";
-import { Check } from "lucide-react";
 
 export type DatasetAccessDialogAction = "query" | "preview";
 
@@ -49,7 +50,61 @@ type Props = {
 
 const normalizeAction = (action: DatasetAccessDialogAction): DatasetAccessDialogAction => action;
 
-export function DatasetAccessRequestDialog({ open, onOpenChange, dataset, defaultActions, onSubmitted }: Props) {
+export function DatasetAccessRequestDialog(props: Props) {
+	const [policy, setPolicy] = useState<GovernanceControlPolicy | null>(null);
+	const [policyError, setPolicyError] = useState("");
+	const [policyReload, setPolicyReload] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: policyReload re-reads the policy when the user retries.
+	useEffect(() => {
+		if (!props.open) return;
+		let active = true;
+		setPolicy(null);
+		setPolicyError("");
+		void getGovernanceControlPolicy().then(
+			(value) => {
+				if (active) setPolicy(value);
+			},
+			(error: unknown) => {
+				if (active) setPolicyError(error instanceof Error ? error.message : "请稍后重试");
+			},
+		);
+		return () => {
+			active = false;
+		};
+	}, [props.open, policyReload]);
+
+	if (policy?.relaxed === false && !policyError) return <DatasetAccessApprovalForm {...props} />;
+	return (
+		<Dialog open={props.open} onOpenChange={props.onOpenChange}>
+			<DialogContent className="max-w-lg">
+				<DialogHeader>
+					<DialogTitle>数据访问说明</DialogTitle>
+				</DialogHeader>
+				{policyError ? (
+					<Alert
+						type="error"
+						message="访问策略读取失败"
+						description={policyError}
+						action={<Button onClick={() => setPolicyReload((value) => value + 1)}>重试</Button>}
+					/>
+				) : policy?.relaxed ? (
+					<div className="space-y-3">
+						<p>同部门在现有角色、密级及分层权限范围内可直接查询和预览，无需逐人申请。</p>
+						<p>跨部门引用与共享暂未开放；当前权限不足时仍不能访问数据。</p>
+						<Button disabled>跨部门共享申请（暂未开放）</Button>
+					</div>
+				) : (
+					<output>正在读取访问策略，暂不可提交申请。</output>
+				)}
+				<DialogFooter>
+					<Button onClick={() => props.onOpenChange(false)}>关闭</Button>
+				</DialogFooter>
+			</DialogContent>
+		</Dialog>
+	);
+}
+
+function DatasetAccessApprovalForm({ open, onOpenChange, dataset, defaultActions, onSubmitted }: Props) {
 	const userInfo = useUserInfo() as any;
 	const normalizedRoleSet = useMemo(() => {
 		const raw = (userInfo as any)?.roles;

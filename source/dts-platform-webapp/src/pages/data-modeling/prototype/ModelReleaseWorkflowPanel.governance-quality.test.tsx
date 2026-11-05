@@ -54,6 +54,37 @@ describe("ModelReleaseWorkflowPanel governance quality rerun", () => {
 		container.remove();
 	});
 
+	it("permits direct publication with an advisory quality warning without claiming that quality passed", async () => {
+		await act(async () => {
+			root.render(
+				<ModelReleaseWorkflowPanel
+					candidate={{ ...candidate, status: "QUALITY_PASSED" }}
+					evidence={[]}
+					governanceQuality={{ ...failedQuality, required: false }}
+					releaseActions={["PUBLISH"]}
+				/>,
+			);
+		});
+		expect(container.textContent).toContain("无需另行审批");
+		expect(container.textContent).toContain("治理数据质量检查未通过");
+		expect(container.textContent).not.toContain("治理数据质量均已通过");
+	});
+
+	it("does not require a third independent publisher after an explicit review", async () => {
+		await act(async () => {
+			root.render(
+				<ModelReleaseWorkflowPanel
+					candidate={{ ...candidate, status: "APPROVED", audit: { ...candidate.audit, approvedBy: "reviewer" } }}
+					evidence={[]}
+					governanceQuality={null}
+					releaseActions={[]}
+				/>,
+			);
+		});
+		expect(container.textContent).toContain("审核已通过");
+		expect(container.textContent).not.toMatch(/独立发布操作员|评审/);
+	});
+
 	it("reloads the candidate after a quality workflow start failure so recovery actions become visible", () => {
 		expect(DIALOG_SOURCE).toMatch(/if \(action === "RUN_QUALITY"\) await load\(\);\s*setFailure\(message\);/);
 	});

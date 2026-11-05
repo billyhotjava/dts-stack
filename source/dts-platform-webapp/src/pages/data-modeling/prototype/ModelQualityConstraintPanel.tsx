@@ -66,7 +66,7 @@ export function ModelQualityConstraintPanel({ gates, modelName }: { gates: Model
 			<div className="dmx-quality-constraint__gate">
 				<h3 className="dmx-quality-constraint__gate-title">当前模型交付检查</h3>
 				<p className="dmx-quality-constraint__gate-description">
-					这里只展示模型版本的工程交付记录；物理数据质量是否允许发布，以发布流程中的治理质量记录为准。
+					这里只展示模型版本的工程交付记录；治理数据质量记录在发布流程中单独展示。
 				</p>
 				<ModelStageGatePanel gates={gates} targetStage="RELEASE_READY" />
 			</div>

@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.platform.domain.catalog.CatalogClassificationSnapshot;
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.security.policy.AssetAction;
@@ -32,6 +33,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Service
 @Transactional
 public class CatalogLifecycleControlService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private GovernanceProperties governanceProperties = new GovernanceProperties();
 
     private static final List<String> ACTION_TYPES = List.of(
         "CREATE",
@@ -126,6 +130,9 @@ public class CatalogLifecycleControlService {
             evidence,
             requester
         );
+        if (governanceProperties.isRelaxed() && !List.of("CREATE", "STORE").contains(actionType)) {
+            return approve(id, requester, command.reason()).action();
+        }
         return get(id);
     }
 
@@ -147,7 +154,7 @@ public class CatalogLifecycleControlService {
         Instant now = Instant.now();
         String effectiveRequester = required(requester, "requester", 128);
         String effectiveApprover = required(approver, "approver", 128);
-        if (effectiveRequester.equalsIgnoreCase(effectiveApprover)) {
+        if (!governanceProperties.isRelaxed() && effectiveRequester.equalsIgnoreCase(effectiveApprover)) {
             throw new IllegalStateException("Requester cannot approve the same lifecycle action");
         }
         Map<String, Object> evidence = Map.of(
@@ -155,6 +162,8 @@ public class CatalogLifecycleControlService {
             legacyRequestId,
             "approvalPolicy",
             "LEGACY_WORKFLOW_ADAPTER",
+            "effectiveApprovalPolicy",
+            governanceProperties.isRelaxed() ? "SELF_CONFIRMATION" : "LEGACY_WORKFLOW_ADAPTER",
             "retentionDays",
             normalizeRetention(retentionDays)
         );
@@ -194,7 +203,9 @@ public class CatalogLifecycleControlService {
     public ApprovalResult approve(UUID actionId, String actor, String notes) {
         String approver = required(actor, "actor", 128);
         ActionRow row = lockAction(actionId);
-        requireAction(requiredDataset(row.datasetId()), assetAction(row.actionType()));
+        CatalogDataset dataset = requiredDataset(row.datasetId());
+        requireAction(dataset, assetAction(row.actionType()));
+        requireSeal(row.sealId(), row.sealVersion(), currentSeal(dataset));
         if (!List.of("PENDING", "SECOND_APPROVAL_PENDING").contains(row.status())) {
             throw new IllegalStateException("Lifecycle action is not awaiting approval");
         }
@@ -202,7 +213,7 @@ public class CatalogLifecycleControlService {
             expire(row, approver);
             throw new IllegalStateException("Lifecycle action approval has expired");
         }
-        if (approver.equalsIgnoreCase(row.requester())) {
+        if (!governanceProperties.isRelaxed() && approver.equalsIgnoreCase(row.requester())) {
             throw new IllegalStateException("Requester cannot approve the same lifecycle action");
         }
         boolean secondRequired = requiresSecondApproval(row);
@@ -240,6 +251,7 @@ public class CatalogLifecycleControlService {
             return new ApprovalResult(get(row.id()), null);
         }
         if (
+            !governanceProperties.isRelaxed() &&
             "SECOND_APPROVAL_PENDING".equals(row.status()) &&
             row.firstApprovedBy() != null &&
             approver.equalsIgnoreCase(row.firstApprovedBy())
@@ -252,9 +264,11 @@ public class CatalogLifecycleControlService {
                set status='APPROVED',
                    first_approved_by=coalesce(first_approved_by, ?),
                    first_approved_at=coalesce(first_approved_at, ?),
-                   second_approved_by=case when first_approved_by is null then second_approved_by else ? end,
-                   second_approved_at=case when first_approved_by is null then second_approved_at else ? end,
-                   decision_notes=?, record_version=record_version+1,
+                   second_approved_by=coalesce(second_approved_by, ?),
+                   second_approved_at=coalesce(second_approved_at, ?),
+                   decision_notes=?,
+                   evidence_json=coalesce(evidence_json, '{}'::jsonb) || cast(? as jsonb),
+                   record_version=record_version+1,
                    last_modified_by=?, last_modified_date=?
              where id=? and record_version=?
             """,
@@ -263,6 +277,7 @@ public class CatalogLifecycleControlService {
             secondRequired ? approver : null,
             secondRequired ? Timestamp.from(now) : null,
             trim(notes),
+            json(governanceProperties.isRelaxed() ? Map.of("effectiveApprovalPolicy", "SELF_CONFIRMATION", "confirmationActor", approver) : Map.of()),
             auditActor(approver),
             Timestamp.from(now),
             row.id(),
@@ -281,7 +296,8 @@ public class CatalogLifecycleControlService {
             approved.id().toString(),
             currentSeal(requiredDataset(approved.datasetId())),
             null,
-            Map.of("approver", approver, "dualControl", secondRequired),
+            Map.of("approver", approver, "dualControl", secondRequired,
+                "effectiveApprovalPolicy", governanceProperties.isRelaxed() ? "SELF_CONFIRMATION" : approvalPolicy(approved.actionType(), approved.effectiveLevel(), dataset)),
             approver
         );
         String token = executeApproved(approved, approver);
@@ -291,10 +307,11 @@ public class CatalogLifecycleControlService {
     public ActionView reject(UUID actionId, String actor, String notes) {
         String approver = required(actor, "actor", 128);
         ActionRow row = lockAction(actionId);
+        requireAction(requiredDataset(row.datasetId()), assetAction(row.actionType()));
         if (!List.of("PENDING", "SECOND_APPROVAL_PENDING").contains(row.status())) {
             throw new IllegalStateException("Lifecycle action is not awaiting approval");
         }
-        if (approver.equalsIgnoreCase(row.requester())) {
+        if (!governanceProperties.isRelaxed() && approver.equalsIgnoreCase(row.requester())) {
             throw new IllegalStateException("Requester cannot reject the same lifecycle action");
         }
         Instant now = Instant.now();
@@ -333,11 +350,13 @@ public class CatalogLifecycleControlService {
             !"PERMANENT_DESTROY".equals(row.actionType()) ||
             !"FAILED".equals(row.status()) ||
             row.firstApprovedBy() == null ||
-            row.secondApprovedBy() == null
+            (!governanceProperties.isRelaxed() && row.secondApprovedBy() == null)
         ) {
             throw new IllegalStateException("Only an approved failed permanent destruction can be retried");
         }
-        requireAction(requiredDataset(row.datasetId()), AssetAction.DESTROY);
+        CatalogDataset dataset = requiredDataset(row.datasetId());
+        requireAction(dataset, AssetAction.DESTROY);
+        requireSeal(row.sealId(), row.sealVersion(), currentSeal(dataset));
         Instant now = Instant.now();
         jdbcTemplate.update(
             """
@@ -693,7 +712,10 @@ public class CatalogLifecycleControlService {
                 "evidence",
                 result.evidence(),
                 "datasetAssetKey",
-                CatalogAssetKey.dataset(dataset)
+                CatalogAssetKey.dataset(dataset),
+                "confirmationPolicy",
+                parseMap(action.evidenceJson()).getOrDefault("effectiveApprovalPolicy",
+                    parseMap(action.evidenceJson()).getOrDefault("approvalPolicy", "UNKNOWN"))
             )
         );
         String proofStatus = result.completed() && !result.externalSourceTouched() ? "SUCCEEDED" : "FAILED";
@@ -994,10 +1016,12 @@ public class CatalogLifecycleControlService {
     }
 
     private boolean requiresSecondApproval(ActionRow action) {
-        return "PERMANENT_DESTROY".equals(action.actionType()) || HIGH_LEVELS.contains(action.effectiveLevel());
+        return !governanceProperties.isRelaxed() &&
+            ("PERMANENT_DESTROY".equals(action.actionType()) || HIGH_LEVELS.contains(action.effectiveLevel()));
     }
 
     private String approvalPolicy(String actionType, String level, CatalogDataset dataset) {
+        if (governanceProperties.isRelaxed()) return "SELF_CONFIRMATION";
         if ("PERMANENT_DESTROY".equals(actionType)) {
             return "DUAL_CONTROL_DESTRUCTION";
         }

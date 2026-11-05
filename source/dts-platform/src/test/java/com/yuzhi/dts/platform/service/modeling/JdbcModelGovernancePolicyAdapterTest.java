@@ -2,10 +2,12 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class JdbcModelGovernancePolicyAdapterTest {
 
@@ -21,7 +23,11 @@ class JdbcModelGovernancePolicyAdapterTest {
             null
         );
 
-        ModelGovernancePolicyPort.Policy policy = new JdbcModelGovernancePolicyAdapter(jdbc).resolve();
+        JdbcModelGovernancePolicyAdapter adapter = new JdbcModelGovernancePolicyAdapter(jdbc);
+        GovernanceProperties properties = new GovernanceProperties();
+        properties.setRelaxed(false);
+        ReflectionTestUtils.setField(adapter, "governanceProperties", properties);
+        ModelGovernancePolicyPort.Policy policy = adapter.resolve();
 
         assertThat(policy.available()).isTrue();
         assertThat(policy.standardCoverage()).isEqualTo(ModelGovernancePolicyPort.StandardCoverage.KEY_AND_MEASURE);

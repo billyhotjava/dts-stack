@@ -8,6 +8,17 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 @ConfigurationProperties(prefix = "dts.platform.governance")
 public class GovernanceProperties {
 
+    /** Direct operations within the existing permission scope; governance quality remains advisory. */
+    private boolean relaxed = true;
+
+    public boolean isRelaxed() {
+        return relaxed;
+    }
+
+    public void setRelaxed(boolean relaxed) {
+        this.relaxed = relaxed;
+    }
+
     private final Quality quality = new Quality();
     private final Compliance compliance = new Compliance();
     private final Issue issue = new Issue();

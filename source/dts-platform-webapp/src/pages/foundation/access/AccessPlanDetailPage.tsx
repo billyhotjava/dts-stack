@@ -42,7 +42,7 @@ const CHANGE_STATUS_LABELS: Record<string, string> = {
 	DONE: "已完成",
 	PENDING: "待处理",
 	NEEDS_REVIEW: "需复核",
-	APPROVAL: "待审批",
+	APPROVAL: "历史审批登记",
 	REJECTED: "已驳回",
 };
 
@@ -597,7 +597,7 @@ export default function AccessPlanDetailPage() {
 				<div className={styles.sectionHeading}>
 					<div>
 						<h2>接入变更记录</h2>
-						<p>仅查询当前任务的登记记录，不将变更状态解释为客户审批结论。</p>
+						<p>仅展示配置变更登记，不影响当前任务保存生效和执行。</p>
 					</div>
 					<Button disabled={changesLoading} onClick={() => void loadChanges(1, changesPagination.pageSize)}>
 						刷新

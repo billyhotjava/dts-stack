@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -17,6 +18,7 @@ import liquibase.resource.ClassLoaderResourceAccessor;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -40,9 +42,11 @@ class PlatformModelGovernancePolicyPostgresTest {
         apply(SCHEMA_CHANGELOG);
         apply(SEED_CHANGELOG);
 
-        ModelGovernancePolicyPort.Policy policy = new JdbcModelGovernancePolicyAdapter(
-            new JdbcTemplate(dataSource())
-        ).resolve();
+        JdbcModelGovernancePolicyAdapter adapter = new JdbcModelGovernancePolicyAdapter(new JdbcTemplate(dataSource()));
+        GovernanceProperties properties = new GovernanceProperties();
+        properties.setRelaxed(false);
+        ReflectionTestUtils.setField(adapter, "governanceProperties", properties);
+        ModelGovernancePolicyPort.Policy policy = adapter.resolve();
         assertThat(policy.available()).isTrue();
         assertThat(policy.standardCoverage()).isEqualTo(ModelGovernancePolicyPort.StandardCoverage.KEY_AND_MEASURE);
         assertThat(policy.qualityGate()).isEqualTo(ModelGovernancePolicyPort.QualityGate.BLOCKING);

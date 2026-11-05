@@ -1,6 +1,6 @@
 import api from "@/api/apiClient";
-import { withModelingRequestTimeout } from "@/api/modelingRequestTimeout";
 import { afterCatalogDomainMutation } from "@/api/catalogDomainEvents";
+import { withModelingRequestTimeout } from "@/api/modelingRequestTimeout";
 
 export type PortalSessionStatus = {
 	authenticated?: boolean;
@@ -38,9 +38,22 @@ export const deleteDomain = (id: string) => afterCatalogDomainMutation(api.delet
 
 export const listDatasets = (params: any = {}) => api.get({ url: "/catalog/datasets", params });
 export const getDataset = (id: string) => api.get({ url: `/catalog/datasets/${id}` });
-export type DatasetGovernanceSummary = { id: string; version: number; owner?: string | null; description?: string | null };
-export const updateDatasetGovernanceSummary = (id: string, data: Pick<DatasetGovernanceSummary, "owner" | "description">, version: number) =>
-	api.patch({ url: `/catalog/datasets/${id}/governance-summary`, data, headers: { "If-Match": `"catalog-dataset:${id}:${version}"` } });
+export type DatasetGovernanceSummary = {
+	id: string;
+	version: number;
+	owner?: string | null;
+	description?: string | null;
+};
+export const updateDatasetGovernanceSummary = (
+	id: string,
+	data: Pick<DatasetGovernanceSummary, "owner" | "description">,
+	version: number,
+) =>
+	api.patch({
+		url: `/catalog/datasets/${id}/governance-summary`,
+		data,
+		headers: { "If-Match": `"catalog-dataset:${id}:${version}"` },
+	});
 export const getDatasetOpenMetadata = (id: string) => api.get({ url: `/catalog/datasets/${id}/openmetadata` });
 export const batchDatasetOpenMetadata = (ids: string[]) =>
 	api.post({ url: "/catalog/datasets/openmetadata/batch", data: { ids } });
@@ -239,6 +252,7 @@ export type LifecycleActionView = {
 	executedAt?: string | null;
 	errorMessage?: string | null;
 	createdAt?: string;
+	evidence?: Record<string, unknown>;
 };
 
 export type LifecycleStageView = {
@@ -1138,8 +1152,10 @@ export const getQualityRuleVersion = (id: string, version: number) =>
 	api.get({ url: `/governance/quality/rules/${id}/versions/${version}` });
 export const changeQualityRuleVersionStatus = (id: string, version: number, data: { status: string; notes?: string }) =>
 	api.post({ url: `/governance/quality/rules/${id}/versions/${version}/status`, data });
-export const createQualityRule = (data: QualityRuleUpsertPayload) => api.post({ url: "/governance/quality/rules", data });
-export const updateQualityRule = (id: string, data: QualityRuleUpsertPayload) => api.put({ url: `/governance/quality/rules/${id}`, data });
+export const createQualityRule = (data: QualityRuleUpsertPayload) =>
+	api.post({ url: "/governance/quality/rules", data });
+export const updateQualityRule = (id: string, data: QualityRuleUpsertPayload) =>
+	api.put({ url: `/governance/quality/rules/${id}`, data });
 export const deleteQualityRule = (id: string) => api.delete({ url: `/governance/quality/rules/${id}` });
 export const toggleQualityRule = (id: string, enabled: boolean) =>
 	api.post({ url: `/governance/quality/rules/${id}/toggle`, data: { enabled } });

@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.config.GovernanceProperties;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -9,6 +11,9 @@ public class JdbcModelGovernancePolicyAdapter implements ModelGovernancePolicyPo
 
     private final JdbcTemplate jdbcTemplate;
 
+    @Autowired
+    private GovernanceProperties governanceProperties = new GovernanceProperties();
+
     public JdbcModelGovernancePolicyAdapter(JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
@@ -16,7 +21,7 @@ public class JdbcModelGovernancePolicyAdapter implements ModelGovernancePolicyPo
     @Override
     public Policy resolve() {
         try {
-            return jdbcTemplate
+            Policy policy = jdbcTemplate
                 .query(
                     """
                     select standard_coverage, quality_gate
@@ -32,6 +37,9 @@ public class JdbcModelGovernancePolicyAdapter implements ModelGovernancePolicyPo
                 .stream()
                 .findFirst()
                 .orElseGet(() -> Policy.unavailable("PLATFORM_MODEL_GOVERNANCE_POLICY_NOT_FOUND"));
+            return governanceProperties.isRelaxed() && policy.available()
+                ? Policy.available(StandardCoverage.NONE, QualityGate.ADVISORY, policy.qualityEvidenceMaxAgeSeconds())
+                : policy;
         } catch (RuntimeException unavailable) {
             return Policy.unavailable("PLATFORM_MODEL_GOVERNANCE_POLICY_UNREADABLE");
         }

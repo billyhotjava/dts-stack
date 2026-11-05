@@ -1,5 +1,6 @@
 import { Alert, Button, Collapse, Descriptions, Form, Input, message, Select, Tag } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { getGovernanceControlPolicy } from "@/api/governanceControlPolicyApi";
 import {
 	type ClassificationFactView,
 	getCatalogClassificationFacts,
@@ -16,10 +17,10 @@ import { classificationText } from "./assets/assetPageShared";
 import { ASSET_WAREHOUSE_LAYER_SELECT_OPTIONS } from "./assets/assetWarehouseLayers";
 import {
 	defaultOwnerFields,
-	isServiceOwner,
-	normalizeOwnerDept,
 	deptForOwner,
 	deptSelectOptions,
+	isServiceOwner,
+	normalizeOwnerDept,
 	ownerLeavesDept,
 	ownerSelectOptions,
 } from "./governanceOwnerModel";
@@ -62,6 +63,21 @@ export function OpenMetadataGovernanceTab({
 }: Props) {
 	const [form] = Form.useForm();
 	const [saving, setSaving] = useState(false);
+	const [relaxed, setRelaxed] = useState<boolean | null>(null);
+	const [policyError, setPolicyError] = useState(false);
+	useEffect(() => {
+		let live = true;
+		void getGovernanceControlPolicy()
+			.then((policy) => {
+				if (live) setRelaxed(policy.relaxed);
+			})
+			.catch(() => {
+				if (live) setPolicyError(true);
+			});
+		return () => {
+			live = false;
+		};
+	}, []);
 	const [raisingFloor, setRaisingFloor] = useState(false);
 	const [fact, setFact] = useState<ClassificationFactView | null>(null);
 	const [floorDraft, setFloorDraft] = useState("");
@@ -123,7 +139,8 @@ export function OpenMetadataGovernanceTab({
 				if (cancelled) return;
 				if (!depts.length) throw new Error("No organization directory available");
 				const byName = new Map(users.map((user) => [user.username, user]));
-				for (const user of exact) if (user && !byName.has(user.username)) byName.set(user.username, { ...user, disabled: true });
+				for (const user of exact)
+					if (user && !byName.has(user.username)) byName.set(user.username, { ...user, disabled: true });
 				loadedDirectory.current = `${assetIdentity}:${userInfo.username}`;
 				setDepartments(depts);
 				setDirectoryUsers([...byName.values()]);
@@ -439,7 +456,15 @@ export function OpenMetadataGovernanceTab({
 			<Alert
 				type="info"
 				showIcon
-				message="生命周期变更需要审批"
+				message={
+					policyError
+						? "生命周期处理策略读取失败，请进入工作台重试"
+						: relaxed === null
+							? "正在读取生命周期处理策略"
+							: relaxed
+								? "生命周期变更由有权限者确认执行"
+								: "生命周期变更需要审批"
+				}
 				description={`当前状态：${resolveEnumLabel(LIFECYCLE_STATUS_DICT, dataset.lifecycleStatus, "未设置")}。归档、临时销毁、恢复和永久销毁需进入统一工作台。`}
 				action={<Button onClick={onOpenLifecycle}>打开密级与生命周期</Button>}
 			/>

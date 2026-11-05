@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.service.modeling.ModelGovernancePolicyAdministrationService.PolicyRevisionConflictException;
 import com.yuzhi.dts.platform.service.modeling.ModelGovernancePolicyPort.QualityGate;
 import java.sql.Connection;
@@ -18,6 +19,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -113,7 +115,11 @@ class ModelGovernancePolicyAdministrationPostgresTest {
         assertThat(switched.revision()).isEqualTo(2);
         assertThat(switched.lastModifiedBy()).isEqualTo("sysadmin");
         assertThat(switched.systemDefault()).isFalse();
-        assertThat(new JdbcModelGovernancePolicyAdapter(jdbc).resolve().qualityGate()).isEqualTo(QualityGate.BLOCKING);
+        JdbcModelGovernancePolicyAdapter adapter = new JdbcModelGovernancePolicyAdapter(jdbc);
+        GovernanceProperties properties = new GovernanceProperties();
+        properties.setRelaxed(false);
+        ReflectionTestUtils.setField(adapter, "governanceProperties", properties);
+        assertThat(adapter.resolve().qualityGate()).isEqualTo(QualityGate.BLOCKING);
     }
 
     @Test

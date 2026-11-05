@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationEvidenceRepository;
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationEvidenceRepository.PublicationEntryEvidence;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
@@ -54,6 +55,9 @@ public class CandidateGovernanceQualityEvidenceService {
     private final Clock clock;
     private final ModelReleaseCandidateRepository candidateRepository;
     private final ObjectMapper objectMapper;
+
+    @Autowired
+    private GovernanceProperties governanceProperties = new GovernanceProperties();
 
     @Autowired
     public CandidateGovernanceQualityEvidenceService(
@@ -126,7 +130,7 @@ public class CandidateGovernanceQualityEvidenceService {
     public GovernanceQualitySummaryView evaluate(CandidateView candidate) {
         try {
             CandidateQualityEvidenceSnapshot pinned = pinnedSnapshot(candidate).orElse(null);
-            if (pinned != null) return pinned.governanceSummary();
+            if (pinned != null) return effectiveSummary(pinned.governanceSummary());
         } catch (ModelReleaseCandidateException invalidSnapshot) {
             return unavailable(
                 true,
@@ -141,8 +145,9 @@ public class CandidateGovernanceQualityEvidenceService {
     /** Reads current governance ledgers; used only while producing a new immutable candidate snapshot. */
     public GovernanceQualitySummaryView evaluateLive(CandidateView candidate) {
         Policy policy = policy();
-        boolean required = !policy.available() || policy.qualityGate() == QualityGate.BLOCKING;
-        if (!policy.available()) {
+        boolean required = !governanceProperties.isRelaxed() &&
+            (!policy.available() || policy.qualityGate() == QualityGate.BLOCKING);
+        if (!policy.available() && required) {
             return unavailable(
                 true,
                 "MODEL_SPEC_GOVERNANCE_QUALITY_POLICY_UNAVAILABLE",
@@ -190,6 +195,14 @@ public class CandidateGovernanceQualityEvidenceService {
                 true,
                 "MODEL_SPEC_GOVERNANCE_QUALITY_BUILD_EVIDENCE_UNAVAILABLE",
                 "当前构建结果或物理资产信息无法核验，请先检查构建结果与目标数仓",
+                policy.qualityEvidenceMaxAgeSeconds()
+            );
+        }
+        if (!policy.available()) {
+            return unavailable(
+                false,
+                "MODEL_SPEC_GOVERNANCE_QUALITY_POLICY_UNAVAILABLE",
+                "平台模型治理质量策略不可用，暂时无法读取治理质量要求",
                 policy.qualityEvidenceMaxAgeSeconds()
             );
         }
@@ -293,7 +306,12 @@ public class CandidateGovernanceQualityEvidenceService {
             return candidateRepository
                 .findLatestQualityEvidenceSnapshot(candidate.tenantId(), candidate.id())
                 .flatMap(event -> CandidateQualityEvidenceSnapshot.read(event.responseSnapshot(), objectMapper))
-                .filter(snapshot -> candidate.id().equals(snapshot.candidateId()));
+                .map(snapshot -> {
+                    if (!candidate.id().equals(snapshot.candidateId())) {
+                        throw new IllegalArgumentException("Quality evidence snapshot belongs to another candidate");
+                    }
+                    return snapshot;
+                });
         } catch (RuntimeException invalidSnapshot) {
             Policy policy = policy();
             boolean required = !policy.available() || policy.qualityGate() == QualityGate.BLOCKING;
@@ -306,8 +324,24 @@ public class CandidateGovernanceQualityEvidenceService {
         }
     }
 
-    /** Whether governance quality gates publication; an unreadable policy counts as required. */
+    /** Current admission may be advisory without rewriting the immutable quality audit. */
+    private GovernanceQualitySummaryView effectiveSummary(GovernanceQualitySummaryView summary) {
+        String code = summary.code();
+        boolean physicalFailure = code != null && Set.of(
+            "MODEL_SPEC_GOVERNANCE_QUALITY_BUILD_REQUIRED",
+            "MODEL_SPEC_GOVERNANCE_QUALITY_BUILD_EVIDENCE_UNAVAILABLE",
+            "MODEL_SPEC_GOVERNANCE_QUALITY_ASSET_MISMATCH",
+            "MODEL_SPEC_GOVERNANCE_QUALITY_SNAPSHOT_INVALID"
+        ).contains(code);
+        if (!governanceProperties.isRelaxed() || physicalFailure || !summary.required()) return summary;
+        return new GovernanceQualitySummaryView(
+            false, summary.state(), summary.code(), summary.message(), summary.maxAgeSeconds(), summary.evidence()
+        );
+    }
+
+    /** An unreadable governance policy remains blocking only when strict governance is configured. */
     public boolean governanceQualityRequired() {
+        if (governanceProperties.isRelaxed()) return false;
         Policy policy = policy();
         return !policy.available() || policy.qualityGate() == QualityGate.BLOCKING;
     }

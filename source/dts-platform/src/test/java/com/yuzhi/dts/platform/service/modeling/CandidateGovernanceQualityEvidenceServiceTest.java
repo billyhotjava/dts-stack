@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationEvidenceRepository;
 import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationEvidenceRepository.PublicationEntryEvidence;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
@@ -35,6 +36,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class CandidateGovernanceQualityEvidenceServiceTest {
 
@@ -267,13 +269,17 @@ class CandidateGovernanceQualityEvidenceServiceTest {
     }
 
     private CandidateGovernanceQualityEvidenceService service() {
-        return new CandidateGovernanceQualityEvidenceService(
+        CandidateGovernanceQualityEvidenceService service = new CandidateGovernanceQualityEvidenceService(
             publicationEvidence,
             targetResolver,
             qualityEvidence,
             governancePolicy,
             Clock.fixed(NOW, ZoneOffset.UTC)
         );
+        GovernanceProperties properties = new GovernanceProperties();
+        properties.setRelaxed(false);
+        ReflectionTestUtils.setField(service, "governanceProperties", properties);
+        return service;
     }
 
     private static QualityEvidence evidence(String status, List<String> violations) {

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261106-01-catalog-lifecycle-single-confirmation" author="codex" dbms="postgresql">
+        <comment>
+            A single authorized confirmation has no second reviewer. Keep existing signatures and append-only
+            evidence unchanged; strict governance still requires two distinct reviewers in the service.
+        </comment>
+        <dropNotNullConstraint tableName="catalog_destruction_proof"
+            columnName="second_approved_by" columnDataType="varchar(128)"/>
+        <rollback>
+            <!-- Keep single-confirmation evidence valid when strict workflow is restored. -->
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

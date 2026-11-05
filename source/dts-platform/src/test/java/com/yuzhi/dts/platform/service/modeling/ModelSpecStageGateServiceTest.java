@@ -980,6 +980,9 @@ class ModelSpecStageGateServiceTest {
             null,
             governancePolicy
         );
+        var properties = new com.yuzhi.dts.platform.config.GovernanceProperties();
+        properties.setRelaxed(false);
+        org.springframework.test.util.ReflectionTestUtils.setField(gates, "governanceProperties", properties);
         GateView strict = gates.evaluateAll("tenant-a", MODEL_ID).stream()
             .filter(gate -> gate.stage() == Stage.RELEASE_READY)
             .findFirst()
@@ -996,6 +999,64 @@ class ModelSpecStageGateServiceTest {
         assertThat(unavailable.blockers())
             .extracting(ModelSpecStageGateService.GateBlocker::code)
             .contains("MODEL_GOVERNANCE_POLICY_UNAVAILABLE");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = { true, false })
+    void relaxedModeOnlyRemovesTheUnavailableGovernancePolicyGate(boolean relaxed) {
+        ModelSpecView model = spy(releaseReadyFact());
+        when(model.fields()).thenReturn(List.of());
+        ModelSpecApplicationService modelSpecs = mock(ModelSpecApplicationService.class);
+        ModelGovernancePolicyPort governancePolicy = mock(ModelGovernancePolicyPort.class);
+        when(modelSpecs.get("tenant-a", MODEL_ID)).thenReturn(model);
+        when(governancePolicy.resolve()).thenReturn(
+            ModelGovernancePolicyPort.Policy.unavailable("PLATFORM_MODEL_GOVERNANCE_POLICY_UNREADABLE")
+        );
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+            .withBean(com.yuzhi.dts.platform.config.GovernanceProperties.class, () -> {
+                var properties = new com.yuzhi.dts.platform.config.GovernanceProperties();
+                properties.setRelaxed(relaxed);
+                return properties;
+            })
+            .withBean(ModelSpecStageGateService.class, () -> new ModelSpecStageGateService(
+                modelSpecs, mock(ModelSpecRepository.class), mock(ModelSpecStandardEvidencePort.class),
+                null, null, null, null, null, null, governancePolicy
+            ))
+            .run(context -> {
+                GateView release = context.getBean(ModelSpecStageGateService.class).evaluateAll("tenant-a", MODEL_ID)
+                    .stream().filter(gate -> gate.stage() == Stage.RELEASE_READY).findFirst().orElseThrow();
+                assertThat(release.blockers().stream().anyMatch(blocker ->
+                    "MODEL_GOVERNANCE_POLICY_UNAVAILABLE".equals(blocker.code()))).isEqualTo(!relaxed);
+                assertThat(release.blockers()).extracting(ModelSpecStageGateService.GateBlocker::code)
+                    .contains("MODEL_SPEC_GRAIN_KEY_MAPPING_INVALID");
+            });
+    }
+
+    @Test
+    void unavailableRelaxedPolicyDoesNotWaiveEvidenceForAnAlreadyDeclaredStandard() {
+        ModelSpecView model = withStandardsForRoles(releaseReadyFact(), Set.of(FieldRole.KEY));
+        ModelSpecApplicationService modelSpecs = mock(ModelSpecApplicationService.class);
+        ModelSpecStandardEvidencePort standards = mock(ModelSpecStandardEvidencePort.class);
+        ModelGovernancePolicyPort governancePolicy = mock(ModelGovernancePolicyPort.class);
+        when(modelSpecs.get("tenant-a", MODEL_ID)).thenReturn(model);
+        when(standards.evaluate("tenant-a", model)).thenReturn(StandardEvidence.STALE);
+        when(governancePolicy.resolve()).thenReturn(
+            ModelGovernancePolicyPort.Policy.unavailable("PLATFORM_MODEL_GOVERNANCE_POLICY_UNREADABLE")
+        );
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+            .withBean(com.yuzhi.dts.platform.config.GovernanceProperties.class,
+                com.yuzhi.dts.platform.config.GovernanceProperties::new)
+            .withBean(ModelSpecStageGateService.class, () -> new ModelSpecStageGateService(
+                modelSpecs, mock(ModelSpecRepository.class), standards,
+                null, null, null, null, null, null, governancePolicy
+            ))
+            .run(context -> {
+                GateView release = context.getBean(ModelSpecStageGateService.class).evaluateAll("tenant-a", MODEL_ID)
+                    .stream().filter(gate -> gate.stage() == Stage.RELEASE_READY).findFirst().orElseThrow();
+                assertThat(release.blockers()).extracting(ModelSpecStageGateService.GateBlocker::code)
+                    .contains("MODEL_SPEC_STANDARD_EVIDENCE_STALE")
+                    .doesNotContain("MODEL_GOVERNANCE_POLICY_UNAVAILABLE");
+            });
     }
 
     @Test

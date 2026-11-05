@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.web.rest.catalog;
 
 import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.catalog.*;
 import com.yuzhi.dts.platform.repository.catalog.*;
 import com.yuzhi.dts.platform.service.audit.AuditService;
@@ -29,6 +30,7 @@ public class CatalogSecurityResource {
     private final AuditService audit;
     private final AccessChecker accessChecker;
     private final CatalogResourceHelper helper;
+    private final GovernanceProperties properties;
 
     public CatalogSecurityResource(
         CatalogDatasetRepository datasetRepo,
@@ -38,7 +40,8 @@ public class CatalogSecurityResource {
         CatalogDatasetGrantRepository grantRepo,
         AuditService audit,
         AccessChecker accessChecker,
-        CatalogResourceHelper helper
+        CatalogResourceHelper helper,
+        GovernanceProperties properties
     ) {
         this.datasetRepo = datasetRepo;
         this.datasetSecurityMappingRepo = datasetSecurityMappingRepo;
@@ -48,6 +51,7 @@ public class CatalogSecurityResource {
         this.audit = audit;
         this.accessChecker = accessChecker;
         this.helper = helper;
+        this.properties = properties;
     }
 
     @GetMapping("/datasets/{id}/security-mapping")
@@ -174,6 +178,9 @@ public class CatalogSecurityResource {
         @PathVariable UUID id,
         @RequestBody(required = false) CatalogResourceHelper.DatasetGrantRequest body
     ) {
+        if (properties.isRelaxed()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "跨部门共享授权暂未开放；同部门数据无需逐人授权");
+        }
         CatalogDataset dataset = datasetRepo.findById(id).orElseThrow();
         helper.ensureDatasetEditPermission(dataset);
         if (!helper.canManageGrants()) {

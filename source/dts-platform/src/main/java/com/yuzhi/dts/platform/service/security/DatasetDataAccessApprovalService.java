@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.security;
 
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessRequest;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessTask;
@@ -65,6 +66,7 @@ public class DatasetDataAccessApprovalService {
     private final CatalogDatasetAccessTaskRepository taskRepository;
     private final AdminWorkflowConfigClient adminWorkflowConfigClient;
     private final CatalogLifecycleUsageRecorder lifecycleUsageRecorder;
+    private final GovernanceProperties properties;
 
     public DatasetDataAccessApprovalService(
         AccessChecker accessChecker,
@@ -83,7 +85,8 @@ public class DatasetDataAccessApprovalService {
             requestRepository,
             taskRepository,
             adminWorkflowConfigClient,
-            null
+            null,
+            new GovernanceProperties()
         );
     }
 
@@ -96,7 +99,8 @@ public class DatasetDataAccessApprovalService {
         CatalogDatasetAccessRequestRepository requestRepository,
         CatalogDatasetAccessTaskRepository taskRepository,
         AdminWorkflowConfigClient adminWorkflowConfigClient,
-        CatalogLifecycleUsageRecorder lifecycleUsageRecorder
+        CatalogLifecycleUsageRecorder lifecycleUsageRecorder,
+        GovernanceProperties properties
     ) {
         this.accessChecker = accessChecker;
         this.organizationVisibilityService = organizationVisibilityService;
@@ -106,6 +110,7 @@ public class DatasetDataAccessApprovalService {
         this.taskRepository = taskRepository;
         this.adminWorkflowConfigClient = adminWorkflowConfigClient;
         this.lifecycleUsageRecorder = lifecycleUsageRecorder;
+        this.properties = properties;
     }
 
     public record Decision(boolean allowed, String code, String message) {
@@ -159,6 +164,16 @@ public class DatasetDataAccessApprovalService {
         if (!accessChecker.canRead(dataset)) {
             return Decision.deny(PolicyErrorCodes.RBAC_DENY, "无权限访问该数据集");
         }
+        if (properties.isRelaxed() &&
+            !SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES)) {
+            String ownerDept = DepartmentUtils.normalize(dataset.getOwnerDept());
+            String userDept = SecurityUtils.getCurrentUserDept().map(DepartmentUtils::normalize).orElse("");
+            if (ownerDept.isEmpty() || userDept.isEmpty() || !ownerDept.equals(userDept)) {
+                return Decision.deny(PolicyErrorCodes.INVALID_CONTEXT, "跨部门数据共享暂未开放，当前仅支持本部门范围内访问");
+            }
+            recordUsage(dataset, action);
+            return Decision.allow();
+        }
         String activeDept = resolveActiveDept(activeDeptHeader);
         if (!accessChecker.departmentAllowed(dataset, activeDept)) {
             return Decision.deny(PolicyErrorCodes.INVALID_CONTEXT, "无权限访问该数据集");
@@ -209,6 +224,9 @@ public class DatasetDataAccessApprovalService {
         String targetDept,
         String activeDeptHeader
     ) {
+        if (properties.isRelaxed()) {
+            throw new IllegalStateException("同部门数据无需逐人申请；跨部门共享申请暂未开放");
+        }
         Objects.requireNonNull(dataset, "dataset is required");
         if (!Boolean.TRUE.equals(dataset.getEnabled()) || lifecycleBlocksAccess(dataset.getLifecycleStatus())) {
             throw new IllegalStateException("数据资产当前生命周期状态不允许申请访问");
@@ -365,6 +383,9 @@ public class DatasetDataAccessApprovalService {
     }
 
     public CatalogDatasetAccessTask decideTask(UUID taskId, boolean approved, String notes, String activeDeptHeader) {
+        if (properties.isRelaxed()) {
+            throw new IllegalStateException("当前采用直接访问模式，历史审批不再受理；跨部门共享暂未开放");
+        }
         CatalogDatasetAccessTask task = taskRepository.findById(taskId).orElseThrow();
         assertCanDecide(task, activeDeptHeader);
         if (!TASK_PENDING.equalsIgnoreCase(task.getStatus())) {

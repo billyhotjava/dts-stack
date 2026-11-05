@@ -1,5 +1,6 @@
 import { Alert, Button, Descriptions, Drawer, Input, Modal, message, Space, Tabs, Tag, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { getGovernanceControlPolicy } from "@/api/governanceControlPolicyApi";
 import {
 	applyClassificationMigrationBatch,
 	approveCatalogLifecycleAction,
@@ -104,13 +105,13 @@ const digestPayload = async (value: string) => {
 		.join("");
 };
 
-const promptReason = (title: string, warning?: string) =>
+const promptReason = (title: string, relaxed: boolean, warning?: string, irreversible = false) =>
 	new Promise<string>((resolve, reject) => {
 		let reason = "";
 		Modal.confirm({
 			title,
 			width: 560,
-			okText: "提交审批",
+			okText: relaxed ? (irreversible ? "确认永久销毁" : "确认并执行") : "提交审批",
 			cancelText: "取消",
 			okButtonProps: warning ? { danger: true } : undefined,
 			content: (
@@ -120,7 +121,7 @@ const promptReason = (title: string, warning?: string) =>
 						rows={4}
 						maxLength={500}
 						showCount
-						placeholder="请填写业务原因和影响范围"
+						placeholder={relaxed ? "操作说明（可选）" : "请填写业务原因和影响范围"}
 						onChange={(event) => {
 							reason = event.target.value.trim();
 						}}
@@ -128,7 +129,7 @@ const promptReason = (title: string, warning?: string) =>
 				</div>
 			),
 			onOk: () => {
-				if (reason.length < 5) {
+				if (!relaxed && reason.length < 5) {
 					message.error("审批原因至少填写 5 个字符");
 					return Promise.reject();
 				}
@@ -145,6 +146,37 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 	const [reconciliation, setReconciliation] = useState<ClassificationMigrationReconciliation | null>(null);
 	const [writeFreezes, setWriteFreezes] = useState<ClassificationWriteFreeze[]>([]);
 	const [actingId, setActingId] = useState<string | null>(null);
+	const [relaxed, setRelaxed] = useState<boolean | null>(null);
+	const [policyError, setPolicyError] = useState(false);
+	const [policyReload, setPolicyReload] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: policyReload 用于用户重试读取处理策略。
+	useEffect(() => {
+		if (!open) return;
+		let live = true;
+		setRelaxed(null);
+		setPolicyError(false);
+		void getGovernanceControlPolicy()
+			.then((policy) => {
+				if (live) setRelaxed(policy.relaxed);
+			})
+			.catch(() => {
+				if (live) setPolicyError(true);
+			});
+		return () => {
+			live = false;
+		};
+	}, [open, policyReload]);
+	const actionLabel = (action: string) => {
+		if (!relaxed) return ACTION_LABELS[action] || action;
+		return (
+			(
+				{ ARCHIVE: "归档", TRASH: "移入回收站", RESTORE: "恢复", PERMANENT_DESTROY: "永久销毁" } as Record<
+					string,
+					string
+				>
+			)[action] || action
+		);
+	};
 
 	const datasetId = asset?.legacyDatasetId || (asset?.metadataSource === "dts-catalog" ? asset.id : undefined);
 	const subjectKey = asset?.assetKey;
@@ -196,16 +228,21 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 	}, [datasetId, fact?.sealed, workspace?.lifecycle]);
 
 	const submitAction = async (actionType: string) => {
+		if (relaxed === null) return;
 		if (!datasetId || !fact?.snapshotId || fact.snapshotVersion == null) {
-			message.error("当前资产缺少可验证的密级快照，不能提交生命周期审批");
+			message.error("当前资产缺少可验证的密级快照，不能执行生命周期操作");
 			return;
 		}
 		try {
 			const reason = await promptReason(
-				ACTION_LABELS[actionType] || actionType,
+				actionLabel(actionType),
+				relaxed,
 				actionType === "PERMANENT_DESTROY"
-					? "永久销毁不可恢复，且只删除 DTS 管理副本；必须经过不同人员双重审批。"
+					? relaxed
+						? "永久销毁不可恢复，仅处理 DTS 管理副本；确认后立即执行，请核对所选资产。"
+						: "永久销毁不可恢复，且只删除 DTS 管理副本；必须经过不同人员双重审批。"
 					: undefined,
+				actionType === "PERMANENT_DESTROY",
 			);
 			setActingId(actionType);
 			const payloadChecksum = await digestPayload(
@@ -217,7 +254,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 					reason,
 				}),
 			);
-			await submitCatalogLifecycleAction({
+			const result = await submitCatalogLifecycleAction({
 				datasetId,
 				actionType,
 				payloadChecksum,
@@ -226,49 +263,73 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 				reason,
 				retentionDays: actionType === "TRASH" ? 30 : undefined,
 			});
-			message.success("生命周期申请已提交");
-			await load();
-			onChanged?.();
+			if (result.status === "FAILED") message.error(result.errorMessage || "生命周期操作未完成，请查看处理记录");
+			else message.success(result.status === "EXECUTED" ? "生命周期操作已执行" : "生命周期申请已提交");
 		} catch (error) {
 			if (error instanceof Error && error.message === "cancelled") return;
 			message.error(error instanceof Error ? error.message : "生命周期申请提交失败");
+			return;
 		} finally {
 			setActingId(null);
 		}
+		await load();
+		onChanged?.();
 	};
 
 	const decide = async (action: LifecycleActionView, decision: "approve" | "reject") => {
+		if (relaxed === null || (decision === "approve" && ["CREATE", "STORE"].includes(action.actionType))) return;
 		try {
-			const notes = await promptReason(decision === "approve" ? "批准生命周期申请" : "驳回生命周期申请");
+			const irreversible = decision === "approve" && action.actionType === "PERMANENT_DESTROY";
+			const notes = await promptReason(
+				decision === "approve"
+					? relaxed
+						? "确认执行生命周期操作"
+						: "批准生命周期申请"
+					: relaxed
+						? "拒绝执行待处理操作"
+						: "驳回生命周期申请",
+				relaxed,
+				irreversible ? "永久销毁不可恢复，仅处理 DTS 管理副本；请核对所选资产后确认。" : undefined,
+				irreversible,
+			);
 			setActingId(action.id);
 			if (decision === "approve") {
-				await approveCatalogLifecycleAction(action.id, notes);
+				const result = await approveCatalogLifecycleAction(action.id, notes);
+				if (!result.action) throw new Error("生命周期处理结果缺失，请刷新确认");
+				if (result.action.status === "FAILED")
+					message.error(result.action.errorMessage || "生命周期操作未完成，请查看处理记录");
+				else message.success(result.action.status === "EXECUTED" ? "生命周期操作已执行" : "审批已提交");
 			} else {
 				await rejectCatalogLifecycleAction(action.id, notes);
+				message.success(relaxed ? "已拒绝执行" : "申请已驳回");
 			}
-			message.success(decision === "approve" ? "审批已提交" : "申请已驳回");
-			await load();
-			onChanged?.();
 		} catch (error) {
 			if (error instanceof Error && error.message === "cancelled") return;
 			message.error(error instanceof Error ? error.message : "审批操作失败");
+			return;
 		} finally {
 			setActingId(null);
 		}
+		await load();
+		onChanged?.();
 	};
 
 	const retryDestruction = async (action: LifecycleActionView) => {
+		if (relaxed === null || !window.confirm("永久销毁不可恢复，仅处理 DTS 管理副本。确定重试当前资产的永久销毁吗？"))
+			return;
 		setActingId(action.id);
 		try {
-			await retryCatalogLifecycleDestruction(action.id);
-			message.success("永久销毁重试已提交");
-			await load();
-			onChanged?.();
+			const result = await retryCatalogLifecycleDestruction(action.id);
+			if (result.status === "FAILED") message.error(result.errorMessage || "永久销毁未完成，请查看处理记录");
+			else message.success(result.status === "EXECUTED" ? "永久销毁已完成" : "永久销毁重试已提交");
 		} catch (error) {
 			message.error(error instanceof Error ? error.message : "重试失败");
+			return;
 		} finally {
 			setActingId(null);
 		}
+		await load();
+		onChanged?.();
 	};
 
 	const startMigrationDryRun = async () => {
@@ -355,6 +416,14 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 					</div>
 				</div>
 			) : null}
+			{policyError ? (
+				<Alert
+					type="error"
+					showIcon
+					message="生命周期处理策略读取失败，暂不能提交操作"
+					action={<Button onClick={() => setPolicyReload((value) => value + 1)}>重试</Button>}
+				/>
+			) : null}
 			<Tabs
 				activeKey={activeTab}
 				onChange={setActiveTab}
@@ -435,7 +504,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 					},
 					{
 						key: "lifecycle",
-						label: "审批与回收站",
+						label: relaxed ? "处理记录与回收站" : "审批与回收站",
 						children:
 							datasetId && workspace?.lifecycle ? (
 								<div className="space-y-4">
@@ -461,9 +530,10 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 												key={actionType}
 												danger={actionType === "PERMANENT_DESTROY"}
 												loading={actingId === actionType}
+												disabled={relaxed === null}
 												onClick={() => void submitAction(actionType)}
 											>
-												{ACTION_LABELS[actionType]}
+												{actionLabel(actionType)}
 											</Button>
 										))}
 									</Space>
@@ -475,14 +545,39 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 											{
 												title: "动作",
 												dataIndex: "actionType",
-												render: (value) => ACTION_LABELS[value] || governanceEventLabel(value, "治理操作"),
+												render: (value) => actionLabel(value) || governanceEventLabel(value, "治理操作"),
 											},
 											{
 												title: "状态",
 												dataIndex: "status",
-												render: (value) => <Tag>{lifecycleStatusText(value)}</Tag>,
+												render: (value) => (
+													<Tag>
+														{relaxed && ["PENDING", "SECOND_APPROVAL_PENDING"].includes(value)
+															? "待确认执行"
+															: lifecycleStatusText(value)}
+													</Tag>
+												),
 											},
-											{ title: "申请人", dataIndex: "requester" },
+											{ title: relaxed ? "发起人" : "申请人", dataIndex: "requester" },
+											{
+												title: "确认与执行记录",
+												render: (_, row) => (
+													<Space direction="vertical" size={0}>
+														{row.firstApprovedBy ? (
+															<span>
+																{row.evidence?.approvalPolicy === "SELF_CONFIRMATION" ? "确认人" : "首次审批人"}：
+																{row.firstApprovedBy}
+															</span>
+														) : null}
+														{row.secondApprovedBy ? <span>第二审批人：{row.secondApprovedBy}</span> : null}
+														{row.evidence?.confirmationActor &&
+														row.evidence.confirmationActor !== row.firstApprovedBy ? (
+															<span>本次确认人：{String(row.evidence.confirmationActor)}</span>
+														) : null}
+														{row.executedBy ? <span>执行人：{row.executedBy}</span> : null}
+													</Space>
+												),
+											},
 											{ title: "密级", dataIndex: "effectiveLevel", render: classificationText },
 											{ title: "申请时间", dataIndex: "createdAt", render: formatTime },
 											actionColumn<LifecycleActionView>(
@@ -491,21 +586,24 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 													return [
 														{
 															key: "approve",
-															label: "批准",
-															hidden: !pending,
+															label: relaxed ? "确认执行" : "批准",
+															hidden: !pending || ["CREATE", "STORE"].includes(row.actionType),
+															disabled: relaxed === null,
 															loading: actingId === row.id,
 															onClick: () => void decide(row, "approve"),
 														},
 														{
 															key: "reject",
-															label: "驳回",
+															label: relaxed ? "拒绝执行" : "驳回",
 															hidden: !pending,
+															disabled: relaxed === null,
 															onClick: () => void decide(row, "reject"),
 														},
 														{
 															key: "retry",
 															label: "重试",
 															danger: true,
+															disabled: relaxed === null,
 															hidden: !(row.actionType === "PERMANENT_DESTROY" && row.status === "FAILED"),
 															onClick: () => void retryDestruction(row),
 														},

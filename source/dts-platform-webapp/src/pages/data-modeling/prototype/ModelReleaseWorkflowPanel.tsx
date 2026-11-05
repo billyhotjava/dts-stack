@@ -43,14 +43,14 @@ const handoffText = (
 	if (governanceQuality?.required && governanceQuality.state !== "PASSED" && reached(candidate, "QUALITY_PASSED"))
 		return governanceQuality.message || "工程验证已通过，请先补齐治理数据质量记录。";
 	if (actions.includes("PUBLISH") && !candidate.audit?.approvedBy)
-		return "工程验证与治理数据质量均已通过，数据管理员可在职责范围内直接发布，无需另行审批。";
-	if (actions.includes("SUBMIT_REVIEW")) return "工程验证与治理数据质量均已通过，请提交发布评审。";
+		return "工程验证已通过，数据管理员可在职责范围内直接发布，无需另行审批。";
+	if (actions.includes("SUBMIT_REVIEW")) return "工程验证已通过，请提交发布审核。";
 	if (candidate.status === "REVIEW_PENDING" && !actions.some((action) => action === "APPROVE" || action === "REJECT"))
-		return "等待独立发布审核人处理；提交人不能审核自己的发布单。";
-	if (actions.includes("APPROVE") || actions.includes("REJECT")) return "当前由独立发布审核人通过或驳回。";
+		return "等待其他有审核职责的人员处理；提交人不能审核自己的发布单。";
+	if (actions.includes("APPROVE") || actions.includes("REJECT")) return "可通过并发布，或驳回此发布单。";
 	if (candidate.status === "APPROVED" && !actions.includes("PUBLISH"))
-		return "评审已通过，等待独立发布操作员登记上线。";
-	if (actions.includes("PUBLISH")) return "评审已通过，当前由发布操作员完成发布登记。";
+		return "审核已通过，等待有发布职责的人员继续发布。";
+	if (actions.includes("PUBLISH")) return "审核已通过，可在职责范围内继续发布。";
 	if (actions.includes("RETRY_PUBLICATION")) return "发布未完整提交，请重试发布或回滚。";
 	if (candidate.status === "PUBLISHED") return "正式版本已发布。运行版本的部署与启用请到运维中心办理。";
 	if (candidate.status === "ROLLED_BACK") return "本次发布已回滚，可按新修订创建替代发布单。";
@@ -172,7 +172,9 @@ export function ModelReleaseWorkflowPanel({
 				</div>
 				<p>{governanceQualityText(governanceQuality)}</p>
 				{governanceQuality ? (
-					<small>有效期：{governanceQuality.maxAgeSeconds} 秒 · 状态：{statusLabel(governanceQuality.state)}</small>
+					<small>
+						有效期：{governanceQuality.maxAgeSeconds} 秒 · 状态：{statusLabel(governanceQuality.state)}
+					</small>
 				) : null}
 				{governanceQuality?.evidence.length ? (
 					<ul>
@@ -196,7 +198,6 @@ export function ModelReleaseWorkflowPanel({
 					<span>记录摘要</span>
 					<strong>{evidenceText(evidence)}</strong>
 				</div>
-
 			</div>
 		</div>
 	);

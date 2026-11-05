@@ -3,6 +3,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
+import { type GovernanceControlPolicy, getGovernanceControlPolicy } from "@/api/governanceControlPolicyApi";
 import {
 	cancelDatasetAccessRequest,
 	decideDatasetAccessTask,
@@ -70,8 +71,30 @@ const parsePage = <T,>(raw: any, fallbackPage: number, fallbackSize: number): Pa
 export default function Page() {
 	const router = useRouter();
 	const [searchParams, setSearchParams] = useSearchParams();
-	const canManage = useCatalogManageAccess();
+	const hasManageAccess = useCatalogManageAccess();
+	const [policy, setPolicy] = useState<GovernanceControlPolicy | null>(null);
+	const [policyError, setPolicyError] = useState("");
+	const [policyReload, setPolicyReload] = useState(0);
+	const approvalEnabled = policy?.relaxed === false && !policyError;
+	const canManage = hasManageAccess && approvalEnabled;
 	const [activeTab, setActiveTab] = useState("requests");
+	// biome-ignore lint/correctness/useExhaustiveDependencies: policyReload re-reads the policy when the user retries.
+	useEffect(() => {
+		let active = true;
+		setPolicy(null);
+		setPolicyError("");
+		void getGovernanceControlPolicy().then(
+			(value) => {
+				if (active) setPolicy(value);
+			},
+			(error: unknown) => {
+				if (active) setPolicyError(error instanceof Error ? error.message : "请稍后重试");
+			},
+		);
+		return () => {
+			active = false;
+		};
+	}, [policyReload]);
 
 	// 深链协议：?action=new[&assetId=&assetType=] 打开新建申请并预填资产（台账/概览/详情入口统一）
 	const deepLinkAction = searchParams.get("action");
@@ -82,7 +105,7 @@ export default function Page() {
 	const [deepLinkMissing, setDeepLinkMissing] = useState(false);
 
 	useEffect(() => {
-		if (deepLinkAction !== "new") return;
+		if (deepLinkAction !== "new" || !approvalEnabled) return;
 		if (!deepLinkAssetId) {
 			setRequestDialogOpen(false);
 			setDeepLinkAsset(null);
@@ -111,7 +134,7 @@ export default function Page() {
 		return () => {
 			cancelled = true;
 		};
-	}, [deepLinkAction, deepLinkAssetId]);
+	}, [deepLinkAction, deepLinkAssetId, approvalEnabled]);
 
 	const clearDeepLink = () => {
 		setRequestDialogOpen(false);
@@ -204,8 +227,8 @@ export default function Page() {
 	}, [requestsQuery]);
 
 	useEffect(() => {
-		void loadPending();
-	}, [pendingQuery]);
+		if (approvalEnabled) void loadPending();
+	}, [pendingQuery, approvalEnabled]);
 
 	useEffect(() => {
 		void loadDone();
@@ -308,7 +331,7 @@ export default function Page() {
 					key: "cancel",
 					label: "撤回",
 					danger: true,
-					hidden: String(record?.status || "").toUpperCase() !== "PENDING",
+					hidden: !approvalEnabled || String(record?.status || "").toUpperCase() !== "PENDING",
 					loading: cancellingRequestId === record?.id,
 					onClick: () => void handleCancelRequest(record?.id),
 				},
@@ -374,7 +397,7 @@ export default function Page() {
 	return (
 		<div className="space-y-6">
 			<PageHeader
-				title="数据资产 · 权限申请与审批"
+				title={approvalEnabled ? "数据资产 · 权限申请与审批" : "数据访问说明与申请历史"}
 				actions={
 					<Space>
 						<Button onClick={() => router.push("/my/asset-grants")}>我的授权</Button>
@@ -383,7 +406,30 @@ export default function Page() {
 					</Space>
 				}
 			/>
-			{deepLinkAction === "new" && !deepLinkAssetId ? (
+			{policyError ? (
+				<Alert
+					type="error"
+					showIcon
+					message="访问策略读取失败"
+					description={policyError}
+					action={<Button onClick={() => setPolicyReload((value) => value + 1)}>重试</Button>}
+				/>
+			) : policy?.relaxed ? (
+				<Alert
+					type="info"
+					showIcon
+					message="同部门符合角色、密级及分层权限即可直接访问，无需逐人申请"
+					description={
+						<div className="space-y-2">
+							<p>下方保留历史申请及处理记录，历史状态不作为当前同部门访问的审批前置。跨部门引用与共享暂未开放。</p>
+							<Button disabled>跨部门共享申请（暂未开放）</Button>
+						</div>
+					}
+				/>
+			) : !policy ? (
+				<Alert type="info" message="正在读取访问策略，暂不可提交或处理申请" />
+			) : null}
+			{approvalEnabled && deepLinkAction === "new" && !deepLinkAssetId ? (
 				<Alert
 					type="info"
 					showIcon
@@ -391,7 +437,7 @@ export default function Page() {
 					description="请从资产台账行级「申请权限」或资产详情页发起申请，以确保资产被自动预填。"
 				/>
 			) : null}
-			{deepLinkAction === "new" && deepLinkAssetId && deepLinkMissing && !deepLinkLoading ? (
+			{approvalEnabled && deepLinkAction === "new" && deepLinkAssetId && deepLinkMissing && !deepLinkLoading ? (
 				<Alert
 					type="warning"
 					showIcon
@@ -432,7 +478,7 @@ export default function Page() {
 					items={[
 						{
 							key: "requests",
-							label: `我的申请 (${requestsPage.total})`,
+							label: `${approvalEnabled ? "我的申请" : "历史申请"} (${requestsPage.total})`,
 							children: (
 								<Space direction="vertical" size={12} className="w-full">
 									<Space wrap>
@@ -586,7 +632,7 @@ export default function Page() {
 								</Space>
 							),
 						},
-					]}
+					].filter((item) => item.key !== "pending" || approvalEnabled)}
 				/>
 			</Card>
 

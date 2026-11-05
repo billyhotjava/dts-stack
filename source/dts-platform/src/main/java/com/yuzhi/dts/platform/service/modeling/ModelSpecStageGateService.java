@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
 import com.yuzhi.dts.platform.repository.modeling.DimensionDefinitionRepository;
@@ -67,6 +68,9 @@ public class ModelSpecStageGateService {
     private final ModelImplementationInputPolicy inputPolicy;
     private final ModelClassificationPublishGate classificationGate;
     private final ModelGovernancePolicyPort governancePolicy;
+
+    @Autowired
+    private GovernanceProperties governanceProperties = new GovernanceProperties();
 
     public ModelSpecStageGateService(
         ModelSpecApplicationService modelSpecs,
@@ -212,7 +216,7 @@ public class ModelSpecStageGateService {
             return gate;
         }
         ModelGovernancePolicyPort.Policy policy = resolveGovernancePolicy();
-        if (!policy.available()) {
+        if (!policy.available() && !governanceProperties.isRelaxed()) {
             LinkedHashMap<String, GateBlocker> unavailable = blockersWithoutGovernanceEvidence(gate);
             add(
                 unavailable,
@@ -228,7 +232,12 @@ public class ModelSpecStageGateService {
         }
 
         LinkedHashMap<String, GateBlocker> blockers = blockersWithoutGovernanceEvidence(gate);
-        applyStandardCoverage(tenantId, view, policy.standardCoverage(), blockers);
+        applyStandardCoverage(
+            tenantId,
+            view,
+            policy.available() ? policy.standardCoverage() : ModelGovernancePolicyPort.StandardCoverage.NONE,
+            blockers
+        );
         // Governance data-quality evidence is resolved only after a physical candidate build.
         // The candidate control plane enforces that policy; this ModelSpec gate owns revision-bound engineering tests.
         return gateWithBlockers(gate, blockers);

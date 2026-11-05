@@ -41,6 +41,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
         "spring.jpa.properties.hibernate.cache.use_second_level_cache=false",
         "spring.liquibase.change-log=classpath:config/liquibase/master.xml",
         "dts.lifecycle.destruction.postgres-enabled=true",
+        "dts.platform.governance.relaxed=false",
     }
 )
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)

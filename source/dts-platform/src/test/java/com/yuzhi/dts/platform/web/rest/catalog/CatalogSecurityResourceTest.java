@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogColumnSchema;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetSecurityMapping;
@@ -45,7 +46,8 @@ class CatalogSecurityResourceTest {
         grantRepo,
         audit,
         accessChecker,
-        helper
+        helper,
+        new GovernanceProperties()
     );
 
     @Test
