@@ -11,6 +11,7 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import com.yuzhi.dts.platform.config.PlatformOutboundAdminProperties;
 import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayHeaders;
 import com.yuzhi.dts.platform.service.admin.gateway.support.AdminGatewayTransport;
+import com.yuzhi.dts.platform.service.modeling.imports.preview.ModelImportDepartmentNames;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.web.client.RestTemplateBuilder;
@@ -75,6 +76,39 @@ class AdminDirectoryGatewayTest {
         assertThat(gateway.fetchOrgTree())
             .extracting(AdminDirectoryGateway.OrgNode::getName)
             .containsExactly("研究所");
+    }
+
+    @Test
+    void importDepartmentNamesNeverSyncAnEmptyOrganizationTree() {
+        server.expect(requestTo("http://dts-admin.test:8081/api/admin/platform/orgs"))
+            .andExpect(method(GET))
+            .andRespond(withSuccess("{\"status\":\"SUCCESS\",\"data\":[]}", MediaType.APPLICATION_JSON));
+
+        assertThat(new ModelImportDepartmentNames(gateway).label("1203")).isEqualTo("部门 1203");
+        server.verify();
+    }
+
+    @Test
+    void importDepartmentNamesNeverSyncWhenTheOrganizationReadFails() {
+        server.expect(requestTo("http://dts-admin.test:8081/api/admin/platform/orgs"))
+            .andExpect(method(GET))
+            .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
+
+        assertThat(new ModelImportDepartmentNames(gateway).label("1203")).isEqualTo("部门 1203");
+        server.verify();
+    }
+
+    @Test
+    void importDepartmentNamesKeepOrganizationIdsWhenDepartmentCodesAreMissing() {
+        server.expect(requestTo("http://dts-admin.test:8081/api/admin/platform/orgs"))
+            .andExpect(method(GET))
+            .andRespond(withSuccess(
+                "{\"status\":\"SUCCESS\",\"data\":[{\"id\":1203,\"name\":\"信息部\"}]}",
+                MediaType.APPLICATION_JSON
+            ));
+
+        assertThat(new ModelImportDepartmentNames(gateway).label("1203")).isEqualTo("信息部");
+        server.verify();
     }
 
     @Test

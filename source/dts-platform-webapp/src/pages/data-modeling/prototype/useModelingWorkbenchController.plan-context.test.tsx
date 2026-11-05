@@ -171,3 +171,61 @@ it("does not initialize the default source plan from an existing foreign-plan mo
 	expect(container.querySelector("output")?.dataset.plan).toBe("");
 	expect(container.textContent).toBe("");
 });
+
+it("clears only the source warning after references recover and keeps unsaved inputs", async () => {
+	mocks.sources.mockRejectedValue(new Error("inventory unavailable"));
+	await mount("?modelSpecId=foreign");
+	await act(async () => latest.setDraft(current => current && "planId" in current ? {
+		...current,
+		name: "未保存修改",
+		sourceRefs: [{
+			kind: "TABLE", ref: "warehouse.source_table", layer: "ODS", role: "PRIMARY",
+			alias: null, joinType: null, joinExpression: null, sourceBindingId: "bound-source",
+			resolvedVersion: "v1", sortOrder: 0,
+		}],
+		fieldMappings: [{ targetField: "id", sourceField: "src_0.id" }],
+	} : current));
+	const dirtyDraft = latest.draft;
+	mocks.sources.mockResolvedValue([source("plan-b", "-recovered")]);
+	await act(async () => latest.refreshReferences());
+	expect(latest.failure).toBeNull();
+	expect(container.textContent).toBe("plan-b-source-recovered");
+	expect(latest.draft).toBe(dirtyDraft);
+	expect(latest.dirty).toBe(true);
+});
+
+it("keeps a permission failure when a later reference refresh succeeds", async () => {
+	mocks.sources.mockRejectedValue({ response: { status: 403 } });
+	await mount("?modelSpecId=foreign");
+	const failure = latest.failure;
+	expect(failure?.kind).toBe("permission");
+	mocks.sources.mockResolvedValue([source("plan-b")]);
+	await act(async () => latest.refreshReferences());
+	expect(latest.failure).toBe(failure);
+});
+
+it("keeps other model failures when a later reference refresh succeeds", async () => {
+	mocks.loadDraft.mockRejectedValue(new Error("模型编辑信息读取异常"));
+	await mount("?modelSpecId=foreign");
+	const failure = latest.failure;
+	expect(failure?.message).toBe("模型编辑信息读取异常");
+	await act(async () => latest.refreshReferences());
+	expect(latest.failure).toBe(failure);
+});
+
+it("keeps the warning, candidates and dirty draft when source refresh still fails", async () => {
+	mocks.sources.mockRejectedValue(new Error("inventory unavailable"));
+	await mount("?modelSpecId=foreign");
+	await act(async () => latest.setDraft(current => current ? { ...current, name: "未保存修改" } : current));
+	const failure = latest.failure;
+	const context = latest.context;
+	const dirtyDraft = latest.draft;
+	mocks.loadContext.mockResolvedValue({ ...base, standards: [{ id: "new-standard" }] });
+	await act(async () => {
+		await expect(latest.refreshReferences()).rejects.toThrow("inventory unavailable");
+	});
+	expect(latest.failure).toBe(failure);
+	expect(latest.context).toBe(context);
+	expect(latest.draft).toBe(dirtyDraft);
+	expect(latest.dirty).toBe(true);
+});
