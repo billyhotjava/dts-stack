@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -9,17 +9,17 @@ import type { ModelWorkbenchContext } from "./services/modelWorkbenchService";
 
 const mocks = vi.hoisted(() => ({ loadContext: vi.fn(), loadDraft: vi.fn(), sources: vi.fn() }));
 vi.mock("./services/modelWorkbenchService", async (original) => ({
-    ...(await original<typeof import("./services/modelWorkbenchService")>()),
-    loadModelWorkbenchContext: mocks.loadContext,
-    loadModelWorkbenchDraft: mocks.loadDraft,
+	...(await original<typeof import("./services/modelWorkbenchService")>()),
+	loadModelWorkbenchContext: mocks.loadContext,
+	loadModelWorkbenchDraft: mocks.loadDraft,
 }));
 vi.mock("@/api/services/modelingImportContextService", async (original) => ({
-    ...(await original<typeof import("@/api/services/modelingImportContextService")>()),
-    collectCurrentWarehousePlanSources: mocks.sources,
+	...(await original<typeof import("@/api/services/modelingImportContextService")>()),
+	collectCurrentWarehousePlanSources: mocks.sources,
 }));
 vi.mock("@/store/userStore", () => ({ useUserInfo: () => ({ id: "owner" }) }));
 vi.mock("./useModelingAccess", () => ({ useModelAccess: (ids: string[]) => ({
-    isError: false, data: Object.fromEntries(ids.map(id => [id, { canEdit: true }]))
+	isError: false, data: Object.fromEntries(ids.map(id => [id, { canEdit: true }]))
 }) }));
 vi.mock("./useDataModelingMenuGrant", () => ({ useDataModelingMenuGrant: () => true }));
 vi.mock("./useModelDeliveryStatus", () => ({ useModelDeliveryStatus: () => ({ data: null, loading: false }) }));
@@ -29,89 +29,135 @@ vi.mock("./useCatalogActions", () => ({ useCatalogActions: () => ({}) }));
 
 import { emptyModelDraft } from "./services/modelWorkbenchService";
 import { useModelingWorkbenchController } from "./useModelingWorkbenchController";
+import { ModelWorkbenchTabScope, type WorkbenchTabScopeValue } from "./ModelWorkbenchTabScope";
 
 const source = (planId: string, suffix = "") => ({ bindingId: `${planId}-source${suffix}` }) as WarehousePlanSourceBindingView;
 const model = (id: string, planId: string) => ({
-    id, planId, name: id, modelType: "FACT", layer: "DWD", status: "DRAFT", revision: 1,
-    checksum: id, contractVersion: 2, compatibilityMode: "CANONICAL", fields: [], standardBindings: [],
-    sourceRefs: [], dependsOn: [], dimensionRefs: [],
+	id, planId, name: id, modelType: "FACT", layer: "DWD", status: "DRAFT", revision: 1,
+	checksum: id, contractVersion: 2, compatibilityMode: "CANONICAL", fields: [], standardBindings: [],
+	sourceRefs: [], dependsOn: [], dimensionRefs: [],
 }) as unknown as ModelSpecView;
 const foreign = model("foreign", "plan-b"), another = model("another", "plan-c");
 const base = {
-    planId: "plan-a", domains: [], models: [foreign, another], dimensions: [], standards: [],
-    dataMarts: [], subjectDomains: [], warehouseLayers: [], sources: [source("plan-a")],
-    implementationCapabilities: {
-        adapter: "postgres", inputModesByModelType: { FACT: ["PHYSICAL_ASSET", "UPSTREAM_MODEL"] },
-        materializationsByLoadStrategy: { FULL: ["table"] }, loadStrategies: ["FULL"],
-        settingKeys: [], partitionFieldsSupported: false, incrementalKeyRequired: true,
-    },
+	planId: "plan-a", domains: [], models: [foreign, another], dimensions: [], standards: [],
+	dataMarts: [], subjectDomains: [], warehouseLayers: [], sources: [source("plan-a")],
+	implementationCapabilities: {
+		adapter: "postgres", inputModesByModelType: { FACT: ["PHYSICAL_ASSET", "UPSTREAM_MODEL"] },
+		materializationsByLoadStrategy: { FULL: ["table"] }, loadStrategies: ["FULL"],
+		settingKeys: [], partitionFieldsSupported: false, incrementalKeyRequired: true,
+	},
 } as unknown as ModelWorkbenchContext;
 let latest: ReturnType<typeof useModelingWorkbenchController>;
 function Probe() {
-    const value = useModelingWorkbenchController(); latest = value;
-    return <output data-plan={value.context?.planId} data-model={value.draft?.base?.id || ""}>
-        {value.context?.sources.map(item => item.bindingId).join(",")}
-    </output>;
+	const value = useModelingWorkbenchController(); latest = value;
+	return <output data-plan={value.context?.planId} data-model={value.draft?.base?.id || ""}>
+		{value.context?.sources.map(item => item.bindingId).join(",")}
+	</output>;
 }
 let container: HTMLDivElement, root: Root;
 beforeEach(() => {
-    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
-    mocks.loadContext.mockReset().mockResolvedValue(base);
-    mocks.sources.mockReset().mockImplementation(async (planId: string) => [source(planId)]);
-    mocks.loadDraft.mockReset().mockImplementation(async (selected: ModelSpecView) => ({
-        ...emptyModelDraft("fact", base), base: selected, planId: selected.planId, name: selected.name,
-    }));
-    container = document.createElement("div"); document.body.append(container); root = createRoot(container);
+	Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+	mocks.loadContext.mockReset().mockResolvedValue(base);
+	mocks.sources.mockReset().mockImplementation(async (planId: string) => [source(planId)]);
+	mocks.loadDraft.mockReset().mockImplementation(async (selected: ModelSpecView) => ({
+		...emptyModelDraft("fact", base), base: selected, planId: selected.planId, name: selected.name,
+	}));
+	container = document.createElement("div"); document.body.append(container); root = createRoot(container);
 });
 afterEach(() => { act(() => root.unmount()); container.remove(); });
 async function mount(query = "") {
-    const router = createMemoryRouter([{ path: "/model", element: <Probe /> }], { initialEntries: ["/model" + query] });
-    await act(async () => root.render(<RouterProvider router={router} />));
-    return router;
+	const router = createMemoryRouter([{ path: "/model", element: <Probe /> }], { initialEntries: ["/model" + query] });
+	await act(async () => root.render(<RouterProvider router={router} />));
+	return router;
 }
 it("loads a deep-linked model's own source inventory", async () => {
-    await mount("?modelSpecId=foreign");
-    expect(mocks.sources).toHaveBeenCalledWith("plan-b");
-    expect(container.querySelector("output")?.dataset.plan).toBe("plan-b");
-    expect(container.textContent).toBe("plan-b-source");
+	await mount("?modelSpecId=foreign");
+	expect(mocks.sources).toHaveBeenCalledWith("plan-b");
+	expect(container.querySelector("output")?.dataset.plan).toBe("plan-b");
+	expect(container.textContent).toBe("plan-b-source");
 });
 it("opens a foreign-plan model without using the selected department's sources", async () => {
-    await mount();
-    await act(async () => latest.chooseModel(foreign));
-    expect(container.querySelector("output")?.dataset.model).toBe("foreign");
-    expect(container.textContent).toBe("plan-b-source");
+	await mount();
+	await act(async () => latest.chooseModel(foreign));
+	expect(container.querySelector("output")?.dataset.model).toBe("foreign");
+	expect(container.textContent).toBe("plan-b-source");
 });
 it("keeps the default source context when creating after a foreign-plan edit", async () => {
-    await mount(); await act(async () => latest.chooseModel(foreign));
-    await act(async () => latest.returnToList());
-    await act(async () => latest.createModel("fact", ""));
-    expect(latest.draft && "planId" in latest.draft && latest.draft.planId).toBe("");
-    expect(container.querySelector("output")?.dataset.plan).toBe("plan-a");
-    expect(container.textContent).toBe("plan-a-source");
+	await mount(); await act(async () => latest.chooseModel(foreign));
+	await act(async () => latest.setEditorSources([source("plan-b", "-registered")], "plan-b"));
+	expect(container.textContent).toBe("plan-b-source-registered");
+	await act(async () => latest.returnToList());
+	await act(async () => latest.createModel("fact", ""));
+	expect(latest.draft && "planId" in latest.draft && latest.draft.planId).toBe("");
+	expect(container.querySelector("output")?.dataset.plan).toBe("plan-a");
+	expect(container.textContent).toBe("plan-a-source");
 });
 it("does not replace a newer model's inventory with a late source request", async () => {
-    const pending: Array<(value: WarehousePlanSourceBindingView[]) => void> = [];
-    mocks.sources.mockImplementation((planId: string) => planId === "plan-b"
-        ? new Promise(resolve => { pending.push(resolve); }) : Promise.resolve([source(planId)]));
-    await mount();
-    let first!: Promise<void>;
-    await act(async () => { first = latest.chooseModel(foreign); });
-    await act(async () => latest.chooseModel(another));
-    await act(async () => { pending.forEach(finish => finish([source("plan-b")])); await first; });
-    expect(container.querySelector("output")?.dataset.model).toBe("another");
-    expect(container.textContent).toBe("plan-c-source");
+	const pending: Array<(value: WarehousePlanSourceBindingView[]) => void> = [];
+	mocks.sources.mockImplementation((planId: string) => planId === "plan-b"
+		? new Promise(resolve => { pending.push(resolve); }) : Promise.resolve([source(planId)]));
+	await mount();
+	let first!: Promise<void>;
+	await act(async () => { first = latest.chooseModel(foreign); });
+	await act(async () => latest.chooseModel(another));
+	await act(async () => { pending.forEach(finish => finish([source("plan-b")])); await first; });
+	expect(container.querySelector("output")?.dataset.model).toBe("another");
+	expect(container.textContent).toBe("plan-c-source");
 });
 it("refreshes references for the model's plan rather than the default plan", async () => {
-    await mount("?modelSpecId=foreign");
-    mocks.sources.mockResolvedValue([source("plan-b", "-new")]);
-    await act(async () => latest.refreshReferences());
-    expect(mocks.sources).toHaveBeenLastCalledWith("plan-b");
-    expect(container.textContent).toBe("plan-b-source-new");
+	await mount("?modelSpecId=foreign");
+	mocks.sources.mockResolvedValue([source("plan-b", "-new")]);
+	await act(async () => latest.refreshReferences());
+	expect(mocks.sources).toHaveBeenLastCalledWith("plan-b");
+	expect(container.textContent).toBe("plan-b-source-new");
 });
 it("shows source-load failure and never presents default-plan sources for the foreign model", async () => {
-    mocks.sources.mockRejectedValue(new Error("inventory unavailable"));
-    await mount("?modelSpecId=foreign");
-    expect(latest.failure).not.toBeNull();
-    expect(container.querySelector("output")?.dataset.plan).toBe("plan-b");
-    expect(container.textContent).toBe("");
+	mocks.sources.mockRejectedValue(new Error("inventory unavailable"));
+	await mount("?modelSpecId=foreign");
+	expect(latest.failure).not.toBeNull();
+	expect(container.querySelector("output")?.dataset.plan).toBe("plan-b");
+	expect(container.textContent).toBe("");
+});
+
+it("loads sources when opening another model in a tab scope", async () => {
+	function TabProbe() {
+		const [params, setParams] = useState(new URLSearchParams("modelSpecId=foreign"));
+		const scope = {
+			active: true,
+			params,
+			setParams: (next: URLSearchParams | ((current: URLSearchParams) => URLSearchParams)) =>
+				setParams(current => typeof next === "function" ? next(current) : next),
+			openModel: (id: string) => setParams(new URLSearchParams({ modelSpecId: id })),
+			openDimension: vi.fn(), create: vi.fn(), directory: vi.fn(), register: vi.fn(), unregister: vi.fn(),
+			loadContext: mocks.loadContext, invalidateContext: vi.fn(),
+		} as unknown as WorkbenchTabScopeValue;
+		return <ModelWorkbenchTabScope.Provider value={scope}><Probe /></ModelWorkbenchTabScope.Provider>;
+	}
+	const router = createMemoryRouter([{ path: "/model", element: <TabProbe /> }], { initialEntries: ["/model"] });
+	await act(async () => root.render(<RouterProvider router={router} />));
+	expect(container.textContent).toBe("plan-b-source");
+	await act(async () => latest.chooseModel(another));
+	expect(container.querySelector("output")?.dataset.model).toBe("another");
+	expect(container.textContent).toBe("plan-c-source");
+});
+
+it("keeps a newly initialized public source plan as the default for later creation", async () => {
+	mocks.loadContext.mockResolvedValue({ ...base, planId: "", sources: [] });
+	await mount();
+	await act(async () => latest.createModel("fact", ""));
+	await act(async () => latest.setEditorSources([source("new-plan")], "new-plan"));
+	await act(async () => latest.returnToList());
+	await act(async () => latest.createModel("fact", ""));
+	expect(container.querySelector("output")?.dataset.plan).toBe("new-plan");
+	expect(container.textContent).toBe("new-plan-source");
+});
+
+it("does not initialize the default source plan from an existing foreign-plan model", async () => {
+	mocks.loadContext.mockResolvedValue({ ...base, planId: "", sources: [] });
+	await mount("?modelSpecId=foreign");
+	await act(async () => latest.setEditorSources([source("plan-b", "-registered")], "plan-b"));
+	await act(async () => latest.returnToList());
+	await act(async () => latest.createModel("fact", ""));
+	expect(container.querySelector("output")?.dataset.plan).toBe("");
+	expect(container.textContent).toBe("");
 });
