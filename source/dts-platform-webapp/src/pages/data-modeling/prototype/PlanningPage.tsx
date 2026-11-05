@@ -459,7 +459,7 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 					/>
 				) : projection ? (
 					<section className={route.view==="business-domains"?"dmx-catalog-panel dmx-planning-scoped":"dmx-catalog-panel"}>
-                        <PlanningScopeNavigation view={route.view} rows={projection.rows} value={scopeId} onChange={id=>{setScopeId(id);setPage(1);}} onEditCategory={openRow}/>
+                        <PlanningScopeNavigation view={route.view} rows={projection.rows} value={scopeId} onChange={id=>{setScopeId(id);setPage(1);}} onEditCategory={openRow} canMaintain={canMaintain}/>
                         <div className="dmx-planning-table-area">
 						{projection.headers.length ? (
 							<>
