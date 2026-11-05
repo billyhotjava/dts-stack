@@ -2897,7 +2897,7 @@
 	color: var(--dmx-muted, #687386);
 	font-size: 12px;
 }
-.dmx-more-actions {
+.dmx-release-footer .dmx-dialog-actions {
 	position: relative;
 }
 .dmx-more-actions > summary {
@@ -2919,12 +2919,23 @@
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	min-width: 200px;
+	width: 360px;
+	max-width: calc(100vw - 64px);
+	max-height: min(360px, 50vh);
+	overflow-y: auto;
 	padding: 6px;
 	border: 1px solid var(--dmx-border, #dfe5ee);
 	border-radius: 6px;
 	background: var(--dmx-surface, #fff);
 	box-shadow: 0 6px 18px rgba(23, 32, 51, 0.12);
+}
+
+.dmx-more-actions > [role="menu"] > button {
+	flex-shrink: 0;
+	height: auto;
+	white-space: normal;
+	text-align: left;
+	overflow-wrap: anywhere;
 }
 
 /* Editor toolbar: where the model stands between saving and publishing (design 08 §4.1). */

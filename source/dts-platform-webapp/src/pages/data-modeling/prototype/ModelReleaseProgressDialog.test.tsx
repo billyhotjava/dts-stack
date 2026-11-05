@@ -402,7 +402,7 @@ it("lets a reviewer approve without running the maintainer check", async () => {
 	await click("评审通过");
 	expect(api.approve).toHaveBeenCalledWith(PLAN, { id: RELEASE, version: 4 }, "idem-1", "从模型工作台构建");
 
-	await click("驳回（发布单 v4）");
+	await click("驳回（dwd_patent · 发布单 v4）");
 	expect(window.confirm).toHaveBeenCalled();
 	expect(api.reject).toHaveBeenCalledWith(PLAN, { id: RELEASE, version: 4 }, "idem-1", "从模型工作台构建");
 });
@@ -440,9 +440,9 @@ it("puts rare actions under 更多 and asks before closing a release", async () 
 	expect(api.cancelWaits).toHaveBeenCalledWith(PLAN, { environment: "dev", modelSpecIds: [dwd.id] });
 
 	vi.mocked(window.confirm).mockReturnValueOnce(false);
-	await click("取消发布单（v4）");
+	await click("取消发布单（dws_patent_month · 发布单 v4）");
 	expect(api.cancel).not.toHaveBeenCalled();
-	await click("取消发布单（v4）");
+	await click("取消发布单（dws_patent_month · 发布单 v4）");
 	expect(api.cancel).toHaveBeenCalledWith(PLAN, { id: RELEASE, version: 4 }, "idem-1", "从模型工作台构建");
 });
 
@@ -623,10 +623,10 @@ it("disables stale state-dependent actions until a failed manual refresh succeed
 	const mutations = [
 		"发布",
 		"取消等待（1 个模型）",
-		"放弃构建（发布单 v4）",
-		"驳回（发布单 v4）",
-		"取消发布单（v4）",
-		"回滚（发布单 v4）",
+		"放弃构建（dwd_patent · 发布单 v4）",
+		"驳回（dwd_patent · 发布单 v4）",
+		"取消发布单（dwd_patent · 发布单 v4）",
+		"回滚（dwd_patent · 发布单 v4）",
 	];
 	for (const label of mutations) {
 		expect(button(label)?.disabled).toBe(true);
@@ -664,7 +664,12 @@ it("blocks whole-release commands until all candidate models are selected", asyn
 
 	expect(button("发布")?.disabled).toBe(true);
 	expect(text()).toContain("请选中该发布单的全部模型后操作");
-	for (const label of ["放弃构建（发布单 v4）", "驳回（发布单 v4）", "取消发布单（v4）", "回滚（发布单 v4）"]) {
+	for (const label of [
+		"放弃构建（dwd_patent等 2 个模型 · 发布单 v4）",
+		"驳回（dwd_patent等 2 个模型 · 发布单 v4）",
+		"取消发布单（dwd_patent等 2 个模型 · 发布单 v4）",
+		"回滚（dwd_patent等 2 个模型 · 发布单 v4）",
+	]) {
 		expect(button(label)).toBeUndefined();
 	}
 	await click("发布");
@@ -675,7 +680,7 @@ it("blocks whole-release commands until all candidate models are selected", asyn
 	expect(button("发布")?.disabled).toBe(false);
 	await click("发布");
 	expect(api.publishOrdered).toHaveBeenCalledOnce();
-	expect(button("取消发布单（v4）")).toBeDefined();
+	expect(button("取消发布单（dwd_patent等 2 个模型 · 发布单 v4）")).toBeDefined();
 });
 
 it("keeps selection-scoped build and wait cancellation available with a wider related release", async () => {
@@ -691,7 +696,7 @@ it("keeps selection-scoped build and wait cancellation available with a wider re
 	await render(<ModelReleaseProgressDialog canMaintain models={[dwd]} onClose={vi.fn()} />);
 
 	expect(button("开始构建")?.disabled).toBe(false);
-	expect(button("取消发布单（v4）")).toBeUndefined();
+	expect(button("取消发布单（dwd_patent等 2 个模型 · 发布单 v4）")).toBeUndefined();
 	await click("开始构建");
 	expect(api.build).toHaveBeenCalledWith(PLAN, "idem-1", { environment: "dev", modelSpecIds: [dwd.id] });
 
@@ -705,3 +710,44 @@ vi.mock("./useModelingAccess", async (original) => ({
 	...(await original<typeof import("./useModelingAccess")>()),
 	useModelingAuthorization: () => ({ data: { canModel: true, canReleaseModels: true } }),
 }));
+
+it("identifies releases with the same version and confirms the complete rollback scope", async () => {
+	const second = "30000000-0000-0000-0000-000000000002";
+	const dimension = model("10000000-0000-0000-0000-000000000003", "dim_patent_type");
+	api.progress.mockResolvedValue(
+		progress({
+			primary: { action: "NONE", label: "已发布", hint: null, candidateId: null, candidateVersion: null },
+			models: [
+				row(dwd, { data: "PUBLISHED", candidateId: RELEASE }),
+				row(dws, { data: "PUBLISHED", candidateId: second }),
+				row(dimension, { data: "PUBLISHED", candidateId: second }),
+			],
+			candidates: [
+				release({ version: 7, status: "PUBLISHED", allowedActions: ["ROLLBACK"] }),
+				release({
+					id: second,
+					version: 7,
+					status: "PUBLISHED",
+					modelSpecIds: [dws.id, dimension.id],
+					allowedActions: ["ROLLBACK"],
+				}),
+			],
+		}),
+	);
+	await render(<ModelReleaseProgressDialog canMaintain models={[dwd, dws, dimension]} onClose={vi.fn()} />);
+	const labels = Array.from(document.querySelectorAll('[role="menuitem"]')).map((item) => item.textContent);
+	expect(labels).toEqual([
+		"重新检查",
+		"刷新状态",
+		"回滚（dwd_patent · 发布单 v7）",
+		"回滚（dws_patent_month等 2 个模型 · 发布单 v7）",
+	]);
+	vi.mocked(window.confirm).mockReturnValueOnce(false);
+	await click("回滚（dws_patent_month等 2 个模型 · 发布单 v7）");
+	expect(api.rollback).not.toHaveBeenCalled();
+	expect(window.confirm).toHaveBeenLastCalledWith(
+		expect.stringContaining("模型：dws_patent_month、dim_patent_type。执行环境：dev。"),
+	);
+	await click("回滚（dws_patent_month等 2 个模型 · 发布单 v7）");
+	expect(api.rollback).toHaveBeenCalledExactlyOnceWith(PLAN, { id: second, version: 7 }, "idem-1", "从模型工作台构建");
+});

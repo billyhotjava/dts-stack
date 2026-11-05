@@ -358,6 +358,11 @@ export function ModelReleaseProgressDialog({
 		}
 	};
 
+	const modelName = (id: string) =>
+		progress?.models.find((row) => row.modelSpecId === id)?.modelName ||
+		selection.find((model) => model.id === id)?.name ||
+		id;
+
 	const waitingIds = (progress?.models || [])
 		.filter((row) => row.data === "WAITING_DATA" || row.data === "QUEUED")
 		.map((row) => row.modelSpecId);
@@ -379,13 +384,16 @@ export function ModelReleaseProgressDialog({
 	for (const candidate of progress?.candidates || []) {
 		if (outOfScopeCandidateIds.has(candidate.id)) continue;
 		const cas = { id: candidate.id, version: candidate.version };
-		const name = `发布单 v${candidate.version}`;
+		const names = candidate.modelSpecIds.map(modelName);
+		const summary = names.length === 1 ? names[0] : `${names[0]}等 ${names.length} 个模型`;
+		const name = `${summary} · 发布单 v${candidate.version}`;
+		const scope = `模型：${names.join("、")}。执行环境：${environment}。`;
 		const reasonText = reason.trim() || "从模型工作台处理";
 		if (candidate.allowedActions.includes("ABANDON_BUILD")) {
 			moreActions.push({
 				key: `abandon:${candidate.id}`,
 				label: `放弃构建（${name}）`,
-				confirm: "放弃后这次构建记为失败，可以重新构建。确定放弃吗？",
+				confirm: `${name}。${scope}放弃后这次构建记为失败，可以重新构建。确定放弃吗？`,
 				run: async () => {
 					await abandonReleaseCandidateBuild(planId, cas, crypto.randomUUID(), reasonText);
 					await finish("已放弃这次构建。");
@@ -397,7 +405,7 @@ export function ModelReleaseProgressDialog({
 				key: `reject:${candidate.id}`,
 				label: `驳回（${name}）`,
 				danger: true,
-				confirm: "驳回后需要重新构建才能再次发布。确定驳回吗？",
+				confirm: `${name}。${scope}驳回后需要重新构建才能再次发布。确定驳回吗？`,
 				run: async () => {
 					await rejectReleaseCandidateReview(planId, cas, crypto.randomUUID(), reasonText);
 					await finish("已驳回。");
@@ -407,9 +415,9 @@ export function ModelReleaseProgressDialog({
 		if (candidate.allowedActions.includes("CANCEL_CANDIDATE")) {
 			moreActions.push({
 				key: `cancel:${candidate.id}`,
-				label: `${RELEASE_ACTION_LABELS.CANCEL_CANDIDATE}（v${candidate.version}）`,
+				label: `${RELEASE_ACTION_LABELS.CANCEL_CANDIDATE}（${name}）`,
 				danger: true,
-				confirm: "取消后这个发布单不再继续，已建的表和数据保留。确定取消吗？",
+				confirm: `${name}。${scope}取消后这个发布单不再继续，已建的表和数据保留。确定取消吗？`,
 				run: async () => {
 					await cancelReleaseCandidate(planId, cas, crypto.randomUUID(), reasonText);
 					await finish(`${name}已取消。`);
@@ -421,7 +429,7 @@ export function ModelReleaseProgressDialog({
 				key: `rollback:${candidate.id}`,
 				label: `${RELEASE_ACTION_LABELS.ROLLBACK}（${name}）`,
 				danger: true,
-				confirm: "回滚会撤下这个已发布版本。确定回滚吗？",
+				confirm: `${name}。${scope}回滚会撤下这个已发布版本。确定回滚吗？`,
 				run: async () => {
 					await rollbackReleaseCandidate(planId, cas, crypto.randomUUID(), reasonText);
 					await finish(`${name}已回滚。`);
@@ -446,10 +454,6 @@ export function ModelReleaseProgressDialog({
 		}
 	};
 
-	const modelName = (id: string) =>
-		progress?.models.find((row) => row.modelSpecId === id)?.modelName ||
-		selection.find((model) => model.id === id)?.name ||
-		id;
 	const schedulePath = planId
 		? `/ops/instances?tab=schedule&planId=${encodeURIComponent(planId)}`
 		: "/ops/instances?tab=schedule";
