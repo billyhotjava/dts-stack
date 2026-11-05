@@ -82,4 +82,37 @@ class OdsSchemaDiffTest {
         assertThat(result.blockers()).contains("ODS_COLUMN_DEFAULT_DIFFERENCE:_dts_source_system");
         assertThat(result.changes()).isEmpty();
     }
+
+    @Test void legacyIngestionDefaultsOnlyRelaxReviewedTechnicalFields() {
+        for (String name : List.of("_dts_source_system", "_dts_source_table", "_dts_batch_id", "_dts_execution_id",
+            "_dts_task_id", "_dts_source_file", "_dts_source_sheet", "_dts_file_hash")) {
+            var expected = column(name, "varchar(500)", true, false, "NONE", null);
+            var actual = column(name, "varchar(500)", true, false, "NONE", "INGESTION_TEXT_LITERAL:" + "a".repeat(64));
+            var result = OdsSchemaDiff.plan(List.of(expected), table(List.of(actual)), true);
+            assertThat(result.action()).as(name).isEqualTo(OdsSchemaDiff.Action.REUSE);
+            assertThat(result.changes()).isEmpty();
+        }
+        var expected = column("_dts_import_time", "timestamp", true, false, "NONE", "CURRENT_TIMESTAMP");
+        var actual = column("_dts_import_time", "timestamp", true, false, "NONE", "SHANGHAI_CURRENT_TIMESTAMP");
+        assertThat(OdsSchemaDiff.plan(List.of(expected), table(List.of(actual)), true).action())
+            .isEqualTo(OdsSchemaDiff.Action.REUSE);
+    }
+    @Test void businessDefaultsAndUnknownExpressionsKeepTheirStrictMeaning() {
+        for (String name : List.of("business_name", "_dts_custom", "_dts_row_number")) {
+            var expected = column(name, "text", true, false, "NONE", null);
+            var actual = column(name, "text", true, false, "NONE", "INGESTION_TEXT_LITERAL:" + "a".repeat(64));
+            assertThat(OdsSchemaDiff.plan(List.of(expected), table(List.of(actual)), true).blockers())
+                .contains("ODS_COLUMN_DEFAULT_DIFFERENCE:" + name);
+        }
+        var expected = column("_dts_batch_id", "text", true, false, "NONE", null);
+        var actual = column("_dts_batch_id", "text", true, false, "NONE", "UNRECOGNIZED:" + "a".repeat(64));
+        assertThat(OdsSchemaDiff.plan(List.of(expected), table(List.of(actual)), true).blockers())
+            .contains("ODS_COLUMN_DEFAULT_DIFFERENCE:_dts_batch_id");
+        for (String name : List.of("business_time", "_dts_import_time")) {
+            var declared = column(name, "timestamptz", true, false, "NONE", "CURRENT_TIMESTAMP");
+            var observed = column(name, "timestamptz", true, false, "NONE", "SHANGHAI_CURRENT_TIMESTAMP");
+            assertThat(OdsSchemaDiff.plan(List.of(declared), table(List.of(observed)), true).blockers())
+                .contains("ODS_COLUMN_DEFAULT_DIFFERENCE:" + name);
+        }
+    }
 }
