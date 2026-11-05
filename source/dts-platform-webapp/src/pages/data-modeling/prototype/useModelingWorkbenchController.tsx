@@ -64,6 +64,12 @@ import { resolveWorkbenchEditorAccess } from "./workbenchEditorAccess";
 import { loadModelSourceContext, useModelSourceContext } from "./useModelSourceContext";
 
 const DISCARD_PROMPT = "当前工作区有未保存修改，确认放弃吗？";
+// 只是来源列表没读到：模型本身已完整打开，不能因此退回简化的编辑内容。
+const SOURCE_CONTEXT_FAILURE = "该模型所属规划的来源列表读取失败，来源下拉暂时为空，刷新后可重试。";
+const sourceContextFailure = (error: unknown) => {
+	const failure = normalizeModelingRequestFailure(error, SOURCE_CONTEXT_FAILURE);
+	return failure.kind === "permission" ? failure : { ...failure, message: SOURCE_CONTEXT_FAILURE };
+};
 
 const ownerIdOf = (userInfo: unknown) => {
 	if (!userInfo || typeof userInfo !== "object") return "";
@@ -252,13 +258,18 @@ export function useModelingWorkbenchController() {
 				setSelectedDimensionId("");
 				if (selectedModel) {
 					try {
+						let sourceFailure: unknown = null;
 						const [nextDraft, sourceContext] = await Promise.all([
 							revision ? modelDraftFromView(selectedModel) : loadModelWorkbenchDraft(selectedModel),
-							loadModelSourceContext(selectedModel.planId, next),
+							loadModelSourceContext(selectedModel.planId, next).catch((error: unknown) => {
+								sourceFailure = error;
+								return null;
+							}),
 						]);
 						if (requestEpoch.current !== epoch) return null;
 						setModelSourceContext(sourceContext);
 						replaceDraft(nextDraft);
+						if (sourceFailure) setFailure(sourceContextFailure(sourceFailure));
 					} catch (error) {
 						if (requestEpoch.current !== epoch) return null;
 						replaceDraft(modelDraftFromView(selectedModel));
@@ -379,13 +390,18 @@ export function useModelingWorkbenchController() {
 			params.delete("dimensionDefinitionId");
 		});
 		try {
+			let sourceFailure: unknown = null;
 			const [nextDraft, sourceContext] = await Promise.all([
 				loadModelWorkbenchDraft(model),
-				loadModelSourceContext(model.planId, context),
+				loadModelSourceContext(model.planId, context).catch((error: unknown) => {
+					sourceFailure = error;
+					return null;
+				}),
 			]);
 			if (requestEpoch.current === epoch) {
 				setModelSourceContext(sourceContext);
 				replaceDraft(nextDraft);
+				if (sourceFailure) setFailure(sourceContextFailure(sourceFailure));
 			}
 		} catch (error) {
 			if (requestEpoch.current === epoch) {

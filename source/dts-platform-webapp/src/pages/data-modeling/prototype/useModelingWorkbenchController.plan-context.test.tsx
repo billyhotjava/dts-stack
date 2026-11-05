@@ -118,6 +118,16 @@ it("shows source-load failure and never presents default-plan sources for the fo
 	expect(container.querySelector("output")?.dataset.plan).toBe("plan-b");
 	expect(container.textContent).toBe("");
 });
+it("keeps the fully loaded draft when only the model plan's sources fail", async () => {
+	mocks.sources.mockRejectedValue(new Error("inventory unavailable"));
+	mocks.loadDraft.mockImplementation(async (selected: ModelSpecView) => ({
+		...emptyModelDraft("fact", base), base: selected, planId: selected.planId, name: "完整草稿",
+	}));
+	await mount();
+	await act(async () => latest.chooseModel(foreign));
+	expect(latest.draft && "name" in latest.draft && latest.draft.name).toBe("完整草稿");
+	expect(latest.failure?.message).toBe("该模型所属规划的来源列表读取失败，来源下拉暂时为空，刷新后可重试。");
+});
 
 it("loads sources when opening another model in a tab scope", async () => {
 	function TabProbe() {

@@ -6,6 +6,7 @@ import { ReverseImportModelContent } from "./ReverseImportModelContent";
 import { Button, Status } from "./PrototypePrimitives";
 import { importedModelIdsForBuild } from "./ReverseImportChangeSummary";
 import { useImportListPaging } from "./ReverseImportLargeList";
+import { importResultStatusLabel } from "./ReverseImportLabels";
 import { issueText } from "./ReverseModelingIssueText";
 import { exportApplyResultsCsv } from "./services/importResultExport";
 import { importResultPresentation } from "./services/importResultPresentation";
@@ -100,7 +101,9 @@ function CompleteItemsTable({
 				title: "结果",
 				key: "status",
 				render: (_, { item }) => (
-					<Status tone={["FAILED", "BLOCKED"].includes(item.status) ? "danger" : "success"}>{item.status}</Status>
+					<Status tone={["FAILED", "BLOCKED"].includes(item.status) ? "danger" : "success"}>
+						{importResultStatusLabel(item.status)}
+					</Status>
 				),
 			},
 			{
@@ -139,6 +142,7 @@ function CompleteItemsTable({
 	const list = useImportListPaging(rows, ({ item }) => [
 		item.dbtUniqueId,
 		item.status,
+		importResultStatusLabel(item.status),
 		item.modelSpecId,
 		...(item.issues || []).map((issue) => issue.code),
 	]);

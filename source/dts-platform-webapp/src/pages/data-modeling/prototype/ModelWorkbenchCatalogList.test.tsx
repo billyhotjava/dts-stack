@@ -41,6 +41,11 @@ vi.mock("./useModelingAccess", () => ({
 	}),
 }));
 const routerPush = vi.hoisted(() => vi.fn());
+const planDepartmentState = vi.hoisted(() => ({ value: new Map<string, unknown>() }));
+vi.mock("./useModelPlanDepartments", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./useModelPlanDepartments")>()),
+	useModelPlanDepartments: () => planDepartmentState.value,
+}));
 
 vi.mock("@/api/modelSpecApi", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/modelSpecApi")>()),
@@ -133,6 +138,7 @@ const currentDimension = {
 } as DimensionDefinitionView;
 
 beforeEach(() => {
+	planDepartmentState.value = new Map();
 	accessState.denied = false;
 	accessState.unavailable = false;
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -781,4 +787,116 @@ it("distinguishes reusable dimension definitions from department-owned model tab
 		row.textContent?.includes("DIM_DATE"),
 	);
 	expect(definition?.textContent).toContain("维度定义");
+});
+
+describe("ModelWorkbenchCatalogList departments", () => {
+	const otherDepartmentModel = {
+		...publishedModel,
+		id: "other-department-model",
+		name: "专利登记表",
+		planId: "plan-2",
+	} as ModelSpecView;
+	const unplannedModel = { ...draftModel, id: "unplanned-model", name: "无规划草稿", planId: null } as never as ModelSpecView;
+	const twoDepartments = () =>
+		new Map([
+			["plan-1", { planId: "plan-1", planName: "部门公共层", departmentCode: "1204", departmentName: "规划部" }],
+			["plan-2", { planId: "plan-2", planName: "部门公共层", departmentCode: "1203", departmentName: "信息部" }],
+		]);
+	const renderList = async (models: ModelSpecView[]) => {
+		const page = await apiMocks.listWorkbenchCatalogPage({ page: 0, size: 10 });
+		const extra = models
+			.filter((model) => model.id !== draftModel.id && model.id !== publishedModel.id)
+			.map((model) => ({
+				kind: "MODEL_SPEC",
+				id: model.id,
+				name: model.name,
+				code: "—",
+				planId: model.planId,
+				domainId: model.domainId,
+				objectType: model.modelType,
+				layer: model.layer,
+				status: model.status,
+				revision: model.revision,
+			}));
+		apiMocks.listWorkbenchCatalogPage.mockResolvedValue({
+			...page,
+			content: [...page.content, ...extra],
+			totalElements: page.totalElements + extra.length,
+		});
+		await act(async () =>
+			root.render(
+				<ModelWorkbenchCatalogList
+					busy={false}
+					canMaintain
+					dimensions={[currentDimension]}
+					domains={[{ id: "domain-1", code: "finance", name: "财务域" }] as never}
+					failureMessage=""
+					models={models}
+					onArchiveModel={vi.fn()}
+					onCloneDimension={vi.fn()}
+					onChooseDimension={vi.fn()}
+					onChooseModel={vi.fn()}
+					onCreate={vi.fn()}
+					onGoToGraphDimension={vi.fn()}
+					onGoToGraphModel={vi.fn()}
+					onImport={vi.fn()}
+					onMaterialize={vi.fn()}
+					onRefresh={vi.fn()}
+					onRemoveDimension={vi.fn()}
+					onRemoveModel={vi.fn()}
+				/>,
+			),
+		);
+		await act(async () => Promise.resolve());
+	};
+	const row = (name: string) =>
+		Array.from(container.querySelectorAll("tbody tr")).find((item) => item.textContent?.includes(name));
+
+	it("shows the owning department and filters by it when several departments are visible", async () => {
+		planDepartmentState.value = twoDepartments();
+		await renderList([draftModel, publishedModel, otherDepartmentModel]);
+
+		expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).toContain("所属部门");
+		expect(row("订单明细表")?.textContent).toContain("规划部");
+		expect(row("专利登记表")?.textContent).toContain("信息部");
+		expect(row("DIM_DATE")?.textContent).toContain("各部门共用");
+
+		const filter = container.querySelector<HTMLSelectElement>('select[aria-label="按所属部门筛选"]');
+		expect(Array.from(filter?.options || []).map((option) => option.textContent)).toEqual(["全部部门", "规划部", "信息部"]);
+		await act(async () => {
+			if (filter) {
+				filter.value = "plan-2";
+				filter.dispatchEvent(new Event("change", { bubbles: true }));
+			}
+		});
+		expect(apiMocks.listWorkbenchCatalogPage).toHaveBeenLastCalledWith(expect.objectContaining({ planId: "plan-2" }));
+	});
+
+	it("keeps the list unchanged for an account that sees only its own department", async () => {
+		planDepartmentState.value = new Map([
+			["plan-1", { planId: "plan-1", planName: "部门公共层", departmentCode: "1204", departmentName: "规划部" }],
+		]);
+		await renderList([draftModel, publishedModel]);
+
+		expect(Array.from(container.querySelectorAll("th")).map((th) => th.textContent)).not.toContain("所属部门");
+		expect(container.querySelector('select[aria-label="按所属部门筛选"]')).toBeNull();
+	});
+
+	it("explains why another department's model cannot join the batch", async () => {
+		planDepartmentState.value = twoDepartments();
+		await renderList([draftModel, publishedModel, otherDepartmentModel]);
+
+		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]')?.click());
+		const other = container.querySelector<HTMLInputElement>('input[aria-label="选择 专利登记表"]');
+		expect(other?.disabled).toBe(true);
+		expect(other?.title).toBe("只能批量选择同一部门的模型；已选模型属于“规划部”");
+		expect(container.querySelector<HTMLInputElement>('input[aria-label="选择 订单明细表"]')?.disabled).toBe(false);
+	});
+
+	it("never mixes a model without a plan into a planned batch", async () => {
+		await renderList([unplannedModel, draftModel]);
+
+		await act(async () => container.querySelector<HTMLInputElement>('input[aria-label="选择 无规划草稿"]')?.click());
+		expect(container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]')?.disabled).toBe(true);
+	});
 });

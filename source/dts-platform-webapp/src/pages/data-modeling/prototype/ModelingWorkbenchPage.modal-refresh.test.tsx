@@ -28,6 +28,10 @@ vi.mock("@/api/modelDeliveryStatusApi", async (original) => ({
 	getModelWorkbenchSummaries: mocks.summaries,
 }));
 vi.mock("@/store/userStore", () => ({ useUserInfo: () => ({ id: "owner" }) }));
+vi.mock("./useModelPlanDepartments", async (importOriginal) => ({
+	...(await importOriginal<typeof import("./useModelPlanDepartments")>()),
+	useModelPlanDepartments: () => new Map(),
+}));
 vi.mock("./useModelingAccess", () => ({
 	useModelingAuthorization: () => ({
 		isPending: false,

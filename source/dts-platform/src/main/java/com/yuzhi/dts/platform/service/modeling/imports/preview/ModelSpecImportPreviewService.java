@@ -119,6 +119,8 @@ public class ModelSpecImportPreviewService {
     private static final Logger LOG = LoggerFactory.getLogger(ModelSpecImportPreviewService.class);
 
     @Autowired(required = false)
+    private ModelImportDepartmentNames departmentNames;
+    @Autowired(required = false)
     private com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy retention = new com.yuzhi.dts.platform.service.modeling.imports.ModelImportRetentionPolicy();
     private static final Set<LifecycleStatus> IMPORTABLE_LIFECYCLES = Set.of(
         LifecycleStatus.DRAFT,
@@ -282,7 +284,7 @@ public class ModelSpecImportPreviewService {
         this.packageValidator = new ModelPackageValidator(objectMapper);
         this.threeWayReconciler = new ModelSpecImportThreeWayReconciler(objectMapper);
         this.modelSpecSnapshotCodec = new ModelSpecSnapshotCodec(objectMapper);
-        this.serverTenantId = requireText(serverTenantId, "MODEL_IMPORT_SERVER_TENANT_REQUIRED", "Server tenant context is required");
+        this.serverTenantId = requireText(serverTenantId, "MODEL_IMPORT_SERVER_TENANT_REQUIRED", "缺少租户信息，请重新登录后再试");
         this.clock = clock;
     }
 
@@ -297,11 +299,11 @@ public class ModelSpecImportPreviewService {
             throw new ModelSpecImportPreviewException("MODEL_IMPORT_REPREVIEW_CONTEXT_UNAVAILABLE",
                 "该历史预览没有保存完整配置，请重新选择原导入包生成预览", ModelSpecImportPreviewContract.Kind.UNPROCESSABLE, null);
         }
-        if (inspectionProofCodec == null) throw new IllegalStateException("Model import inspection proof codec is not configured");
+        if (inspectionProofCodec == null) throw new IllegalStateException("导入检查组件未配置，请联系管理员");
         try {
             PreviewRequest original = objectMapper.treeToValue(saved.settings(), PreviewRequest.class);
             if (original.context() == null || !run.planId().equals(original.context().planId())) {
-                throw new IllegalStateException("Stored preview context does not match its plan");
+                throw new IllegalStateException("保存的预览与数仓规划不一致，请重新预览");
             }
             ModelPackage modelPackage = packageValidator.parseAndValidate(objectMapper.writeValueAsBytes(saved.modelPackage()));
             var proof = inspectionProofCodec.issue(modelPackage);
@@ -312,7 +314,7 @@ public class ModelSpecImportPreviewService {
             return new PreviewRequest(saved.modelPackage(), proof.inspectionProof(), original.context(), original.selectedUniqueIds(),
                 original.semanticOverrides(), original.renameMappings(), null, List.copyOf(merged.values()));
         } catch (JsonProcessingException invalid) {
-            throw new IllegalStateException("Stored preview inputs cannot be restored", invalid);
+            throw new IllegalStateException("无法恢复之前的预览内容，请重新上传模型包", invalid);
         }
     }
 
@@ -434,10 +436,10 @@ public class ModelSpecImportPreviewService {
 
     private ValidatedInput validateRequest(PreviewRequest request) {
         if (request == null || request.modelPackage() == null || !request.modelPackage().isObject()) {
-            throw badRequest("MODEL_PACKAGE_SCHEMA_INVALID", "Request field package must be a JSON object", null);
+            throw badRequest("MODEL_PACKAGE_SCHEMA_INVALID", "模型包格式不正确，请重新上传", null);
         }
         if (request.context() == null || request.context().planId() == null) {
-            throw badRequest("MODEL_IMPORT_CONVERSION_BLOCKED", "context.planId is required", null);
+            throw badRequest("MODEL_IMPORT_CONVERSION_BLOCKED", "缺少数仓规划，请先选择导入所属部门", null);
         }
         ModelPackage modelPackage;
         try {
@@ -459,10 +461,10 @@ public class ModelSpecImportPreviewService {
                 .sorted(ISSUE_ORDER)
                 .toList();
             String code = details.isEmpty() ? "MODEL_PACKAGE_SCHEMA_INVALID" : details.getFirst().code();
-            String message = details.isEmpty() ? "Model package validation failed" : details.getFirst().message();
+            String message = details.isEmpty() ? "模型包校验未通过" : details.getFirst().message();
             throw badRequest(code, message, details);
         } catch (JsonProcessingException exception) {
-            throw badRequest("MODEL_PACKAGE_SCHEMA_INVALID", "Request field package is not serializable", null);
+            throw badRequest("MODEL_PACKAGE_SCHEMA_INVALID", "模型包内容无法读取，请重新上传", null);
         }
 
         Map<String, PackageModel> inspectedModels = new TreeMap<>();
@@ -501,14 +503,14 @@ public class ModelSpecImportPreviewService {
         if (!unknown.isEmpty()) {
             throw badRequest(
                 "MODEL_IMPORT_DEPENDENCY_MISSING",
-                "Selected model is not present in the package",
+                "所选模型不在模型包中",
                 List.of(
                     issue(
                         "MODEL_IMPORT_DEPENDENCY_MISSING",
                         "$.selectedUniqueIds",
                         null,
-                        "Selected model is not present in the package: " + String.join(", ", unknown),
-                        "Select only canonical models contained in the validated package"
+                        "所选模型不在模型包中：" + String.join(", ", unknown),
+                        "只选择模型包中已通过校验的模型"
                     )
                 )
             );
@@ -541,7 +543,7 @@ public class ModelSpecImportPreviewService {
             if (resolution == null || resolution.dbtUniqueId() == null || resolution.path() == null) continue;
             String choice = trim(resolution.resolution());
             if (!ModelSpecImportThreeWayReconciler.ACCEPT_INCOMING.equals(choice) && !ModelSpecImportThreeWayReconciler.KEEP_CURRENT.equals(choice)) {
-                throw badRequest("MODEL_IMPORT_FIELD_RESOLUTION_INVALID", "A field resolution must be KEEP_CURRENT or ACCEPT_INCOMING", null);
+                throw badRequest("MODEL_IMPORT_FIELD_RESOLUTION_INVALID", "字段处理方式只能是“保留平台值”或“采用包值”", null);
             }
             result.computeIfAbsent(resolution.dbtUniqueId(), ignored -> new LinkedHashMap<>()).put(resolution.path(), choice);
         }
@@ -573,7 +575,7 @@ public class ModelSpecImportPreviewService {
             if (!valid) {
                 throw badRequest(
                     "MODEL_IMPORT_RENAME_IDENTITY_INVALID",
-                    "Rename mappings must identify a selected replacement in the same dbt package",
+                    "改名对应关系必须指向同一个 dbt 包中已选择的新模型",
                     Map.of("oldUniqueId", oldUniqueId, "newUniqueId", newUniqueId)
                 );
             }
@@ -591,14 +593,14 @@ public class ModelSpecImportPreviewService {
                 .orElseThrow(() ->
                     badRequest(
                         "MODEL_IMPORT_RENAME_IDENTITY_INVALID",
-                        "Rename source is not owned by the selected tenant and warehouse plan",
+                        "改名前的模型不属于当前部门的数仓规划",
                         mapping
                     )
                 );
             if (!plan.id().equals(source.planId()) || repository.findOwnership(serverTenantId, projectKey, mapping.getKey()).isPresent()) {
                 throw badRequest(
                     "MODEL_IMPORT_RENAME_IDENTITY_INVALID",
-                    "Rename target is already owned or the source belongs to another warehouse plan",
+                    "改名后的模型已被占用，或改名前的模型属于其他部门的数仓规划",
                     mapping
                 );
             }
@@ -893,8 +895,8 @@ public class ModelSpecImportPreviewService {
                     "MODEL_IMPORT_CONVERSION_BLOCKED",
                     "$.package.models[" + model.dbtUniqueId() + "].conversion",
                     model.dbtUniqueId(),
-                    "The model package classified this model as not convertible",
-                    "Complete semantic metadata or retain it as a technical-only node"
+                    "模型包把这个模型标记为无法转换",
+                    "补全模型的业务说明信息，或把它只作为技术节点保留"
                 )
             );
         }
@@ -925,8 +927,8 @@ public class ModelSpecImportPreviewService {
                     "MODEL_IMPORT_DEPENDENCY_MISSING",
                     "$.selectedUniqueIds",
                     model.dbtUniqueId(),
-                    "Required canonical dependencies were not selected: " + String.join(", ", unselectedDependencies),
-                    "Select the complete canonical dependency closure"
+                    "依赖的上游模型没有一起选择：" + String.join(", ", unselectedDependencies),
+                    "请把依赖的上游模型一起选上"
                 )
             );
         }
@@ -938,8 +940,8 @@ public class ModelSpecImportPreviewService {
                     "MODEL_IMPORT_DEPENDENCY_CYCLE",
                     "$.package.models[" + model.dbtUniqueId() + "].dependencies",
                     model.dbtUniqueId(),
-                    "Dependency cycle contains: " + String.join(" -> ", reachableCycles),
-                    "Break the dbt dependency cycle and regenerate the package"
+                    "模型之间存在循环依赖：" + String.join(" -> ", reachableCycles),
+                    "去掉 dbt 模型之间的循环依赖后重新生成模型包"
                 )
             );
         }
@@ -959,8 +961,8 @@ public class ModelSpecImportPreviewService {
                     "MODEL_IMPORT_DEPENDENCY_BLOCKED",
                     "$.package.models[" + model.dbtUniqueId() + "].dependencies",
                     model.dbtUniqueId(),
-                    "Canonical dependencies are not applicable: " + String.join(", ", blockedDependencies),
-                    "Resolve the upstream preview issues before applying this model"
+                    "依赖的上游模型无法导入：" + String.join(", ", blockedDependencies),
+                    "先解决上游模型的问题，再导入这个模型"
                 )
             );
         }
@@ -994,8 +996,11 @@ public class ModelSpecImportPreviewService {
             )
         );
         String expectedOwnership = canonical.modelSpecCommand().implementationMode().name();
+        // A node owned by another warehouse plan (another department's public layer) cannot be settled by a
+        // conflict choice: apply rejects both keeping and replacing it. Block it and name the owning department.
+        boolean ownedByOtherPlan = current != null && !plan.id().equals(current.planId());
         boolean ownershipConflict = current != null &&
-            (!plan.id().equals(current.planId()) || !expectedOwnership.equals(current.ownership()));
+            (ownedByOtherPlan || !expectedOwnership.equals(current.ownership()));
         addCanonicalIssues(model, canonical.issues(), issues);
         JsonNode proposedModelSpec = ModelImportClassificationFloor.incomingProjection(model, canonical.modelSpecProjection());
         JsonNode incomingModelSpec = proposedModelSpec;
@@ -1013,8 +1018,8 @@ public class ModelSpecImportPreviewService {
                         "MODEL_IMPORT_CURRENT_SNAPSHOT_MISSING",
                         "$.package.models[" + model.dbtUniqueId() + "]",
                         model.dbtUniqueId(),
-                        "The current mapped ModelSpec revision snapshot is unavailable",
-                        "Open the mapped model and repair its revision history before re-importing"
+                        "找不到该模型当前版本的记录",
+                        "打开对应模型修复版本记录后再重新导入"
                     )
                 );
             } else {
@@ -1046,8 +1051,8 @@ public class ModelSpecImportPreviewService {
                             "MODEL_IMPORT_" + reconciliation.reasonCode(),
                             "$.package.models[" + model.dbtUniqueId() + "]",
                             model.dbtUniqueId(),
-                            "The re-import cannot overwrite divergent or unbased model state",
-                            "Choose KEEP_CURRENT, ACCEPT_INCOMING, or CANCEL for this candidate"
+                            "平台上的模型已经改过，和导入包不一致，不能直接覆盖",
+                            "请在“冲突处理”中选择：保留当前、采用导入版本或取消该对象"
                         )
                     );
                 } else if (reconciliation.action() == DriftAction.BLOCKED_REMAP) {
@@ -1056,8 +1061,8 @@ public class ModelSpecImportPreviewService {
                             "MODEL_IMPORT_BLOCKED_REMAP",
                             "$.package.models[" + model.dbtUniqueId() + "]",
                             model.dbtUniqueId(),
-                            "The mapped ModelSpec revision changed after the accepted import checkpoint",
-                            "Revalidate the model mapping before applying this re-import"
+                            "上次导入之后，平台上的模型版本又有变化",
+                            "重新核对模型的对应关系后再导入"
                         )
                     );
                 }
@@ -1107,15 +1112,7 @@ public class ModelSpecImportPreviewService {
         !("PUBLISHED".equals(current.currentModelStatus()) && "DBT_MANAGED".equals(current.ownership())) &&
         (modelChanged || implementationChanged || effectiveSqlChanged || implementationMappingChanged);
         if (ownershipConflict) {
-            issues.add(
-                issue(
-                    "MODEL_IMPORT_NODE_ALREADY_OWNED",
-                    "$.package.models[" + model.dbtUniqueId() + "].dbtUniqueId",
-                    model.dbtUniqueId(),
-                    "The dbt uniqueId is already owned by another package or warehouse plan",
-                    "Import with the owning package and plan, or retire the conflicting ownership first"
-                )
-            );
+            issues.add(ownershipIssue(serverTenantId, model, plan, current, expectedOwnership, ownedByOtherPlan));
         }
         if (dimensionBoundaryConflict) {
             issues.add(
@@ -1123,8 +1120,8 @@ public class ModelSpecImportPreviewService {
                     "MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE",
                     "$.package.models[" + model.dbtUniqueId() + "].semantics.dimensionDefinitionCode",
                     model.dbtUniqueId(),
-                    "The existing model cannot replace its create-only dimension definition reference",
-                    "Retire the existing model or import with its currently pinned dimension definition"
+                    "已有模型绑定的维度定义不能更换",
+                    "先删除已有模型，或沿用它当前绑定的维度定义导入"
                 )
             );
         }
@@ -1134,8 +1131,8 @@ public class ModelSpecImportPreviewService {
                     "MODEL_IMPORT_MODEL_STATUS_READONLY",
                     "$.package.models[" + model.dbtUniqueId() + "]",
                     model.dbtUniqueId(),
-                    "The existing model is not DRAFT and cannot be changed by import",
-                    "Create a new draft revision or retire the existing model before importing changes"
+                    "已有模型不是草稿状态，导入不能直接修改它",
+                    "先为该模型新建草稿版本，或删除已有模型，再导入修改"
                 )
             );
         }
@@ -1156,7 +1153,7 @@ public class ModelSpecImportPreviewService {
         }
         List<PreviewIssue> orderedIssues = issues.stream().distinct().sorted(ISSUE_ORDER).toList();
         Action action;
-        if (archivedModel || (renamed && current == null)) {
+        if (archivedModel || ownedByOtherPlan || (renamed && current == null)) {
             action = BLOCKED;
         } else if (
             platformMaintainedConflict ||
@@ -1303,8 +1300,8 @@ public class ModelSpecImportPreviewService {
             issues.add(
                 issue("MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
                     "$.package.models[" + model.dbtUniqueId() + "].semantics.dimensionDefinitionCode", model.dbtUniqueId(),
-                    "DIMENSION models require a visible CURRENT dimension definition code",
-                    "Provide dimensionDefinitionCode and make the definition CURRENT in the mapped domain")
+                    "维度模型需要指定一个可见且已生效的维度定义编码",
+                    "填写维度定义编码（dimensionDefinitionCode），并在对应数据域中让该维度定义生效")
             );
             return null;
         }
@@ -1332,8 +1329,8 @@ public class ModelSpecImportPreviewService {
                 "MODEL_SPEC_DIMENSION_DEFINITION_REQUIRED",
                 "$.package.models[" + model.dbtUniqueId() + "].semantics.dimensionDefinitionCode",
                 model.dbtUniqueId(),
-                "The dimension definition is missing, invisible, or not CURRENT",
-                "Publish the definition in the mapped tenant/domain and retry preview"
+                "维度定义不存在、无权查看或尚未生效",
+                "在对应数据域中发布该维度定义后重新预览"
             )
         );
         return null;
@@ -1420,7 +1417,7 @@ public class ModelSpecImportPreviewService {
             issues.add(new PreviewIssue(
                 item.code(), draftOwnership ? Severity.WARNING : Severity.ERROR,
                 "$.package.models[" + model.dbtUniqueId() + "]." + item.field(), model.dbtUniqueId(), item.message(),
-                draftOwnership ? "可先创建草稿，稍后完善业务归属" : "Correct the canonical model metadata and regenerate the package"
+                draftOwnership ? "可先创建草稿，稍后完善业务归属" : "修正模型的元数据后重新生成模型包"
             ));
         });
     }
@@ -1538,9 +1535,9 @@ public class ModelSpecImportPreviewService {
                     "$.context.domainMappings." + mappingKey,
                     model.dbtUniqueId(),
                     matches.isEmpty()
-                        ? "No target domain matches the package domain code"
-                        : "The domain mapping is ambiguous in the current plan",
-                    "Choose one visible confirmed domain code in the import wizard"
+                        ? "没有与模型包数据域编码对应的数据域"
+                        : "当前数仓规划中有多个数据域都能对应上，无法确定",
+                    "在导入向导中选择一个可见且已确认的数据域"
                 )
             );
             return null;
@@ -1552,8 +1549,8 @@ public class ModelSpecImportPreviewService {
                     "MODEL_IMPORT_CONVERSION_BLOCKED",
                     "$.context.domainMappings." + mappingKey,
                     model.dbtUniqueId(),
-                    "The mapped target domain is not confirmed and available",
-                    "Confirm and revalidate the domain in the warehouse plan"
+                    "对应的数据域尚未确认或不可用",
+                    "在数仓规划中确认该数据域并重新校验"
                 )
             );
         }
@@ -1680,9 +1677,9 @@ public class ModelSpecImportPreviewService {
                         "$.context.sourceMappings." + relation.uniqueId(),
                         model.dbtUniqueId(),
                         matches.isEmpty()
-                            ? "No plan source binding matches relation " + relation.uniqueId()
-                            : "More than one plan source binding matches relation " + relation.uniqueId(),
-                        "Choose one visible confirmed source binding in the import wizard"
+                            ? "数仓规划中没有与这张来源表对应的来源登记：" + relation.uniqueId()
+                            : "数仓规划中有多个来源登记都能对应这张来源表：" + relation.uniqueId(),
+                        "在导入向导中选择一个可见且已确认的来源"
                     )
                 );
                 continue;
@@ -1702,8 +1699,8 @@ public class ModelSpecImportPreviewService {
                         "MODEL_IMPORT_SOURCE_NOT_CONFIRMED",
                         "$.context.sourceMappings." + relation.uniqueId(),
                         model.dbtUniqueId(),
-                        "The matched source is not CONFIRMED and AVAILABLE",
-                        "Confirm and revalidate the source in the warehouse plan"
+                        "对应的来源尚未确认或不可用",
+                        "在数仓规划中确认该来源并重新校验"
                     )
                 );
             } else if (binding.freshness() == SourceFreshness.STALE) {
@@ -1712,8 +1709,8 @@ public class ModelSpecImportPreviewService {
                         "MODEL_IMPORT_SOURCE_VERSION_STALE",
                         "$.context.sourceMappings." + relation.uniqueId(),
                         model.dbtUniqueId(),
-                        "The confirmed source version differs from the current resolved version",
-                        "Review the source change and explicitly reconfirm its current version"
+                        "来源确认时的版本与当前版本不一致",
+                        "查看来源的变化后重新确认当前版本"
                     )
                 );
             }
@@ -1737,8 +1734,8 @@ public class ModelSpecImportPreviewService {
                     "MODEL_IMPORT_SOURCE_OUTSIDE_EXECUTION_TARGET",
                     "$.context.sourceMappings",
                     model.dbtUniqueId(),
-                    "Source binding " + binding.bindingId() + " is not in the model execution target data source",
-                    "Ingest the table into the execution target database and map the source to that table"
+                    "来源登记 " + binding.bindingId() + " 不在模型执行目标的数据源中",
+                    "先把这张表接入到执行目标数据库，再把来源对应到这张表"
                 )
             );
         }
@@ -1768,11 +1765,12 @@ public class ModelSpecImportPreviewService {
                         "MODEL_IMPORT_CONVERSION_BLOCKED",
                         "$.package.models[" + model.dbtUniqueId() + "].dependencies",
                         model.dbtUniqueId(),
-                        "Dependency points from layer " +
+                        "依赖方向不对：" +
                         model.semantics().layer() +
-                        " to downstream layer " +
-                        upstream.semantics().layer(),
-                        "Restore upstream-to-downstream warehouse layer ordering"
+                        " 层的模型依赖了下游的 " +
+                        upstream.semantics().layer() +
+                        " 层",
+                        "按“上游层在前、下游层在后”的顺序调整模型依赖"
                     )
                 );
             }
@@ -1939,7 +1937,7 @@ public class ModelSpecImportPreviewService {
         if (actor == null || isBlank(actor.ownerId())) {
             throw new ModelSpecImportPreviewException(
                 "WAREHOUSE_PLAN_AUTHENTICATED_ACTOR_REQUIRED",
-                "An authenticated actor is required for model import preview",
+                "需要登录后才能预览导入",
                 ModelSpecImportPreviewContract.Kind.FORBIDDEN,
                 null
             );
@@ -2256,7 +2254,7 @@ public class ModelSpecImportPreviewService {
         if (!IMPORTABLE_LIFECYCLES.contains(plan.lifecycleStatus())) {
             throw new ModelSpecImportPreviewException(
                 "MODEL_IMPORT_CONVERSION_BLOCKED",
-                "Warehouse plan lifecycle does not allow model package import",
+                "当前数仓规划的状态不允许导入模型包",
                 UNPROCESSABLE,
                 Map.of("lifecycleStatus", plan.lifecycleStatus().name())
             );
@@ -2267,7 +2265,7 @@ public class ModelSpecImportPreviewService {
         try {
             return ModelPackageChecksum.sha256(objectMapper.writeValueAsBytes(canonicalize(value)));
         } catch (JsonProcessingException exception) {
-            throw new IllegalStateException("Model import preview cannot be canonicalized", exception);
+            throw new IllegalStateException("导入预览内容无法整理，请重新预览", exception);
         }
     }
 
@@ -2294,7 +2292,7 @@ public class ModelSpecImportPreviewService {
         try {
             return objectMapper.writeValueAsString(value);
         } catch (JsonProcessingException exception) {
-            throw new IllegalStateException("Model import preview snapshot cannot be serialized", exception);
+            throw new IllegalStateException("导入预览无法保存，请重新预览", exception);
         }
     }
 
@@ -2303,7 +2301,7 @@ public class ModelSpecImportPreviewService {
             CreateModelSpecCommand command = objectMapper.treeToValue(projection, CreateModelSpecCommand.class);
             return modelSpecSnapshotCodec.contentChecksum(command);
         } catch (JsonProcessingException | IllegalArgumentException exception) {
-            throw new IllegalStateException("Reconciled ModelSpec projection is invalid", exception);
+            throw new IllegalStateException("合并后的模型内容不正确，请重新预览", exception);
         }
     }
 
@@ -2458,6 +2456,52 @@ public class ModelSpecImportPreviewService {
         return Map.copyOf(result);
     }
 
+    private PreviewIssue ownershipIssue(
+        String serverTenantId,
+        PackageModel model,
+        PlanSnapshot plan,
+        ModelOwnershipSnapshot current,
+        String expectedOwnership,
+        boolean ownedByOtherPlan
+    ) {
+        String fieldPath = "$.package.models[" + model.dbtUniqueId() + "].dbtUniqueId";
+        if (!ownedByOtherPlan) {
+            return issue(
+                "MODEL_IMPORT_NODE_ALREADY_OWNED",
+                fieldPath,
+                model.dbtUniqueId(),
+                "平台上该模型的实现方式是“" + implementationModeLabel(current.ownership()) + "”，导入包要求“" +
+                implementationModeLabel(expectedOwnership) + "”，不能直接覆盖",
+                "请先在平台上删除该模型并重置导入记录，再重新导入"
+            );
+        }
+        String ownerDepartment = repository
+            .findPlan(serverTenantId, current.planId())
+            .map(PlanSnapshot::ownerDepartmentId)
+            .orElse(null);
+        String owner = departmentLabel(ownerDepartment);
+        String target = departmentLabel(plan.ownerDepartmentId());
+        return issue(
+            "MODEL_IMPORT_NODE_ALREADY_OWNED",
+            fieldPath,
+            model.dbtUniqueId(),
+            "该模型已归属“" + owner + "”的部门公共层，不能再导入到“" + target + "”",
+            "请在导入时把所属部门选为“" + owner + "”；如果要改由“" + target + "”维护，请先在“" + owner +
+            "”删除这些模型并重置导入记录，再重新导入"
+        );
+    }
+
+    private String departmentLabel(String departmentCode) {
+        if (departmentNames != null) return departmentNames.label(departmentCode);
+        return departmentCode == null || departmentCode.isBlank() ? "其他部门" : "部门 " + departmentCode.trim();
+    }
+
+    private static String implementationModeLabel(String mode) {
+        if ("DBT_MANAGED".equals(mode)) return "dbt 代码维护";
+        if ("DESIGNER_GENERATED".equals(mode)) return "平台设计生成";
+        return mode == null || mode.isBlank() ? "未知" : mode;
+    }
+
     private static PreviewIssue issue(
         String code,
         String fieldPath,
@@ -2469,11 +2513,11 @@ public class ModelSpecImportPreviewService {
     }
 
     private static String safeMessage(String value) {
-        return isBlank(value) ? "Model import preview validation failed" : value.trim();
+        return isBlank(value) ? "导入预览校验未通过" : value.trim();
     }
 
     private static String safeRecovery(String value) {
-        return isBlank(value) ? "Review the import context and retry preview" : value.trim();
+        return isBlank(value) ? "检查导入设置后重新预览" : value.trim();
     }
 
     private static ModelSpecImportPreviewException badRequest(String code, String message, Object details) {
@@ -2483,7 +2527,7 @@ public class ModelSpecImportPreviewService {
     private static ModelSpecImportPreviewException notFound() {
         return new ModelSpecImportPreviewException(
             "MODEL_IMPORT_PREVIEW_NOT_FOUND",
-            "Model import preview was not found",
+            "找不到该导入预览",
             NOT_FOUND,
             null
         );

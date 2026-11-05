@@ -106,7 +106,7 @@ public class ModelSpecImportApplyPreflightService {
         JsonNode context = tree(stored.contextSnapshotJson());
         PlanSnapshot plan = previewRepository
             .findPlan(tenantId, stored.planId())
-            .orElseThrow(() -> stale("Warehouse plan no longer exists"));
+            .orElseThrow(() -> stale("数仓规划已不存在，请重新预览"));
         requirePlanSnapshot(plan, context.path("plan"));
         requireDomainSnapshot(tenantId, plan.id(), context.path("domains"));
         requireSourceSnapshot(tenantId, plan.id(), context.path("sources"));
@@ -116,7 +116,7 @@ public class ModelSpecImportApplyPreflightService {
         stored.applyPlan().candidates().forEach(candidate -> candidates.put(candidate.dbtUniqueId(), candidate));
         candidates.replaceAll((uniqueId, candidate) -> resolveConflict(candidate, resolutions.get(uniqueId)));
         if (resolutions.keySet().stream().anyMatch(uniqueId -> !candidates.containsKey(uniqueId))) {
-            throw badRequest("MODEL_IMPORT_CONFLICT_RESOLUTION_INVALID", "Conflict resolution identifies an unknown candidate");
+            throw badRequest("MODEL_IMPORT_CONFLICT_RESOLUTION_INVALID", "冲突处理指向了不存在的导入对象");
         }
         Map<String, Set<String>> dependencies = mergeDependencies(
             dependencies(candidates),
@@ -127,7 +127,7 @@ public class ModelSpecImportApplyPreflightService {
         if (retrySource == null) {
             selected = normalized(requestedUniqueIds);
             if (selected.isEmpty()) {
-                throw badRequest("MODEL_IMPORT_SELECTION_REQUIRED", "selectedUniqueIds must contain at least one candidate");
+                throw badRequest("MODEL_IMPORT_SELECTION_REQUIRED", "请至少选择一个要导入的模型");
             }
             closure = closure(selected, candidates, dependencies, stored.applyPlan().topology());
         } else {
@@ -146,7 +146,7 @@ public class ModelSpecImportApplyPreflightService {
                 .forEach(unresolved::add);
             closure = retryClosure(selected, unresolved, dependencies, stored.applyPlan().topology());
             if (selected.isEmpty() || closure.isEmpty()) {
-                throw conflict("MODEL_IMPORT_RETRY_NOT_AVAILABLE", "The latest apply attempt has no unresolved candidates");
+                throw conflict("MODEL_IMPORT_RETRY_NOT_AVAILABLE", "上次导入没有需要重试的对象");
             }
         }
         Set<String> factsToValidate = new LinkedHashSet<>(closure);
@@ -178,19 +178,19 @@ public class ModelSpecImportApplyPreflightService {
 
     private void requireStoredIntegrity(StoredApplyPlan stored, String previewHash, Instant now) {
         if (stored == null) {
-            throw stale("Stored apply plan is unavailable or its checksum is invalid");
+            throw stale("保存的导入计划不可用或已损坏，请重新预览");
         }
         if (stored.expiresAt() == null || !stored.expiresAt().isAfter(now)) {
-            throw stale("Model import preview has expired");
+            throw stale("导入预览已过期，请重新预览");
         }
         if (stored.status() != RunStatus.PREVIEWED) {
-            throw conflict("MODEL_IMPORT_CONVERSION_BLOCKED", "Only a PREVIEWED run can be applied");
+            throw conflict("MODEL_IMPORT_CONVERSION_BLOCKED", "只有预览完成的导入才能应用");
         }
         if (!Objects.equals(stored.previewHash(), previewHash)) {
-            throw stale("Model import preview hash no longer matches");
+            throw stale("导入预览已变化，请重新预览");
         }
         if (!payloadCodec.isValid(stored.applyPayloadJson(), stored.applyPayloadChecksum())) {
-            throw stale("Stored apply payload checksum no longer matches");
+            throw stale("保存的导入内容已变化，请重新预览");
         }
     }
 
@@ -203,7 +203,7 @@ public class ModelSpecImportApplyPreflightService {
             current.businessScopeVersion() != expected.path("businessScopeVersion").asInt() ||
             current.sourcesVersion() != expected.path("sourcesVersion").asInt()
         ) {
-            throw stale("Warehouse plan status or version changed after preview");
+            throw stale("预览之后数仓规划的状态或版本有变化，请重新预览");
         }
     }
 
@@ -218,7 +218,7 @@ public class ModelSpecImportApplyPreflightService {
                 !Objects.equals(value.confirmationStatus(), node.path("confirmationStatus").asText()) ||
                 !sameInstant(value.lastValidatedAt(), node.path("lastValidatedAt").asText(null))
             ) {
-                throw stale("Platform data domain dictionary changed after preview");
+                throw stale("预览之后平台数据域有变化，请重新预览");
             }
         }
     }
@@ -236,7 +236,7 @@ public class ModelSpecImportApplyPreflightService {
                 !Objects.equals(value.savedResolutionStatus(), node.path("resolutionStatus").asText()) ||
                 !sameInstant(value.lastValidatedAt(), node.path("lastValidatedAt").asText(null))
             ) {
-                throw stale("Source binding status or version changed after preview");
+                throw stale("预览之后来源登记的状态或版本有变化，请重新预览");
             }
         }
     }
@@ -267,7 +267,7 @@ public class ModelSpecImportApplyPreflightService {
                 continue;
             }
             if ("BLOCKED".equals(candidate.action()) || "CONFLICT".equals(candidate.action())) {
-                throw conflict("MODEL_IMPORT_CONVERSION_BLOCKED", "A selected candidate is not applicable");
+                throw conflict("MODEL_IMPORT_CONVERSION_BLOCKED", "所选对象中有不能导入的模型，请取消勾选后再导入");
             }
             ModelOwnershipSnapshot current = previewRepository.findOwnership(tenantId, projectKey, uniqueId).orElse(null);
             // S106 F5-T03: a rename candidate is owned under its former id until its apply moves the identity.
@@ -280,7 +280,7 @@ public class ModelSpecImportApplyPreflightService {
                     "该模型已归属其他部门公共层，请在模型所属部门重新生成导入预览。");
             }
             if (current != null && !Objects.equals(current.maintainedBy(), ModelImportMaintenanceExpectation.expected(candidate))) {
-                throw stale("Model maintenance changed after preview");
+                throw stale("预览之后模型的维护方式有变化，请重新预览");
             }
             if (current != null && "ARCHIVED".equals(current.currentModelStatus())) {
                 throw conflict("MODEL_IMPORT_MODEL_ARCHIVED", "模型已删除或归档，请重置导入记录后重新预览。");
@@ -291,7 +291,7 @@ public class ModelSpecImportApplyPreflightService {
             }
             if (candidate.expectedModelRevision() == 0) {
                 if (current != null) {
-                    throw stale("A selected dbt node acquired an owner after preview");
+                    throw stale("预览之后所选模型已被其他导入占用，请重新预览");
                 }
                 continue;
             }
@@ -305,7 +305,7 @@ public class ModelSpecImportApplyPreflightService {
                 current.implementationRevision() != candidate.expectedImplementationRevision() ||
                 !Objects.equals(current.currentImplementationChecksum(), candidate.expectedImplementationChecksum())
             ) {
-                throw stale("Model or implementation CAS facts changed after preview");
+                throw stale("预览之后模型或实现已被修改，请重新预览");
             }
         }
     }
@@ -331,7 +331,7 @@ public class ModelSpecImportApplyPreflightService {
         if (!conflict && resolution != null) {
             throw badRequest(
                 "MODEL_IMPORT_CONFLICT_RESOLUTION_INVALID",
-                "Conflict resolution can be supplied only for a conflicting candidate"
+                "只有存在冲突的对象才能选择冲突处理方式"
             );
         }
         if (!conflict || resolution == null) return candidate;
@@ -378,7 +378,7 @@ public class ModelSpecImportApplyPreflightService {
             !Objects.equals(current.implementationRevision(), appliedDependency.implementationRevision()) ||
             !Objects.equals(current.currentImplementationChecksum(), appliedDependency.implementationChecksum())
         ) {
-            throw stale("A previously applied dependency changed before retry");
+            throw stale("重试前，之前已导入的上游模型有变化，请重新预览");
         }
     }
 
@@ -406,7 +406,7 @@ public class ModelSpecImportApplyPreflightService {
         LinkedHashSet<String> result = new LinkedHashSet<>();
         for (String uniqueId : selected) {
             if (!candidates.containsKey(uniqueId)) {
-                throw conflict("MODEL_IMPORT_DEPENDENCY_MISSING", "Selected candidate is not present in the frozen preview");
+                throw conflict("MODEL_IMPORT_DEPENDENCY_MISSING", "所选对象不在本次预览中，请重新预览");
             }
             collect(uniqueId, candidates, dependencies, result);
         }
@@ -456,7 +456,7 @@ public class ModelSpecImportApplyPreflightService {
         try {
             return objectMapper.readTree(json);
         } catch (JsonProcessingException exception) {
-            throw stale("Stored model import preview JSON is invalid");
+            throw stale("保存的导入预览已损坏，请重新预览");
         }
     }
 

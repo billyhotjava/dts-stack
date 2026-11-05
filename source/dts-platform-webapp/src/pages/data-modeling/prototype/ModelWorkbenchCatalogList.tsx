@@ -16,6 +16,7 @@ import { ModelBuildSummaryCell, ModelPublishedSummaryCell } from "./ModelWorkben
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 import type { ModelCreateKind } from "./services/modelWorkbenchService";
 import { useModelAccess } from "./useModelingAccess";
+import { planDepartmentOptionLabel, useModelPlanDepartments } from "./useModelPlanDepartments";
 import "./modeling-workbench.css";
 
 const MODEL_TYPE_LABEL: Record<string, string> = {
@@ -106,6 +107,7 @@ export function ModelWorkbenchCatalogList({
 	const [createOpen, setCreateOpen] = useState(false);
 	const [query, setQuery] = useState("");
 	const [domainFilter, setDomainFilter] = useState("");
+	const [planFilter, setPlanFilter] = useState("");
 	const [typeFilter, setTypeFilter] = useState<ModelWorkbenchCatalogEntry["objectType"] | "">("");
 	const [layerFilter, setLayerFilter] = useState<ModelSpecLayer | "">("");
 	const [statusFilter, setStatusFilter] = useState("");
@@ -122,6 +124,24 @@ export function ModelWorkbenchCatalogList({
 	}>({ identity: "", data: new Map(), loading: false });
 	const [runningRefreshTick, setRunningRefreshTick] = useState(0);
 	const domainById = useMemo(() => new Map(domains.map((domain) => [domain.id, domain.name])), [domains]);
+	const planDepartments = useModelPlanDepartments();
+	// 只有能看到多个部门（所级账号）时才显示“所属部门”，部门账号只看到本部门，不必多一列。
+	const planOptions = useMemo(
+		() =>
+			Array.from(planDepartments.values()).sort((a, b) =>
+				planDepartmentOptionLabel(a).localeCompare(planDepartmentOptionLabel(b), "zh-CN"),
+			),
+		[planDepartments],
+	);
+	const showDepartments =
+		scopePlanId === undefined && new Set(planOptions.map((entry) => entry.departmentCode)).size > 1;
+	const departmentOf = useCallback(
+		(planId: string) => {
+			const entry = planDepartments.get(planId);
+			return entry ? planDepartmentOptionLabel(entry) : planId ? "未知部门" : "未归属规划";
+		},
+		[planDepartments],
+	);
 	const modelById = useMemo(() => new Map(models.map((model) => [model.id, model])), [models]);
 	const dimensionById = useMemo(() => new Map(dimensions.map((dimension) => [dimension.id, dimension])), [dimensions]);
 	const statusOptions = useMemo(
@@ -185,6 +205,7 @@ export function ModelWorkbenchCatalogList({
 		() =>
 			allLocalRows.filter((row) => {
 				if (!statusFilter && row.status === "ARCHIVED") return false;
+				if (planFilter && row.objectType !== "DIMENSION_DEFINITION" && row.planId !== planFilter) return false;
 				if (domainFilter && row.domainId !== domainFilter) return false;
 				if (typeFilter && row.objectType !== typeFilter) return false;
 				if (layerFilter && row.layer !== layerFilter) return false;
@@ -195,11 +216,11 @@ export function ModelWorkbenchCatalogList({
 					.toLowerCase()
 					.includes(normalized);
 			}),
-		[allLocalRows, domainById, domainFilter, layerFilter, normalized, statusFilter, typeFilter],
+		[allLocalRows, domainById, domainFilter, layerFilter, normalized, planFilter, statusFilter, typeFilter],
 	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each filter change intentionally resets server paging.
-	useEffect(() => setPage(1), [domainFilter, layerFilter, normalized, statusFilter, typeFilter]);
+	useEffect(() => setPage(1), [domainFilter, layerFilter, normalized, planFilter, statusFilter, typeFilter]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refresh delivery results without resetting list state.
 	useEffect(() => {
@@ -216,7 +237,7 @@ export function ModelWorkbenchCatalogList({
 			page: page - 1,
 			size: pageSize,
 			query: query.trim() || undefined,
-			planId: scopePlanId || undefined,
+			planId: scopePlanId || planFilter || undefined,
 			domainId: domainFilter || undefined,
 			objectType: typeFilter || undefined,
 			layer: layerFilter || undefined,
@@ -238,7 +259,7 @@ export function ModelWorkbenchCatalogList({
 		return () => {
 			active = false;
 		};
-	}, [domainFilter, layerFilter, page, pageSize, query, scopePlanId, statusFilter, typeFilter, refreshKey]);
+	}, [domainFilter, layerFilter, page, pageSize, planFilter, query, scopePlanId, statusFilter, typeFilter, refreshKey]);
 
 	const serverRows = useMemo<CatalogRow[]>(
 		() =>
@@ -351,7 +372,12 @@ export function ModelWorkbenchCatalogList({
 	const pageCount = Math.max(1, useLocalRows ? localPageCount : catalogPage?.totalPages || 0);
 	const currentPage = Math.min(page, pageCount);
 	const selectedModels = models.filter((model) => selectedIds.has(model.id));
-	const selectedPlanId = selectedModels[0]?.planId || "";
+	// 批量操作只能针对同一个规划（部门）的模型；没有规划的模型自成一组，不能和有规划的混选。
+	const selectedPlanKey = selectedModels.length ? selectedModels[0].planId || "" : null;
+	const samePlanAsSelection = useCallback(
+		(model: ModelSpecView) => selectedPlanKey === null || (model.planId || "") === selectedPlanKey,
+		[selectedPlanKey],
+	);
 	const pageSelectableModels = pageRows
 		.map((row) => row.model)
 		.filter((model): model is ModelSpecView =>
@@ -360,7 +386,7 @@ export function ModelWorkbenchCatalogList({
 					canMaintain &&
 					model.status !== "ARCHIVED" &&
 					model.compatibilityMode === "CANONICAL" &&
-					(!selectedPlanId || selectedPlanId === model.planId),
+					samePlanAsSelection(model),
 			),
 		);
 	const allPageModelsSelected =
@@ -375,21 +401,21 @@ export function ModelWorkbenchCatalogList({
 			setSelectedIds((current) => {
 				const next = new Set(current);
 				if (next.has(model.id)) next.delete(model.id);
-				else if ((!selectedPlanId || selectedPlanId === model.planId) && next.size < 100) next.add(model.id);
+				else if (samePlanAsSelection(model) && next.size < 100) next.add(model.id);
 				return next;
 			});
 		},
-		[selectedPlanId],
+		[samePlanAsSelection],
 	);
 	const toggleCurrentPage = () => {
 		setSelectedIds((current) => {
 			const next = new Set(current);
 			if (allPageModelsSelected) pageSelectableModels.forEach((model) => next.delete(model.id));
 			else {
-				const planId = selectedPlanId || pageSelectableModels[0]?.planId;
+				const planKey = selectedPlanKey ?? (pageSelectableModels[0]?.planId || "");
 				for (const model of pageSelectableModels) {
 					if (next.size >= 100) break;
-					if (model.planId === planId) next.add(model.id);
+					if ((model.planId || "") === planKey) next.add(model.id);
 				}
 			}
 			return next;
@@ -407,17 +433,19 @@ export function ModelWorkbenchCatalogList({
 					const model = row.model;
 					if (!model) return <span className="dmx-table-muted">—</span>;
 					const selected = selectedIds.has(model.id);
-					const selectable = Boolean(
-						canMaintain &&
-							model.compatibilityMode === "CANONICAL" &&
-							(!selectedPlanId || selectedPlanId === model.planId),
-					);
+					const otherPlan = !selected && !samePlanAsSelection(model);
+					const selectable = Boolean(canMaintain && model.compatibilityMode === "CANONICAL" && !otherPlan);
 					return (
 						<input
 							aria-label={`选择 ${row.name}`}
 							checked={selected}
 							disabled={!selectable || (!selected && selectedIds.size >= 100)}
 							onChange={() => toggleModel(model)}
+							title={
+								otherPlan
+									? `只能批量选择同一部门的模型；已选模型属于“${departmentOf(selectedPlanKey || "")}”`
+									: undefined
+							}
 							type="checkbox"
 						/>
 					);
@@ -440,6 +468,16 @@ export function ModelWorkbenchCatalogList({
 				dataIndex: "domainId",
 				render: (value: string) => domainById.get(value) || "未归属",
 			},
+			...(showDepartments
+				? [
+						{
+							title: "所属部门",
+							key: "department",
+							render: (_: unknown, row: CatalogRow) =>
+								row.objectType === "DIMENSION_DEFINITION" ? "各部门共用" : departmentOf(row.planId),
+						},
+					]
+				: []),
 			{
 				title: "当前设计版本",
 				key: "design-revision",
@@ -570,7 +608,10 @@ export function ModelWorkbenchCatalogList({
 			onRemoveDimension,
 			onRemoveModel,
 			selectedIds,
-			selectedPlanId,
+			selectedPlanKey,
+			samePlanAsSelection,
+			departmentOf,
+			showDepartments,
 			toggleModel,
 		],
 	);
@@ -602,6 +643,20 @@ export function ModelWorkbenchCatalogList({
 					/>
 				</label>
 				<fieldset className="dmx-model-list-filters" aria-label="模型组合筛选">
+					{showDepartments ? (
+						<select
+							aria-label="按所属部门筛选"
+							onChange={(event) => setPlanFilter(event.target.value)}
+							value={planFilter}
+						>
+							<option value="">全部部门</option>
+							{planOptions.map((entry) => (
+								<option key={entry.planId} value={entry.planId}>
+									{planDepartmentOptionLabel(entry)}
+								</option>
+							))}
+						</select>
+					) : null}
 					<select
 						aria-label="按数据域筛选"
 						onChange={(event) => setDomainFilter(event.target.value)}

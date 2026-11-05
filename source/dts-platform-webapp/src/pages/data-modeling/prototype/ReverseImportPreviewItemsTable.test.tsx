@@ -129,4 +129,36 @@ describe("preview domain and layer filters", () => {
 		expect(rows()).toHaveLength(0);
 		expect(document.querySelector('input[aria-label="筛选模型"]')).not.toBeNull();
 	});
+
+	it("shows actions, conversion modes and issues in Chinese with the code only in brackets", () => {
+		render([
+			item("created", "finance", "DWD", "CREATE"),
+			{
+				...item("owned", "finance"),
+				action: "BLOCKED",
+				conversionMode: "BLOCKED",
+				issues: [
+					{
+						code: "MODEL_IMPORT_NODE_ALREADY_OWNED",
+						severity: "ERROR",
+						fieldPath: "$.package.models[owned].dbtUniqueId",
+						modelUniqueId: "owned",
+						message: "该模型已归属“信息部”的部门公共层，不能再导入到“规划部”",
+						recoveryAction: "请在导入时把所属部门选为“信息部”",
+					},
+				],
+			},
+		]);
+		const [created, owned] = rows();
+		expect(created).toContain("新建");
+		expect(created).toContain("dbt 代码");
+		expect(created).not.toContain("CREATE");
+		expect(owned).toContain("不能导入");
+		expect(owned).toContain(
+			"该模型已归属“信息部”的部门公共层，不能再导入到“规划部”；处理建议：请在导入时把所属部门选为“信息部”（MODEL_IMPORT_NODE_ALREADY_OWNED）",
+		);
+		expect(owned).not.toContain("UNKNOWN");
+		expect(owned).not.toContain("GENERAL");
+		expect(owned).not.toContain("采用导入版本");
+	});
 });

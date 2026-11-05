@@ -22,6 +22,7 @@ import {
 	previewScopeOptions,
 } from "./ReverseImportPreviewScope";
 import { ReverseImportSqlComparison } from "./ReverseImportSqlComparison";
+import { importActionLabel, importConversionModeLabel } from "./ReverseImportLabels";
 import { issueText } from "./ReverseModelingIssueText";
 
 export function PreviewItemsTable({
@@ -81,11 +82,15 @@ export function PreviewItemsTable({
 				key: "action",
 				render: (_, { item }) => (
 					<Status tone={item.action === "BLOCKED" ? "danger" : item.action === "CONFLICT" ? "warning" : "info"}>
-						{item.action}
+						{importActionLabel(item.action)}
 					</Status>
 				),
 			},
-			{ title: "转换模式", key: "conversionMode", render: (_, { item }) => item.conversionMode },
+			{
+				title: "转换模式",
+				key: "conversionMode",
+				render: (_, { item }) => importConversionModeLabel(item.conversionMode),
+			},
 			{
 				title: "变化",
 				key: "changes",
@@ -181,7 +186,9 @@ export function PreviewItemsTable({
 		({ item }) => [
 			item.dbtUniqueId,
 			item.action,
+			importActionLabel(item.action),
 			item.conversionMode,
+			importConversionModeLabel(item.conversionMode),
 			typeof item.proposedModelSpec?.businessName === "string" ? item.proposedModelSpec.businessName : "",
 			previewScopeLabels(item, domains).domain,
 			previewScopeLabels(item, domains).layer,

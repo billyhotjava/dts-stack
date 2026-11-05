@@ -2156,11 +2156,21 @@ class ModelSpecImportPreviewServiceTest {
     @Test
     void foreignPublicLayerOwnershipDoesNotInventAMissingMergeBaseOrDimensionReplacement() {
         ModelPackage modelPackage = prepareOwnedDimensionReimport(true, true);
+        UUID foreignPlanId = repository.findOwnership(TENANT, "pjm", "model.pjm.budget").orElseThrow().planId();
+        when(repository.findPlan(TENANT, foreignPlanId)).thenReturn(Optional.of(new PlanSnapshot(
+            foreignPlanId, TENANT, "wp_other", "部门公共层", null, null, "actor-9", "dept-9",
+            OnboardingMode.BUSINESS_FIRST, LifecycleStatus.DESIGNING, 1, 1, 1)));
         var response = service.preview(request(modelPackage));
         assertThat(response.items()).singleElement().satisfies(item -> {
-            assertThat(item.action()).isEqualTo(Action.CONFLICT);
+            // Apply rejects keeping and replacing a node owned by another department, so no conflict choice is offered.
+            assertThat(item.action()).isEqualTo(Action.BLOCKED);
             assertThat(item.issues()).extracting("code").contains("MODEL_IMPORT_NODE_ALREADY_OWNED")
                 .doesNotContain("MODEL_IMPORT_BASE_CHECKPOINT_MISSING", "MODEL_IMPORT_DIMENSION_DEFINITION_IMMUTABLE");
+            assertThat(item.issues()).filteredOn(issue -> issue.code().equals("MODEL_IMPORT_NODE_ALREADY_OWNED"))
+                .singleElement().satisfies(issue -> {
+                    assertThat(issue.message()).isEqualTo("该模型已归属“部门 dept-9”的部门公共层，不能再导入到“部门 dept-1”");
+                    assertThat(issue.recoveryAction()).startsWith("请在导入时把所属部门选为“部门 dept-9”");
+                });
         });
         verify(repository, org.mockito.Mockito.never()).findLatestMergeCheckpoint(
             any(), any(), any(), any(), any(), any());
