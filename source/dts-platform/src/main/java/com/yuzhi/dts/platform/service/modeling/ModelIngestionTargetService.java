@@ -60,6 +60,7 @@ public class ModelIngestionTargetService {
     private OdsTargetSchemaInspector schemas;
 
     private Target current(String tenant, UUID id, String environment, ModelSpecContract.ModelSpecView model, UUID boundCandidateId) {
+        if (model.status() == ModelSpecContract.ModelStatus.ARCHIVED) throw failure("MODEL_INGESTION_TARGET_ARCHIVED",Kind.CONFLICT);
         if (rebuilds!=null && rebuilds.active(tenant,id)) throw failure("ODS_TARGET_REBUILDING",Kind.CONFLICT);
         if (environment == null || environment.isBlank()) throw failure("MODEL_INGESTION_TARGET_INVALID", Kind.BAD_REQUEST);
         if (model.modelType() != ModelSpecContract.ModelType.SOURCE || model.layer() != ModelSpecContract.Layer.ODS) {

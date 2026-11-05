@@ -117,6 +117,19 @@ class ModelIngestionTargetServiceTest {
                 error -> assertThat(error.kind()).isEqualTo(ModelReleaseCandidateException.Kind.CONFLICT));
     }
 
+    @Test
+    void executionRejectsAnArchivedModelEvenWhenAllSavedBindingPinsStillMatch() {
+        var fixture = new BoundTargetFixture();
+        assertThat(fixture.service.validateForExecution("tenant", fixture.binding)).isEqualTo(fixture.binding);
+        when(fixture.model.status()).thenReturn(ModelSpecContract.ModelStatus.ARCHIVED);
+        clearInvocations(fixture.candidates);
+
+        assertThatThrownBy(() -> fixture.service.validateForExecution("tenant", fixture.binding))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                error -> assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_ARCHIVED"));
+        verifyNoInteractions(fixture.candidates);
+    }
+
     /** The physical table and model pins are unchanged; only a later release identity differs. */
     private static final class BoundTargetFixture {
         final UUID id = UUID.randomUUID();
@@ -126,13 +139,13 @@ class ModelIngestionTargetServiceTest {
         final UUID runGroup = UUID.randomUUID();
         final UUID sourceId = UUID.randomUUID();
         final ModelReleaseCandidateRepository candidates = mock(ModelReleaseCandidateRepository.class);
+        final ModelSpecContract.ModelSpecView model = mock(ModelSpecContract.ModelSpecView.class);
         final ModelIngestionTargetService service;
         final ModelIngestionTargetService.Target binding;
 
         BoundTargetFixture() {
             var models = mock(ModelSpecApplicationService.class);
             var snapshots = mock(ModelSpecReader.class);
-            var model = mock(ModelSpecContract.ModelSpecView.class);
             var implementation = mock(ModelLifecycleContract.ImplementationView.class);
             var implementations = mock(ModelLifecycleRepository.class);
             var evidence = mock(CandidatePublicationEvidenceRepository.class);
