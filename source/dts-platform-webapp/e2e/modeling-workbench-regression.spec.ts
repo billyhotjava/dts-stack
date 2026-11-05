@@ -715,7 +715,7 @@ async function installGlobalCatalogFixture(page: Page) {
 		});
 		if (path === "/api/modeling/authorization")
 			return send({
-				canModel: true, canSelectDepartment: true, departmentCode: "PATENT",
+				canModel: true, canSelectDepartment: false, departmentCode: "PATENT",
 				departments: [{ code: "PATENT", name: "专利部门" }, { code: "FINANCE", name: "财务部门" }],
 			});
 		if (path === "/api/modeling/model-specs/creation-context")
@@ -731,6 +731,7 @@ async function installGlobalCatalogFixture(page: Page) {
 		if (path === "/api/catalog/domains/tree") return send(domains);
 		if (path === "/api/catalog/domains") return send({ content: domains, totalElements: domains.length });
 		if (path === "/api/modeling/dimension-definitions") return send([]);
+		if (path === "/api/modeling/model-specs/workbench-summaries") return send([]);
 		if (/\/warehouse-plans\/[^/]+\/baseline\/sources$/.test(path)) return send({ bindings: [], totalPages: 0 });
 		if (path === "/api/modeling/model-specs" || path === "/api/modeling/model-specs/workbench") {
 			const selected = models.filter((model) =>
@@ -758,7 +759,6 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
 		const fixture = await installGlobalCatalogFixture(page);
 		try {
 			await page.goto("/#/data-modeling/dimensions/workbench");
-			await page.getByRole("button", { name: "列表管理", exact: true }).click();
 			const list = page.getByRole("region", { name: "模型列表管理" });
 			await expect(list.getByText(fixture.models[0].name, { exact: true })).toBeVisible();
 			await expect(list.getByText(fixture.models[1].name, { exact: true })).toBeVisible();
