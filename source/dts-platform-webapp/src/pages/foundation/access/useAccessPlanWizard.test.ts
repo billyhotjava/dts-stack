@@ -37,6 +37,7 @@ vi.mock("@/api/platformApi", async (importOriginal) => {
 	return { ...actual, createIngestionTask: mocks.createTask };
 });
 
+import { ModelTargetColumnsError } from "./shared/modelTargetFileColumns";
 import {
 	loadAccessPlanBootstrap,
 	loadAccessPlanEdit,
@@ -88,6 +89,13 @@ describe("resolveUserClassificationRank", () => {
 });
 
 describe("safeAccessPlanErrorMessage", () => {
+	it("shows the model table field mismatch as written", () => {
+		const error = new ModelTargetColumnsError(["字段 seq_no 的类型 double 不能写入模型字段类型 varchar(500)"]);
+		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
+			"文件字段与绑定的模型表不一致：字段 seq_no 的类型 double 不能写入模型字段类型 varchar(500)。请返回上一步核对字段名称和类型。",
+		);
+	});
+
 	it("uses data classification wording for safe current and legacy file validation errors", () => {
 		for (const message of [
 			"请选择有效的数据密级",

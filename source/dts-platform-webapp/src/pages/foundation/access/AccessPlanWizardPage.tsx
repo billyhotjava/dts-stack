@@ -13,6 +13,11 @@ import { DatabaseAccessStep } from "./DatabaseAccessStep";
 import { FileAccessStep } from "./FileAccessStep";
 import { LandingScheduleStep } from "./LandingScheduleStep";
 import { validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
+import {
+	alignFileColumnsToModelTarget,
+	ModelTargetColumnsError,
+	modelTargetColumnIssues,
+} from "./shared/modelTargetFileColumns";
 import { safeAccessPlanErrorMessage, useAccessPlanWizard } from "./useAccessPlanWizard";
 
 const STEP_ITEMS = [
@@ -99,6 +104,11 @@ export default function AccessPlanWizardPage() {
 				}
 			}
 			return;
+		}
+		if (kind === "file" && values.modelTarget) {
+			// Same rule the ingestion run enforces; stop here instead of failing the first run.
+			const issues = modelTargetColumnIssues(wizard.fileUploadResult?.columns || [], values.modelTarget);
+			if (issues.length) throw new ModelTargetColumnsError(issues);
 		}
 		const fields: Array<keyof AccessPlanFormValues> = ["targetDataSourceId", "scheduleType"];
 		if (values.scheduleType === "cron") fields.push("scheduleCron");
@@ -289,6 +299,14 @@ export default function AccessPlanWizardPage() {
 									editing={editId !== undefined}
 									targetDataSources={wizard.targetDataSources}
 									defaultDestination={wizard.defaultDestination}
+									onModelTargetBound={(target) => {
+										const file = wizard.fileUploadResult;
+										if (file)
+											wizard.setFileUploadResult({
+												...file,
+												columns: alignFileColumnsToModelTarget(file.columns, target),
+											});
+									}}
 								/>
 								<AccessPlanReviewStep
 									kind={kind}

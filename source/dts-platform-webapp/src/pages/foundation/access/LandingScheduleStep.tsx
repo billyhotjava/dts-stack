@@ -2,6 +2,7 @@ import { ModelTargetBindingPicker } from "./ModelTargetBindingPicker";
 import { Alert, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
 import type { DefaultDestinationStatus } from "@/api/ingestion";
+import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import type { AccessKind, AccessPlanFormValues } from "./accessPlan.types";
 
@@ -11,9 +12,10 @@ type Props = {
 	editing: boolean;
 	targetDataSources: InfraDataSource[];
 	defaultDestination: DefaultDestinationStatus | null;
+	onModelTargetBound?: (target: ModelIngestionTarget) => void;
 };
 
-export function LandingScheduleStep({ form, kind, targetDataSources, defaultDestination }: Props) {
+export function LandingScheduleStep({ form, kind, targetDataSources, defaultDestination, onModelTargetBound }: Props) {
 	const modelTarget = Form.useWatch("modelTarget", form);
 	const scheduleType = Form.useWatch("scheduleType", form) || "manual";
 	const syncMode = Form.useWatch("syncMode", form) || "full_refresh";
@@ -37,7 +39,7 @@ export function LandingScheduleStep({ form, kind, targetDataSources, defaultDest
 					.filter(Boolean)
 					.join(" · ")}
 			/>
-			<ModelTargetBindingPicker form={form} />
+			<ModelTargetBindingPicker form={form} onBound={onModelTargetBound} />
 			{kind !== "file" ? (
 				<Form.Item
 					name="targetDataSourceId"

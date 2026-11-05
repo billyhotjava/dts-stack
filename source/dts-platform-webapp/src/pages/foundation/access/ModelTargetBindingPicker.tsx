@@ -1,12 +1,19 @@
 import { Alert, Button, Form, Select } from "antd";
 import type { FormInstance } from "antd/es/form";
 import { useEffect, useRef, useState } from "react";
-import { getModelIngestionTarget } from "@/api/modelIngestionTargetApi";
+import { getModelIngestionTarget, type ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
 import { listModelSpecs } from "@/api/modelSpecApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 function BindingValue(_props: { value?: unknown; onChange?: unknown }) { return null; }
-export function ModelTargetBindingPicker({ form }: { form: FormInstance<AccessPlanFormValues> }) {
+export function ModelTargetBindingPicker({
+	form,
+	onBound,
+}: {
+	form: FormInstance<AccessPlanFormValues>;
+	/** Called once the bound model table is known, so file fields can follow its columns. */
+	onBound?: (target: ModelIngestionTarget) => void;
+}) {
 	const binding = Form.useWatch("modelTarget", form);
 	const [models, setModels] = useState<ModelSpecView[]>([]);
 	const [busy, setBusy] = useState(false), [failure, setFailure] = useState("");
@@ -26,6 +33,7 @@ export function ModelTargetBindingPicker({ form }: { form: FormInstance<AccessPl
 			form.setFieldsValue({ modelTarget: target, targetDataSourceId: target.dataSourceId,
 				fileTargetTable: `${target.schemaName}.${target.tableName}`, fileLandingMode: "create_new", fileRecreateConfirmed: false,
 				tableSelectionMode: "manual", syncMode: "full_refresh" });
+			onBound?.(target);
 		} catch (error) { if (sequence === request.current) setFailure(error instanceof Error ? error.message : "目标不可关联，请先构建模型"); }
 		finally { if (sequence === request.current) setBusy(false); }
 	};

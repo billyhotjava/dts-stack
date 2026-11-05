@@ -40,6 +40,7 @@ import {
 	isJdbcSource,
 	normalizeTableName,
 } from "./shared/ingestionFormHelpers";
+import { ModelTargetColumnsError } from "./shared/modelTargetFileColumns";
 import { resolveCreatedTaskId } from "./shared/transformCreateAsyncRun.helpers";
 import { uploadTransformFileWithAdmission } from "./shared/transformCreateFileFlow.helpers";
 
@@ -137,7 +138,7 @@ const SAFE_ACCESS_PLAN_MESSAGES = new Set([
 ]);
 
 export const safeAccessPlanErrorMessage = (error: unknown, fallback: string) => {
-	if (error instanceof AccessPlanAdmissionError) return error.message;
+	if (error instanceof AccessPlanAdmissionError || error instanceof ModelTargetColumnsError) return error.message;
 	const data = (error as { response?: { data?: { code?: unknown; detail?: unknown; message?: unknown } } } | null)
 		?.response?.data;
 	const messages = [
