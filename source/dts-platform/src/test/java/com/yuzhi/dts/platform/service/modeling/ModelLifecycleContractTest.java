@@ -186,8 +186,8 @@ class ModelLifecycleContractTest {
         assertThat(DeliveryAction.APPROVE.isAllowedFor(DeliveryStatus.REVIEW_PENDING, DeliveryActorRole.MODEL_MAINTAINER, "approver", audit)).isFalse();
         assertThat(DeliveryAction.PUBLISH.requiredRole()).isEqualTo(DeliveryActorRole.RELEASE_OPERATOR);
         assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.DRAFT, DeliveryActorRole.RELEASE_OPERATOR, "publisher", audit)).isFalse();
-        assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "submitter", audit)).isFalse();
-        assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "publisher", audit)).isFalse();
+        assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "submitter", audit)).isTrue();
+        assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "publisher", audit)).isTrue();
 
         DeliveryAuditView approved = new DeliveryAuditView(
             "creator",
@@ -200,7 +200,7 @@ class ModelLifecycleContractTest {
             null
         );
         assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "publisher", approved)).isTrue();
-        assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "reviewer", approved)).isFalse();
+        assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "reviewer", approved)).isTrue();
 
         DeliveryAuditView unsubmitted = new DeliveryAuditView(
             "creator",
@@ -213,7 +213,7 @@ class ModelLifecycleContractTest {
             null
         );
         assertThat(DeliveryAction.APPROVE.isAllowedFor(DeliveryStatus.REVIEW_PENDING, DeliveryActorRole.RELEASE_REVIEWER, "approver", unsubmitted)).isFalse();
-        assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "publisher", unsubmitted)).isFalse();
+        assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.APPROVED, DeliveryActorRole.RELEASE_OPERATOR, "publisher", unsubmitted)).isTrue();
         assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.QUALITY_PASSED, DeliveryActorRole.RELEASE_OPERATOR, "owner", unsubmitted)).isTrue();
         assertThat(DeliveryAction.PUBLISH.isAllowedFor(DeliveryStatus.REVIEW_PENDING, DeliveryActorRole.RELEASE_OPERATOR, "submitter", audit)).isTrue();
 

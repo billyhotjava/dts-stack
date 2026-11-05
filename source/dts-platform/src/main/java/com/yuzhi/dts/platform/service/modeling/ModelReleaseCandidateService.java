@@ -1089,20 +1089,21 @@ public class ModelReleaseCandidateService {
         if (candidate == null || !tenant.equals(candidate.tenantId())) {
             throw invalid("candidate must belong to tenant");
         }
+        CandidateView admission = importBatchScope == null ? candidate : importBatchScope.selected(candidate);
         List<DriftReasonView> scopeDrift = scopeDriftEntries(
             tenant,
-            candidate.planId(),
-            candidate.entries(),
+            admission.planId(),
+            admission.entries(),
             false
         );
         if (
             !scopeDrift.isEmpty() ||
-            !requiresMaterializationSnapshotValidation(candidate, null)
+            !requiresMaterializationSnapshotValidation(admission, null)
         ) {
             return scopeDrift;
         }
         List<DriftReasonView> snapshotDrift = retryDriftGate.detectForRead(
-            candidate
+            admission
         );
         return snapshotDrift == null
             ? List.of()
@@ -1484,36 +1485,11 @@ public class ModelReleaseCandidateService {
         Instant approvedAt = current.approvedAt();
         String publishedBy = current.publishedBy();
         Instant publishedAt = current.publishedAt();
-        boolean reviewedRelease = approvedAt != null;
-        if (
-            (target == DeliveryStatus.APPROVED ||
-                target == DeliveryStatus.REJECTED ||
-                (reviewedRelease &&
-                    (target == DeliveryStatus.PUBLISHING ||
-                        target == DeliveryStatus.PARTIAL ||
-                        target == DeliveryStatus.PUBLISHED))) &&
-            submittedBy != null &&
-            submittedBy.equals(actorId)
-        ) {
+        if ((target == DeliveryStatus.APPROVED || target == DeliveryStatus.REJECTED) &&
+            submittedBy != null && submittedBy.equals(actorId)) {
             throw new ModelReleaseCandidateException(
                 "MODEL_RELEASE_CANDIDATE_ACTOR_SEPARATION_REQUIRED",
-                "Submitter cannot approve, reject or publish the same candidate",
-                Kind.FORBIDDEN
-            );
-        }
-        if (
-            (target == DeliveryStatus.PUBLISHING ||
-                target == DeliveryStatus.PARTIAL ||
-                target == DeliveryStatus.PUBLISHED) &&
-            reviewedRelease &&
-            approvedBy != null &&
-            approvedBy.equals(actorId)
-        ) {
-            throw new ModelReleaseCandidateException(
-                "MODEL_RELEASE_CANDIDATE_ACTOR_SEPARATION_REQUIRED",
-                "Reviewer cannot publish the same candidate",
-                Kind.FORBIDDEN
-            );
+                "提交人不能审核自己提交的发布单", Kind.FORBIDDEN);
         }
         if (target == DeliveryStatus.REVIEW_PENDING && submittedAt == null) {
             submittedBy = actorId;

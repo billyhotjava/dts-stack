@@ -1270,7 +1270,14 @@ export const approveReleaseCandidateReview = (
 	expected: ReleaseCandidateCasToken,
 	idempotencyKey: string,
 	reason: string,
-) => runReleaseCandidateCommand(planId, expected, idempotencyKey, reason, "/reviews/approve");
+	excludedModelIds?: string[],
+) =>
+	api.post<ReleaseCandidateCommandResult>({
+		url: releaseCandidateItemUrl(planId, expected.id, "/reviews/approve"),
+		headers: releaseCandidateWriteHeaders(idempotencyKey, expected),
+		data: { reason, ...(excludedModelIds === undefined ? {} : { excludedModelIds }) },
+		_skipErrorToast: true,
+	} as any);
 
 export const rejectReleaseCandidateReview = (
 	planId: string,

@@ -73,8 +73,7 @@ class ModelImportBatchDeliveryDbTest {
         when(commands.allowedActionsForRead(anyString(), anyString(), any(), any())).thenReturn(List.of(DeliveryAction.APPROVE));
         var quality = mock(CandidateGovernanceQualityEvidenceService.class);
         when(quality.evaluate(any())).thenReturn(new GovernanceQualitySummaryView(false, EvidenceState.PASSED, null, null, 3600, List.of()));
-        var duties = mock(ReleaseDutyResolver.class); when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_REVIEWER));
-        service = new ModelImportBatchDeliveryService(database.jdbc, mapper, commands, mock(ModelReleaseCandidateRepository.class), scope, plans, access, actors, duties, quality, TENANT);
+        service = new ModelImportBatchDeliveryService(database.jdbc, mapper, commands, scope, plans, access, actors, quality, new ReleaseActionPolicy("ALL"), TENANT);
     }
     @AfterEach void tearDown() { if (database != null) database.close(); }
     private static UUID modelId(int index) { return new UUID(1, index + 1); }
@@ -150,24 +149,76 @@ class ModelImportBatchDeliveryDbTest {
         assertThatThrownBy(() -> service.get(UUID.randomUUID(), "dev")).hasMessageContaining("不存在");
         assertThatThrownBy(() -> service.start(run, new StartRequest(List.of(UUID.randomUUID()), "dev", "a".repeat(64), null, "key", "构建"))).hasMessageContaining("必须来自");
     }
-    @Test void freezes295Of300ForApprovalWithoutChangingTheOriginalBuildScope() throws Exception {
+    @Test void delegatesTheApprovalSelectionToTheSharedApplicationCommand() throws Exception {
         seed(300); var original = pending(300);
-        Set<UUID> excluded = new HashSet<>(); for (int i = 0; i < 5; i++) excluded.add(modelId(i));
-        when(commands.approve(eq(TENANT), eq("bob"), eq(plan), eq(candidateId), eq(7), eq("approve-key"), eq("确认"))).thenAnswer(invocation -> {
-            assertThat(scope.selected(original).entries()).hasSize(295);
+        Set<UUID> excluded = new HashSet<>();
+        for (int i = 0; i < 5; i++) excluded.add(modelId(i));
+        var expected = new CommandResult(original, false, List.of());
+        when(commands.approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认", excluded)).thenReturn(expected);
+        assertThat(service.action(run, candidateId, "APPROVE", new ActionRequest(7, "approve-key", "确认", excluded)))
+            .isSameAs(expected);
+        verify(commands).approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认", excluded);
+        assertThat(original.entries()).hasSize(300);
+    }
+
+    @Test void forwardsAnEmptyApprovalSelectionToTheSharedApplicationCommand() throws Exception {
+        seed(3); var original = pending(3);
+        var expected = new CommandResult(original, false, List.of());
+        when(commands.approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认", Set.of())).thenReturn(expected);
+        assertThat(service.action(run, candidateId, "APPROVE", new ActionRequest(7, "approve-key", "确认", Set.of())))
+            .isSameAs(expected);
+        verify(commands).approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认", Set.of());
+    }
+
+    @Test void cancellationUsesTheSameActionNameAsTheAllowedActionsContract() throws Exception {
+        seed(1); var original = pending(1);
+        var expected = new CommandResult(original, false, List.of());
+        when(commands.cancel(TENANT, "bob", plan, candidateId, 7, "cancel-key", "取消发布单")).thenReturn(expected);
+        assertThat(service.action(run, candidateId, "CANCEL_CANDIDATE", new ActionRequest(7, "cancel-key", "取消发布单", Set.of())))
+            .isSameAs(expected);
+    }
+
+    @Test void publicationFailureAfterApprovalKeepsTheApprovedSelectionCommitted() throws Exception {
+        seed(2); var original = pending(2);
+        var transitions = mock(ModelReleaseCandidateService.class);
+        when(transitions.transition(eq(TENANT), eq("bob"), eq(candidateId), any())).thenAnswer(invocation -> {
+            database.jdbc.update("update modeling_model_release_candidate set status='APPROVED',version=8 where id=?", candidateId);
             return new CommandResult(original, false, List.of());
         });
-        service.action(run, candidateId, "APPROVE", new ActionRequest(7, "approve-key", "确认", excluded));
-        assertThat(original.entries()).hasSize(300); assertThat(scope.excluded(original)).containsExactlyInAnyOrderElementsOf(excluded);
-        verify(commands).approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认");
-    }
-    @Test void removesAChangedModelFromThisApproval() throws Exception {
-        seed(3); var original = pending(3);
-        database.jdbc.update("update modeling_model_spec set revision = 2 where id = ?", modelId(0));
-        when(commands.approve(anyString(), anyString(), any(), any(), anyInt(), anyString(), anyString())).thenReturn(new CommandResult(original, false, List.of()));
-        service.action(run, candidateId, "APPROVE", new ActionRequest(7, "approve-key", "确认", Set.of()));
+        var repository = mock(ModelReleaseCandidateRepository.class);
+        when(repository.find(TENANT, candidateId)).thenReturn(Optional.of(original));
+        var duties = mock(ReleaseDutyResolver.class);
+        when(duties.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_REVIEWER));
+        var approval = database.transactional(new ModelReleaseApprovalService(database.jdbc, mapper, transitions,
+            repository, scope, mock(ModelSpecAccessService.class), duties));
+        Set<UUID> excluded = Set.of(modelId(0));
+        org.mockito.stubbing.Answer<CommandResult> approveThenFail = invocation -> {
+            approval.approve(TENANT, "bob", original, 7, "approve-key", "确认", excluded);
+            throw new IllegalStateException("publication admission failed");
+        };
+        when(commands.approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认")).thenAnswer(approveThenFail);
+        when(commands.approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认", excluded)).thenAnswer(approveThenFail);
+        service = database.transactional(service);
+        assertThatThrownBy(() -> service.action(run, candidateId, "APPROVE", new ActionRequest(7, "approve-key", "确认", excluded)))
+            .hasMessage("publication admission failed");
+        assertThat(database.jdbc.queryForObject("select status from modeling_model_release_candidate where id=?", String.class, candidateId))
+            .isEqualTo("APPROVED");
         assertThat(scope.excluded(original)).containsExactly(modelId(0));
     }
+
+    @Test void publicationFailureDoesNotRollbackThePartialPublicationFacts() throws Exception {
+        seed(1); pending(1);
+        service = database.transactional(service);
+        when(commands.publish(anyString(), anyString(), any(), any(), anyInt(), anyString(), anyString())).thenAnswer(invocation -> {
+            database.jdbc.update("update modeling_model_release_candidate set status='PARTIAL', version=9 where id=?", candidateId);
+            throw new IllegalStateException("publication transport failed");
+        });
+        assertThatThrownBy(() -> service.action(run, candidateId, "PUBLISH", new ActionRequest(7, "publish-key", "发布", Set.of())))
+            .hasMessage("publication transport failed");
+        assertThat(database.jdbc.queryForObject("select status from modeling_model_release_candidate where id=?", String.class, candidateId))
+            .isEqualTo("PARTIAL");
+    }
+
     @Test void theForwardGroupingMigrationRollsBackWithoutRemovingOriginalRows() throws Exception {
         seed(1);
         database.rollback("20261019_03_model_import_delivery_group.xml", 1);

@@ -79,6 +79,7 @@ class ModelPublicationReviewReconcilerTest {
             planAccess
         );
         org.springframework.test.util.ReflectionTestUtils.setField(reconciler, "executionAuthorization", executionAuthorization);
+        org.springframework.test.util.ReflectionTestUtils.setField(reconciler, "actionPolicy", new ReleaseActionPolicy("ALL"));
     }
 
     @Test
@@ -163,19 +164,11 @@ class ModelPublicationReviewReconcilerTest {
     }
 
     @Test
-    void selfServicePublisherDoesNotEnterLegacyReviewReconciliation() {
-        when(candidates.find(TENANT, CANDIDATE_ID))
-            .thenReturn(Optional.of(candidate(DeliveryStatus.QUALITY_PASSED, 9, null)));
-        when(dutyDirectory.hasDuty(ACTOR, DeliveryActorRole.MODEL_MAINTAINER))
-            .thenReturn(true);
-        when(dutyDirectory.hasDuty(ACTOR, DeliveryActorRole.RELEASE_OPERATOR))
-            .thenReturn(true);
-
+    void disabledReviewLeavesSelfServicePublicationsOutOfReconciliation() {
+        org.springframework.test.util.ReflectionTestUtils.setField(reconciler, "actionPolicy", new ReleaseActionPolicy("NONE"));
         var result = reconciler.reconcile(work());
-
         assertThat(result.outcome()).isEqualTo(ReconcileOutcome.IGNORED);
-        verify(planAccess, never()).canMaintain(any(), any(), any());
-        verify(commands, never()).transition(any(), any(), any(), any());
+        org.mockito.Mockito.verifyNoInteractions(candidates, dutyDirectory, planAccess, commands, executionAuthorization);
     }
 
     @Test

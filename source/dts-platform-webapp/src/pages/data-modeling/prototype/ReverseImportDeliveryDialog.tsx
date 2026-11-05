@@ -191,7 +191,7 @@ export function ReverseImportDeliveryDialog({
 	}, {});
 	return (
 		<Modal
-			title="导入批次进度与发布审核"
+			title="导入批次进度与发布"
 			onClose={onClose}
 			wide
 			footer={
@@ -399,8 +399,8 @@ export function ReverseImportDeliveryDialog({
 					{selected.length > 500 ? <p role="alert">单次构建最多选择 500 个模型，请按分层或数据域缩小范围。</p> : null}
 					{plan || planState !== "idle" ? (
 						<ModelBuildPlanPreview
-                            canMaintain={canMaintain}
-                            onPrepareStructures={selectModels}
+							canMaintain={canMaintain}
+							onPrepareStructures={selectModels}
 							strategy={strategy}
 							setStrategy={(value) => {
 								setStrategy(value);

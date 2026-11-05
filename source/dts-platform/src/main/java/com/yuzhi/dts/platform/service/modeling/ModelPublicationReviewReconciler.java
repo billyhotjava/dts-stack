@@ -4,6 +4,7 @@ import com.yuzhi.dts.platform.repository.modeling.ModelPublicationReconciliation
 import com.yuzhi.dts.platform.repository.modeling.ModelPublicationReconciliationRepository.PendingReviewSubmission;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
+import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryAction;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CommandResult;
@@ -17,8 +18,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 /**
- * Advances legacy review-bound QUALITY_PASSED candidates to REVIEW_PENDING after current authority
- * and snapshot revalidation. Data-administrator self-service candidates stay publishable without review.
+ * Submits requested publications for review only while the runtime review policy requires it.
+ * Current authority and pinned snapshots are revalidated before the transition.
  *
  * <p>No user token is stored or replayed. Candidate CAS plus the deterministic command key gives
  * exactly-once state effect when multiple scheduler instances race.
@@ -36,6 +37,8 @@ public class ModelPublicationReviewReconciler {
     private final ModelReleaseCandidateService commands;
     private final ReleaseDutyDirectoryPort dutyDirectory;
     private final ModelSpecPlanWriteAccessPort planAccess;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReleaseActionPolicy actionPolicy = new ReleaseActionPolicy("NONE");
 
     public ModelPublicationReviewReconciler(
         ModelPublicationReconciliationRepository pending,
@@ -67,6 +70,7 @@ public class ModelPublicationReviewReconciler {
         fixedDelayString = "${dts.modeling.publication.review-reconcile-delay-ms:30000}"
     )
     public void reconcilePending() {
+        if (!actionPolicy.reviewRequired()) return;
         List<PendingReviewSubmission> work =
             pending.findPendingReviewSubmissions(BATCH_SIZE);
         for (PendingReviewSubmission item : work) {
@@ -85,6 +89,7 @@ public class ModelPublicationReviewReconciler {
     private ModelingExecutionAuthorization executionAuthorization;
 
     public ReconcileResult reconcile(PendingReviewSubmission item) {
+        if (!actionPolicy.reviewRequired()) return ignored(item == null ? null : item.candidateId());
         if (
             item == null ||
             item.candidateId() == null ||
@@ -135,14 +140,6 @@ public class ModelPublicationReviewReconciler {
                     "MODEL_RELEASE_MAINTAINER_DUTY_REVOKED"
                 );
             }
-            if (
-                dutyDirectory.hasDuty(
-                    requester,
-                    DeliveryActorRole.RELEASE_OPERATOR
-                )
-            ) {
-                return ignored(item.candidateId());
-            }
         } catch (ReleaseDutyDirectoryUnavailableException unavailable) {
             return blocked(
                 item.candidateId(),
@@ -161,6 +158,8 @@ public class ModelPublicationReviewReconciler {
                 "MODEL_RELEASE_PLAN_ACCESS_REVOKED"
             );
         }
+        actionPolicy.require(DeliveryAction.SUBMIT_REVIEW, candidate, requester,
+            java.util.Set.of(DeliveryActorRole.MODEL_MAINTAINER));
         String key = reviewSubmissionKey(item.publicationEventId());
         try {
             CommandResult command = commands.transition(

@@ -117,6 +117,34 @@ class ModelDeliveryStatusQueryServiceTest {
     }
 
     @Test
+    void explicitCandidateCannotReportAnExcludedModelAsPublished() {
+        Fixture fixture = new Fixture();
+        CandidateView original = fixture.currentCandidate("prod", DeliveryStatus.PUBLISHED, fixture.modelId, fixture.modelRevision, fixture.checksum, null);
+        WorkbenchView workspace = fixture.workspace(original, java.util.List.of());
+        when(fixture.candidates.workspaceForCandidate("tenant", "actor", fixture.planId, fixture.candidateId)).thenReturn(workspace);
+        when(fixture.candidates.buildWorkspaceForCandidate("tenant", "actor", fixture.planId, fixture.candidateId)).thenReturn(workspace);
+        var scope = mock(com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope.class);
+        CandidateView selected = mock(CandidateView.class);
+        EntryView kept = mock(EntryView.class);
+        when(kept.modelSpecId()).thenReturn(UUID.randomUUID());
+        EntryView excluded = original.entries().getFirst();
+        when(original.entries()).thenReturn(java.util.List.of(excluded, kept));
+        when(selected.entries()).thenReturn(java.util.List.of(kept));
+        when(scope.selected(original)).thenReturn(selected);
+        org.springframework.test.util.ReflectionTestUtils.setField(fixture.service, "publicationScope", scope);
+
+        assertThatThrownBy(() -> fixture.service.get("tenant", "actor", fixture.modelId, "prod", fixture.candidateId))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, error -> {
+                assertThat(error.kind()).isEqualTo(ModelReleaseCandidateException.Kind.NOT_FOUND);
+                assertThat(error.code()).isEqualTo("MODEL_DELIVERY_STATUS_CANDIDATE_SCOPE_NOT_FOUND");
+            });
+        assertThatThrownBy(() -> fixture.service.buildStatus("tenant", "actor", fixture.modelId, "prod", fixture.candidateId))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, error ->
+                assertThat(error.kind()).isEqualTo(ModelReleaseCandidateException.Kind.NOT_FOUND));
+        assertThat(original.entries()).hasSize(2);
+    }
+
+    @Test
     void explicitCandidateFromAnotherEnvironmentIsRejectedWhileDefaultSelectionIsCleared() {
         Fixture fixture = new Fixture();
         CandidateView candidate = fixture.currentCandidate("prod", DeliveryStatus.DRAFT, fixture.modelId, fixture.modelRevision, fixture.checksum, null);

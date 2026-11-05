@@ -32,6 +32,7 @@ import { DeliveryContainer } from "./DeliveryContainer";
 import { IN_FLIGHT_REFRESH_MS } from "./ModelBuildProgressNotice";
 import { CHECK_CATEGORY_LABELS, ModelCheckSummary } from "./ModelCheckSummary";
 import { Button, RequestState } from "./PrototypePrimitives";
+import { RELEASE_ACTION_LABELS } from "./releaseActions";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 
 const MAX_MODELS = 100;
@@ -159,6 +160,10 @@ export function ModelReleaseProgressDialog({
 	const [notice, setNotice] = useState("");
 	const [reason, setReason] = useState(mode === "release" ? "从模型工作台发布" : "从模型工作台构建");
 	const [chosenStep, setChosenStep] = useState<ReleaseStep | null>(null);
+	const [reviewSelection, setReviewSelection] = useState<{ key: string; excluded: string[] }>({
+		key: "",
+		excluded: [],
+	});
 	/** Counts finished background reads, so a failed read still schedules the next one. */
 	const [pollTick, setPollTick] = useState(0);
 	const buildIntent = useRef<{ signature: string; key: string } | null>(null);
@@ -242,6 +247,14 @@ export function ModelReleaseProgressDialog({
 		[progress],
 	);
 	const primaryCandidate = primary?.candidateId ? candidatesById.get(primary.candidateId) || null : null;
+	const reviewKey = primaryCandidate ? `${environment}:${primaryCandidate.id}:${primaryCandidate.version}` : "";
+	const reviewExcluded = reviewSelection.key === reviewKey ? reviewSelection.excluded : [];
+	const canChooseReviewScope = Boolean(
+		primary?.action === "APPROVE" &&
+			primaryCandidate?.reviewRequired &&
+			primaryCandidate.allowedActions.includes("APPROVE") &&
+			primaryCandidate.modelSpecIds.length > 1,
+	);
 	const outOfScopeCandidateIds = new Set(
 		(progress?.candidates || [])
 			.filter((candidate) => candidate.modelSpecIds.some((id) => !modelIds.includes(id)))
@@ -260,7 +273,9 @@ export function ModelReleaseProgressDialog({
 	// The server's summary already ends with its hint; this line only carries what the page itself found.
 	let primaryBlocker = "";
 	if (primaryCandidate && outOfScopeCandidateIds.has(primaryCandidate.id)) primaryBlocker = scopeProblem;
-	else if (primary?.action === "BUILD") {
+	else if (canChooseReviewScope && reviewExcluded.length >= (primaryCandidate?.modelSpecIds.length || 0)) {
+		primaryBlocker = "请至少保留一个模型发布。";
+	} else if (primary?.action === "BUILD") {
 		if (!canMaintain) primaryBlocker = "需要模型维护权限才能构建";
 		else if (checkState === "loading") primaryBlocker = "正在检查";
 		else if (checkState === "error") primaryBlocker = checkFailure || "检查失败，请重新检查";
@@ -311,10 +326,12 @@ export function ModelReleaseProgressDialog({
 				await startModelPublicationIntent(primaryCandidate.modelSpecIds[0], cas, key, note);
 			else if (primary.action === "RUN_QUALITY") await runReleaseCandidateQuality(planId, cas, key, note);
 			else if (primary.action === "SUBMIT_REVIEW") await submitReleaseCandidateReview(planId, cas, key, note);
-			else if (primary.action === "APPROVE") await approveReleaseCandidateReview(planId, cas, key, note);
-			else if (primary.action === "PUBLISH") await publishReleaseCandidate(planId, cas, key, note);
+			else if (primary.action === "APPROVE") {
+				if (reviewExcluded.length) await approveReleaseCandidateReview(planId, cas, key, note, reviewExcluded);
+				else await approveReleaseCandidateReview(planId, cas, key, note);
+			} else if (primary.action === "PUBLISH") await publishReleaseCandidate(planId, cas, key, note);
 			else if (primary.action === "RETRY_PUBLICATION") await retryReleaseCandidateRegistration(planId, cas, key, note);
-			await finish(`${primary.label}已提交。`);
+			await finish(primary.action === "APPROVE" ? "审核已提交，发布结果以最新进度为准。" : `${primary.label}已提交。`);
 		} catch (error) {
 			const normalized = normalizeModelingRequestFailure(error, `${primary.label}未能完成。`);
 			setFailure(
@@ -377,19 +394,19 @@ export function ModelReleaseProgressDialog({
 		if (candidate.allowedActions.includes("CANCEL_CANDIDATE")) {
 			moreActions.push({
 				key: `cancel:${candidate.id}`,
-				label: `关闭${name}`,
+				label: `${RELEASE_ACTION_LABELS.CANCEL_CANDIDATE}（v${candidate.version}）`,
 				danger: true,
-				confirm: "关闭后这个发布单不再继续，已建的表和数据保留。确定关闭吗？",
+				confirm: "取消后这个发布单不再继续，已建的表和数据保留。确定取消吗？",
 				run: async () => {
 					await cancelReleaseCandidate(planId, cas, crypto.randomUUID(), reasonText);
-					await finish(`${name}已关闭。`);
+					await finish(`${name}已取消。`);
 				},
 			});
 		}
 		if (candidate.allowedActions.includes("ROLLBACK")) {
 			moreActions.push({
 				key: `rollback:${candidate.id}`,
-				label: `回滚（${name}）`,
+				label: `${RELEASE_ACTION_LABELS.ROLLBACK}（${name}）`,
 				danger: true,
 				confirm: "回滚会撤下这个已发布版本。确定回滚吗？",
 				run: async () => {
@@ -439,7 +456,7 @@ export function ModelReleaseProgressDialog({
 		<DeliveryContainer embedded={false} onClose={onClose} title={title}>
 			<section className="dmx-release-progress">
 				{!canMaintain ? (
-					<p className="dmx-capability-note">当前账号不能维护这些模型，只能查看进度；需要评审时可以在这里评审。</p>
+					<p className="dmx-capability-note">当前账号不能维护这些模型；可查看进度，并按当前发布职责处理发布单。</p>
 				) : null}
 				<label>
 					<span>执行环境</span>
@@ -546,14 +563,43 @@ export function ModelReleaseProgressDialog({
 							<ul className="dmx-release-candidates">
 								{progress.candidates.map((candidate: ReleaseProgressCandidate) => (
 									<li key={candidate.id}>
-										发布单 v{candidate.version} · {statusLabel(candidate.status)}：
-										{candidate.modelSpecIds.map(modelName).join("、")}
+										发布单 v{candidate.version} ·{" "}
+										{candidate.reviewRequired === false && candidate.status === "REVIEW_PENDING"
+											? "待发布"
+											: statusLabel(candidate.status)}
+										：{candidate.modelSpecIds.map(modelName).join("、")}
 									</li>
 								))}
 							</ul>
 						) : (
 							<p className="dmx-capability-note">还没有可发布的模型：模型试算通过后才能发布。</p>
 						)}
+						{canChooseReviewScope && !scopeProblem ? (
+							<fieldset disabled={Boolean(busy)}>
+								<legend>本次不发布的模型</legend>
+								<p>勾选本次不发布的模型，依赖范围由平台核验。</p>
+								{progress?.models
+									.filter((row) => primaryCandidate?.modelSpecIds.includes(row.modelSpecId))
+									.map((row) => (
+										<label key={row.modelSpecId}>
+											<input
+												type="checkbox"
+												aria-label={`本次不发布 ${row.modelName}`}
+												checked={reviewExcluded.includes(row.modelSpecId)}
+												onChange={(event) =>
+													setReviewSelection({
+														key: reviewKey,
+														excluded: event.target.checked
+															? [...reviewExcluded, row.modelSpecId]
+															: reviewExcluded.filter((id) => id !== row.modelSpecId),
+													})
+												}
+											/>
+											{row.modelName}
+										</label>
+									))}
+							</fieldset>
+						) : null}
 						{allPublished ? (
 							<p className="dmx-capability-note">
 								已发布的版本按调度运行，运行和部署修复请到 <Link to={schedulePath}>运维中心 › 调度计划</Link>。

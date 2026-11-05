@@ -92,8 +92,14 @@ public class ModelReleaseProgressService {
         DeliveryStatus status,
         List<UUID> modelSpecIds,
         List<WorkspaceAction> allowedActions,
-        BlockerView primaryBlocker
-    ) {}
+        BlockerView primaryBlocker,
+        boolean reviewRequired
+    ) {
+        public CandidateProgress(UUID id, int version, CandidateOrigin origin, DeliveryStatus status,
+            List<UUID> modelSpecIds, List<WorkspaceAction> allowedActions, BlockerView primaryBlocker) {
+            this(id, version, origin, status, modelSpecIds, allowedActions, primaryBlocker, false);
+        }
+    }
 
     /** {@code candidateId}/{@code candidateVersion} name the release the action applies to; null for BUILD. */
     public record Primary(PrimaryAction action, String label, String hint, UUID candidateId, Integer candidateVersion) {}
@@ -116,6 +122,10 @@ public class ModelReleaseProgressService {
     private final ModelReleaseProgressRepository lookups;
     private final ModelBuildWaitRepository waits;
     private final ModelStructureBuildService structures;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReleaseActionPolicy actionPolicy = new ReleaseActionPolicy("NONE");
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope publicationScope;
 
     public ModelReleaseProgressService(
         ModelReleaseCandidateApplicationService candidates,
@@ -159,8 +169,9 @@ public class ModelReleaseProgressService {
 
         List<CandidateProgress> involved = workspaces.values().stream().map(view -> new CandidateProgress(
             view.candidate().id(), view.candidate().version(), view.candidate().origin(), view.candidate().status(),
-            view.candidate().entries().stream().map(EntryView::modelSpecId).toList(),
-            List.copyOf(view.allowedActions()), view.primaryBlocker())).toList();
+            (publicationScope == null ? view.candidate() : publicationScope.selected(view.candidate()))
+                .entries().stream().map(EntryView::modelSpecId).toList(),
+            List.copyOf(view.allowedActions()), view.primaryBlocker(), actionPolicy.reviewRequired())).toList();
         Primary primary = primary(rows, involved);
         return new ProgressView(env, summary(rows, primary), primary, List.copyOf(rows), involved);
     }
@@ -233,7 +244,7 @@ public class ModelReleaseProgressService {
         return new BuildResult(true, structure, null);
     }
 
-    private static ModelProgress row(ModelSpecView model, CandidateView candidate, EntryView entry, WorkbenchView workspace,
+    private ModelProgress row(ModelSpecView model, CandidateView candidate, EntryView entry, WorkbenchView workspace,
         StructureBuild structureBuild, Wait wait) {
         DataState data = DataState.NONE;
         String note = null;
@@ -242,6 +253,7 @@ public class ModelReleaseProgressService {
             boolean current = entry.revision() == model.revision() && !(workspace.primaryBlocker() != null &&
                 ModelReleaseCandidateContract.STALE_ERROR_CODE.equals(workspace.primaryBlocker().code()));
             data = current ? data(candidate.status()) : DataState.OUTDATED;
+            if (data == DataState.REVIEWING && !actionPolicy.reviewRequired()) data = DataState.TRIAL_PASSED;
             if (data == DataState.TRIAL_FAILED && workspace.primaryBlocker() != null) note = workspace.primaryBlocker().message();
         }
         List<String> waitingFor = List.of();
@@ -352,14 +364,14 @@ public class ModelReleaseProgressService {
             if (row.data() == DataState.TRIAL_BUILT && actions.contains(WorkspaceAction.RUN_QUALITY)) {
                 return candidatePrimary(PrimaryAction.RUN_QUALITY, "质量检查", "试算已完成，检查质量后可以发布", release, rows);
             }
-            if (row.data() == DataState.TRIAL_PASSED && actions.contains(WorkspaceAction.PUBLISH)) {
+            if ((row.data() == DataState.TRIAL_PASSED || row.data() == DataState.REVIEWING) && actions.contains(WorkspaceAction.PUBLISH)) {
                 return candidatePrimary(PrimaryAction.PUBLISH, "发布" + count(release, rows), "试算和质量检查已通过", release, rows);
             }
             if (row.data() == DataState.TRIAL_PASSED && actions.contains(WorkspaceAction.SUBMIT_REVIEW)) {
-                return candidatePrimary(PrimaryAction.SUBMIT_REVIEW, "提交评审", "发布前需要评审", release, rows);
+                return candidatePrimary(PrimaryAction.SUBMIT_REVIEW, "提交审核", "发布前需要另一位有审核职责的人员审核", release, rows);
             }
             if (row.data() == DataState.REVIEWING && actions.contains(WorkspaceAction.APPROVE)) {
-                return candidatePrimary(PrimaryAction.APPROVE, "评审通过", "等待评审", release, rows);
+                return candidatePrimary(PrimaryAction.APPROVE, "通过并发布", "审核通过后立即发布", release, rows);
             }
         }
         // The model content was rejected: only a change to the model helps.
@@ -381,7 +393,7 @@ public class ModelReleaseProgressService {
             return new Primary(PrimaryAction.NONE, "已发布", "按调度运行，修改模型后可以重新构建", null, null);
         }
         if (rows.stream().anyMatch(row -> row.data() == DataState.REVIEWING)) {
-            return new Primary(PrimaryAction.NONE, "评审中", "等待评审人处理", null, null);
+            return new Primary(PrimaryAction.NONE, "审核中", "需要另一位有审核职责的人员审核，提交人不能审核自己提交的发布单", null, null);
         }
         return new Primary(PrimaryAction.NONE, "发布", "当前没有可执行的操作", null, null);
     }
@@ -408,7 +420,7 @@ public class ModelReleaseProgressService {
         List<String> parts = new ArrayList<>();
         add(parts, counts, DataState.PUBLISHED, "已发布");
         add(parts, counts, DataState.PUBLISHING, "发布中");
-        add(parts, counts, DataState.REVIEWING, "评审中");
+        add(parts, counts, DataState.REVIEWING, "审核中");
         add(parts, counts, DataState.TRIAL_PASSED, "试算通过");
         add(parts, counts, DataState.TRIAL_BUILT, "已试算待质量检查");
         add(parts, counts, DataState.TRIAL_RUNNING, "试算中");

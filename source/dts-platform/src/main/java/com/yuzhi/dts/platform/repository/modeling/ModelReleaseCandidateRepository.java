@@ -571,10 +571,12 @@ public class ModelReleaseCandidateRepository {
             """
              where tenant_id = ? and plan_id = ? and origin <> 'STRUCTURE_BUILD'
                and id in (
-                   select candidate_id
-                     from modeling_model_release_candidate_entry
-                    where tenant_id = ? and plan_id = ? and model_spec_id = ?
-                      and revision = ? and checksum = ?
+                   select e.candidate_id
+                     from modeling_model_release_candidate_entry e
+                    where e.tenant_id = ? and e.plan_id = ? and e.model_spec_id = ?
+                      and e.revision = ? and e.checksum = ?
+                      and not (coalesce(modeling_model_release_candidate.review_excluded_model_ids, '[]'::jsonb)
+                          @> jsonb_build_array(e.model_spec_id::text))
                )
             """ +
             environmentClause +

@@ -798,3 +798,188 @@ for (const viewport of [{ width: 1366, height: 768 }, { width: 390, height: 844 
 		}
 	});
 }
+
+for (const viewport of [
+	{ width: 1366, height: 768 },
+	{ width: 390, height: 844 },
+]) {
+	test(`mock release policy at ${viewport.width}x${viewport.height}`, async ({ page }, testInfo) => {
+		await page.setViewportSize(viewport);
+		const fixture = await installGlobalCatalogFixture(page);
+		fixture.models[1].planId = CONTROLLED_PLAN_ID;
+		const candidateId = "50000000-0000-0000-0000-000000000099";
+		const runId = "60000000-0000-0000-0000-000000000099";
+		let reviewRequired = false;
+		let completed = false;
+		const writes: Array<{ path: string; body: Record<string, unknown> }> = [];
+		const progress = () => ({
+			environment: "dev",
+			summary: completed ? "发布操作已完成。" : reviewRequired ? "等待审核人确认。" : "试算通过，可以发布。",
+			primary: {
+				action: completed ? "NONE" : reviewRequired ? "APPROVE" : "PUBLISH",
+				label: completed ? "已完成" : reviewRequired ? "通过并发布" : "发布",
+				hint: null,
+				candidateId,
+				candidateVersion: 4,
+			},
+			models: fixture.models.map((model) => ({
+				modelSpecId: model.id,
+				modelName: model.name,
+				revision: model.revision,
+				structure: "READY",
+				data: completed ? "PUBLISHED" : reviewRequired ? "REVIEWING" : "TRIAL_PASSED",
+				waitingFor: [],
+				candidateId,
+				note: null,
+			})),
+			candidates: [
+				{
+					id: candidateId,
+					version: 4,
+					origin: "BATCH_WORKBENCH",
+					status: completed ? "PUBLISHED" : "REVIEW_PENDING",
+					reviewRequired,
+					modelSpecIds: fixture.models.map((model) => model.id),
+					allowedActions: completed ? [] : reviewRequired ? ["APPROVE", "REJECT"] : ["PUBLISH"],
+					primaryBlocker: null,
+				},
+			],
+		});
+		await page.route(
+			(url) => url.pathname.startsWith("/api/modeling/"),
+			async (route) => {
+				const path = new URL(route.request().url()).pathname;
+				const send = (data: unknown) =>
+					route.fulfill({
+						status: 200,
+						contentType: "application/json",
+						body: JSON.stringify({ status: 200, data, message: "OK" }),
+					});
+				if (path === `/api/modeling/warehouse-plans/${CONTROLLED_PLAN_ID}`)
+					return send({
+						id: CONTROLLED_PLAN_ID,
+						code: "PATENT",
+						ownerDepartmentId: "PATENT",
+						lifecycleStatus: "ACTIVE",
+					});
+				if (path.endsWith("/release-candidates/progress")) return send(progress());
+				if (path.endsWith("/release-candidates/checks"))
+					return send({ canBuild: true, counts: {}, general: [], models: [], plan: {} });
+				if (
+					path.endsWith(`/release-candidates/${candidateId}/publish`) ||
+					path.endsWith(`/release-candidates/${candidateId}/reviews/approve`)
+				) {
+					writes.push({ path, body: route.request().postDataJSON() });
+					completed = true;
+					return send({});
+				}
+				if (path === "/api/modeling/model-spec-imports/delivery-history")
+					return send([{ runId, status: "PREVIEWED", createdAt: "2026-11-05T00:00:00Z", modelCount: 2 }]);
+				if (path === `/api/modeling/model-spec-imports/${runId}/delivery`)
+					return send({
+						runId,
+						planId: CONTROLLED_PLAN_ID,
+						observedAt: "2026-11-05T00:00:00Z",
+						rows: fixture.models.map((model) => ({
+							uniqueId: model.id,
+							modelSpecId: model.id,
+							name: model.name,
+							layer: model.layer,
+							importStatus: "CREATED",
+							currentRevision: 2,
+							buildStatus: "BUILT",
+							excluded: false,
+						})),
+						candidates: [
+							{
+								id: candidateId,
+								version: 4,
+								status: "QUALITY_PASSED",
+								environment: "dev",
+								modelCount: 2,
+								reviewRequired: false,
+								excludedModelIds: [],
+								allowedActions: ["PUBLISH"],
+								qualityState: "PASSED",
+								review: fixture.models.map((model) => ({
+									modelSpecId: model.id,
+									name: model.name,
+									layer: model.layer,
+									submittedRevision: 2,
+									currentRevision: 2,
+									changed: false,
+								})),
+							},
+						],
+					});
+				return route.fallback();
+			},
+		);
+		const screenshot = async (name: string) =>
+			page.screenshot({
+				path: testInfo.outputPath(`release-policy-mock-${name}-${viewport.width}x${viewport.height}.png`),
+				fullPage: true,
+			});
+		const assertWidth = async () => {
+			const widths = await page.evaluate(() => ({
+				document: document.documentElement.scrollWidth,
+				viewport: document.documentElement.clientWidth,
+			}));
+			expect(widths.document).toBeLessThanOrEqual(widths.viewport + 1);
+			const box = await page.getByRole("dialog").boundingBox();
+			expect(box).not.toBeNull();
+			expect(box!.x).toBeGreaterThanOrEqual(0);
+			expect(box!.x + box!.width).toBeLessThanOrEqual(viewport.width + 1);
+		};
+		try {
+			await page.goto("/#/data-modeling/dimensions/workbench");
+			const list = page.getByRole("region", { name: "模型列表管理" });
+			await expect(list.getByText(fixture.models[1].name, { exact: true })).toBeVisible();
+			await list.getByRole("checkbox", { name: "选择当前页", exact: true }).check();
+			const open = list.getByRole("button", { name: "生成构建发布单（2）", exact: true });
+			await expect(open).toBeEnabled();
+			await open.click();
+			let dialog = page.getByRole("dialog");
+			await expect(dialog.getByRole("button", { name: /^发\s*布$/ })).toBeEnabled();
+			await expect(dialog).not.toContainText(/待审核|尚未审核|审核范围|提交审核|通过并发布/);
+			await expect(dialog.getByRole("checkbox", { name: /^本次不发布/ })).toHaveCount(0);
+			await assertWidth();
+			await screenshot("none-pending");
+			await dialog.getByRole("button", { name: /^发\s*布$/ }).click();
+			await expect.poll(() => writes.length).toBe(1);
+			expect(writes[0].path).toMatch(/\/publish$/);
+			await dialog.getByRole("button", { name: "关闭", exact: true }).click();
+			reviewRequired = true;
+			completed = false;
+			await open.click();
+			dialog = page.getByRole("dialog");
+			await expect(dialog.getByRole("button", { name: "通过并发布", exact: true })).toBeEnabled();
+			await dialog.getByRole("checkbox", { name: `本次不发布 ${fixture.models[1].name}`, exact: true }).check();
+			await assertWidth();
+			await screenshot("all-review");
+			await dialog.getByRole("button", { name: "通过并发布", exact: true }).click();
+			await expect.poll(() => writes.length).toBe(2);
+			expect(writes[1].path).toMatch(/\/reviews\/approve$/);
+			expect(writes[1].body.excludedModelIds).toEqual([fixture.models[1].id]);
+			await dialog.getByRole("button", { name: "关闭", exact: true }).click();
+			await page.goto("/#/data-modeling/dimensions/reverse");
+			await page.getByRole("button", { name: "查看批次进度", exact: true }).click();
+			dialog = page.getByRole("dialog");
+			await expect(dialog.getByRole("button", { name: "模型范围与质量概况", exact: true })).toBeVisible();
+			await expect(dialog).not.toContainText(/待审核|尚未审核|审核范围|提交审核|通过并发布/);
+			await assertWidth();
+			await screenshot("batch-none");
+			expect(fixture.errors).toEqual([]);
+			expect(fixture.network.filter((request) => (request.status || 0) >= 400)).toEqual([]);
+		} finally {
+			await testInfo.attach("release-policy-mock-observations", {
+				body: JSON.stringify(
+					{ fixtureOnly: true, viewport, writes, network: fixture.network, errors: fixture.errors },
+					null,
+					2,
+				),
+				contentType: "application/json",
+			});
+		}
+	});
+}

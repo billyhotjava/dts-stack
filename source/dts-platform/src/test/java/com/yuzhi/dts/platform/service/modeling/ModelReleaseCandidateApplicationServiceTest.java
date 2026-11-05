@@ -1392,58 +1392,38 @@ class ModelReleaseCandidateApplicationServiceTest {
 
     @Test
     void reviewerProjectionAndApproveCommandUseTheSameResolvedDuty() {
-        DeliveryAuditView submitted = new DeliveryAuditView(
-            "creator",
-            NOW.minusSeconds(120),
-            "submitter",
-            NOW.minusSeconds(60),
-            null,
-            null,
-            null,
-            null
-        );
-        CandidateView pending = candidate(
-            DeliveryStatus.REVIEW_PENDING,
-            List.of(entry(DeliveryStatus.REVIEW_PENDING)),
-            submitted
-        );
-        DeliveryAuditView approvedAudit = new DeliveryAuditView(
-            submitted.createdBy(),
-            submitted.createdAt(),
-            submitted.submittedBy(),
-            submitted.submittedAt(),
-            ACTOR,
-            NOW,
-            null,
-            null
-        );
-        CandidateView approved = candidate(
-            DeliveryStatus.APPROVED,
-            List.of(entry(DeliveryStatus.APPROVED)),
-            approvedAudit
-        );
-        when(dutyResolver.currentDuties()).thenReturn(Set.of(DeliveryActorRole.RELEASE_REVIEWER));
+        ReflectionTestUtils.setField(service, "actionPolicy", new ReleaseActionPolicy("ALL"));
+        DeliveryAuditView submitted = new DeliveryAuditView("creator", NOW.minusSeconds(120), "submitter", NOW.minusSeconds(60), null, null, null, null);
+        DeliveryAuditView approvedAudit = new DeliveryAuditView(submitted.createdBy(), submitted.createdAt(), submitted.submittedBy(),
+            submitted.submittedAt(), ACTOR, NOW, null, null);
+        DeliveryAuditView publishedAudit = new DeliveryAuditView(submitted.createdBy(), submitted.createdAt(), submitted.submittedBy(),
+            submitted.submittedAt(), ACTOR, NOW, ACTOR, NOW);
+        CandidateView pending = candidate(DeliveryStatus.REVIEW_PENDING, List.of(entry(DeliveryStatus.REVIEW_PENDING)), submitted);
+        CandidateView approved = withVersion(candidate(DeliveryStatus.APPROVED, List.of(entry(DeliveryStatus.APPROVED)), approvedAudit), 5);
+        CandidateView publishing = withVersion(candidate(DeliveryStatus.PUBLISHING, List.of(entry(DeliveryStatus.PUBLISHING)), approvedAudit), 6);
+        CandidateView published = withVersion(candidate(DeliveryStatus.PUBLISHED, List.of(entry(DeliveryStatus.PUBLISHED)), publishedAudit), 7);
+        ModelReleaseApprovalService approvals = mock(ModelReleaseApprovalService.class);
+        ReflectionTestUtils.setField(service, "approvalService", approvals);
+        when(dutyResolver.currentDuties()).thenReturn(Set.of(DeliveryActorRole.values()));
         when(repository.listForWorkbench(TENANT, PLAN_ID)).thenReturn(List.of(pending));
-        when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(pending));
-        when(commands.transition(eq(TENANT), eq(ACTOR), eq(CANDIDATE_ID), any()))
+        when(repository.find(TENANT, CANDIDATE_ID)).thenReturn(Optional.of(pending), Optional.of(approved));
+        when(approvals.approve(TENANT, ACTOR, pending, 4, "approve-key", "quality evidence accepted", Set.of()))
             .thenReturn(new CommandResult(approved, false, List.of()));
+        when(governanceQuality.requirePublishableSnapshot(approved)).thenReturn(qualitySnapshot(approved));
+        when(commands.transitionWithQualityEvidence(eq(TENANT), eq(ACTOR), eq(CANDIDATE_ID), any(), any()))
+            .thenReturn(new CommandResult(publishing, false, List.of()));
+        when(publicationCoordinator.publish(eq(TENANT), eq(ACTOR), eq(publishing), any(), eq("quality evidence accepted")))
+            .thenReturn(new CommandResult(published, false, List.of()));
 
         var workspace = service.workspace(TENANT, ACTOR, PLAN_ID);
-        var result = service.approve(
-            TENANT,
-            ACTOR,
-            PLAN_ID,
-            CANDIDATE_ID,
-            4,
-            "approve-key",
-            "quality evidence accepted"
-        );
+        var result = service.approve(TENANT, ACTOR, PLAN_ID, CANDIDATE_ID, 4, "approve-key", "quality evidence accepted");
 
-        assertThat(workspace.allowedActions()).containsExactly(WorkspaceAction.APPROVE, WorkspaceAction.REJECT);
-        assertThat(result.allowedActions()).isEmpty();
+        assertThat(workspace.allowedActions()).containsExactly(WorkspaceAction.APPROVE, WorkspaceAction.REJECT, WorkspaceAction.CANCEL_CANDIDATE);
+        assertThat(result.candidate().status()).isEqualTo(DeliveryStatus.PUBLISHED);
         ArgumentCaptor<TransitionCommand> transition = ArgumentCaptor.forClass(TransitionCommand.class);
-        verify(commands).transition(eq(TENANT), eq(ACTOR), eq(CANDIDATE_ID), transition.capture());
-        assertThat(transition.getValue().targetStatus()).isEqualTo(DeliveryStatus.APPROVED);
+        verify(commands).transitionWithQualityEvidence(eq(TENANT), eq(ACTOR), eq(CANDIDATE_ID), transition.capture(), any());
+        assertThat(transition.getValue().targetStatus()).isEqualTo(DeliveryStatus.PUBLISHING);
+        assertThat(transition.getValue().expectedVersion()).isEqualTo(5);
     }
 
     @Test
@@ -1476,7 +1456,7 @@ class ModelReleaseCandidateApplicationServiceTest {
         var workspace = service.workspace(TENANT, ACTOR, PLAN_ID);
 
         assertThat(workspace.allowedActions())
-            .containsExactly(WorkspaceAction.PUBLISH);
+            .containsExactly(WorkspaceAction.PUBLISH, WorkspaceAction.CANCEL_CANDIDATE);
     }
 
     @Test
@@ -2051,6 +2031,11 @@ class ModelReleaseCandidateApplicationServiceTest {
         InOrder order = org.mockito.Mockito.inOrder(publicationAdmission, rollbackCommits);
         order.verify(publicationAdmission).requireArchiveAllowed(published);
         order.verify(rollbackCommits).rollback(TENANT, ACTOR, published, "rollback-key", "withdraw release");
+    }
+
+    private static CandidateView withVersion(CandidateView candidate, int version) {
+        return new CandidateView(candidate.id(), candidate.tenantId(), candidate.planId(), candidate.environment(), candidate.status(), version,
+            candidate.idempotencyKey(), candidate.requestHash(), candidate.audit(), candidate.lastModifiedBy(), candidate.lastModifiedAt(), candidate.entries());
     }
 
     private static CandidateView candidate(DeliveryStatus status, List<EntryView> entries) {

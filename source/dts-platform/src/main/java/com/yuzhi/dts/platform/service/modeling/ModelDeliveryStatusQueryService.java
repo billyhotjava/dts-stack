@@ -45,6 +45,8 @@ public class ModelDeliveryStatusQueryService {
     private final ModelPublishedReleaseReadRepository publishedReleases;
     private ModelReleaseProgressRepository structureBuilds;
     private ModelBuildWaitRepository buildWaits;
+    @Autowired(required = false)
+    private com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope publicationScope;
     private static final Logger LOG = LoggerFactory.getLogger(ModelDeliveryStatusQueryService.class);
 
     public ModelDeliveryStatusQueryService(
@@ -206,7 +208,7 @@ public class ModelDeliveryStatusQueryService {
         WorkbenchView workspace = candidateId != null ? candidates.buildWorkspaceForCandidate(tenantId, actorId, model.planId(), candidateId) : candidates.buildWorkspaceForCurrentModel(tenantId, actorId, model.planId(),
             model.id(), model.revision(), model.checksum(), environment);
         CandidateView candidate = workspace.candidate();
-        EntryView entry = candidate == null ? null : candidate.entries().stream()
+        EntryView entry = candidate == null ? null : (publicationScope == null ? candidate : publicationScope.selected(candidate)).entries().stream()
             .filter(item -> model.id().equals(item.modelSpecId())).findFirst().orElse(null);
         if (candidate != null && (entry == null || environment != null && !environment.isBlank() && !environment.equals(candidate.environment()))) {
             throw new ModelReleaseCandidateException("MODEL_BUILD_SCOPE_MISMATCH", "构建批次与请求模型或环境不一致", ModelReleaseCandidateException.Kind.NOT_FOUND);
@@ -248,7 +250,7 @@ public class ModelDeliveryStatusQueryService {
             candidate = null;
             workspace = null;
         }
-        EntryView entry = candidate == null ? null : candidate.entries().stream().filter(item -> item.modelSpecId().equals(model.id())).findFirst().orElse(null);
+        EntryView entry = candidate == null ? null : (publicationScope == null ? candidate : publicationScope.selected(candidate)).entries().stream().filter(item -> item.modelSpecId().equals(model.id())).findFirst().orElse(null);
         if (candidateId != null && entry == null) {
             throw new ModelReleaseCandidateException("MODEL_DELIVERY_STATUS_CANDIDATE_SCOPE_NOT_FOUND", "Release candidate does not belong to this model", ModelReleaseCandidateException.Kind.NOT_FOUND);
         }
@@ -419,7 +421,8 @@ public class ModelDeliveryStatusQueryService {
             ? new ActionView("NEXT", true, null, null, null)
             : first(actions, "COMMIT", "VALIDATE", "EDIT_IMPLEMENTATION", "SAVE");
         ModelingResultView result = modelingResult(model, context, candidate, workspace, entry, current, null);
-        ActionView verification = "SUCCEEDED".equals(result.state())
+        ActionView releaseAction = first(actions, "PUBLISH", "APPROVE", "SUBMIT_REVIEW", "RETRY_PUBLICATION");
+        ActionView verification = releaseAction != null ? releaseAction : "SUCCEEDED".equals(result.state())
             ? new ActionView("RETURN_TO_MODELS", true, null, null, null)
             : candidate == null ? first(actions, "CREATE_CANDIDATE")
             : !current ? first(actions, "REFRESH_CANDIDATE", "CREATE_REPLACEMENT_CANDIDATE", "REMATERIALIZE")

@@ -356,20 +356,20 @@ describe("release and materialization dispatch", () => {
 		expect(container.textContent).toContain("质量校验通过");
 		expect(container.textContent).toContain("所属发布单包含 2 个模型");
 		expect(container.textContent).not.toContain("不包含所选模型");
-		expect(button("提交发布评审")).toBeUndefined();
+		expect(button("提交审核")).toBeUndefined();
 		expect(apiMocks.submitReviewCandidate).not.toHaveBeenCalled();
 		const checkbox = container.querySelector<HTMLInputElement>('input[type="checkbox"]');
 		expect(checkbox).not.toBeNull();
 		await act(async () => checkbox?.click());
-		expect(button("提交发布评审")?.disabled).toBe(false);
-		await act(async () => button("提交发布评审")?.click());
+		expect(button("提交审核")?.disabled).toBe(false);
+		await act(async () => button("提交审核")?.click());
 		expect(apiMocks.submitReviewCandidate).toHaveBeenCalledWith(model.planId, shared, "idem-1", "从模型工作台发布");
 
 		const changed = { ...status, workspace: workspace(["SUBMIT_REVIEW"], { ...shared, version: 5 }) };
 		await act(async () => root.render(<ModelPublishDialog canMaintain models={[model]} step="delivery" deliveryStatus={changed} onClose={vi.fn()} />));
 		await flush();
 		expect(container.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false);
-		expect(button("提交发布评审")).toBeUndefined();
+		expect(button("提交审核")).toBeUndefined();
 	});
 
 	it("keeps a shared release read-only when the server grants no release action", async () => {

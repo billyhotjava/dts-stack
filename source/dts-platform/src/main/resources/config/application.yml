@@ -250,6 +250,8 @@ info:
 
 dts:
   modeling:
+    release:
+      review: ${DTS_MODELING_RELEASE_REVIEW:NONE}
     # Operational write freeze; canonical ModelSpec v2 remains the only readable contract.
     canonical-write-enabled: ${DTS_MODELING_CANONICAL_WRITE_ENABLED:true}
     catalog:

@@ -2,6 +2,7 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
+import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryAction;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
@@ -26,6 +27,8 @@ public class ModelPublicationIntentService {
     private final ModelReleaseCandidateService candidateCommands;
     private final ModelSpecPlanWriteAccessPort planAccess;
     private final ReleaseDutyResolver dutyResolver;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReleaseActionPolicy actionPolicy = new ReleaseActionPolicy("NONE");
 
     public ModelPublicationIntentService(
         ModelReleaseCandidateRepository repository,
@@ -115,7 +118,7 @@ public class ModelPublicationIntentService {
                 .find(tenant, candidate.id())
                 .orElseThrow(() -> notFound(candidate.id()));
             requireSingleModelScope(current, modelSpecId);
-            return project(current, true);
+            return project(current, true, actor);
         }
 
         if (candidate.version() != expectedVersion) {
@@ -150,7 +153,7 @@ public class ModelPublicationIntentService {
         }
 
         if (candidate.status() == DeliveryStatus.BUILT) {
-            return result(
+            return result(actor,
                 candidateCommands.publicationRequested(
                     tenant,
                     actor,
@@ -164,7 +167,7 @@ public class ModelPublicationIntentService {
                 )
             );
         }
-        return project(candidate, false);
+        return project(candidate, false, actor);
     }
 
     private void requireSingleModelScope(
@@ -198,16 +201,18 @@ public class ModelPublicationIntentService {
         }
     }
 
-    private PublicationIntentResult result(CommandResult command) {
-        return project(command.candidate(), command.replayed());
+    private PublicationIntentResult result(String actorId, CommandResult command) {
+        return project(command.candidate(), command.replayed(), actorId);
     }
 
     private PublicationIntentResult project(
         CandidateView candidate,
-        boolean replayed
+        boolean replayed,
+        String actorId
     ) {
         Set<DeliveryActorRole> duties = dutyResolver.currentDuties();
-        boolean canSelfPublish = duties != null && duties.contains(DeliveryActorRole.RELEASE_OPERATOR);
+        List<DeliveryAction> allowed = actionPolicy.allowedActions(candidate, actorId, duties == null ? Set.of() : duties);
+        boolean canSelfPublish = allowed.contains(DeliveryAction.PUBLISH);
         Projection projection = switch (candidate.status()) {
             case QUALITY_RUNNING -> new Projection(
                 PublicationOutcome.QUALITY_RUNNING,
@@ -233,7 +238,7 @@ public class ModelPublicationIntentService {
                 )
                 : new Projection(
                     PublicationOutcome.REVIEW_SUBMISSION_PENDING,
-                    NextHumanAction.NONE,
+                    allowed.contains(DeliveryAction.SUBMIT_REVIEW) ? NextHumanAction.SUBMIT_REVIEW : NextHumanAction.NONE,
                     OnlineReadiness.PROCESSING,
                     null
                 );
@@ -246,13 +251,13 @@ public class ModelPublicationIntentService {
                 )
                 : new Projection(
                     PublicationOutcome.REVIEW_PENDING,
-                    NextHumanAction.REVIEW,
+                    allowed.contains(DeliveryAction.APPROVE) ? NextHumanAction.REVIEW : NextHumanAction.NONE,
                     OnlineReadiness.PROCESSING,
                     null
                 );
             case APPROVED -> new Projection(
                 PublicationOutcome.APPROVED,
-                NextHumanAction.PUBLISH,
+                canSelfPublish ? NextHumanAction.PUBLISH : NextHumanAction.NONE,
                 OnlineReadiness.PROCESSING,
                 null
             );
@@ -359,6 +364,7 @@ public class ModelPublicationIntentService {
     public enum NextHumanAction {
         NONE,
         RETRY_QUALITY,
+        SUBMIT_REVIEW,
         REVIEW,
         PUBLISH,
         REPAIR_REGISTRATION,

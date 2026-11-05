@@ -124,7 +124,7 @@ public final class ModelLifecycleContract {
             // An explicit rebuild invalidates the pending quality round and creates a new build attempt.
             result.put(QUALITY_RUNNING, EnumSet.of(BUILDING, QUALITY_FAILED, QUALITY_PASSED));
             result.put(QUALITY_FAILED, EnumSet.of(BUILDING, QUALITY_RUNNING, CANCELLED));
-            result.put(QUALITY_PASSED, EnumSet.of(REVIEW_PENDING, PUBLISHING));
+            result.put(QUALITY_PASSED, EnumSet.of(REVIEW_PENDING, PUBLISHING, CANCELLED));
             result.put(REVIEW_PENDING, EnumSet.of(REJECTED, APPROVED, PUBLISHING, CANCELLED));
             result.put(APPROVED, EnumSet.of(PUBLISHING));
             result.put(PUBLISHING, EnumSet.of(PARTIAL, PUBLISHED));
@@ -148,7 +148,7 @@ public final class ModelLifecycleContract {
             result.put(BUILT, List.of(DeliveryAction.RUN_QUALITY, DeliveryAction.CANCEL_CANDIDATE));
             result.put(QUALITY_RUNNING, List.of());
             result.put(QUALITY_FAILED, List.of(DeliveryAction.RUN_QUALITY, DeliveryAction.CANCEL_CANDIDATE));
-            result.put(QUALITY_PASSED, List.of(DeliveryAction.SUBMIT_REVIEW, DeliveryAction.PUBLISH));
+            result.put(QUALITY_PASSED, List.of(DeliveryAction.SUBMIT_REVIEW, DeliveryAction.PUBLISH, DeliveryAction.CANCEL_CANDIDATE));
             result.put(
                 REVIEW_PENDING,
                 List.of(
@@ -205,20 +205,11 @@ public final class ModelLifecycleContract {
             if (status == null || !status.allowedActions().contains(this) || role != requiredRole || actorId == null || actorId.isBlank()) {
                 return false;
             }
-            if (
-                this == PUBLISH &&
-                (status == DeliveryStatus.QUALITY_PASSED || status == DeliveryStatus.REVIEW_PENDING)
-            ) {
-                return true;
-            }
-            if (!requiresSubmitterSeparation()) return true;
-            if (audit == null || !audit.canBeApprovedBy(actorId)) return false;
-            if (this != PUBLISH) return true;
-            return audit.hasApproval() && !actorId.trim().equals(audit.approvedBy());
+            return !requiresSubmitterSeparation() || (audit != null && audit.canBeApprovedBy(actorId));
         }
 
         private boolean requiresSubmitterSeparation() {
-            return this == APPROVE || this == REJECT || this == PUBLISH;
+            return this == APPROVE || this == REJECT;
         }
     }
 

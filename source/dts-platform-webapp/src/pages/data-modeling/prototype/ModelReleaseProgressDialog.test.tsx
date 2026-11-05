@@ -103,6 +103,7 @@ const release = (patch: Partial<ReleaseProgressCandidate> = {}): ReleaseProgress
 	version: 4,
 	origin: "BATCH_WORKBENCH",
 	status: "BUILT",
+	reviewRequired: false,
 	modelSpecIds: [dwd.id],
 	allowedActions: [],
 	primaryBlocker: null,
@@ -384,7 +385,7 @@ it("lets a reviewer approve without running the maintainer check", async () => {
 	await render(<ModelReleaseProgressDialog canMaintain={false} models={[dwd]} onClose={vi.fn()} />);
 
 	expect(api.check).not.toHaveBeenCalled();
-	expect(text()).toContain("只能查看进度");
+	expect(text()).toContain("可查看进度");
 	await click("评审通过");
 	expect(api.approve).toHaveBeenCalledWith(PLAN, { id: RELEASE, version: 4 }, "idem-1", "从模型工作台构建");
 
@@ -426,9 +427,9 @@ it("puts rare actions under 更多 and asks before closing a release", async () 
 	expect(api.cancelWaits).toHaveBeenCalledWith(PLAN, { environment: "dev", modelSpecIds: [dwd.id] });
 
 	vi.mocked(window.confirm).mockReturnValueOnce(false);
-	await click("关闭发布单 v4");
+	await click("取消发布单（v4）");
 	expect(api.cancel).not.toHaveBeenCalled();
-	await click("关闭发布单 v4");
+	await click("取消发布单（v4）");
 	expect(api.cancel).toHaveBeenCalledWith(PLAN, { id: RELEASE, version: 4 }, "idem-1", "从模型工作台构建");
 });
 
@@ -611,7 +612,7 @@ it("disables stale state-dependent actions until a failed manual refresh succeed
 		"取消等待（1 个模型）",
 		"放弃构建（发布单 v4）",
 		"驳回（发布单 v4）",
-		"关闭发布单 v4",
+		"取消发布单（v4）",
 		"回滚（发布单 v4）",
 	];
 	for (const label of mutations) {
@@ -650,7 +651,7 @@ it("blocks whole-release commands until all candidate models are selected", asyn
 
 	expect(button("发布")?.disabled).toBe(true);
 	expect(text()).toContain("请选中该发布单的全部模型后操作");
-	for (const label of ["放弃构建（发布单 v4）", "驳回（发布单 v4）", "关闭发布单 v4", "回滚（发布单 v4）"]) {
+	for (const label of ["放弃构建（发布单 v4）", "驳回（发布单 v4）", "取消发布单（v4）", "回滚（发布单 v4）"]) {
 		expect(button(label)).toBeUndefined();
 	}
 	await click("发布");
@@ -660,7 +661,7 @@ it("blocks whole-release commands until all candidate models are selected", asyn
 	expect(button("发布")?.disabled).toBe(false);
 	await click("发布");
 	expect(api.publish).toHaveBeenCalledOnce();
-	expect(button("关闭发布单 v4")).toBeDefined();
+	expect(button("取消发布单（v4）")).toBeDefined();
 });
 
 it("keeps selection-scoped build and wait cancellation available with a wider related release", async () => {
@@ -676,7 +677,7 @@ it("keeps selection-scoped build and wait cancellation available with a wider re
 	await render(<ModelReleaseProgressDialog canMaintain models={[dwd]} onClose={vi.fn()} />);
 
 	expect(button("开始构建")?.disabled).toBe(false);
-	expect(button("关闭发布单 v4")).toBeUndefined();
+	expect(button("取消发布单（v4）")).toBeUndefined();
 	await click("开始构建");
 	expect(api.build).toHaveBeenCalledWith(PLAN, "idem-1", { environment: "dev", modelSpecIds: [dwd.id] });
 

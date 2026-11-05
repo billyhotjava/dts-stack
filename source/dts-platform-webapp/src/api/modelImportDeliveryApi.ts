@@ -43,6 +43,7 @@ export type ImportDeliveryCandidate = {
 	status: string;
 	environment: string;
 	modelCount: number;
+	reviewRequired: boolean;
 	excludedModelIds: string[];
 	allowedActions: ReleaseCandidateLifecycleAction[];
 	review: ImportReviewRow[];

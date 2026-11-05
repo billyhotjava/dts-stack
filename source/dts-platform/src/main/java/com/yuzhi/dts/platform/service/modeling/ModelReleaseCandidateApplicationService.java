@@ -64,6 +64,10 @@ public class ModelReleaseCandidateApplicationService {
     private final WarehousePlanOperationsReadPort planReadAccess;
     private final ReleaseDutyResolver dutyResolver;
     private final CandidatePublicationAdmissionService publicationAdmission;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ReleaseActionPolicy actionPolicy = new ReleaseActionPolicy("NONE");
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModelReleaseApprovalService approvalService;
     private final CandidatePublicationCoordinator publicationCoordinator;
     private final CandidateRollbackCommitService rollbackCommits;
     private final ReleaseCandidateWorkbenchEvidencePort workbenchEvidence;
@@ -454,7 +458,10 @@ public class ModelReleaseCandidateApplicationService {
         String reason
     ) {
         Access access = authorizeMaintainer(tenantId, actorId, planId);
-        candidateForPlan(access.tenantId(), access.planId(), candidateId);
+        CandidateView candidate = candidateForPlan(access.tenantId(), access.planId(), candidateId);
+        if (repository.findCommandByIdempotencyKey(access.tenantId(), idempotencyKey).isEmpty()) {
+            actionPolicy.require(DeliveryAction.START_BUILD, candidate, access.actorId(), access.duties());
+        }
         return roleAware(
             materializationStarts.start(
                 access.tenantId(),
@@ -483,6 +490,8 @@ public class ModelReleaseCandidateApplicationService {
         DeliveryStatus target = existing == null
             ? retryTarget(current)
             : replayRetryTarget(candidateId, existing);
+        if (existing == null) actionPolicy.require(target == DeliveryStatus.BUILDING ? DeliveryAction.RETRY_BUILD : DeliveryAction.RUN_QUALITY,
+            current, access.actorId(), access.duties());
         if (existing == null && target == DeliveryStatus.BUILDING) {
             String blocked = lastBlockedCode(current);
             if (ModelBuildFailureKind.of(blocked) == ModelBuildFailureKind.MODEL_CHANGE_REQUIRED) {
@@ -593,7 +602,10 @@ public class ModelReleaseCandidateApplicationService {
         String reason
     ) {
         Access access = authorizeMaintainer(tenantId, actorId, planId);
-        candidateForPlan(access.tenantId(), access.planId(), candidateId);
+        CandidateView candidate = candidateForPlan(access.tenantId(), access.planId(), candidateId);
+        if (repository.findCommandByIdempotencyKey(access.tenantId(), idempotencyKey).isEmpty()) {
+            actionPolicy.require(DeliveryAction.CANCEL_CANDIDATE, candidate, access.actorId(), access.duties());
+        }
         return roleAware(
             commands.transition(
                 access.tenantId(),
@@ -850,25 +862,31 @@ public class ModelReleaseCandidateApplicationService {
     }
 
     public CommandResult approve(
-        String tenantId,
-        String actorId,
-        UUID planId,
-        UUID candidateId,
-        int expectedVersion,
-        String idempotencyKey,
-        String reason
+        String tenantId, String actorId, UUID planId, UUID candidateId, int expectedVersion,
+        String idempotencyKey, String reason, Set<UUID> excludedModelIds
     ) {
-        return transition(
-            tenantId,
-            actorId,
-            planId,
-            candidateId,
-            DeliveryAction.APPROVE,
-            DeliveryStatus.APPROVED,
-            expectedVersion,
-            idempotencyKey,
-            reason
-        );
+        Access access = releaseAccess(tenantId, actorId, planId);
+        CandidateView candidate = candidateForPlan(access.tenantId(), access.planId(), candidateId);
+        CommandEventView receipt = repository.findCommandByIdempotencyKey(access.tenantId(), idempotencyKey).orElse(null);
+        if (receipt == null) actionPolicy.require(DeliveryAction.APPROVE, candidate, access.actorId(), access.duties());
+        // The approval transaction ends before publication starts. Replays validate the frozen selection and actor.
+        CommandResult approved = approvalService.approve(access.tenantId(), access.actorId(), candidate,
+            expectedVersion, idempotencyKey, reason, excludedModelIds);
+        CandidateView current = approved.candidate();
+        if (current.status() != DeliveryStatus.APPROVED && current.status() != DeliveryStatus.PUBLISHING) {
+            return roleAware(approved, access);
+        }
+        int publishVersion = receipt == null ? current.version() : receipt.candidateVersion();
+        CommandResult published = publish(access.tenantId(), access.actorId(), access.planId(), current.id(),
+            publishVersion, phaseKey(idempotencyKey, current.id(), "publish"), reason);
+        return roleAware(new CommandResult(published.candidate(), approved.replayed() || published.replayed(), published.driftReasons()), access);
+    }
+
+    public CommandResult approve(
+        String tenantId, String actorId, UUID planId, UUID candidateId, int expectedVersion,
+        String idempotencyKey, String reason
+    ) {
+        return approve(tenantId, actorId, planId, candidateId, expectedVersion, idempotencyKey, reason, Set.of());
     }
 
     public CommandResult reject(
@@ -946,32 +964,7 @@ public class ModelReleaseCandidateApplicationService {
                 access
             );
         }
-        boolean allowed = access
-            .duties()
-            .stream()
-            .anyMatch(role ->
-                DeliveryAction.PUBLISH.isAllowedFor(
-                    candidate.status(),
-                    role,
-                    access.actorId(),
-                    candidate.audit()
-                )
-            );
-        if (!allowed) {
-            throw new ModelReleaseCandidateException(
-                "MODEL_RELEASE_CANDIDATE_DUTY_FORBIDDEN",
-                "Current release duty cannot execute this candidate command",
-                Kind.FORBIDDEN,
-                Map.of(
-                    "candidateId",
-                    candidate.id(),
-                    "currentStatus",
-                    candidate.status(),
-                    "requiredDuty",
-                    DeliveryAction.PUBLISH.requiredRole()
-                )
-            );
-        }
+        actionPolicy.require(DeliveryAction.PUBLISH, candidate, access.actorId(), access.duties());
         CandidateQualityEvidenceSnapshot qualitySnapshot = governanceQuality.requirePublishableSnapshot(candidate);
         publicationAdmission.requireAllowed(candidate);
         CommandResult publishing = commands.transitionWithQualityEvidence(
@@ -1040,20 +1033,7 @@ public class ModelReleaseCandidateApplicationService {
                 return roleAware(replay, access);
             }
         }
-        boolean allowed = access
-            .duties()
-            .stream()
-            .anyMatch(role ->
-                DeliveryAction.RETRY_PUBLICATION.isAllowedFor(
-                    candidate.status(),
-                    role,
-                    access.actorId(),
-                    candidate.audit()
-                )
-            );
-        if (!allowed) {
-            throw dutyForbidden(candidate, DeliveryAction.RETRY_PUBLICATION);
-        }
+        actionPolicy.require(DeliveryAction.RETRY_PUBLICATION, candidate, access.actorId(), access.duties());
         publicationAdmission.requireAllowed(candidate);
         return roleAware(
             publicationCoordinator.publish(
@@ -1110,20 +1090,7 @@ public class ModelReleaseCandidateApplicationService {
                 access
             );
         }
-        boolean allowed = access
-            .duties()
-            .stream()
-            .anyMatch(role ->
-                DeliveryAction.ROLLBACK.isAllowedFor(
-                    candidate.status(),
-                    role,
-                    access.actorId(),
-                    candidate.audit()
-                )
-            );
-        if (!allowed) {
-            throw dutyForbidden(candidate, DeliveryAction.ROLLBACK);
-        }
+        actionPolicy.require(DeliveryAction.ROLLBACK, candidate, access.actorId(), access.duties());
         publicationAdmission.requireArchiveAllowed(candidate);
         return roleAware(
             rollbackCommits.rollback(
@@ -1330,25 +1297,8 @@ public class ModelReleaseCandidateApplicationService {
                 )
             );
         }
-        List<WorkspaceAction> result = candidate
-            .status()
-            .allowedActions()
-            .stream()
-            .filter(action ->
-                duties
-                    .stream()
-                    .anyMatch(role ->
-                        action.isAllowedFor(
-                            candidate.status(),
-                            role,
-                            actorId,
-                            candidate.audit()
-                        )
-                    )
-            )
-            .map(action -> WorkspaceAction.valueOf(action.name()))
-            .toList();
-        result = preferSelfServicePublication(result);
+        List<WorkspaceAction> result = actionPolicy.allowedActions(candidate, actorId, duties).stream()
+            .map(action -> WorkspaceAction.valueOf(action.name())).toList();
         if (
             candidate.status() == DeliveryStatus.PUBLISHED &&
             duties.contains(DeliveryActorRole.MODEL_MAINTAINER)
@@ -1757,14 +1707,8 @@ public class ModelReleaseCandidateApplicationService {
                 .contains(receipt.fromStatus()) &&
             receipt.toStatus() == DeliveryStatus.PUBLISHING &&
             access.actorId().equals(receipt.actorId());
-        boolean separated = receipt.fromStatus() != DeliveryStatus.APPROVED || (
-            candidate.audit().hasApproval() &&
-            !access.actorId().equals(candidate.audit().submittedBy()) &&
-            !access.actorId().equals(candidate.audit().approvedBy())
-        );
         if (
             !receiptMatches ||
-            !separated ||
             !access.duties().contains(DeliveryActorRole.RELEASE_OPERATOR)
         ) {
             throw publishReplayConflict(candidate, receipt.idempotencyKey());
@@ -1963,31 +1907,12 @@ public class ModelReleaseCandidateApplicationService {
             access.planId(),
             candidateId
         );
-        boolean allowed = access
-            .duties()
-            .stream()
-            .anyMatch(role ->
-                action.isAllowedFor(
-                    candidate.status(),
-                    role,
-                    access.actorId(),
-                    candidate.audit()
-                )
-            );
-        if (!allowed) {
-            throw new ModelReleaseCandidateException(
-                "MODEL_RELEASE_CANDIDATE_DUTY_FORBIDDEN",
-                "Current release duty cannot execute this candidate command",
-                Kind.FORBIDDEN,
-                Map.of(
-                    "candidateId",
-                    candidate.id(),
-                    "currentStatus",
-                    candidate.status(),
-                    "requiredDuty",
-                    action.requiredRole()
-                )
-            );
+        CommandEventView receipt = repository.findCommandByIdempotencyKey(access.tenantId(), idempotencyKey).orElse(null);
+        if (receipt == null) {
+            actionPolicy.require(action, candidate, access.actorId(), access.duties());
+        } else if (!candidate.id().equals(receipt.candidateId()) || !access.actorId().equals(receipt.actorId()) ||
+            receipt.toStatus() != target || !access.duties().contains(action.requiredRole())) {
+            throw dutyForbidden(candidate, action);
         }
         return roleAware(
             commands.transition(
@@ -2016,28 +1941,12 @@ public class ModelReleaseCandidateApplicationService {
     private CommandResult roleAware(CommandResult result, Access access) {
         CandidateView candidate = result.candidate();
         List<DeliveryAction> allowedActions = candidate.entries().isEmpty() || !canOperate(candidate, access.actorId())
-            ? List.of()
-            : candidate.status().allowedActions().stream().filter(action ->
-                access.duties().stream().anyMatch(role ->
-                    action.isAllowedFor(candidate.status(), role, access.actorId(), candidate.audit()))).toList();
+            ? List.of() : actionPolicy.allowedActions(candidate, access.actorId(), access.duties());
         if (allowedActions.contains(DeliveryAction.RETRY_BUILD) &&
             ModelBuildFailureKind.of(lastBlockedCode(candidate)) == ModelBuildFailureKind.MODEL_CHANGE_REQUIRED) {
             allowedActions = allowedActions.stream().filter(action -> action != DeliveryAction.RETRY_BUILD).toList();
         }
-        // An import batch follows the same rule as every other candidate: review is optional.
-        if (!allowedActions.isEmpty()) allowedActions = preferSelfServicePublication(allowedActions);
         return new CommandResult(candidate, result.replayed(), result.driftReasons(), allowedActions);
-    }
-
-    private static <T extends Enum<T>> List<T> preferSelfServicePublication(List<T> actions) {
-        boolean publishAvailable = actions.stream().anyMatch(action -> "PUBLISH".equals(action.name()));
-        if (!publishAvailable) return actions;
-        return actions
-            .stream()
-            .filter(action ->
-                !Set.of("SUBMIT_REVIEW", "APPROVE", "REJECT").contains(action.name())
-            )
-            .toList();
     }
 
     private List<WorkspaceAction> visibleActions(
@@ -2064,17 +1973,7 @@ public class ModelReleaseCandidateApplicationService {
                 ) {
                     return duties.contains(DeliveryActorRole.MODEL_MAINTAINER);
                 }
-                DeliveryAction deliveryAction = DeliveryAction.valueOf(action.name());
-                return duties
-                    .stream()
-                    .anyMatch(role ->
-                        deliveryAction.isAllowedFor(
-                            candidate.status(),
-                            role,
-                            actorId,
-                            candidate.audit()
-                        )
-                    );
+                return actionPolicy.allowedActions(candidate, actorId, duties).contains(DeliveryAction.valueOf(action.name()));
             })
             .toList();
     }

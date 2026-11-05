@@ -21,6 +21,7 @@ import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvi
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -718,8 +719,9 @@ public class ModelReleaseCandidateResource {
         @PathVariable UUID candidateId,
         @RequestHeader(value = "If-Match", required = false) String ifMatch,
         @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
-        @RequestBody(required = false) ReasonRequest request
+        @RequestBody(required = false) ApproveRequest request
     ) {
+        ApproveRequest body = requiredRequest(request, "approval request");
         return write(
             service.approve(
                 serverTenantId,
@@ -728,7 +730,8 @@ public class ModelReleaseCandidateResource {
                 candidateId,
                 expectedVersion(candidateId, ifMatch),
                 requiredIdempotencyKey(idempotencyKey),
-                requiredRequest(request, "approval request").reason()
+                body.reason(),
+                body.excludedModelIds()
             )
         );
     }
@@ -955,6 +958,12 @@ public class ModelReleaseCandidateResource {
     ) {}
 
     public record ScopeRequest(List<ScopeEntryCommand> entries, String reason) {}
+
+    public record ApproveRequest(String reason, Set<UUID> excludedModelIds) {
+        public ApproveRequest {
+            excludedModelIds = excludedModelIds == null ? Set.of() : excludedModelIds;
+        }
+    }
 
     public record ReasonRequest(String reason) {}
 }

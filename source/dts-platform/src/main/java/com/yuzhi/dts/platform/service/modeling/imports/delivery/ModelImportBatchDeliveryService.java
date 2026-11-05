@@ -1,7 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.delivery;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.yuzhi.dts.platform.repository.modeling.ModelReleaseCandidateRepository;
 import com.yuzhi.dts.platform.service.modeling.*;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.*;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
@@ -9,7 +8,6 @@ import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.*;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException.Kind;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 import java.time.Instant;
 import java.util.*;
 import org.springframework.beans.factory.annotation.Value;
@@ -19,27 +17,24 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Import batches group existing build attempts and per-model publication facts. */
 @Service
-@Transactional
 public class ModelImportBatchDeliveryService {
     private final JdbcTemplate jdbc;
     private final ObjectMapper mapper;
     private final ModelReleaseCandidateApplicationService candidates;
-    private final ModelReleaseCandidateRepository candidateRepository;
     private final ModelImportBatchPublicationScope scope;
     private final ModelSpecPlanWriteAccessPort plans;
     private final ModelSpecAccessService modelAccess;
     private final WarehousePlanActorProvider actors;
-    private final ReleaseDutyResolver duties;
+    private final ReleaseActionPolicy actionPolicy;
     private final CandidateGovernanceQualityEvidenceService quality;
     private final String tenant;
 
     public ModelImportBatchDeliveryService(JdbcTemplate jdbc, ObjectMapper mapper,
-        ModelReleaseCandidateApplicationService candidates, ModelReleaseCandidateRepository candidateRepository,
-        ModelImportBatchPublicationScope scope, ModelSpecPlanWriteAccessPort plans, ModelSpecAccessService modelAccess,
-        WarehousePlanActorProvider actors, ReleaseDutyResolver duties, CandidateGovernanceQualityEvidenceService quality,
+        ModelReleaseCandidateApplicationService candidates, ModelImportBatchPublicationScope scope, ModelSpecPlanWriteAccessPort plans, ModelSpecAccessService modelAccess,
+        WarehousePlanActorProvider actors, CandidateGovernanceQualityEvidenceService quality, ReleaseActionPolicy actionPolicy,
         @Value("${dts.platform.modeling.default-tenant-id:default}") String tenant) {
-        this.jdbc = jdbc; this.mapper = mapper; this.candidates = candidates; this.candidateRepository = candidateRepository;
-        this.scope = scope; this.plans = plans; this.modelAccess = modelAccess; this.actors = actors; this.duties = duties; this.quality = quality; this.tenant = tenant;
+        this.jdbc = jdbc; this.mapper = mapper; this.candidates = candidates;
+        this.scope = scope; this.plans = plans; this.modelAccess = modelAccess; this.actors = actors; this.actionPolicy = actionPolicy; this.quality = quality; this.tenant = tenant;
     }
 
     public record BatchRow(String uniqueId, String importStatus, String action, UUID modelSpecId, Integer importedRevision,
@@ -50,7 +45,7 @@ public class ModelImportBatchDeliveryService {
         UUID domainId, String classification, boolean changed) {}
     public record BatchCandidate(UUID id, int version, String status, String environment, int modelCount,
         Set<UUID> excludedModelIds, List<DeliveryAction> allowedActions, List<ReviewRow> review, String submittedBy,
-        String approvedBy, String qualityState) {}
+        String approvedBy, String qualityState, boolean reviewRequired) {}
     public record BatchView(UUID runId, UUID planId, List<BatchRow> rows, List<BatchCandidate> candidates, Instant observedAt) {}
     public record HistoryRow(UUID runId, String status, Instant createdAt, int modelCount) {}
     public record StartRequest(List<UUID> modelSpecIds, String environment, String planChecksum, Strategy strategy,
@@ -97,10 +92,12 @@ public class ModelImportBatchDeliveryService {
             .map(candidate -> new BatchCandidate(candidate.id(), candidate.version(), candidate.status().name(),
                 candidate.environment(), candidate.entries().size(), scope.excluded(candidate),
                 candidates.allowedActionsForRead(tenant, actor, planId, candidate.id()), reviewRows(candidate),
-                candidate.audit().submittedBy(), candidate.audit().approvedBy(), quality.evaluate(candidate).state().name())).toList();
+                candidate.audit().submittedBy(), candidate.audit().approvedBy(), quality.evaluate(candidate).state().name(),
+                actionPolicy.reviewRequired())).toList();
         return new BatchView(runId, planId, rows, batches, Instant.now());
     }
 
+    @Transactional
     public CommandResult start(UUID runId, StartRequest request) {
         UUID planId = requireRun(runId);
         if (request == null || request.modelSpecIds() == null || request.modelSpecIds().isEmpty() ||
@@ -137,10 +134,10 @@ public class ModelImportBatchDeliveryService {
     public CommandResult action(UUID runId, UUID candidateId, String action, ActionRequest request) {
         UUID planId = requireRun(runId);
         String actor = actor();
-        CandidateView candidate = candidates.get(tenant, actor, planId, candidateId);
+        candidates.get(tenant, actor, planId, candidateId);
         Boolean linked = jdbc.queryForObject("""
             select import_run_id = ? from modeling_model_release_candidate
-             where tenant_id = ? and id = ? for update
+             where tenant_id = ? and id = ?
             """, Boolean.class, runId, tenant, candidateId);
         if (!Boolean.TRUE.equals(linked)) throw failure("MODEL_IMPORT_BUILD_GROUP_MISMATCH", "发布批不属于本次导入", Kind.NOT_FOUND);
         if (request == null) throw failure("MODEL_IMPORT_BATCH_ACTION_REQUIRED", "请确认批次操作", Kind.BAD_REQUEST);
@@ -152,54 +149,14 @@ public class ModelImportBatchDeliveryService {
             case "RETRY_BUILD" -> candidates.retry(tenant, actor, planId, candidateId, request.expectedVersion(), request.idempotencyKey(), request.reason());
             case "RUN_QUALITY" -> candidates.runQuality(tenant, actor, planId, candidateId, request.expectedVersion(), request.idempotencyKey(), request.reason());
             case "SUBMIT_REVIEW" -> candidates.submitReview(tenant, actor, planId, candidateId, request.expectedVersion(), request.idempotencyKey(), request.reason());
-            case "APPROVE" -> approve(candidate, request, actor);
+            case "APPROVE" -> candidates.approve(tenant, actor, planId, candidateId, request.expectedVersion(),
+                request.idempotencyKey(), request.reason(), request.excludedModelIds());
             case "REJECT" -> candidates.reject(tenant, actor, planId, candidateId, request.expectedVersion(), request.idempotencyKey(), request.reason());
             case "PUBLISH" -> candidates.publish(tenant, actor, planId, candidateId, request.expectedVersion(), request.idempotencyKey(), request.reason());
             case "RETRY_PUBLICATION" -> candidates.retryPublication(tenant, actor, planId, candidateId, request.expectedVersion(), request.idempotencyKey(), request.reason());
-            case "CANCEL" -> candidates.cancel(tenant, actor, planId, candidateId, request.expectedVersion(), request.idempotencyKey(), request.reason());
+            case "CANCEL", "CANCEL_CANDIDATE" -> candidates.cancel(tenant, actor, planId, candidateId, request.expectedVersion(), request.idempotencyKey(), request.reason());
             default -> throw failure("MODEL_IMPORT_BATCH_ACTION_INVALID", "不支持的批次操作", Kind.BAD_REQUEST);
         };
-    }
-
-    private CommandResult approve(CandidateView candidate, ActionRequest request, String actor) {
-        if (request.excludedModelIds() != null && request.excludedModelIds().stream().anyMatch(Objects::isNull)) {
-            throw failure("MODEL_IMPORT_REVIEW_SELECTION_INVALID", "审核范围包含无效模型", Kind.BAD_REQUEST);
-        }
-        Set<UUID> excluded = new TreeSet<>(request.excludedModelIds() == null ? Set.of() : request.excludedModelIds());
-        Set<UUID> all = candidate.entries().stream().map(EntryView::modelSpecId).collect(java.util.stream.Collectors.toSet());
-        if (excluded.size() > 500 || !all.containsAll(excluded)) throw failure("MODEL_IMPORT_REVIEW_SELECTION_INVALID", "剔除范围超出本发布批", Kind.BAD_REQUEST);
-        String hash = sha256(request.expectedVersion() + "|" + request.idempotencyKey() + "|" + request.reason() + "|" + excluded);
-        var receipt = candidateRepository.findCommandByIdempotencyKey(tenant, request.idempotencyKey()).orElse(null);
-        if (receipt != null) {
-            String storedHash = jdbc.queryForObject("select review_selection_hash from modeling_model_release_candidate where tenant_id = ? and id = ?",
-                String.class, tenant, candidate.id());
-            modelAccess.requireOperation(tenant, all, actor);
-            if (receipt.candidateId().equals(candidate.id()) && receipt.toStatus() == DeliveryStatus.APPROVED &&
-                actor.equals(receipt.actorId()) && hash.equals(storedHash) && duties.currentDuties().contains(DeliveryActorRole.RELEASE_REVIEWER)) {
-                return new CommandResult(candidate, true, List.of());
-            }
-            throw failure("MODEL_IMPORT_REVIEW_IDEMPOTENCY_CONFLICT", "审核请求键已用于其他范围或操作", Kind.CONFLICT);
-        }
-        if (candidate.version() != request.expectedVersion() || candidate.status() != DeliveryStatus.REVIEW_PENDING) {
-            throw failure("MODEL_IMPORT_REVIEW_VERSION_CONFLICT", "发布批状态已变化，请刷新后重试", Kind.CONFLICT);
-        }
-        // A changed model is removed from this approval, retaining its independent draft for resubmission.
-        for (EntryView entry : candidate.entries()) {
-            Boolean changed = jdbc.queryForObject("""
-                select not exists(select 1 from modeling_model_spec where tenant_id = ? and id = ? and revision = ? and current_checksum = ?)
-                """, Boolean.class, tenant, entry.modelSpecId(), entry.revision(), entry.checksum());
-            if (Boolean.TRUE.equals(changed)) excluded.add(entry.modelSpecId());
-        }
-        if (excluded.size() == all.size()) throw failure("MODEL_IMPORT_REVIEW_SCOPE_EMPTY", "所有模型均已剔除，请驳回后重新提交", Kind.CONFLICT);
-        scope.requireDependencyClosure(candidate, excluded);
-        try {
-            jdbc.update("""
-                update modeling_model_release_candidate set review_excluded_model_ids = cast(? as jsonb), review_selection_hash = ?
-                 where tenant_id = ? and id = ? and version = ? and status = 'REVIEW_PENDING'
-                """, mapper.writeValueAsString(excluded), hash, tenant, candidate.id(), request.expectedVersion());
-        } catch (com.fasterxml.jackson.core.JsonProcessingException invalid) { throw new IllegalStateException(invalid); }
-        // Existing service rechecks current reviewer duty, per-model access and submitter/reviewer separation.
-        return candidates.approve(tenant, actor, candidate.planId(), candidate.id(), request.expectedVersion(), request.idempotencyKey(), request.reason());
     }
 
     private List<BatchRow> rows(UUID runId, String environment) {
@@ -299,9 +256,5 @@ public class ModelImportBatchDeliveryService {
         return actor.ownerId();
     }
     private static String phaseKey(String key, String phase) { return UUID.nameUUIDFromBytes((key + "|" + phase).getBytes(StandardCharsets.UTF_8)).toString(); }
-    private static String sha256(String value) {
-        try { return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8))); }
-        catch (java.security.NoSuchAlgorithmException impossible) { throw new IllegalStateException(impossible); }
-    }
     private static ModelReleaseCandidateException failure(String code, String message, Kind kind) { return new ModelReleaseCandidateException(code, message, kind); }
 }

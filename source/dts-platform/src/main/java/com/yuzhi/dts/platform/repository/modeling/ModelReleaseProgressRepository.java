@@ -34,6 +34,7 @@ public class ModelReleaseProgressRepository {
             " join modeling_model_release_candidate_entry e on e.candidate_id = c.id" +
             " where c.tenant_id = ? and c.plan_id = ? and c.environment = ? and c.origin not in ('SCHEMA_ONLY_INTENT', 'STRUCTURE_BUILD')" +
             " and e.model_spec_id in (" + placeholders(modelIds) + ")" +
+            " and not (coalesce(c.review_excluded_model_ids, '[]'::jsonb) @> jsonb_build_array(e.model_spec_id::text))" +
             " order by e.model_spec_id, " + DATA_PRIORITY + ", c.last_modified_date desc, c.id",
             row -> {
                 result.put(row.getObject(1, UUID.class), row.getObject(2, UUID.class));

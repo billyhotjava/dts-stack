@@ -46,6 +46,7 @@ export type ReleaseProgressCandidate = {
 	version: number;
 	origin: string | null;
 	status: ReleaseCandidateDeliveryStatus;
+	reviewRequired: boolean;
 	modelSpecIds: string[];
 	allowedActions: string[];
 	primaryBlocker: { code: string; message: string } | null;

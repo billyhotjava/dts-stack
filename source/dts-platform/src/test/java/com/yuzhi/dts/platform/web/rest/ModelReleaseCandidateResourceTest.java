@@ -42,6 +42,7 @@ import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -912,7 +913,8 @@ class ModelReleaseCandidateResourceTest {
             CANDIDATE_ID,
             4,
             "approve-1",
-            "quality evidence accepted"
+            "quality evidence accepted",
+            Set.of()
         ))
             .thenReturn(new CommandResult(candidateAtVersion(5), false, List.of()));
 
@@ -938,8 +940,23 @@ class ModelReleaseCandidateResourceTest {
             CANDIDATE_ID,
             4,
             "approve-1",
-            "quality evidence accepted"
+            "quality evidence accepted",
+            Set.of()
         );
+    }
+
+    @Test
+    void approvalAcceptsAnExplicitModelExclusionWithoutChangingTheOtherReasonCommands() throws Exception {
+        UUID excluded = UUID.fromString("30000000-0000-0000-0000-000000000001");
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("reviewer", null));
+        when(service.approve("server-tenant", "reviewer", PLAN_ID, CANDIDATE_ID, 4, "approve-selected",
+            "保留其余模型", Set.of(excluded))).thenReturn(new CommandResult(candidateAtVersion(5), false, List.of()));
+        mockMvc.perform(post("/api/modeling/plans/{planId}/release-candidates/{candidateId}/reviews/approve", PLAN_ID, CANDIDATE_ID)
+            .header("If-Match", ETAG).header("Idempotency-Key", "approve-selected").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"reason\":\"保留其余模型\",\"excludedModelIds\":[\"" + excluded + "\"]}"))
+            .andExpect(status().isOk());
+        verify(service).approve("server-tenant", "reviewer", PLAN_ID, CANDIDATE_ID, 4, "approve-selected",
+            "保留其余模型", Set.of(excluded));
     }
 
     @Test
