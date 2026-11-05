@@ -37,7 +37,7 @@ vi.mock("./useModelingAccess", () => ({
 		isPending: false,
 		isError: false,
 		data: {
-			canModel: true,
+			canModel: true, canReleaseModels: true,
 			canSelectDepartment: false,
 			departmentCode: "dept-test",
 			departments: [{ code: "dept-test", name: "测试部门" }],

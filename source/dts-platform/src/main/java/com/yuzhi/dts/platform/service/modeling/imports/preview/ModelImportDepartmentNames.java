@@ -53,7 +53,7 @@ public class ModelImportDepartmentNames {
             if (now.isBefore(loadedAt.plus(TTL))) return names;
             Map<String, String> next = new HashMap<>();
             try {
-                collect(directory.fetchOrgTree(), next);
+                collect(directory.fetchOrgTreeReadOnly(), next);
             } catch (RuntimeException exception) {
                 LOG.debug("Department names are unavailable for import messages: {}", exception.getMessage());
             }

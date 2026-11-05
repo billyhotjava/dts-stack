@@ -1,6 +1,7 @@
 import api from "@/api/apiClient";
 export type ModelingAuthorization = {
 	canModel: boolean;
+	canReleaseModels: boolean;
 	canSelectDepartment: boolean;
 	departmentCode: string;
 	departments: { code: string; name: string }[];

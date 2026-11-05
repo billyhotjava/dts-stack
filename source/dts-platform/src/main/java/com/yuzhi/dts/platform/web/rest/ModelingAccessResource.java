@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.web.rest;
 
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.modeling.ModelingIdentity;
 import com.yuzhi.dts.platform.service.modeling.*;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecAccessService.*;
@@ -23,7 +24,9 @@ public class ModelingAccessResource {
     @GetMapping("/authorization")
     public ApiResponse<Map<String, Object>> authorization() {
         var user = ModelingIdentity.current();
-        return ApiResponses.ok(Map.of("canModel", true, "canSelectDepartment", ModelingIdentity.institute(user),
+        boolean canReleaseModels = Arrays.stream(AuthoritiesConstants.MODEL_RELEASE_DUTIES).anyMatch(user.roles()::contains);
+        return ApiResponses.ok(Map.of("canModel", true, "canReleaseModels", canReleaseModels,
+            "canSelectDepartment", ModelingIdentity.institute(user),
             "departmentCode", Objects.toString(user.deptCode(), ""), "departments", departments.departments()));
     }
     @GetMapping("/model-specs/access-capabilities")

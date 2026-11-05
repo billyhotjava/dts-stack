@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getModelingAuthorization } from "@/api/modelingAccessApi";
 import { listWarehousePlans } from "@/api/warehousePlanApi";
+import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 
 /** 模型所属规划对应的部门。各部门的公共层同名（“部门公共层”），列表里只能靠部门区分。 */
 export type ModelPlanDepartment = {
@@ -22,8 +23,9 @@ export const planDepartmentOptionLabel = (entry: ModelPlanDepartment) =>
  * 读取当前账号可见的数仓规划及其部门名称。读取失败时返回空表，列表照常显示，只是不出“所属部门”。
  * 后端已按部门过滤规划：所级账号拿到全部部门，部门账号只拿到本部门。
  */
-export function useModelPlanDepartments(): Map<string, ModelPlanDepartment> {
+export function useModelPlanDepartments(models: readonly ModelSpecView[]): Map<string, ModelPlanDepartment> {
 	const [departments, setDepartments] = useState<Map<string, ModelPlanDepartment>>(() => new Map());
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a catalog refresh replaces models and reloads departments.
 	useEffect(() => {
 		let active = true;
 		void Promise.all([listWarehousePlans(), getModelingAuthorization().catch(() => null)])
@@ -53,6 +55,6 @@ export function useModelPlanDepartments(): Map<string, ModelPlanDepartment> {
 		return () => {
 			active = false;
 		};
-	}, []);
+	}, [models]);
 	return departments;
 }

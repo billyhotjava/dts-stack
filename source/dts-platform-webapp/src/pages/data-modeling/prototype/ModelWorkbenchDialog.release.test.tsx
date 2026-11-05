@@ -691,3 +691,8 @@ describe.skip("legacy advanced dbt draft lifecycle (replaced by the unified auth
 		);
 	});
 });
+
+vi.mock("./useModelingAccess", async (original) => ({
+	...(await original<typeof import("./useModelingAccess")>()),
+	useModelingAuthorization: () => ({ data: { canModel: true, canReleaseModels: true } }),
+}));

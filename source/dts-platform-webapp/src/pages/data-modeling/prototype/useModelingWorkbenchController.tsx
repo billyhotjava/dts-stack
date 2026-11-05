@@ -61,15 +61,9 @@ import { useConceptDimensionWorkflow } from "./useConceptDimensionWorkflow";
 import { useDataModelingMenuGrant } from "./useDataModelingMenuGrant";
 import { useModelAuthoringSession } from "./useModelAuthoringSession";
 import { resolveWorkbenchEditorAccess } from "./workbenchEditorAccess";
-import { loadModelSourceContext, useModelSourceContext } from "./useModelSourceContext";
+import { loadModelSourceContext, sourceContextFailure, SOURCE_CONTEXT_FAILURE, useModelSourceContext } from "./useModelSourceContext";
 
 const DISCARD_PROMPT = "当前工作区有未保存修改，确认放弃吗？";
-// 只是来源列表没读到：模型本身已完整打开，不能因此退回简化的编辑内容。
-const SOURCE_CONTEXT_FAILURE = "该模型所属规划的来源列表读取失败，来源下拉暂时为空，刷新后可重试。";
-const sourceContextFailure = (error: unknown) => {
-	const failure = normalizeModelingRequestFailure(error, SOURCE_CONTEXT_FAILURE);
-	return failure.kind === "permission" ? failure : { ...failure, message: SOURCE_CONTEXT_FAILURE };
-};
 
 const ownerIdOf = (userInfo: unknown) => {
 	if (!userInfo || typeof userInfo !== "object") return "";
@@ -678,6 +672,7 @@ export function useModelingWorkbenchController() {
 		if (requestEpoch.current !== epoch) return;
 		setContext(refreshed);
 		setModelSourceContext(sourceContext);
+		setFailure((current) => current?.kind === "request" && current.message === SOURCE_CONTEXT_FAILURE ? null : current);
 		setDimensionDefinitions(refreshed.dimensions);
 		setDimensionDefinitionFailure("");
 	};

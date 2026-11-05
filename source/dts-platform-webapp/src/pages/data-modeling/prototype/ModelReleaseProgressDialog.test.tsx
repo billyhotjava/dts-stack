@@ -685,3 +685,8 @@ it("keeps selection-scoped build and wait cancellation available with a wider re
 	expect(text()).toContain("已取消 1 个模型的等待");
 	expect(text()).not.toContain("其余模型状态已变化");
 });
+
+vi.mock("./useModelingAccess", async (original) => ({
+	...(await original<typeof import("./useModelingAccess")>()),
+	useModelingAuthorization: () => ({ data: { canModel: true, canReleaseModels: true } }),
+}));

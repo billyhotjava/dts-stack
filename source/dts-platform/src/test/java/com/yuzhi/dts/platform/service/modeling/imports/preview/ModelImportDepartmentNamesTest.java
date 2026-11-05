@@ -28,20 +28,20 @@ class ModelImportDepartmentNamesTest {
     @Test
     void namesNestedDepartmentsAndFallsBackToTheCode() {
         AdminDirectoryGateway directory = mock(AdminDirectoryGateway.class);
-        when(directory.fetchOrgTree()).thenReturn(List.of(node("S10", "S10", node("1203", "信息部"), node("1204", "规划部"))));
+        when(directory.fetchOrgTreeReadOnly()).thenReturn(List.of(node("S10", "S10", node("1203", "信息部"), node("1204", "规划部"))));
         ModelImportDepartmentNames names = new ModelImportDepartmentNames(directory);
 
         assertThat(names.label("1203")).isEqualTo("信息部");
         assertThat(names.label(" 1204 ")).isEqualTo("规划部");
         assertThat(names.label("9999")).isEqualTo("部门 9999");
         assertThat(names.label(null)).isEqualTo("其他部门");
-        verify(directory, times(1)).fetchOrgTree();
+        verify(directory, times(1)).fetchOrgTreeReadOnly();
     }
 
     @Test
     void anUnavailableDirectoryNeverFailsAndIsRetriedAfterTheCacheWindow() {
         AdminDirectoryGateway directory = mock(AdminDirectoryGateway.class);
-        when(directory.fetchOrgTree()).thenThrow(new IllegalStateException("Directory is disabled"))
+        when(directory.fetchOrgTreeReadOnly()).thenThrow(new IllegalStateException("Directory is disabled"))
             .thenReturn(List.of(node("1203", "信息部")));
         Instant start = Instant.parse("2026-11-05T00:00:00Z");
         Clock[] clock = { Clock.fixed(start, ZoneOffset.UTC) };

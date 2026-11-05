@@ -76,6 +76,22 @@ public class AdminDirectoryGateway {
             new ParameterizedTypeReference<AdminGatewayEnvelope<List<ModelingDepartment>>>() {});
     }
 
+    /** Reads the existing tree for display; never starts organization synchronization. */
+    public List<OrgNode> fetchOrgTreeReadOnly() {
+        if (!properties.isEnabled()) return List.of();
+        List<OrgNode> tree = transport.exchangeEnvelopeData(
+            AdminGatewayTarget.ADMIN_API,
+            HttpMethod.GET,
+            "/platform/orgs",
+            null,
+            ORG_TREE_ENVELOPE,
+            AdminGatewayRequestOptions.defaults()
+        );
+        List<OrgNode> result = tree != null ? tree : List.of();
+        backfillDeptCodes(result);
+        return result;
+    }
+
     public List<OrgNode> fetchOrgTree() {
         if (!properties.isEnabled()) {
             return List.of();

@@ -715,7 +715,7 @@ async function installGlobalCatalogFixture(page: Page) {
 		});
 		if (path === "/api/modeling/authorization")
 			return send({
-				canModel: true, canSelectDepartment: false, departmentCode: "PATENT",
+				canModel: true, canReleaseModels: true, canSelectDepartment: false, departmentCode: "PATENT",
 				departments: [{ code: "PATENT", name: "专利部门" }, { code: "FINANCE", name: "财务部门" }],
 			});
 		if (path === "/api/modeling/model-specs/creation-context")

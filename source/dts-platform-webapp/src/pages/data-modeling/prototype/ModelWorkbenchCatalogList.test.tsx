@@ -35,6 +35,7 @@ const apiMocks = vi.hoisted(() => ({
 }));
 const accessState = vi.hoisted(() => ({ denied: false, unavailable: false }));
 vi.mock("./useModelingAccess", () => ({
+	useModelingAuthorization: () => ({ data: { canModel: true, canReleaseModels: true } }),
 	useModelAccess: (ids: string[]) => ({
 		isError: accessState.unavailable,
 		data: Object.fromEntries(ids.map((id) => [id, { canEdit: !accessState.denied, canManage: !accessState.denied }])),

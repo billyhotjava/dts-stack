@@ -15,7 +15,7 @@ import { ModelWorkbenchCreateMenu } from "./ModelWorkbenchCreateMenu";
 import { ModelBuildSummaryCell, ModelPublishedSummaryCell } from "./ModelWorkbenchSummaryCells";
 import { Button, RequestState, Status } from "./PrototypePrimitives";
 import type { ModelCreateKind } from "./services/modelWorkbenchService";
-import { useModelAccess } from "./useModelingAccess";
+import { useModelAccess, useModelingAuthorization } from "./useModelingAccess";
 import { planDepartmentOptionLabel, useModelPlanDepartments } from "./useModelPlanDepartments";
 import "./modeling-workbench.css";
 
@@ -100,6 +100,7 @@ export function ModelWorkbenchCatalogList({
 	onRemoveModel,
 }: ModelWorkbenchCatalogListProps) {
 	const permissions = useModelAccess(models.map((model) => model.id));
+	const canReleaseModels = useModelingAuthorization().data?.canReleaseModels === true;
 	const objectAccess = useMemo(
 		() => (permissions.isError ? {} : permissions.data || {}),
 		[permissions.data, permissions.isError],
@@ -124,7 +125,7 @@ export function ModelWorkbenchCatalogList({
 	}>({ identity: "", data: new Map(), loading: false });
 	const [runningRefreshTick, setRunningRefreshTick] = useState(0);
 	const domainById = useMemo(() => new Map(domains.map((domain) => [domain.id, domain.name])), [domains]);
-	const planDepartments = useModelPlanDepartments();
+	const planDepartments = useModelPlanDepartments(models);
 	// 只有能看到多个部门（所级账号）时才显示“所属部门”，部门账号只看到本部门，不必多一列。
 	const planOptions = useMemo(
 		() =>
@@ -384,6 +385,8 @@ export function ModelWorkbenchCatalogList({
 			Boolean(
 				model &&
 					canMaintain &&
+					canReleaseModels &&
+					objectAccess[model.id]?.canEdit &&
 					model.status !== "ARCHIVED" &&
 					model.compatibilityMode === "CANONICAL" &&
 					samePlanAsSelection(model),
@@ -434,7 +437,10 @@ export function ModelWorkbenchCatalogList({
 					if (!model) return <span className="dmx-table-muted">—</span>;
 					const selected = selectedIds.has(model.id);
 					const otherPlan = !selected && !samePlanAsSelection(model);
-					const selectable = Boolean(canMaintain && model.compatibilityMode === "CANONICAL" && !otherPlan);
+					const selectable = Boolean(
+						canMaintain && canReleaseModels && objectAccess[model.id]?.canEdit &&
+						model.compatibilityMode === "CANONICAL" && !otherPlan,
+					);
 					return (
 						<input
 							aria-label={`选择 ${row.name}`}
@@ -530,7 +536,7 @@ export function ModelWorkbenchCatalogList({
 						disabled:
 							busy ||
 							!detailsReady ||
-							!canMaintain ||
+							!canMaintain || !canReleaseModels ||
 							!objectAccess[row.id]?.canEdit ||
 							row.model?.status === "ARCHIVED",
 						onClick: () => onMaterialize([row.model as ModelSpecView]),
@@ -539,7 +545,7 @@ export function ModelWorkbenchCatalogList({
 						key: "publish-version",
 						label: "查看发布单",
 						hidden: !row.model,
-						disabled: busy || !detailsReady || row.model?.status === "ARCHIVED",
+						disabled: busy || !detailsReady || !canReleaseModels || row.model?.status === "ARCHIVED",
 						onClick: () => onPublishVersion([row.model as ModelSpecView]),
 					},
 					{
@@ -596,6 +602,7 @@ export function ModelWorkbenchCatalogList({
 			objectAccess,
 			detailsReady,
 			canMaintain,
+			canReleaseModels,
 			domainById,
 			summaryByModel,
 			summaryLoading,
@@ -718,7 +725,7 @@ export function ModelWorkbenchCatalogList({
 						disabled={
 							busy ||
 							!detailsReady ||
-							!canMaintain ||
+							!canMaintain || !canReleaseModels ||
 							!selectedModels.length ||
 							selectedModels.some((model) => !objectAccess[model.id]?.canEdit)
 						}

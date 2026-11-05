@@ -48,6 +48,7 @@ import { compileSelectedModels } from "./services/compileSelectedModels";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { useModelMaterializationColumns } from "./useModelMaterializationColumns";
 import { useStructureBuild } from "./useStructureBuild";
+import { useModelingAuthorization } from "./useModelingAccess";
 
 const MAX_MATERIALIZATION_MODELS = 500;
 
@@ -74,11 +75,10 @@ const PLAN_BOUND_BUILD_ACTIONS = new Set<MaterializationBuildAction>([
 const canonical = (model: ModelSpecView): model is CanonicalModelSpecView =>
 	model.compatibilityMode === "CANONICAL" && model.contractVersion === 2;
 
-/**
- * Standalone build and release dialogs show the check, build and publish steps with the one action the server offers;
- * the wizard step keeps its own delivery page.
- */
+/** Shared build/release entry for the workbench and model wizard. */
 export function ModelPublishDialog(props: Parameters<typeof ModelPublishFlow>[0]) {
+	if (useModelingAuthorization().data?.canReleaseModels !== true)
+		return <RequestState kind="permission" title="无模型构建发布权限" description="" />;
 	if (!props.step) {
 		return (
 			<ModelReleaseProgressDialog
