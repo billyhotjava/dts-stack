@@ -2,8 +2,11 @@ import { Alert, Button, Form, Select } from "antd";
 import type { FormInstance } from "antd/es/form";
 import { isAxiosError } from "axios";
 import { useEffect, useId, useRef, useState } from "react";
-import { getModelIngestionTarget, type ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
-import { listModelSpecs } from "@/api/modelSpecApi";
+import {
+	getModelIngestionTarget,
+	listModelIngestionCandidates,
+	type ModelIngestionTarget,
+} from "@/api/modelIngestionTargetApi";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatDateTime } from "@/utils/format";
@@ -13,11 +16,10 @@ import { type ModelFieldLabels, modelFieldLabels } from "./shared/modelTargetFil
 function bindingFailure(error: unknown): string {
 	const body = isAxiosError(error) ? error.response?.data : undefined;
 	const code = body?.errorCode || body?.error || body?.code;
-	if (code === "MODEL_INGESTION_TARGET_ARCHIVED") return "该模型已归档，请选择当前可用的模型";
+	if (code === "MODEL_INGESTION_TARGET_ARCHIVED") return "该模型已归档，请改选当前可用的模型表";
 	if (code === "MODEL_INGESTION_TARGET_NOT_MATERIALIZED")
 		return "该模型还没有可用的贴源表构建记录，请先在数据建模中构建贴源表，并确认执行环境";
-	if (code === "MODEL_INGESTION_TARGET_FORBIDDEN")
-		return "当前账号无权关联该模型，或模型及所属规划的状态不允许接入，请核对权限和模型状态";
+	if (code === "MODEL_INGESTION_TARGET_FORBIDDEN") return "只能关联本部门的模型表；院级数据角色可以关联全部模型表";
 	return error instanceof Error ? error.message : "目标不可关联，请先构建模型";
 }
 
@@ -52,7 +54,7 @@ export function ModelTargetBindingPicker({
 	useEffect(() => {
 		let live = true;
 		setListState("loading");
-		void listModelSpecs({ modelType: "SOURCE" })
+		void listModelIngestionCandidates()
 			.then((items) => {
 				if (live) {
 					setModels(items.filter((item) => item.modelType === "SOURCE"));
@@ -98,6 +100,19 @@ export function ModelTargetBindingPicker({
 	const boundModel = models.find((model) => model.id === boundModelId);
 	const archivedBinding = boundModel?.status === "ARCHIVED";
 	const missingBinding = Boolean(binding && listState === "ready" && !boundModel);
+	// Saving waits until an archived binding is rebound or dropped; the wizard reads this flag.
+	useEffect(() => {
+		if (listState !== "ready") return;
+		if (Boolean(form.getFieldValue("modelTargetArchived")) !== archivedBinding)
+			form.setFieldsValue({ modelTargetArchived: archivedBinding });
+	}, [form, listState, archivedBinding]);
+	const clearBinding = () => {
+		request.current++;
+		setBusy(false);
+		setFailure("");
+		form.setFieldsValue({ modelTarget: undefined, modelTargetArchived: false });
+		onLabelsChange?.({});
+	};
 	const available = models.filter((model) => model.status !== "ARCHIVED");
 	const names = new Map<string, number>();
 	for (const model of available) names.set(model.name, (names.get(model.name) || 0) + 1);
@@ -133,6 +148,7 @@ export function ModelTargetBindingPicker({
 				style={{ width: "100%" }}
 				loading={busy || listState === "loading"}
 				disabled={busy}
+				allowClear={!compact}
 				showSearch
 				optionFilterProp="label"
 				placeholder="选择已构建贴源表"
@@ -141,7 +157,7 @@ export function ModelTargetBindingPicker({
 				optionRender={(option) => (
 					<span style={{ whiteSpace: "normal", overflowWrap: "anywhere" }}>{option.label}</span>
 				)}
-				onChange={(id) => void bind(id)}
+				onChange={(id) => (id ? void bind(id) : clearBinding())}
 			/>
 			{listState === "error" ? (
 				<Alert
@@ -161,7 +177,9 @@ export function ModelTargetBindingPicker({
 					showIcon
 					message={
 						archivedBinding
-							? "当前绑定的模型已归档，请选择当前可用的模型；原绑定不会自动替换"
+							? compact
+								? "当前关联的模型已归档，请改选其他模型表，或把写入目标改为“新建目标表”；改好之前不能保存"
+								: "当前关联的模型已归档，请改选其他模型表，或清除关联后写入新表；改好之前不能保存"
 							: "当前绑定的模型不在可见列表中，可能已不可用或权限发生变化；原绑定已保留，请核对权限或选择其他模型"
 					}
 				/>

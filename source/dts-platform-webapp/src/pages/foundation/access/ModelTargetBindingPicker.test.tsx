@@ -11,8 +11,10 @@ import type { AccessPlanFormValues } from "./accessPlan.types";
 import { ModelTargetBindingPicker } from "./ModelTargetBindingPicker";
 
 const api = vi.hoisted(() => ({ list: vi.fn(), target: vi.fn() }));
-vi.mock("@/api/modelSpecApi", () => ({ listModelSpecs: api.list }));
-vi.mock("@/api/modelIngestionTargetApi", () => ({ getModelIngestionTarget: api.target }));
+vi.mock("@/api/modelIngestionTargetApi", () => ({
+	getModelIngestionTarget: api.target,
+	listModelIngestionCandidates: api.list,
+}));
 
 const model = (id: string, patch: Partial<ModelSpecView> = {}): ModelSpecView =>
 	({
@@ -123,7 +125,7 @@ it("omits archived and non-source models while labeling the status of available 
 	await renderPicker();
 	const options = await openOptions();
 	expect(options.map((item) => item.textContent)).toEqual(["当前草稿 · r1 · 草稿", "当前发布 · r1 · 已发布"]);
-	expect(api.list).toHaveBeenCalledExactlyOnceWith({ modelType: "SOURCE" });
+	expect(api.list).toHaveBeenCalledOnce();
 	expect(api.target).not.toHaveBeenCalled();
 });
 
@@ -149,7 +151,9 @@ it("retains a disabled archived current option, field labels and the saved bindi
 		model("new"),
 	]);
 	await renderPicker(oldTarget, { onLabelsChange });
-	expect(container.textContent).toContain("当前绑定的模型已归档");
+	expect(container.textContent).toContain("当前关联的模型已归档");
+	expect(container.textContent).toContain("改好之前不能保存");
+	expect(form.getFieldValue("modelTargetArchived")).toBe(true);
 	expect(container.textContent).toContain("旧专利模型 · r2 · 已归档（当前绑定）");
 	expect(onLabelsChange).toHaveBeenLastCalledWith({ patent_name: "专利名称" });
 	const archived = (await openOptions()).find((item) => item.textContent?.includes("旧专利模型"));
@@ -190,7 +194,7 @@ it("keeps a failed list distinct from a missing model and retries without replac
 
 it.each<[string, number, string]>([
 	["MODEL_INGESTION_TARGET_NOT_MATERIALIZED", 409, "该模型还没有可用的贴源表构建记录"],
-	["MODEL_INGESTION_TARGET_FORBIDDEN", 403, "当前账号无权关联该模型"],
+	["MODEL_INGESTION_TARGET_FORBIDDEN", 403, "只能关联本部门的模型表"],
 ])("explains %s from an Axios response and preserves the previous binding", async (code, status, message) => {
 	const onBound = vi.fn();
 	api.list.mockResolvedValue([model(oldTarget.modelSpecId), model("new", { name: "新专利模型" })]);
@@ -251,5 +255,33 @@ it("shows the current model revision without silently changing a saved older tar
 	expect(container.textContent).toContain("现有专利模型 · r5 · 草稿");
 	expect(container.textContent).toContain("写入 biadmin.ods.patent_register（r2）");
 	expect(form.getFieldValue("modelTarget")).toEqual(oldTarget);
+	expect(api.target).not.toHaveBeenCalled();
+});
+
+it("lifts the save block once an archived binding is rebound to an available model", async () => {
+	api.list.mockResolvedValue([
+		model(oldTarget.modelSpecId, { name: "旧专利模型", status: "ARCHIVED" }),
+		model("new", { name: "新专利模型" }),
+	]);
+	api.target.mockResolvedValue({ ...oldTarget, modelSpecId: "new", tableName: "patent_current" });
+	await renderPicker(oldTarget);
+	expect(form.getFieldValue("modelTargetArchived")).toBe(true);
+	await chooseModel("新专利模型");
+	expect(form.getFieldValue("modelTarget")?.modelSpecId).toBe("new");
+	expect(form.getFieldValue("modelTargetArchived")).toBe(false);
+	expect(container.textContent).not.toContain("已归档（当前绑定）");
+});
+
+it("lets a database or API task clear its binding, which also lifts the archived block", async () => {
+	const onLabelsChange = vi.fn();
+	api.list.mockResolvedValue([model(oldTarget.modelSpecId, { name: "旧专利模型", status: "ARCHIVED" })]);
+	await renderPicker(oldTarget, { onLabelsChange });
+	const clear = container.querySelector(".ant-select-clear");
+	expect(clear).not.toBeNull();
+	await act(async () => clear?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true })));
+	await act(async () => clear?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+	expect(form.getFieldValue("modelTarget")).toBeUndefined();
+	expect(form.getFieldValue("modelTargetArchived")).toBe(false);
+	expect(onLabelsChange).toHaveBeenLastCalledWith({});
 	expect(api.target).not.toHaveBeenCalled();
 });

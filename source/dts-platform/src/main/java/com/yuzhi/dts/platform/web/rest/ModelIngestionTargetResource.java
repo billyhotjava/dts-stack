@@ -22,6 +22,12 @@ public class ModelIngestionTargetResource {
         var actor = actors.currentActor();
         return ApiResponses.ok(service.resolveForUser(tenant, actor == null ? null : actor.ownerId(), id, environment));
     }
+    /** Source models the current user may bind to an ingestion task (S10DC-237), archived ones included for display. */
+    @GetMapping("/modeling/model-specs/ingestion-target-candidates")
+    public ApiResponse<java.util.List<com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelSpecView>> candidates() {
+        var actor = actors.currentActor();
+        return ApiResponses.ok(service.candidatesForUser(tenant, actor == null ? null : actor.ownerId()));
+    }
     @PostMapping("/internal/modeling/ingestion-targets/validate")
     @PreAuthorize("hasAuthority('ROLE_SERVICE_INTERNAL')")
     public ApiResponse<ModelIngestionTargetService.Target> validate(@RequestBody ModelIngestionTargetService.Target target) {

@@ -35,13 +35,13 @@ class ModelIngestionTargetServiceTest {
         var targets = mock(ModelExecutionTargetCatalogResolver.class);
         var target = mock(ModelExecutionTargetCatalogResolver.ResolvedCatalogTarget.class);
         var access = mock(ModelSpecPlanWriteAccessPort.class);
+        var snapshots = mock(ModelSpecReader.class);
         var id = UUID.randomUUID(); var plan = UUID.randomUUID(); var implementationId = UUID.randomUUID();
-        when(models.get("tenant", id)).thenReturn(model);
+        when(snapshots.get("tenant", id)).thenReturn(model);
         when(model.planId()).thenReturn(plan); when(model.modelType()).thenReturn(ModelSpecContract.ModelType.SOURCE);
         when(model.layer()).thenReturn(ModelSpecContract.Layer.ODS); when(model.revision()).thenReturn(3);
         when(model.checksum()).thenReturn("model-checksum"); when(model.fields()).thenReturn(List.of());
-        when(access.canMaintain("tenant", plan, "writer")).thenReturn(true);
-        when(access.canEdit("tenant", id, "writer")).thenReturn(true);
+        when(access.ingestionBindable("tenant", List.of(id), "writer")).thenReturn(java.util.Set.of(id));
         when(implementations.findImplementation("tenant", id)).thenReturn(java.util.Optional.of(implementation));
         when(implementation.id()).thenReturn(implementationId); when(implementation.revision()).thenReturn(3);
         when(implementation.modelChecksum()).thenReturn("model-checksum");
@@ -58,26 +58,71 @@ class ModelIngestionTargetServiceTest {
         when(physical.relationType()).thenReturn(PhysicalRelationInspector.ExpectedRelationType.TABLE);
         when(physical.identifier()).thenReturn("orders"); when(targets.resolve(candidate)).thenReturn(target);
         var service = new ModelIngestionTargetService(models, implementations, candidates, evidence, targets, access);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "snapshots", snapshots);
         assertThat(service.resolveForUser("tenant", "writer", id, "dev").tableName()).isEqualTo("orders");
         verify(candidates, never()).listForWorkbench(anyString(), any());
+        verify(access, never()).canEdit(anyString(), any(), anyString());
+        verify(access, never()).canMaintain(anyString(), any(), anyString());
         when(physical.implementationRevision()).thenReturn(1);
         assertThatThrownBy(() -> service.resolveForUser("tenant", "writer", id, "dev"))
             .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
                 error -> assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_STALE"));
     }
     @Test
-    void checksPlanPermissionBeforeResolvingAnIngestionTarget() {
-        var models = mock(ModelSpecApplicationService.class);
-        var model = mock(ModelSpecContract.ModelSpecView.class);
+    void refusesAnActorOutsideTheIngestionRuleBeforeReadingTheModel() {
         var access = mock(ModelSpecPlanWriteAccessPort.class);
         var candidates = mock(ModelReleaseCandidateRepository.class);
-        var id = UUID.randomUUID(); var plan = UUID.randomUUID();
-        when(models.get("tenant", id)).thenReturn(model); when(model.planId()).thenReturn(plan);
-        var service = new ModelIngestionTargetService(models, mock(ModelLifecycleRepository.class), candidates,
+        var snapshots = mock(ModelSpecReader.class);
+        var id = UUID.randomUUID();
+        var service = new ModelIngestionTargetService(mock(ModelSpecApplicationService.class), mock(ModelLifecycleRepository.class), candidates,
             mock(CandidatePublicationEvidenceRepository.class), mock(ModelExecutionTargetCatalogResolver.class), access);
-        assertThatThrownBy(() -> service.resolveForUser("tenant", "reader", id, "dev"))
-            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, error -> assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_FORBIDDEN"));
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "snapshots", snapshots);
+        assertThatThrownBy(() -> service.resolveForUser("tenant", "other-department", id, "dev"))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, error -> {
+                assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_FORBIDDEN");
+                assertThat(error.getMessage()).contains("本部门");
+            });
+        verifyNoInteractions(candidates, snapshots);
+    }
+
+    @Test
+    void bindingAnArchivedModelNamesTheArchiveInsteadOfAPermissionProblem() {
+        var access = mock(ModelSpecPlanWriteAccessPort.class);
+        var candidates = mock(ModelReleaseCandidateRepository.class);
+        var snapshots = mock(ModelSpecReader.class);
+        var model = mock(ModelSpecContract.ModelSpecView.class);
+        var id = UUID.randomUUID();
+        when(access.ingestionBindable("tenant", List.of(id), "writer")).thenReturn(java.util.Set.of(id));
+        when(snapshots.get("tenant", id)).thenReturn(model);
+        when(model.status()).thenReturn(ModelSpecContract.ModelStatus.ARCHIVED);
+        var service = new ModelIngestionTargetService(mock(ModelSpecApplicationService.class), mock(ModelLifecycleRepository.class), candidates,
+            mock(CandidatePublicationEvidenceRepository.class), mock(ModelExecutionTargetCatalogResolver.class), access);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "snapshots", snapshots);
+        assertThatThrownBy(() -> service.resolveForUser("tenant", "writer", id, "dev"))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class, error -> {
+                assertThat(error.code()).isEqualTo("MODEL_INGESTION_TARGET_ARCHIVED");
+                assertThat(error.getMessage()).contains("已归档");
+            });
         verifyNoInteractions(candidates);
+    }
+
+    @Test
+    void listsOnlyTheSourceModelsTheActorMayBindAndKeepsArchivedOnesForDisplay() {
+        var access = mock(ModelSpecPlanWriteAccessPort.class);
+        var snapshots = mock(ModelSpecReader.class);
+        var own = mock(ModelSpecContract.ModelSpecView.class);
+        var archived = mock(ModelSpecContract.ModelSpecView.class);
+        var otherDepartment = mock(ModelSpecContract.ModelSpecView.class);
+        var ownId = UUID.randomUUID(); var archivedId = UUID.randomUUID(); var otherId = UUID.randomUUID();
+        when(own.id()).thenReturn(ownId); when(archived.id()).thenReturn(archivedId); when(otherDepartment.id()).thenReturn(otherId);
+        when(snapshots.listCanonical("tenant", ModelSpecContract.ModelType.SOURCE, ModelSpecContract.Layer.ODS))
+            .thenReturn(List.of(own, archived, otherDepartment));
+        when(access.ingestionBindable("tenant", List.of(ownId, archivedId, otherId), "writer")).thenReturn(java.util.Set.of(ownId, archivedId));
+        var service = new ModelIngestionTargetService(mock(ModelSpecApplicationService.class), mock(ModelLifecycleRepository.class),
+            mock(ModelReleaseCandidateRepository.class), mock(CandidatePublicationEvidenceRepository.class),
+            mock(ModelExecutionTargetCatalogResolver.class), access);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "snapshots", snapshots);
+        assertThat(service.candidatesForUser("tenant", "writer")).containsExactly(own, archived);
     }
     @Test
     void refusesNonOdsModelsAndNeverRewritesTheirTarget() {

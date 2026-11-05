@@ -34,6 +34,14 @@ public class ModelSpecReader {
         return repository.listCurrent(tenantId, new ListFilter(planId, domainId, modelType, layer)).stream().map(this::read).toList();
     }
 
+    /** Like {@link #list} but leaves out rows not yet in the canonical contract instead of failing on them. */
+    public List<ModelSpecView> listCanonical(String tenantId, ModelType modelType, Layer layer) {
+        return repository.listCurrent(tenantId, new ListFilter(null, null, modelType, layer)).stream()
+            .filter(stored -> stored != null && stored.contractVersion() == ModelSpecContract.CONTRACT_VERSION)
+            .map(this::read)
+            .toList();
+    }
+
     public ModelSpecView revision(String tenantId, ModelRevisionRef reference) {
         if (reference == null || reference.modelSpecId() == null || reference.revision() < 1) {
             throw new ModelSpecException(

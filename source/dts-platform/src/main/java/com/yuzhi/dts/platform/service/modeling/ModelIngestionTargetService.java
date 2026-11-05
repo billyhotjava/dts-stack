@@ -30,12 +30,26 @@ public class ModelIngestionTargetService {
     @org.springframework.beans.factory.annotation.Autowired
     private ModelSpecReader snapshots;
 
+    /**
+     * Binding a model table to an ingestion task (S10DC-237): only the dedicated ingestion rule decides, not model
+     * editing rights, so a frozen plan or an edit lock never blocks writing data into a built table.
+     */
     @Transactional(readOnly = true)
     public Target resolveForUser(String tenant, String actor, UUID id, String environment) {
-        var model = models.get(tenant, id);
-        if (!access.canEdit(tenant, id, actor)) throw failure("MODEL_INGESTION_TARGET_FORBIDDEN", Kind.FORBIDDEN);
-        if (!access.canMaintain(tenant, model.planId(), actor)) throw failure("MODEL_INGESTION_TARGET_FORBIDDEN", Kind.FORBIDDEN);
+        if (!access.ingestionBindable(tenant, List.of(id), actor).contains(id)) throw failure("MODEL_INGESTION_TARGET_FORBIDDEN", Kind.FORBIDDEN);
+        var model = snapshots.get(tenant, id);
         return current(tenant, id, environment, model, null);
+    }
+
+    /**
+     * The source models this actor may bind, under the same rule as {@link #resolveForUser}. Archived models stay in
+     * the list so a page can still name a saved binding; they are refused when bound.
+     */
+    @Transactional(readOnly = true)
+    public List<ModelSpecContract.ModelSpecView> candidatesForUser(String tenant, String actor) {
+        var sources = snapshots.listCanonical(tenant, ModelSpecContract.ModelType.SOURCE, ModelSpecContract.Layer.ODS);
+        var allowed = access.ingestionBindable(tenant, sources.stream().map(ModelSpecContract.ModelSpecView::id).toList(), actor);
+        return sources.stream().filter(model -> allowed.contains(model.id())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -108,8 +122,18 @@ public class ModelIngestionTargetService {
                     field.nullable(), field.role() == ModelSpecContract.FieldRole.KEY)).toList(),objectId,physicalVersion);
     }
 
+    /** Shown as is on the binding page and in failed ingestion runs, so each reason names what to do next. */
     private static ModelReleaseCandidateException failure(String code, Kind kind) {
-        return new ModelReleaseCandidateException(code, "模型目标不存在、版本已变化或不满足接入条件，请重新选择已物化贴源表", kind);
+        String message = switch (code) {
+            case "MODEL_INGESTION_TARGET_FORBIDDEN" -> "只能关联本部门的模型表；院级数据角色可以关联全部模型表";
+            case "MODEL_INGESTION_TARGET_ARCHIVED" -> "绑定的模型已归档，请改绑当前可用的模型表，或改为新建目标表";
+            case "MODEL_INGESTION_TARGET_NOT_MATERIALIZED" -> "该模型还没有可用的贴源表，请先在数据建模中构建贴源表，并确认执行环境";
+            case "MODEL_INGESTION_TARGET_STALE" -> "模型版本或贴源表已变化，请重新选择模型表";
+            case "MODEL_INGESTION_TARGET_REQUIRES_ODS" -> "只能关联贴源层（ODS）的模型表";
+            case "ODS_TARGET_REBUILDING" -> "贴源表正在重建，请完成后再试";
+            default -> "模型目标不存在、版本已变化或不满足接入条件，请重新选择已物化贴源表";
+        };
+        return new ModelReleaseCandidateException(code, message, kind);
     }
 
     @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)

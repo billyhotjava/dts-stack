@@ -73,6 +73,29 @@ public class ModelSpecAccessService implements ModelSpecWriteAccessPort {
         return visibleRows(tenant, List.of(id), false).stream().anyMatch(this::editable);
     }
 
+    /**
+     * S10DC-237: who may write data into a model's table through an ingestion task. Using the table is not editing
+     * the model, so only the data-maintainer role and the department count: an institute-level role reaches every
+     * model, any other maintainer only the models of its own department (the plan's owning department). Plan stage,
+     * edit locks, editor grants and domain grants do not apply; archived models are reported by the caller.
+     */
+    public Set<UUID> ingestionBindable(String tenant, Collection<UUID> ids, String actor) {
+        if (!serverTenant.equals(tenant) || !ModelingIdentity.matchesActor(actor) || ids == null || ids.isEmpty()) return Set.of();
+        var user = ModelingIdentity.current();
+        if (!Boolean.TRUE.equals(user.enabled()) || user.roles() == null ||
+            Arrays.stream(AuthoritiesConstants.DATA_MAINTAINER_ROLES).noneMatch(user.roles()::contains)) return Set.of();
+        boolean institute = ModelingIdentity.institute(user);
+        String department = user.deptCode();
+        List<UUID> unique = ids.stream().filter(Objects::nonNull).distinct().toList();
+        Set<UUID> result = new HashSet<>();
+        for (int from = 0; from < unique.size(); from += 200) {
+            for (Row row : rows(tenant, unique.subList(from, Math.min(unique.size(), from + 200)), false)) {
+                if (institute || (department != null && !department.isBlank() && department.equals(row.department()))) result.add(row.id());
+            }
+        }
+        return result;
+    }
+
     @Override
     @Transactional
     public void requireEdit(String tenant, UUID id, String actor) {

@@ -57,6 +57,38 @@ public class IngestionProperties {
         return autoRetry;
     }
 
+    private final ModelBinding modelBinding = new ModelBinding();
+
+    public ModelBinding getModelBinding() {
+        return modelBinding;
+    }
+
+    /**
+     * When an edit may drop a task's model binding (switch to "新建目标表"). Kept loose while model data and
+     * governance are still settling; tighten to {@code never} later without a code change.
+     */
+    public static class ModelBinding {
+        public enum Removal {
+            /** Any edit may drop the binding. */
+            ALWAYS,
+            /** Only when the platform reports the bound model with one of {@link #removableCodes} (default: archived). */
+            WHEN_MODEL_RETIRED,
+            /** A bound task keeps its binding; it can only be rebound to another model. */
+            NEVER
+        }
+
+        private Removal removal = Removal.WHEN_MODEL_RETIRED;
+        /** Platform reason codes under which WHEN_MODEL_RETIRED lets the binding go. */
+        private java.util.List<String> removableCodes = new java.util.ArrayList<>(java.util.List.of("MODEL_INGESTION_TARGET_ARCHIVED"));
+
+        public Removal getRemoval() { return removal; }
+        public void setRemoval(Removal removal) { this.removal = removal == null ? Removal.WHEN_MODEL_RETIRED : removal; }
+        public java.util.List<String> getRemovableCodes() { return removableCodes; }
+        public void setRemovableCodes(java.util.List<String> removableCodes) {
+            this.removableCodes = removableCodes == null ? new java.util.ArrayList<>() : new java.util.ArrayList<>(removableCodes);
+        }
+    }
+
     public static class AutoRetry {
         /** Enable automatic retry of failed executions. */
         private boolean enabled = true;

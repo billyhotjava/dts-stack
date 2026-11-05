@@ -134,6 +134,7 @@ public class IngestionTaskService {
     private final TransactionTemplate txTemplate;
     private final Executor ingestionTaskExecutor;
     private IngestionAccessContractService accessContractService;
+    private com.yuzhi.dts.ingestion.service.etl.ModelBindingRemovalPolicy modelBindingRemovalPolicy;
     private IngestionTaskSecretMigrationService secretMigrationService;
     private IngestionRequiresNewExecutor requiresNewExecutor;
     private RollbackRecoveryService rollbackRecoveryService;
@@ -195,6 +196,11 @@ public class IngestionTaskService {
         this.entityManager = entityManager;
         this.txTemplate = new TransactionTemplate(transactionManager);
         this.ingestionTaskExecutor = ingestionTaskExecutor;
+    }
+
+    @Autowired
+    void setModelBindingRemovalPolicy(com.yuzhi.dts.ingestion.service.etl.ModelBindingRemovalPolicy modelBindingRemovalPolicy) {
+        this.modelBindingRemovalPolicy = modelBindingRemovalPolicy;
     }
 
     @Autowired
@@ -444,7 +450,10 @@ public class IngestionTaskService {
                 taskMapper.partialUpdate(candidate, dto);
                 if (com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(basePlan) &&
                     !com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.isBound(candidate)) {
-                    throw new ResponseStatusException(HttpStatus.CONFLICT, "MODEL_INGESTION_TARGET_BINDING_REQUIRED：已有模型绑定不能通过普通任务更新移除");
+                    if (modelBindingRemovalPolicy == null) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT, "MODEL_INGESTION_TARGET_BINDING_REQUIRED：已有模型绑定不能通过普通任务更新移除");
+                    }
+                    modelBindingRemovalPolicy.requireRemovable(basePlan);
                 }
                 preserveAbsentManagedSecrets(basePlan, candidate, dto);
                 if (dto.getSyncConfig() != null) {

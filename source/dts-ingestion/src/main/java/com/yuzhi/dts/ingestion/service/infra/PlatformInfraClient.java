@@ -79,16 +79,59 @@ public class PlatformInfraClient {
         return String.join("、", names);
     }
 
+    /** The platform refused a saved model binding; carries the platform's reason code and its plain message. */
+    public static final class ModelTargetRejectedException extends IllegalStateException {
+        private final String code;
+        private final String reason;
+        public ModelTargetRejectedException(String code, String reason) {
+            super(code + "：" + reason);
+            this.code = code;
+            this.reason = reason;
+        }
+        public String code() { return code; }
+        public String reason() { return reason; }
+    }
+
     public void validateModelIngestionTarget(JsonNode target) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         applyServiceHeaders(headers);
-        var response = restTemplate.exchange(buildUri("/internal/modeling/ingestion-targets/validate"), HttpMethod.POST,
-            new HttpEntity<>(target, headers), JsonNode.class);
+        ResponseEntity<JsonNode> response;
+        try {
+            response = restTemplate.exchange(buildUri("/internal/modeling/ingestion-targets/validate"), HttpMethod.POST,
+                new HttpEntity<>(target, headers), JsonNode.class);
+        } catch (HttpStatusCodeException ex) {
+            throw modelTargetFailure(ex);
+        }
         JsonNode body = response.getBody();
         if (!response.getStatusCode().is2xxSuccessful() || body == null || !target.equals(body.get("data"))) {
-            throw new IllegalStateException("MODEL_INGESTION_TARGET_STALE：模型目标已变化，请重新绑定");
+            throw new ModelTargetRejectedException("MODEL_INGESTION_TARGET_STALE", "模型目标已变化，请重新绑定");
         }
+    }
+
+    /**
+     * A 4xx answer is the platform's decision about this binding (archived, stale, not built...): pass its reason on
+     * as a model-target failure that is not retried. Anything else means the check itself could not run.
+     */
+    private IllegalStateException modelTargetFailure(HttpStatusCodeException ex) {
+        if (!ex.getStatusCode().is4xxClientError()) {
+            LOG.warn("Model ingestion target validation unavailable status={}", ex.getStatusCode().value());
+            return new IllegalStateException("MODEL_INGESTION_TARGET_VALIDATOR_UNAVAILABLE：平台暂时无法核对模型目标，请稍后重试");
+        }
+        String code = null;
+        String message = null;
+        try {
+            JsonNode body = objectMapper.readTree(ex.getResponseBodyAsString());
+            if (body != null) {
+                code = StringUtils.hasText(body.path("code").asText(null)) ? body.path("code").asText().trim() : null;
+                message = StringUtils.hasText(body.path("message").asText(null)) ? body.path("message").asText().trim() : null;
+            }
+        } catch (Exception ignored) {
+            // An unreadable body still yields a plain, non-retried rejection below.
+        }
+        if (code == null || !code.matches("[A-Z][A-Z0-9_]{2,80}")) code = "MODEL_INGESTION_TARGET_REJECTED";
+        if (message == null) message = "平台拒绝了任务绑定的模型目标，请编辑任务重新选择模型表";
+        return new ModelTargetRejectedException(code, message);
     }
 
     public DataSourceDetail fetchDataSourceDetail(UUID id) {

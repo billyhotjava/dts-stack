@@ -14,6 +14,9 @@ public class ModelSpecPlanWriteAccessAdapter implements ModelSpecPlanWriteAccess
     @Override public boolean canReadPlan(String tenant, UUID plan) { return access.canReadPlan(tenant, plan); }
     @Override public boolean canReadPlan(UUID plan) { return access.canReadPlan(plan); }
     @Override public boolean canEdit(String tenant, UUID model, String actor) { return access.canEdit(tenant, model, actor); }
+    @Override public java.util.Set<UUID> ingestionBindable(String tenant, Collection<UUID> models, String actor) {
+        return access.ingestionBindable(tenant, models, actor);
+    }
     @Override public void requireEdit(String tenant, UUID model, String actor) { access.requireEdit(tenant, model, actor); }
     @Override public void requireOperation(String tenant, Collection<UUID> ids, String actor) { access.requireOperation(tenant, ids, actor); }
     @Override public void requireRetirement(String tenant, Collection<UUID> ids, String actor) { access.requireRetirement(tenant, ids, actor); }

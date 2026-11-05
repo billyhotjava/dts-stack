@@ -42,6 +42,7 @@ import {
 	loadAccessPlanBootstrap,
 	loadAccessPlanEdit,
 	loadAccessPlanInitialization,
+	MODEL_TARGET_ARCHIVED_MESSAGE,
 	resolveUserClassificationRank,
 	safeAccessPlanErrorMessage,
 	saveAccessPlan,
@@ -89,6 +90,23 @@ describe("resolveUserClassificationRank", () => {
 });
 
 describe("safeAccessPlanErrorMessage", () => {
+	it("shows why a model binding must stay, as the ingestion service words it (S10DC-237)", () => {
+		const error = Object.assign(new Error("Request failed with status code 409"), {
+			response: {
+				data: {
+					detail:
+						"MODEL_INGESTION_TARGET_BINDING_REQUIRED：该任务关联的模型仍在使用，不能改为新建目标表；模型归档后才可以解除关联，或改选其他模型表",
+				},
+			},
+		});
+		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
+			"该任务关联的模型仍在使用，不能改为新建目标表；模型归档后才可以解除关联，或改选其他模型表",
+		);
+		expect(safeAccessPlanErrorMessage(new Error(MODEL_TARGET_ARCHIVED_MESSAGE), "保存失败")).toBe(
+			MODEL_TARGET_ARCHIVED_MESSAGE,
+		);
+	});
+
 	it("shows the model table field mismatch as written", () => {
 		const error = new ModelTargetColumnsError(["字段 seq_no 的类型 double 不能写入模型字段类型 varchar(500)"]);
 		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
