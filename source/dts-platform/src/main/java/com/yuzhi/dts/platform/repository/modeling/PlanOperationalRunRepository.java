@@ -265,7 +265,8 @@ public class PlanOperationalRunRepository {
                    pr.implementation_revision,
                    pr.implementation_checksum, pr.dbt_selector,
                    i.dbt_unique_id,
-                   a.path, a.content_checksum, a.content
+                   a.path, a.content_checksum, a.content,
+                   a.node_kind, a.materialization
               from modeling_operational_run_dispatch d
               join modeling_plan_execution_binding b
                 on b.id = d.binding_id
@@ -340,7 +341,9 @@ public class PlanOperationalRunRepository {
                     row.getString("dbt_unique_id"),
                     row.getString("path"),
                     row.getString("content_checksum"),
-                    row.getString("content")
+                    row.getString("content"),
+                    row.getString("node_kind"),
+                    row.getString("materialization")
                 ),
             groupId
         );
@@ -380,7 +383,9 @@ public class PlanOperationalRunRepository {
                             new CandidateArtifact(
                                 row.path(),
                                 row.contentChecksum(),
-                                row.content()
+                                row.content(),
+                                row.nodeKind(),
+                                row.materialization()
                             )
                         )
                         .toList()
@@ -1330,7 +1335,9 @@ public class PlanOperationalRunRepository {
         String dbtUniqueId,
         String path,
         String contentChecksum,
-        String content
+        String content,
+        String nodeKind,
+        String materialization
     ) {}
 
     public record OpenedRun(

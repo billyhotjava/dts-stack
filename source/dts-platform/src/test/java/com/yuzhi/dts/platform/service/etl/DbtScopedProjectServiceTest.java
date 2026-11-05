@@ -481,6 +481,9 @@ class DbtScopedProjectServiceTest {
 
         assertThat(ordinarySql).contains(sql).doesNotContain("dts_structure_", "dts_build_purpose");
         assertThat(structureSql).contains(sql, "materialized='" + expected + "'", "dts_build_purpose='STRUCTURE_BUILD'", "modelSpecId");
+        // The create-only override is written last, after the model's own declaration, so it still decides.
+        assertThat(structureSql.lastIndexOf("materialized='" + expected + "'"))
+            .isGreaterThan(structureSql.indexOf("materialized='" + materialization + "'"));
         assertThat(structure.bundleChecksum()).isNotEqualTo(ordinary.bundleChecksum());
         assertThat(Path.of(structure.projectDir()).resolve("macros/dts_structure_create.sql")).isRegularFile();
     }
@@ -497,10 +500,56 @@ class DbtScopedProjectServiceTest {
         var ordinary = service.prepareCandidate(List.of(entry));
         var structure = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
 
+        // Ordinary runs keep the node as the model declares it; only structure builds inline it.
         assertThat(Files.readString(Path.of(ordinary.projectDir()).resolve("models/stg_safe.sql")))
-            .isEqualTo(stg);
+            .isEqualTo("{{ config(materialized='view') }}\n" + stg);
         assertThat(Files.readString(Path.of(structure.projectDir()).resolve("models/stg_safe.sql")))
             .contains(stg, "materialized='ephemeral'", "dts_build_purpose='STRUCTURE_BUILD'");
+    }
+
+    @ParameterizedTest
+    @CsvSource({ "view", "table", "incremental" })
+    void ordinaryProjectsLandEachNodeTheWayItsModelDeclares(String materialization) throws Exception {
+        // A package sets materialization in its own dbt_project.yml, so the SQL carries none; the workspace
+        // default (table) must not decide for it.
+        String sql = "select 1 as id\n";
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", sql, "MODEL", materialization)));
+
+        var project = service.prepareCandidate(List.of(entry));
+        String actual = Files.readString(Path.of(project.projectDir()).resolve("models/safe_node.sql"));
+
+        assertThat(actual).startsWith("{{ config(materialized='" + materialization + "') }}\n" + sql);
+        assertThat(actual).contains("modelSpecId");
+    }
+
+    @Test
+    void sqlConfigStillOverridesTheModelDeclarationAndUndeclaredNodesUseTheProjectDefault() throws Exception {
+        String ods = "{{ config(materialized='dts_schema_only', alias='safe_node') }}\nselect 1 as id\n";
+        String plain = "select 1 as id\n";
+        var declared = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", ods, "MODEL", "table")));
+        var undeclared = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", plain, "MODEL", null)));
+
+        String withSqlConfig = Files.readString(Path.of(service.prepareCandidate(List.of(declared)).projectDir())
+            .resolve("models/safe_node.sql"));
+        String withoutDeclaration = Files.readString(Path.of(service.prepareCandidate(List.of(undeclared)).projectDir())
+            .resolve("models/safe_node.sql"));
+
+        // dbt merges config() calls in order and the later one wins, so the SQL's own setting stays decisive.
+        assertThat(withSqlConfig.indexOf("materialized='table'"))
+            .isGreaterThanOrEqualTo(0)
+            .isLessThan(withSqlConfig.indexOf("materialized='dts_schema_only'"));
+        assertThat(withoutDeclaration).startsWith(plain).doesNotContain("materialized=");
+    }
+
+    @Test
+    void rejectsAModelMaterializationThatIsNotAPlainName() {
+        var entry = structureEntry("safe_node", List.of(
+            structureArtifact("models/safe_node.sql", "select 1 as id\n", "MODEL", "view') }}{{ log('x')")));
+
+        assertFailureCode(() -> service.prepareCandidate(List.of(entry)), "MATERIALIZATION_DECLARATION_INVALID");
     }
 
     @Test

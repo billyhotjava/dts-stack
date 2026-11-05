@@ -66,6 +66,10 @@ public class DbtScopedProjectService {
         "^model\\.[A-Za-z_][A-Za-z0-9_]*\\.[A-Za-z_][A-Za-z0-9_]*$"
     );
 
+    /** dbt materialization names are plain identifiers; anything else is a corrupt model record, not a value to run. */
+    private static final Pattern MATERIALIZATION_NAME = Pattern.compile("^[a-z_][a-z0-9_]*$");
+    private static final Set<String> MATERIALIZED_NODE_KINDS = Set.of("MODEL", "STG", "EPHEMERAL");
+
     private final DbtConfigService dbtConfigService;
     private final DbtProperties dbtProperties;
 
@@ -638,11 +642,11 @@ public class DbtScopedProjectService {
             CandidateArtifactEntry identity = entriesBySelector.get(
                 sqlNodeName(artifact.path())
             );
-            String content = identity == null
+            String content = modelMaterializationConfig(artifact) + (identity == null
                 ? artifact.content()
                 : artifact.content() +
                 (artifact.content().endsWith("\n") ? "" : "\n") +
-                releaseIdentityConfig(identity);
+                releaseIdentityConfig(identity));
             if (origin == CandidateOrigin.STRUCTURE_BUILD && sqlNodeName(artifact.path()) != null) {
                 content += (content.endsWith("\n") ? "" : "\n") + structureConfig(artifact, identity);
             }
@@ -654,6 +658,27 @@ public class DbtScopedProjectService {
                 StandardOpenOption.TRUNCATE_EXISTING
             );
         }
+    }
+
+    /**
+     * How a node lands is the model's decision: the materialization recorded for it when it was imported or
+     * compiled (for a package, what its own dbt_project.yml folder config resolved to). It goes first, so a
+     * config() written in the SQL itself still wins, the same order dbt applies to folder and in-file config.
+     * Only a node that declares nothing falls back to the workspace project default.
+     */
+    private static String modelMaterializationConfig(CandidateArtifact artifact) {
+        if (!artifact.path().startsWith("models/") || !artifact.path().endsWith(".sql") ||
+            !StringUtils.hasText(artifact.nodeKind()) ||
+            !MATERIALIZED_NODE_KINDS.contains(artifact.nodeKind().trim().toUpperCase(Locale.ROOT)) ||
+            !StringUtils.hasText(artifact.materialization())) {
+            return "";
+        }
+        String materialization = artifact.materialization().trim().toLowerCase(Locale.ROOT);
+        if (!MATERIALIZATION_NAME.matcher(materialization).matches()) {
+            throw new ScopedProjectException("MATERIALIZATION_DECLARATION_INVALID",
+                "模型记录的物化方式无效，请核对模型配置后重新导入或编译");
+        }
+        return "{{ config(materialized='" + materialization + "') }}\n";
     }
 
     private static String structureConfig(CandidateArtifact artifact, CandidateArtifactEntry identity) {

@@ -222,6 +222,44 @@ class PlanOperationalRunRepositoryTest {
     }
 
     @Test
+    void loadScopeCarriesEachNodesOwnMaterializationIntoTheRun() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        ResultSet row = mock(ResultSet.class);
+        UUID groupId = UUID.fromString(
+            "10000000-0000-0000-0000-000000000003"
+        );
+        when(row.getObject("group_id", UUID.class)).thenReturn(groupId);
+        when(row.getObject("model_spec_id", UUID.class)).thenReturn(
+            UUID.fromString("20000000-0000-0000-0000-000000000003")
+        );
+        when(row.getString("path")).thenReturn("models/ads/board.sql");
+        when(row.getString("content")).thenReturn("select 1 as id");
+        when(row.getString("node_kind")).thenReturn("MODEL");
+        when(row.getString("materialization")).thenReturn("view");
+        when(
+            jdbc.query(
+                anyString(),
+                org.mockito.ArgumentMatchers.<RowMapper<Object>>any(),
+                any()
+            )
+        )
+            .thenAnswer(call ->
+                List.of(call.<RowMapper<Object>>getArgument(1).mapRow(row, 0))
+            );
+
+        var artifact = new PlanOperationalRunRepository(jdbc)
+            .loadScope(groupId)
+            .entries()
+            .getFirst()
+            .artifacts()
+            .getFirst();
+
+        assertThat(artifact.path()).isEqualTo("models/ads/board.sql");
+        assertThat(artifact.nodeKind()).isEqualTo("MODEL");
+        assertThat(artifact.materialization()).isEqualTo("view");
+    }
+
+    @Test
     void loadEvidenceScopePinsFieldsFromTheExactModelRevision() {
         JdbcTemplate jdbc = mock(JdbcTemplate.class);
         when(
