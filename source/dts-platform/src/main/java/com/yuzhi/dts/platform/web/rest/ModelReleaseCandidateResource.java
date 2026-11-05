@@ -341,6 +341,24 @@ public class ModelReleaseCandidateResource {
         com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy strategy
     ) {}
 
+    /** The publish button: publishes the ready releases of the selection one after another, upstream first. */
+    @PostMapping("/progress/publish")
+    @PreAuthorize(RELEASE_DUTY_EXPRESSION)
+    public ResponseEntity<ApiResponse<com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.PublishResult>> publishFromProgress(
+        @PathVariable UUID planId,
+        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+        @RequestBody(required = false) ProgressPublishRequest request
+    ) {
+        String key = requiredIdempotencyKey(idempotencyKey);
+        ProgressPublishRequest body = requiredRequest(request, "publish request");
+        if (progress == null) throw new IllegalStateException("Release progress service is not available");
+        return ResponseEntity.ok(ApiResponses.ok(progress.publish(serverTenantId, actorId(), planId, key,
+            new com.yuzhi.dts.platform.service.modeling.ModelReleaseProgressService.PublishCommand(
+                body.environment(), body.modelSpecIds(), body.reason()))));
+    }
+
+    public record ProgressPublishRequest(String environment, List<UUID> modelSpecIds, String reason) {}
+
     @PostMapping("/builds")
     @PreAuthorize(RELEASE_DUTY_EXPRESSION)
     public ResponseEntity<ApiResponse<CommandResult>> build(

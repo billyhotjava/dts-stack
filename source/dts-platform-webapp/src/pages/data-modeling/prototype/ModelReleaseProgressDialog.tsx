@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
 import {
 	getReleaseProgress,
+	publishReleaseProgress,
 	type ReleaseProgress,
 	type ReleaseProgressCandidate,
 	type ReleaseProgressDataState,
@@ -16,10 +17,8 @@ import {
 	cancelReleaseCandidate,
 	checkModels,
 	type ModelCheckResult,
-	publishReleaseCandidate,
 	rejectReleaseCandidateReview,
 	retryReleaseCandidate,
-	retryReleaseCandidateRegistration,
 	rollbackReleaseCandidate,
 	runReleaseCandidateQuality,
 	startModelPublicationIntent,
@@ -318,6 +317,21 @@ export function ModelReleaseProgressDialog({
 				onChanged?.();
 				return;
 			}
+			if (primary.action === "PUBLISH" || primary.action === "RETRY_PUBLICATION") {
+				// The server publishes every ready release in upstream-first order and stops at the first failure.
+				const result = await publishReleaseProgress(planId, crypto.randomUUID(), {
+					environment,
+					modelSpecIds: modelIds,
+					reason: note,
+				});
+				setProgress(result.progress);
+				setChosenStep(null);
+				const names = result.published.flatMap((step) => step.modelNames);
+				if (names.length) setNotice(`已按顺序发布：${names.join(" → ")}。`);
+				if (result.failure) setFailure(result.failure);
+				onChanged?.();
+				return;
+			}
 			if (!primaryCandidate) throw new Error("发布单已变化，请刷新后重试。");
 			const cas = { id: primaryCandidate.id, version: primaryCandidate.version };
 			const key = crypto.randomUUID();
@@ -329,8 +343,7 @@ export function ModelReleaseProgressDialog({
 			else if (primary.action === "APPROVE") {
 				if (reviewExcluded.length) await approveReleaseCandidateReview(planId, cas, key, note, reviewExcluded);
 				else await approveReleaseCandidateReview(planId, cas, key, note);
-			} else if (primary.action === "PUBLISH") await publishReleaseCandidate(planId, cas, key, note);
-			else if (primary.action === "RETRY_PUBLICATION") await retryReleaseCandidateRegistration(planId, cas, key, note);
+			}
 			await finish(primary.action === "APPROVE" ? "审核已提交，发布结果以最新进度为准。" : `${primary.label}已提交。`);
 		} catch (error) {
 			const normalized = normalizeModelingRequestFailure(error, `${primary.label}未能完成。`);
@@ -568,6 +581,9 @@ export function ModelReleaseProgressDialog({
 											? "待发布"
 											: statusLabel(candidate.status)}
 										：{candidate.modelSpecIds.map(modelName).join("、")}
+										{candidate.waitingUpstreams?.length
+											? `（需先发布上游：${candidate.waitingUpstreams.map((upstream) => upstream.name).join("、")}）`
+											: null}
 									</li>
 								))}
 							</ul>

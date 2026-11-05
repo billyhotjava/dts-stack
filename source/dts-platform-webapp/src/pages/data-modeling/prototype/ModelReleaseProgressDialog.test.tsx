@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
 	approve: vi.fn(),
 	reject: vi.fn(),
 	publish: vi.fn(),
+	publishOrdered: vi.fn(),
 	retryPublication: vi.fn(),
 	rollback: vi.fn(),
 	cancel: vi.fn(),
@@ -29,6 +30,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/api/modelReleaseProgressApi", () => ({
 	getReleaseProgress: api.progress,
 	startReleaseProgressBuild: api.build,
+	publishReleaseProgress: api.publishOrdered,
 }));
 
 vi.mock("@/api/modelSpecApi", async (importOriginal) => ({
@@ -368,9 +370,20 @@ it("publishes the passed release with the version note from the publish step", a
 		setter?.call(note, "专利月报首发");
 		note.dispatchEvent(new Event("input", { bubbles: true }));
 	});
+	api.publishOrdered.mockResolvedValue({
+		published: [{ candidateId: RELEASE, modelNames: [dwd.name], status: "PUBLISHED" }],
+		failure: null,
+		progress: progress({ models: [row(dwd, { structure: "READY", data: "PUBLISHED", candidateId: RELEASE })] }),
+	});
 	await click("发布");
 
-	expect(api.publish).toHaveBeenCalledWith(PLAN, { id: RELEASE, version: 4 }, "idem-1", "专利月报首发");
+	expect(api.publishOrdered).toHaveBeenCalledWith(PLAN, "idem-1", {
+		environment: "dev",
+		modelSpecIds: [dwd.id],
+		reason: "专利月报首发",
+	});
+	expect(api.publish).not.toHaveBeenCalled();
+	expect(text()).toContain(`已按顺序发布：${dwd.name}`);
 	expect(onChanged).toHaveBeenCalled();
 });
 
@@ -441,7 +454,7 @@ it("explains a release that changed meanwhile and reloads the progress", async (
 			candidates: [release({ status: "QUALITY_PASSED", allowedActions: ["PUBLISH"] })],
 		}),
 	);
-	api.publish.mockRejectedValue(
+	api.publishOrdered.mockRejectedValue(
 		Object.assign(new Error("conflict"), { response: { data: { code: "MODEL_RELEASE_CANDIDATE_VERSION_CONFLICT" } } }),
 	);
 	await render(<ModelReleaseProgressDialog canMaintain models={[dwd]} onClose={vi.fn()} />);
@@ -619,7 +632,7 @@ it("disables stale state-dependent actions until a failed manual refresh succeed
 		expect(button(label)?.disabled).toBe(true);
 		await click(label);
 	}
-	for (const mutation of [api.publish, api.cancelWaits, api.abandon, api.reject, api.cancel, api.rollback]) {
+	for (const mutation of [api.publishOrdered, api.cancelWaits, api.abandon, api.reject, api.cancel, api.rollback]) {
 		expect(mutation).not.toHaveBeenCalled();
 	}
 	expect(button("重新检查")?.disabled).toBe(false);
@@ -655,12 +668,13 @@ it("blocks whole-release commands until all candidate models are selected", asyn
 		expect(button(label)).toBeUndefined();
 	}
 	await click("发布");
-	expect(api.publish).not.toHaveBeenCalled();
+	expect(api.publishOrdered).not.toHaveBeenCalled();
 
+	api.publishOrdered.mockResolvedValue({ published: [], failure: null, progress: shared });
 	await render(<ModelReleaseProgressDialog canMaintain models={[dwd, dws]} onClose={vi.fn()} />);
 	expect(button("发布")?.disabled).toBe(false);
 	await click("发布");
-	expect(api.publish).toHaveBeenCalledOnce();
+	expect(api.publishOrdered).toHaveBeenCalledOnce();
 	expect(button("取消发布单（v4）")).toBeDefined();
 });
 

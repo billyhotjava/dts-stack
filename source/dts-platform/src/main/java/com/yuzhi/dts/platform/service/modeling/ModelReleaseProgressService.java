@@ -3,7 +3,9 @@ package com.yuzhi.dts.platform.service.modeling;
 import com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelBuildWaitRepository.Wait;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.PublishedRevision;
 import com.yuzhi.dts.platform.repository.modeling.ModelReleaseProgressRepository.StructureBuild;
+import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ModelRevisionRef;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Strategy;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.BlockerView;
@@ -50,6 +52,10 @@ public class ModelReleaseProgressService {
     private static final Logger LOG = LoggerFactory.getLogger(ModelReleaseProgressService.class);
     private static final int MAX_MODELS = 100;
     static final String REASON = "从发布弹窗构建";
+    static final String PUBLISH_REASON = "从发布弹窗按上下游顺序发布";
+    private static final List<String> LAYER_ORDER = List.of("ODS", "STG", "DWD", "DWS", "ADS");
+    private static final Set<DeliveryStatus> PUBLISHABLE = Set.of(DeliveryStatus.QUALITY_PASSED, DeliveryStatus.REVIEW_PENDING,
+        DeliveryStatus.APPROVED, DeliveryStatus.PARTIAL);
 
     public enum StructureState { NONE, BUILDING, READY, FAILED }
 
@@ -84,7 +90,14 @@ public class ModelReleaseProgressService {
         String note
     ) {}
 
-    /** {@code origin} tells the page which endpoint starts the quality check of a single-model release. */
+    /** An upstream model the release needs published first. */
+    public record UpstreamRef(UUID modelSpecId, String name) {}
+
+    /**
+     * {@code origin} tells the page which endpoint starts the quality check of a single-model release.
+     * {@code waitingUpstreams} are the upstream models outside this release that have no live release yet: publication
+     * would fail until they are published.
+     */
     public record CandidateProgress(
         UUID id,
         int version,
@@ -93,11 +106,21 @@ public class ModelReleaseProgressService {
         List<UUID> modelSpecIds,
         List<WorkspaceAction> allowedActions,
         BlockerView primaryBlocker,
-        boolean reviewRequired
+        boolean reviewRequired,
+        List<UpstreamRef> waitingUpstreams
     ) {
+        public CandidateProgress {
+            waitingUpstreams = waitingUpstreams == null ? List.of() : List.copyOf(waitingUpstreams);
+        }
+
+        public CandidateProgress(UUID id, int version, CandidateOrigin origin, DeliveryStatus status,
+            List<UUID> modelSpecIds, List<WorkspaceAction> allowedActions, BlockerView primaryBlocker, boolean reviewRequired) {
+            this(id, version, origin, status, modelSpecIds, allowedActions, primaryBlocker, reviewRequired, List.of());
+        }
+
         public CandidateProgress(UUID id, int version, CandidateOrigin origin, DeliveryStatus status,
             List<UUID> modelSpecIds, List<WorkspaceAction> allowedActions, BlockerView primaryBlocker) {
-            this(id, version, origin, status, modelSpecIds, allowedActions, primaryBlocker, false);
+            this(id, version, origin, status, modelSpecIds, allowedActions, primaryBlocker, false, List.of());
         }
     }
 
@@ -116,6 +139,14 @@ public class ModelReleaseProgressService {
 
     /** {@code structureBuild} is null when nothing had to be built or every table already matched. */
     public record BuildResult(boolean started, StructureBuildResult structureBuild, ProgressView progress) {}
+
+    public record PublishCommand(String environment, List<UUID> modelSpecIds, String reason) {}
+
+    /** One release the publish button moved, with the models it carried and the state it ended in. */
+    public record PublishStep(UUID candidateId, List<String> modelNames, DeliveryStatus status) {}
+
+    /** {@code failure} is null when every release that was ready got published. */
+    public record PublishResult(List<PublishStep> published, String failure, ProgressView progress) {}
 
     private final ModelReleaseCandidateApplicationService candidates;
     private final ModelSpecApplicationService models;
@@ -157,9 +188,14 @@ public class ModelReleaseProgressService {
             workspaces.put(candidateId, candidates.workspaceForCandidate(tenantId, actorId, planId, candidateId));
         }
 
+        Map<UUID, ModelSpecView> specs = new LinkedHashMap<>();
+        for (UUID id : ids) specs.put(id, models.get(tenantId, id));
+        Map<UUID, List<UpstreamRef>> waiting = waitingUpstreams(tenantId, env, workspaces.values(), specs);
+
         List<ModelProgress> rows = new ArrayList<>();
-        for (UUID id : ids) {
-            ModelSpecView model = models.get(tenantId, id);
+        // Upstream models first, so the page and the publish order both read ODS → STG → DWD → DWS → ADS.
+        for (UUID id : upstreamFirst(ids, specs)) {
+            ModelSpecView model = specs.get(id);
             WorkbenchView workspace = workspaces.get(dataCandidates.get(id));
             CandidateView candidate = workspace == null ? null : workspace.candidate();
             EntryView entry = candidate == null ? null
@@ -171,9 +207,173 @@ public class ModelReleaseProgressService {
             view.candidate().id(), view.candidate().version(), view.candidate().origin(), view.candidate().status(),
             (publicationScope == null ? view.candidate() : publicationScope.selected(view.candidate()))
                 .entries().stream().map(EntryView::modelSpecId).toList(),
-            List.copyOf(view.allowedActions()), view.primaryBlocker(), actionPolicy.reviewRequired())).toList();
+            List.copyOf(view.allowedActions()), view.primaryBlocker(), actionPolicy.reviewRequired(),
+            waiting.getOrDefault(view.candidate().id(), List.of()))).toList();
         Primary primary = primary(rows, involved);
         return new ProgressView(env, summary(rows, primary), primary, List.copyOf(rows), involved);
+    }
+
+    /**
+     * The publish button: publishes every ready release of the selection one after another, upstream first, and stops
+     * at the first one that does not end published. Each release commits on its own, so a stop keeps what was done.
+     */
+    public PublishResult publish(String tenantId, String actorId, UUID planId, String intentKey, PublishCommand command) {
+        if (command == null) throw invalid("publish request is required");
+        String env = requiredEnvironment(command.environment());
+        List<UUID> ids = ids(command.modelSpecIds());
+        String intent = intentKey == null ? "" : intentKey.trim();
+        if (intent.isEmpty() || intent.length() > 128) throw invalid("Idempotency-Key is required and must not exceed 128 characters");
+        String reason = command.reason() == null || command.reason().isBlank() ? PUBLISH_REASON : command.reason().trim();
+        if (reason.length() > 200) reason = reason.substring(0, 200);
+
+        List<PublishStep> steps = new ArrayList<>();
+        Set<String> attempted = new java.util.HashSet<>();
+        String failure = null;
+        ProgressView view = progress(tenantId, actorId, planId, env, ids);
+        for (int round = 0; round <= MAX_MODELS; round++) {
+            CandidateProgress next = nextPublication(view);
+            if (next == null || !attempted.add(next.id() + ":" + next.version())) break;
+            List<String> names = view.models().stream().filter(row -> next.id().equals(row.candidateId()))
+                .map(ModelProgress::modelName).toList();
+            boolean retry = next.allowedActions().contains(WorkspaceAction.RETRY_PUBLICATION);
+            String key = key(intent, "pub:" + next.id() + ":" + next.version());
+            DeliveryStatus status;
+            try {
+                status = (retry
+                    ? candidates.retryPublication(tenantId, actorId, planId, next.id(), next.version(), key, reason)
+                    : candidates.publish(tenantId, actorId, planId, next.id(), next.version(), key, reason)).candidate().status();
+            } catch (ModelReleaseCandidateException rejected) {
+                failure = String.join("、", names) + " 发布未完成：" + rejected.getMessage();
+                view = progress(tenantId, actorId, planId, env, ids);
+                break;
+            }
+            view = progress(tenantId, actorId, planId, env, ids);
+            if (status != DeliveryStatus.PUBLISHED) {
+                failure = String.join("、", names) + " 发布未完成，后续模型暂停发布。请点“重试发布”查看原因";
+                break;
+            }
+            steps.add(new PublishStep(next.id(), names, status));
+        }
+        if (steps.isEmpty() && failure == null) {
+            throw new ModelReleaseCandidateException("MODEL_RELEASE_PROGRESS_NOTHING_TO_PUBLISH",
+                "当前没有可以发布的模型。" + Objects.toString(view.primary().hint(), ""), Kind.CONFLICT);
+        }
+        LOG.info("event=model_release_progress_publish plan={} published={} stopped={}", planId, steps.size(), failure != null);
+        return new PublishResult(List.copyOf(steps), failure, view);
+    }
+
+    /** The first ready release in upstream-first order, the same one the primary action names. */
+    static CandidateProgress nextPublication(ProgressView view) {
+        Map<UUID, CandidateProgress> byId = byId(view.candidates());
+        Set<UUID> selected = view.models().stream().map(ModelProgress::modelSpecId).collect(Collectors.toSet());
+        for (ModelProgress row : view.models()) {
+            CandidateProgress release = byId.get(row.candidateId());
+            if (release == null || !release.waitingUpstreams().isEmpty() ||
+                release.modelSpecIds().stream().anyMatch(id -> !selected.contains(id))) continue;
+            if (release.allowedActions().contains(WorkspaceAction.RETRY_PUBLICATION)) return release;
+            if (release.allowedActions().contains(WorkspaceAction.PUBLISH) &&
+                (row.data() == DataState.TRIAL_PASSED || row.data() == DataState.REVIEWING)) return release;
+        }
+        return null;
+    }
+
+    /**
+     * Upstreams outside each publishable release without a live release in this environment and execution target:
+     * exactly what the publication commit would reject, read beforehand so the page names them.
+     */
+    private Map<UUID, List<UpstreamRef>> waitingUpstreams(String tenantId, String env, java.util.Collection<WorkbenchView> views,
+        Map<UUID, ModelSpecView> specs) {
+        Map<UUID, ModelSpecView> known = new LinkedHashMap<>(specs);
+        Map<CandidateView, List<ModelRevisionRef>> needs = new LinkedHashMap<>();
+        Set<UUID> upstreamIds = new LinkedHashSet<>();
+        for (WorkbenchView view : views) {
+            CandidateView candidate = view.candidate();
+            if (candidate == null || !PUBLISHABLE.contains(candidate.status())) continue;
+            CandidateView scoped = publicationScope == null ? candidate : publicationScope.selected(candidate);
+            Set<UUID> own = scoped.entries().stream().map(EntryView::modelSpecId).collect(Collectors.toSet());
+            List<ModelRevisionRef> outside = new ArrayList<>();
+            for (UUID id : own) {
+                ModelSpecView model = spec(tenantId, id, known);
+                if (model == null || model.dependsOn() == null) continue;
+                for (ModelRevisionRef dependency : model.dependsOn()) {
+                    if (dependency != null && dependency.modelSpecId() != null && !own.contains(dependency.modelSpecId())) {
+                        outside.add(dependency);
+                        upstreamIds.add(dependency.modelSpecId());
+                    }
+                }
+            }
+            if (!outside.isEmpty()) needs.put(candidate, outside);
+        }
+        if (needs.isEmpty()) return Map.of();
+        Set<PublishedRevision> published = lookups.publishedRevisions(tenantId, env, upstreamIds);
+        Map<UUID, List<UpstreamRef>> result = new LinkedHashMap<>();
+        needs.forEach((candidate, dependencies) -> {
+            String target = candidate.executionTargetKey();
+            Map<UUID, UpstreamRef> missing = new LinkedHashMap<>();
+            for (ModelRevisionRef dependency : dependencies) {
+                boolean live = published.stream().anyMatch(item -> item.modelSpecId().equals(dependency.modelSpecId()) &&
+                    item.revision() == dependency.revision() && (target == null || target.equals(item.executionTargetKey())));
+                if (live) continue;
+                ModelSpecView upstream = spec(tenantId, dependency.modelSpecId(), known);
+                missing.putIfAbsent(dependency.modelSpecId(), new UpstreamRef(dependency.modelSpecId(),
+                    upstream == null || upstream.name() == null ? dependency.modelSpecId().toString() : upstream.name()));
+            }
+            if (!missing.isEmpty()) result.put(candidate.id(), List.copyOf(missing.values()));
+        });
+        return result;
+    }
+
+    private ModelSpecView spec(String tenantId, UUID id, Map<UUID, ModelSpecView> known) {
+        if (known.containsKey(id)) return known.get(id);
+        ModelSpecView model;
+        try {
+            model = models.get(tenantId, id);
+        } catch (RuntimeException unreadable) {
+            model = null;
+        }
+        known.put(id, model);
+        return model;
+    }
+
+    /** Dependencies inside the selection first; among ready models the lower layer first, else the selection order. */
+    static List<UUID> upstreamFirst(List<UUID> ids, Map<UUID, ModelSpecView> specs) {
+        Set<UUID> selected = new LinkedHashSet<>(ids);
+        Map<UUID, Set<UUID>> upstreams = new LinkedHashMap<>();
+        for (UUID id : ids) {
+            ModelSpecView model = specs.get(id);
+            Set<UUID> inside = new LinkedHashSet<>();
+            if (model != null && model.dependsOn() != null) {
+                for (ModelRevisionRef dependency : model.dependsOn()) {
+                    if (dependency != null && selected.contains(dependency.modelSpecId()) && !id.equals(dependency.modelSpecId())) {
+                        inside.add(dependency.modelSpecId());
+                    }
+                }
+            }
+            upstreams.put(id, inside);
+        }
+        List<UUID> ordered = new ArrayList<>();
+        Set<UUID> placed = new LinkedHashSet<>();
+        while (ordered.size() < ids.size()) {
+            UUID pick = null;
+            for (UUID id : ids) {
+                if (placed.contains(id) || !placed.containsAll(upstreams.get(id))) continue;
+                if (pick == null || layerRank(specs.get(id)) < layerRank(specs.get(pick))) pick = id;
+            }
+            if (pick == null) {
+                // A dependency cycle cannot be ordered; keep the rest as selected.
+                ids.stream().filter(id -> !placed.contains(id)).forEach(ordered::add);
+                break;
+            }
+            ordered.add(pick);
+            placed.add(pick);
+        }
+        return ordered;
+    }
+
+    private static int layerRank(ModelSpecView model) {
+        if (model == null || model.layer() == null) return LAYER_ORDER.size();
+        int rank = LAYER_ORDER.indexOf(model.layer().name());
+        return rank < 0 ? LAYER_ORDER.size() : rank;
     }
 
     /**
@@ -358,14 +558,20 @@ public class ModelReleaseProgressService {
             CandidateProgress release = byId.get(row.candidateId());
             if (release == null) continue;
             List<WorkspaceAction> actions = release.allowedActions();
-            if (actions.contains(WorkspaceAction.RETRY_PUBLICATION)) {
-                return candidatePrimary(PrimaryAction.RETRY_PUBLICATION, "重试发布", "上次发布没有全部完成", release, rows);
+            // A release whose upstream has no live release yet would fail; its upstream comes first.
+            boolean upstreamsLive = release.waitingUpstreams().isEmpty();
+            if (upstreamsLive && actions.contains(WorkspaceAction.RETRY_PUBLICATION)) {
+                return publishPrimary(PrimaryAction.RETRY_PUBLICATION, "重试发布", "上次发布没有全部完成", release, rows, byId);
             }
             if (row.data() == DataState.TRIAL_BUILT && actions.contains(WorkspaceAction.RUN_QUALITY)) {
                 return candidatePrimary(PrimaryAction.RUN_QUALITY, "质量检查", "试算已完成，检查质量后可以发布", release, rows);
             }
-            if ((row.data() == DataState.TRIAL_PASSED || row.data() == DataState.REVIEWING) && actions.contains(WorkspaceAction.PUBLISH)) {
-                return candidatePrimary(PrimaryAction.PUBLISH, "发布" + count(release, rows), "试算和质量检查已通过", release, rows);
+            if (upstreamsLive && (row.data() == DataState.TRIAL_PASSED || row.data() == DataState.REVIEWING) &&
+                actions.contains(WorkspaceAction.PUBLISH)) {
+                return publishPrimary(PrimaryAction.PUBLISH, "发布" + count(release, rows), "试算和质量检查已通过", release, rows, byId);
+            }
+            if (!upstreamsLive && (actions.contains(WorkspaceAction.RETRY_PUBLICATION) || actions.contains(WorkspaceAction.PUBLISH))) {
+                continue;
             }
             if (row.data() == DataState.TRIAL_PASSED && actions.contains(WorkspaceAction.SUBMIT_REVIEW)) {
                 return candidatePrimary(PrimaryAction.SUBMIT_REVIEW, "提交审核", "发布前需要另一位有审核职责的人员审核", release, rows);
@@ -389,6 +595,17 @@ public class ModelReleaseProgressService {
             return new Primary(PrimaryAction.NONE, "开始构建", tables.isEmpty() ? "等待 ODS 接入数据，接入后自动试算"
                 : "等待 " + String.join("、", tables) + " 接入数据，接入后自动试算", null, null);
         }
+        Set<String> upstreams = new LinkedHashSet<>();
+        for (CandidateProgress release : releases) {
+            if (release.allowedActions().contains(WorkspaceAction.PUBLISH) ||
+                release.allowedActions().contains(WorkspaceAction.RETRY_PUBLICATION)) {
+                release.waitingUpstreams().forEach(upstream -> upstreams.add(upstream.name()));
+            }
+        }
+        if (!upstreams.isEmpty()) {
+            return new Primary(PrimaryAction.NONE, "发布", "需先发布上游模型：" + String.join("、", upstreams) +
+                "。请把上游模型一起选中按顺序发布，或先单独发布上游模型", null, null);
+        }
         if (rows.stream().allMatch(row -> row.data() == DataState.PUBLISHED)) {
             return new Primary(PrimaryAction.NONE, "已发布", "按调度运行，修改模型后可以重新构建", null, null);
         }
@@ -408,6 +625,35 @@ public class ModelReleaseProgressService {
                 "发布单还包含未选中的 " + outside + " 个模型，请一起选中后再操作", release.id(), release.version());
         }
         return new Primary(action, label, hint, release.id(), release.version());
+    }
+
+    /**
+     * The publish button publishes every ready release of the selection in order (see {@link #publish}); when more than
+     * one release is waiting, the label says so.
+     */
+    private static Primary publishPrimary(
+        PrimaryAction action, String label, String hint, CandidateProgress release, List<ModelProgress> rows,
+        Map<UUID, CandidateProgress> byId
+    ) {
+        Set<UUID> selected = rows.stream().map(ModelProgress::modelSpecId).collect(Collectors.toSet());
+        Set<UUID> queued = new LinkedHashSet<>();
+        long models = 0;
+        for (ModelProgress row : rows) {
+            CandidateProgress candidate = byId.get(row.candidateId());
+            if (candidate == null || candidate.modelSpecIds().stream().anyMatch(id -> !selected.contains(id)) ||
+                candidate.waitingUpstreams().stream().anyMatch(upstream -> !selected.contains(upstream.modelSpecId()))) continue;
+            boolean publishable = candidate.allowedActions().contains(WorkspaceAction.RETRY_PUBLICATION) ||
+                candidate.allowedActions().contains(WorkspaceAction.PUBLISH) &&
+                    (row.data() == DataState.TRIAL_PASSED || row.data() == DataState.REVIEWING);
+            if (!publishable) continue;
+            queued.add(candidate.id());
+            models++;
+        }
+        if (queued.size() > 1) {
+            return candidatePrimary(action, "按顺序发布 " + models + " 个模型",
+                "从上游到下游逐个发布，前一个成功后再发布下一个", release, rows);
+        }
+        return candidatePrimary(action, label, hint, release, rows);
     }
 
     private static String count(CandidateProgress release, List<ModelProgress> rows) {

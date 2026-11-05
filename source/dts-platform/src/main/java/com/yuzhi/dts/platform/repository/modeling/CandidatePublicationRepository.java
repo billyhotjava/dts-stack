@@ -1126,7 +1126,12 @@ public class CandidatePublicationRepository {
                 upstreamAssetId
             );
             if (exists == null || exists != 1) {
-                throw publicationConflict(candidate, "Published dependency Catalog asset is required");
+                throw dependencyConflict(
+                    candidate,
+                    dependency.modelSpecId(),
+                    "上游模型 " + modelLabel(candidate, dependency.modelSpecId(), dependency.revision()) +
+                    " 的数据目录资产不存在或已停用，请先重新发布上游模型，再重试本发布单"
+                );
             }
             upstreams.putIfAbsent(upstreamAssetId, false);
         }
@@ -1798,19 +1803,59 @@ public class CandidatePublicationRepository {
             arguments.toArray()
         );
         if (values.size() != 1) {
-            throw publicationConflict(
-                candidate,
-                "Published dependency requires one exact physical asset reference"
-            );
+            String model = modelLabel(candidate, modelSpecId, modelRevision);
+            String message;
+            if (candidateOwned) {
+                message = "模型 " + model + " 在本发布单中没有唯一的发布记录，无法回滚，请联系管理员核对";
+            } else if (values.isEmpty()) {
+                message = "上游模型 " + model + " 尚未在 " + candidate.environment() +
+                    " 环境发布，请先发布上游模型，再重试本发布单";
+            } else {
+                message = "上游模型 " + model + " 在 " + candidate.environment() +
+                    " 环境有多条发布记录，无法确定使用哪一条，请联系管理员核对";
+            }
+            throw dependencyConflict(candidate, modelSpecId, message);
         }
         try {
             return UUID.fromString(values.getFirst());
         } catch (RuntimeException failure) {
-            throw publicationConflict(
+            throw dependencyConflict(
                 candidate,
-                "Published physical asset reference is invalid"
+                modelSpecId,
+                "模型 " + modelLabel(candidate, modelSpecId, modelRevision) + " 的发布记录中表标识无效，请联系管理员核对"
             );
         }
+    }
+
+    /** The model name and revision users see in the page, or the id when the model can no longer be read. */
+    private String modelLabel(CandidateView candidate, UUID modelSpecId, int modelRevision) {
+        List<String> names = jdbcTemplate.queryForList(
+            "select name from modeling_model_spec where tenant_id = ? and id = ?",
+            String.class,
+            candidate.tenantId(),
+            modelSpecId
+        );
+        String name = names.isEmpty() || names.getFirst() == null || names.getFirst().isBlank()
+            ? String.valueOf(modelSpecId)
+            : names.getFirst();
+        return name + "（第 " + modelRevision + " 版）";
+    }
+
+    private static ModelReleaseCandidateException dependencyConflict(
+        CandidateView candidate,
+        UUID modelSpecId,
+        String message
+    ) {
+        return new ModelReleaseCandidateException(
+            "MODEL_RELEASE_PUBLICATION_COMMIT_CONFLICT",
+            message,
+            Kind.CONFLICT,
+            Map.of(
+                "candidateId", candidate.id(),
+                "candidateVersion", candidate.version(),
+                "upstreamModelSpecId", modelSpecId
+            )
+        );
     }
 
     private String json(Map<String, ?> value) {

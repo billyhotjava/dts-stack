@@ -13,11 +13,13 @@ const api = vi.hoisted(() => ({
 	progress: vi.fn(),
 	approve: vi.fn(),
 	publish: vi.fn(),
+	publishOrdered: vi.fn(),
 	check: vi.fn(),
 }));
 vi.mock("@/api/modelReleaseProgressApi", () => ({
 	getReleaseProgress: api.progress,
 	startReleaseProgressBuild: vi.fn(),
+	publishReleaseProgress: api.publishOrdered,
 }));
 vi.mock("@/api/modelSpecApi", () => ({
 	approveReleaseCandidateReview: api.approve,
@@ -262,8 +264,14 @@ it("reloads saved approval and follows the server's publication retry after a fa
 	await click("通过并发布");
 	expect(container.textContent).toContain("审核已保存，发布未完成");
 	expect(button("发布")?.disabled).toBe(false);
+	api.publishOrdered.mockResolvedValue({ published: [], failure: null, progress: approved });
 	await click("发布");
-	expect(api.publish).toHaveBeenCalledWith(PLAN, { id: CANDIDATE, version: 5 }, "request-key", "从模型工作台发布");
+	expect(api.publishOrdered).toHaveBeenCalledWith(PLAN, "request-key", {
+		environment: expect.any(String),
+		modelSpecIds: models.map((model) => model.id),
+		reason: "从模型工作台发布",
+	});
+	expect(api.publish).not.toHaveBeenCalled();
 });
 
 it("keeps the server's direct publish action for a historical pending release with review disabled", async () => {
@@ -276,7 +284,8 @@ it("keeps the server's direct publish action for a historical pending release wi
 	expect(container.querySelector('[aria-label="本次不发布 模型B"]')).toBeNull();
 	expect(container.textContent).toContain("待发布");
 	expect(container.textContent).not.toContain("待审核");
+	api.publishOrdered.mockResolvedValue({ published: [], failure: null, progress: progress("PUBLISH") });
 	await click("发布");
-	expect(api.publish).toHaveBeenCalled();
+	expect(api.publishOrdered).toHaveBeenCalled();
 	expect(api.approve).not.toHaveBeenCalled();
 });

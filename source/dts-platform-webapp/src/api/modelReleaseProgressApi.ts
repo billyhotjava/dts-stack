@@ -50,6 +50,8 @@ export type ReleaseProgressCandidate = {
 	modelSpecIds: string[];
 	allowedActions: string[];
 	primaryBlocker: { code: string; message: string } | null;
+	/** Upstream models outside this release that are not published yet; publishing waits for them. */
+	waitingUpstreams?: { modelSpecId: string; name: string }[];
 };
 
 /** The one action the page offers next; the server chooses it from the progress of every selected model. */
@@ -95,5 +97,30 @@ export const startReleaseProgressBuild = (
 		headers: { "Idempotency-Key": intentKey },
 		data,
 		timeout: 120000,
+		_skipErrorToast: true,
+	} as any);
+
+export type ReleaseProgressPublishResult = {
+	/** Releases published by this request, upstream first. */
+	published: { candidateId: string; modelNames: string[]; status: ReleaseCandidateDeliveryStatus }[];
+	/** Why publishing stopped before every ready release was published; null when nothing stopped it. */
+	failure: string | null;
+	progress: ReleaseProgress;
+};
+
+/**
+ * The publish button: the server publishes every ready release of the selection one after another, upstream first
+ * (ODS → DWD → DWS → ADS), and stops at the first one that does not end published.
+ */
+export const publishReleaseProgress = (
+	planId: string,
+	intentKey: string,
+	data: { environment: string; modelSpecIds: string[]; reason?: string },
+) =>
+	api.post<ReleaseProgressPublishResult>({
+		url: `${progressResource(planId)}/publish`,
+		headers: { "Idempotency-Key": intentKey },
+		data,
+		timeout: 600000,
 		_skipErrorToast: true,
 	} as any);
