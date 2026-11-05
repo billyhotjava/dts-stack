@@ -55,6 +55,13 @@ describe("removing a model with delivery history", () => {
 
 	afterEach(() => vi.unstubAllGlobals());
 
+	it("opens a model relationship graph in that model's own plan", () => {
+        useCatalogActions(options).goToGraph({ ...model, planId: "foreign-plan" });
+        const url = new URL(vi.mocked(options.navigate).mock.calls[0][0], "http://localhost");
+        expect(url.searchParams.get("planId")).toBe("foreign-plan");
+        expect(url.searchParams.get("query")).toBe(model.name);
+    });
+
 	it("permanently deletes an ordinary draft", async () => {
 		await useCatalogActions(options).removeModel(model);
 		expect(deleteModelSpec).toHaveBeenCalledWith(pins);
