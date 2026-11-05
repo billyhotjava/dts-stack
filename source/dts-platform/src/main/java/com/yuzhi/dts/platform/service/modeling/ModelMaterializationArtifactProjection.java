@@ -34,7 +34,8 @@ final class ModelMaterializationArtifactProjection {
                     artifact.contentChecksum(),
                     artifact.content(),
                     artifact.nodeKind(),
-                    artifact.materialization()
+                    artifact.materialization(),
+                    artifact.executionSettings()
                 )
             ));
             if (index == 0) {
@@ -44,7 +45,8 @@ final class ModelMaterializationArtifactProjection {
                         artifact.contentChecksum(),
                         artifact.content(),
                         artifact.nodeKind(),
-                        artifact.materialization()
+                        artifact.materialization(),
+                        artifact.executionSettings()
                     )
                 ));
                 if (sourceYaml != null) {

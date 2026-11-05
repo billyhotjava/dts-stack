@@ -8,6 +8,7 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.DbtProperties;
+import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifact;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.CandidateArtifactEntry;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService.ScopedProjectException;
@@ -105,6 +106,52 @@ class DbtScopedProjectDeclarationConflictTest {
         assertThat(project.resolve("models/model_2.sql")).isRegularFile();
         try (var files = Files.walk(project.resolve("models"))) {
             assertThat(files.filter(path -> path.getFileName().toString().equals("stg_shared.sql")).count()).isEqualTo(1);
+        }
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "true,false,models/stg_shared.sql",
+        "false,false,models/stg_shared.sql",
+        "true,true,models/stg_shared.sql",
+        "false,true,models/stg_shared.sql",
+        "true,false,models/alternate/stg_shared.sql",
+        "false,false,models/alternate/stg_shared.sql",
+        "true,true,models/alternate/stg_shared.sql",
+        "false,true,models/alternate/stg_shared.sql"
+    })
+    void mergesTheSameSqlAsASelectedModelAndAnotherModelsDependency(
+        boolean modelFirst, boolean structureBuild, String stgPath
+    ) throws Exception {
+        Map<String, Object> settings = Map.of("unique_key", "id", "incremental_strategy", "delete+insert");
+        CandidateArtifact model = artifact(SHARED_PATH, SHARED_SQL, "MODEL", "incremental", settings);
+        CandidateArtifact stg = artifact(stgPath, SHARED_SQL, "STG", "incremental", settings);
+        int modelId = modelFirst ? 1 : 2;
+        int dependentId = modelFirst ? 2 : 1;
+        CandidateArtifactEntry selected = new CandidateArtifactEntry(
+            new UUID(0, modelId), 1, "a".repeat(64), 1, "b".repeat(64),
+            "model.dts_test.stg_shared", List.of(model)
+        );
+        CandidateArtifactEntry dependent = entry(dependentId, stg);
+        if (structureBuild) {
+            Files.createDirectories(workspace.resolve("macros"));
+            Files.writeString(workspace.resolve("macros/dts_structure_create.sql"),
+                "{% materialization dts_structure_table, adapter='postgres' %}{% endmaterialization %}\n");
+        }
+
+        var project = service.prepareCandidate(List.of(selected, dependent),
+            structureBuild ? CandidateOrigin.STRUCTURE_BUILD : CandidateOrigin.BATCH_WORKBENCH);
+
+        Path projectPath = Path.of(project.projectDir());
+        String actual = Files.readString(projectPath.resolve(SHARED_PATH));
+        try (var files = Files.walk(projectPath.resolve("models"))) {
+            assertThat(files.filter(path -> path.getFileName().toString().equals("stg_shared.sql")).count()).isEqualTo(1);
+        }
+        assertThat(actual).contains(SHARED_SQL, "materialized='incremental'");
+        if (structureBuild) {
+            assertThat(actual).contains("materialized='dts_structure_table'", "dts_build_purpose='STRUCTURE_BUILD'");
+        } else {
+            assertThat(actual).doesNotContain("dts_build_purpose", "materialized='dts_structure_table'");
         }
     }
 

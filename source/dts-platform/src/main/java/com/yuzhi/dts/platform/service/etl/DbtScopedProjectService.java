@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.etl;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.config.DbtProperties;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin;
 import java.io.IOException;
@@ -17,12 +19,14 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Collections;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Matcher;
@@ -69,6 +73,9 @@ public class DbtScopedProjectService {
     /** dbt materialization names are plain identifiers; anything else is a corrupt model record, not a value to run. */
     private static final Pattern MATERIALIZATION_NAME = Pattern.compile("^[a-z_][a-z0-9_]*$");
     private static final Set<String> MATERIALIZED_NODE_KINDS = Set.of("MODEL", "STG", "EPHEMERAL");
+    private static final Pattern INCREMENTAL_KEY = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]{0,62}$");
+    private static final Pattern INCREMENTAL_STRATEGY = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*(?:\\+[A-Za-z_][A-Za-z0-9_]*)*$");
+    private static final ObjectMapper CONFIG_JSON = new ObjectMapper();
 
     private final DbtConfigService dbtConfigService;
     private final DbtProperties dbtProperties;
@@ -358,30 +365,44 @@ public class DbtScopedProjectService {
                     normalizedPath,
                     artifact.contentChecksum(),
                     artifact.content(),
-                    artifact.nodeKind(),
-                    artifact.materialization()
+                    StringUtils.hasText(artifact.nodeKind()) ? artifact.nodeKind().trim().toUpperCase(Locale.ROOT) : null,
+                    StringUtils.hasText(artifact.materialization()) ? artifact.materialization().trim().toLowerCase(Locale.ROOT) : null,
+                    normalizeExecutionSettings(artifact.executionSettings())
                 );
+                String node = sqlNodeName(normalizedPath);
                 CandidateArtifact existingPath = artifactsByPath.get(normalizedPath);
-                if (existingPath != null && !existingPath.contentChecksum().equals(normalized.contentChecksum())) {
+                if (existingPath != null && (!existingPath.contentChecksum().equals(normalized.contentChecksum()) ||
+                    !sameRuntimeDeclaration(existingPath, normalized))) {
                     throw new ScopedProjectException(
                         "MATERIALIZATION_NODE_CONFLICT",
                         "Candidate artifacts disagree on path: " + normalizedPath
                     );
                 }
-                if (existingPath != null) continue;
-                String node = sqlNodeName(normalizedPath);
+                if (existingPath != null) {
+                    CandidateArtifact preferred = preferModelDeclaration(existingPath, normalized);
+                    artifactsByPath.put(normalizedPath, preferred);
+                    if (node != null) artifactsByNode.put(node, preferred);
+                    continue;
+                }
                 if (node != null) {
                     CandidateArtifact existingNode = artifactsByNode.get(node);
                     if (
                         existingNode != null &&
-                        !existingNode.contentChecksum().equals(normalized.contentChecksum())
+                        (!existingNode.contentChecksum().equals(normalized.contentChecksum()) ||
+                            !sameRuntimeDeclaration(existingNode, normalized))
                     ) {
                         throw new ScopedProjectException(
                             "MATERIALIZATION_NODE_CONFLICT",
                             "Candidate artifacts disagree on dbt node: " + node
                         );
                     }
-                    if (existingNode != null) continue;
+                    if (existingNode != null) {
+                        CandidateArtifact preferred = preferModelDeclaration(existingNode, normalized);
+                        artifactsByPath.remove(existingNode.path());
+                        artifactsByPath.put(preferred.path(), preferred);
+                        artifactsByNode.put(node, preferred);
+                        continue;
+                    }
                     artifactsByNode.put(node, normalized);
                 }
                 artifactsByPath.put(normalizedPath, normalized);
@@ -427,6 +448,46 @@ public class DbtScopedProjectService {
         );
     }
 
+    private static boolean sameRuntimeDeclaration(CandidateArtifact left, CandidateArtifact right) {
+        if (!left.path().startsWith("models/") || !left.path().endsWith(".sql")) return true;
+        return MATERIALIZED_NODE_KINDS.contains(Objects.toString(left.nodeKind(), "")) ==
+            MATERIALIZED_NODE_KINDS.contains(Objects.toString(right.nodeKind(), "")) &&
+            Objects.equals(left.materialization(), right.materialization()) &&
+            left.executionSettings().equals(right.executionSettings());
+    }
+
+    private static CandidateArtifact preferModelDeclaration(CandidateArtifact first, CandidateArtifact duplicate) {
+        if (!first.path().startsWith("models/") || !first.path().endsWith(".sql") ||
+            "MODEL".equals(first.nodeKind()) || !"MODEL".equals(duplicate.nodeKind())) return first;
+        return duplicate;
+    }
+
+    /** These newly restored values become SQL identifiers and macro names inside dbt. */
+    private static Map<String, Object> normalizeExecutionSettings(Map<String, Object> requested) {
+        Map<String, Object> settings = new LinkedHashMap<>();
+        Object key = requested.get("unique_key");
+        if (key != null) {
+            if (key instanceof String name && INCREMENTAL_KEY.matcher(name).matches()) {
+                settings.put("unique_key", name);
+            } else if (key instanceof List<?> names && names.stream().allMatch(
+                name -> name instanceof String text && INCREMENTAL_KEY.matcher(text).matches())) {
+                settings.put("unique_key", List.copyOf(names));
+            } else {
+                throw new ScopedProjectException("MATERIALIZATION_EXECUTION_SETTING_INVALID",
+                    "增量配置 unique_key 只能使用字段名或字段名数组，请核对导入模型的增量配置");
+            }
+        }
+        Object strategy = requested.get("incremental_strategy");
+        if (strategy != null) {
+            if (!(strategy instanceof String name) || !INCREMENTAL_STRATEGY.matcher(name).matches()) {
+                throw new ScopedProjectException("MATERIALIZATION_EXECUTION_SETTING_INVALID",
+                    "增量配置 incremental_strategy 必须使用策略名称，请核对导入模型的增量配置");
+            }
+            settings.put("incremental_strategy", strategy);
+        }
+        return Collections.unmodifiableMap(settings);
+    }
+
     /** Bind only the exact authoring placeholder to a node in the immutable runtime scope.
      * The target is either a selected BUILD model or a revision-verified REUSE proxy.
      * Never fall back to a mutable workspace table or execute the placeholder as data.
@@ -457,7 +518,10 @@ public class DbtScopedProjectService {
                 "select 1 as _dts_dependency_placeholder where 1 = 0",
                 "select * from {{ ref('" + selector + "') }}"
             );
-            CandidateArtifact bound = new CandidateArtifact(artifact.path(), sha256(sql.getBytes(StandardCharsets.UTF_8)), sql, "EPHEMERAL", "ephemeral");
+            CandidateArtifact bound = new CandidateArtifact(
+                artifact.path(), sha256(sql.getBytes(StandardCharsets.UTF_8)), sql, "EPHEMERAL", "ephemeral",
+                artifact.executionSettings()
+            );
             artifactsByPath.put(artifact.path(), bound);
             artifactsByNode.put(proxy, bound);
         }
@@ -666,19 +730,26 @@ public class DbtScopedProjectService {
      * config() written in the SQL itself still wins, the same order dbt applies to folder and in-file config.
      * Only a node that declares nothing falls back to the workspace project default.
      */
-    private static String modelMaterializationConfig(CandidateArtifact artifact) {
+    private static String modelMaterializationConfig(CandidateArtifact artifact) throws JsonProcessingException {
         if (!artifact.path().startsWith("models/") || !artifact.path().endsWith(".sql") ||
             !StringUtils.hasText(artifact.nodeKind()) ||
-            !MATERIALIZED_NODE_KINDS.contains(artifact.nodeKind().trim().toUpperCase(Locale.ROOT)) ||
-            !StringUtils.hasText(artifact.materialization())) {
+            !MATERIALIZED_NODE_KINDS.contains(artifact.nodeKind())) {
             return "";
         }
-        String materialization = artifact.materialization().trim().toLowerCase(Locale.ROOT);
-        if (!MATERIALIZATION_NAME.matcher(materialization).matches()) {
-            throw new ScopedProjectException("MATERIALIZATION_DECLARATION_INVALID",
-                "模型记录的物化方式无效，请核对模型配置后重新导入或编译");
+        String prefix = "";
+        if (StringUtils.hasText(artifact.materialization())) {
+            String materialization = artifact.materialization();
+            if (!MATERIALIZATION_NAME.matcher(materialization).matches()) {
+                throw new ScopedProjectException("MATERIALIZATION_DECLARATION_INVALID",
+                    "模型记录的物化方式无效，请核对模型配置后重新导入或编译");
+            }
+            prefix = "{{ config(materialized='" + materialization + "') }}\n";
         }
-        return "{{ config(materialized='" + materialization + "') }}\n";
+        if (!artifact.executionSettings().isEmpty()) {
+            String json = CONFIG_JSON.writeValueAsString(artifact.executionSettings());
+            prefix += "{{ config(**fromjson(" + CONFIG_JSON.writeValueAsString(json) + ")) }}\n";
+        }
+        return prefix;
     }
 
     private static String structureConfig(CandidateArtifact artifact, CandidateArtifactEntry identity) {
@@ -1391,10 +1462,18 @@ public class DbtScopedProjectService {
     }
 
     public record CandidateArtifact(
-        String path, String contentChecksum, String content, String nodeKind, String materialization
+        String path, String contentChecksum, String content, String nodeKind, String materialization,
+        Map<String, Object> executionSettings
     ) {
+        public CandidateArtifact {
+            executionSettings = executionSettings == null ? Map.of() :
+                Collections.unmodifiableMap(new LinkedHashMap<>(executionSettings));
+        }
+        public CandidateArtifact(String path, String contentChecksum, String content, String nodeKind, String materialization) {
+            this(path, contentChecksum, content, nodeKind, materialization, Map.of());
+        }
         public CandidateArtifact(String path, String contentChecksum, String content) {
-            this(path, contentChecksum, content, null, null);
+            this(path, contentChecksum, content, null, null, Map.of());
         }
     }
 

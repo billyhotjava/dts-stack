@@ -92,12 +92,12 @@ class ModelMaterializationStartServiceTest {
         assertThat(source.substring(dispatchFrom, dispatchTo))
             .contains("status = 'COMPILED'")
             .contains("status = 'IMPORTED'")
-            .contains("node_kind in ('STG', 'EPHEMERAL')")
-            .contains("lower(path) like 'models/%.sql'")
-            .contains("artifact_type in ('SQL', 'TEST', 'STG_SQL')")
-            .contains("artifact_type = 'SCHEMA'")
-            .contains("lower(path) like '%.yml'")
-            .contains("lower(path) like '%.yaml'")
+            .contains("a.node_kind in ('STG', 'EPHEMERAL')")
+            .contains("lower(a.path) like 'models/%.sql'")
+            .contains("a.artifact_type in ('SQL', 'TEST', 'STG_SQL')")
+            .contains("a.artifact_type = 'SCHEMA'")
+            .contains("lower(a.path) like '%.yml'")
+            .contains("lower(a.path) like '%.yaml'")
             .doesNotContain("artifact_type in ('SQL', 'SCHEMA', 'TEST', 'STG_SQL')");
     }
 

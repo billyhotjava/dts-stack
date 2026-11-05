@@ -266,7 +266,7 @@ public class PlanOperationalRunRepository {
                    pr.implementation_checksum, pr.dbt_selector,
                    i.dbt_unique_id,
                    a.path, a.content_checksum, a.content,
-                   a.node_kind, a.materialization
+                   a.node_kind, a.materialization, cfg.content as execution_settings
               from modeling_operational_run_dispatch d
               join modeling_plan_execution_binding b
                 on b.id = d.binding_id
@@ -315,6 +315,13 @@ public class PlanOperationalRunRepository {
                         )
                     )
                )
+              left join modeling_dbt_artifact cfg
+                on cfg.model_spec_id = a.model_spec_id
+               and cfg.revision = a.revision and cfg.model_checksum = a.model_checksum
+               and cfg.implementation_revision = a.implementation_revision
+               and cfg.ownership = a.ownership
+               and (cfg.dbt_unique_id = a.dbt_unique_id or cfg.path = '.dts/dbt-project-bundle.json')
+               and cfg.artifact_type = 'CONFIG' and cfg.status in ('COMPILED', 'IMPORTED')
              where d.id = ?
              order by pr.model_spec_id, a.artifact_key, a.id
             """,
@@ -343,7 +350,8 @@ public class PlanOperationalRunRepository {
                     row.getString("content_checksum"),
                     row.getString("content"),
                     row.getString("node_kind"),
-                    row.getString("materialization")
+                    row.getString("materialization"),
+                    DbtArtifactExecutionSettings.read(row.getString("execution_settings"), row.getString("path"))
                 ),
             groupId
         );
@@ -385,7 +393,8 @@ public class PlanOperationalRunRepository {
                                 row.contentChecksum(),
                                 row.content(),
                                 row.nodeKind(),
-                                row.materialization()
+                                row.materialization(),
+                                row.executionSettings()
                             )
                         )
                         .toList()
@@ -1337,7 +1346,8 @@ public class PlanOperationalRunRepository {
         String contentChecksum,
         String content,
         String nodeKind,
-        String materialization
+        String materialization,
+        Map<String, Object> executionSettings
     ) {}
 
     public record OpenedRun(

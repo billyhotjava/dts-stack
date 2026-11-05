@@ -2233,37 +2233,45 @@ public class ModelMaterializationBuildRepository
     ) {
         List<ArtifactRow> artifacts = jdbcTemplate.query(
             """
-            select artifact_key, path, content_checksum, content,
-                   artifact_type, node_kind, dbt_unique_id, materialization
-              from modeling_dbt_artifact
-             where model_spec_id = ? and revision = ?
-               and model_checksum = ? and implementation_revision = ?
-               and ownership = ?
+            select a.artifact_key, a.path, a.content_checksum, a.content,
+                   a.artifact_type, a.node_kind, a.dbt_unique_id, a.materialization,
+                   cfg.content as execution_settings
+              from modeling_dbt_artifact a
+              left join modeling_dbt_artifact cfg
+                on cfg.model_spec_id = a.model_spec_id
+               and cfg.revision = a.revision and cfg.model_checksum = a.model_checksum
+               and cfg.implementation_revision = a.implementation_revision
+               and cfg.ownership = a.ownership
+               and (cfg.dbt_unique_id = a.dbt_unique_id or cfg.path = '.dts/dbt-project-bundle.json')
+               and cfg.artifact_type = 'CONFIG' and cfg.status in ('COMPILED', 'IMPORTED')
+             where a.model_spec_id = ? and a.revision = ?
+               and a.model_checksum = ? and a.implementation_revision = ?
+               and a.ownership = ?
                and (
-                    status = 'COMPILED'
+                    a.status = 'COMPILED'
                     or (
-                        status = 'IMPORTED'
-                        and node_kind in ('STG', 'EPHEMERAL')
-                        and (lower(path) like 'models/%.sql' or lower(path) like 'macros/%.sql')
+                        a.status = 'IMPORTED'
+                        and a.node_kind in ('STG', 'EPHEMERAL')
+                        and (lower(a.path) like 'models/%.sql' or lower(a.path) like 'macros/%.sql')
                     )
                     or (
-                        status = 'IMPORTED'
-                        and node_kind = 'SOURCE'
-                        and artifact_type = 'SCHEMA'
-                        and position('models/_dts_import_sources/' in lower(path)) = 1
+                        a.status = 'IMPORTED'
+                        and a.node_kind = 'SOURCE'
+                        and a.artifact_type = 'SCHEMA'
+                        and position('models/_dts_import_sources/' in lower(a.path)) = 1
                     )
                )
                and (
-                    artifact_type in ('SQL', 'TEST', 'STG_SQL')
+                    a.artifact_type in ('SQL', 'TEST', 'STG_SQL')
                     or (
-                        artifact_type = 'SCHEMA'
+                        a.artifact_type = 'SCHEMA'
                         and (
-                            lower(path) like '%.yml'
-                            or lower(path) like '%.yaml'
+                            lower(a.path) like '%.yml'
+                            or lower(a.path) like '%.yaml'
                         )
                     )
                )
-             order by artifact_key, id
+             order by a.artifact_key, a.id
             """,
             (result, rowNumber) ->
                 new ArtifactRow(
@@ -2274,7 +2282,8 @@ public class ModelMaterializationBuildRepository
                     result.getString("artifact_type"),
                     result.getString("node_kind"),
                     result.getString("dbt_unique_id"),
-                    result.getString("materialization")
+                    result.getString("materialization"),
+                    DbtArtifactExecutionSettings.read(result.getString("execution_settings"), result.getString("path"))
                 ),
             row.modelSpecId(),
             row.modelRevision(),
@@ -2342,7 +2351,8 @@ public class ModelMaterializationBuildRepository
                         artifact.contentChecksum(),
                         artifact.content(),
                         artifact.nodeKind(),
-                        artifact.materialization()
+                        artifact.materialization(),
+                        artifact.executionSettings()
                     )
                 )
                 .toList()
@@ -2639,7 +2649,7 @@ public class ModelMaterializationBuildRepository
         return queryArtifacts(tenantId, modelSpecId, modelRevision, modelChecksum, implementationRevision, ownership)
             .stream()
             .map(artifact -> new BuildArtifact(artifact.path(), artifact.contentChecksum(), artifact.content(),
-                artifact.nodeKind(), artifact.materialization()))
+                artifact.nodeKind(), artifact.materialization(), artifact.executionSettings()))
             .toList();
     }
 
@@ -2654,9 +2664,17 @@ public class ModelMaterializationBuildRepository
         return jdbcTemplate.query(
             """
             select a.artifact_key, a.path, a.content_checksum, a.content,
-                   a.artifact_type, a.node_kind, a.dbt_unique_id, a.materialization
+                   a.artifact_type, a.node_kind, a.dbt_unique_id, a.materialization,
+                   cfg.content as execution_settings
               from modeling_dbt_artifact a
               join modeling_model_spec s on s.id = a.model_spec_id
+              left join modeling_dbt_artifact cfg
+                on cfg.model_spec_id = a.model_spec_id
+               and cfg.revision = a.revision and cfg.model_checksum = a.model_checksum
+               and cfg.implementation_revision = a.implementation_revision
+               and cfg.ownership = a.ownership
+               and (cfg.dbt_unique_id = a.dbt_unique_id or cfg.path = '.dts/dbt-project-bundle.json')
+               and cfg.artifact_type = 'CONFIG' and cfg.status in ('COMPILED', 'IMPORTED')
              where s.tenant_id = ? and a.model_spec_id = ? and a.revision = ?
                and a.model_checksum = ? and a.implementation_revision = ?
                and a.ownership = ?
@@ -2695,7 +2713,8 @@ public class ModelMaterializationBuildRepository
                     result.getString("artifact_type"),
                     result.getString("node_kind"),
                     result.getString("dbt_unique_id"),
-                    result.getString("materialization")
+                    result.getString("materialization"),
+                    DbtArtifactExecutionSettings.read(result.getString("execution_settings"), result.getString("path"))
                 ),
             tenantId,
             modelSpecId,
@@ -2714,7 +2733,8 @@ public class ModelMaterializationBuildRepository
         String artifactType,
         String nodeKind,
         String dbtUniqueId,
-        String materialization
+        String materialization,
+        Map<String, Object> executionSettings
     ) {}
 
     private record FrozenBundleSnapshot(
@@ -2891,10 +2911,17 @@ public class ModelMaterializationBuildRepository
         String contentChecksum,
         String content,
         String nodeKind,
-        String materialization
+        String materialization,
+        Map<String, Object> executionSettings
     ) {
         public BuildArtifact(String path, String contentChecksum, String content) {
-            this(path, contentChecksum, content, null, null);
+            this(path, contentChecksum, content, null, null, Map.of());
+        }
+        public BuildArtifact(String path, String contentChecksum, String content, String nodeKind, String materialization) {
+            this(path, contentChecksum, content, nodeKind, materialization, Map.of());
+        }
+        public BuildArtifact {
+            executionSettings = executionSettings == null ? Map.of() : Map.copyOf(executionSettings);
         }
     }
 
