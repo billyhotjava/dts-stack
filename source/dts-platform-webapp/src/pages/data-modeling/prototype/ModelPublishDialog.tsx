@@ -77,8 +77,30 @@ const canonical = (model: ModelSpecView): model is CanonicalModelSpecView =>
 
 /** Shared build/release entry for the workbench and model wizard. */
 export function ModelPublishDialog(props: Parameters<typeof ModelPublishFlow>[0]) {
-	if (useModelingAuthorization().data?.canReleaseModels !== true)
-		return <RequestState kind="permission" title="无模型构建发布权限" description="" />;
+	const authorization = useModelingAuthorization();
+	if (authorization.data?.canReleaseModels !== true) {
+		// 权限还在读取或读取失败时不能当成“没有权限”；弹窗形式保留关闭按钮。
+		return (
+			<DeliveryContainer
+				embedded={Boolean(props.step)}
+				onClose={props.onClose}
+				title={props.mode === "release" ? "版本发布" : "构建"}
+			>
+				{authorization.data ? (
+					<RequestState kind="permission" title="当前账号没有模型构建发布权限" description="" />
+				) : authorization.isError ? (
+					<RequestState
+						kind="error"
+						title="构建发布权限读取失败"
+						description="请稍后重试。"
+						onRetry={() => void authorization.refetch()}
+					/>
+				) : (
+					<RequestState kind="loading" title="正在读取构建发布权限" description="" />
+				)}
+			</DeliveryContainer>
+		);
+	}
 	if (!props.step) {
 		return (
 			<ModelReleaseProgressDialog

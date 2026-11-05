@@ -438,8 +438,11 @@ export function ModelWorkbenchCatalogList({
 					const selected = selectedIds.has(model.id);
 					const otherPlan = !selected && !samePlanAsSelection(model);
 					const selectable = Boolean(
-						canMaintain && canReleaseModels && objectAccess[model.id]?.canEdit &&
-						model.compatibilityMode === "CANONICAL" && !otherPlan,
+						canMaintain &&
+							canReleaseModels &&
+							objectAccess[model.id]?.canEdit &&
+							model.compatibilityMode === "CANONICAL" &&
+							!otherPlan,
 					);
 					return (
 						<input
@@ -536,7 +539,8 @@ export function ModelWorkbenchCatalogList({
 						disabled:
 							busy ||
 							!detailsReady ||
-							!canMaintain || !canReleaseModels ||
+							!canMaintain ||
+							!canReleaseModels ||
 							!objectAccess[row.id]?.canEdit ||
 							row.model?.status === "ARCHIVED",
 						onClick: () => onMaterialize([row.model as ModelSpecView]),
@@ -725,7 +729,8 @@ export function ModelWorkbenchCatalogList({
 						disabled={
 							busy ||
 							!detailsReady ||
-							!canMaintain || !canReleaseModels ||
+							!canMaintain ||
+							!canReleaseModels ||
 							!selectedModels.length ||
 							selectedModels.some((model) => !objectAccess[model.id]?.canEdit)
 						}
