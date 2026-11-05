@@ -3,7 +3,6 @@ package com.yuzhi.dts.platform.service.modeling.imports.delivery;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
-import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryStatus;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.EntryView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException;
@@ -52,29 +51,6 @@ public class ModelImportBatchPublicationScope {
         return new CandidateView(candidate.id(), candidate.tenantId(), candidate.planId(), candidate.environment(), candidate.status(),
             candidate.version(), candidate.idempotencyKey(), candidate.requestHash(), candidate.audit(), candidate.lastModifiedBy(),
             candidate.lastModifiedAt(), entries, candidate.origin(), candidate.executionTargetKey(), candidate.adapter(), candidate.profileKey(), candidate.targetName());
-    }
-
-    public boolean isBatch(CandidateView candidate) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
-            select import_run_id is not null from modeling_model_release_candidate where tenant_id = ? and id = ?
-            """, Boolean.class, candidate.tenantId(), candidate.id()));
-    }
-
-    public List<com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryAction> reviewActions(
-        CandidateView candidate, List<com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryAction> actions) {
-        return actions.stream().filter(action -> action != com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryAction.PUBLISH
-            || reviewed(candidate)).toList();
-    }
-
-    private static boolean reviewed(CandidateView candidate) {
-        return candidate.audit().hasApproval() &&
-            Set.of(DeliveryStatus.APPROVED, DeliveryStatus.PUBLISHING, DeliveryStatus.PARTIAL, DeliveryStatus.PUBLISHED).contains(candidate.status());
-    }
-
-    public void requireReviewed(CandidateView candidate) {
-        if (isBatch(candidate) && !reviewed(candidate)) {
-            throw new ModelReleaseCandidateException("MODEL_IMPORT_BATCH_REVIEW_REQUIRED", "导入批次须完成独立审核后才能发布", Kind.CONFLICT);
-        }
     }
 
     /** An excluded upstream cannot silently disappear from an accepted model's publication closure. */

@@ -914,7 +914,6 @@ public class ModelReleaseCandidateService {
             );
         }
 
-        if (importBatchScope != null && command.targetStatus() == DeliveryStatus.PUBLISHING) importBatchScope.requireReviewed(current);
         CandidateView admission = importBatchScope == null ? current : importBatchScope.selected(current);
         List<DriftReasonView> driftReasons = cancellation || explicitRematerialization || availabilityStale
             ? List.of()

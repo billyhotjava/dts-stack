@@ -9,7 +9,7 @@ const labels: Record<string, string> = {
 	SUBMIT_REVIEW: "整批提交审核",
 	APPROVE: "通过所选范围",
 	REJECT: "整批驳回",
-	PUBLISH: "发布审核通过的模型",
+	PUBLISH: "发布",
 	RETRY_PUBLICATION: "重试发布",
 };
 export function ReverseImportDeliveryReview({
@@ -126,7 +126,6 @@ export function ReverseImportDeliveryReview({
 			<div className="dmx-toolbar">
 				{candidate.allowedActions
 					.filter((action) => labels[action])
-					.filter((action) => action !== "PUBLISH" || candidate.status === "APPROVED")
 					.map((action) => (
 						<Button
 							key={action}

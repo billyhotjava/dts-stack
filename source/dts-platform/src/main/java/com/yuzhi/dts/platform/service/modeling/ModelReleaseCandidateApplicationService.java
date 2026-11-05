@@ -904,7 +904,6 @@ public class ModelReleaseCandidateApplicationService {
     ) {
         Access access = releaseAccess(tenantId, actorId, planId);
         CandidateView candidate = candidateForPlan(access.tenantId(), access.planId(), candidateId);
-        if (importBatchScope != null) importBatchScope.requireReviewed(candidate);
         CommandEventView receipt = repository
             .findCommandByIdempotencyKey(access.tenantId(), idempotencyKey)
             .orElse(null);
@@ -2008,8 +2007,6 @@ public class ModelReleaseCandidateApplicationService {
 
     @org.springframework.beans.factory.annotation.Autowired
     private ModelSpecAccessService modelAccess;
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.yuzhi.dts.platform.service.modeling.imports.delivery.ModelImportBatchPublicationScope importBatchScope;
     private boolean canOperate(CandidateView candidate, String actor) {
         var ids = candidate.entries().stream().map(ModelReleaseCandidateContract.EntryView::modelSpecId).distinct().toList();
         var capabilities = modelAccess.capabilities(candidate.tenantId(), ids);
@@ -2027,11 +2024,8 @@ public class ModelReleaseCandidateApplicationService {
             ModelBuildFailureKind.of(lastBlockedCode(candidate)) == ModelBuildFailureKind.MODEL_CHANGE_REQUIRED) {
             allowedActions = allowedActions.stream().filter(action -> action != DeliveryAction.RETRY_BUILD).toList();
         }
-        if (!allowedActions.isEmpty()) {
-            allowedActions = importBatchScope != null && importBatchScope.isBatch(candidate)
-                ? importBatchScope.reviewActions(candidate, allowedActions)
-                : preferSelfServicePublication(allowedActions);
-        }
+        // An import batch follows the same rule as every other candidate: review is optional.
+        if (!allowedActions.isEmpty()) allowedActions = preferSelfServicePublication(allowedActions);
         return new CommandResult(candidate, result.replayed(), result.driftReasons(), allowedActions);
     }
 

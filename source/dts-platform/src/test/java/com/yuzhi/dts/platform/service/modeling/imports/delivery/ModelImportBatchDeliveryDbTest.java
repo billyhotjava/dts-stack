@@ -160,7 +160,6 @@ class ModelImportBatchDeliveryDbTest {
         service.action(run, candidateId, "APPROVE", new ActionRequest(7, "approve-key", "确认", excluded));
         assertThat(original.entries()).hasSize(300); assertThat(scope.excluded(original)).containsExactlyInAnyOrderElementsOf(excluded);
         verify(commands).approve(TENANT, "bob", plan, candidateId, 7, "approve-key", "确认");
-        assertThatThrownBy(() -> scope.requireReviewed(original)).hasMessageContaining("独立审核");
     }
     @Test void removesAChangedModelFromThisApproval() throws Exception {
         seed(3); var original = pending(3);
