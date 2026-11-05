@@ -62,6 +62,13 @@ describe("removing a model with delivery history", () => {
 		expect(url.searchParams.get("query")).toBe(model.name);
 	});
 
+	it("opens an unplanned model graph without a plan filter", () => {
+		useCatalogActions(options).goToGraph({ ...model, planId: null });
+		const url = new URL(vi.mocked(options.navigate).mock.calls[0][0], "http://localhost");
+		expect(url.searchParams.has("planId")).toBe(false);
+		expect(url.searchParams.get("query")).toBe(model.name);
+	});
+
 	it("permanently deletes an ordinary draft", async () => {
 		await useCatalogActions(options).removeModel(model);
 		expect(deleteModelSpec).toHaveBeenCalledWith(pins);
