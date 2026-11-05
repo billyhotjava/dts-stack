@@ -162,13 +162,12 @@ export function ModelingWorkbenchBody(_props: { route: DataModelingRoute }) {
 			) : listContext && !draft && !editorLoading ? (
 				<ModelWorkbenchCatalogList
 					busy={saving}
-					scopePlanId={context?.planId || null}
 					detailsReady={contextReady}
 					canMaintain={canMaintain}
 					dimensions={listContext.dimensions}
 					domains={listContext.domains}
 					failureMessage={failure?.message || ""}
-					key={`model-list:${context?.planId || "unscoped"}`}
+					key="model-list"
 					refreshKey={materializationRefreshKey}
 					models={listContext.models}
 					onArchiveModel={(item) => void archiveModel(item)}

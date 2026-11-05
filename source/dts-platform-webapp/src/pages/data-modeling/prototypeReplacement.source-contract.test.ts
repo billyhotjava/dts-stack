@@ -255,6 +255,8 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(catalogActions).toContain("确认永久删除草稿模型");
 		expect(catalogActions).toContain("确认归档模型");
 		expect(catalogList).toContain("在用状态");
+		expect(catalogList).toContain("全部数据域");
+		expect(catalogList).not.toContain("planId.slice(0, 8)");
 		expect(catalogList).toContain("statusLabel(status)");
 		expect(modeling).not.toMatch(/ModelWorkbenchCatalogPanel|WorkbenchCatalogTree|buildWorkbenchCatalogGroups/);
 		expect(catalogList).toMatch(/ModelWorkbenchCreateMenu|新建模型/);

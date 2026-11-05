@@ -105,7 +105,6 @@ export function ModelWorkbenchCatalogList({
 	);
 	const [createOpen, setCreateOpen] = useState(false);
 	const [query, setQuery] = useState("");
-	const [planFilter, setPlanFilter] = useState("");
 	const [domainFilter, setDomainFilter] = useState("");
 	const [typeFilter, setTypeFilter] = useState<ModelWorkbenchCatalogEntry["objectType"] | "">("");
 	const [layerFilter, setLayerFilter] = useState<ModelSpecLayer | "">("");
@@ -125,13 +124,6 @@ export function ModelWorkbenchCatalogList({
 	const domainById = useMemo(() => new Map(domains.map((domain) => [domain.id, domain.name])), [domains]);
 	const modelById = useMemo(() => new Map(models.map((model) => [model.id, model])), [models]);
 	const dimensionById = useMemo(() => new Map(dimensions.map((dimension) => [dimension.id, dimension])), [dimensions]);
-	const planOptions = useMemo(
-		() =>
-			Array.from(
-				new Set(models.map((model) => model.planId).filter((planId): planId is string => Boolean(planId))),
-			).sort(),
-		[models],
-	);
 	const statusOptions = useMemo(
 		() =>
 			Array.from(
@@ -193,7 +185,6 @@ export function ModelWorkbenchCatalogList({
 		() =>
 			allLocalRows.filter((row) => {
 				if (!statusFilter && row.status === "ARCHIVED") return false;
-				if (planFilter && row.planId !== planFilter) return false;
 				if (domainFilter && row.domainId !== domainFilter) return false;
 				if (typeFilter && row.objectType !== typeFilter) return false;
 				if (layerFilter && row.layer !== layerFilter) return false;
@@ -204,11 +195,11 @@ export function ModelWorkbenchCatalogList({
 					.toLowerCase()
 					.includes(normalized);
 			}),
-		[allLocalRows, domainById, domainFilter, layerFilter, normalized, planFilter, statusFilter, typeFilter],
+		[allLocalRows, domainById, domainFilter, layerFilter, normalized, statusFilter, typeFilter],
 	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: each filter change intentionally resets server paging.
-	useEffect(() => setPage(1), [domainFilter, layerFilter, normalized, planFilter, statusFilter, typeFilter]);
+	useEffect(() => setPage(1), [domainFilter, layerFilter, normalized, statusFilter, typeFilter]);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: refresh delivery results without resetting list state.
 	useEffect(() => {
@@ -225,7 +216,7 @@ export function ModelWorkbenchCatalogList({
 			page: page - 1,
 			size: pageSize,
 			query: query.trim() || undefined,
-			planId: scopePlanId || planFilter || undefined,
+			planId: scopePlanId || undefined,
 			domainId: domainFilter || undefined,
 			objectType: typeFilter || undefined,
 			layer: layerFilter || undefined,
@@ -247,7 +238,7 @@ export function ModelWorkbenchCatalogList({
 		return () => {
 			active = false;
 		};
-	}, [domainFilter, layerFilter, page, pageSize, planFilter, query, scopePlanId, statusFilter, typeFilter, refreshKey]);
+	}, [domainFilter, layerFilter, page, pageSize, query, scopePlanId, statusFilter, typeFilter, refreshKey]);
 
 	const serverRows = useMemo<CatalogRow[]>(
 		() =>
@@ -395,9 +386,10 @@ export function ModelWorkbenchCatalogList({
 			const next = new Set(current);
 			if (allPageModelsSelected) pageSelectableModels.forEach((model) => next.delete(model.id));
 			else {
+				const planId = selectedPlanId || pageSelectableModels[0]?.planId;
 				for (const model of pageSelectableModels) {
 					if (next.size >= 100) break;
-					next.add(model.id);
+					if (model.planId === planId) next.add(model.id);
 				}
 			}
 			return next;
@@ -610,16 +602,6 @@ export function ModelWorkbenchCatalogList({
 					/>
 				</label>
 				<fieldset className="dmx-model-list-filters" aria-label="模型组合筛选">
-					{scopePlanId === undefined ? (
-						<select aria-label="按规划筛选" onChange={(event) => setPlanFilter(event.target.value)} value={planFilter}>
-							<option value="">全部规划</option>
-							{planOptions.map((planId) => (
-								<option key={planId} value={planId}>
-									规划 {planId.slice(0, 8)}
-								</option>
-							))}
-						</select>
-					) : null}
 					<select
 						aria-label="按数据域筛选"
 						onChange={(event) => setDomainFilter(event.target.value)}

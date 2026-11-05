@@ -621,7 +621,7 @@ export async function loadModelWorkbenchContext(
 	const selectedPlan = resolveDefaultModelingContextId();
 	const catalog = Promise.all([
 		catalogDomainService.list({ activeOnly: true }),
-		selectedPlan.then((planId) => (planId ? listModelSpecs({ planId }) : [])),
+		listModelSpecs(),
 		listDimensionDefinitions({ offset: 0, limit: 100 }),
 	]).then(([domains, models, dimensions]) => {
 		const result = {
