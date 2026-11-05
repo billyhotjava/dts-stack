@@ -49,13 +49,38 @@ describe("model target file columns", () => {
 		expect(issues).toHaveLength(8);
 	});
 
-	it("takes names and types from the bound model table", () => {
+	it("aligns same-name patent fields and leaves unmatched names unchanged", () => {
 		const aligned = alignFileColumnsToModelTarget(uploaded, target);
-		expect(aligned.map((column) => column.name)).toEqual(modelNames);
+		expect(aligned.map((column) => column.name)).toEqual(uploaded.map((column) => column.name));
 		expect(aligned.map((column) => column.label)).toEqual(uploaded.map((column) => column.label));
-		expect(new Set(aligned.map((column) => column.type))).toEqual(new Set(["varchar(500)"]));
-		expect(aligned.every((column) => column.length === 500 && column._odsMatched)).toBe(true);
-		expect(modelTargetColumnIssues(aligned, target)).toEqual([]);
+		expect(aligned[0]).toMatchObject({ name: "seq_no", type: "varchar(500)", length: 500, _odsMatched: true });
+		expect(aligned[1]).toMatchObject({ name: "patent_title_cn", type: "string", _odsMatched: false });
+		expect(modelTargetColumnIssues(aligned, target)).toContain(
+			"“专利名称（中文）”对应的字段 patent_title_cn 在模型表中不存在",
+		);
+		expect(modelTargetColumnIssues(aligned, target).some((issue) => issue.includes("seq_no"))).toBe(false);
+	});
+
+	it("does not infer a reversed semantic mapping from equal column counts", () => {
+		const columns: ManagedFileColumn[] = [
+			{ name: "external_code", label: "编号", type: "string" },
+			{ name: "display_title", label: "名称", type: "string" },
+		];
+		const sameSizeTarget = {
+			columns: [
+				{ name: "name", dataType: "varchar(500)", nullable: true, primaryKey: false },
+				{ name: "code", dataType: "varchar(500)", nullable: true, primaryKey: false },
+			],
+		};
+
+		const aligned = alignFileColumnsToModelTarget(columns, sameSizeTarget);
+
+		expect(aligned.map((column) => column.name)).toEqual(["external_code", "display_title"]);
+		expect(aligned.every((column) => column._odsMatched === false)).toBe(true);
+		expect(modelTargetColumnIssues(aligned, sameSizeTarget)).toEqual([
+			"“编号”对应的字段 external_code 在模型表中不存在",
+			"“名称”对应的字段 display_title 在模型表中不存在",
+		]);
 	});
 
 	it("leaves unmatched fields for the user when the file shape differs from the model", () => {

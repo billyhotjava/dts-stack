@@ -1,6 +1,6 @@
 import type { ManagedFileColumn } from "@/api/ingestion";
 import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
-import { applyTargetSchemaTemplate, fillUnmatchedByPosition, type TargetSchemaColumn } from "./fileTargetSchemaMapping";
+import { applyTargetSchemaTemplate, type TargetSchemaColumn } from "./fileTargetSchemaMapping";
 
 /** Platform-filled ODS technical columns; an ingestion file never supplies them. */
 const TECHNICAL_COLUMN_PREFIX = "_dts_";
@@ -45,17 +45,15 @@ const asSchemaColumns = (target: Pick<ModelIngestionTarget, "columns">): TargetS
 	});
 
 /**
- * Lines the uploaded file fields up with the bound model table: names and types come from the model.
- * Fields are matched by name first; the rest follow column order only when the file has exactly as many
- * fields as the model expects, so a differently shaped file is left for the user to map.
+ * Aligns names and types for matching model fields.
+ * Unmatched fields keep their names so the user can map them explicitly before saving.
  */
 export const alignFileColumnsToModelTarget = (
 	columns: ManagedFileColumn[],
 	target: Pick<ModelIngestionTarget, "columns">,
 ): ManagedFileColumn[] => {
 	const schema = asSchemaColumns(target);
-	const byName = applyTargetSchemaTemplate(columns, schema);
-	return byName.length === schema.length ? fillUnmatchedByPosition(byName, schema) : byName;
+	return applyTargetSchemaTemplate(columns, schema);
 };
 
 /** Mirrors the ingestion runtime guard (ModelTargetGuard.compatible) so mismatches are caught before saving. */
