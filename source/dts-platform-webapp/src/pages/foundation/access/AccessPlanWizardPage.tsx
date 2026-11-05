@@ -13,11 +13,7 @@ import { DatabaseAccessStep } from "./DatabaseAccessStep";
 import { FileAccessStep } from "./FileAccessStep";
 import { LandingScheduleStep } from "./LandingScheduleStep";
 import { validateFileTargetColumns } from "./shared/fileTargetSchemaMapping";
-import {
-	alignFileColumnsToModelTarget,
-	ModelTargetColumnsError,
-	modelTargetColumnIssues,
-} from "./shared/modelTargetFileColumns";
+import { ModelTargetColumnsError, modelTargetColumnIssues } from "./shared/modelTargetFileColumns";
 import { safeAccessPlanErrorMessage, useAccessPlanWizard } from "./useAccessPlanWizard";
 
 const STEP_ITEMS = [
@@ -43,6 +39,7 @@ const initialValues: AccessPlanFormValues = {
 	fileLandingMode: "create_new",
 	fileRecreateConfirmed: false,
 	fileAutoId: true,
+	fileAppendToModel: false,
 };
 
 const parseEditId = (value: string | null) => {
@@ -88,7 +85,14 @@ export default function AccessPlanWizardPage() {
 				await form.validateFields(["apiMethod", "apiResourcePath"]);
 				requireSafeApiResourcePath(values.apiResourcePath);
 			}
-			if (kind === "file") {
+			if (kind === "file" && (values.fileAppendToModel || values.modelTarget)) {
+				if (!values.modelTarget) throw new Error("请选择要追加写入的模型表");
+				const columns = wizard.fileUploadResult?.columns || [];
+				const issues = modelTargetColumnIssues(columns, values.modelTarget);
+				if (issues.length) throw new ModelTargetColumnsError(issues);
+				const issue = validateFileTargetColumns(columns)[0];
+				if (issue) throw new Error(issue.message);
+			} else if (kind === "file") {
 				await form.validateFields([
 					"targetDataSourceId",
 					"fileStructureMode",
@@ -106,7 +110,7 @@ export default function AccessPlanWizardPage() {
 			return;
 		}
 		if (kind === "file" && values.modelTarget) {
-			// Same rule the ingestion run enforces; stop here instead of failing the first run.
+			// Checked in step 2 already; repeated before saving in case the file was re-parsed since.
 			const issues = modelTargetColumnIssues(wizard.fileUploadResult?.columns || [], values.modelTarget);
 			if (issues.length) throw new ModelTargetColumnsError(issues);
 		}
@@ -299,14 +303,7 @@ export default function AccessPlanWizardPage() {
 									editing={editId !== undefined}
 									targetDataSources={wizard.targetDataSources}
 									defaultDestination={wizard.defaultDestination}
-									onModelTargetBound={(target) => {
-										const file = wizard.fileUploadResult;
-										if (file)
-											wizard.setFileUploadResult({
-												...file,
-												columns: alignFileColumnsToModelTarget(file.columns, target),
-											});
-									}}
+									onChangeModelTarget={() => setCurrentStep(1)}
 								/>
 								<AccessPlanReviewStep
 									kind={kind}

@@ -31,12 +31,29 @@ export const modelTargetFileColumns = (target: Pick<ModelIngestionTarget, "colum
 		(column) => !column.primaryKey && !column.name.toLowerCase().startsWith(TECHNICAL_COLUMN_PREFIX),
 	);
 
-const asSchemaColumns = (target: Pick<ModelIngestionTarget, "columns">): TargetSchemaColumn[] =>
+/** Model field name -> Chinese display name, taken from the model definition. */
+export type ModelFieldLabels = Record<string, string>;
+
+export const modelFieldLabels = (fields: Array<{ name: string; displayName?: string | null }> | undefined) => {
+	const labels: ModelFieldLabels = {};
+	for (const field of fields || []) {
+		const label = field.displayName?.trim();
+		if (label && label !== field.name) labels[field.name] = label;
+	}
+	return labels;
+};
+
+/** The model columns a file can write, as mapping targets; the Chinese name rides in the description. */
+export const modelTargetSchemaColumns = (
+	target: Pick<ModelIngestionTarget, "columns">,
+	labels: ModelFieldLabels = {},
+): TargetSchemaColumn[] =>
 	modelTargetFileColumns(target).map((column, index) => {
 		const { size, digits } = typeArguments(column.dataType);
 		return {
 			name: column.name,
 			type: column.dataType,
+			description: labels[column.name],
 			nullable: column.nullable,
 			ordinalPosition: index + 1,
 			columnSize: size,
@@ -45,16 +62,14 @@ const asSchemaColumns = (target: Pick<ModelIngestionTarget, "columns">): TargetS
 	});
 
 /**
- * Aligns names and types for matching model fields.
+ * Aligns names and types for model fields matching a file column by name or Chinese name.
  * Unmatched fields keep their names so the user can map them explicitly before saving.
  */
 export const alignFileColumnsToModelTarget = (
 	columns: ManagedFileColumn[],
 	target: Pick<ModelIngestionTarget, "columns">,
-): ManagedFileColumn[] => {
-	const schema = asSchemaColumns(target);
-	return applyTargetSchemaTemplate(columns, schema);
-};
+	labels: ModelFieldLabels = {},
+): ManagedFileColumn[] => applyTargetSchemaTemplate(columns, modelTargetSchemaColumns(target, labels));
 
 /** Mirrors the ingestion runtime guard (ModelTargetGuard.compatible) so mismatches are caught before saving. */
 const compatible = (column: ManagedFileColumn, targetType: string) => {
@@ -110,7 +125,7 @@ const compatible = (column: ManagedFileColumn, targetType: string) => {
 export class ModelTargetColumnsError extends Error {
 	constructor(readonly issues: string[]) {
 		super(
-			`文件字段与绑定的模型表不一致：${issues.slice(0, 3).join("；")}${issues.length > 3 ? ` 等 ${issues.length} 处` : ""}。请返回上一步核对字段名称和类型。`,
+			`文件字段与绑定的模型表不一致：${issues.slice(0, 3).join("；")}${issues.length > 3 ? ` 等 ${issues.length} 处` : ""}。请在“资源定义”步骤核对字段对应关系。`,
 		);
 		this.name = "ModelTargetColumnsError";
 	}
@@ -128,7 +143,7 @@ export const modelTargetColumnIssues = (
 		const name = column.name.trim();
 		written.add(name);
 		const destination = expected.get(name);
-		if (!destination) issues.push(`“${column.label || name}”对应的字段 ${name} 在模型表中不存在`);
+		if (!destination) issues.push(`文件列“${column.label || name}”还没有选择模型字段`);
 		else if (!compatible(column, destination.dataType))
 			issues.push(`字段 ${name} 的类型 ${column.type} 不能写入模型字段类型 ${destination.dataType}`);
 	}

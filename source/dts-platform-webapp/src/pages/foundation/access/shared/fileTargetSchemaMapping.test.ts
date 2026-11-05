@@ -53,6 +53,18 @@ describe("fileTargetSchemaMapping", () => {
 		]);
 	});
 
+	it("matches a Chinese file header to the target column's Chinese name", () => {
+		const mapped = applyTargetSchemaTemplate(
+			[
+				{ name: "负责人", label: "负责人", type: "string" },
+				{ name: "project_no", label: "项目编号", type: "string" },
+			],
+			targetColumns,
+		);
+		expect(mapped[0]).toMatchObject({ name: "assignee", type: "varchar", _odsMatched: true });
+		expect(mapped[1]).toMatchObject({ name: "project_no", _odsMatched: true });
+	});
+
 	it("does not silently map unmatched fields by ordinal position", () => {
 		const mapped = applyTargetSchemaTemplate(fileColumns, targetColumns);
 		expect(mapped[2]?.name).toBe("owner_name");

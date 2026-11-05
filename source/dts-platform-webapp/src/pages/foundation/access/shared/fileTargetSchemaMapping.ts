@@ -47,7 +47,8 @@ const orderedTargetColumns = (columns: TargetSchemaColumn[]): TargetSchemaColumn
 		.map((column, index) => ({ ...column, ordinalPosition: column.ordinalPosition ?? index + 1 }))
 		.sort((left, right) => (left.ordinalPosition ?? 0) - (right.ordinalPosition ?? 0));
 
-const applyTargetColumn = (source: ManagedFileColumn, target: TargetSchemaColumn): ManagedFileColumn => {
+/** Writes one target column's name, type and size onto a file column and marks it matched. */
+export const applyTargetColumn = (source: ManagedFileColumn, target: TargetSchemaColumn): ManagedFileColumn => {
 	const type = target.type || source.type;
 	const normalizedType = type.trim().toLocaleLowerCase();
 	const stringLike = /char|text|string/.test(normalizedType);
@@ -64,6 +65,10 @@ const applyTargetColumn = (source: ManagedFileColumn, target: TargetSchemaColumn
 	};
 };
 
+/**
+ * Matches file columns to target columns: exact name or header first, then the target's description
+ * (e.g. a model field's Chinese name), then names that differ only in case, spaces or underscores.
+ */
 export const applyTargetSchemaTemplate = (
 	fileColumns: ManagedFileColumn[],
 	targetColumns: TargetSchemaColumn[],
@@ -72,24 +77,14 @@ export const applyTargetSchemaTemplate = (
 	const consumed = new Set<string>();
 
 	return fileColumns.map((source) => {
-		const sourceName = source.name.trim();
-		const sourceLabel = source.label?.trim();
-		const exact = ordered.find(
-			(target) =>
-				!consumed.has(target.name) &&
-				(target.name === sourceName || Boolean(sourceLabel && target.name === sourceLabel)),
-		);
-		const normalized = exact
-			? undefined
-			: ordered.find((target) => {
-					if (consumed.has(target.name)) return false;
-					const targetKey = normalizeTargetFieldKey(target.name);
-					return (
-						targetKey === normalizeTargetFieldKey(sourceName) ||
-						Boolean(sourceLabel && targetKey === normalizeTargetFieldKey(sourceLabel))
-					);
-				});
-		const target = exact ?? normalized;
+		const keys = [source.name.trim(), source.label?.trim()].filter((value): value is string => Boolean(value));
+		const normalizedKeys = keys.map(normalizeTargetFieldKey);
+		const pick = (matches: (target: TargetSchemaColumn) => boolean) =>
+			ordered.find((target) => !consumed.has(target.name) && matches(target));
+		const target =
+			pick((candidate) => keys.includes(candidate.name)) ??
+			pick((candidate) => Boolean(candidate.description?.trim() && keys.includes(candidate.description.trim()))) ??
+			pick((candidate) => normalizedKeys.includes(normalizeTargetFieldKey(candidate.name)));
 		if (!target) return { ...source, _odsMatched: false };
 		consumed.add(target.name);
 		return applyTargetColumn(source, target);

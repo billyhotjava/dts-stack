@@ -1,10 +1,10 @@
-import { ModelTargetBindingPicker } from "./ModelTargetBindingPicker";
-import { Alert, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from "antd";
+import { Alert, Button, Form, Input, InputNumber, Select, Space, Switch, Tag, Typography } from "antd";
 import type { FormInstance } from "antd/es/form";
 import type { DefaultDestinationStatus } from "@/api/ingestion";
 import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import type { AccessKind, AccessPlanFormValues } from "./accessPlan.types";
+import { ModelTargetBindingPicker } from "./ModelTargetBindingPicker";
 
 type Props = {
 	form: FormInstance<AccessPlanFormValues>;
@@ -13,10 +13,19 @@ type Props = {
 	targetDataSources: InfraDataSource[];
 	defaultDestination: DefaultDestinationStatus | null;
 	onModelTargetBound?: (target: ModelIngestionTarget) => void;
+	/** File kind: the model table is chosen with the field mapping, so this returns to that step. */
+	onChangeModelTarget?: () => void;
 };
 
-export function LandingScheduleStep({ form, kind, targetDataSources, defaultDestination, onModelTargetBound }: Props) {
-	const modelTarget = Form.useWatch("modelTarget", form);
+export function LandingScheduleStep({
+	form,
+	kind,
+	targetDataSources,
+	defaultDestination,
+	onModelTargetBound,
+	onChangeModelTarget,
+}: Props) {
+	const modelTarget = Form.useWatch("modelTarget", { form, preserve: true }) as AccessPlanFormValues["modelTarget"];
 	const scheduleType = Form.useWatch("scheduleType", form) || "manual";
 	const syncMode = Form.useWatch("syncMode", form) || "full_refresh";
 	const available = Boolean(
@@ -39,7 +48,23 @@ export function LandingScheduleStep({ form, kind, targetDataSources, defaultDest
 					.filter(Boolean)
 					.join(" · ")}
 			/>
-			<ModelTargetBindingPicker form={form} onBound={onModelTargetBound} />
+			{kind !== "file" ? (
+				<ModelTargetBindingPicker form={form} onBound={onModelTargetBound} />
+			) : modelTarget ? (
+				<Alert
+					type="info"
+					showIcon
+					message={`追加写入模型表 ${modelTarget.databaseName}.${modelTarget.schemaName}.${modelTarget.tableName}（r${modelTarget.modelRevision}）`}
+					description="模型表和字段对应关系在“资源定义”步骤设置。"
+					action={
+						onChangeModelTarget ? (
+							<Button size="small" type="link" onClick={onChangeModelTarget}>
+								更换
+							</Button>
+						) : null
+					}
+				/>
+			) : null}
 			{kind !== "file" ? (
 				<Form.Item
 					name="targetDataSourceId"

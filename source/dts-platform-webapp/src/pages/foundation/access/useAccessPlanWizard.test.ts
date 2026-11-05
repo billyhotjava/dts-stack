@@ -92,7 +92,7 @@ describe("safeAccessPlanErrorMessage", () => {
 	it("shows the model table field mismatch as written", () => {
 		const error = new ModelTargetColumnsError(["字段 seq_no 的类型 double 不能写入模型字段类型 varchar(500)"]);
 		expect(safeAccessPlanErrorMessage(error, "保存失败")).toBe(
-			"文件字段与绑定的模型表不一致：字段 seq_no 的类型 double 不能写入模型字段类型 varchar(500)。请返回上一步核对字段名称和类型。",
+			"文件字段与绑定的模型表不一致：字段 seq_no 的类型 double 不能写入模型字段类型 varchar(500)。请在“资源定义”步骤核对字段对应关系。",
 		);
 	});
 

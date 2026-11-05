@@ -14,7 +14,7 @@ import {
 	Typography,
 } from "antd";
 import type { FormInstance } from "antd/es/form";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DefaultDestinationStatus, ManagedFileColumn, ManagedFileUploadResult } from "@/api/ingestion";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import { listColumns, listTables, type TableInfo } from "@/api/sql-workbench";
@@ -22,7 +22,14 @@ import { Upload as SecureUpload } from "@/components/upload";
 import { CLASSIFICATION_LABELS_ZH, type ClassificationLevel, classificationRank } from "@/utils/classification";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { FileFieldMappingEditor } from "./FileFieldMappingEditor";
+import { ModelTargetBindingPicker } from "./ModelTargetBindingPicker";
 import { applyTargetSchemaTemplate, type TargetSchemaColumn } from "./shared/fileTargetSchemaMapping";
+import {
+	alignFileColumnsToModelTarget,
+	type ModelFieldLabels,
+	modelTargetColumnIssues,
+	modelTargetSchemaColumns,
+} from "./shared/modelTargetFileColumns";
 
 type Props = {
 	form: FormInstance<AccessPlanFormValues>;
@@ -98,6 +105,10 @@ export function FileAccessStep({
 		form: _form,
 		preserve: true,
 	}) as AccessPlanFormValues["modelTarget"];
+	const appendToModel =
+		Boolean(Form.useWatch("fileAppendToModel", { form: _form, preserve: true })) || Boolean(modelTarget);
+	const [modelLabels, setModelLabels] = useState<ModelFieldLabels>({});
+	const alignedKey = useRef("");
 	const [tableKeyword, setTableKeyword] = useState("");
 	const [tableResults, setTableResults] = useState<TableInfo[]>([]);
 	const [targetColumns, setTargetColumns] = useState<TargetSchemaColumn[]>([]);
@@ -106,6 +117,7 @@ export function FileAccessStep({
 	useEffect(() => {
 		if (modelTarget)
 			_form.setFieldsValue({
+				fileAppendToModel: true,
 				fileTargetTable: `${modelTarget.schemaName}.${modelTarget.tableName}`,
 				fileAutoId: false,
 				fileLandingMode: "create_new",
@@ -148,6 +160,40 @@ export function FileAccessStep({
 		if (fileUploadResult) onFileUploadResultChange({ ...fileUploadResult, columns });
 	};
 
+	// Match file columns to the bound model by name or Chinese name once per model, file and sheet;
+	// later the user's own choices stand.
+	const alignKey =
+		phase === "resource" && modelTarget && fileUploadResult
+			? [
+					modelTarget.modelSpecId,
+					modelTarget.modelRevision,
+					fileUploadResult.fileId,
+					fileUploadResult.sheetIndex ?? "",
+					Object.keys(modelLabels).length,
+				].join(":")
+			: "";
+	// biome-ignore lint/correctness/useExhaustiveDependencies: alignKey names everything the alignment depends on.
+	useEffect(() => {
+		if (!alignKey || alignKey === alignedKey.current || !modelTarget || !fileUploadResult) return;
+		alignedKey.current = alignKey;
+		updateFileColumns(alignFileColumnsToModelTarget(fileUploadResult.columns, modelTarget, modelLabels));
+	}, [alignKey]);
+
+	const chooseLandingTarget = (append: boolean) => {
+		if (append || !modelTarget) return;
+		_form.setFieldsValue({
+			modelTarget: undefined,
+			fileTargetTable: undefined,
+			fileAutoId: true,
+			fileStructureMode: "manual",
+			fileReferenceTable: undefined,
+			fileLandingMode: "create_new",
+			fileRecreateConfirmed: false,
+		});
+		setTargetColumns([]);
+		setModelLabels({});
+	};
+
 	const selectReferenceTable = async (qualifiedTable: string) => {
 		if (!targetDataSourceId || !fileUploadResult) return;
 		const separator = qualifiedTable.indexOf(".");
@@ -183,6 +229,8 @@ export function FileAccessStep({
 			(classificationRank(option.value) ?? Number.POSITIVE_INFINITY) > userClassificationRank,
 	}));
 	if (phase === "resource") {
+		const modelIssues =
+			modelTarget && fileUploadResult ? modelTargetColumnIssues(fileUploadResult.columns, modelTarget) : [];
 		const destinationAvailable = Boolean(
 			defaultDestination?.available && defaultDestination.writerTypeReady && defaultDestination.writerConfigReady,
 		);
@@ -208,120 +256,122 @@ export function FileAccessStep({
 						.filter(Boolean)
 						.join(" · ")}
 				/>
-				<Form.Item
-					name="targetDataSourceId"
-					label="目标数据源"
-					rules={[{ required: true, message: "请选择目标数据源" }]}
-				>
-					<Select
-						showSearch
-						optionFilterProp="label"
-						onChange={() => {
-							_form.setFieldsValue({ fileReferenceTable: undefined, fileRecreateConfirmed: false });
-							setTargetColumns([]);
-							setTableResults([]);
-						}}
-						options={targetDataSources.map((item) => ({
-							label: `${item.name}${item.recommended ? " · 推荐" : ""} · ${item.type}`,
-							value: item.id,
-						}))}
+				<Form.Item name="fileAppendToModel" label="写入目标">
+					<Radio.Group
+						onChange={(event) => chooseLandingTarget(Boolean(event.target.value))}
+						options={[
+							{ label: "新建目标表", value: false },
+							{ label: "追加写入已有模型表", value: true },
+						]}
 					/>
 				</Form.Item>
-				<div>
-					<Typography.Text strong>字段结构定义</Typography.Text>
-					<Form.Item name="fileStructureMode" className="mt-2">
-						<Radio.Group
-							onChange={(event) => {
-								if (event.target.value === "manual") {
+				{appendToModel ? (
+					<ModelTargetBindingPicker form={_form} label="模型表" compact onLabelsChange={setModelLabels} />
+				) : null}
+				{appendToModel ? null : (
+					<>
+						<Form.Item
+							name="targetDataSourceId"
+							label="目标数据源"
+							rules={[{ required: true, message: "请选择目标数据源" }]}
+						>
+							<Select
+								showSearch
+								optionFilterProp="label"
+								onChange={() => {
 									_form.setFieldsValue({ fileReferenceTable: undefined, fileRecreateConfirmed: false });
 									setTargetColumns([]);
-								}
-							}}
-							options={[
-								{ label: "自行编辑", value: "manual" },
-								{ label: "引用已有表结构", value: "reference_existing" },
-							]}
-						/>
-					</Form.Item>
-				</div>
-				{structureMode === "reference_existing" ? (
-					<Form.Item
-						name="fileReferenceTable"
-						label="结构模板表"
-						rules={[{ required: true, message: "请选择已有表结构" }]}
-						extra="输入表名或字段关键字，平台仅搜索元数据，不扫描表数据。"
-					>
-						<Select
-							showSearch
-							filterOption={false}
-							loading={searchingTables || loadingColumns}
-							placeholder="至少输入 2 个字符，例如：customer 或 project_no"
-							onSearch={setTableKeyword}
-							onSelect={(value) => void selectReferenceTable(value)}
-							options={tableResults.map((table) => ({
-								label: `${table.schema}.${table.name}`,
-								value: `${table.schema}.${table.name}`,
-							}))}
-						/>
-					</Form.Item>
-				) : null}
-				{modelTarget ? (
-					<Alert
-						type="info"
-						showIcon
-						message="追加写入已绑定模型表"
-						description="保留模型已有字段和主键，不新建、不重建目标表，也不自动增加主键。"
-					/>
-				) : (
-					<Form.Item name="fileLandingMode" label="落地方式">
-						<Radio.Group
-							onChange={(event) => {
-								_form.setFieldValue("fileRecreateConfirmed", false);
-								if (event.target.value === "recreate_existing") {
-									const reference = _form.getFieldValue("fileReferenceTable");
-									if (reference) _form.setFieldValue("fileTargetTable", reference);
-								}
-							}}
-							options={[
-								{ label: "新建目标表", value: "create_new" },
-								{ label: "全量重建原表", value: "recreate_existing", disabled: structureMode !== "reference_existing" },
-							]}
-						/>
-					</Form.Item>
-				)}
-				<Form.Item
-					name="fileTargetTable"
-					label="完整目标表名"
-					rules={[{ required: true, message: "请输入完整目标表名" }]}
-					extra={
-						modelTarget
-							? "目标身份来自已绑定的模型版本。"
-							: "可使用 table 或 schema.table；新建模式下不能与已有目标表重名。"
-					}
-				>
-					<Input
-						disabled={Boolean(modelTarget) || landingMode === "recreate_existing"}
-						placeholder="例如：public.ods_customer"
-					/>
-				</Form.Item>
-				{!modelTarget && landingMode === "recreate_existing" ? (
-					<Alert
-						type="error"
-						showIcon
-						message="全量重建会先删除原表"
-						description="系统执行 DROP TABLE（不带 CASCADE）后按当前字段重建。若后续文件写入失败，原表数据不会自动恢复；存在依赖时操作将直接失败。"
-						action={
-							<Form.Item name="fileRecreateConfirmed" valuePropName="checked" noStyle>
-								<Checkbox>我已确认全量重建原表</Checkbox>
+									setTableResults([]);
+								}}
+								options={targetDataSources.map((item) => ({
+									label: `${item.name}${item.recommended ? " · 推荐" : ""} · ${item.type}`,
+									value: item.id,
+								}))}
+							/>
+						</Form.Item>
+						<div>
+							<Typography.Text strong>字段结构定义</Typography.Text>
+							<Form.Item name="fileStructureMode" className="mt-2">
+								<Radio.Group
+									onChange={(event) => {
+										if (event.target.value === "manual") {
+											_form.setFieldsValue({ fileReferenceTable: undefined, fileRecreateConfirmed: false });
+											setTargetColumns([]);
+										}
+									}}
+									options={[
+										{ label: "自行编辑", value: "manual" },
+										{ label: "引用已有表结构", value: "reference_existing" },
+									]}
+								/>
 							</Form.Item>
-						}
-					/>
-				) : null}
-				{!modelTarget ? (
-					<Form.Item name="fileAutoId" label="自动增加主键" valuePropName="checked">
-						<Switch />
-					</Form.Item>
-				) : null}
+						</div>
+						{structureMode === "reference_existing" ? (
+							<Form.Item
+								name="fileReferenceTable"
+								label="结构模板表"
+								rules={[{ required: true, message: "请选择已有表结构" }]}
+								extra="输入表名或字段关键字，平台仅搜索元数据，不扫描表数据。"
+							>
+								<Select
+									showSearch
+									filterOption={false}
+									loading={searchingTables || loadingColumns}
+									placeholder="至少输入 2 个字符，例如：customer 或 project_no"
+									onSearch={setTableKeyword}
+									onSelect={(value) => void selectReferenceTable(value)}
+									options={tableResults.map((table) => ({
+										label: `${table.schema}.${table.name}`,
+										value: `${table.schema}.${table.name}`,
+									}))}
+								/>
+							</Form.Item>
+						) : null}
+						<Form.Item name="fileLandingMode" label="落地方式">
+							<Radio.Group
+								onChange={(event) => {
+									_form.setFieldValue("fileRecreateConfirmed", false);
+									if (event.target.value === "recreate_existing") {
+										const reference = _form.getFieldValue("fileReferenceTable");
+										if (reference) _form.setFieldValue("fileTargetTable", reference);
+									}
+								}}
+								options={[
+									{ label: "新建目标表", value: "create_new" },
+									{
+										label: "全量重建原表",
+										value: "recreate_existing",
+										disabled: structureMode !== "reference_existing",
+									},
+								]}
+							/>
+						</Form.Item>
+						<Form.Item
+							name="fileTargetTable"
+							label="完整目标表名"
+							rules={[{ required: true, message: "请输入完整目标表名" }]}
+							extra="可使用 table 或 schema.table；新建模式下不能与已有目标表重名。"
+						>
+							<Input disabled={landingMode === "recreate_existing"} placeholder="例如：public.ods_customer" />
+						</Form.Item>
+						{landingMode === "recreate_existing" ? (
+							<Alert
+								type="error"
+								showIcon
+								message="全量重建会先删除原表"
+								description="系统执行 DROP TABLE（不带 CASCADE）后按当前字段重建。若后续文件写入失败，原表数据不会自动恢复；存在依赖时操作将直接失败。"
+								action={
+									<Form.Item name="fileRecreateConfirmed" valuePropName="checked" noStyle>
+										<Checkbox>我已确认全量重建原表</Checkbox>
+									</Form.Item>
+								}
+							/>
+						) : null}
+						<Form.Item name="fileAutoId" label="自动增加主键" valuePropName="checked">
+							<Switch />
+						</Form.Item>
+					</>
+				)}
 				{fileUploadResult ? (
 					<>
 						<Alert
@@ -337,10 +387,25 @@ export function FileAccessStep({
 								.join(" · ")}
 							description="字段结构来自平台加密上传后的解析结果；字段密级统一继承所选数据密级，已有更高密级保持不变。"
 						/>
+						{modelIssues.length ? (
+							<Alert
+								type="warning"
+								showIcon
+								message={`还有 ${modelIssues.length} 处字段需要处理，处理完才能进入下一步`}
+								description={
+									<ul className="m-0 pl-5">
+										{modelIssues.map((issue) => (
+											<li key={issue}>{issue}</li>
+										))}
+									</ul>
+								}
+							/>
+						) : null}
 						<FileFieldMappingEditor
 							key={fileUploadResult.fileId}
 							columns={fileUploadResult.columns}
-							targetColumns={targetColumns}
+							targetColumns={modelTarget ? modelTargetSchemaColumns(modelTarget, modelLabels) : targetColumns}
+							lockToTargetColumns={Boolean(modelTarget)}
 							preview={fileUploadResult.preview}
 							onChange={updateFileColumns}
 						/>

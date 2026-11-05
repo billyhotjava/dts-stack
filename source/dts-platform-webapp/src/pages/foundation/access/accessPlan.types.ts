@@ -1,4 +1,3 @@
-import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
 import type {
 	ApiConnectionTestResultDTO,
 	ClassificationSealReference,
@@ -7,6 +6,7 @@ import type {
 	ManagedFileUploadResult,
 	TableInfo,
 } from "@/api/ingestion";
+import type { ModelIngestionTarget } from "@/api/modelIngestionTargetApi";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
 import type { ClassificationLevel } from "@/utils/classification";
 import type { FileLandingMode, FileStructureMode } from "./shared/fileTargetSchemaMapping";
@@ -18,6 +18,8 @@ export type AccessSyncMode = "full_refresh" | "incremental";
 
 export type AccessPlanFormValues = {
 	modelTarget?: ModelIngestionTarget;
+	/** File kind, step 2: append to an existing model table instead of defining a new target table. */
+	fileAppendToModel?: boolean;
 	name: string;
 	description?: string;
 	sourceSystem?: string;

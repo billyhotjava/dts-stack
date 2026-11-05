@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { ManagedFileColumn } from "@/api/ingestion";
-import { alignFileColumnsToModelTarget, modelTargetColumnIssues } from "./modelTargetFileColumns";
+import {
+	alignFileColumnsToModelTarget,
+	modelFieldLabels,
+	modelTargetColumnIssues,
+	modelTargetSchemaColumns,
+} from "./modelTargetFileColumns";
 
 // The patent workbook as the upload names it, and the ODS model table it must land in.
 const uploaded: ManagedFileColumn[] = [
@@ -45,7 +50,7 @@ describe("model target file columns", () => {
 	it("reports the fields the runtime guard would reject", () => {
 		const issues = modelTargetColumnIssues(uploaded, target);
 		expect(issues).toContain("字段 seq_no 的类型 double 不能写入模型字段类型 varchar(500)");
-		expect(issues).toContain("“专利名称（中文）”对应的字段 patent_title_cn 在模型表中不存在");
+		expect(issues).toContain("文件列“专利名称（中文）”还没有选择模型字段");
 		expect(issues).toHaveLength(8);
 	});
 
@@ -55,9 +60,7 @@ describe("model target file columns", () => {
 		expect(aligned.map((column) => column.label)).toEqual(uploaded.map((column) => column.label));
 		expect(aligned[0]).toMatchObject({ name: "seq_no", type: "varchar(500)", length: 500, _odsMatched: true });
 		expect(aligned[1]).toMatchObject({ name: "patent_title_cn", type: "string", _odsMatched: false });
-		expect(modelTargetColumnIssues(aligned, target)).toContain(
-			"“专利名称（中文）”对应的字段 patent_title_cn 在模型表中不存在",
-		);
+		expect(modelTargetColumnIssues(aligned, target)).toContain("文件列“专利名称（中文）”还没有选择模型字段");
 		expect(modelTargetColumnIssues(aligned, target).some((issue) => issue.includes("seq_no"))).toBe(false);
 	});
 
@@ -78,9 +81,37 @@ describe("model target file columns", () => {
 		expect(aligned.map((column) => column.name)).toEqual(["external_code", "display_title"]);
 		expect(aligned.every((column) => column._odsMatched === false)).toBe(true);
 		expect(modelTargetColumnIssues(aligned, sameSizeTarget)).toEqual([
-			"“编号”对应的字段 external_code 在模型表中不存在",
-			"“名称”对应的字段 display_title 在模型表中不存在",
+			"文件列“编号”还没有选择模型字段",
+			"文件列“名称”还没有选择模型字段",
 		]);
+	});
+
+	it("matches Chinese file headers to the model fields' Chinese names", () => {
+		const labels = modelFieldLabels([
+			{ name: "patent_name", displayName: "专利名称（中文）" },
+			{ name: "seq_no", displayName: "seq_no" },
+			{ name: "inventors", displayName: null },
+		]);
+		expect(labels).toEqual({ patent_name: "专利名称（中文）" });
+		const aligned = alignFileColumnsToModelTarget(uploaded, target, labels);
+		expect(aligned[1]).toMatchObject({
+			name: "patent_name",
+			label: "专利名称（中文）",
+			type: "varchar(500)",
+			description: "专利名称（中文）",
+			_odsMatched: true,
+		});
+		expect(modelTargetColumnIssues(aligned, target).some((issue) => issue.includes("专利名称（中文）"))).toBe(false);
+	});
+
+	it("offers only the model fields a file can fill, with their Chinese names", () => {
+		const columns = modelTargetSchemaColumns(target, { patent_name: "专利名称（中文）" });
+		expect(columns.map((column) => column.name)).toEqual(modelNames);
+		expect(columns.find((column) => column.name === "patent_name")).toMatchObject({
+			description: "专利名称（中文）",
+			type: "varchar(500)",
+			columnSize: 500,
+		});
 	});
 
 	it("leaves unmatched fields for the user when the file shape differs from the model", () => {
