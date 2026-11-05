@@ -6,7 +6,7 @@ import type { ModelWorkbenchContext } from "./services/modelWorkbenchService";
 
 type ModelSourceContext = Pick<ModelWorkbenchContext, "planId" | "sources">;
 
-export const loadModelSourceContext = async (planId: string, context: ModelWorkbenchContext | null) =>
+export const loadModelSourceContext = async (planId: string | null, context: ModelWorkbenchContext | null) =>
 	planId && planId !== context?.planId
 		? { planId, sources: await collectCurrentWarehousePlanSources(planId) }
 		: null;

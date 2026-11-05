@@ -59,9 +59,9 @@ export function useCatalogActions(options: CatalogActionOptions) {
 	const goToGraph = useCallback(
 		(model: ModelSpecView) => {
 			if (savingRef.current || !confirmDiscard()) return;
-			navigate(
-				`${dataModelingPath("graphs", "models")}?${new URLSearchParams({ planId: model.planId, query: model.name })}`,
-			);
+			const params = new URLSearchParams({ query: model.name });
+			if (model.planId) params.set("planId", model.planId);
+			navigate(`${dataModelingPath("graphs", "models")}?${params}`);
 		},
 		[confirmDiscard, navigate, savingRef],
 	);
