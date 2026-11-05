@@ -10,6 +10,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.modeling.PlanExecutionException;
 import java.sql.ResultSet;
 import java.time.Instant;
@@ -257,6 +258,33 @@ class PlanOperationalRunRepositoryTest {
         assertThat(artifact.path()).isEqualTo("models/ads/board.sql");
         assertThat(artifact.nodeKind()).isEqualTo("MODEL");
         assertThat(artifact.materialization()).isEqualTo("view");
+    }
+
+    @Test
+    void loadScopeRestoresOnlyPersistedIncrementalSettingsForEachSqlNode() throws Exception {
+        JdbcTemplate jdbc = mock(JdbcTemplate.class);
+        ResultSet row = mock(ResultSet.class);
+        UUID groupId = UUID.fromString("10000000-0000-0000-0000-000000000003");
+        when(row.getObject("group_id", UUID.class)).thenReturn(groupId);
+        when(row.getObject("model_spec_id", UUID.class)).thenReturn(
+            UUID.fromString("20000000-0000-0000-0000-000000000003")
+        );
+        when(row.getString("path")).thenReturn("models/dwd/register.sql");
+        when(row.getString("content")).thenReturn("select 1 as id");
+        when(row.getString("node_kind")).thenReturn("MODEL");
+        when(row.getString("materialization")).thenReturn("incremental");
+        when(row.getString("execution_settings")).thenReturn(
+            "{\"unique_key\":[\"id\",\"batch_id\"],\"incremental_strategy\":\"delete+insert\",\"schema\":\"external\",\"alias\":\"elsewhere\"}"
+        );
+        when(jdbc.query(anyString(), org.mockito.ArgumentMatchers.<RowMapper<Object>>any(), any()))
+            .thenAnswer(call -> List.of(call.<RowMapper<Object>>getArgument(1).mapRow(row, 0)));
+
+        var artifacts = new PlanOperationalRunRepository(jdbc).loadScope(groupId).entries().getFirst().artifacts();
+        ObjectMapper mapper = new ObjectMapper();
+        assertThat(artifacts).hasSize(1);
+        assertThat(artifacts.getFirst().path()).isEqualTo("models/dwd/register.sql");
+        assertThat(mapper.valueToTree(artifacts.getFirst()).path("executionSettings"))
+            .isEqualTo(mapper.readTree("{\"unique_key\":[\"id\",\"batch_id\"],\"incremental_strategy\":\"delete+insert\"}"));
     }
 
     @Test
