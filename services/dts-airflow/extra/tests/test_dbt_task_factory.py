@@ -34,8 +34,9 @@ def load_factory():
 
 
 class FakeProcess:
-    def __init__(self, wait_results):
+    def __init__(self, wait_results, output=None):
         self.wait_results = list(wait_results)
+        self.stdout = None if output is None else io.StringIO(output)
         self.wait_timeouts = []
         self.returncode = None
         self.terminate_calls = 0
@@ -560,7 +561,8 @@ class DbtTaskFactoryTest(unittest.TestCase):
         ):
             self.factory._dbt_build_task(ti=task_instance)
 
-        popen.assert_called_once_with(command)
+        popen.assert_called_once()
+        self.assertEqual(popen.call_args.args, (command,))
         self.assertEqual(
             paths,
             [
@@ -962,6 +964,113 @@ class DbtTaskFactoryTest(unittest.TestCase):
         self.assertEqual(process.terminate_calls, 0)
         self.assertEqual(process.kill_calls, 0)
 
+    def run_build_with_output(self, output, exit_code):
+        runtime = self.runtime_spec()
+        task_instance = mock.Mock()
+        task_instance.xcom_pull.return_value = runtime
+        process = FakeProcess([exit_code], output=output)
+        with (
+            mock.patch.object(
+                self.factory,
+                "_platform_request",
+                return_value=self.lease_response(),
+            ),
+            mock.patch.object(
+                self.factory,
+                "_build_docker_command",
+                return_value=["docker", "exec", "dts-dbt", "build"],
+            ),
+            mock.patch.object(
+                self.factory.subprocess,
+                "Popen",
+                return_value=process,
+            ) as popen,
+            mock.patch.object(self.factory, "_stop_dbt_execution"),
+            self.assertLogs("dts_runtime.dbt_task_factory", "INFO") as logs,
+        ):
+            raised = None
+            try:
+                self.factory._dbt_build_task(ti=task_instance)
+            except self.factory.DbtBuildProcessError as failure:
+                raised = failure
+        relayed = [
+            record.getMessage()
+            for record in logs.records
+            if record.getMessage().startswith("dbt | ")
+        ]
+        return popen, raised, relayed, logs
+
+    def test_build_output_is_copied_into_the_task_log(self):
+        popen, raised, relayed, _ = self.run_build_with_output(
+            "\x1b[0m10:14:42  Running with dbt=1.10.22\n"
+            "\n"
+            "\x1b[0m10:14:44  Done. PASS=7 WARN=0 ERROR=0 SKIP=0 TOTAL=7\n",
+            0,
+        )
+
+        self.assertIsNone(raised)
+        self.assertEqual(
+            relayed,
+            [
+                "dbt | 10:14:42  Running with dbt=1.10.22",
+                "dbt | 10:14:44  Done. PASS=7 WARN=0 ERROR=0 SKIP=0 TOTAL=7",
+            ],
+        )
+        kwargs = popen.call_args.kwargs
+        self.assertIs(kwargs["stdout"], self.factory.subprocess.PIPE)
+        self.assertIs(kwargs["stderr"], self.factory.subprocess.STDOUT)
+        self.assertTrue(kwargs["text"])
+
+    def test_wrapper_refusal_names_its_code_in_the_failure(self):
+        _, raised, relayed, _ = self.run_build_with_output(
+            '{"status":"FAILED","code":"MODEL_STRUCTURE_PROJECT_OBSOLETE",'
+            '"message":"start a new structure build from the model"}\n',
+            64,
+        )
+
+        self.assertEqual(raised.returncode, 64)
+        self.assertEqual(raised.failure_code, "MODEL_STRUCTURE_PROJECT_OBSOLETE")
+        self.assertEqual(
+            str(raised),
+            "dbt build process exited with code 64 "
+            "(MODEL_STRUCTURE_PROJECT_OBSOLETE)",
+        )
+        self.assertIn("MODEL_STRUCTURE_PROJECT_OBSOLETE", relayed[0])
+
+    def test_dbt_errors_reach_the_log_and_the_code_stays_plain(self):
+        _, raised, relayed, _ = self.run_build_with_output(
+            "Encountered an error:\n"
+            "Compilation Error in model ods_patent_register\n"
+            "  connection failed: password=s3cr3t host=db\n",
+            2,
+        )
+
+        self.assertEqual(str(raised), "dbt build process exited with code 2")
+        self.assertIsNone(raised.failure_code)
+        self.assertIn(
+            "dbt | Compilation Error in model ods_patent_register",
+            relayed,
+        )
+        self.assertIn("dbt |   connection failed: password=*** host=db", relayed)
+        self.assertFalse(any("s3cr3t" in line for line in relayed))
+
+    def test_long_output_is_capped_with_a_notice(self):
+        with (
+            mock.patch.object(self.factory, "_DBT_OUTPUT_MAX_LINES", 3),
+            mock.patch.object(self.factory, "_DBT_OUTPUT_MAX_LINE_CHARS", 20),
+        ):
+            _, raised, relayed, logs = self.run_build_with_output(
+                "".join(f"line {index} " + "x" * 30 + "\n" for index in range(6)),
+                1,
+            )
+
+        self.assertEqual(raised.returncode, 1)
+        self.assertEqual(len(relayed), 3)
+        self.assertTrue(relayed[0].endswith(" ...(truncated)"))
+        self.assertTrue(
+            any("event=dbt_output_truncated" in line for line in logs.output)
+        )
+
     def test_popen_failure_still_cleans_the_managed_execution(self):
         runtime = self.runtime_spec()
         task_instance = mock.Mock()
@@ -1199,7 +1308,8 @@ class DbtTaskFactoryTest(unittest.TestCase):
     def test_factory_source_has_one_build_process_and_controlled_stop(self):
         source = FACTORY_PATH.read_text(encoding="utf-8")
 
-        self.assertIn("subprocess.Popen(command)", source)
+        self.assertEqual(source.count("subprocess.Popen("), 1)
+        self.assertIn("stderr=subprocess.STDOUT", source)
         self.assertIn("is_paused_upon_creation=False", source)
         self.assertIn("subprocess.run(", source)
         self.assertNotIn("shell=True", source)

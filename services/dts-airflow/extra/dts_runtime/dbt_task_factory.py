@@ -18,6 +18,7 @@ from pathlib import Path
 import re
 import socket
 import subprocess
+import threading
 from typing import Any
 from urllib import error as urllib_error
 from urllib.parse import quote
@@ -99,6 +100,17 @@ _PROCESS_TERMINATE_TIMEOUT_SECONDS = 10.0
 _PROCESS_KILL_TIMEOUT_SECONDS = 10.0
 _DOCKER_SOCKET_PATH = "/var/run/docker.sock"
 _DOCKER_ENGINE_HOST = f"unix://{_DOCKER_SOCKET_PATH}"
+# The managed wrapper and dbt write to stdout/stderr; each line is copied into the
+# Airflow task log so the reason for a failed build is visible next to the task.
+_DBT_OUTPUT_MAX_LINES = 20000
+_DBT_OUTPUT_MAX_LINE_CHARS = 4000
+_DBT_OUTPUT_DRAIN_TIMEOUT_SECONDS = 10.0
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
+_WRAPPER_FAILURE = re.compile(r'"status"\s*:\s*"FAILED"')
+_WRAPPER_FAILURE_CODE = re.compile(r'"code"\s*:\s*"([A-Z][A-Z0-9_]{2,63})"')
+_SECRET_ASSIGNMENT = re.compile(
+    r"(?i)\b(password|passwd|secret|token)(\s*[=:]\s*)(\"[^\"]*\"|'[^']*'|\S+)"
+)
 _DOCKER_ENGINE_TIMEOUT_SECONDS = 12.0
 _DOCKER_ENGINE_MAX_RESPONSE_BYTES = 64 * 1024
 _DBT_COMPOSE_SERVICE_LABEL = "dts-dbt"
@@ -109,9 +121,74 @@ _DBT_RUNTIME_WRAPPER = "run-model-build.sh"
 
 
 class DbtBuildProcessError(RuntimeError):
-    def __init__(self, returncode: int) -> None:
+    def __init__(self, returncode: int, failure_code: str | None = None) -> None:
         self.returncode = returncode
-        super().__init__(f"dbt build process exited with code {returncode}")
+        self.failure_code = failure_code
+        message = f"dbt build process exited with code {returncode}"
+        if failure_code:
+            message += f" ({failure_code})"
+        super().__init__(message)
+
+
+class _DbtOutputRelay:
+    """Copy the managed dbt process output into the Airflow task log.
+
+    The pipe is drained on its own thread, so a long dbt run never blocks on a
+    full pipe while the task thread waits on the process and renews the lease.
+    """
+
+    def __init__(self, stream: Any) -> None:
+        self._stream = stream
+        self._lines = 0
+        self.failure_code: str | None = None
+        self._thread = threading.Thread(
+            target=self._drain,
+            name="dts-dbt-output",
+            daemon=True,
+        )
+
+    def start(self) -> "_DbtOutputRelay":
+        self._thread.start()
+        return self
+
+    def _drain(self) -> None:
+        try:
+            for raw in self._stream:
+                self._relay(raw)
+        except (OSError, ValueError) as failure:
+            LOG.warning(
+                "event=dbt_output_relay_failed error_type=%s",
+                type(failure).__name__,
+            )
+
+    def _relay(self, raw: str) -> None:
+        line = _ANSI_ESCAPE.sub("", raw).rstrip()
+        if not line.strip():
+            return
+        if self.failure_code is None and _WRAPPER_FAILURE.search(line):
+            matched = _WRAPPER_FAILURE_CODE.search(line)
+            if matched:
+                self.failure_code = matched.group(1)
+        self._lines += 1
+        if self._lines > _DBT_OUTPUT_MAX_LINES:
+            if self._lines == _DBT_OUTPUT_MAX_LINES + 1:
+                LOG.warning(
+                    "event=dbt_output_truncated max_lines=%s",
+                    _DBT_OUTPUT_MAX_LINES,
+                )
+            return
+        line = _SECRET_ASSIGNMENT.sub(r"\1\2***", line)
+        if len(line) > _DBT_OUTPUT_MAX_LINE_CHARS:
+            line = line[:_DBT_OUTPUT_MAX_LINE_CHARS] + " ...(truncated)"
+        LOG.info("dbt | %s", line)
+
+    def finish(self) -> None:
+        self._thread.join(_DBT_OUTPUT_DRAIN_TIMEOUT_SECONDS)
+        if self._thread.is_alive():
+            LOG.warning(
+                "event=dbt_output_drain_timeout timeout_seconds=%s",
+                _DBT_OUTPUT_DRAIN_TIMEOUT_SECONDS,
+            )
 
 
 def _required_text(value: Any, name: str) -> str:
@@ -739,8 +816,19 @@ def _dbt_build_task(**context: Any) -> None:
         selector_checksum,
     )
     process = None
+    relay = None
     try:
-        process = subprocess.Popen(command)
+        process = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        stream = getattr(process, "stdout", None)
+        if stream is not None:
+            relay = _DbtOutputRelay(stream).start()
         while True:
             try:
                 return_code = process.wait(timeout=renew_interval)
@@ -756,8 +844,15 @@ def _dbt_build_task(**context: Any) -> None:
                 )
                 continue
             if return_code != 0:
-                raise DbtBuildProcessError(return_code)
+                if relay is not None:
+                    relay.finish()
+                raise DbtBuildProcessError(
+                    return_code,
+                    relay.failure_code if relay is not None else None,
+                )
             break
+        if relay is not None:
+            relay.finish()
     except BaseException as failure:
         cleanup_failures: list[str] = []
         try:
@@ -789,6 +884,8 @@ def _dbt_build_task(**context: Any) -> None:
                 add_note(
                     "managed dbt execution cleanup could not be fully confirmed"
                 )
+        if relay is not None:
+            relay.finish()
         raise
 
 
