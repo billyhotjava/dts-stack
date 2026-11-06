@@ -35,6 +35,15 @@ class AddaxRunStatisticsTest {
         """;
 
     @Test
+    void runnerLogPrefixPreservesReadWriteAndErrorStatistics() {
+        String prefixed = DIRTY_RUN_LOG.lines().map(line -> "addax | " + line).collect(java.util.stream.Collectors.joining("\n"));
+        AddaxRunStatistics statistics = AddaxRunStatistics.parse(prefixed).orElseThrow();
+        assertThat(statistics.totalRecords()).isEqualTo(14);
+        assertThat(statistics.writtenRecords()).isEqualTo(6);
+        assertThat(statistics.errorRecords()).isEqualTo(8);
+    }
+
+    @Test
     void parsesRejectedRecordsAndReasonsFromRealAddaxLog() {
         AddaxRunStatistics statistics = AddaxRunStatistics.parse(DIRTY_RUN_LOG).orElseThrow();
 

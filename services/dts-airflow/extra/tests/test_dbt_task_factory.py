@@ -286,6 +286,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
                 "dev",
                 "model_a model_b",
                 "/run/dts-dbt-runtime",
+                "10000000-0000-0000-0000-000000000001",
             ],
         )
         self.assertNotIn("run", command)
@@ -312,6 +313,7 @@ class DbtTaskFactoryTest(unittest.TestCase):
             "dev",
             "model_a model_b",
             "/run/dts-dbt-runtime",
+            "10000000-0000-0000-0000-000000000001",
         ])
 
     def test_runtime_without_dbt_command_keeps_the_ordinary_build(self):

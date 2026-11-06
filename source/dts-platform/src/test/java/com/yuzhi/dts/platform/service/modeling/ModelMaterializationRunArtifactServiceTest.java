@@ -119,6 +119,7 @@ class ModelMaterializationRunArtifactServiceTest {
             ModelMaterializationSourceAvailabilityGuard.class
         );
         scoped = mock(DbtScopedProjectService.class);
+        when(scoped.resolveRunArtifactDirectory(GROUP_ID)).thenReturn(project);
         inspector = mock(PhysicalRelationInspector.class);
         inspectors = mock(
             PhysicalRelationInspectorRegistry.class
@@ -1618,6 +1619,35 @@ class ModelMaterializationRunArtifactServiceTest {
         assertThatThrownBy(() -> service.recordPreparationSourceFailure(GROUP_ID, ModelMaterializationSourceAvailabilityGuard.SOURCE_UNAVAILABLE, null))
             .isInstanceOf(IllegalArgumentException.class);
         verify(runs, never()).lockUnconsumedPreparation(any());
+    }
+
+    @Test
+    void aPreviousBundleTargetCannotStandInForMissingCurrentRunArtifacts() throws Exception {
+        writeArtifacts("success", "b".repeat(64));
+        Path emptyRun = Files.createDirectory(project.resolve("separate-current-run"));
+        when(scoped.resolveRunArtifactDirectory(GROUP_ID)).thenReturn(emptyRun);
+        assertThatThrownBy(() -> service.syncAndProbe(GROUP_ID,
+            new ModelMaterializationRunArtifactService.SyncProbeCommand("RELEASE_BUILD", BUNDLE)))
+            .isInstanceOf(ModelMaterializationRuntimeException.class);
+        verify(runs, never()).markDbtSucceeded(any(), any(), anyInt(), any());
+    }
+
+    @Test
+    void processStartupFailureBecomesTheTerminalErrorCode() {
+        when(runs.finalizeFailed(GROUP_ID, "DBT_RUNTIME_VERIFIER_UNAVAILABLE", NOW)).thenReturn(1);
+        var receipt = new ModelMaterializationRunArtifactService.DbtProcessFailure(GROUP_ID, BUNDLE, 64, "DBT_RUNTIME_VERIFIER_UNAVAILABLE");
+        var result = service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt));
+        assertThat(result.status()).isEqualTo("FAILED");
+        verify(runs).finalizeFailed(GROUP_ID, "DBT_RUNTIME_VERIFIER_UNAVAILABLE", NOW);
+    }
+
+    @Test
+    void failureFromAnotherProjectCannotChangeTheRun() {
+        var receipt = new ModelMaterializationRunArtifactService.DbtProcessFailure(GROUP_ID, "f".repeat(64), 64, "DBT_RUNTIME_VERIFIER_UNAVAILABLE");
+        assertThatThrownBy(() -> service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt)))
+            .isInstanceOf(ModelMaterializationRuntimeException.class)
+            .extracting(failure -> ((ModelMaterializationRuntimeException) failure).code()).isEqualTo("MODEL_DBT_RUN_IDENTITY_MISMATCH");
+        verify(runs, never()).finalizeFailed(any(), any(), any());
     }
 
     private static RunGroupRecord runGroup(

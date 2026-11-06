@@ -7,7 +7,7 @@ source "${REPO_ROOT}/bin/lib/dts-upgrade-common.sh"
 
 dts_managed_runtime_file services/dts-airflow/extra/openmetadata_managed_apis/resources/dag_runner.j2
 dts_managed_runtime_file services/dts-dbt/dbt_project.yml
-dts_managed_runtime_file services/dts-dbt/dbt_model/models/stg/static.sql
+if dts_managed_runtime_file services/dts-dbt/dbt_model/models/stg/static.sql; then exit 1; fi
 dts_managed_runtime_file services/dts-dbt/packages.yml
 dts_managed_runtime_file services/dts-openmetadata/ingestion/run-dbt-ingestion.sh
 dts_managed_runtime_file services/dts-openmetadata/ingestion/dbt.yml
@@ -16,6 +16,17 @@ dts_managed_runtime_file services/dts-dbt/dbt_packages.sha256
 dts_managed_runtime_file services/dts-dbt/dbt_packages/dbt_utils/macros/generic_tests/accepted_range.sql
 if dts_managed_runtime_file services/dts-dbt/models/site_generated.sql; then exit 1; fi
 if dts_managed_runtime_file services/dts-dbt/profiles/profiles.yml; then exit 1; fi
+dts_managed_runtime_file services/dts-dbt/macros/parse_date_safe.sql
+dts_managed_runtime_file services/dts-dbt/macros/dts_unique_combination.sql
+for business_file in services/dts-dbt/macros/site_macro.sql \
+  services/dts-dbt/macros/site/get_custom_schema.sql \
+  services/dts-dbt/.dts-scoped-runs/candidate-abc/run.sh \
+  services/dts-airflow/dags/dts_release_build_postgres_primary.py \
+  services/dts-airflow/dags/ingestion_revision_1.py \
+  services/dts-airflow/dags/job.json \
+  services/dts-airflow/dags/exchange/source.xlsx.enc; do
+  if dts_managed_runtime_file "${business_file}"; then exit 1; fi
+done
 
 PACKAGE_ROOT="${TMP_DIR}/package"
 SOURCE_ROOT="${PACKAGE_ROOT}/dts-stack"
@@ -24,7 +35,7 @@ TARGET_DIR="${TMP_DIR}/installed"
 OM_REL="services/dts-openmetadata/ingestion/run-dbt-ingestion.sh"
 OM_CONFIG_REL="services/dts-openmetadata/ingestion/dbt.yml"
 RUNTIME_REL="services/dts-airflow/extra/dts_runtime/dbt_task_factory.py"
-NEW_REL="services/dts-airflow/dags/dts_release_build_postgres_primary.py"
+NEW_REL="services/dts-airflow/extra/dts_runtime/new_support.py"
 SITE_REL="services/dts-airflow/config/site.cfg"
 mkdir -p "${PACKAGE_ROOT}/images" "${EXTRA_DIR}" \
   "$(dirname "${SOURCE_ROOT}/${RUNTIME_REL}")" "$(dirname "${TARGET_DIR}/${RUNTIME_REL}")" \
@@ -77,6 +88,16 @@ if dts_preflight_runtime_paths "${SOURCE_ROOT}" "${TARGET_DIR}"; then exit 1; fi
 rm "${TARGET_DIR}/${RUNTIME_REL}"
 mv "${TMP_DIR}/saved-old.py" "${TARGET_DIR}/${RUNTIME_REL}"
 
+# Even if a package contains a generated DAG/site macro, an existing site's
+# business file remains authoritative and is never overwritten by runtime sync.
+for relative in services/dts-airflow/dags/dts_release_build_site.py services/dts-dbt/macros/site.sql services/dts-dbt/dbt_model/models/stg/site.sql; do
+  mkdir -p "$(dirname "${SOURCE_ROOT}/${relative}")" "$(dirname "${TARGET_DIR}/${relative}")"
+  printf 'package business\n' > "${SOURCE_ROOT}/${relative}"
+  printf 'site business\n' > "${TARGET_DIR}/${relative}"
+done
+# Refresh the verified package manifest for the added fixture files.
+python3 "${REPO_ROOT}/builds/write-release-metadata.py" --root "${PACKAGE_ROOT}" --metadata-dir extra --revision 0123456789abcdef
+
 # Real file synchronization/rollback, with no Docker invocation.
 UPGRADE_TIMESTAMP=fixture
 upgrade_init_logs "${TARGET_DIR}" "${UPGRADE_TIMESTAMP}"
@@ -87,6 +108,8 @@ cmp "${SOURCE_ROOT}/${RUNTIME_REL}" "${TARGET_DIR}/${RUNTIME_REL}"
 cmp "${SOURCE_ROOT}/${OM_REL}" "${TARGET_DIR}/${OM_REL}"
 cmp "${SOURCE_ROOT}/${OM_CONFIG_REL}" "${TARGET_DIR}/${OM_CONFIG_REL}"
 grep -Fq 'site config' "${TARGET_DIR}/${SITE_REL}"
+grep -Fq 'site business' "${TARGET_DIR}/services/dts-airflow/dags/dts_release_build_site.py"
+grep -Fq 'site business' "${TARGET_DIR}/services/dts-dbt/macros/site.sql"
 test -f "${TARGET_DIR}/${NEW_REL}"
 dts_verify_package_files "${SOURCE_ROOT}" "${EXTRA_DIR}"
 upgrade_restore_backed_up_files "${TARGET_DIR}" "${UPGRADE_BACKUP_DIR}" "${UPGRADE_BACKUP_DIR}/rollback-manifest.json"
@@ -95,6 +118,8 @@ grep -Fq "old template" "${TARGET_DIR}/${OM_CONFIG_REL}"
 grep -Fq 'old factory' "${TARGET_DIR}/${RUNTIME_REL}"
 test ! -e "${TARGET_DIR}/${NEW_REL}"
 grep -Fq 'site config' "${TARGET_DIR}/${SITE_REL}"
+grep -Fq 'site business' "${TARGET_DIR}/services/dts-airflow/dags/dts_release_build_site.py"
+grep -Fq 'site business' "${TARGET_DIR}/services/dts-dbt/macros/site.sql"
 # An unchanged file must not retain unreadable permissions after synchronization.
 cp "${SOURCE_ROOT}/${RUNTIME_REL}" "${TARGET_DIR}/${RUNTIME_REL}"
 chmod 700 "${TARGET_DIR}/services/dts-airflow/extra" "$(dirname "${TARGET_DIR}/${RUNTIME_REL}")"

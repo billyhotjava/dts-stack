@@ -178,14 +178,16 @@ stop_run() {
 build_run() {
   dbt_action=$1
   shift
-  [ "$#" -eq 5 ] \
-    || fail DBT_MANAGED_ARGUMENTS_INVALID 'build requires run, bundle, target, selector and profile root'
+  [ "$#" -eq 6 ] \
+    || fail DBT_MANAGED_ARGUMENTS_INVALID 'build requires lease, bundle, target, selector, profile root and run group'
   run_id=$1
   bundle_checksum=$2
   target_name=$3
   selector=$4
   supplied_profile_root=$5
+  group_id=$6
 
+  require_uuid "$group_id"
   require_uuid "$run_id"
   require_checksum "$bundle_checksum"
   require_target "$target_name"
@@ -226,7 +228,8 @@ build_run() {
     [ -d "$STATE_ROOT" ] && [ ! -L "$STATE_ROOT" ] \
       || fail DBT_MANAGED_STATE_INVALID 'Managed run state root is invalid'
   else
-    mkdir -m 0700 "$STATE_ROOT"
+    mkdir -m 0700 "$STATE_ROOT" \
+      || fail DBT_MANAGED_STATE_INVALID 'Unable to create managed run state root'
   fi
   state_dir="$STATE_ROOT/$run_id"
   if [ -e "$state_dir" ] || [ -L "$state_dir" ]; then
@@ -241,24 +244,36 @@ build_run() {
     fi
     cleanup_state
   fi
-  mkdir -m 0700 "$state_dir"
+  mkdir -m 0700 "$state_dir" \
+    || fail DBT_MANAGED_STATE_INVALID 'Unable to create managed run state'
+  run_output_root="$PROJECT_ROOT/.dts-run-artifacts"
+  run_output_dir="$run_output_root/$group_id"
+  [ ! -L "$run_output_root" ] && [ ! -L "$run_output_dir" ] && [ ! -L "$run_output_dir/logs" ] \
+    || fail DBT_MANAGED_OUTPUT_INVALID 'Managed run output path is invalid'
+  mkdir -p -m 0700 "$run_output_dir" \
+    || fail DBT_MANAGED_OUTPUT_UNAVAILABLE 'Unable to create managed run output directory'
+  # A retried run may keep its Airflow attempt logs, but must never reuse old dbt results.
+  rm -rf -- "$run_output_dir/target" \
+    || fail DBT_MANAGED_OUTPUT_UNAVAILABLE 'Unable to clear previous run results'
   child_pid=''
   trap 'cleanup_execution' EXIT
   trap 'if [ -n "$child_pid" ]; then kill -TERM -- "-$child_pid" 2>/dev/null || true; fi' HUP INT TERM
 
   if [ "$dbt_action" = run-empty ]; then
-    DBT_LOG_PATH="$project_dir/logs" \
+    DBT_LOG_PATH="$run_output_dir/logs" \
       setsid flock -x "$STATE_ROOT/executor.lock" dbt run \
         --empty \
         --full-refresh \
         --project-dir "$project_dir" \
+        --target-path "$run_output_dir/target" \
         --profiles-dir "$profile_dir" \
         --target "$target_name" \
         --select "$selector" &
   else
-    DBT_LOG_PATH="$project_dir/logs" \
+    DBT_LOG_PATH="$run_output_dir/logs" \
       setsid flock -x "$STATE_ROOT/executor.lock" dbt build \
         --project-dir "$project_dir" \
+        --target-path "$run_output_dir/target" \
         --profiles-dir "$profile_dir" \
         --target "$target_name" \
         --select "$selector" &

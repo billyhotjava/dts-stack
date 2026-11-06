@@ -24,6 +24,21 @@ import org.junit.jupiter.api.io.TempDir;
 class DbtScopedProjectServiceTest {
 
     @Test
+    void runArtifactsHaveAnIdentityIndependentOfTheInputBundle() {
+        UUID first = UUID.fromString("10000000-0000-4000-8000-000000000001");
+        UUID second = UUID.fromString("10000000-0000-4000-8000-000000000002");
+        assertThat(service.resolveRunArtifactDirectory(first)).isEqualTo(workspace.resolve(".dts-run-artifacts").resolve(first.toString()));
+        assertThat(service.resolveRunArtifactDirectory(first)).isNotEqualTo(service.resolveRunArtifactDirectory(second));
+    }
+
+    @Test
+    void runArtifactsCannotEscapeThroughASymbolicLink() throws Exception {
+        Files.createSymbolicLink(workspace.resolve(".dts-run-artifacts"), workspace.resolve("models"));
+        assertThatThrownBy(() -> service.resolveRunArtifactDirectory(UUID.randomUUID()))
+            .isInstanceOf(DbtScopedProjectService.ScopedProjectException.class);
+    }
+
+    @Test
     void constructorDoesNotDependOnLegacyModelingSqlRepository() {
         assertThat(DbtScopedProjectService.class.getDeclaredConstructors())
             .flatExtracting(constructor -> Arrays.asList(constructor.getParameterTypes()))

@@ -65,6 +65,10 @@ cp "${REPO_ROOT}/services/dts-dbt/packages.yml" "${REPO_ROOT}/services/dts-dbt/d
   "${TEST_REPO}/services/dts-dbt/"
 cp -R "${REPO_ROOT}/services/dts-dbt/dbt_packages" "${TEST_REPO}/services/dts-dbt/dbt_packages"
 
+printf 'product macro\n' > "${TEST_REPO}/services/dts-dbt/macros/parse_date_safe.sql"
+printf 'business macro\n' > "${TEST_REPO}/services/dts-dbt/macros/site_private.sql"
+printf 'private profile\n' > "${TEST_REPO}/services/dts-dbt/profiles/site-custom.yml"
+
 cat > "${TEST_REPO}/init.sh" <<'EOF_FILE'
 #!/usr/bin/env bash
 EOF_FILE
@@ -319,6 +323,9 @@ assert manifest['imagesIncluded'] is False
 PY
 (cd "${PACKAGE_EXTRACT}" && sha256sum -c extra/files-checksums.txt >/dev/null)
 test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-airflow/dags/dts_release_build_postgres_primary.py"
+test -f "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/macros/parse_date_safe.sql"
+test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/macros/site_private.sql"
+test ! -e "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/profiles/site-custom.yml"
 cmp "${REPO_ROOT}/services/dts-dbt/run-model-build.sh" \
   "${PACKAGE_EXTRACT}/dts-stack/services/dts-dbt/run-model-build.sh"
 mv "${TEST_REPO}/services/dts-dbt/run-model-build.sh" "${TMP_DIR}/run-model-build.sh"

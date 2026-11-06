@@ -138,6 +138,19 @@ public class DbtScopedProjectService {
         }
     }
 
+    /** Mutable execution evidence has a run identity, never the immutable input bundle's identity. */
+    public Path resolveRunArtifactDirectory(UUID groupId) {
+        Objects.requireNonNull(groupId, "run group is required");
+        Path workspace = resolveWorkspaceDir();
+        Path root = workspace.resolve(".dts-run-artifacts").normalize();
+        Path run = root.resolve(groupId.toString()).normalize();
+        if (Files.isSymbolicLink(root) || Files.isSymbolicLink(run)) {
+            throw new ScopedProjectException("MATERIALIZATION_RUN_ARTIFACT_PATH_INVALID", "Run artifact path is invalid");
+        }
+        ensureInside(root, run);
+        return run;
+    }
+
     /** Normalized {@code source.table} identities that the deployed dbt workspace defines. */
     public Set<String> workspaceSourceDefinitions() {
         Path workspaceDir = resolveWorkspaceDir();

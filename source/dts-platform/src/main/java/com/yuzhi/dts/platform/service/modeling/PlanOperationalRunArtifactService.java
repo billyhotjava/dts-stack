@@ -142,9 +142,8 @@ public class PlanOperationalRunArtifactService {
             );
         }
         try {
-            Path project = scopedProjects.verifyCandidateProject(
-                scope.projectBundleChecksum()
-            );
+            scopedProjects.verifyCandidateProject(scope.projectBundleChecksum());
+            Path project = scopedProjects.resolveRunArtifactDirectory(groupId);
             JsonNode manifest = readArtifact(project, "manifest.json");
             JsonNode results = readArtifact(project, "run_results.json");
             UUID invocationId = invocation(manifest, results);
@@ -225,6 +224,9 @@ public class PlanOperationalRunArtifactService {
             );
         }
         EvidenceScope scope = runs.loadEvidenceScope(groupId);
+        if (command.dbtFailure() != null && !command.dbtFailure().matches(groupId, scope.projectBundleChecksum())) {
+            throw failure("MODEL_DBT_RUN_IDENTITY_MISMATCH", "Process failure does not match the durable plan run", Kind.CONFLICT);
+        }
         Instant now = clock.instant();
         int count;
         if ("SUCCEEDED".equals(command.outcome())) {
@@ -232,7 +234,8 @@ public class PlanOperationalRunArtifactService {
         } else if ("FAILED".equals(command.outcome())) {
             count = runs.finalizeFailed(
                 groupId,
-                "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED",
+                command.dbtFailure() != null && command.dbtFailure().errorCode() != null
+                    ? command.dbtFailure().errorCode() : "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED",
                 now
             );
         } else {

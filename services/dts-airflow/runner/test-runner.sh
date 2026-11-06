@@ -60,3 +60,7 @@ java \
   -Drunner.classes="${MAIN_CLASSES}" \
   -cp "${MAIN_CLASSES}:${TEST_CLASSES}" \
   com.yuzhi.dts.addax.AddaxEnvRunnerTest
+
+java \
+  -cp "${MAIN_CLASSES}:${TEST_CLASSES}" \
+  com.yuzhi.dts.addax.AddaxOutputRedactionTest

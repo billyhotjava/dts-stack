@@ -69,6 +69,7 @@ class PlanOperationalRunArtifactServiceTest {
     void setUp() {
         runs = mock(PlanOperationalRunRepository.class);
         scopedProjects = mock(DbtScopedProjectService.class);
+        when(scopedProjects.resolveRunArtifactDirectory(GROUP_ID)).thenReturn(project);
         inspector = mock(PhysicalRelationInspector.class);
         PhysicalRelationInspectorRegistry inspectors = mock(
             PhysicalRelationInspectorRegistry.class
@@ -110,6 +111,32 @@ class PlanOperationalRunArtifactServiceTest {
         when(runs.markDbtSucceeded(GROUP_ID, INVOCATION_ID, NOW))
             .thenReturn(1);
         when(runs.markRelationsVerified(GROUP_ID, NOW)).thenReturn(1);
+    }
+
+    @Test
+    void operationalRunCannotReuseAnEarlierBundleTarget() throws Exception {
+        writeRuntimeArtifacts();
+        Path emptyRun = Files.createDirectory(project.resolve("separate-current-run"));
+        when(scopedProjects.resolveRunArtifactDirectory(GROUP_ID)).thenReturn(emptyRun);
+        assertThatThrownBy(() -> service.syncAndProbe(GROUP_ID, new SyncProbeCommand("OPERATIONAL_RUN", BUNDLE_CHECKSUM)))
+            .isInstanceOf(PlanExecutionException.class);
+        org.mockito.Mockito.verify(runs, org.mockito.Mockito.never()).markDbtSucceeded(any(), any(), any());
+    }
+
+    @Test
+    void operationalFailureKeepsTheOriginalProcessCode() {
+        var receipt = new ModelMaterializationRunArtifactService.DbtProcessFailure(GROUP_ID, BUNDLE_CHECKSUM, 64, "DBT_RUNTIME_VERIFIER_UNAVAILABLE");
+        when(runs.finalizeFailed(GROUP_ID, "DBT_RUNTIME_VERIFIER_UNAVAILABLE", NOW)).thenReturn(1);
+        service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt));
+        verify(runs).finalizeFailed(GROUP_ID, "DBT_RUNTIME_VERIFIER_UNAVAILABLE", NOW);
+    }
+
+    @Test
+    void operationalFailureRejectsAnotherRunIdentity() {
+        var receipt = new ModelMaterializationRunArtifactService.DbtProcessFailure(UUID.randomUUID(), BUNDLE_CHECKSUM, 64, "DBT_RUNTIME_VERIFIER_UNAVAILABLE");
+        assertThatThrownBy(() -> service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt)))
+            .isInstanceOf(PlanExecutionException.class);
+        org.mockito.Mockito.verify(runs, org.mockito.Mockito.never()).finalizeFailed(any(), any(), any());
     }
 
     @Test

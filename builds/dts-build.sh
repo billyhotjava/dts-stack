@@ -780,7 +780,6 @@ create_temp_context_from_repo_paths() {
 locate_addax_runner_jar() {
   local candidates=(
     "${REPO_ROOT}/services/dts-airflow/runner/build/addax-env-runner.jar"
-    "${REPO_ROOT}/services/dts-airflow/dags/addax-env-runner.jar"
     "${REPO_ROOT}/services/dts-airflow/runner/target/addax-env-runner.jar"
   )
   local candidate
@@ -1377,8 +1376,6 @@ pack_deployment() {
     "services/dts-airflow/plugins"
     "services/dts-airflow/extra"
     "services/dts-analytics"
-    "services/dts-dbt/macros"
-    "services/dts-dbt/profiles"
     "services/dts-elasticsearch"
     "services/dts-keycloak"
     "services/dts-minio-init"
@@ -1417,6 +1414,19 @@ pack_deployment() {
       cp -r "${REPO_ROOT}/${dir}" "${pack_dir}/$(dirname "${dir}")/"
       echo "[dts-build]   + ${dir}/"
     fi
+  done
+
+  # Business macros and local profiles never cross the release boundary.
+  mkdir -p "${pack_dir}/services/dts-dbt/macros" "${pack_dir}/services/dts-dbt/profiles"
+  if [[ -f "${REPO_ROOT}/services/dts-dbt/profiles/profiles.example.yml" ]]; then
+    cp -- "${REPO_ROOT}/services/dts-dbt/profiles/profiles.example.yml" "${pack_dir}/services/dts-dbt/profiles/"
+  fi
+  local public_macro macro_rel
+  for public_macro in "${REPO_ROOT}/services/dts-dbt/macros/"*.sql; do
+    [[ -f "${public_macro}" ]] || continue
+    macro_rel="${public_macro#${REPO_ROOT}/}"
+    dts_managed_runtime_file "${macro_rel}" || continue
+    cp -- "${public_macro}" "${pack_dir}/${macro_rel}"
   done
 
   # Local dbt profiles may contain warehouse credentials. Canonical

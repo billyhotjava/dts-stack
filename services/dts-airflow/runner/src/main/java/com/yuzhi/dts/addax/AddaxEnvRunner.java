@@ -1,6 +1,8 @@
 package com.yuzhi.dts.addax;
 
 import java.io.IOException;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -8,6 +10,8 @@ import java.nio.file.Path;
 import java.nio.file.attribute.PosixFilePermission;
 import java.security.GeneralSecurityException;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.Locale;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -235,16 +239,40 @@ public final class AddaxEnvRunner {
         }
     }
 
-    private static int runAddax(Path tempFile, Map<String, String> env, PrintStream err) throws InterruptedException {
+    private static final Pattern LOG_SECRET = Pattern.compile("(?i)(\\b[A-Za-z0-9_-]*(?:password|passwd|secret|token|api[_-]?key)[A-Za-z0-9_-]*[\"']?\\s*[=:]\\s*)(\"(?:\\\\.|[^\"\\\\])*\"|'(?:\\\\.|[^'\\\\])*'|[^\\s,}]+)");
+    private static final Pattern LOG_URI_CREDENTIALS = Pattern.compile("([A-Za-z][A-Za-z0-9+.-]*://)[^/\\s:@]+:[^/@\\s]+@");
+    private static final Pattern LOG_AUTHORIZATION = Pattern.compile("(?i)(authorization[\"']?\\s*[=:]\\s*)(\"[^\"]*\"|[^,}\\r\\n]+)");
+
+    private static int runAddax(Path tempFile, Map<String, String> env, PrintStream err) throws InterruptedException, IOException {
         String addaxBin = env.getOrDefault("ADDAX_BIN", DEFAULT_ADDAX_BIN);
         ProcessBuilder pb = new ProcessBuilder(addaxBin, tempFile.toString());
-        pb.inheritIO();
+        pb.redirectErrorStream(true);
+        Process process;
         try {
-            Process process = pb.start();
-            return process.waitFor();
+            process = pb.start();
         } catch (IOException ex) {
-            err.println("ERROR: failed to execute Addax binary: " + addaxBin + " (" + ex.getMessage() + ")");
+            err.println("ERROR: failed to execute Addax binary: " + addaxBin);
             return EX_COMMAND_NOT_FOUND;
+        }
+        List<String> secretValues = env.entrySet().stream()
+            .filter(entry -> entry.getKey().toUpperCase(Locale.ROOT).matches(".*(PASSWORD|PASSWD|SECRET|TOKEN|ENCRYPTION_KEY).*") && !entry.getValue().isEmpty())
+            .map(Map.Entry::getValue).distinct().sorted(Comparator.comparingInt(String::length).reversed()).toList();
+        // Drain both streams into the existing DockerOperator/Airflow task log.
+        // Never put decrypted job contents into a persistent intermediary log.
+        try (BufferedReader output = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = output.readLine()) != null) {
+                for (String secret : secretValues) line = line.replace(secret, "***");
+                line = LOG_SECRET.matcher(line).replaceAll("$1***");
+                line = LOG_URI_CREDENTIALS.matcher(line).replaceAll("$1***:***@");
+                line = LOG_AUTHORIZATION.matcher(line).replaceAll("$1***");
+                err.println("addax | " + (line.length() > 8192 ? line.substring(0, 8192) + " ...(truncated)" : line));
+            }
+            int exitCode = process.waitFor();
+            err.println("event=addax_process_finished exit_code=" + exitCode);
+            return exitCode;
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
         }
     }
 

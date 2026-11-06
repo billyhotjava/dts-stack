@@ -1,15 +1,27 @@
 #!/usr/bin/env bash
 
 # Shared by both offline upgraders; no Python or network access required.
+# Reserved product macros; imported/site macros are business-owned even in macros/.
+# Two macros are bootstrapped by DbtConfigService and have the same ownership.
+dts_public_dbt_macro() {
+  case "$1" in
+    get_custom_schema.sql|dts_schema_only.sql|dts_structure_create.sql|dts_empty_ref.sql|ensure_date_helpers.sql|parse_date_safe.sql|parse_numeric_safe.sql|nullif_placeholder.sql|truncate_relation.sql|dts_unique_combination.sql) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 dts_managed_runtime_file() {
   case "$1" in
     */data/*|*/config/*|*/profiles/*|*/tests/*|*/__pycache__/*|*.pyc) return 1 ;;
     bin/*|init.sh|start.sh|stop.sh|imgversion*.conf) return 0 ;;
     services/dts-airflow/extra/*.py|services/dts-airflow/extra/*.sh|services/dts-airflow/extra/*.j2|services/dts-airflow/extra/*.html|services/dts-airflow/plugins/*.py) return 0 ;;
-    services/dts-airflow/dags/dts_release_build_*.py) return 0 ;;
-    services/dts-dbt/*.sh|services/dts-dbt/macros/*.sql) return 0 ;;
+    # All DAGs are generated from platform/ingestion records, including release DAGs.
+    services/dts-airflow/dags/*|services/dts-dbt/.dts-scoped-runs/*|services/dts-dbt/.dts-run-artifacts/*|services/dts-dbt/models/*|services/dts-dbt/target/*|services/dts-dbt/logs/*|services/dts-dbt/seeds/*) return 1 ;;
+    services/dts-dbt/macros/*)
+      [[ "${1%/*}" == services/dts-dbt/macros ]] && dts_public_dbt_macro "${1##*/}" ;;
+    services/dts-dbt/run-model-build.sh|services/dts-dbt/run-tests.sh) return 0 ;;
     services/dts-openmetadata/ingestion/run-dbt-ingestion.sh|services/dts-openmetadata/ingestion/dbt.yml) return 0 ;;
-    services/dts-dbt/dbt_project.yml|services/dts-dbt/dbt_model/models/*) return 0 ;;
+    services/dts-dbt/dbt_project.yml) return 0 ;;
     services/dts-dbt/packages.yml|services/dts-dbt/dbt_packages.sha256|services/dts-dbt/dbt_packages/*) return 0 ;;
     *) return 1 ;;
   esac

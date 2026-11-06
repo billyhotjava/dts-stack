@@ -191,10 +191,8 @@ public class ModelMaterializationRunArtifactService {
                     groupId
                 );
             requireCandidateIdentity(group, scope);
-            Path project =
-                scopedProjects.verifyCandidateProject(
-                    command.projectBundleChecksum()
-                );
+            scopedProjects.verifyCandidateProject(command.projectBundleChecksum());
+            Path project = scopedProjects.resolveRunArtifactDirectory(groupId);
             JsonNode manifest = readArtifact(
                 project,
                 "manifest.json"
@@ -409,6 +407,9 @@ public class ModelMaterializationRunArtifactService {
         }
         RunGroupRecord group = requireGroup(groupId);
         rejectPersistedAvailabilityStale(group);
+        if (command.dbtFailure() != null && !command.dbtFailure().matches(groupId, group.scopedBundleChecksum())) {
+            throw failure("MODEL_DBT_RUN_IDENTITY_MISMATCH", "Process failure does not match the durable run group");
+        }
         String outcome = required(
             command.outcome(),
             "outcome"
@@ -492,8 +493,14 @@ public class ModelMaterializationRunArtifactService {
                 throw stable;
             }
         } else if ("FAILED".equals(outcome)) {
-            String errorCode = group.lastErrorCode() == null || group.lastErrorCode().isBlank()
-                ? "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED" : group.lastErrorCode();
+            String errorCode = command.dbtFailure() != null && command.dbtFailure().errorCode() != null
+                ? command.dbtFailure().errorCode()
+                : group.lastErrorCode() == null || group.lastErrorCode().isBlank()
+                    ? "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED" : group.lastErrorCode();
+            if (command.dbtFailure() != null) {
+                LOG.warn("event=dbt_process_failed run_group={} exit_code={} error_code={}",
+                    groupId, command.dbtFailure().exitCode(), errorCode);
+            }
             modelCount = transactions.execute(status -> {
                 int failed = runs.finalizeFailed(
                     groupId,
@@ -1452,7 +1459,28 @@ public class ModelMaterializationRunArtifactService {
         String projectBundleChecksum
     ) {}
 
-    public record FinalizeCommand(String outcome) {}
+    public record FinalizeCommand(String outcome, DbtProcessFailure dbtFailure) {
+        public FinalizeCommand(String outcome) { this(outcome, null); }
+        public FinalizeCommand {
+            if (dbtFailure != null && !"FAILED".equals(outcome)) {
+                throw new IllegalArgumentException("Process failure requires FAILED outcome");
+            }
+        }
+    }
+
+    /** Credential-free process receipt, bound to a durable run and its immutable project. */
+    public record DbtProcessFailure(UUID pipelineRunGroupId, String projectBundleChecksum, int exitCode, String errorCode) {
+        public DbtProcessFailure {
+            if (pipelineRunGroupId == null || projectBundleChecksum == null ||
+                !projectBundleChecksum.matches("[0-9a-f]{64}") || exitCode == 0 || exitCode < -255 || exitCode > 255 ||
+                (errorCode != null && !errorCode.matches("(?:DBT_|MODEL_|MATERIALIZATION_)[A-Z0-9_]{1,64}"))) {
+                throw new IllegalArgumentException("Invalid dbt process failure receipt");
+            }
+        }
+        public boolean matches(UUID groupId, String checksum) {
+            return pipelineRunGroupId.equals(groupId) && projectBundleChecksum.equals(checksum);
+        }
+    }
 
     public record RunArtifactView(
         UUID pipelineRunGroupId,

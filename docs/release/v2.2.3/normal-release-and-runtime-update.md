@@ -96,12 +96,15 @@ cd /srv/dts/releases/release-002/dts-stack
 
 ## 4. 本次物化修复涉及哪些 Airflow 文件
 
+> 2026-11-06 运行边界复核补充：下面关于历史“静态构建 DAG”的人工复制说明不再适用于新版运行边界。`dags/` 中的文件均按业务生成快照保留，不能从包覆盖已有 DAG。新增的 run group 产物目录与启动参数要求同时交付平台、Airflow 工厂和 dbt 启动脚本。参见 [运行文件与业务文件复核](../../../worklog/v2.2.3/archi/addax-dbt-airflow-runtime-boundary-20261106.md)；新版本采用完整正式包升级流程。Addax 日志执行器的变更必须进入 Addax 镜像。
+
 `services/dts-airflow/extra` 在宿主机上，通过 Compose 只读挂载到容器的 `/opt/airflow/extra`。因此升级镜像之外，还需要更新宿主机文件并重新启动 Airflow 进程。
 
 | 相对运行目录的路径 | 本次操作 |
 | --- | --- |
 | `services/dts-airflow/extra/dts_runtime/dbt_task_factory.py` | 更新；本次修改补充平台接口失败时的错误码和关联 ID |
-| `services/dts-airflow/dags/dts_release_build_postgres_primary.py` | 确认与交付包一致；旧包缺失时补入，这是静态构建 DAG |
+| `services/dts-dbt/run-model-build.sh` | 与平台和 Airflow 工厂同版本更新，按 run group 写入执行产物 |
+| `services/dts-airflow/dags/*.py` | 保留业务生成快照；由平台生成，不能从包覆盖已有 DAG |
 
 按表更新产品文件，保留现场的 `config`、其他业务 DAG、连接配置和数据；测试文件不需要部署。本表针对已具备同版运行依赖的本次修复；更早版本跨版本升级应使用完整包内升级器，同步声明的 dbt 项目、宏和静态依赖。
 
@@ -111,10 +114,10 @@ cd /srv/dts/releases/release-002/dts-stack
 
 本节是第 3 节的替代方式，适用于已确认仅需本次修复、现场运行配置与交付包兼容的环境。先完成第 2 节全部校验，并核对第 3 节 `plan` 报告；如还存在其他运行依赖或配置变更，使用升级器完成更新。
 
-1. 暂停调度、等待任务结束，记录原镜像 ID 和标签；备份运行目录的 `.env`、`imgversion.conf` 及上表两个文件，记录原先不存在的文件。备份存入独立目录，例如 `/srv/dts/backups/release-002-before`。
+1. 暂停调度、等待任务结束，记录原镜像 ID 和标签；备份运行目录的 `.env`、`imgversion.conf` 及上表中需要更新的产品文件，记录原先不存在的文件。备份存入独立目录，例如 `/srv/dts/backups/release-002-before`。
 2. 使用现场原有 Compose 项目和配置，停止 `dts-platform`、`dts-platform-webapp`、`dts-airflow-scheduler`、`dts-airflow-webserver`、`dts-airflow-triggerer`，确认停止成功。
 3. 从已校验的新包 `images` 目录按清单执行 `docker load -i`，核对加载后的镜像 ID。把现场 `.env` 和 `imgversion.conf` 中对应的 `IMAGE_DTS_PLATFORM`、`IMAGE_DTS_PLATFORM_WEBAPP` 更新为包内声明的标签，保留其他现场参数。
-4. 从 `/srv/dts/releases/release-002/dts-stack/` 取出上表文件，按相对路径复制到 `/srv/dts/app/`。缺失目录先创建，保证 Airflow 进程可读；更新后用 `cmp` 或 SHA256 与包内文件逐一比对。文件来自正式包，不从开发目录或运行容器中取文件。
+4. 从 `/srv/dts/releases/release-002/dts-stack/` 取出上表标记为更新的宿主机产品文件，按相对路径复制到 `/srv/dts/app/`。缺失目录先创建，保证 Airflow 进程可读；更新后用 `cmp` 或 SHA256 与包内文件逐一比对。文件来自正式包，不从开发目录或运行容器中取文件。
 5. 使用原 Compose 项目重建相关容器。以下为本示例命令；若现场原命令包含 `-p`、`--env-file` 或额外 `-f`，须沿用：
 
 ```bash

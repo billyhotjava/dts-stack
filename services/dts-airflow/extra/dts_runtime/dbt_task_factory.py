@@ -108,9 +108,11 @@ _DBT_OUTPUT_DRAIN_TIMEOUT_SECONDS = 10.0
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]")
 _WRAPPER_FAILURE = re.compile(r'"status"\s*:\s*"FAILED"')
 _WRAPPER_FAILURE_CODE = re.compile(r'"code"\s*:\s*"([A-Z][A-Z0-9_]{2,63})"')
-_SECRET_ASSIGNMENT = re.compile(
-    r"(?i)\b(password|passwd|secret|token)(\s*[=:]\s*)(\"[^\"]*\"|'[^']*'|\S+)"
-)
+_SECRET_ASSIGNMENT = re.compile('(?i)(\\b[A-Za-z0-9_-]*(?:password|passwd|secret|token|api[_-]?key)[A-Za-z0-9_-]*["\']?\\s*[=:]\\s*)("(?:\\\\.|[^"\\\\])*"|\'(?:\\\\.|[^\'\\\\])*\'|[^\\s,}]+)')
+_URI_CREDENTIALS = re.compile(r"([A-Za-z][A-Za-z0-9+.-]*://)[^/\s:@]+:[^/@\s]+@")
+_AUTHORIZATION = re.compile(r"(?i)(authorization[\"']?\s*[=:]\s*)(\"[^\"]*\"|[^,}\r\n]+)")
+_DBT_FAILURE_XCOM_KEY = "dts_dbt_process_failure"
+_DBT_FAILURE_KEYS = frozenset({"pipelineRunGroupId", "projectBundleChecksum", "exitCode", "errorCode"})
 _DOCKER_ENGINE_TIMEOUT_SECONDS = 12.0
 _DOCKER_ENGINE_MAX_RESPONSE_BYTES = 64 * 1024
 _DBT_COMPOSE_SERVICE_LABEL = "dts-dbt"
@@ -177,7 +179,9 @@ class _DbtOutputRelay:
                     _DBT_OUTPUT_MAX_LINES,
                 )
             return
-        line = _SECRET_ASSIGNMENT.sub(r"\1\2***", line)
+        line = _SECRET_ASSIGNMENT.sub(r"\1***", line)
+        line = _URI_CREDENTIALS.sub(r"\1***:***@", line)
+        line = _AUTHORIZATION.sub(r"\1***", line)
         if len(line) > _DBT_OUTPUT_MAX_LINE_CHARS:
             line = line[:_DBT_OUTPUT_MAX_LINE_CHARS] + " ...(truncated)"
         LOG.info("dbt | %s", line)
@@ -402,6 +406,7 @@ def _build_docker_command(
         runtime["targetName"],
         runtime["selector"],
         str(profile_root),
+        runtime["pipelineRunGroupId"],
     ]
     return command
 
@@ -854,6 +859,25 @@ def _dbt_build_task(**context: Any) -> None:
         if relay is not None:
             relay.finish()
     except BaseException as failure:
+        if isinstance(failure, DbtBuildProcessError):
+            receipt = {
+                "pipelineRunGroupId": runtime["pipelineRunGroupId"],
+                "projectBundleChecksum": runtime["projectBundleChecksum"],
+                "exitCode": failure.returncode,
+                "errorCode": failure.failure_code,
+            }
+            LOG.error(
+                "event=dbt_process_failed run_group=%s bundle_checksum=%s "
+                "task_id=dbt_build exit_code=%s error_code=%s",
+                runtime["pipelineRunGroupId"], runtime["projectBundleChecksum"],
+                failure.returncode, failure.failure_code,
+            )
+            try:
+                context["ti"].xcom_push(key=_DBT_FAILURE_XCOM_KEY, value=receipt)
+            except Exception as receipt_failure:
+                # Task failure boundary: a secondary receipt-store failure must not replace
+                # the original process error in the Airflow task log/exception.
+                LOG.error("event=dbt_failure_receipt_unavailable error_type=%s", type(receipt_failure).__name__)
         cleanup_failures: list[str] = []
         try:
             _stop_dbt_execution(
@@ -889,6 +913,24 @@ def _dbt_build_task(**context: Any) -> None:
         raise
 
 
+def _read_dbt_failure(task_instance: Any, identity: dict[str, Any]) -> dict[str, Any] | None:
+    receipt = task_instance.xcom_pull(task_ids=_BUILD_TASK_ID, key=_DBT_FAILURE_XCOM_KEY)
+    if receipt is None:
+        return None
+    if not isinstance(receipt, dict) or set(receipt) != _DBT_FAILURE_KEYS:
+        raise ValueError("dbt failure receipt is invalid")
+    expected_checksum = identity.get("projectBundleChecksum", identity.get("bundleChecksum"))
+    if (receipt["pipelineRunGroupId"] != identity["pipelineRunGroupId"]
+            or receipt["projectBundleChecksum"] != expected_checksum):
+        raise ValueError("dbt failure receipt does not match this run")
+    code = receipt["errorCode"]
+    if code is not None and (not isinstance(code, str) or not re.fullmatch(r"(?:DBT_|MODEL_|MATERIALIZATION_)[A-Z0-9_]{1,64}", code)):
+        raise ValueError("dbt failure code is invalid")
+    if type(receipt["exitCode"]) is not int or not -255 <= receipt["exitCode"] <= 255 or receipt["exitCode"] == 0:
+        raise ValueError("dbt failure exit code is invalid")
+    return receipt
+
+
 def _sync_manifest_and_probe_task(**context: Any) -> None:
     # A failed dbt process can still produce authoritative per-model results.
     # If preparation failed, there is no runtime identity or artifact to collect.
@@ -896,6 +938,14 @@ def _sync_manifest_and_probe_task(**context: Any) -> None:
         from airflow.exceptions import AirflowSkipException
         raise AirflowSkipException("Runtime preparation did not produce artifacts")
     runtime = _runtime_from_xcom(context["ti"])
+    dag_run = context.get("dag_run")
+    build_task = dag_run.get_task_instance(task_id=_BUILD_TASK_ID) if dag_run is not None else None
+    if build_task is not None and str(build_task.state).lower() == "failed":
+        receipt = _read_dbt_failure(context["ti"], runtime)
+        if (receipt is None or receipt["exitCode"] in {20, 21, 64, 126, 127}
+                or (receipt["errorCode"] or "").startswith("DBT_RUNTIME_")):
+            from airflow.exceptions import AirflowSkipException
+            raise AirflowSkipException("dbt startup failed; preserve the process failure instead of reading stale artifacts")
     group_id = runtime["pipelineRunGroupId"]
     owner = (
         "materialization"
@@ -949,6 +999,11 @@ def _finalize_task(**context: Any) -> None:
                 _SYNC_TASK_ID,
             )
         )
+        payload = {"outcome": "SUCCEEDED" if succeeded else "FAILED"}
+        if states.get(_BUILD_TASK_ID) == "failed":
+            receipt = _read_dbt_failure(task_instance, identity)
+            if receipt is not None:
+                payload["dbtFailure"] = receipt
         _platform_request(
             (
                 "/api/internal/modeling/materialization/run-groups/"
@@ -957,7 +1012,7 @@ def _finalize_task(**context: Any) -> None:
                 "/api/internal/modeling/execution-bindings/run-groups/"
             )
             + f"{identity['pipelineRunGroupId']}/finalize",
-            payload={"outcome": "SUCCEEDED" if succeeded else "FAILED"},
+            payload=payload,
         )
     finally:
         if runtime is not None:

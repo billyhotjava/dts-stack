@@ -114,7 +114,7 @@ class ReleaseSyncTests(unittest.TestCase):
         dag = repo / 'services/dts-airflow/dags/dts_release_build_example.py'
         dag.parent.mkdir(parents=True)
         dag.write_text('# required generated static DAG\n')
-        macro = repo / 'services/dts-dbt/macros/example.sql'
+        macro = repo / 'services/dts-dbt/macros/parse_date_safe.sql'
         macro.parent.mkdir(parents=True)
         macro.write_text('-- required generated macro\n')
         (repo / 'services/dts-dbt/run-model-build.sh').write_text('# source-only helper\n')
@@ -132,7 +132,7 @@ class ReleaseSyncTests(unittest.TestCase):
         with patch.object(sync, 'output', side_effect=fake_output), patch.object(sync, 'image_info', return_value={
                 'tag': 'dts-platform:1.0.0', 'created': '2026-09-07T00:00:00Z'}):
             files, _, _ = sync.source_snapshot(repo)
-        self.assertIn(dag.relative_to(repo).as_posix(), files)
+        self.assertNotIn(dag.relative_to(repo).as_posix(), files)
         self.assertIn(macro.relative_to(repo).as_posix(), files)
         self.assertIn(vendored.relative_to(repo).as_posix(), files)
         self.assertIn('services/dts-dbt/packages.yml', files)
