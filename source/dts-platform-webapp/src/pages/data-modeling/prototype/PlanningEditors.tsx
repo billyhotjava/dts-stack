@@ -577,7 +577,6 @@ export function SubjectDomainForm({
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState("");
 	const codeInputRef = useRef<HTMLInputElement>(null);
-	const purposeInputRef = useRef<HTMLTextAreaElement>(null);
 
 	useEffect(() => {
 		let active = true;
@@ -602,11 +601,6 @@ export function SubjectDomainForm({
 	const save = async () => {
 		if (!editable) return setError("当前账号无主题域维护权限");
 		if (!code.trim() || !name.trim() || !martId) return setError("请补齐编码、名称和数据集市");
-		if (!purpose.trim()) {
-			setError("请填写用途说明");
-			purposeInputRef.current?.focus();
-			return;
-		}
 		const normalizedCode = code.trim().toUpperCase();
 		if (!editing && !/^[A-Z][A-Z0-9_]{1,63}$/.test(normalizedCode)) {
 			setError("主题域编码须为 2-64 位，以字母开头，仅使用字母、数字和下划线，例如 RISK_DOMAIN_V1_0。");
@@ -720,11 +714,11 @@ export function SubjectDomainForm({
 					</select>
 				</label>
 				<label className="dmx-form-field--wide">
-					<span className="required">用途说明</span>
+					<span>用途说明</span>
 					<textarea
 						disabled={!editable || busy}
 						onChange={(event) => setPurpose(event.target.value)}
-						ref={purposeInputRef}
+						placeholder="选填，可补充主题域的业务用途"
 						value={purpose}
 					/>
 				</label>

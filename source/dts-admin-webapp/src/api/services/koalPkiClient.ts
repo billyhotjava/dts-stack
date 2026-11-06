@@ -185,10 +185,13 @@ const RESULT_ERROR_MESSAGES: Record<number, string> = {
   0x0a000006: "无效的参数，请对照接口文档检查",
   0x0a00001c: "未发现证书：请在驱动工具中确认证书是否存在",
   0x0a000020: "缓冲区不足",
+  0x0a000023: "设备已移除，请检查 USB 连接后重试",
+  0x0d000001: "设备不存在，请确认驱动是否安装或重新插拔 key",
   0x0a000024: "密码错误，请重新输入。",
   0x0a000025: "PIN 锁死：错误次数过多，请使用驱动工具或调用 unlockPIN 解锁",
   0x0b000035: "容器不存在，请新建或更换已有容器名",
-  0x8010006c: "智能钥匙服务未就绪，请确认客户端驱动已启动后重试",
+  0x8010006b: "密码错误，请重新输入。",
+  0x8010006c: "密码已锁定，请联系管理员解锁后再登录。",
 };
 
 function parseJson(value?: string | null): any {
@@ -372,6 +375,7 @@ export class KoalMiddlewareClient {
     });
     const response: any = await this.thriftCall<any>(this.devClient, "verifyPIN", ticket, request);
     const code = Number(response?.errCode ?? 0);
+    if (normalizeErrCode(code) === 5) throw new Error("密码校验未通过，请检查密码长度和格式后重试。");
     if (code !== 0) throw new Error(mapKoalError(code, response?.jsonBody));
     if (isDebug()) { try { console.info("[pki] PIN verified for", { id: cert.id, devId: cert.devId, conName: cert.conName }); } catch {} }
     dbg("pki.pin.ok", { id: cert.id, devId: cert.devId, conName: cert.conName });

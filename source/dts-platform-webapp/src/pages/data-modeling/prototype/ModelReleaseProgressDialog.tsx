@@ -583,7 +583,9 @@ export function ModelReleaseProgressDialog({
 										发布单 v{candidate.version} ·{" "}
 										{candidate.reviewRequired === false && candidate.status === "REVIEW_PENDING"
 											? "待发布"
-											: statusLabel(candidate.status)}
+											: candidate.status === "APPROVED"
+												? "已审核，待发布"
+												: statusLabel(candidate.status)}
 										：{candidate.modelSpecIds.map(modelName).join("、")}
 										{candidate.waitingUpstreams?.length
 											? `（需先发布上游：${candidate.waitingUpstreams.map((upstream) => upstream.name).join("、")}）`

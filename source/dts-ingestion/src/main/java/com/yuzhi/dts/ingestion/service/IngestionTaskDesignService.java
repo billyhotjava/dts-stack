@@ -314,7 +314,17 @@ public class IngestionTaskDesignService {
             destinationConfig == null ? null : destinationConfig.path("targetDataSourceId").asText(null),
             syncMode, plannedSources, plannedTargets
         );
-        if (targetDatasetId == null && (qualityEnabled || StringUtils.hasText(policyRef) || !managedLanding)) {
+        JsonNode fileLanding = sourceConfig == null ? objectMapper.nullNode() : sourceConfig.path("_fileLanding");
+        String fileTarget = fileLanding.path("targetTable").asText(null);
+        String targetSourceId = destinationConfig == null ? null : destinationConfig.path("targetDataSourceId").asText(null);
+        boolean managedFileLanding = isFileSource(sourceType) && StringUtils.hasText(fileTarget)
+            && StringUtils.hasText(targetSourceId)
+            && ("create_new".equalsIgnoreCase(fileLanding.path("landingMode").asText())
+                || ("recreate_existing".equalsIgnoreCase(fileLanding.path("landingMode").asText())
+                    && fileLanding.path("recreateConfirmed").isBoolean() && fileLanding.path("recreateConfirmed").booleanValue()
+                    && fileTarget.equals(fileLanding.path("referenceTable").asText(null))
+                    && targetSourceId.equals(fileLanding.path("referenceDataSourceId").asText(null))));
+        if (targetDatasetId == null && (qualityEnabled || StringUtils.hasText(policyRef) || !(managedLanding || managedFileLanding))) {
             issues.add(issue("TARGET_ASSET_UNRESOLVED", "targetDatasetId", "请选择唯一的目标数据资产"));
         }
         requireText(issues, syncMode, "SYNC_MODE_REQUIRED", "syncMode", "同步模式不能为空");

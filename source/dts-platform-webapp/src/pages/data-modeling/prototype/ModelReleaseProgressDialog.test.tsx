@@ -751,3 +751,27 @@ it("identifies releases with the same version and confirms the complete rollback
 	await click("回滚（dws_patent_month等 2 个模型 · 发布单 v7）");
 	expect(api.rollback).toHaveBeenCalledExactlyOnceWith(PLAN, { id: second, version: 7 }, "idem-1", "从模型工作台构建");
 });
+
+it.each([true, false])("distinguishes approved from published and respects publish permission (%s)", async (canPublish) => {
+	api.progress.mockResolvedValue(progress({
+		primary: {
+			action: canPublish ? "PUBLISH" : "NONE",
+			label: "发布",
+			hint: canPublish ? "审核通过，可以发布" : "等待有发布职责的人员继续发布",
+			candidateId: RELEASE,
+			candidateVersion: 4,
+		},
+		models: [row(dwd, { structure: "READY", data: "TRIAL_PASSED", candidateId: RELEASE })],
+		candidates: [release({ status: "APPROVED", allowedActions: canPublish ? ["PUBLISH"] : [] })],
+	}));
+	await render(<ModelReleaseProgressDialog canMaintain mode="release" models={[dwd]} onClose={vi.fn()} />);
+	expect(text()).toContain("已审核，待发布");
+	expect(text()).not.toContain("· 已通过");
+	expect(button("发布")?.disabled).toBe(!canPublish);
+	if (canPublish) {
+		await click("发布");
+		expect(api.publishOrdered).toHaveBeenCalledTimes(1);
+	} else {
+		expect(api.publishOrdered).not.toHaveBeenCalled();
+	}
+});

@@ -73,6 +73,87 @@ class IngestionTaskDesignServiceTest {
     }
 
     @Test
+    void newManagedFileLandingDoesNotRequireAnAssetBeforeCatalogObservation() {
+        IngestionTaskDTO task = taskDto();
+        task.setSourceType("txtfilereader");
+        task.setSourceDataSourceId(null);
+        task.setTargetDatasetId(null);
+        task.setQualityPolicyRef(null);
+        task.setSourceConfig(objectMapper.createObjectNode().set("_fileLanding",
+            objectMapper.createObjectNode().put("landingMode", "create_new").put("targetTable", "ods_api_cost_center")));
+        when(taskQueryService.findOne(13L)).thenReturn(Optional.of(task));
+
+        IngestionTaskDesignDTO design = service.getDesign(13L);
+
+        assertThat(design.validation().issues()).isEmpty();
+        assertThat(design.validation().valid()).isTrue();
+        assertThat(design.destination().assetRef().datasetId()).isNull();
+        assertThat(design.postIngestionQuality().enabled()).isFalse();
+    }
+
+    @Test
+    void unresolvedFileTargetStillRequiresACompleteNewLandingPlan() {
+        IngestionTaskDTO task = taskDto();
+        task.setSourceType("txtfilereader");
+        task.setSourceDataSourceId(null);
+        task.setTargetDatasetId(null);
+        task.setQualityPolicyRef(null);
+        when(taskQueryService.findOne(13L)).thenReturn(Optional.of(task));
+
+        assertThat(service.getDesign(13L).validation().issues())
+            .extracting(IngestionTaskDesignDTO.ValidationIssue::code).contains("TARGET_ASSET_UNRESOLVED");
+
+        task.setSourceConfig(objectMapper.createObjectNode().set("_fileLanding",
+            objectMapper.createObjectNode().put("landingMode", "recreate_existing").put("targetTable", "ods_api_cost_center")));
+        assertThat(service.getDesign(13L).validation().issues())
+            .extracting(IngestionTaskDesignDTO.ValidationIssue::code).contains("TARGET_ASSET_UNRESOLVED");
+
+        task.setSourceConfig(objectMapper.createObjectNode().set("_fileLanding",
+            objectMapper.createObjectNode().put("landingMode", "create_new").put("targetTable", "ods_api_cost_center")));
+        task.setDestinationConfig(objectMapper.createObjectNode());
+        assertThat(service.getDesign(13L).validation().issues())
+            .extracting(IngestionTaskDesignDTO.ValidationIssue::code).contains("TARGET_ASSET_UNRESOLVED");
+    }
+
+    @Test
+    void confirmedFileRecreationCanPrecedeCatalogObservation() {
+        IngestionTaskDTO task = taskDto();
+        task.setSourceType("txtfilereader");
+        task.setSourceDataSourceId(null);
+        task.setTargetDatasetId(null);
+        task.setQualityPolicyRef(null);
+        String connection = task.getDestinationConfig().path("targetDataSourceId").asText();
+        task.setSourceConfig(objectMapper.createObjectNode().set("_fileLanding",
+            objectMapper.createObjectNode().put("landingMode", "recreate_existing")
+                .put("targetTable", "ods_api_cost_center").put("referenceTable", "ods_api_cost_center")
+                .put("referenceDataSourceId", connection).put("recreateConfirmed", true)));
+        when(taskQueryService.findOne(13L)).thenReturn(Optional.of(task));
+
+        assertThat(service.getDesign(13L).validation().valid()).isTrue();
+
+        ((com.fasterxml.jackson.databind.node.ObjectNode) task.getSourceConfig().path("_fileLanding"))
+            .put("recreateConfirmed", false);
+        assertThat(service.getDesign(13L).validation().issues())
+            .extracting(IngestionTaskDesignDTO.ValidationIssue::code).contains("TARGET_ASSET_UNRESOLVED");
+    }
+
+    @Test
+    void newManagedFileLandingDoesNotBypassQualityAssetRequirements() {
+        IngestionTaskDTO task = taskDto();
+        task.setSourceType("txtfilereader");
+        task.setSourceDataSourceId(null);
+        task.setTargetDatasetId(null);
+        task.setQualityPolicyRef("dataset:not-a-dataset-id");
+        task.setSourceConfig(objectMapper.createObjectNode().set("_fileLanding",
+            objectMapper.createObjectNode().put("landingMode", "create_new").put("targetTable", "ods_api_cost_center")));
+        when(taskQueryService.findOne(13L)).thenReturn(Optional.of(task));
+
+        assertThat(service.getDesign(13L).validation().issues())
+            .extracting(IngestionTaskDesignDTO.ValidationIssue::code)
+            .contains("TARGET_ASSET_UNRESOLVED");
+    }
+
+    @Test
     void designValidationAcceptsPersistedScheduleFormatsAndRejectsInvalidIntervals() {
         IngestionTaskDTO task = taskDto();
         when(taskQueryService.findOne(13L)).thenReturn(Optional.of(task));

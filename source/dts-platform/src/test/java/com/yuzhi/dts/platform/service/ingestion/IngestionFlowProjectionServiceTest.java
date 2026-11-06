@@ -213,6 +213,35 @@ class IngestionFlowProjectionServiceTest {
     }
 
     @Test
+    void confirmedFileRecreationCanPrecedeCatalogObservationButCannotBypassIdentityOrQualityChecks() {
+        String connection = "a0000000-0000-0000-0000-000000000001";
+        Map<String, Object> landing = new java.util.LinkedHashMap<>(Map.of(
+            "landingMode", "recreate_existing", "targetTable", "public.ods_patent_register",
+            "referenceTable", "public.ods_patent_register", "referenceDataSourceId", connection,
+            "recreateConfirmed", true
+        ));
+        Map<String, Object> design = new java.util.LinkedHashMap<>(Map.of(
+            "sourceType", "txtfilereader", "sourceConfig", Map.of("_fileLanding", landing),
+            "destinationConfig", Map.of("targetDataSourceId", connection)
+        ));
+        assertThat(service.validateDesignReferences(design, null).resolutionState()).isEqualTo("UNRESOLVED");
+        landing.put("recreateConfirmed", false);
+        assertThatThrownBy(() -> service.validateDesignReferences(design, null)).hasMessageContaining("TARGET_ASSET_UNRESOLVED");
+        landing.put("recreateConfirmed", true);
+        landing.put("referenceTable", "public.other_table");
+        assertThatThrownBy(() -> service.validateDesignReferences(design, null)).hasMessageContaining("TARGET_ASSET_UNRESOLVED");
+        landing.put("referenceTable", "public.ods_patent_register");
+        landing.put("referenceDataSourceId", "a0000000-0000-0000-0000-000000000002");
+        assertThatThrownBy(() -> service.validateDesignReferences(design, null)).hasMessageContaining("TARGET_ASSET_UNRESOLVED");
+        landing.put("referenceDataSourceId", connection);
+        design.put("postIngestionQualityEnabled", true);
+        assertThatThrownBy(() -> service.validateDesignReferences(design, null)).hasMessageContaining("TARGET_ASSET_UNRESOLVED");
+        design.put("postIngestionQualityEnabled", false);
+        design.put("targetDatasetId", "invalid-existing-reference");
+        assertThatThrownBy(() -> service.validateDesignReferences(design, null)).hasMessageContaining("TARGET_ASSET_UNRESOLVED");
+    }
+
+    @Test
     void designReferenceValidationRejectsNewManagedFileTargetWhenPostIngestionQualityIsEnabled() {
         Map<String, Object> design = Map.of(
             "sourceType", "txtfilereader",

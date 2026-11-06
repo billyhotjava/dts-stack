@@ -144,13 +144,24 @@ describe("subject domain code validation (S10DC-126)", () => {
 		await save();
 		expect(mocks.create).not.toHaveBeenCalled();
 	});
-	it("still requires a purpose without sending a request", async () => {
-		await render();
+	it("creates a subject domain without an optional purpose", async () => {
+		const onDone = await render();
 		await type("主题域编码", "risk_domain");
 		await type("主题域名称", "风险域");
 		await save();
-		expect(mocks.create).not.toHaveBeenCalled();
-		expect(container.querySelector('[role="alert"]')?.textContent).toBe("请填写用途说明");
-		expect(document.activeElement).toBe(input("用途说明"));
+		expect(mocks.create).toHaveBeenCalledWith(expect.objectContaining({
+			code: "RISK_DOMAIN", name: "风险域", purpose: undefined, martId: "mart-1",
+		}));
+		expect(container.querySelector('[role="alert"]')).toBeNull();
+		expect(onDone).toHaveBeenCalledWith("主题域已创建");
+	});
+	it("allows an existing purpose to be cleared", async () => {
+		const onDone = await render(fixture);
+		await type("用途说明", "   ");
+		await save();
+		expect(mocks.update).toHaveBeenCalledWith(fixture, {
+			name: fixture.name, purpose: undefined, martId: fixture.martId,
+		});
+		expect(onDone).toHaveBeenCalledWith("主题域已更新");
 	});
 });

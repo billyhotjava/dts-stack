@@ -422,7 +422,7 @@ describe("PlanningPage", () => {
 		expect(deleteButton.disabled).toBe(true);
 	});
 
-	it("prompts for an empty subject-domain purpose before sending an update", async () => {
+	it("allows an empty optional subject-domain purpose in an update", async () => {
 		mocks.listDataMarts.mockResolvedValue([
 			{ id: "mart-1", code: "PJM_ANALYTICS", name: "项目管理分析集市", status: "CURRENT" },
 		]);
@@ -455,11 +455,11 @@ describe("PlanningPage", () => {
 		) as HTMLButtonElement;
 		await act(async () => saveButton.click());
 
-		expect(purposeLabel?.querySelector(".required")?.textContent).toBe("用途说明");
-		expect(container.querySelector('[role="alert"]')?.textContent).toBe("请填写用途说明");
-		expect(document.activeElement).toBe(purpose);
-		expect(mocks.updateSubjectDomain).not.toHaveBeenCalled();
-		expect(onDone).not.toHaveBeenCalled();
+		expect(purposeLabel?.querySelector(".required")).toBeNull();
+		expect(container.querySelector('[role="alert"]')).toBeNull();
+		expect(mocks.updateSubjectDomain).toHaveBeenCalledWith(expect.objectContaining({ id: "subject-1" }),
+			expect.objectContaining({ purpose: undefined, martId: "mart-1" }));
+		expect(onDone).toHaveBeenCalledWith("主题域已更新");
 	});
 });
 

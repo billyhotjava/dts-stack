@@ -276,7 +276,9 @@ public class IngestionFlowProjectionService {
             sourceConfig = map(source.get("config"));
         }
         Map<String, Object> landing = map(sourceConfig.get("_fileLanding"));
-        if (!"create_new".equalsIgnoreCase(text(landing.get("landingMode"))) || !StringUtils.hasText(text(landing.get("targetTable")))) {
+        String landingMode = text(landing.get("landingMode"));
+        String targetTable = text(landing.get("targetTable"));
+        if (!StringUtils.hasText(targetTable)) {
             return false;
         }
 
@@ -284,7 +286,17 @@ public class IngestionFlowProjectionService {
         if (destinationConfig.isEmpty()) {
             destinationConfig = map(map(design.get("destination")).get("config"));
         }
-        return StringUtils.hasText(text(destinationConfig.get("targetDataSourceId")));
+        String targetSourceId = text(destinationConfig.get("targetDataSourceId"));
+        if (!StringUtils.hasText(targetSourceId)) {
+            return false;
+        }
+        // An explicitly confirmed recreation is also a physical landing plan;
+        // catalog observation need not have created its asset identity yet.
+        return "create_new".equalsIgnoreCase(landingMode)
+            || ("recreate_existing".equalsIgnoreCase(landingMode)
+                && Boolean.TRUE.equals(landing.get("recreateConfirmed"))
+                && targetTable.equals(text(landing.get("referenceTable")))
+                && targetSourceId.equals(text(landing.get("referenceDataSourceId"))));
     }
 
     private boolean isManagedDatabaseTarget(Map<String, Object> design) {

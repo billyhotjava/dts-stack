@@ -100,7 +100,8 @@ const RESULT_ERROR_MESSAGES: Record<number, string> = {
 	0x0d00000a: "应用名编码非 UTF-8，请使用 UTF-8 编码",
 	0x0d00000b: "容器名编码非 UTF-8，请使用 UTF-8 编码",
 	0x0d00000c: "秘钥为空",
-	0x8010006c: "智能钥匙服务未就绪，请确认客户端驱动已启动后重试",
+	0x8010006b: "密码错误，请重新输入。",
+	0x8010006c: "密码已锁定，请联系管理员解锁后再登录。",
 };
 
 let koalSdkPromise: Promise<void> | null = null;
@@ -562,6 +563,7 @@ export class KoalMiddlewareClient {
 		});
 		const response = await this.thriftCall<any>(this.devClient, "verifyPIN", ticket, request);
 		const code = Number(response?.errCode ?? 0);
+		if (normalizeErrCode(code) === 5) throw new Error("密码校验未通过，请检查密码长度和格式后重试。");
 		if (code !== 0) {
 			throw new Error(mapKoalError(code, response?.jsonBody));
 		}
