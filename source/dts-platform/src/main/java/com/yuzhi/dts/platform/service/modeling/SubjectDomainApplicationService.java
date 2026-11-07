@@ -219,7 +219,7 @@ public class SubjectDomainApplicationService {
 
     private View withChecksum(View view) {
         String checksum = hash(
-            List.of(
+            java.util.Arrays.asList(
                 view.code(),
                 view.name(),
                 view.purpose(),
