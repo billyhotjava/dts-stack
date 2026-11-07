@@ -901,3 +901,21 @@ describe("ModelWorkbenchCatalogList departments", () => {
 		expect(container.querySelector<HTMLInputElement>('input[aria-label="选择 日期维度表"]')?.disabled).toBe(true);
 	});
 });
+
+it("re-reads server rows after a model is removed from the refreshed context", async () => {
+    const props = {
+        busy: false, canMaintain: true, dimensions: [], domains: [], failureMessage: "",
+        models: [draftModel], onArchiveModel: vi.fn(), onCloneDimension: vi.fn(),
+        onChooseDimension: vi.fn(), onChooseModel: vi.fn(), onCreate: vi.fn(),
+        onGoToGraphDimension: vi.fn(), onGoToGraphModel: vi.fn(), onImport: vi.fn(),
+        onMaterialize: vi.fn(), onPublishVersion: vi.fn(), onRefresh: vi.fn(),
+        onRemoveDimension: vi.fn(), onRemoveModel: vi.fn(),
+    };
+    await act(async () => root.render(<ModelWorkbenchCatalogList {...props} />));
+    expect(container.textContent).toContain(draftModel.name);
+    apiMocks.listWorkbenchCatalogPage.mockResolvedValue({
+        content: [], totalElements: 0, page: 0, size: 10, totalPages: 0,
+    });
+    await act(async () => root.render(<ModelWorkbenchCatalogList {...props} models={[]} />));
+    expect(container.textContent).not.toContain(draftModel.name);
+});

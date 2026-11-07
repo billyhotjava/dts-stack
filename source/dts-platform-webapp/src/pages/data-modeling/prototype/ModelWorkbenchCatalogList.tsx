@@ -260,7 +260,7 @@ export function ModelWorkbenchCatalogList({
 		return () => {
 			active = false;
 		};
-	}, [domainFilter, layerFilter, page, pageSize, planFilter, query, scopePlanId, statusFilter, typeFilter, refreshKey]);
+	}, [domainFilter, layerFilter, page, pageSize, planFilter, query, scopePlanId, statusFilter, typeFilter, refreshKey, models, dimensions]);
 
 	const serverRows = useMemo<CatalogRow[]>(
 		() =>

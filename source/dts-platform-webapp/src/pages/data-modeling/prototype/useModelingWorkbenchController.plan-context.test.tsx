@@ -7,7 +7,7 @@ import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Con
 import type { WarehousePlanSourceBindingView } from "@/api/warehousePlanApi";
 import type { ModelWorkbenchContext } from "./services/modelWorkbenchService";
 
-const mocks = vi.hoisted(() => ({ loadContext: vi.fn(), loadDraft: vi.fn(), sources: vi.fn() }));
+const mocks = vi.hoisted(() => ({ loadContext: vi.fn(), loadDraft: vi.fn(), sources: vi.fn(), catalogReload: null as (() => Promise<void>) | null }));
 vi.mock("./services/modelWorkbenchService", async (original) => ({
 	...(await original<typeof import("./services/modelWorkbenchService")>()),
 	loadModelWorkbenchContext: mocks.loadContext,
@@ -25,7 +25,10 @@ vi.mock("./useDataModelingMenuGrant", () => ({ useDataModelingMenuGrant: () => t
 vi.mock("./useModelDeliveryStatus", () => ({ useModelDeliveryStatus: () => ({ data: null, loading: false }) }));
 vi.mock("./useModelAuthoringSession", () => ({ useModelAuthoringSession: () => ({}) }));
 vi.mock("./useConceptDimensionWorkflow", () => ({ useConceptDimensionWorkflow: () => ({}) }));
-vi.mock("./useCatalogActions", () => ({ useCatalogActions: () => ({}) }));
+vi.mock("./useCatalogActions", () => ({ useCatalogActions: (options: { reload: () => Promise<void> }) => {
+    mocks.catalogReload = options.reload;
+    return {};
+} }));
 
 import { emptyModelDraft } from "./services/modelWorkbenchService";
 import { useModelingWorkbenchController } from "./useModelingWorkbenchController";
@@ -228,4 +231,31 @@ it("keeps the warning, candidates and dirty draft when source refresh still fail
 	expect(latest.context).toBe(context);
 	expect(latest.draft).toBe(dirtyDraft);
 	expect(latest.dirty).toBe(true);
+});
+
+it.each(["catalog mutation", "return to directory"])("reads fresh tab context after %s", async (trigger) => {
+    let cached: Promise<ModelWorkbenchContext> | null = null;
+    let activate!: (active: boolean) => void;
+    const scopeLoad = () => cached || (cached = mocks.loadContext());
+    const scopeInvalidate = () => { cached = null; };
+    function CachedTab() {
+        const [active, setActive] = useState(trigger === "catalog mutation");
+        activate = setActive;
+        const scope = {
+            active, params: new URLSearchParams(), setParams: vi.fn(),
+            openModel: vi.fn(), openDimension: vi.fn(), create: vi.fn(), directory: vi.fn(),
+            register: vi.fn(), unregister: vi.fn(), loadContext: scopeLoad, invalidateContext: scopeInvalidate,
+        } as unknown as WorkbenchTabScopeValue;
+        return <ModelWorkbenchTabScope.Provider value={scope}><Probe /></ModelWorkbenchTabScope.Provider>;
+    }
+    const router = createMemoryRouter([{ path: "/model", element: <CachedTab /> }], { initialEntries: ["/model"] });
+    await act(async () => root.render(<RouterProvider router={router} />));
+    expect(latest.context?.models).toContain(foreign);
+    mocks.loadContext.mockResolvedValue({ ...base, models: [another] });
+    if (trigger === "catalog mutation") await act(async () => mocks.catalogReload!());
+    else {
+        scopeInvalidate(); // the editor saved a change while the directory was hidden
+        await act(async () => activate(true));
+    }
+    expect(latest.context?.models).toEqual([another]);
 });

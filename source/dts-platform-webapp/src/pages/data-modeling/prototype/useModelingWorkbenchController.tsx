@@ -344,13 +344,16 @@ export function useModelingWorkbenchController() {
 		if (!unsavedChanges) discardConfirmedRef.current = false;
 	}, [unsavedChanges]);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: load reads the current route IDs through refs and must rerun on navigation.
+	const directoryActive = Boolean(
+		tabScope?.active && !requestedModelId && !requestedDimensionId && !searchParams.get("createKind"),
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reload the directory on activation without reloading mounted editors.
 	useEffect(() => {
 		void load();
 		return () => {
 			requestEpoch.current += 1;
 		};
-	}, [load, requestedModelId, requestedDimensionId, requestedRevision]);
+	}, [load, requestedModelId, requestedDimensionId, requestedRevision, directoryActive]);
 
 	useEffect(() => {
 		const activeModelId = selectedModelId;
@@ -518,6 +521,7 @@ export function useModelingWorkbenchController() {
 				models: context.models,
 				implementationCapabilities: context.implementationCapabilities,
 			});
+			tabScopeRef.current?.invalidateContext();
 			const projectedDraft = hydrateDefinitionInputs(
 				modelDraftFromView(saved.model, saved.implementation),
 				saved.definitionInputs || null,
@@ -649,6 +653,7 @@ export function useModelingWorkbenchController() {
 			navigate,
 			ownerId: ownerIdOf(userInfo),
 			reload: async () => {
+				tabScopeRef.current?.invalidateContext();
 				await load();
 			},
 			replaceDraft,
