@@ -685,7 +685,7 @@ class IngestionTaskServiceTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = { "target", "file", "fields", "metadata", "renamed" })
+    @org.junit.jupiter.params.provider.ValueSource(strings = { "target", "file", "fields", "metadata", "renamed", "length" })
     void managedFileDraftPreservesSealOnlyWhenSourceEvidenceIsUnchanged(String change) {
         IngestionTask active = createTestTaskEntity();
         active.setId(2L);
@@ -709,6 +709,7 @@ class IngestionTaskServiceTest {
         if ("metadata".equals(change)) ((ObjectNode) updated.path("_fileColumns").get(0))
             .put("type", "varchar").put("label", "QA label").put("description", "Target description").put("_odsMatched", true);
         if ("renamed".equals(change)) ((ObjectNode) updated.path("_fileColumns").get(0)).put("name", "different_id");
+        if ("length".equals(change)) ((ObjectNode) source.path("_fileColumns").get(0)).put("length", 500);
         IngestionTaskDTO incoming = createTestTaskDTO();
         incoming.setId(2L);
         incoming.setStatus("draft");
@@ -731,7 +732,7 @@ class IngestionTaskServiceTest {
 
         ArgumentCaptor<IngestionTask> draft = ArgumentCaptor.forClass(IngestionTask.class);
         verify(accessContractService).recordDraftRevision(draft.capture(), isNull(), anyBoolean());
-        if ("target".equals(change) || "metadata".equals(change)) {
+        if ("target".equals(change) || "metadata".equals(change) || "length".equals(change)) {
             assertThat(draft.getValue().getClassificationSeal()).isEqualTo(active.getClassificationSeal());
             assertThat(draft.getValue().getFieldClassifications()).isEqualTo(active.getFieldClassifications());
         } else {

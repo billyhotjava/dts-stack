@@ -4763,7 +4763,7 @@ public class IngestionTaskService {
                         // Destination types and labels do not change the sealed file
                         // or field identity; names and read settings still do.
                         ((com.fasterxml.jackson.databind.node.ObjectNode) column)
-                            .remove(java.util.List.of("type", "label", "description", "_odsMatched"));
+                            .remove(java.util.List.of("type", "length", "label", "description", "_odsMatched"));
                     }
                 }
             }
