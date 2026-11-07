@@ -685,7 +685,7 @@ class IngestionTaskServiceTest {
     }
 
     @org.junit.jupiter.params.ParameterizedTest
-    @org.junit.jupiter.params.provider.ValueSource(strings = { "target", "file", "fields" })
+    @org.junit.jupiter.params.provider.ValueSource(strings = { "target", "file", "fields", "metadata", "renamed" })
     void managedFileDraftPreservesSealOnlyWhenSourceEvidenceIsUnchanged(String change) {
         IngestionTask active = createTestTaskEntity();
         active.setId(2L);
@@ -706,6 +706,9 @@ class IngestionTaskServiceTest {
         updated.set("_fileLanding", objectMapper.createObjectNode().put("targetTable", "model_target"));
         if ("file".equals(change)) updated.put("_fileHash", "hash-2");
         if ("fields".equals(change)) updated.set("_fileColumns", objectMapper.createArrayNode());
+        if ("metadata".equals(change)) ((ObjectNode) updated.path("_fileColumns").get(0))
+            .put("type", "varchar").put("label", "QA label").put("description", "Target description").put("_odsMatched", true);
+        if ("renamed".equals(change)) ((ObjectNode) updated.path("_fileColumns").get(0)).put("name", "different_id");
         IngestionTaskDTO incoming = createTestTaskDTO();
         incoming.setId(2L);
         incoming.setStatus("draft");
@@ -728,7 +731,7 @@ class IngestionTaskServiceTest {
 
         ArgumentCaptor<IngestionTask> draft = ArgumentCaptor.forClass(IngestionTask.class);
         verify(accessContractService).recordDraftRevision(draft.capture(), isNull(), anyBoolean());
-        if ("target".equals(change)) {
+        if ("target".equals(change) || "metadata".equals(change)) {
             assertThat(draft.getValue().getClassificationSeal()).isEqualTo(active.getClassificationSeal());
             assertThat(draft.getValue().getFieldClassifications()).isEqualTo(active.getFieldClassifications());
         } else {

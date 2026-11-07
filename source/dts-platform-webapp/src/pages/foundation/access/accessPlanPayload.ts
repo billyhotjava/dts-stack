@@ -291,6 +291,7 @@ const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRe
 		table,
 	);
 	const admission = buildManagedFileAdmissionFields(fileUploadResult);
+	const destination = buildDestination(context);
 	return {
 		name: requireText(values.name, "请输入任务名称"),
 		description: normalizeText(values.description) || undefined,
@@ -299,7 +300,10 @@ const buildFileRequest = (context: AccessPlanPayloadContext): AccessPlanCreateRe
 			type: "txtfilereader",
 			config: buildManagedFileSourceConfig(fileUploadResult, target ? false : values.fileAutoId, landing),
 		},
-		destination: buildDestination(context),
+		destination: {
+			...destination,
+			config: { ...destination.config, table: [table] },
+		},
 		sync: buildSync(values, true),
 		streams: { selection: "manual", include: [table] },
 		airflow: { enabled: values.airflowEnabled },

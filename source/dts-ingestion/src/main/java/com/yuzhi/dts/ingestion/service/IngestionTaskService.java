@@ -4756,6 +4756,17 @@ public class IngestionTaskService {
             // by the server and landing settings describe the destination only.
             com.fasterxml.jackson.databind.node.ObjectNode identity = config.deepCopy();
             identity.remove(java.util.List.of("_filePath", "_containerPath", "_fileLanding", "_autoId"));
+            JsonNode columns = identity.get("_fileColumns");
+            if (columns != null && columns.isArray()) {
+                for (JsonNode column : columns) {
+                    if (column.isObject()) {
+                        // Destination types and labels do not change the sealed file
+                        // or field identity; names and read settings still do.
+                        ((com.fasterxml.jackson.databind.node.ObjectNode) column)
+                            .remove(java.util.List.of("type", "label", "description", "_odsMatched"));
+                    }
+                }
+            }
             return identity;
         }
         return config;

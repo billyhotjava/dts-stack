@@ -299,6 +299,49 @@ describe("buildManagedApiConnectionTestRequest", () => {
 });
 
 describe("buildAccessPlanUpdateDTO", () => {
+	it.each(["create_new", "recreate_existing"] as const)(
+		"keeps a concrete managed file target when creating and editing %s",
+		(mode) => {
+			const table = "public.ods_orders_qa236";
+			const file: ManagedFileUploadResult = {
+				fileType: "csv",
+				originalName: "orders.csv",
+				fileId: "qa236-file",
+				columns: [{ name: "order_id", type: "varchar" }],
+				classification: "INTERNAL",
+			};
+			const input = context(
+				"file",
+				baseValues({
+					fileTargetTable: table,
+					fileStructureMode: "reference_existing",
+					fileLandingMode: mode,
+					fileReferenceTable: table,
+					fileRecreateConfirmed: true,
+				}),
+				{ fileUploadResult: file },
+			);
+			const created = buildAccessPlanCreateRequest(input);
+			const updated = buildAccessPlanUpdateDTO(
+				{
+					id: 236,
+					name: "Old file plan",
+					sourceType: "txtfilereader",
+					sourceConfig: {},
+					destinationType: "postgresqlwriter",
+					destinationConfig: { table: ["old_target"] },
+					syncMode: "full_refresh",
+					status: "active",
+				},
+				input,
+			);
+
+			expect(created.destination.config.table).toEqual([table]);
+			expect(updated.destinationConfig.table).toEqual([table]);
+			expect(updated.tableMapping).toEqual([{ source: table, target: table }]);
+		},
+	);
+
 	it("preserves the old DTO while replacing editable API fields", () => {
 		const oldTask: IngestionTaskDTO = {
 			id: 42,
