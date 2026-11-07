@@ -227,7 +227,7 @@ function createStaticTableComponent(
     return createComponent(id, 'table', name, x, y, width, height, 15, {
         header,
         data,
-        fontSize: 12,
+        fontSize: 16,
         headerColor: LIGHT_TEXT,
         headerBackground: LIGHT_HEADER_BACKGROUND,
         bodyColor: '#566573',
