@@ -16,6 +16,9 @@ TESTS=(
   test_runtime_healthcheck_tools.sh
   test_dbt_runtime_profile_preflight.sh
   test_dts_runtime_files.sh
+  test_runtime_business_boundary.sh
+  test_dbt_run_output_isolation.sh
+  test_dbt_runtime_startup.sh
   test_dts_runtime_permissions.sh
   test_openmetadata_dbt_ingestion.sh
   test_dts_image_versioning.sh

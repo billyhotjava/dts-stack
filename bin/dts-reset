@@ -12,6 +12,8 @@ Usage: dts-reset [--dry-run | --force]
 清理当前部署目录的模型、业务宏、构建工程、产物、业务DAG、作业配置和交换文件。
 保留产品公共宏、运行脚本、依赖包、预置模型、现场配置及宿主机日志。
 不清理 PostgreSQL 业务记录；执行前停止相关服务并归档所需构建证据。
+执行证据：.dts-run-artifacts 中的产物和 dbt 日志也会被删除；宿主机日志不能替代这些证据。
+实际清理会检查运行容器的目录占用；Docker 不可用时拒绝执行。
   --dry-run  只列出将删除的路径
   --force    跳过交互确认
   --help     显示帮助，不执行清理
@@ -27,6 +29,27 @@ for arg in "$@"; do
     *) echo "Unknown option: ${arg}" >&2; usage >&2; exit 2 ;;
   esac
 done
+
+# An actual reset requires proof that no running container is using these business trees.
+# Read-only help/dry-run remains available without Docker.
+if [[ "${DRY_RUN}" != true ]]; then
+  command -v docker >/dev/null 2>&1 || { echo 'Cannot verify stopped services: docker is unavailable' >&2; exit 1; }
+  running_ids="$(docker ps -q)" || { echo 'Cannot verify stopped services: docker ps failed' >&2; exit 1; }
+  if [[ -n "${running_ids}" ]]; then
+    mapfile -t container_ids <<< "${running_ids}"
+    mounts="$(docker inspect --format '{{range .Mounts}}{{$.Name}}{{"\t"}}{{.Source}}{{"\n"}}{{end}}' "${container_ids[@]}")" || {
+      echo 'Cannot verify stopped services: docker inspect failed' >&2; exit 1;
+    }
+    while IFS=$'\t' read -r container mount_source; do
+      case "${mount_source}" in
+        "${PROJECT_ROOT}"|"${PROJECT_ROOT}/services/dts-dbt"|"${PROJECT_ROOT}/services/dts-dbt/"*|"${PROJECT_ROOT}/services/dts-airflow/dags"|"${PROJECT_ROOT}/services/dts-airflow/dags/"*)
+          echo "Reset refused: running container ${container} uses ${mount_source}; stop it first" >&2
+          exit 1 ;;
+      esac
+    done <<< "${mounts}"
+  fi
+  echo '[WARN] 将删除 .dts-run-artifacts 中的运行产物和 dbt 日志；请先归档。' >&2
+fi
 
 if [[ "${FORCE}" != true && "${DRY_RUN}" != true ]]; then
   usage

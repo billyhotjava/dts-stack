@@ -1,5 +1,10 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.DeserializationContext;
+import com.fasterxml.jackson.databind.JsonDeserializer;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.audit.AuditStage;
@@ -407,8 +412,10 @@ public class ModelMaterializationRunArtifactService {
         }
         RunGroupRecord group = requireGroup(groupId);
         rejectPersistedAvailabilityStale(group);
-        if (command.dbtFailure() != null && !command.dbtFailure().matches(groupId, group.scopedBundleChecksum())) {
-            throw failure("MODEL_DBT_RUN_IDENTITY_MISMATCH", "Process failure does not match the durable run group");
+        var processFailure = command.dbtFailure();
+        if (processFailure != null && !processFailure.matches(groupId, group.scopedBundleChecksum())) {
+            LOG.warn("event=dbt_failure_receipt_ignored run_group={} reason=IDENTITY_MISMATCH", groupId);
+            processFailure = null;
         }
         String outcome = required(
             command.outcome(),
@@ -493,13 +500,13 @@ public class ModelMaterializationRunArtifactService {
                 throw stable;
             }
         } else if ("FAILED".equals(outcome)) {
-            String errorCode = command.dbtFailure() != null && command.dbtFailure().errorCode() != null
-                ? command.dbtFailure().errorCode()
+            String errorCode = processFailure != null && processFailure.errorCode() != null
+                ? processFailure.errorCode()
                 : group.lastErrorCode() == null || group.lastErrorCode().isBlank()
                     ? "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED" : group.lastErrorCode();
-            if (command.dbtFailure() != null) {
+            if (processFailure != null) {
                 LOG.warn("event=dbt_process_failed run_group={} exit_code={} error_code={}",
-                    groupId, command.dbtFailure().exitCode(), errorCode);
+                    groupId, processFailure.exitCode(), errorCode);
             }
             modelCount = transactions.execute(status -> {
                 int failed = runs.finalizeFailed(
@@ -1459,11 +1466,34 @@ public class ModelMaterializationRunArtifactService {
         String projectBundleChecksum
     ) {}
 
-    public record FinalizeCommand(String outcome, DbtProcessFailure dbtFailure) {
+    public record FinalizeCommand(String outcome,
+        @JsonDeserialize(using = FailureReceiptDeserializer.class) DbtProcessFailure dbtFailure) {
         public FinalizeCommand(String outcome) { this(outcome, null); }
         public FinalizeCommand {
             if (dbtFailure != null && !"FAILED".equals(outcome)) {
                 throw new IllegalArgumentException("Process failure requires FAILED outcome");
+            }
+        }
+    }
+
+    /** Invalid optional diagnostics must not prevent the mandatory outcome from reaching finalization. */
+    public static final class FailureReceiptDeserializer extends JsonDeserializer<DbtProcessFailure> {
+        @Override
+        public DbtProcessFailure deserialize(JsonParser parser, DeserializationContext context) throws IOException {
+            JsonNode value = parser.getCodec().readTree(parser);
+            if (!value.isObject() || value.size() != 4 ||
+                !value.path("pipelineRunGroupId").isTextual() || !value.path("projectBundleChecksum").isTextual() ||
+                !value.path("exitCode").isIntegralNumber() || !value.path("exitCode").canConvertToInt() ||
+                !value.has("errorCode") || !(value.get("errorCode").isNull() || value.get("errorCode").isTextual())) {
+                LOG.warn("event=dbt_failure_receipt_ignored reason=INVALID_FORMAT");
+                return null;
+            }
+            try {
+                return parser.getCodec().treeToValue(value, DbtProcessFailure.class);
+            } catch (JsonProcessingException | IllegalArgumentException invalid) {
+                LOG.warn("event=dbt_failure_receipt_ignored reason=INVALID_FORMAT error_type={}",
+                    invalid.getClass().getSimpleName());
+                return null;
             }
         }
     }

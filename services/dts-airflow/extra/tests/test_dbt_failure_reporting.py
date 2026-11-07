@@ -97,6 +97,31 @@ class DbtFailureReportingTest(unittest.TestCase):
                 self.assertIn('/' + owner + '/run-groups/', call.args[0])
                 self.assertEqual(call.kwargs['payload'], {'outcome': 'FAILED', 'dbtFailure': self.receipt})
 
+    def test_invalid_optional_receipt_still_finalizes_the_failed_run(self):
+        for receipt in [dict(self.receipt, errorCode='password=private'),
+                        dict(self.receipt, projectBundleChecksum='c' * 64), {'bad': 'private'}]:
+            for purpose in ['RELEASE_BUILD', 'OPERATIONAL_RUN']:
+                with self.subTest(receipt=receipt, purpose=purpose):
+                    self.runtime['runPurpose'] = purpose
+                    dag = SimpleNamespace(get_task_instances=lambda: [
+                        SimpleNamespace(task_id='dbt_build', state='failed')])
+                    with mock.patch.object(self.factory, '_platform_request', return_value={}) as request, \
+                         mock.patch.object(self.factory, '_stop_dbt_execution'), \
+                         self.assertLogs('dts_runtime.dbt_task_factory', 'WARNING') as logs:
+                        with self.assertRaisesRegex(RuntimeError, 'upstream task failed'):
+                            self.factory._finalize_task(ti=self.task(receipt), dag_run=dag)
+                    self.assertEqual(request.call_args_list[0].kwargs['payload'], {'outcome': 'FAILED'})
+                    self.assertNotIn('private', '\n'.join(logs.output))
+
+    def test_failed_process_without_artifacts_skips_sync_and_keeps_its_code(self):
+        from airflow.exceptions import AirflowSkipException
+        receipt = dict(self.receipt, exitCode=2, errorCode='DBT_PROCESS_NO_ARTIFACTS')
+        dag = SimpleNamespace(get_task_instance=lambda **kw: SimpleNamespace(state='failed'))
+        with mock.patch.object(self.factory, '_platform_request') as request:
+            with self.assertRaises(AirflowSkipException):
+                self.factory._sync_manifest_and_probe_task(ti=self.task(receipt), dag_run=dag)
+        request.assert_not_called()
+
     def test_failure_receipt_from_another_run_is_rejected(self):
         receipt = dict(self.receipt, projectBundleChecksum='c' * 64)
         with self.assertRaisesRegex(ValueError, 'does not match this run'):

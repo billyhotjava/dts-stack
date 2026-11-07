@@ -943,7 +943,8 @@ def _sync_manifest_and_probe_task(**context: Any) -> None:
     if build_task is not None and str(build_task.state).lower() == "failed":
         receipt = _read_dbt_failure(context["ti"], runtime)
         if (receipt is None or receipt["exitCode"] in {20, 21, 64, 126, 127}
-                or (receipt["errorCode"] or "").startswith("DBT_RUNTIME_")):
+                or (receipt["errorCode"] or "").startswith("DBT_RUNTIME_")
+                or receipt["errorCode"] == "DBT_PROCESS_NO_ARTIFACTS"):
             from airflow.exceptions import AirflowSkipException
             raise AirflowSkipException("dbt startup failed; preserve the process failure instead of reading stale artifacts")
     group_id = runtime["pipelineRunGroupId"]
@@ -1001,7 +1002,12 @@ def _finalize_task(**context: Any) -> None:
         )
         payload = {"outcome": "SUCCEEDED" if succeeded else "FAILED"}
         if states.get(_BUILD_TASK_ID) == "failed":
-            receipt = _read_dbt_failure(task_instance, identity)
+            try:
+                receipt = _read_dbt_failure(task_instance, identity)
+            except ValueError:
+                # The failed upstream remains authoritative when optional diagnostics are invalid.
+                LOG.warning("event=dbt_failure_receipt_ignored reason=INVALID_FORMAT_OR_IDENTITY")
+                receipt = None
             if receipt is not None:
                 payload["dbtFailure"] = receipt
         _platform_request(

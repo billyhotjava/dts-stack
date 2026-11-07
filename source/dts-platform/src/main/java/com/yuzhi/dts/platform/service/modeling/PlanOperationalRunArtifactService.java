@@ -37,12 +37,16 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** Validates dbt artifacts and appends fresh relation evidence for OPERATIONAL_RUN. */
 @Service
 public class PlanOperationalRunArtifactService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(PlanOperationalRunArtifactService.class);
 
     private static final long MAX_ARTIFACT_BYTES =
         25L * 1024L * 1024L;
@@ -224,8 +228,10 @@ public class PlanOperationalRunArtifactService {
             );
         }
         EvidenceScope scope = runs.loadEvidenceScope(groupId);
-        if (command.dbtFailure() != null && !command.dbtFailure().matches(groupId, scope.projectBundleChecksum())) {
-            throw failure("MODEL_DBT_RUN_IDENTITY_MISMATCH", "Process failure does not match the durable plan run", Kind.CONFLICT);
+        var processFailure = command.dbtFailure();
+        if (processFailure != null && !processFailure.matches(groupId, scope.projectBundleChecksum())) {
+            LOG.warn("event=dbt_failure_receipt_ignored run_group={} reason=IDENTITY_MISMATCH", groupId);
+            processFailure = null;
         }
         Instant now = clock.instant();
         int count;
@@ -234,8 +240,8 @@ public class PlanOperationalRunArtifactService {
         } else if ("FAILED".equals(command.outcome())) {
             count = runs.finalizeFailed(
                 groupId,
-                command.dbtFailure() != null && command.dbtFailure().errorCode() != null
-                    ? command.dbtFailure().errorCode() : "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED",
+                processFailure != null && processFailure.errorCode() != null
+                    ? processFailure.errorCode() : "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED",
                 now
             );
         } else {

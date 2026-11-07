@@ -64,3 +64,7 @@ java \
 java \
   -cp "${MAIN_CLASSES}:${TEST_CLASSES}" \
   com.yuzhi.dts.addax.AddaxOutputRedactionTest
+
+java \
+  -cp "${MAIN_CLASSES}:${TEST_CLASSES}" \
+  com.yuzhi.dts.addax.AddaxShortSecretRedactionTest

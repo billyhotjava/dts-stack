@@ -14,6 +14,24 @@ fail() {
   exit 64
 }
 
+# Run the owned probe directly; libc's access/X_OK result is not execution evidence.
+# Preserve a verifier's structured failure and its actual exit status.
+require_runtime_check() {
+  fallback_code=$1
+  shift
+  if probe_output=$("$@" 2>&1); then
+    return 0
+  else
+    probe_status=$?
+  fi
+  printf '%s\n' "$probe_output" >&2
+  if ! printf '%s\n' "$probe_output" | grep -Eq '"code"[[:space:]]*:[[:space:]]*"DBT_RUNTIME_[A-Z0-9_]+"'; then
+    printf '{"status":"FAILED","code":"%s","message":"Runtime probe failed","exitCode":%s}\n' \
+      "$fallback_code" "$probe_status" >&2
+  fi
+  exit "$probe_status"
+}
+
 require_uuid() {
   value=$1
   printf '%s\n' "$value" \
@@ -217,11 +235,26 @@ build_run() {
   fi
   require_mount_mode "$PROJECT_ROOT" rw
   require_mount_mode "$PROFILE_ROOT" ro
-  [ -x "$RUNTIME_VERIFIER" ] \
-    || fail DBT_RUNTIME_VERIFIER_UNAVAILABLE 'dbt runtime verifier is unavailable'
+  [ -f "$RUNTIME_VERIFIER" ] \
+    || fail DBT_RUNTIME_VERIFIER_UNAVAILABLE 'dbt runtime verifier file is missing'
   command -v flock >/dev/null 2>&1 \
     || fail DBT_MANAGED_LOCK_UNAVAILABLE 'Managed dbt execution lock is unavailable'
-  "$RUNTIME_VERIFIER" --verify-install >/dev/null
+  require_runtime_check DBT_RUNTIME_THREAD_PROBE_FAILED python3 - <<'PY_THREAD'
+import json
+import sys
+import threading
+
+try:
+    thread = threading.Thread(target=lambda: None)
+    thread.start()
+    thread.join()
+except (RuntimeError, OSError) as failure:
+    print(json.dumps({"status": "FAILED", "code": "DBT_RUNTIME_THREAD_START_FAILED",
+                      "message": "Unable to start a runtime thread; inspect security policy and resource limits",
+                      "errorType": type(failure).__name__, "errno": getattr(failure, "errno", None)}))
+    sys.exit(64)
+PY_THREAD
+  require_runtime_check DBT_RUNTIME_VERIFIER_FAILED "$RUNTIME_VERIFIER" --verify-install
 
   umask 077
   if [ -e "$STATE_ROOT" ] || [ -L "$STATE_ROOT" ]; then
@@ -284,6 +317,9 @@ build_run() {
   wait "$child_pid"
   status=$?
   set -e
+  if [ "$status" -ne 0 ] && { [ ! -f "$run_output_dir/target/manifest.json" ] || [ ! -f "$run_output_dir/target/run_results.json" ]; }; then
+    printf '{"status":"FAILED","code":"DBT_PROCESS_NO_ARTIFACTS","message":"dbt process failed without complete run artifacts; inspect the dbt task log","exitCode":%s}\n' "$status" >&2
+  fi
   exit "$status"
 }
 

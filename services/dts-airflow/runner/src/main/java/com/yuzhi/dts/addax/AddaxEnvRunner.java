@@ -262,7 +262,10 @@ public final class AddaxEnvRunner {
         try (BufferedReader output = new BufferedReader(new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
             String line;
             while ((line = output.readLine()) != null) {
-                for (String secret : secretValues) line = line.replace(secret, "***");
+                for (String secret : secretValues) {
+                    if (secret.length() >= 6) line = line.replace(secret, "***");
+                    else if (line.strip().equals(secret)) line = "***";
+                }
                 line = LOG_SECRET.matcher(line).replaceAll("$1***");
                 line = LOG_URI_CREDENTIALS.matcher(line).replaceAll("$1***:***@");
                 line = LOG_AUTHORIZATION.matcher(line).replaceAll("$1***");

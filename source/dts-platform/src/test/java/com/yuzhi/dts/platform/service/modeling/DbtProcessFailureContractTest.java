@@ -29,6 +29,24 @@ class DbtProcessFailureContractTest {
     }
 
     @Test
+    void ignoresMalformedOptionalJsonWhileKeepingTheMandatoryFailedOutcome() throws Exception {
+        String valid = """
+            {"pipelineRunGroupId":"10000000-0000-4000-8000-000000000001",
+             "projectBundleChecksum":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+             "exitCode":64,"errorCode":"DBT_RUNTIME_VERIFIER_UNAVAILABLE"}
+            """;
+        for (String receipt : java.util.List.of("[]", "{}", "\"password=private\"",
+            valid.replace("DBT_RUNTIME_VERIFIER_UNAVAILABLE", "password=private"),
+            valid.replace("10000000-0000-4000-8000-000000000001", "not-a-uuid"),
+            valid.replace("64", "1.5"), valid.replace("64", "\"64\""), valid.replace("64", "0"),
+            valid.replace("64", "9999999999999999999999"))) {
+            FinalizeCommand command = mapper.readValue("{\"outcome\":\"FAILED\",\"dbtFailure\":" + receipt + "}", FinalizeCommand.class);
+            assertThat(command.outcome()).isEqualTo("FAILED");
+            assertThat(command.dbtFailure()).isNull();
+        }
+    }
+
+    @Test
     void rejectsArbitraryErrorTextAndSuccessWithFailureEvidence() {
         assertThatThrownBy(() -> new ModelMaterializationRunArtifactService.DbtProcessFailure(
             java.util.UUID.randomUUID(), "a".repeat(64), 64, "password=private"))

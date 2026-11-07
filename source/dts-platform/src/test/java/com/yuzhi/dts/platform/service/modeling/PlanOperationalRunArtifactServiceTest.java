@@ -134,9 +134,9 @@ class PlanOperationalRunArtifactServiceTest {
     @Test
     void operationalFailureRejectsAnotherRunIdentity() {
         var receipt = new ModelMaterializationRunArtifactService.DbtProcessFailure(UUID.randomUUID(), BUNDLE_CHECKSUM, 64, "DBT_RUNTIME_VERIFIER_UNAVAILABLE");
-        assertThatThrownBy(() -> service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt)))
-            .isInstanceOf(PlanExecutionException.class);
-        org.mockito.Mockito.verify(runs, org.mockito.Mockito.never()).finalizeFailed(any(), any(), any());
+        service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt));
+        verify(runs).finalizeFailed(GROUP_ID, "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED", NOW);
+        org.mockito.Mockito.verify(runs, org.mockito.Mockito.never()).finalizeFailed(GROUP_ID, "DBT_RUNTIME_VERIFIER_UNAVAILABLE", NOW);
     }
 
     @Test

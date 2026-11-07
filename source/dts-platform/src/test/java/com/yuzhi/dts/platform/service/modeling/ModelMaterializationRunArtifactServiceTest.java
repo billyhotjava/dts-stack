@@ -1643,11 +1643,11 @@ class ModelMaterializationRunArtifactServiceTest {
 
     @Test
     void failureFromAnotherProjectCannotChangeTheRun() {
+        when(runs.finalizeFailed(GROUP_ID, "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED", NOW)).thenReturn(1);
         var receipt = new ModelMaterializationRunArtifactService.DbtProcessFailure(GROUP_ID, "f".repeat(64), 64, "DBT_RUNTIME_VERIFIER_UNAVAILABLE");
-        assertThatThrownBy(() -> service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt)))
-            .isInstanceOf(ModelMaterializationRuntimeException.class)
-            .extracting(failure -> ((ModelMaterializationRuntimeException) failure).code()).isEqualTo("MODEL_DBT_RUN_IDENTITY_MISMATCH");
-        verify(runs, never()).finalizeFailed(any(), any(), any());
+        service.finalizeRun(GROUP_ID, new ModelMaterializationRunArtifactService.FinalizeCommand("FAILED", receipt));
+        verify(runs).finalizeFailed(GROUP_ID, "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED", NOW);
+        verify(runs, never()).finalizeFailed(GROUP_ID, "DBT_RUNTIME_VERIFIER_UNAVAILABLE", NOW);
     }
 
     private static RunGroupRecord runGroup(
