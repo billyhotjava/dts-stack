@@ -148,7 +148,7 @@ case "$1" in
         name=${@: -1}
         printf 'inspect:%s\n' "$name" >> "$DIAG_TEST_DOCKER_CALLS"
         printf 'DTS_FIELD\timage_id\t%s\n' "$DIAG_TEST_IMAGE_ID"
-        printf 'DTS_FIELD\timage_ref\tdts-dbt:1.10.0\n'
+        printf 'DTS_FIELD\timage_ref\t%s\n' "${DIAG_TEST_IMAGE_REF:-dts-dbt:1.10.0}"
         printf 'DTS_FIELD\trunning\ttrue\n'
         printf 'DTS_FIELD\tproject\t\n'
         printf 'DTS_FIELD\tsecurity\t["seccomp=unconfined"]\n'
@@ -173,11 +173,15 @@ case "$1" in
             fi
             printf '%s\n' "$DIAG_TEST_SECRET" >&2
             exit 21
+        elif [[ ${3:-} == sh ]]; then
+            # docker exec <container> sh -c '[ -x verifier ] ...': the test -x receipt.
+            printf '%s\n' "${DIAG_TEST_X:-X_OK}"
         elif [[ " $* " == *' /usr/local/bin/verify-dbt-runtime '* ]]; then
             printf 'verifier_direct\n' >> "$DIAG_TEST_DOCKER_CALLS"
             printf '{"status":"PASS","platform":"linux-aarch64","dbtCoreVersion":"1.10.0","dbtPostgresVersion":"1.9.0","lockedDistributionCount":42,"password":"%s"}\n' "$DIAG_TEST_SECRET"
         else
-            printf 'X_OK\n'
+            printf 'unexpected_exec\n' >> "$DIAG_TEST_DOCKER_CALLS"
+            exit 93
         fi
         ;;
     logs)
@@ -234,6 +238,102 @@ grep -Eq '^\[INCOMPLETE\] docker_version returncode=(124|137)' "$TEST_TMP/timeou
 grep -Fq '[PASS] verifier_direct status=PASS' "$TEST_TMP/timeout.log" || fail "early command timeout stopped independent verifier"
 assert_no_secret "$TEST_TMP/stdout" "$TEST_TMP/stderr" "$TEST_TMP/timeout.log"
 passed timeout-does-not-leak-partial-output-or-stop-collection
+
+# ---- 诊断结论：问题编号、处理顺序和已填好现场值的处理命令 ----
+conclusion_of() { sed -n '/^========== 诊断结论 ==========$/,$p' "$1"; }
+first_finding_of() { conclusion_of "$1" | sed -nE 's/^---------- 首要问题 (D[0-9]+) 的处理步骤 ----------$/\1/p'; }
+
+# 06patch 原地升级：部署目录仍声明并运行 dts-dbt:1.11.2，交付包声明 1.10.0。
+PACKAGE="$TEST_TMP/package"
+mkdir -p "$PACKAGE/dts-stack/services/dts-dbt" "$PACKAGE/images" "$PACKAGE/extra" "$TEST_TMP/old-stack"
+printf '#!/bin/sh\n' > "$PACKAGE/dts-stack/services/dts-dbt/run-model-build.sh"
+printf 'IMAGE_DBT=dts-dbt:1.10.0\n' > "$PACKAGE/dts-stack/imgversion.conf"
+: > "$PACKAGE/images/dts-dbt_1.10.0-20261108.tar"
+PACKAGE_IMAGE_ID=sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+cat > "$PACKAGE/extra/release-manifest.json" <<JSON
+{
+  "formatVersion": 1,
+  "images": [
+    {
+      "archive": "dts-airflow_x-20261108.tar",
+      "images": [
+        {
+          "imageId": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "tags": [
+            "dts-airflow:x"
+          ]
+        }
+      ]
+    },
+    {
+      "archive": "dts-dbt_1.10.0-20261108.tar",
+      "images": [
+        {
+          "imageId": "$PACKAGE_IMAGE_ID",
+          "tags": [
+            "dts-dbt:1.10.0"
+          ]
+        }
+      ]
+    }
+  ]
+}
+JSON
+printf 'IMAGE_DBT=dts-dbt:1.11.2\nLEGACY_STACK=true\n' > "$TEST_TMP/old-stack/.env"
+printf 'IMAGE_DBT=dts-dbt:1.11.2\n' > "$TEST_TMP/old-stack/imgversion.conf"
+export DIAG_TEST_DOCKER_MODE=probe-failure DIAG_TEST_IMAGE_REF=dts-dbt:1.11.2 DIAG_TEST_STACK_ROOT="$TEST_TMP/old-stack"
+rm -f "$DIAG_TEST_DOCKER_CALLS"
+run_diagnostic "$MOCK_PATH" --stack-root "$TEST_TMP/old-stack" --package-root "$PACKAGE" --job-id 835 --output "$TEST_TMP/old-image.log"
+[[ $(first_finding_of "$TEST_TMP/stdout") == D2 ]] || fail "06patch dbt image must be the first finding (D2)"
+conclusion_of "$TEST_TMP/stdout" | grep -Fq "docker load -i $PACKAGE/images/dts-dbt_1.10.0-20261108.tar" || fail "D2 did not name the package image archive"
+conclusion_of "$TEST_TMP/stdout" | grep -Fq "应为 $PACKAGE_IMAGE_ID" || fail "D2 did not name the expected image ID"
+conclusion_of "$TEST_TMP/stdout" | grep -Fq "s#^IMAGE_DBT=.*#IMAGE_DBT=dts-dbt:1.10.0#" || fail "D2 did not fill the formal dbt tag"
+conclusion_of "$TEST_TMP/stdout" | grep -Fq "up -d --no-deps --force-recreate dts-dbt" || fail "D2 did not limit recreation to dts-dbt"
+grep -Fq '[FAIL] legacy_dbt_image' "$TEST_TMP/old-image.log" || fail "06patch dbt image was not named"
+grep -Fq '[FAIL] env_vs_package:IMAGE_DBT' "$TEST_TMP/old-image.log" || fail "deployed IMAGE_DBT was not compared with the package"
+grep -Fq "[INFO] package_dbt_image tag=dts-dbt:1.10.0 image_id=$PACKAGE_IMAGE_ID" "$TEST_TMP/old-image.log" || fail "release manifest image was not read"
+conclusion_of "$TEST_TMP/old-image.log" | grep -Fq '首要问题 D2' || fail "conclusion was not written to the diagnostic log"
+assert_no_secret "$TEST_TMP/stdout" "$TEST_TMP/stderr" "$TEST_TMP/old-image.log"
+passed conclusion-old-dbt-image-gives-filled-commands
+
+# 升级器保留了 06patch 的 compose：dts-dbt 没有运行目录挂载和 seccomp 设置。
+cat > "$TEST_TMP/old-stack/docker-compose.legacy.yml" <<'YAML'
+services:
+  dts-dbt:
+    image: ${IMAGE_DBT:-dts-dbt:1.11.2}
+    volumes:
+      - ./services/dts-dbt:/opt/dbt
+  dts-platform:
+    image: dts-platform:1.0.0
+YAML
+rm -f "$DIAG_TEST_DOCKER_CALLS"
+run_diagnostic "$MOCK_PATH" --stack-root "$TEST_TMP/old-stack" --package-root "$PACKAGE" --output "$TEST_TMP/old-compose.log"
+grep -Fq '[FAIL] compose_dbt_service' "$TEST_TMP/old-compose.log" || fail "06patch compose was not detected"
+[[ $(first_finding_of "$TEST_TMP/stdout") == D3 ]] || fail "old compose must be handled before the image (D3 first)"
+conclusion_of "$TEST_TMP/stdout" | grep -Fq "diff -u $TEST_TMP/old-stack/docker-compose.legacy.yml $PACKAGE/dts-stack/docker-compose.legacy.yml" || fail "D3 did not compare with the package compose"
+conclusion_of "$TEST_TMP/stdout" | grep -Eq '^  2\. D2 ' || fail "D2 must follow D3 in the processing order"
+passed conclusion-old-compose-comes-first
+
+# 麒麟 KySec：[ -x ] 失败但直接运行自检通过；任务日志里的 VERIFIER_UNAVAILABLE 不能算成镜像问题。
+rm -f "$TEST_TMP/old-stack/docker-compose.legacy.yml"
+export DIAG_TEST_X=X_FAIL DIAG_TEST_IMAGE_REF=dts-dbt:1.10.0 DIAG_TEST_STACK_ROOT="$TEST_TMP/stack"
+rm -f "$DIAG_TEST_DOCKER_CALLS"
+run_diagnostic "$MOCK_PATH" --stack-root "$TEST_TMP/stack" --job-id 835 --output "$TEST_TMP/kysec.log"
+grep -Fq '[WARN] test_x_disagrees_with_execution' "$TEST_TMP/kysec.log" || fail "test -x disagreement was not recorded"
+conclusion_of "$TEST_TMP/stdout" | grep -Eq '^  [0-9]+\. D5 ' || fail "[ -x ] misjudgement was not reported as D5"
+! conclusion_of "$TEST_TMP/stdout" | grep -Eq '^  [0-9]+\. D2 ' || fail "log code alone turned a working verifier into an image finding"
+assert_no_secret "$TEST_TMP/stdout" "$TEST_TMP/stderr" "$TEST_TMP/kysec.log"
+passed conclusion-kysec-test-x-is-not-an-image-problem
+unset DIAG_TEST_X DIAG_TEST_IMAGE_REF
+
+# 每个问题编号都要有标题和处理步骤（现场指导页随交付单独提供，不在仓库中）。
+codes=$(sed -nE 's/^finding_order=\((.*)\)$/\1/p' "$SCRIPT")
+[[ $codes == 'D1 D3 D2 D7 D6 D5 D4 D8 D9 D10 D11' ]] || fail "unexpected finding order: $codes"
+for code in $codes; do
+    grep -Eq "^        $code\) printf " "$SCRIPT" || fail "script has no title for $code"
+    grep -Eq "^        $code\) cat <<EOF$" "$SCRIPT" || fail "script has no steps for $code"
+done
+passed every-finding-has-title-and-steps
 
 [[ ! -e "$DIAG_TEST_HOST_INTERPRETER_CALLS" ]] || fail "diagnostic used host Python/JQ"
 passed no-host-python-or-jq
