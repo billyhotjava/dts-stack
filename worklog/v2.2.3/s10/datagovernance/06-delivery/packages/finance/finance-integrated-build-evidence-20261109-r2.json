@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
+  "sourceCommit": "9bf448bccc89ca3e15d9439091ce5d232e9dc7e4",
   "domain": "finance",
   "inputPackages": {
     "finance-dbt-model-reverse-import.zip": "bb88be27848f65c648014fc192493a36add263873d910b756ffb1f0b51fae6cb",
@@ -39,6 +39,14 @@
       }
     },
     {
+      "command": "dbt build --no-partial-parse --select stg_fin__research_contract+",
+      "exitCode": 0,
+      "statuses": {
+        "pass": 12,
+        "success": 4
+      }
+    },
+    {
       "command": "dbt docs generate",
       "exitCode": 0
     }
@@ -67,35 +75,58 @@
     "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/source-patches/models/fin_ads.yml": "5e3b3c0c08f93f58695f1e2c16d35bf035af8b24c2f51de04628a455512884b8"
   },
   "extensionSources": {
-    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/dwd/biz_dwd_research_contract.sql": "af0906fe3872900e1d256ad1e1801180851c2ba6ec22fecdb3ed57458a48cfac",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/dwd/biz_dwd_research_contract.sql": "50097e71cfe0af405cba2d74f1134e4628661c5fab550dbba7b0c78c7987465e",
     "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/dws/biz_dws_research_contract_by_unit.sql": "f2571679712ecb7cdbc6ee3eea3582ffda765744e11a8e977673d18c187de4f2",
-    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/fin_research_contract.yml": "fe1562b4623298a7e4320e351921fd7c9f87f2b070e8318a9ff1aecdd365f31c",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/fin_research_contract.yml": "59f8dd4fd25ea89a2ead578ee76f02d295177485fe87a8e499980a81ed90ae6b",
     "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/stg/stg_fin__research_contract.sql": "a79bf24834cfe2b1f73cf9fa2a5dbc362ea617babbd78a0e7807f62fa12f4a21",
     "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/ods/ods-tables.json": "0c3b26666ea3aef023683800a7e2fb03fb242f0fdd804aea974da7947ad2834b",
     "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/ods/ods_finance_research_contract.sql": "cf5cd4479b32842a34169b3527312cc0fee0175930fa580e1582ecb666bf7e21",
     "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/ods/ods_finance_research_contract.yml": "eb6eed12fea44028e6ef9107167f18fff1b34572b0edac1db4feb65a53d1b47c"
   },
   "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
+  "reimportCheck": {
+    "status": "PASS",
+    "odsRows": 28,
+    "detailRows": 14,
+    "detailFromLatestBatch": true,
+    "correctedAmountApplied": true,
+    "yearTotals": {
+      "2025": {
+        "contracts": 6,
+        "contractAmount": "1515.000000"
+      },
+      "2026": {
+        "contracts": 8,
+        "contractAmount": "3185.000000"
+      }
+    },
+    "plan": {
+      "firstBatchRows": 14,
+      "firstBatchMaxId": 14,
+      "secondBatchRows": 14,
+      "correction": "2026 KY-HT-2026-009 contract_amount +10"
+    }
+  },
   "fixtures": {
     "ods_finance_aux_balance_personal": {
       "rows": 17,
-      "fingerprint": "4e8d34a91fbda10f5e229c9f9e8cacc8"
+      "fingerprint": "80d4f4f12f06ec3d95717366d3b9451a"
     },
     "ods_finance_budget": {
       "rows": 29,
-      "fingerprint": "6aeed0702db522db4828877b58941d08"
+      "fingerprint": "1b1e273c25b8100923c0527972ef3ecb"
     },
     "ods_finance_contract_balance": {
       "rows": 18,
-      "fingerprint": "607fb7b841e4c93eea8180a2757ae153"
+      "fingerprint": "c107f7eb2acc6a87f5298e561e4f6ad9"
     },
     "ods_finance_research_contract": {
       "rows": 14,
-      "fingerprint": "b378890f96f2a8c9a5e21b684bcaadd5"
+      "fingerprint": "c29f03ae6904d3d8f0a9c88e4b768642"
     },
     "ods_finance_research_fund": {
       "rows": 14,
-      "fingerprint": "3627bd2f3402a86d1ba712672b8aecbd"
+      "fingerprint": "7069de2ad9a2e8a17ba80ee417b16759"
     }
   },
   "fixtureSha256": {

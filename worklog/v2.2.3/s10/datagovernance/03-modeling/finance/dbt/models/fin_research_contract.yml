@@ -66,7 +66,7 @@ models:
     description: 责任单位
     data_type: text
 - name: biz_dwd_research_contract
-  description: 科研采购合同执行明细事实：每行代表一个统计年度的一个合同，金额万元。
+  description: 科研采购合同执行明细事实：每行代表一个统计年度的一个合同，金额万元；重复导入时以最近一次导入为准。
   config:
     contract:
       enforced: true

@@ -88,7 +88,7 @@ FIXTURES=verify/sql-results.json PLAYWRIGHT_CORE=... CHROME=... DIST=... \
 <ul>
 <li><strong>SQL</strong>：
 <ul>
-<li>2026-11-09 用正式包 <code>finance-dbt-model-20261109-integrated.zip</code> 在一次性 PostgreSQL 17.6 上建财务模型并导入 92 行测试数据，5 张屏 43 条 SQL 共执行 220 次，全部成功；</li>
+<li>2026-11-09 用正式包 <code>finance-dbt-model-20261109-r2-integrated.zip</code>（源提交 <code>9bf448bcc</code>）在一次性 PostgreSQL 17.6 上建财务模型并导入 92 行测试数据，5 张屏 43 条 SQL 共执行 220 次，全部成功；</li>
 <li>每条 SQL 先在全部筛选为空时执行，再把每个筛选单独设为真实选项各执行一次，最后全部筛选同时设值执行一次；</li>
 <li>结果见 <a href="../../06-delivery/acceptance/finance/verify/sql-results.json">verify/sql-results.json</a>，其中只保存筛选为空时的结果。</li>
 </ul>
@@ -118,7 +118,9 @@ FIXTURES=verify/sql-results.json PLAYWRIGHT_CORE=... CHROME=... DIST=... \
 <h2 id="科研采购合同执行情况2026-11-09">科研采购合同执行情况（2026-11-09）</h2>
 <ul>
 <li>风格与其他财务屏一致：亮色、蓝色标题栏，筛选在右上方；上方 5 张卡片，中间两张柱图，下方合同明细。</li>
-<li>年份是统计年度。同一合同每个年度一行，不跨年度相加：年份不选时显示最新年度，选了就显示该年度；责任单位、研究方的选项也随年份变化。</li>
+<li>年份是统计年度。同一合同每个年度一行，不跨年度相加：年份不选时显示最新年度，选了就显示该年度。</li>
+<li>切换年份会清空责任单位和研究方；两者的选项都只随年份变化。平台只清空直接下级的筛选，所以研究方选项不再随责任单位缩小，避免留下已失效的研究方。</li>
+<li>同一年度同一合同重复导入时，以最近一次导入为准，金额不会重复累加。</li>
 <li>金额单位都是万元；人工成本为空时，卡片和图表按 0 合计，明细显示“—”。</li>
 <li>数据来自 <code>biz_dwd_research_contract</code>（统计年度 × 合同），模型包里另有按年度和责任单位汇总的 <code>biz_dws_research_contract_by_unit</code>。</li>
 <li>已做：前端导入规则检查（导入、保存、再导入结果一致）；正式包上的 SQL 执行，默认年度 2026 为 8 个合同，合同经费 3175、人工成本 904、预付账款 1108.5、应付款 476，与手算一致。</li>

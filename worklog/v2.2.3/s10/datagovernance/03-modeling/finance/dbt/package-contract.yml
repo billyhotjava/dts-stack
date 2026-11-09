@@ -2,7 +2,7 @@ version: 1
 package:
   name: finance-dbt-model-integrated
   dbtProject: finance_analytics
-  sourceCommit: 29a5ea646e0b55a87e0069567337b226fdb1f460
+  sourceCommit: 9bf448bccc89ca3e15d9439091ce5d232e9dc7e4
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
   purpose: EXISTING_IMAGE_IMPORT_TEST
 inventory:

@@ -1,6 +1,6 @@
 {
   "version": "v2.2.3",
-  "sourceCommit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
+  "sourceCommit": "9bf448bccc89ca3e15d9439091ce5d232e9dc7e4",
   "screenSchemaVersion": 2,
   "domains": {
     "pjm": {
@@ -163,7 +163,7 @@
           "status": "科研采购合同执行情况 (2026-11-09, no Jira issue); site acceptance pending"
         }
       ],
-      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip",
+      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip",
       "excelColumnMappings": {
         "ods_finance_budget": {
           "excel": [
@@ -286,7 +286,7 @@
           ]
         }
       },
-      "sourceCommit": "29a5ea646e0b55a87e0069567337b226fdb1f460"
+      "sourceCommit": "9bf448bccc89ca3e15d9439091ce5d232e9dc7e4"
     },
     "patent": {
       "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip",
@@ -386,19 +386,19 @@
       "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648"
     },
     {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip",
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip",
       "kind": "model",
-      "sha256": "442d8fd3574ad3d0aaf6c279c1096804e2738dad13031e2cd97d75b79a775cb8"
+      "sha256": "fc64a4eb38d251bb62abee8c0330bf012bc2d98b549f32a4e7065c4e94e6f86a"
     },
     {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip.sha256",
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "61be8afdef23baa848aefa90f3e49fb13800dff29a541fdf8f81e2053e7b8923"
+      "sha256": "ea8ab02937d2ec1ca6d9179f10d8f41ba290a9d73d4b13e3f527b85a7e6c3f68"
     },
     {
-      "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261109.json",
+      "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261109-r2.json",
       "kind": "support",
-      "sha256": "2d8fb4d77b0cc580ec2101e38d1d65ceef177ae5367ee09287a25db2e1a63268"
+      "sha256": "d8444545b4779e7f3f155f7d939abe25cc1a7f09a296f00d96f84bf8504e035d"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
@@ -1580,7 +1580,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/fin_ads.yml",
@@ -1591,7 +1591,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/fin_dwd.yml",
@@ -1602,7 +1602,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/fin_dws.yml",
@@ -1613,7 +1613,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/fin_stg.yml",
@@ -1624,7 +1624,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/stg/stg_fin__budget.sql",
@@ -1635,7 +1635,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/stg/stg_fin__research_fund.sql",
@@ -1646,17 +1646,17 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "05-applications/finance/current/s10-fin-research-contract.json",
       "kind": "screen",
-      "sha256": "2b1bf320c733b99008e4ffdc6796160c8e7cb51204db43a9677b4da3dfcc4659",
+      "sha256": "e14eba2685bfbf109318953211f4ee9608440e8ffaf8fcbc56634abaf8482c23",
       "origin": {
         "branch": "v2.2.3",
-        "commit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
+        "commit": "9bf448bccc89ca3e15d9439091ce5d232e9dc7e4",
         "path": "worklog/v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-research-contract.json",
-        "sha256": "2b1bf320c733b99008e4ffdc6796160c8e7cb51204db43a9677b4da3dfcc4659"
+        "sha256": "e14eba2685bfbf109318953211f4ee9608440e8ffaf8fcbc56634abaf8482c23"
       }
     },
     {
@@ -1682,52 +1682,52 @@
     {
       "path": "03-modeling/finance/extensions/research-contract/models/dwd/biz_dwd_research_contract.sql",
       "kind": "support",
-      "sha256": "af0906fe3872900e1d256ad1e1801180851c2ba6ec22fecdb3ed57458a48cfac",
+      "sha256": "50097e71cfe0af405cba2d74f1134e4628661c5fab550dbba7b0c78c7987465e",
       "sourceBranch": "v2.2.3",
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/extensions/research-contract/models/dws/biz_dws_research_contract_by_unit.sql",
       "kind": "support",
       "sha256": "f2571679712ecb7cdbc6ee3eea3582ffda765744e11a8e977673d18c187de4f2",
       "sourceBranch": "v2.2.3",
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/extensions/research-contract/models/fin_research_contract.yml",
       "kind": "support",
-      "sha256": "fe1562b4623298a7e4320e351921fd7c9f87f2b070e8318a9ff1aecdd365f31c",
+      "sha256": "59f8dd4fd25ea89a2ead578ee76f02d295177485fe87a8e499980a81ed90ae6b",
       "sourceBranch": "v2.2.3",
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/extensions/research-contract/models/stg/stg_fin__research_contract.sql",
       "kind": "support",
       "sha256": "a79bf24834cfe2b1f73cf9fa2a5dbc362ea617babbd78a0e7807f62fa12f4a21",
       "sourceBranch": "v2.2.3",
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/extensions/research-contract/ods/ods-tables.json",
       "kind": "support",
       "sha256": "0c3b26666ea3aef023683800a7e2fb03fb242f0fdd804aea974da7947ad2834b",
       "sourceBranch": "v2.2.3",
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/extensions/research-contract/ods/ods_finance_research_contract.sql",
       "kind": "support",
       "sha256": "cf5cd4479b32842a34169b3527312cc0fee0175930fa580e1582ecb666bf7e21",
       "sourceBranch": "v2.2.3",
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/extensions/research-contract/ods/ods_finance_research_contract.yml",
       "kind": "support",
       "sha256": "eb6eed12fea44028e6ef9107167f18fff1b34572b0edac1db4feb65a53d1b47c",
       "sourceBranch": "v2.2.3",
-      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-r2-integrated.zip and its source snapshot"
     }
   ],
-  "scope": "Current import files; finance formal model build, research-contract test data and screen are from 29a5ea646e0b55a87e0069567337b226fdb1f460; patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment."
+  "scope": "Current import files; finance formal model build and research-contract screen are from 9bf448bccc89ca3e15d9439091ce5d232e9dc7e4 (research-contract test data from 29a5ea646e0b55a87e0069567337b226fdb1f460); patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment."
 }

@@ -84,10 +84,10 @@
     {
       "source": "03-modeling/finance/dbt/README.md",
       "html": "03-modeling/finance/dbt/index.html",
-      "sha256": "f6e779849141c0fbbe0664911b9130d11f26862973ac6fb927b6cdf31af24db2",
-      "package": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip",
+      "sha256": "d38c37006eb3af64c64644fc6ffbfbe42ed4edf76e94892aa25a7e90be43b921",
+      "package": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip",
       "packageEntry": "README.md",
-      "note": "Re-presented from the 20261109 formal package; the embedded original is that package's README.md"
+      "note": "Re-presented from the 20261109-r2 formal package; the embedded original is that package's README.md"
     },
     {
       "source": "03-modeling/patent/README.md",
@@ -350,7 +350,7 @@
       "source": "06-delivery/content-index.json",
       "html": "01-planning/references/content-index.html",
       "title": "内容索引",
-      "sourceSha256": "7659979135e01fd78b4ea0df7b7f696673fd6c9f0ac5c10c8e0368e4b2514a37",
+      "sourceSha256": "df4a7738f9e8e7761a0b9ef9edba9a20e893220f2a2d192112ca0ed1248cf461",
       "recordCounts": {
         "registeredFiles": 128,
         "workbooks": 20,
@@ -362,7 +362,7 @@
       "source": "06-delivery/delivery-manifest.json",
       "html": "01-planning/references/delivery-manifest.html",
       "title": "交付清单",
-      "sourceSha256": "f992284d15b7c8f7986a1dfe5ec2bc1b85f3e4f46d85a29e93849c918a70d65c",
+      "sourceSha256": "dce655549215345b4aa8482a3603b7f7f3dcaa78cbcd49e91d918c935d4a635d",
       "recordCounts": {
         "packages": 4,
         "registeredFiles": 247,

@@ -12,8 +12,8 @@
 <div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>财务管理</span><span>/</span><span>财务模型</span></div>
 <span class="topbar-tag">业务资料库</span></header>
 <main id="main" tabindex="-1"><article class="document"><h1 id="财务模型">财务模型</h1>
-<p><strong>当前交付（S10DC-195/196/197/198，以及科研采购合同执行情况）</strong>：<a href="../../06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip">finance-dbt-model-20261109-integrated.zip</a>（<a href="../../06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip.sha256">SHA256</a>、<a href="../../06-delivery/packages/finance/finance-integrated-build-evidence-20261109.json">正式构建证据</a>、<a href="dbt/index.html">源码快照</a>），源提交 <code>29a5ea646</code>。29 个 SQL 节点：5 张 ODS 结构、5 个技术 STG、6 个维度、5 个事实、6 个汇总、2 个应用，其中 24 个可导入；87 个数据测试全部为 WARN。</p>
-<p>正式构建在一次性 PostgreSQL 17.6 上先执行接入程序（JDBC/Addax）导出的建表 SQL、接入 92 行，再用 dbt-core 1.10.22 构建两次（各 87 pass、30 success）、重跑 ODS、生成 docs/catalog，独立业务对账 231 项一致，ODS 数据保留。平台离线包检查（含构建前读表核验）24 个模型、0 错误、0 告警；编写约束见 <a href="../../../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/README.md">dbt_model/README.md</a>。</p>
+<p><strong>当前交付（S10DC-195/196/197/198，以及科研采购合同执行情况）</strong>：<a href="../../06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip">finance-dbt-model-20261109-r2-integrated.zip</a>（<a href="../../06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip.sha256">SHA256</a>、<a href="../../06-delivery/packages/finance/finance-integrated-build-evidence-20261109-r2.json">正式构建证据</a>、<a href="dbt/index.html">源码快照</a>），源提交 <code>9bf448bcc</code>。29 个 SQL 节点：5 张 ODS 结构、5 个技术 STG、6 个维度、5 个事实、6 个汇总、2 个应用，其中 24 个可导入；87 个数据测试全部为 WARN。</p>
+<p>正式构建在一次性 PostgreSQL 17.6 上先执行接入程序（JDBC/Addax）导出的建表 SQL、接入 92 行，再用 dbt-core 1.10.22 构建两次（各 87 pass、30 success）、重跑 ODS、生成 docs/catalog，独立业务对账 231 项一致，ODS 数据保留；再把科研采购合同测试数据作为后一批次重复导入一次（其中一个金额改过），明细仍是 14 行、取后一批次的值，各年度金额不重复累加。平台离线包检查（含构建前读表核验）24 个模型、0 错误、0 告警；编写约束见 <a href="../../../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/README.md">dbt_model/README.md</a>。</p>
 <table>
 <thead>
 <tr>
@@ -44,7 +44,7 @@
 </tr>
 <tr>
 <td><code>extensions/research-contract/</code></td>
-<td>科研采购合同执行情况：<code>ods/</code> 是 ODS 结构，<code>models/</code> 是 STG、DWD、DWS 模型；构建一体化包时在原 ODS 包之后并入</td>
+<td>科研采购合同执行情况：<code>ods/</code> 是 ODS 结构，<code>models/</code> 是 STG、DWD、DWS 模型；构建一体化包时在原 ODS 包之后并入。ODS 按批次追加，DWD 对同一年度同一合同只保留最近一次导入的行</td>
 </tr>
 <tr>
 <td><code>source-patches/</code></td>

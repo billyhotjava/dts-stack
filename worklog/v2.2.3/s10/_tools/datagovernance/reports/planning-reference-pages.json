@@ -51,7 +51,7 @@
       "source": "06-delivery/content-index.json",
       "html": "01-planning/references/content-index.html",
       "title": "内容索引",
-      "sourceSha256": "7659979135e01fd78b4ea0df7b7f696673fd6c9f0ac5c10c8e0368e4b2514a37",
+      "sourceSha256": "df4a7738f9e8e7761a0b9ef9edba9a20e893220f2a2d192112ca0ed1248cf461",
       "recordCounts": {
         "registeredFiles": 128,
         "workbooks": 20,
@@ -63,7 +63,7 @@
       "source": "06-delivery/delivery-manifest.json",
       "html": "01-planning/references/delivery-manifest.html",
       "title": "交付清单",
-      "sourceSha256": "f992284d15b7c8f7986a1dfe5ec2bc1b85f3e4f46d85a29e93849c918a70d65c",
+      "sourceSha256": "dce655549215345b4aa8482a3603b7f7f3dcaa78cbcd49e91d918c935d4a635d",
       "recordCounts": {
         "packages": 4,
         "registeredFiles": 247,
@@ -77,8 +77,8 @@
     "01-planning/warehouse-layers.json": "f719cd2316ae143da3195246565e11d0859a2da2ac2c1eb271af46a5ce019188",
     "01-planning/data-marts.json": "8159f879d80126139ae0bce45292af6068d64a70804d88e151a92e1f5e405412",
     "01-planning/subject-domains.json": "ae57257ccb2fec0405548585c8b3d892ada37928086f793e02a116b230966938",
-    "06-delivery/content-index.json": "7659979135e01fd78b4ea0df7b7f696673fd6c9f0ac5c10c8e0368e4b2514a37",
-    "06-delivery/delivery-manifest.json": "f992284d15b7c8f7986a1dfe5ec2bc1b85f3e4f46d85a29e93849c918a70d65c",
+    "06-delivery/content-index.json": "df4a7738f9e8e7761a0b9ef9edba9a20e893220f2a2d192112ca0ed1248cf461",
+    "06-delivery/delivery-manifest.json": "dce655549215345b4aa8482a3603b7f7f3dcaa78cbcd49e91d918c935d4a635d",
     "01-planning/warehouse-planning-scope.json": "9c62ff8bba218e9f1b28a01a31e4792e9ea0e76c8ca5d652f15ce2e865e24812",
     "01-planning/patent/asset-map.json": "57ad0d092b9efdcd6f43bc82df6be1fbb72bd8f5029ce29a2257d587ef4ce73d",
     "../_tools/datagovernance/reports/warehouse-manual-review.json": "d2e6da73c75594db5f0f1394c0e31bf8d24039edc7a6b757fd9e30c54fe34537"
