@@ -182,33 +182,6 @@ class ModelStructureBuildServiceTest {
     }
 
     @Test
-    void aTimezoneColumnMatchesTheBuiltTableOnceTheImportKeepsTheZone() {
-        // dbt builds `now() AS etl_time` as timestamp with time zone. The importer used to record such columns as
-        // timestamp, so every such table was reported as changed; re-importing with the fixed importer matches again.
-        var records = mock(com.yuzhi.dts.platform.repository.modeling.PhysicalRelationObservationRepository.class);
-        var properties = new com.yuzhi.dts.platform.config.ModelMaterializationProperties();
-        properties.setExecutionTargetKey("pg-main");
-        service.useBuildRecords(records, properties);
-        when(records.builtRelations(eq(TENANT), eq("dev"), eq("pg-main"), any()))
-            .thenReturn(Map.of(DWD, "dwd_budget", DWS, "dws_budget"));
-        Map<String, String> built = Map.of("budget_id", "bigint", "etl_time", "timestamp with time zone");
-        var tables = Map.of("dwd_budget", typedTable("dwd_budget", built), "dws_budget", typedTable("dws_budget", built));
-        when(schemas.inspect(List.of("dwd_budget", "dws_budget"))).thenReturn(tables);
-        String reimported = importedType("timestamp with time zone");
-        var current = typedModel(DWD, "dwd_budget", Map.of("budget_id", "bigint", "etl_time", reimported));
-        var importedBeforeTheFix = typedModel(DWS, "dws_budget", Map.of("budget_id", "bigint", "etl_time", "timestamp"));
-
-        var targets = service.inspectTargets(TENANT, "dev", List.of(current, importedBeforeTheFix), Map.of());
-
-        assertThat(reimported).isEqualTo("timestamptz");
-        assertThat(targets).extracting(ModelStructureBuildService.TargetView::modelName,
-                ModelStructureBuildService.TargetView::action, ModelStructureBuildService.TargetView::reason)
-            .containsExactlyInAnyOrder(
-                org.assertj.core.groups.Tuple.tuple("dwd_budget", TargetAction.KEEP, null),
-                org.assertj.core.groups.Tuple.tuple("dws_budget", TargetAction.REBUILD, "COLUMNS_CHANGED"));
-    }
-
-    @Test
     void refusesToRebuildAnExistingTableWhoseColumnsChanged() {
         resolve(model(DWD, "dwd_patent", "dwd_patent", List.of("id", "name")));
         recorded(Map.of(DWD, "dwd_patent"));
@@ -390,54 +363,6 @@ class ModelStructureBuildServiceTest {
         }).toList();
         when(spec.fields()).thenReturn(modelFields);
         return new ResolvedModel(spec, implementation(id, "model.p." + table, Map.of(), List.of()), null);
-    }
-
-    /** The model field type the package importer records for a catalog column type. */
-    private static String importedType(String catalogType) {
-        var json = new com.fasterxml.jackson.databind.ObjectMapper();
-        var projector = new ModelPackageCanonicalProjector(json, new ModelSpecSnapshotCodec(json), new ModelImplementationChecksumCodec(json));
-        var base = com.yuzhi.dts.platform.service.modeling.imports.ModelPackageFixtures.validPackage().models().getFirst();
-        var model = new com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.PackageModel(
-            base.dbtUniqueId(), base.name(), base.description(), base.resourcePath(), base.sql(),
-            base.materialization(), base.config(), base.tags(),
-            List.of(new com.yuzhi.dts.platform.service.modeling.imports.contract.ModelPackageContract.Column(
-                "etl_time", "加工时间", catalogType, null, List.of())),
-            base.tests(), base.dependencies(), base.semantics(), base.conversion());
-        var projection = projector.project(new ModelPackageCanonicalProjector.ProjectRequest(
-            UUID.fromString("10000000-0000-0000-0000-000000000071"), UUID.fromString("20000000-0000-0000-0000-000000000071"),
-            "finance", model, true,
-            List.of(new ModelPackageCanonicalProjector.SourceTarget(UUID.fromString("30000000-0000-0000-0000-000000000071"),
-                "TABLE", "source.finance.budget", "ODS", "source-v1")), List.of(), null));
-        return projection.modelSpecCommand().fields().getFirst().dataType();
-    }
-
-    private static ResolvedModel typedModel(UUID id, String table, Map<String, String> fields) {
-        ModelSpecView spec = mock(ModelSpecView.class);
-        when(spec.id()).thenReturn(id);
-        when(spec.name()).thenReturn(table);
-        when(spec.planId()).thenReturn(PLAN);
-        List<ModelField> modelFields = fields.entrySet().stream().map(field -> {
-            ModelField modelField = mock(ModelField.class);
-            when(modelField.name()).thenReturn(field.getKey());
-            when(modelField.dataType()).thenReturn(field.getValue());
-            return modelField;
-        }).toList();
-        when(spec.fields()).thenReturn(modelFields);
-        return new ResolvedModel(spec, implementation(id, "model.p." + table, Map.of(), List.of()), null);
-    }
-
-    private static OdsTargetSchemaInspector.Observation typedTable(String name, Map<String, String> columns) {
-        List<OdsSchemaDiff.Column> observed = columns.entrySet().stream().map(column -> {
-            OdsSchemaDiff.Column value = mock(OdsSchemaDiff.Column.class);
-            when(value.name()).thenReturn(column.getKey());
-            when(value.dataType()).thenReturn(column.getValue());
-            return value;
-        }).toList();
-        OdsSchemaDiff.Table structure = mock(OdsSchemaDiff.Table.class);
-        when(structure.exists()).thenReturn(true);
-        when(structure.kind()).thenReturn("TABLE");
-        when(structure.columns()).thenReturn(observed);
-        return new OdsTargetSchemaInspector.Observation("db", "public", name, "f", Instant.EPOCH, structure);
     }
 
     private static ImplementationView implementation(UUID id, String dbtUniqueId, Map<String, Object> settings,

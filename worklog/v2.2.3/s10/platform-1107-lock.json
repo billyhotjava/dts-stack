@@ -1,0 +1,131 @@
+{
+  "branch": "v2.2.3",
+  "status": "FROZEN",
+  "decisionDate": "2026-11-09",
+  "reason": "撤销 2026-11-09 平台修复，后续另行整体重构；当前复用 1107 平台镜像。",
+  "platform": {
+    "tag": "dts-platform:1.0.0",
+    "imageId": "sha256:3fb791213bccc1aac355e3b7eea7910986609e8fa4de3768db3ca2628ef238bb",
+    "sourceRevision": "643b9e5b4e0acac22ffcc3bbfe8456a172fd17ae",
+    "buildTimestamp": "20261107135809",
+    "os": "linux",
+    "architecture": "arm64"
+  },
+  "revertedCommits": [
+    "8579d5dabf08d8c061bb3cae788079eb01e8dbef",
+    "b0f76c4ff113bc600b2c3fbb680400ed5c38c7a5"
+  ],
+  "invalidatedImageId": "sha256:f6c06bd38a2ca1930c6dd2fd4ec8d5375d6901af3e290f043320d9a7251b4c95",
+  "invalidatedArtifacts": [
+    {
+      "originalPath": "builds/opmanager-dist/dts-opmanager-upgrade-20261109-155420.tar.gz",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/opmanager-dist/dts-opmanager-upgrade-20261109-155420.tar.gz",
+      "sha256": "199ccb922a1b5522c34127c89c26e2158a38a878b5e2c447d5addf9d9e3843fd",
+      "size": 754929406
+    },
+    {
+      "originalPath": "builds/opmanager-legacy-dist/dts-opmanager-upgrade-20261109-160056.tar.gz",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/opmanager-legacy-dist/dts-opmanager-upgrade-20261109-160056.tar.gz",
+      "sha256": "4fbad3417c397e7d14ae67c18ec5e265b3856596727702da81c4decdf2347bc0",
+      "size": 736969008
+    },
+    {
+      "originalPath": "builds/opmanager-legacy-dist/dts-opmanager-upgrade-20261109-160056.tar.gz.sha256",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/opmanager-legacy-dist/dts-opmanager-upgrade-20261109-160056.tar.gz.sha256",
+      "sha256": "0d9ccd55f5c61d9855486a6e8424be4051c2cfc89ef7b4cfa888171af177476f",
+      "size": 111
+    },
+    {
+      "originalPath": "builds/dist/dts-platform_1.0.0-20261109155420.tar",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/dist/dts-platform_1.0.0-20261109155420.tar",
+      "sha256": "210aa9804529111e9d474ef4255b725ddfec509fe3f4dd388e831d96338baf43",
+      "size": 959766016
+    },
+    {
+      "originalPath": "builds/dist/build-manifest-20261109155420.conf",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/dist/build-manifest-20261109155420.conf",
+      "sha256": "9881adf4b409f81fa3b497212bda410e069917bcf241900a804f68579ac41b47",
+      "size": 244
+    },
+    {
+      "originalPath": "builds/legacy-dist/dts-platform_1.0.0-20261109155420.tar",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/legacy-dist/dts-platform_1.0.0-20261109155420.tar",
+      "sha256": "253d424f80e554ae7fd40faf787689810832d13ed2eb98155687aaacac4730b5",
+      "size": 895870976
+    },
+    {
+      "originalPath": "builds/legacy-dist/build-manifest-20261109155420.conf",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/legacy-dist/build-manifest-20261109155420.conf",
+      "sha256": "9881adf4b409f81fa3b497212bda410e069917bcf241900a804f68579ac41b47",
+      "size": 244
+    },
+    {
+      "originalPath": "builds/dts-platform/dts-platform.jar",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/dts-platform/dts-platform.jar",
+      "sha256": "fc8da1ab1d68bb4d82a8053bf81cb888ab647905cd6e3174468d2d4fe78a6fd2",
+      "size": 200020603
+    },
+    {
+      "originalPath": "builds/dts-platform/dts-dbt-check.zip",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/dts-platform/dts-dbt-check.zip",
+      "sha256": "a3a6e570fe06797850771fc18ed387672157a6984eb5bad82fe4b12c919cdda7",
+      "size": 179598588
+    },
+    {
+      "originalPath": "builds/dts-platform/dts-dbt-check.zip.sha256",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/builds/dts-platform/dts-dbt-check.zip.sha256",
+      "sha256": "2237267b52b7a7c1e3095569bdf78018b1f980b0155e3ef1fca4a4de424e308b",
+      "size": 84
+    },
+    {
+      "originalPath": "source/dts-platform/target/dts-platform-2.2.3-SNAPSHOT.jar",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/source/dts-platform/target/dts-platform-2.2.3-SNAPSHOT.jar",
+      "sha256": "fc8da1ab1d68bb4d82a8053bf81cb888ab647905cd6e3174468d2d4fe78a6fd2",
+      "size": 200020603
+    },
+    {
+      "originalPath": "source/dts-platform/target/dts-platform-2.2.3-SNAPSHOT.jar.original",
+      "archivedPath": "builds/offline/invalidated/platform-20261109/source/dts-platform/target/dts-platform-2.2.3-SNAPSHOT.jar.original",
+      "sha256": "7574882a943b1f8ae2d129fe6110546151037e780ee54b1f2494d12d446d48e5",
+      "size": 9819888
+    }
+  ],
+  "policy": [
+    "当前平台交付只复用本记录镜像，按 tag、镜像 ID 和源码 SHA 同时核对。",
+    "冻结期间不重新构建或覆盖 dts-platform:1.0.0；重构另行立项并明确解除冻结。",
+    "作废归档仅留历史证据，不得部署、重新导出或用于组成新交付包。"
+  ],
+  "deploymentAction": "NONE",
+  "databaseAction": "NONE",
+  "retained": [
+    "worklog/v2.2.3/s10/temp/",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/research-contract/",
+    "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/research-contract/"
+  ],
+  "verification": {
+    "platformSourceMatches1107": true,
+    "javaTests": {
+      "tests": 21,
+      "failures": 0,
+      "errors": 0,
+      "skipped": 0,
+      "classes": [
+        "ModelPackageCanonicalProjectorTest",
+        "ModelStructureBuildServiceTest"
+      ]
+    },
+    "removedTestClassAbsent": true,
+    "researchContractKitChecksums": "PASS",
+    "deploymentFilesUnchanged": true,
+    "runningContainerId": "e1876b8d09cffc5fa45ef611c8672279242b9b1b233cc11f954ef4882edb6020",
+    "runningPlatformImageMatchesLock": true,
+    "health": "UP",
+    "newImageOrPackageBuild": "NOT_EXECUTED",
+    "pageAcceptance": "NOT_EXECUTED",
+    "impactAnalysis": {
+      "status": "COMPLETED_WITH_LIMITATIONS",
+      "reportedComponentRisk": "CRITICAL",
+      "limitations": "GitNexus component graph returned corrupt paths and method lookups returned UNKNOWN; source comparison and targeted tests provide the verification evidence."
+    }
+  }
+}
