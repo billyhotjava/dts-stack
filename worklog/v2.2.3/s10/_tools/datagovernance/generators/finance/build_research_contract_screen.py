@@ -144,9 +144,9 @@ def research_contract():
                 "WHERE d.contract_year IS NOT NULL ORDER BY 1 DESC"},
         {"label": "责任单位", "var": "filterUnit", "bindings": ["filterYear"],
          "sql": f"SELECT DISTINCT {UNIT} AS label, {UNIT} AS value FROM {TABLE} d WHERE {YEAR_SCOPE} ORDER BY 1"},
-        {"label": "研究方", "var": "filterParty", "bindings": ["filterYear", "filterUnit"],
+        {"label": "研究方", "var": "filterParty", "bindings": ["filterYear"],
          "sql": f"SELECT DISTINCT d.research_party AS label, d.research_party AS value FROM {TABLE} d "
-                f"WHERE {YEAR_SCOPE} AND d.research_party IS NOT NULL [[ AND {UNIT} = {{{{filterUnit}}}} ]] ORDER BY 1"}])
+                f"WHERE {YEAR_SCOPE} AND d.research_party IS NOT NULL ORDER BY 1"}])
 
     kpis = [
         ("count", "合同数", "个", f"SELECT COUNT(DISTINCT d.contract_no) AS value FROM {TABLE} d {WHERE}",
@@ -203,8 +203,11 @@ def research_contract():
             "description": "科研采购合同执行情况：合同数、合同经费、人工成本、预付账款、应付款；各责任单位汇总；"
                            "研究方合同经费前 10；合同执行明细。金额万元；年份为统计年度，不选时取最新年度。",
             "classification": "INTERNAL", "width": W, "height": H, "backgroundColor": C["canvas"], "theme": "glacier",
-            "globalVariables": [{"key": k, "label": label, "type": "string", "defaultValue": ""}
-                                for k, label in [("filterYear", "年份"), ("filterUnit", "责任单位"), ("filterParty", "研究方")]],
+            # Changing the year clears unit and party (dependsOn). The runtime only clears direct dependents, so both
+            # depend on the year and the party options do not narrow by unit: every remaining value is valid for the year.
+            "globalVariables": [{"key": "filterYear", "label": "年份", "type": "string", "defaultValue": ""},
+                                {"key": "filterUnit", "label": "责任单位", "type": "string", "defaultValue": "", "dependsOn": "filterYear"},
+                                {"key": "filterParty", "label": "研究方", "type": "string", "defaultValue": "", "dependsOn": "filterYear"}],
             "components": c, "pages": []}
 
 

@@ -39,13 +39,17 @@ FINANCE = {
     "ods_finance_research_fund": ["project_model", "channel", "dept_name", "client_unit", "cycle", "cycle_start", "cycle_end", "total_fund", "received_fund", "arrears_fund", "total_spent", "is_major_project"],
     "ods_finance_contract_balance": ["subject_code", "subject_name", "dept_name", "contract_name", "contract_status", "balance"],
     "ods_finance_aux_balance_personal": ["subject_code", "subject_name", "employee_dept", "employee_name", "balance"],
+    "ods_finance_research_contract": ["contract_year", "contract_no", "contract_name", "research_party", "contract_amount", "labor_cost", "prepaid_amount", "payable_amount", "resp_person", "resp_unit"],
 }
 FINANCE_HEADERS = {
     "ods_finance_budget": ["项目号", "研制周期", "预算编号", "科室", "采购名称/预算内容", "总预算", "账面成本", "是否重大项目"],
     "ods_finance_research_fund": ["科研事业型号", "渠道", "科室", "甲方单位", "项目研制周期", "总经费", "累计收款", "欠拨费用", "总支出", "是否重大项目"],
     "ods_finance_contract_balance": ["科目编号", "科目名称", "部门名称", "合同名称", "合同状态", "余额(元)"],
     "ods_finance_aux_balance_personal": ["科目编号", "科目名称", "职工部门", "职工名称", "余额(元)"],
+    "ods_finance_research_contract": ["年份", "合同编号", "合同名称", "研究方", "合同经费(万元)", "人工成本", "预付账款", "应付款", "责任人", "责任单位"],
 }
+# Finance ODS tables added after the legacy DDL: their columns are declared by the extension package.
+FINANCE_EXTENSION_ODS = ["03-modeling/finance/extensions/research-contract/ods/ods-tables.json"]
 FINANCE_RESERVED = {"cycle_start", "cycle_end"}
 EQP_HEADERS = {
     "ods_eqp_project_info": ["序号", "父设备编号", "设备编号", "设备名称", "责任单位", "责任人", "科工局形成能力要求时间（项目后墙时间）", "批复金额", "合同金额（万元）", "已付款金额（万元）", "未付款金额", "扣款金额"],
@@ -65,6 +69,7 @@ EXPECTED_ROWS = {
     "ods_eqp_project_info": 20, "ods_eqp_node_plan_import": 83, "ods_eqp_payment_plan": 48, "ods_eqp_risk": 36,
     "ods_finance_budget": 29, "ods_finance_research_fund": 14,
     "ods_finance_contract_balance": 18, "ods_finance_aux_balance_personal": 17,
+    "ods_finance_research_contract": 14,
 }
 
 
@@ -260,6 +265,9 @@ def check(root: Path = IT) -> dict:
         assert all(len(row) == len(rows[0]) for row in rows)
         if table in source_columns:
             assert set(rows[0]) <= source_columns[table], f"missing ODS columns: {table}"
+        elif table in FINANCE and table in (declared := {t["name"]: [c["name"] for c in t["columns"] if c["name"] != "id" and not c["name"].startswith("_dts_")]
+                                                          for p in FINANCE_EXTENSION_ODS for t in json.loads((root / p).read_text())["tables"]}):
+            assert rows[0] == declared[table], f"finance extension ODS columns mismatch: {table}"
         elif table in FINANCE:
             ddl = (finance / "ods_ddl/create_finance_tables.sql").read_text()
             block = re.search(r"CREATE TABLE\s+" + table + r"\s*\((.*?)\);", ddl, re.S)[1]

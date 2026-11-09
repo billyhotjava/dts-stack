@@ -215,6 +215,58 @@ result['odsRowsPreserved']=True
 Path('/qa/business-checks.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
 connection.close()
 """
+# The workbook is imported again as a later batch with one corrected amount: the research-contract models must keep
+# one row per year and contract, take the later batch and not add the two batches together.
+REIMPORT_RESEARCH_CONTRACT = QA_CONNECTION + """
+import datetime
+from decimal import Decimal
+table='ods_finance_research_contract'
+with (Path('/fixtures')/(table+'.csv')).open(encoding='utf-8-sig',newline='') as stream:
+    reader=csv.DictReader(stream); fields=reader.fieldnames; rows=[dict(r) for r in reader]
+corrected=[r for r in rows if (r['contract_year'],r['contract_no'])==('2026','KY-HT-2026-009')]
+assert len(corrected)==1
+corrected[0]['contract_amount']=str(Decimal(corrected[0]['contract_amount'])+10)
+with connection.cursor() as cursor:
+    cursor.execute(sql.SQL('select max(id),max(_dts_import_time),count(*) from public.{}').format(sql.Identifier(table)))
+    first_max_id,first_time,first_rows=cursor.fetchone()
+    later=first_time+datetime.timedelta(minutes=1)
+    columns=fields+['_dts_batch_id','_dts_execution_id','_dts_import_time']
+    cursor.executemany(sql.SQL('insert into public.{} ({}) values ({})').format(sql.Identifier(table),sql.SQL(',').join(map(sql.Identifier,columns)),sql.SQL(',').join(sql.Placeholder() for c in columns)),
+                       [[r[f] or None for f in fields]+['package-fixture-reimport','package-fixture-reimport',later] for r in rows])
+Path('/qa/reimport.json').write_text(json.dumps({'firstBatchRows':first_rows,'firstBatchMaxId':first_max_id,'secondBatchRows':len(rows),
+    'correction':'2026 KY-HT-2026-009 contract_amount +10'}))
+connection.close()
+"""
+CHECK_REIMPORT = QA_CONNECTION + """
+from decimal import Decimal
+plan=json.loads(Path('/qa/reimport.json').read_text())
+with (Path('/fixtures')/'ods_finance_research_contract.csv').open(encoding='utf-8-sig',newline='') as stream:
+    rows=list(csv.DictReader(stream))
+money=lambda v: Decimal(v.replace(',','')) if v else Decimal(0)
+expected={}
+for r in rows:
+    key=(int(r['contract_year']),r['contract_no'])
+    expected[key]=money(r['contract_amount'])+(10 if key==(2026,'KY-HT-2026-009') else 0)
+with connection.cursor() as cursor:
+    cursor.execute('select count(*) from public.ods_finance_research_contract')
+    ods_rows=cursor.fetchone()[0]
+    cursor.execute('select contract_year,contract_no,contract_amount,source_row_id from public.biz_dwd_research_contract')
+    detail=cursor.fetchall()
+    cursor.execute('select contract_year,sum(contract_count),sum(contract_amount),sum(record_count) from public.biz_dws_research_contract_by_unit group by contract_year')
+    summary={r[0]:r[1:] for r in cursor.fetchall()}
+assert ods_rows==plan['firstBatchRows']+plan['secondBatchRows'],ods_rows
+assert len(detail)==len(expected)==len({(r[0],r[1]) for r in detail}),len(detail)
+assert all(r[3]>plan['firstBatchMaxId'] for r in detail),'older batch row kept'
+assert {(r[0],r[1]):r[2] for r in detail}==expected
+for year in {k[0] for k in expected}:
+    keys=[k for k in expected if k[0]==year]
+    assert summary[year]==(len(keys),sum(expected[k] for k in keys),len(keys)),(year,summary[year])
+Path('/qa/reimport-check.json').write_text(json.dumps({'status':'PASS','odsRows':ods_rows,'detailRows':len(detail),
+    'detailFromLatestBatch':True,'correctedAmountApplied':True,
+    'yearTotals':{str(y):{'contracts':int(v[0]),'contractAmount':str(v[1])} for y,v in sorted(summary.items())},
+    'plan':plan},ensure_ascii=False,indent=2))
+connection.close()
+"""
 CHECK_PATENT = QA_CONNECTION + """
 with connection.cursor() as cursor:
     cursor.execute('select patent_status_code,patent_status_name,status_stage_order,is_active_status from public.dim_patent_lifecycle_status order by status_stage_order')
@@ -312,6 +364,10 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
                 execute("build", "--no-partial-parse")
                 execute("run", "--select", "path:models/ods")
                 qa_python(pg_name, work, CHECK_BUSINESS, dbt_image_id)
+                qa_python(pg_name, work, REIMPORT_RESEARCH_CONTRACT, dbt_image_id)
+                execute("build", "--no-partial-parse", "--select", "stg_fin__research_contract+")
+                qa_python(pg_name, work, CHECK_REIMPORT, dbt_image_id)
+                evidence["reimportCheck"] = json.loads((work / "reimport-check.json").read_text())
                 evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
                 evidence["fixtureSha256"] = {p.name: sha(p.read_bytes()) for p in sorted((ROOT / "02-ingestion/finance").glob("ods_*.csv"))}
                 evidence["semanticContractSha256"] = sha((ASSETS / "03-modeling/finance/integrated-model-semantics.json").read_bytes())
@@ -353,7 +409,7 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
                 "reverseModeling": {"domainCodePolicy": "BUSINESS_HINT_NO_TARGET_RECORD_IDS", "planningBindingPolicy": "OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY", "governanceMappingPolicy": "EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE", "doesNotExecuteSqlDuringInspection": True}}
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n")
-            (project / "README.md").write_text("# " + domain + " 导入测试包（" + package_date[:4] + "-" + package_date[4:6] + "-" + package_date[6:8] + "）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；" + ("财务金额精度和科研经费单位采用已提交源码补丁；科研采购合同执行情况（ods_finance_research_contract 及其 STG/DWD/DWS，统计年度×合同，金额万元）为新增扩展模型。输入路径和哈希见 package-build-evidence.json。" if domain == "finance" else "只改来源关系和明确的导入语义，不修改业务 SQL 计算。") + "财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n全部 dbt 数据质量测试为 WARN（与 06patch 一致），数据异常记录告警并继续构建；ODS 结构检查和 SQL 执行错误仍会阻止构建，降级不会修正数据。\n\n本包不声明 dbt 依赖包，也不携带 dbt_packages/。" + ("随包的 " + "、".join(sorted(platform_copies)) + " 与平台运行时逐字节一致，只供隔离构建使用。" if platform_copies else "") + "\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
+            (project / "README.md").write_text("# " + domain + " 导入测试包（" + package_date[:4] + "-" + package_date[4:6] + "-" + package_date[6:8] + "）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；" + ("财务金额精度和科研经费单位采用已提交源码补丁；科研采购合同执行情况（ods_finance_research_contract 及其 STG/DWD/DWS，统计年度×合同，金额万元；同一年度同一合同重复导入时以最近一次导入为准）为新增扩展模型。输入路径和哈希见 package-build-evidence.json。" if domain == "finance" else "只改来源关系和明确的导入语义，不修改业务 SQL 计算。") + "财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n全部 dbt 数据质量测试为 WARN（与 06patch 一致），数据异常记录告警并继续构建；ODS 结构检查和 SQL 执行错误仍会阻止构建，降级不会修正数据。\n\n本包不声明 dbt 依赖包，也不携带 dbt_packages/。" + ("随包的 " + "、".join(sorted(platform_copies)) + " 与平台运行时逐字节一致，只供隔离构建使用。" if platform_copies else "") + "\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
             output = output_dir / (domain + "-dbt-model-" + package_date + "-integrated.zip")
             if output.exists():
                 raise FileExistsError(output)

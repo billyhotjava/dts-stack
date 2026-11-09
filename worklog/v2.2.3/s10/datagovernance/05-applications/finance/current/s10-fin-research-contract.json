@@ -19,13 +19,15 @@
       "key": "filterUnit",
       "label": "责任单位",
       "type": "string",
-      "defaultValue": ""
+      "defaultValue": "",
+      "dependsOn": "filterYear"
     },
     {
       "key": "filterParty",
       "label": "研究方",
       "type": "string",
-      "defaultValue": ""
+      "defaultValue": "",
+      "dependsOn": "filterYear"
     }
   ],
   "components": [
@@ -218,17 +220,13 @@
         "type": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT DISTINCT d.research_party AS label, d.research_party AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) AND d.research_party IS NOT NULL [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] ORDER BY 1",
+          "query": "SELECT DISTINCT d.research_party AS label, d.research_party AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]]) AND d.research_party IS NOT NULL ORDER BY 1",
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
           "parameterBindings": [
             {
               "name": "filterYear",
               "variableKey": "filterYear"
-            },
-            {
-              "name": "filterUnit",
-              "variableKey": "filterUnit"
             }
           ]
         },

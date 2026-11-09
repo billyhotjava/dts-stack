@@ -177,6 +177,10 @@ def write_xlsx(path: Path, sheet: str, rows: list[list]) -> None:
         "xl/worksheets/sheet1.xml": f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="{main}"><sheetData>{"".join(xml_rows)}</sheetData></worksheet>',
         "xl/sharedStrings.xml": f'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="{main}" count="{len(strings)}" uniqueCount="{len(strings)}">' + "".join(f"<si><t>{escape(s)}</t></si>" for s in strings) + "</sst>",
     }
+    if path.exists():
+        with zipfile.ZipFile(path) as existing:
+            if sorted(existing.namelist()) == sorted(parts) and all(existing.read(n) == t.encode("utf-8") for n, t in parts.items()):
+                return
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as archive:
         for name, text in parts.items():
             info = zipfile.ZipInfo(name, date_time=(2026, 10, 25, 0, 0, 0))
@@ -197,8 +201,8 @@ def workbooks() -> dict:
 def main() -> None:
     """Usage: build_test_xlsx.py [OUT_DIR] [TABLE ...]
 
-    Without TABLE every workbook is written. The committed budget and research-fund workbooks were edited after
-    this generator last ran, so regenerate only the tables you changed (for example ods_finance_research_contract).
+    Without TABLE every workbook is generated. A workbook whose sheet contents are unchanged is left as it is, so
+    regenerating does not rewrite the committed files (their bytes differ only by the host's deflate output).
     """
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE
     books = workbooks()
