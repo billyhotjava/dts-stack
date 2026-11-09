@@ -6,6 +6,52 @@
   {{ return('double precision' if normalized == 'doubleprecision' else normalized) }}
 {% endmacro %}
 
+{# Legacy file landing used varchar(500) for metadata. Reuse its larger capacity, never shrink it.
+   Business columns and non-ODS schema-only models retain exact physical type validation. #}
+{% macro dts_schema_existing_type_matches(name, expected_type, actual_type, ods_landing=false) %}
+  {% set expected = dts_schema_physical_type(expected_type) %}
+  {% set actual = dts_schema_physical_type(actual_type) %}
+  {% if expected == actual %}{{ return(true) }}{% endif %}
+  {% set technical_strings = ['_dts_source_system', '_dts_source_table', '_dts_batch_id',
+      '_dts_execution_id', '_dts_task_id', '_dts_source_file', '_dts_source_sheet', '_dts_file_hash'] %}
+  {% if ods_landing != true or name not in technical_strings %}{{ return(false) }}{% endif %}
+  {% set required = modules.re.fullmatch('varchar[(]([1-9][0-9]*)[)]', expected) %}
+  {% if required is none %}{{ return(false) }}{% endif %}
+  {% if actual in ['text', 'varchar'] %}{{ return(true) }}{% endif %}
+  {% set available = modules.re.fullmatch('varchar[(]([1-9][0-9]*)[)]', actual) %}
+  {{ return(available is not none and available.group(1) | int >= required.group(1) | int) }}
+{% endmacro %}
+
+{# Runtime literals from ordinary file ingestion are compatible only on its eight
+   reserved metadata columns. Other defaults remain part of the model structure. #}
+{% macro dts_schema_existing_default_matches(column, actual_default, generated, ods_landing=false) %}
+  {% set expected = column.get('default') %}
+  {% set actual = (actual_default or '') | trim | lower %}
+  {% set expected_type = dts_schema_physical_type(column['data_type']) %}
+  {% if generated %}
+    {{ return(column.get('identity', false) and expected is none) }}
+  {% endif %}
+  {% set text_cast = "(?:\\s*::\\s*(?:text|varchar|character\\s+varying)(?:\\s*[(]\\s*[1-9][0-9]*\\s*[)])?)?" %}
+  {% if expected is none %}
+    {% if not actual %}{{ return(true) }}{% endif %}
+    {% set technical_strings = ['_dts_source_system', '_dts_source_table', '_dts_batch_id',
+        '_dts_execution_id', '_dts_task_id', '_dts_source_file', '_dts_source_sheet', '_dts_file_hash'] %}
+    {{ return(ods_landing == true and column['name'] in technical_strings
+        and (expected_type in ['text', 'varchar'] or expected_type.startswith('varchar('))
+        and modules.re.fullmatch("'(?:[^']|'')*'" ~ text_cast, actual) is not none) }}
+  {% endif %}
+  {% if expected == 'EXCEL_SOURCE' %}
+    {{ return(modules.re.fullmatch("'excel'" ~ text_cast, actual) is not none) }}
+  {% endif %}
+  {% if expected == 'CURRENT_TIMESTAMP' %}
+    {% if actual in ['current_timestamp', 'now()', 'transaction_timestamp()'] %}{{ return(true) }}{% endif %}
+    {{ return(ods_landing == true and column['name'] == '_dts_import_time'
+        and dts_schema_physical_type(column['data_type']) == 'timestamp'
+        and modules.re.fullmatch("timezone\\s*[(]\\s*'asia/shanghai'\\s*(?:::text)?\\s*,\\s*now\\s*[(]\\s*[)]\\s*[)]", actual) is not none) }}
+  {% endif %}
+  {{ return(false) }}
+{% endmacro %}
+
 {% materialization dts_schema_only, adapter='postgres' %}
   {% set target_relation = this.incorporate(type='table') %}
   {% set existing = adapter.get_relation(database=this.database, schema=this.schema, identifier=this.identifier) %}
@@ -62,16 +108,13 @@
     {% if actual | length != columns | length %}{{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: column count') }}{% endif %}
     {% for column in columns %}
       {% set row = actual.get(column['name']) %}
-      {% if row is none or dts_schema_physical_type(row[1]) != dts_schema_physical_type(column['data_type']) or row[2] == column['nullable'] %}
-        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: ' ~ column['name']) }}
+      {% if row is none or not dts_schema_existing_type_matches(column['name'], column['data_type'], row[1], config.get('dts_ods_landing', false)) or row[2] == column['nullable'] %}
+        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_STRUCTURE_MISMATCH: ' ~ column['name'] ~ ' (expected type=' ~ column['data_type'] ~ ', nullable=' ~ column['nullable'] ~ '; actual type=' ~ (row[1] if row is not none else 'MISSING') ~ ', nullable=' ~ (not row[2] if row is not none else 'MISSING') ~ ')') }}
       {% endif %}
       {% if column.get('identity', false) and not row[3] %}
         {{ exceptions.raise_compiler_error('MODEL_SCHEMA_IDENTITY_MISMATCH: ' ~ column['name']) }}
       {% endif %}
-      {% if column.get('default') == 'CURRENT_TIMESTAMP' and not modules.re.search('now\\(|CURRENT_TIMESTAMP', row[4], modules.re.IGNORECASE) %}
-        {{ exceptions.raise_compiler_error('MODEL_SCHEMA_DEFAULT_MISMATCH: ' ~ column['name']) }}
-      {% endif %}
-      {% if column.get('default') == 'EXCEL_SOURCE' and "'excel'" not in row[4] %}
+      {% if not dts_schema_existing_default_matches(column, row[4], row[3], config.get('dts_ods_landing', false)) %}
         {{ exceptions.raise_compiler_error('MODEL_SCHEMA_DEFAULT_MISMATCH: ' ~ column['name']) }}
       {% endif %}
     {% endfor %}

@@ -12,8 +12,8 @@
 <div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>财务管理</span><span>/</span><span>财务模型</span></div>
 <span class="topbar-tag">业务资料库</span></header>
 <main id="main" tabindex="-1"><article class="document"><h1 id="财务模型">财务模型</h1>
-<p><strong>当前交付（S10DC-195/196/197/198）</strong>：<a href="../../06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip">finance-dbt-model-20261026-integrated.zip</a>（<a href="../../06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip.sha256">SHA256</a>、<a href="../../06-delivery/packages/finance/finance-integrated-build-evidence-20261026.json">正式构建证据</a>、<a href="dbt/index.html">源码快照</a>），源提交 <code>820d3ff53</code>。25 个 SQL 节点：4 张 ODS 结构、4 个技术 STG、6 个维度、4 个事实、5 个汇总、2 个应用，其中 21 个可导入；73 个数据测试全部为 WARN。</p>
-<p>正式构建在一次性 PostgreSQL 17.6 上先执行接入程序（JDBC/Addax）导出的建表 SQL、接入 78 行，再用 dbt-core 1.10.22 构建两次（各 73 pass、26 success）、重跑 ODS、生成 docs/catalog，独立业务对账 161 项一致，ODS 数据保留。平台离线包检查（含构建前读表核验）21 个模型、0 错误、0 告警；编写约束见 <a href="../../../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/README.md">dbt_model/README.md</a>。</p>
+<p><strong>当前交付（S10DC-195/196/197/198，以及科研采购合同执行情况）</strong>：<a href="../../06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip">finance-dbt-model-20261109-integrated.zip</a>（<a href="../../06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip.sha256">SHA256</a>、<a href="../../06-delivery/packages/finance/finance-integrated-build-evidence-20261109.json">正式构建证据</a>、<a href="dbt/index.html">源码快照</a>），源提交 <code>29a5ea646</code>。29 个 SQL 节点：5 张 ODS 结构、5 个技术 STG、6 个维度、5 个事实、6 个汇总、2 个应用，其中 24 个可导入；87 个数据测试全部为 WARN。</p>
+<p>正式构建在一次性 PostgreSQL 17.6 上先执行接入程序（JDBC/Addax）导出的建表 SQL、接入 92 行，再用 dbt-core 1.10.22 构建两次（各 87 pass、30 success）、重跑 ODS、生成 docs/catalog，独立业务对账 231 项一致，ODS 数据保留。平台离线包检查（含构建前读表核验）24 个模型、0 错误、0 告警；编写约束见 <a href="../../../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/README.md">dbt_model/README.md</a>。</p>
 <table>
 <thead>
 <tr>
@@ -40,7 +40,15 @@
 </tr>
 <tr>
 <td><code>integrated-model-semantics.json</code></td>
-<td>17 个业务模型的导入语义</td>
+<td>19 个业务模型的导入语义</td>
+</tr>
+<tr>
+<td><code>extensions/research-contract/</code></td>
+<td>科研采购合同执行情况：<code>ods/</code> 是 ODS 结构，<code>models/</code> 是 STG、DWD、DWS 模型；构建一体化包时在原 ODS 包之后并入</td>
+</tr>
+<tr>
+<td><code>source-patches/</code></td>
+<td>对原模型源码的修改（S10DC-211/212），构建一体化包时覆盖同名文件</td>
 </tr>
 <tr>
 <td><code>finance-dbt-model-v4.zip</code></td>

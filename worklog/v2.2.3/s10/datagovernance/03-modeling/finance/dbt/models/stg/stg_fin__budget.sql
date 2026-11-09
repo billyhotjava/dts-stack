@@ -17,8 +17,8 @@ SELECT
   {{ nullif_placeholder("o.cycle_start") }} AS cycle_start_raw,
   {{ nullif_placeholder("o.cycle_end") }} AS cycle_end_raw,
 
-  {{ parse_numeric_safe("o.total_budget") }}::numeric(18,2) AS total_budget,
-  {{ parse_numeric_safe("o.book_cost") }}::numeric(18,2) AS book_cost,
+  {{ fin_parse_numeric_safe("o.total_budget") }}::numeric(22,6) AS total_budget,
+  {{ fin_parse_numeric_safe("o.book_cost") }}::numeric(22,6) AS book_cost,
   {{ fin_parse_bool("o.is_major_project") }} AS is_major_project
 FROM {{ ref('ods_finance_budget') }} o
 WHERE {{ nullif_placeholder("o.project_no") }} IS NOT NULL

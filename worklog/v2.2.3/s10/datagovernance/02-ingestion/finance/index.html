@@ -12,7 +12,7 @@
 <div class="breadcrumbs"><a href="../../index.html">资料总览</a><span>/</span><span>财务管理</span><span>/</span><span>财务文件接入</span></div>
 <span class="topbar-tag">业务资料库</span></header>
 <main id="main" tabindex="-1"><article class="document"><h1 id="财务文件接入">财务文件接入</h1>
-<p>4 份 Excel 共 78 行，由本目录的 <code>build_test_xlsx.py</code> 生成（只用标准库，值都是字面量，没有公式；重新生成：<code>python3 build_test_xlsx.py</code>）。CSV 由 <code>../../manage.py sync</code> 从 Excel 按表头映射提取，并逐值核对。CSV 第一行是 ODS 字段名，空值保留。接入时选择包内预先构建的 SOURCE/ODS 模型表，配置中文表头映射；财务金额单位不自动推断。</p>
+<p>5 份 Excel 共 92 行，由本目录的 <code>build_test_xlsx.py</code> 生成（只用标准库，值都是字面量，没有公式；重新生成：<code>python3 build_test_xlsx.py</code>）。CSV 由 <code>../../manage.py sync</code> 从 Excel 按表头映射提取，并逐值核对。CSV 第一行是 ODS 字段名，空值保留。接入时选择包内预先构建的 SOURCE/ODS 模型表，配置中文表头映射；财务金额单位不自动推断。</p>
 <table>
 <thead>
 <tr>
@@ -42,9 +42,14 @@
 <td>辅助余额表-个人维度</td>
 <td>科目编号、科目名称、职工部门、职工名称、余额(元) → subject_code,subject_name,employee_dept,employee_name,balance</td>
 </tr>
+<tr>
+<td>ods_finance_research_contract / 14</td>
+<td>科研采购合同执行情况</td>
+<td>年份、合同编号、合同名称、研究方、合同经费(万元)、人工成本、预付账款、应付款、责任人、责任单位 → contract_year,contract_no,contract_name,research_party,contract_amount,labor_cost,prepaid_amount,payable_amount,resp_person,resp_unit</td>
+</tr>
 </tbody>
 </table>
-<p>预算和科研经费的表头与 Jira S10DC-195/196 一字不差，单位是万元；合同和个人余额的单位是元。</p>
+<p>预算和科研经费的表头与 Jira S10DC-195/196 一字不差，单位是万元；合同和个人余额的单位是元。科研采购合同的年份是统计年度，金额都是万元；现场 Excel 按上表的列清洗成同样的格式后接入。</p>
 <p><strong>研制开始、研制结束是 ODS 预留列（cycle_start/cycle_end），不在 Excel 里。</strong> <code>manage.py sync</code> 生成 CSV 时在原位置补两列空值，所以 CSV 比 Excel 多两列；现场接入时这两列不映射，保持为空。</p>
 <p>研制周期现在是一个字段，模型从文本解析，支持 <code>2025.01-2026.12</code>、<code>2025-01至2026-12</code>、<code>2025年1月~2026年12月</code>、<code>2025.01.15—2026.06.30</code> 等写法；只写到月份时，开始取月初，结束取月末。以后改成两个字段时，接入时把“研制开始”“研制结束”映射到这两列即可，模型优先用这两列，支持 <code>2025-01-01</code>、<code>2025.01</code>、<code>202501</code>、Excel 日期。这条路径由模型里的单独测试 <code>tests/assert_fin_cycle_parsing.sql</code> 用字面量覆盖。</p>
 <h2 id="覆盖的情况">覆盖的情况</h2>
@@ -77,6 +82,13 @@
 <ul>
 <li>保留原来的 15 行，余额正数为借方、负数为贷方；</li>
 <li>新增零余额 1 行（已结清）和应付薪酬借方余额 1 行（核实是否多付），五种“财务关注”都有样例。</li>
+</ul>
+</li>
+<li><strong>科研采购合同</strong>：
+<ul>
+<li>14 行、10 个合同：2025 年度 6 行，2026 年度 8 行，其中 4 个合同从 2025 年延续，每个年度各一行；</li>
+<li>6 个研究方、6 个责任单位；</li>
+<li>1 行人工成本为空，1 行合同经费写成千分位 <code>1,250.00</code>。</li>
 </ul>
 </li>
 </ul>

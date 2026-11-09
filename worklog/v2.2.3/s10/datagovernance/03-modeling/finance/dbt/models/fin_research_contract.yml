@@ -1,0 +1,246 @@
+version: 2
+models:
+- name: stg_fin__research_contract
+  description: 科研采购合同执行 STG：一行 = Excel 一行；年份转整数，金额（万元）转数值。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        technicalOnly: true
+        domainCode: FINANCE
+        layer: STG
+  columns:
+  - name: source_row_id
+    description: ODS 行 id
+    data_type: bigint
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: source_table
+    description: 来源 ODS 表名
+    data_type: text
+  - name: imported_at
+    description: 接入时间
+    data_type: timestamp
+  - name: contract_year
+    description: 年份（统计年度）
+    data_type: integer
+    tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: contract_no
+    description: 合同编号
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: contract_name
+    description: 合同名称
+    data_type: text
+  - name: research_party
+    description: 研究方
+    data_type: text
+  - name: contract_amount
+    description: 合同经费（万元）
+    data_type: numeric
+  - name: labor_cost
+    description: 人工成本（万元）
+    data_type: numeric
+  - name: prepaid_amount
+    description: 预付账款（万元）
+    data_type: numeric
+  - name: payable_amount
+    description: 应付款（万元）
+    data_type: numeric
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: resp_unit
+    description: 责任单位
+    data_type: text
+- name: biz_dwd_research_contract
+  description: 科研采购合同执行明细事实：每行代表一个统计年度的一个合同，金额万元。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: 科研采购合同执行情况大屏需求（年份为统计年度，金额万元）及声明粒度
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 科研采购合同执行明细事实：每行代表一个统计年度的一个合同。
+          keys:
+          - research_contract_id
+        fieldRoles:
+          research_contract_id: KEY
+          source_row_id: ATTRIBUTE
+          source_table: ATTRIBUTE
+          contract_year_key: ATTRIBUTE
+          contract_year: ATTRIBUTE
+          contract_no: ATTRIBUTE
+          contract_name: ATTRIBUTE
+          research_party: ATTRIBUTE
+          contract_amount: MEASURE
+          labor_cost: MEASURE
+          prepaid_amount: MEASURE
+          payable_amount: MEASURE
+          resp_person: ATTRIBUTE
+          resp_unit: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+        consumptionScenarios:
+        - 科研采购合同执行明细（按统计年度、责任单位、研究方筛选）
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.finance_analytics.ods_finance_research_contract
+          layer: ODS
+  columns:
+  - name: research_contract_id
+    description: 合同执行记录键
+    data_type: bigint
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: source_row_id
+    description: ODS 行 id
+    data_type: bigint
+  - name: source_table
+    description: 来源 ODS 表名
+    data_type: text
+  - name: contract_year_key
+    description: 年份|合同编号，一个统计年度内合同编号唯一
+    data_type: text
+    tests:
+    - unique:
+        config:
+          severity: warn
+    - not_null:
+        config:
+          severity: warn
+  - name: contract_year
+    description: 年份（统计年度）
+    data_type: integer
+    tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: contract_no
+    description: 合同编号
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: contract_name
+    description: 合同名称
+    data_type: text
+  - name: research_party
+    description: 研究方
+    data_type: text
+  - name: contract_amount
+    description: 合同经费（万元）
+    data_type: numeric
+  - name: labor_cost
+    description: 人工成本（万元）
+    data_type: numeric
+  - name: prepaid_amount
+    description: 预付账款（万元）
+    data_type: numeric
+  - name: payable_amount
+    description: 应付款（万元）
+    data_type: numeric
+  - name: resp_person
+    description: 责任人
+    data_type: text
+  - name: resp_unit
+    description: 责任单位
+    data_type: text
+  - name: imported_at
+    description: 接入时间
+    data_type: timestamp
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone
+- name: biz_dws_research_contract_by_unit
+  description: 科研采购合同责任单位汇总：每行代表统计年度×责任单位，金额万元。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        overrideSource: 科研采购合同执行情况大屏需求（年份为统计年度，金额万元）及声明粒度
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 科研采购合同责任单位汇总：每行代表一个统计年度的一个责任单位。
+          keys:
+          - contract_year
+          - resp_unit
+        fieldRoles:
+          contract_year: KEY
+          resp_unit: KEY
+          contract_count: MEASURE
+          contract_amount: MEASURE
+          labor_cost: MEASURE
+          prepaid_amount: MEASURE
+          payable_amount: MEASURE
+          record_count: MEASURE
+          etl_time: ATTRIBUTE
+        consumptionScenarios:
+        - 各责任单位合同经费、人工成本、预付账款、应付款汇总
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.finance_analytics.biz_dwd_research_contract
+          layer: DWD
+  columns:
+  - name: contract_year
+    description: 年份（统计年度）
+    data_type: integer
+    tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: resp_unit
+    description: 责任单位，空值为未分配
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: warn
+  - name: contract_count
+    description: 合同数
+    data_type: bigint
+  - name: contract_amount
+    description: 合同经费合计（万元）
+    data_type: numeric
+  - name: labor_cost
+    description: 人工成本合计（万元）
+    data_type: numeric
+  - name: prepaid_amount
+    description: 预付账款合计（万元）
+    data_type: numeric
+  - name: payable_amount
+    description: 应付款合计（万元）
+    data_type: numeric
+  - name: record_count
+    description: 记录数
+    data_type: bigint
+  - name: etl_time
+    description: 加工时间
+    data_type: timestamp with time zone

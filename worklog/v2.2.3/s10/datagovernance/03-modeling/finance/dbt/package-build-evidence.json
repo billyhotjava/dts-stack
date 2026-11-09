@@ -1,11 +1,13 @@
 {
-  "sourceCommit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+  "sourceCommit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
   "domain": "finance",
   "inputPackages": {
     "finance-dbt-model-reverse-import.zip": "bb88be27848f65c648014fc192493a36add263873d910b756ffb1f0b51fae6cb",
     "ods/finance-ods-model.zip": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513"
   },
-  "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
+  "dbtImageTag": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
+  "postgresImageTag": "postgres:17.6",
   "postgresImageId": "sha256:fd0bfa08287c27c8dc5187c93e041d60e6dac623a65117d3ac7f7e7988e01608",
   "databaseIsolation": "disposable network-none PostgreSQL; no deployed database connection",
   "commands": [
@@ -17,23 +19,23 @@
       "command": "dbt build --no-partial-parse",
       "exitCode": 0,
       "statuses": {
-        "pass": 73,
-        "success": 26
+        "pass": 87,
+        "success": 30
       }
     },
     {
       "command": "dbt build --no-partial-parse",
       "exitCode": 0,
       "statuses": {
-        "pass": 73,
-        "success": 26
+        "pass": 87,
+        "success": 30
       }
     },
     {
       "command": "dbt run --select path:models/ods",
       "exitCode": 0,
       "statuses": {
-        "success": 5
+        "success": 6
       }
     },
     {
@@ -42,7 +44,7 @@
     }
   ],
   "platformMacroCopies": {
-    "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+    "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
     "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
     "macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
     "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
@@ -50,46 +52,69 @@
   "dbtPackageDependencies": [],
   "testSeverity": {
     "policy": "ALL_DATA_TESTS_WARN",
-    "downgraded": 73,
+    "downgraded": 87,
     "alreadyWarn": 0,
     "singularTests": 1,
-    "tests": 73
+    "tests": 87
+  },
+  "sourcePatches": {
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/source-patches/macros/fin_parse_numeric_safe.sql": "8e2abbff1577f865befb17114b89b171f57ff7c9a188b6929bbb251ca2cfc599",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/source-patches/models/stg/stg_fin__budget.sql": "c383f4114caeb17f8b46e5b5499a2374ab9ea91a81475715eac7c2e216e695fe",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/source-patches/models/stg/stg_fin__research_fund.sql": "4404df4fc1ef9667340ccfc6904fa49d63cb4071322c6c1c3637603c3062e1c6",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/source-patches/models/fin_stg.yml": "44f5d4ccfaf7db26f5ea0e216a62509bb18cf0199f93c1f4078f070ab2dd81c2",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/source-patches/models/fin_dwd.yml": "41317ba55cb2f1081a619f8004c5f9cf1504efa1380ef2465c83513496e774f2",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/source-patches/models/fin_dws.yml": "f47efce4feadeb7d0856045ade6de61d7be57ba13d23e3087d561ea587497ca7",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/source-patches/models/fin_ads.yml": "5e3b3c0c08f93f58695f1e2c16d35bf035af8b24c2f51de04628a455512884b8"
+  },
+  "extensionSources": {
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/dwd/biz_dwd_research_contract.sql": "af0906fe3872900e1d256ad1e1801180851c2ba6ec22fecdb3ed57458a48cfac",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/dws/biz_dws_research_contract_by_unit.sql": "f2571679712ecb7cdbc6ee3eea3582ffda765744e11a8e977673d18c187de4f2",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/fin_research_contract.yml": "fe1562b4623298a7e4320e351921fd7c9f87f2b070e8318a9ff1aecdd365f31c",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/models/stg/stg_fin__research_contract.sql": "a79bf24834cfe2b1f73cf9fa2a5dbc362ea617babbd78a0e7807f62fa12f4a21",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/ods/ods-tables.json": "0c3b26666ea3aef023683800a7e2fb03fb242f0fdd804aea974da7947ad2834b",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/ods/ods_finance_research_contract.sql": "cf5cd4479b32842a34169b3527312cc0fee0175930fa580e1582ecb666bf7e21",
+    "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/extensions/research-contract/ods/ods_finance_research_contract.yml": "eb6eed12fea44028e6ef9107167f18fff1b34572b0edac1db4feb65a53d1b47c"
   },
   "odsLandingValidation": "ACTUAL_JDBC_AND_ADDAX_SQL_BEFORE_DBT",
   "fixtures": {
     "ods_finance_aux_balance_personal": {
       "rows": 17,
-      "fingerprint": "c3dd4c833c6a84332dc6609c00d83bdb"
+      "fingerprint": "4e8d34a91fbda10f5e229c9f9e8cacc8"
     },
     "ods_finance_budget": {
       "rows": 29,
-      "fingerprint": "422c22f760ed1e296092323172cf024d"
+      "fingerprint": "6aeed0702db522db4828877b58941d08"
     },
     "ods_finance_contract_balance": {
       "rows": 18,
-      "fingerprint": "d2c0e5c8dd5d427230d78baa1daa3800"
+      "fingerprint": "607fb7b841e4c93eea8180a2757ae153"
+    },
+    "ods_finance_research_contract": {
+      "rows": 14,
+      "fingerprint": "b378890f96f2a8c9a5e21b684bcaadd5"
     },
     "ods_finance_research_fund": {
       "rows": 14,
-      "fingerprint": "81305bc6e51279f7d35facf2db460882"
+      "fingerprint": "3627bd2f3402a86d1ba712672b8aecbd"
     }
   },
   "fixtureSha256": {
     "ods_finance_aux_balance_personal.csv": "5f4c40785ec834622a4dea99831be643d3d5212f3611c07b1f2518710d9d6e66",
     "ods_finance_budget.csv": "78a28d4fb3def08f05e2cc0e3e42012cce20ab05e943c1f92c53b9e95db22446",
     "ods_finance_contract_balance.csv": "4d848f3d6c94aa8559e645205341ed0d6fe3aee3244997e178334024b58c50a1",
+    "ods_finance_research_contract.csv": "7e00981952476cc9e7388d55eef5564a76b4964c732626ae77271d7377f4c198",
     "ods_finance_research_fund.csv": "c2dc8329850d9fde62cc78b1f2f7ec241864c122a67efabeb514276d9a53f393"
   },
-  "semanticContractSha256": "cd53f25a02834cc6c6da2f87fa9dc64a377614fb574d0a70c83d2c0e1bb0708e",
-  "businessOracleSha256": "23d106ac19abb9ed63292036fc82d85afa8a2fca32655d1195a2a7feba05c310",
+  "semanticContractSha256": "59c14a5a18e646686516f07052a10c167617a732c7165c68233c41913ac61561",
+  "businessOracleSha256": "c72618cede0a8111fce04f83f231462ae430f66c04a9be1a86edc76ab05bec16",
   "businessChecks": {
     "status": "PASS",
-    "assertions": 161,
+    "assertions": 231,
     "evidence": {
       "budget": {
         "projects": 12,
         "lines": 29,
-        "asOfDate": "2026-10-25",
+        "asOfDate": "2026-11-09",
         "totalBudget": "25300.00"
       },
       "researchFund": {
@@ -115,24 +140,32 @@
           "SETTLED": 1,
           "DEBIT_REVIEW": 1
         }
+      },
+      "researchContract": {
+        "rows": 14,
+        "years": [
+          2025,
+          2026
+        ],
+        "yearUnits": 12
       }
     },
     "coverage": "Selected CSV-based monetary totals, grains, finance cycle/phase/attention rules and equipment dates/statuses; not exhaustive validation of all 93 PJM metrics or customer-approved business rules",
     "odsRowsPreserved": true
   },
-  "models": 25,
-  "canonicalModels": 21,
-  "technicalModels": 4,
+  "models": 29,
+  "canonicalModels": 24,
+  "technicalModels": 5,
   "externalSources": 0,
-  "catalogModels": 25,
+  "catalogModels": 29,
   "modelTypes": {
-    "SOURCE": 4,
+    "SOURCE": 5,
     "DIMENSION": 6,
-    "FACT": 4,
-    "SUMMARY": 5,
+    "FACT": 5,
+    "SUMMARY": 6,
     "APPLICATION": 2
   },
-  "tests": 73,
+  "tests": 87,
   "dbtVersion": "1.10.22",
   "sourceRefOnlySqlChanges": [
     "models/stg/stg_fin__aux_balance_personal.sql",
@@ -140,5 +173,5 @@
     "models/stg/stg_fin__contract_balance.sql",
     "models/stg/stg_fin__research_fund.sql"
   ],
-  "originalSqlUnchanged": 17
+  "originalSqlUnchanged": 20
 }

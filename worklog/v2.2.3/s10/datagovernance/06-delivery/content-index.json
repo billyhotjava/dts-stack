@@ -1,6 +1,6 @@
 {
   "version": "v2.2.3",
-  "sourceCommit": "5998ce9811cff556c9862659682b0c8e54b3ddaa",
+  "sourceCommit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
   "screenSchemaVersion": 2,
   "domains": {
     "pjm": {
@@ -132,13 +132,14 @@
       }
     },
     "finance": {
-      "sqlModels": 25,
-      "fixtureRows": 78,
+      "sqlModels": 29,
+      "fixtureRows": 92,
       "excel": [
         "02-ingestion/finance/ods_finance_budget.xlsx",
         "02-ingestion/finance/ods_finance_research_fund.xlsx",
         "02-ingestion/finance/ods_finance_contract_balance.xlsx",
-        "02-ingestion/finance/ods_finance_aux_balance_personal.xlsx"
+        "02-ingestion/finance/ods_finance_aux_balance_personal.xlsx",
+        "02-ingestion/finance/ods_finance_research_contract.xlsx"
       ],
       "screens": [
         {
@@ -156,9 +157,13 @@
         {
           "path": "05-applications/finance/current/s10-fin-contract-balance.json",
           "status": "Jira S10DC-195..198; site acceptance pending"
+        },
+        {
+          "path": "05-applications/finance/current/s10-fin-research-contract.json",
+          "status": "科研采购合同执行情况 (2026-11-09, no Jira issue); site acceptance pending"
         }
       ],
-      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip",
+      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip",
       "excelColumnMappings": {
         "ods_finance_budget": {
           "excel": [
@@ -253,9 +258,35 @@
             "employee_name",
             "balance"
           ]
+        },
+        "ods_finance_research_contract": {
+          "excel": [
+            "年份",
+            "合同编号",
+            "合同名称",
+            "研究方",
+            "合同经费(万元)",
+            "人工成本",
+            "预付账款",
+            "应付款",
+            "责任人",
+            "责任单位"
+          ],
+          "ods": [
+            "contract_year",
+            "contract_no",
+            "contract_name",
+            "research_party",
+            "contract_amount",
+            "labor_cost",
+            "prepaid_amount",
+            "payable_amount",
+            "resp_person",
+            "resp_unit"
+          ]
         }
       },
-      "sourceCommit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732"
+      "sourceCommit": "29a5ea646e0b55a87e0069567337b226fdb1f460"
     },
     "patent": {
       "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261101-r3-integrated.zip",
@@ -353,6 +384,21 @@
       "path": "06-delivery/packages/eqp/eqp-integrated-build-evidence-20261026.json",
       "kind": "support",
       "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip",
+      "kind": "model",
+      "sha256": "442d8fd3574ad3d0aaf6c279c1096804e2738dad13031e2cd97d75b79a775cb8"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "61be8afdef23baa848aefa90f3e49fb13800dff29a541fdf8f81e2053e7b8923"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261109.json",
+      "kind": "support",
+      "sha256": "2d8fb4d77b0cc580ec2101e38d1d65ceef177ae5367ee09287a25db2e1a63268"
     },
     {
       "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
@@ -560,21 +606,6 @@
         "path": "worklog/v2.2.3/s10/it/pjm/testdata/eqp/原始信息表.xlsx",
         "sha256": "927d5859e04751324fcecb9534da1d0ae0136b2dc11170de61a22ceec6122cc0"
       }
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip",
-      "kind": "model",
-      "sha256": "59e04a8da6e6c0e29ec4ae583b7b6c9c408ea12f60f74af4f87aeb8b1ecf9eee"
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip.sha256",
-      "kind": "support",
-      "sha256": "3f5888e95f5952cc05a0faeb14b1f15e42c16d24ed71fc75c33802882f941922"
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261026.json",
-      "kind": "support",
-      "sha256": "2323338fd5e145711e60905f93ee2067d5c4241931ee601f236a3bf9ce8010c4"
     },
     {
       "path": "05-applications/finance/current/s10-fin-budget-execution.json",
@@ -1549,7 +1580,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/fin_ads.yml",
@@ -1560,7 +1591,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/fin_dwd.yml",
@@ -1571,7 +1602,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/fin_dws.yml",
@@ -1582,7 +1613,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/fin_stg.yml",
@@ -1593,7 +1624,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/stg/stg_fin__budget.sql",
@@ -1604,7 +1635,7 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
     },
     {
       "path": "03-modeling/finance/source-patches/models/stg/stg_fin__research_fund.sql",
@@ -1615,8 +1646,88 @@
         "S10DC-211",
         "S10DC-212"
       ],
-      "transform": "Pending finance model source patch for the next formal build; not included in the recorded modelPackage ZIP or source snapshot"
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+    },
+    {
+      "path": "05-applications/finance/current/s10-fin-research-contract.json",
+      "kind": "screen",
+      "sha256": "2b1bf320c733b99008e4ffdc6796160c8e7cb51204db43a9677b4da3dfcc4659",
+      "origin": {
+        "branch": "v2.2.3",
+        "commit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
+        "path": "worklog/v2.2.3/s10/datagovernance/05-applications/finance/current/s10-fin-research-contract.json",
+        "sha256": "2b1bf320c733b99008e4ffdc6796160c8e7cb51204db43a9677b4da3dfcc4659"
+      }
+    },
+    {
+      "path": "02-ingestion/finance/ods_finance_research_contract.csv",
+      "kind": "testdata",
+      "sha256": "7e00981952476cc9e7388d55eef5564a76b4964c732626ae77271d7377f4c198",
+      "origin": {
+        "commit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
+        "path": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_research_contract.csv",
+        "sha256": "7e00981952476cc9e7388d55eef5564a76b4964c732626ae77271d7377f4c198"
+      }
+    },
+    {
+      "path": "02-ingestion/finance/ods_finance_research_contract.xlsx",
+      "kind": "testdata",
+      "sha256": "0c0b33d2216005c710945c8abf6daada18ee3bb50ce1fb2210567d80ff10f4bf",
+      "origin": {
+        "commit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
+        "path": "worklog/v2.2.3/s10/datagovernance/02-ingestion/finance/ods_finance_research_contract.xlsx",
+        "sha256": "0c0b33d2216005c710945c8abf6daada18ee3bb50ce1fb2210567d80ff10f4bf"
+      }
+    },
+    {
+      "path": "03-modeling/finance/extensions/research-contract/models/dwd/biz_dwd_research_contract.sql",
+      "kind": "support",
+      "sha256": "af0906fe3872900e1d256ad1e1801180851c2ba6ec22fecdb3ed57458a48cfac",
+      "sourceBranch": "v2.2.3",
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/extensions/research-contract/models/dws/biz_dws_research_contract_by_unit.sql",
+      "kind": "support",
+      "sha256": "f2571679712ecb7cdbc6ee3eea3582ffda765744e11a8e977673d18c187de4f2",
+      "sourceBranch": "v2.2.3",
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/extensions/research-contract/models/fin_research_contract.yml",
+      "kind": "support",
+      "sha256": "fe1562b4623298a7e4320e351921fd7c9f87f2b070e8318a9ff1aecdd365f31c",
+      "sourceBranch": "v2.2.3",
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/extensions/research-contract/models/stg/stg_fin__research_contract.sql",
+      "kind": "support",
+      "sha256": "a79bf24834cfe2b1f73cf9fa2a5dbc362ea617babbd78a0e7807f62fa12f4a21",
+      "sourceBranch": "v2.2.3",
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/extensions/research-contract/ods/ods-tables.json",
+      "kind": "support",
+      "sha256": "0c3b26666ea3aef023683800a7e2fb03fb242f0fdd804aea974da7947ad2834b",
+      "sourceBranch": "v2.2.3",
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/extensions/research-contract/ods/ods_finance_research_contract.sql",
+      "kind": "support",
+      "sha256": "cf5cd4479b32842a34169b3527312cc0fee0175930fa580e1582ecb666bf7e21",
+      "sourceBranch": "v2.2.3",
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
+    },
+    {
+      "path": "03-modeling/finance/extensions/research-contract/ods/ods_finance_research_contract.yml",
+      "kind": "support",
+      "sha256": "eb6eed12fea44028e6ef9107167f18fff1b34572b0edac1db4feb65a53d1b47c",
+      "sourceBranch": "v2.2.3",
+      "transform": "Finance model source, included in finance-dbt-model-20261109-integrated.zip and its source snapshot"
     }
   ],
-  "scope": "Current import files; patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment."
+  "scope": "Current import files; finance formal model build, research-contract test data and screen are from 29a5ea646e0b55a87e0069567337b226fdb1f460; patent formal model build and screen are from 5998ce9811cff556c9862659682b0c8e54b3ddaa; other domain origins are retained. No application image build or deployment."
 }

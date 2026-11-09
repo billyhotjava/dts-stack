@@ -1,5 +1,5 @@
 {
-  "sourceCommit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+  "sourceCommit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
   "businessStringType": "varchar(500)",
   "technicalColumns": [
     {
@@ -192,6 +192,55 @@
         "ALTER TABLE \"ods_finance_contract_balance\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
       ]
     },
+    "ods_finance_research_contract": {
+      "postSql": [
+        "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_finance_research_contract\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_finance_research_contract\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
+      ],
+      "preSql": [
+        "create table \"public\".\"ods_finance_research_contract\" (\"id\" bigserial primary key, \"contract_year\" varchar(500), \"contract_no\" varchar(500), \"contract_name\" varchar(500), \"research_party\" varchar(500), \"contract_amount\" varchar(500), \"labor_cost\" varchar(500), \"prepaid_amount\" varchar(500), \"payable_amount\" varchar(500), \"resp_person\" varchar(500), \"resp_unit\" varchar(500), \"_dts_source_system\" varchar(200), \"_dts_source_table\" varchar(300), \"_dts_import_time\" timestamp, \"_dts_batch_id\" varchar(128), \"_dts_execution_id\" varchar(128), \"_dts_task_id\" varchar(64), \"_dts_source_file\" varchar(500), \"_dts_source_sheet\" varchar(200), \"_dts_file_hash\" varchar(128), \"_dts_row_number\" integer)",
+        "CREATE TABLE IF NOT EXISTS \"ods_finance_research_contract\" (\"id\" bigserial primary key, \"contract_year\" varchar(500), \"contract_no\" varchar(500), \"contract_name\" varchar(500), \"research_party\" varchar(500), \"contract_amount\" varchar(500), \"labor_cost\" varchar(500), \"prepaid_amount\" varchar(500), \"payable_amount\" varchar(500), \"resp_person\" varchar(500), \"resp_unit\" varchar(500), \"_dts_source_system\" VARCHAR(200) DEFAULT 'ods_finance_research_contract.xlsx', \"_dts_source_table\" VARCHAR(300) DEFAULT 'ods_finance_research_contract.xlsx', \"_dts_import_time\" TIMESTAMP DEFAULT timezone('Asia/Shanghai', now()), \"_dts_batch_id\" VARCHAR(128) DEFAULT 'ods_finance_research_contract.xlsx', \"_dts_execution_id\" VARCHAR(128) DEFAULT 'package-fixture', \"_dts_task_id\" VARCHAR(64) DEFAULT 'ods_finance_research_contract.xlsx', \"_dts_source_file\" VARCHAR(500) DEFAULT 'ods_finance_research_contract.xlsx', \"_dts_source_sheet\" VARCHAR(200) DEFAULT 'ods_finance_research_contract.xlsx', \"_dts_file_hash\" VARCHAR(128) DEFAULT 'ods_finance_research_contract.xlsx', \"_dts_row_number\" INTEGER)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"id\" bigserial",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"contract_year\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"contract_no\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"contract_name\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"research_party\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"contract_amount\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"labor_cost\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"prepaid_amount\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"payable_amount\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"resp_person\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"resp_unit\" varchar(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_source_system\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_source_system\" SET DEFAULT 'ods_finance_research_contract.xlsx'",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_source_table\" VARCHAR(300)",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_source_table\" SET DEFAULT 'ods_finance_research_contract.xlsx'",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_import_time\" TIMESTAMP",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_import_time\" SET DEFAULT timezone('Asia/Shanghai', now())",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_batch_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_batch_id\" SET DEFAULT 'ods_finance_research_contract.xlsx'",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_execution_id\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_execution_id\" SET DEFAULT 'package-fixture'",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_task_id\" VARCHAR(64)",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_task_id\" SET DEFAULT 'ods_finance_research_contract.xlsx'",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_source_file\" VARCHAR(500)",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_source_file\" SET DEFAULT 'ods_finance_research_contract.xlsx'",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_source_sheet\" VARCHAR(200)",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_source_sheet\" SET DEFAULT 'ods_finance_research_contract.xlsx'",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_file_hash\" VARCHAR(128)",
+        "ALTER TABLE \"ods_finance_research_contract\" ALTER COLUMN \"_dts_file_hash\" SET DEFAULT 'ods_finance_research_contract.xlsx'",
+        "ALTER TABLE \"ods_finance_research_contract\" ADD COLUMN IF NOT EXISTS \"_dts_row_number\" INTEGER"
+      ]
+    },
     "ods_finance_research_fund": {
       "postSql": [
         "WITH numbered AS (SELECT ctid, row_number() OVER (ORDER BY ctid) AS dts_row_number FROM \"ods_finance_research_fund\" WHERE (\"_dts_row_number\" IS NULL) AND (\"_dts_execution_id\" = 'package-fixture')) UPDATE \"ods_finance_research_fund\" t SET \"_dts_row_number\" = numbered.dts_row_number FROM numbered WHERE t.ctid = numbered.ctid"
@@ -245,8 +294,8 @@
     }
   },
   "sourceHashes": {
-    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "fe1321a333887598dfe162f3370abc82a55e43addfe69a68a0ed430eaa249f11",
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/AddaxJobService.java": "3eda9bec601b48270d7e844cad50f65c5f8dec7bc1dddee616a598a08af7c8fc",
     "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/DtsOdsTechnicalColumns.java": "422f1917593fb27fad3c22a7b24637c1e553c70f6e13017d27c7483b89636f49",
-    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "91755721eec30e02570d4e39d39d252d494cb17d238f2ff5005a76c74f0b7a6a"
+    "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/TargetTableProvisioner.java": "369f468b1395c96af5d86a0595e8d44957682551fe89233637d9c127f55022f0"
   }
 }

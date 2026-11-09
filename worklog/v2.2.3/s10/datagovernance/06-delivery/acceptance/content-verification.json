@@ -3,11 +3,11 @@
   "status": "PASS",
   "scope": "file hashes, committed origins, ZIP CRC/ref closure, Excel/CSV equality, screen version/model relations; no runtime or browser claims",
   "counts": {
-    "files": 83,
-    "workbooks": 18,
-    "fixtureRows": 420,
-    "screens": 25,
-    "sqlBindings": 295
+    "files": 128,
+    "workbooks": 20,
+    "fixtureRows": 534,
+    "screens": 22,
+    "sqlBindings": 261
   },
   "domains": {
     "pjm": {
@@ -37,27 +37,30 @@
         "ods_eqp_project_info": 20,
         "ods_eqp_risk": 36
       },
-      "screens": 7,
-      "sqlBindings": 88
+      "screens": 2,
+      "sqlBindings": 28
     },
     "finance": {
-      "sqlModels": 25,
-      "excel": 4,
+      "sqlModels": 29,
+      "excel": 5,
       "fixtureRows": {
         "ods_finance_budget": 29,
         "ods_finance_research_fund": 14,
         "ods_finance_contract_balance": 18,
-        "ods_finance_aux_balance_personal": 17
+        "ods_finance_aux_balance_personal": 17,
+        "ods_finance_research_contract": 14
       },
-      "screens": 4,
-      "sqlBindings": 33
+      "screens": 5,
+      "sqlBindings": 44
     },
     "patent": {
-      "sqlModels": 1,
-      "excel": 0,
-      "fixtureRows": {},
-      "screens": 0,
-      "sqlBindings": 0
+      "sqlModels": 7,
+      "excel": 1,
+      "fixtureRows": {
+        "9259_专利测试数据_20260204": 100
+      },
+      "screens": 1,
+      "sqlBindings": 15
     }
   }
 }

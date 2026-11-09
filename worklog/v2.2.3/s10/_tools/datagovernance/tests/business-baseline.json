@@ -516,304 +516,347 @@
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/README.md",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/index.html",
-      "sha256": "fcb367b07f8437a47508d9dad50ff0ea7109f089d241081618b0920c70b923a4",
+      "sha256": "2473a80e4d0d63ff84c19ab701d93d793ce06541f211f172e4028404afb92244",
       "kind": "frozen-model-source",
       "protectedBytes": true,
-      "originalDocumentationSha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9"
+      "originalDocumentationSha256": "f6e779849141c0fbbe0664911b9130d11f26862973ac6fb927b6cdf31af24db2",
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/dbt_project.yml",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/dbt_project.yml",
       "sha256": "ae123b1705869220b1fb10a17d94b8eec4933992c6cbb9ae4657305076736674",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/file-ods-contract.json",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/file-ods-contract.json",
-      "sha256": "f56bc7f4fbbb67936553619a92dc3fb00f71f07cdcfff0dae376d35c5414fc6b",
+      "sha256": "583e8fe8f4e3ce2658125bdc361061ee36fd3d9895a2cb30a6296b0bb7197b2c",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/dts_schema_only.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/dts_schema_only.sql",
-      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+      "sha256": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/ensure_date_helpers.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/ensure_date_helpers.sql",
       "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/fin_parse.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/fin_parse.sql",
       "sha256": "3a65317163eb1916b18da91522dfed65ead7da3b18793f3d1d1e5faccabca01f",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/nullif_placeholder.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/nullif_placeholder.sql",
       "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/macros/parse_numeric_safe.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/macros/parse_numeric_safe.sql",
       "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ads/biz_ads_budget_project_progress.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ads/biz_ads_budget_project_progress.sql",
       "sha256": "5964e61451f9a8b2fb39fa6cfef9b2fca3eda5b8db9c47d28f3b7eae4de0e68f",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ads/biz_ads_research_fund_status.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ads/biz_ads_research_fund_status.sql",
       "sha256": "6c84ba77e675f208d5a33775aa5b08e6bd489c87a61d0126a341f8ad7d7b6f71",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/biz_dwd_aux_balance_personal.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/biz_dwd_aux_balance_personal.sql",
       "sha256": "1a39d9e07a7ebc32649167501460342c5bb0ae5ab722ea6a5a21210a6396d6fb",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/biz_dwd_budget.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/biz_dwd_budget.sql",
       "sha256": "3f51e71380c3a19ee6a429d081db43e08db4835a3e0a803fed00cc8f88849503",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/biz_dwd_contract_balance.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/biz_dwd_contract_balance.sql",
       "sha256": "dc5ea606798fedfaa61eaacb3be034891212e1e4501a3599fc92a03afefc88c8",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/biz_dwd_research_fund.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/biz_dwd_research_fund.sql",
       "sha256": "222c154cd43ee05910e534da1d2f89ea12d0746c74a9adaaac20da0cd5f41d3f",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_balance_direction.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_balance_direction.sql",
       "sha256": "d541c5c775d9e9bc13f7e4cff6e146dd917f75c5451018eda7777b38c8c207fa",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_contract_balance_type.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_contract_balance_type.sql",
       "sha256": "fb8da4f542d6b12c4260255b1b50314ff97bd994572032ea084c8aaf809abfd3",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_personal_attention_level.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_personal_attention_level.sql",
       "sha256": "1bfbd6f34bb7825f754c849b3af7ce8934e73f17ad39f732e6d791e07fd0a505",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_personal_subject_category.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_personal_subject_category.sql",
       "sha256": "76d02318df2e543ebc35467f6e749309f90dee51d0d3bcae2466ff00e566f36d",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_personal_subject_code_prefix.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_personal_subject_code_prefix.sql",
       "sha256": "6952a42204096c109b39394556e8a6a6aee7118f755fb0975b3ae9ae6ec11df4",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dwd/dim_research_project_phase.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dwd/dim_research_project_phase.sql",
       "sha256": "3808e9aa805c962d384724c0be875fca8b3e916e39178d6e2a10345bec1ba2a2",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
       "sha256": "cdeacf409293d60d5a96fbb8f8a098d5d002d42ea09a96544e94461f7dc5e0e4",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_budget_by_dept.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_budget_by_dept.sql",
       "sha256": "975802c9f8ba09f0f18506ea4e3419d5c92cc47582e239f6b4e72985c4d13ac3",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_budget_by_project.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_budget_by_project.sql",
       "sha256": "29557915a76963d7ac36cf363e43013523f9721671bd4722afae06e02a2d2c61",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_contract_balance_by_dept.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_contract_balance_by_dept.sql",
       "sha256": "c98445140ca13ebc3b12dcf1d434aab5c3a8771af0504cf30c4b90bbc8370ba4",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/dws/biz_dws_research_fund_by_channel.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/dws/biz_dws_research_fund_by_channel.sql",
       "sha256": "d262bce7bd52b9a46179bd3b67c29fa8cfd8e21c7e2dcccb2aad25ce1026858a",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_ads.yml",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_ads.yml",
-      "sha256": "0608493bd650ca1beb316565fd179ae250a1d8df5b16617cb94a9657568487ad",
+      "sha256": "3bff434b423be70ebab322a02ba3cbedeb8c0fb64ccb4dc134b036ddf97d633a",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_dimensions.yml",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_dimensions.yml",
       "sha256": "c3965013bae919e0a0dfd193ca33e07a9fc831bf8f1035b91b8b9d13afb00e15",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_dwd.yml",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_dwd.yml",
-      "sha256": "18403a2e08a4ae61813306875b338a1916257ba35c38ce42b84d4101e5a3f63c",
+      "sha256": "4d643567031178276be5c964f6efd543c7cb8acc8448e7b367c29c405b9afec4",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_dws.yml",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_dws.yml",
-      "sha256": "aad8e321cb1211680ebd290f18efd9c3edf337725b415f55db72ce7b83ea909e",
+      "sha256": "9fb9d017f17fcc2666219bb36cf9a20bddaa552258a2c4513d29459c403e1b91",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/fin_stg.yml",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/fin_stg.yml",
-      "sha256": "d7ab63b78c690f3afda0da811a3fe4c1caddd2eb8b5cb374bbea2dbda027667a",
+      "sha256": "8c8b4f23f2cd4e2ee131abe926808fd6638667b5e6e9d922bca897c3b02335a2",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/ods_finance_aux_balance_personal.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/ods_finance_aux_balance_personal.sql",
       "sha256": "a2f349298fff5a2f86a6dc90d1a5d3b2f0cc4c6d9fd5f4285951bab6359e6819",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/ods_finance_budget.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/ods_finance_budget.sql",
       "sha256": "ebf52ddf945b8344b703512c00efa45bdde87f4a53cc93cc443ad669b6770519",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/ods_finance_contract_balance.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/ods_finance_contract_balance.sql",
       "sha256": "84a6bf0cc416a974577c6736393b1397498f10389f5b65e915e7ffc0fc2ad0f5",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/ods_finance_research_fund.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/ods_finance_research_fund.sql",
       "sha256": "6ee0d88a9ea0ca345858ec6beda101e3a37d3d714e32982c98c3616b89e02d61",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/ods/schema.yml",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/ods/schema.yml",
       "sha256": "651bf0634a9fd3c7601271d2a9dedcf8da593188ac25c134f90222f1d342854a",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/stg/stg_fin__aux_balance_personal.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/stg/stg_fin__aux_balance_personal.sql",
       "sha256": "953f7af42fa14ead8f129b19887be3abdc9ecb5dcd1bdabcf4f0441f249e98b5",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/stg/stg_fin__budget.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/stg/stg_fin__budget.sql",
-      "sha256": "e9e91cce3ea81d938a384af1bc4aab3820e6e38ac5c603a783f52a6e1ce7d25a",
+      "sha256": "6e7aa673f268c37257a564017ccc57f20fc4619746a605e3ae8fe7e4d055673a",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/stg/stg_fin__contract_balance.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/stg/stg_fin__contract_balance.sql",
       "sha256": "e935e1639e00f1c0ecf3d32aacc0ff78956075b8720bf90e084819565ca58a62",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/models/stg/stg_fin__research_fund.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/models/stg/stg_fin__research_fund.sql",
-      "sha256": "9fffa39097ba73ca3964c9078f4e1215da5a7784e2659518a7ed12c289c571cd",
+      "sha256": "b7fb0d77a544d000880f9b9faa4289c1b9f941aa96f323a5e217cf0464fe38dc",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/ods-tables.json",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/ods-tables.json",
-      "sha256": "8352af85bd83cbf1b863b24027e8f429d2228eebbe1736f263e385c6e9acb252",
+      "sha256": "60c95bf279a871361e0ce30610161accd08a41809d295eff17e125b627185c8a",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/package-build-evidence.json",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/package-build-evidence.json",
-      "sha256": "2323338fd5e145711e60905f93ee2067d5c4241931ee601f236a3bf9ce8010c4",
+      "sha256": "2d8fb4d77b0cc580ec2101e38d1d65ceef177ae5367ee09287a25db2e1a63268",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/package-contract.yml",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/package-contract.yml",
-      "sha256": "fee35c8be2ae5e6212b443f4e42994cc3836a02d90ea4e804ac77cb8d57366d4",
+      "sha256": "6dda79680cd97a552ff0b3b1dca2a4ac945c6113d69215c440958ef94801710e",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/current/tests/assert_fin_cycle_parsing.sql",
       "destination": "worklog/v2.2.3/s10/datagovernance/03-modeling/finance/dbt/tests/assert_fin_cycle_parsing.sql",
       "sha256": "3fba67b130b4ee5db7510a3ef3a42ddb4b6eccc415357b619bb6667ea2a0e750",
       "kind": "frozen-model-source",
-      "protectedBytes": true
+      "protectedBytes": true,
+      "redeliveredIn": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
     },
     {
       "source": "worklog/v2.2.3/s10/it/finance/models/dbt_model/dbt_project.yml",
@@ -1065,13 +1108,6 @@
       "destination": "worklog/v2.2.3/s10/_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip",
       "sha256": "7c9530b028d574c8e3872806527213fa3b2d1464ae21f33036aca918e817927e",
       "kind": "legacy-input",
-      "protectedBytes": true
-    },
-    {
-      "source": "worklog/v2.2.3/s10/it/finance/models/finance-dbt-model-20261026-integrated.zip",
-      "destination": "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip",
-      "sha256": "59e04a8da6e6c0e29ec4ae583b7b6c9c408ea12f60f74af4f87aeb8b1ecf9eee",
-      "kind": "formal-package",
       "protectedBytes": true
     },
     {
@@ -3418,13 +3454,6 @@
       "source": "worklog/v2.2.3/s10/it/eqp/models/eqp-integrated-build-evidence-20261026.json",
       "destination": "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/eqp/eqp-integrated-build-evidence-20261026.json",
       "sha256": "2a599474aa92a26ba4a83373e6dd9b68f29d2b0f66c50cba0b1a878aa5ea6648",
-      "kind": "build-evidence",
-      "protectedBytes": true
-    },
-    {
-      "source": "worklog/v2.2.3/s10/it/finance/models/finance-integrated-build-evidence-20261026.json",
-      "destination": "worklog/v2.2.3/s10/datagovernance/06-delivery/packages/finance/finance-integrated-build-evidence-20261026.json",
-      "sha256": "2323338fd5e145711e60905f93ee2067d5c4241931ee601f236a3bf9ce8010c4",
       "kind": "build-evidence",
       "protectedBytes": true
     },

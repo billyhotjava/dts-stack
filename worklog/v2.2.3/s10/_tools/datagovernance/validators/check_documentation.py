@@ -76,8 +76,13 @@ def validate():
         page = pages[(ROOT / document["html"]).resolve()]
         metadata = json.loads(page.source)
         raw = base64.b64decode(metadata["base64"], validate=True)
-        original = subprocess.check_output(["git", "show", report["baselineCommit"] + ":" +
-            str(ROOT.relative_to(REPO) / document["source"])], cwd=str(REPO))
+        if document.get("package"):
+            # Snapshot README re-presented after a later formal delivery: the package holds the original bytes.
+            with zipfile.ZipFile(ROOT / document["package"]) as archive:
+                original = archive.read(document["packageEntry"])
+        else:
+            original = subprocess.check_output(["git", "show", report["baselineCommit"] + ":" +
+                str(ROOT.relative_to(REPO) / document["source"])], cwd=str(REPO))
         assert raw == original, document["source"]
         assert metadata["source"] == document["source"]
         assert hashlib.sha256(raw).hexdigest() == document["sha256"] == metadata["sha256"]

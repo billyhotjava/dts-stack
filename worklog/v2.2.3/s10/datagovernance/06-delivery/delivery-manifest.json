@@ -1,5 +1,5 @@
 {
-  "recordDate": "2026-11-01",
+  "recordDate": "2026-11-09",
   "purpose": "current PJM/EQP/finance/patent IT model packages, exact source snapshots and equipment screen delivery",
   "modelPackages": {
     "pjm": {
@@ -75,25 +75,25 @@
       ]
     },
     "finance": {
-      "package": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip",
-      "sha256": "59e04a8da6e6c0e29ec4ae583b7b6c9c408ea12f60f74af4f87aeb8b1ecf9eee",
-      "sourceCommit": "820d3ff53b034d9f7a2b0aba6abd7c1d03145732",
+      "package": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip",
+      "sha256": "442d8fd3574ad3d0aaf6c279c1096804e2738dad13031e2cd97d75b79a775cb8",
+      "sourceCommit": "29a5ea646e0b55a87e0069567337b226fdb1f460",
       "currentSourceDirectory": "03-modeling/finance/dbt",
-      "sourceFiles": 43,
+      "sourceFiles": 50,
       "sourceSnapshot": "formal ZIP source; README presented as HTML with recoverable original bytes; target metadata remains inside ZIP",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
-      "models": 25,
-      "canonicalModels": 21,
-      "technicalModels": 4,
-      "odsModels": 4,
+      "models": 29,
+      "canonicalModels": 24,
+      "technicalModels": 5,
+      "odsModels": 5,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/finance/finance-integrated-build-evidence-20261026.json",
-      "dbtImageId": "sha256:a2406e7623651c4ea0c96a5dd6c2d211f9809fb55e4e20a323ca5b328fe31b22",
+      "buildEvidence": "06-delivery/packages/finance/finance-integrated-build-evidence-20261109.json",
+      "dbtImageId": "sha256:c1359c3317b6cead9f64e58694c763ad112441219ebfe6a9fb8d14656addf80e",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
-        "macros/dts_schema_only.sql": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
+        "macros/dts_schema_only.sql": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
         "macros/ensure_date_helpers.sql": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
         "macros/nullif_placeholder.sql": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
         "macros/parse_numeric_safe.sql": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946"
@@ -104,7 +104,7 @@
         {
           "source": "03-modeling/finance/dbt/README.md",
           "html": "03-modeling/finance/dbt/index.html",
-          "sha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9"
+          "sha256": "f6e779849141c0fbbe0664911b9130d11f26862973ac6fb927b6cdf31af24db2"
         }
       ]
     },
@@ -662,237 +662,6 @@
       "origin": "../_tools/datagovernance/legacy-inputs/finance/models/finance-dbt-model-20261020-r2-integrated.zip#package-build-evidence.json"
     },
     {
-      "file": "03-modeling/finance/dbt/index.html",
-      "sha256": "fcb367b07f8437a47508d9dad50ff0ea7109f089d241081618b0920c70b923a4",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#README.md",
-      "originalDocumentationSha256": "95147019b181928b7d78caff69f9a3c38d233144be08a711b3617714e7a159e9"
-    },
-    {
-      "file": "03-modeling/finance/dbt/dbt_project.yml",
-      "sha256": "ae123b1705869220b1fb10a17d94b8eec4933992c6cbb9ae4657305076736674",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#dbt_project.yml"
-    },
-    {
-      "file": "03-modeling/finance/dbt/file-ods-contract.json",
-      "sha256": "f56bc7f4fbbb67936553619a92dc3fb00f71f07cdcfff0dae376d35c5414fc6b",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#file-ods-contract.json"
-    },
-    {
-      "file": "03-modeling/finance/dbt/macros/dts_schema_only.sql",
-      "sha256": "b1ec24760e4f4e6a7a8c6029fd38e215096605825a4dc089f0cdc6cf24ba0b94",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#macros/dts_schema_only.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/macros/ensure_date_helpers.sql",
-      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#macros/ensure_date_helpers.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/macros/fin_parse.sql",
-      "sha256": "3a65317163eb1916b18da91522dfed65ead7da3b18793f3d1d1e5faccabca01f",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#macros/fin_parse.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/macros/nullif_placeholder.sql",
-      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#macros/nullif_placeholder.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/macros/parse_numeric_safe.sql",
-      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#macros/parse_numeric_safe.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/ads/biz_ads_budget_project_progress.sql",
-      "sha256": "5964e61451f9a8b2fb39fa6cfef9b2fca3eda5b8db9c47d28f3b7eae4de0e68f",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/ads/biz_ads_budget_project_progress.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/ads/biz_ads_research_fund_status.sql",
-      "sha256": "6c84ba77e675f208d5a33775aa5b08e6bd489c87a61d0126a341f8ad7d7b6f71",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/ads/biz_ads_research_fund_status.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_aux_balance_personal.sql",
-      "sha256": "1a39d9e07a7ebc32649167501460342c5bb0ae5ab722ea6a5a21210a6396d6fb",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/biz_dwd_aux_balance_personal.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_budget.sql",
-      "sha256": "3f51e71380c3a19ee6a429d081db43e08db4835a3e0a803fed00cc8f88849503",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/biz_dwd_budget.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_contract_balance.sql",
-      "sha256": "dc5ea606798fedfaa61eaacb3be034891212e1e4501a3599fc92a03afefc88c8",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/biz_dwd_contract_balance.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_research_fund.sql",
-      "sha256": "222c154cd43ee05910e534da1d2f89ea12d0746c74a9adaaac20da0cd5f41d3f",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/biz_dwd_research_fund.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/dim_balance_direction.sql",
-      "sha256": "d541c5c775d9e9bc13f7e4cff6e146dd917f75c5451018eda7777b38c8c207fa",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/dim_balance_direction.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/dim_contract_balance_type.sql",
-      "sha256": "fb8da4f542d6b12c4260255b1b50314ff97bd994572032ea084c8aaf809abfd3",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/dim_contract_balance_type.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/dim_personal_attention_level.sql",
-      "sha256": "1bfbd6f34bb7825f754c849b3af7ce8934e73f17ad39f732e6d791e07fd0a505",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/dim_personal_attention_level.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/dim_personal_subject_category.sql",
-      "sha256": "76d02318df2e543ebc35467f6e749309f90dee51d0d3bcae2466ff00e566f36d",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/dim_personal_subject_category.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/dim_personal_subject_code_prefix.sql",
-      "sha256": "6952a42204096c109b39394556e8a6a6aee7118f755fb0975b3ae9ae6ec11df4",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/dim_personal_subject_code_prefix.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dwd/dim_research_project_phase.sql",
-      "sha256": "3808e9aa805c962d384724c0be875fca8b3e916e39178d6e2a10345bec1ba2a2",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dwd/dim_research_project_phase.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
-      "sha256": "cdeacf409293d60d5a96fbb8f8a098d5d002d42ea09a96544e94461f7dc5e0e4",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dws/biz_dws_aux_balance_personal_by_dept.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dws/biz_dws_budget_by_dept.sql",
-      "sha256": "975802c9f8ba09f0f18506ea4e3419d5c92cc47582e239f6b4e72985c4d13ac3",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dws/biz_dws_budget_by_dept.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dws/biz_dws_budget_by_project.sql",
-      "sha256": "29557915a76963d7ac36cf363e43013523f9721671bd4722afae06e02a2d2c61",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dws/biz_dws_budget_by_project.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dws/biz_dws_contract_balance_by_dept.sql",
-      "sha256": "c98445140ca13ebc3b12dcf1d434aab5c3a8771af0504cf30c4b90bbc8370ba4",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dws/biz_dws_contract_balance_by_dept.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/dws/biz_dws_research_fund_by_channel.sql",
-      "sha256": "d262bce7bd52b9a46179bd3b67c29fa8cfd8e21c7e2dcccb2aad25ce1026858a",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/dws/biz_dws_research_fund_by_channel.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/fin_ads.yml",
-      "sha256": "0608493bd650ca1beb316565fd179ae250a1d8df5b16617cb94a9657568487ad",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/fin_ads.yml"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/fin_dimensions.yml",
-      "sha256": "c3965013bae919e0a0dfd193ca33e07a9fc831bf8f1035b91b8b9d13afb00e15",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/fin_dimensions.yml"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/fin_dwd.yml",
-      "sha256": "18403a2e08a4ae61813306875b338a1916257ba35c38ce42b84d4101e5a3f63c",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/fin_dwd.yml"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/fin_dws.yml",
-      "sha256": "aad8e321cb1211680ebd290f18efd9c3edf337725b415f55db72ce7b83ea909e",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/fin_dws.yml"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/fin_stg.yml",
-      "sha256": "d7ab63b78c690f3afda0da811a3fe4c1caddd2eb8b5cb374bbea2dbda027667a",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/fin_stg.yml"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/ods/ods_finance_aux_balance_personal.sql",
-      "sha256": "a2f349298fff5a2f86a6dc90d1a5d3b2f0cc4c6d9fd5f4285951bab6359e6819",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/ods/ods_finance_aux_balance_personal.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/ods/ods_finance_budget.sql",
-      "sha256": "ebf52ddf945b8344b703512c00efa45bdde87f4a53cc93cc443ad669b6770519",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/ods/ods_finance_budget.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/ods/ods_finance_contract_balance.sql",
-      "sha256": "84a6bf0cc416a974577c6736393b1397498f10389f5b65e915e7ffc0fc2ad0f5",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/ods/ods_finance_contract_balance.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/ods/ods_finance_research_fund.sql",
-      "sha256": "6ee0d88a9ea0ca345858ec6beda101e3a37d3d714e32982c98c3616b89e02d61",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/ods/ods_finance_research_fund.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/ods/schema.yml",
-      "sha256": "651bf0634a9fd3c7601271d2a9dedcf8da593188ac25c134f90222f1d342854a",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/ods/schema.yml"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/stg/stg_fin__aux_balance_personal.sql",
-      "sha256": "953f7af42fa14ead8f129b19887be3abdc9ecb5dcd1bdabcf4f0441f249e98b5",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/stg/stg_fin__aux_balance_personal.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/stg/stg_fin__budget.sql",
-      "sha256": "e9e91cce3ea81d938a384af1bc4aab3820e6e38ac5c603a783f52a6e1ce7d25a",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/stg/stg_fin__budget.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/stg/stg_fin__contract_balance.sql",
-      "sha256": "e935e1639e00f1c0ecf3d32aacc0ff78956075b8720bf90e084819565ca58a62",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/stg/stg_fin__contract_balance.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/models/stg/stg_fin__research_fund.sql",
-      "sha256": "9fffa39097ba73ca3964c9078f4e1215da5a7784e2659518a7ed12c289c571cd",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#models/stg/stg_fin__research_fund.sql"
-    },
-    {
-      "file": "03-modeling/finance/dbt/ods-tables.json",
-      "sha256": "8352af85bd83cbf1b863b24027e8f429d2228eebbe1736f263e385c6e9acb252",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#ods-tables.json"
-    },
-    {
-      "file": "03-modeling/finance/dbt/package-build-evidence.json",
-      "sha256": "2323338fd5e145711e60905f93ee2067d5c4241931ee601f236a3bf9ce8010c4",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#package-build-evidence.json"
-    },
-    {
-      "file": "03-modeling/finance/dbt/package-contract.yml",
-      "sha256": "fee35c8be2ae5e6212b443f4e42994cc3836a02d90ea4e804ac77cb8d57366d4",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#package-contract.yml"
-    },
-    {
-      "file": "03-modeling/finance/dbt/tests/assert_fin_cycle_parsing.sql",
-      "sha256": "3fba67b130b4ee5db7510a3ef3a42ddb4b6eccc415357b619bb6667ea2a0e750",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#tests/assert_fin_cycle_parsing.sql"
-    },
-    {
-      "file": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip",
-      "sha256": "59e04a8da6e6c0e29ec4ae583b7b6c9c408ea12f60f74af4f87aeb8b1ecf9eee",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip"
-    },
-    {
-      "file": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip.sha256",
-      "sha256": "3f5888e95f5952cc05a0faeb14b1f15e42c16d24ed71fc75c33802882f941922",
-      "origin": "delivery-checksum"
-    },
-    {
-      "file": "06-delivery/packages/finance/finance-integrated-build-evidence-20261026.json",
-      "sha256": "2323338fd5e145711e60905f93ee2067d5c4241931ee601f236a3bf9ce8010c4",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261026-integrated.zip#package-build-evidence.json"
-    },
-    {
       "file": "03-modeling/eqp/dbt/index.html",
       "sha256": "349a6819a60615d0431059ca080a041e4be5c709107ee9c42db56de1fb97fbe3",
       "origin": "06-delivery/packages/eqp/eqp-dbt-model-20261026-integrated.zip#README.md",
@@ -1290,6 +1059,11 @@
       "provenance": "06-delivery/provenance/screens-from-06patch.json"
     },
     {
+      "file": "05-applications/finance/current/s10-fin-research-contract.json",
+      "sha256": "2b1bf320c733b99008e4ffdc6796160c8e7cb51204db43a9677b4da3dfcc4659",
+      "origin": "v2.2.3 source at 29a5ea646e0b55a87e0069567337b226fdb1f460, generated by _tools/datagovernance/generators/finance/build_research_contract_screen.py"
+    },
+    {
       "file": "05-applications/patent/current/s10-patent-overview.json",
       "sha256": "7242152f8fd606c0a78c562a2af3d944725652cfc8f6957cef3e24267ba72c5a",
       "origin": "v2.2.3 source patch on the recorded base",
@@ -1366,6 +1140,272 @@
       "sha256": "f9fc7f7057e436981489138fcbfa73bfc8163aae9c5fc2e084d96ad1a26db6f6",
       "origin": "v2.2.3 source patch on the recorded 06patch base",
       "provenance": "06-delivery/provenance/screens-from-06patch.json"
+    },
+    {
+      "file": "03-modeling/finance/dbt/index.html",
+      "sha256": "2473a80e4d0d63ff84c19ab701d93d793ce06541f211f172e4028404afb92244",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#README.md",
+      "originalDocumentationSha256": "f6e779849141c0fbbe0664911b9130d11f26862973ac6fb927b6cdf31af24db2"
+    },
+    {
+      "file": "03-modeling/finance/dbt/dbt_project.yml",
+      "sha256": "ae123b1705869220b1fb10a17d94b8eec4933992c6cbb9ae4657305076736674",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#dbt_project.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/file-ods-contract.json",
+      "sha256": "583e8fe8f4e3ce2658125bdc361061ee36fd3d9895a2cb30a6296b0bb7197b2c",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#file-ods-contract.json"
+    },
+    {
+      "file": "03-modeling/finance/dbt/macros/dts_schema_only.sql",
+      "sha256": "a5e0ef7f011ab566d1660442f541b79385679111c1fdd50eb195abcd20374ceb",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#macros/dts_schema_only.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/macros/ensure_date_helpers.sql",
+      "sha256": "09d3629d50def39a7c5bea4d506c307af9e91ebb73d638daaf95420fa468de69",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#macros/ensure_date_helpers.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/macros/fin_parse.sql",
+      "sha256": "3a65317163eb1916b18da91522dfed65ead7da3b18793f3d1d1e5faccabca01f",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#macros/fin_parse.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/macros/fin_parse_numeric_safe.sql",
+      "sha256": "8e2abbff1577f865befb17114b89b171f57ff7c9a188b6929bbb251ca2cfc599",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#macros/fin_parse_numeric_safe.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/macros/nullif_placeholder.sql",
+      "sha256": "ed365db7bf3ea40c97ee833c0bb1189d70b3dff4ab468a34ebe7f320fa23b95c",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#macros/nullif_placeholder.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/macros/parse_numeric_safe.sql",
+      "sha256": "ef59c3060d15a2e0fff4b19d1f0ca68e0ef18cbdf108ef071df1b12e4976a946",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#macros/parse_numeric_safe.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ads/biz_ads_budget_project_progress.sql",
+      "sha256": "5964e61451f9a8b2fb39fa6cfef9b2fca3eda5b8db9c47d28f3b7eae4de0e68f",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ads/biz_ads_budget_project_progress.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ads/biz_ads_research_fund_status.sql",
+      "sha256": "6c84ba77e675f208d5a33775aa5b08e6bd489c87a61d0126a341f8ad7d7b6f71",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ads/biz_ads_research_fund_status.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_aux_balance_personal.sql",
+      "sha256": "1a39d9e07a7ebc32649167501460342c5bb0ae5ab722ea6a5a21210a6396d6fb",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/biz_dwd_aux_balance_personal.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_budget.sql",
+      "sha256": "3f51e71380c3a19ee6a429d081db43e08db4835a3e0a803fed00cc8f88849503",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/biz_dwd_budget.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_contract_balance.sql",
+      "sha256": "dc5ea606798fedfaa61eaacb3be034891212e1e4501a3599fc92a03afefc88c8",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/biz_dwd_contract_balance.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_research_contract.sql",
+      "sha256": "af0906fe3872900e1d256ad1e1801180851c2ba6ec22fecdb3ed57458a48cfac",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/biz_dwd_research_contract.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_research_fund.sql",
+      "sha256": "222c154cd43ee05910e534da1d2f89ea12d0746c74a9adaaac20da0cd5f41d3f",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/biz_dwd_research_fund.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/dim_balance_direction.sql",
+      "sha256": "d541c5c775d9e9bc13f7e4cff6e146dd917f75c5451018eda7777b38c8c207fa",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/dim_balance_direction.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/dim_contract_balance_type.sql",
+      "sha256": "fb8da4f542d6b12c4260255b1b50314ff97bd994572032ea084c8aaf809abfd3",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/dim_contract_balance_type.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/dim_personal_attention_level.sql",
+      "sha256": "1bfbd6f34bb7825f754c849b3af7ce8934e73f17ad39f732e6d791e07fd0a505",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/dim_personal_attention_level.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/dim_personal_subject_category.sql",
+      "sha256": "76d02318df2e543ebc35467f6e749309f90dee51d0d3bcae2466ff00e566f36d",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/dim_personal_subject_category.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/dim_personal_subject_code_prefix.sql",
+      "sha256": "6952a42204096c109b39394556e8a6a6aee7118f755fb0975b3ae9ae6ec11df4",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/dim_personal_subject_code_prefix.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dwd/dim_research_project_phase.sql",
+      "sha256": "3808e9aa805c962d384724c0be875fca8b3e916e39178d6e2a10345bec1ba2a2",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dwd/dim_research_project_phase.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dws/biz_dws_aux_balance_personal_by_dept.sql",
+      "sha256": "cdeacf409293d60d5a96fbb8f8a098d5d002d42ea09a96544e94461f7dc5e0e4",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dws/biz_dws_aux_balance_personal_by_dept.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dws/biz_dws_budget_by_dept.sql",
+      "sha256": "975802c9f8ba09f0f18506ea4e3419d5c92cc47582e239f6b4e72985c4d13ac3",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dws/biz_dws_budget_by_dept.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dws/biz_dws_budget_by_project.sql",
+      "sha256": "29557915a76963d7ac36cf363e43013523f9721671bd4722afae06e02a2d2c61",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dws/biz_dws_budget_by_project.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dws/biz_dws_contract_balance_by_dept.sql",
+      "sha256": "c98445140ca13ebc3b12dcf1d434aab5c3a8771af0504cf30c4b90bbc8370ba4",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dws/biz_dws_contract_balance_by_dept.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dws/biz_dws_research_contract_by_unit.sql",
+      "sha256": "f2571679712ecb7cdbc6ee3eea3582ffda765744e11a8e977673d18c187de4f2",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dws/biz_dws_research_contract_by_unit.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/dws/biz_dws_research_fund_by_channel.sql",
+      "sha256": "d262bce7bd52b9a46179bd3b67c29fa8cfd8e21c7e2dcccb2aad25ce1026858a",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/dws/biz_dws_research_fund_by_channel.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/fin_ads.yml",
+      "sha256": "3bff434b423be70ebab322a02ba3cbedeb8c0fb64ccb4dc134b036ddf97d633a",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/fin_ads.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/fin_dimensions.yml",
+      "sha256": "c3965013bae919e0a0dfd193ca33e07a9fc831bf8f1035b91b8b9d13afb00e15",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/fin_dimensions.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/fin_dwd.yml",
+      "sha256": "4d643567031178276be5c964f6efd543c7cb8acc8448e7b367c29c405b9afec4",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/fin_dwd.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/fin_dws.yml",
+      "sha256": "9fb9d017f17fcc2666219bb36cf9a20bddaa552258a2c4513d29459c403e1b91",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/fin_dws.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/fin_research_contract.yml",
+      "sha256": "8b4977bdb8692daa5c915e7946bb0da9b6c6266b13188f280f367a9371a98c1d",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/fin_research_contract.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/fin_stg.yml",
+      "sha256": "8c8b4f23f2cd4e2ee131abe926808fd6638667b5e6e9d922bca897c3b02335a2",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/fin_stg.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ods/ods_finance_aux_balance_personal.sql",
+      "sha256": "a2f349298fff5a2f86a6dc90d1a5d3b2f0cc4c6d9fd5f4285951bab6359e6819",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ods/ods_finance_aux_balance_personal.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ods/ods_finance_budget.sql",
+      "sha256": "ebf52ddf945b8344b703512c00efa45bdde87f4a53cc93cc443ad669b6770519",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ods/ods_finance_budget.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ods/ods_finance_contract_balance.sql",
+      "sha256": "84a6bf0cc416a974577c6736393b1397498f10389f5b65e915e7ffc0fc2ad0f5",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ods/ods_finance_contract_balance.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ods/ods_finance_research_contract.sql",
+      "sha256": "a407637362b441012c657362f3d0d8ea4bf89537311f5992ff35fe7dcf312055",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ods/ods_finance_research_contract.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ods/ods_finance_research_contract.yml",
+      "sha256": "38f8c5ae870e897430af25b864d7c5451ac92e9030828ca7a9e32de6ac0f4cb7",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ods/ods_finance_research_contract.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ods/ods_finance_research_fund.sql",
+      "sha256": "6ee0d88a9ea0ca345858ec6beda101e3a37d3d714e32982c98c3616b89e02d61",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ods/ods_finance_research_fund.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/ods/schema.yml",
+      "sha256": "651bf0634a9fd3c7601271d2a9dedcf8da593188ac25c134f90222f1d342854a",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/ods/schema.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/stg/stg_fin__aux_balance_personal.sql",
+      "sha256": "953f7af42fa14ead8f129b19887be3abdc9ecb5dcd1bdabcf4f0441f249e98b5",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/stg/stg_fin__aux_balance_personal.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/stg/stg_fin__budget.sql",
+      "sha256": "6e7aa673f268c37257a564017ccc57f20fc4619746a605e3ae8fe7e4d055673a",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/stg/stg_fin__budget.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/stg/stg_fin__contract_balance.sql",
+      "sha256": "e935e1639e00f1c0ecf3d32aacc0ff78956075b8720bf90e084819565ca58a62",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/stg/stg_fin__contract_balance.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/stg/stg_fin__research_contract.sql",
+      "sha256": "a79bf24834cfe2b1f73cf9fa2a5dbc362ea617babbd78a0e7807f62fa12f4a21",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/stg/stg_fin__research_contract.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/models/stg/stg_fin__research_fund.sql",
+      "sha256": "b7fb0d77a544d000880f9b9faa4289c1b9f941aa96f323a5e217cf0464fe38dc",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#models/stg/stg_fin__research_fund.sql"
+    },
+    {
+      "file": "03-modeling/finance/dbt/ods-tables.json",
+      "sha256": "60c95bf279a871361e0ce30610161accd08a41809d295eff17e125b627185c8a",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#ods-tables.json"
+    },
+    {
+      "file": "03-modeling/finance/dbt/package-build-evidence.json",
+      "sha256": "2d8fb4d77b0cc580ec2101e38d1d65ceef177ae5367ee09287a25db2e1a63268",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#package-build-evidence.json"
+    },
+    {
+      "file": "03-modeling/finance/dbt/package-contract.yml",
+      "sha256": "6dda79680cd97a552ff0b3b1dca2a4ac945c6113d69215c440958ef94801710e",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#package-contract.yml"
+    },
+    {
+      "file": "03-modeling/finance/dbt/tests/assert_fin_cycle_parsing.sql",
+      "sha256": "3fba67b130b4ee5db7510a3ef3a42ddb4b6eccc415357b619bb6667ea2a0e750",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#tests/assert_fin_cycle_parsing.sql"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip",
+      "sha256": "442d8fd3574ad3d0aaf6c279c1096804e2738dad13031e2cd97d75b79a775cb8",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip.sha256",
+      "sha256": "61be8afdef23baa848aefa90f3e49fb13800dff29a541fdf8f81e2053e7b8923",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-integrated-build-evidence-20261109.json",
+      "sha256": "2d8fb4d77b0cc580ec2101e38d1d65ceef177ae5367ee09287a25db2e1a63268",
+      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-integrated.zip#package-build-evidence.json"
     }
   ],
   "equipmentRiskScreen": {

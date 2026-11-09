@@ -62,7 +62,7 @@ models:
     description: 是否重大项目
     data_type: boolean
 - name: stg_fin__research_fund
-  description: 科研项目经费 STG：一行一个科研事业型号，类型转换与占位符收敛，金额万元。
+  description: 科研项目经费 STG：一行一个科研事业型号，类型转换与占位符收敛，金额元。
   config:
     contract:
       enforced: true
@@ -114,16 +114,16 @@ models:
     description: 研制结束原值（预留列）
     data_type: text
   - name: total_fund
-    description: 总经费（万元）
+    description: 总经费（元）
     data_type: numeric
   - name: received_fund
-    description: 累计收款（万元）
+    description: 累计收款（元）
     data_type: numeric
   - name: arrears_fund
-    description: 欠拨费用（万元）
+    description: 欠拨费用（元）
     data_type: numeric
   - name: total_spent
-    description: 总支出（万元）
+    description: 总支出（元）
     data_type: numeric
   - name: is_major_project
     description: 是否重大项目

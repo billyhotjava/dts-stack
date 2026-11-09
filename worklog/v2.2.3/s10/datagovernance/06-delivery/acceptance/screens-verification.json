@@ -316,6 +316,21 @@
       }
     },
     {
+      "path": "05-applications/finance/current/s10-fin-research-contract.json",
+      "components": 36,
+      "errors": [],
+      "inputSchemaVersion": 2,
+      "normalizedSchemaVersion": 1,
+      "warnings": [],
+      "roundTrip": {
+        "stable": true,
+        "allowedDiffs": [
+          "changed $.schemaVersion",
+          "removed $.id"
+        ]
+      }
+    },
+    {
       "path": "05-applications/patent/current/s10-patent-overview.json",
       "components": 51,
       "errors": [],
