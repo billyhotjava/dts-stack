@@ -55,6 +55,7 @@ public class ModelPackageCanonicalProjector {
         "numeric",
         "date",
         "timestamp",
+        "timestamptz",
         "boolean",
         "float",
         "double",
@@ -514,7 +515,9 @@ public class ModelPackageCanonicalProjector {
             return null;
         }
         normalized = normalized.replaceAll("\\s+", " ");
-        if (normalized.startsWith("timestamp ")) {
+        if ("timestamp with time zone".equals(normalized)) {
+            normalized = "timestamptz";
+        } else if ("timestamp without time zone".equals(normalized)) {
             normalized = "timestamp";
         } else if (normalized.startsWith("character varying") || normalized.startsWith("varchar(")) {
             normalized = "varchar";
