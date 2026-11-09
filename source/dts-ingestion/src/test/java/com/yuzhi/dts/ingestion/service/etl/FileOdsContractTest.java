@@ -91,7 +91,7 @@ class FileOdsContractTest {
         for (var column : technical) columns.addObject().put("name", column.name())
             .put("data_type", DtsOdsTechnicalColumns.technicalSqlType(column.name()).toLowerCase(java.util.Locale.ROOT)).put("nullable", true);
         var landing = contract.putObject("landingSql");
-        for (String path : List.of("../_tools/datagovernance/legacy-inputs/pjm/models/ods/pjm-ods-model.zip", "../_tools/datagovernance/legacy-inputs/finance/models/ods/finance-ods-model.zip", "03-modeling/patent/dbt/ods-tables.json")) {
+        for (String path : List.of("../_tools/datagovernance/legacy-inputs/pjm/models/ods/pjm-ods-model.zip", "../_tools/datagovernance/legacy-inputs/finance/models/ods/finance-ods-model.zip", "03-modeling/finance/extensions/research-contract/ods/ods-tables.json", "03-modeling/patent/dbt/ods-tables.json")) {
             try (var zip = path.endsWith(".zip") ? new java.util.zip.ZipFile(root.resolve("worklog/v2.2.3/s10/datagovernance").resolve(path).toFile()) : null) {
                 var tables = zip == null ? mapper.readTree(root.resolve("worklog/v2.2.3/s10/datagovernance").resolve(path).toFile()).get("tables")
                     : mapper.readTree(zip.getInputStream(zip.getEntry("ods-tables.json"))).get("tables");
@@ -135,7 +135,7 @@ class FileOdsContractTest {
                 }
             }
         }
-        assertThat(landing.size()).isEqualTo(19);
+        assertThat(landing.size()).isEqualTo(20);
         var hashes = contract.putObject("sourceHashes");
         for (String name : List.of("AddaxJobService", "DtsOdsTechnicalColumns", "TargetTableProvisioner")) {
             String path = "source/dts-ingestion/src/main/java/com/yuzhi/dts/ingestion/service/etl/" + name + ".java";

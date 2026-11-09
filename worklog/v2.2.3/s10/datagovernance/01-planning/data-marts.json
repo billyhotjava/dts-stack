@@ -32,7 +32,7 @@
       "businessCategoryCodes": [
         "S10_PRJ"
       ],
-      "purpose": "预算执行、科研项目经费、合同及个人辅助余额分析",
+      "purpose": "预算执行、科研项目经费、科研采购合同执行、合同及个人辅助余额分析",
       "domainPackages": [
         "finance"
       ]

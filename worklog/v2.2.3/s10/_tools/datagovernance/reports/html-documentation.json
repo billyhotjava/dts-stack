@@ -311,9 +311,9 @@
       "source": "01-planning/business-processes.json",
       "html": "01-planning/references/business-processes.html",
       "title": "业务过程",
-      "sourceSha256": "159b4ec737e666a9fa7f1377f86f4e40e97e78d795346fb19b0c9f24c90fce73",
+      "sourceSha256": "688a4a2ff25a414214cbfd6e8c7cd424094f76a4ee2f119241fe2f723b5615d9",
       "recordCounts": {
-        "processes": 17
+        "processes": 18
       }
     },
     {
@@ -329,7 +329,7 @@
       "source": "01-planning/data-marts.json",
       "html": "01-planning/references/data-marts.html",
       "title": "数据集市",
-      "sourceSha256": "cbfd99e287bda2c0473e63aec7e31a733832c94a50c202a885939dcb47f3d17a",
+      "sourceSha256": "8159f879d80126139ae0bce45292af6068d64a70804d88e151a92e1f5e405412",
       "recordCounts": {
         "marts": 4
       }
@@ -338,9 +338,9 @@
       "source": "01-planning/subject-domains.json",
       "html": "01-planning/references/subject-domains.html",
       "title": "主题域",
-      "sourceSha256": "92f4c4351fdd7b632b7dd38441abb6f06b560ed37a58797d757ae592417e3301",
+      "sourceSha256": "ae57257ccb2fec0405548585c8b3d892ada37928086f793e02a116b230966938",
       "recordCounts": {
-        "subjects": 15
+        "subjects": 16
       }
     },
     {

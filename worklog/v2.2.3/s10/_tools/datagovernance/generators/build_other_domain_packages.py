@@ -39,7 +39,7 @@ INPUTS = {
     "finance": {"finance-dbt-model-reverse-import.zip": "bb88be27848f65c648014fc192493a36add263873d910b756ffb1f0b51fae6cb",
                 "ods/finance-ods-model.zip": "946d81c9c6b85af3512c56833a358776cbb851898496e499667ea896567b4513"},
 }
-EXPECTED = {"finance": (25, 21)}
+EXPECTED = {"finance": (29, 24)}
 FINANCE_SOURCE_PATCHES = (
     "macros/fin_parse_numeric_safe.sql",
     "models/stg/stg_fin__budget.sql",
@@ -47,6 +47,35 @@ FINANCE_SOURCE_PATCHES = (
     "models/fin_stg.yml", "models/fin_dwd.yml", "models/fin_dws.yml", "models/fin_ads.yml",
 )
 FINANCE_PATCH_DIRECTORY = ASSETS / "03-modeling/finance/source-patches"
+# 科研采购合同执行情况: new ODS table and models next to the sealed historical inputs (ods/ + models/).
+FINANCE_EXTENSION_DIRECTORY = ASSETS / "03-modeling/finance/extensions/research-contract"
+
+
+def finance_extension_files():
+    return sorted(p for p in FINANCE_EXTENSION_DIRECTORY.rglob("*") if p.is_file() and p.suffix in {".sql", ".yml", ".json"})
+
+
+def add_finance_extension(project, original_sql):
+    """Copy the extension models and merge its ODS declaration; business SQL counts as original source."""
+    for path in finance_extension_files():
+        relative = path.relative_to(FINANCE_EXTENSION_DIRECTORY)
+        if relative.parts[0] == "models":
+            dest = project / relative
+            assert not dest.exists(), "Extension overwrites an existing file: " + str(relative)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(path.read_bytes())
+            if path.suffix == ".sql":
+                original_sql[str(relative)] = path.read_bytes()
+        elif relative.parts[0] == "ods" and path.suffix in {".sql", ".yml"}:
+            dest = project / "models/ods" / path.name
+            assert not dest.exists(), "Extension overwrites an existing ODS file: " + path.name
+            dest.write_bytes(path.read_bytes())
+    tables_path = project / "ods-tables.json"
+    tables = json.loads(tables_path.read_text())
+    extra = json.loads((FINANCE_EXTENSION_DIRECTORY / "ods/ods-tables.json").read_text())["tables"]
+    assert not {t["name"] for t in extra} & {t["name"] for t in tables["tables"]}, "Duplicate ODS table in extension"
+    tables["tables"].extend(extra)
+    tables_path.write_text(json.dumps(tables, ensure_ascii=False, indent=2) + "\n")
 
 
 def extract(domain, project):
@@ -93,6 +122,7 @@ def extract(domain, project):
                     continue
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(archive.read(name))
+        add_finance_extension(project, original_sql)
         semantics = json.loads((ASSETS / "03-modeling/finance/integrated-model-semantics.json").read_text())["models"]
         for path in (project / "models").glob("*.yml"):
             payload = yaml.safe_load(path.read_text())
@@ -140,7 +170,7 @@ def add_internal_semantic_refs(project):
 
 def qa_python(pg_name, work, program, image_id):
     subprocess.run(["docker", "run", "--rm", "--interactive", "--network", "container:" + pg_name, "--security-opt", "seccomp=unconfined",
-                    "-v", str(ROOT) + ":/qa-tools:ro", "-v", str(ROOT / "02-ingestion/finance") + ":/fixtures:ro", "-v", str(work) + ":/qa",
+                    "-v", str(TOOLS) + ":/qa-tools:ro", "-v", str(ROOT / "02-ingestion/finance") + ":/fixtures:ro", "-v", str(work) + ":/qa",
                     "--entrypoint", "python", image_id, "-"], input=program, text=True, check=True)
 
 
@@ -168,7 +198,7 @@ for path in sorted(Path('/fixtures').glob('ods_*.csv')):
         actual,ids,timestamps,source,fingerprint=cursor.fetchone()
         assert actual==ids==timestamps==len(rows) and source==name+'.xlsx',name
         results[name]={'rows':actual,'fingerprint':fingerprint}
-assert sum(t['rows'] for t in results.values())==78
+assert sum(t['rows'] for t in results.values())==92
 Path('/qa/fixture-load.json').write_text(json.dumps(results,indent=2))
 connection.close()
 """
@@ -242,6 +272,9 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
                     sha((FINANCE_PATCH_DIRECTORY / path).read_bytes())
                 for path in FINANCE_SOURCE_PATCHES
             }
+            evidence["extensionSources"] = {
+                str(path.relative_to(_ASSET_REPO)): sha(path.read_bytes()) for path in finance_extension_files()
+            }
         pg_name = "s10-" + domain + "-package-qa-" + str(time.time_ns())
 
         def execute(*args):
@@ -282,7 +315,7 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
                 evidence["fixtures"] = json.loads((work / "fixture-load.json").read_text())
                 evidence["fixtureSha256"] = {p.name: sha(p.read_bytes()) for p in sorted((ROOT / "02-ingestion/finance").glob("ods_*.csv"))}
                 evidence["semanticContractSha256"] = sha((ASSETS / "03-modeling/finance/integrated-model-semantics.json").read_bytes())
-                evidence["businessOracleSha256"] = sha((ROOT / '../_tools/datagovernance/business_assertions.py').read_bytes())
+                evidence["businessOracleSha256"] = sha((TOOLS / "business_assertions.py").read_bytes())
             else:
                 qa_python(pg_name, work, CHECK_PATENT, dbt_image_id)
             evidence["businessChecks"] = json.loads((work / "business-checks.json").read_text())
@@ -320,7 +353,7 @@ def validate_and_package(domain, repo, source_commit, output_dir, package_date):
                 "reverseModeling": {"domainCodePolicy": "BUSINESS_HINT_NO_TARGET_RECORD_IDS", "planningBindingPolicy": "OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY", "governanceMappingPolicy": "EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE", "doesNotExecuteSqlDuringInspection": True}}
             (project / "package-contract.yml").write_text(yaml.safe_dump(contract, allow_unicode=True, sort_keys=False))
             (project / "package-build-evidence.json").write_text(json.dumps(evidence, ensure_ascii=False, indent=2)+"\n")
-            (project / "README.md").write_text("# " + domain + " 导入测试包（" + package_date[:4] + "-" + package_date[4:6] + "-" + package_date[6:8] + "）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；" + ("财务金额精度和科研经费单位采用已提交源码补丁，输入路径和哈希见 package-build-evidence.json。" if domain == "finance" else "只改来源关系和明确的导入语义，不修改业务 SQL 计算。") + "财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n全部 dbt 数据质量测试为 WARN（与 06patch 一致），数据异常记录告警并继续构建；ODS 结构检查和 SQL 执行错误仍会阻止构建，降级不会修正数据。\n\n本包不声明 dbt 依赖包，也不携带 dbt_packages/。" + ("随包的 " + "、".join(sorted(platform_copies)) + " 与平台运行时逐字节一致，只供隔离构建使用。" if platform_copies else "") + "\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
+            (project / "README.md").write_text("# " + domain + " 导入测试包（" + package_date[:4] + "-" + package_date[4:6] + "-" + package_date[6:8] + "）\n\n" + str(len(models)) + " 个 dbt 模型、" + str(len(canonical)) + " 个可选业务/ODS 模型、0 个外部来源。保留原项目名与模型名称；" + ("财务金额精度和科研经费单位采用已提交源码补丁；科研采购合同执行情况（ods_finance_research_contract 及其 STG/DWD/DWS，统计年度×合同，金额万元）为新增扩展模型。输入路径和哈希见 package-build-evidence.json。" if domain == "finance" else "只改来源关系和明确的导入语义，不修改业务 SQL 计算。") + "财务 ODS 声明与平台文件接入规则一致；开启自动 ID，动态来源信息由接入生成。先接入 Excel，再导入本包并构建；包内 file-ods-contract.json 记录程序生成的 DDL。测试数据没有打入 ZIP。专利包保留原维度定义编码及静态 SQL。\n\n全部 dbt 数据质量测试为 WARN（与 06patch 一致），数据异常记录告警并继续构建；ODS 结构检查和 SQL 执行错误仍会阻止构建，降级不会修正数据。\n\n本包不声明 dbt 依赖包，也不携带 dbt_packages/。" + ("随包的 " + "、".join(sorted(platform_copies)) + " 与平台运行时逐字节一致，只供隔离构建使用。" if platform_copies else "") + "\n\n域代码和维度定义编码属于可复用的业务建议/逻辑定义，不是客户规划记录 ID。目标 database/schema 由 profile 决定；manifest/catalog 的 biadmin/public 是隔离构建快照。导入时仍由操作者确认规划映射、维度冲突和字段发布密级；无规划草稿能力取决于当前程序，ZIP 不伪造规划记录或发布状态。\n\n通过“逆向建模”上传 ZIP 并检查预览。导入仅生成/更新草稿，后续建表、发布、文件接入分别验收。不执行旧版参考 DDL，不删除既有数据。该包是测试候选，真实页面应用及运行环境认证不是隔离 dbt 验证的一部分，详见同目录验收记录。\n\n包内 package-build-evidence.json 记录输入提交、哈希、镜像 ID、实际 dbt 及独立业务对账结果；不代表完整客户业务验收。\n")
             output = output_dir / (domain + "-dbt-model-" + package_date + "-integrated.zip")
             if output.exists():
                 raise FileExistsError(output)

@@ -3789,6 +3789,20 @@
           "semanticEvidence": "source-path-and-governance-guide"
         },
         {
+          "name": "biz_dwd_research_contract",
+          "businessCategoryCode": "S10_PRJ",
+          "dataDomainCode": "FINANCE",
+          "authoredDomainCode": "",
+          "warehouseLayerCode": "DWD",
+          "modelType": "FACT",
+          "technicalOnly": "False",
+          "businessProcessCode": "research-contract-execution",
+          "dataMartCode": "",
+          "subjectDomainCode": "",
+          "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+          "semanticEvidence": "source-path-and-governance-guide"
+        },
+        {
           "name": "biz_dwd_research_fund",
           "businessCategoryCode": "S10_PRJ",
           "dataDomainCode": "FINANCE",
@@ -3853,6 +3867,20 @@
           "modelType": "SUMMARY",
           "technicalOnly": "False",
           "businessProcessCode": "contract-aux-accounting",
+          "dataMartCode": "",
+          "subjectDomainCode": "",
+          "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+          "semanticEvidence": "source-path-and-governance-guide"
+        },
+        {
+          "name": "biz_dws_research_contract_by_unit",
+          "businessCategoryCode": "S10_PRJ",
+          "dataDomainCode": "FINANCE",
+          "authoredDomainCode": "",
+          "warehouseLayerCode": "DWS",
+          "modelType": "SUMMARY",
+          "technicalOnly": "False",
+          "businessProcessCode": "research-contract-execution",
           "dataMartCode": "",
           "subjectDomainCode": "",
           "planningStatus": "TEST_BASELINE_NOT_APPLIED",
@@ -3986,6 +4014,20 @@
         },
         {
           "name": "stg_fin__contract_balance",
+          "businessCategoryCode": "S10_PRJ",
+          "dataDomainCode": "FINANCE",
+          "authoredDomainCode": "",
+          "warehouseLayerCode": "STG",
+          "modelType": "TECHNICAL",
+          "technicalOnly": "True",
+          "businessProcessCode": "",
+          "dataMartCode": "",
+          "subjectDomainCode": "",
+          "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+          "semanticEvidence": "source-path-and-governance-guide"
+        },
+        {
+          "name": "stg_fin__research_contract",
           "businessCategoryCode": "S10_PRJ",
           "dataDomainCode": "FINANCE",
           "authoredDomainCode": "",

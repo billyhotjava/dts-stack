@@ -15,9 +15,9 @@
       "source": "01-planning/business-processes.json",
       "html": "01-planning/references/business-processes.html",
       "title": "业务过程",
-      "sourceSha256": "159b4ec737e666a9fa7f1377f86f4e40e97e78d795346fb19b0c9f24c90fce73",
+      "sourceSha256": "688a4a2ff25a414214cbfd6e8c7cd424094f76a4ee2f119241fe2f723b5615d9",
       "recordCounts": {
-        "processes": 17
+        "processes": 18
       }
     },
     {
@@ -33,7 +33,7 @@
       "source": "01-planning/data-marts.json",
       "html": "01-planning/references/data-marts.html",
       "title": "数据集市",
-      "sourceSha256": "cbfd99e287bda2c0473e63aec7e31a733832c94a50c202a885939dcb47f3d17a",
+      "sourceSha256": "8159f879d80126139ae0bce45292af6068d64a70804d88e151a92e1f5e405412",
       "recordCounts": {
         "marts": 4
       }
@@ -42,9 +42,9 @@
       "source": "01-planning/subject-domains.json",
       "html": "01-planning/references/subject-domains.html",
       "title": "主题域",
-      "sourceSha256": "92f4c4351fdd7b632b7dd38441abb6f06b560ed37a58797d757ae592417e3301",
+      "sourceSha256": "ae57257ccb2fec0405548585c8b3d892ada37928086f793e02a116b230966938",
       "recordCounts": {
-        "subjects": 15
+        "subjects": 16
       }
     },
     {
@@ -73,10 +73,10 @@
   ],
   "sourceFiles": {
     "01-planning/business-categories-and-domains.json": "5c723cd81ecd5a156918696eb35091c924c9a9be9f19192778895008943e2319",
-    "01-planning/business-processes.json": "159b4ec737e666a9fa7f1377f86f4e40e97e78d795346fb19b0c9f24c90fce73",
+    "01-planning/business-processes.json": "688a4a2ff25a414214cbfd6e8c7cd424094f76a4ee2f119241fe2f723b5615d9",
     "01-planning/warehouse-layers.json": "f719cd2316ae143da3195246565e11d0859a2da2ac2c1eb271af46a5ce019188",
-    "01-planning/data-marts.json": "cbfd99e287bda2c0473e63aec7e31a733832c94a50c202a885939dcb47f3d17a",
-    "01-planning/subject-domains.json": "92f4c4351fdd7b632b7dd38441abb6f06b560ed37a58797d757ae592417e3301",
+    "01-planning/data-marts.json": "8159f879d80126139ae0bce45292af6068d64a70804d88e151a92e1f5e405412",
+    "01-planning/subject-domains.json": "ae57257ccb2fec0405548585c8b3d892ada37928086f793e02a116b230966938",
     "06-delivery/content-index.json": "c600972288f0b1d37469cfd108b88d72f779cb2b42f726dc7b880629cbdfc7c8",
     "06-delivery/delivery-manifest.json": "e8ec60de600884d081e97ae9d4bb445a46bf6bd3a1d37792d4d21a7095ba013d",
     "01-planning/warehouse-planning-scope.json": "9c62ff8bba218e9f1b28a01a31e4792e9ea0e76c8ca5d652f15ce2e865e24812",

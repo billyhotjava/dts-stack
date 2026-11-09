@@ -1,14 +1,8 @@
 """Independent CSV oracles for selected PJM and finance business results."""
 from __future__ import annotations
 
-import sys as _asset_sys
-from pathlib import Path as _AssetPath
-_ASSET_TOOLS = next(p for p in _AssetPath(__file__).resolve().parents if (p / "asset_paths.py").is_file())
-_asset_sys.path.insert(0, str(_ASSET_TOOLS))
-_asset_sys.path.insert(0, str(_ASSET_TOOLS / "generators"))
-_asset_sys.path.insert(0, str(_ASSET_TOOLS / "validators"))
-from asset_paths import ASSETS, TOOLS, LEGACY, DELIVERY, REPO as _ASSET_REPO
-
+# Runs inside the isolated QA container with only the tools directory mounted (no repository root, so no
+# asset_paths import): standard library plus psycopg2.
 
 import calendar
 import csv
@@ -164,6 +158,32 @@ def verify_business(connection, root: Path, package: str, schema: str) -> dict:
             equal([row["debit_total"], row["credit_total"], row["net_balance"]], dept_sums[row["employee_dept"]],
                   "personal " + row["employee_dept"])
         evidence["personalBalance"] = {"rows": len(people), "attention": dict(attention)}
+
+        # 科研采购合同执行情况: one row per statistical year and contract, amounts in 万元.
+        research = read_rows(root, "ods_finance_research_contract")
+        detail = {(int(r["contract_year"]), r["contract_no"]): r for r in table("biz_dwd_research_contract")}
+        equal(len(detail), len(research), "research contract year x contract grain")
+        units = defaultdict(lambda: {"contracts": set(), "contract_amount": Decimal(0), "labor_cost": Decimal(0),
+                                     "prepaid_amount": Decimal(0), "payable_amount": Decimal(0)})
+        fields = ["contract_amount", "labor_cost", "prepaid_amount", "payable_amount"]
+        for row in research:
+            year = int(re.search(r"\d{4}", row["contract_year"]).group())
+            output = detail[(year, row["contract_no"])]
+            for field in fields:
+                equal(output[field], amount(row[field]) if row[field] else None,
+                      "research contract " + row["contract_no"] + " " + str(year) + " " + field)
+            sums = units[(year, row["resp_unit"] or "未分配")]
+            sums["contracts"].add(row["contract_no"])
+            for field in fields:
+                sums[field] += amount(row[field])
+        outputs = table("biz_dws_research_contract_by_unit")
+        equal(len(outputs), len(units), "research contract year x unit grain")
+        for row in outputs:
+            sums = units[(row["contract_year"], row["resp_unit"])]
+            equal([row["contract_count"]] + [row[f] for f in fields], [len(sums["contracts"])] + [sums[f] for f in fields],
+                  "research contract " + str(row["contract_year"]) + " " + row["resp_unit"])
+        evidence["researchContract"] = {"rows": len(research), "years": sorted({k[0] for k in units}),
+                                        "yearUnits": len(units)}
     else:
         if package != "eqp":
             budget = read_rows(root, "ods_budget_v2")

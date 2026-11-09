@@ -25,7 +25,7 @@ PROCESS_SUBJECTS = {
     "TECH_CHANGE": "PJM_TECH", "TECH_MEASURE": "PJM_TECH", "MATERIAL_DELIVERY": "PJM_MATERIAL",
     "PRJ_BUDGET": "PJM_BUDGET", "EQP_PAYMENT": "EQP_PAYMENT", "budget-execution": "FIN_BUDGET",
     "project-fund-accounting": "FIN_PROJECT_FUND", "contract-aux-accounting": "FIN_CONTRACT_BALANCE",
-    "personal-aux-accounting": "FIN_PERSONAL_BALANCE",
+    "personal-aux-accounting": "FIN_PERSONAL_BALANCE", "research-contract-execution": "FIN_RESEARCH_CONTRACT",
 }
 
 
@@ -37,7 +37,7 @@ def process_for(package: str, name: str) -> str | None:
     if "composite" in name:
         return "PRJ_OVERSIGHT"
     if package == "finance":
-        for part, code in [("aux_balance_personal", "personal-aux-accounting"), ("contract_balance", "contract-aux-accounting"), ("research_fund", "project-fund-accounting"), ("budget", "budget-execution")]:
+        for part, code in [("research_contract", "research-contract-execution"), ("aux_balance_personal", "personal-aux-accounting"), ("contract_balance", "contract-aux-accounting"), ("research_fund", "project-fund-accounting"), ("budget", "budget-execution")]:
             if part in name:
                 return code
     for part, code in [("eqp_payment", "EQP_PAYMENT"), ("eqp_", "EQP_PROCUREMENT"), ("quality_measure", "QUALITY_MEASURE"), ("quality", "QUALITY_ISSUE"), ("tech_state_measure", "TECH_MEASURE"), ("tech_state", "TECH_CHANGE"), ("material", "MATERIAL_DELIVERY"), ("budget", "PRJ_BUDGET"), ("risk", "PRJ_RISK"), ("follow_up", "PRJ_FOLLOWUP"), ("progress_measure", "PRJ_FOLLOWUP"), ("progress", "PRJ_PROGRESS"), ("project_node", "PRJ_PROGRESS"), ("project_subject", "PRJ_PROGRESS")]:
@@ -82,6 +82,12 @@ def models_for(root: Path, package: str) -> list[dict]:
         nodes = [{"name": p.stem, "original_file_path": str(p.relative_to(project)), "meta": metadata.get(p.stem, {})} for p in sorted((project / "models").rglob("*.sql"))]
     if package in {"pjm", "eqp"}:
         nodes = [node for node in nodes if ("eqp" in node["name"]) == (package == "eqp")]
+    if package == "finance":
+        # 科研采购合同执行情况 models are editable source next to the finance delivery; the finance builder adds them.
+        extension = root / "03-modeling/finance/extensions/research-contract"
+        for path in sorted((extension / "models").rglob("*.sql")):
+            nodes.append({"name": path.stem, "original_file_path": str(path.relative_to(extension)), "meta": {},
+                          "file": str(path.relative_to(root))})
     if package == "eqp":
         # S10DC-191 risk models are editable source next to the EQP delivery; the integrated builder adds them.
         extension = root / "03-modeling/eqp/extensions/risk"
@@ -152,7 +158,7 @@ def verify(root: Path) -> dict:
     for row in subjects.values():
         assert row["dataMartCode"] in marts, "subject mart missing"
     counts = {}
-    for package, expected in [("pjm", 63), ("eqp", 19), ("finance", 21), ("patent", 7)]:
+    for package, expected in [("pjm", 63), ("eqp", 19), ("finance", 24), ("patent", 7)]:
         mapping = json.loads((root / "01-planning" / package / "asset-map.json").read_text())
         assert mapping["models"] == models_for(root, package), "model planning map changed or stale"
         assert len(mapping["models"]) == expected
@@ -171,5 +177,5 @@ def verify(root: Path) -> dict:
         for row in mapping["screens"]:
             assert all(n in {m["name"] for p in ("pjm", "eqp", "finance", "patent") for m in models_for(root, p)} for n in row["modelNames"]), "unknown screen model"
         counts[package] = {"models": len(mapping["models"]), "odsTables": len(mapping["odsTables"]), "screens": len(mapping["screens"])}
-    assert sum(r["odsTables"] for r in counts.values()) == 19
+    assert sum(r["odsTables"] for r in counts.values()) == 20
     return {"menus": 5, "dataDomains": len(domains), "businessProcesses": len(processes), "dataMarts": len(marts), "subjectDomains": len(subjects), "packages": counts}

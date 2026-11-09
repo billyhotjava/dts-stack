@@ -6,6 +6,9 @@ numbers are numeric cells so the ingestion reads them the same way as a customer
 An empty value is still written as a blank cell: 06patch Addax drops missing cells and shifts the row left.
 The personal-balance workbook (S10DC-197) keeps its original columns and 15 rows, plus a zero balance and
 a debit payroll balance so every attention rule has a sample.
+The research-contract workbook (科研采购合同执行情况) has one row per statistical year and contract, amounts in
+万元; a contract still running next year appears again with that year's figures. One blank 人工成本 cell and one
+thousands-separated 合同经费 test the STG number parsing.
 """
 from __future__ import annotations
 
@@ -105,6 +108,27 @@ PERSONAL_ROWS = [
 ]
 
 
+# 年份为统计年度，同一合同每个年度一行；金额全部为万元。
+RESEARCH_CONTRACT_HEADER = ["年份", "合同编号", "合同名称", "研究方", "合同经费(万元)", "人工成本", "预付账款", "应付款", "责任人", "责任单位"]
+RESEARCH_CONTRACT_ROWS = [
+    [2025, "KY-HT-2025-001", "高温合金材料性能研究", "合作高校A", 320, 85, 96, 40, "张明", "总体室"],
+    [2025, "KY-HT-2025-002", "燃烧室流场仿真分析", "研究所B", 260, 70, 78, 52, "李浩", "动力室"],
+    [2025, "KY-HT-2025-003", "姿态控制算法验证", "合作高校C", 180, 48, 54, 0, "王磊", "控制室"],
+    [2025, "KY-HT-2025-004", "复合材料结构试验", "企业D", 450, 120, 135, 90, "刘芳", "结构室"],
+    [2025, "KY-HT-2025-005", "导引头标定技术研究", "研究所E", 210, 55, 63, 21, "陈志远", "制导室"],
+    [2025, "KY-HT-2025-006", "电缆网可靠性评估", "合作高校A", 95, "", 28.5, 9.5, "赵青", "电气室"],
+    [2026, "KY-HT-2025-001", "高温合金材料性能研究", "合作高校A", 320, 150, 160, 64, "张明", "总体室"],
+    [2026, "KY-HT-2025-002", "燃烧室流场仿真分析", "研究所B", 260, 132, 104, 78, "李浩", "动力室"],
+    [2026, "KY-HT-2025-004", "复合材料结构试验", "企业D", 450, 210, 180, 112.5, "刘芳", "结构室"],
+    [2026, "KY-HT-2025-005", "导引头标定技术研究", "研究所E", 210, 98, 84, 42, "陈志远", "制导室"],
+    [2026, "KY-HT-2026-007", "热防护涂层工艺研究", "研究所B", "1,250.00", 186, 375, 125, "孙立", "总体室"],
+    [2026, "KY-HT-2026-008", "伺服机构寿命试验", "企业D", 380, 64, 114, 38, "马超", "动力室"],
+    [2026, "KY-HT-2026-009", "软件测评技术服务", "研究所F", 140, 36, 42, 0, "周凯", "控制室"],
+    [2026, "KY-HT-2026-010", "电磁兼容测试方法研究", "合作高校C", 165, 28, 49.5, 16.5, "吴娜", "电气室"],
+]
+RESEARCH_CONTRACT_COLUMNS = ["contract_year", "contract_no", "contract_name", "research_party", "contract_amount",
+                             "labor_cost", "prepaid_amount", "payable_amount", "resp_person", "resp_unit"]
+
 def budget_rows():
     rows = []
     for project, cycle, dept, major, lines in BUDGET_PROJECTS:
@@ -160,12 +184,31 @@ def write_xlsx(path: Path, sheet: str, rows: list[list]) -> None:
             archive.writestr(info, text.encode("utf-8"))
 
 
+def workbooks() -> dict:
+    return {
+        "ods_finance_budget": ("项目预算", [BUDGET_HEADER] + budget_rows()),
+        "ods_finance_research_fund": ("科研项目经费", [RESEARCH_HEADER] + RESEARCH_ROWS),
+        "ods_finance_contract_balance": ("辅助余额表-合同", [CONTRACT_HEADER] + CONTRACT_ROWS),
+        "ods_finance_aux_balance_personal": ("辅助余额表-个人维度", [PERSONAL_HEADER] + PERSONAL_ROWS),
+        "ods_finance_research_contract": ("科研采购合同执行情况", [RESEARCH_CONTRACT_HEADER] + RESEARCH_CONTRACT_ROWS),
+    }
+
+
 def main() -> None:
+    """Usage: build_test_xlsx.py [OUT_DIR] [TABLE ...]
+
+    Without TABLE every workbook is written. The committed budget and research-fund workbooks were edited after
+    this generator last ran, so regenerate only the tables you changed (for example ods_finance_research_contract).
+    """
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE
-    write_xlsx(out / "ods_finance_budget.xlsx", "项目预算", [BUDGET_HEADER] + budget_rows())
-    write_xlsx(out / "ods_finance_research_fund.xlsx", "科研项目经费", [RESEARCH_HEADER] + RESEARCH_ROWS)
-    write_xlsx(out / "ods_finance_contract_balance.xlsx", "辅助余额表-合同", [CONTRACT_HEADER] + CONTRACT_ROWS)
-    write_xlsx(out / "ods_finance_aux_balance_personal.xlsx", "辅助余额表-个人维度", [PERSONAL_HEADER] + PERSONAL_ROWS)
+    books = workbooks()
+    selected = sys.argv[2:] or list(books)
+    unknown = set(selected) - set(books)
+    if unknown:
+        raise SystemExit("unknown workbook: " + ", ".join(sorted(unknown)))
+    for name in selected:
+        sheet, rows = books[name]
+        write_xlsx(out / (name + ".xlsx"), sheet, rows)
 
 
 if __name__ == "__main__":

@@ -237,7 +237,7 @@
     },
     {
       "path": "../_tools/datagovernance/generators/finance/build_test_xlsx.py",
-      "sha256": "9165060e28e40cbbb7e4ac05405e5d3a765b2dd47c8a66a30c99ccbe622ec4e4",
+      "sha256": "28e92569ec953f456c2574c82079ac8a1ba7a169f09d35a722e71aadd258d0d6",
       "status": "fixture"
     },
     {

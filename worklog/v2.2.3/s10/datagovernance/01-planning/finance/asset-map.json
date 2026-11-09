@@ -86,6 +86,21 @@
       "semanticEvidence": "source-path-and-governance-guide"
     },
     {
+      "name": "biz_dwd_research_contract",
+      "file": "03-modeling/finance/extensions/research-contract/models/dwd/biz_dwd_research_contract.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "FINANCE",
+      "authoredDomainCode": null,
+      "warehouseLayerCode": "DWD",
+      "modelType": "FACT",
+      "technicalOnly": false,
+      "businessProcessCode": "research-contract-execution",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "source-path-and-governance-guide"
+    },
+    {
       "name": "biz_dwd_research_fund",
       "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/dwd/biz_dwd_research_fund.sql",
       "businessCategoryCode": "S10_PRJ",
@@ -155,6 +170,21 @@
       "modelType": "SUMMARY",
       "technicalOnly": false,
       "businessProcessCode": "contract-aux-accounting",
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "source-path-and-governance-guide"
+    },
+    {
+      "name": "biz_dws_research_contract_by_unit",
+      "file": "03-modeling/finance/extensions/research-contract/models/dws/biz_dws_research_contract_by_unit.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "FINANCE",
+      "authoredDomainCode": null,
+      "warehouseLayerCode": "DWS",
+      "modelType": "SUMMARY",
+      "technicalOnly": false,
+      "businessProcessCode": "research-contract-execution",
       "dataMartCode": null,
       "subjectDomainCode": null,
       "planningStatus": "TEST_BASELINE_NOT_APPLIED",
@@ -311,6 +341,21 @@
       "semanticEvidence": "source-path-and-governance-guide"
     },
     {
+      "name": "stg_fin__research_contract",
+      "file": "03-modeling/finance/extensions/research-contract/models/stg/stg_fin__research_contract.sql",
+      "businessCategoryCode": "S10_PRJ",
+      "dataDomainCode": "FINANCE",
+      "authoredDomainCode": null,
+      "warehouseLayerCode": "STG",
+      "modelType": "TECHNICAL",
+      "technicalOnly": true,
+      "businessProcessCode": null,
+      "dataMartCode": null,
+      "subjectDomainCode": null,
+      "planningStatus": "TEST_BASELINE_NOT_APPLIED",
+      "semanticEvidence": "source-path-and-governance-guide"
+    },
+    {
       "name": "stg_fin__research_fund",
       "file": "../_tools/datagovernance/legacy-inputs/finance/models/dbt_model/models/stg/stg_fin__research_fund.sql",
       "businessCategoryCode": "S10_PRJ",
@@ -407,6 +452,28 @@
       "modelType": "SOURCE",
       "dataDomainCode": "FINANCE",
       "businessProcessCode": "project-fund-accounting"
+    },
+    {
+      "table": "ods_finance_research_contract",
+      "file": "02-ingestion/finance/ods_finance_research_contract.csv",
+      "excelFile": "02-ingestion/finance/ods_finance_research_contract.xlsx",
+      "rows": 14,
+      "columns": [
+        "contract_year",
+        "contract_no",
+        "contract_name",
+        "research_party",
+        "contract_amount",
+        "labor_cost",
+        "prepaid_amount",
+        "payable_amount",
+        "resp_person",
+        "resp_unit"
+      ],
+      "warehouseLayerCode": "ODS_RAW",
+      "modelType": "SOURCE",
+      "dataDomainCode": "FINANCE",
+      "businessProcessCode": "research-contract-execution"
     }
   ],
   "screens": []

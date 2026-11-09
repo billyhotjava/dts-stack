@@ -711,6 +711,68 @@
       "consumptionScenarios": [
         "科研项目经费状态，按查询当天推算项目阶段。"
       ]
+    },
+    "biz_dwd_research_contract": {
+      "overrideSource": "科研采购合同执行情况大屏需求（年份为统计年度，金额万元）及声明粒度",
+      "modelType": "FACT",
+      "layer": "DWD",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "科研采购合同执行明细事实：每行代表一个统计年度的一个合同。",
+        "keys": [
+          "research_contract_id"
+        ]
+      },
+      "fieldRoles": {
+        "research_contract_id": "KEY",
+        "source_row_id": "ATTRIBUTE",
+        "source_table": "ATTRIBUTE",
+        "contract_year_key": "ATTRIBUTE",
+        "contract_year": "ATTRIBUTE",
+        "contract_no": "ATTRIBUTE",
+        "contract_name": "ATTRIBUTE",
+        "research_party": "ATTRIBUTE",
+        "contract_amount": "MEASURE",
+        "labor_cost": "MEASURE",
+        "prepaid_amount": "MEASURE",
+        "payable_amount": "MEASURE",
+        "resp_person": "ATTRIBUTE",
+        "resp_unit": "ATTRIBUTE",
+        "imported_at": "ATTRIBUTE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "科研采购合同执行明细（按统计年度、责任单位、研究方筛选）"
+      ]
+    },
+    "biz_dws_research_contract_by_unit": {
+      "overrideSource": "科研采购合同执行情况大屏需求（年份为统计年度，金额万元）及声明粒度",
+      "modelType": "SUMMARY",
+      "layer": "DWS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "科研采购合同责任单位汇总：每行代表一个统计年度的一个责任单位。",
+        "keys": [
+          "contract_year",
+          "resp_unit"
+        ]
+      },
+      "fieldRoles": {
+        "contract_year": "KEY",
+        "resp_unit": "KEY",
+        "contract_count": "MEASURE",
+        "contract_amount": "MEASURE",
+        "labor_cost": "MEASURE",
+        "prepaid_amount": "MEASURE",
+        "payable_amount": "MEASURE",
+        "record_count": "MEASURE",
+        "etl_time": "ATTRIBUTE"
+      },
+      "consumptionScenarios": [
+        "各责任单位合同经费、人工成本、预付账款、应付款汇总"
+      ]
     }
   },
   "dimensionDefinitionCodePolicy": "dim_ + MD5(stable dbt unique_id); logical definition code, no target record IDs"
