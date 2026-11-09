@@ -11,7 +11,7 @@ SELECT
   coalesce(sum(d.prepaid_amount), 0) AS prepaid_amount,
   coalesce(sum(d.payable_amount), 0) AS payable_amount,
   count(*) AS record_count,
-  timezone('Asia/Shanghai', now()) AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM {{ ref('biz_dwd_research_contract') }} d
 WHERE d.contract_year IS NOT NULL
 GROUP BY d.contract_year, coalesce(d.resp_unit, '未分配')

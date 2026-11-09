@@ -35,6 +35,6 @@ SELECT
   s.resp_unit,
 
   s.imported_at,
-  timezone('Asia/Shanghai', now()) AS etl_time
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM ranked s
 WHERE s.pick_rank = 1
